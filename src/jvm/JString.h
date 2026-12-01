@@ -1,0 +1,39 @@
+// java.lang.String helpers. Game text is mostly JagString (bytes); real Java
+// Strings appear in config, logging, URLs and a few UI paths, and those are
+// held as std::string (UTF-8). Anything hashed with String.hashCode() must use
+// the UTF-16 overload or be ASCII.
+#ifndef RT4_JVM_JSTRING_H
+#define RT4_JVM_JSTRING_H
+
+#include <string>
+#include "jmath.h"
+#include "jtypes.h"
+
+namespace jvm {
+
+// String.hashCode(): s[0]*31^(n-1) + ... + s[n-1], wrapping.
+inline jint stringHashCode(const std::u16string& s) {
+    jint h = 0;
+    for (size_t i = 0; i < s.size(); ++i) h = iadd(imul(31, h), (jint)(jchar)s[i]);
+    return h;
+}
+
+// Same for a Latin-1 / ASCII std::string (each byte is one char, read unsigned).
+inline jint stringHashCodeLatin1(const std::string& s) {
+    jint h = 0;
+    for (size_t i = 0; i < s.size(); ++i) h = iadd(imul(31, h), (jint)(uint8_t)s[i]);
+    return h;
+}
+
+// Integer.toString / Long.toString / String.valueOf(int|long) in base 10.
+std::string toString(jint v);
+std::string toString(jlong v);
+// Integer.toString(v, radix) / Long.toString(v, radix): lower-case digits, leading '-'.
+std::string toString(jlong v, jint radix);
+
+std::u16string utf8ToUtf16(const std::string& s);
+std::string utf16ToUtf8(const std::u16string& s);
+
+} // namespace jvm
+
+#endif

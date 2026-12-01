@@ -1,0 +1,80 @@
+// Ref<T>: an intrusive, nullable, copyable reference that behaves like a Java
+// object reference. T must derive from JObject or JSharedObject.
+#ifndef RT4_JVM_REF_H
+#define RT4_JVM_REF_H
+
+#include <cstddef>
+#include <utility>
+#include "Exceptions.h"
+#include "JObject.h"
+
+namespace jvm {
+
+template <typename T>
+class Ref {
+public:
+    Ref() : p_(0) {}
+    Ref(std::nullptr_t) : p_(0) {}
+    Ref(T* p) : p_(p) { if (p_) p_->retain(); }
+    Ref(const Ref& o) : p_(o.p_) { if (p_) p_->retain(); }
+    Ref(Ref&& o) : p_(o.p_) { o.p_ = 0; }
+    template <typename U> Ref(const Ref<U>& o) : p_(o.get()) { if (p_) p_->retain(); }
+    ~Ref() { if (p_) p_->release(); }
+
+    Ref& operator=(const Ref& o) { Ref(o).swap(*this); return *this; }
+    Ref& operator=(Ref&& o) { Ref(std::move(o)).swap(*this); return *this; }
+    Ref& operator=(std::nullptr_t) { Ref().swap(*this); return *this; }
+
+    T* get() const { return p_; }
+    T& operator*() const { return *check(); }
+    T* operator->() const { return check(); }
+    explicit operator bool() const { return p_ != 0; }
+
+    bool operator==(const Ref& o) const { return p_ == o.p_; }
+    bool operator!=(const Ref& o) const { return p_ != o.p_; }
+    bool operator==(std::nullptr_t) const { return p_ == 0; }
+    bool operator!=(std::nullptr_t) const { return p_ != 0; }
+    bool operator==(const T* o) const { return p_ == o; }
+    bool operator!=(const T* o) const { return p_ != o; }
+
+    void swap(Ref& o) { T* t = p_; p_ = o.p_; o.p_ = t; }
+
+private:
+    T* check() const {
+#ifdef RT4_CHECKED
+        if (!p_) throw NullPointerException();
+#endif
+        return p_;
+    }
+    T* p_;
+};
+
+// Java has no stack objects: everything is `new`. jnew<T>(...) returns a Ref.
+template <typename T, typename... Args>
+Ref<T> jnew(Args&&... args) { return Ref<T>(new T(std::forward<Args>(args)...)); }
+
+// `x instanceof U`
+template <typename U, typename T>
+bool instanceOf(const Ref<T>& r) { return dynamic_cast<U*>(r.get()) != 0; }
+
+// `(U) x`: a checked downcast. null casts to null, a wrong type throws.
+template <typename U, typename T>
+Ref<U> jcast(const Ref<T>& r) {
+    if (!r) return Ref<U>();
+    U* u = dynamic_cast<U*>(r.get());
+    if (!u) throw ClassCastException();
+    return Ref<U>(u);
+}
+
+// C++11 has no std::make_unique.
+} // namespace jvm
+
+#include <memory>
+namespace jvm {
+template <typename T, typename... Args>
+std::unique_ptr<T> make_unique(Args&&... args) {
+    return std::unique_ptr<T>(new T(std::forward<Args>(args)...));
+}
+} // namespace jvm
+
+#endif

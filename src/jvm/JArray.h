@@ -1,0 +1,135 @@
+// JArray<T>: a Java array. A nullable, shared, fixed-length, zero-initialised
+// heap block. `a.length` in Java becomes `a.length()`. Hot loops can take `a.data()`.
+// Builds with RT4_CHECKED bounds-check every operator[] and throw like Java.
+#ifndef RT4_JVM_JARRAY_H
+#define RT4_JVM_JARRAY_H
+
+#include <cstring>
+#include <initializer_list>
+#include <type_traits>
+#include "Exceptions.h"
+#include "JObject.h"
+#include "Ref.h"
+#include "jtypes.h"
+
+namespace jvm {
+
+template <typename T>
+class JArrayData : public JObject {
+public:
+    explicit JArrayData(jint n) : length_(n), data_(n > 0 ? new T[n]() : 0) {}
+    ~JArrayData() { delete[] data_; }
+    jint length_;
+    T* data_;
+private:
+    JArrayData(const JArrayData&);
+    JArrayData& operator=(const JArrayData&);
+};
+
+template <typename T>
+class JArray {
+public:
+    typedef T value_type;
+
+    JArray() {}
+    JArray(std::nullptr_t) {}
+    // `new T[n]`
+    explicit JArray(jint n) {
+        if (n < 0) throw NegativeArraySizeException();
+        d_ = Ref<JArrayData<T> >(new JArrayData<T>(n));
+    }
+    // `new T[] { a, b, c }`
+    JArray(std::initializer_list<T> init) {
+        d_ = Ref<JArrayData<T> >(new JArrayData<T>((jint)init.size()));
+        jint i = 0;
+        for (typename std::initializer_list<T>::const_iterator it = init.begin(); it != init.end(); ++it)
+            d_->data_[i++] = *it;
+    }
+
+    jint length() const { return checkNull()->length_; }
+
+    T& operator[](jint i) const {
+        JArrayData<T>* d = checkNull();
+#ifdef RT4_CHECKED
+        if ((uint32_t)i >= (uint32_t)d->length_) throw ArrayIndexOutOfBoundsException(std::to_string(i));
+#endif
+        return d->data_[i];
+    }
+
+    // Always bounds-checked: for the few sites that catch AIOOBE as control flow.
+    T& at(jint i) const {
+        JArrayData<T>* d = checkNull();
+        if ((uint32_t)i >= (uint32_t)d->length_) throw ArrayIndexOutOfBoundsException(std::to_string(i));
+        return d->data_[i];
+    }
+
+    T* data() const { return d_ ? d_->data_ : 0; }
+    T* begin() const { return data(); }
+    T* end() const { return data() + length(); }
+
+    // `a.clone()`: shallow, like Java.
+    JArray clone() const {
+        JArray c(length());
+        for (jint i = 0; i < c.length(); ++i) c.d_->data_[i] = d_->data_[i];
+        return c;
+    }
+
+    explicit operator bool() const { return (bool)d_; }
+    bool operator==(const JArray& o) const { return d_ == o.d_; }
+    bool operator!=(const JArray& o) const { return d_ != o.d_; }
+    bool operator==(std::nullptr_t) const { return !d_; }
+    bool operator!=(std::nullptr_t) const { return (bool)d_; }
+
+private:
+    JArrayData<T>* checkNull() const {
+        if (!d_) throw NullPointerException("array is null");
+        return d_.get();
+    }
+    Ref<JArrayData<T> > d_;
+};
+
+// `new T[a][b]` and `new T[a][b][c]`
+template <typename T>
+JArray<JArray<T> > newArray2D(jint a, jint b) {
+    JArray<JArray<T> > r(a);
+    for (jint i = 0; i < a; ++i) r[i] = JArray<T>(b);
+    return r;
+}
+template <typename T>
+JArray<JArray<JArray<T> > > newArray3D(jint a, jint b, jint c) {
+    JArray<JArray<JArray<T> > > r(a);
+    for (jint i = 0; i < a; ++i) r[i] = newArray2D<T>(b, c);
+    return r;
+}
+
+// System.arraycopy. Overlapping copies within one array behave like memmove, as in Java.
+template <typename T>
+void arraycopy(const JArray<T>& src, jint srcPos, const JArray<T>& dst, jint dstPos, jint len) {
+    if (!src || !dst) throw NullPointerException("arraycopy");
+    if (len < 0 || srcPos < 0 || dstPos < 0 || srcPos > src.length() - len || dstPos > dst.length() - len)
+        throw ArrayIndexOutOfBoundsException("arraycopy");
+    if (len == 0) return;
+    T* s = src.data() + srcPos;
+    T* d = dst.data() + dstPos;
+    if (std::is_trivially_copyable<T>::value) {
+        std::memmove((void*)d, (const void*)s, sizeof(T) * (size_t)len);
+    } else if (d < s) {
+        for (jint i = 0; i < len; ++i) d[i] = s[i];
+    } else {
+        for (jint i = len - 1; i >= 0; --i) d[i] = s[i];
+    }
+}
+
+// Arrays.fill
+template <typename T>
+void fill(const JArray<T>& a, jint from, jint to, const T& v) {
+    if (from < 0 || to > a.length() || from > to) throw ArrayIndexOutOfBoundsException("fill");
+    T* p = a.data();
+    for (jint i = from; i < to; ++i) p[i] = v;
+}
+template <typename T>
+void fill(const JArray<T>& a, const T& v) { fill(a, 0, a.length(), v); }
+
+} // namespace jvm
+
+#endif

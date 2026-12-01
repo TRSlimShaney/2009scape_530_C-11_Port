@@ -1,0 +1,9 @@
+.venv/
+build*/
+out/
+*.user
+.vs/
+.vscode/
+java_src/**/build/
+java_src/**/.gradle/
+tests/golden/*.bin
