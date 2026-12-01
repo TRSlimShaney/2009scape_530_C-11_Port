@@ -1,0 +1,138 @@
+# java2cpp report
+
+Generated with every run. Counts:
+
+- classes given an Uninit constructor: 3
+- clinit: stub: 19
+- clinit: translated: 100
+- constructors: stub: 93
+- constructors: translated: 91
+- initializers: allocation: 1153
+- initializers: constant: 1603
+- initializers: pending (hand-port): 24
+- methods: stub: 2164
+- methods: translated: 117
+- renamed members: 17
+- external placeholder types: 113
+
+Renamed members are listed in `renames.tsv`: apply them when porting bodies that use those names.
+
+## Notes
+
+- GENERIC type argument dropped: Class<?> in ReflectionCheck
+
+## External types
+
+- `com.google.gson.Gson`
+- `com.jogamp.nativewindow.awt.AWTGraphicsConfiguration`
+- `com.jogamp.nativewindow.awt.JAWTWindow`
+- `com.jogamp.opengl.GL2`
+- `com.jogamp.opengl.GLCapabilities`
+- `com.jogamp.opengl.GLContext`
+- `com.jogamp.opengl.GLDrawable`
+- `com.jogamp.opengl.GLDrawableFactory`
+- `com.jogamp.opengl.GLProfile`
+- `java.applet.Applet`
+- `java.applet.AppletContext`
+- `java.awt.Canvas`
+- `java.awt.Color`
+- `java.awt.Component`
+- `java.awt.Container`
+- `java.awt.EventQueue`
+- `java.awt.Font`
+- `java.awt.FontMetrics`
+- `java.awt.Frame`
+- `java.awt.Graphics`
+- `java.awt.GraphicsConfiguration`
+- `java.awt.GraphicsDevice`
+- `java.awt.GraphicsEnvironment`
+- `java.awt.Image`
+- `java.awt.Insets`
+- `java.awt.Point`
+- `java.awt.Rectangle`
+- `java.awt.Robot`
+- `java.awt.Shape`
+- `java.awt.ThreadGroup`
+- `java.awt.Window`
+- `java.awt.event.ActionEvent`
+- `java.awt.event.FocusEvent`
+- `java.awt.event.FocusListener`
+- `java.awt.event.KeyEvent`
+- `java.awt.event.KeyListener`
+- `java.awt.event.MouseEvent`
+- `java.awt.event.MouseListener`
+- `java.awt.event.MouseMotionListener`
+- `java.awt.event.MouseWheelEvent`
+- `java.awt.event.MouseWheelListener`
+- `java.awt.event.WindowEvent`
+- `java.awt.event.WindowListener`
+- `java.awt.image.BufferedImage`
+- `java.awt.image.ColorModel`
+- `java.awt.image.DataBufferInt`
+- `java.awt.image.DirectColorModel`
+- `java.awt.image.ImageConsumer`
+- `java.awt.image.ImageObserver`
+- `java.awt.image.ImageProducer`
+- `java.awt.image.PixelGrabber`
+- `java.awt.image.WritableRaster`
+- `java.io.BufferedReader`
+- `java.io.ByteArrayInputStream`
+- `java.io.DataInputStream`
+- `java.io.EOFException`
+- `java.io.File`
+- `java.io.FileReader`
+- `java.io.IOException`
+- `java.io.InputStream`
+- `java.io.InvalidClassException`
+- `java.io.ObjectInputStream`
+- `java.io.OptionalDataException`
+- `java.io.OutputStream`
+- `java.io.PrintWriter`
+- `java.io.RandomAccessFile`
+- `java.io.StreamCorruptedException`
+- `java.io.StringReader`
+- `java.io.StringWriter`
+- `java.lang.ArrayIndexOutOfBoundsException`
+- `java.lang.Boolean`
+- `java.lang.Class`
+- `java.lang.ClassNotFoundException`
+- `java.lang.Exception`
+- `java.lang.IllegalAccessException`
+- `java.lang.IllegalArgumentException`
+- `java.lang.IllegalStateException`
+- `java.lang.Integer`
+- `java.lang.InterruptedException`
+- `java.lang.NullPointerException`
+- `java.lang.Number`
+- `java.lang.NumberFormatException`
+- `java.lang.Runnable`
+- `java.lang.Runtime`
+- `java.lang.RuntimeException`
+- `java.lang.SecurityException`
+- `java.lang.Thread`
+- `java.lang.ThreadDeath`
+- `java.lang.Throwable`
+- `java.lang.ref.SoftReference`
+- `java.lang.reflect.Field`
+- `java.lang.reflect.InvocationTargetException`
+- `java.lang.reflect.Method`
+- `java.math.BigInteger`
+- `java.net.MalformedURLException`
+- `java.net.Socket`
+- `java.net.URL`
+- `java.nio.ByteBuffer`
+- `java.nio.FloatBuffer`
+- `java.nio.IntBuffer`
+- `java.util.Calendar`
+- `java.util.Date`
+- `java.util.GregorianCalendar`
+- `java.util.Hashtable`
+- `java.util.zip.CRC32`
+- `java.util.zip.Inflater`
+- `javax.sound.sampled.AudioFormat`
+- `javax.sound.sampled.DataLine.Info`
+- `javax.sound.sampled.LineUnavailableException`
+- `javax.sound.sampled.Mixer.Info`
+- `javax.sound.sampled.SourceDataLine`
+- `javax.swing.ImageIcon`
+- `plugin.api.MiniMenuEntry`

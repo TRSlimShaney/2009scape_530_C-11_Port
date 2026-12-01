@@ -11,6 +11,12 @@
 
 namespace jvm {
 
+// java.lang.String as held by ported code: UTF-8 bytes. Java Strings are
+// nullable references; where game logic tests a String against null, port that
+// site to an explicit flag or an empty check. Kept as an alias so the
+// representation can change in one place.
+typedef std::string String;
+
 // String.hashCode(): s[0]*31^(n-1) + ... + s[n-1], wrapping.
 inline jint stringHashCode(const std::u16string& s) {
     jint h = 0;

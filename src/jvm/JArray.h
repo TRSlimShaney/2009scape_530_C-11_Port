@@ -31,8 +31,8 @@ class JArray {
 public:
     typedef T value_type;
 
-    JArray() {}
-    JArray(std::nullptr_t) {}
+    constexpr JArray() : d_() {}
+    constexpr JArray(std::nullptr_t) : d_() {}
     // `new T[n]`
     explicit JArray(jint n) {
         if (n < 0) throw NegativeArraySizeException();

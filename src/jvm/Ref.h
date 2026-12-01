@@ -13,8 +13,8 @@ namespace jvm {
 template <typename T>
 class Ref {
 public:
-    Ref() : p_(0) {}
-    Ref(std::nullptr_t) : p_(0) {}
+    constexpr Ref() : p_(0) {}
+    constexpr Ref(std::nullptr_t) : p_(0) {}
     Ref(T* p) : p_(p) { if (p_) p_->retain(); }
     Ref(const Ref& o) : p_(o.p_) { if (p_) p_->retain(); }
     Ref(Ref&& o) : p_(o.p_) { o.p_ = 0; }
