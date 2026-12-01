@@ -100,6 +100,7 @@ public class Java2Cpp {
         boolean isVirtual, isOverride;
         String coveriantNote;
         String autoBody;            // translated body, or null for a stub
+        String txBody;              // --translate: whole translated body (indented lines), or null
     }
 
     static final class CtorInfo {
@@ -111,6 +112,7 @@ public class Java2Cpp {
         String original;
         String autoInit;            // translated mem-initializer list (without ':'), or null
         String autoBody;            // translated body, or null for a stub
+        String txBody;              // --translate: whole translated body (indented lines), or null
     }
 
     // A resolved type reference.
@@ -192,6 +194,17 @@ public class Java2Cpp {
         Path out = Paths.get(pos.get(pos.size() - 1));
         boolean force = Arrays.asList(args).contains("--force");
         refresh = Arrays.asList(args).contains("--refresh");
+        for (String a : args) {
+            if (a.startsWith("--translate=")) translateClasses.addAll(Arrays.asList(a.substring(12).split(",")));
+            if (a.equals("--translate-all")) translateAll = true;
+        }
+        // classes translated so far: kept in sync with the sources by being re-translated every run
+        Path tlist = Paths.get(System.getProperty("java2cpp.translateList", "tools/java2cpp/translate.txt"));
+        if (Files.exists(tlist))
+            for (String l : Files.readAllLines(tlist, StandardCharsets.UTF_8)) {
+                l = l.replaceAll("#.*", "").trim();
+                if (!l.isEmpty()) translateClasses.add(l);
+            }
 
         StaticJavaParser.getParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17);
 
@@ -240,6 +253,7 @@ public class Java2Cpp {
         for (TypeInfo t : types.values()) planInitializers(t);
         for (TypeInfo t : types.values()) planBodies(t);
         planUninit();
+        for (TypeInfo t : topLevel.values()) if (translating(t)) retranslate.add(t.simpleName);
 
         // emit
         Path rt4Dir = out.resolve("rt4");
@@ -1252,13 +1266,17 @@ public class Java2Cpp {
             if (m instanceof InitializerDeclaration && !((InitializerDeclaration) m).isStatic()) instanceBlocks = true;
 
         for (MethodInfo m : t.methods) {
-            if (m.isAbstract || m.isNative || m.isSync || !m.decl.getBody().isPresent()) continue;
-            m.autoBody = trivialMethodBody(m, t);
+            if (m.isAbstract || m.isNative || !m.decl.getBody().isPresent()) continue;
+            if (!m.isSync) m.autoBody = trivialMethodBody(m, t);
+            if (m.autoBody == null && translating(t)) translateMethod(m, t);
             stat(m.autoBody != null ? "methods: translated" : "methods: stub");
         }
         for (CtorInfo c : t.ctors) {
-            if (pendingInstance || instanceBlocks) { stat("constructors: stub"); continue; }
-            trivialCtor(c, t);
+            if (!pendingInstance && !instanceBlocks) trivialCtor(c, t);
+            if (c.autoBody == null && translating(t)) {
+                translateCtor(c, t);
+                if (c.txBody != null) c.autoBody = "";
+            }
             stat(c.autoBody != null ? "constructors: translated" : "constructors: stub");
         }
         if (t.ctors.isEmpty() && !t.isInterface) {
@@ -1422,6 +1440,1446 @@ public class Java2Cpp {
     static boolean hasCppDefaultCtor(TypeInfo t) {
         for (CtorInfo c : t.ctors) if (c.paramTypes.isEmpty()) return true;
         return t.ctors.isEmpty();
+    }
+
+    // ======================================================================
+    // Body translation (--translate=A,B,... or --translate-all)
+    //
+    // Translates whole method and constructor bodies of the selected classes. A body that
+    // uses anything this translator does not handle exactly stays a stub (with the reason in
+    // the report), so the output always compiles and only the leftovers need hand-porting.
+    // ======================================================================
+
+    static final Set<String> translateClasses = new HashSet<>();
+    static boolean translateAll;
+    static final List<String> untranslated = new ArrayList<>();
+    static final String TRANSLATED_MARK = "Translated by tools/java2cpp";
+
+    static boolean translating(TypeInfo t) {
+        TypeInfo top = t;
+        while (top.outer != null) top = top.outer;
+        return translateAll || translateClasses.contains(top.simpleName);
+    }
+
+    static TypeInfo topOf(TypeInfo t) {
+        while (t.outer != null) t = t.outer;
+        return t;
+    }
+
+    static final Map<TypeInfo, Set<String>> extraIncludes = new HashMap<>();
+
+    static final class Untranslatable extends RuntimeException {
+        Untranslatable(String m) { super(m, null, false, false); }
+    }
+
+    static Untranslatable fail(String why, Node n) { return new Untranslatable(why + " (line " + line(n) + ")"); }
+
+    // ---- types of expressions ------------------------------------------------
+
+    static final class JT {
+        static final int PRIM = 0, ARRAY = 1, CLASS = 2, NULL = 3, VOID = 4;
+        final int kind;
+        final String prim;
+        final JT elem;
+        final Ref ref;
+
+        JT(int kind, String prim, JT elem, Ref ref) { this.kind = kind; this.prim = prim; this.elem = elem; this.ref = ref; }
+
+        static JT prim(String p) { return new JT(PRIM, p, null, null); }
+        static JT array(JT e) { return new JT(ARRAY, null, e, null); }
+        static JT cls(Ref r) { return new JT(CLASS, null, null, r); }
+        static final JT NUL = new JT(NULL, null, null, null), VOID_T = new JT(VOID, null, null, null);
+        static final JT INT = prim("int"), LONG = prim("long"), BOOL = prim("boolean"), DOUBLE = prim("double"),
+                FLOAT = prim("float"), CHAR = prim("char");
+        static JT string() { Ref r = new Ref(); r.string = true; return cls(r); }
+        static JT object() { Ref r = new Ref(); r.object = true; return cls(r); }
+
+        boolean isPrim() { return kind == PRIM; }
+        boolean is(String p) { return kind == PRIM && prim.equals(p); }
+        boolean isBool() { return is("boolean"); }
+        boolean isNumeric() { return kind == PRIM && !prim.equals("boolean"); }
+        boolean isIntegral() { return isNumeric() && !prim.equals("float") && !prim.equals("double"); }
+        boolean isFloating() { return is("float") || is("double"); }
+        boolean isString() { return kind == CLASS && ref.string; }
+        boolean isObject() { return kind == CLASS && ref.object; }
+        boolean isRefLike() { return kind == ARRAY || kind == CLASS || kind == NULL; }
+        TypeInfo rt4() { return kind == CLASS ? ref.rt4 : null; }
+        String ext() { return kind == CLASS ? ref.ext : null; }
+    }
+
+    static JT jt(Type ty, TypeInfo ctx) {
+        if (ty instanceof PrimitiveType) return JT.prim(((PrimitiveType) ty).getType().asString());
+        if (ty instanceof ArrayType) return JT.array(jt(((ArrayType) ty).getComponentType(), ctx));
+        if (ty instanceof VoidType) return JT.VOID_T;
+        if (ty instanceof ClassOrInterfaceType) return JT.cls(resolve((ClassOrInterfaceType) ty, ctx));
+        throw new Untranslatable("type " + ty);
+    }
+
+    static String cpp(JT j, TypeInfo ctx) {
+        switch (j.kind) {
+            case JT.PRIM: return "j" + j.prim;
+            case JT.ARRAY: { String c = cpp(j.elem, ctx); return "jvm::JArray<" + c + (c.endsWith(">") ? " >" : ">"); }
+            case JT.CLASS: return cppRef(j.ref, ctx);
+            case JT.VOID: return "void";
+        }
+        throw new Untranslatable("no C++ type for null");
+    }
+
+    static boolean sameJT(JT a, JT b, TypeInfo ctx) {
+        if (a.kind == JT.NULL || b.kind == JT.NULL) return a.kind == b.kind;
+        return cpp(a, ctx).equals(cpp(b, ctx));
+    }
+
+    static final List<String> WIDEN = Arrays.asList("byte", "short", "int", "long", "float", "double");
+
+    static boolean widens(String from, String to) {
+        if (from.equals(to)) return true;
+        if (from.equals("boolean") || to.equals("boolean")) return false;
+        if (from.equals("char")) return WIDEN.indexOf(to) >= WIDEN.indexOf("int");
+        if (to.equals("char")) return false;
+        return WIDEN.indexOf(from) <= WIDEN.indexOf(to);
+    }
+
+    static boolean isSubclass(TypeInfo sub, TypeInfo sup) {
+        return sub == sup || rt4Ancestors(sub).contains(sup);
+    }
+
+    // Java method-invocation compatibility score: -1 incompatible, higher is more specific.
+    static int score(JT from, JT to, TypeInfo ctx) {
+        if (from.kind == JT.PRIM && to.kind == JT.PRIM) return from.prim.equals(to.prim) ? 4 : widens(from.prim, to.prim) ? 2 : -1;
+        if (from.kind == JT.PRIM || to.kind == JT.PRIM) return -1;
+        if (from.kind == JT.NULL) return 1;
+        if (to.isObject()) return from.isObject() ? 4 : 1;
+        if (from.kind == JT.ARRAY && to.kind == JT.ARRAY) return sameJT(from, to, ctx) ? 4 : -1;
+        if (from.kind == JT.ARRAY || to.kind == JT.ARRAY) return -1;
+        if (from.isString() || to.isString()) return from.isString() && to.isString() ? 4 : -1;
+        if (from.rt4() != null && to.rt4() != null) return from.rt4() == to.rt4() ? 4 : isSubclass(from.rt4(), to.rt4()) ? 3 : -1;
+        if (from.ext() != null && to.ext() != null) return from.ext().equals(to.ext()) ? 4 : 1;   // JDK hierarchy unknown
+        if (from.rt4() != null && to.ext() != null) return isSubclassOfExt(from.rt4(), to.ext()) ? 3 : -1;
+        return -1;
+    }
+
+    static boolean isSubclassOfExt(TypeInfo t, String ext) {
+        for (TypeInfo c = t; c != null; c = c.superType()) {
+            if (c.superRef != null && ext.equals(c.superRef.ext)) return true;
+            for (Ref r : c.interfaces) if (ext.equals(r.ext)) return true;
+        }
+        return false;
+    }
+
+    static JT binaryPromote(JT a, JT b) {
+        if (a.is("double") || b.is("double")) return JT.DOUBLE;
+        if (a.is("float") || b.is("float")) return JT.FLOAT;
+        if (a.is("long") || b.is("long")) return JT.LONG;
+        return JT.INT;
+    }
+
+    static JT unaryPromote(JT a) {
+        if (a.is("byte") || a.is("short") || a.is("char")) return JT.INT;
+        return a;
+    }
+
+    // ---- translation context -------------------------------------------------
+
+    static final class Local {
+        final String cpp;
+        final JT type;
+        Local(String cpp, JT type) { this.cpp = cpp; this.type = type; }
+    }
+
+    static final class Tx {
+        final TypeInfo t;
+        final boolean isStatic, isCtor;
+        final Deque<Map<String, Local>> scopes = new ArrayDeque<>();
+        final Map<String, Integer> cppNamesUsed = new HashMap<>();
+        final Deque<String[]> labels = new ArrayDeque<>();   // {java label, break target, continue target}
+        final Set<String> catchParams = new HashSet<>();
+        JT returnType;
+        boolean thisAsValue;
+        int labelSeq;
+
+        Tx(TypeInfo t, boolean isStatic, boolean isCtor) { this.t = t; this.isStatic = isStatic; this.isCtor = isCtor; push(); }
+
+        void push() { scopes.push(new HashMap<String, Local>()); }
+        void pop() { scopes.pop(); }
+
+        Local local(String n) {
+            for (Map<String, Local> m : scopes) if (m.containsKey(n)) return m.get(n);
+            return null;
+        }
+
+        Local declare(String javaName, JT type) {
+            String cpp = safeName(javaName);
+            // C++ forbids redeclaring a name in a nested scope of the same function only for
+            // parameters vs. outermost block; Java forbids shadowing locals entirely, so a plain
+            // name is safe unless an outer class field is reached through the bare name later.
+            Local l = new Local(cpp, type);
+            scopes.peek().put(javaName, l);
+            return l;
+        }
+
+        void include(TypeInfo ti) { if (topOf(ti) != topOf(t)) extraIncludes.computeIfAbsent(topOf(t), k -> new TreeSet<String>()).add("rt4/" + ti.fileBase + ".h"); }
+        // a value of type j is copied around: Ref<T> needs T complete
+        JT need(JT j) {
+            JT e = j;
+            while (e != null && e.kind == JT.ARRAY) e = e.elem;
+            if (e != null && e.rt4() != null) include(e.rt4());
+            return j;
+        }
+
+        void sysInclude(String h) { extraIncludes.computeIfAbsent(topOf(t), k -> new TreeSet<String>()).add(h); }
+    }
+
+    // An expression translated to C++, with its Java type. For a name that denotes a type
+    // (scope of a static access), typeRef or extType is set and code is the C++ type name.
+    static final class E {
+        final String c;
+        final JT t;
+        TypeInfo typeRef;
+        String extType;
+        boolean isThis;     // `this` (raw pointer in C++)
+        E(String c, JT t) { this.c = c; this.t = t; }
+    }
+
+    static E typeE(TypeInfo ti) { E e = new E(ti.cppName, null); e.typeRef = ti; return e; }
+    static E extE(String fq) { E e = new E(fq, null); e.extType = fq; return e; }
+
+    // ---- entry points ----------------------------------------------------------
+
+    static void translateMethod(MethodInfo m, TypeInfo t) {
+        Tx x = new Tx(t, m.isStatic, false);
+        try {
+            for (Parameter p : m.decl.getParameters()) {
+                if (p.isVarArgs()) throw fail("varargs", p);
+                x.scopes.peek().put(p.getNameAsString(), new Local(safeName(p.getNameAsString()), jt(p.getType(), t)));
+            }
+            x.returnType = jt(m.decl.getType(), t);
+            // covariant override: C++ declares the base type; Ref<Derived> converts implicitly
+            StringBuilder b = new StringBuilder();
+            if (m.isSync) b.append("    JSYNCHRONIZED(").append(m.isStatic ? "classMonitor" : "monitor").append(");\n");
+            blockBody(m.decl.getBody().get(), x, b, "    ");
+            m.txBody = b.toString();
+            stat("methods: translated (body)");
+        } catch (Untranslatable u) {
+            untranslated.add(t.javaName + "." + m.javaName + ": " + u.getMessage());
+            stat("methods: untranslatable");
+        }
+    }
+
+    static void translateCtor(CtorInfo c, TypeInfo t) {
+        Tx x = new Tx(t, false, true);
+        try {
+            for (FieldInfo f : t.fields) if (!f.isStatic && f.pending) throw new Untranslatable("pending field initializer " + f.javaName);
+            for (BodyDeclaration<?> m : t.decl.getMembers())
+                if (m instanceof InitializerDeclaration && !((InitializerDeclaration) m).isStatic()) throw new Untranslatable("instance initializer block");
+            for (Parameter p : c.decl.getParameters()) {
+                if (p.isVarArgs()) throw fail("varargs", p);
+                x.scopes.peek().put(p.getNameAsString(), new Local(safeName(p.getNameAsString()), jt(p.getType(), t)));
+            }
+            x.returnType = JT.VOID_T;
+            NodeList<Statement> st = c.decl.getBody().getStatements();
+            String init = null;
+            int start = 0;
+            if (!st.isEmpty() && st.get(0) instanceof ExplicitConstructorInvocationStmt) {
+                ExplicitConstructorInvocationStmt ec = (ExplicitConstructorInvocationStmt) st.get(0);
+                if (ec.getExpression().isPresent()) throw fail("qualified super()", ec);
+                TypeInfo target = ec.isThis() ? t : t.superType();
+                if (target == null) {
+                    if (!ec.isThis() && t.superRef != null) throw fail("super(...) of a JDK class", ec);
+                } else {
+                    List<E> args = args(ec.getArguments(), x);
+                    CtorInfo tc = pickCtor(target, args, ec);
+                    init = target.simpleName + "(" + joinArgs(args, tc.paramTypes, ctorParamJTs(tc), target.ctors.size() > 1, x) + ")";
+                }
+                start = 1;
+            }
+            StringBuilder b = new StringBuilder();
+            for (int i = start; i < st.size(); i++) stmt(st.get(i), x, b, "    ");
+            String body = b.toString();
+            if (x.thisAsValue) body = "    jvm::CtorGuard ctorGuard_(this);  // `this` escapes during construction\n" + body;
+            c.autoInit = init;
+            c.txBody = body;
+            stat("constructors: translated (body)");
+        } catch (Untranslatable u) {
+            untranslated.add(t.javaName + ".<init>: " + u.getMessage());
+            stat("constructors: untranslatable");
+        }
+    }
+
+    static List<JT> ctorParamJTs(CtorInfo c) {
+        List<JT> r = new ArrayList<>();
+        if (c.decl != null) for (Parameter p : c.decl.getParameters()) r.add(jt(p.getType(), c.owner));
+        return r;
+    }
+
+    static List<JT> methodParamJTs(MethodInfo m) {
+        List<JT> r = new ArrayList<>();
+        for (Parameter p : m.decl.getParameters()) r.add(jt(p.getType(), m.owner));
+        return r;
+    }
+
+    // ---- statements ------------------------------------------------------------
+
+    static void blockBody(BlockStmt blk, Tx x, StringBuilder b, String ind) {
+        x.push();
+        for (Statement s : blk.getStatements()) stmt(s, x, b, ind);
+        x.pop();
+    }
+
+    // a statement used as the body of if/loop: always braced
+    static void braced(Statement s, Tx x, StringBuilder b, String ind) {
+        b.append(" {\n");
+        if (s instanceof BlockStmt) blockBody((BlockStmt) s, x, b, ind + "    ");
+        else { x.push(); stmt(s, x, b, ind + "    "); x.pop(); }
+        b.append(ind).append("}");
+    }
+
+    static void stmt(Statement s, Tx x, StringBuilder b, String ind) {
+        if (s instanceof BlockStmt) {
+            b.append(ind).append("{\n");
+            blockBody((BlockStmt) s, x, b, ind + "    ");
+            b.append(ind).append("}\n");
+        } else if (s instanceof ExpressionStmt) {
+            Expression e = ((ExpressionStmt) s).getExpression();
+            if (e instanceof VariableDeclarationExpr) {
+                varDecl((VariableDeclarationExpr) e, x, b, ind);
+            } else {
+                b.append(ind).append(exprStmt(e, x)).append(";\n");
+            }
+        } else if (s instanceof IfStmt) {
+            IfStmt is = (IfStmt) s;
+            b.append(ind);
+            while (true) {
+                b.append("if (").append(cond(is.getCondition(), x)).append(")");
+                braced(is.getThenStmt(), x, b, ind);
+                if (!is.getElseStmt().isPresent()) break;
+                Statement el = is.getElseStmt().get();
+                if (el instanceof IfStmt) { b.append(" else "); is = (IfStmt) el; continue; }
+                b.append(" else");
+                braced(el, x, b, ind);
+                break;
+            }
+            b.append('\n');
+        } else if (s instanceof WhileStmt) {
+            WhileStmt w = (WhileStmt) s;
+            loop(null, "while (" + cond(w.getCondition(), x) + ")", w.getBody(), null, x, b, ind);
+        } else if (s instanceof DoStmt) {
+            DoStmt d = (DoStmt) s;
+            loop(null, "do", d.getBody(), d.getCondition(), x, b, ind);
+        } else if (s instanceof ForStmt) {
+            forStmt(null, (ForStmt) s, x, b, ind);
+        } else if (s instanceof ForEachStmt) {
+            forEach(null, (ForEachStmt) s, x, b, ind);
+        } else if (s instanceof LabeledStmt) {
+            labeled((LabeledStmt) s, x, b, ind);
+        } else if (s instanceof ReturnStmt) {
+            ReturnStmt r = (ReturnStmt) s;
+            if (!r.getExpression().isPresent()) { b.append(ind).append("return;\n"); return; }
+            if (x.isCtor) throw fail("return value in constructor", s);
+            Expression re = r.getExpression().get();
+            b.append(ind).append("return ").append(exprTo(re, x.returnType, x)).append(";\n");
+        } else if (s instanceof BreakStmt) {
+            BreakStmt bs = (BreakStmt) s;
+            if (!bs.getLabel().isPresent()) { b.append(ind).append("break;\n"); return; }
+            b.append(ind).append("goto ").append(labelTarget(bs.getLabel().get().asString(), 1, x, s)).append(";\n");
+        } else if (s instanceof ContinueStmt) {
+            ContinueStmt cs = (ContinueStmt) s;
+            if (!cs.getLabel().isPresent()) { b.append(ind).append("continue;\n"); return; }
+            b.append(ind).append("goto ").append(labelTarget(cs.getLabel().get().asString(), 2, x, s)).append(";\n");
+        } else if (s instanceof ThrowStmt) {
+            b.append(ind).append(throwStmt((ThrowStmt) s, x)).append(";\n");
+        } else if (s instanceof TryStmt) {
+            tryStmt((TryStmt) s, x, b, ind);
+        } else if (s instanceof SwitchStmt) {
+            switchStmt((SwitchStmt) s, x, b, ind);
+        } else if (s instanceof SynchronizedStmt) {
+            SynchronizedStmt ss = (SynchronizedStmt) s;
+            b.append(ind).append("{\n").append(ind).append("    JSYNCHRONIZED(").append(monitorOf(ss.getExpression(), x)).append(");\n");
+            blockBody(ss.getBody(), x, b, ind + "    ");
+            b.append(ind).append("}\n");
+        } else if (s instanceof EmptyStmt) {
+            b.append(ind).append(";\n");
+        } else if (s instanceof ExplicitConstructorInvocationStmt) {
+            throw fail("constructor call not first", s);
+        } else {
+            throw fail("statement " + s.getClass().getSimpleName(), s);
+        }
+    }
+
+    static MethodInfo enclosingMethod(Node n, Tx x) {
+        Optional<MethodDeclaration> md = n.findAncestor(MethodDeclaration.class);
+        if (!md.isPresent()) return null;
+        for (MethodInfo m : x.t.methods) if (m.decl == md.get()) return m;
+        return null;
+    }
+
+    static String monitorOf(Expression e, Tx x) {
+        if (e instanceof ThisExpr && !((ThisExpr) e).getTypeName().isPresent()) {
+            if (!x.t.hasSyncInstance) throw fail("synchronized(this) without a monitor member", e);
+            return "this->monitor";
+        }
+        if (e instanceof ClassExpr) {
+            Type ty = ((ClassExpr) e).getType();
+            JT j = jt(ty, x.t);
+            if (j.rt4() == null || !j.rt4().hasSyncStatic) throw fail("synchronized(X.class) without a classMonitor", e);
+            x.include(j.rt4());
+            return j.rt4().cppName + "::classMonitor";
+        }
+        E o = expr(e, x);
+        if (o.t.rt4() == null || !o.t.rt4().hasSyncInstance) throw fail("synchronized on an object without a monitor member", e);
+        return o.c + "->monitor";
+    }
+
+    static void varDecl(VariableDeclarationExpr vd, Tx x, StringBuilder b, String ind) {
+        for (VariableDeclarator v : vd.getVariables()) {
+            JT ty = x.need(jt(v.getType(), x.t));
+            String init;
+            if (v.getInitializer().isPresent()) init = exprTo(v.getInitializer().get(), ty, x);
+            else init = ty.isPrim() ? zeroOf(ty) : null;
+            Local l = x.declare(v.getNameAsString(), ty);
+            b.append(ind).append(cpp(ty, x.t)).append(' ').append(l.cpp);
+            if (init != null) b.append(" = ").append(init);
+            b.append(";\n");
+        }
+    }
+
+    static String zeroOf(JT t) {
+        if (t.isBool()) return "false";
+        return "0";
+    }
+
+    // Loops. label: {java label, break target, continue target} when labelled.
+    static void loop(String[] label, String head, Statement body, Expression doCond, Tx x, StringBuilder b, String ind) {
+        b.append(ind).append(head);
+        if (label != null && label[2] != null) {
+            b.append(" {\n").append(ind).append("    {\n");
+            x.push();
+            if (body instanceof BlockStmt) blockBody((BlockStmt) body, x, b, ind + "        ");
+            else stmt(body, x, b, ind + "        ");
+            x.pop();
+            b.append(ind).append("    }\n").append(ind).append("    ").append(label[2]).append(":;\n").append(ind).append("}");
+        } else {
+            braced(body, x, b, ind);
+        }
+        if (doCond != null) b.append(" while (").append(cond(doCond, x)).append(");");
+        b.append('\n');
+        if (label != null && label[1] != null) b.append(ind).append(label[1]).append(":;\n");
+    }
+
+    static void forStmt(String[] label, ForStmt f, Tx x, StringBuilder b, String ind) {
+        x.push();
+        StringBuilder init = new StringBuilder();
+        boolean wrapped = false;
+        NodeList<Expression> in = f.getInitialization();
+        if (in.size() == 1 && in.get(0) instanceof VariableDeclarationExpr) {
+            VariableDeclarationExpr vd = (VariableDeclarationExpr) in.get(0);
+            List<String> parts = new ArrayList<>();
+            String ty = null;
+            for (VariableDeclarator v : vd.getVariables()) {
+                JT j = jt(v.getType(), x.t);
+                String c = cpp(j, x.t);
+                if (ty != null && !ty.equals(c)) throw fail("for-init declares different types", f);
+                ty = c;
+                String iv = v.getInitializer().isPresent() ? exprTo(v.getInitializer().get(), j, x) : zeroOf(j);
+                Local l = x.declare(v.getNameAsString(), j);
+                parts.add((parts.isEmpty() ? "" : "") + l.cpp + " = " + iv);
+            }
+            init.append(ty).append(' ').append(String.join(", ", parts));
+        } else {
+            List<String> parts = new ArrayList<>();
+            for (Expression e : in) {
+                if (e instanceof VariableDeclarationExpr) throw fail("mixed for-init", f);
+                parts.add(exprStmt(e, x));
+            }
+            init.append(String.join(", ", parts));
+        }
+        String c = f.getCompare().isPresent() ? cond(f.getCompare().get(), x) : "";
+        List<String> upd = new ArrayList<>();
+        for (Expression e : f.getUpdate()) upd.add(exprStmt(e, x));
+        loop(label, "for (" + init + "; " + c + "; " + String.join(", ", upd) + ")", f.getBody(), null, x, b, ind);
+        x.pop();
+    }
+
+    static void forEach(String[] label, ForEachStmt f, Tx x, StringBuilder b, String ind) {
+        E it = expr(f.getIterable(), x);
+        if (it.t.kind != JT.ARRAY) throw fail("for-each over a non-array", f);
+        x.push();
+        VariableDeclarator v = f.getVariable().getVariables().get(0);
+        JT j = jt(v.getType(), x.t);
+        Local l = x.declare(v.getNameAsString(), j);
+        loop(label, "for (" + cpp(j, x.t) + " " + l.cpp + " : " + it.c + ")", f.getBody(), null, x, b, ind);
+        x.pop();
+    }
+
+    static void labeled(LabeledStmt ls, Tx x, StringBuilder b, String ind) {
+        String name = ls.getLabel().asString();
+        Statement s = ls.getStatement();
+        boolean brk = false, cont = false;
+        for (BreakStmt bs : s.findAll(BreakStmt.class)) if (bs.getLabel().isPresent() && bs.getLabel().get().asString().equals(name)) brk = true;
+        for (ContinueStmt cs : s.findAll(ContinueStmt.class)) if (cs.getLabel().isPresent() && cs.getLabel().get().asString().equals(name)) cont = true;
+        int n = ++x.labelSeq;
+        String[] label = {name, brk ? name + "_break" + n : null, cont ? name + "_continue" + n : null};
+        x.labels.push(label);
+        try {
+            if (s instanceof ForStmt) forStmt(label, (ForStmt) s, x, b, ind);
+            else if (s instanceof ForEachStmt) forEach(label, (ForEachStmt) s, x, b, ind);
+            else if (s instanceof WhileStmt) loop(label, "while (" + cond(((WhileStmt) s).getCondition(), x) + ")", ((WhileStmt) s).getBody(), null, x, b, ind);
+            else if (s instanceof DoStmt) loop(label, "do", ((DoStmt) s).getBody(), ((DoStmt) s).getCondition(), x, b, ind);
+            else {
+                if (cont) throw fail("continue to a non-loop label", ls);
+                stmt(s, x, b, ind);
+                if (brk) b.append(ind).append(label[1]).append(":;\n");
+            }
+        } finally {
+            x.labels.pop();
+        }
+    }
+
+    static String labelTarget(String name, int which, Tx x, Node n) {
+        for (String[] l : x.labels) if (l[0].equals(name)) {
+            if (l[which] == null) throw fail("label target", n);
+            return l[which];
+        }
+        throw fail("unknown label " + name, n);
+    }
+
+    static final Set<String> JVM_EXCEPTIONS = new HashSet<>(Arrays.asList(
+            "Throwable", "Exception", "Error", "OutOfMemoryError", "RuntimeException", "NullPointerException",
+            "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException", "NegativeArraySizeException",
+            "ArithmeticException", "IllegalArgumentException", "NumberFormatException", "IllegalStateException",
+            "ClassCastException", "IOException", "EOFException", "InterruptedException", "DataFormatException"));
+
+    static String exceptionCpp(Type ty, Tx x, Node n) {
+        if (!(ty instanceof ClassOrInterfaceType)) throw fail("exception type " + ty, n);
+        Ref r = resolve((ClassOrInterfaceType) ty, x.t);
+        if (r.ext == null) throw fail("rt4 exception type " + ty, n);
+        String simple = r.ext.substring(r.ext.lastIndexOf('.') + 1);
+        if (!JVM_EXCEPTIONS.contains(simple)) throw fail("exception type " + r.ext, n);
+        return "jvm::" + simple;
+    }
+
+    static String throwStmt(ThrowStmt t, Tx x) {
+        Expression e = t.getExpression();
+        if (e instanceof ObjectCreationExpr) {
+            ObjectCreationExpr oc = (ObjectCreationExpr) e;
+            String ex = exceptionCpp(oc.getType(), x, t);
+            if (oc.getArguments().isEmpty()) return "throw " + ex + "()";
+            if (oc.getArguments().size() == 1) {
+                E a = expr(oc.getArguments().get(0), x);
+                if (a.t.isString()) return "throw " + ex + "(" + a.c + ")";
+            }
+            throw fail("exception constructor arguments", t);
+        }
+        if (e instanceof NameExpr && x.catchParams.contains(((NameExpr) e).getNameAsString())
+                && x.local(((NameExpr) e).getNameAsString()) != null) {
+            // rethrowing the caught exception; only exact when it is the innermost handler's
+            Optional<CatchClause> cc = t.findAncestor(CatchClause.class);
+            if (cc.isPresent() && cc.get().getParameter().getNameAsString().equals(((NameExpr) e).getNameAsString())) return "throw";
+        }
+        throw fail("throw of an expression", t);
+    }
+
+    static void tryStmt(TryStmt ts, Tx x, StringBuilder b, String ind) {
+        if (!ts.getResources().isEmpty()) throw fail("try-with-resources", ts);
+        if (ts.getFinallyBlock().isPresent()) throw fail("finally", ts);
+        b.append(ind).append("try {\n");
+        blockBody(ts.getTryBlock(), x, b, ind + "    ");
+        b.append(ind).append("}");
+        for (CatchClause cc : ts.getCatchClauses()) {
+            Parameter p = cc.getParameter();
+            List<Type> alts = new ArrayList<>();
+            if (p.getType() instanceof UnionType) alts.addAll(((UnionType) p.getType()).getElements());
+            else alts.add(p.getType());
+            String pn = p.getNameAsString();
+            boolean used = false;
+            for (NameExpr ne : cc.getBody().findAll(NameExpr.class)) if (ne.getNameAsString().equals(pn)) used = true;
+            for (Type alt : alts) {
+                String ex = exceptionCpp(alt, x, cc);
+                x.push();
+                String cppName = safeName(pn);
+                if (used) {
+                    Ref r = new Ref();
+                    r.ext = "jvm.exception";
+                    x.scopes.peek().put(pn, new Local(cppName, JT.cls(r)));
+                    x.catchParams.add(pn);
+                }
+                b.append(" catch (const ").append(ex).append("&").append(used ? " " + cppName : "").append(") {\n");
+                for (Statement s : cc.getBody().getStatements()) stmt(s, x, b, ind + "    ");
+                b.append(ind).append("}");
+                x.pop();
+            }
+        }
+        b.append('\n');
+    }
+
+    static void switchStmt(SwitchStmt sw, Tx x, StringBuilder b, String ind) {
+        E sel = expr(sw.getSelector(), x);
+        if (!sel.t.isIntegral()) throw fail("switch on " + (sel.t.isPrim() ? sel.t.prim : "a reference"), sw);
+        b.append(ind).append("switch (").append(sel.c).append(") {\n");
+        x.push();   // Java: one scope for the whole switch block
+        for (SwitchEntry en : sw.getEntries()) {
+            if (en.getType() != SwitchEntry.Type.STATEMENT_GROUP) throw fail("arrow switch", sw);
+            if (en.getLabels().isEmpty()) b.append(ind).append("default:\n");
+            for (Expression l : en.getLabels()) b.append(ind).append("case ").append(caseLabel(l, x)).append(":\n");
+            boolean decl = false;
+            for (Statement s : en.getStatements())
+                if (s instanceof ExpressionStmt && ((ExpressionStmt) s).getExpression() instanceof VariableDeclarationExpr) decl = true;
+            if (decl) {
+                b.append(ind).append("    {\n");
+                for (Statement s : en.getStatements()) stmt(s, x, b, ind + "        ");
+                b.append(ind).append("    }\n");
+            } else {
+                for (Statement s : en.getStatements()) stmt(s, x, b, ind + "    ");
+            }
+        }
+        x.pop();
+        b.append(ind).append("}\n");
+    }
+
+    static String caseLabel(Expression l, Tx x) {
+        Object v = constValue(l, x);
+        if (v == null) throw fail("non-constant case label", l);
+        if (v instanceof Character) return Integer.toString((int) (Character) v);
+        if (v instanceof Integer) return intLit((Integer) v);
+        throw fail("case label type", l);
+    }
+
+    // ---- expressions -------------------------------------------------------------
+
+    static String cond(Expression e, Tx x) {
+        E c = expr(e, x);
+        if (!c.t.isBool()) throw fail("non-boolean condition", e);
+        return c.c;
+    }
+
+    // an expression evaluated for its side effects
+    static String exprStmt(Expression e, Tx x) {
+        return expr(e, x).c;
+    }
+
+    // Constant value of an expression (Java constant expression), or null.
+    static Object constValue(Expression e, Tx x) {
+        for (NameExpr ne : e.findAll(NameExpr.class)) if (x.local(ne.getNameAsString()) != null) return null;
+        if (e instanceof NameExpr && x.local(((NameExpr) e).getNameAsString()) != null) return null;
+        try {
+            return eval(e, x.t, new HashSet<FieldInfo>());
+        } catch (NotConst | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    static List<E> args(NodeList<Expression> in, Tx x) {
+        List<E> r = new ArrayList<>();
+        for (Expression a : in) {
+            if (a instanceof ArrayInitializerExpr || a instanceof LambdaExpr || a instanceof MethodReferenceExpr) throw fail("argument kind", a);
+            r.add(expr(a, x));
+        }
+        return r;
+    }
+
+    static String joinArgs(List<E> args, List<String> cppTypes, List<JT> javaTypes, boolean overloaded, Tx x) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < args.size(); i++) out.add(coerce(args.get(i), javaTypes.get(i), overloaded, x));
+        return String.join(", ", out);
+    }
+
+    // Convert an expression for an assignment/argument/return context of type `to`.
+    static String coerce(E e, JT to, boolean explicit, Tx x) {
+        if (to.isPrim()) {
+            if (!e.t.isPrim()) throw new Untranslatable("boxing");
+            if (e.t.prim.equals(to.prim)) return e.c;
+            if (to.isBool() || e.t.isBool()) throw new Untranslatable("boolean conversion");
+            if (e.t.isFloating() && to.isIntegral()) throw new Untranslatable("implicit float->int");
+            return "(" + cpp(to, x.t) + ")" + paren(e.c);
+        }
+        if (e.t.kind == JT.NULL) return explicit ? cpp(to, x.t) + "()" : "nullptr";
+        if (e.t.isPrim()) throw new Untranslatable("boxing");
+        if (to.isObject() && e.t.kind == JT.ARRAY) return e.c + ".toObject()";
+        if (to.isString() != e.t.isString()) throw new Untranslatable("String conversion");
+        if (e.isThis) return cpp(to, x.t) + "(" + e.c + ")";
+        if (explicit && !sameJT(e.t, to, x.t)) return cpp(to, x.t) + "(" + e.c + ")";
+        return e.c;
+    }
+
+    static String paren(String c) {
+        return isSimple(c) ? c : "(" + c + ")";
+    }
+
+    static boolean isSimple(String c) {
+        if (c.matches("[A-Za-z_][A-Za-z_0-9:]*|-?[0-9][0-9A-Za-z_.]*")) return true;
+        if (c.startsWith("(") && matchingParen(c, 0) == c.length() - 1) return true;
+        // a call / member chain without top-level operators
+        int depth = 0;
+        for (int i = 0; i < c.length(); i++) {
+            char ch = c.charAt(i);
+            if (ch == '(' || ch == '[' || ch == '{') depth++;
+            else if (ch == ')' || ch == ']' || ch == '}') depth--;
+            else if (depth == 0) {
+                if (ch == '"' ) return false;
+                if (Character.isLetterOrDigit(ch) || ch == '_' || ch == ':' || ch == '.') continue;
+                if (ch == '-' && i + 1 < c.length() && c.charAt(i + 1) == '>') { i++; continue; }
+                if (ch == '<' || ch == '>') continue;   // template arguments
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static int matchingParen(String c, int open) {
+        int depth = 0;
+        boolean str = false;
+        for (int i = open; i < c.length(); i++) {
+            char ch = c.charAt(i);
+            if (str) { if (ch == '\\') i++; else if (ch == '"') str = false; continue; }
+            if (ch == '"') str = true;
+            else if (ch == '(') depth++;
+            else if (ch == ')') { depth--; if (depth == 0) return i; }
+        }
+        return -1;
+    }
+
+    // expression with a known target type (array initializers need it)
+    static String exprTo(Expression e, JT to, Tx x) {
+        if (e instanceof ArrayInitializerExpr) return arrayInit((ArrayInitializerExpr) e, to, x);
+        E v = expr(e, x);
+        if (to.isPrim() && v.t.isPrim() && !v.t.prim.equals(to.prim)) {
+            // constants may narrow in assignments (byte b = 5; char c = 65;)
+            if (v.t.isFloating() && to.isIntegral()) throw fail("implicit float->int", e);
+            return "(" + cpp(to, x.t) + ")" + paren(v.c);
+        }
+        if (v.t.kind == JT.CLASS && to.kind == JT.CLASS && v.t.rt4() != null && to.rt4() != null && v.t.rt4() != to.rt4())
+            return v.isThis ? cpp(to, x.t) + "(" + v.c + ")" : v.c;
+        return coerce(v, to, false, x);
+    }
+
+    static String arrayInit(ArrayInitializerExpr ai, JT to, Tx x) {
+        if (to.kind != JT.ARRAY) throw fail("array initializer for a non-array", ai);
+        if (ai.getValues().isEmpty()) return cpp(to, x.t) + "(0)";
+        List<String> vals = new ArrayList<>();
+        for (Expression v : ai.getValues()) vals.add(exprTo(v, to.elem, x));
+        return cpp(to, x.t) + "{" + String.join(", ", vals) + "}";
+    }
+
+    static E expr(Expression e, Tx x) {
+        if (e instanceof EnclosedExpr) {
+            E in = expr(((EnclosedExpr) e).getInner(), x);
+            if (in.typeRef != null || in.extType != null) return in;
+            E r = new E("(" + in.c + ")", in.t);
+            return r;
+        }
+        if (e instanceof IntegerLiteralExpr) {
+            Number n = ((IntegerLiteralExpr) e).asNumber();
+            if (n instanceof Long) throw fail("2147483648 outside unary minus", e);
+            return new E(intLitText(((IntegerLiteralExpr) e).getValue(), n.intValue()), JT.INT);
+        }
+        if (e instanceof LongLiteralExpr) {
+            Number n = ((LongLiteralExpr) e).asNumber();
+            if (n instanceof BigInteger) throw fail("2^63 outside unary minus", e);
+            return new E(longLit(n.longValue()), JT.LONG);
+        }
+        if (e instanceof DoubleLiteralExpr) {
+            String v = ((DoubleLiteralExpr) e).getValue().replace("_", "");
+            char last = Character.toLowerCase(v.charAt(v.length() - 1));
+            if (last == 'f') return new E(floatLit(Float.parseFloat(v)), JT.FLOAT);
+            return new E(doubleLit(Double.parseDouble(v)), JT.DOUBLE);
+        }
+        if (e instanceof CharLiteralExpr) {
+            char ch = ((CharLiteralExpr) e).asChar();
+            String c = ch >= 0x20 && ch < 0x7f && ch != '\'' && ch != '\\' && ch != '?' ? "(jchar)'" + ch + "'" : "(jchar)" + (int) ch;
+            return new E(c, JT.CHAR);
+        }
+        if (e instanceof StringLiteralExpr) return new E("jvm::String(" + stringLit(((StringLiteralExpr) e).asString()) + ")", JT.string());
+        if (e instanceof BooleanLiteralExpr) return new E(((BooleanLiteralExpr) e).getValue() ? "true" : "false", JT.BOOL);
+        if (e instanceof NullLiteralExpr) return new E("nullptr", JT.NUL);
+        if (e instanceof NameExpr) return name((NameExpr) e, x);
+        if (e instanceof ThisExpr) {
+            if (((ThisExpr) e).getTypeName().isPresent()) throw fail("Outer.this", e);
+            if (x.isStatic) throw fail("this in static", e);
+            x.thisAsValue = true;
+            E r = new E("this", JT.cls(Ref.ofRt4(x.t)));
+            r.isThis = true;
+            return r;
+        }
+        if (e instanceof FieldAccessExpr) return fieldAccess((FieldAccessExpr) e, x);
+        if (e instanceof ArrayAccessExpr) {
+            ArrayAccessExpr aa = (ArrayAccessExpr) e;
+            E a = expr(aa.getName(), x);
+            if (a.t == null || a.t.kind != JT.ARRAY) throw fail("indexing a non-array", e);
+            E i = expr(aa.getIndex(), x);
+            if (!i.t.isIntegral() || i.t.is("long")) throw fail("array index type", e);
+            return new E(a.c + "[" + i.c + "]", a.t.elem);
+        }
+        if (e instanceof MethodCallExpr) return call((MethodCallExpr) e, x);
+        if (e instanceof ObjectCreationExpr) return creation((ObjectCreationExpr) e, x);
+        if (e instanceof ArrayCreationExpr) return arrayCreation((ArrayCreationExpr) e, x);
+        if (e instanceof CastExpr) return cast((CastExpr) e, x);
+        if (e instanceof InstanceOfExpr) {
+            InstanceOfExpr io = (InstanceOfExpr) e;
+            if (io.getPattern().isPresent()) throw fail("instanceof pattern", e);
+            E v = expr(io.getExpression(), x);
+            JT ty = jt(io.getType(), x.t);
+            if (ty.kind == JT.ARRAY) {
+                if (!v.t.isObject()) throw fail("instanceof array on non-Object", e);
+                return new E(cpp(ty, x.t) + "::isInstance(" + v.c + ")", JT.BOOL);
+            }
+            if (ty.rt4() == null) throw fail("instanceof " + io.getType(), e);
+            x.include(ty.rt4());
+            return new E("jvm::instanceOf<" + ty.rt4().cppName + ">(" + v.c + ")", JT.BOOL);
+        }
+        if (e instanceof ConditionalExpr) return conditional((ConditionalExpr) e, x);
+        if (e instanceof BinaryExpr) return binary((BinaryExpr) e, x);
+        if (e instanceof UnaryExpr) return unary((UnaryExpr) e, x);
+        if (e instanceof AssignExpr) return assign((AssignExpr) e, x);
+        throw fail("expression " + e.getClass().getSimpleName(), e);
+    }
+
+    static String intLitText(String text, int v) {
+        String t = text.replace("_", "");
+        if (v >= 0 && (t.startsWith("0x") || t.startsWith("0X"))) return t;
+        return intLit(v);
+    }
+
+    static E name(NameExpr ne, Tx x) {
+        String n = ne.getNameAsString();
+        Local l = x.local(n);
+        if (l != null) return new E(l.cpp, l.type);
+        FieldInfo f = lookupField(n, x.t);
+        if (f != null) return fieldE(f, null, x, ne);
+        Ref r = resolveSimpleQuiet(n, x.t);
+        if (r != null && r.rt4 != null) return typeE(r.rt4);
+        if (Character.isUpperCase(n.charAt(0))) {
+            Ref er = resolveSimple(n, x.t);
+            if (er.ext != null) return extE(er.ext);
+        }
+        throw fail("unresolved name " + n, ne);
+    }
+
+    // access to field f; scope is the translated object expression, or null for this/static
+    static E fieldE(FieldInfo f, E scope, Tx x, Node n) {
+        JT ty = x.need(jt(f.type, f.owner));
+        if (f.isStatic) {
+            x.include(f.owner);
+            return new E(f.owner.cppName + "::" + f.cppName, ty);
+        }
+        if (scope == null) {
+            if (x.isStatic) throw fail("instance field " + f.javaName + " in a static context", n);
+            if (!isSubclass(x.t, f.owner)) throw fail("outer instance field " + f.javaName, n);
+            return new E("this->" + f.cppName, ty);
+        }
+        x.include(f.owner);
+        return new E((scope.isThis ? "this" : scope.c) + "->" + f.cppName, ty);
+    }
+
+    static E fieldAccess(FieldAccessExpr fa, Tx x) {
+        String n = fa.getNameAsString();
+        Expression sc = fa.getScope();
+        if (sc instanceof ThisExpr && !((ThisExpr) sc).getTypeName().isPresent()) {
+            if (x.isStatic) throw fail("this in static", fa);
+            FieldInfo f = lookupFieldIn(n, x.t);
+            if (f == null) throw fail("no field " + n, fa);
+            if (f.isStatic) return fieldE(f, null, x, fa);
+            return new E("this->" + f.cppName, x.need(jt(f.type, f.owner)));
+        }
+        if (sc instanceof SuperExpr) {
+            TypeInfo st = x.t.superType();
+            FieldInfo f = st == null ? null : lookupFieldIn(n, st);
+            if (f == null) throw fail("super field " + n, fa);
+            if (f.isStatic) return fieldE(f, null, x, fa);
+            return new E("this->" + f.cppName, jt(f.type, f.owner));
+        }
+        E s = expr(sc, x);
+        if (s.typeRef != null) {
+            FieldInfo f = lookupFieldIn(n, s.typeRef);
+            if (f != null) {
+                if (!f.isStatic) throw fail("instance field through a type", fa);
+                return fieldE(f, null, x, fa);
+            }
+            TypeInfo nested = types.get(s.typeRef.javaName + "." + n);
+            if (nested != null) return typeE(nested);
+            throw fail("no static field " + n + " in " + s.typeRef.javaName, fa);
+        }
+        if (s.extType != null) {
+            Object c = libraryConstant(s.extType.substring(s.extType.lastIndexOf('.') + 1), n);
+            if (c != null) return new E(literalOf(c), c instanceof Integer ? JT.INT : c instanceof Long ? JT.LONG
+                    : c instanceof Float ? JT.FLOAT : c instanceof Double ? JT.DOUBLE : c instanceof Character ? JT.CHAR : JT.INT);
+            throw fail("JDK field " + s.extType + "." + n, fa);
+        }
+        if (s.t.kind == JT.ARRAY && n.equals("length")) return new E(s.c + ".length()", JT.INT);
+        if (s.t.rt4() != null) {
+            FieldInfo f = lookupFieldIn(n, s.t.rt4());
+            if (f == null) throw fail("no field " + n + " in " + s.t.rt4().javaName, fa);
+            if (f.isStatic) return fieldE(f, null, x, fa);
+            return fieldE(f, s, x, fa);
+        }
+        throw fail("field access on " + (s.t.kind == JT.CLASS ? (s.t.ext() != null ? s.t.ext() : "String/Object") : "?"), fa);
+    }
+
+    // ---- calls ---------------------------------------------------------------------
+
+    static List<MethodInfo> candidates(TypeInfo t, String name) {
+        List<MethodInfo> out = new ArrayList<>();
+        List<TypeInfo> chain = new ArrayList<>();
+        chain.add(t);
+        chain.addAll(rt4Ancestors(t));
+        Set<String> seen = new HashSet<>();
+        for (TypeInfo c : chain)
+            for (MethodInfo m : c.methods)
+                if (m.javaName.equals(name) && seen.add(m.cppName + m.paramTypes)) out.add(m);
+        return out;
+    }
+
+    static MethodInfo pick(List<MethodInfo> cands, List<E> args, Node n, Tx x) {
+        MethodInfo best = null;
+        int bestScore = -1;
+        boolean tie = false;
+        for (MethodInfo m : cands) {
+            if (m.decl.getParameters().size() != args.size()) continue;
+            List<JT> ps = methodParamJTs(m);
+            int sc = 0;
+            for (int i = 0; i < args.size() && sc >= 0; i++) {
+                int s = score(args.get(i).t, ps.get(i), x.t);
+                sc = s < 0 ? -1 : sc + s;
+            }
+            if (sc < 0) continue;
+            if (sc > bestScore) { best = m; bestScore = sc; tie = false; }
+            else if (sc == bestScore) tie = true;
+        }
+        if (best == null) throw fail("no matching method", n);
+        if (tie) throw fail("ambiguous overload", n);
+        return best;
+    }
+
+    static CtorInfo pickCtor(TypeInfo t, List<E> args, Node n) {
+        if (t.ctors.isEmpty() && args.isEmpty()) {   // Java's implicit default constructor (synthesized later)
+            CtorInfo c = new CtorInfo();
+            c.owner = t;
+            return c;
+        }
+        CtorInfo best = null;
+        int bestScore = -1;
+        boolean tie = false;
+        for (CtorInfo c : t.ctors) {
+            int np = c.decl == null ? 0 : c.decl.getParameters().size();
+            if (np != args.size()) continue;
+            List<JT> ps = ctorParamJTs(c);
+            int sc = 0;
+            for (int i = 0; i < args.size() && sc >= 0; i++) {
+                int s = score(args.get(i).t, ps.get(i), t);
+                sc = s < 0 ? -1 : sc + s;
+            }
+            if (sc < 0) continue;
+            if (sc > bestScore) { best = c; bestScore = sc; tie = false; }
+            else if (sc == bestScore) tie = true;
+        }
+        if (best == null) throw fail("no matching constructor of " + t.javaName, n);
+        if (tie) throw fail("ambiguous constructor", n);
+        return best;
+    }
+
+    static boolean overloaded(MethodInfo m) {
+        int n = 0;
+        for (MethodInfo o : candidates(m.owner, m.javaName)) if (o.decl.getParameters().size() == m.decl.getParameters().size()) n++;
+        return n > 1;
+    }
+
+    static E invoke(MethodInfo m, String prefix, List<E> args, Tx x) {
+        String a = joinArgs(args, m.paramTypes, methodParamJTs(m), overloaded(m), x);
+        JT rt = x.need(jt(m.decl.getType(), m.owner));
+        String c = prefix + m.cppName + "(" + a + ")";
+        if (m.coveriantNote != null && rt.rt4() != null) c = "jvm::jcast<" + rt.rt4().cppName + ">(" + c + ")";
+        return new E(c, rt);
+    }
+
+    static E call(MethodCallExpr mc, Tx x) {
+        String name = mc.getNameAsString();
+        if (!mc.getScope().isPresent()) {
+            List<E> args = args(mc.getArguments(), x);
+            for (TypeInfo c = x.t; c != null; c = c.outer) {
+                List<MethodInfo> cands = candidates(c, name);
+                if (cands.isEmpty()) continue;
+                MethodInfo m = pick(cands, args, mc, x);
+                if (m.isStatic) { x.include(m.owner); return invoke(m, m.owner.cppName + "::", args, x); }
+                if (c != x.t) throw fail("outer instance method", mc);
+                if (x.isStatic) throw fail("instance method in a static context", mc);
+                return invoke(m, "this->", args, x);
+            }
+            throw fail("unresolved method " + name, mc);
+        }
+        Expression sc = mc.getScope().get();
+        if (sc instanceof SuperExpr) {
+            TypeInfo st = x.t.superType();
+            if (st == null) throw fail("super call to a JDK class", mc);
+            List<E> args = args(mc.getArguments(), x);
+            MethodInfo m = pick(candidates(st, name), args, mc, x);
+            x.include(m.owner);
+            return invoke(m, st.cppName + "::", args, x);
+        }
+        if (sc instanceof ThisExpr && !((ThisExpr) sc).getTypeName().isPresent()) {
+            if (x.isStatic) throw fail("this in static", mc);
+            List<E> args = args(mc.getArguments(), x);
+            MethodInfo m = pick(candidates(x.t, name), args, mc, x);
+            if (m.isStatic) return invoke(m, m.owner.cppName + "::", args, x);
+            return invoke(m, "this->", args, x);
+        }
+        E s = expr(sc, x);
+        if (s.typeRef != null) {
+            List<E> args = args(mc.getArguments(), x);
+            MethodInfo m = pick(candidates(s.typeRef, name), args, mc, x);
+            if (!m.isStatic) throw fail("instance method through a type", mc);
+            x.include(m.owner);
+            return invoke(m, m.owner.cppName + "::", args, x);
+        }
+        if (s.extType != null) return jdkStatic(s.extType, name, args(mc.getArguments(), x), mc, x);
+        if (s.t.kind == JT.ARRAY) {
+            if (name.equals("clone") && mc.getArguments().isEmpty()) return new E(s.c + ".clone()", s.t);
+            throw fail("array method " + name, mc);
+        }
+        if (s.t.isString()) {
+            List<E> args = args(mc.getArguments(), x);
+            if (name.equals("equals") && args.size() == 1 && args.get(0).t.isString()) return new E("(" + s.c + " == " + args.get(0).c + ")", JT.BOOL);
+            throw fail("String." + name, mc);
+        }
+        if (s.t.rt4() != null) {
+            List<E> args = args(mc.getArguments(), x);
+            List<MethodInfo> cands = candidates(s.t.rt4(), name);
+            if (cands.isEmpty()) throw fail("method " + name + " not in " + s.t.rt4().javaName + " (JDK superclass?)", mc);
+            MethodInfo m = pick(cands, args, mc, x);
+            x.include(s.t.rt4());
+            x.include(m.owner);
+            if (m.isStatic) return invoke(m, m.owner.cppName + "::", args, x);
+            return invoke(m, (s.isThis ? "this" : s.c) + "->", args, x);
+        }
+        if ("jvm.exception".equals(s.t.ext()) && name.equals("printStackTrace") && mc.getArguments().isEmpty())
+            return new E("jvm::printStackTrace(" + s.c + ")", JT.VOID_T);
+        if ("java.util.Random".equals(s.t.ext())) {
+            List<E> args = args(mc.getArguments(), x);
+            if (name.equals("nextInt") && args.size() <= 1) return new E(s.c + "->nextInt(" + (args.isEmpty() ? "" : args.get(0).c) + ")", JT.INT);
+        }
+        throw fail("call " + name + " on " + (s.t.ext() != null ? s.t.ext() : s.t.isObject() ? "Object" : "?"), mc);
+    }
+
+    static E jdkStatic(String cls, String name, List<E> args, Node n, Tx x) {
+        String k = cls + "." + name + "/" + args.size();
+        switch (k) {
+            case "java.lang.Math.abs/1": {
+                JT t = unaryPromote(args.get(0).t);
+                if (t.is("int")) return new E("jvm::iabs(" + args.get(0).c + ")", JT.INT);
+                if (t.is("long")) return new E("jvm::labs(" + args.get(0).c + ")", JT.LONG);
+                x.sysInclude("<cmath>");
+                return new E("std::fabs(" + args.get(0).c + ")", t);
+            }
+            case "java.lang.Math.min/2":
+            case "java.lang.Math.max/2": {
+                JT t = binaryPromote(args.get(0).t, args.get(1).t);
+                if (!args.get(0).t.isNumeric() || !args.get(1).t.isNumeric()) break;
+                if (t.isFloating()) throw fail("Math.min/max on floating point (NaN/-0 rules)", n);
+                x.sysInclude("<algorithm>");
+                return new E("std::" + name + "<" + cpp(t, x.t) + ">(" + args.get(0).c + ", " + args.get(1).c + ")", t);
+            }
+            case "java.lang.Math.sqrt/1": case "java.lang.Math.sin/1": case "java.lang.Math.cos/1": case "java.lang.Math.tan/1":
+            case "java.lang.Math.atan/1": case "java.lang.Math.asin/1": case "java.lang.Math.acos/1": case "java.lang.Math.exp/1":
+            case "java.lang.Math.log/1": case "java.lang.Math.floor/1": case "java.lang.Math.ceil/1": case "java.lang.Math.atan2/2":
+            case "java.lang.Math.pow/2": {
+                x.sysInclude("<cmath>");
+                List<String> a = new ArrayList<>();
+                for (E e : args) a.add(e.t.is("double") ? e.c : "(jdouble)" + paren(e.c));
+                return new E("std::" + name + "(" + String.join(", ", a) + ")", JT.DOUBLE);
+            }
+            case "java.lang.Math.random/0": return new E("jvm::mathRandom()", JT.DOUBLE);
+            case "java.lang.System.arraycopy/5": {
+                if (args.get(0).t.kind != JT.ARRAY || !sameJT(args.get(0).t, args.get(2).t, x.t)) throw fail("arraycopy types", n);
+                return new E("jvm::arraycopy(" + args.get(0).c + ", " + args.get(1).c + ", " + args.get(2).c + ", " + args.get(3).c + ", " + args.get(4).c + ")", JT.VOID_T);
+            }
+            case "java.lang.System.currentTimeMillis/0": return new E("jvm::currentTimeMillis()", JT.LONG);
+            case "java.lang.System.nanoTime/0": return new E("jvm::nanoTime()", JT.LONG);
+            case "java.util.Arrays.fill/2":
+            case "java.util.Arrays.fill/4": {
+                JT a = args.get(0).t;
+                if (a.kind != JT.ARRAY) break;
+                String ec = cpp(a.elem, x.t);
+                List<String> s = new ArrayList<>();
+                for (int i = 0; i < args.size() - 1; i++) s.add(args.get(i).c);
+                s.add(coerce(args.get(args.size() - 1), a.elem, true, x));
+                return new E("jvm::fill<" + ec + ">(" + String.join(", ", s) + ")", JT.VOID_T);
+            }
+            case "java.lang.Float.floatToRawIntBits/1": case "java.lang.Float.floatToIntBits/1":
+                if (name.equals("floatToIntBits")) throw fail("floatToIntBits (NaN canonicalisation)", n);
+                return new E("jvm::floatToRawIntBits(" + args.get(0).c + ")", JT.INT);
+            case "java.lang.Float.intBitsToFloat/1": return new E("jvm::intBitsToFloat(" + args.get(0).c + ")", JT.FLOAT);
+        }
+        throw fail("JDK call " + cls + "." + name, n);
+    }
+
+    // ---- allocation ------------------------------------------------------------
+
+    static E creation(ObjectCreationExpr oc, Tx x) {
+        if (oc.getAnonymousClassBody().isPresent()) throw fail("anonymous class", oc);
+        if (oc.getScope().isPresent()) throw fail("qualified new", oc);
+        JT ty = jt(oc.getType(), x.t);
+        List<E> args = args(oc.getArguments(), x);
+        if (ty.rt4() != null) {
+            TypeInfo t = ty.rt4();
+            if (t.isAbstract) throw fail("new of abstract", oc);
+            x.include(t);
+            CtorInfo c = pickCtor(t, args, oc);
+            return new E("jvm::jnew<" + t.cppName + ">(" + joinArgs(args, c.paramTypes, ctorParamJTs(c), t.ctors.size() > 1, x) + ")", ty);
+        }
+        if ("java.util.Random".equals(ty.ext())) {
+            if (args.isEmpty()) return new E("jvm::jnew<jvm::JRandom>()", ty);
+            if (args.size() == 1 && args.get(0).t.isIntegral()) return new E("jvm::jnew<jvm::JRandom>((jlong)" + paren(args.get(0).c) + ")", ty);
+        }
+        throw fail("new " + oc.getType(), oc);
+    }
+
+    static E arrayCreation(ArrayCreationExpr ac, Tx x) {
+        JT elem = jt(ac.getElementType(), x.t);
+        int levels = ac.getLevels().size();
+        JT full = elem;
+        for (int i = 0; i < levels; i++) full = JT.array(full);
+        if (ac.getInitializer().isPresent()) return new E(arrayInit(ac.getInitializer().get(), full, x), full);
+        List<String> dims = new ArrayList<>();
+        for (ArrayCreationLevel l : ac.getLevels()) {
+            if (!l.getDimension().isPresent()) break;
+            E d = expr(l.getDimension().get(), x);
+            if (!d.t.isIntegral() || d.t.is("long")) throw fail("array dimension type", ac);
+            dims.add(d.c);
+        }
+        // the type of each allocated innermost-specified level
+        JT inner = full;
+        for (int i = 0; i < dims.size(); i++) inner = inner.elem;
+        String ic = cpp(inner, x.t);
+        if (dims.size() == 1) return new E(cpp(full, x.t) + "(" + dims.get(0) + ")", full);
+        if (dims.size() == 2) return new E("jvm::newArray2D<" + ic + ">(" + dims.get(0) + ", " + dims.get(1) + ")", full);
+        if (dims.size() == 3) return new E("jvm::newArray3D<" + ic + ">(" + dims.get(0) + ", " + dims.get(1) + ", " + dims.get(2) + ")", full);
+        throw fail("array of rank " + dims.size(), ac);
+    }
+
+    // ---- casts -----------------------------------------------------------------
+
+    static E cast(CastExpr ce, Tx x) {
+        JT to = jt(ce.getType(), x.t);
+        E v = expr(ce.getExpression(), x);
+        if (to.isPrim()) {
+            if (!v.t.isPrim()) throw fail("unboxing cast", ce);
+            if (to.isBool() || v.t.isBool()) {
+                if (to.isBool() && v.t.isBool()) return v;
+                throw fail("boolean cast", ce);
+            }
+            String tc = cpp(to, x.t);
+            if (v.t.isFloating() && to.isIntegral()) {
+                String f = v.t.is("float") ? "f" : "d";
+                if (to.is("long")) return new E("jvm::" + f + "2l(" + v.c + ")", to);
+                String i = "jvm::" + f + "2i(" + v.c + ")";
+                return new E(to.is("int") ? i : "(" + tc + ")" + i, to);
+            }
+            return new E("(" + tc + ")" + paren(v.c), to);
+        }
+        if (v.t.kind == JT.NULL) return new E(cpp(to, x.t) + "()", to);
+        if (to.kind == JT.ARRAY) {
+            if (v.t.kind == JT.ARRAY && sameJT(v.t, to, x.t)) return v;
+            if (!v.t.isObject()) throw fail("array cast from " + cpp(v.t, x.t), ce);
+            return new E(cpp(to, x.t) + "::fromObject(" + v.c + ")", to);
+        }
+        if (to.rt4() != null) {
+            x.include(to.rt4());
+            if (v.t.rt4() != null && isSubclass(v.t.rt4(), to.rt4())) {
+                if (v.isThis) return new E(cpp(to, x.t) + "(" + v.c + ")", to);
+                return new E(v.c, to);   // upcast: implicit
+            }
+            if (v.t.kind == JT.ARRAY) throw fail("array to class cast", ce);
+            return new E("jvm::jcast<" + to.rt4().cppName + ">(" + (v.isThis ? cpp(v.t, x.t) + "(this)" : v.c) + ")", to);
+        }
+        if (to.isObject()) {
+            if (v.t.kind == JT.ARRAY) return new E(v.c + ".toObject()", to);
+            return new E(v.isThis ? "jvm::Ref<jvm::JObject>(this)" : v.c, to);
+        }
+        throw fail("cast to " + ce.getType(), ce);
+    }
+
+    // ---- operators -------------------------------------------------------------
+
+    static E conditional(ConditionalExpr ce, Tx x) {
+        String c = cond(ce.getCondition(), x);
+        E a = expr(ce.getThenExpr(), x), b = expr(ce.getElseExpr(), x);
+        JT t;
+        if (a.t.isPrim() && b.t.isPrim()) {
+            if (a.t.isBool() && b.t.isBool()) t = JT.BOOL;
+            else if (a.t.isNumeric() && b.t.isNumeric()) {
+                if (a.t.prim.equals(b.t.prim)) t = a.t;
+                else {
+                    // Java: a constant int fitting the other (byte/short/char) operand's type keeps that type
+                    Object ca = constValue(ce.getThenExpr(), x), cb = constValue(ce.getElseExpr(), x);
+                    if (a.t.is("int") && ca != null && !b.t.is("int") && unaryPromote(b.t).is("int")) throw fail("conditional narrowing", ce);
+                    if (b.t.is("int") && cb != null && !a.t.is("int") && unaryPromote(a.t).is("int")) throw fail("conditional narrowing", ce);
+                    t = binaryPromote(a.t, b.t);
+                }
+            } else throw fail("conditional of mixed kinds", ce);
+            String tc = cpp(t, x.t);
+            String ac = a.t.prim.equals(t.prim) ? a.c : "(" + tc + ")" + paren(a.c);
+            String bc = b.t.prim.equals(t.prim) ? b.c : "(" + tc + ")" + paren(b.c);
+            return new E(c + " ? " + ac + " : " + bc, t);
+        }
+        if (a.t.isPrim() || b.t.isPrim()) throw fail("conditional boxing", ce);
+        if (a.t.kind == JT.NULL && b.t.kind == JT.NULL) return new E(c + " ? nullptr : nullptr", JT.NUL);
+        if (a.t.kind == JT.NULL) t = b.t;
+        else if (b.t.kind == JT.NULL) t = a.t;
+        else if (sameJT(a.t, b.t, x.t)) t = a.t;
+        else if (a.t.rt4() != null && b.t.rt4() != null && isSubclass(a.t.rt4(), b.t.rt4())) t = b.t;
+        else if (a.t.rt4() != null && b.t.rt4() != null && isSubclass(b.t.rt4(), a.t.rt4())) t = a.t;
+        else throw fail("conditional of unrelated reference types", ce);
+        if (t.isString() && (a.t.kind == JT.NULL || b.t.kind == JT.NULL)) throw fail("null String", ce);
+        String tc = cpp(t, x.t);
+        String ac = a.t.kind == JT.NULL ? tc + "()" : sameJT(a.t, t, x.t) && !a.isThis ? a.c : tc + "(" + a.c + ")";
+        String bc = b.t.kind == JT.NULL ? tc + "()" : sameJT(b.t, t, x.t) && !b.isThis ? b.c : tc + "(" + b.c + ")";
+        return new E(c + " ? " + ac + " : " + bc, t);
+    }
+
+    static boolean isDivisorSafe(Expression d, Tx x) {
+        Object v = constValue(d, x);
+        if (!(v instanceof Number) && !(v instanceof Character)) return false;
+        long n = v instanceof Character ? (long) (Character) v : ((Number) v).longValue();
+        return n != 0 && n != -1;
+    }
+
+    // Redundant parentheses around a different operator nested in a shift, bitwise or || operand:
+    // same meaning (Java and C++ share these precedences), but what clang's -Wparentheses asks for.
+    static E clarify(BinaryExpr.Operator parent, Expression child, E e) {
+        if (!(child instanceof BinaryExpr) || ((BinaryExpr) child).getOperator() == parent) return e;
+        switch (parent) {
+            case LEFT_SHIFT: case SIGNED_RIGHT_SHIFT: case BINARY_AND: case BINARY_OR: case XOR: case OR:
+                E r = new E("(" + e.c + ")", e.t);
+                return r;
+            default:
+                return e;
+        }
+    }
+
+    static E binary(BinaryExpr be, Tx x) {
+        BinaryExpr.Operator op = be.getOperator();
+        E l = expr(be.getLeft(), x), r = expr(be.getRight(), x);
+        if (l.t == null || r.t == null) throw fail("type name as operand", be);
+        l = clarify(op, be.getLeft(), l);
+        r = clarify(op, be.getRight(), r);
+        switch (op) {
+            case OR: case AND:
+                if (!l.t.isBool() || !r.t.isBool()) throw fail("logical op on non-boolean", be);
+                return new E(l.c + " " + op.asString() + " " + r.c, JT.BOOL);
+            case PLUS:
+                if (l.t.isString() || r.t.isString()) return new E(strPart(l, x) + " + " + strPart(r, x), JT.string());
+                break;
+            default:
+                break;
+        }
+        switch (op) {
+            case EQUALS: case NOT_EQUALS: {
+                String o = op.asString();
+                if (l.t.isPrim() && r.t.isPrim()) return new E(l.c + " " + o + " " + r.c, JT.BOOL);
+                if (l.t.isPrim() || r.t.isPrim()) throw fail("boxed comparison", be);
+                if (l.t.isString() || r.t.isString()) throw fail("String identity comparison", be);
+                if (l.t.kind == JT.NULL || r.t.kind == JT.NULL) {
+                    if (l.isThis || r.isThis) return new E(op == BinaryExpr.Operator.EQUALS ? "false" : "true", JT.BOOL);
+                    return new E(l.c + " " + o + " " + r.c, JT.BOOL);
+                }
+                if (l.t.kind == JT.ARRAY && r.t.kind == JT.ARRAY && sameJT(l.t, r.t, x.t)) return new E(l.c + " " + o + " " + r.c, JT.BOOL);
+                if (l.t.kind == JT.ARRAY || r.t.kind == JT.ARRAY) throw fail("array/object identity comparison", be);
+                if (!l.isThis && !r.isThis && sameJT(l.t, r.t, x.t)) return new E(l.c + " " + o + " " + r.c, JT.BOOL);
+                String lc = l.isThis ? "this" : l.c + ".get()", rc = r.isThis ? "this" : r.c + ".get()";
+                return new E("static_cast<const jvm::JObject*>(" + lc + ") " + o + " static_cast<const jvm::JObject*>(" + rc + ")", JT.BOOL);
+            }
+            default:
+                break;
+        }
+        if (!l.t.isPrim() || !r.t.isPrim()) throw fail("operator " + op.asString() + " on references", be);
+        switch (op) {
+            case BINARY_AND: case BINARY_OR: case XOR:
+                if (l.t.isBool() && r.t.isBool()) return new E(l.c + " " + op.asString() + " " + r.c, JT.BOOL);
+                if (!l.t.isIntegral() || !r.t.isIntegral()) throw fail("bitwise op types", be);
+                return new E(l.c + " " + op.asString() + " " + r.c, binaryPromote(l.t, r.t));
+            case LESS: case GREATER: case LESS_EQUALS: case GREATER_EQUALS:
+                if (!l.t.isNumeric() || !r.t.isNumeric()) throw fail("comparison types", be);
+                return new E(l.c + " " + op.asString() + " " + r.c, JT.BOOL);
+            case PLUS: case MINUS: case MULTIPLY:
+                if (!l.t.isNumeric() || !r.t.isNumeric()) throw fail("arithmetic types", be);
+                return arith(l, op.asString(), r, binaryPromote(l.t, r.t), x);
+            case DIVIDE: case REMAINDER: {
+                if (!l.t.isNumeric() || !r.t.isNumeric()) throw fail("arithmetic types", be);
+                JT t = binaryPromote(l.t, r.t);
+                if (t.isFloating()) {
+                    if (op == BinaryExpr.Operator.REMAINDER) { x.sysInclude("<cmath>"); return new E("std::fmod(" + l.c + ", " + r.c + ")", t); }
+                    return arith(l, "/", r, t, x);
+                }
+                if (isDivisorSafe(be.getRight(), x)) return new E(l.c + " " + op.asString() + " " + r.c, t);
+                String f = (t.is("long") ? "jvm::l" : "jvm::i") + (op == BinaryExpr.Operator.DIVIDE ? "div" : "rem");
+                return new E(f + "(" + l.c + ", " + r.c + ")", t);
+            }
+            case LEFT_SHIFT: case SIGNED_RIGHT_SHIFT: case UNSIGNED_RIGHT_SHIFT: {
+                if (!l.t.isIntegral() || !r.t.isIntegral()) throw fail("shift types", be);
+                return shift(l, op, r, be.getRight(), x);
+            }
+            default:
+                throw fail("operator " + op, be);
+        }
+    }
+
+    // Arithmetic in the promoted type. C++ arithmetic on int8/uint16/int16 also promotes to int;
+    // int with long promotes to int64 in both. float+int is float in both.
+    static E arith(E l, String op, E r, JT t, Tx x) {
+        return new E(l.c + " " + op + " " + r.c, t);
+    }
+
+    static E shift(E l, BinaryExpr.Operator op, E r, Expression rightExpr, Tx x) {
+        JT t = unaryPromote(l.t);
+        boolean lng = t.is("long");
+        Object cv = constValue(rightExpr, x);
+        String fn;
+        switch (op) {
+            case LEFT_SHIFT: fn = lng ? "lshl" : "ishl"; break;
+            case SIGNED_RIGHT_SHIFT: fn = lng ? "lshr" : "ishr"; break;
+            default: fn = lng ? "lushr" : "iushr"; break;
+        }
+        if (cv != null && op != BinaryExpr.Operator.UNSIGNED_RIGHT_SHIFT) {
+            long n = cv instanceof Character ? (long) (Character) cv : ((Number) cv).longValue();
+            n &= lng ? 63 : 31;
+            return new E(l.c + " " + op.asString() + " " + n, t);
+        }
+        String rc = r.t.is("long") ? "(jint)" + paren(r.c) : r.c;
+        return new E("jvm::" + fn + "(" + l.c + ", " + rc + ")", t);
+    }
+
+    // one operand of a string concatenation
+    static String strPart(E e, Tx x) {
+        if (e.t.isString()) return e.c;
+        if (e.t.isPrim()) return "jvm::str(" + e.c + ")";
+        throw new Untranslatable("string concatenation of a reference");
+    }
+
+    static E unary(UnaryExpr ue, Tx x) {
+        E v = expr(ue.getExpression(), x);
+        UnaryExpr.Operator op = ue.getOperator();
+        switch (op) {
+            case LOGICAL_COMPLEMENT:
+                if (!v.t.isBool()) throw fail("! on non-boolean", ue);
+                return new E("!" + paren(v.c), JT.BOOL);
+            case MINUS: {
+                Expression in = ue.getExpression();
+                if (in instanceof IntegerLiteralExpr) return new E(intLit(-((IntegerLiteralExpr) in).asNumber().intValue()), JT.INT);
+                if (in instanceof LongLiteralExpr) return new E(longLit(-((LongLiteralExpr) in).asNumber().longValue()), JT.LONG);
+                if (!v.t.isNumeric()) throw fail("- on non-number", ue);
+                return new E("-" + paren(v.c), unaryPromote(v.t));
+            }
+            case PLUS:
+                if (!v.t.isNumeric()) throw fail("+ on non-number", ue);
+                return new E("+" + paren(v.c), unaryPromote(v.t));
+            case BITWISE_COMPLEMENT:
+                if (!v.t.isIntegral()) throw fail("~ on non-integral", ue);
+                return new E("~" + paren(v.c), unaryPromote(v.t));
+            case PREFIX_INCREMENT: case PREFIX_DECREMENT:
+                if (!v.t.isNumeric()) throw fail("++/-- type", ue);
+                if (v.t.isBool()) throw fail("++ on boolean", ue);
+                return new E(op.asString() + v.c, v.t);
+            case POSTFIX_INCREMENT: case POSTFIX_DECREMENT:
+                if (!v.t.isNumeric()) throw fail("++/-- type", ue);
+                return new E(v.c + op.asString(), v.t);
+        }
+        throw fail("unary " + op, ue);
+    }
+
+    // a target whose C++ text can be evaluated twice without changing behaviour
+    static boolean pureTarget(Expression e, Tx x) {
+        if (e instanceof NameExpr) return true;
+        if (e instanceof FieldAccessExpr) return pureScope(((FieldAccessExpr) e).getScope());
+        if (e instanceof ArrayAccessExpr) return pureScope(((ArrayAccessExpr) e).getName()) && pureScope(((ArrayAccessExpr) e).getIndex());
+        return false;
+    }
+
+    static boolean pureScope(Expression e) {
+        if (e instanceof NameExpr || e instanceof ThisExpr || e instanceof LiteralExpr) return true;
+        if (e instanceof FieldAccessExpr) return pureScope(((FieldAccessExpr) e).getScope());
+        if (e instanceof ArrayAccessExpr) return pureScope(((ArrayAccessExpr) e).getName()) && pureScope(((ArrayAccessExpr) e).getIndex());
+        if (e instanceof EnclosedExpr) return pureScope(((EnclosedExpr) e).getInner());
+        if (e instanceof BinaryExpr) return pureScope(((BinaryExpr) e).getLeft()) && pureScope(((BinaryExpr) e).getRight());
+        if (e instanceof UnaryExpr) {
+            UnaryExpr u = (UnaryExpr) e;
+            return !u.getOperator().asString().contains("++") && !u.getOperator().asString().contains("--") && pureScope(u.getExpression());
+        }
+        return false;
+    }
+
+    static E assign(AssignExpr ae, Tx x) {
+        Expression te = ae.getTarget();
+        E t = expr(te, x);
+        if (t.t == null) throw fail("assignment to a type", ae);
+        AssignExpr.Operator op = ae.getOperator();
+        if (op == AssignExpr.Operator.ASSIGN) {
+            return new E(t.c + " = " + exprTo(ae.getValue(), t.t, x), t.t);
+        }
+        E v = expr(ae.getValue(), x);
+        if (op == AssignExpr.Operator.PLUS && t.t.isString()) return new E(t.c + " += " + strPart(v, x), t.t);
+        if (!t.t.isPrim() || !v.t.isPrim()) throw fail("compound assignment on references", ae);
+        BinaryExpr.Operator bop = op.toBinaryOperator().get();
+        // Java: t = (T)(t op v), op evaluated in the promoted type
+        if (t.t.isBool()) {
+            if (bop == BinaryExpr.Operator.BINARY_AND || bop == BinaryExpr.Operator.BINARY_OR || bop == BinaryExpr.Operator.XOR)
+                return new E(t.c + " " + op.asString() + " " + v.c, t.t);
+            throw fail("compound op on boolean", ae);
+        }
+        JT pt;
+        boolean shiftOp = bop == BinaryExpr.Operator.LEFT_SHIFT || bop == BinaryExpr.Operator.SIGNED_RIGHT_SHIFT || bop == BinaryExpr.Operator.UNSIGNED_RIGHT_SHIFT;
+        pt = shiftOp ? unaryPromote(t.t) : binaryPromote(t.t, v.t);
+        boolean simple;
+        switch (bop) {
+            case PLUS: case MINUS: case MULTIPLY: case BINARY_AND: case BINARY_OR: case XOR:
+                simple = !(pt.isFloating() && t.t.isIntegral());
+                break;
+            case DIVIDE: case REMAINDER:
+                simple = pt.isFloating() ? (bop == BinaryExpr.Operator.DIVIDE && !t.t.isIntegral()) : isDivisorSafe(ae.getValue(), x);
+                break;
+            case LEFT_SHIFT: case SIGNED_RIGHT_SHIFT: {
+                Object cv = constValue(ae.getValue(), x);
+                if (cv instanceof Number && !v.t.is("long")) {
+                    long n = ((Number) cv).longValue() & (pt.is("long") ? 63 : 31);
+                    return new E(t.c + " " + op.asString() + " " + n, t.t);
+                }
+                simple = false;
+                break;
+            }
+            default:
+                simple = false;
+        }
+        if (simple) return new E(t.c + " " + op.asString() + " " + v.c, t.t);
+        if (!pureTarget(te, x)) throw fail("compound assignment needing expansion on an impure target", ae);
+        E lhs = new E(t.c, t.t);
+        E res = binaryOn(lhs, v, bop, ae.getValue(), x, ae);
+        String val = res.c;
+        if (!res.t.prim.equals(t.t.prim)) {
+            if (res.t.isFloating() && t.t.isIntegral()) {
+                String f = res.t.is("float") ? "f" : "d";
+                val = t.t.is("long") ? "jvm::" + f + "2l(" + val + ")" : "(" + cpp(t.t, x.t) + ")jvm::" + f + "2i(" + val + ")";
+            } else val = "(" + cpp(t.t, x.t) + ")" + paren(val);
+        }
+        return new E(t.c + " = " + val, t.t);
+    }
+
+    // binary op on already-translated operands (for expanded compound assignments)
+    static E binaryOn(E l, E r, BinaryExpr.Operator op, Expression rightExpr, Tx x, Node n) {
+        switch (op) {
+            case PLUS: case MINUS: case MULTIPLY: case BINARY_AND: case BINARY_OR: case XOR:
+                return new E(paren(l.c) + " " + op.asString() + " " + paren(r.c), binaryPromote(l.t, r.t));
+            case DIVIDE: case REMAINDER: {
+                JT t = binaryPromote(l.t, r.t);
+                if (t.isFloating()) {
+                    if (op == BinaryExpr.Operator.REMAINDER) { x.sysInclude("<cmath>"); return new E("std::fmod(" + l.c + ", " + r.c + ")", t); }
+                    return new E(paren(l.c) + " / " + paren(r.c), t);
+                }
+                if (isDivisorSafe(rightExpr, x)) return new E(paren(l.c) + " " + op.asString() + " " + paren(r.c), t);
+                String f = (t.is("long") ? "jvm::l" : "jvm::i") + (op == BinaryExpr.Operator.DIVIDE ? "div" : "rem");
+                return new E(f + "(" + l.c + ", " + r.c + ")", t);
+            }
+            case LEFT_SHIFT: case SIGNED_RIGHT_SHIFT: case UNSIGNED_RIGHT_SHIFT:
+                return shift(l, op, r, rightExpr, x);
+            default:
+                throw fail("compound operator " + op, n);
+        }
     }
 
     // ======================================================================
@@ -1630,8 +3088,15 @@ public class Java2Cpp {
 
     static String emitSource(TypeInfo top) {
         StringBuilder b = new StringBuilder();
-        b.append("// rt4/").append(top.simpleName).append(".java -> C++11. Generated by tools/java2cpp; when porting, change this line to say Hand-ported.\n");
+        if (translating(top))
+            b.append("// rt4/").append(top.simpleName).append(".java -> C++11. ").append(TRANSLATED_MARK).append("; review, then change this line to say Hand-ported.\n");
+        else
+            b.append("// rt4/").append(top.simpleName).append(".java -> C++11. Generated by tools/java2cpp; when porting, change this line to say Hand-ported.\n");
         b.append("#include \"rt4/").append(top.simpleName).append(".h\"\n\n");
+        Set<String> sys = new TreeSet<>();
+        for (String h : extraIncludes.getOrDefault(top, Collections.<String>emptySet())) if (h.startsWith("<")) sys.add(h);
+        for (String h : sys) b.append("#include ").append(h).append('\n');
+        if (!sys.isEmpty()) b.append('\n');
         // include every rt4 type the Java file mentions, so ported bodies have what they need
         Set<String> inc = new TreeSet<>();
         for (ClassOrInterfaceType ct : top.decl.findAll(ClassOrInterfaceType.class)) {
@@ -1653,6 +3118,8 @@ public class Java2Cpp {
                 if (visibleTop(s, top.file) && !top.file.singleImports.containsKey(s)) inc.add(s);
             }
         }
+        for (String h : extraIncludes.getOrDefault(top, Collections.<String>emptySet()))
+            if (h.startsWith("rt4/")) inc.add(h.substring(4, h.length() - 2));
         inc.remove(top.simpleName);
         for (String s : inc) b.append("#include \"rt4/").append(s).append(".h\"\n");
         b.append("#include \"rt4/gen/JavaExternals.h\"\n\nnamespace rt4 {\n");
@@ -1707,7 +3174,9 @@ public class Java2Cpp {
             b.append(memberDoc(m.original));
             b.append(m.returnType).append(' ').append(q).append("::").append(m.cppName).append('(')
                     .append(params(m.paramTypes, m.paramNames)).append(") {\n");
-            if (m.autoBody != null) {
+            if (m.txBody != null) {
+                b.append(m.txBody);
+            } else if (m.autoBody != null) {
                 if (!m.autoBody.isEmpty()) b.append("    ").append(m.autoBody).append('\n');
             } else {
                 String sig = t.javaName + "." + m.javaName + "(" + m.decl.getParameters().stream().map(p -> p.getType().asString()).collect(Collectors.joining(", ")) + ")";
@@ -1737,7 +3206,14 @@ public class Java2Cpp {
         if (delegating) fieldInits.setLength(0);   // this(...) runs them in the target constructor
         if (c.autoBody != null) {
             if (c.autoInit != null) b.append(" : ").append(c.autoInit);
-            b.append(" {\n").append(fieldInits);
+            b.append(" {\n");
+            if (c.txBody != null && c.txBody.startsWith("    jvm::CtorGuard")) {
+                int nl = c.txBody.indexOf('\n') + 1;
+                b.append(c.txBody, 0, nl).append(fieldInits).append(c.txBody.substring(nl));
+            } else {
+                b.append(fieldInits);
+                if (c.txBody != null) b.append(c.txBody);
+            }
             if (!c.autoBody.isEmpty()) b.append("    ").append(c.autoBody).append('\n');
             b.append("}\n\n");
             return;
@@ -1881,6 +3357,10 @@ public class Java2Cpp {
         List<String> sorted = new ArrayList<>(new LinkedHashSet<>(report));
         Collections.sort(sorted);
         for (String s : sorted) b.append("- ").append(s).append('\n');
+        if (!untranslated.isEmpty()) {
+            b.append("\n## Bodies left as stubs by --translate\n\n");
+            for (String u : untranslated) b.append("- ").append(u).append('\n');
+        }
         b.append("\n## External types\n\n");
         for (String e : externals) b.append("- `").append(e).append("`\n");
         return b.toString();
@@ -1913,13 +3393,15 @@ public class Java2Cpp {
     // --refresh: rewrite files whose first line still carries the generator's marker
     // (hand-ported files replace it with "Hand-ported"), leaving ported files alone.
     static boolean refresh;
+    static final Set<String> retranslate = new HashSet<>();   // classes being translated this run
     static final String GENERATED_MARK = "Generated by tools/java2cpp";
 
     static boolean writeIfAllowed(Path p, String content, boolean force) throws IOException {
         if (Files.exists(p) && !force) {
             String old = new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
             String first = old.isEmpty() ? "" : old.substring(0, Math.max(0, old.indexOf('\n')));
-            boolean stillGenerated = first.contains(GENERATED_MARK);
+            String cls = p.getFileName().toString().replaceAll("\\.(h|cpp)$", "");
+            boolean stillGenerated = first.contains(GENERATED_MARK) || (first.contains(TRANSLATED_MARK) && retranslate.contains(cls));
             if (!old.equals(content) && !(refresh && stillGenerated)) return false;
         }
         write(p, content);

@@ -39,6 +39,18 @@ std::string toString(jlong v, jint radix);
 
 std::u16string utf8ToUtf16(const std::string& s);
 
+// One operand of a Java string concatenation (`"x" + v`), for code from tools/java2cpp.
+// float/double use the C++ shortest round-trip form, which can differ from Float.toString.
+inline const String& str(const String& s) { return s; }
+inline String str(jint v) { return toString(v); }
+inline String str(jlong v) { return toString(v); }
+inline String str(jshort v) { return toString((jint)v); }
+inline String str(jbyte v) { return toString((jint)v); }
+inline String str(jboolean v) { return v ? "true" : "false"; }
+String str(jchar c);
+String str(jfloat v);
+String str(jdouble v);
+
 // String.getBytes(ISO_8859_1): each char as one byte, '?' for chars above U+00FF.
 std::string toLatin1(const String& s);
 // new String(bytes, ISO_8859_1): each byte is one char.

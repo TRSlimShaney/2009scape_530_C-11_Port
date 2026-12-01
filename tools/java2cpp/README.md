@@ -37,6 +37,35 @@ Inputs: `client/src/main/java/rt4` and `signlink/src/main/java/rt4` (the signlin
 - **Names:** C++ keywords, common system macros and names that clash in C++ get a trailing `_` (see `renames.tsv`).
 - **`jvm::Uninit`:** a stubbed subclass constructor can't run the real `super(...)`. When its base has no default constructor, the base gets an `explicit Base(jvm::Uninit)` constructor. Delete it once the real chain is ported.
 
+## Body translation (`translate.txt`, `--translate=A,B`, `--translate-all`)
+
+Classes listed in `tools/java2cpp/translate.txt` (or given with `--translate=`) get whole method
+and constructor bodies translated from the JavaParser AST, with a small static type model so each
+construct keeps Java's meaning:
+
+| Java | C++ |
+|---|---|
+| `a >>> n` | `jvm::iushr` / `jvm::lushr` (by the left operand's promoted type) |
+| `<<`, `>>` by a constant | the plain operator with the count masked (`& 31` / `& 63`); otherwise `jvm::ishl` etc. |
+| `/`, `%` on integers | plain when the divisor is a constant other than 0 and -1; otherwise `jvm::idiv`/`irem`/`ldiv`/`lrem` (Java throws, C++ is UB) |
+| `(int) d` from float/double | `jvm::d2i` / `f2i` / `d2l` (saturating, NaN -> 0) |
+| `(T) obj`, `instanceof` | `jvm::jcast<T>`, `jvm::instanceOf<T>`; `(int[]) obj` -> `JArray<jint>::fromObject` |
+| `new T(...)`, `new int[a][b]`, `{...}` | `jvm::jnew<T>`, `jvm::newArray2D<jint>`, `JArray<T>{...}` |
+| `x.length` on arrays, `this` as a value | `x.length()`, `Ref<T>(this)` (constructors that do this get a `jvm::CtorGuard`) |
+| `a == b` on different reference types | compares the `JObject*` |
+| labelled `break`/`continue` | `goto` to a label after the loop / at the end of its body block |
+| `synchronized (x)` | `JSYNCHRONIZED(x->monitor)` where the class has one |
+| `"s" + v` | `jvm::String` concatenation with `jvm::str(v)` |
+| overloaded calls | Java's overload choice, with arguments cast so C++ picks the same one |
+
+Anything else (most JDK and JOGL/AWT calls, `finally`, Strings compared by identity, boxing, ...)
+makes that one body stay a stub; `report.md` lists each with the reason. Translated files start
+with `Translated by tools/java2cpp` and are rewritten on every run. To edit one by hand, change
+that line to `Hand-ported` and remove the class from `translate.txt`.
+
+Translated code is verified the same way as hand-ported code: with an oracle test against the
+Java client (`tools/java-oracle`).
+
 ## Known gaps
 
 - `clinitAll()` runs the static initializers in alphabetical order. Java runs them lazily. Record the real order from `java -verbose:class` before relying on static state.

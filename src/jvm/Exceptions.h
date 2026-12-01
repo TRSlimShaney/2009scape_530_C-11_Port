@@ -72,4 +72,9 @@ RT4_DECLARE_EXCEPTION(NotPorted, Error)
 
 #define RT4_NOT_PORTED(where) throw ::jvm::NotPorted(where)
 
+namespace jvm {
+// Throwable.printStackTrace(): writes toString() to stderr (there is no stack to print).
+void printStackTrace(const Throwable& t);
+} // namespace jvm
+
 #endif

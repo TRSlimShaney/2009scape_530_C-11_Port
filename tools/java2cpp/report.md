@@ -10,10 +10,11 @@ Generated with every run. Counts:
 - initializers: allocation: 1153
 - initializers: constant: 1603
 - initializers: pending (hand-port): 24
-- methods: stub: 2164
+- methods: stub: 2230
 - methods: translated: 117
+- methods: translated (body): 216
 - renamed members: 17
-- external placeholder types: 111
+- external placeholder types: 113
 
 Renamed members are listed in `renames.tsv`: apply them when porting bodies that use those names.
 
@@ -101,6 +102,8 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.lang.IllegalStateException`
 - `java.lang.Integer`
 - `java.lang.InterruptedException`
+- `java.lang.Long`
+- `java.lang.Math`
 - `java.lang.NullPointerException`
 - `java.lang.Number`
 - `java.lang.NumberFormatException`

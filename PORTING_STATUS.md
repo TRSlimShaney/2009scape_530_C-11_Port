@@ -16,8 +16,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | AudioChannel | yes | 9/19 | yes |  |  |
 | AudioSource | yes | 1/1 | yes |  |  |
 | AudioThread | yes | 2/3 | yes |  |  |
-| BasType | yes | 4/6 | yes |  |  |
-| BasTypeList | yes | 4/8 | yes |  |  |
+| BasType | yes | 6/6 | yes |  |  |
+| BasTypeList | yes | 8/8 | yes |  |  |
 | Base37 | yes | 4/4 | yes | yes |  |
 | BrokenInputStream | yes | 2/3 | yes |  |  |
 | BrokenOutputStream | yes | 2/3 | yes |  |  |
@@ -45,15 +45,15 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | CollisionMap | yes | 1/18 | yes |  |  |
 | ColorImageCache | yes | 2/6 | yes |  |  |
 | ColorImageCacheEntry | yes | 2/2 | yes |  |  |
-| ColorUtils | yes | 3/12 | yes |  |  |
+| ColorUtils | yes | 12/12 | yes |  |  |
 | Component | yes | 3/18 | yes |  |  |
 | ComponentPointer | yes | 2/2 | yes |  |  |
 | CreateManager | yes | 2/6 | yes |  |  |
 | Cross | yes | 2/2 | yes |  |  |
 | Cs1ScriptRunner | yes | 3/17 | yes |  |  |
 | CursorManager | yes | 1/5 | yes |  |  |
-| CursorType | yes | 2/5 | yes |  |  |
-| CursorTypeList | yes | 3/8 | yes |  |  |
+| CursorType | yes | 5/5 | yes |  |  |
+| CursorTypeList | yes | 8/8 | yes |  |  |
 | DateUtil | yes | 2/4 | yes |  |  |
 | DeadClass | yes | 3/3 | yes |  |  |
 | DelayedStateChange | yes | 2/36 | yes |  |  |
@@ -61,17 +61,17 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | DisplayMode | yes | 2/9 | yes |  |  |
 | Entity | yes | 4/5 | yes |  |  |
 | EnumStringEntry | yes | 2/2 | yes |  |  |
-| EnumType | yes | 3/11 | yes |  |  |
-| EnumTypeList | yes | 4/7 | yes |  |  |
+| EnumType | yes | 11/11 | yes |  |  |
+| EnumTypeList | yes | 7/7 | yes |  |  |
 | Environment | yes | 1/3 | yes |  |  |
 | Equipment | yes | 2/3 | yes |  |  |
 | FileOnDisk | yes | 9/9 | yes | yes |  |
 | Find | yes | 2/6 | yes |  |  |
 | Flames | yes | 3/10 | yes |  |  |
-| FloType | yes | 2/5 | yes |  |  |
-| FloTypeList | yes | 3/8 | yes |  |  |
-| FluType | yes | 2/5 | yes |  |  |
-| FluTypeList | yes | 4/8 | yes |  |  |
+| FloType | yes | 5/5 | yes |  |  |
+| FloTypeList | yes | 8/8 | yes |  |  |
+| FluType | yes | 5/5 | yes |  |  |
+| FluTypeList | yes | 8/8 | yes |  |  |
 | FogManager | yes | 7/18 | yes |  |  |
 | Font | yes | 3/32 | yes |  |  |
 | FontMetricsList | yes | 3/4 | yes |  |  |
@@ -110,18 +110,18 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | HitBarList | yes | 3/3 | yes |  |  |
 | HookRequest | yes | 2/2 | yes |  |  |
 | HuffmanCodec | yes | 1/4 | yes |  |  |
-| IdkType | yes | 2/8 | yes |  |  |
-| IdkTypeList | yes | 3/8 | yes |  |  |
+| IdkType | yes | 8/8 | yes |  |  |
+| IdkTypeList | yes | 8/8 | yes |  |  |
 | IgnoreList | yes | 3/6 | yes |  |  |
 | ImageProducerFrameBuffer | yes | 4/13 | yes |  |  |
 | IndexedSprite | yes | 2/2 | yes |  |  |
 | IntHashTable | yes | 3/3 | yes | yes |  |
 | IntNode | yes | 3/3 | yes |  |  |
-| IntUtils | yes | 2/9 | yes |  |  |
+| IntUtils | yes | 9/9 | yes |  |  |
 | InterfaceList | yes | 3/41 | yes |  |  |
 | Inv | yes | 3/15 | yes |  |  |
-| InvType | yes | 2/4 | yes |  |  |
-| InvTypeList | yes | 4/5 | yes |  |  |
+| InvType | yes | 4/4 | yes |  |  |
+| InvTypeList | yes | 5/5 | yes |  |  |
 | IsaacRandom | yes | 5/5 | yes | yes |  |
 | JagString | yes | 62/69 | yes | yes |  |
 | JavaAudioChannel | yes | 2/8 | yes |  |  |
@@ -143,8 +143,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | LangUtils | yes | 3/4 | yes |  |  |
 | Light | yes | 1/8 | yes |  |  |
 | LightMesh | yes | 2/7 | yes |  |  |
-| LightType | yes | 2/4 | yes |  |  |
-| LightTypeList | yes | 4/8 | yes |  |  |
+| LightType | yes | 4/4 | yes |  |  |
+| LightTypeList | yes | 8/8 | yes |  |  |
 | LightingManager | yes | 3/20 | yes |  |  |
 | LinkedList | yes | 10/10 | yes | yes |  |
 | LiquidMaterialRenderer | yes | 3/10 | yes |  |  |
@@ -152,8 +152,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | LoadingBarAwt | yes | 2/4 | yes |  |  |
 | Loc | yes | 4/12 | yes |  |  |
 | LocEntity | yes | 2/2 | yes |  |  |
-| LocType | yes | 3/16 | yes |  |  |
-| LocTypeList | yes | 3/11 | yes |  |  |
+| LocType | yes | 16/16 | yes |  |  |
+| LocTypeList | yes | 11/11 | yes |  |  |
 | LocalizedText | yes | 3/6 | yes |  |  |
 | LoginManager | yes | 3/25 | yes |  |  |
 | LongNode | yes | 2/2 | yes |  |  |
@@ -186,25 +186,25 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Mouse | yes | 5/18 | yes |  |  |
 | MouseRecorder | yes | 1/3 | yes |  |  |
 | MouseWheel | yes | 2/3 | yes |  |  |
-| MsiType | yes | 2/5 | yes |  |  |
-| MsiTypeList | yes | 3/8 | yes |  |  |
+| MsiType | yes | 5/5 | yes |  |  |
+| MsiTypeList | yes | 8/8 | yes |  |  |
 | MusicPlayer | yes | 2/4 | yes |  |  |
 | NanoTimer | yes | 1/5 | yes |  |  |
 | Node | yes | 4/4 | yes | yes |  |
 | Npc | yes | 4/10 | yes |  |  |
 | NpcList | yes | 3/10 | yes |  |  |
-| NpcType | yes | 4/13 | yes |  |  |
-| NpcTypeList | yes | 3/12 | yes |  |  |
+| NpcType | yes | 13/13 | yes |  |  |
+| NpcTypeList | yes | 12/12 | yes |  |  |
 | ObjStack | yes | 4/5 | yes |  |  |
 | ObjStackEntity | yes | 2/2 | yes |  |  |
 | ObjStackNode | yes | 2/2 | yes |  |  |
-| ObjType | yes | 6/19 | yes |  |  |
-| ObjTypeList | yes | 3/13 | yes |  |  |
+| ObjType | yes | 19/19 | yes |  |  |
+| ObjTypeList | yes | 13/13 | yes |  |  |
 | Occluder | yes | 2/3 | yes |  |  |
 | OverheadChat | yes | 3/4 | yes |  |  |
 | Packet | yes | 3/11 | yes |  |  |
-| ParamType | yes | 2/5 | yes |  |  |
-| ParamTypeList | yes | 4/5 | yes |  |  |
+| ParamType | yes | 5/5 | yes |  |  |
+| ParamTypeList | yes | 5/5 | yes |  |  |
 | ParticleNode | yes | 2/2 | yes |  |  |
 | ParticleSystem | yes | 4/6 | yes |  |  |
 | PathFinder | yes | 3/8 | yes |  |  |
@@ -224,12 +224,12 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ProjAnim | yes | 3/8 | yes |  |  |
 | ProjAnimNode | yes | 2/2 | yes |  |  |
 | Protocol | yes | 3/30 | yes |  |  |
-| QuickChatCatType | yes | 2/8 | yes |  |  |
-| QuickChatCatTypeList | yes | 3/5 | yes |  |  |
+| QuickChatCatType | yes | 8/8 | yes |  |  |
+| QuickChatCatTypeList | yes | 5/5 | yes |  |  |
 | QuickChatCommandDecoder | yes | 1/1 | yes |  |  |
 | QuickChatPhrase | yes | 2/2 | yes |  |  |
-| QuickChatPhraseType | yes | 3/13 | yes |  |  |
-| QuickChatPhraseTypeList | yes | 3/6 | yes |  |  |
+| QuickChatPhraseType | yes | 13/13 | yes |  |  |
+| QuickChatPhraseTypeList | yes | 6/6 | yes |  |  |
 | RandomUtils | yes | 2/4 | yes |  |  |
 | Rasteriser | yes | 4/24 | yes |  |  |
 | RawModel | yes | 6/42 | yes |  |  |
@@ -244,8 +244,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SecondaryHashTable | yes | 2/2 | yes |  |  |
 | SecondaryLinkedList | yes | 9/9 | yes | yes |  |
 | SecondaryNode | yes | 3/3 | yes | yes |  |
-| SeqType | yes | 3/10 | yes |  |  |
-| SeqTypeList | yes | 3/11 | yes |  |  |
+| SeqType | yes | 10/10 | yes |  |  |
+| SeqTypeList | yes | 11/11 | yes |  |  |
 | ServerActiveProperties | yes | 2/13 | yes |  |  |
 | ServerProt | yes | 2/2 | yes |  |  |
 | Shadow | yes | 2/6 | yes |  |  |
@@ -272,8 +272,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SpecularMaterialRenderer | yes | 2/8 | yes |  |  |
 | SpotAnim | yes | 3/7 | yes |  |  |
 | SpotAnimNode | yes | 2/2 | yes |  |  |
-| SpotAnimType | yes | 2/5 | yes |  |  |
-| SpotAnimTypeList | yes | 3/10 | yes |  |  |
+| SpotAnimType | yes | 5/5 | yes |  |  |
+| SpotAnimTypeList | yes | 10/10 | yes |  |  |
 | Sprite | yes | 2/3 | yes |  |  |
 | SpriteLoader | yes | 2/27 | yes |  |  |
 | Sprites | yes | 4/8 | yes |  |  |
@@ -282,8 +282,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | StringInterface | yes | 1/1 | yes |  |  |
 | StringNode | yes | 3/3 | yes | yes |  |
 | StringUtils | yes | 3/5 | yes |  |  |
-| StructType | yes | 2/6 | yes |  |  |
-| StructTypeList | yes | 4/5 | yes |  |  |
+| StructType | yes | 6/6 | yes |  |  |
+| StructTypeList | yes | 5/5 | yes |  |  |
 | SynthEnvelope | yes | 1/6 | yes |  |  |
 | SynthFilter | yes | 3/8 | yes |  |  |
 | SynthInstrument | yes | 2/6 | yes |  |  |
@@ -344,12 +344,12 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | TriangleNormal | yes | 2/2 | yes |  |  |
 | UnderwaterMaterialRenderer | yes | 2/11 | yes |  |  |
 | UnlitMaterialRenderer | yes | 4/6 | yes |  |  |
-| VarbitType | yes | 2/4 | yes |  |  |
-| VarbitTypeList | yes | 4/10 | yes |  |  |
+| VarbitType | yes | 4/4 | yes |  |  |
+| VarbitTypeList | yes | 10/10 | yes |  |  |
 | VarcDomain | yes | 3/3 | yes |  |  |
 | VarpDomain | yes | 2/11 | yes |  |  |
-| VarpType | yes | 2/4 | yes |  |  |
-| VarpTypeList | yes | 3/8 | yes |  |  |
+| VarpType | yes | 4/4 | yes |  |  |
+| VarpTypeList | yes | 8/8 | yes |  |  |
 | VertexNormal | yes | 2/3 | yes |  |  |
 | VorbisCodebook | yes | 1/6 | yes |  |  |
 | VorbisFloor | yes | 2/10 | yes |  |  |
@@ -367,3 +367,12 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | WorldMap | yes | 3/38 | yes |  |  |
 | WorldMapFont | yes | 1/12 | yes |  |  |
 | client | yes | 3/30 | yes |  |  |
+
+## Verification notes
+
+- Phase 1 classes: `tests/unit/test_phase1.cpp` (golden `tests/golden/phase1.txt`) and the whole-cache test `test_cache`.
+- Config types (Phase 2, first slice): the 20 `*Type` classes, their `*TypeList`s, `IntUtils` and `ColorUtils` are
+  translated by `tools/java2cpp` (`translate.txt`). `test_config` decodes every id of every config type of the 530
+  cache (92,835 lines) and matches `ConfigOracle` exactly. That covers decoding, `postDecode`, certificate/lent item
+  generation and the list caches; the model/sprite builders in these classes compile but are not exercised yet, so
+  the Tested column stays empty until their oracles exist.

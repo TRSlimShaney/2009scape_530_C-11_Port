@@ -11,7 +11,7 @@ option(RT4_WERROR "Treat warnings as errors" OFF)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   # Java int arithmetic wraps; make the compiler agree (PORTING_PLAN.md 4.1).
-  add_compile_options(-fwrapv -fno-strict-aliasing -Wall -Wextra -Wno-unused-parameter)
+  add_compile_options(-fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-unused-parameter)
   if(RT4_WERROR)
     add_compile_options(-Werror)
   endif()
@@ -50,7 +50,8 @@ add_library(rt4_game STATIC ${RT4_SOURCES})
 target_link_libraries(rt4_game PUBLIC rt4_jvm)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   # Stubs leave parameters and generated members unused until ported.
-  target_compile_options(rt4_game PRIVATE -Wno-unused-parameter -Wno-unused-private-field)
+  # Java's non-short-circuit & and | on booleans are deliberate in the translated code.
+  target_compile_options(rt4_game PRIVATE -Wno-unused-parameter -Wno-unused-private-field -Wno-bitwise-instead-of-logical)
 endif()
 
 add_executable(rt4 src/main.cpp)
@@ -66,4 +67,13 @@ add_executable(test_cache tests/unit/test_cache.cpp)
 target_link_libraries(test_cache PRIVATE rt4_game)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
   add_test(NAME cache530 COMMAND test_cache ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
+endif()
+
+# Phase 2: every config type of the cache against the Java client (local only, like cache530:
+# the golden file comes from tools/java-oracle/config-golden.sh).
+add_executable(test_config tests/unit/test_config.cpp)
+target_include_directories(test_config PRIVATE tests/unit)
+target_link_libraries(test_config PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/config530.txt)
+  add_test(NAME config530 COMMAND test_config ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/config530.txt)
 endif()

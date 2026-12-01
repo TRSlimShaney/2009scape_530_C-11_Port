@@ -86,6 +86,8 @@ class java_lang_IllegalArgumentException : public virtual jvm::JObject {};  // j
 class java_lang_IllegalStateException : public virtual jvm::JObject {};  // java.lang.IllegalStateException
 class java_lang_Integer : public virtual jvm::JObject {};  // java.lang.Integer
 class java_lang_InterruptedException : public virtual jvm::JObject {};  // java.lang.InterruptedException
+class java_lang_Long : public virtual jvm::JObject {};  // java.lang.Long
+class java_lang_Math : public virtual jvm::JObject {};  // java.lang.Math
 class java_lang_NullPointerException : public virtual jvm::JObject {};  // java.lang.NullPointerException
 class java_lang_Number : public virtual jvm::JObject {};  // java.lang.Number
 class java_lang_NumberFormatException : public virtual jvm::JObject {};  // java.lang.NumberFormatException

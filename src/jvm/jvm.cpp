@@ -1,5 +1,7 @@
 #include <chrono>
+#include <cstdio>
 #include <mutex>
+#include "Exceptions.h"
 #include "JRandom.h"
 #include "JString.h"
 #include "JSystem.h"
@@ -135,6 +137,24 @@ std::string utf16ToUtf8(const std::u16string& s) {
         }
     }
     return out;
+}
+
+String str(jchar c) { return utf16ToUtf8(std::u16string(1, (char16_t)c)); }
+
+String str(jfloat v) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.9g", (double)v);
+    return buf;
+}
+
+String str(jdouble v) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.17g", v);
+    return buf;
+}
+
+void printStackTrace(const Throwable& t) {
+    std::fprintf(stderr, "%s\n", t.what());
 }
 
 } // namespace jvm
