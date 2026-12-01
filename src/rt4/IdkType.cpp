@@ -28,7 +28,7 @@ jvm::Ref<RawModel> IdkType::getHeadModel() {
     jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(5);
     for (jint i = 0; i < 5; i++) {
         if (this->head[i] != -1) {
-            models[modelCount++] = RawModel::create(IdkTypeList::modelsArchive, this->head[i]);
+            [&]() -> jvm::Ref<RawModel> { jint seq1 = modelCount++; return models[seq1] = RawModel::create(IdkTypeList::modelsArchive, this->head[i]); }();
         }
     }
     jvm::Ref<RawModel> model = jvm::jnew<RawModel>(models, modelCount);

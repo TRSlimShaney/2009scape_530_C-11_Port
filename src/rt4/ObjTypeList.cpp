@@ -61,10 +61,10 @@ jvm::Ref<ObjType> ObjTypeList::get(jint id) {
     }
     obj->postDecode();
     if (obj->certtemplate != -1) {
-        obj->generateCertificate(ObjTypeList::get(obj->certlink), ObjTypeList::get(obj->certtemplate));
+        [&]() { jvm::Ref<ObjType> seq1 = ObjTypeList::get(obj->certlink); obj->generateCertificate(seq1, ObjTypeList::get(obj->certtemplate)); }();
     }
     if (obj->lentTemplate != -1) {
-        obj->generateLent(ObjTypeList::get(obj->lentLink), ObjTypeList::get(obj->lentTemplate));
+        [&]() { jvm::Ref<ObjType> seq2 = ObjTypeList::get(obj->lentLink); obj->generateLent(seq2, ObjTypeList::get(obj->lentTemplate)); }();
     }
     if (!ObjTypeList::allowMembers && obj->members) {
         obj->name = LocalizedText::MEMBERS_OBJECT;

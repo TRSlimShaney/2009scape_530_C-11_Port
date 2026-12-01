@@ -567,7 +567,7 @@ jvm::Ref<GlModel> LocType::getGlModel(jint rotation, jboolean animated, jint sha
     }
     jboolean noVerticalTransform = this->resizey == 128 && this->yoff == 0;
     jboolean noTransform = rotation == 0 && this->resizex == 128 && this->resizez == 128 && this->xoff == 0 && this->zoff == 0 && !mirrored;
-    jvm::Ref<GlModel> copy = glModel->deepCopy(noTransform, noVerticalTransform, this->recol_s == nullptr, glModel->getAmbientIntensity() == ambientIntensity, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, this->retex_s == nullptr);
+    jvm::Ref<GlModel> copy = [&]() -> jvm::Ref<GlModel> { jboolean seq1 = this->recol_s == nullptr; jboolean seq2 = glModel->getAmbientIntensity() == ambientIntensity; return glModel->deepCopy(noTransform, noVerticalTransform, seq1, seq2, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, this->retex_s == nullptr); }();
     if (mirrored) {
         copy->mirrorZ();
     }

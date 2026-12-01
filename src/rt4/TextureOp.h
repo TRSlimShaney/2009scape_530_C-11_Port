@@ -23,7 +23,6 @@ public:
     jboolean monochrome{};  // client!j.p Z
 
     TextureOp(jint inputCount, jboolean monochrome);  // client!j.<init> (IZ)V
-    explicit TextureOp(jvm::Uninit);
     virtual ~TextureOp();
 
     static void createTrigonometryTables();  // client!al.b (B)V

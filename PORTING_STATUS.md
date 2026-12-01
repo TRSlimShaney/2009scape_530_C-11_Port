@@ -6,12 +6,12 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Class | Skeleton | Bodies | Compiles | Tested | Reviewed |
 |---|---|---|---|---|---|
 | AbstractWorld | yes | 2/6 | yes |  |  |
-| AnimBase | yes | 1/2 | yes |  |  |
-| AnimFrame | yes | 2/3 | yes |  |  |
-| AnimFrameset | yes | 1/5 | yes |  |  |
+| AnimBase | yes | 2/2 | yes |  |  |
+| AnimFrame | yes | 3/3 | yes |  |  |
+| AnimFrameset | yes | 5/5 | yes |  |  |
 | AreaSound | yes | 2/3 | yes |  |  |
 | AreaSoundManager | yes | 3/11 | yes |  |  |
-| ArrayUtils | yes | 2/21 | yes |  |  |
+| ArrayUtils | yes | 21/21 | yes |  |  |
 | AttachLocRequest | yes | 3/5 | yes |  |  |
 | AudioChannel | yes | 9/19 | yes |  |  |
 | AudioSource | yes | 1/1 | yes |  |  |
@@ -43,7 +43,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ClientScript | yes | 2/2 | yes |  |  |
 | ClientScriptList | yes | 3/4 | yes |  |  |
 | CollisionMap | yes | 1/18 | yes |  |  |
-| ColorImageCache | yes | 2/6 | yes |  |  |
+| ColorImageCache | yes | 6/6 | yes |  |  |
 | ColorImageCacheEntry | yes | 2/2 | yes |  |  |
 | ColorUtils | yes | 12/12 | yes |  |  |
 | Component | yes | 3/18 | yes |  |  |
@@ -59,7 +59,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | DelayedStateChange | yes | 2/36 | yes |  |  |
 | DirectByteArray | yes | 4/4 | yes | yes |  |
 | DisplayMode | yes | 2/9 | yes |  |  |
-| Entity | yes | 4/5 | yes |  |  |
+| Entity | yes | 5/5 | yes |  |  |
 | EnumStringEntry | yes | 2/2 | yes |  |  |
 | EnumType | yes | 11/11 | yes |  |  |
 | EnumTypeList | yes | 7/7 | yes |  |  |
@@ -73,11 +73,11 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | FluType | yes | 5/5 | yes |  |  |
 | FluTypeList | yes | 8/8 | yes |  |  |
 | FogManager | yes | 7/18 | yes |  |  |
-| Font | yes | 3/32 | yes |  |  |
-| FontMetricsList | yes | 3/4 | yes |  |  |
-| Fonts | yes | 3/6 | yes |  |  |
-| FractalNoiseGenerator | yes | 1/6 | yes |  |  |
-| FractalNoiseTexture | yes | 2/4 | yes |  |  |
+| Font | yes | 32/32 | yes |  |  |
+| FontMetricsList | yes | 4/4 | yes |  |  |
+| Fonts | yes | 5/6 | yes |  |  |
+| FractalNoiseGenerator | yes | 6/6 | yes |  |  |
+| FractalNoiseTexture | yes | 4/4 | yes |  |  |
 | FrameBuffer | yes | 2/4 | yes |  |  |
 | FriendsList | yes | 3/8 | yes |  |  |
 | FullScreenManager | yes | 1/6 | yes |  |  |
@@ -95,7 +95,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | GlRenderer | yes | 5/45 | yes |  |  |
 | GlSolidColorTexture | yes | 1/4 | yes |  |  |
 | GlSprite | yes | 1/19 | yes |  |  |
-| GlTexture | yes | 1/8 | yes |  |  |
+| GlTexture | yes | 6/8 | yes |  |  |
 | GlTile | yes | 2/8 | yes |  |  |
 | GlVertexBufferObject | yes | 1/9 | yes |  |  |
 | GlobalConfig | yes | 2/3 | yes |  |  |
@@ -131,7 +131,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Js5CacheRequest | yes | 2/4 | yes |  |  |
 | Js5CachedResourceProvider | yes | 2/15 | yes |  |  |
 | Js5Compression | yes | 4/4 | yes | yes |  |
-| Js5GlTextureProvider | yes | 1/21 | yes |  |  |
+| Js5GlTextureProvider | yes | 21/21 | yes |  |  |
 | Js5Index | yes | 3/3 | yes | yes |  |
 | Js5MasterIndex | yes | 1/6 | yes |  |  |
 | Js5NetQueue | yes | 2/15 | yes |  |  |
@@ -154,7 +154,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | LocEntity | yes | 2/2 | yes |  |  |
 | LocType | yes | 16/16 | yes |  |  |
 | LocTypeList | yes | 11/11 | yes |  |  |
-| LocalizedText | yes | 3/6 | yes |  |  |
+| LocalizedText | yes | 6/6 | yes |  |  |
 | LoginManager | yes | 3/25 | yes |  |  |
 | LongNode | yes | 2/2 | yes |  |  |
 | LruHashTable | yes | 7/7 | yes | yes |  |
@@ -166,7 +166,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MapMarker | yes | 2/2 | yes |  |  |
 | MaterialManager | yes | 2/14 | yes |  |  |
 | MaterialRenderer | yes | 1/1 | yes |  |  |
-| MathUtils | yes | 2/4 | yes |  |  |
+| MathUtils | yes | 4/4 | yes |  |  |
 | MidiDecoder | yes | 2/19 | yes |  |  |
 | MidiInstrument | yes | 2/6 | yes |  |  |
 | MidiNote | yes | 2/3 | yes |  |  |
@@ -179,8 +179,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MiniMenu | yes | 3/26 | yes |  |  |
 | MixerListener | yes | 2/2 | yes |  |  |
 | MixerPcmStream | yes | 3/15 | yes |  |  |
-| Model | yes | 4/11 | yes |  |  |
-| MonochromeImageCache | yes | 1/7 | yes |  |  |
+| Model | yes | 11/11 | yes |  |  |
+| MonochromeImageCache | yes | 7/7 | yes |  |  |
 | MonochromeImageCacheEntry | yes | 2/2 | yes |  |  |
 | MonotonicClock | yes | 2/3 | yes |  |  |
 | Mouse | yes | 5/18 | yes |  |  |
@@ -212,8 +212,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | PcmResampler | yes | 1/6 | yes |  |  |
 | PcmSound | yes | 3/4 | yes |  |  |
 | PcmStream | yes | 3/4 | yes |  |  |
-| PerlinNoise | yes | 2/7 | yes |  |  |
-| PerlinNoiseGenerator | yes | 2/7 | yes |  |  |
+| PerlinNoise | yes | 7/7 | yes |  |  |
+| PerlinNoiseGenerator | yes | 6/6 | yes |  |  |
 | PlainTile | yes | 2/2 | yes |  |  |
 | Player | yes | 7/21 | yes |  |  |
 | PlayerAppearance | yes | 3/16 | yes |  |  |
@@ -230,14 +230,14 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | QuickChatPhrase | yes | 2/2 | yes |  |  |
 | QuickChatPhraseType | yes | 13/13 | yes |  |  |
 | QuickChatPhraseTypeList | yes | 6/6 | yes |  |  |
-| RandomUtils | yes | 2/4 | yes |  |  |
-| Rasteriser | yes | 4/24 | yes |  |  |
-| RawModel | yes | 6/42 | yes |  |  |
+| RandomUtils | yes | 4/4 | yes |  |  |
+| Rasteriser | yes | 24/24 | yes |  |  |
+| RawModel | yes | 42/42 | yes |  |  |
 | ReferenceNode | yes | 2/2 | yes |  |  |
 | ReferenceNodeFactory | yes | 4/4 | yes |  |  |
 | ReflectionCheck | yes | 3/7 | yes |  |  |
-| RidgedNoiseGenerator | yes | 1/6 | yes |  |  |
-| RidgedNoiseTexture | yes | 2/4 | yes |  |  |
+| RidgedNoiseGenerator | yes | 6/6 | yes |  |  |
+| RidgedNoiseTexture | yes | 4/4 | yes |  |  |
 | SceneGraph | yes | 2/81 | yes |  |  |
 | Scenery | yes | 2/2 | yes |  |  |
 | ScriptRunner | yes | 4/38 | yes |  |  |
@@ -258,12 +258,12 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SoftLruHashTable | yes | 9/9 | yes |  |  |
 | SoftReferenceNode | yes | 4/4 | yes |  |  |
 | SoftReferenceNodeFactory | yes | 3/3 | yes |  |  |
-| SoftwareAlphaSprite | yes | 2/17 | yes |  |  |
-| SoftwareFont | yes | 3/10 | yes |  |  |
-| SoftwareIndexedSprite | yes | 2/15 | yes |  |  |
-| SoftwareModel | yes | 2/41 | yes |  |  |
-| SoftwareRaster | yes | 2/26 | yes |  |  |
-| SoftwareSprite | yes | 2/31 | yes |  |  |
+| SoftwareAlphaSprite | yes | 17/17 | yes |  |  |
+| SoftwareFont | yes | 10/10 | yes |  |  |
+| SoftwareIndexedSprite | yes | 15/15 | yes |  |  |
+| SoftwareModel | yes | 38/41 | yes |  |  |
+| SoftwareRaster | yes | 26/26 | yes |  |  |
+| SoftwareSprite | yes | 31/31 | yes |  |  |
 | Song | yes | 2/5 | yes |  |  |
 | Sound | yes | 2/2 | yes |  |  |
 | SoundBank | yes | 2/6 | yes |  |  |
@@ -274,9 +274,9 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SpotAnimNode | yes | 2/2 | yes |  |  |
 | SpotAnimType | yes | 5/5 | yes |  |  |
 | SpotAnimTypeList | yes | 10/10 | yes |  |  |
-| Sprite | yes | 2/3 | yes |  |  |
-| SpriteLoader | yes | 2/27 | yes |  |  |
-| Sprites | yes | 4/8 | yes |  |  |
+| Sprite | yes | 3/3 | yes |  |  |
+| SpriteLoader | yes | 27/27 | yes |  |  |
+| Sprites | yes | 7/8 | yes |  |  |
 | StockMarketManager | yes | 3/3 | yes |  |  |
 | StockMarketOffer | yes | 2/5 | yes |  |  |
 | StringInterface | yes | 1/1 | yes |  |  |
@@ -288,53 +288,53 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SynthFilter | yes | 3/8 | yes |  |  |
 | SynthInstrument | yes | 2/6 | yes |  |  |
 | SynthSound | yes | 1/6 | yes |  |  |
-| Texture | yes | 2/10 | yes |  |  |
-| TextureOp | yes | 6/14 | yes |  |  |
-| TextureOpBarkPattern | yes | 3/6 | yes |  |  |
-| TextureOpBinary | yes | 2/4 | yes |  |  |
-| TextureOpBoxBlur | yes | 2/5 | yes |  |  |
-| TextureOpBrickwork | yes | 2/6 | yes |  |  |
-| TextureOpBumpMap | yes | 2/6 | yes |  |  |
-| TextureOpClamp | yes | 2/5 | yes |  |  |
-| TextureOpColorFill | yes | 1/6 | yes |  |  |
-| TextureOpColorGradient | yes | 2/7 | yes |  |  |
-| TextureOpColorMultiply | yes | 2/4 | yes |  |  |
-| TextureOpColorReplace | yes | 2/4 | yes |  |  |
-| TextureOpCombine | yes | 2/5 | yes |  |  |
-| TextureOpCurve | yes | 2/8 | yes |  |  |
-| TextureOpDiamond | yes | 2/4 | yes |  |  |
-| TextureOpEmboss | yes | 2/4 | yes |  |  |
-| TextureOpFlip | yes | 2/5 | yes |  |  |
+| Texture | yes | 10/10 | yes |  |  |
+| TextureOp | yes | 13/13 | yes |  |  |
+| TextureOpBarkPattern | yes | 6/6 | yes |  |  |
+| TextureOpBinary | yes | 4/4 | yes |  |  |
+| TextureOpBoxBlur | yes | 5/5 | yes |  |  |
+| TextureOpBrickwork | yes | 6/6 | yes |  |  |
+| TextureOpBumpMap | yes | 6/6 | yes |  |  |
+| TextureOpClamp | yes | 5/5 | yes |  |  |
+| TextureOpColorFill | yes | 6/6 | yes |  |  |
+| TextureOpColorGradient | yes | 7/7 | yes |  |  |
+| TextureOpColorMultiply | yes | 4/4 | yes |  |  |
+| TextureOpColorReplace | yes | 4/4 | yes |  |  |
+| TextureOpCombine | yes | 5/5 | yes |  |  |
+| TextureOpCurve | yes | 8/8 | yes |  |  |
+| TextureOpDiamond | yes | 4/4 | yes |  |  |
+| TextureOpEmboss | yes | 4/4 | yes |  |  |
+| TextureOpFlip | yes | 5/5 | yes |  |  |
 | TextureOpHorizontalGradient | yes | 3/3 | yes |  |  |
-| TextureOpHslAdjust | yes | 2/6 | yes |  |  |
-| TextureOpInterpolate | yes | 2/5 | yes |  |  |
-| TextureOpInvert | yes | 2/5 | yes |  |  |
-| TextureOpKaleidoscope | yes | 2/6 | yes |  |  |
-| TextureOpLineScatter | yes | 2/5 | yes |  |  |
-| TextureOpMandelbrot | yes | 2/4 | yes |  |  |
-| TextureOpMonochrome | yes | 2/3 | yes |  |  |
-| TextureOpMonochromeFill | yes | 2/5 | yes |  |  |
-| TextureOpNoise | yes | 2/4 | yes |  |  |
-| TextureOpNormalMap | yes | 2/4 | yes |  |  |
-| TextureOpPerlinNoise | yes | 2/8 | yes |  |  |
-| TextureOpPolarDistort | yes | 2/6 | yes |  |  |
-| TextureOpRange | yes | 2/6 | yes |  |  |
+| TextureOpHslAdjust | yes | 6/6 | yes |  |  |
+| TextureOpInterpolate | yes | 5/5 | yes |  |  |
+| TextureOpInvert | yes | 5/5 | yes |  |  |
+| TextureOpKaleidoscope | yes | 6/6 | yes |  |  |
+| TextureOpLineScatter | yes | 5/5 | yes |  |  |
+| TextureOpMandelbrot | yes | 4/4 | yes |  |  |
+| TextureOpMonochrome | yes | 3/3 | yes |  |  |
+| TextureOpMonochromeFill | yes | 5/5 | yes |  |  |
+| TextureOpNoise | yes | 4/4 | yes |  |  |
+| TextureOpNormalMap | yes | 4/4 | yes |  |  |
+| TextureOpPerlinNoise | yes | 8/8 | yes |  |  |
+| TextureOpPolarDistort | yes | 6/6 | yes |  |  |
+| TextureOpRange | yes | 6/6 | yes |  |  |
 | TextureOpShape | yes | 2/2 | yes |  |  |
-| TextureOpShapeBezier | yes | 4/9 | yes |  |  |
-| TextureOpShapeEllipse | yes | 3/17 | yes |  |  |
-| TextureOpShapeLine | yes | 3/22 | yes |  |  |
-| TextureOpShapeRasterizer | yes | 2/11 | yes |  |  |
-| TextureOpShapeRect | yes | 4/6 | yes |  |  |
-| TextureOpSprite | yes | 3/7 | yes |  |  |
-| TextureOpSquareGrid | yes | 2/4 | yes |  |  |
-| TextureOpStripes | yes | 2/6 | yes |  |  |
-| TextureOpTexture | yes | 3/7 | yes |  |  |
-| TextureOpTile | yes | 2/5 | yes |  |  |
-| TextureOpTiledSprite | yes | 2/3 | yes |  |  |
-| TextureOpVerticalGradient | yes | 2/3 | yes |  |  |
-| TextureOpVoronoi | yes | 3/8 | yes |  |  |
-| TextureOpWaveInterference | yes | 2/7 | yes |  |  |
-| TextureOpWaveform | yes | 2/5 | yes |  |  |
+| TextureOpShapeBezier | yes | 9/9 | yes |  |  |
+| TextureOpShapeEllipse | yes | 17/17 | yes |  |  |
+| TextureOpShapeLine | yes | 22/22 | yes |  |  |
+| TextureOpShapeRasterizer | yes | 11/11 | yes |  |  |
+| TextureOpShapeRect | yes | 6/6 | yes |  |  |
+| TextureOpSprite | yes | 7/7 | yes |  |  |
+| TextureOpSquareGrid | yes | 4/4 | yes |  |  |
+| TextureOpStripes | yes | 6/6 | yes |  |  |
+| TextureOpTexture | yes | 7/7 | yes |  |  |
+| TextureOpTile | yes | 5/5 | yes |  |  |
+| TextureOpTiledSprite | yes | 3/3 | yes |  |  |
+| TextureOpVerticalGradient | yes | 3/3 | yes |  |  |
+| TextureOpVoronoi | yes | 8/8 | yes |  |  |
+| TextureOpWaveInterference | yes | 7/7 | yes |  |  |
+| TextureOpWaveform | yes | 5/5 | yes |  |  |
 | TextureProvider | yes | 1/1 | yes |  |  |
 | ThreadUtils | yes | 2/4 | yes |  |  |
 | Tile | yes | 1/2 | yes |  |  |
@@ -350,7 +350,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | VarpDomain | yes | 2/11 | yes |  |  |
 | VarpType | yes | 4/4 | yes |  |  |
 | VarpTypeList | yes | 8/8 | yes |  |  |
-| VertexNormal | yes | 2/3 | yes |  |  |
+| VertexNormal | yes | 3/3 | yes |  |  |
 | VorbisCodebook | yes | 1/6 | yes |  |  |
 | VorbisFloor | yes | 2/10 | yes |  |  |
 | VorbisMapping | yes | 1/2 | yes |  |  |
@@ -365,7 +365,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | WorldInfo | yes | 2/2 | yes |  |  |
 | WorldList | yes | 3/15 | yes |  |  |
 | WorldMap | yes | 3/38 | yes |  |  |
-| WorldMapFont | yes | 1/12 | yes |  |  |
+| WorldMapFont | yes | 9/12 | yes |  |  |
 | client | yes | 3/30 | yes |  |  |
 
 ## Verification notes
@@ -376,3 +376,10 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   cache (92,835 lines) and matches `ConfigOracle` exactly. That covers decoding, `postDecode`, certificate/lent item
   generation and the list caches; the model/sprite builders in these classes compile but are not exercised yet, so
   the Tested column stays empty until their oracles exist.
+- Assets (Phase 2, second slice): models (`RawModel`), animation (`AnimFrameset`/`AnimFrame`/`AnimBase`), sprite
+  decoding (`SpriteLoader`, software and indexed sprites), procedural textures (`Texture`, every `TextureOp*`, the
+  noise generators, `Js5GlTextureProvider`/`GlTexture` pixel path), fonts and `SoftwareRaster` text drawing are
+  translated. `test_assets` matches `AssetOracle` on all 45,472 models, 2,724 framesets, 1,709 sprite groups (both
+  decoders), 680 textures at both detail levels and 48 font renderings (53,029 lines). `SoftwareModel` and
+  `Rasteriser` compile but their 3D rendering has no oracle yet (Phase 3).
+

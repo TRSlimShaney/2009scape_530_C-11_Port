@@ -95,6 +95,7 @@ class java_lang_Runnable : public virtual jvm::JObject {};  // java.lang.Runnabl
 class java_lang_Runtime : public virtual jvm::JObject {};  // java.lang.Runtime
 class java_lang_RuntimeException : public virtual jvm::JObject {};  // java.lang.RuntimeException
 class java_lang_SecurityException : public virtual jvm::JObject {};  // java.lang.SecurityException
+class java_lang_System : public virtual jvm::JObject {};  // java.lang.System
 class java_lang_Thread : public virtual jvm::JObject {};  // java.lang.Thread
 class java_lang_ThreadDeath : public virtual jvm::JObject {};  // java.lang.ThreadDeath
 class java_lang_Throwable : public virtual jvm::JObject {};  // java.lang.Throwable
@@ -120,6 +121,7 @@ class javax_sound_sampled_LineUnavailableException : public virtual jvm::JObject
 class javax_sound_sampled_Mixer_Info : public virtual jvm::JObject {};  // javax.sound.sampled.Mixer.Info
 class javax_sound_sampled_SourceDataLine : public virtual jvm::JObject {};  // javax.sound.sampled.SourceDataLine
 class javax_swing_ImageIcon : public virtual jvm::JObject {};  // javax.swing.ImageIcon
+class plugin_api_API : public virtual jvm::JObject {};  // plugin.api.API
 class plugin_api_MiniMenuEntry : public virtual jvm::JObject {};  // plugin.api.MiniMenuEntry
 
 } // namespace jext

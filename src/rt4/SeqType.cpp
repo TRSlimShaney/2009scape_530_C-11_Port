@@ -55,9 +55,9 @@ jvm::Ref<Model> SeqType::animateLocSoftware(jint frame, jint nextFrame, jvm::Ref
     }
     jvm::Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = model->copyForLoc(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms);
+        copy = [&]() -> jvm::Ref<Model> { jboolean seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForLoc(seq1, !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms); }();
     } else {
-        copy = model->copyForLoc(!animFrameset->isAlphaTransformed(frameIdx) & !nextAnimFrameset->isAlphaTransformed(nextFrame), !animFrameset->isColorTransformed(frameIdx) & !nextAnimFrameset->isColorTransformed(nextFrame), !this->hasModelTransforms);
+        copy = [&]() -> jvm::Ref<Model> { jboolean seq4 = [&]() -> jboolean { jboolean seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForLoc(seq4, [&]() -> jboolean { jboolean seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !this->hasModelTransforms); }();
     }
     if (GlRenderer::enabled && this->hasModelTransforms) {
         if (rotation == 1) {
@@ -168,9 +168,9 @@ jvm::Ref<Model> SeqType::animateLocGl(jint nextFrame, jint frame, jint tweenDelt
     }
     jvm::Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = model->copyForEntity(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms);
+        copy = [&]() -> jvm::Ref<Model> { jboolean seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForEntity(seq1, !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms); }();
     } else {
-        copy = model->copyForEntity(!animFrameset->isAlphaTransformed(frameIdx) & !nextAnimFrameset->isAlphaTransformed(nextFrame), !animFrameset->isColorTransformed(frameIdx) & !nextAnimFrameset->isColorTransformed(nextFrame), !this->hasModelTransforms);
+        copy = [&]() -> jvm::Ref<Model> { jboolean seq4 = [&]() -> jboolean { jboolean seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForEntity(seq4, [&]() -> jboolean { jboolean seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !this->hasModelTransforms); }();
     }
     if (this->hasModelTransforms && GlRenderer::enabled) {
         if (rotation == 1) {
@@ -241,9 +241,9 @@ jvm::Ref<Model> SeqType::animateSpotAnim(jint nextFrame, jint tweenDelta, jint f
     }
     jvm::Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = model->copyForAnimation(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms);
+        copy = [&]() -> jvm::Ref<Model> { jboolean seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForAnimation(seq1, !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms); }();
     } else {
-        copy = model->copyForAnimation(!animFrameset->isAlphaTransformed(frameIdx) & !nextAnimFrameset->isAlphaTransformed(nextFrame), !animFrameset->isColorTransformed(frameIdx) & !nextAnimFrameset->isColorTransformed(nextFrame), !this->hasModelTransforms);
+        copy = [&]() -> jvm::Ref<Model> { jboolean seq4 = [&]() -> jboolean { jboolean seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForAnimation(seq4, [&]() -> jboolean { jboolean seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !this->hasModelTransforms); }();
     }
     copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, this->hasModelTransforms);
     return copy;

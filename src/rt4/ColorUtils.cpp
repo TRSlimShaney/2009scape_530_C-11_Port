@@ -85,7 +85,7 @@ jint ColorUtils::rgbToHsl(jint rgb) {
 
 // client!pf.a (II)[F
 jvm::JArray<jfloat> ColorUtils::getRgbFloat(jint color) {
-    jfloat totalLight = FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse();
+    jfloat totalLight = [&]() -> jfloat { jfloat seq1 = FogManager::getLightingModelAmbient(); return seq1 + FogManager::getLight0Diffuse(); }();
     jint lightColor = FogManager::getLightColor();
     jfloat scale = 0.58823526f;
     ColorUtils::rgbaBuffer[3] = 1.0f;

@@ -51,7 +51,7 @@ target_link_libraries(rt4_game PUBLIC rt4_jvm)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   # Stubs leave parameters and generated members unused until ported.
   # Java's non-short-circuit & and | on booleans are deliberate in the translated code.
-  target_compile_options(rt4_game PRIVATE -Wno-unused-parameter -Wno-unused-private-field -Wno-bitwise-instead-of-logical)
+  target_compile_options(rt4_game PRIVATE -Wno-unused-parameter -Wno-unused-private-field -Wno-bitwise-instead-of-logical -Wno-unused-variable -Wno-unused-but-set-variable -Werror=unsequenced)
 endif()
 
 add_executable(rt4 src/main.cpp)
@@ -76,4 +76,13 @@ target_include_directories(test_config PRIVATE tests/unit)
 target_link_libraries(test_config PRIVATE rt4_game)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/config530.txt)
   add_test(NAME config530 COMMAND test_config ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/config530.txt)
+endif()
+
+# Phase 2: models, animations, sprites, textures and fonts against the Java client (local only;
+# golden from tools/java-oracle/assets-golden.sh).
+add_executable(test_assets tests/unit/test_assets.cpp)
+target_include_directories(test_assets PRIVATE tests/unit)
+target_link_libraries(test_assets PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/assets530.txt)
+  add_test(NAME assets530 COMMAND test_assets ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/assets530.txt)
 endif()

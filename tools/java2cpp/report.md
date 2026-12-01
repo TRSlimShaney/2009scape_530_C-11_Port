@@ -2,25 +2,42 @@
 
 Generated with every run. Counts:
 
-- classes given an Uninit constructor: 3
-- clinit: stub: 19
-- clinit: translated: 100
-- constructors: stub: 93
-- constructors: translated: 91
+- classes given an Uninit constructor: 1
+- clinit: stub: 16
+- clinit: translated: 61
+- clinit: translated (body): 42
+- constructors: stub: 67
+- constructors: translated: 117
+- constructors: translated (body): 26
+- constructors: untranslatable: 1
 - initializers: allocation: 1153
 - initializers: constant: 1603
 - initializers: pending (hand-port): 24
 - methods: stub: 2230
 - methods: translated: 117
-- methods: translated (body): 216
+- methods: translated (body): 723
+- methods: untranslatable: 8
 - renamed members: 17
-- external placeholder types: 113
+- external placeholder types: 115
 
 Renamed members are listed in `renames.tsv`: apply them when porting bodies that use those names.
 
 ## Notes
 
 - GENERIC type argument dropped: Class<?> in ReflectionCheck
+
+## Bodies left as stubs by --translate
+
+- Fonts.drawTextOnScreen: call getGraphics on java.awt.Canvas (line 79)
+- GlTexture.bind: call glGenTextures on com.jogamp.opengl.GL2 (line 185)
+- GlTexture.finalize: no matching method (line 320)
+- SoftwareModel.render: JDK call plugin.api.API.IsRoofVisibilityLocPickable (line 837)
+- SoftwareModel.setCamera: JDK call plugin.api.API.IsRoofVisibilityLocPickable (line 1159)
+- SoftwareModel.draw: JDK call plugin.api.API.IsRoofVisibilityLocPickable (line 1673)
+- Sprites.load: array covariance (jvm::JArray<jvm::Ref<SoftwareSprite> > as jvm::JArray<jvm::Ref<Sprite> >)
+- WorldMapFont.preRenderGlyph: call charWidth on java.awt.FontMetrics (line 214)
+- WorldMapFont.<init>: JDK field java.awt.Font.BOLD (line 48)
+- WorldMapFont.<clinit>: String.length (line 20)
 
 ## External types
 
@@ -111,6 +128,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.lang.Runtime`
 - `java.lang.RuntimeException`
 - `java.lang.SecurityException`
+- `java.lang.System`
 - `java.lang.Thread`
 - `java.lang.ThreadDeath`
 - `java.lang.Throwable`
@@ -136,4 +154,5 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `javax.sound.sampled.Mixer.Info`
 - `javax.sound.sampled.SourceDataLine`
 - `javax.swing.ImageIcon`
+- `plugin.api.API`
 - `plugin.api.MiniMenuEntry`

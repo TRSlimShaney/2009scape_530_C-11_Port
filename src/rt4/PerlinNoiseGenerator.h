@@ -18,7 +18,6 @@ public:
     jint octaveCount = 4;  // client!wf.t I
 
     PerlinNoiseGenerator(jint seed, jint octaveCount, jint scaleX, jint scaleY, jint scaleZ);  // client!wf.<init> (IIIII)V
-    explicit PerlinNoiseGenerator(jvm::Uninit);
     virtual ~PerlinNoiseGenerator();
 
     static jint gradient(jint x, jint y, jint z, jint hash);  // client!se.a (IIIIZ)I
