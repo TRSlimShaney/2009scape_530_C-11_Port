@@ -13,7 +13,7 @@ Generated with every run. Counts:
 - methods: stub: 2164
 - methods: translated: 117
 - renamed members: 17
-- external placeholder types: 113
+- external placeholder types: 111
 
 Renamed members are listed in `renames.tsv`: apply them when porting bodies that use those names.
 
@@ -38,6 +38,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.awt.Color`
 - `java.awt.Component`
 - `java.awt.Container`
+- `java.awt.DisplayMode`
 - `java.awt.EventQueue`
 - `java.awt.Font`
 - `java.awt.FontMetrics`
@@ -79,7 +80,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.io.ByteArrayInputStream`
 - `java.io.DataInputStream`
 - `java.io.EOFException`
-- `java.io.File`
 - `java.io.FileReader`
 - `java.io.IOException`
 - `java.io.InputStream`
@@ -88,7 +88,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.io.OptionalDataException`
 - `java.io.OutputStream`
 - `java.io.PrintWriter`
-- `java.io.RandomAccessFile`
 - `java.io.StreamCorruptedException`
 - `java.io.StringReader`
 - `java.io.StringWriter`
@@ -128,7 +127,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.util.GregorianCalendar`
 - `java.util.Hashtable`
 - `java.util.zip.CRC32`
-- `java.util.zip.Inflater`
 - `javax.sound.sampled.AudioFormat`
 - `javax.sound.sampled.DataLine.Info`
 - `javax.sound.sampled.LineUnavailableException`

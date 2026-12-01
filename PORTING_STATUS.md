@@ -5,365 +5,365 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 
 | Class | Skeleton | Bodies | Compiles | Tested | Reviewed |
 |---|---|---|---|---|---|
-| AbstractWorld | yes | 1/5 | | | |
-| AnimBase | yes | 0/1 | | | |
-| AnimFrame | yes | 0/2 | | | |
-| AnimFrameset | yes | 0/4 | | | |
-| AreaSound | yes | 1/2 | | | |
-| AreaSoundManager | yes | 1/10 | | | |
-| ArrayUtils | yes | 1/20 | | | |
-| AttachLocRequest | yes | 1/4 | | | |
-| AudioChannel | yes | 8/18 | | | |
-| AudioSource | yes | 0/0 | | | |
-| AudioThread | yes | 1/2 | | | |
-| BasType | yes | 2/5 | | | |
-| BasTypeList | yes | 2/7 | | | |
-| Base37 | yes | 1/3 | | | |
-| BrokenInputStream | yes | 1/2 | | | |
-| BrokenOutputStream | yes | 1/2 | | | |
-| BrowserControl | yes | 4/4 | | | |
-| Buffer | yes | 1/65 | | | |
-| BufferedFile | yes | 1/10 | | | |
-| BufferedImageFrameBuffer | yes | 1/4 | | | |
-| BufferedSocket | yes | 0/10 | | | |
-| ByteArray | yes | 1/4 | | | |
-| ByteArrayNode | yes | 1/1 | | | |
-| ByteArrayNodeSecondary | yes | 1/1 | | | |
-| Bzip2DState | yes | 1/1 | | | |
-| Bzip2Decompressor | yes | 1/10 | | | |
-| Cache | yes | 1/6 | | | |
-| Camera | yes | 1/11 | | | |
-| ChangeLocRequest | yes | 1/7 | | | |
-| CharUtils | yes | 1/7 | | | |
-| Chat | yes | 1/5 | | | |
-| Cheat | yes | 1/5 | | | |
-| ClanChat | yes | 1/4 | | | |
-| ClanMember | yes | 1/1 | | | |
-| ClientProt | yes | 1/7 | | | |
-| ClientScript | yes | 1/1 | | | |
-| ClientScriptList | yes | 1/3 | | | |
-| CollisionMap | yes | 0/17 | | | |
-| ColorImageCache | yes | 0/5 | | | |
-| ColorImageCacheEntry | yes | 1/1 | | | |
-| ColorUtils | yes | 1/11 | | | |
-| Component | yes | 1/17 | | | |
-| ComponentPointer | yes | 1/1 | | | |
-| CreateManager | yes | 1/5 | | | |
-| Cross | yes | 1/1 | | | |
-| Cs1ScriptRunner | yes | 1/16 | | | |
-| CursorManager | yes | 0/4 | | | |
-| CursorType | yes | 1/4 | | | |
-| CursorTypeList | yes | 1/7 | | | |
-| DateUtil | yes | 1/3 | | | |
-| DeadClass | yes | 1/2 | | | |
-| DelayedStateChange | yes | 0/35 | | | |
-| DirectByteArray | yes | 1/3 | | | |
-| DisplayMode | yes | 1/8 | | | |
-| Entity | yes | 3/4 | | | |
-| EnumStringEntry | yes | 1/1 | | | |
-| EnumType | yes | 1/10 | | | |
-| EnumTypeList | yes | 2/6 | | | |
-| Environment | yes | 0/2 | | | |
-| Equipment | yes | 1/2 | | | |
-| FileOnDisk | yes | 1/8 | | | |
-| Find | yes | 1/5 | | | |
-| Flames | yes | 1/9 | | | |
-| FloType | yes | 1/4 | | | |
-| FloTypeList | yes | 1/7 | | | |
-| FluType | yes | 1/4 | | | |
-| FluTypeList | yes | 2/7 | | | |
-| FogManager | yes | 5/17 | | | |
-| Font | yes | 0/30 | | | |
-| FontMetricsList | yes | 1/3 | | | |
-| Fonts | yes | 2/5 | | | |
-| FractalNoiseGenerator | yes | 0/5 | | | |
-| FractalNoiseTexture | yes | 1/3 | | | |
-| FrameBuffer | yes | 1/3 | | | |
-| FriendsList | yes | 1/7 | | | |
-| FullScreenManager | yes | 0/5 | | | |
-| GameCanvas | yes | 1/3 | | | |
-| GameShell | yes | 9/42 | | | |
-| GlAlphaSprite | yes | 2/3 | | | |
-| GlBoundingBox | yes | 1/1 | | | |
-| GlBuffer | yes | 1/1 | | | |
-| GlCleaner | yes | 1/8 | | | |
-| GlFont | yes | 1/8 | | | |
-| GlIndexedSprite | yes | 0/7 | | | |
-| GlModel | yes | 1/60 | | | |
-| GlModelRecoloring | yes | 1/1 | | | |
-| GlRaster | yes | 1/14 | | | |
-| GlRenderer | yes | 3/44 | | | |
-| GlSolidColorTexture | yes | 0/3 | | | |
-| GlSprite | yes | 0/18 | | | |
-| GlTexture | yes | 0/7 | | | |
-| GlTile | yes | 1/7 | | | |
-| GlVertexBufferObject | yes | 0/8 | | | |
-| GlobalConfig | yes | 1/2 | | | |
-| GlobalJsonConfig | yes | 1/2 | | | |
-| GoSubFrame | yes | 1/1 | | | |
-| GroundDecor | yes | 1/1 | | | |
-| GzipDecompressor | yes | 1/3 | | | |
-| HardReferenceNode | yes | 3/3 | | | |
-| HashTable | yes | 1/10 | | | |
-| HashTableIterator | yes | 1/3 | | | |
-| HintArrowManager | yes | 1/6 | | | |
-| HitBarList | yes | 1/2 | | | |
-| HookRequest | yes | 1/1 | | | |
-| HuffmanCodec | yes | 0/3 | | | |
-| IdkType | yes | 1/7 | | | |
-| IdkTypeList | yes | 1/7 | | | |
-| IgnoreList | yes | 1/5 | | | |
-| ImageProducerFrameBuffer | yes | 3/12 | | | |
-| IndexedSprite | yes | 1/1 | | | |
-| IntHashTable | yes | 0/2 | | | |
-| IntNode | yes | 2/2 | | | |
-| IntUtils | yes | 1/8 | | | |
-| InterfaceList | yes | 1/40 | | | |
-| Inv | yes | 1/14 | | | |
-| InvType | yes | 1/3 | | | |
-| InvTypeList | yes | 2/4 | | | |
-| IsaacRandom | yes | 0/4 | | | |
-| JagString | yes | 2/68 | | | |
-| JavaAudioChannel | yes | 1/7 | | | |
-| JavaMouseWheel | yes | 1/5 | | | |
-| Js5 | yes | 1/31 | | | |
-| Js5CacheQueue | yes | 0/7 | | | |
-| Js5CacheRequest | yes | 1/3 | | | |
-| Js5CachedResourceProvider | yes | 1/14 | | | |
-| Js5Compression | yes | 1/3 | | | |
-| Js5GlTextureProvider | yes | 0/20 | | | |
-| Js5Index | yes | 0/2 | | | |
-| Js5MasterIndex | yes | 0/5 | | | |
-| Js5NetQueue | yes | 1/14 | | | |
-| Js5NetRequest | yes | 1/3 | | | |
-| Js5QuickChatCommandDecoder | yes | 1/2 | | | |
-| Js5Request | yes | 1/1 | | | |
-| Js5ResourceProvider | yes | 1/1 | | | |
-| Keyboard | yes | 3/16 | | | |
-| LangUtils | yes | 1/3 | | | |
-| Light | yes | 0/7 | | | |
-| LightMesh | yes | 1/6 | | | |
-| LightType | yes | 1/3 | | | |
-| LightTypeList | yes | 2/7 | | | |
-| LightingManager | yes | 1/19 | | | |
-| LinkedList | yes | 0/9 | | | |
-| LiquidMaterialRenderer | yes | 1/9 | | | |
-| LoadingBar | yes | 1/2 | | | |
-| LoadingBarAwt | yes | 1/3 | | | |
-| Loc | yes | 2/11 | | | |
-| LocEntity | yes | 1/1 | | | |
-| LocType | yes | 1/15 | | | |
-| LocTypeList | yes | 1/10 | | | |
-| LocalizedText | yes | 1/5 | | | |
-| LoginManager | yes | 1/24 | | | |
-| LongNode | yes | 1/1 | | | |
-| LruHashTable | yes | 0/6 | | | |
-| Map | yes | 0/4 | | | |
-| MapChunk | yes | 1/2 | | | |
-| MapElement | yes | 1/1 | | | |
-| MapElementList | yes | 0/6 | | | |
-| MapList | yes | 1/7 | | | |
-| MapMarker | yes | 1/1 | | | |
-| MaterialManager | yes | 1/13 | | | |
-| MaterialRenderer | yes | 0/0 | | | |
-| MathUtils | yes | 1/3 | | | |
-| MidiDecoder | yes | 0/18 | | | |
-| MidiInstrument | yes | 1/5 | | | |
-| MidiNote | yes | 1/2 | | | |
-| MidiNoteStream | yes | 2/8 | | | |
-| MidiPcmStream | yes | 3/40 | | | |
-| MidiPlayer | yes | 1/10 | | | |
-| MidiTrackState | yes | 1/1 | | | |
-| MillisTimer | yes | 1/4 | | | |
-| MiniMap | yes | 1/11 | | | |
-| MiniMenu | yes | 1/25 | | | |
-| MixerListener | yes | 1/1 | | | |
-| MixerPcmStream | yes | 2/14 | | | |
-| Model | yes | 2/10 | | | |
-| MonochromeImageCache | yes | 0/6 | | | |
-| MonochromeImageCacheEntry | yes | 1/1 | | | |
-| MonotonicClock | yes | 1/2 | | | |
-| Mouse | yes | 3/17 | | | |
-| MouseRecorder | yes | 0/2 | | | |
-| MouseWheel | yes | 1/2 | | | |
-| MsiType | yes | 1/4 | | | |
-| MsiTypeList | yes | 1/7 | | | |
-| MusicPlayer | yes | 1/3 | | | |
-| NanoTimer | yes | 0/4 | | | |
-| Node | yes | 1/3 | | | |
-| Npc | yes | 3/9 | | | |
-| NpcList | yes | 1/9 | | | |
-| NpcType | yes | 2/12 | | | |
-| NpcTypeList | yes | 1/11 | | | |
-| ObjStack | yes | 3/4 | | | |
-| ObjStackEntity | yes | 1/1 | | | |
-| ObjStackNode | yes | 1/1 | | | |
-| ObjType | yes | 3/17 | | | |
-| ObjTypeList | yes | 1/12 | | | |
-| Occluder | yes | 1/2 | | | |
-| OverheadChat | yes | 1/3 | | | |
-| Packet | yes | 1/10 | | | |
-| ParamType | yes | 1/4 | | | |
-| ParamTypeList | yes | 2/4 | | | |
-| ParticleNode | yes | 1/1 | | | |
-| ParticleSystem | yes | 3/5 | | | |
-| PathFinder | yes | 1/7 | | | |
-| PathingEntity | yes | 4/13 | | | |
-| PcmResampler | yes | 0/5 | | | |
-| PcmSound | yes | 2/3 | | | |
-| PcmStream | yes | 2/3 | | | |
-| PerlinNoise | yes | 1/6 | | | |
-| PerlinNoiseGenerator | yes | 0/5 | | | |
-| PlainTile | yes | 1/1 | | | |
-| Player | yes | 5/20 | | | |
-| PlayerAppearance | yes | 1/15 | | | |
-| PlayerList | yes | 1/3 | | | |
-| PlayerSkillXpTable | yes | 1/2 | | | |
-| Preferences | yes | 3/9 | | | |
-| PrivilegedRequest | yes | 1/1 | | | |
-| ProjAnim | yes | 2/7 | | | |
-| ProjAnimNode | yes | 1/1 | | | |
-| Protocol | yes | 1/29 | | | |
-| QuickChatCatType | yes | 1/7 | | | |
-| QuickChatCatTypeList | yes | 1/4 | | | |
-| QuickChatCommandDecoder | yes | 0/0 | | | |
-| QuickChatPhrase | yes | 1/1 | | | |
-| QuickChatPhraseType | yes | 1/12 | | | |
-| QuickChatPhraseTypeList | yes | 1/5 | | | |
-| RandomUtils | yes | 1/3 | | | |
-| Rasteriser | yes | 2/23 | | | |
-| RawModel | yes | 4/41 | | | |
-| ReferenceNode | yes | 1/1 | | | |
-| ReferenceNodeFactory | yes | 1/3 | | | |
-| ReflectionCheck | yes | 1/6 | | | |
-| RidgedNoiseGenerator | yes | 0/5 | | | |
-| RidgedNoiseTexture | yes | 1/3 | | | |
-| SceneGraph | yes | 1/80 | | | |
-| Scenery | yes | 1/1 | | | |
-| ScriptRunner | yes | 2/36 | | | |
-| SecondaryHashTable | yes | 0/1 | | | |
-| SecondaryLinkedList | yes | 0/8 | | | |
-| SecondaryNode | yes | 1/2 | | | |
-| SeqType | yes | 1/9 | | | |
-| SeqTypeList | yes | 1/10 | | | |
-| ServerActiveProperties | yes | 1/12 | | | |
-| ServerProt | yes | 1/1 | | | |
-| Shadow | yes | 0/5 | | | |
-| ShadowManager | yes | 1/18 | | | |
-| ShadowModelList | yes | 1/6 | | | |
-| ShapedTile | yes | 0/2 | | | |
-| SignLink | yes | 1/24 | | | |
-| SignLinkAudioChannel | yes | 0/7 | | | |
-| SlotAnimation | yes | 1/1 | | | |
-| SoftLruHashTable | yes | 0/8 | | | |
-| SoftReferenceNode | yes | 1/3 | | | |
-| SoftReferenceNodeFactory | yes | 1/2 | | | |
-| SoftwareAlphaSprite | yes | 1/16 | | | |
-| SoftwareFont | yes | 2/9 | | | |
-| SoftwareIndexedSprite | yes | 1/14 | | | |
-| SoftwareModel | yes | 1/40 | | | |
-| SoftwareRaster | yes | 1/25 | | | |
-| SoftwareSprite | yes | 1/30 | | | |
-| Song | yes | 1/4 | | | |
-| Sound | yes | 1/1 | | | |
-| SoundBank | yes | 1/5 | | | |
-| SoundPcmStream | yes | 2/48 | | | |
-| SoundPlayer | yes | 1/6 | | | |
-| SpecularMaterialRenderer | yes | 1/7 | | | |
-| SpotAnim | yes | 2/6 | | | |
-| SpotAnimNode | yes | 1/1 | | | |
-| SpotAnimType | yes | 1/4 | | | |
-| SpotAnimTypeList | yes | 1/9 | | | |
-| Sprite | yes | 1/2 | | | |
-| SpriteLoader | yes | 1/26 | | | |
-| Sprites | yes | 2/7 | | | |
-| StockMarketManager | yes | 1/2 | | | |
-| StockMarketOffer | yes | 1/4 | | | |
-| StringInterface | yes | 0/0 | | | |
-| StringNode | yes | 2/2 | | | |
-| StringUtils | yes | 1/4 | | | |
-| StructType | yes | 1/5 | | | |
-| StructTypeList | yes | 2/4 | | | |
-| SynthEnvelope | yes | 0/5 | | | |
-| SynthFilter | yes | 1/7 | | | |
-| SynthInstrument | yes | 1/5 | | | |
-| SynthSound | yes | 0/5 | | | |
-| Texture | yes | 0/9 | | | |
-| TextureOp | yes | 4/12 | | | |
-| TextureOpBarkPattern | yes | 2/5 | | | |
-| TextureOpBinary | yes | 1/3 | | | |
-| TextureOpBoxBlur | yes | 1/4 | | | |
-| TextureOpBrickwork | yes | 1/5 | | | |
-| TextureOpBumpMap | yes | 1/5 | | | |
-| TextureOpClamp | yes | 1/4 | | | |
-| TextureOpColorFill | yes | 0/5 | | | |
-| TextureOpColorGradient | yes | 1/6 | | | |
-| TextureOpColorMultiply | yes | 1/3 | | | |
-| TextureOpColorReplace | yes | 1/3 | | | |
-| TextureOpCombine | yes | 1/4 | | | |
-| TextureOpCurve | yes | 1/7 | | | |
-| TextureOpDiamond | yes | 1/3 | | | |
-| TextureOpEmboss | yes | 1/3 | | | |
-| TextureOpFlip | yes | 1/4 | | | |
-| TextureOpHorizontalGradient | yes | 2/2 | | | |
-| TextureOpHslAdjust | yes | 1/5 | | | |
-| TextureOpInterpolate | yes | 1/4 | | | |
-| TextureOpInvert | yes | 1/4 | | | |
-| TextureOpKaleidoscope | yes | 1/5 | | | |
-| TextureOpLineScatter | yes | 1/4 | | | |
-| TextureOpMandelbrot | yes | 1/3 | | | |
-| TextureOpMonochrome | yes | 1/2 | | | |
-| TextureOpMonochromeFill | yes | 1/4 | | | |
-| TextureOpNoise | yes | 1/3 | | | |
-| TextureOpNormalMap | yes | 1/3 | | | |
-| TextureOpPerlinNoise | yes | 1/7 | | | |
-| TextureOpPolarDistort | yes | 1/5 | | | |
-| TextureOpRange | yes | 1/5 | | | |
-| TextureOpShape | yes | 1/1 | | | |
-| TextureOpShapeBezier | yes | 3/8 | | | |
-| TextureOpShapeEllipse | yes | 2/16 | | | |
-| TextureOpShapeLine | yes | 2/21 | | | |
-| TextureOpShapeRasterizer | yes | 1/10 | | | |
-| TextureOpShapeRect | yes | 3/5 | | | |
-| TextureOpSprite | yes | 2/6 | | | |
-| TextureOpSquareGrid | yes | 1/3 | | | |
-| TextureOpStripes | yes | 1/5 | | | |
-| TextureOpTexture | yes | 2/6 | | | |
-| TextureOpTile | yes | 1/4 | | | |
-| TextureOpTiledSprite | yes | 1/2 | | | |
-| TextureOpVerticalGradient | yes | 1/2 | | | |
-| TextureOpVoronoi | yes | 1/7 | | | |
-| TextureOpWaveInterference | yes | 1/6 | | | |
-| TextureOpWaveform | yes | 1/4 | | | |
-| TextureProvider | yes | 0/0 | | | |
-| ThreadUtils | yes | 1/3 | | | |
-| Tile | yes | 0/1 | | | |
-| Timer | yes | 1/2 | | | |
-| TitleScreen | yes | 2/7 | | | |
-| TracingException | yes | 1/5 | | | |
-| TriangleNormal | yes | 1/1 | | | |
-| UnderwaterMaterialRenderer | yes | 1/10 | | | |
-| UnlitMaterialRenderer | yes | 3/5 | | | |
-| VarbitType | yes | 1/3 | | | |
-| VarbitTypeList | yes | 2/9 | | | |
-| VarcDomain | yes | 1/2 | | | |
-| VarpDomain | yes | 1/10 | | | |
-| VarpType | yes | 1/3 | | | |
-| VarpTypeList | yes | 1/7 | | | |
-| VertexNormal | yes | 1/2 | | | |
-| VorbisCodebook | yes | 0/5 | | | |
-| VorbisFloor | yes | 0/9 | | | |
-| VorbisMapping | yes | 0/1 | | | |
-| VorbisResidue | yes | 0/2 | | | |
-| VorbisSound | yes | 0/11 | | | |
-| Wall | yes | 1/1 | | | |
-| WallDecor | yes | 1/1 | | | |
-| WaterMaterialRenderer | yes | 1/10 | | | |
-| WaterfallMaterialRenderer | yes | 1/6 | | | |
-| WordPack | yes | 2/4 | | | |
-| World | yes | 1/2 | | | |
-| WorldInfo | yes | 1/1 | | | |
-| WorldList | yes | 1/14 | | | |
-| WorldMap | yes | 2/37 | | | |
-| WorldMapFont | yes | 0/11 | | | |
-| client | yes | 2/29 | | | |
+| AbstractWorld | yes | 2/6 | yes |  |  |
+| AnimBase | yes | 1/2 | yes |  |  |
+| AnimFrame | yes | 2/3 | yes |  |  |
+| AnimFrameset | yes | 1/5 | yes |  |  |
+| AreaSound | yes | 2/3 | yes |  |  |
+| AreaSoundManager | yes | 3/11 | yes |  |  |
+| ArrayUtils | yes | 2/21 | yes |  |  |
+| AttachLocRequest | yes | 3/5 | yes |  |  |
+| AudioChannel | yes | 9/19 | yes |  |  |
+| AudioSource | yes | 1/1 | yes |  |  |
+| AudioThread | yes | 2/3 | yes |  |  |
+| BasType | yes | 4/6 | yes |  |  |
+| BasTypeList | yes | 4/8 | yes |  |  |
+| Base37 | yes | 4/4 | yes | yes |  |
+| BrokenInputStream | yes | 2/3 | yes |  |  |
+| BrokenOutputStream | yes | 2/3 | yes |  |  |
+| BrowserControl | yes | 5/5 | yes |  |  |
+| Buffer | yes | 65/66 | yes | yes |  |
+| BufferedFile | yes | 11/11 | yes | yes |  |
+| BufferedImageFrameBuffer | yes | 2/5 | yes |  |  |
+| BufferedSocket | yes | 1/11 | yes |  |  |
+| ByteArray | yes | 5/5 | yes | yes |  |
+| ByteArrayNode | yes | 2/2 | yes |  |  |
+| ByteArrayNodeSecondary | yes | 2/2 | yes |  |  |
+| Bzip2DState | yes | 2/2 | yes | yes |  |
+| Bzip2Decompressor | yes | 11/11 | yes | yes |  |
+| Cache | yes | 7/7 | yes | yes |  |
+| Camera | yes | 3/12 | yes |  |  |
+| ChangeLocRequest | yes | 3/8 | yes |  |  |
+| CharUtils | yes | 2/8 | yes |  |  |
+| Chat | yes | 3/6 | yes |  |  |
+| Cheat | yes | 3/6 | yes |  |  |
+| ClanChat | yes | 2/5 | yes |  |  |
+| ClanMember | yes | 2/2 | yes |  |  |
+| ClientProt | yes | 2/8 | yes |  |  |
+| ClientScript | yes | 2/2 | yes |  |  |
+| ClientScriptList | yes | 3/4 | yes |  |  |
+| CollisionMap | yes | 1/18 | yes |  |  |
+| ColorImageCache | yes | 2/6 | yes |  |  |
+| ColorImageCacheEntry | yes | 2/2 | yes |  |  |
+| ColorUtils | yes | 3/12 | yes |  |  |
+| Component | yes | 3/18 | yes |  |  |
+| ComponentPointer | yes | 2/2 | yes |  |  |
+| CreateManager | yes | 2/6 | yes |  |  |
+| Cross | yes | 2/2 | yes |  |  |
+| Cs1ScriptRunner | yes | 3/17 | yes |  |  |
+| CursorManager | yes | 1/5 | yes |  |  |
+| CursorType | yes | 2/5 | yes |  |  |
+| CursorTypeList | yes | 3/8 | yes |  |  |
+| DateUtil | yes | 2/4 | yes |  |  |
+| DeadClass | yes | 3/3 | yes |  |  |
+| DelayedStateChange | yes | 2/36 | yes |  |  |
+| DirectByteArray | yes | 4/4 | yes | yes |  |
+| DisplayMode | yes | 2/9 | yes |  |  |
+| Entity | yes | 4/5 | yes |  |  |
+| EnumStringEntry | yes | 2/2 | yes |  |  |
+| EnumType | yes | 3/11 | yes |  |  |
+| EnumTypeList | yes | 4/7 | yes |  |  |
+| Environment | yes | 1/3 | yes |  |  |
+| Equipment | yes | 2/3 | yes |  |  |
+| FileOnDisk | yes | 9/9 | yes | yes |  |
+| Find | yes | 2/6 | yes |  |  |
+| Flames | yes | 3/10 | yes |  |  |
+| FloType | yes | 2/5 | yes |  |  |
+| FloTypeList | yes | 3/8 | yes |  |  |
+| FluType | yes | 2/5 | yes |  |  |
+| FluTypeList | yes | 4/8 | yes |  |  |
+| FogManager | yes | 7/18 | yes |  |  |
+| Font | yes | 3/32 | yes |  |  |
+| FontMetricsList | yes | 3/4 | yes |  |  |
+| Fonts | yes | 3/6 | yes |  |  |
+| FractalNoiseGenerator | yes | 1/6 | yes |  |  |
+| FractalNoiseTexture | yes | 2/4 | yes |  |  |
+| FrameBuffer | yes | 2/4 | yes |  |  |
+| FriendsList | yes | 3/8 | yes |  |  |
+| FullScreenManager | yes | 1/6 | yes |  |  |
+| GameCanvas | yes | 2/4 | yes |  |  |
+| GameShell | yes | 10/43 | yes |  |  |
+| GlAlphaSprite | yes | 3/4 | yes |  |  |
+| GlBoundingBox | yes | 2/2 | yes |  |  |
+| GlBuffer | yes | 2/2 | yes |  |  |
+| GlCleaner | yes | 3/9 | yes |  |  |
+| GlFont | yes | 2/9 | yes |  |  |
+| GlIndexedSprite | yes | 1/8 | yes |  |  |
+| GlModel | yes | 3/61 | yes |  |  |
+| GlModelRecoloring | yes | 2/2 | yes |  |  |
+| GlRaster | yes | 2/15 | yes |  |  |
+| GlRenderer | yes | 5/45 | yes |  |  |
+| GlSolidColorTexture | yes | 1/4 | yes |  |  |
+| GlSprite | yes | 1/19 | yes |  |  |
+| GlTexture | yes | 1/8 | yes |  |  |
+| GlTile | yes | 2/8 | yes |  |  |
+| GlVertexBufferObject | yes | 1/9 | yes |  |  |
+| GlobalConfig | yes | 2/3 | yes |  |  |
+| GlobalJsonConfig | yes | 2/3 | yes |  |  |
+| GoSubFrame | yes | 2/2 | yes |  |  |
+| GroundDecor | yes | 2/2 | yes |  |  |
+| GzipDecompressor | yes | 4/4 | yes | yes |  |
+| HardReferenceNode | yes | 4/4 | yes |  |  |
+| HashTable | yes | 11/11 | yes | yes |  |
+| HashTableIterator | yes | 4/4 | yes | yes |  |
+| HintArrowManager | yes | 3/7 | yes |  |  |
+| HitBarList | yes | 3/3 | yes |  |  |
+| HookRequest | yes | 2/2 | yes |  |  |
+| HuffmanCodec | yes | 1/4 | yes |  |  |
+| IdkType | yes | 2/8 | yes |  |  |
+| IdkTypeList | yes | 3/8 | yes |  |  |
+| IgnoreList | yes | 3/6 | yes |  |  |
+| ImageProducerFrameBuffer | yes | 4/13 | yes |  |  |
+| IndexedSprite | yes | 2/2 | yes |  |  |
+| IntHashTable | yes | 3/3 | yes | yes |  |
+| IntNode | yes | 3/3 | yes |  |  |
+| IntUtils | yes | 2/9 | yes |  |  |
+| InterfaceList | yes | 3/41 | yes |  |  |
+| Inv | yes | 3/15 | yes |  |  |
+| InvType | yes | 2/4 | yes |  |  |
+| InvTypeList | yes | 4/5 | yes |  |  |
+| IsaacRandom | yes | 5/5 | yes | yes |  |
+| JagString | yes | 62/69 | yes | yes |  |
+| JavaAudioChannel | yes | 2/8 | yes |  |  |
+| JavaMouseWheel | yes | 2/6 | yes |  |  |
+| Js5 | yes | 32/32 | yes | yes |  |
+| Js5CacheQueue | yes | 1/8 | yes |  |  |
+| Js5CacheRequest | yes | 2/4 | yes |  |  |
+| Js5CachedResourceProvider | yes | 2/15 | yes |  |  |
+| Js5Compression | yes | 4/4 | yes | yes |  |
+| Js5GlTextureProvider | yes | 1/21 | yes |  |  |
+| Js5Index | yes | 3/3 | yes | yes |  |
+| Js5MasterIndex | yes | 1/6 | yes |  |  |
+| Js5NetQueue | yes | 2/15 | yes |  |  |
+| Js5NetRequest | yes | 2/4 | yes |  |  |
+| Js5QuickChatCommandDecoder | yes | 2/3 | yes |  |  |
+| Js5Request | yes | 2/2 | yes |  |  |
+| Js5ResourceProvider | yes | 2/2 | yes |  |  |
+| Keyboard | yes | 4/17 | yes |  |  |
+| LangUtils | yes | 3/4 | yes |  |  |
+| Light | yes | 1/8 | yes |  |  |
+| LightMesh | yes | 2/7 | yes |  |  |
+| LightType | yes | 2/4 | yes |  |  |
+| LightTypeList | yes | 4/8 | yes |  |  |
+| LightingManager | yes | 3/20 | yes |  |  |
+| LinkedList | yes | 10/10 | yes | yes |  |
+| LiquidMaterialRenderer | yes | 3/10 | yes |  |  |
+| LoadingBar | yes | 2/3 | yes |  |  |
+| LoadingBarAwt | yes | 2/4 | yes |  |  |
+| Loc | yes | 4/12 | yes |  |  |
+| LocEntity | yes | 2/2 | yes |  |  |
+| LocType | yes | 3/16 | yes |  |  |
+| LocTypeList | yes | 3/11 | yes |  |  |
+| LocalizedText | yes | 3/6 | yes |  |  |
+| LoginManager | yes | 3/25 | yes |  |  |
+| LongNode | yes | 2/2 | yes |  |  |
+| LruHashTable | yes | 7/7 | yes | yes |  |
+| Map | yes | 1/5 | yes |  |  |
+| MapChunk | yes | 2/3 | yes |  |  |
+| MapElement | yes | 2/2 | yes |  |  |
+| MapElementList | yes | 1/7 | yes |  |  |
+| MapList | yes | 3/8 | yes |  |  |
+| MapMarker | yes | 2/2 | yes |  |  |
+| MaterialManager | yes | 2/14 | yes |  |  |
+| MaterialRenderer | yes | 1/1 | yes |  |  |
+| MathUtils | yes | 2/4 | yes |  |  |
+| MidiDecoder | yes | 2/19 | yes |  |  |
+| MidiInstrument | yes | 2/6 | yes |  |  |
+| MidiNote | yes | 2/3 | yes |  |  |
+| MidiNoteStream | yes | 3/9 | yes |  |  |
+| MidiPcmStream | yes | 4/41 | yes |  |  |
+| MidiPlayer | yes | 2/11 | yes |  |  |
+| MidiTrackState | yes | 2/2 | yes |  |  |
+| MillisTimer | yes | 2/5 | yes |  |  |
+| MiniMap | yes | 3/12 | yes |  |  |
+| MiniMenu | yes | 3/26 | yes |  |  |
+| MixerListener | yes | 2/2 | yes |  |  |
+| MixerPcmStream | yes | 3/15 | yes |  |  |
+| Model | yes | 4/11 | yes |  |  |
+| MonochromeImageCache | yes | 1/7 | yes |  |  |
+| MonochromeImageCacheEntry | yes | 2/2 | yes |  |  |
+| MonotonicClock | yes | 2/3 | yes |  |  |
+| Mouse | yes | 5/18 | yes |  |  |
+| MouseRecorder | yes | 1/3 | yes |  |  |
+| MouseWheel | yes | 2/3 | yes |  |  |
+| MsiType | yes | 2/5 | yes |  |  |
+| MsiTypeList | yes | 3/8 | yes |  |  |
+| MusicPlayer | yes | 2/4 | yes |  |  |
+| NanoTimer | yes | 1/5 | yes |  |  |
+| Node | yes | 4/4 | yes | yes |  |
+| Npc | yes | 4/10 | yes |  |  |
+| NpcList | yes | 3/10 | yes |  |  |
+| NpcType | yes | 4/13 | yes |  |  |
+| NpcTypeList | yes | 3/12 | yes |  |  |
+| ObjStack | yes | 4/5 | yes |  |  |
+| ObjStackEntity | yes | 2/2 | yes |  |  |
+| ObjStackNode | yes | 2/2 | yes |  |  |
+| ObjType | yes | 6/19 | yes |  |  |
+| ObjTypeList | yes | 3/13 | yes |  |  |
+| Occluder | yes | 2/3 | yes |  |  |
+| OverheadChat | yes | 3/4 | yes |  |  |
+| Packet | yes | 3/11 | yes |  |  |
+| ParamType | yes | 2/5 | yes |  |  |
+| ParamTypeList | yes | 4/5 | yes |  |  |
+| ParticleNode | yes | 2/2 | yes |  |  |
+| ParticleSystem | yes | 4/6 | yes |  |  |
+| PathFinder | yes | 3/8 | yes |  |  |
+| PathingEntity | yes | 6/14 | yes |  |  |
+| PcmResampler | yes | 1/6 | yes |  |  |
+| PcmSound | yes | 3/4 | yes |  |  |
+| PcmStream | yes | 3/4 | yes |  |  |
+| PerlinNoise | yes | 2/7 | yes |  |  |
+| PerlinNoiseGenerator | yes | 2/7 | yes |  |  |
+| PlainTile | yes | 2/2 | yes |  |  |
+| Player | yes | 7/21 | yes |  |  |
+| PlayerAppearance | yes | 3/16 | yes |  |  |
+| PlayerList | yes | 3/4 | yes |  |  |
+| PlayerSkillXpTable | yes | 2/3 | yes |  |  |
+| Preferences | yes | 4/10 | yes |  |  |
+| PrivilegedRequest | yes | 2/2 | yes |  |  |
+| ProjAnim | yes | 3/8 | yes |  |  |
+| ProjAnimNode | yes | 2/2 | yes |  |  |
+| Protocol | yes | 3/30 | yes |  |  |
+| QuickChatCatType | yes | 2/8 | yes |  |  |
+| QuickChatCatTypeList | yes | 3/5 | yes |  |  |
+| QuickChatCommandDecoder | yes | 1/1 | yes |  |  |
+| QuickChatPhrase | yes | 2/2 | yes |  |  |
+| QuickChatPhraseType | yes | 3/13 | yes |  |  |
+| QuickChatPhraseTypeList | yes | 3/6 | yes |  |  |
+| RandomUtils | yes | 2/4 | yes |  |  |
+| Rasteriser | yes | 4/24 | yes |  |  |
+| RawModel | yes | 6/42 | yes |  |  |
+| ReferenceNode | yes | 2/2 | yes |  |  |
+| ReferenceNodeFactory | yes | 4/4 | yes |  |  |
+| ReflectionCheck | yes | 3/7 | yes |  |  |
+| RidgedNoiseGenerator | yes | 1/6 | yes |  |  |
+| RidgedNoiseTexture | yes | 2/4 | yes |  |  |
+| SceneGraph | yes | 2/81 | yes |  |  |
+| Scenery | yes | 2/2 | yes |  |  |
+| ScriptRunner | yes | 4/38 | yes |  |  |
+| SecondaryHashTable | yes | 2/2 | yes |  |  |
+| SecondaryLinkedList | yes | 9/9 | yes | yes |  |
+| SecondaryNode | yes | 3/3 | yes | yes |  |
+| SeqType | yes | 3/10 | yes |  |  |
+| SeqTypeList | yes | 3/11 | yes |  |  |
+| ServerActiveProperties | yes | 2/13 | yes |  |  |
+| ServerProt | yes | 2/2 | yes |  |  |
+| Shadow | yes | 2/6 | yes |  |  |
+| ShadowManager | yes | 2/19 | yes |  |  |
+| ShadowModelList | yes | 3/7 | yes |  |  |
+| ShapedTile | yes | 2/3 | yes |  |  |
+| SignLink | yes | 2/25 | yes |  |  |
+| SignLinkAudioChannel | yes | 1/8 | yes |  |  |
+| SlotAnimation | yes | 2/2 | yes |  |  |
+| SoftLruHashTable | yes | 9/9 | yes |  |  |
+| SoftReferenceNode | yes | 4/4 | yes |  |  |
+| SoftReferenceNodeFactory | yes | 3/3 | yes |  |  |
+| SoftwareAlphaSprite | yes | 2/17 | yes |  |  |
+| SoftwareFont | yes | 3/10 | yes |  |  |
+| SoftwareIndexedSprite | yes | 2/15 | yes |  |  |
+| SoftwareModel | yes | 2/41 | yes |  |  |
+| SoftwareRaster | yes | 2/26 | yes |  |  |
+| SoftwareSprite | yes | 2/31 | yes |  |  |
+| Song | yes | 2/5 | yes |  |  |
+| Sound | yes | 2/2 | yes |  |  |
+| SoundBank | yes | 2/6 | yes |  |  |
+| SoundPcmStream | yes | 3/49 | yes |  |  |
+| SoundPlayer | yes | 3/7 | yes |  |  |
+| SpecularMaterialRenderer | yes | 2/8 | yes |  |  |
+| SpotAnim | yes | 3/7 | yes |  |  |
+| SpotAnimNode | yes | 2/2 | yes |  |  |
+| SpotAnimType | yes | 2/5 | yes |  |  |
+| SpotAnimTypeList | yes | 3/10 | yes |  |  |
+| Sprite | yes | 2/3 | yes |  |  |
+| SpriteLoader | yes | 2/27 | yes |  |  |
+| Sprites | yes | 4/8 | yes |  |  |
+| StockMarketManager | yes | 3/3 | yes |  |  |
+| StockMarketOffer | yes | 2/5 | yes |  |  |
+| StringInterface | yes | 1/1 | yes |  |  |
+| StringNode | yes | 3/3 | yes | yes |  |
+| StringUtils | yes | 3/5 | yes |  |  |
+| StructType | yes | 2/6 | yes |  |  |
+| StructTypeList | yes | 4/5 | yes |  |  |
+| SynthEnvelope | yes | 1/6 | yes |  |  |
+| SynthFilter | yes | 3/8 | yes |  |  |
+| SynthInstrument | yes | 2/6 | yes |  |  |
+| SynthSound | yes | 1/6 | yes |  |  |
+| Texture | yes | 2/10 | yes |  |  |
+| TextureOp | yes | 6/14 | yes |  |  |
+| TextureOpBarkPattern | yes | 3/6 | yes |  |  |
+| TextureOpBinary | yes | 2/4 | yes |  |  |
+| TextureOpBoxBlur | yes | 2/5 | yes |  |  |
+| TextureOpBrickwork | yes | 2/6 | yes |  |  |
+| TextureOpBumpMap | yes | 2/6 | yes |  |  |
+| TextureOpClamp | yes | 2/5 | yes |  |  |
+| TextureOpColorFill | yes | 1/6 | yes |  |  |
+| TextureOpColorGradient | yes | 2/7 | yes |  |  |
+| TextureOpColorMultiply | yes | 2/4 | yes |  |  |
+| TextureOpColorReplace | yes | 2/4 | yes |  |  |
+| TextureOpCombine | yes | 2/5 | yes |  |  |
+| TextureOpCurve | yes | 2/8 | yes |  |  |
+| TextureOpDiamond | yes | 2/4 | yes |  |  |
+| TextureOpEmboss | yes | 2/4 | yes |  |  |
+| TextureOpFlip | yes | 2/5 | yes |  |  |
+| TextureOpHorizontalGradient | yes | 3/3 | yes |  |  |
+| TextureOpHslAdjust | yes | 2/6 | yes |  |  |
+| TextureOpInterpolate | yes | 2/5 | yes |  |  |
+| TextureOpInvert | yes | 2/5 | yes |  |  |
+| TextureOpKaleidoscope | yes | 2/6 | yes |  |  |
+| TextureOpLineScatter | yes | 2/5 | yes |  |  |
+| TextureOpMandelbrot | yes | 2/4 | yes |  |  |
+| TextureOpMonochrome | yes | 2/3 | yes |  |  |
+| TextureOpMonochromeFill | yes | 2/5 | yes |  |  |
+| TextureOpNoise | yes | 2/4 | yes |  |  |
+| TextureOpNormalMap | yes | 2/4 | yes |  |  |
+| TextureOpPerlinNoise | yes | 2/8 | yes |  |  |
+| TextureOpPolarDistort | yes | 2/6 | yes |  |  |
+| TextureOpRange | yes | 2/6 | yes |  |  |
+| TextureOpShape | yes | 2/2 | yes |  |  |
+| TextureOpShapeBezier | yes | 4/9 | yes |  |  |
+| TextureOpShapeEllipse | yes | 3/17 | yes |  |  |
+| TextureOpShapeLine | yes | 3/22 | yes |  |  |
+| TextureOpShapeRasterizer | yes | 2/11 | yes |  |  |
+| TextureOpShapeRect | yes | 4/6 | yes |  |  |
+| TextureOpSprite | yes | 3/7 | yes |  |  |
+| TextureOpSquareGrid | yes | 2/4 | yes |  |  |
+| TextureOpStripes | yes | 2/6 | yes |  |  |
+| TextureOpTexture | yes | 3/7 | yes |  |  |
+| TextureOpTile | yes | 2/5 | yes |  |  |
+| TextureOpTiledSprite | yes | 2/3 | yes |  |  |
+| TextureOpVerticalGradient | yes | 2/3 | yes |  |  |
+| TextureOpVoronoi | yes | 3/8 | yes |  |  |
+| TextureOpWaveInterference | yes | 2/7 | yes |  |  |
+| TextureOpWaveform | yes | 2/5 | yes |  |  |
+| TextureProvider | yes | 1/1 | yes |  |  |
+| ThreadUtils | yes | 2/4 | yes |  |  |
+| Tile | yes | 1/2 | yes |  |  |
+| Timer | yes | 2/3 | yes |  |  |
+| TitleScreen | yes | 4/8 | yes |  |  |
+| TracingException | yes | 2/6 | yes |  |  |
+| TriangleNormal | yes | 2/2 | yes |  |  |
+| UnderwaterMaterialRenderer | yes | 2/11 | yes |  |  |
+| UnlitMaterialRenderer | yes | 4/6 | yes |  |  |
+| VarbitType | yes | 2/4 | yes |  |  |
+| VarbitTypeList | yes | 4/10 | yes |  |  |
+| VarcDomain | yes | 3/3 | yes |  |  |
+| VarpDomain | yes | 2/11 | yes |  |  |
+| VarpType | yes | 2/4 | yes |  |  |
+| VarpTypeList | yes | 3/8 | yes |  |  |
+| VertexNormal | yes | 2/3 | yes |  |  |
+| VorbisCodebook | yes | 1/6 | yes |  |  |
+| VorbisFloor | yes | 2/10 | yes |  |  |
+| VorbisMapping | yes | 1/2 | yes |  |  |
+| VorbisResidue | yes | 1/3 | yes |  |  |
+| VorbisSound | yes | 1/12 | yes |  |  |
+| Wall | yes | 2/2 | yes |  |  |
+| WallDecor | yes | 2/2 | yes |  |  |
+| WaterMaterialRenderer | yes | 3/11 | yes |  |  |
+| WaterfallMaterialRenderer | yes | 2/7 | yes |  |  |
+| WordPack | yes | 4/5 | yes |  |  |
+| World | yes | 2/3 | yes |  |  |
+| WorldInfo | yes | 2/2 | yes |  |  |
+| WorldList | yes | 3/15 | yes |  |  |
+| WorldMap | yes | 3/38 | yes |  |  |
+| WorldMapFont | yes | 1/12 | yes |  |  |
+| client | yes | 3/30 | yes |  |  |

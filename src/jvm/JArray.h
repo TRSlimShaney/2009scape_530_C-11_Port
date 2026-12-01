@@ -6,6 +6,7 @@
 
 #include <cstring>
 #include <initializer_list>
+#include <new>
 #include <type_traits>
 #include "Exceptions.h"
 #include "JObject.h"
@@ -17,7 +18,13 @@ namespace jvm {
 template <typename T>
 class JArrayData : public JObject {
 public:
-    explicit JArrayData(jint n) : length_(n), data_(n > 0 ? new T[n]() : 0) {}
+    // Java throws OutOfMemoryError (an Error, not an Exception) when an array cannot be allocated.
+    explicit JArrayData(jint n) : length_(n), data_(0) {
+        if (n > 0) {
+            data_ = new (std::nothrow) T[n]();
+            if (!data_) throw OutOfMemoryError();
+        }
+    }
     ~JArrayData() { delete[] data_; }
     jint length_;
     T* data_;
@@ -46,6 +53,9 @@ public:
             d_->data_[i++] = *it;
     }
 
+    // An existing array seen through an Object reference (see toObject/fromObject).
+    explicit JArray(const Ref<JArrayData<T> >& d) : d_(d) {}
+
     jint length() const { return checkNull()->length_; }
 
     T& operator[](jint i) const {
@@ -72,6 +82,16 @@ public:
         JArray c(length());
         for (jint i = 0; i < c.length(); ++i) c.d_->data_[i] = d_->data_[i];
         return c;
+    }
+
+    // Java arrays are Objects: `Object o = arr;` / `(T[]) o` / `o instanceof T[]`.
+    Ref<JObject> toObject() const { return Ref<JObject>(d_.get()); }
+    static bool isInstance(const Ref<JObject>& o) { return dynamic_cast<JArrayData<T>*>(o.get()) != 0; }
+    static JArray fromObject(const Ref<JObject>& o) {
+        if (!o) return JArray();
+        JArrayData<T>* d = dynamic_cast<JArrayData<T>*>(o.get());
+        if (!d) throw ClassCastException("not an array of this type");
+        return JArray(Ref<JArrayData<T> >(d));
     }
 
     explicit operator bool() const { return (bool)d_; }

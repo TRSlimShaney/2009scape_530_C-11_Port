@@ -90,6 +90,26 @@ std::u16string utf8ToUtf16(const std::string& s) {
     return out;
 }
 
+std::string toLatin1(const String& s) {
+    std::u16string u = utf8ToUtf16(s);
+    std::string out;
+    out.reserve(u.size());
+    for (size_t i = 0; i < u.size(); ++i) {
+        char16_t c = u[i];
+        // a surrogate pair is one unmappable code point: Java emits a single '?'
+        if (c >= 0xD800 && c < 0xDC00 && i + 1 < u.size() && u[i + 1] >= 0xDC00 && u[i + 1] < 0xE000) ++i;
+        out.push_back(c <= 0xFF ? (char)(unsigned char)c : '?');
+    }
+    return out;
+}
+
+String fromLatin1(const jbyte* bytes, jint len) {
+    std::u16string u;
+    u.reserve((size_t)len);
+    for (jint i = 0; i < len; ++i) u.push_back((char16_t)(uint8_t)bytes[i]);
+    return utf16ToUtf8(u);
+}
+
 std::string utf16ToUtf8(const std::u16string& s) {
     std::string out;
     out.reserve(s.size());

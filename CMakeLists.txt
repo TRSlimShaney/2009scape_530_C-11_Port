@@ -19,9 +19,19 @@ elseif(MSVC)
   add_compile_options(/W3 /utf-8)
 endif()
 
+# ---- third party ----------------------------------------------------------------
+add_library(rt4_zlib STATIC
+  third_party/zlib/adler32.c third_party/zlib/crc32.c third_party/zlib/inffast.c
+  third_party/zlib/inflate.c third_party/zlib/inftrees.c third_party/zlib/zutil.c)
+target_include_directories(rt4_zlib PUBLIC third_party/zlib)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+  target_compile_options(rt4_zlib PRIVATE -w)
+endif()
+
 # ---- Java runtime shim -------------------------------------------------------
-add_library(rt4_jvm STATIC src/jvm/jvm.cpp)
+add_library(rt4_jvm STATIC src/jvm/jvm.cpp src/jvm/JFile.cpp src/jvm/Inflater.cpp)
 target_include_directories(rt4_jvm PUBLIC src)
+target_link_libraries(rt4_jvm PRIVATE rt4_zlib)
 if(RT4_CHECKED)
   target_compile_definitions(rt4_jvm PUBLIC RT4_CHECKED=1)
 endif()
@@ -45,3 +55,15 @@ endif()
 
 add_executable(rt4 src/main.cpp)
 target_link_libraries(rt4 PRIVATE rt4_game)
+
+add_executable(test_phase1 tests/unit/test_phase1.cpp)
+target_link_libraries(test_phase1 PRIVATE rt4_game)
+add_test(NAME phase1 COMMAND test_phase1 ${CMAKE_SOURCE_DIR}/tests/golden/phase1.txt)
+
+# Phase 1 milestone: the whole 530 cache against the Java client. Local only: needs a copy of a
+# cache in testdata/cache530 and the golden file from tools/java-oracle/cache-golden.sh.
+add_executable(test_cache tests/unit/test_cache.cpp)
+target_link_libraries(test_cache PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
+  add_test(NAME cache530 COMMAND test_cache ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
+endif()

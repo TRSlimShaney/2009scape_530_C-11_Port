@@ -38,6 +38,11 @@ std::string toString(jlong v);
 std::string toString(jlong v, jint radix);
 
 std::u16string utf8ToUtf16(const std::string& s);
+
+// String.getBytes(ISO_8859_1): each char as one byte, '?' for chars above U+00FF.
+std::string toLatin1(const String& s);
+// new String(bytes, ISO_8859_1): each byte is one char.
+String fromLatin1(const jbyte* bytes, jint len);
 std::string utf16ToUtf8(const std::u16string& s);
 
 } // namespace jvm

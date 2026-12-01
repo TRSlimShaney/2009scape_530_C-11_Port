@@ -23,6 +23,7 @@ class java_awt_Canvas : public virtual jvm::JObject {};  // java.awt.Canvas
 class java_awt_Color : public virtual jvm::JObject {};  // java.awt.Color
 class java_awt_Component : public virtual jvm::JObject {};  // java.awt.Component
 class java_awt_Container : public virtual jvm::JObject {};  // java.awt.Container
+class java_awt_DisplayMode : public virtual jvm::JObject {};  // java.awt.DisplayMode
 class java_awt_EventQueue : public virtual jvm::JObject {};  // java.awt.EventQueue
 class java_awt_Font : public virtual jvm::JObject {};  // java.awt.Font
 class java_awt_FontMetrics : public virtual jvm::JObject {};  // java.awt.FontMetrics
@@ -64,7 +65,6 @@ class java_io_BufferedReader : public virtual jvm::JObject {};  // java.io.Buffe
 class java_io_ByteArrayInputStream : public virtual jvm::JObject {};  // java.io.ByteArrayInputStream
 class java_io_DataInputStream : public virtual jvm::JObject {};  // java.io.DataInputStream
 class java_io_EOFException : public virtual jvm::JObject {};  // java.io.EOFException
-class java_io_File : public virtual jvm::JObject {};  // java.io.File
 class java_io_FileReader : public virtual jvm::JObject {};  // java.io.FileReader
 class java_io_IOException : public virtual jvm::JObject {};  // java.io.IOException
 class java_io_InputStream : public virtual jvm::JObject {};  // java.io.InputStream
@@ -73,7 +73,6 @@ class java_io_ObjectInputStream : public virtual jvm::JObject {};  // java.io.Ob
 class java_io_OptionalDataException : public virtual jvm::JObject {};  // java.io.OptionalDataException
 class java_io_OutputStream : public virtual jvm::JObject {};  // java.io.OutputStream
 class java_io_PrintWriter : public virtual jvm::JObject {};  // java.io.PrintWriter
-class java_io_RandomAccessFile : public virtual jvm::JObject {};  // java.io.RandomAccessFile
 class java_io_StreamCorruptedException : public virtual jvm::JObject {};  // java.io.StreamCorruptedException
 class java_io_StringReader : public virtual jvm::JObject {};  // java.io.StringReader
 class java_io_StringWriter : public virtual jvm::JObject {};  // java.io.StringWriter
@@ -113,7 +112,6 @@ class java_util_Date : public virtual jvm::JObject {};  // java.util.Date
 class java_util_GregorianCalendar : public virtual jvm::JObject {};  // java.util.GregorianCalendar
 class java_util_Hashtable : public virtual jvm::JObject {};  // java.util.Hashtable
 class java_util_zip_CRC32 : public virtual jvm::JObject {};  // java.util.zip.CRC32
-class java_util_zip_Inflater : public virtual jvm::JObject {};  // java.util.zip.Inflater
 class javax_sound_sampled_AudioFormat : public virtual jvm::JObject {};  // javax.sound.sampled.AudioFormat
 class javax_sound_sampled_DataLine_Info : public virtual jvm::JObject {};  // javax.sound.sampled.DataLine.Info
 class javax_sound_sampled_LineUnavailableException : public virtual jvm::JObject {};  // javax.sound.sampled.LineUnavailableException

@@ -1,0 +1,56 @@
+// java.io.File and java.io.RandomAccessFile, as far as the client uses them.
+// Paths are UTF-8; on Windows they are converted to UTF-16 for the wide C APIs.
+#ifndef RT4_JVM_JFILE_H
+#define RT4_JVM_JFILE_H
+
+#include <cstdio>
+#include "JArray.h"
+#include "JObject.h"
+#include "JString.h"
+#include "jtypes.h"
+
+namespace jvm {
+
+class File : public JObject {
+public:
+    explicit File(const String& path) : path_(path) {}
+    File(const String& parent, const String& child);
+
+    const String& getPath() const { return path_; }
+    String toString() const { return path_; }
+    bool exists() const;
+    jlong length() const;      // 0 when missing, like Java
+    bool delete_();            // File.delete()
+    bool mkdir();
+
+private:
+    String path_;
+};
+
+class RandomAccessFile : public JObject {
+public:
+    // mode "r" or "rw" ("rw" creates the file). Throws IOException (FileNotFoundException in Java).
+    RandomAccessFile(const Ref<File>& file, const String& mode);
+    ~RandomAccessFile();
+
+    jint read();                                       // one byte, or -1 at EOF
+    jint read(const JArray<jbyte>& b, jint off, jint len);  // bytes read, or -1 at EOF
+    void write(jint b);
+    void write(const JArray<jbyte>& b, jint off, jint len);
+    void seek(jlong pos);
+    jlong length();
+    void close();
+
+private:
+    void ensureOpen();
+    void position();
+    std::FILE* f_;
+    jlong pos_;
+    jlong filePos_;     // where the C stream is; -1 when unknown
+    bool writable_;
+    bool lastWrite_;
+};
+
+} // namespace jvm
+
+#endif
