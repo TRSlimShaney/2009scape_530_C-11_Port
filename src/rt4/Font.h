@@ -66,7 +66,6 @@ public:
 
     Font(jvm::JArray<jbyte> data, jvm::JArray<jint> xOffsets, jvm::JArray<jint> yOffsets, jvm::JArray<jint> innerWidths, jvm::JArray<jint> innerHeights);  // client!rk.<init> ([B[I[I[I[I)V
     explicit Font(jvm::JArray<jbyte> data);  // client!rk.<init> ([B)V
-    explicit Font(jvm::Uninit);
     virtual ~Font();
 
     static jvm::Ref<JagString> escape(jvm::Ref<JagString> str);  // client!rk.c (Lclient!na;)Lclient!na;

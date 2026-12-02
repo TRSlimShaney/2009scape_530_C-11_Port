@@ -1,3 +1,5 @@
+# `*` translates every class that is not hand-ported (Phase 3 on). Before that, classes were listed:
+*
 # Classes whose bodies tools/java2cpp translates (re-translated on every run while their
 # .cpp still says "Translated by tools/java2cpp"; hand-edited ones are marked Hand-ported).
 BasType

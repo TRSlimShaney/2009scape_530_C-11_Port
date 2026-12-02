@@ -75,6 +75,11 @@ template <typename T, typename... Args>
 std::unique_ptr<T> make_unique(Args&&... args) {
     return std::unique_ptr<T>(new T(std::forward<Args>(args)...));
 }
+// The raw pointer behind a Ref or a raw back-pointer (Node::previousNode): used where translated
+// code stores a reference into a non-owning field.
+template <typename T> inline T* rawPtr(const Ref<T>& r) { return r.get(); }
+template <typename T> inline T* rawPtr(T* p) { return p; }
+
 } // namespace jvm
 
 #endif

@@ -87,10 +87,6 @@ Font::Font(jvm::JArray<jbyte> data) {
     this->decode(data);
 }
 
-Font::Font(jvm::Uninit u) {
-    (void)u;
-}
-
 Font::~Font() {
 }
 
