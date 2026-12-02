@@ -1,6 +1,7 @@
 // rt4/CreateManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/CreateManager.h"
 
+#include "rt4/AudioChannel.h"
 #include "rt4/Base37.h"
 #include "rt4/Buffer.h"
 #include "rt4/BufferedSocket.h"
@@ -36,111 +37,106 @@ CreateManager::~CreateManager() {
 
 // client!mh.f (B)V
 void CreateManager::loop() {
-    RT4_NOT_PORTED("CreateManager.loop()");
-    /* Java:
-    {
-        if (step == 0) {
-            return;
-        }
-        try {
-            if (++loops > 2000) {
-                if (Protocol.socket != null) {
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                }
-                if (errors >= 1) {
-                    reply = -5;
-                    step = 0;
-                    return;
-                }
-                step = 1;
-                loops = 0;
-                errors++;
-                if (client.port == client.defaultPort) {
-                    client.port = client.alternatePort;
-                } else {
-                    client.port = client.defaultPort;
-                }
+    if (CreateManager::step == 0) {
+        return;
+    }
+    try {
+        if (++CreateManager::loops > 2000) {
+            if (Protocol::socket != nullptr) {
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
             }
-            if (step == 1) {
-                Protocol.socketRequest = GameShell.signLink.openSocket(client.hostname, client.port);
-                step = 2;
+            if (CreateManager::errors >= 1) {
+                CreateManager::reply = -5;
+                CreateManager::step = 0;
+                return;
             }
-            int response;
-            if (step == 2) {
-                if (Protocol.socketRequest.status == 2) {
-                    throw new IOException();
-                }
-                if (Protocol.socketRequest.status != 1) {
-                    return;
-                }
-                Protocol.socket = new BufferedSocket((Socket) Protocol.socketRequest.result, GameShell.signLink);
-                Protocol.socketRequest = null;
-                Protocol.socket.write(Protocol.outboundBuffer.data, Protocol.outboundBuffer.offset);
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                response = Protocol.socket.read();
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                if (response != 21) {
-                    reply = response;
-                    step = 0;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
-                step = 3;
-            }
-            if (step == 3) {
-                if (Protocol.socket.available() < 1) {
-                    return;
-                }
-                suggestedNames = new JagString[Protocol.socket.read()];
-                step = 4;
-            }
-            if (step == 4) {
-                if (Protocol.socket.available() < suggestedNames.length * 8) {
-                    return;
-                }
-                Protocol.inboundBuffer.offset = 0;
-                Protocol.socket.read(0, suggestedNames.length * 8, Protocol.inboundBuffer.data);
-                for (response = 0; response < suggestedNames.length; response++) {
-                    suggestedNames[response] = Base37.decode37(Protocol.inboundBuffer.g8());
-                }
-                reply = 21;
-                step = 0;
-                Protocol.socket.close();
-                Protocol.socket = null;
-            }
-        } catch (IOException ignored) {
-            if (Protocol.socket != null) {
-                Protocol.socket.close();
-                Protocol.socket = null;
-            }
-            if (errors < 1) {
-                errors++;
-                if (client.defaultPort == client.port) {
-                    client.port = client.alternatePort;
-                } else {
-                    client.port = client.defaultPort;
-                }
-                loops = 0;
-                step = 1;
+            CreateManager::step = 1;
+            CreateManager::loops = 0;
+            CreateManager::errors++;
+            if (client::port == client::defaultPort) {
+                client::port = client::alternatePort;
             } else {
-                reply = -4;
-                step = 0;
+                client::port = client::defaultPort;
             }
+        }
+        if (CreateManager::step == 1) {
+            Protocol::socketRequest = GameShell::signLink->openSocket(client::hostname, client::port);
+            CreateManager::step = 2;
+        }
+        jint response = 0;
+        if (CreateManager::step == 2) {
+            if (Protocol::socketRequest->status == 2) {
+                throw jvm::IOException();
+            }
+            if (Protocol::socketRequest->status != 1) {
+                return;
+            }
+            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socketRequest = nullptr;
+            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            response = Protocol::socket->read();
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            if (response != 21) {
+                CreateManager::reply = response;
+                CreateManager::step = 0;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+                return;
+            }
+            CreateManager::step = 3;
+        }
+        if (CreateManager::step == 3) {
+            if (Protocol::socket->available() < 1) {
+                return;
+            }
+            CreateManager::suggestedNames = jvm::JArray<jvm::Ref<JagString> >(Protocol::socket->read());
+            CreateManager::step = 4;
+        }
+        if (CreateManager::step == 4) {
+            if (Protocol::socket->available() < CreateManager::suggestedNames.length() * 8) {
+                return;
+            }
+            Protocol::inboundBuffer->offset = 0;
+            Protocol::socket->read(0, CreateManager::suggestedNames.length() * 8, Protocol::inboundBuffer->data);
+            for (response = 0; response < CreateManager::suggestedNames.length(); response++) {
+                CreateManager::suggestedNames[response] = Base37::decode37(Protocol::inboundBuffer->g8());
+            }
+            CreateManager::reply = 21;
+            CreateManager::step = 0;
+            Protocol::socket->close();
+            Protocol::socket = nullptr;
+        }
+    } catch (const jvm::IOException&) {
+        if (Protocol::socket != nullptr) {
+            Protocol::socket->close();
+            Protocol::socket = nullptr;
+        }
+        if (CreateManager::errors < 1) {
+            CreateManager::errors++;
+            if (client::defaultPort == client::port) {
+                client::port = client::alternatePort;
+            } else {
+                client::port = client::defaultPort;
+            }
+            CreateManager::loops = 0;
+            CreateManager::step = 1;
+        } else {
+            CreateManager::reply = -4;
+            CreateManager::step = 0;
         }
     }
-    */
 }
 
 // client!gd.a (JI)V

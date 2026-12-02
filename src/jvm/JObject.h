@@ -5,24 +5,38 @@
 
 #include <atomic>
 #include <cstdint>
+#include "Monitor.h"
 
 namespace jvm {
 
-// Single-threaded refcount: the default for game objects.
+// The refcount is atomic: the client hands objects between threads freely (JS5 requests, audio
+// streams, sockets, signlink requests, listener events), as Java's GC allowed it to.
 class JObject {
 public:
-    JObject() : refs_(0) {}
-    JObject(const JObject&) : refs_(0) {}             // copies start unshared
+    JObject() : refs_(0), monitor_(nullptr) {}
+    JObject(const JObject&) : refs_(0), monitor_(nullptr) {}             // copies start unshared
     JObject& operator=(const JObject&) { return *this; }
-    virtual ~JObject() {}
+    virtual ~JObject() { delete monitor_.load(std::memory_order_acquire); }
 
-    void retain() const { ++refs_; }
-    void release() const { if (--refs_ == 0) delete this; }
-    void unretain() const { --refs_; }   // drop a reference without deleting (CtorGuard)
-    int32_t refCount() const { return refs_; }
+    // The object's Java monitor (synchronized(x), x.wait(), x.notify()), created on first use.
+    // Classes with synchronized methods have their own `monitor` member and use that instead.
+    Monitor& javaMonitor() const {
+        Monitor* m = monitor_.load(std::memory_order_acquire);
+        if (m) return *m;
+        Monitor* fresh = new Monitor();
+        if (monitor_.compare_exchange_strong(m, fresh, std::memory_order_acq_rel)) return *fresh;
+        delete fresh;
+        return *m;
+    }
+
+    void retain() const { refs_.fetch_add(1, std::memory_order_relaxed); }
+    void release() const { if (refs_.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this; }
+    void unretain() const { refs_.fetch_sub(1, std::memory_order_acq_rel); }   // drop without deleting (CtorGuard)
+    int32_t refCount() const { return refs_.load(std::memory_order_relaxed); }
 
 private:
-    mutable int32_t refs_;
+    mutable std::atomic<int32_t> refs_;
+    mutable std::atomic<Monitor*> monitor_;
 };
 
 // For objects handed between threads (JS5 requests, audio streams, sockets).

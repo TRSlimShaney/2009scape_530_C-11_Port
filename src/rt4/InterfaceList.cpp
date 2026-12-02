@@ -39,6 +39,7 @@
 #include "rt4/PlayerList.h"
 #include "rt4/PlayerSkillXpTable.h"
 #include "rt4/Preferences.h"
+#include "rt4/PrivilegedRequest.h"
 #include "rt4/Protocol.h"
 #include "rt4/ScriptRunner.h"
 #include "rt4/SeqType.h"

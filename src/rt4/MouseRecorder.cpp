@@ -32,22 +32,18 @@ MouseRecorder::~MouseRecorder() {
 
 // client!jd.run ()V
 void MouseRecorder::run() {
-    RT4_NOT_PORTED("MouseRecorder.run()");
-    /* Java:
-    {
-        while (this.running) {
-            Object lock = this.lock;
-            synchronized (this.lock) {
-                if (this.samples < 500) {
-                    this.x[this.samples] = Mouse.lastMouseX;
-                    this.y[this.samples] = Mouse.lastMouseY;
-                    this.samples++;
-                }
+    while (this->running) {
+        jvm::Ref<jvm::JObject> lock = this->lock;
+        {
+            JSYNCHRONIZED(jvm::monitorOf(this->lock));
+            if (this->samples < 500) {
+                this->x[this->samples] = Mouse::lastMouseX;
+                this->y[this->samples] = Mouse::lastMouseY;
+                this->samples++;
             }
-            ThreadUtils.sleep(50L);
         }
+        ThreadUtils::sleep(INT64_C(50));
     }
-    */
 }
 
 

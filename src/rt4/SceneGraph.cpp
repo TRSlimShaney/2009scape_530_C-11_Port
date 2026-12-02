@@ -3808,116 +3808,111 @@ jint SceneGraph::getRenderLevel(jint y, jint x, jint plane) {
 
 // client!ke.a (Lclient!rh;IIIIIIIZ)V
 void SceneGraph::drawPlainTile(jvm::Ref<PlainTile> tile, jint level, jint sinPitch, jint cosPitch, jint cosYaw, jint sinYaw, jint tileX, jint tileY, jboolean glEnabled) {
-    RT4_NOT_PORTED("SceneGraph.drawPlainTile(PlainTile, int, int, int, int, int, int, int, boolean)");
-    /* Java:
-    {
-        int xSW;
-        int x0 = xSW = (tileX << 7) - cameraX;
-        int ySW;
-        int y0 = ySW = (tileY << 7) - cameraY;
-        int xNE;
-        int x1 = xNE = x0 + 128;
-        int yNW;
-        int y1 = yNW = y0 + 128;
-        int heightSW = tileHeights[level][tileX][tileY] - cameraZ;
-        int heightSE = tileHeights[level][tileX + 1][tileY] - cameraZ;
-        int heightNE = tileHeights[level][tileX + 1][tileY + 1] - cameraZ;
-        int heightNW = tileHeights[level][tileX][tileY + 1] - cameraZ;
-        int temp = y0 * cosYaw + x0 * sinYaw >> 16;
-        int rotYSW = y0 * sinYaw - x0 * cosYaw >> 16;
-        int rotXSW = temp;
-        int screenZSW = heightSW * cosPitch - rotYSW * sinPitch >> 16;
-        int depthSW = heightSW * sinPitch + rotYSW * cosPitch >> 16;
-        int savedZSW = screenZSW;
-        if (depthSW < 50) {
-            return;
+    jint xSW = 0;
+    jint x0 = xSW = (tileX << 7) - SceneGraph::cameraX;
+    jint ySW = 0;
+    jint y0 = ySW = (tileY << 7) - SceneGraph::cameraY;
+    jint xNE = 0;
+    jint x1 = xNE = x0 + 128;
+    jint yNW = 0;
+    jint y1 = yNW = y0 + 128;
+    jint heightSW = SceneGraph::tileHeights[level][tileX][tileY] - SceneGraph::cameraZ;
+    jint heightSE = SceneGraph::tileHeights[level][tileX + 1][tileY] - SceneGraph::cameraZ;
+    jint heightNE = SceneGraph::tileHeights[level][tileX + 1][tileY + 1] - SceneGraph::cameraZ;
+    jint heightNW = SceneGraph::tileHeights[level][tileX][tileY + 1] - SceneGraph::cameraZ;
+    jint temp = (y0 * cosYaw + x0 * sinYaw) >> 16;
+    jint rotYSW = (y0 * sinYaw - x0 * cosYaw) >> 16;
+    jint rotXSW = temp;
+    jint screenZSW = (heightSW * cosPitch - rotYSW * sinPitch) >> 16;
+    jint depthSW = (heightSW * sinPitch + rotYSW * cosPitch) >> 16;
+    jint savedZSW = screenZSW;
+    if (depthSW < 50) {
+        return;
+    }
+    temp = (ySW * cosYaw + x1 * sinYaw) >> 16;
+    jint rotYSE = (ySW * sinYaw - x1 * cosYaw) >> 16;
+    x1 = temp;
+    temp = (heightSE * cosPitch - rotYSE * sinPitch) >> 16;
+    jint depthSE = (heightSE * sinPitch + rotYSE * cosPitch) >> 16;
+    heightSE = temp;
+    if (depthSE < 50) {
+        return;
+    }
+    temp = (y1 * cosYaw + xNE * sinYaw) >> 16;
+    y1 = (y1 * sinYaw - xNE * cosYaw) >> 16;
+    jint rotXNE = temp;
+    temp = (heightNE * cosPitch - y1 * sinPitch) >> 16;
+    y1 = (heightNE * sinPitch + y1 * cosPitch) >> 16;
+    heightNE = temp;
+    if (y1 < 50) {
+        return;
+    }
+    temp = (yNW * cosYaw + xSW * sinYaw) >> 16;
+    jint rotYNW = (yNW * sinYaw - xSW * cosYaw) >> 16;
+    jint rotXNW = temp;
+    temp = (heightNW * cosPitch - rotYNW * sinPitch) >> 16;
+    jint depthNW = (heightNW * sinPitch + rotYNW * cosPitch) >> 16;
+    if (depthNW < 50) {
+        return;
+    }
+    jint screenXSW = Rasteriser::centerX + jvm::idiv((rotXSW << 9), depthSW);
+    jint screenYSW = Rasteriser::centerY + jvm::idiv((savedZSW << 9), depthSW);
+    jint screenXSE = Rasteriser::centerX + jvm::idiv((x1 << 9), depthSE);
+    jint screenYSE = Rasteriser::centerY + jvm::idiv((heightSE << 9), depthSE);
+    jint screenXNE = Rasteriser::centerX + jvm::idiv((rotXNE << 9), y1);
+    jint screenYNE = Rasteriser::centerY + jvm::idiv((heightNE << 9), y1);
+    jint screenXNW = Rasteriser::centerX + jvm::idiv((rotXNW << 9), depthNW);
+    jint screenYNW = Rasteriser::centerY + jvm::idiv((temp << 9), depthNW);
+    Rasteriser::alpha = 0;
+    jint avgColor = 0;
+    if ((screenXNE - screenXNW) * (screenYSE - screenYNW) - (screenYNE - screenYNW) * (screenXSE - screenXNW) > 0) {
+        if (MiniMenu::walkPending && SceneGraph::isRectVisible(MiniMenu::walkDestTileX + Rasteriser::centerX, MiniMenu::walkDestTileY + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE)) {
+            MiniMenu::clickTileX = tileX;
+            MiniMenu::clickTileY = tileY;
         }
-        temp = ySW * cosYaw + x1 * sinYaw >> 16;
-        int rotYSE = ySW * sinYaw - x1 * cosYaw >> 16;
-        x1 = temp;
-        temp = heightSE * cosPitch - rotYSE * sinPitch >> 16;
-        int depthSE = heightSE * sinPitch + rotYSE * cosPitch >> 16;
-        heightSE = temp;
-        if (depthSE < 50) {
-            return;
+        if (false && [&]() -> jboolean { jint seq1 = 0 + Rasteriser::centerX; return SceneGraph::isRectVisible(seq1, 0 + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE); }()) {
+            (void)0;
         }
-        temp = y1 * cosYaw + xNE * sinYaw >> 16;
-        y1 = y1 * sinYaw - xNE * cosYaw >> 16;
-        int rotXNE = temp;
-        temp = heightNE * cosPitch - y1 * sinPitch >> 16;
-        y1 = heightNE * sinPitch + y1 * cosPitch >> 16;
-        heightNE = temp;
-        if (y1 < 50) {
-            return;
-        }
-        temp = yNW * cosYaw + xSW * sinYaw >> 16;
-        int rotYNW = yNW * sinYaw - xSW * cosYaw >> 16;
-        int rotXNW = temp;
-        temp = heightNW * cosPitch - rotYNW * sinPitch >> 16;
-        int depthNW = heightNW * sinPitch + rotYNW * cosPitch >> 16;
-        if (depthNW < 50) {
-            return;
-        }
-        int screenXSW = Rasteriser.centerX + (rotXSW << 9) / depthSW;
-        int screenYSW = Rasteriser.centerY + (savedZSW << 9) / depthSW;
-        int screenXSE = Rasteriser.centerX + (x1 << 9) / depthSE;
-        int screenYSE = Rasteriser.centerY + (heightSE << 9) / depthSE;
-        int screenXNE = Rasteriser.centerX + (rotXNE << 9) / y1;
-        int screenYNE = Rasteriser.centerY + (heightNE << 9) / y1;
-        int screenXNW = Rasteriser.centerX + (rotXNW << 9) / depthNW;
-        int screenYNW = Rasteriser.centerY + (temp << 9) / depthNW;
-        Rasteriser.alpha = 0;
-        int avgColor;
-        if ((screenXNE - screenXNW) * (screenYSE - screenYNW) - (screenYNE - screenYNW) * (screenXSE - screenXNW) > 0) {
-            if (MiniMenu.walkPending && isRectVisible(MiniMenu.walkDestTileX + Rasteriser.centerX, MiniMenu.walkDestTileY + Rasteriser.centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE)) {
-                MiniMenu.clickTileX = tileX;
-                MiniMenu.clickTileY = tileY;
-            }
-            if (API.IsRoofVisibilityPicking() && isRectVisible(API.GetRoofVisibilityPickScreenX() + Rasteriser.centerX, API.GetRoofVisibilityPickScreenY() + Rasteriser.centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE)) {
-                API.ReportRoofVisibilityTile(tileX, tileY, level);
-            }
-            if (!GlRenderer.enabled && !glEnabled) {
-                Rasteriser.testX = screenXNE < 0 || screenXNW < 0 || screenXSE < 0 || screenXNE > Rasteriser.width || screenXNW > Rasteriser.width || screenXSE > Rasteriser.width;
-                if (tile.textureId == -1) {
-                    if (tile.colorNE != 12345678) {
-                        Rasteriser.fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile.colorNE, tile.colorNW, tile.colorSE);
-                    }
-                } else if (!Preferences.manyGroundTextures) {
-                    avgColor = Rasteriser.textureProvider.getAverageColor(tile.textureId);
-                    Rasteriser.fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, ColorUtils.multiplyLightness3(avgColor, tile.colorNE), ColorUtils.multiplyLightness3(avgColor, tile.colorNW), ColorUtils.multiplyLightness3(avgColor, tile.colorSE));
-                } else if (tile.flat) {
-                    Rasteriser.fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile.colorNE, tile.colorNW, tile.colorSE, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile.textureId);
-                } else {
-                    Rasteriser.fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile.colorNE, tile.colorNW, tile.colorSE, rotXNE, rotXNW, x1, heightNE, temp, heightSE, y1, depthNW, depthSE, tile.textureId);
+        if (!GlRenderer::enabled && !glEnabled) {
+            Rasteriser::testX = (screenXNE < 0) || (screenXNW < 0) || (screenXSE < 0) || (screenXNE > Rasteriser::width) || (screenXNW > Rasteriser::width) || (screenXSE > Rasteriser::width);
+            if (tile->textureId == -1) {
+                if (tile->colorNE != 12345678) {
+                    Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE);
                 }
+            } else if (!Preferences::manyGroundTextures) {
+                avgColor = Rasteriser::textureProvider->getAverageColor(tile->textureId);
+                Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, ColorUtils::multiplyLightness3(avgColor, tile->colorNE), ColorUtils::multiplyLightness3(avgColor, tile->colorNW), ColorUtils::multiplyLightness3(avgColor, tile->colorSE));
+            } else if (tile->flat) {
+                Rasteriser::fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
+            } else {
+                Rasteriser::fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE, rotXNE, rotXNW, x1, heightNE, temp, heightSE, y1, depthNW, depthSE, tile->textureId);
             }
-        }
-        if ((screenXSW - screenXSE) * (screenYNW - screenYSE) - (screenYSW - screenYSE) * (screenXNW - screenXSE) <= 0) {
-            return;
-        }
-        if (MiniMenu.walkPending && isRectVisible(MiniMenu.walkDestTileX + Rasteriser.centerX, MiniMenu.walkDestTileY + Rasteriser.centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW)) {
-            MiniMenu.clickTileX = tileX;
-            MiniMenu.clickTileY = tileY;
-        }
-        if (API.IsRoofVisibilityPicking() && isRectVisible(API.GetRoofVisibilityPickScreenX() + Rasteriser.centerX, API.GetRoofVisibilityPickScreenY() + Rasteriser.centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW)) {
-            API.ReportRoofVisibilityTile(tileX, tileY, level);
-        }
-        if (GlRenderer.enabled || glEnabled) {
-            return;
-        }
-        Rasteriser.testX = screenXSW < 0 || screenXSE < 0 || screenXNW < 0 || screenXSW > Rasteriser.width || screenXSE > Rasteriser.width || screenXNW > Rasteriser.width;
-        if (tile.textureId == -1) {
-            if (tile.colorSW != 12345678) {
-                Rasteriser.fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile.colorSW, tile.colorSE, tile.colorNW);
-            }
-        } else if (Preferences.manyGroundTextures) {
-            Rasteriser.fillTexturedTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile.colorSW, tile.colorSE, tile.colorNW, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile.textureId);
-        } else {
-            avgColor = Rasteriser.textureProvider.getAverageColor(tile.textureId);
-            Rasteriser.fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, ColorUtils.multiplyLightness3(avgColor, tile.colorSW), ColorUtils.multiplyLightness3(avgColor, tile.colorSE), ColorUtils.multiplyLightness3(avgColor, tile.colorNW));
         }
     }
-    */
+    if ((screenXSW - screenXSE) * (screenYNW - screenYSE) - (screenYSW - screenYSE) * (screenXNW - screenXSE) <= 0) {
+        return;
+    }
+    if (MiniMenu::walkPending && SceneGraph::isRectVisible(MiniMenu::walkDestTileX + Rasteriser::centerX, MiniMenu::walkDestTileY + Rasteriser::centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW)) {
+        MiniMenu::clickTileX = tileX;
+        MiniMenu::clickTileY = tileY;
+    }
+    if (false && [&]() -> jboolean { jint seq2 = 0 + Rasteriser::centerX; return SceneGraph::isRectVisible(seq2, 0 + Rasteriser::centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW); }()) {
+        (void)0;
+    }
+    if (GlRenderer::enabled || glEnabled) {
+        return;
+    }
+    Rasteriser::testX = (screenXSW < 0) || (screenXSE < 0) || (screenXNW < 0) || (screenXSW > Rasteriser::width) || (screenXSE > Rasteriser::width) || (screenXNW > Rasteriser::width);
+    if (tile->textureId == -1) {
+        if (tile->colorSW != 12345678) {
+            Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile->colorSW, tile->colorSE, tile->colorNW);
+        }
+    } else if (Preferences::manyGroundTextures) {
+        Rasteriser::fillTexturedTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile->colorSW, tile->colorSE, tile->colorNW, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
+    } else {
+        avgColor = Rasteriser::textureProvider->getAverageColor(tile->textureId);
+        Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, ColorUtils::multiplyLightness3(avgColor, tile->colorSW), ColorUtils::multiplyLightness3(avgColor, tile->colorSE), ColorUtils::multiplyLightness3(avgColor, tile->colorNW));
+    }
 }
 
 // client!al.a (III)Z
@@ -4194,73 +4189,68 @@ jboolean SceneGraph::isRectVisible(jint pointX, jint pointY, jint y0, jint y1, j
 
 // client!lh.a (Lclient!fg;IIIIIIZ)V
 void SceneGraph::drawShapedTile(jvm::Ref<ShapedTile> tile, jint sinPitch, jint cosPitch, jint cosYaw, jint sinYaw, jint tileX, jint tileY, jint level, jboolean glEnabled) {
-    RT4_NOT_PORTED("SceneGraph.drawShapedTile(ShapedTile, int, int, int, int, int, int, int, boolean)");
-    /* Java:
-    {
-        int vertexCount = tile.vertexX.length;
-        int i;
-        int dx;
-        int dz;
-        int dy;
-        int rotX;
-        for (i = 0; i < vertexCount; i++) {
-            dx = tile.vertexX[i] - cameraX;
-            dz = tile.vertexY[i] - cameraZ;
-            dy = tile.vertexZ[i] - cameraY;
-            rotX = dy * cosYaw + dx * sinYaw >> 16;
-            int rotY = dy * sinYaw - dx * cosYaw >> 16;
-            int scrZ = dz * cosPitch - rotY * sinPitch >> 16;
-            int depth = dz * sinPitch + rotY * cosPitch >> 16;
-            if (depth < 50) {
-                return;
-            }
-            if (tile.triangleTextureId != null) {
-                projectedX[i] = rotX;
-                projectedY[i] = scrZ;
-                projectedZ[i] = depth;
-            }
-            screenX[i] = Rasteriser.centerX + (rotX << 9) / depth;
-            screenY[i] = Rasteriser.centerY + (scrZ << 9) / depth;
+    jint vertexCount = tile->vertexX.length();
+    jint i = 0;
+    jint dx = 0;
+    jint dz = 0;
+    jint dy = 0;
+    jint rotX = 0;
+    for (i = 0; i < vertexCount; i++) {
+        dx = tile->vertexX[i] - SceneGraph::cameraX;
+        dz = tile->vertexY[i] - SceneGraph::cameraZ;
+        dy = tile->vertexZ[i] - SceneGraph::cameraY;
+        rotX = (dy * cosYaw + dx * sinYaw) >> 16;
+        jint rotY = (dy * sinYaw - dx * cosYaw) >> 16;
+        jint scrZ = (dz * cosPitch - rotY * sinPitch) >> 16;
+        jint depth = (dz * sinPitch + rotY * cosPitch) >> 16;
+        if (depth < 50) {
+            return;
         }
-        Rasteriser.alpha = 0;
-        vertexCount = tile.triangleVertexA.length;
-        for (i = 0; i < vertexCount; i++) {
-            dx = tile.triangleVertexA[i];
-            dz = tile.triangleVertexB[i];
-            dy = tile.triangleVertexC[i];
-            rotX = screenX[dx];
-            int sx1 = screenX[dz];
-            int sx2 = screenX[dy];
-            int sy0 = screenY[dx];
-            int sy1 = screenY[dz];
-            int sy2 = screenY[dy];
-            if ((rotX - sx1) * (sy2 - sy1) - (sy0 - sy1) * (sx2 - sx1) > 0) {
-                if (MiniMenu.walkPending && isRectVisible(MiniMenu.walkDestTileX + Rasteriser.centerX, MiniMenu.walkDestTileY + Rasteriser.centerY, sy0, sy1, sy2, rotX, sx1, sx2)) {
-                    MiniMenu.clickTileX = tileX;
-                    MiniMenu.clickTileY = tileY;
-                }
-                if (API.IsRoofVisibilityPicking() && isRectVisible(API.GetRoofVisibilityPickScreenX() + Rasteriser.centerX, API.GetRoofVisibilityPickScreenY() + Rasteriser.centerY, sy0, sy1, sy2, rotX, sx1, sx2)) {
-                    API.ReportRoofVisibilityTile(tileX, tileY, level);
-                }
-                if (!GlRenderer.enabled && !glEnabled) {
-                    Rasteriser.testX = rotX < 0 || sx1 < 0 || sx2 < 0 || rotX > Rasteriser.width || sx1 > Rasteriser.width || sx2 > Rasteriser.width;
-                    if (tile.triangleTextureId == null || tile.triangleTextureId[i] == -1) {
-                        if (tile.triangleColorA[i] != 12345678) {
-                            Rasteriser.fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile.triangleColorA[i], tile.triangleColorB[i], tile.triangleColorC[i]);
-                        }
-                    } else if (!Preferences.manyGroundTextures) {
-                        int avgColor = Rasteriser.textureProvider.getAverageColor(tile.triangleTextureId[i]);
-                        Rasteriser.fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, ColorUtils.multiplyLightness3(avgColor, tile.triangleColorA[i]), ColorUtils.multiplyLightness3(avgColor, tile.triangleColorB[i]), ColorUtils.multiplyLightness3(avgColor, tile.triangleColorC[i]));
-                    } else if (tile.flat) {
-                        Rasteriser.fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile.triangleColorA[i], tile.triangleColorB[i], tile.triangleColorC[i], projectedX[0], projectedX[1], projectedX[3], projectedY[0], projectedY[1], projectedY[3], projectedZ[0], projectedZ[1], projectedZ[3], tile.triangleTextureId[i]);
-                    } else {
-                        Rasteriser.fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile.triangleColorA[i], tile.triangleColorB[i], tile.triangleColorC[i], projectedX[dx], projectedX[dz], projectedX[dy], projectedY[dx], projectedY[dz], projectedY[dy], projectedZ[dx], projectedZ[dz], projectedZ[dy], tile.triangleTextureId[i]);
+        if (tile->triangleTextureId != nullptr) {
+            SceneGraph::projectedX[i] = rotX;
+            SceneGraph::projectedY[i] = scrZ;
+            SceneGraph::projectedZ[i] = depth;
+        }
+        SceneGraph::screenX[i] = Rasteriser::centerX + jvm::idiv((rotX << 9), depth);
+        SceneGraph::screenY[i] = Rasteriser::centerY + jvm::idiv((scrZ << 9), depth);
+    }
+    Rasteriser::alpha = 0;
+    vertexCount = tile->triangleVertexA.length();
+    for (i = 0; i < vertexCount; i++) {
+        dx = tile->triangleVertexA[i];
+        dz = tile->triangleVertexB[i];
+        dy = tile->triangleVertexC[i];
+        rotX = SceneGraph::screenX[dx];
+        jint sx1 = SceneGraph::screenX[dz];
+        jint sx2 = SceneGraph::screenX[dy];
+        jint sy0 = SceneGraph::screenY[dx];
+        jint sy1 = SceneGraph::screenY[dz];
+        jint sy2 = SceneGraph::screenY[dy];
+        if ((rotX - sx1) * (sy2 - sy1) - (sy0 - sy1) * (sx2 - sx1) > 0) {
+            if (MiniMenu::walkPending && SceneGraph::isRectVisible(MiniMenu::walkDestTileX + Rasteriser::centerX, MiniMenu::walkDestTileY + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2)) {
+                MiniMenu::clickTileX = tileX;
+                MiniMenu::clickTileY = tileY;
+            }
+            if (false && [&]() -> jboolean { jint seq1 = 0 + Rasteriser::centerX; return SceneGraph::isRectVisible(seq1, 0 + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2); }()) {
+                (void)0;
+            }
+            if (!GlRenderer::enabled && !glEnabled) {
+                Rasteriser::testX = (rotX < 0) || (sx1 < 0) || (sx2 < 0) || (rotX > Rasteriser::width) || (sx1 > Rasteriser::width) || (sx2 > Rasteriser::width);
+                if ((tile->triangleTextureId == nullptr) || (tile->triangleTextureId[i] == -1)) {
+                    if (tile->triangleColorA[i] != 12345678) {
+                        Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i]);
                     }
+                } else if (!Preferences::manyGroundTextures) {
+                    jint avgColor = Rasteriser::textureProvider->getAverageColor(tile->triangleTextureId[i]);
+                    Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, ColorUtils::multiplyLightness3(avgColor, tile->triangleColorA[i]), ColorUtils::multiplyLightness3(avgColor, tile->triangleColorB[i]), ColorUtils::multiplyLightness3(avgColor, tile->triangleColorC[i]));
+                } else if (tile->flat) {
+                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], SceneGraph::projectedX[0], SceneGraph::projectedX[1], SceneGraph::projectedX[3], SceneGraph::projectedY[0], SceneGraph::projectedY[1], SceneGraph::projectedY[3], SceneGraph::projectedZ[0], SceneGraph::projectedZ[1], SceneGraph::projectedZ[3], tile->triangleTextureId[i]);
+                } else {
+                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], SceneGraph::projectedX[dx], SceneGraph::projectedX[dz], SceneGraph::projectedX[dy], SceneGraph::projectedY[dx], SceneGraph::projectedY[dz], SceneGraph::projectedY[dy], SceneGraph::projectedZ[dx], SceneGraph::projectedZ[dz], SceneGraph::projectedZ[dy], tile->triangleTextureId[i]);
                 }
             }
         }
     }
-    */
 }
 
 // client!a.a ([[F[[F[[II[[F[[B[[II[[B[[B[[B[[[B)[Lclient!hg;

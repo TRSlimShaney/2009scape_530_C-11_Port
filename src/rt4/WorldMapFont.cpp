@@ -324,20 +324,17 @@ jint WorldMapFont::getAscent() {
 
 // static initializers, in Java's textual order
 void WorldMapFont::clinit() {
-    RT4_NOT_PORTED("WorldMapFont.<clinit>");
-    /* Java (remaining static initializers):
-    ALPHABET_SIZE = ALPHABET.length();
-    CHAR_INDEXES = new int[256];
-    static {
-        for (int i = 0; i < 256; i++) {
-            int charIndex = ALPHABET.indexOf(i);
+    ALPHABET_SIZE = jvm::length(WorldMapFont::ALPHABET);
+    CHAR_INDEXES = jvm::JArray<jint>(256);
+    {
+        for (jint i = 0; i < 256; i++) {
+            jint charIndex = jvm::indexOfChar(WorldMapFont::ALPHABET, i);
             if (charIndex == -1) {
                 charIndex = 74;
             }
-            CHAR_INDEXES[i] = charIndex * 9;
+            WorldMapFont::CHAR_INDEXES[i] = charIndex * 9;
         }
     }
-    */
 }
 
 

@@ -1,0 +1,141 @@
+// JDK library classes the client uses that are not AWT: java.util.zip.CRC32, java.math.BigInteger,
+// java.util.Calendar/Date/TimeZone, Runtime, plus the String/Integer/System helpers that the
+// translator maps through tools/java2cpp/jdk-api.txt. No platform (SDL) dependency.
+#ifndef RT4_JVM_JDK_H
+#define RT4_JVM_JDK_H
+
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "jvm/JArray.h"
+#include "jvm/JObject.h"
+#include "jvm/JString.h"
+#include "jvm/Ref.h"
+#include "jvm/jtypes.h"
+
+namespace jext {
+
+class java_util_zip_CRC32 : public virtual jvm::JObject {
+public:
+    java_util_zip_CRC32() : crc_(0) {}
+    void reset() { crc_ = 0; }
+    void update(jint b);
+    void update(const jvm::JArray<jbyte>& data, jint off, jint len);
+    void update(const jvm::JArray<jbyte>& data) { update(data, 0, data.length()); }
+    jlong getValue() const { return (jlong)crc_; }
+private:
+    uint32_t crc_;
+};
+
+// Arbitrary-precision integers: just what RSA in Buffer.rsaenc needs.
+class java_math_BigInteger : public virtual jvm::JObject {
+public:
+    explicit java_math_BigInteger(const jvm::String& decimal);      // new BigInteger(String)
+    explicit java_math_BigInteger(const jvm::JArray<jbyte>& twosComplement);  // new BigInteger(byte[])
+    jvm::Ref<java_math_BigInteger> modPow(const jvm::Ref<java_math_BigInteger>& exponent, const jvm::Ref<java_math_BigInteger>& m) const;
+    jvm::JArray<jbyte> toByteArray() const;
+    jvm::String toString() const;
+    // magnitude, least significant 32-bit word first; no leading zero words
+    std::vector<uint32_t> mag;
+    bool negative = false;
+private:
+    java_math_BigInteger() {}
+};
+
+class java_util_TimeZone : public virtual jvm::JObject {
+public:
+    static jvm::Ref<java_util_TimeZone> getTimeZone(const jvm::String& id);
+    static jvm::Ref<java_util_TimeZone> getDefault();
+    bool gmt = false;
+};
+
+class java_util_Date : public virtual jvm::JObject {
+public:
+    java_util_Date() ;
+    explicit java_util_Date(jlong millis) : millis_(millis) {}
+    jlong getTime() const { return millis_; }
+private:
+    jlong millis_;
+};
+
+// java.util.Calendar / GregorianCalendar (Gregorian rules, GMT or the local time zone).
+class java_util_Calendar : public virtual jvm::JObject {
+public:
+    static constexpr jint ERA = 0, YEAR = 1, MONTH = 2, DATE = 5, DAY_OF_MONTH = 5, DAY_OF_YEAR = 6, DAY_OF_WEEK = 7,
+        AM_PM = 9, HOUR = 10, HOUR_OF_DAY = 11, MINUTE = 12, SECOND = 13, MILLISECOND = 14;
+    static jvm::Ref<java_util_Calendar> getInstance();
+    static jvm::Ref<java_util_Calendar> getInstance(const jvm::Ref<java_util_TimeZone>& zone);
+    java_util_Calendar();
+    void setTime(const jvm::Ref<java_util_Date>& date);
+    jvm::Ref<java_util_Date> getTime();
+    jlong getTimeInMillis();
+    void setTimeInMillis(jlong millis);
+    jint get(jint field);
+    void set(jint field, jint value);
+    void set(jint year, jint month, jint date);
+    void clear();
+protected:
+    void computeFields();
+    void computeTime();
+    bool gmt_;
+    jlong millis_;
+    jint fields_[17];
+    bool fieldsValid_, timeValid_;
+};
+
+class java_util_GregorianCalendar : public java_util_Calendar {
+};
+
+} // namespace jext
+
+namespace jvm {
+
+// Runtime.getRuntime().maxMemory()/totalMemory()/freeMemory(): the port has no heap limit; report
+// the values the Java client would see with -Xmx1g so memory-based choices behave the same.
+jlong runtimeMaxMemory();
+jlong runtimeTotalMemory();
+jlong runtimeFreeMemory();
+
+// Integer
+jint parseInt(const String& s);                 // throws NumberFormatException
+jint parseInt(const String& s, jint radix);
+
+// System.out / System.err
+void println(const String& s);
+void print(const String& s);
+void eprintln(const String& s);
+
+// System.getProperty / setProperty (-D options) and System.getenv. getProperty returns false
+// where Java returns null; getPropertyOrEmpty is for translated code that never tests for null.
+bool getProperty(const String& key, String& out);
+String getPropertyOrEmpty(const String& key);
+void setProperty(const String& key, const String& value);
+bool getEnv(const String& key, String& out);
+
+// Math.round
+jlong roundD(jdouble v);
+jint roundF(jfloat v);
+
+// java.lang.String (UTF-8 held; the client only uses these on ASCII/Latin-1 text)
+String toLowerCase(const String& s);
+String toUpperCase(const String& s);
+String trim(const String& s);
+jint indexOf(const String& s, const String& sub, jint from = 0);
+jint indexOfChar(const String& s, jint ch, jint from = 0);
+jint lastIndexOfChar(const String& s, jint ch);
+String substring(const String& s, jint begin);
+String substring(const String& s, jint begin, jint end);
+jchar charAt(const String& s, jint index);
+inline jint length(const String& s) { return (jint)s.size(); }
+inline bool startsWith(const String& s, const String& p) { return s.compare(0, p.size(), p) == 0 && s.size() >= p.size(); }
+inline bool endsWith(const String& s, const String& p) { return s.size() >= p.size() && s.compare(s.size() - p.size(), p.size(), p) == 0; }
+inline bool contains(const String& s, const String& p) { return s.find(p) != String::npos; }
+// String.getBytes(ISO_8859_1) / new String(bytes, ISO_8859_1) / new String(bytes) (platform default:
+// Latin-1 is what the client's byte strings hold)
+JArray<jbyte> getBytesLatin1(const String& s);
+String newStringLatin1(const JArray<jbyte>& bytes);
+String newStringLatin1(const JArray<jbyte>& bytes, jint off, jint len);
+
+} // namespace jvm
+
+#endif

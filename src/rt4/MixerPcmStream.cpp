@@ -54,40 +54,36 @@ void MixerPcmStream::addSubStream(jvm::Ref<PcmStream> stream) {
 
 // client!ei.b ([III)V
 void MixerPcmStream::read(jvm::JArray<jint> buf, jint offset, jint len) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("MixerPcmStream.read(int[], int, int)");
-    /* Java:
-    {
-        do {
-            if (this.nextListenerTime < 0) {
-                this.readSubStreams(buf, offset, len);
-                return;
+    JSYNCHRONIZED(monitor);
+    do {
+        if (this->nextListenerTime < 0) {
+            this->readSubStreams(buf, offset, len);
+            return;
+        }
+        if (this->samplePosition + len < this->nextListenerTime) {
+            this->samplePosition += len;
+            this->readSubStreams(buf, offset, len);
+            return;
+        }
+        jint samplesUntilListener = this->nextListenerTime - this->samplePosition;
+        this->readSubStreams(buf, offset, samplesUntilListener);
+        offset += samplesUntilListener;
+        len -= samplesUntilListener;
+        this->samplePosition += samplesUntilListener;
+        this->advanceListeners();
+        jvm::Ref<MixerListener> listener = jvm::jcast<MixerListener>(this->listeners->head());
+        {
+            JSYNCHRONIZED(jvm::monitorOf(listener));
+            jint result = listener->process(jvm::Ref<MixerPcmStream>(this));
+            if (result < 0) {
+                listener->delay = 0;
+                this->removeListener(listener);
+            } else {
+                listener->delay = result;
+                this->insertListenerSorted(listener->nextNode, listener);
             }
-            if (this.samplePosition + len < this.nextListenerTime) {
-                this.samplePosition += len;
-                this.readSubStreams(buf, offset, len);
-                return;
-            }
-            int samplesUntilListener = this.nextListenerTime - this.samplePosition;
-            this.readSubStreams(buf, offset, samplesUntilListener);
-            offset += samplesUntilListener;
-            len -= samplesUntilListener;
-            this.samplePosition += samplesUntilListener;
-            this.advanceListeners();
-            MixerListener listener = (MixerListener) this.listeners.head();
-            synchronized (listener) {
-                int result = listener.process(this);
-                if (result < 0) {
-                    listener.delay = 0;
-                    this.removeListener(listener);
-                } else {
-                    listener.delay = result;
-                    this.insertListenerSorted(listener.nextNode, listener);
-                }
-            }
-        } while (len != 0);
-    }
-    */
+        }
+    } while (len != 0);
 }
 
 // client!ei.e ()V
@@ -134,39 +130,35 @@ jint MixerPcmStream::getActiveChannelCount() {
 
 // client!ei.c (I)V
 void MixerPcmStream::skip(jint len) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("MixerPcmStream.skip(int)");
-    /* Java:
-    {
-        do {
-            if (this.nextListenerTime < 0) {
-                this.skipSubStreams(len);
-                return;
+    JSYNCHRONIZED(monitor);
+    do {
+        if (this->nextListenerTime < 0) {
+            this->skipSubStreams(len);
+            return;
+        }
+        if (this->samplePosition + len < this->nextListenerTime) {
+            this->samplePosition += len;
+            this->skipSubStreams(len);
+            return;
+        }
+        jint samplesUntilListener = this->nextListenerTime - this->samplePosition;
+        this->skipSubStreams(samplesUntilListener);
+        len -= samplesUntilListener;
+        this->samplePosition += samplesUntilListener;
+        this->advanceListeners();
+        jvm::Ref<MixerListener> listener = jvm::jcast<MixerListener>(this->listeners->head());
+        {
+            JSYNCHRONIZED(jvm::monitorOf(listener));
+            jint result = listener->process(jvm::Ref<MixerPcmStream>(this));
+            if (result < 0) {
+                listener->delay = 0;
+                this->removeListener(listener);
+            } else {
+                listener->delay = result;
+                this->insertListenerSorted(listener->nextNode, listener);
             }
-            if (this.samplePosition + len < this.nextListenerTime) {
-                this.samplePosition += len;
-                this.skipSubStreams(len);
-                return;
-            }
-            int samplesUntilListener = this.nextListenerTime - this.samplePosition;
-            this.skipSubStreams(samplesUntilListener);
-            len -= samplesUntilListener;
-            this.samplePosition += samplesUntilListener;
-            this.advanceListeners();
-            MixerListener listener = (MixerListener) this.listeners.head();
-            synchronized (listener) {
-                int result = listener.process(this);
-                if (result < 0) {
-                    listener.delay = 0;
-                    this.removeListener(listener);
-                } else {
-                    listener.delay = result;
-                    this.insertListenerSorted(listener.nextNode, listener);
-                }
-            }
-        } while (len != 0);
-    }
-    */
+        }
+    } while (len != 0);
 }
 
 // client!ei.d ()Lclient!qb;

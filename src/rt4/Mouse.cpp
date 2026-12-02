@@ -40,15 +40,10 @@ Mouse::~Mouse() {
 
 // client!sc.a (ILjava/awt/Component;)V
 void Mouse::stop(jvm::Ref<jext::java_awt_Component> component) {
-    RT4_NOT_PORTED("Mouse.stop(Component)");
-    /* Java:
-    {
-        component.removeMouseListener(instance);
-        component.removeMouseMotionListener(instance);
-        component.removeFocusListener(instance);
-        pendingPressedButton = 0;
-    }
-    */
+    component->removeMouseListener(jvm::Ref<jext::java_awt_event_MouseListener>(Mouse::instance));
+    component->removeMouseMotionListener(jvm::Ref<jext::java_awt_event_MouseMotionListener>(Mouse::instance));
+    component->removeFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(Mouse::instance));
+    Mouse::pendingPressedButton = 0;
 }
 
 // client!ug.a (I)V
@@ -81,14 +76,9 @@ void Mouse::loop() {
 
 // client!h.a (Ljava/awt/Component;Z)V
 void Mouse::start(jvm::Ref<jext::java_awt_Component> component) {
-    RT4_NOT_PORTED("Mouse.start(Component)");
-    /* Java:
-    {
-        component.addMouseListener(instance);
-        component.addMouseMotionListener(instance);
-        component.addFocusListener(instance);
-    }
-    */
+    component->addMouseListener(jvm::Ref<jext::java_awt_event_MouseListener>(Mouse::instance));
+    component->addMouseMotionListener(jvm::Ref<jext::java_awt_event_MouseMotionListener>(Mouse::instance));
+    component->addFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(Mouse::instance));
 }
 
 // client!lc.a (B)I
@@ -107,17 +97,12 @@ void Mouse::setIdleLoops(jint value) {
 
 // client!ug.mouseMoved (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseMoved(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Mouse.mouseMoved(MouseEvent)");
-    /* Java:
-    {
-        if (instance != null) {
-            idleLoops = 0;
-            currentMouseX = event.getX();
-            currentMouseY = event.getY();
-        }
+    JSYNCHRONIZED(monitor);
+    if (Mouse::instance != nullptr) {
+        Mouse::idleLoops = 0;
+        Mouse::currentMouseX = event->getX();
+        Mouse::currentMouseY = event->getY();
     }
-    */
 }
 
 // client!ug.focusLost (Ljava/awt/event/FocusEvent;)V
@@ -130,58 +115,43 @@ void Mouse::focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
 
 // client!ug.mouseDragged (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseDragged(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Mouse.mouseDragged(MouseEvent)");
-    /* Java:
-    {
-        int x = event.getX();
-        int y = event.getY();
-
-        if (SwingUtilities.isMiddleMouseButton(event)) return;
-
-        if (instance != null) {
-            idleLoops = 0;
-            currentMouseX = x;
-            currentMouseY = y;
-        }
+    JSYNCHRONIZED(monitor);
+    jint x = event->getX();
+    jint y = event->getY();
+    if (jext::isMiddleMouseButton(event)) {
+        return;
     }
-    */
+    if (Mouse::instance != nullptr) {
+        Mouse::idleLoops = 0;
+        Mouse::currentMouseX = x;
+        Mouse::currentMouseY = y;
+    }
 }
 
 // client!ug.mouseReleased (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseReleased(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Mouse.mouseReleased(MouseEvent)");
-    /* Java:
-    {
-        if (instance != null) {
-            idleLoops = 0;
-            pendingPressedButton = 0;
-            int modifiers = event.getModifiers();
-            if ((modifiers & 0x10) == 0) {
-            }
-            if ((modifiers & 0x4) == 0) {
-            }
-            if ((modifiers & 0x8) == 0) {
-            }
+    JSYNCHRONIZED(monitor);
+    if (Mouse::instance != nullptr) {
+        Mouse::idleLoops = 0;
+        Mouse::pendingPressedButton = 0;
+        jint modifiers = event->getModifiers();
+        if ((modifiers & 0x10) == 0) {
         }
-        if (event.isPopupTrigger()) {
-            event.consume();
+        if ((modifiers & 0x4) == 0) {
+        }
+        if ((modifiers & 0x8) == 0) {
         }
     }
-    */
+    if (event->isPopupTrigger()) {
+        event->consume();
+    }
 }
 
 // client!ug.mouseClicked (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseClicked(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
-    RT4_NOT_PORTED("Mouse.mouseClicked(MouseEvent)");
-    /* Java:
-    {
-        if (event.isPopupTrigger()) {
-            event.consume();
-        }
+    if (event->isPopupTrigger()) {
+        event->consume();
     }
-    */
 }
 
 // client!ug.focusGained (Ljava/awt/event/FocusEvent;)V
@@ -190,39 +160,33 @@ void Mouse::focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
 
 // client!ug.mousePressed (Ljava/awt/event/MouseEvent;)V
 void Mouse::mousePressed(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Mouse.mousePressed(MouseEvent)");
-    /* Java:
-    {
-        if (SwingUtilities.isMiddleMouseButton(event)) {
-            return;
+    JSYNCHRONIZED(monitor);
+    if (jext::isMiddleMouseButton(event)) {
+        return;
+    }
+    if (Mouse::instance != nullptr) {
+        Mouse::idleLoops = 0;
+        Mouse::pendingClickX = event->getX();
+        Mouse::pendingClickY = event->getY();
+        Mouse::pendingClickTime = MonotonicClock::currentTimeMillis();
+        if ((event->getModifiersEx() & jext::java_awt_event_InputEvent::BUTTON3_DOWN_MASK) == 0) {
+            Mouse::pendingClickButton = 1;
+            Mouse::pendingPressedButton = 1;
+        } else {
+            Mouse::pendingClickButton = 2;
+            Mouse::pendingPressedButton = 2;
         }
-
-        if (instance != null) {
-            idleLoops = 0;
-            pendingClickX = event.getX();
-            pendingClickY = event.getY();
-            pendingClickTime = MonotonicClock.currentTimeMillis();
-            if ((event.getModifiersEx() & MouseEvent.BUTTON3_DOWN_MASK) == 0) {
-                pendingClickButton = 1;
-                pendingPressedButton = 1;
-            } else {
-                pendingClickButton = 2;
-                pendingPressedButton = 2;
-            }
-            int modifiers = event.getModifiers();
-            if ((modifiers & 0x10) == 0) {
-            }
-            if ((modifiers & 0x4) != 0) {
-            }
-            if ((modifiers & 0x8) != 0) {
-            }
+        jint modifiers = event->getModifiers();
+        if ((modifiers & 0x10) == 0) {
         }
-        if (event.isPopupTrigger()) {
-            event.consume();
+        if ((modifiers & 0x4) != 0) {
+        }
+        if ((modifiers & 0x8) != 0) {
         }
     }
-    */
+    if (event->isPopupTrigger()) {
+        event->consume();
+    }
 }
 
 // client!ug.mouseExited (Ljava/awt/event/MouseEvent;)V
@@ -237,17 +201,12 @@ void Mouse::mouseExited(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
 
 // client!ug.mouseEntered (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseEntered(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Mouse.mouseEntered(MouseEvent)");
-    /* Java:
-    {
-        if (instance != null) {
-            idleLoops = 0;
-            currentMouseX = event.getX();
-            currentMouseY = event.getY();
-        }
+    JSYNCHRONIZED(monitor);
+    if (Mouse::instance != nullptr) {
+        Mouse::idleLoops = 0;
+        Mouse::currentMouseX = event->getX();
+        Mouse::currentMouseY = event->getY();
     }
-    */
 }
 
 // static initializers, in Java's textual order

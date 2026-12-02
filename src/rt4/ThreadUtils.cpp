@@ -32,15 +32,10 @@ void ThreadUtils::sleep(jlong millis) {
 
 // client!rm.a (JB)V
 void ThreadUtils::sleepUninterruptibly(jlong millis) {
-    RT4_NOT_PORTED("ThreadUtils.sleepUninterruptibly(long)");
-    /* Java:
-    {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException ignored) {
-        }
+    try {
+        jext::java_lang_Thread::sleep(millis);
+    } catch (const jvm::InterruptedException&) {
     }
-    */
 }
 
 

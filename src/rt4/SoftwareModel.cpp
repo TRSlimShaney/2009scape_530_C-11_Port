@@ -588,170 +588,161 @@ void SoftwareModel::rotateZ(jint angle) {
 
 // client!w.a (IIIIIIIIJILclient!ga;)V
 void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint sinCameraYaw, jint cosCameraYaw, jint sceneX, jint sceneZ, jint sceneY, jlong key, jint plane, jvm::Ref<ParticleSystem> particleSystem) {
-    RT4_NOT_PORTED("SoftwareModel.render(int, int, int, int, int, int, int, int, long, int, ParticleSystem)");
-    /* Java:
-    {
-        if (!this.boundsValid) {
-            this.calculateBounds();
+    if (!this->boundsValid) {
+        this->calculateBounds();
+    }
+    jint a = (sceneY * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
+    jint b = (sceneZ * sinCameraPitch + a * cosCameraPitch) >> 16;
+    jint c = b + ((this->lengthXZ * cosCameraPitch + this->maxY * sinCameraPitch) >> 16);
+    jint d = b + ((-this->lengthXZ * cosCameraPitch + this->minY * sinCameraPitch) >> 16);
+    if ((c <= 50) || (d >= 3500)) {
+        return;
+    }
+    jint e = (sceneY * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
+    jint minScreenX = (e + this->lengthXZ) << 9;
+    if (jvm::idiv(minScreenX, c) <= Rasteriser::screenLowerX) {
+        return;
+    }
+    jint maxScreenX = (e - this->lengthXZ) << 9;
+    if (jvm::idiv(maxScreenX, c) >= Rasteriser::screenUpperX) {
+        return;
+    }
+    jint f = (sceneZ * cosCameraPitch - a * sinCameraPitch) >> 16;
+    jint minScreenY = (f + ((this->lengthXZ * sinCameraPitch + this->maxY * cosCameraPitch) >> 16)) << 9;
+    if (jvm::idiv(minScreenY, c) <= Rasteriser::screenLowerY) {
+        return;
+    }
+    jint maxScreenY = (f + ((-this->lengthXZ * sinCameraPitch + this->minY * cosCameraPitch) >> 16)) << 9;
+    if (jvm::idiv(maxScreenY, c) >= Rasteriser::screenUpperY) {
+        return;
+    }
+    jboolean project1 = false;
+    jboolean project2 = d <= 50;
+    jboolean project = project2 || (this->texturedFaceCount > 0);
+    jint cx = Rasteriser::centerX;
+    jint cy = Rasteriser::centerY;
+    jint yawsin = 0;
+    jint yawcos = 0;
+    if (yaw != 0) {
+        yawsin = MathUtils::sin[yaw];
+        yawcos = MathUtils::cos[yaw];
+    }
+    jboolean needsPicking = false;
+    jint v = 0;
+    jint x = 0;
+    jint y = 0;
+    jint z = 0;
+    jboolean roofVisibilityLocPick = false;
+    jboolean miniMenuPick = key > INT64_C(0);
+    if ((miniMenuPick || roofVisibilityLocPick) && RawModel::allowInput && d > 0) {
+        if (e > 0) {
+            v = jvm::idiv(maxScreenX, c);
+            y = jvm::idiv(minScreenX, d);
+        } else {
+            v = jvm::idiv(maxScreenX, d);
+            y = jvm::idiv(minScreenX, c);
         }
-
-        int a = sceneY * cosCameraYaw - sceneX * sinCameraYaw >> 16;
-        int b = sceneZ * sinCameraPitch + a * cosCameraPitch >> 16;
-        int c = b + (this.lengthXZ * cosCameraPitch + this.maxY * sinCameraPitch >> 16);
-        int d = b + (-this.lengthXZ * cosCameraPitch + this.minY * sinCameraPitch >> 16);
-        if (c <= 50 || d >= 3500) { // near and far clip
-            return;
+        if (f > 0) {
+            x = jvm::idiv(maxScreenY, c);
+            z = jvm::idiv(minScreenY, d);
+        } else {
+            x = jvm::idiv(maxScreenY, d);
+            z = jvm::idiv(minScreenY, c);
         }
-
-        int e = sceneY * sinCameraYaw + sceneX * cosCameraYaw >> 16;
-        int minScreenX = e + this.lengthXZ << 9;
-        if (minScreenX / c <= Rasteriser.screenLowerX) {
-            return;
-        }
-        int maxScreenX = e - this.lengthXZ << 9;
-        if (maxScreenX / c >= Rasteriser.screenUpperX) {
-            return;
-        }
-        int f = sceneZ * cosCameraPitch - a * sinCameraPitch >> 16;
-        int minScreenY = f + (this.lengthXZ * sinCameraPitch + this.maxY * cosCameraPitch >> 16) << 9;
-        if (minScreenY / c <= Rasteriser.screenLowerY) {
-            return;
-        }
-        int maxScreenY = f + (-this.lengthXZ * sinCameraPitch + this.minY * cosCameraPitch >> 16) << 9;
-        if (maxScreenY / c >= Rasteriser.screenUpperY) {
-            return;
-        }
-        boolean project1 = false;
-        boolean project2 = d <= 50;
-        boolean project = project2 || this.texturedFaceCount > 0;
-
-        int cx = Rasteriser.centerX;
-        int cy = Rasteriser.centerY;
-
-        int yawsin = 0;
-        int yawcos = 0;
-        if (yaw != 0) {
-            yawsin = MathUtils.sin[yaw];
-            yawcos = MathUtils.cos[yaw];
-        }
-        boolean needsPicking = false;
-        int v;
-        int x;
-        int y;
-        int z;
-        boolean roofVisibilityLocPick = API.IsRoofVisibilityLocPickable(key);
-        boolean miniMenuPick = key > 0L;
-        if ((miniMenuPick || roofVisibilityLocPick) && RawModel.allowInput && d > 0) {
-            if (e > 0) {
-                v = maxScreenX / c;
-                y = minScreenX / d;
-            } else {
-                v = maxScreenX / d;
-                y = minScreenX / c;
-            }
-            if (f > 0) {
-                x = maxScreenY / c;
-                z = minScreenY / d;
-            } else {
-                x = maxScreenY / d;
-                z = minScreenY / c;
-            }
-            if (GlModel.pickScreenX >= v && GlModel.pickScreenX <= y && RawModel.pickScreenY >= x && RawModel.pickScreenY <= z) {
-                v = 999999;
-                y = -999999;
-                x = 999999;
-                z = -999999;
-                int[] cornersX = new int[]{this.minX, this.maxX, this.minX, this.maxX, this.minX, this.maxX, this.minX, this.maxX};
-                int[] cornersZ = new int[]{this.minZ, this.minZ, this.maxZ, this.maxZ, this.minZ, this.minZ, this.maxZ, this.maxZ};
-                int[] cornersY = new int[]{this.minY, this.minY, this.minY, this.minY, this.maxY, this.maxY, this.maxY, this.maxY};
-                for (int ci = 0; ci < 8; ci++) {
-                    int bx = cornersX[ci];
-                    int by = cornersY[ci];
-                    int bz = cornersZ[ci];
-                    int temp;
-                    if (yaw != 0) {
-                        temp = bz * yawsin + bx * yawcos >> 16;
-                        bz = bz * yawcos - bx * yawsin >> 16;
-                        bx = temp;
-                    }
-                    bx += sceneX;
-                    by += sceneZ;
-                    bz += sceneY;
-                    temp = bz * sinCameraYaw + bx * cosCameraYaw >> 16;
-                    bz = bz * cosCameraYaw - bx * sinCameraYaw >> 16;
+        if (GlModel::pickScreenX >= v && GlModel::pickScreenX <= y && RawModel::pickScreenY >= x && RawModel::pickScreenY <= z) {
+            v = 999999;
+            y = -999999;
+            x = 999999;
+            z = -999999;
+            jvm::JArray<jint> cornersX = jvm::JArray<jint>{(jint)this->minX, (jint)this->maxX, (jint)this->minX, (jint)this->maxX, (jint)this->minX, (jint)this->maxX, (jint)this->minX, (jint)this->maxX};
+            jvm::JArray<jint> cornersZ = jvm::JArray<jint>{(jint)this->minZ, (jint)this->minZ, (jint)this->maxZ, (jint)this->maxZ, (jint)this->minZ, (jint)this->minZ, (jint)this->maxZ, (jint)this->maxZ};
+            jvm::JArray<jint> cornersY = jvm::JArray<jint>{(jint)this->minY, (jint)this->minY, (jint)this->minY, (jint)this->minY, (jint)this->maxY, (jint)this->maxY, (jint)this->maxY, (jint)this->maxY};
+            for (jint ci = 0; ci < 8; ci++) {
+                jint bx = cornersX[ci];
+                jint by = cornersY[ci];
+                jint bz = cornersZ[ci];
+                jint temp = 0;
+                if (yaw != 0) {
+                    temp = (bz * yawsin + bx * yawcos) >> 16;
+                    bz = (bz * yawcos - bx * yawsin) >> 16;
                     bx = temp;
-                    temp = by * cosCameraPitch - bz * sinCameraPitch >> 16;
-                    bz = by * sinCameraPitch + bz * cosCameraPitch >> 16;
-                    if (bz > 0) {
-                        int sx = (bx << 9) / bz;
-                        int sy = (temp << 9) / bz;
-                        if (sx < v) {
-                            v = sx;
-                        }
-                        if (sx > y) {
-                            y = sx;
-                        }
-                        if (sy < x) {
-                            x = sy;
-                        }
-                        if (sy > z) {
-                            z = sy;
-                        }
-                    }
                 }
-                if (GlModel.pickScreenX >= v && GlModel.pickScreenX <= y && RawModel.pickScreenY >= x && RawModel.pickScreenY <= z) {
-                    if (this.pickable) {
-                        if (miniMenuPick) {
-                            Model.pickResults[MiniMenu.pickResultCount++] = key;
-                        }
-                        if (roofVisibilityLocPick) {
-                            API.ReportRoofVisibilityLoc(key, plane);
-                        }
-                    } else {
-                        needsPicking = true;
+                bx += sceneX;
+                by += sceneZ;
+                bz += sceneY;
+                temp = (bz * sinCameraYaw + bx * cosCameraYaw) >> 16;
+                bz = (bz * cosCameraYaw - bx * sinCameraYaw) >> 16;
+                bx = temp;
+                temp = (by * cosCameraPitch - bz * sinCameraPitch) >> 16;
+                bz = (by * sinCameraPitch + bz * cosCameraPitch) >> 16;
+                if (bz > 0) {
+                    jint sx = jvm::idiv((bx << 9), bz);
+                    jint sy = jvm::idiv((temp << 9), bz);
+                    if (sx < v) {
+                        v = sx;
+                    }
+                    if (sx > y) {
+                        y = sx;
+                    }
+                    if (sy < x) {
+                        x = sy;
+                    }
+                    if (sy > z) {
+                        z = sy;
                     }
                 }
             }
-        }
-        for (v = 0; v < this.vertexCount; v++) {
-            x = this.vertexX[v];
-            y = this.vertexY[v];
-            z = this.vertexZ[v];
-            int w;
-            if (yaw != 0) {
-                w = z * yawsin + x * yawcos >> 16;
-                z = z * yawcos - x * yawsin >> 16;
-                x = w;
+            if (GlModel::pickScreenX >= v && GlModel::pickScreenX <= y && RawModel::pickScreenY >= x && RawModel::pickScreenY <= z) {
+                if (this->pickable) {
+                    if (miniMenuPick) {
+                        Model::pickResults[MiniMenu::pickResultCount++] = key;
+                    }
+                    if (roofVisibilityLocPick) {
+                        (void)0;
+                    }
+                } else {
+                    needsPicking = true;
+                }
             }
-            x += sceneX;
-            y += sceneZ;
-            z += sceneY;
-            w = z * sinCameraYaw + x * cosCameraYaw >> 16;
-            z = z * cosCameraYaw - x * sinCameraYaw >> 16;
-            x = w;
-            w = y * cosCameraPitch - z * sinCameraPitch >> 16;
-            z = y * sinCameraPitch + z * cosCameraPitch >> 16;
-            vertexDepth[v] = z - b;
-            if (z >= 50) {
-                vertexScreenX[v] = cx + (x << 9) / z;
-                vertexScreenY[v] = cy + (w << 9) / z;
-            } else {
-                vertexScreenX[v] = -5000;
-                project1 = true;
-            }
-            if (project) {
-                projectSceneX[v] = x;
-                projectSceneY[v] = w;
-                projectSceneZ[v] = z;
-            }
-        }
-        try {
-            this.draw(project1, needsPicking, key, b - d, c - d + 2, plane, particleSystem);
-        } catch (Exception ex) {
-            ex.printStackTrace();
         }
     }
-    */
+    for (v = 0; v < this->vertexCount; v++) {
+        x = this->vertexX[v];
+        y = this->vertexY[v];
+        z = this->vertexZ[v];
+        jint w = 0;
+        if (yaw != 0) {
+            w = (z * yawsin + x * yawcos) >> 16;
+            z = (z * yawcos - x * yawsin) >> 16;
+            x = w;
+        }
+        x += sceneX;
+        y += sceneZ;
+        z += sceneY;
+        w = (z * sinCameraYaw + x * cosCameraYaw) >> 16;
+        z = (z * cosCameraYaw - x * sinCameraYaw) >> 16;
+        x = w;
+        w = (y * cosCameraPitch - z * sinCameraPitch) >> 16;
+        z = (y * sinCameraPitch + z * cosCameraPitch) >> 16;
+        SoftwareModel::vertexDepth[v] = z - b;
+        if (z >= 50) {
+            SoftwareModel::vertexScreenX[v] = cx + jvm::idiv((x << 9), z);
+            SoftwareModel::vertexScreenY[v] = cy + jvm::idiv((w << 9), z);
+        } else {
+            SoftwareModel::vertexScreenX[v] = -5000;
+            project1 = true;
+        }
+        if (project) {
+            SoftwareModel::projectSceneX[v] = x;
+            SoftwareModel::projectSceneY[v] = w;
+            SoftwareModel::projectSceneZ[v] = z;
+        }
+    }
+    try {
+        this->draw(project1, needsPicking, key, b - d, c - d + 2, plane, particleSystem);
+    } catch (const jvm::Exception& ex) {
+        jvm::printStackTrace(ex);
+    }
 }
 
 // client!w.a (II[[I[[IIIIZ)Lclient!w;
@@ -917,58 +908,53 @@ void SoftwareModel::rotateCounterClockwise() {
 
 // client!w.a (IIIIIIIJ)V
 void SoftwareModel::setCamera(jint yaw, jint roll, jint pitch, jint offsetX, jint offsetY, jint offsetZ, jlong key) {
-    RT4_NOT_PORTED("SoftwareModel.setCamera(int, int, int, int, int, int, long)");
-    /* Java:
-    {
-        try {
-            if (!this.boundsValid) {
-                this.calculateBounds();
-            }
-            int cx = Rasteriser.centerX;
-            int cy = Rasteriser.centerY;
-            int sinZero = MathUtils.sin[0];
-            int cosZero = MathUtils.cos[0];
-            int sinYaw = MathUtils.sin[yaw];
-            int cosYaw = MathUtils.cos[yaw];
-            int sinRoll = MathUtils.sin[roll];
-            int cosRoll = MathUtils.cos[roll];
-            int sinPitch = MathUtils.sin[pitch];
-            int cosPitch = MathUtils.cos[pitch];
-            int cameraDist = offsetY * sinPitch + offsetZ * cosPitch >> 16;
-            for (int v = 0; v < this.vertexCount; v++) {
-                int x = this.vertexX[v];
-                int y = this.vertexY[v];
-                int z = this.vertexZ[v];
-                int temp;
-                if (roll != 0) {
-                    temp = y * sinRoll + x * cosRoll >> 16;
-                    y = y * cosRoll - x * sinRoll >> 16;
-                    x = temp;
-                }
-                if (yaw != 0) {
-                    temp = z * sinYaw + x * cosYaw >> 16;
-                    z = z * cosYaw - x * sinYaw >> 16;
-                    x = temp;
-                }
-                x += offsetX;
-                y += offsetY;
-                z += offsetZ;
-                temp = y * cosPitch - z * sinPitch >> 16;
-                z = y * sinPitch + z * cosPitch >> 16;
-                vertexDepth[v] = z - cameraDist;
-                vertexScreenX[v] = cx + (x << 9) / z;
-                vertexScreenY[v] = cy + (temp << 9) / z;
-                if (this.texturedFaceCount > 0) {
-                    projectSceneX[v] = x;
-                    projectSceneY[v] = temp;
-                    projectSceneZ[v] = z;
-                }
-            }
-            this.draw(false, key >= 0L || API.IsRoofVisibilityLocPickable(key), key, this.lengthXYZ, this.lengthXYZ << 1, Player.plane, null);
-        } catch (RuntimeException ex) {
+    try {
+        if (!this->boundsValid) {
+            this->calculateBounds();
         }
+        jint cx = Rasteriser::centerX;
+        jint cy = Rasteriser::centerY;
+        jint sinZero = MathUtils::sin[0];
+        jint cosZero = MathUtils::cos[0];
+        jint sinYaw = MathUtils::sin[yaw];
+        jint cosYaw = MathUtils::cos[yaw];
+        jint sinRoll = MathUtils::sin[roll];
+        jint cosRoll = MathUtils::cos[roll];
+        jint sinPitch = MathUtils::sin[pitch];
+        jint cosPitch = MathUtils::cos[pitch];
+        jint cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
+        for (jint v = 0; v < this->vertexCount; v++) {
+            jint x = this->vertexX[v];
+            jint y = this->vertexY[v];
+            jint z = this->vertexZ[v];
+            jint temp = 0;
+            if (roll != 0) {
+                temp = (y * sinRoll + x * cosRoll) >> 16;
+                y = (y * cosRoll - x * sinRoll) >> 16;
+                x = temp;
+            }
+            if (yaw != 0) {
+                temp = (z * sinYaw + x * cosYaw) >> 16;
+                z = (z * cosYaw - x * sinYaw) >> 16;
+                x = temp;
+            }
+            x += offsetX;
+            y += offsetY;
+            z += offsetZ;
+            temp = (y * cosPitch - z * sinPitch) >> 16;
+            z = (y * sinPitch + z * cosPitch) >> 16;
+            SoftwareModel::vertexDepth[v] = z - cameraDist;
+            SoftwareModel::vertexScreenX[v] = cx + jvm::idiv((x << 9), z);
+            SoftwareModel::vertexScreenY[v] = cy + jvm::idiv((temp << 9), z);
+            if (this->texturedFaceCount > 0) {
+                SoftwareModel::projectSceneX[v] = x;
+                SoftwareModel::projectSceneY[v] = temp;
+                SoftwareModel::projectSceneZ[v] = z;
+            }
+        }
+        this->draw(false, (key >= INT64_C(0)) || false, key, (jint)this->lengthXYZ, this->lengthXYZ << 1, Player::plane, nullptr);
+    } catch (const jvm::RuntimeException&) {
     }
-    */
 }
 
 // client!w.g (I)V
@@ -1393,310 +1379,259 @@ jvm::Ref<Model> SoftwareModel::copyForEntity(jboolean shareAlpha, jboolean share
 
 // client!w.a (ZZJIILclient!ga;)V
 void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint depthOffset, jint maxDepth, jint roofHidePlane, jvm::Ref<ParticleSystem> particleSystem) {
-    RT4_NOT_PORTED("SoftwareModel.draw(boolean, boolean, long, int, int, int, ParticleSystem)");
-    /* Java:
-    {
-        if (maxDepth >= 1600) {
+    if (maxDepth >= 1600) {
+        return;
+    }
+    jint sortCount = 0;
+    jint deferredCount = 0;
+    jint i = 0;
+    if (!SoftwareModel::useDepthSort) {
+        for (i = 0; i < 1600; i++) {
+            SoftwareModel::bucketCounts[i] = 0;
+        }
+        for (i = 0; i < 32; i++) {
+            SoftwareModel::overflowBucketCounts[i] = 0;
+        }
+        SoftwareModel::overflowBucketCount = 0;
+    }
+    jint vertA = 0;
+    jint vertB = 0;
+    jint pri = 0;
+    jint screenXA = 0;
+    jint screenXB = 0;
+    jint depth = 0;
+    jint p = 0;
+    jint n = 0;
+    jint m = 0;
+    for (i = 0; i < this->triangleCount; i++) {
+        if (this->triangleInfo[i] != -2) {
+            vertA = this->triangleVertexA[i];
+            vertB = this->triangleVertexB[i];
+            pri = this->triangleVertexC[i];
+            screenXA = SoftwareModel::vertexScreenX[vertA];
+            screenXB = SoftwareModel::vertexScreenX[vertB];
+            jint screenXC = SoftwareModel::vertexScreenX[pri];
+            if (projected && ((screenXA == -5000) || (screenXB == -5000) || (screenXC == -5000))) {
+                depth = SoftwareModel::projectSceneX[vertA];
+                p = SoftwareModel::projectSceneX[vertB];
+                n = SoftwareModel::projectSceneX[pri];
+                jint sceneYA = SoftwareModel::projectSceneY[vertA];
+                m = SoftwareModel::projectSceneY[vertB];
+                jint sceneYC = SoftwareModel::projectSceneY[pri];
+                jint sceneZA = SoftwareModel::projectSceneZ[vertA];
+                jint sceneZB = SoftwareModel::projectSceneZ[vertB];
+                jint sceneZC = SoftwareModel::projectSceneZ[pri];
+                depth -= p;
+                jint dx2 = n - p;
+                jint dy1 = sceneYA - m;
+                jint dy2 = sceneYC - m;
+                jint dz1 = sceneZA - sceneZB;
+                jint dz2 = sceneZC - sceneZB;
+                jint normalX = dy1 * dz2 - dz1 * dy2;
+                jint normalY = dz1 * dx2 - depth * dz2;
+                jint normalZ = depth * dy2 - dy1 * dx2;
+                if (p * normalX + m * normalY + sceneZB * normalZ > 0) {
+                    SoftwareModel::projectTriangle[i] = true;
+                    if (SoftwareModel::useDepthSort) {
+                        SoftwareModel::triangleDepths[sortCount] = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3;
+                        SoftwareModel::depthTriangles[sortCount++] = i;
+                    } else {
+                        jint bucketIdx = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3 + depthOffset;
+                        if (SoftwareModel::bucketCounts[bucketIdx] < 64) {
+                            SoftwareModel::bucketTriangles[bucketIdx][SoftwareModel::bucketCounts[bucketIdx]++] = i;
+                        } else {
+                            jint overflow = SoftwareModel::bucketCounts[bucketIdx];
+                            if (overflow == 64) {
+                                if (SoftwareModel::overflowBucketCount == 512) {
+                                    continue;
+                                }
+                                SoftwareModel::bucketCounts[bucketIdx] = overflow = SoftwareModel::overflowBucketCount++ + 65;
+                            }
+                            overflow -= 65;
+                            SoftwareModel::overflowBucketTriangles[overflow][SoftwareModel::overflowBucketCounts[overflow]++] = i;
+                        }
+                    }
+                }
+            } else {
+                if (picking && this->pointWithinTriangle(GlModel::pickScreenX + Rasteriser::centerX, RawModel::pickScreenY + Rasteriser::centerY, SoftwareModel::vertexScreenY[vertA], SoftwareModel::vertexScreenY[vertB], SoftwareModel::vertexScreenY[pri], screenXA, screenXB, screenXC)) {
+                    if (key >= INT64_C(0)) {
+                        Model::pickResults[MiniMenu::pickResultCount++] = key;
+                    }
+                    if (false) {
+                        (void)0;
+                    }
+                    picking = false;
+                }
+                if ((screenXA - screenXB) * (SoftwareModel::vertexScreenY[pri] - SoftwareModel::vertexScreenY[vertB]) - (SoftwareModel::vertexScreenY[vertA] - SoftwareModel::vertexScreenY[vertB]) * (screenXC - screenXB) > 0) {
+                    SoftwareModel::projectTriangle[i] = false;
+                    SoftwareModel::testTriangleX[i] = (screenXA < 0) || (screenXB < 0) || (screenXC < 0) || (screenXA > Rasteriser::width) || (screenXB > Rasteriser::width) || (screenXC > Rasteriser::width);
+                    if (SoftwareModel::useDepthSort) {
+                        SoftwareModel::triangleDepths[sortCount] = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3;
+                        SoftwareModel::depthTriangles[sortCount++] = i;
+                    } else {
+                        depth = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3 + depthOffset;
+                        if (SoftwareModel::bucketCounts[depth] < 64) {
+                            SoftwareModel::bucketTriangles[depth][SoftwareModel::bucketCounts[depth]++] = i;
+                        } else {
+                            p = SoftwareModel::bucketCounts[depth];
+                            if (p == 64) {
+                                if (SoftwareModel::overflowBucketCount == 512) {
+                                    continue;
+                                }
+                                SoftwareModel::bucketCounts[depth] = p = SoftwareModel::overflowBucketCount++ + 65;
+                            }
+                            p -= 65;
+                            SoftwareModel::overflowBucketTriangles[p][SoftwareModel::overflowBucketCounts[p]++] = i;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (SoftwareModel::useDepthSort) {
+        ArrayUtils::sort(0, sortCount - 1, SoftwareModel::triangleDepths, SoftwareModel::depthTriangles);
+        if (this->trianglePriorities == nullptr) {
+            for (i = 0; i < sortCount; i++) {
+                this->drawTriangle(SoftwareModel::depthTriangles[i]);
+            }
             return;
         }
-        int sortCount = 0;
-        int deferredCount = 0;
-        int i;
-        if (!useDepthSort) {
-            for (i = 0; i < 1600; i++) {
-                bucketCounts[i] = 0;
-            }
-            for (i = 0; i < 32; i++) {
-                overflowBucketCounts[i] = 0;
-            }
-            overflowBucketCount = 0;
+        for (i = 0; i < 12; i++) {
+            SoftwareModel::priorityTriangleCounts[i] = 0;
+            SoftwareModel::lowTrianglePriority[i] = 0;
         }
-        int vertA;
-        int vertB;
-        int pri;
-        int screenXA;
-        int screenXB;
-        int depth;
-        int p;
-        int n;
-        int m;
-        for (i = 0; i < this.triangleCount; i++) {
-            if (this.triangleInfo[i] != -2) {
-                vertA = this.triangleVertexA[i];
-                vertB = this.triangleVertexB[i];
-                pri = this.triangleVertexC[i];
-                screenXA = vertexScreenX[vertA];
-                screenXB = vertexScreenX[vertB];
-                int screenXC = vertexScreenX[pri];
-                if (projected && (screenXA == -5000 || screenXB == -5000 || screenXC == -5000)) {
-                    depth = projectSceneX[vertA];
-                    p = projectSceneX[vertB];
-                    n = projectSceneX[pri];
-                    int sceneYA = projectSceneY[vertA];
-                    m = projectSceneY[vertB];
-                    int sceneYC = projectSceneY[pri];
-                    int sceneZA = projectSceneZ[vertA];
-                    int sceneZB = projectSceneZ[vertB];
-                    int sceneZC = projectSceneZ[pri];
-                    depth -= p;
-                    int dx2 = n - p;
-                    int dy1 = sceneYA - m;
-                    int dy2 = sceneYC - m;
-                    int dz1 = sceneZA - sceneZB;
-                    int dz2 = sceneZC - sceneZB;
-                    int normalX = dy1 * dz2 - dz1 * dy2;
-                    int normalY = dz1 * dx2 - depth * dz2;
-                    int normalZ = depth * dy2 - dy1 * dx2;
-                    if (p * normalX + m * normalY + sceneZB * normalZ > 0) {
-                        projectTriangle[i] = true;
-                        if (useDepthSort) {
-                            triangleDepths[sortCount] = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3;
-                            depthTriangles[sortCount++] = i;
-                        } else {
-                            int bucketIdx = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3 + depthOffset;
-                            if (bucketCounts[bucketIdx] < 64) {
-                                bucketTriangles[bucketIdx][bucketCounts[bucketIdx]++] = i;
-                            } else {
-                                int overflow = bucketCounts[bucketIdx];
-                                if (overflow == 64) {
-                                    if (overflowBucketCount == 512) {
-                                        continue;
-                                    }
-                                    bucketCounts[bucketIdx] = overflow = overflowBucketCount++ + 65;
-                                }
-                                overflow -= 65;
-                                overflowBucketTriangles[overflow][overflowBucketCounts[overflow]++] = i;
-                            }
-                        }
-                    }
-                } else {
-                    if (picking && this.pointWithinTriangle(GlModel.pickScreenX + Rasteriser.centerX, RawModel.pickScreenY + Rasteriser.centerY, vertexScreenY[vertA], vertexScreenY[vertB], vertexScreenY[pri], screenXA, screenXB, screenXC)) {
-                        if (key >= 0L) {
-                            Model.pickResults[MiniMenu.pickResultCount++] = key;
-                        }
-                        if (API.IsRoofVisibilityLocPickable(key)) {
-                            API.ReportRoofVisibilityLoc(key, roofHidePlane);
-                        }
-                        picking = false;
-                    }
-                    if ((screenXA - screenXB) * (vertexScreenY[pri] - vertexScreenY[vertB]) - (vertexScreenY[vertA] - vertexScreenY[vertB]) * (screenXC - screenXB) > 0) {
-                        projectTriangle[i] = false;
-                        testTriangleX[i] = screenXA < 0 || screenXB < 0 || screenXC < 0 || screenXA > Rasteriser.width || screenXB > Rasteriser.width || screenXC > Rasteriser.width;
-                        if (useDepthSort) {
-                            triangleDepths[sortCount] = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3;
-                            depthTriangles[sortCount++] = i;
-                        } else {
-                            depth = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3 + depthOffset;
-                            if (bucketCounts[depth] < 64) {
-                                bucketTriangles[depth][bucketCounts[depth]++] = i;
-                            } else {
-                                p = bucketCounts[depth];
-                                if (p == 64) {
-                                    if (overflowBucketCount == 512) {
-                                        continue;
-                                    }
-                                    bucketCounts[depth] = p = overflowBucketCount++ + 65;
-                                }
-                                p -= 65;
-                                overflowBucketTriangles[p][overflowBucketCounts[p]++] = i;
-                            }
-                        }
-                    }
-                }
+        for (i = 0; i < sortCount; i++) {
+            vertA = SoftwareModel::depthTriangles[i];
+            vertB = SoftwareModel::triangleDepths[i];
+            jbyte t = this->trianglePriorities[vertA];
+            screenXA = SoftwareModel::priorityTriangleCounts[t]++;
+            SoftwareModel::priorityTriangles[t][screenXA] = vertA;
+            if (t < 10) {
+                SoftwareModel::lowTrianglePriority[t] += vertB;
+            } else if (t == 10) {
+                SoftwareModel::normalTrianglePriority[screenXA] = vertB;
+            } else {
+                SoftwareModel::highTrianglePriority[screenXA] = vertB;
             }
         }
-        if (useDepthSort) {
-            ArrayUtils.sort(0, sortCount - 1, triangleDepths, depthTriangles);
-            if (this.trianglePriorities == null) {
-                for (i = 0; i < sortCount; i++) {
-                    this.drawTriangle(depthTriangles[i]);
-                }
-                return;
-            }
-            for (i = 0; i < 12; i++) {
-                priorityTriangleCounts[i] = 0;
-                lowTrianglePriority[i] = 0;
-            }
-            for (i = 0; i < sortCount; i++) {
-                vertA = depthTriangles[i];
-                vertB = triangleDepths[i];
-                byte t = this.trianglePriorities[vertA];
-                screenXA = priorityTriangleCounts[t]++;
-                priorityTriangles[t][screenXA] = vertA;
-                if (t < 10) {
-                    lowTrianglePriority[t] += vertB;
-                } else if (t == 10) {
-                    normalTrianglePriority[screenXA] = vertB;
-                } else {
-                    highTrianglePriority[screenXA] = vertB;
-                }
-            }
-        } else {
-            int[] triBuffer;
-            if (this.trianglePriorities == null) {
-                for (i = maxDepth - 1; i >= 0; i--) {
-                    vertA = bucketCounts[i];
-                    if (vertA > 0) {
-                        vertB = vertA > 64 ? 64 : vertA;
-                        triBuffer = bucketTriangles[i];
-                        for (screenXA = 0; screenXA < vertB; screenXA++) {
-                            screenXB = triBuffer[screenXA];
-                            if (screenXB < 65536) {
-                                this.drawTriangle(triBuffer[screenXA]);
-                            }
-                        }
-                    }
-                    if (vertA > 64) {
-                        vertB = bucketCounts[i] - 64 - 1;
-                        triBuffer = overflowBucketTriangles[vertB];
-                        for (screenXA = 0; screenXA < overflowBucketCounts[vertB]; screenXA++) {
-                            screenXB = triBuffer[screenXA];
-                            if (screenXB < 65536) {
-                                this.drawTriangle(triBuffer[screenXA]);
-                            }
-                        }
-                    }
-                }
-                return;
-            }
-            for (i = 0; i < 12; i++) {
-                priorityTriangleCounts[i] = 0;
-                lowTrianglePriority[i] = 0;
-            }
+    } else {
+        jvm::JArray<jint> triBuffer;
+        if (this->trianglePriorities == nullptr) {
             for (i = maxDepth - 1; i >= 0; i--) {
-                vertA = bucketCounts[i];
-                byte triPriority;
+                vertA = SoftwareModel::bucketCounts[i];
                 if (vertA > 0) {
-                    if (vertA > 64) {
-                        vertB = 64;
-                    } else {
-                        vertB = vertA;
-                    }
-                    triBuffer = bucketTriangles[i];
+                    vertB = vertA > 64 ? 64 : vertA;
+                    triBuffer = SoftwareModel::bucketTriangles[i];
                     for (screenXA = 0; screenXA < vertB; screenXA++) {
                         screenXB = triBuffer[screenXA];
                         if (screenXB < 65536) {
-                            triPriority = this.trianglePriorities[screenXB];
-                            depth = priorityTriangleCounts[triPriority]++;
-                            priorityTriangles[triPriority][depth] = screenXB;
-                            if (triPriority < 10) {
-                                lowTrianglePriority[triPriority] += i;
-                            } else if (triPriority == 10) {
-                                normalTrianglePriority[depth] = i;
-                            } else {
-                                highTrianglePriority[depth] = i;
-                            }
-                        } else {
-                            deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
+                            this->drawTriangle(triBuffer[screenXA]);
                         }
                     }
                 }
                 if (vertA > 64) {
-                    vertB = bucketCounts[i] - 64 - 1;
-                    triBuffer = overflowBucketTriangles[vertB];
-                    for (screenXA = 0; screenXA < overflowBucketCounts[vertB]; screenXA++) {
+                    vertB = SoftwareModel::bucketCounts[i] - 64 - 1;
+                    triBuffer = SoftwareModel::overflowBucketTriangles[vertB];
+                    for (screenXA = 0; screenXA < SoftwareModel::overflowBucketCounts[vertB]; screenXA++) {
                         screenXB = triBuffer[screenXA];
                         if (screenXB < 65536) {
-                            triPriority = this.trianglePriorities[screenXB];
-                            depth = priorityTriangleCounts[triPriority]++;
-                            priorityTriangles[triPriority][depth] = screenXB;
-                            if (triPriority < 10) {
-                                lowTrianglePriority[triPriority] += i;
-                            } else if (triPriority == 10) {
-                                normalTrianglePriority[depth] = i;
-                            } else {
-                                highTrianglePriority[depth] = i;
-                            }
-                        } else {
-                            deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
+                            this->drawTriangle(triBuffer[screenXA]);
                         }
                     }
                 }
             }
+            return;
         }
-        int minPriority = 0;
-        if (priorityTriangleCounts[1] > 0 || priorityTriangleCounts[2] > 0) {
-            minPriority = (lowTrianglePriority[1] + lowTrianglePriority[2]) / (priorityTriangleCounts[1] + priorityTriangleCounts[2]);
+        for (i = 0; i < 12; i++) {
+            SoftwareModel::priorityTriangleCounts[i] = 0;
+            SoftwareModel::lowTrianglePriority[i] = 0;
         }
-        int halfPriority = 0;
-        if (priorityTriangleCounts[3] > 0 || priorityTriangleCounts[4] > 0) {
-            halfPriority = (lowTrianglePriority[3] + lowTrianglePriority[4]) / (priorityTriangleCounts[3] + priorityTriangleCounts[4]);
-        }
-        int maxPriority = 0;
-        if (priorityTriangleCounts[6] > 0 || priorityTriangleCounts[8] > 0) {
-            maxPriority = (lowTrianglePriority[6] + lowTrianglePriority[8]) / (priorityTriangleCounts[6] + priorityTriangleCounts[8]);
-        }
-        int t = 0;
-        int priorityTriangleCount = priorityTriangleCounts[10];
-        int[] triangles = priorityTriangles[10];
-        int[] priorities = normalTrianglePriority;
-        if (priorityTriangleCount == 0) {
-            t = 0;
-            priorityTriangleCount = priorityTriangleCounts[11];
-            triangles = priorityTriangles[11];
-            priorities = highTrianglePriority;
-        }
-        if (priorityTriangleCount > 0) {
-            pri = priorities[0];
-        } else {
-            pri = -1000;
-        }
-        for (p = 0; p < 10; p++) {
-            while (p == 0 && pri > minPriority) {
-                this.drawTriangle(triangles[t++]);
-                if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-                    t = 0;
-                    priorityTriangleCount = priorityTriangleCounts[11];
-                    triangles = priorityTriangles[11];
-                    priorities = highTrianglePriority;
-                }
-                if (t < priorityTriangleCount) {
-                    pri = priorities[t];
+        for (i = maxDepth - 1; i >= 0; i--) {
+            vertA = SoftwareModel::bucketCounts[i];
+            jbyte triPriority = 0;
+            if (vertA > 0) {
+                if (vertA > 64) {
+                    vertB = 64;
                 } else {
-                    pri = -1000;
+                    vertB = vertA;
+                }
+                triBuffer = SoftwareModel::bucketTriangles[i];
+                for (screenXA = 0; screenXA < vertB; screenXA++) {
+                    screenXB = triBuffer[screenXA];
+                    if (screenXB < 65536) {
+                        triPriority = this->trianglePriorities[screenXB];
+                        depth = SoftwareModel::priorityTriangleCounts[triPriority]++;
+                        SoftwareModel::priorityTriangles[triPriority][depth] = screenXB;
+                        if (triPriority < 10) {
+                            SoftwareModel::lowTrianglePriority[triPriority] += i;
+                        } else if (triPriority == 10) {
+                            SoftwareModel::normalTrianglePriority[depth] = i;
+                        } else {
+                            SoftwareModel::highTrianglePriority[depth] = i;
+                        }
+                    } else {
+                        SoftwareModel::deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
+                    }
                 }
             }
-            while (p == 3 && pri > halfPriority) {
-                this.drawTriangle(triangles[t++]);
-                if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-                    t = 0;
-                    priorityTriangleCount = priorityTriangleCounts[11];
-                    triangles = priorityTriangles[11];
-                    priorities = highTrianglePriority;
+            if (vertA > 64) {
+                vertB = SoftwareModel::bucketCounts[i] - 64 - 1;
+                triBuffer = SoftwareModel::overflowBucketTriangles[vertB];
+                for (screenXA = 0; screenXA < SoftwareModel::overflowBucketCounts[vertB]; screenXA++) {
+                    screenXB = triBuffer[screenXA];
+                    if (screenXB < 65536) {
+                        triPriority = this->trianglePriorities[screenXB];
+                        depth = SoftwareModel::priorityTriangleCounts[triPriority]++;
+                        SoftwareModel::priorityTriangles[triPriority][depth] = screenXB;
+                        if (triPriority < 10) {
+                            SoftwareModel::lowTrianglePriority[triPriority] += i;
+                        } else if (triPriority == 10) {
+                            SoftwareModel::normalTrianglePriority[depth] = i;
+                        } else {
+                            SoftwareModel::highTrianglePriority[depth] = i;
+                        }
+                    } else {
+                        SoftwareModel::deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
+                    }
                 }
-                if (t < priorityTriangleCount) {
-                    pri = priorities[t];
-                } else {
-                    pri = -1000;
-                }
-            }
-            while (p == 5 && pri > maxPriority) {
-                this.drawTriangle(triangles[t++]);
-                if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
-                    t = 0;
-                    priorityTriangleCount = priorityTriangleCounts[11];
-                    triangles = priorityTriangles[11];
-                    priorities = highTrianglePriority;
-                }
-                if (t < priorityTriangleCount) {
-                    pri = priorities[t];
-                } else {
-                    pri = -1000;
-                }
-            }
-            n = priorityTriangleCounts[p];
-            int[] tris = priorityTriangles[p];
-            for (m = 0; m < n; m++) {
-                this.drawTriangle(tris[m]);
             }
         }
-        while (pri != -1000) {
-            this.drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
+    }
+    jint minPriority = 0;
+    if ((SoftwareModel::priorityTriangleCounts[1] > 0) || (SoftwareModel::priorityTriangleCounts[2] > 0)) {
+        minPriority = jvm::idiv((SoftwareModel::lowTrianglePriority[1] + SoftwareModel::lowTrianglePriority[2]), (SoftwareModel::priorityTriangleCounts[1] + SoftwareModel::priorityTriangleCounts[2]));
+    }
+    jint halfPriority = 0;
+    if ((SoftwareModel::priorityTriangleCounts[3] > 0) || (SoftwareModel::priorityTriangleCounts[4] > 0)) {
+        halfPriority = jvm::idiv((SoftwareModel::lowTrianglePriority[3] + SoftwareModel::lowTrianglePriority[4]), (SoftwareModel::priorityTriangleCounts[3] + SoftwareModel::priorityTriangleCounts[4]));
+    }
+    jint maxPriority = 0;
+    if ((SoftwareModel::priorityTriangleCounts[6] > 0) || (SoftwareModel::priorityTriangleCounts[8] > 0)) {
+        maxPriority = jvm::idiv((SoftwareModel::lowTrianglePriority[6] + SoftwareModel::lowTrianglePriority[8]), (SoftwareModel::priorityTriangleCounts[6] + SoftwareModel::priorityTriangleCounts[8]));
+    }
+    jint t = 0;
+    jint priorityTriangleCount = SoftwareModel::priorityTriangleCounts[10];
+    jvm::JArray<jint> triangles = SoftwareModel::priorityTriangles[10];
+    jvm::JArray<jint> priorities = SoftwareModel::normalTrianglePriority;
+    if (priorityTriangleCount == 0) {
+        t = 0;
+        priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
+        triangles = SoftwareModel::priorityTriangles[11];
+        priorities = SoftwareModel::highTrianglePriority;
+    }
+    if (priorityTriangleCount > 0) {
+        pri = priorities[0];
+    } else {
+        pri = -1000;
+    }
+    for (p = 0; p < 10; p++) {
+        while (p == 0 && pri > minPriority) {
+            this->drawTriangle(triangles[t++]);
+            if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
                 t = 0;
-                triangles = priorityTriangles[11];
-                priorityTriangleCount = priorityTriangleCounts[11];
-                priorities = highTrianglePriority;
+                priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
+                triangles = SoftwareModel::priorityTriangles[11];
+                priorities = SoftwareModel::highTrianglePriority;
             }
             if (t < priorityTriangleCount) {
                 pri = priorities[t];
@@ -1704,8 +1639,54 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
                 pri = -1000;
             }
         }
+        while (p == 3 && pri > halfPriority) {
+            this->drawTriangle(triangles[t++]);
+            if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+                t = 0;
+                priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
+                triangles = SoftwareModel::priorityTriangles[11];
+                priorities = SoftwareModel::highTrianglePriority;
+            }
+            if (t < priorityTriangleCount) {
+                pri = priorities[t];
+            } else {
+                pri = -1000;
+            }
+        }
+        while (p == 5 && pri > maxPriority) {
+            this->drawTriangle(triangles[t++]);
+            if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+                t = 0;
+                priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
+                triangles = SoftwareModel::priorityTriangles[11];
+                priorities = SoftwareModel::highTrianglePriority;
+            }
+            if (t < priorityTriangleCount) {
+                pri = priorities[t];
+            } else {
+                pri = -1000;
+            }
+        }
+        n = SoftwareModel::priorityTriangleCounts[p];
+        jvm::JArray<jint> tris = SoftwareModel::priorityTriangles[p];
+        for (m = 0; m < n; m++) {
+            this->drawTriangle(tris[m]);
+        }
     }
-    */
+    while (pri != -1000) {
+        this->drawTriangle(triangles[t++]);
+        if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+            t = 0;
+            triangles = SoftwareModel::priorityTriangles[11];
+            priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
+            priorities = SoftwareModel::highTrianglePriority;
+        }
+        if (t < priorityTriangleCount) {
+            pri = priorities[t];
+        } else {
+            pri = -1000;
+        }
+    }
 }
 
 // client!w.l ()V

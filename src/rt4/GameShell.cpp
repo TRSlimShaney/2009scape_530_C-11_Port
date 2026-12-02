@@ -89,12 +89,7 @@ void GameShell::providesignlink(jvm::Ref<SignLink> signLink) {
 
 // client!sd.e (I)V
 void GameShell::getMaxMemory() {
-    RT4_NOT_PORTED("GameShell.getMaxMemory()");
-    /* Java:
-    {
-        maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1048576L) + 1;
-    }
-    */
+    GameShell::maxMemory = (jint)(jvm::runtimeMaxMemory() / INT64_C(1048576)) + 1;
 }
 
 // client!la.a (Lsignlink!ll;Ljava/lang/Object;I)V
@@ -137,52 +132,47 @@ void GameShell::setFpsTarget(jint fps) {
 
 // client!qh.a (Z)V
 void GameShell::updateCanvasSize() {
-    RT4_NOT_PORTED("GameShell.updateCanvasSize()");
-    /* Java:
-    {
-        Container container;
-        if (fullScreenFrame != null) {
-            container = fullScreenFrame;
-        } else if (frame == null) {
-            container = signLink.applet;
-        } else {
-            container = frame;
-        }
-        frameWidth = container.getSize().width;
-        frameHeight = container.getSize().height;
-        Insets insets;
-        if (container == frame) {
-            insets = frame.getInsets();
-            frameHeight -= insets.bottom + insets.top;
-            frameWidth -= insets.right + insets.left;
-        }
-        if (DisplayMode.getWindowMode() >= 2) {
-            canvasWidth = frameWidth;
-            leftMargin = 0;
-            topMargin = 0;
-            canvasHeight = frameHeight;
-        } else {
-            topMargin = 0;
-            leftMargin = (frameWidth - 765) / 2;
-            canvasHeight = 503;
-            canvasWidth = 765;
-        }
-        if (GlRenderer.enabled) {
-            GlRenderer.setCanvasSize(canvasWidth, canvasHeight);
-        }
-        canvas.setSize(canvasWidth, canvasHeight);
-        if (container == frame) {
-            insets = frame.getInsets();
-            canvas.setLocation(insets.left + leftMargin, topMargin + insets.top);
-        } else {
-            canvas.setLocation(leftMargin, topMargin);
-        }
-        if (InterfaceList.topLevelInterface != -1) {
-            InterfaceList.layoutTopLevel(true);
-        }
-        paintFrameLetterbox();
+    jvm::Ref<jext::java_awt_Container> container;
+    if (GameShell::fullScreenFrame != nullptr) {
+        container = GameShell::fullScreenFrame;
+    } else if (GameShell::frame == nullptr) {
+        container = GameShell::signLink->applet;
+    } else {
+        container = GameShell::frame;
     }
-    */
+    GameShell::frameWidth = container->getSize()->width;
+    GameShell::frameHeight = container->getSize()->height;
+    jvm::Ref<jext::java_awt_Insets> insets;
+    if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(GameShell::frame.get())) {
+        insets = GameShell::frame->getInsets();
+        GameShell::frameHeight -= insets->bottom + insets->top;
+        GameShell::frameWidth -= insets->right + insets->left;
+    }
+    if (DisplayMode::getWindowMode() >= 2) {
+        GameShell::canvasWidth = GameShell::frameWidth;
+        GameShell::leftMargin = 0;
+        GameShell::topMargin = 0;
+        GameShell::canvasHeight = GameShell::frameHeight;
+    } else {
+        GameShell::topMargin = 0;
+        GameShell::leftMargin = (GameShell::frameWidth - 765) / 2;
+        GameShell::canvasHeight = 503;
+        GameShell::canvasWidth = 765;
+    }
+    if (GlRenderer::enabled) {
+        GlRenderer::setCanvasSize(GameShell::canvasWidth, GameShell::canvasHeight);
+    }
+    GameShell::canvas->setSize(GameShell::canvasWidth, GameShell::canvasHeight);
+    if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(GameShell::frame.get())) {
+        insets = GameShell::frame->getInsets();
+        GameShell::canvas->setLocation(insets->left + GameShell::leftMargin, GameShell::topMargin + insets->top);
+    } else {
+        GameShell::canvas->setLocation(GameShell::leftMargin, GameShell::topMargin);
+    }
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::layoutTopLevel(true);
+    }
+    GameShell::paintFrameLetterbox();
 }
 
 // client!l.b (I)V
@@ -369,22 +359,17 @@ jvm::Ref<jext::java_net_URL> GameShell::getDocumentBase() {
 
 // client!rc.paint (Ljava/awt/Graphics;)V
 void GameShell::paint(jvm::Ref<jext::java_awt_Graphics> graphics) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("GameShell.paint(Graphics)");
-    /* Java:
-    {
-        if (instance != this || shutdown) {
-            return;
-        }
-        fullRedraw = true;
-        if (isJava5OrLater && !GlRenderer.enabled && MonotonicClock.currentTimeMillis() - lastCanvasReplace > 1000L) {
-            Rectangle clipBounds = graphics.getClipBounds();
-            if (clipBounds == null || clipBounds.width >= frameWidth && frameHeight <= clipBounds.height) {
-                replaceCanvas = true;
-            }
+    JSYNCHRONIZED(monitor);
+    if ((static_cast<const jvm::JObject*>(GameShell::instance.get()) != static_cast<const jvm::JObject*>(this)) || GameShell::shutdown_) {
+        return;
+    }
+    GameShell::fullRedraw = true;
+    if (GameShell::isJava5OrLater && !GlRenderer::enabled && MonotonicClock::currentTimeMillis() - GameShell::lastCanvasReplace > INT64_C(1000)) {
+        jvm::Ref<jext::java_awt_Rectangle> clipBounds = graphics->getClipBounds();
+        if ((clipBounds == nullptr) || (clipBounds->width >= GameShell::frameWidth && GameShell::frameHeight <= clipBounds->height)) {
+            GameShell::replaceCanvas = true;
         }
     }
-    */
 }
 
 // client!rc.windowDeiconified (Ljava/awt/event/WindowEvent;)V

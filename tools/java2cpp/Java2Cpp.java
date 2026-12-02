@@ -32,8 +32,11 @@ import com.github.javaparser.ast.type.*;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class Java2Cpp {
@@ -146,6 +149,7 @@ public class Java2Cpp {
 
     static final Map<String, TypeInfo> types = new LinkedHashMap<>();       // javaName -> info
     static final Map<String, TypeInfo> topLevel = new TreeMap<>();          // simple -> info
+    static Path apiFile;
     static final TreeSet<String> externals = new TreeSet<>();               // fq names
     static final List<String> report = new ArrayList<>();
     static final List<String> renameRows = new ArrayList<>();
@@ -209,6 +213,7 @@ public class Java2Cpp {
             }
 
         StaticJavaParser.getParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17);
+        apiFile = Paths.get(System.getProperty("java2cpp.api", "tools/java2cpp/jdk-api.txt"));
 
         List<Path> files = new ArrayList<>();
         Map<Path, Integer> moduleOf = new HashMap<>();
@@ -244,6 +249,7 @@ public class Java2Cpp {
                 register((ClassOrInterfaceDeclaration) td, null, fc);
             }
         }
+        loadApi(apiFile);   // after pass 1: entries may name rt4 types
         // pass 2: resolve hierarchy
         for (TypeInfo t : types.values()) resolveHierarchy(t);
         planVirtualBases();
@@ -1828,8 +1834,8 @@ public class Java2Cpp {
 
     static String monitorOf(Expression e, Tx x) {
         if (e instanceof ThisExpr && !((ThisExpr) e).getTypeName().isPresent()) {
-            if (!x.t.hasSyncInstance) throw fail("synchronized(this) without a monitor member", e);
-            return "this->monitor";
+            if (x.isStatic) throw fail("this in static", e);
+            return x.t.hasSyncInstance ? "this->monitor" : "this->javaMonitor()";
         }
         if (e instanceof ClassExpr) {
             Type ty = ((ClassExpr) e).getType();
@@ -1839,8 +1845,10 @@ public class Java2Cpp {
             return j.rt4().cppName + "::classMonitor";
         }
         E o = expr(e, x);
-        if (o.t.rt4() == null || !o.t.rt4().hasSyncInstance) throw fail("synchronized on an object without a monitor member", e);
-        return o.c + "->monitor";
+        if (o.t.rt4() != null && o.t.rt4().hasSyncInstance) return o.c + "->monitor";
+        if (o.t.kind == JT.ARRAY || o.t.isString()) throw fail("synchronized on an array or String", e);
+        if (o.isThis) return "this->javaMonitor()";
+        return "jvm::monitorOf(" + o.c + ")";
     }
 
     static void varDecl(VariableDeclarationExpr vd, Tx x, StringBuilder b, String ind) {
@@ -2483,6 +2491,8 @@ public class Java2Cpp {
             Object c = libraryConstant(s.extType.substring(s.extType.lastIndexOf('.') + 1), n);
             if (c != null) return new E(literalOf(c), c instanceof Integer ? JT.INT : c instanceof Long ? JT.LONG
                     : c instanceof Float ? JT.FLOAT : c instanceof Double ? JT.DOUBLE : c instanceof Character ? JT.CHAR : JT.INT);
+            Api api = apiPick("sfield", s.extType, n, new ArrayList<E>(), x);
+            if (api != null) return apiApply(api, null, new ArrayList<E>(), x);
             throw fail("JDK field " + s.extType + "." + n, fa);
         }
         if (s.t.kind == JT.ARRAY && n.equals("length")) return new E(s.c + ".length()", JT.INT);
@@ -2491,6 +2501,10 @@ public class Java2Cpp {
             if (f == null) throw fail("no field " + n + " in " + s.t.rt4().javaName, fa);
             if (f.isStatic) return fieldE(f, null, x, fa);
             return fieldE(f, s, x, fa);
+        }
+        if (s.t.ext() != null) {
+            Api api = apiPick("field", s.t.ext(), n, new ArrayList<E>(), x);
+            if (api != null) return apiApply(api, s.c, new ArrayList<E>(), x);
         }
         throw fail("field access on " + (s.t.kind == JT.CLASS ? (s.t.ext() != null ? s.t.ext() : "String/Object") : "?"), fa);
     }
@@ -2586,6 +2600,13 @@ public class Java2Cpp {
 
     static E callCore(MethodCallExpr mc, Tx x, Seq seq, int off) {
         String name = mc.getNameAsString();
+        if ((name.equals("wait") && mc.getArguments().size() <= 1) || ((name.equals("notify") || name.equals("notifyAll")) && mc.getArguments().isEmpty())) {
+            Expression target = mc.getScope().isPresent() ? mc.getScope().get() : new ThisExpr();
+            List<E> args = seq.takeAll(off, args(mc.getArguments(), x));
+            String mon = monitorOf(target, x);
+            String a = args.isEmpty() ? "" : "(jlong)" + paren(args.get(0).c);
+            return new E(mon + "." + name + "(" + a + ")", JT.VOID_T);
+        }
         if (!mc.getScope().isPresent()) {
             List<E> args = seq.takeAll(off, args(mc.getArguments(), x));
             for (TypeInfo c = x.t; c != null; c = c.outer) {
@@ -2597,6 +2618,11 @@ public class Java2Cpp {
                 if (x.isStatic) throw fail("instance method in a static context", mc);
                 return invoke(m, "this->", args, x);
             }
+            if (!x.isStatic)
+                for (String sup : extSupers(x.t)) {
+                    Api api = apiPick("method", sup, name, args, x);
+                    if (api != null) return apiApply(api, "this", args, x);
+                }
             throw fail("unresolved method " + name, mc);
         }
         Expression sc = mc.getScope().get();
@@ -2631,12 +2657,20 @@ public class Java2Cpp {
         if (s.t.isString()) {
             List<E> args = seq.takeAll(off, args(mc.getArguments(), x));
             if (name.equals("equals") && args.size() == 1 && args.get(0).t.isString()) return new E("(" + s.c + " == " + args.get(0).c + ")", JT.BOOL);
+            Api api = apiPick("method", "java.lang.String", name, args, x);
+            if (api != null) return apiApply(api, s.c, args, x);
             throw fail("String." + name, mc);
         }
         if (s.t.rt4() != null) {
             List<E> args = seq.takeAll(off, args(mc.getArguments(), x));
             List<MethodInfo> cands = candidates(s.t.rt4(), name);
-            if (cands.isEmpty()) throw fail("method " + name + " not in " + s.t.rt4().javaName + " (JDK superclass?)", mc);
+            if (cands.isEmpty()) {
+                for (String sup : extSupers(s.t.rt4())) {
+                    Api api = apiPick("method", sup, name, args, x);
+                    if (api != null) { x.include(s.t.rt4()); return apiApply(api, s.isThis ? "this" : s.c, args, x); }
+                }
+                throw fail("method " + name + " not in " + s.t.rt4().javaName + " (JDK superclass?)", mc);
+            }
             MethodInfo m = pick(cands, args, mc, x);
             x.include(s.t.rt4());
             x.include(m.owner);
@@ -2651,10 +2685,148 @@ public class Java2Cpp {
             if (name.equals("setSeed") && args.size() == 1 && args.get(0).t.isIntegral())
                 return new E(s.c + "->setSeed((jlong)" + paren(args.get(0).c) + ")", JT.VOID_T);
         }
+        if (s.t.ext() != null) {
+            List<E> args = seq.takeAll(off, args(mc.getArguments(), x));
+            Api api = apiPick("method", s.t.ext(), name, args, x);
+            if (api != null) return apiApply(api, s.c, args, x);
+        }
         throw fail("call " + name + " on " + (s.t.ext() != null ? s.t.ext() : s.t.isObject() ? "Object" : "?"), mc);
     }
 
+
+    // ---- JDK API table (tools/java2cpp/jdk-api.txt) ---------------------------------
+    // JDK members with a C++ implementation (src/jvm, src/platform). Each line declares one:
+    //   method <owner> <name>(<param types>) <return type> [= <template>]   default: $this->name($args)
+    //   static <owner> <name>(<param types>) <return type> [= <template>]   default: jext::Owner::name($args)
+    //   new    <owner> (<param types>) [= <template>]                       default: jvm::jnew<jext::Owner>($args)
+    //   field  <owner> <name> <type> [= <template>]                         default: $this->name
+    //   sfield <owner> <name> <type> [= <template>]                         default: jext::Owner::name
+    // Types are Java names: primitives, String, Object, fully qualified classes, T[].
+    // Templates use $this, $0..$9 (arguments converted to the declared parameter types) and $args.
+    static final class Api {
+        String kind, owner, name, tmpl;
+        List<JT> params = new ArrayList<>();
+        JT ret;
+    }
+    static final Map<String, List<Api>> API = new HashMap<>();
+    static final Map<String, String> JDK_SUPER = new HashMap<>();
+    static {
+        JDK_SUPER.put("java.awt.Canvas", "java.awt.Component");
+        JDK_SUPER.put("java.awt.Container", "java.awt.Component");
+        JDK_SUPER.put("java.awt.Window", "java.awt.Container");
+        JDK_SUPER.put("java.awt.Frame", "java.awt.Window");
+        JDK_SUPER.put("java.applet.Applet", "java.awt.Container");
+        JDK_SUPER.put("java.awt.image.BufferedImage", "java.awt.Image");
+        JDK_SUPER.put("java.awt.image.DirectColorModel", "java.awt.image.ColorModel");
+        JDK_SUPER.put("java.io.DataInputStream", "java.io.InputStream");
+        JDK_SUPER.put("java.io.ByteArrayInputStream", "java.io.InputStream");
+        JDK_SUPER.put("java.awt.event.KeyEvent", "java.awt.event.InputEvent");
+        JDK_SUPER.put("java.awt.event.MouseEvent", "java.awt.event.InputEvent");
+        JDK_SUPER.put("java.awt.event.MouseWheelEvent", "java.awt.event.MouseEvent");
+    }
+
+    static JT apiType(String n) {
+        n = n.trim();
+        if (n.endsWith("[]")) return JT.array(apiType(n.substring(0, n.length() - 2)));
+        switch (n) {
+            case "void": return JT.VOID_T;
+            case "boolean": case "byte": case "char": case "short": case "int": case "long": case "float": case "double": return JT.prim(n);
+            case "String": case "java.lang.String": return JT.string();
+            case "Object": case "java.lang.Object": return JT.object();
+        }
+        if (n.startsWith("rt4.")) return JT.cls(Ref.ofRt4(types.get(n.substring(4))));
+        if (!n.contains(".")) throw new IllegalArgumentException("jdk-api.txt: unqualified type " + n);
+        return JT.cls(ext(n));
+    }
+
+    static void loadApi(Path p) throws IOException {
+        if (!Files.exists(p)) return;
+        Pattern callP = Pattern.compile("^(method|static)\\s+(\\S+)\\s+(\\w+)\\(([^)]*)\\)\\s+(\\S+)\\s*(?:=\\s*(.*))?$");
+        Pattern newP = Pattern.compile("^new\\s+(\\S+)\\s*\\(([^)]*)\\)\\s*(?:=\\s*(.*))?$");
+        Pattern fieldP = Pattern.compile("^(field|sfield)\\s+(\\S+)\\s+(\\w+)\\s+(\\S+)\\s*(?:=\\s*(.*))?$");
+        int ln = 0;
+        for (String l : Files.readAllLines(p, StandardCharsets.UTF_8)) {
+            ln++;
+            if (l.trim().startsWith("#") || l.trim().isEmpty()) continue;
+            Api a = new Api();
+            String params = null;
+            Matcher m;
+            if ((m = callP.matcher(l.trim())).matches()) {
+                a.kind = m.group(1); a.owner = m.group(2); a.name = m.group(3); params = m.group(4); a.ret = apiType(m.group(5)); a.tmpl = m.group(6);
+            } else if ((m = newP.matcher(l.trim())).matches()) {
+                a.kind = "new"; a.owner = m.group(1); a.name = "<init>"; params = m.group(2); a.ret = apiType(a.owner); a.tmpl = m.group(3);
+            } else if ((m = fieldP.matcher(l.trim())).matches()) {
+                a.kind = m.group(1); a.owner = m.group(2); a.name = m.group(3); a.ret = apiType(m.group(4)); a.tmpl = m.group(5);
+            } else throw new IllegalArgumentException("jdk-api.txt:" + ln + ": cannot parse: " + l);
+            if (params != null && !params.trim().isEmpty())
+                for (String pt : params.split(",")) a.params.add(apiType(pt));
+            if (a.tmpl != null) a.tmpl = a.tmpl.trim();
+            API.computeIfAbsent(a.kind + " " + a.owner + "#" + a.name, k -> new ArrayList<>()).add(a);
+        }
+    }
+
+    static Api apiPick(String kind, String owner, String name, List<E> args, Tx x) {
+        for (String o = owner; o != null; o = JDK_SUPER.get(o)) {
+            List<Api> cands = API.get(kind + " " + o + "#" + name);
+            if (cands == null) continue;
+            Api best = null;
+            int bestScore = -1;
+            for (Api a : cands) {
+                if (a.params.size() != args.size()) continue;
+                int sc = 0;
+                for (int i = 0; i < args.size() && sc >= 0; i++) {
+                    int s1 = score(args.get(i).t, a.params.get(i), x.t);
+                    sc = s1 < 0 ? -1 : sc + s1;
+                }
+                if (sc > bestScore) { bestScore = sc; best = a; }
+            }
+            if (best != null) return best;
+        }
+        return null;
+    }
+
+    static E apiApply(Api a, String self, List<E> args, Tx x) {
+        List<String> cs = new ArrayList<>();
+        for (int i = 0; i < args.size(); i++) cs.add(coerce(args.get(i), a.params.get(i), true, x));
+        String t = a.tmpl;
+        if (t == null) {
+            switch (a.kind) {
+                case "method": t = "$this->" + a.name + "($args)"; break;
+                case "static": t = extCpp(a.owner) + "::" + a.name + "($args)"; break;
+                case "new": t = "jvm::jnew<" + extCpp(a.owner) + ">($args)"; break;
+                case "field": t = "$this->" + a.name; break;
+                default: t = extCpp(a.owner) + "::" + a.name; break;
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) {
+            char ch = t.charAt(i);
+            if (ch == '$' && t.startsWith("$this", i)) { out.append(self); i += 4; }
+            else if (ch == '$' && t.startsWith("$args", i)) { out.append(String.join(", ", cs)); i += 4; }
+            else if (ch == '$' && i + 1 < t.length() && Character.isDigit(t.charAt(i + 1))) { out.append(paren(cs.get(t.charAt(i + 1) - '0'))); i++; }
+            else out.append(ch);
+        }
+        if (a.ret.rt4() != null) x.include(a.ret.rt4());
+        return new E(out.toString(), a.ret);
+    }
+
+    // The JDK classes an rt4 class extends or implements, nearest first.
+    static List<String> extSupers(TypeInfo t) {
+        List<String> out = new ArrayList<>();
+        for (TypeInfo c = t; c != null; c = c.superType()) {
+            if (c.superRef != null && c.superRef.ext != null) out.add(c.superRef.ext);
+            for (Ref r : c.interfaces) if (r.ext != null) out.add(r.ext);
+        }
+        return out;
+    }
+
     static E jdkStatic(String cls, String name, List<E> args, Node n, Tx x) {
+        Api api = apiPick("static", cls, name, args, x);
+        if (api != null) return apiApply(api, null, args, x);
+        return jdkStaticBuiltin(cls, name, args, n, x);
+    }
+
+    static E jdkStaticBuiltin(String cls, String name, List<E> args, Node n, Tx x) {
         String k = cls + "." + name + "/" + args.size();
         switch (k) {
             case "java.lang.Math.abs/1": {
@@ -2722,9 +2894,17 @@ public class Java2Cpp {
             return seq.wrap(new E("jvm::jnew<" + t.cppName + ">(" + joinArgs(args, c.paramTypes, ctorParamJTs(c), t.ctors.size() > 1, x) + ")", ty));
         }
         if (seq.any()) throw fail("argument order of a JDK constructor", oc);
+        if (ty.isString()) {
+            Api api = apiPick("new", "java.lang.String", "<init>", args, x);
+            if (api != null) return apiApply(api, null, args, x);
+        }
         if ("java.util.Random".equals(ty.ext())) {
             if (args.isEmpty()) return new E("jvm::jnew<jvm::JRandom>()", ty);
             if (args.size() == 1 && args.get(0).t.isIntegral()) return new E("jvm::jnew<jvm::JRandom>((jlong)" + paren(args.get(0).c) + ")", ty);
+        }
+        if (ty.ext() != null) {
+            Api api = apiPick("new", ty.ext(), "<init>", args, x);
+            if (api != null) return apiApply(api, null, args, x);
         }
         throw fail("new " + oc.getType(), oc);
     }
@@ -2793,6 +2973,10 @@ public class Java2Cpp {
         if (to.isObject()) {
             if (v.t.kind == JT.ARRAY) return new E(v.c + ".toObject()", to);
             return new E(v.isThis ? "jvm::Ref<jvm::JObject>(this)" : v.c, to);
+        }
+        if (to.ext() != null && !to.ext().matches("java[.]lang[.](Integer|Boolean|Long|Byte|Short|Character|Float|Double|Number)") && !JDK_MAP.containsKey(to.ext()) && (v.t.isObject() || v.t.ext() != null)) {
+            if (v.t.ext() != null && v.t.ext().equals(to.ext())) return v;
+            return new E("jvm::jcast<" + extCpp(to.ext()) + ">(" + v.c + ")", to);
         }
         throw fail("cast to " + ce.getType(), ce);
     }
@@ -3596,7 +3780,7 @@ public class Java2Cpp {
     static void emitExternal(String fq, Map<String, String> sup, Set<String> done, StringBuilder b) {
         if (!done.add(fq)) return;
         String base = sup.get(fq);
-        if (base != null && !externals.contains(base)) base = null;
+        if (base != null && !externals.contains(base) && !done.contains(base)) base = null;
         if (base != null) emitExternal(base, sup, done, b);
         String n = extCpp(fq).substring("jext::".length());
         String bn = base == null ? "public virtual jvm::JObject" : "public " + extCpp(base).substring("jext::".length());
@@ -3608,19 +3792,22 @@ public class Java2Cpp {
         b.append("// Placeholders for the JDK, JOGL and plugin types that rt4 signatures mention.\n");
         b.append("// Generated by tools/java2cpp (always overwritten). Each one is replaced as the\n");
         b.append("// platform layer (PORTING_PLAN.md section 3) takes over the code that used it.\n");
-        b.append("#ifndef RT4_GEN_JAVAEXTERNALS_H\n#define RT4_GEN_JAVAEXTERNALS_H\n\n#include \"jvm/jvm.h\"\n\nnamespace jext {\n\n");
+        b.append("#ifndef RT4_GEN_JAVAEXTERNALS_H\n#define RT4_GEN_JAVAEXTERNALS_H\n\n#include \"jvm/jvm.h\"\n");
+        // JDK types with a real implementation in src/platform (tools/java2cpp/provided.txt)
+        Set<String> provided = new TreeSet<>();
+        try {
+            Path pl = Paths.get(System.getProperty("java2cpp.provided", "tools/java2cpp/provided.txt"));
+            if (Files.exists(pl))
+                for (String l : Files.readAllLines(pl, StandardCharsets.UTF_8)) {
+                    l = l.replaceAll("#.*", "").trim();
+                    if (!l.isEmpty()) provided.add(l);
+                }
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+        if (!provided.isEmpty()) b.append("#include \"platform/jext.h\"  // provided: ").append(String.join(", ", provided)).append("\n");
+        b.append("\nnamespace jext {\n\n");
         // JDK supertypes, so a Ref<Canvas> converts to Ref<Component> as in Java. Bases are emitted first.
-        Map<String, String> sup = new HashMap<>();
-        sup.put("java.awt.Canvas", "java.awt.Component");
-        sup.put("java.awt.Container", "java.awt.Component");
-        sup.put("java.awt.Window", "java.awt.Container");
-        sup.put("java.awt.Frame", "java.awt.Window");
-        sup.put("java.applet.Applet", "java.awt.Container");
-        sup.put("java.awt.image.BufferedImage", "java.awt.Image");
-        sup.put("java.awt.image.DirectColorModel", "java.awt.image.ColorModel");
-        sup.put("java.io.DataInputStream", "java.io.InputStream");
-        sup.put("java.io.ByteArrayInputStream", "java.io.InputStream");
-        Set<String> done = new HashSet<>();
+        Map<String, String> sup = JDK_SUPER;
+        Set<String> done = new HashSet<>(provided);
         for (String fq : externals) emitExternal(fq, sup, done, b);
         b.append("\n} // namespace jext\n\n#endif\n");
         return b.toString();
@@ -3697,7 +3884,8 @@ public class Java2Cpp {
             String first = old.isEmpty() ? "" : old.substring(0, Math.max(0, old.indexOf('\n')));
             String cls = p.getFileName().toString().replaceAll("\\.(h|cpp)$", "");
             boolean stillGenerated = first.contains(GENERATED_MARK) || (first.contains(TRANSLATED_MARK) && retranslate.contains(cls));
-            if (!old.equals(content) && !(refresh && stillGenerated)) return false;
+            if (old.equals(content)) return true;   // unchanged: keep the timestamp (no rebuild)
+            if (!(refresh && stillGenerated)) return false;
         }
         write(p, content);
         return true;
@@ -3705,6 +3893,8 @@ public class Java2Cpp {
 
     static void write(Path p, String content) throws IOException {
         if (p.getParent() != null) Files.createDirectories(p.getParent());
-        Files.write(p, content.getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        if (Files.exists(p) && Arrays.equals(Files.readAllBytes(p), bytes)) return;
+        Files.write(p, bytes);
     }
 }

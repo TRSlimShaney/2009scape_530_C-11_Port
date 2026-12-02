@@ -2440,759 +2440,731 @@ jboolean Protocol::readPacket() {
 
 // client!gg.a (Z)V
 void Protocol::loop() {
-    RT4_NOT_PORTED("Protocol.loop()");
-    /* Java:
+    if (Protocol::logoutOnDisconnectTimer > 0) {
+        Protocol::logoutOnDisconnectTimer--;
+    }
+    if (Player::rebootTimer > 1) {
+        Player::rebootTimer--;
+        InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+    }
+    if (LoginManager::pingFailed) {
+        LoginManager::pingFailed = false;
+        Protocol::handleConnectionLost();
+        return;
+    }
+    for (jint i = 0; i < 100 && Protocol::readPacket(); i++) {
+    }
+    if (client::gameState != 30) {
+        return;
+    }
+    ReflectionCheck::loop(Protocol::outboundBuffer);
+    jvm::Ref<jvm::JObject> mouseRecorder = MouseRecorder::instance->lock;
+    jint offset = 0;
+    jint type = 0;
+    jint i = 0;
+    jint y = 0;
+    jint x = 0;
+    jint dx = 0;
+    jint dy = 0;
     {
-        // todo: consolidate/rename static classes
-        if (logoutOnDisconnectTimer > 0) {
-            logoutOnDisconnectTimer--;
-        }
-        if (Player.rebootTimer > 1) {
-            Player.rebootTimer--;
-            InterfaceList.miscTransmitAt = InterfaceList.transmitTimer;
-        }
-        if (LoginManager.pingFailed) {
-            LoginManager.pingFailed = false;
-            handleConnectionLost();
-            return;
-        }
-        for (int i = 0; i < 100 && readPacket(); i++) {
-        }
-        if (client.gameState != 30) {
-            return;
-        }
-        ReflectionCheck.loop(outboundBuffer);
-        Object mouseRecorder = MouseRecorder.instance.lock;
-        int offset;
-        int type;
-        int i;
-        int y;
-        int x;
-        int dx;
-        int dy;
-        synchronized (mouseRecorder) {
-            if (!MouseRecorder.enabled) {
-                MouseRecorder.instance.samples = 0;
-            } else if (Mouse.clickButton != 0 || MouseRecorder.instance.samples >= 40) {
-                outboundBuffer.p1isaac(ClientProt.EVENT_MOUSE_MOVE);
-                type = 0;
-                outboundBuffer.p1(0);
-                offset = outboundBuffer.offset;
-                for (i = 0; MouseRecorder.instance.samples > i && outboundBuffer.offset - offset < 240; i++) {
-                    type++;
-                    y = MouseRecorder.instance.y[i];
-                    x = MouseRecorder.instance.x[i];
-                    if (y < 0) {
-                        y = 0;
-                    } else if (y > 65534) {
-                        y = 65534;
-                    }
-                    if (x < 0) {
-                        x = 0;
-                    } else if (x > 65534) {
-                        x = 65534;
-                    }
-                    boolean outsideWindow = false;
-                    if (MouseRecorder.instance.y[i] == -1 && MouseRecorder.instance.x[i] == -1) {
-                        outsideWindow = true;
-                        y = -1;
-                        x = -1;
-                    }
-                    if (MouseRecorder.mouseRecorderPrevX != x || y != MouseRecorder.mouseRecorderPrevY) {
-                        dx = x - MouseRecorder.mouseRecorderPrevX;
-                        MouseRecorder.mouseRecorderPrevX = x;
-                        dy = y - MouseRecorder.mouseRecorderPrevY;
-                        MouseRecorder.mouseRecorderPrevY = y;
-                        if (mouseIdleSamples < 8 && dx >= -32 && dx <= 31 && dy >= -32 && dy <= 31) {
-                            dy += 32;
-                            dx += 32;
-                            outboundBuffer.p2(dy + (mouseIdleSamples << 12) + (dx << 6));
-                            mouseIdleSamples = 0;
-                        } else if (mouseIdleSamples < 32 && dx >= -128 && dx <= 127 && dy >= -128 && dy <= 127) {
-                            outboundBuffer.p1(mouseIdleSamples + 128);
-                            dy += 128;
-                            dx += 128;
-                            outboundBuffer.p2((dx << 8) + dy);
-                            mouseIdleSamples = 0;
-                        } else if (mouseIdleSamples < 32) {
-                            outboundBuffer.p1(mouseIdleSamples + 192);
-                            if (outsideWindow) {
-                                outboundBuffer.p4(Integer.MIN_VALUE);
-                            } else {
-                                outboundBuffer.p4(x | y << 16);
-                            }
-                            mouseIdleSamples = 0;
+        JSYNCHRONIZED(jvm::monitorOf(mouseRecorder));
+        if (!MouseRecorder::enabled) {
+            MouseRecorder::instance->samples = 0;
+        } else if ((Mouse::clickButton != 0) || (MouseRecorder::instance->samples >= 40)) {
+            Protocol::outboundBuffer->p1isaac(ClientProt::EVENT_MOUSE_MOVE);
+            type = 0;
+            Protocol::outboundBuffer->p1(0);
+            offset = Protocol::outboundBuffer->offset;
+            for (i = 0; MouseRecorder::instance->samples > i && Protocol::outboundBuffer->offset - offset < 240; i++) {
+                type++;
+                y = MouseRecorder::instance->y[i];
+                x = MouseRecorder::instance->x[i];
+                if (y < 0) {
+                    y = 0;
+                } else if (y > 65534) {
+                    y = 65534;
+                }
+                if (x < 0) {
+                    x = 0;
+                } else if (x > 65534) {
+                    x = 65534;
+                }
+                jboolean outsideWindow = false;
+                if (MouseRecorder::instance->y[i] == -1 && MouseRecorder::instance->x[i] == -1) {
+                    outsideWindow = true;
+                    y = -1;
+                    x = -1;
+                }
+                if ((MouseRecorder::mouseRecorderPrevX != x) || (y != MouseRecorder::mouseRecorderPrevY)) {
+                    dx = x - MouseRecorder::mouseRecorderPrevX;
+                    MouseRecorder::mouseRecorderPrevX = x;
+                    dy = y - MouseRecorder::mouseRecorderPrevY;
+                    MouseRecorder::mouseRecorderPrevY = y;
+                    if (Protocol::mouseIdleSamples < 8 && dx >= -32 && dx <= 31 && dy >= -32 && dy <= 31) {
+                        dy += 32;
+                        dx += 32;
+                        Protocol::outboundBuffer->p2(dy + (Protocol::mouseIdleSamples << 12) + (dx << 6));
+                        Protocol::mouseIdleSamples = 0;
+                    } else if (Protocol::mouseIdleSamples < 32 && dx >= -128 && dx <= 127 && dy >= -128 && dy <= 127) {
+                        Protocol::outboundBuffer->p1(Protocol::mouseIdleSamples + 128);
+                        dy += 128;
+                        dx += 128;
+                        Protocol::outboundBuffer->p2((dx << 8) + dy);
+                        Protocol::mouseIdleSamples = 0;
+                    } else if (Protocol::mouseIdleSamples < 32) {
+                        Protocol::outboundBuffer->p1(Protocol::mouseIdleSamples + 192);
+                        if (outsideWindow) {
+                            Protocol::outboundBuffer->p4(JINT_MIN);
                         } else {
-                            outboundBuffer.p2(mouseIdleSamples + 57344);
-                            if (outsideWindow) {
-                                outboundBuffer.p4(Integer.MIN_VALUE);
-                            } else {
-                                outboundBuffer.p4(x | y << 16);
-                            }
-                            mouseIdleSamples = 0;
+                            Protocol::outboundBuffer->p4(x | (y << 16));
                         }
-                    } else if (mouseIdleSamples < 2047) {
-                        mouseIdleSamples++;
+                        Protocol::mouseIdleSamples = 0;
+                    } else {
+                        Protocol::outboundBuffer->p2(Protocol::mouseIdleSamples + 57344);
+                        if (outsideWindow) {
+                            Protocol::outboundBuffer->p4(JINT_MIN);
+                        } else {
+                            Protocol::outboundBuffer->p4(x | (y << 16));
+                        }
+                        Protocol::mouseIdleSamples = 0;
                     }
-                }
-                outboundBuffer.psize1(outboundBuffer.offset - offset);
-                if (MouseRecorder.instance.samples > type) {
-                    MouseRecorder.instance.samples -= type;
-                    for (i = 0; i < MouseRecorder.instance.samples; i++) {
-                        MouseRecorder.instance.x[i] = MouseRecorder.instance.x[type + i];
-                        MouseRecorder.instance.y[i] = MouseRecorder.instance.y[type + i];
-                    }
-                } else {
-                    MouseRecorder.instance.samples = 0;
+                } else if (Protocol::mouseIdleSamples < 2047) {
+                    Protocol::mouseIdleSamples++;
                 }
             }
-        }
-        if (Mouse.clickButton != 0) {
-            long loops = (Mouse.clickTime - Mouse.prevClickTime) / 50L;
-            type = Mouse.clickY;
-            if (type < 0) {
-                type = 0;
-            } else if (type > 65535) {
-                type = 65535;
-            }
-            if (loops > 32767L) {
-                loops = 32767L;
-            }
-            i = Mouse.clickX;
-            Mouse.prevClickTime = Mouse.clickTime;
-            byte button = 0;
-            if (i < 0) {
-                i = 0;
-            } else if (i > 65535) {
-                i = 65535;
-            }
-            x = (int) loops;
-            if (Mouse.clickButton == 2) {
-                button = 1;
-            }
-            outboundBuffer.p1isaac(ClientProt.EVENT_MOUSE_CLICK);
-            outboundBuffer.ip2add(button << 15 | x);
-            outboundBuffer.mp4(i | type << 16);
-        }
-        if (cameraSendCooldown > 0) {
-            cameraSendCooldown--;
-        }
-        if (Preferences.keyboardCameraEnabled) {
-            for (i = 0; i < InterfaceList.keyQueueSize; i++) {
-                offset = InterfaceList.keyCodes[i];
-                if (offset == 98 || offset == 99 || offset == 96 || offset == 97) {
-                    cameraPositionChanged = true;
-                    break;
+            Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - offset);
+            if (MouseRecorder::instance->samples > type) {
+                MouseRecorder::instance->samples -= type;
+                for (i = 0; i < MouseRecorder::instance->samples; i++) {
+                    MouseRecorder::instance->x[i] = MouseRecorder::instance->x[type + i];
+                    MouseRecorder::instance->y[i] = MouseRecorder::instance->y[type + i];
                 }
-            }
-        } else if (Keyboard.pressedKeys[Keyboard.KEY_LEFT] || Keyboard.pressedKeys[Keyboard.KEY_RIGHT] || Keyboard.pressedKeys[Keyboard.KEY_UP] || Keyboard.pressedKeys[Keyboard.KEY_DOWN]) {
-            cameraPositionChanged = true;
-        }
-        if (cameraPositionChanged && cameraSendCooldown <= 0) {
-            cameraSendCooldown = 20;
-            cameraPositionChanged = false;
-            outboundBuffer.p1isaac(ClientProt.EVENT_CAMERA_POSITION);
-            outboundBuffer.p2add((int) Camera.pitchTarget);
-            outboundBuffer.ip2((int) Camera.yawTarget);
-        }
-        if (GameShell.focus && !prevFocus) {
-            prevFocus = true;
-            outboundBuffer.p1isaac(ClientProt.EVENT_APPLET_FOCUS);
-            outboundBuffer.p1(1);
-        }
-        if (!GameShell.focus && prevFocus) {
-            prevFocus = false;
-            outboundBuffer.p1isaac(ClientProt.EVENT_APPLET_FOCUS);
-            outboundBuffer.p1(0);
-        }
-        if (!Preferences.sentToServer) {
-            outboundBuffer.p1isaac(98);
-            outboundBuffer.p4(Preferences.toInt());
-            Preferences.sentToServer = true;
-        }
-        SceneGraph.checkPlaneChange();
-        if (client.gameState != 30) {
-            return;
-        }
-        ChangeLocRequest.loop();
-        AttachLocRequest.loop();
-        SoundPlayer.loop();
-        LoginManager.ticksSinceLastPacket++;
-        if (LoginManager.ticksSinceLastPacket > 750) {
-            handleConnectionLost();
-            return;
-        }
-        PlayerList.processAllPlayers();
-        NpcList.processAllNpcs();
-        OverheadChat.loop();
-        if (WorldMap.component != null) {
-            WorldMap.updateZoomAndScroll();
-        }
-        // VarpDomain
-        for (i = VarpDomain.poll(true); i != -1; i = VarpDomain.poll(false)) {
-            VarpDomain.refreshMagicVarp(i);
-            VarpDomain.updatedVarps[VarpDomain.updatedVarpsWriterIndex++ & 0x1F] = i;
-        }
-        int modelId;
-        // DelayedStateChange
-        for (DelayedStateChange change = DelayedStateChange.poll(); change != null; change = DelayedStateChange.poll()) {
-            type = change.getType();
-            i = change.getId();
-            if (type == 1) {
-                VarcDomain.varcs[i] = change.intArg1;
-                VarcDomain.updatedVarcs[VarcDomain.updatedVarcsWriterIndex++ & 0x1F] = i;
-            } else if (type == 2) {
-                VarcDomain.varcstrs[i] = change.stringArg;
-                VarcDomain.updatedVarcstrs[VarcDomain.updatedVarcstrsWriterIndex++ & 0x1F] = i;
             } else {
-                Component component;
-                if (type == 3) {
-                    component = InterfaceList.getComponent(i);
-                    if (!change.stringArg.strEquals(component.text)) {
-                        component.text = change.stringArg;
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 4) {
-                    component = InterfaceList.getComponent(i);
-                    x = change.intArg1;
-                    dx = change.intArg2;
-                    modelId = change.intArg3;
-                    if (component.modelType != x || component.modelId != modelId || dx != component.modelFrameCycle) {
-                        component.modelId = modelId;
-                        component.modelFrameCycle = dx;
-                        component.modelType = x;
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 5) {
-                    component = InterfaceList.getComponent(i);
-                    if (component.modelSeqId != change.intArg1 || change.intArg1 == -1) {
-                        component.seqNextFrame = 1;
-                        component.seqCycle = 0;
-                        component.modelSeqId = change.intArg1;
-                        component.seqFrame = 0;
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 6) {
-                    y = change.intArg1;
-                    x = y >> 10 & 0x1F;
-                    dx = y & 0x1F;
-                    modelId = y >> 5 & 0x1F;
-                    Component comp = InterfaceList.getComponent(i);
-                    dy = (dx << 3) + (modelId << 11) + (x << 19);
-                    if (dy != comp.color) {
-                        comp.color = dy;
-                        InterfaceList.redraw(comp);
-                    }
-                } else if (type == 7) {
-                    component = InterfaceList.getComponent(i);
-                    boolean hidden = change.intArg1 == 1;
-                    if (component != null && hidden != component.hidden) {
-                        component.hidden = hidden;
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 8) {
-                    component = InterfaceList.getComponent(i);
-                    if (change.intArg1 != component.modelXAngle || component.modelYAngle != change.intArg3 || change.intArg2 != component.modelZoom) {
-                        component.modelXAngle = change.intArg1;
-                        component.modelZoom = change.intArg2;
-                        component.modelYAngle = change.intArg3;
-                        if (component.objId != -1) {
-                            if (component.modelViewportWidth > 0) {
-                                component.modelZoom = component.modelZoom * 32 / component.modelViewportWidth;
-                            } else if (component.baseWidth > 0) {
-                                component.modelZoom = component.modelZoom * 32 / component.baseWidth;
-                            }
-                        }
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 9) {
-                    component = InterfaceList.getComponent(i);
-                    if (change.intArg1 != component.objId || component.objCount != change.intArg3) {
-                        component.objId = change.intArg1;
-                        component.objCount = change.intArg3;
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 10) {
-                    component = InterfaceList.getComponent(i);
-                    if (component.modelXOffset != change.intArg1 || change.intArg3 != component.modelZOffset || component.modelYOffset != change.intArg2) {
-                        component.modelZOffset = change.intArg3;
-                        component.modelYOffset = change.intArg2;
-                        component.modelXOffset = change.intArg1;
-                        InterfaceList.redraw(component);
-                    }
-                } else if (type == 11) {
-                    component = InterfaceList.getComponent(i);
-                    component.x = component.baseX = change.intArg1;
-                    component.yMode = 0;
-                    component.xMode = 0;
-                    component.y = component.baseY = change.intArg3;
-                    InterfaceList.redraw(component);
-                } else if (type == 12) {
-                    component = InterfaceList.getComponent(i);
-                    int scrollY = change.intArg1;
-                    if (component != null && component.type == 0) {
-                        if (scrollY > component.scrollMaxV - component.height) {
-                            scrollY = component.scrollMaxV - component.height;
-                        }
-                        if (scrollY < 0) {
-                            scrollY = 0;
-                        }
-                        if (scrollY != component.scrollY) {
-                            component.scrollY = scrollY;
-                            InterfaceList.redraw(component);
-                        }
-                    }
-                } else if (type == 13) {
-                    component = InterfaceList.getComponent(i);
-                    component.modelRotationSpeed = change.intArg1;
-                }
+                MouseRecorder::instance->samples = 0;
             }
-        }
-        if (Cross.type != 0) {
-            Cross.milliseconds += 20;
-            if (Cross.milliseconds >= 400) {
-                Cross.type = 0;
-            }
-        }
-        sceneDelta++;
-        if (MiniMenu.pressedInventoryComponent != null) {
-            MiniMenu.itemInteractionTick++;
-            if (MiniMenu.itemInteractionTick >= 15) {
-                InterfaceList.redraw(MiniMenu.pressedInventoryComponent);
-                MiniMenu.pressedInventoryComponent = null;
-            }
-        }
-
-        Component component;
-        if (InterfaceList.clickedInventoryComponent != null) {
-            InterfaceList.redraw(InterfaceList.clickedInventoryComponent);
-            if (InterfaceList.clickedInventoryComponentX + 5 < Mouse.lastMouseX || Mouse.lastMouseX < InterfaceList.clickedInventoryComponentX - 5 || InterfaceList.clickedInventoryComponentY + 5 < Mouse.lastMouseY || InterfaceList.clickedInventoryComponentY - 5 > Mouse.lastMouseY) {
-                InterfaceList.draggingClickedInventoryObject = true;
-            }
-            InterfaceList.clickedInventoryComponentCycle++;
-
-            if (Mouse.pressedButton == 0) {
-                if (InterfaceList.draggingClickedInventoryObject && InterfaceList.clickedInventoryComponentCycle >= 5) {
-                    if (InterfaceList.clickedInventoryComponent == InterfaceList.mouseOverInventoryInterface && InterfaceList.mouseOverInventoryObjectIndex != MiniMenu.clickedInventoryIndex) {
-                        component = InterfaceList.clickedInventoryComponent;
-                        byte inserting = 0;
-
-                        if (VarpDomain.inserting == 1 && component.clientCode == 206) {
-                            inserting = 1;
-                        }
-
-                        if (component.objTypes[MiniMenu.clickedInventoryIndex] <= 0) {
-                            inserting = 0;
-                        }
-
-                        if (InterfaceList.getServerActiveProperties(component).isObjReplaceEnabled()) {
-                            int newIndex = InterfaceList.mouseOverInventoryObjectIndex;
-                            int currentIndex = MiniMenu.clickedInventoryIndex;
-                            component.objTypes[currentIndex] = component.objTypes[newIndex];
-                            component.objCounts[currentIndex] = component.objCounts[newIndex];
-                            component.objTypes[newIndex] = -1;
-                            component.objCounts[newIndex] = 0;
-                        } else if (inserting == 1) {
-                            int currentIndex = MiniMenu.clickedInventoryIndex;
-                            int newIndex = InterfaceList.mouseOverInventoryObjectIndex;
-                            while (currentIndex != newIndex) {
-                                if (currentIndex > newIndex) {
-                                    component.swapObjs(currentIndex - 1, currentIndex);
-                                    currentIndex--;
-                                } else {
-                                    component.swapObjs(currentIndex + 1, currentIndex);
-                                    currentIndex++;
-                                }
-                            }
-                        } else {
-                            component.swapObjs(MiniMenu.clickedInventoryIndex, InterfaceList.mouseOverInventoryObjectIndex);
-                        }
-                        outboundBuffer.p1isaac(231);
-                        outboundBuffer.p2(InterfaceList.mouseOverInventoryObjectIndex);
-                        outboundBuffer.ip4(InterfaceList.clickedInventoryComponent.id);
-                        outboundBuffer.p2add(MiniMenu.clickedInventoryIndex);
-                        outboundBuffer.p1sub(inserting);
-                    }
-                } else if ((VarpDomain.mouseButtons == 1 || MiniMenu.isComponentOptionAction(MiniMenu.size - 1)) && MiniMenu.size > 2) {
-                    ScriptRunner.layoutMiniMenu();
-                } else if (MiniMenu.size > 0) {
-                    MiniMenu.processClick();
-                }
-                Mouse.clickButton = 0;
-                MiniMenu.itemInteractionTick = 10;
-                InterfaceList.clickedInventoryComponent = null;
-            }
-        }
-        InterfaceList.dragParentFound = false;
-        InterfaceList.dragTargetComponent = null;
-        InterfaceList.dragSourceFound = false;
-        InterfaceList.keyQueueSize = 0;
-        component = InterfaceList.hoveredComponent;
-        InterfaceList.hoveredComponent = null;
-        Component prevTooltip = tooltipComponent;
-        tooltipComponent = null;
-        while (Keyboard.nextKey() && InterfaceList.keyQueueSize < 128) {
-            InterfaceList.keyCodes[InterfaceList.keyQueueSize] = Keyboard.keyCode;
-            InterfaceList.keyChars[InterfaceList.keyQueueSize] = Keyboard.keyChar;
-            InterfaceList.keyQueueSize++;
-        }
-        WorldMap.component = null;
-        if (InterfaceList.topLevelInterface != -1) {
-            InterfaceList.processSubInterface(0, 0, 0, GameShell.canvasWidth, InterfaceList.topLevelInterface, 0, GameShell.canvasHeight);
-        }
-        InterfaceList.transmitTimer++;
-        while (true) {
-            Component priorityComponent;
-            Component prioritySource;
-            HookRequest priorityRequest;
-            do {
-                priorityRequest = (HookRequest) InterfaceList.highPriorityRequests.removeHead();
-                if (priorityRequest == null) {
-                    while (true) {
-                        do {
-                            priorityRequest = (HookRequest) InterfaceList.mediumPriorityRequests.removeHead();
-                            if (priorityRequest == null) {
-                                while (true) {
-                                    do {
-                                        priorityRequest = (HookRequest) InterfaceList.lowPriorityRequests.removeHead();
-                                        if (priorityRequest == null) {
-                                            if (WorldMap.component == null) {
-                                                InterfaceList.worldMapDragState = 0;
-                                            }
-                                            if (Cs1ScriptRunner.draggedComponent != null) {
-                                                Cs1ScriptRunner.updateComponentDrag();
-                                            }
-                                            if (LoginManager.staffModLevel > 0 && Keyboard.pressedKeys[Keyboard.KEY_CTRL] && Keyboard.pressedKeys[Keyboard.KEY_SHIFT] && MouseWheel.wheelRotation != 0) {
-                                                y = Player.plane - MouseWheel.wheelRotation;
-                                                if (y < 0) {
-                                                    y = 0;
-                                                } else if (y > 3) {
-                                                    y = 3;
-                                                }
-                                                // Cheat
-                                                Cheat.teleport(PlayerList.self.movementQueueX[0] + Camera.originX, PlayerList.self.movementQueueY[0] + Camera.originY, y);
-                                            }
-                                            if (LoginManager.staffModLevel > 0 && Keyboard.pressedKeys[Keyboard.KEY_CTRL] && Keyboard.pressedKeys[Keyboard.KEY_SHIFT]) {
-                                                if (MiniMenu.clickTileX != -1) {
-                                                    Cheat.teleport(Camera.originX + MiniMenu.clickTileX, Camera.originY - -MiniMenu.clickTileY, Player.plane);
-                                                }
-                                                viewportWalkState = 0;
-                                                MiniMenu.minimapWalkState = 0;
-                                            } else if (MiniMenu.minimapWalkState == 2) {
-                                                if (MiniMenu.clickTileX != -1) {
-                                                    outboundBuffer.p1isaac(131);
-                                                    outboundBuffer.mp4(MiniMenu.targetInterfaceId);
-                                                    outboundBuffer.p2add(Camera.originX + MiniMenu.clickTileX);
-                                                    outboundBuffer.ip2add(MiniMenu.targetChildId);
-                                                    outboundBuffer.p2add(MiniMenu.clickTileY + Camera.originY);
-                                                    Cross.type = 1;
-                                                    Cross.milliseconds = 0;
-                                                    Cross.y = Mouse.clickY;
-                                                    Cross.x = Mouse.clickX;
-                                                }
-                                                MiniMenu.minimapWalkState = 0;
-                                            } else if (viewportWalkState == 2) {
-                                                if (MiniMenu.clickTileX != -1) {
-                                                    outboundBuffer.p1isaac(179);
-                                                    outboundBuffer.p2(Camera.originY + MiniMenu.clickTileY);
-                                                    outboundBuffer.p2(MiniMenu.clickTileX + Camera.originX);
-                                                    Cross.milliseconds = 0;
-                                                    Cross.type = 1;
-                                                    Cross.x = Mouse.clickX;
-                                                    Cross.y = Mouse.clickY;
-                                                }
-                                                viewportWalkState = 0;
-                                            } else if (MiniMenu.clickTileX != -1 && MiniMenu.minimapWalkState == 0 && viewportWalkState == 0) {
-                                                boolean pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, true, 0, MiniMenu.clickTileX, 0, 0, 0, MiniMenu.clickTileY, PlayerList.self.movementQueueX[0]);
-                                                if (pathFound) {
-                                                    Cross.y = Mouse.clickY;
-                                                    Cross.milliseconds = 0;
-                                                    Cross.x = Mouse.clickX;
-                                                    Cross.type = 1;
-                                                }
-                                            }
-                                            MiniMenu.clickTileX = -1;
-                                            processDefaultAction();
-                                            if (InterfaceList.hoveredComponent != component) {
-                                                if (component != null) {
-                                                    InterfaceList.redraw(component);
-                                                }
-                                                if (InterfaceList.hoveredComponent != null) {
-                                                    InterfaceList.redraw(InterfaceList.hoveredComponent);
-                                                }
-                                            }
-                                            if (prevTooltip != tooltipComponent && Cs1ScriptRunner.TOOLTIP_DISPLAY_DELAY == tooltipTimer) {
-                                                if (prevTooltip != null) {
-                                                    InterfaceList.redraw(prevTooltip);
-                                                }
-                                                if (tooltipComponent != null) {
-                                                    InterfaceList.redraw(tooltipComponent);
-                                                }
-                                            }
-                                            if (tooltipComponent == null) {
-                                                if (tooltipTimer > 0) {
-                                                    tooltipTimer--;
-                                                }
-                                            } else if (tooltipTimer < Cs1ScriptRunner.TOOLTIP_DISPLAY_DELAY) {
-                                                tooltipTimer++;
-                                                if (Cs1ScriptRunner.TOOLTIP_DISPLAY_DELAY == tooltipTimer) {
-                                                    InterfaceList.redraw(tooltipComponent);
-                                                }
-                                            }
-                                            if (Camera.cameraType == 1) {
-                                                Camera.updatePlayerCamera();
-                                            } else if (Camera.cameraType == 2) {
-                                                Camera.updateLockedCamera();
-                                            } else {
-                                                Camera.updateLoginScreenCamera();
-                                            }
-                                            for (y = 0; y < 5; y++) {
-                                                int phase = cameraShakePhase[y]++;
-                                            }
-                                            y = Mouse.getIdleLoops();
-                                            x = Keyboard.getIdleLoops();
-                                            if (y > 15000 && x > 15000) {
-                                                logoutOnDisconnectTimer = 250;
-                                                Mouse.setIdleLoops(14500);
-                                                outboundBuffer.p1isaac(245);
-                                            }
-                                            if (openUrlRequest != null && openUrlRequest.status == 1) {
-                                                if (openUrlRequest.result != null) {
-                                                    ScriptRunner.openUrl(ScriptRunner.url, newTab);
-                                                }
-                                                ScriptRunner.url = null;
-                                                openUrlRequest = null;
-                                                newTab = false;
-                                            }
-                                            ticksSinceWrite++;
-                                            MiniMap.jitterTimer++;
-                                            cameraJitterTimer++;
-                                            if (cameraJitterTimer > 500) {
-                                                cameraJitterTimer = 0;
-                                                modelId = (int) (Math.random() * 8.0D);
-                                                if ((modelId & 0x4) == 4) {
-                                                    Camera.yawDrift += yawDriftDelta;
-                                                }
-                                                if ((modelId & 0x2) == 2) {
-                                                    Camera.cameraOffsetY += cameraYOffsetDelta;
-                                                }
-                                                if ((modelId & 0x1) == 1) {
-                                                    Camera.cameraOffsetX += Camera.offsetXDelta;
-                                                }
-                                            }
-                                            if (MiniMap.jitterTimer > 500) {
-                                                MiniMap.jitterTimer = 0;
-                                                modelId = (int) (Math.random() * 8.0D);
-                                                if ((modelId & 0x1) == 1) {
-                                                    MiniMap.compassAngleOffset += MiniMap.angleJitterStep;
-                                                }
-                                                if ((modelId & 0x2) == 2) {
-                                                    MiniMap.zoomOffset += MiniMap.zoomJitterStep;
-                                                }
-                                            }
-                                            if (Camera.cameraOffsetX < -50) {
-                                                Camera.offsetXDelta = 2;
-                                            }
-                                            if (MiniMap.compassAngleOffset < -60) {
-                                                MiniMap.angleJitterStep = 2;
-                                            }
-                                            if (MiniMap.zoomOffset < -20) {
-                                                MiniMap.zoomJitterStep = 1;
-                                            }
-                                            if (Camera.cameraOffsetY < -55) {
-                                                cameraYOffsetDelta = 2;
-                                            }
-                                            if (Camera.cameraOffsetY > 55) {
-                                                cameraYOffsetDelta = -2;
-                                            }
-                                            if (Camera.yawDrift < -40) {
-                                                yawDriftDelta = 1;
-                                            }
-                                            if (Camera.cameraOffsetX > 50) {
-                                                Camera.offsetXDelta = -2;
-                                            }
-                                            if (Camera.yawDrift > 40) {
-                                                yawDriftDelta = -1;
-                                            }
-                                            if (MiniMap.zoomOffset > 10) {
-                                                MiniMap.zoomJitterStep = -1;
-                                            }
-                                            if (MiniMap.compassAngleOffset > 60) {
-                                                MiniMap.angleJitterStep = -2;
-                                            }
-                                            if (ticksSinceWrite > 50) {
-                                                outboundBuffer.p1isaac(93);
-                                            }
-                                            if (verifyIdChanged) {
-                                                transmitVerifyId();
-                                                verifyIdChanged = false;
-                                            }
-                                            try {
-                                                if (socket != null && outboundBuffer.offset > 0) {
-                                                    socket.write(outboundBuffer.data, outboundBuffer.offset);
-                                                    ticksSinceWrite = 0;
-                                                    outboundBuffer.offset = 0;
-                                                }
-                                            } catch (IOException ioEx) {
-                                                handleConnectionLost();
-                                            }
-                                            return;
-                                        }
-                                        prioritySource = priorityRequest.source;
-                                        if (prioritySource.createdComponentId < 0) {
-                                            break;
-                                        }
-                                        priorityComponent = InterfaceList.getComponent(prioritySource.overlayer);
-                                    } while (priorityComponent == null || priorityComponent.createdComponents == null || prioritySource.createdComponentId >= priorityComponent.createdComponents.length || prioritySource != priorityComponent.createdComponents[prioritySource.createdComponentId]);
-                                    ScriptRunner.run(priorityRequest);
-                                }
-                            }
-                            prioritySource = priorityRequest.source;
-                            if (prioritySource.createdComponentId < 0) {
-                                break;
-                            }
-                            priorityComponent = InterfaceList.getComponent(prioritySource.overlayer);
-                        } while (priorityComponent == null || priorityComponent.createdComponents == null || priorityComponent.createdComponents.length <= prioritySource.createdComponentId || priorityComponent.createdComponents[prioritySource.createdComponentId] != prioritySource);
-                        ScriptRunner.run(priorityRequest);
-                    }
-                }
-                prioritySource = priorityRequest.source;
-                if (prioritySource.createdComponentId < 0) {
-                    break;
-                }
-                priorityComponent = InterfaceList.getComponent(prioritySource.overlayer);
-            } while (priorityComponent == null || priorityComponent.createdComponents == null || prioritySource.createdComponentId >= priorityComponent.createdComponents.length || priorityComponent.createdComponents[prioritySource.createdComponentId] != prioritySource);
-            ScriptRunner.run(priorityRequest);
         }
     }
-    */
+    if (Mouse::clickButton != 0) {
+        jlong loops = (Mouse::clickTime - Mouse::prevClickTime) / INT64_C(50);
+        type = Mouse::clickY;
+        if (type < 0) {
+            type = 0;
+        } else if (type > 65535) {
+            type = 65535;
+        }
+        if (loops > INT64_C(32767)) {
+            loops = INT64_C(32767);
+        }
+        i = Mouse::clickX;
+        Mouse::prevClickTime = Mouse::clickTime;
+        jbyte button = (jbyte)0;
+        if (i < 0) {
+            i = 0;
+        } else if (i > 65535) {
+            i = 65535;
+        }
+        x = (jint)loops;
+        if (Mouse::clickButton == 2) {
+            button = (jbyte)1;
+        }
+        Protocol::outboundBuffer->p1isaac(ClientProt::EVENT_MOUSE_CLICK);
+        Protocol::outboundBuffer->ip2add((button << 15) | x);
+        Protocol::outboundBuffer->mp4(i | (type << 16));
+    }
+    if (Protocol::cameraSendCooldown > 0) {
+        Protocol::cameraSendCooldown--;
+    }
+    if (Preferences::keyboardCameraEnabled) {
+        for (i = 0; i < InterfaceList::keyQueueSize; i++) {
+            offset = InterfaceList::keyCodes[i];
+            if ((offset == 98) || (offset == 99) || (offset == 96) || (offset == 97)) {
+                Protocol::cameraPositionChanged = true;
+                break;
+            }
+        }
+    } else if (Keyboard::pressedKeys[Keyboard::KEY_LEFT] || Keyboard::pressedKeys[Keyboard::KEY_RIGHT] || Keyboard::pressedKeys[Keyboard::KEY_UP] || Keyboard::pressedKeys[Keyboard::KEY_DOWN]) {
+        Protocol::cameraPositionChanged = true;
+    }
+    if (Protocol::cameraPositionChanged && Protocol::cameraSendCooldown <= 0) {
+        Protocol::cameraSendCooldown = 20;
+        Protocol::cameraPositionChanged = false;
+        Protocol::outboundBuffer->p1isaac(ClientProt::EVENT_CAMERA_POSITION);
+        Protocol::outboundBuffer->p2add(jvm::d2i(Camera::pitchTarget));
+        Protocol::outboundBuffer->ip2(jvm::d2i(Camera::yawTarget));
+    }
+    if (GameShell::focus && !Protocol::prevFocus) {
+        Protocol::prevFocus = true;
+        Protocol::outboundBuffer->p1isaac(ClientProt::EVENT_APPLET_FOCUS);
+        Protocol::outboundBuffer->p1(1);
+    }
+    if (!GameShell::focus && Protocol::prevFocus) {
+        Protocol::prevFocus = false;
+        Protocol::outboundBuffer->p1isaac(ClientProt::EVENT_APPLET_FOCUS);
+        Protocol::outboundBuffer->p1(0);
+    }
+    if (!Preferences::sentToServer) {
+        Protocol::outboundBuffer->p1isaac(98);
+        Protocol::outboundBuffer->p4(Preferences::toInt());
+        Preferences::sentToServer = true;
+    }
+    SceneGraph::checkPlaneChange();
+    if (client::gameState != 30) {
+        return;
+    }
+    ChangeLocRequest::loop();
+    AttachLocRequest::loop();
+    SoundPlayer::loop();
+    LoginManager::ticksSinceLastPacket++;
+    if (LoginManager::ticksSinceLastPacket > 750) {
+        Protocol::handleConnectionLost();
+        return;
+    }
+    PlayerList::processAllPlayers();
+    NpcList::processAllNpcs();
+    OverheadChat::loop();
+    if (WorldMap::component != nullptr) {
+        WorldMap::updateZoomAndScroll();
+    }
+    for (i = VarpDomain::poll(true); i != -1; i = VarpDomain::poll(false)) {
+        VarpDomain::refreshMagicVarp(i);
+        VarpDomain::updatedVarps[VarpDomain::updatedVarpsWriterIndex++ & 0x1F] = i;
+    }
+    jint modelId = 0;
+    for (jvm::Ref<DelayedStateChange> change = DelayedStateChange::poll(); change != nullptr; change = DelayedStateChange::poll()) {
+        type = change->getType();
+        i = change->getId();
+        if (type == 1) {
+            VarcDomain::varcs[i] = change->intArg1;
+            VarcDomain::updatedVarcs[VarcDomain::updatedVarcsWriterIndex++ & 0x1F] = i;
+        } else if (type == 2) {
+            VarcDomain::varcstrs[i] = change->stringArg;
+            VarcDomain::updatedVarcstrs[VarcDomain::updatedVarcstrsWriterIndex++ & 0x1F] = i;
+        } else {
+            jvm::Ref<Component> component;
+            if (type == 3) {
+                component = InterfaceList::getComponent(i);
+                if (!change->stringArg->strEquals(component->text)) {
+                    component->text = change->stringArg;
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 4) {
+                component = InterfaceList::getComponent(i);
+                x = change->intArg1;
+                dx = change->intArg2;
+                modelId = change->intArg3;
+                if ((component->modelType != x) || (component->modelId != modelId) || (dx != component->modelFrameCycle)) {
+                    component->modelId = modelId;
+                    component->modelFrameCycle = dx;
+                    component->modelType = x;
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 5) {
+                component = InterfaceList::getComponent(i);
+                if ((component->modelSeqId != change->intArg1) || (change->intArg1 == -1)) {
+                    component->seqNextFrame = 1;
+                    component->seqCycle = 0;
+                    component->modelSeqId = change->intArg1;
+                    component->seqFrame = 0;
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 6) {
+                y = change->intArg1;
+                x = (y >> 10) & 0x1F;
+                dx = y & 0x1F;
+                modelId = (y >> 5) & 0x1F;
+                jvm::Ref<Component> comp = InterfaceList::getComponent(i);
+                dy = (dx << 3) + (modelId << 11) + (x << 19);
+                if (dy != comp->color) {
+                    comp->color = dy;
+                    InterfaceList::redraw(comp);
+                }
+            } else if (type == 7) {
+                component = InterfaceList::getComponent(i);
+                jboolean hidden = change->intArg1 == 1;
+                if (component != nullptr && hidden != component->hidden) {
+                    component->hidden = hidden;
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 8) {
+                component = InterfaceList::getComponent(i);
+                if ((change->intArg1 != component->modelXAngle) || (component->modelYAngle != change->intArg3) || (change->intArg2 != component->modelZoom)) {
+                    component->modelXAngle = change->intArg1;
+                    component->modelZoom = change->intArg2;
+                    component->modelYAngle = change->intArg3;
+                    if (component->objId != -1) {
+                        if (component->modelViewportWidth > 0) {
+                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->modelViewportWidth);
+                        } else if (component->baseWidth > 0) {
+                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->baseWidth);
+                        }
+                    }
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 9) {
+                component = InterfaceList::getComponent(i);
+                if ((change->intArg1 != component->objId) || (component->objCount != change->intArg3)) {
+                    component->objId = change->intArg1;
+                    component->objCount = change->intArg3;
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 10) {
+                component = InterfaceList::getComponent(i);
+                if ((component->modelXOffset != change->intArg1) || (change->intArg3 != component->modelZOffset) || (component->modelYOffset != change->intArg2)) {
+                    component->modelZOffset = change->intArg3;
+                    component->modelYOffset = change->intArg2;
+                    component->modelXOffset = change->intArg1;
+                    InterfaceList::redraw(component);
+                }
+            } else if (type == 11) {
+                component = InterfaceList::getComponent(i);
+                component->x = component->baseX = change->intArg1;
+                component->yMode = (jbyte)0;
+                component->xMode = (jbyte)0;
+                component->y = component->baseY = change->intArg3;
+                InterfaceList::redraw(component);
+            } else if (type == 12) {
+                component = InterfaceList::getComponent(i);
+                jint scrollY = change->intArg1;
+                if (component != nullptr && component->type == 0) {
+                    if (scrollY > component->scrollMaxV - component->height) {
+                        scrollY = component->scrollMaxV - component->height;
+                    }
+                    if (scrollY < 0) {
+                        scrollY = 0;
+                    }
+                    if (scrollY != component->scrollY) {
+                        component->scrollY = scrollY;
+                        InterfaceList::redraw(component);
+                    }
+                }
+            } else if (type == 13) {
+                component = InterfaceList::getComponent(i);
+                component->modelRotationSpeed = change->intArg1;
+            }
+        }
+    }
+    if (Cross::type != 0) {
+        Cross::milliseconds += 20;
+        if (Cross::milliseconds >= 400) {
+            Cross::type = 0;
+        }
+    }
+    Protocol::sceneDelta++;
+    if (MiniMenu::pressedInventoryComponent != nullptr) {
+        MiniMenu::itemInteractionTick++;
+        if (MiniMenu::itemInteractionTick >= 15) {
+            InterfaceList::redraw(MiniMenu::pressedInventoryComponent);
+            MiniMenu::pressedInventoryComponent = nullptr;
+        }
+    }
+    jvm::Ref<Component> component;
+    if (InterfaceList::clickedInventoryComponent != nullptr) {
+        InterfaceList::redraw(InterfaceList::clickedInventoryComponent);
+        if ((InterfaceList::clickedInventoryComponentX + 5 < Mouse::lastMouseX) || (Mouse::lastMouseX < InterfaceList::clickedInventoryComponentX - 5) || (InterfaceList::clickedInventoryComponentY + 5 < Mouse::lastMouseY) || (InterfaceList::clickedInventoryComponentY - 5 > Mouse::lastMouseY)) {
+            InterfaceList::draggingClickedInventoryObject = true;
+        }
+        InterfaceList::clickedInventoryComponentCycle++;
+        if (Mouse::pressedButton == 0) {
+            if (InterfaceList::draggingClickedInventoryObject && InterfaceList::clickedInventoryComponentCycle >= 5) {
+                if (InterfaceList::clickedInventoryComponent == InterfaceList::mouseOverInventoryInterface && InterfaceList::mouseOverInventoryObjectIndex != MiniMenu::clickedInventoryIndex) {
+                    component = InterfaceList::clickedInventoryComponent;
+                    jbyte inserting = (jbyte)0;
+                    if (VarpDomain::inserting == 1 && component->clientCode == 206) {
+                        inserting = (jbyte)1;
+                    }
+                    if (component->objTypes[MiniMenu::clickedInventoryIndex] <= 0) {
+                        inserting = (jbyte)0;
+                    }
+                    if (InterfaceList::getServerActiveProperties(component)->isObjReplaceEnabled()) {
+                        jint newIndex = InterfaceList::mouseOverInventoryObjectIndex;
+                        jint currentIndex = MiniMenu::clickedInventoryIndex;
+                        component->objTypes[currentIndex] = component->objTypes[newIndex];
+                        component->objCounts[currentIndex] = component->objCounts[newIndex];
+                        component->objTypes[newIndex] = -1;
+                        component->objCounts[newIndex] = 0;
+                    } else if (inserting == 1) {
+                        jint currentIndex = MiniMenu::clickedInventoryIndex;
+                        jint newIndex = InterfaceList::mouseOverInventoryObjectIndex;
+                        while (currentIndex != newIndex) {
+                            if (currentIndex > newIndex) {
+                                component->swapObjs(currentIndex - 1, currentIndex);
+                                currentIndex--;
+                            } else {
+                                component->swapObjs(currentIndex + 1, currentIndex);
+                                currentIndex++;
+                            }
+                        }
+                    } else {
+                        component->swapObjs(MiniMenu::clickedInventoryIndex, InterfaceList::mouseOverInventoryObjectIndex);
+                    }
+                    Protocol::outboundBuffer->p1isaac(231);
+                    Protocol::outboundBuffer->p2(InterfaceList::mouseOverInventoryObjectIndex);
+                    Protocol::outboundBuffer->ip4(InterfaceList::clickedInventoryComponent->id);
+                    Protocol::outboundBuffer->p2add(MiniMenu::clickedInventoryIndex);
+                    Protocol::outboundBuffer->p1sub((jint)inserting);
+                }
+            } else if (((VarpDomain::mouseButtons == 1) || MiniMenu::isComponentOptionAction(MiniMenu::size - 1)) && MiniMenu::size > 2) {
+                ScriptRunner::layoutMiniMenu();
+            } else if (MiniMenu::size > 0) {
+                MiniMenu::processClick();
+            }
+            Mouse::clickButton = 0;
+            MiniMenu::itemInteractionTick = 10;
+            InterfaceList::clickedInventoryComponent = nullptr;
+        }
+    }
+    InterfaceList::dragParentFound = false;
+    InterfaceList::dragTargetComponent = nullptr;
+    InterfaceList::dragSourceFound = false;
+    InterfaceList::keyQueueSize = 0;
+    component = InterfaceList::hoveredComponent;
+    InterfaceList::hoveredComponent = nullptr;
+    jvm::Ref<Component> prevTooltip = Protocol::tooltipComponent;
+    Protocol::tooltipComponent = nullptr;
+    while (Keyboard::nextKey() && InterfaceList::keyQueueSize < 128) {
+        InterfaceList::keyCodes[InterfaceList::keyQueueSize] = Keyboard::keyCode;
+        InterfaceList::keyChars[InterfaceList::keyQueueSize] = Keyboard::keyChar;
+        InterfaceList::keyQueueSize++;
+    }
+    WorldMap::component = nullptr;
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, InterfaceList::topLevelInterface, 0, GameShell::canvasHeight);
+    }
+    InterfaceList::transmitTimer++;
+    while (true) {
+        jvm::Ref<Component> priorityComponent;
+        jvm::Ref<Component> prioritySource;
+        jvm::Ref<HookRequest> priorityRequest;
+        do {
+            priorityRequest = jvm::jcast<HookRequest>(InterfaceList::highPriorityRequests->removeHead());
+            if (priorityRequest == nullptr) {
+                while (true) {
+                    do {
+                        priorityRequest = jvm::jcast<HookRequest>(InterfaceList::mediumPriorityRequests->removeHead());
+                        if (priorityRequest == nullptr) {
+                            while (true) {
+                                do {
+                                    priorityRequest = jvm::jcast<HookRequest>(InterfaceList::lowPriorityRequests->removeHead());
+                                    if (priorityRequest == nullptr) {
+                                        if (WorldMap::component == nullptr) {
+                                            InterfaceList::worldMapDragState = 0;
+                                        }
+                                        if (Cs1ScriptRunner::draggedComponent != nullptr) {
+                                            Cs1ScriptRunner::updateComponentDrag();
+                                        }
+                                        if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && MouseWheel::wheelRotation != 0) {
+                                            y = Player::plane - MouseWheel::wheelRotation;
+                                            if (y < 0) {
+                                                y = 0;
+                                            } else if (y > 3) {
+                                                y = 3;
+                                            }
+                                            Cheat::teleport(PlayerList::self->movementQueueX[0] + Camera::originX, PlayerList::self->movementQueueY[0] + Camera::originY, y);
+                                        }
+                                        if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
+                                            if (MiniMenu::clickTileX != -1) {
+                                                Cheat::teleport(Camera::originX + MiniMenu::clickTileX, Camera::originY - -MiniMenu::clickTileY, Player::plane);
+                                            }
+                                            Protocol::viewportWalkState = 0;
+                                            MiniMenu::minimapWalkState = 0;
+                                        } else if (MiniMenu::minimapWalkState == 2) {
+                                            if (MiniMenu::clickTileX != -1) {
+                                                Protocol::outboundBuffer->p1isaac(131);
+                                                Protocol::outboundBuffer->mp4(MiniMenu::targetInterfaceId);
+                                                Protocol::outboundBuffer->p2add(Camera::originX + MiniMenu::clickTileX);
+                                                Protocol::outboundBuffer->ip2add(MiniMenu::targetChildId);
+                                                Protocol::outboundBuffer->p2add(MiniMenu::clickTileY + Camera::originY);
+                                                Cross::type = 1;
+                                                Cross::milliseconds = 0;
+                                                Cross::y = Mouse::clickY;
+                                                Cross::x = Mouse::clickX;
+                                            }
+                                            MiniMenu::minimapWalkState = 0;
+                                        } else if (Protocol::viewportWalkState == 2) {
+                                            if (MiniMenu::clickTileX != -1) {
+                                                Protocol::outboundBuffer->p1isaac(179);
+                                                Protocol::outboundBuffer->p2(Camera::originY + MiniMenu::clickTileY);
+                                                Protocol::outboundBuffer->p2(MiniMenu::clickTileX + Camera::originX);
+                                                Cross::milliseconds = 0;
+                                                Cross::type = 1;
+                                                Cross::x = Mouse::clickX;
+                                                Cross::y = Mouse::clickY;
+                                            }
+                                            Protocol::viewportWalkState = 0;
+                                        } else if (MiniMenu::clickTileX != -1 && MiniMenu::minimapWalkState == 0 && Protocol::viewportWalkState == 0) {
+                                            jboolean pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, MiniMenu::clickTileX, 0, 0, 0, MiniMenu::clickTileY, PlayerList::self->movementQueueX[0]);
+                                            if (pathFound) {
+                                                Cross::y = Mouse::clickY;
+                                                Cross::milliseconds = 0;
+                                                Cross::x = Mouse::clickX;
+                                                Cross::type = 1;
+                                            }
+                                        }
+                                        MiniMenu::clickTileX = -1;
+                                        Protocol::processDefaultAction();
+                                        if (InterfaceList::hoveredComponent != component) {
+                                            if (component != nullptr) {
+                                                InterfaceList::redraw(component);
+                                            }
+                                            if (InterfaceList::hoveredComponent != nullptr) {
+                                                InterfaceList::redraw(InterfaceList::hoveredComponent);
+                                            }
+                                        }
+                                        if (prevTooltip != Protocol::tooltipComponent && Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY == Protocol::tooltipTimer) {
+                                            if (prevTooltip != nullptr) {
+                                                InterfaceList::redraw(prevTooltip);
+                                            }
+                                            if (Protocol::tooltipComponent != nullptr) {
+                                                InterfaceList::redraw(Protocol::tooltipComponent);
+                                            }
+                                        }
+                                        if (Protocol::tooltipComponent == nullptr) {
+                                            if (Protocol::tooltipTimer > 0) {
+                                                Protocol::tooltipTimer--;
+                                            }
+                                        } else if (Protocol::tooltipTimer < Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY) {
+                                            Protocol::tooltipTimer++;
+                                            if (Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY == Protocol::tooltipTimer) {
+                                                InterfaceList::redraw(Protocol::tooltipComponent);
+                                            }
+                                        }
+                                        if (Camera::cameraType == 1) {
+                                            Camera::updatePlayerCamera();
+                                        } else if (Camera::cameraType == 2) {
+                                            Camera::updateLockedCamera();
+                                        } else {
+                                            Camera::updateLoginScreenCamera();
+                                        }
+                                        for (y = 0; y < 5; y++) {
+                                            jint phase = Protocol::cameraShakePhase[y]++;
+                                        }
+                                        y = Mouse::getIdleLoops();
+                                        x = Keyboard::getIdleLoops();
+                                        if (y > 15000 && x > 15000) {
+                                            Protocol::logoutOnDisconnectTimer = 250;
+                                            Mouse::setIdleLoops(14500);
+                                            Protocol::outboundBuffer->p1isaac(245);
+                                        }
+                                        if (Protocol::openUrlRequest != nullptr && Protocol::openUrlRequest->status == 1) {
+                                            if (Protocol::openUrlRequest->result != nullptr) {
+                                                ScriptRunner::openUrl(ScriptRunner::url, Protocol::newTab);
+                                            }
+                                            ScriptRunner::url = nullptr;
+                                            Protocol::openUrlRequest = nullptr;
+                                            Protocol::newTab = false;
+                                        }
+                                        Protocol::ticksSinceWrite++;
+                                        MiniMap::jitterTimer++;
+                                        Protocol::cameraJitterTimer++;
+                                        if (Protocol::cameraJitterTimer > 500) {
+                                            Protocol::cameraJitterTimer = 0;
+                                            modelId = jvm::d2i((jvm::mathRandom() * 8.0));
+                                            if ((modelId & 0x4) == 4) {
+                                                Camera::yawDrift += Protocol::yawDriftDelta;
+                                            }
+                                            if ((modelId & 0x2) == 2) {
+                                                Camera::cameraOffsetY += Protocol::cameraYOffsetDelta;
+                                            }
+                                            if ((modelId & 0x1) == 1) {
+                                                Camera::cameraOffsetX += Camera::offsetXDelta;
+                                            }
+                                        }
+                                        if (MiniMap::jitterTimer > 500) {
+                                            MiniMap::jitterTimer = 0;
+                                            modelId = jvm::d2i((jvm::mathRandom() * 8.0));
+                                            if ((modelId & 0x1) == 1) {
+                                                MiniMap::compassAngleOffset += MiniMap::angleJitterStep;
+                                            }
+                                            if ((modelId & 0x2) == 2) {
+                                                MiniMap::zoomOffset += MiniMap::zoomJitterStep;
+                                            }
+                                        }
+                                        if (Camera::cameraOffsetX < -50) {
+                                            Camera::offsetXDelta = 2;
+                                        }
+                                        if (MiniMap::compassAngleOffset < -60) {
+                                            MiniMap::angleJitterStep = 2;
+                                        }
+                                        if (MiniMap::zoomOffset < -20) {
+                                            MiniMap::zoomJitterStep = 1;
+                                        }
+                                        if (Camera::cameraOffsetY < -55) {
+                                            Protocol::cameraYOffsetDelta = 2;
+                                        }
+                                        if (Camera::cameraOffsetY > 55) {
+                                            Protocol::cameraYOffsetDelta = -2;
+                                        }
+                                        if (Camera::yawDrift < -40) {
+                                            Protocol::yawDriftDelta = 1;
+                                        }
+                                        if (Camera::cameraOffsetX > 50) {
+                                            Camera::offsetXDelta = -2;
+                                        }
+                                        if (Camera::yawDrift > 40) {
+                                            Protocol::yawDriftDelta = -1;
+                                        }
+                                        if (MiniMap::zoomOffset > 10) {
+                                            MiniMap::zoomJitterStep = -1;
+                                        }
+                                        if (MiniMap::compassAngleOffset > 60) {
+                                            MiniMap::angleJitterStep = -2;
+                                        }
+                                        if (Protocol::ticksSinceWrite > 50) {
+                                            Protocol::outboundBuffer->p1isaac(93);
+                                        }
+                                        if (Protocol::verifyIdChanged) {
+                                            Protocol::transmitVerifyId();
+                                            Protocol::verifyIdChanged = false;
+                                        }
+                                        try {
+                                            if (Protocol::socket != nullptr && Protocol::outboundBuffer->offset > 0) {
+                                                Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+                                                Protocol::ticksSinceWrite = 0;
+                                                Protocol::outboundBuffer->offset = 0;
+                                            }
+                                        } catch (const jvm::IOException&) {
+                                            Protocol::handleConnectionLost();
+                                        }
+                                        return;
+                                    }
+                                    prioritySource = priorityRequest->source;
+                                    if (prioritySource->createdComponentId < 0) {
+                                        break;
+                                    }
+                                    priorityComponent = InterfaceList::getComponent(prioritySource->overlayer);
+                                } while ((priorityComponent == nullptr) || (priorityComponent->createdComponents == nullptr) || (prioritySource->createdComponentId >= priorityComponent->createdComponents.length()) || (prioritySource != priorityComponent->createdComponents[prioritySource->createdComponentId]));
+                                ScriptRunner::run(priorityRequest);
+                            }
+                        }
+                        prioritySource = priorityRequest->source;
+                        if (prioritySource->createdComponentId < 0) {
+                            break;
+                        }
+                        priorityComponent = InterfaceList::getComponent(prioritySource->overlayer);
+                    } while ((priorityComponent == nullptr) || (priorityComponent->createdComponents == nullptr) || (priorityComponent->createdComponents.length() <= prioritySource->createdComponentId) || (priorityComponent->createdComponents[prioritySource->createdComponentId] != prioritySource));
+                    ScriptRunner::run(priorityRequest);
+                }
+            }
+            prioritySource = priorityRequest->source;
+            if (prioritySource->createdComponentId < 0) {
+                break;
+            }
+            priorityComponent = InterfaceList::getComponent(prioritySource->overlayer);
+        } while ((priorityComponent == nullptr) || (priorityComponent->createdComponents == nullptr) || (prioritySource->createdComponentId >= priorityComponent->createdComponents.length()) || (priorityComponent->createdComponents[prioritySource->createdComponentId] != prioritySource));
+        ScriptRunner::run(priorityRequest);
+    }
 }
 
 // client!ta.a (I)V
 void Protocol::npcCombat() {
-    RT4_NOT_PORTED("Protocol.npcCombat()");
-    /* Java:
-    {
-        for (int i = 0; i < extendedCount; i++) {
-            int extendedId = extendedIds[i];
-            Npc npc = NpcList.npcs[extendedId];
-            int flags = inboundBuffer.g1();
-            int val1;
-            int val2;
-
-            //idk
-            if ((flags & 0x8) != 0) {
-                flags += inboundBuffer.g1() << 8;
+    for (jint i = 0; i < Protocol::extendedCount; i++) {
+        jint extendedId = Protocol::extendedIds[i];
+        jvm::Ref<Npc> npc = NpcList::npcs[extendedId];
+        jint flags = Protocol::inboundBuffer->g1();
+        jint val1 = 0;
+        jint val2 = 0;
+        if ((flags & 0x8) != 0) {
+            flags += Protocol::inboundBuffer->g1() << 8;
+        }
+        jboolean hasHitsplat = (flags & 0x40) != 0;
+        if (hasHitsplat) {
+            val1 = Protocol::inboundBuffer->g1();
+            val2 = Protocol::inboundBuffer->g1neg();
+            npc->addHit(val2, client::loop, val1);
+            npc->hitpointsBarVisibleUntil = client::loop + 300;
+            npc->hitpointsBar = Protocol::inboundBuffer->g1sub();
+        }
+        jboolean hasSecondaryHitsplat = (flags & 0x2) != 0;
+        if (hasSecondaryHitsplat) {
+            val1 = Protocol::inboundBuffer->g1neg();
+            val2 = Protocol::inboundBuffer->g1sub();
+            npc->addHit(val2, client::loop, val1);
+        }
+        jboolean hasAnimation = (flags & 0x10) != 0;
+        if (hasAnimation) {
+            val1 = Protocol::inboundBuffer->g2();
+            val2 = Protocol::inboundBuffer->g1();
+            if (val1 == 65535) {
+                val1 = -1;
             }
-
-            boolean hasHitsplat = (flags & 0x40) != 0;
-            if (hasHitsplat) {
-                val1 = inboundBuffer.g1(); // Hit value
-                val2 = inboundBuffer.g1neg(); // Color
-                npc.addHit(val2, client.loop, val1);
-                npc.hitpointsBarVisibleUntil = client.loop + 300;
-                npc.hitpointsBar = inboundBuffer.g1sub();
+            Protocol::animateNpc(val2, val1, npc);
+        }
+        jboolean hasFaceEntity = (flags & 0x4) != 0;
+        if (hasFaceEntity) {
+            npc->faceEntity = Protocol::inboundBuffer->g2add();
+            if (npc->faceEntity == 65535) {
+                npc->faceEntity = -1;
             }
-
-            boolean hasSecondaryHitsplat = (flags & 0x2) != 0;
-            if (hasSecondaryHitsplat) {
-                val1 = inboundBuffer.g1neg(); // Hit value
-                val2 = inboundBuffer.g1sub(); // Color
-                npc.addHit(val2, client.loop, val1);
+        }
+        jboolean isKillingBlow = (flags & 0x80) != 0;
+        if (isKillingBlow) {
+            (void)0;
+            val1 = Protocol::inboundBuffer->g2add();
+            if (val1 == 65535) {
+                val1 = -1;
             }
-
-            boolean hasAnimation = (flags & 0x10) != 0;
-            if (hasAnimation) {
-                val1 = inboundBuffer.g2(); // Animation ID
-                val2 = inboundBuffer.g1(); // Sequence
-                if (val1 == 65535) {
-                    val1 = -1;
+            val2 = Protocol::inboundBuffer->ig4();
+            jboolean shouldApply = (val1 == -1) || (npc->spotAnimId == -1) || ([&]() -> jboolean { jint seq1 = SeqTypeList::get(SpotAnimTypeList::get(val1)->seqId)->priority; return seq1 >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority; }());
+            if (shouldApply) {
+                npc->spotAnimId = val1;
+                npc->spotAnimStart = (val2 & 0xFFFF) + client::loop;
+                npc->spotAnimDelayClock = 0;
+                npc->spotAnimFrame = 0;
+                npc->spotAnimY = val2 >> 16;
+                npc->spotAnimNextFrame = 1;
+                if (npc->spotAnimStart > client::loop) {
+                    npc->spotAnimFrame = -1;
                 }
-                animateNpc(val2, val1, npc);
-            }
-
-            boolean hasFaceEntity = (flags & 0x4) != 0;
-            if (hasFaceEntity) {
-                npc.faceEntity = inboundBuffer.g2add();
-                if (npc.faceEntity == 65535) {
-                    npc.faceEntity = -1;
-                }
-            }
-
-            boolean isKillingBlow = (flags & 0x80) != 0;
-            if (isKillingBlow) {
-                PluginRepository.OnKillingBlowNPC(npc.type.id,npc.movementQueueX[0],npc.movementQueueY[0]);
-                val1 = inboundBuffer.g2add();
-                if (val1 == 65535) {
-                    val1 = -1;
-                }
-                val2 = inboundBuffer.ig4();
-                boolean shouldApply = val1 == -1 || npc.spotAnimId == -1 || SeqTypeList.get(SpotAnimTypeList.get(val1).seqId).priority >= SeqTypeList.get(SpotAnimTypeList.get(npc.spotAnimId).seqId).priority;
-                if (shouldApply) {
-                    npc.spotAnimId = val1;
-                    npc.spotAnimStart = (val2 & 0xFFFF) + client.loop;
-                    npc.spotAnimDelayClock = 0;
-                    npc.spotAnimFrame = 0;
-                    npc.spotAnimY = val2 >> 16;
-                    npc.spotAnimNextFrame = 1;
-                    if (npc.spotAnimStart > client.loop) {
-                        npc.spotAnimFrame = -1;
-                    }
-                    if (npc.spotAnimId != -1 && npc.spotAnimStart == client.loop) {
-                        int seqId = SpotAnimTypeList.get(npc.spotAnimId).seqId;
-                        if (seqId != -1) {
-                            SeqType seqType = SeqTypeList.get(seqId);
-                            if (seqType.frames != null) {
-                                SoundPlayer.playSeqSound(npc.yFine, seqType, npc.xFine, false, 0);
-                            }
+                if (npc->spotAnimId != -1 && npc->spotAnimStart == client::loop) {
+                    jint seqId = SpotAnimTypeList::get(npc->spotAnimId)->seqId;
+                    if (seqId != -1) {
+                        jvm::Ref<SeqType> seqType = SeqTypeList::get(seqId);
+                        if (seqType->frames != nullptr) {
+                            SoundPlayer::playSeqSound(npc->yFine, seqType, npc->xFine, false, 0);
                         }
                     }
                 }
             }
-
-            boolean hasSound = (flags & 0x1) != 0;
-            if (hasSound) {
-                if (npc.type.hasAreaSound()) {
-                    AreaSoundManager.remove(npc);
-                }
-                npc.setNpcType(NpcTypeList.get(inboundBuffer.ig2()));
-                npc.setSize(npc.type.size);
-                npc.basTypeId = npc.type.bastypeid;
-                if (npc.type.hasAreaSound()) {
-                    AreaSoundManager.add(npc.movementQueueY[0], null, 0, npc, npc.movementQueueX[0], Player.plane, null);
-                }
+        }
+        jboolean hasSound = (flags & 0x1) != 0;
+        if (hasSound) {
+            if (npc->type->hasAreaSound()) {
+                AreaSoundManager::remove(npc);
             }
-
-            boolean hasChatMessage = (flags & 0x20) != 0;
-            if (hasChatMessage) {
-                npc.chatMessage = inboundBuffer.gjstr();
-                npc.chatLoops = 100;
-            }
-            if ((flags & 0x100) != 0) {
-                val1 = inboundBuffer.g1neg();
-                int[] seqIds = new int[val1];
-                int[] delays = new int[val1];
-                int[] slotMasks = new int[val1];
-                for (int i1 = 0; i1 < val1; i1++) {
-                    int seqId = inboundBuffer.ig2();
-                    if (seqId == 65535) {
-                        seqId = -1;
-                    }
-                    seqIds[i1] = seqId;
-                    delays[i1] = inboundBuffer.g1sub();
-                    slotMasks[i1] = inboundBuffer.g2();
-                }
-                updateNpcSlotAnimations(slotMasks, npc, delays, seqIds);
-            }
-
-            boolean hasFaceLocation = (flags & 0x200) != 0;
-            if (hasFaceLocation) {
-                npc.faceX = inboundBuffer.g2add();
-                npc.faceY = inboundBuffer.g2();
+            npc->setNpcType(NpcTypeList::get(Protocol::inboundBuffer->ig2()));
+            npc->setSize(npc->type->size);
+            npc->basTypeId = npc->type->bastypeid;
+            if (npc->type->hasAreaSound()) {
+                AreaSoundManager::add(npc->movementQueueY[0], nullptr, 0, npc, npc->movementQueueX[0], Player::plane, nullptr);
             }
         }
+        jboolean hasChatMessage = (flags & 0x20) != 0;
+        if (hasChatMessage) {
+            npc->chatMessage = Protocol::inboundBuffer->gjstr();
+            npc->chatLoops = 100;
+        }
+        if ((flags & 0x100) != 0) {
+            val1 = Protocol::inboundBuffer->g1neg();
+            jvm::JArray<jint> seqIds = jvm::JArray<jint>(val1);
+            jvm::JArray<jint> delays = jvm::JArray<jint>(val1);
+            jvm::JArray<jint> slotMasks = jvm::JArray<jint>(val1);
+            for (jint i1 = 0; i1 < val1; i1++) {
+                jint seqId = Protocol::inboundBuffer->ig2();
+                if (seqId == 65535) {
+                    seqId = -1;
+                }
+                seqIds[i1] = seqId;
+                delays[i1] = Protocol::inboundBuffer->g1sub();
+                slotMasks[i1] = Protocol::inboundBuffer->g2();
+            }
+            Protocol::updateNpcSlotAnimations(slotMasks, npc, delays, seqIds);
+        }
+        jboolean hasFaceLocation = (flags & 0x200) != 0;
+        if (hasFaceLocation) {
+            npc->faceX = Protocol::inboundBuffer->g2add();
+            npc->faceY = Protocol::inboundBuffer->g2();
+        }
     }
-    */
 }
 
 // client!gm.h (I)V

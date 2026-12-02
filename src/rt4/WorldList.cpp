@@ -2,12 +2,14 @@
 #include "rt4/WorldList.h"
 
 #include "rt4/AbstractWorld.h"
+#include "rt4/AudioChannel.h"
 #include "rt4/Buffer.h"
 #include "rt4/BufferedSocket.h"
 #include "rt4/GameShell.h"
 #include "rt4/GlobalJsonConfig.h"
 #include "rt4/JagString.h"
 #include "rt4/MonotonicClock.h"
+#include "rt4/Packet.h"
 #include "rt4/Player.h"
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/Protocol.h"
@@ -63,111 +65,106 @@ WorldList::~WorldList() {
 
 // client!ql.b (I)I
 jint WorldList::fetch() {
-    RT4_NOT_PORTED("WorldList.fetch()");
-    /* Java:
-    {
-        try {
-            if (step == 0) {
-                if (MonotonicClock.currentTimeMillis() - 5000L < closeTime) {
-                    return 0;
-                }
-                if (GlobalJsonConfig.instance != null) {
-                    client.worldListHostname = GlobalJsonConfig.instance.ip_management;
-                    client.worldListPort = GlobalJsonConfig.instance.wl_port;
-                }
-                Protocol.socketRequest = GameShell.signLink.openSocket(client.worldListHostname, client.worldListPort);
-                openTime = MonotonicClock.currentTimeMillis();
-                step = 1;
-            }
-            if (openTime + 30000L < MonotonicClock.currentTimeMillis()) {
-                return close(1000);
-            }
-            int available;
-            int response;
-            if (step == 1) {
-                if (Protocol.socketRequest.status == 2) {
-                    return close(1001);
-                }
-                if (Protocol.socketRequest.status != 1) {
-                    return -1;
-                }
-                Protocol.socket = new BufferedSocket((Socket) Protocol.socketRequest.result, GameShell.signLink);
-                Protocol.outboundBuffer.offset = 0;
-                Protocol.socketRequest = null;
-                available = 0;
-                if (loaded) {
-                    available = checksum;
-                }
-                Protocol.outboundBuffer.p1(255);
-                Protocol.outboundBuffer.p4(available);
-                Protocol.socket.write(Protocol.outboundBuffer.data, Protocol.outboundBuffer.offset);
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                response = Protocol.socket.read();
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                if (response != 0) {
-                    return close(response);
-                }
-                step = 2;
-            }
-            if (step == 2) {
-                if (Protocol.socket.available() < 2) {
-                    return -1;
-                }
-                bufferLen = Protocol.socket.read();
-                bufferLen <<= 0x8;
-                bufferLen += Protocol.socket.read();
-                step = 3;
-                bufferOff = 0;
-                buffer = new byte[bufferLen];
-            }
-            if (step != 3) {
-                return -1;
-            }
-            available = Protocol.socket.available();
-            if (available < 1) {
-                return -1;
-            }
-            if (available > bufferLen - bufferOff) {
-                available = bufferLen - bufferOff;
-            }
-            Protocol.socket.read(bufferOff, available, buffer);
-            bufferOff += available;
-            if (bufferOff < bufferLen) {
-                return -1;
-            } else if (decode(buffer)) {
-                sorted = new World[size];
-                response = 0;
-                for (int worldId = minId; worldId <= maxId; worldId++) {
-                    World world = ScriptRunner.getWorld(worldId);
-                    if (world != null) {
-                        sorted[response++] = world;
-                    }
-                }
-                Protocol.socket.close();
-                Protocol.socket = null;
-                errors = 0;
-                step = 0;
-                buffer = null;
-                closeTime = MonotonicClock.currentTimeMillis();
+    try {
+        if (WorldList::step == 0) {
+            if (MonotonicClock::currentTimeMillis() - INT64_C(5000) < WorldList::closeTime) {
                 return 0;
-            } else {
-                return close(1002);
             }
-        } catch (IOException ignored) {
-            return close(1003);
+            if (GlobalJsonConfig::instance != nullptr) {
+                client::worldListHostname = GlobalJsonConfig::instance->ip_management;
+                client::worldListPort = GlobalJsonConfig::instance->wl_port;
+            }
+            Protocol::socketRequest = GameShell::signLink->openSocket(client::worldListHostname, client::worldListPort);
+            WorldList::openTime = MonotonicClock::currentTimeMillis();
+            WorldList::step = 1;
         }
+        if (WorldList::openTime + INT64_C(30000) < MonotonicClock::currentTimeMillis()) {
+            return WorldList::close(1000);
+        }
+        jint available = 0;
+        jint response = 0;
+        if (WorldList::step == 1) {
+            if (Protocol::socketRequest->status == 2) {
+                return WorldList::close(1001);
+            }
+            if (Protocol::socketRequest->status != 1) {
+                return -1;
+            }
+            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::outboundBuffer->offset = 0;
+            Protocol::socketRequest = nullptr;
+            available = 0;
+            if (WorldList::loaded) {
+                available = WorldList::checksum;
+            }
+            Protocol::outboundBuffer->p1(255);
+            Protocol::outboundBuffer->p4(available);
+            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            response = Protocol::socket->read();
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            if (response != 0) {
+                return WorldList::close(response);
+            }
+            WorldList::step = 2;
+        }
+        if (WorldList::step == 2) {
+            if (Protocol::socket->available() < 2) {
+                return -1;
+            }
+            WorldList::bufferLen = Protocol::socket->read();
+            WorldList::bufferLen <<= 8;
+            WorldList::bufferLen += Protocol::socket->read();
+            WorldList::step = 3;
+            WorldList::bufferOff = 0;
+            WorldList::buffer = jvm::JArray<jbyte>(WorldList::bufferLen);
+        }
+        if (WorldList::step != 3) {
+            return -1;
+        }
+        available = Protocol::socket->available();
+        if (available < 1) {
+            return -1;
+        }
+        if (available > WorldList::bufferLen - WorldList::bufferOff) {
+            available = WorldList::bufferLen - WorldList::bufferOff;
+        }
+        Protocol::socket->read(WorldList::bufferOff, available, WorldList::buffer);
+        WorldList::bufferOff += available;
+        if (WorldList::bufferOff < WorldList::bufferLen) {
+            return -1;
+        } else if (WorldList::decode(WorldList::buffer)) {
+            WorldList::sorted = jvm::JArray<jvm::Ref<World> >(WorldList::size);
+            response = 0;
+            for (jint worldId = WorldList::minId; worldId <= WorldList::maxId; worldId++) {
+                jvm::Ref<World> world = ScriptRunner::getWorld(worldId);
+                if (world != nullptr) {
+                    WorldList::sorted[response++] = world;
+                }
+            }
+            Protocol::socket->close();
+            Protocol::socket = nullptr;
+            WorldList::errors = 0;
+            WorldList::step = 0;
+            WorldList::buffer = nullptr;
+            WorldList::closeTime = MonotonicClock::currentTimeMillis();
+            return 0;
+        } else {
+            return WorldList::close(1002);
+        }
+    } catch (const jvm::IOException&) {
+        return WorldList::close(1003);
     }
-    */
 }
 
 // client!an.a (BI)I

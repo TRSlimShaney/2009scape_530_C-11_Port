@@ -72,16 +72,11 @@ void LightingManager::updateLightsForWallPiece(jint wallFlags, jint cameraX, jin
 
 // client!jf.a (Lclient!gi;)V
 void LightingManager::addLight(jvm::Ref<Light> light) {
-    RT4_NOT_PORTED("LightingManager.addLight(Light)");
-    /* Java:
-    {
-        if (lightCount >= 255) {
-            System.out.println("Number of lights added exceeds maximum!");
-        } else {
-            lights[lightCount++] = light;
-        }
+    if (LightingManager::lightCount >= 255) {
+        jvm::println(jvm::String("Number of lights added exceeds maximum!"));
+    } else {
+        LightingManager::lights[LightingManager::lightCount++] = light;
     }
-    */
 }
 
 jboolean LightingManager::matchesStaticLightOverride(jint regionId, jint x, jint y, jint plane) {

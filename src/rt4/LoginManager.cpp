@@ -2,6 +2,7 @@
 #include "rt4/LoginManager.h"
 
 #include "rt4/AreaSoundManager.h"
+#include "rt4/AudioChannel.h"
 #include "rt4/Buffer.h"
 #include "rt4/BufferedSocket.h"
 #include "rt4/Camera.h"
@@ -32,6 +33,7 @@
 #include "rt4/Map.h"
 #include "rt4/MapElementList.h"
 #include "rt4/MapList.h"
+#include "rt4/MapMarker.h"
 #include "rt4/MidiPlayer.h"
 #include "rt4/MiniMap.h"
 #include "rt4/MiniMenu.h"
@@ -168,407 +170,396 @@ void LoginManager::clear() {
 
 // client!ch.b (B)V
 void LoginManager::loopAuto() {
-    RT4_NOT_PORTED("LoginManager.loopAuto()");
-    /* Java:
-    {
-        if (hopStep == 0) {
-            return;
-        }
-        try {
-            if (++hopLoops > 1500) {
-                if (Protocol.socket != null) {
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                }
-                if (hopErrors >= 1) {
-                    reply = -5;
-                    hopStep = 0;
-                    return;
-                }
-                hopLoops = 0;
-                hopErrors++;
-                hopStep = 1;
-                if (client.worldListPort == client.worldListDefaultPort) {
-                    client.worldListPort = client.worldListAlternatePort;
-                } else {
-                    client.worldListPort = client.worldListDefaultPort;
-                }
+    if (LoginManager::hopStep == 0) {
+        return;
+    }
+    try {
+        if (++LoginManager::hopLoops > 1500) {
+            if (Protocol::socket != nullptr) {
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
             }
-            if (hopStep == 1) {
-                Protocol.socketRequest = GameShell.signLink.openSocket(client.worldListHostname, client.worldListPort);
-                hopStep = 2;
+            if (LoginManager::hopErrors >= 1) {
+                LoginManager::reply = -5;
+                LoginManager::hopStep = 0;
+                return;
             }
-            int response;
-            if (hopStep == 2) {
-                if (Protocol.socketRequest.status == 2) {
-                    throw new IOException();
-                }
-                if (Protocol.socketRequest.status != 1) {
-                    return;
-                }
-                Protocol.socket = new BufferedSocket((Socket) Protocol.socketRequest.result, GameShell.signLink);
-                Protocol.socketRequest = null;
-                Protocol.socket.write(Protocol.outboundBuffer.data, Protocol.outboundBuffer.offset);
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                response = Protocol.socket.read();
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                if (response != 101) {
-                    reply = response;
-                    hopStep = 0;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
-                hopStep = 3;
-            }
-            if (hopStep == 3) {
-                if (Protocol.socket.available() < 2) {
-                    return;
-                }
-                response = Protocol.socket.read() << 8 | Protocol.socket.read();
-                WorldList.hopWorld(response);
-                if (Player.worldId == -1) {
-                    hopStep = 0;
-                    reply = 6;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
-                hopStep = 0;
-                Protocol.socket.close();
-                Protocol.socket = null;
-                clear();
-            }
-        } catch (IOException ex) {
-            if (Protocol.socket != null) {
-                Protocol.socket.close();
-                Protocol.socket = null;
-            }
-            if (hopErrors < 1) {
-                if (client.worldListPort == client.worldListDefaultPort) {
-                    client.worldListPort = client.worldListAlternatePort;
-                } else {
-                    client.worldListPort = client.worldListDefaultPort;
-                }
-                hopStep = 1;
-                hopLoops = 0;
-                hopErrors++;
+            LoginManager::hopLoops = 0;
+            LoginManager::hopErrors++;
+            LoginManager::hopStep = 1;
+            if (client::worldListPort == client::worldListDefaultPort) {
+                client::worldListPort = client::worldListAlternatePort;
             } else {
-                reply = -4;
-                hopStep = 0;
+                client::worldListPort = client::worldListDefaultPort;
             }
+        }
+        if (LoginManager::hopStep == 1) {
+            Protocol::socketRequest = GameShell::signLink->openSocket(client::worldListHostname, client::worldListPort);
+            LoginManager::hopStep = 2;
+        }
+        jint response = 0;
+        if (LoginManager::hopStep == 2) {
+            if (Protocol::socketRequest->status == 2) {
+                throw jvm::IOException();
+            }
+            if (Protocol::socketRequest->status != 1) {
+                return;
+            }
+            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socketRequest = nullptr;
+            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            response = Protocol::socket->read();
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            if (response != 101) {
+                LoginManager::reply = response;
+                LoginManager::hopStep = 0;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+                return;
+            }
+            LoginManager::hopStep = 3;
+        }
+        if (LoginManager::hopStep == 3) {
+            if (Protocol::socket->available() < 2) {
+                return;
+            }
+            response = [&]() -> jint { jint seq1 = Protocol::socket->read() << 8; return (seq1) | Protocol::socket->read(); }();
+            WorldList::hopWorld(response);
+            if (Player::worldId == -1) {
+                LoginManager::hopStep = 0;
+                LoginManager::reply = 6;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+                return;
+            }
+            LoginManager::hopStep = 0;
+            Protocol::socket->close();
+            Protocol::socket = nullptr;
+            LoginManager::clear();
+        }
+    } catch (const jvm::IOException&) {
+        if (Protocol::socket != nullptr) {
+            Protocol::socket->close();
+            Protocol::socket = nullptr;
+        }
+        if (LoginManager::hopErrors < 1) {
+            if (client::worldListPort == client::worldListDefaultPort) {
+                client::worldListPort = client::worldListAlternatePort;
+            } else {
+                client::worldListPort = client::worldListDefaultPort;
+            }
+            LoginManager::hopStep = 1;
+            LoginManager::hopLoops = 0;
+            LoginManager::hopErrors++;
+        } else {
+            LoginManager::reply = -4;
+            LoginManager::hopStep = 0;
         }
     }
-    */
 }
 
 // client!ri.a (B)V
 void LoginManager::loop() {
-    RT4_NOT_PORTED("LoginManager.loop()");
-    /* Java:
-    {
-        if (step == 0 || step == 5) {
+    if ((LoginManager::step == 0) || (LoginManager::step == 5)) {
+        return;
+    }
+    try {
+        if (++LoginManager::loops > 2000) {
+            if (Protocol::socket != nullptr) {
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+            }
+            if (LoginManager::errors >= 1) {
+                LoginManager::reply = -5;
+                LoginManager::step = 0;
+                return;
+            }
+            LoginManager::loops = 0;
+            if (client::port == client::defaultPort) {
+                client::port = client::alternatePort;
+            } else {
+                client::port = client::defaultPort;
+            }
+            LoginManager::step = 1;
+            LoginManager::errors++;
+        }
+        if (LoginManager::step == 1) {
+            if (GlobalJsonConfig::instance != nullptr) {
+                client::hostname = GlobalJsonConfig::instance->ip_management;
+                client::port = GlobalJsonConfig::instance->server_port + client::worldListId;
+            }
+            Protocol::socketRequest = GameShell::signLink->openSocket(client::hostname, client::port);
+            LoginManager::step = 2;
+        }
+        if (LoginManager::step == 2) {
+            if (Protocol::socketRequest->status == 2) {
+                throw jvm::IOException();
+            }
+            if (Protocol::socketRequest->status != 1) {
+                return;
+            }
+            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socketRequest = nullptr;
+            jlong encodedName = Player::name37 = Player::usernameInput->encode37();
+            Protocol::outboundBuffer->offset = 0;
+            Protocol::outboundBuffer->p1(14);
+            jint nameHash = (jint)((encodedName >> 16) & INT64_C(31));
+            Protocol::outboundBuffer->p1(nameHash);
+            Protocol::socket->write(Protocol::outboundBuffer->data, 2);
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            jint response = Protocol::socket->read();
+            if (client::musicChannel != nullptr) {
+                client::musicChannel->pauseConsumptionCheck();
+            }
+            if (client::soundChannel != nullptr) {
+                client::soundChannel->pauseConsumptionCheck();
+            }
+            if (response != 0) {
+                LoginManager::reply = response;
+                LoginManager::step = 0;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+                return;
+            }
+            LoginManager::step = 3;
+        }
+        if (LoginManager::step == 3) {
+            if (Protocol::socket->available() < 8) {
+                return;
+            }
+            Protocol::socket->read(0, 8, Protocol::inboundBuffer->data);
+            Protocol::inboundBuffer->offset = 0;
+            LoginManager::serverKey = Protocol::inboundBuffer->g8();
+            jvm::JArray<jint> key = jvm::JArray<jint>(4);
+            Protocol::outboundBuffer->offset = 0;
+            key[2] = (jint)(LoginManager::serverKey >> 32);
+            key[3] = (jint)LoginManager::serverKey;
+            key[1] = jvm::d2i((jvm::mathRandom() * 9.9999999E7));
+            key[0] = jvm::d2i((jvm::mathRandom() * 9.9999999E7));
+            Protocol::outboundBuffer->p1(10);
+            Protocol::outboundBuffer->p4(key[0]);
+            Protocol::outboundBuffer->p4(key[1]);
+            Protocol::outboundBuffer->p4(key[2]);
+            Protocol::outboundBuffer->p4(key[3]);
+            Protocol::outboundBuffer->p8(Player::usernameInput->encode37());
+            Protocol::outboundBuffer->pjstr(Player::password);
+            if (GlobalConfig::LOGIN_EXTRA_INFO) {
+                Protocol::outboundBuffer->pjstr(JagString::parse(jvm::String("")));
+                Protocol::outboundBuffer->pjstr(JagString::parse(jvm::String("")));
+                Protocol::outboundBuffer->pjstr(JagString::parse(jvm::String("")));
+            }
+            Protocol::outboundBuffer->rsaenc(GlobalConfig::RSA_EXPONENT, GlobalConfig::RSA_MODULUS);
+            LoginManager::buffer->offset = 0;
+            if (client::gameState == 40) {
+                LoginManager::buffer->p1(18);
+            } else {
+                LoginManager::buffer->p1(16);
+            }
+            jint offset = 0;
+            if (GlobalConfig::LOGIN_FAKE_IDX28) {
+                offset = 4;
+            }
+            LoginManager::buffer->p2(Protocol::outboundBuffer->offset + Buffer::gjstrlen(client::settings) + (159 + offset));
+            LoginManager::buffer->p4(530);
+            LoginManager::buffer->p1(LoginManager::loginType);
+            LoginManager::buffer->p1(client::advertSuppressed ? 1 : 0);
+            LoginManager::buffer->p1(1);
+            LoginManager::buffer->p1(DisplayMode::getWindowMode());
+            LoginManager::buffer->p2(GameShell::canvasWidth);
+            LoginManager::buffer->p2(GameShell::canvasHeight);
+            LoginManager::buffer->p1(Preferences::antiAliasingMode);
+            client::writeUid(LoginManager::buffer);
+            LoginManager::buffer->pjstr(client::settings);
+            LoginManager::buffer->p4(client::affiliate);
+            LoginManager::buffer->p4(Preferences::toInt());
+            Preferences::sentToServer = true;
+            LoginManager::buffer->p2(Protocol::verifyId);
+            LoginManager::buffer->p4(client::js5Archive0->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive1->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive2->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive3->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive4->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive5->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive6->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive7->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive8->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive9->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive10->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive11->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive12->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive13->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive14->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive15->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive16->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive17->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive18->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive19->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive20->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive21->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive22->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive23->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive24->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive25->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive26->getChecksum());
+            LoginManager::buffer->p4(client::js5Archive27->getChecksum());
+            if (GlobalConfig::LOGIN_FAKE_IDX28) {
+                LoginManager::buffer->p4(0);
+            }
+            LoginManager::buffer->pdata(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+            Protocol::socket->write(LoginManager::buffer->data, LoginManager::buffer->offset);
+            Protocol::outboundBuffer->setKey(key);
+            for (jint i = 0; i < 4; i++) {
+                key[i] += 50;
+            }
+            Protocol::inboundBuffer->setKey(key);
+            LoginManager::step = 4;
+        }
+        if (LoginManager::step == 4) {
+            if (Protocol::socket->available() < 1) {
+                return;
+            }
+            jint reply = Protocol::socket->read();
+            if (reply == 21) {
+                LoginManager::step = 7;
+            } else if (reply == 29) {
+                LoginManager::step = 10;
+            } else if (reply == 1) {
+                LoginManager::step = 5;
+                LoginManager::reply = reply;
+                return;
+            } else if (reply == 2) {
+                LoginManager::step = 8;
+            } else if (reply == 15) {
+                LoginManager::step = 0;
+                LoginManager::reply = reply;
+                return;
+            } else if (reply == 23 && LoginManager::errors < 1) {
+                LoginManager::step = 1;
+                LoginManager::errors++;
+                LoginManager::loops = 0;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+                return;
+            } else {
+                LoginManager::reply = reply;
+                LoginManager::step = 0;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
+                return;
+            }
+        }
+        if (LoginManager::step == 6) {
+            Protocol::outboundBuffer->offset = 0;
+            Protocol::outboundBuffer->p1isaac(17);
+            Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
+            LoginManager::step = 4;
             return;
         }
-        try {
-            if (++loops > 2000) {
-                if (Protocol.socket != null) {
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                }
-                if (errors >= 1) {
-                    reply = -5;
-                    step = 0;
-                    return;
-                }
-                loops = 0;
-                if (client.port == client.defaultPort) {
-                    client.port = client.alternatePort;
-                } else {
-                    client.port = client.defaultPort;
-                }
-                step = 1;
-                errors++;
-            }
-            if (step == 1) {
-                if (GlobalJsonConfig.instance != null) {
-                    client.hostname = GlobalJsonConfig.instance.ip_management;
-                    client.port = GlobalJsonConfig.instance.server_port + client.worldListId;
-                }
-                Protocol.socketRequest = GameShell.signLink.openSocket(client.hostname, client.port);
-                step = 2;
-            }
-            if (step == 2) {
-                if (Protocol.socketRequest.status == 2) {
-                    throw new IOException();
-                }
-                if (Protocol.socketRequest.status != 1) {
-                    return;
-                }
-                Protocol.socket = new BufferedSocket((Socket) Protocol.socketRequest.result, GameShell.signLink);
-                Protocol.socketRequest = null;
-                long encodedName = Player.name37 = Player.usernameInput.encode37();
-                Protocol.outboundBuffer.offset = 0;
-                Protocol.outboundBuffer.p1(14);
-                int nameHash = (int) (encodedName >> 16 & 0x1FL);
-                Protocol.outboundBuffer.p1(nameHash);
-                Protocol.socket.write(Protocol.outboundBuffer.data, 2);
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                int response = Protocol.socket.read();
-                if (client.musicChannel != null) {
-                    client.musicChannel.pauseConsumptionCheck();
-                }
-                if (client.soundChannel != null) {
-                    client.soundChannel.pauseConsumptionCheck();
-                }
-                if (response != 0) {
-                    reply = response;
-                    step = 0;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
-                step = 3;
-            }
-            if (step == 3) {
-                if (Protocol.socket.available() < 8) {
-                    return;
-                }
-                Protocol.socket.read(0, 8, Protocol.inboundBuffer.data);
-                Protocol.inboundBuffer.offset = 0;
-                serverKey = Protocol.inboundBuffer.g8();
-                int[] key = new int[4];
-                Protocol.outboundBuffer.offset = 0;
-                key[2] = (int) (serverKey >> 32);
-                key[3] = (int) serverKey;
-                key[1] = (int) (Math.random() * 9.9999999E7D);
-                key[0] = (int) (Math.random() * 9.9999999E7D);
-                Protocol.outboundBuffer.p1(10);
-                Protocol.outboundBuffer.p4(key[0]);
-                Protocol.outboundBuffer.p4(key[1]);
-                Protocol.outboundBuffer.p4(key[2]);
-                Protocol.outboundBuffer.p4(key[3]);
-                Protocol.outboundBuffer.p8(Player.usernameInput.encode37());
-                Protocol.outboundBuffer.pjstr(Player.password);
-                if (GlobalConfig.LOGIN_EXTRA_INFO) {
-                    Protocol.outboundBuffer.pjstr(JagString.parse(""));
-                    Protocol.outboundBuffer.pjstr(JagString.parse(""));
-                    Protocol.outboundBuffer.pjstr(JagString.parse(""));
-                }
-                Protocol.outboundBuffer.rsaenc(GlobalConfig.RSA_EXPONENT, GlobalConfig.RSA_MODULUS);
-                buffer.offset = 0;
-                if (client.gameState == 40) {
-                    buffer.p1(18);
-                } else {
-                    buffer.p1(16);
-                }
-                int offset = 0;
-                if (GlobalConfig.LOGIN_FAKE_IDX28) {
-                    // pretend that we're loading the archive so we don't throw the packet size off
-                    offset = 4;
-                }
-                buffer.p2(Protocol.outboundBuffer.offset + Buffer.gjstrlen(client.settings) + (159 + offset));
-                buffer.p4(530);
-                buffer.p1(loginType);
-                buffer.p1(client.advertSuppressed ? 1 : 0);
-                buffer.p1(1);
-                buffer.p1(DisplayMode.getWindowMode());
-                buffer.p2(GameShell.canvasWidth);
-                buffer.p2(GameShell.canvasHeight);
-                buffer.p1(Preferences.antiAliasingMode);
-                client.writeUid(buffer);
-                buffer.pjstr(client.settings);
-                buffer.p4(client.affiliate);
-                buffer.p4(Preferences.toInt());
-                Preferences.sentToServer = true;
-                buffer.p2(Protocol.verifyId);
-                buffer.p4(client.js5Archive0.getChecksum());
-                buffer.p4(client.js5Archive1.getChecksum());
-                buffer.p4(client.js5Archive2.getChecksum());
-                buffer.p4(client.js5Archive3.getChecksum());
-                buffer.p4(client.js5Archive4.getChecksum());
-                buffer.p4(client.js5Archive5.getChecksum());
-                buffer.p4(client.js5Archive6.getChecksum());
-                buffer.p4(client.js5Archive7.getChecksum());
-                buffer.p4(client.js5Archive8.getChecksum());
-                buffer.p4(client.js5Archive9.getChecksum());
-                buffer.p4(client.js5Archive10.getChecksum());
-                buffer.p4(client.js5Archive11.getChecksum());
-                buffer.p4(client.js5Archive12.getChecksum());
-                buffer.p4(client.js5Archive13.getChecksum());
-                buffer.p4(client.js5Archive14.getChecksum());
-                buffer.p4(client.js5Archive15.getChecksum());
-                buffer.p4(client.js5Archive16.getChecksum());
-                buffer.p4(client.js5Archive17.getChecksum());
-                buffer.p4(client.js5Archive18.getChecksum());
-                buffer.p4(client.js5Archive19.getChecksum());
-                buffer.p4(client.js5Archive20.getChecksum());
-                buffer.p4(client.js5Archive21.getChecksum());
-                buffer.p4(client.js5Archive22.getChecksum());
-                buffer.p4(client.js5Archive23.getChecksum());
-                buffer.p4(client.js5Archive24.getChecksum());
-                buffer.p4(client.js5Archive25.getChecksum());
-                buffer.p4(client.js5Archive26.getChecksum());
-                buffer.p4(client.js5Archive27.getChecksum());
-                if (GlobalConfig.LOGIN_FAKE_IDX28) {
-                    buffer.p4(0);
-                }
-                buffer.pdata(Protocol.outboundBuffer.data, Protocol.outboundBuffer.offset);
-                Protocol.socket.write(buffer.data, buffer.offset);
-                Protocol.outboundBuffer.setKey(key);
-                for (int i = 0; i < 4; i++) {
-                    key[i] += 50;
-                }
-                Protocol.inboundBuffer.setKey(key);
-                step = 4;
-            }
-            if (step == 4) {
-                if (Protocol.socket.available() < 1) {
-                    return;
-                }
-                int reply = Protocol.socket.read();
-                if (reply == 21) {
-                    step = 7;
-                } else if (reply == 29) {
-                    step = 10;
-                } else if (reply == 1) {
-                    step = 5;
-                    LoginManager.reply = reply;
-                    return;
-                } else if (reply == 2) {
-                    step = 8;
-                } else if (reply == 15) {
-                    step = 0;
-                    LoginManager.reply = reply;
-                    return;
-                } else if (reply == 23 && errors < 1) {
-                    step = 1;
-                    errors++;
-                    loops = 0;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                } else {
-                    LoginManager.reply = reply;
-                    step = 0;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
-            }
-            if (step == 6) {
-                Protocol.outboundBuffer.offset = 0;
-                Protocol.outboundBuffer.p1isaac(17);
-                Protocol.socket.write(Protocol.outboundBuffer.data, Protocol.outboundBuffer.offset);
-                step = 4;
+        if (LoginManager::step == 7) {
+            if (Protocol::socket->available() >= 1) {
+                LoginManager::hopTime = (Protocol::socket->read() + 3) * 60;
+                LoginManager::step = 0;
+                LoginManager::reply = 21;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
                 return;
             }
-            if (step == 7) {
-                if (Protocol.socket.available() >= 1) {
-                    hopTime = (Protocol.socket.read() + 3) * 60;
-                    step = 0;
-                    reply = 21;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
+            return;
+        }
+        if (LoginManager::step == 10) {
+            if (Protocol::socket->available() >= 1) {
+                LoginManager::disallowResult = Protocol::socket->read();
+                LoginManager::step = 0;
+                LoginManager::reply = 29;
+                Protocol::socket->close();
+                Protocol::socket = nullptr;
                 return;
             }
-            if (step == 10) {
-                if (Protocol.socket.available() >= 1) {
-                    disallowResult = Protocol.socket.read();
-                    step = 0;
-                    reply = 29;
-                    Protocol.socket.close();
-                    Protocol.socket = null;
-                    return;
-                }
+            return;
+        }
+        if (LoginManager::step == 8) {
+            if (Protocol::socket->available() < 14) {
                 return;
             }
-            if (step == 8) {
-                if (Protocol.socket.available() < 14) {
-                    return;
-                }
-                Protocol.socket.read(0, 14, Protocol.inboundBuffer.data);
-                Protocol.inboundBuffer.offset = 0;
-                staffModLevel = Protocol.inboundBuffer.g1();
-                blackmarks = Protocol.inboundBuffer.g1();
-                playerUnderage = Protocol.inboundBuffer.g1() == 1;
-                parentalChatConsent = Protocol.inboundBuffer.g1() == 1;
-                parentalAdvertConsent = Protocol.inboundBuffer.g1() == 1;
-                mapQuickChat = Protocol.inboundBuffer.g1() == 1;
-                MouseRecorder.enabled = Protocol.inboundBuffer.g1() == 1;
-                PlayerList.selfId = Protocol.inboundBuffer.g2();
-                playerMember = Protocol.inboundBuffer.g1() == 1;
-                mapMembers = Protocol.inboundBuffer.g1() == 1;
-                LocTypeList.setAllowMembers(mapMembers);
-                ObjTypeList.setAllowMembers(mapMembers);
-                if (!client.advertSuppressed) {
-                    if (playerUnderage && !parentalAdvertConsent || playerMember) {
-                        try {
-                            ZAP.browserControlCall(GameShell.signLink.applet);
-                        } catch (Throwable ignored) {
-                        }
-                    } else {
-                        try {
-                            UNZAP.browserControlCall(GameShell.signLink.applet);
-                        } catch (Throwable ignored) {
-                        }
+            Protocol::socket->read(0, 14, Protocol::inboundBuffer->data);
+            Protocol::inboundBuffer->offset = 0;
+            LoginManager::staffModLevel = Protocol::inboundBuffer->g1();
+            LoginManager::blackmarks = Protocol::inboundBuffer->g1();
+            LoginManager::playerUnderage = Protocol::inboundBuffer->g1() == 1;
+            LoginManager::parentalChatConsent = Protocol::inboundBuffer->g1() == 1;
+            LoginManager::parentalAdvertConsent = Protocol::inboundBuffer->g1() == 1;
+            LoginManager::mapQuickChat = Protocol::inboundBuffer->g1() == 1;
+            MouseRecorder::enabled = Protocol::inboundBuffer->g1() == 1;
+            PlayerList::selfId = Protocol::inboundBuffer->g2();
+            LoginManager::playerMember = Protocol::inboundBuffer->g1() == 1;
+            LoginManager::mapMembers = Protocol::inboundBuffer->g1() == 1;
+            LocTypeList::setAllowMembers(LoginManager::mapMembers);
+            ObjTypeList::setAllowMembers(LoginManager::mapMembers);
+            if (!client::advertSuppressed) {
+                if ((LoginManager::playerUnderage && !LoginManager::parentalAdvertConsent) || LoginManager::playerMember) {
+                    try {
+                        LoginManager::ZAP->browserControlCall(GameShell::signLink->applet);
+                    } catch (const jvm::Throwable&) {
+                    }
+                } else {
+                    try {
+                        LoginManager::UNZAP->browserControlCall(GameShell::signLink->applet);
+                    } catch (const jvm::Throwable&) {
                     }
                 }
-                Protocol.opcode = Protocol.inboundBuffer.g1isaac();
-                Protocol.length = Protocol.inboundBuffer.g2();
-                step = 9;
             }
-            if (step == 9) {
-                if (Protocol.socket.available() < Protocol.length) {
-                    return;
-                }
-                Protocol.inboundBuffer.offset = 0;
-                Protocol.socket.read(0, Protocol.length, Protocol.inboundBuffer.data);
-                reply = 2;
-                step = 0;
-                client.resetGameSessionState();
-                SceneGraph.centralZoneX = -1;
-                Protocol.readRebuildPacket(false);
-                Protocol.opcode = -1;
+            Protocol::opcode = Protocol::inboundBuffer->g1isaac();
+            Protocol::length = Protocol::inboundBuffer->g2();
+            LoginManager::step = 9;
+        }
+        if (LoginManager::step == 9) {
+            if (Protocol::socket->available() < Protocol::length) {
+                return;
             }
-        } catch (IOException ex) {
-            if (Protocol.socket != null) {
-                Protocol.socket.close();
-                Protocol.socket = null;
-            }
-            if (errors >= 1) {
-                step = 0;
-                reply = -4;
+            Protocol::inboundBuffer->offset = 0;
+            Protocol::socket->read(0, Protocol::length, Protocol::inboundBuffer->data);
+            LoginManager::reply = 2;
+            LoginManager::step = 0;
+            client::resetGameSessionState();
+            SceneGraph::centralZoneX = -1;
+            Protocol::readRebuildPacket(false);
+            Protocol::opcode = -1;
+        }
+    } catch (const jvm::IOException&) {
+        if (Protocol::socket != nullptr) {
+            Protocol::socket->close();
+            Protocol::socket = nullptr;
+        }
+        if (LoginManager::errors >= 1) {
+            LoginManager::step = 0;
+            LoginManager::reply = -4;
+        } else {
+            LoginManager::step = 1;
+            LoginManager::loops = 0;
+            LoginManager::errors++;
+            if (client::defaultPort == client::port) {
+                client::port = client::alternatePort;
             } else {
-                step = 1;
-                loops = 0;
-                errors++;
-                if (client.defaultPort == client.port) {
-                    client.port = client.alternatePort;
-                } else {
-                    client.port = client.defaultPort;
-                }
+                client::port = client::defaultPort;
             }
         }
     }
-    */
 }
 
 // client!p.a (I)V
@@ -656,56 +647,51 @@ void LoginManager::setupLoadingScreenRegion() {
 
 // client!wj.b (B)V
 void LoginManager::processLogout() {
-    RT4_NOT_PORTED("LoginManager.processLogout()");
-    /* Java:
-    {
-        if (Protocol.socket != null) {
-            Protocol.socket.close();
-            Protocol.socket = null;
-        }
-        client.unload();
-        SceneGraph.clear();
-        int i;
-        for (i = 0; i < 4; i++) {
-            PathFinder.collisionMaps[i].clear();
-        }
-        WorldMap.clear(false);
-        System.gc();
-        MidiPlayer.playFadeOut();
-        MidiPlayer.jingle = false;
-        MusicPlayer.groupId = -1;
-        AreaSoundManager.clear(true);
-        SceneGraph.dynamicMapRegion = false;
-        Camera.originY = 0;
-        SceneGraph.centralZoneX = 0;
-        SceneGraph.centralZoneY = 0;
-        Camera.originX = 0;
-        for (i = 0; i < MiniMap.hintMapMarkers.length; i++) {
-            MiniMap.hintMapMarkers[i] = null;
-        }
-        PlayerList.size = 0;
-        NpcList.size = 0;
-        for (i = 0; i < 2048; i++) {
-            PlayerList.players[i] = null;
-            PlayerList.appearanceCache[i] = null;
-        }
-        for (i = 0; i < 32768; i++) {
-            NpcList.npcs[i] = null;
-        }
-        for (int level = 0; level < 4; level++) {
-            for (int x = 0; x < 104; x++) {
-                for (int y = 0; y < 104; y++) {
-                    SceneGraph.objStacks[level][x][y] = null;
-                }
+    if (Protocol::socket != nullptr) {
+        Protocol::socket->close();
+        Protocol::socket = nullptr;
+    }
+    client::unload();
+    SceneGraph::clear();
+    jint i = 0;
+    for (i = 0; i < 4; i++) {
+        PathFinder::collisionMaps[i]->clear();
+    }
+    WorldMap::clear(false);
+    (void)0;
+    MidiPlayer::playFadeOut();
+    MidiPlayer::jingle = false;
+    MusicPlayer::groupId = -1;
+    AreaSoundManager::clear(true);
+    SceneGraph::dynamicMapRegion = false;
+    Camera::originY = 0;
+    SceneGraph::centralZoneX = 0;
+    SceneGraph::centralZoneY = 0;
+    Camera::originX = 0;
+    for (i = 0; i < MiniMap::hintMapMarkers.length(); i++) {
+        MiniMap::hintMapMarkers[i] = nullptr;
+    }
+    PlayerList::size = 0;
+    NpcList::size = 0;
+    for (i = 0; i < 2048; i++) {
+        PlayerList::players[i] = nullptr;
+        PlayerList::appearanceCache[i] = nullptr;
+    }
+    for (i = 0; i < 32768; i++) {
+        NpcList::npcs[i] = nullptr;
+    }
+    for (jint level = 0; level < 4; level++) {
+        for (jint x = 0; x < 104; x++) {
+            for (jint y = 0; y < 104; y++) {
+                SceneGraph::objStacks[level][x][y] = nullptr;
             }
         }
-        Camera.resetCameraEffects();
-        Protocol.verifyId = 0;
-        VarpDomain.reset();
-        InterfaceList.resetToLoginScreen(true);
-        PluginRepository.OnLogout();
     }
-    */
+    Camera::resetCameraEffects();
+    Protocol::verifyId = 0;
+    VarpDomain::reset();
+    InterfaceList::resetToLoginScreen(true);
+    (void)0;
 }
 
 // client!k.a (IIIIZIZ)V
@@ -897,260 +883,248 @@ void LoginManager::readStaticLocs(jboolean underwater) {
 
 // client!gd.c (I)V
 void LoginManager::rebuildMap() {
-    RT4_NOT_PORTED("LoginManager.rebuildMap()");
-    /* Java:
-    {
-        ClientProt.ping(false);
-        mapFilesMissingCount = 0;
-        boolean fileExists = true;
-        int id;
-        for (id = 0; id < mapFilesBuffer.length; id++) {
-            if (mapFileIds[id] != -1 && mapFilesBuffer[id] == null) {
-                mapFilesBuffer[id] = client.js5Archive5.fetchFile(mapFileIds[id], 0);
-                if (mapFilesBuffer[id] == null) {
-                    mapFilesMissingCount++;
-                    fileExists = false;
-                }
-            }
-            if (locationsMapFileIds[id] != -1 && locationMapFilesBuffer[id] == null) {
-                locationMapFilesBuffer[id] = client.js5Archive5.fetchFile(locationsMapFileIds[id], regionsXteaKeys[id], 0);
-                if (locationMapFilesBuffer[id] == null) {
-                    fileExists = false;
-                    mapFilesMissingCount++;
-                }
-            }
-
-            if (GlRenderer.enabled) {
-                if (underWaterMapFileIds[id] != -1 && underWaterMapFilesBuffer[id] == null) {
-                    underWaterMapFilesBuffer[id] = client.js5Archive5.fetchFile(underWaterMapFileIds[id], 0);
-                    if (underWaterMapFilesBuffer[id] == null) {
-                        fileExists = false;
-                        mapFilesMissingCount++;
-                    }
-                }
-                if (underWaterLocationsMapFileIds[id] != -1 && underWaterLocationsMapFilesBuffer[id] == null) {
-                    underWaterLocationsMapFilesBuffer[id] = client.js5Archive5.fetchFile(underWaterLocationsMapFileIds[id], 0);
-                    if (underWaterLocationsMapFilesBuffer[id] == null) {
-                        mapFilesMissingCount++;
-                        fileExists = false;
-                    }
-                }
-            }
-
-            if (npcSpawnsFileIds != null && npcSpawnsFilesBuffer[id] == null && npcSpawnsFileIds[id] != -1) {
-                npcSpawnsFilesBuffer[id] = client.js5Archive5.fetchFile(npcSpawnsFileIds[id], regionsXteaKeys[id], 0);
-                if (npcSpawnsFilesBuffer[id] == null) {
-                    mapFilesMissingCount++;
-                    fileExists = false;
-                }
-            }
-        }
-
-        if (mapElementList == null) {
-            if (map == null || !client.js5Archive23.isGroupNameValid(JagString.concatenate(new JagString[]{map.group, LABELS_SUFFIX}))) {
-                mapElementList = new MapElementList(0);
-            } else if (client.js5Archive23.isGroupReady(JagString.concatenate(new JagString[]{map.group, LABELS_SUFFIX}))) {
-                mapElementList = MapElementList.create(JagString.concatenate(new JagString[]{map.group, LABELS_SUFFIX}), client.js5Archive23);
-            } else {
+    ClientProt::ping(false);
+    LoginManager::mapFilesMissingCount = 0;
+    jboolean fileExists = true;
+    jint id = 0;
+    for (id = 0; id < LoginManager::mapFilesBuffer.length(); id++) {
+        if (LoginManager::mapFileIds[id] != -1 && LoginManager::mapFilesBuffer[id] == nullptr) {
+            LoginManager::mapFilesBuffer[id] = client::js5Archive5->fetchFile(LoginManager::mapFileIds[id], 0);
+            if (LoginManager::mapFilesBuffer[id] == nullptr) {
+                LoginManager::mapFilesMissingCount++;
                 fileExists = false;
-                mapFilesMissingCount++;
             }
         }
-
-        if (!fileExists) {
-            loadingScreenState = 1;
-            return;
+        if (LoginManager::locationsMapFileIds[id] != -1 && LoginManager::locationMapFilesBuffer[id] == nullptr) {
+            LoginManager::locationMapFilesBuffer[id] = client::js5Archive5->fetchFile(LoginManager::locationsMapFileIds[id], LoginManager::regionsXteaKeys[id], 0);
+            if (LoginManager::locationMapFilesBuffer[id] == nullptr) {
+                fileExists = false;
+                LoginManager::mapFilesMissingCount++;
+            }
         }
-
-        missingLocModelCount = 0;
-        fileExists = true;
-        int chunkX;
-        int chunkY;
-        for (id = 0; id < mapFilesBuffer.length; id++) {
-            byte[] locData = locationMapFilesBuffer[id];
-            if (locData != null) {
-                chunkY = (regionBitPacked[id] & 0xFF) * 64 - Camera.originY;
-                chunkX = (regionBitPacked[id] >> 8) * 64 - Camera.originX;
-                if (SceneGraph.dynamicMapRegion) {
+        if (GlRenderer::enabled) {
+            if (LoginManager::underWaterMapFileIds[id] != -1 && LoginManager::underWaterMapFilesBuffer[id] == nullptr) {
+                LoginManager::underWaterMapFilesBuffer[id] = client::js5Archive5->fetchFile(LoginManager::underWaterMapFileIds[id], 0);
+                if (LoginManager::underWaterMapFilesBuffer[id] == nullptr) {
+                    fileExists = false;
+                    LoginManager::mapFilesMissingCount++;
+                }
+            }
+            if (LoginManager::underWaterLocationsMapFileIds[id] != -1 && LoginManager::underWaterLocationsMapFilesBuffer[id] == nullptr) {
+                LoginManager::underWaterLocationsMapFilesBuffer[id] = client::js5Archive5->fetchFile(LoginManager::underWaterLocationsMapFileIds[id], 0);
+                if (LoginManager::underWaterLocationsMapFilesBuffer[id] == nullptr) {
+                    LoginManager::mapFilesMissingCount++;
+                    fileExists = false;
+                }
+            }
+        }
+        if (LoginManager::npcSpawnsFileIds != nullptr && LoginManager::npcSpawnsFilesBuffer[id] == nullptr && LoginManager::npcSpawnsFileIds[id] != -1) {
+            LoginManager::npcSpawnsFilesBuffer[id] = client::js5Archive5->fetchFile(LoginManager::npcSpawnsFileIds[id], LoginManager::regionsXteaKeys[id], 0);
+            if (LoginManager::npcSpawnsFilesBuffer[id] == nullptr) {
+                LoginManager::mapFilesMissingCount++;
+                fileExists = false;
+            }
+        }
+    }
+    if (LoginManager::mapElementList == nullptr) {
+        if ((LoginManager::map == nullptr) || !client::js5Archive23->isGroupNameValid(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::map->group, LoginManager::LABELS_SUFFIX}))) {
+            LoginManager::mapElementList = jvm::jnew<MapElementList>(0);
+        } else if (client::js5Archive23->isGroupReady(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::map->group, LoginManager::LABELS_SUFFIX}))) {
+            LoginManager::mapElementList = MapElementList::create(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::map->group, LoginManager::LABELS_SUFFIX}), client::js5Archive23);
+        } else {
+            fileExists = false;
+            LoginManager::mapFilesMissingCount++;
+        }
+    }
+    if (!fileExists) {
+        LoginManager::loadingScreenState = 1;
+        return;
+    }
+    LoginManager::missingLocModelCount = 0;
+    fileExists = true;
+    jint chunkX = 0;
+    jint chunkY = 0;
+    for (id = 0; id < LoginManager::mapFilesBuffer.length(); id++) {
+        jvm::JArray<jbyte> locData = LoginManager::locationMapFilesBuffer[id];
+        if (locData != nullptr) {
+            chunkY = (LoginManager::regionBitPacked[id] & 0xFF) * 64 - Camera::originY;
+            chunkX = (LoginManager::regionBitPacked[id] >> 8) * 64 - Camera::originX;
+            if (SceneGraph::dynamicMapRegion) {
+                chunkY = 10;
+                chunkX = 10;
+            }
+            fileExists &= LoginManager::areLocModelsReady(chunkX, chunkY, locData);
+        }
+        if (GlRenderer::enabled) {
+            locData = LoginManager::underWaterLocationsMapFilesBuffer[id];
+            if (locData != nullptr) {
+                chunkX = (LoginManager::regionBitPacked[id] >> 8) * 64 - Camera::originX;
+                chunkY = (LoginManager::regionBitPacked[id] & 0xFF) * 64 - Camera::originY;
+                if (SceneGraph::dynamicMapRegion) {
                     chunkY = 10;
                     chunkX = 10;
                 }
-                fileExists &= areLocModelsReady(chunkX, chunkY, locData);
-            }
-            if (GlRenderer.enabled) {
-                locData = underWaterLocationsMapFilesBuffer[id];
-                if (locData != null) {
-                    chunkX = (regionBitPacked[id] >> 8) * 64 - Camera.originX;
-                    chunkY = (regionBitPacked[id] & 0xFF) * 64 - Camera.originY;
-                    if (SceneGraph.dynamicMapRegion) {
-                        chunkY = 10;
-                        chunkX = 10;
-                    }
-                    fileExists &= areLocModelsReady(chunkX, chunkY, locData);
-                }
+                fileExists &= LoginManager::areLocModelsReady(chunkX, chunkY, locData);
             }
         }
-        if (!fileExists) {
-            loadingScreenState = 2;
-            return;
-        }
-
-        if (loadingScreenState != 0) {
-            Fonts.drawTextOnScreen(true, JagString.concatenate(new JagString[]{LocalizedText.LOADING, COMPLETE_PERCENT}));
-        }
-
-        client.audioLoop();
-        client.unload();
-        boolean hasUnderWaterMap = false;
-        int i;
-        if (GlRenderer.enabled && Preferences.highWaterDetail) {
-            for (i = 0; i < mapFilesBuffer.length; i++) {
-                if (underWaterLocationsMapFilesBuffer[i] != null || underWaterMapFilesBuffer[i] != null) {
-                    hasUnderWaterMap = true;
-                    break;
-                }
+    }
+    if (!fileExists) {
+        LoginManager::loadingScreenState = 2;
+        return;
+    }
+    if (LoginManager::loadingScreenState != 0) {
+        Fonts::drawTextOnScreen(true, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::LOADING, LoginManager::COMPLETE_PERCENT}));
+    }
+    client::audioLoop();
+    client::unload();
+    jboolean hasUnderWaterMap = false;
+    jint i = 0;
+    if (GlRenderer::enabled && Preferences::highWaterDetail) {
+        for (i = 0; i < LoginManager::mapFilesBuffer.length(); i++) {
+            if ((LoginManager::underWaterLocationsMapFilesBuffer[i] != nullptr) || (LoginManager::underWaterMapFilesBuffer[i] != nullptr)) {
+                hasUnderWaterMap = true;
+                break;
             }
         }
-        SceneGraph.init(GlRenderer.enabled ? GlobalConfig.TILE_DISTANCE : 25, hasUnderWaterMap);
-        for (i = 0; i < 4; i++) {
-            PathFinder.collisionMaps[i].clear();
-        }
-        for (i = 0; i < 4; i++) {
-            for (chunkX = 0; chunkX < 104; chunkX++) {
-                for (chunkY = 0; chunkY < 104; chunkY++) {
-                    SceneGraph.renderFlags[i][chunkX][chunkY] = 0;
-                }
-            }
-        }
-        AreaSoundManager.clear(false);
-        if (GlRenderer.enabled) {
-            ShadowManager.shadowMapImage.clear();
-            for (i = 0; i < 13; i++) {
-                for (chunkX = 0; chunkX < 13; chunkX++) {
-                    ShadowManager.shadows[i][chunkX].outputToSprite = true;
-                }
-            }
-        }
-        if (GlRenderer.enabled) {
-            LightingManager.clearLightGrid();
-        }
-        if (GlRenderer.enabled) {
-            FogManager.setDefaultChunksAtmosphere();
-        }
-        client.audioLoop();
-        System.gc();
-        ClientProt.ping(true);
-        SceneGraph.load(false);
-        if (!SceneGraph.dynamicMapRegion) {
-            readStaticTerrain(false);
-            ClientProt.ping(true);
-            if (GlRenderer.enabled) {
-                i = PlayerList.self.movementQueueX[0] >> 3;
-                chunkX = PlayerList.self.movementQueueY[0] >> 3;
-                FogManager.setLightPosition(chunkX, i);
-            }
-            readStaticLocs(false);
-            if (npcSpawnsFilesBuffer != null) {
-                decodeNpcFiles();
-            }
-        }
-        if (SceneGraph.dynamicMapRegion) {
-            readDynamicTerrain(false);
-            ClientProt.ping(true);
-            if (GlRenderer.enabled) {
-                i = PlayerList.self.movementQueueX[0] >> 3;
-                chunkX = PlayerList.self.movementQueueY[0] >> 3;
-                FogManager.setLightPosition(chunkX, i);
-            }
-            readDynamicLocs(false);
-        }
-        client.unload();
-        ClientProt.ping(true);
-        SceneGraph.buildScene(PathFinder.collisionMaps, false);
-        if (GlRenderer.enabled) {
-            LightingManager.buildLightGrid();
-        }
-        ClientProt.ping(true);
-        i = SceneGraph.firstVisibleLevel;
-        if (i > Player.plane) {
-            i = Player.plane;
-        }
-        if (i < Player.plane - 1) {
-        }
-        if (SceneGraph.allLevelsAreVisible()) {
-            SceneGraph.setBaseLevel(0);
-        } else {
-            SceneGraph.setBaseLevel(SceneGraph.firstVisibleLevel);
-        }
-        SceneGraph.unload();
-        if (GlRenderer.enabled && hasUnderWaterMap) {
-            SceneGraph.setUnderwater(true);
-            SceneGraph.load(true);
-            if (!SceneGraph.dynamicMapRegion) {
-                readStaticTerrain(true);
-                ClientProt.ping(true);
-                readStaticLocs(true);
-            }
-            if (SceneGraph.dynamicMapRegion) {
-                readDynamicTerrain(true);
-                ClientProt.ping(true);
-                readDynamicLocs(true);
-            }
-            client.unload();
-            ClientProt.ping(true);
-            SceneGraph.buildScene(PathFinder.collisionMaps, true);
-            ClientProt.ping(true);
-            SceneGraph.unload();
-            SceneGraph.setUnderwater(false);
-        }
-        if (GlRenderer.enabled) {
-            for (chunkX = 0; chunkX < 13; chunkX++) {
-                for (chunkY = 0; chunkY < 13; chunkY++) {
-                    ShadowManager.shadows[chunkX][chunkY].buildShadowMesh(SceneGraph.tileHeights[0], chunkX * 8, chunkY * 8);
-                }
-            }
-        }
+    }
+    SceneGraph::init(GlRenderer::enabled ? GlobalConfig::TILE_DISTANCE : 25, hasUnderWaterMap);
+    for (i = 0; i < 4; i++) {
+        PathFinder::collisionMaps[i]->clear();
+    }
+    for (i = 0; i < 4; i++) {
         for (chunkX = 0; chunkX < 104; chunkX++) {
             for (chunkY = 0; chunkY < 104; chunkY++) {
-                Protocol.spawnGroundObject(chunkY, chunkX);
+                SceneGraph::renderFlags[i][chunkX][chunkY] = (jbyte)0;
             }
         }
-        ScriptRunner.updateRoofRemovalMode();
-        client.audioLoop();
-        ChangeLocRequest.flush();
-        client.unload();
-        glModelsInvalidated = false;
-        if (GameShell.frame != null && Protocol.socket != null && client.gameState == 25) {
-            Protocol.outboundBuffer.p1isaac(20);
-            Protocol.outboundBuffer.p4(1057001181);
+    }
+    AreaSoundManager::clear(false);
+    if (GlRenderer::enabled) {
+        ShadowManager::shadowMapImage->clear();
+        for (i = 0; i < 13; i++) {
+            for (chunkX = 0; chunkX < 13; chunkX++) {
+                ShadowManager::shadows[i][chunkX]->outputToSprite = true;
+            }
         }
-        if (!SceneGraph.dynamicMapRegion) {
-            int maxRegionY = (SceneGraph.centralZoneY + 6) / 8;
-            int minRegionY = (SceneGraph.centralZoneY - 6) / 8;
-            chunkX = (SceneGraph.centralZoneX - 6) / 8;
-            chunkY = (SceneGraph.centralZoneX + 6) / 8;
-            for (int prefetchX = chunkX - 1; prefetchX <= chunkY + 1; prefetchX++) {
-                for (int prefetchY = minRegionY - 1; prefetchY <= maxRegionY + 1; prefetchY++) {
-                    if (prefetchX < chunkX || prefetchX > chunkY || prefetchY < minRegionY || prefetchY > maxRegionY) {
-                        client.js5Archive5.prefetchGroup(JagString.concatenate(new JagString[]{MAP_PREFIX, JagString.parseInt(prefetchX), UNDERSCORE, JagString.parseInt(prefetchY)}));
-                        client.js5Archive5.prefetchGroup(JagString.concatenate(new JagString[]{LOC_PREFIX, JagString.parseInt(prefetchX), UNDERSCORE, JagString.parseInt(prefetchY)}));
-                    }
+    }
+    if (GlRenderer::enabled) {
+        LightingManager::clearLightGrid();
+    }
+    if (GlRenderer::enabled) {
+        FogManager::setDefaultChunksAtmosphere();
+    }
+    client::audioLoop();
+    (void)0;
+    ClientProt::ping(true);
+    SceneGraph::load(false);
+    if (!SceneGraph::dynamicMapRegion) {
+        LoginManager::readStaticTerrain(false);
+        ClientProt::ping(true);
+        if (GlRenderer::enabled) {
+            i = PlayerList::self->movementQueueX[0] >> 3;
+            chunkX = PlayerList::self->movementQueueY[0] >> 3;
+            FogManager::setLightPosition(chunkX, i);
+        }
+        LoginManager::readStaticLocs(false);
+        if (LoginManager::npcSpawnsFilesBuffer != nullptr) {
+            LoginManager::decodeNpcFiles();
+        }
+    }
+    if (SceneGraph::dynamicMapRegion) {
+        LoginManager::readDynamicTerrain(false);
+        ClientProt::ping(true);
+        if (GlRenderer::enabled) {
+            i = PlayerList::self->movementQueueX[0] >> 3;
+            chunkX = PlayerList::self->movementQueueY[0] >> 3;
+            FogManager::setLightPosition(chunkX, i);
+        }
+        LoginManager::readDynamicLocs(false);
+    }
+    client::unload();
+    ClientProt::ping(true);
+    SceneGraph::buildScene(PathFinder::collisionMaps, false);
+    if (GlRenderer::enabled) {
+        LightingManager::buildLightGrid();
+    }
+    ClientProt::ping(true);
+    i = SceneGraph::firstVisibleLevel;
+    if (i > Player::plane) {
+        i = Player::plane;
+    }
+    if (i < Player::plane - 1) {
+    }
+    if (SceneGraph::allLevelsAreVisible()) {
+        SceneGraph::setBaseLevel(0);
+    } else {
+        SceneGraph::setBaseLevel(SceneGraph::firstVisibleLevel);
+    }
+    SceneGraph::unload();
+    if (GlRenderer::enabled && hasUnderWaterMap) {
+        SceneGraph::setUnderwater(true);
+        SceneGraph::load(true);
+        if (!SceneGraph::dynamicMapRegion) {
+            LoginManager::readStaticTerrain(true);
+            ClientProt::ping(true);
+            LoginManager::readStaticLocs(true);
+        }
+        if (SceneGraph::dynamicMapRegion) {
+            LoginManager::readDynamicTerrain(true);
+            ClientProt::ping(true);
+            LoginManager::readDynamicLocs(true);
+        }
+        client::unload();
+        ClientProt::ping(true);
+        SceneGraph::buildScene(PathFinder::collisionMaps, true);
+        ClientProt::ping(true);
+        SceneGraph::unload();
+        SceneGraph::setUnderwater(false);
+    }
+    if (GlRenderer::enabled) {
+        for (chunkX = 0; chunkX < 13; chunkX++) {
+            for (chunkY = 0; chunkY < 13; chunkY++) {
+                ShadowManager::shadows[chunkX][chunkY]->buildShadowMesh(SceneGraph::tileHeights[0], chunkX * 8, chunkY * 8);
+            }
+        }
+    }
+    for (chunkX = 0; chunkX < 104; chunkX++) {
+        for (chunkY = 0; chunkY < 104; chunkY++) {
+            Protocol::spawnGroundObject(chunkY, chunkX);
+        }
+    }
+    ScriptRunner::updateRoofRemovalMode();
+    client::audioLoop();
+    ChangeLocRequest::flush();
+    client::unload();
+    LoginManager::glModelsInvalidated = false;
+    if (GameShell::frame != nullptr && Protocol::socket != nullptr && client::gameState == 25) {
+        Protocol::outboundBuffer->p1isaac(20);
+        Protocol::outboundBuffer->p4(1057001181);
+    }
+    if (!SceneGraph::dynamicMapRegion) {
+        jint maxRegionY = (SceneGraph::centralZoneY + 6) / 8;
+        jint minRegionY = (SceneGraph::centralZoneY - 6) / 8;
+        chunkX = (SceneGraph::centralZoneX - 6) / 8;
+        chunkY = (SceneGraph::centralZoneX + 6) / 8;
+        for (jint prefetchX = chunkX - 1; prefetchX <= chunkY + 1; prefetchX++) {
+            for (jint prefetchY = minRegionY - 1; prefetchY <= maxRegionY + 1; prefetchY++) {
+                if ((prefetchX < chunkX) || (prefetchX > chunkY) || (prefetchY < minRegionY) || (prefetchY > maxRegionY)) {
+                    client::js5Archive5->prefetchGroup(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::MAP_PREFIX, JagString::parseInt(prefetchX), LoginManager::UNDERSCORE, JagString::parseInt(prefetchY)}));
+                    client::js5Archive5->prefetchGroup(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::LOC_PREFIX, JagString::parseInt(prefetchX), LoginManager::UNDERSCORE, JagString::parseInt(prefetchY)}));
                 }
             }
         }
-        if (client.gameState == 28) {
-            client.setGameState(10);
-        } else {
-            client.setGameState(30);
-            if (Protocol.socket != null) {
-                Protocol.outboundBuffer.p1isaac(110);
-            }
-        }
-        WorldMap.restorePreviousMap();
-        client.audioLoop();
-        GameShell.resetTimer();
     }
-    */
+    if (client::gameState == 28) {
+        client::setGameState(10);
+    } else {
+        client::setGameState(30);
+        if (Protocol::socket != nullptr) {
+            Protocol::outboundBuffer->p1isaac(110);
+        }
+    }
+    WorldMap::restorePreviousMap();
+    client::audioLoop();
+    GameShell::resetTimer();
 }
 
 // client!dm.a (BII[B)Z
@@ -1421,101 +1395,96 @@ void LoginManager::readDynamicTerrain(jboolean underwater) {
 
 // client!ha.a (I)V
 void LoginManager::processInterface() {
-    RT4_NOT_PORTED("LoginManager.processInterface()");
-    /* Java:
-    {
-        if (!Cs1ScriptRunner.isMenuOpen) {
-            if (MiniMenu.clickProcessingState != 0) {
-                ScriptRunner.interfaceMouseX = Mouse.lastHandledClickX;
-                ScriptRunner.interfaceMouseY = Mouse.lastHandledClickY;
-            } else if (Mouse.clickButton == 0) {
-                ScriptRunner.interfaceMouseX = Mouse.lastMouseX;
-                ScriptRunner.interfaceMouseY = Mouse.lastMouseY;
-            } else {
-                ScriptRunner.interfaceMouseX = Mouse.clickX;
-                ScriptRunner.interfaceMouseY = Mouse.clickY;
-            }
-            MiniMenu.size = 1;
-            MiniMenu.ops[0] = LocalizedText.CANCEL;
-            MiniMenu.opBases[0] = JagString.EMPTY;
-            MiniMenu.actions[0] = 1005;
-            MiniMenu.cursors[0] = MiniMenu.defaultCursorId;
-        }
-        if (InterfaceList.topLevelInterface != -1) {
-            InterfaceList.updateAnimations(InterfaceList.topLevelInterface);
-        }
-        int i;
-        for (i = 0; i < InterfaceList.rectangles; i++) {
-            if (InterfaceList.rectangleDirty[i]) {
-                InterfaceList.rectangleRedraw[i] = true;
-            }
-            InterfaceList.rectangleDirtySnapshot[i] = InterfaceList.rectangleDirty[i];
-            InterfaceList.rectangleDirty[i] = false;
-        }
-        tooltipComponent = null;
-        Cs1ScriptRunner.gameSceneTooltipX = -1;
-        InterfaceList.viewportX = -1;
-        InterfaceList.mouseOverInventoryInterface = null;
-        if (GlRenderer.enabled) {
-            ScriptRunner.glSceneNeedsRender = true;
-        }
-        InterfaceList.currentRenderLoop = client.loop;
-        if (InterfaceList.topLevelInterface != -1) {
-            InterfaceList.rectangles = 0;
-            Cs1ScriptRunner.renderTopLevelInterface();
-        }
-        if (GlRenderer.enabled) {
-            GlRaster.resetClipRegion();
+    if (!Cs1ScriptRunner::isMenuOpen) {
+        if (MiniMenu::clickProcessingState != 0) {
+            ScriptRunner::interfaceMouseX = Mouse::lastHandledClickX;
+            ScriptRunner::interfaceMouseY = Mouse::lastHandledClickY;
+        } else if (Mouse::clickButton == 0) {
+            ScriptRunner::interfaceMouseX = Mouse::lastMouseX;
+            ScriptRunner::interfaceMouseY = Mouse::lastMouseY;
         } else {
-            SoftwareRaster.resetClip();
+            ScriptRunner::interfaceMouseX = Mouse::clickX;
+            ScriptRunner::interfaceMouseY = Mouse::clickY;
         }
-        if (!Cs1ScriptRunner.isMenuOpen) {
-            PluginRepository.OnMiniMenuCreate();
+        MiniMenu::size = 1;
+        MiniMenu::ops[0] = LocalizedText::CANCEL;
+        MiniMenu::opBases[0] = JagString::EMPTY;
+        MiniMenu::actions[0] = (jshort)1005;
+        MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
+    }
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
+    }
+    jint i = 0;
+    for (i = 0; i < InterfaceList::rectangles; i++) {
+        if (InterfaceList::rectangleDirty[i]) {
+            InterfaceList::rectangleRedraw[i] = true;
         }
-        MiniMenu.sort();
-        if (Cs1ScriptRunner.isMenuOpen) {
-            if (InterfaceList.useStyledMenu) {
-                MiniMenu.drawB();
-            } else {
-                MiniMenu.drawA();
-            }
-        } else if (tooltipComponent != null) {
-            MiniMenu.renderTooltip(tooltipComponent, Cs1ScriptRunner.tooltipRenderY, Cs1ScriptRunner.tooltipRenderX);
-        } else if (Cs1ScriptRunner.gameSceneTooltipX != -1) {
-            MiniMenu.renderTooltip(null, InterfaceList.viewportX, Cs1ScriptRunner.gameSceneTooltipX);
+        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
+        InterfaceList::rectangleDirty[i] = false;
+    }
+    LoginManager::tooltipComponent = nullptr;
+    Cs1ScriptRunner::gameSceneTooltipX = -1;
+    InterfaceList::viewportX = -1;
+    InterfaceList::mouseOverInventoryInterface = nullptr;
+    if (GlRenderer::enabled) {
+        ScriptRunner::glSceneNeedsRender = true;
+    }
+    InterfaceList::currentRenderLoop = client::loop;
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::rectangles = 0;
+        Cs1ScriptRunner::renderTopLevelInterface();
+    }
+    if (GlRenderer::enabled) {
+        GlRaster::resetClipRegion();
+    } else {
+        SoftwareRaster::resetClip();
+    }
+    if (!Cs1ScriptRunner::isMenuOpen) {
+        (void)0;
+    }
+    MiniMenu::sort();
+    if (Cs1ScriptRunner::isMenuOpen) {
+        if (InterfaceList::useStyledMenu) {
+            MiniMenu::drawB();
+        } else {
+            MiniMenu::drawA();
         }
-        i = Cs1ScriptRunner.isMenuOpen ? -1 : getActiveCursorId();
-        if (i == -1) {
-            i = ScriptRunner.scriptCursorId;
-        }
-        InterfaceList.setCursor(i);
-        if (MiniMenu.minimapWalkState == 1) {
-            MiniMenu.minimapWalkState = 2;
-        }
-        if (Protocol.viewportWalkState == 1) {
-            Protocol.viewportWalkState = 2;
-        }
-        if (Cheat.rectDebug == 3) {
-            for (int j = 0; j < InterfaceList.rectangles; j++) {
-                if (InterfaceList.rectangleDirtySnapshot[j]) {
-                    if (GlRenderer.enabled) {
-                        GlRaster.fillRectAlpha(InterfaceList.rectangleX[j], InterfaceList.rectangleY[j], InterfaceList.rectangleWidth[j], InterfaceList.rectangleHeight[j], 16711935, 128);
-                    } else {
-                        SoftwareRaster.fillRectAlpha(InterfaceList.rectangleX[j], InterfaceList.rectangleY[j], InterfaceList.rectangleWidth[j], InterfaceList.rectangleHeight[j], 16711935, 128);
-                    }
-                } else if (InterfaceList.rectangleRedraw[j]) {
-                    if (GlRenderer.enabled) {
-                        GlRaster.fillRectAlpha(InterfaceList.rectangleX[j], InterfaceList.rectangleY[j], InterfaceList.rectangleWidth[j], InterfaceList.rectangleHeight[j], 16711680, 128);
-                    } else {
-                        SoftwareRaster.fillRectAlpha(InterfaceList.rectangleX[j], InterfaceList.rectangleY[j], InterfaceList.rectangleWidth[j], InterfaceList.rectangleHeight[j], 16711680, 128);
-                    }
+    } else if (LoginManager::tooltipComponent != nullptr) {
+        MiniMenu::renderTooltip(LoginManager::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
+    } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
+        MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
+    }
+    i = Cs1ScriptRunner::isMenuOpen ? -1 : LoginManager::getActiveCursorId();
+    if (i == -1) {
+        i = ScriptRunner::scriptCursorId;
+    }
+    InterfaceList::setCursor(i);
+    if (MiniMenu::minimapWalkState == 1) {
+        MiniMenu::minimapWalkState = 2;
+    }
+    if (Protocol::viewportWalkState == 1) {
+        Protocol::viewportWalkState = 2;
+    }
+    if (Cheat::rectDebug == 3) {
+        for (jint j = 0; j < InterfaceList::rectangles; j++) {
+            if (InterfaceList::rectangleDirtySnapshot[j]) {
+                if (GlRenderer::enabled) {
+                    GlRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
+                } else {
+                    SoftwareRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
+                }
+            } else if (InterfaceList::rectangleRedraw[j]) {
+                if (GlRenderer::enabled) {
+                    GlRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
+                } else {
+                    SoftwareRaster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
                 }
             }
         }
-        AreaSoundManager.redraw(Protocol.sceneDelta, PlayerList.self.xFine, PlayerList.self.yFine, Player.plane);
-        Protocol.sceneDelta = 0;
     }
-    */
+    AreaSoundManager::redraw(Protocol::sceneDelta, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
+    Protocol::sceneDelta = 0;
 }
 
 // client!tb.h (I)I

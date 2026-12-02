@@ -15,6 +15,7 @@
 #include "rt4/LocalizedText.h"
 #include "rt4/LoginManager.h"
 #include "rt4/Mouse.h"
+#include "rt4/MouseWheel.h"
 #include "rt4/ParticleSystem.h"
 #include "rt4/Preferences.h"
 #include "rt4/PrivilegedRequest.h"
@@ -50,23 +51,18 @@ DisplayMode::~DisplayMode() {
 
 // client!c.a (Ljava/awt/Frame;ZLsignlink!ll;)V
 void DisplayMode::exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame, jvm::Ref<SignLink> signLink) {
-    RT4_NOT_PORTED("DisplayMode.exitFullScreen(Frame, SignLink)");
-    /* Java:
-    {
-        while (true) {
-            PrivilegedRequest request = signLink.exitFullScreen(frame);
-            while (request.status == 0) {
-                ThreadUtils.sleep(10L);
-            }
-            if (request.status == 1) {
-                frame.setVisible(false);
-                frame.dispose();
-                return;
-            }
-            ThreadUtils.sleep(100L);
+    while (true) {
+        jvm::Ref<PrivilegedRequest> request = signLink->exitFullScreen(frame);
+        while (request->status == 0) {
+            ThreadUtils::sleep(INT64_C(10));
         }
+        if (request->status == 1) {
+            frame->setVisible(false);
+            frame->dispose();
+            return;
+        }
+        ThreadUtils::sleep(INT64_C(100));
     }
-    */
 }
 
 // client!th.a (ZIIII)V
@@ -371,41 +367,36 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getAvailableDisplayModes(jvm::R
 
 // client!nf.a (IIIIILsignlink!ll;)Ljava/awt/Frame;
 jvm::Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(jint bitDepth, jint height, jint width, jvm::Ref<SignLink> signLink) {
-    RT4_NOT_PORTED("DisplayMode.createFullScreenFrame(int, int, int, SignLink)");
-    /* Java:
-    {
-        if (!signLink.isFullScreenSupported()) {
-            return null;
-        }
-        DisplayMode[] displayModes = getAvailableDisplayModes(signLink);
-        if (displayModes == null) {
-            return null;
-        }
-        boolean found = false;
-        for (int i = 0; i < displayModes.length; i++) {
-            if (width == displayModes[i].width && height == displayModes[i].height && (!found || displayModes[i].bitDepth > bitDepth)) {
-                bitDepth = displayModes[i].bitDepth;
-                found = true;
-            }
-        }
-        if (!found) {
-            return null;
-        }
-        PrivilegedRequest request = signLink.enterFullScreen(bitDepth, height, width);
-        while (request.status == 0) {
-            ThreadUtils.sleep(10L);
-        }
-        Frame frame = (Frame) request.result;
-        if (frame == null) {
-            return null;
-        } else if (request.status == 2) {
-            exitFullScreen(frame, signLink);
-            return null;
-        } else {
-            return frame;
+    if (!signLink->isFullScreenSupported()) {
+        return nullptr;
+    }
+    jvm::JArray<jvm::Ref<DisplayMode> > displayModes = DisplayMode::getAvailableDisplayModes(signLink);
+    if (displayModes == nullptr) {
+        return nullptr;
+    }
+    jboolean found = false;
+    for (jint i = 0; i < displayModes.length(); i++) {
+        if (width == displayModes[i]->width && height == displayModes[i]->height && (!found || (displayModes[i]->bitDepth > bitDepth))) {
+            bitDepth = displayModes[i]->bitDepth;
+            found = true;
         }
     }
-    */
+    if (!found) {
+        return nullptr;
+    }
+    jvm::Ref<PrivilegedRequest> request = signLink->enterFullScreen(bitDepth, height, width);
+    while (request->status == 0) {
+        ThreadUtils::sleep(INT64_C(10));
+    }
+    jvm::Ref<jext::java_awt_Frame> frame = jvm::jcast<jext::java_awt_Frame>(request->result);
+    if (frame == nullptr) {
+        return nullptr;
+    } else if (request->status == 2) {
+        DisplayMode::exitFullScreen(frame, signLink);
+        return nullptr;
+    } else {
+        return frame;
+    }
 }
 
 

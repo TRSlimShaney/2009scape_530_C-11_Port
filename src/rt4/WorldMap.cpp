@@ -114,149 +114,139 @@ WorldMap::~WorldMap() {
 
 // client!pa.d (I)V
 void WorldMap::load() {
-    RT4_NOT_PORTED("WorldMap.load()");
-    /* Java:
-    {
-        if (currentMap == null) {
+    if (WorldMap::currentMap == nullptr) {
+        return;
+    }
+    if (WorldMap::loadPercentage < 10) {
+        if (!MapList::archive->isGroupReady(WorldMap::currentMap->group)) {
+            WorldMap::loadPercentage = client::js5Archive23->getPercentageComplete(WorldMap::currentMap->group) / 10;
             return;
         }
-
-        if (loadPercentage < 10) {
-            if (!MapList.archive.isGroupReady(currentMap.group)) {
-                loadPercentage = client.js5Archive23.getPercentageComplete(currentMap.group) / 10;
+        client::clearScene();
+        WorldMap::loadPercentage = 10;
+    }
+    if (WorldMap::loadPercentage == 10) {
+        WorldMap::originX = (WorldMap::currentMap->displayMinX >> 6) << 6;
+        WorldMap::originY = (WorldMap::currentMap->displayMaxX >> 6) << 6;
+        WorldMap::length = ((WorldMap::currentMap->displayMinZ >> 6) << 6) + 64 - WorldMap::originY;
+        WorldMap::width = ((WorldMap::currentMap->displayMaxZ >> 6) << 6) + 64 - WorldMap::originX;
+        if (WorldMap::currentMap->defaultZoom == 37) {
+            WorldMap::zoom = 3.0f;
+            WorldMap::targetZoom = 3.0f;
+        } else if (WorldMap::currentMap->defaultZoom == 50) {
+            WorldMap::zoom = 4.0f;
+            WorldMap::targetZoom = 4.0f;
+        } else if (WorldMap::currentMap->defaultZoom == 75) {
+            WorldMap::zoom = 6.0f;
+            WorldMap::targetZoom = 6.0f;
+        } else if (WorldMap::currentMap->defaultZoom == 100) {
+            WorldMap::zoom = 8.0f;
+            WorldMap::targetZoom = 8.0f;
+        } else if (WorldMap::currentMap->defaultZoom == 200) {
+            WorldMap::zoom = 16.0f;
+            WorldMap::targetZoom = 16.0f;
+        } else {
+            WorldMap::zoom = 8.0f;
+            WorldMap::targetZoom = 8.0f;
+        }
+        jint playerX = (PlayerList::self->xFine >> 7) + Camera::originX - WorldMap::originX;
+        jint viewXInit = playerX + jvm::d2i((jvm::mathRandom() * 10.0)) - 5;
+        jint playerY = WorldMap::originY + WorldMap::length - Camera::originY - (PlayerList::self->yFine >> 7) - 1;
+        jint viewYInit = playerY + jvm::d2i((jvm::mathRandom() * 10.0)) - 5;
+        if (viewXInit >= 0 && WorldMap::width > viewXInit && viewYInit >= 0 && viewYInit < WorldMap::length) {
+            WorldMap::viewX = viewXInit;
+            WorldMap::viewY = viewYInit;
+        } else {
+            WorldMap::viewY = WorldMap::originY + WorldMap::length - WorldMap::currentMap->originY * 64 - 1;
+            WorldMap::viewX = WorldMap::currentMap->originX * 64 - WorldMap::originX;
+        }
+        WorldMap::clampViewPosition();
+        WorldMap::overlayColors = jvm::JArray<jint>(FloTypeList::capacity + 1);
+        jint length = WorldMap::length >> 6;
+        jint width = WorldMap::width >> 6;
+        WorldMap::overlayShapes = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
+        jint lightJitter = (SceneGraph::lightnessJitter >> 2) << 10;
+        WorldMap::wallData = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
+        WorldMap::underlayColors = jvm::newArray2D<jvm::JArray<jint>>(width, length);
+        WorldMap::overlayIds = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
+        WorldMap::blendedUnderlayColors = jvm::newArray2D<jvm::JArray<jint>>(width, length);
+        WorldMap::secondaryOverlayIds = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
+        jint hueJitter = SceneGraph::hueJitter >> 1;
+        WorldMap::secondaryOverlayShapes = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
+        WorldMap::scenery = jvm::newArray2D<jvm::JArray<jint>>(width, length);
+        WorldMap::loadOverlayColors(hueJitter, lightJitter);
+        WorldMap::loadPercentage = 20;
+    } else if (WorldMap::loadPercentage == 20) {
+        WorldMap::readUnderlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::UNDERLAY, WorldMap::currentMap->group)));
+        WorldMap::loadPercentage = 30;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 30) {
+        WorldMap::readOverlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::OVERLAY, WorldMap::currentMap->group)));
+        WorldMap::loadPercentage = 40;
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 40) {
+        WorldMap::readOverlay2(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::OVERLAY2, WorldMap::currentMap->group)));
+        WorldMap::loadPercentage = 50;
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 50) {
+        WorldMap::readLocs(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::LOC, WorldMap::currentMap->group)));
+        WorldMap::loadPercentage = 60;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 60) {
+        if (MapList::archive->isGroupNameValid(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{WorldMap::currentMap->group, WorldMap::LABELS}))) {
+            if (!MapList::archive->isGroupReady(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{WorldMap::currentMap->group, WorldMap::LABELS}))) {
                 return;
             }
-
-            client.clearScene();
-            loadPercentage = 10;
-        }
-
-        if (loadPercentage == 10) {
-            originX = currentMap.displayMinX >> 6 << 6;
-            originY = currentMap.displayMaxX >> 6 << 6;
-            length = (currentMap.displayMinZ >> 6 << 6) + 64 - originY;
-            width = (currentMap.displayMaxZ >> 6 << 6) + 64 - originX;
-            if (currentMap.defaultZoom == 37) {
-                zoom = 3.0F;
-                targetZoom = 3.0F;
-            } else if (currentMap.defaultZoom == 50) {
-                zoom = 4.0F;
-                targetZoom = 4.0F;
-            } else if (currentMap.defaultZoom == 75) {
-                zoom = 6.0F;
-                targetZoom = 6.0F;
-            } else if (currentMap.defaultZoom == 100) {
-                zoom = 8.0F;
-                targetZoom = 8.0F;
-            } else if (currentMap.defaultZoom == 200) {
-                zoom = 16.0F;
-                targetZoom = 16.0F;
-            } else {
-                zoom = 8.0F;
-                targetZoom = 8.0F;
-            }
-
-            int playerX = (PlayerList.self.xFine >> 7) + Camera.originX - originX;
-            int viewXInit = playerX + (int) (Math.random() * 10.0D) - 5;
-            int playerY = originY + length - Camera.originY - (PlayerList.self.yFine >> 7) - 1;
-            int viewYInit = playerY + (int) (Math.random() * 10.0D) - 5;
-            if (viewXInit >= 0 && width > viewXInit && viewYInit >= 0 && viewYInit < length) {
-                viewX = viewXInit;
-                viewY = viewYInit;
-            } else {
-                viewY = originY + length - currentMap.originY * 64 - 1;
-                viewX = currentMap.originX * 64 - originX;
-            }
-
-            clampViewPosition();
-            overlayColors = new int[FloTypeList.capacity + 1];
-            int length = WorldMap.length >> 6;
-            int width = WorldMap.width >> 6;
-            overlayShapes = new byte[width][length][];
-            int lightJitter = SceneGraph.lightnessJitter >> 2 << 10;
-            wallData = new byte[width][length][];
-            underlayColors = new int[width][length][];
-            overlayIds = new byte[width][length][];
-            blendedUnderlayColors = new int[width][length][];
-            secondaryOverlayIds = new byte[width][length][];
-            int hueJitter = SceneGraph.hueJitter >> 1;
-            secondaryOverlayShapes = new byte[width][length][];
-            scenery = new int[width][length][];
-            loadOverlayColors(hueJitter, lightJitter);
-            loadPercentage = 20;
-        } else if (loadPercentage == 20) {
-            readUnderlay(new Buffer(MapList.archive.fetchFile(UNDERLAY, currentMap.group)));
-            loadPercentage = 30;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 30) {
-            readOverlay(new Buffer(MapList.archive.fetchFile(OVERLAY, currentMap.group)));
-            loadPercentage = 40;
-            GameShell.resetTimer();
-        } else if (loadPercentage == 40) {
-            readOverlay2(new Buffer(MapList.archive.fetchFile(OVERLAY2, currentMap.group)));
-            loadPercentage = 50;
-            GameShell.resetTimer();
-        } else if (loadPercentage == 50) {
-            readLocs(new Buffer(MapList.archive.fetchFile(LOC, currentMap.group)));
-            loadPercentage = 60;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 60) {
-            if (MapList.archive.isGroupNameValid(JagString.concatenate(new JagString[]{currentMap.group, LABELS}))) {
-                if (!MapList.archive.isGroupReady(JagString.concatenate(new JagString[]{currentMap.group, LABELS}))) {
-                    return;
-                }
-                labels = MapElementList.create(JagString.concatenate(new JagString[]{currentMap.group, LABELS}), MapList.archive);
-            } else {
-                labels = new MapElementList(0);
-            }
-            loadPercentage = 70;
-            GameShell.resetTimer();
-        } else if (loadPercentage == 70) {
-            font11 = new WorldMapFont(11, true, GameShell.canvas);
-            loadPercentage = 73;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 73) {
-            font12 = new WorldMapFont(12, true, GameShell.canvas);
-            loadPercentage = 76;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 76) {
-            font14 = new WorldMapFont(14, true, GameShell.canvas);
-            loadPercentage = 79;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 79) {
-            font17 = new WorldMapFont(17, true, GameShell.canvas);
-            loadPercentage = 82;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 82) {
-            font19 = new WorldMapFont(19, true, GameShell.canvas);
-            loadPercentage = 85;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 85) {
-            font22 = new WorldMapFont(22, true, GameShell.canvas);
-            loadPercentage = 88;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-        } else if (loadPercentage == 88) {
-            font26 = new WorldMapFont(26, true, GameShell.canvas);
-            loadPercentage = 91;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
+            WorldMap::labels = MapElementList::create(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{WorldMap::currentMap->group, WorldMap::LABELS}), MapList::archive);
         } else {
-            font30 = new WorldMapFont(30, true, GameShell.canvas);
-            loadPercentage = 100;
-            ClientProt.ping(true);
-            GameShell.resetTimer();
-            System.gc();
+            WorldMap::labels = jvm::jnew<MapElementList>(0);
         }
+        WorldMap::loadPercentage = 70;
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 70) {
+        WorldMap::font11 = jvm::jnew<WorldMapFont>(11, true, GameShell::canvas);
+        WorldMap::loadPercentage = 73;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 73) {
+        WorldMap::font12 = jvm::jnew<WorldMapFont>(12, true, GameShell::canvas);
+        WorldMap::loadPercentage = 76;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 76) {
+        WorldMap::font14 = jvm::jnew<WorldMapFont>(14, true, GameShell::canvas);
+        WorldMap::loadPercentage = 79;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 79) {
+        WorldMap::font17 = jvm::jnew<WorldMapFont>(17, true, GameShell::canvas);
+        WorldMap::loadPercentage = 82;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 82) {
+        WorldMap::font19 = jvm::jnew<WorldMapFont>(19, true, GameShell::canvas);
+        WorldMap::loadPercentage = 85;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 85) {
+        WorldMap::font22 = jvm::jnew<WorldMapFont>(22, true, GameShell::canvas);
+        WorldMap::loadPercentage = 88;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else if (WorldMap::loadPercentage == 88) {
+        WorldMap::font26 = jvm::jnew<WorldMapFont>(26, true, GameShell::canvas);
+        WorldMap::loadPercentage = 91;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+    } else {
+        WorldMap::font30 = jvm::jnew<WorldMapFont>(30, true, GameShell::canvas);
+        WorldMap::loadPercentage = 100;
+        ClientProt::ping(true);
+        GameShell::resetTimer();
+        (void)0;
     }
-    */
 }
 
 // client!cn.e (B)V
@@ -987,14 +977,9 @@ void WorldMap::setTargetZoom(jint zoomLevel) {
 
 // client!af.b (B)V
 void WorldMap::reset() {
-    RT4_NOT_PORTED("WorldMap.reset()");
-    /* Java:
-    {
-        clear(false);
-        System.gc();
-        client.setGameState(25);
-    }
-    */
+    WorldMap::clear(false);
+    (void)0;
+    client::setGameState(25);
 }
 
 // client!bb.a (I)V
@@ -1624,86 +1609,80 @@ void WorldMap::renderMapViewport(jint dstRight, jint dstTop, jint srcRight, jint
 
 // client!wa.a (IIIII)V
 void WorldMap::render(jint dstX, jint dstY, jint dstW, jint dstH) {
-    RT4_NOT_PORTED("WorldMap.render(int, int, int, int)");
-    /* Java:
-    {
-        if (loadPercentage < 100) {
-            load();
-        }
-        if (GlRenderer.enabled) {
-            GlRaster.setClip(dstX, dstY, dstX + dstH, dstW + dstY);
+    if (WorldMap::loadPercentage < 100) {
+        WorldMap::load();
+    }
+    if (GlRenderer::enabled) {
+        GlRaster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
+    } else {
+        SoftwareRaster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
+    }
+    jint centerX = 0;
+    jint centerY = 0;
+    if (WorldMap::loadPercentage < 100) {
+        centerX = dstX + dstH / 2;
+        centerY = dstW / 2 + dstY - 18 - 20;
+        if (GlRenderer::enabled) {
+            GlRaster::fillRect(dstX, dstY, dstH, dstW, 0);
+            GlRaster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
+            GlRaster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
+            GlRaster::fillRect(centerX - 150, centerY + 2, WorldMap::loadPercentage * 3, 30, 9179409);
+            GlRaster::fillRect(centerX + WorldMap::loadPercentage * 3 - 150, centerY - -2, 300 - WorldMap::loadPercentage * 3, 30, 0);
         } else {
-            SoftwareRaster.setClip(dstX, dstY, dstX + dstH, dstW + dstY);
+            SoftwareRaster::fillRect(dstX, dstY, dstH, dstW, 0);
+            SoftwareRaster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
+            SoftwareRaster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
+            SoftwareRaster::fillRect(centerX - 150, centerY + 2, WorldMap::loadPercentage * 3, 30, 9179409);
+            SoftwareRaster::fillRect(WorldMap::loadPercentage * 3 + centerX - 150, centerY - -2, 300 - WorldMap::loadPercentage * 3, 30, 0);
         }
-        int centerX;
-        int centerY;
-        if (loadPercentage < 100) {
-            centerX = dstX + dstH / 2;
-            centerY = dstW / 2 + dstY - 18 - 20;
-            if (GlRenderer.enabled) {
-                GlRaster.fillRect(dstX, dstY, dstH, dstW, 0);
-                GlRaster.drawRect(centerX - 152, centerY, 304, 34, 9179409);
-                GlRaster.drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-                GlRaster.fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
-                GlRaster.fillRect(centerX + loadPercentage * 3 - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
-            } else {
-                SoftwareRaster.fillRect(dstX, dstY, dstH, dstW, 0);
-                SoftwareRaster.drawRect(centerX - 152, centerY, 304, 34, 9179409);
-                SoftwareRaster.drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-                SoftwareRaster.fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
-                SoftwareRaster.fillRect(loadPercentage * 3 + centerX - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
-            }
-            Fonts.b12Full.renderCenter(LocalizedText.LOADINGDOTDOTDOT, centerX, centerY + 20, 16777215, -1);
-            return;
+        Fonts::b12Full->renderCenter(LocalizedText::LOADINGDOTDOTDOT, centerX, centerY + 20, 16777215, -1);
+        return;
+    }
+    WorldMap::viewportHeight = jvm::f2i(((jfloat)(dstW * 2) / WorldMap::zoom));
+    Cs1ScriptRunner::worldMapViewportX = WorldMap::viewX - jvm::f2i(((jfloat)dstH / WorldMap::zoom));
+    jint srcLeft = WorldMap::viewX - jvm::f2i(((jfloat)dstH / WorldMap::zoom));
+    centerX = WorldMap::viewY - jvm::f2i(((jfloat)dstW / WorldMap::zoom));
+    Cs1ScriptRunner::worldMapViewportY = WorldMap::viewY - jvm::f2i(((jfloat)dstW / WorldMap::zoom));
+    jint srcBottom = WorldMap::viewY + jvm::f2i(((jfloat)dstW / WorldMap::zoom));
+    centerY = jvm::f2i(((jfloat)dstH / WorldMap::zoom)) + WorldMap::viewX;
+    WorldMap::viewportWidth = jvm::f2i(((jfloat)(dstH * 2) / WorldMap::zoom));
+    if (GlRenderer::enabled) {
+        if ((WorldMap::renderBuffer == nullptr) || (WorldMap::renderBuffer->width != dstH) || (WorldMap::renderBuffer->height != dstW)) {
+            WorldMap::renderBuffer = nullptr;
+            WorldMap::renderBuffer = jvm::jnew<SoftwareSprite>(dstH, dstW);
         }
-        viewportHeight = (int) ((float) (dstW * 2) / zoom);
-        Cs1ScriptRunner.worldMapViewportX = viewX - (int) ((float) dstH / zoom);
-        int srcLeft = viewX - (int) ((float) dstH / zoom);
-        centerX = viewY - (int) ((float) dstW / zoom);
-        Cs1ScriptRunner.worldMapViewportY = viewY - (int) ((float) dstW / zoom);
-        int srcBottom = viewY + (int) ((float) dstW / zoom);
-        centerY = (int) ((float) dstH / zoom) + viewX;
-        viewportWidth = (int) ((float) (dstH * 2) / zoom);
-        if (GlRenderer.enabled) {
-            if (renderBuffer == null || renderBuffer.width != dstH || renderBuffer.height != dstW) {
-                renderBuffer = null;
-                renderBuffer = new SoftwareSprite(dstH, dstW);
-            }
-            SoftwareRaster.setSize(renderBuffer.pixels, dstH, dstW);
-            renderMapViewport(dstH, 0, centerY, centerX, 0, srcBottom, dstW, srcLeft);
-            renderMapIcons(dstH, 0, centerY, srcBottom, dstW, 0, srcLeft, centerX);
-            renderMapLabels(0, 0, srcLeft, dstH, srcBottom, centerX, centerY, dstW);
-            GlRaster.drawPixels(renderBuffer.pixels, dstX, dstY, dstH, dstW);
-            SoftwareRaster.pixels = null;
-        } else {
-            renderMapViewport(dstH + dstX, dstY, centerY, centerX, dstX, srcBottom, dstY + dstW, srcLeft);
-            renderMapIcons(dstX + dstH, dstX, centerY, srcBottom, dstW + dstY, dstY, srcLeft, centerX);
-            renderMapLabels(dstX, dstY, srcLeft, dstX + dstH, srcBottom, centerX, centerY, dstW + dstY);
-        }
-        if (highlightPulseCount > 0) {
-            Cs1ScriptRunner.mapHighlightPulseCounter--;
-            if (Cs1ScriptRunner.mapHighlightPulseCounter == 0) {
-                Cs1ScriptRunner.mapHighlightPulseCounter = 20;
-                highlightPulseCount--;
-            }
-        }
-
-        if (Cheat.displayFps) {
-            int debugY = dstY + dstW - 8;
-            int debugX = dstX + dstH - 5;
-            Fonts.p12Full.renderRight(JagString.concatenate(new JagString[]{Cheat.DEBUG_FPS, JagString.parseInt((int) GameShell.framesPerSecond)}), debugX, debugY, 16776960, -1);
-            Runtime runtime = Runtime.getRuntime();
-            int memory = (int) ((runtime.totalMemory() - runtime.freeMemory()) / 1024L / 1024L);
-            int color = 16776960;
-            int nextLine = debugY - 15;
-            if (memory > 95) {
-                color = 16711680;
-            }
-            Fonts.p12Full.renderRight(JagString.concatenate(new JagString[]{Cheat.DEBUG_MEMORY, JagString.parseInt(memory), Cheat.DEBUG_MEMORY_UNIT}), debugX, nextLine, color, -1);
-            debugY = nextLine - 15;
+        SoftwareRaster::setSize(WorldMap::renderBuffer->pixels, dstH, dstW);
+        WorldMap::renderMapViewport(dstH, 0, centerY, centerX, 0, srcBottom, dstW, srcLeft);
+        WorldMap::renderMapIcons(dstH, 0, centerY, srcBottom, dstW, 0, srcLeft, centerX);
+        WorldMap::renderMapLabels(0, 0, srcLeft, dstH, srcBottom, centerX, centerY, dstW);
+        GlRaster::drawPixels(WorldMap::renderBuffer->pixels, dstX, dstY, dstH, dstW);
+        SoftwareRaster::pixels = nullptr;
+    } else {
+        WorldMap::renderMapViewport(dstH + dstX, dstY, centerY, centerX, dstX, srcBottom, dstY + dstW, srcLeft);
+        WorldMap::renderMapIcons(dstX + dstH, dstX, centerY, srcBottom, dstW + dstY, dstY, srcLeft, centerX);
+        WorldMap::renderMapLabels(dstX, dstY, srcLeft, dstX + dstH, srcBottom, centerX, centerY, dstW + dstY);
+    }
+    if (WorldMap::highlightPulseCount > 0) {
+        Cs1ScriptRunner::mapHighlightPulseCounter--;
+        if (Cs1ScriptRunner::mapHighlightPulseCounter == 0) {
+            Cs1ScriptRunner::mapHighlightPulseCounter = 20;
+            WorldMap::highlightPulseCount--;
         }
     }
-    */
+    if (Cheat::displayFps) {
+        jint debugY = dstY + dstW - 8;
+        jint debugX = dstX + dstH - 5;
+        Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_FPS, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), debugX, debugY, 16776960, -1);
+        jvm::Ref<jext::java_lang_Runtime> runtime = nullptr;
+        jint memory = (jint)(([&]() -> jlong { jlong seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
+        jint color = 16776960;
+        jint nextLine = debugY - 15;
+        if (memory > 95) {
+            color = 16711680;
+        }
+        Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_MEMORY, JagString::parseInt(memory), Cheat::DEBUG_MEMORY_UNIT}), debugX, nextLine, color, -1);
+        debugY = nextLine - 15;
+    }
 }
 
 // client!dl.a (IIIIIIIII)V

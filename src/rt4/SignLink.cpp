@@ -243,26 +243,22 @@ jvm::Ref<PrivilegedRequest> SignLink::setCursor(jvm::JArray<jint> pixels, jint w
 
 // signlink!ll.a (IILjava/lang/Object;II)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::enqueue(jint type, jint intArg1, jvm::Ref<jvm::JObject> objectArg, jint intArg2) {
-    RT4_NOT_PORTED("SignLink.enqueue(int, int, Object, int)");
-    /* Java:
+    jvm::Ref<PrivilegedRequest> request = jvm::jnew<PrivilegedRequest>();
+    request->intArg1 = intArg1;
+    request->intArg2 = intArg2;
+    request->type = type;
+    request->objectArg = objectArg;
     {
-        PrivilegedRequest request = new PrivilegedRequest();
-        request.intArg1 = intArg1;
-        request.intArg2 = intArg2;
-        request.type = type;
-        request.objectArg = objectArg;
-        synchronized (this) {
-            if (this.requestQueueTail == null) {
-                this.requestQueueTail = this.requestQueueHead = request;
-            } else {
-                this.requestQueueTail.next = request;
-                this.requestQueueTail = request;
-            }
-            this.notify();
-            return request;
+        JSYNCHRONIZED(this->javaMonitor());
+        if (this->requestQueueTail == nullptr) {
+            this->requestQueueTail = this->requestQueueHead = request;
+        } else {
+            this->requestQueueTail->next = request;
+            this->requestQueueTail = request;
         }
+        this->javaMonitor().notify();
+        return request;
     }
-    */
 }
 
 // signlink!ll.a (Ljava/awt/Frame;I)Lsignlink!im;
@@ -434,47 +430,43 @@ jvm::Ref<PrivilegedRequest> SignLink::loadGlNatives(jvm::Ref<jext::java_lang_Cla
 
 // signlink!ll.b (I)V
 void SignLink::stop() {
-    RT4_NOT_PORTED("SignLink.stop()");
-    /* Java:
     {
-        synchronized (this) {
-            this.stop = true;
-            this.notifyAll();
-        }
+        JSYNCHRONIZED(this->javaMonitor());
+        this->stop_ = true;
+        this->javaMonitor().notifyAll();
+    }
+    try {
+        this->thread->join();
+    } catch (const jvm::InterruptedException&) {
+    }
+    if (this->cacheData != nullptr) {
         try {
-            this.thread.join();
-        } catch (InterruptedException ex) {
+            this->cacheData->close();
+        } catch (const jvm::IOException&) {
         }
-        if (this.cacheData != null) {
-            try {
-                this.cacheData.close();
-            } catch (IOException ex) {
-            }
+    }
+    if (this->cacheMasterIndex != nullptr) {
+        try {
+            this->cacheMasterIndex->close();
+        } catch (const jvm::IOException&) {
         }
-        if (this.cacheMasterIndex != null) {
-            try {
-                this.cacheMasterIndex.close();
-            } catch (IOException ex) {
-            }
-        }
-        if (this.cacheIndexes != null) {
-            for (int i = 0; i < this.cacheIndexes.length; i++) {
-                if (this.cacheIndexes[i] != null) {
-                    try {
-                        this.cacheIndexes[i].close();
-                    } catch (IOException ex) {
-                    }
+    }
+    if (this->cacheIndexes != nullptr) {
+        for (jint i = 0; i < this->cacheIndexes.length(); i++) {
+            if (this->cacheIndexes[i] != nullptr) {
+                try {
+                    this->cacheIndexes[i]->close();
+                } catch (const jvm::IOException&) {
                 }
             }
         }
-        if (this.uid != null) {
-            try {
-                this.uid.close();
-            } catch (IOException ex) {
-            }
+    }
+    if (this->uid != nullptr) {
+        try {
+            this->uid->close();
+        } catch (const jvm::IOException&) {
         }
     }
-    */
 }
 
 // signlink!ll.b (B)Lsignlink!ai;

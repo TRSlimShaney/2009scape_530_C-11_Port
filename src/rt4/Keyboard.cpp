@@ -48,14 +48,9 @@ jboolean Keyboard::getKey(jint key) {
 
 // client!ch.a (Ljava/awt/Component;I)V
 void Keyboard::stop(jvm::Ref<jext::java_awt_Component> component) {
-    RT4_NOT_PORTED("Keyboard.stop(Component)");
-    /* Java:
-    {
-        component.removeKeyListener(instance);
-        component.removeFocusListener(instance);
-        eventQueueWriterIndex = -1;
-    }
-    */
+    component->removeKeyListener(jvm::Ref<jext::java_awt_event_KeyListener>(Keyboard::instance));
+    component->removeFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(Keyboard::instance));
+    Keyboard::eventQueueWriterIndex = -1;
 }
 
 // client!fc.b (I)V
@@ -104,63 +99,51 @@ jboolean Keyboard::nextKey() {
 
 // client!kk.a (ZLjava/awt/event/KeyEvent;)I
 jint Keyboard::getKeyChar(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
-    RT4_NOT_PORTED("Keyboard.getKeyChar(KeyEvent)");
-    /* Java:
-    {
-        int c = event.getKeyChar();
-        if (c == 8364) {
-            return 128;
-        } else {
-            if (c <= 0 || c >= 256) {
-                c = -1;
-            }
-            return c;
+    jint c = (jint)event->getKeyChar();
+    if (c == 8364) {
+        return 128;
+    } else {
+        if ((c <= 0) || (c >= 256)) {
+            c = -1;
         }
+        return c;
     }
-    */
 }
 
 // client!mf.e (I)V
 void Keyboard::init() {
-    RT4_NOT_PORTED("Keyboard.init()");
-    /* Java:
-    {
-        if (SignLink.javaVendor.toLowerCase().contains("microsoft")) {
-            CODE_MAP[187] = 27;
-            CODE_MAP[223] = 28;
-            CODE_MAP[221] = 43;
-            CODE_MAP[188] = 71;
-            CODE_MAP[222] = 59;
-            CODE_MAP[192] = 58;
-            CODE_MAP[191] = 73;
-            CODE_MAP[219] = 42;
-            CODE_MAP[190] = 72;
-            CODE_MAP[186] = 57;
-            CODE_MAP[220] = 74;
-            CODE_MAP[189] = 26;
-            return;
-        }
-
-        if (SignLink.setFocusTraversalKeysEnabled == null) {
-            CODE_MAP[KeyEvent.VK_BACK_QUOTE] = 58;
-            CODE_MAP[KeyEvent.VK_QUOTE] = 59;
-        } else {
-            CODE_MAP[KeyEvent.VK_QUOTE] = 58;
-            CODE_MAP[KeyEvent.VK_BACK_QUOTE] = 28;
-            CODE_MAP[520] = 59;
-        }
-
-        CODE_MAP[KeyEvent.VK_MINUS] = 26;
-        CODE_MAP[KeyEvent.VK_EQUALS] = 27;
-        CODE_MAP[KeyEvent.VK_OPEN_BRACKET] = 42;
-        CODE_MAP[KeyEvent.VK_SEMICOLON] = 57;
-        CODE_MAP[KeyEvent.VK_CLOSE_BRACKET] = 43;
-        CODE_MAP[KeyEvent.VK_COMMA] = 71;
-        CODE_MAP[KeyEvent.VK_BACK_SLASH] = 74;
-        CODE_MAP[KeyEvent.VK_PERIOD] = 72;
-        CODE_MAP[KeyEvent.VK_SLASH] = 73;
+    if (jvm::contains(jvm::toLowerCase(SignLink::javaVendor), jvm::String("microsoft"))) {
+        Keyboard::CODE_MAP[187] = 27;
+        Keyboard::CODE_MAP[223] = 28;
+        Keyboard::CODE_MAP[221] = 43;
+        Keyboard::CODE_MAP[188] = 71;
+        Keyboard::CODE_MAP[222] = 59;
+        Keyboard::CODE_MAP[192] = 58;
+        Keyboard::CODE_MAP[191] = 73;
+        Keyboard::CODE_MAP[219] = 42;
+        Keyboard::CODE_MAP[190] = 72;
+        Keyboard::CODE_MAP[186] = 57;
+        Keyboard::CODE_MAP[220] = 74;
+        Keyboard::CODE_MAP[189] = 26;
+        return;
     }
-    */
+    if (SignLink::setFocusTraversalKeysEnabled == nullptr) {
+        Keyboard::CODE_MAP[192] = 58;
+        Keyboard::CODE_MAP[222] = 59;
+    } else {
+        Keyboard::CODE_MAP[222] = 58;
+        Keyboard::CODE_MAP[192] = 28;
+        Keyboard::CODE_MAP[520] = 59;
+    }
+    Keyboard::CODE_MAP[45] = 26;
+    Keyboard::CODE_MAP[61] = 27;
+    Keyboard::CODE_MAP[91] = 42;
+    Keyboard::CODE_MAP[59] = 57;
+    Keyboard::CODE_MAP[93] = 43;
+    Keyboard::CODE_MAP[44] = 71;
+    Keyboard::CODE_MAP[92] = 74;
+    Keyboard::CODE_MAP[46] = 72;
+    Keyboard::CODE_MAP[47] = 73;
 }
 
 // client!bi.a (BLjava/awt/Component;)V
@@ -199,69 +182,55 @@ jint Keyboard::getIdleLoops() {
 
 // client!uf.keyPressed (Ljava/awt/event/KeyEvent;)V
 void Keyboard::keyPressed(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Keyboard.keyPressed(KeyEvent)");
-    /* Java:
-    {
-        if (instance == null) {
-            return;
-        }
-
-        idleLoops = 0;
-        int code = event.getKeyCode();
-        if (code >= 0 && CODE_MAP.length > code) {
-            code = CODE_MAP[code];
-            if ((code & 0x80) != 0) {
-                code = -1;
-            }
-        } else {
+    JSYNCHRONIZED(monitor);
+    if (Keyboard::instance == nullptr) {
+        return;
+    }
+    Keyboard::idleLoops = 0;
+    jint code = event->getKeyCode();
+    if (code >= 0 && Keyboard::CODE_MAP.length() > code) {
+        code = Keyboard::CODE_MAP[code];
+        if ((code & 0x80) != 0) {
             code = -1;
         }
-
-        if (eventQueueWriterIndex >= 0 && code >= 0) {
-            eventQueue[eventQueueWriterIndex] = code;
-            eventQueueWriterIndex = eventQueueWriterIndex + 1 & 0x7F;
-            if (eventQueueWriterIndex == eventQueueReaderIndex) {
-                eventQueueWriterIndex = -1;
-            }
-        }
-
-        if (code >= 0) {
-            int index = typedQueueWriterIndex + 1 & 0x7F;
-            if (index != typedQueueReaderIndex) {
-                typedCodeQueue[typedQueueWriterIndex] = code;
-                typedCharQueue[typedQueueWriterIndex] = -1;
-                typedQueueWriterIndex = index;
-            }
-        }
-
-        int modifiers = event.getModifiersEx();
-        if ((modifiers & 0xA) != 0 || code == KEY_BACK_SPACE || code == KEY_ENTER) {
-            event.consume();
+    } else {
+        code = -1;
+    }
+    if (Keyboard::eventQueueWriterIndex >= 0 && code >= 0) {
+        Keyboard::eventQueue[Keyboard::eventQueueWriterIndex] = code;
+        Keyboard::eventQueueWriterIndex = (Keyboard::eventQueueWriterIndex + 1) & 0x7F;
+        if (Keyboard::eventQueueWriterIndex == Keyboard::eventQueueReaderIndex) {
+            Keyboard::eventQueueWriterIndex = -1;
         }
     }
-    */
+    if (code >= 0) {
+        jint index = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
+        if (index != Keyboard::typedQueueReaderIndex) {
+            Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = code;
+            Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = -1;
+            Keyboard::typedQueueWriterIndex = index;
+        }
+    }
+    jint modifiers = event->getModifiersEx();
+    if (((modifiers & 0xA) != 0) || (code == Keyboard::KEY_BACK_SPACE) || (code == Keyboard::KEY_ENTER)) {
+        event->consume();
+    }
 }
 
 // client!uf.keyTyped (Ljava/awt/event/KeyEvent;)V
 void Keyboard::keyTyped(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
-    RT4_NOT_PORTED("Keyboard.keyTyped(KeyEvent)");
-    /* Java:
-    {
-        if (instance != null) {
-            int c = getKeyChar(event);
-            if (c >= 0) {
-                int index = typedQueueWriterIndex + 1 & 0x7F;
-                if (typedQueueReaderIndex != index) {
-                    typedCodeQueue[typedQueueWriterIndex] = -1;
-                    typedCharQueue[typedQueueWriterIndex] = c;
-                    typedQueueWriterIndex = index;
-                }
+    if (Keyboard::instance != nullptr) {
+        jint c = Keyboard::getKeyChar(event);
+        if (c >= 0) {
+            jint index = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
+            if (Keyboard::typedQueueReaderIndex != index) {
+                Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = -1;
+                Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = c;
+                Keyboard::typedQueueWriterIndex = index;
             }
         }
-        event.consume();
     }
-    */
+    event->consume();
 }
 
 // client!uf.focusLost (Ljava/awt/event/FocusEvent;)V
@@ -274,29 +243,24 @@ void Keyboard::focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
 
 // client!uf.keyReleased (Ljava/awt/event/KeyEvent;)V
 void Keyboard::keyReleased(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
-    // synchronized: JSYNCHRONIZED(monitor);
-    RT4_NOT_PORTED("Keyboard.keyReleased(KeyEvent)");
-    /* Java:
-    {
-        if (instance != null) {
-            idleLoops = 0;
-            int c = event.getKeyCode();
-            if (c >= 0 && CODE_MAP.length > c) {
-                c = CODE_MAP[c] & 0xFFFFFF7F;
-            } else {
-                c = -1;
-            }
-            if (eventQueueWriterIndex >= 0 && c >= 0) {
-                eventQueue[eventQueueWriterIndex] = ~c;
-                eventQueueWriterIndex = eventQueueWriterIndex + 1 & 0x7F;
-                if (eventQueueReaderIndex == eventQueueWriterIndex) {
-                    eventQueueWriterIndex = -1;
-                }
+    JSYNCHRONIZED(monitor);
+    if (Keyboard::instance != nullptr) {
+        Keyboard::idleLoops = 0;
+        jint c = event->getKeyCode();
+        if (c >= 0 && Keyboard::CODE_MAP.length() > c) {
+            c = Keyboard::CODE_MAP[c] & -129;
+        } else {
+            c = -1;
+        }
+        if (Keyboard::eventQueueWriterIndex >= 0 && c >= 0) {
+            Keyboard::eventQueue[Keyboard::eventQueueWriterIndex] = ~c;
+            Keyboard::eventQueueWriterIndex = (Keyboard::eventQueueWriterIndex + 1) & 0x7F;
+            if (Keyboard::eventQueueReaderIndex == Keyboard::eventQueueWriterIndex) {
+                Keyboard::eventQueueWriterIndex = -1;
             }
         }
-        event.consume();
     }
-    */
+    event->consume();
 }
 
 // client!uf.focusGained (Ljava/awt/event/FocusEvent;)V
@@ -307,108 +271,95 @@ void Keyboard::focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
 void Keyboard::clinit() {
     eventQueue = jvm::JArray<jint>(128);
     CODE_MAP = jvm::JArray<jint>(521);
-    RT4_NOT_PORTED("Keyboard.<clinit>");
-    /* Java (remaining static initializers):
-    static {
-        Arrays.fill(CODE_MAP, -1);
-        CODE_MAP[KeyEvent.VK_BACK_SPACE] = 85;
-        CODE_MAP[KeyEvent.VK_TAB] = 80;
-        CODE_MAP[KeyEvent.VK_ENTER] = 84;
-        //
-        CODE_MAP[KeyEvent.VK_CLEAR] = 91;
-        //
-        CODE_MAP[KeyEvent.VK_SHIFT] = 81;
-        CODE_MAP[KeyEvent.VK_CONTROL] = 82;
-        CODE_MAP[KeyEvent.VK_ALT] = 86;
-        //
-        CODE_MAP[KeyEvent.VK_ESCAPE] = 13;
-        //
-        CODE_MAP[KeyEvent.VK_SPACE] = 83;
-        CODE_MAP[KeyEvent.VK_PAGE_UP] = 104;
-        CODE_MAP[KeyEvent.VK_PAGE_DOWN] = 105;
-        CODE_MAP[KeyEvent.VK_END] = 103;
-        CODE_MAP[KeyEvent.VK_HOME] = 102;
-        CODE_MAP[KeyEvent.VK_LEFT] = 96;
-        CODE_MAP[KeyEvent.VK_UP] = 98;
-        CODE_MAP[KeyEvent.VK_RIGHT] = 97;
-        CODE_MAP[KeyEvent.VK_DOWN] = 99;
-        //
-        CODE_MAP[KeyEvent.VK_0] = 25;
-        CODE_MAP[KeyEvent.VK_1] = 16;
-        CODE_MAP[KeyEvent.VK_2] = 17;
-        CODE_MAP[KeyEvent.VK_3] = 18;
-        CODE_MAP[KeyEvent.VK_4] = 19;
-        CODE_MAP[KeyEvent.VK_5] = 20;
-        CODE_MAP[KeyEvent.VK_6] = 21;
-        CODE_MAP[KeyEvent.VK_7] = 22;
-        CODE_MAP[KeyEvent.VK_8] = 23;
-        CODE_MAP[KeyEvent.VK_9] = 24;
-        //
-        CODE_MAP[KeyEvent.VK_A] = 48;
-        CODE_MAP[KeyEvent.VK_B] = 68;
-        CODE_MAP[KeyEvent.VK_C] = 66;
-        CODE_MAP[KeyEvent.VK_D] = 50;
-        CODE_MAP[KeyEvent.VK_E] = 34;
-        CODE_MAP[KeyEvent.VK_F] = 51;
-        CODE_MAP[KeyEvent.VK_G] = 52;
-        CODE_MAP[KeyEvent.VK_H] = 53;
-        CODE_MAP[KeyEvent.VK_I] = 39;
-        CODE_MAP[KeyEvent.VK_J] = 54;
-        CODE_MAP[KeyEvent.VK_K] = 55;
-        CODE_MAP[KeyEvent.VK_L] = 56;
-        CODE_MAP[KeyEvent.VK_M] = 70;
-        CODE_MAP[KeyEvent.VK_N] = 69;
-        CODE_MAP[KeyEvent.VK_O] = 40;
-        CODE_MAP[KeyEvent.VK_P] = 41;
-        CODE_MAP[KeyEvent.VK_Q] = 32;
-        CODE_MAP[KeyEvent.VK_R] = 35;
-        CODE_MAP[KeyEvent.VK_S] = 49;
-        CODE_MAP[KeyEvent.VK_T] = 36;
-        CODE_MAP[KeyEvent.VK_U] = 38;
-        CODE_MAP[KeyEvent.VK_V] = 67;
-        CODE_MAP[KeyEvent.VK_W] = 33;
-        CODE_MAP[KeyEvent.VK_X] = 65;
-        CODE_MAP[KeyEvent.VK_Y] = 37;
-        CODE_MAP[KeyEvent.VK_Z] = 64;
-        //
-        CODE_MAP[KeyEvent.VK_NUMPAD0] = 228;
-        CODE_MAP[KeyEvent.VK_NUMPAD1] = 231;
-        CODE_MAP[KeyEvent.VK_NUMPAD2] = 227;
-        CODE_MAP[KeyEvent.VK_NUMPAD3] = 233;
-        CODE_MAP[KeyEvent.VK_NUMPAD4] = 224;
-        CODE_MAP[KeyEvent.VK_NUMPAD5] = 219;
-        CODE_MAP[KeyEvent.VK_NUMPAD6] = 225;
-        CODE_MAP[KeyEvent.VK_NUMPAD7] = 230;
-        CODE_MAP[KeyEvent.VK_NUMPAD8] = 226;
-        CODE_MAP[KeyEvent.VK_NUMPAD9] = 232;
-        CODE_MAP[KeyEvent.VK_MULTIPLY] = 89;
-        CODE_MAP[KeyEvent.VK_ADD] = 87;
-        //
-        CODE_MAP[KeyEvent.VK_SUBTRACT] = 88;
-        CODE_MAP[KeyEvent.VK_DECIMAL] = 229;
-        CODE_MAP[KeyEvent.VK_DIVIDE] = 90;
-        CODE_MAP[KeyEvent.VK_F1] = 1;
-        CODE_MAP[KeyEvent.VK_F2] = 2;
-        CODE_MAP[KeyEvent.VK_F3] = 3;
-        CODE_MAP[KeyEvent.VK_F4] = 4;
-        CODE_MAP[KeyEvent.VK_F5] = 5;
-        CODE_MAP[KeyEvent.VK_F6] = 6;
-        CODE_MAP[KeyEvent.VK_F7] = 7;
-        CODE_MAP[KeyEvent.VK_F8] = 8;
-        CODE_MAP[KeyEvent.VK_F9] = 9;
-        CODE_MAP[KeyEvent.VK_F10] = 10;
-        CODE_MAP[KeyEvent.VK_F11] = 11;
-        CODE_MAP[KeyEvent.VK_F12] = 12;
-        //
-        CODE_MAP[KeyEvent.VK_DELETE] = 101;
-        //
-        CODE_MAP[KeyEvent.VK_INSERT] = 100;
+    {
+        jvm::fill<jint>(Keyboard::CODE_MAP, -1);
+        Keyboard::CODE_MAP[8] = 85;
+        Keyboard::CODE_MAP[9] = 80;
+        Keyboard::CODE_MAP[10] = 84;
+        Keyboard::CODE_MAP[12] = 91;
+        Keyboard::CODE_MAP[16] = 81;
+        Keyboard::CODE_MAP[17] = 82;
+        Keyboard::CODE_MAP[18] = 86;
+        Keyboard::CODE_MAP[27] = 13;
+        Keyboard::CODE_MAP[32] = 83;
+        Keyboard::CODE_MAP[33] = 104;
+        Keyboard::CODE_MAP[34] = 105;
+        Keyboard::CODE_MAP[35] = 103;
+        Keyboard::CODE_MAP[36] = 102;
+        Keyboard::CODE_MAP[37] = 96;
+        Keyboard::CODE_MAP[38] = 98;
+        Keyboard::CODE_MAP[39] = 97;
+        Keyboard::CODE_MAP[40] = 99;
+        Keyboard::CODE_MAP[48] = 25;
+        Keyboard::CODE_MAP[49] = 16;
+        Keyboard::CODE_MAP[50] = 17;
+        Keyboard::CODE_MAP[51] = 18;
+        Keyboard::CODE_MAP[52] = 19;
+        Keyboard::CODE_MAP[53] = 20;
+        Keyboard::CODE_MAP[54] = 21;
+        Keyboard::CODE_MAP[55] = 22;
+        Keyboard::CODE_MAP[56] = 23;
+        Keyboard::CODE_MAP[57] = 24;
+        Keyboard::CODE_MAP[65] = 48;
+        Keyboard::CODE_MAP[66] = 68;
+        Keyboard::CODE_MAP[67] = 66;
+        Keyboard::CODE_MAP[68] = 50;
+        Keyboard::CODE_MAP[69] = 34;
+        Keyboard::CODE_MAP[70] = 51;
+        Keyboard::CODE_MAP[71] = 52;
+        Keyboard::CODE_MAP[72] = 53;
+        Keyboard::CODE_MAP[73] = 39;
+        Keyboard::CODE_MAP[74] = 54;
+        Keyboard::CODE_MAP[75] = 55;
+        Keyboard::CODE_MAP[76] = 56;
+        Keyboard::CODE_MAP[77] = 70;
+        Keyboard::CODE_MAP[78] = 69;
+        Keyboard::CODE_MAP[79] = 40;
+        Keyboard::CODE_MAP[80] = 41;
+        Keyboard::CODE_MAP[81] = 32;
+        Keyboard::CODE_MAP[82] = 35;
+        Keyboard::CODE_MAP[83] = 49;
+        Keyboard::CODE_MAP[84] = 36;
+        Keyboard::CODE_MAP[85] = 38;
+        Keyboard::CODE_MAP[86] = 67;
+        Keyboard::CODE_MAP[87] = 33;
+        Keyboard::CODE_MAP[88] = 65;
+        Keyboard::CODE_MAP[89] = 37;
+        Keyboard::CODE_MAP[90] = 64;
+        Keyboard::CODE_MAP[96] = 228;
+        Keyboard::CODE_MAP[97] = 231;
+        Keyboard::CODE_MAP[98] = 227;
+        Keyboard::CODE_MAP[99] = 233;
+        Keyboard::CODE_MAP[100] = 224;
+        Keyboard::CODE_MAP[101] = 219;
+        Keyboard::CODE_MAP[102] = 225;
+        Keyboard::CODE_MAP[103] = 230;
+        Keyboard::CODE_MAP[104] = 226;
+        Keyboard::CODE_MAP[105] = 232;
+        Keyboard::CODE_MAP[106] = 89;
+        Keyboard::CODE_MAP[107] = 87;
+        Keyboard::CODE_MAP[109] = 88;
+        Keyboard::CODE_MAP[110] = 229;
+        Keyboard::CODE_MAP[111] = 90;
+        Keyboard::CODE_MAP[112] = 1;
+        Keyboard::CODE_MAP[113] = 2;
+        Keyboard::CODE_MAP[114] = 3;
+        Keyboard::CODE_MAP[115] = 4;
+        Keyboard::CODE_MAP[116] = 5;
+        Keyboard::CODE_MAP[117] = 6;
+        Keyboard::CODE_MAP[118] = 7;
+        Keyboard::CODE_MAP[119] = 8;
+        Keyboard::CODE_MAP[120] = 9;
+        Keyboard::CODE_MAP[121] = 10;
+        Keyboard::CODE_MAP[122] = 11;
+        Keyboard::CODE_MAP[123] = 12;
+        Keyboard::CODE_MAP[127] = 101;
+        Keyboard::CODE_MAP[155] = 100;
     }
-    typedCodeQueue = new int[128];
-    typedCharQueue = new int[128];
-    pressedKeys = new boolean[112];
-    instance = new Keyboard();
-    */
+    typedCodeQueue = jvm::JArray<jint>(128);
+    typedCharQueue = jvm::JArray<jint>(128);
+    pressedKeys = jvm::JArray<jboolean>(112);
+    instance = jvm::jnew<Keyboard>();
 }
 
 

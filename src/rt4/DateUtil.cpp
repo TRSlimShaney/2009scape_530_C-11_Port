@@ -56,62 +56,56 @@ DateUtil::~DateUtil() {
 
 // client!cj.a (JB)Lclient!na;
 jvm::Ref<JagString> DateUtil::getDateString(jlong date) {
-    RT4_NOT_PORTED("DateUtil.getDateString(long)");
-    /* Java:
-    {
-        calendar.setTime(new Date(date));
-        int dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK);
-        int day = calendar.get(Calendar.DATE);
-        int month = calendar.get(Calendar.MONTH);
-        int year = calendar.get(Calendar.YEAR);
-        int hour = calendar.get(Calendar.HOUR_OF_DAY);
-        int minute = calendar.get(Calendar.MINUTE);
-        int second = calendar.get(Calendar.SECOND);
-        return JagString.concatenate(new JagString[]{DAYS[dayOfWeek - 1], JagString.COMMA_SPACE, JagString.parseInt(day / 10), JagString.parseInt(day % 10), JagString.HYPHEN, MONTHS[month], JagString.HYPHEN, JagString.parseInt(year), JagString.SPACE, JagString.parseInt(hour / 10), JagString.parseInt(hour % 10), JagString.COLON, JagString.parseInt(minute / 10), JagString.parseInt(minute % 10), JagString.COLON, JagString.parseInt(second / 10), JagString.parseInt(second % 10), JagString.TIMEZONE});
-    }
-    */
+    DateUtil::calendar->setTime(jvm::jnew<jext::java_util_Date>(date));
+    jint dayOfWeek = DateUtil::calendar->get(jext::java_util_Calendar::DAY_OF_WEEK);
+    jint day = DateUtil::calendar->get(jext::java_util_Calendar::DATE);
+    jint month = DateUtil::calendar->get(jext::java_util_Calendar::MONTH);
+    jint year = DateUtil::calendar->get(jext::java_util_Calendar::YEAR);
+    jint hour = DateUtil::calendar->get(jext::java_util_Calendar::HOUR_OF_DAY);
+    jint minute = DateUtil::calendar->get(jext::java_util_Calendar::MINUTE);
+    jint second = DateUtil::calendar->get(jext::java_util_Calendar::SECOND);
+    return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{DateUtil::DAYS[dayOfWeek - 1], JagString::COMMA_SPACE, JagString::parseInt(day / 10), JagString::parseInt(day % 10), JagString::HYPHEN, DateUtil::MONTHS[month], JagString::HYPHEN, JagString::parseInt(year), JagString::SPACE, JagString::parseInt(hour / 10), JagString::parseInt(hour % 10), JagString::COLON, JagString::parseInt(minute / 10), JagString::parseInt(minute % 10), JagString::COLON, JagString::parseInt(second / 10), JagString::parseInt(second % 10), JagString::TIMEZONE});
 }
 
 // static initializers, in Java's textual order
 void DateUtil::clinit() {
-    RT4_NOT_PORTED("DateUtil.<clinit>");
-    /* Java (remaining static initializers):
-    calendar = Calendar.getInstance(TimeZone.getTimeZone("GMT"));
-    DEC = JagString.parse("Dec");
-    JUL = JagString.parse("Jul");
-    MAY = JagString.parse("May");
-    NOV = JagString.parse("Nov");
-    MAR = JagString.parse("Mar");
-    JAN = JagString.parse("Jan");
-    FEB = JagString.parse("Feb");
-    APR = JagString.parse("Apr");
-    JUN = JagString.parse("Jun");
-    AUG = JagString.parse("Aug");
-    SEP = JagString.parse("Sep");
-    OCT = JagString.parse("Oct");
-    MONTHS = new JagString[]{JAN, FEB, MAR, APR, MAY, JUN, JUL, AUG, SEP, OCT, NOV, DEC};
-    SAT = JagString.parse("Sat");
-    MON = JagString.parse("Mon");
-    FRI = JagString.parse("Fri");
-    SUN = JagString.parse("Sun");
-    TUE = JagString.parse("Tue");
-    WED = JagString.parse("Wed");
-    THU = JagString.parse("Thu");
-    DAYS = new JagString[]{SUN, MON, TUE, WED, THU, FRI, SAT};
-    JAN_2 = JagString.parse("Jan");
-    FEB_2 = JagString.parse("Feb");
-    MAR_2 = JagString.parse("Mar");
-    APR_2 = JagString.parse("Apr");
-    MAY_2 = JagString.parse("May");
-    JUN_2 = JagString.parse("Jun");
-    JUL_2 = JagString.parse("Jul");
-    AUG_2 = JagString.parse("Aug");
-    SEP_2 = JagString.parse("Sep");
-    OCT_2 = JagString.parse("Oct");
-    NOV_2 = JagString.parse("Nov");
-    DEC_2 = JagString.parse("Dec");
-    SCRIPT_MONTHS = new JagString[]{JAN_2, FEB_2, MAR_2, APR_2, MAY_2, JUN_2, JUL_2, AUG_2, SEP_2, OCT_2, NOV_2, DEC_2};
-    */
+    calendar = jext::java_util_Calendar::getInstance(jext::java_util_TimeZone::getTimeZone(jvm::String("GMT")));
+    DEC = JagString::parse(jvm::String("Dec"));
+    JUL = JagString::parse(jvm::String("Jul"));
+    MAY = JagString::parse(jvm::String("May"));
+    NOV = JagString::parse(jvm::String("Nov"));
+    MAR = JagString::parse(jvm::String("Mar"));
+    JAN = JagString::parse(jvm::String("Jan"));
+    FEB = JagString::parse(jvm::String("Feb"));
+    APR = JagString::parse(jvm::String("Apr"));
+    JUN = JagString::parse(jvm::String("Jun"));
+    AUG = JagString::parse(jvm::String("Aug"));
+    SEP = JagString::parse(jvm::String("Sep"));
+    OCT = JagString::parse(jvm::String("Oct"));
+    MONTHS = jvm::JArray<jvm::Ref<JagString> >{DateUtil::JAN, DateUtil::FEB, DateUtil::MAR, DateUtil::APR, DateUtil::MAY, DateUtil::JUN, DateUtil::JUL,
+        DateUtil::AUG, DateUtil::SEP, DateUtil::OCT, DateUtil::NOV, DateUtil::DEC};
+    SAT = JagString::parse(jvm::String("Sat"));
+    MON = JagString::parse(jvm::String("Mon"));
+    FRI = JagString::parse(jvm::String("Fri"));
+    SUN = JagString::parse(jvm::String("Sun"));
+    TUE = JagString::parse(jvm::String("Tue"));
+    WED = JagString::parse(jvm::String("Wed"));
+    THU = JagString::parse(jvm::String("Thu"));
+    DAYS = jvm::JArray<jvm::Ref<JagString> >{DateUtil::SUN, DateUtil::MON, DateUtil::TUE, DateUtil::WED, DateUtil::THU, DateUtil::FRI, DateUtil::SAT};
+    JAN_2 = JagString::parse(jvm::String("Jan"));
+    FEB_2 = JagString::parse(jvm::String("Feb"));
+    MAR_2 = JagString::parse(jvm::String("Mar"));
+    APR_2 = JagString::parse(jvm::String("Apr"));
+    MAY_2 = JagString::parse(jvm::String("May"));
+    JUN_2 = JagString::parse(jvm::String("Jun"));
+    JUL_2 = JagString::parse(jvm::String("Jul"));
+    AUG_2 = JagString::parse(jvm::String("Aug"));
+    SEP_2 = JagString::parse(jvm::String("Sep"));
+    OCT_2 = JagString::parse(jvm::String("Oct"));
+    NOV_2 = JagString::parse(jvm::String("Nov"));
+    DEC_2 = JagString::parse(jvm::String("Dec"));
+    SCRIPT_MONTHS = jvm::JArray<jvm::Ref<JagString> >{DateUtil::JAN_2, DateUtil::FEB_2, DateUtil::MAR_2, DateUtil::APR_2, DateUtil::MAY_2, DateUtil::JUN_2,
+        DateUtil::JUL_2, DateUtil::AUG_2, DateUtil::SEP_2, DateUtil::OCT_2, DateUtil::NOV_2, DateUtil::DEC_2};
 }
 
 

@@ -2,6 +2,7 @@
 #include "rt4/Fonts.h"
 
 #include "rt4/Font.h"
+#include "rt4/FrameBuffer.h"
 #include "rt4/GameShell.h"
 #include "rt4/GlRaster.h"
 #include "rt4/GlRenderer.h"

@@ -79,14 +79,9 @@ GlRenderer::~GlRenderer() {
 
 // client!tf.a (Ljava/lang/String;)Lclient!na;
 jvm::Ref<JagString> GlRenderer::toJagString(jvm::String str) {
-    RT4_NOT_PORTED("GlRenderer.toJagString(String)");
-    /* Java:
-    {
-        byte[] bytes;
-        bytes = str.getBytes(StandardCharsets.ISO_8859_1);
-        return JagString.decodeString(bytes, bytes.length, 0);
-    }
-    */
+    jvm::JArray<jbyte> bytes;
+    bytes = jvm::getBytesLatin1(str);
+    return JagString::decodeString(bytes, bytes.length(), 0);
 }
 
 // client!tf.a (IIII)V

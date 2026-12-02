@@ -1,0 +1,898 @@
+// SDL2 implementation of the platform layer and of the AWT subset in platform/jext.h.
+#include "platform/Platform.h"
+
+#include <SDL.h>
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <thread>
+#include <vector>
+#include "platform/jext.h"
+
+namespace platform {
+
+// One SDL window behind a java.awt.Window.
+struct WindowState {
+    jext::java_awt_Window* owner = nullptr;
+    SDL_Window* window = nullptr;
+    SDL_Renderer* renderer = nullptr;
+    SDL_Texture* texture = nullptr;
+    int texW = 0, texH = 0;
+    // The window's pixels (0x00RRGGBB), written by any thread under `lock`, shown by the platform thread.
+    std::mutex lock;
+    std::vector<uint32_t> pixels;
+    int width = 0, height = 0;
+    bool dirty = false;
+    std::string title = "Jagex";
+    bool resizable = true;
+};
+
+namespace {
+
+std::thread::id g_platformThread;
+Uint32 g_wakeEvent = (Uint32)-1;
+std::mutex g_postLock;
+std::deque<std::function<void()> > g_posted;
+std::atomic<bool> g_wakePending(false);
+std::mutex g_windowsLock;
+std::vector<WindowState*> g_windows;
+
+void wake() {
+    if (g_wakeEvent == (Uint32)-1) return;
+    if (g_wakePending.exchange(true)) return;
+    SDL_Event e;
+    std::memset(&e, 0, sizeof(e));
+    e.type = g_wakeEvent;
+    SDL_PushEvent(&e);
+}
+
+// Runs fn on the platform thread and waits for it (used for SDL calls that must happen there).
+void callOnPlatform(const std::function<void()>& fn) {
+    if (onPlatformThread()) { fn(); return; }
+    std::mutex m;
+    std::condition_variable cv;
+    bool done = false;
+    post([&]() {
+        fn();
+        std::lock_guard<std::mutex> l(m);
+        done = true;
+        cv.notify_one();
+    });
+    std::unique_lock<std::mutex> l(m);
+    cv.wait(l, [&] { return done; });
+}
+
+void ensureWindow(WindowState* ws) {
+    if (ws->window) return;
+    Uint32 flags = SDL_WINDOW_HIDDEN | (ws->resizable ? SDL_WINDOW_RESIZABLE : 0);
+    int w = ws->width > 0 ? ws->width : 765, h = ws->height > 0 ? ws->height : 503;
+    ws->window = SDL_CreateWindow(ws->title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
+    if (!ws->window) {
+        std::fprintf(stderr, "platform: SDL_CreateWindow failed: %s\n", SDL_GetError());
+        return;
+    }
+    SDL_SetWindowData(ws->window, "rt4", ws);
+    ws->renderer = SDL_CreateRenderer(ws->window, -1, SDL_RENDERER_ACCELERATED);
+    if (!ws->renderer) ws->renderer = SDL_CreateRenderer(ws->window, -1, SDL_RENDERER_SOFTWARE);
+    std::lock_guard<std::mutex> l(ws->lock);
+    ws->width = w;
+    ws->height = h;
+    ws->pixels.assign((size_t)w * h, 0);
+    ws->dirty = true;
+}
+
+void presentWindow(WindowState* ws) {
+    if (!ws->window || !ws->renderer) return;
+    {
+        std::lock_guard<std::mutex> l(ws->lock);
+        if (!ws->dirty) return;
+        ws->dirty = false;
+        if (!ws->texture || ws->texW != ws->width || ws->texH != ws->height) {
+            if (ws->texture) SDL_DestroyTexture(ws->texture);
+            ws->texture = SDL_CreateTexture(ws->renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, ws->width, ws->height);
+            ws->texW = ws->width;
+            ws->texH = ws->height;
+        }
+        if (ws->texture) SDL_UpdateTexture(ws->texture, nullptr, ws->pixels.data(), ws->width * 4);
+    }
+    SDL_RenderClear(ws->renderer);
+    if (ws->texture) SDL_RenderCopy(ws->renderer, ws->texture, nullptr, nullptr);
+    SDL_RenderPresent(ws->renderer);
+}
+
+WindowState* stateOf(Uint32 windowId) {
+    SDL_Window* w = SDL_GetWindowFromID(windowId);
+    return w ? static_cast<WindowState*>(SDL_GetWindowData(w, "rt4")) : nullptr;
+}
+
+// ---- input translation ---------------------------------------------------------------------
+
+using jext::java_awt_event_InputEvent;
+using jext::java_awt_event_KeyEvent;
+using jext::java_awt_event_MouseEvent;
+
+jint vkOf(SDL_Keycode k) {
+    if (k >= SDLK_a && k <= SDLK_z) return java_awt_event_KeyEvent::VK_A + (k - SDLK_a);
+    if (k >= SDLK_0 && k <= SDLK_9) return java_awt_event_KeyEvent::VK_0 + (k - SDLK_0);
+    if (k >= SDLK_F1 && k <= SDLK_F12) return java_awt_event_KeyEvent::VK_F1 + (k - SDLK_F1);
+    if (k >= SDLK_KP_1 && k <= SDLK_KP_9) return java_awt_event_KeyEvent::VK_NUMPAD0 + 1 + (k - SDLK_KP_1);
+    switch (k) {
+        case SDLK_KP_0: return java_awt_event_KeyEvent::VK_NUMPAD0;
+        case SDLK_BACKSPACE: return java_awt_event_KeyEvent::VK_BACK_SPACE;
+        case SDLK_TAB: return java_awt_event_KeyEvent::VK_TAB;
+        case SDLK_RETURN: case SDLK_KP_ENTER: return java_awt_event_KeyEvent::VK_ENTER;
+        case SDLK_LSHIFT: case SDLK_RSHIFT: return java_awt_event_KeyEvent::VK_SHIFT;
+        case SDLK_LCTRL: case SDLK_RCTRL: return java_awt_event_KeyEvent::VK_CONTROL;
+        case SDLK_LALT: case SDLK_RALT: return java_awt_event_KeyEvent::VK_ALT;
+        case SDLK_LGUI: case SDLK_RGUI: return java_awt_event_KeyEvent::VK_WINDOWS;
+        case SDLK_APPLICATION: return java_awt_event_KeyEvent::VK_CONTEXT_MENU;
+        case SDLK_PAUSE: return java_awt_event_KeyEvent::VK_PAUSE;
+        case SDLK_CAPSLOCK: return java_awt_event_KeyEvent::VK_CAPS_LOCK;
+        case SDLK_ESCAPE: return java_awt_event_KeyEvent::VK_ESCAPE;
+        case SDLK_SPACE: return java_awt_event_KeyEvent::VK_SPACE;
+        case SDLK_PAGEUP: return java_awt_event_KeyEvent::VK_PAGE_UP;
+        case SDLK_PAGEDOWN: return java_awt_event_KeyEvent::VK_PAGE_DOWN;
+        case SDLK_END: return java_awt_event_KeyEvent::VK_END;
+        case SDLK_HOME: return java_awt_event_KeyEvent::VK_HOME;
+        case SDLK_LEFT: return java_awt_event_KeyEvent::VK_LEFT;
+        case SDLK_UP: return java_awt_event_KeyEvent::VK_UP;
+        case SDLK_RIGHT: return java_awt_event_KeyEvent::VK_RIGHT;
+        case SDLK_DOWN: return java_awt_event_KeyEvent::VK_DOWN;
+        case SDLK_COMMA: return java_awt_event_KeyEvent::VK_COMMA;
+        case SDLK_MINUS: return java_awt_event_KeyEvent::VK_MINUS;
+        case SDLK_PERIOD: return java_awt_event_KeyEvent::VK_PERIOD;
+        case SDLK_SLASH: return java_awt_event_KeyEvent::VK_SLASH;
+        case SDLK_SEMICOLON: return java_awt_event_KeyEvent::VK_SEMICOLON;
+        case SDLK_EQUALS: return java_awt_event_KeyEvent::VK_EQUALS;
+        case SDLK_LEFTBRACKET: return java_awt_event_KeyEvent::VK_OPEN_BRACKET;
+        case SDLK_BACKSLASH: return java_awt_event_KeyEvent::VK_BACK_SLASH;
+        case SDLK_RIGHTBRACKET: return java_awt_event_KeyEvent::VK_CLOSE_BRACKET;
+        case SDLK_QUOTE: return java_awt_event_KeyEvent::VK_QUOTE;
+        case SDLK_BACKQUOTE: return java_awt_event_KeyEvent::VK_BACK_QUOTE;
+        case SDLK_HASH: return java_awt_event_KeyEvent::VK_NUMBER_SIGN;
+        case SDLK_KP_MULTIPLY: return java_awt_event_KeyEvent::VK_MULTIPLY;
+        case SDLK_KP_PLUS: return java_awt_event_KeyEvent::VK_ADD;
+        case SDLK_KP_MINUS: return java_awt_event_KeyEvent::VK_SUBTRACT;
+        case SDLK_KP_PERIOD: return java_awt_event_KeyEvent::VK_DECIMAL;
+        case SDLK_KP_DIVIDE: return java_awt_event_KeyEvent::VK_DIVIDE;
+        case SDLK_DELETE: return java_awt_event_KeyEvent::VK_DELETE;
+        case SDLK_NUMLOCKCLEAR: return java_awt_event_KeyEvent::VK_NUM_LOCK;
+        case SDLK_SCROLLLOCK: return java_awt_event_KeyEvent::VK_SCROLL_LOCK;
+        case SDLK_PRINTSCREEN: return java_awt_event_KeyEvent::VK_PRINTSCREEN;
+        case SDLK_INSERT: return java_awt_event_KeyEvent::VK_INSERT;
+    }
+    return java_awt_event_KeyEvent::VK_UNDEFINED;
+}
+
+// Keys for which AWT also sends KEY_TYPED (SDL sends no text input for them).
+jchar controlCharOf(SDL_Keycode k) {
+    switch (k) {
+        case SDLK_BACKSPACE: return 8;
+        case SDLK_TAB: return 9;
+        case SDLK_RETURN: case SDLK_KP_ENTER: return 10;
+        case SDLK_ESCAPE: return 27;
+        case SDLK_DELETE: return 127;
+    }
+    return 0;
+}
+
+Uint32 g_buttons = 0;  // SDL button mask held
+
+jint keyModsEx() {
+    SDL_Keymod m = SDL_GetModState();
+    jint ex = 0;
+    if (m & KMOD_SHIFT) ex |= java_awt_event_InputEvent::SHIFT_DOWN_MASK;
+    if (m & KMOD_CTRL) ex |= java_awt_event_InputEvent::CTRL_DOWN_MASK;
+    if (m & KMOD_ALT) ex |= java_awt_event_InputEvent::ALT_DOWN_MASK;
+    if (m & KMOD_GUI) ex |= java_awt_event_InputEvent::META_DOWN_MASK;
+    return ex;
+}
+
+jint keyMods() {
+    SDL_Keymod m = SDL_GetModState();
+    jint o = 0;
+    if (m & KMOD_SHIFT) o |= java_awt_event_InputEvent::SHIFT_MASK;
+    if (m & KMOD_CTRL) o |= java_awt_event_InputEvent::CTRL_MASK;
+    if (m & KMOD_ALT) o |= java_awt_event_InputEvent::ALT_MASK;
+    if (m & KMOD_GUI) o |= java_awt_event_InputEvent::META_MASK;
+    return o;
+}
+
+jint buttonsEx(Uint32 mask) {
+    jint ex = 0;
+    if (mask & SDL_BUTTON_LMASK) ex |= java_awt_event_InputEvent::BUTTON1_DOWN_MASK;
+    if (mask & SDL_BUTTON_MMASK) ex |= java_awt_event_InputEvent::BUTTON2_DOWN_MASK;
+    if (mask & SDL_BUTTON_RMASK) ex |= java_awt_event_InputEvent::BUTTON3_DOWN_MASK;
+    return ex;
+}
+
+// Old-style getModifiers() of a mouse event: the button that changed (or the held ones for drags).
+jint buttonMods(int sdlButton) {
+    switch (sdlButton) {
+        case SDL_BUTTON_LEFT: return java_awt_event_InputEvent::BUTTON1_MASK;
+        case SDL_BUTTON_MIDDLE: return java_awt_event_InputEvent::BUTTON2_MASK;
+        case SDL_BUTTON_RIGHT: return java_awt_event_InputEvent::BUTTON3_MASK;
+    }
+    return 0;
+}
+
+jint javaButton(int sdlButton) {
+    switch (sdlButton) {
+        case SDL_BUTTON_LEFT: return java_awt_event_MouseEvent::BUTTON1;
+        case SDL_BUTTON_MIDDLE: return java_awt_event_MouseEvent::BUTTON2;
+        case SDL_BUTTON_RIGHT: return java_awt_event_MouseEvent::BUTTON3;
+    }
+    return java_awt_event_MouseEvent::NOBUTTON;
+}
+
+// The component under (x, y) in window coordinates (the deepest child containing it), with x/y
+// made relative to it. The client only ever has a canvas in its frame.
+jext::java_awt_Component* hit(jext::java_awt_Window* w, int& x, int& y) {
+    jext::java_awt_Component* c = w;
+    for (;;) {
+        jext::java_awt_Container* ct = dynamic_cast<jext::java_awt_Container*>(c);
+        if (!ct) return c;
+        jext::java_awt_Component* next = nullptr;
+        std::vector<jvm::Ref<jext::java_awt_Component> > kids = ct->children();
+        for (size_t i = 0; i < kids.size(); ++i) {
+            jext::java_awt_Component* k = kids[i].get();
+            if (k->isVisible() && x >= k->getX() && y >= k->getY() && x < k->getX() + k->getWidth() && y < k->getY() + k->getHeight()) {
+                next = k;
+                break;
+            }
+        }
+        if (!next) return c;
+        x -= next->getX();
+        y -= next->getY();
+        c = next;
+    }
+}
+
+// The focus owner of a window: its first child (the canvas), or the window.
+jext::java_awt_Component* focusOwner(jext::java_awt_Window* w) {
+    std::vector<jvm::Ref<jext::java_awt_Component> > kids = w->children();
+    return kids.empty() ? static_cast<jext::java_awt_Component*>(w) : kids[0].get();
+}
+
+struct MouseTrack {
+    jext::java_awt_Component* over = nullptr;  // component the pointer is in (for enter/exit)
+    jext::java_awt_Component* pressedOn = nullptr;  // drag/release target while buttons are held
+    int pressX = 0, pressY = 0;
+    bool moved = false;
+};
+MouseTrack g_mouse;
+
+void mouseMotion(WindowState* ws, int wx, int wy) {
+    int x = wx, y = wy;
+    jext::java_awt_Component* c = hit(ws->owner, x, y);
+    if (c != g_mouse.over) {
+        if (g_mouse.over) {
+            g_mouse.over->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx() | buttonsEx(g_buttons), -1, -1, 0, false));
+        }
+        g_mouse.over = c;
+        c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_ENTERED, keyMods(), keyModsEx() | buttonsEx(g_buttons), x, y, 0, false));
+    }
+    if (g_buttons != 0 && g_mouse.pressedOn) {
+        // drags go to the component the press started on, in its coordinates
+        jext::java_awt_Component* t = g_mouse.pressedOn;
+        int dx = wx, dy = wy;
+        for (jext::java_awt_Component* p = t; p && p != ws->owner; p = p->getParent().get()) { dx -= p->getX(); dy -= p->getY(); }
+        g_mouse.moved = true;
+        jint mods = keyMods();
+        if (g_buttons & SDL_BUTTON_LMASK) mods |= java_awt_event_InputEvent::BUTTON1_MASK;
+        if (g_buttons & SDL_BUTTON_MMASK) mods |= java_awt_event_InputEvent::BUTTON2_MASK;
+        if (g_buttons & SDL_BUTTON_RMASK) mods |= java_awt_event_InputEvent::BUTTON3_MASK;
+        t->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_DRAGGED, mods, keyModsEx() | buttonsEx(g_buttons), dx, dy, 0, false));
+    } else {
+        c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_MOVED, keyMods(), keyModsEx(), x, y, 0, false));
+    }
+}
+
+void handleEvent(const SDL_Event& e) {
+    switch (e.type) {
+        case SDL_WINDOWEVENT: {
+            WindowState* ws = stateOf(e.window.windowID);
+            if (!ws) return;
+            switch (e.window.event) {
+                case SDL_WINDOWEVENT_CLOSE:
+                    ws->owner->dispatchWindow(jvm::jnew<jext::java_awt_event_WindowEvent>(jext::java_awt_event_WindowEvent::WINDOW_CLOSING));
+                    break;
+                case SDL_WINDOWEVENT_SIZE_CHANGED: {
+                    int w = e.window.data1, h = e.window.data2;
+                    {
+                        std::lock_guard<std::mutex> l(ws->lock);
+                        ws->width = w;
+                        ws->height = h;
+                        ws->pixels.assign((size_t)w * h, 0);
+                        ws->dirty = true;
+                    }
+                    ws->owner->resized(w, h);
+                    break;
+                }
+                case SDL_WINDOWEVENT_EXPOSED: {
+                    {
+                        std::lock_guard<std::mutex> l(ws->lock);
+                        ws->dirty = true;
+                    }
+                    std::vector<jvm::Ref<jext::java_awt_Component> > kids = ws->owner->children();
+                    for (size_t i = 0; i < kids.size(); ++i) kids[i]->paint(kids[i]->getGraphics());
+                    break;
+                }
+                case SDL_WINDOWEVENT_FOCUS_GAINED:
+                    focusOwner(ws->owner)->dispatchFocus(jvm::jnew<jext::java_awt_event_FocusEvent>(jext::java_awt_event_FocusEvent::FOCUS_GAINED));
+                    break;
+                case SDL_WINDOWEVENT_FOCUS_LOST:
+                    focusOwner(ws->owner)->dispatchFocus(jvm::jnew<jext::java_awt_event_FocusEvent>(jext::java_awt_event_FocusEvent::FOCUS_LOST));
+                    break;
+                case SDL_WINDOWEVENT_LEAVE:
+                    if (g_mouse.over) {
+                        g_mouse.over->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx(), -1, -1, 0, false));
+                        g_mouse.over = nullptr;
+                    }
+                    break;
+            }
+            break;
+        }
+        case SDL_KEYDOWN:
+        case SDL_KEYUP: {
+            WindowState* ws = stateOf(e.key.windowID);
+            if (!ws) return;
+            jext::java_awt_Component* c = focusOwner(ws->owner);
+            jint vk = vkOf(e.key.keysym.sym);
+            jchar cc = controlCharOf(e.key.keysym.sym);
+            jint id = e.type == SDL_KEYDOWN ? java_awt_event_KeyEvent::KEY_PRESSED : java_awt_event_KeyEvent::KEY_RELEASED;
+            jchar ch = cc != 0 ? cc : java_awt_event_KeyEvent::CHAR_UNDEFINED;
+            if (vk != java_awt_event_KeyEvent::VK_UNDEFINED)
+                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(id, keyMods(), keyModsEx(), vk, ch));
+            if (e.type == SDL_KEYDOWN && cc != 0)
+                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), java_awt_event_KeyEvent::VK_UNDEFINED, cc));
+            break;
+        }
+        case SDL_TEXTINPUT: {
+            WindowState* ws = stateOf(e.text.windowID);
+            if (!ws) return;
+            jext::java_awt_Component* c = focusOwner(ws->owner);
+            // UTF-8 -> UTF-16 code units, one KEY_TYPED each
+            const unsigned char* s = reinterpret_cast<const unsigned char*>(e.text.text);
+            while (*s) {
+                uint32_t cp;
+                int n;
+                if (*s < 0x80) { cp = *s; n = 1; }
+                else if ((*s & 0xE0) == 0xC0) { cp = *s & 0x1F; n = 2; }
+                else if ((*s & 0xF0) == 0xE0) { cp = *s & 0x0F; n = 3; }
+                else { cp = *s & 0x07; n = 4; }
+                for (int i = 1; i < n; ++i) {
+                    if ((s[i] & 0xC0) != 0x80) { n = i; break; }
+                    cp = (cp << 6) | (s[i] & 0x3F);
+                }
+                s += n;
+                if (cp >= 0x10000) {
+                    cp -= 0x10000;
+                    c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (jchar)(0xD800 + (cp >> 10))));
+                    cp = 0xDC00 + (cp & 0x3FF);
+                }
+                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (jchar)cp));
+            }
+            break;
+        }
+        case SDL_MOUSEMOTION: {
+            WindowState* ws = stateOf(e.motion.windowID);
+            if (!ws) return;
+            g_buttons = e.motion.state;
+            mouseMotion(ws, e.motion.x, e.motion.y);
+            break;
+        }
+        case SDL_MOUSEBUTTONDOWN:
+        case SDL_MOUSEBUTTONUP: {
+            WindowState* ws = stateOf(e.button.windowID);
+            if (!ws) return;
+            int x = e.button.x, y = e.button.y;
+            bool down = e.type == SDL_MOUSEBUTTONDOWN;
+            Uint32 bit = SDL_BUTTON(e.button.button);
+            jext::java_awt_Component* c;
+            if (down) {
+                c = hit(ws->owner, x, y);
+                if (g_buttons == 0) {
+                    g_mouse.pressedOn = c;
+                    g_mouse.pressX = x;
+                    g_mouse.pressY = y;
+                    g_mouse.moved = false;
+                }
+                g_buttons |= bit;
+            } else {
+                c = g_mouse.pressedOn ? g_mouse.pressedOn : hit(ws->owner, x, y);
+                for (jext::java_awt_Component* p = c; p && p != ws->owner; p = p->getParent().get()) { x -= p->getX(); y -= p->getY(); }
+                g_buttons &= ~bit;
+            }
+            // AWT: modifiersEx holds the buttons down *after* the event, getModifiers the button that changed
+            jint mods = keyMods() | buttonMods(e.button.button);
+            jint ex = keyModsEx() | buttonsEx(g_buttons);
+            jint jb = javaButton(e.button.button);
+            // Windows: the popup trigger is the right button's release
+            bool popup = !down && e.button.button == SDL_BUTTON_RIGHT;
+            c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(down ? java_awt_event_MouseEvent::MOUSE_PRESSED : java_awt_event_MouseEvent::MOUSE_RELEASED, mods, ex, x, y, jb, popup));
+            if (!down) {
+                if (!g_mouse.moved || (x == g_mouse.pressX && y == g_mouse.pressY))
+                    c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_CLICKED, mods, ex, x, y, jb, false));
+                if (g_buttons == 0) g_mouse.pressedOn = nullptr;
+            }
+            break;
+        }
+        case SDL_MOUSEWHEEL: {
+            WindowState* ws = stateOf(e.wheel.windowID);
+            if (!ws) return;
+            int x, y;
+            SDL_GetMouseState(&x, &y);
+            jext::java_awt_Component* c = hit(ws->owner, x, y);
+            int rot = e.wheel.y;
+            if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) rot = -rot;
+            if (rot != 0)
+                c->dispatchMouse(jvm::jnew<jext::java_awt_event_MouseWheelEvent>(keyMods(), keyModsEx() | buttonsEx(g_buttons), x, y, -rot));
+            break;
+        }
+    }
+}
+
+void runPosted() {
+    for (;;) {
+        std::function<void()> fn;
+        {
+            std::lock_guard<std::mutex> l(g_postLock);
+            if (g_posted.empty()) return;
+            fn = g_posted.front();
+            g_posted.pop_front();
+        }
+        fn();
+    }
+}
+
+} // namespace
+
+bool init() {
+    g_platformThread = std::this_thread::get_id();
+    SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_WINDOWS_DISABLE_THREAD_NAMING, "1");
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+        std::fprintf(stderr, "platform: SDL_Init failed: %s\n", SDL_GetError());
+        return false;
+    }
+    g_wakeEvent = SDL_RegisterEvents(1);
+    SDL_StartTextInput();
+    return true;
+}
+
+bool onPlatformThread() { return std::this_thread::get_id() == g_platformThread; }
+
+void post(const std::function<void()>& fn) {
+    if (onPlatformThread()) { fn(); return; }
+    {
+        std::lock_guard<std::mutex> l(g_postLock);
+        g_posted.push_back(fn);
+    }
+    g_wakePending.store(false);
+    wake();
+}
+
+namespace { std::atomic<int> g_exitCode(-1); }
+
+int runEventLoop() {
+    while (g_exitCode.load() < 0) {
+        SDL_Event e;
+        if (SDL_WaitEventTimeout(&e, 16)) {
+            do {
+                if (e.type == g_wakeEvent) g_wakePending.store(false);
+                else if (e.type == SDL_QUIT) { /* windows close individually through WINDOW_CLOSING */ }
+                else handleEvent(e);
+            } while (SDL_PollEvent(&e));
+        }
+        runPosted();
+        std::vector<WindowState*> ws;
+        {
+            std::lock_guard<std::mutex> l(g_windowsLock);
+            ws = g_windows;
+        }
+        for (size_t i = 0; i < ws.size(); ++i) presentWindow(ws[i]);
+    }
+    return g_exitCode.load();
+}
+
+void exit(int code) {
+    std::fflush(stdout);
+    std::fflush(stderr);
+    std::_Exit(code);
+}
+
+jint displayRefreshRate() {
+    SDL_DisplayMode m;
+    if (SDL_GetCurrentDisplayMode(0, &m) == 0 && m.refresh_rate > 0) return m.refresh_rate;
+    return 0;
+}
+
+bool getProperty(const std::string& key, std::string& out) { return jvm::getProperty(key, out); }
+void setProperty(const std::string& key, const std::string& value) { jvm::setProperty(key, value); }
+bool getEnv(const std::string& key, std::string& out) { return jvm::getEnv(key, out); }
+
+} // namespace platform
+
+// ---- jext implementations ----------------------------------------------------------------------
+
+namespace jext {
+
+// C++11: out-of-line definitions of the constants (they are ODR-used when passed by reference)
+constexpr jint java_awt_event_FocusEvent::FOCUS_GAINED;
+constexpr jint java_awt_event_FocusEvent::FOCUS_LOST;
+constexpr jint java_awt_event_WindowEvent::WINDOW_CLOSING;
+constexpr jint java_awt_event_InputEvent::SHIFT_MASK;
+constexpr jint java_awt_event_InputEvent::CTRL_MASK;
+constexpr jint java_awt_event_InputEvent::META_MASK;
+constexpr jint java_awt_event_InputEvent::ALT_MASK;
+constexpr jint java_awt_event_InputEvent::BUTTON1_MASK;
+constexpr jint java_awt_event_InputEvent::BUTTON2_MASK;
+constexpr jint java_awt_event_InputEvent::BUTTON3_MASK;
+constexpr jint java_awt_event_InputEvent::SHIFT_DOWN_MASK;
+constexpr jint java_awt_event_InputEvent::CTRL_DOWN_MASK;
+constexpr jint java_awt_event_InputEvent::META_DOWN_MASK;
+constexpr jint java_awt_event_InputEvent::ALT_DOWN_MASK;
+constexpr jint java_awt_event_InputEvent::BUTTON1_DOWN_MASK;
+constexpr jint java_awt_event_InputEvent::BUTTON2_DOWN_MASK;
+constexpr jint java_awt_event_InputEvent::BUTTON3_DOWN_MASK;
+constexpr jint java_awt_event_KeyEvent::KEY_TYPED;
+constexpr jint java_awt_event_KeyEvent::KEY_PRESSED;
+constexpr jint java_awt_event_KeyEvent::KEY_RELEASED;
+constexpr jchar java_awt_event_KeyEvent::CHAR_UNDEFINED;
+constexpr jint java_awt_event_KeyEvent::VK_UNDEFINED;
+constexpr jint java_awt_event_KeyEvent::VK_BACK_SPACE;
+constexpr jint java_awt_event_KeyEvent::VK_TAB;
+constexpr jint java_awt_event_KeyEvent::VK_ENTER;
+constexpr jint java_awt_event_KeyEvent::VK_SHIFT;
+constexpr jint java_awt_event_KeyEvent::VK_CONTROL;
+constexpr jint java_awt_event_KeyEvent::VK_ALT;
+constexpr jint java_awt_event_KeyEvent::VK_PAUSE;
+constexpr jint java_awt_event_KeyEvent::VK_CAPS_LOCK;
+constexpr jint java_awt_event_KeyEvent::VK_ESCAPE;
+constexpr jint java_awt_event_KeyEvent::VK_SPACE;
+constexpr jint java_awt_event_KeyEvent::VK_PAGE_UP;
+constexpr jint java_awt_event_KeyEvent::VK_PAGE_DOWN;
+constexpr jint java_awt_event_KeyEvent::VK_END;
+constexpr jint java_awt_event_KeyEvent::VK_HOME;
+constexpr jint java_awt_event_KeyEvent::VK_LEFT;
+constexpr jint java_awt_event_KeyEvent::VK_UP;
+constexpr jint java_awt_event_KeyEvent::VK_RIGHT;
+constexpr jint java_awt_event_KeyEvent::VK_DOWN;
+constexpr jint java_awt_event_KeyEvent::VK_COMMA;
+constexpr jint java_awt_event_KeyEvent::VK_MINUS;
+constexpr jint java_awt_event_KeyEvent::VK_PERIOD;
+constexpr jint java_awt_event_KeyEvent::VK_SLASH;
+constexpr jint java_awt_event_KeyEvent::VK_0;
+constexpr jint java_awt_event_KeyEvent::VK_SEMICOLON;
+constexpr jint java_awt_event_KeyEvent::VK_EQUALS;
+constexpr jint java_awt_event_KeyEvent::VK_A;
+constexpr jint java_awt_event_KeyEvent::VK_OPEN_BRACKET;
+constexpr jint java_awt_event_KeyEvent::VK_BACK_SLASH;
+constexpr jint java_awt_event_KeyEvent::VK_CLOSE_BRACKET;
+constexpr jint java_awt_event_KeyEvent::VK_NUMPAD0;
+constexpr jint java_awt_event_KeyEvent::VK_MULTIPLY;
+constexpr jint java_awt_event_KeyEvent::VK_ADD;
+constexpr jint java_awt_event_KeyEvent::VK_SEPARATOR;
+constexpr jint java_awt_event_KeyEvent::VK_SUBTRACT;
+constexpr jint java_awt_event_KeyEvent::VK_DECIMAL;
+constexpr jint java_awt_event_KeyEvent::VK_DIVIDE;
+constexpr jint java_awt_event_KeyEvent::VK_F1;
+constexpr jint java_awt_event_KeyEvent::VK_DELETE;
+constexpr jint java_awt_event_KeyEvent::VK_NUM_LOCK;
+constexpr jint java_awt_event_KeyEvent::VK_SCROLL_LOCK;
+constexpr jint java_awt_event_KeyEvent::VK_PRINTSCREEN;
+constexpr jint java_awt_event_KeyEvent::VK_INSERT;
+constexpr jint java_awt_event_KeyEvent::VK_META;
+constexpr jint java_awt_event_KeyEvent::VK_BACK_QUOTE;
+constexpr jint java_awt_event_KeyEvent::VK_QUOTE;
+constexpr jint java_awt_event_KeyEvent::VK_NUMBER_SIGN;
+constexpr jint java_awt_event_KeyEvent::VK_WINDOWS;
+constexpr jint java_awt_event_KeyEvent::VK_CONTEXT_MENU;
+constexpr jint java_awt_event_MouseEvent::MOUSE_CLICKED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_PRESSED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_RELEASED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_MOVED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_ENTERED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_EXITED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_DRAGGED;
+constexpr jint java_awt_event_MouseEvent::MOUSE_WHEEL;
+constexpr jint java_awt_event_MouseEvent::NOBUTTON;
+constexpr jint java_awt_event_MouseEvent::BUTTON1;
+constexpr jint java_awt_event_MouseEvent::BUTTON2;
+constexpr jint java_awt_event_MouseEvent::BUTTON3;
+
+// java.lang.Thread
+
+struct java_lang_Thread::Impl {
+    std::mutex m;
+    std::condition_variable cv;
+};
+
+java_lang_Thread::~java_lang_Thread() { delete impl_; }
+
+void java_lang_Thread::start() {
+    if (started_) throw jvm::IllegalStateException("IllegalThreadStateException");
+    started_ = true;
+    impl_ = new Impl();
+    alive_ = true;
+    retain();  // the running thread holds a reference to its Thread
+    std::thread t([this]() {
+        try {
+            if (target_) target_->run();
+        } catch (const jvm::Throwable& e) {
+            std::fprintf(stderr, "Exception in thread: %s\n", e.what());
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "Exception in thread: %s\n", e.what());
+        }
+        {
+            std::lock_guard<std::mutex> l(impl_->m);
+            alive_ = false;
+        }
+        impl_->cv.notify_all();
+        release();
+    });
+    t.detach();
+}
+
+void java_lang_Thread::join() {
+    if (!impl_) return;
+    std::unique_lock<std::mutex> l(impl_->m);
+    impl_->cv.wait(l, [this] { return !alive_.load(); });
+}
+
+void java_lang_Thread::yield_() { std::this_thread::yield(); }
+
+void java_lang_Thread::sleep(jlong millis) {
+    if (millis > 0) std::this_thread::sleep_for(std::chrono::milliseconds(millis));
+}
+
+// java.awt.Component
+
+jvm::Ref<java_awt_Container> java_awt_Component::getParent() const { return jvm::Ref<java_awt_Container>(parent_); }
+
+java_awt_Window* java_awt_Component::windowOf() {
+    for (java_awt_Component* c = this; c; c = c->parent_) {
+        java_awt_Window* w = dynamic_cast<java_awt_Window*>(c);
+        if (w) return w;
+    }
+    return nullptr;
+}
+
+void java_awt_Component::dispatchKey(const jvm::Ref<java_awt_event_KeyEvent>& e) {
+    std::vector<jvm::Ref<java_awt_event_KeyListener> > ls = snapshot(keyListeners_);
+    for (size_t i = 0; i < ls.size(); ++i) {
+        switch (e->getID()) {
+            case java_awt_event_KeyEvent::KEY_PRESSED: ls[i]->keyPressed(e); break;
+            case java_awt_event_KeyEvent::KEY_RELEASED: ls[i]->keyReleased(e); break;
+            case java_awt_event_KeyEvent::KEY_TYPED: ls[i]->keyTyped(e); break;
+        }
+    }
+}
+
+void java_awt_Component::dispatchMouse(const jvm::Ref<java_awt_event_MouseEvent>& e) {
+    jint id = e->getID();
+    if (id == java_awt_event_MouseEvent::MOUSE_WHEEL) {
+        jvm::Ref<java_awt_event_MouseWheelEvent> we = jvm::jcast<java_awt_event_MouseWheelEvent>(e);
+        std::vector<jvm::Ref<java_awt_event_MouseWheelListener> > ls = snapshot(wheelListeners_);
+        for (size_t i = 0; i < ls.size(); ++i) ls[i]->mouseWheelMoved(we);
+        return;
+    }
+    if (id == java_awt_event_MouseEvent::MOUSE_MOVED || id == java_awt_event_MouseEvent::MOUSE_DRAGGED) {
+        std::vector<jvm::Ref<java_awt_event_MouseMotionListener> > ls = snapshot(motionListeners_);
+        for (size_t i = 0; i < ls.size(); ++i) {
+            if (id == java_awt_event_MouseEvent::MOUSE_MOVED) ls[i]->mouseMoved(e);
+            else ls[i]->mouseDragged(e);
+        }
+        return;
+    }
+    std::vector<jvm::Ref<java_awt_event_MouseListener> > ls = snapshot(mouseListeners_);
+    for (size_t i = 0; i < ls.size(); ++i) {
+        switch (id) {
+            case java_awt_event_MouseEvent::MOUSE_PRESSED: ls[i]->mousePressed(e); break;
+            case java_awt_event_MouseEvent::MOUSE_RELEASED: ls[i]->mouseReleased(e); break;
+            case java_awt_event_MouseEvent::MOUSE_CLICKED: ls[i]->mouseClicked(e); break;
+            case java_awt_event_MouseEvent::MOUSE_ENTERED: ls[i]->mouseEntered(e); break;
+            case java_awt_event_MouseEvent::MOUSE_EXITED: ls[i]->mouseExited(e); break;
+        }
+    }
+}
+
+void java_awt_Component::dispatchFocus(const jvm::Ref<java_awt_event_FocusEvent>& e) {
+    std::vector<jvm::Ref<java_awt_event_FocusListener> > ls = snapshot(focusListeners_);
+    for (size_t i = 0; i < ls.size(); ++i) {
+        if (e->getID() == java_awt_event_FocusEvent::FOCUS_GAINED) ls[i]->focusGained(e);
+        else ls[i]->focusLost(e);
+    }
+}
+
+// java.awt.Container
+
+void java_awt_Container::add(jvm::Ref<java_awt_Component> c) {
+    if (!c) return;
+    {
+        std::lock_guard<std::recursive_mutex> l(lock_);
+        children_.push_back(c);
+    }
+    c->parent_ = this;
+}
+
+void java_awt_Container::remove(jvm::Ref<java_awt_Component> c) {
+    if (!c) return;
+    {
+        std::lock_guard<std::recursive_mutex> l(lock_);
+        for (size_t i = 0; i < children_.size(); ++i)
+            if (children_[i] == c) { children_.erase(children_.begin() + i); break; }
+    }
+    if (c->parent_ == this) c->parent_ = nullptr;
+}
+
+// java.awt.Window / Frame
+
+java_awt_Window::java_awt_Window() : state_(new platform::WindowState()) {
+    state_->owner = this;
+    visible_ = false;
+    std::lock_guard<std::mutex> l(platform::g_windowsLock);
+    platform::g_windows.push_back(state_);
+}
+
+java_awt_Window::~java_awt_Window() {
+    platform::WindowState* ws = state_;
+    {
+        std::lock_guard<std::mutex> l(platform::g_windowsLock);
+        platform::g_windows.erase(std::remove(platform::g_windows.begin(), platform::g_windows.end(), ws), platform::g_windows.end());
+    }
+    platform::post([ws]() {
+        if (ws->texture) SDL_DestroyTexture(ws->texture);
+        if (ws->renderer) SDL_DestroyRenderer(ws->renderer);
+        if (ws->window) SDL_DestroyWindow(ws->window);
+        delete ws;
+    });
+}
+
+void java_awt_Window::setSize(jint width, jint height) {
+    java_awt_Component::setSize(width, height);
+    platform::WindowState* ws = state_;
+    platform::callOnPlatform([ws, width, height]() {
+        if (ws->window) SDL_SetWindowSize(ws->window, width, height);
+        std::lock_guard<std::mutex> l(ws->lock);
+        if (ws->width != width || ws->height != height || ws->pixels.empty()) {
+            ws->width = width;
+            ws->height = height;
+            ws->pixels.assign((size_t)width * height, 0);
+            ws->dirty = true;
+        }
+    });
+}
+
+void java_awt_Window::setVisible(jboolean visible) {
+    java_awt_Component::setVisible(visible);
+    platform::WindowState* ws = state_;
+    platform::callOnPlatform([ws, visible]() {
+        if (visible) {
+            platform::ensureWindow(ws);
+            if (ws->window) SDL_ShowWindow(ws->window);
+        } else if (ws->window) {
+            SDL_HideWindow(ws->window);
+        }
+    });
+    if (visible) {
+        int w = 0, h = 0;
+        platform::callOnPlatform([ws, &w, &h]() { if (ws->window) SDL_GetWindowSize(ws->window, &w, &h); });
+        if (w > 0) resized(w, h);
+    }
+}
+
+void java_awt_Window::toFront() {
+    platform::WindowState* ws = state_;
+    platform::post([ws]() { if (ws->window) SDL_RaiseWindow(ws->window); });
+}
+
+void java_awt_Window::setLocationRelativeTo(std::nullptr_t) {
+    platform::WindowState* ws = state_;
+    platform::post([ws]() { if (ws->window) SDL_SetWindowPosition(ws->window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED); });
+}
+
+void java_awt_Window::dispose() { setVisible(false); }
+
+void java_awt_Window::dispatchWindow(const jvm::Ref<java_awt_event_WindowEvent>& e) {
+    std::vector<jvm::Ref<java_awt_event_WindowListener> > ls = snapshot(windowListeners_);
+    for (size_t i = 0; i < ls.size(); ++i) {
+        if (e->getID() == java_awt_event_WindowEvent::WINDOW_CLOSING) ls[i]->windowClosing(e);
+    }
+}
+
+void java_awt_Frame::setTitle(const jvm::String& title) {
+    platform::WindowState* ws = state_;
+    {
+        std::lock_guard<std::mutex> l(ws->lock);
+        if (ws->title == title) return;
+        ws->title = title;
+    }
+    platform::post([ws, title]() { if (ws->window) SDL_SetWindowTitle(ws->window, title.c_str()); });
+}
+
+void java_awt_Frame::setResizable(jboolean resizable) {
+    platform::WindowState* ws = state_;
+    ws->resizable = resizable;
+    platform::post([ws, resizable]() { if (ws->window) SDL_SetWindowResizable(ws->window, resizable ? SDL_TRUE : SDL_FALSE); });
+}
+
+void java_awt_Frame::setUndecorated(jboolean undecorated) {
+    platform::WindowState* ws = state_;
+    platform::post([ws, undecorated]() { if (ws->window) SDL_SetWindowBordered(ws->window, undecorated ? SDL_FALSE : SDL_TRUE); });
+}
+
+// java.awt.Graphics
+
+namespace {
+// Window-space origin of a component.
+bool originOf(java_awt_Component* c, java_awt_Window*& w, int& ox, int& oy) {
+    ox = oy = 0;
+    for (java_awt_Component* p = c; p; p = p->getParent().get()) {
+        w = dynamic_cast<java_awt_Window*>(p);
+        if (w) return true;
+        ox += p->getX();
+        oy += p->getY();
+    }
+    return false;
+}
+}
+
+void java_awt_Graphics::clipRect(jint x, jint y, jint width, jint height) {
+    if (clipW < 0) { setClip(x, y, width, height); return; }
+    jint x0 = std::max(clipX, x), y0 = std::max(clipY, y);
+    jint x1 = std::min(clipX + clipW, x + width), y1 = std::min(clipY + clipH, y + height);
+    setClip(x0, y0, std::max(0, x1 - x0), std::max(0, y1 - y0));
+}
+
+void java_awt_Graphics::drawPixels(const jint* pixels, jint width, jint height, jint x, jint y) {
+    java_awt_Window* w = nullptr;
+    int ox, oy;
+    if (!target_ || !originOf(target_, w, ox, oy)) return;
+    platform::WindowState* ws = w->state();
+    // clip in target coordinates: the target's bounds and the graphics clip
+    jint cx0 = 0, cy0 = 0, cx1 = target_ == w ? 1 << 30 : target_->getWidth(), cy1 = target_ == w ? 1 << 30 : target_->getHeight();
+    if (clipW >= 0) {
+        cx0 = std::max(cx0, clipX); cy0 = std::max(cy0, clipY);
+        cx1 = std::min(cx1, clipX + clipW); cy1 = std::min(cy1, clipY + clipH);
+    }
+    std::lock_guard<std::mutex> l(ws->lock);
+    int x0 = std::max(x, cx0), y0 = std::max(y, cy0);
+    int x1 = std::min(x + width, cx1), y1 = std::min(y + height, cy1);
+    // to window space, clipped to the window
+    x0 = std::max(x0 + ox, 0) - ox; y0 = std::max(y0 + oy, 0) - oy;
+    x1 = std::min(x1 + ox, ws->width) - ox; y1 = std::min(y1 + oy, ws->height) - oy;
+    if (x0 >= x1 || y0 >= y1) return;
+    for (int row = y0; row < y1; ++row) {
+        const jint* src = pixels + (size_t)(row - y) * width + (x0 - x);
+        uint32_t* dst = ws->pixels.data() + (size_t)(row + oy) * ws->width + (x0 + ox);
+        std::memcpy(dst, src, (size_t)(x1 - x0) * 4);
+    }
+    ws->dirty = true;
+    platform::wake();
+}
+
+void java_awt_Graphics::fillRect(jint x, jint y, jint width, jint height) {
+    java_awt_Window* w = nullptr;
+    int ox, oy;
+    if (!target_ || !originOf(target_, w, ox, oy)) return;
+    platform::WindowState* ws = w->state();
+    std::lock_guard<std::mutex> l(ws->lock);
+    int x0 = std::max(x + ox, 0), y0 = std::max(y + oy, 0);
+    int x1 = std::min(x + width + ox, ws->width), y1 = std::min(y + height + oy, ws->height);
+    for (int row = y0; row < y1; ++row)
+        std::fill(ws->pixels.begin() + (size_t)row * ws->width + x0, ws->pixels.begin() + (size_t)row * ws->width + x1, 0u);
+    if (x0 < x1 && y0 < y1) {
+        ws->dirty = true;
+        platform::wake();
+    }
+}
+
+} // namespace jext

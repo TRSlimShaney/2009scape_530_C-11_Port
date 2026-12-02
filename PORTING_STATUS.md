@@ -25,7 +25,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Buffer | yes | 65/66 | yes | yes |  |
 | BufferedFile | yes | 11/11 | yes | yes |  |
 | BufferedImageFrameBuffer | yes | 2/5 | yes |  |  |
-| BufferedSocket | yes | 4/11 | yes |  |  |
+| BufferedSocket | yes | 6/11 | yes |  |  |
 | ByteArray | yes | 5/5 | yes | yes |  |
 | ByteArrayNode | yes | 2/2 | yes |  |  |
 | ByteArrayNodeSecondary | yes | 2/2 | yes |  |  |
@@ -48,17 +48,17 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ColorUtils | yes | 12/12 | yes |  |  |
 | Component | yes | 17/18 | yes |  |  |
 | ComponentPointer | yes | 2/2 | yes |  |  |
-| CreateManager | yes | 5/6 | yes |  |  |
+| CreateManager | yes | 6/6 | yes |  |  |
 | Cross | yes | 2/2 | yes |  |  |
-| Cs1ScriptRunner | yes | 15/17 | yes |  |  |
+| Cs1ScriptRunner | yes | 16/17 | yes |  |  |
 | CursorManager | yes | 1/5 | yes |  |  |
 | CursorType | yes | 5/5 | yes |  |  |
 | CursorTypeList | yes | 8/8 | yes |  |  |
-| DateUtil | yes | 2/4 | yes |  |  |
+| DateUtil | yes | 4/4 | yes |  |  |
 | DeadClass | yes | 3/3 | yes |  |  |
 | DelayedStateChange | yes | 36/36 | yes |  |  |
 | DirectByteArray | yes | 4/4 | yes | yes |  |
-| DisplayMode | yes | 5/9 | yes |  |  |
+| DisplayMode | yes | 7/9 | yes |  |  |
 | Entity | yes | 5/5 | yes |  |  |
 | EnumStringEntry | yes | 2/2 | yes |  |  |
 | EnumType | yes | 11/11 | yes |  |  |
@@ -81,8 +81,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | FrameBuffer | yes | 4/4 | yes |  |  |
 | FriendsList | yes | 8/8 | yes |  |  |
 | FullScreenManager | yes | 1/6 | yes |  |  |
-| GameCanvas | yes | 2/4 | yes |  |  |
-| GameShell | yes | 24/43 | yes |  |  |
+| GameCanvas | yes | 4/4 | yes |  |  |
+| GameShell | yes | 27/43 | yes |  |  |
 | GlAlphaSprite | yes | 3/4 | yes |  |  |
 | GlBoundingBox | yes | 2/2 | yes |  |  |
 | GlBuffer | yes | 2/2 | yes |  |  |
@@ -92,13 +92,13 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | GlModel | yes | 56/61 | yes |  |  |
 | GlModelRecoloring | yes | 2/2 | yes |  |  |
 | GlRaster | yes | 2/15 | yes |  |  |
-| GlRenderer | yes | 15/45 | yes |  |  |
+| GlRenderer | yes | 16/45 | yes |  |  |
 | GlSolidColorTexture | yes | 2/4 | yes |  |  |
 | GlSprite | yes | 3/19 | yes |  |  |
 | GlTexture | yes | 6/8 | yes |  |  |
 | GlTile | yes | 6/8 | yes |  |  |
 | GlVertexBufferObject | yes | 2/9 | yes |  |  |
-| GlobalConfig | yes | 2/3 | yes |  |  |
+| GlobalConfig | yes | 3/3 | yes |  |  |
 | GlobalJsonConfig | yes | 2/3 | yes |  |  |
 | GoSubFrame | yes | 2/2 | yes |  |  |
 | GroundDecor | yes | 2/2 | yes |  |  |
@@ -125,11 +125,11 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | IsaacRandom | yes | 5/5 | yes | yes |  |
 | JagString | yes | 62/69 | yes | yes |  |
 | JavaAudioChannel | yes | 2/8 | yes |  |  |
-| JavaMouseWheel | yes | 3/6 | yes |  |  |
+| JavaMouseWheel | yes | 6/6 | yes |  |  |
 | Js5 | yes | 32/32 | yes | yes |  |
-| Js5CacheQueue | yes | 3/8 | yes |  |  |
+| Js5CacheQueue | yes | 8/8 | yes |  |  |
 | Js5CacheRequest | yes | 4/4 | yes |  |  |
-| Js5CachedResourceProvider | yes | 13/15 | yes |  |  |
+| Js5CachedResourceProvider | yes | 15/15 | yes |  |  |
 | Js5Compression | yes | 4/4 | yes | yes |  |
 | Js5GlTextureProvider | yes | 21/21 | yes |  |  |
 | Js5Index | yes | 3/3 | yes | yes |  |
@@ -139,13 +139,13 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Js5QuickChatCommandDecoder | yes | 3/3 | yes |  |  |
 | Js5Request | yes | 2/2 | yes |  |  |
 | Js5ResourceProvider | yes | 2/2 | yes |  |  |
-| Keyboard | yes | 9/17 | yes |  |  |
+| Keyboard | yes | 16/17 | yes |  |  |
 | LangUtils | yes | 4/4 | yes |  |  |
 | Light | yes | 8/8 | yes |  |  |
 | LightMesh | yes | 5/7 | yes |  |  |
 | LightType | yes | 4/4 | yes |  |  |
 | LightTypeList | yes | 8/8 | yes |  |  |
-| LightingManager | yes | 15/20 | yes |  |  |
+| LightingManager | yes | 16/20 | yes |  |  |
 | LinkedList | yes | 10/10 | yes | yes |  |
 | LiquidMaterialRenderer | yes | 4/10 | yes |  |  |
 | LoadingBar | yes | 3/3 | yes |  |  |
@@ -155,7 +155,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | LocType | yes | 16/16 | yes |  |  |
 | LocTypeList | yes | 11/11 | yes |  |  |
 | LocalizedText | yes | 6/6 | yes |  |  |
-| LoginManager | yes | 20/25 | yes |  |  |
+| LoginManager | yes | 25/25 | yes |  |  |
 | LongNode | yes | 2/2 | yes |  |  |
 | LruHashTable | yes | 7/7 | yes | yes |  |
 | Map | yes | 5/5 | yes |  |  |
@@ -178,13 +178,13 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MiniMap | yes | 12/12 | yes |  |  |
 | MiniMenu | yes | 23/26 | yes |  |  |
 | MixerListener | yes | 2/2 | yes |  |  |
-| MixerPcmStream | yes | 13/15 | yes |  |  |
+| MixerPcmStream | yes | 15/15 | yes |  |  |
 | Model | yes | 11/11 | yes |  |  |
 | MonochromeImageCache | yes | 7/7 | yes |  |  |
 | MonochromeImageCacheEntry | yes | 2/2 | yes |  |  |
 | MonotonicClock | yes | 3/3 | yes |  |  |
-| Mouse | yes | 10/18 | yes |  |  |
-| MouseRecorder | yes | 1/3 | yes |  |  |
+| Mouse | yes | 18/18 | yes |  |  |
+| MouseRecorder | yes | 2/3 | yes |  |  |
 | MouseWheel | yes | 3/3 | yes |  |  |
 | MsiType | yes | 5/5 | yes |  |  |
 | MsiTypeList | yes | 8/8 | yes |  |  |
@@ -223,7 +223,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | PrivilegedRequest | yes | 2/2 | yes |  |  |
 | ProjAnim | yes | 8/8 | yes |  |  |
 | ProjAnimNode | yes | 2/2 | yes |  |  |
-| Protocol | yes | 27/30 | yes |  |  |
+| Protocol | yes | 29/30 | yes |  |  |
 | QuickChatCatType | yes | 8/8 | yes |  |  |
 | QuickChatCatTypeList | yes | 5/5 | yes |  |  |
 | QuickChatCommandDecoder | yes | 1/1 | yes |  |  |
@@ -238,9 +238,9 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ReflectionCheck | yes | 4/7 | yes |  |  |
 | RidgedNoiseGenerator | yes | 6/6 | yes |  |  |
 | RidgedNoiseTexture | yes | 4/4 | yes |  |  |
-| SceneGraph | yes | 76/81 | yes |  |  |
+| SceneGraph | yes | 78/81 | yes |  |  |
 | Scenery | yes | 2/2 | yes |  |  |
-| ScriptRunner | yes | 30/38 | yes |  |  |
+| ScriptRunner | yes | 35/38 | yes |  |  |
 | SecondaryHashTable | yes | 2/2 | yes |  |  |
 | SecondaryLinkedList | yes | 9/9 | yes | yes |  |
 | SecondaryNode | yes | 3/3 | yes | yes |  |
@@ -252,7 +252,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ShadowManager | yes | 18/19 | yes |  |  |
 | ShadowModelList | yes | 7/7 | yes |  |  |
 | ShapedTile | yes | 3/3 | yes |  |  |
-| SignLink | yes | 13/25 | yes |  |  |
+| SignLink | yes | 15/25 | yes |  |  |
 | SignLinkAudioChannel | yes | 8/8 | yes |  |  |
 | SlotAnimation | yes | 2/2 | yes |  |  |
 | SoftLruHashTable | yes | 9/9 | yes |  |  |
@@ -261,7 +261,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SoftwareAlphaSprite | yes | 17/17 | yes |  |  |
 | SoftwareFont | yes | 10/10 | yes |  |  |
 | SoftwareIndexedSprite | yes | 15/15 | yes |  |  |
-| SoftwareModel | yes | 38/41 | yes |  |  |
+| SoftwareModel | yes | 41/41 | yes |  |  |
 | SoftwareRaster | yes | 26/26 | yes |  |  |
 | SoftwareSprite | yes | 31/31 | yes |  |  |
 | Song | yes | 5/5 | yes |  |  |
@@ -336,7 +336,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | TextureOpWaveInterference | yes | 7/7 | yes |  |  |
 | TextureOpWaveform | yes | 5/5 | yes |  |  |
 | TextureProvider | yes | 1/1 | yes |  |  |
-| ThreadUtils | yes | 3/4 | yes |  |  |
+| ThreadUtils | yes | 4/4 | yes |  |  |
 | Tile | yes | 2/2 | yes |  |  |
 | Timer | yes | 3/3 | yes |  |  |
 | TitleScreen | yes | 8/8 | yes |  |  |
@@ -347,7 +347,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | VarbitType | yes | 4/4 | yes |  |  |
 | VarbitTypeList | yes | 10/10 | yes |  |  |
 | VarcDomain | yes | 3/3 | yes |  |  |
-| VarpDomain | yes | 10/11 | yes |  |  |
+| VarpDomain | yes | 11/11 | yes |  |  |
 | VarpType | yes | 4/4 | yes |  |  |
 | VarpTypeList | yes | 8/8 | yes |  |  |
 | VertexNormal | yes | 3/3 | yes |  |  |
@@ -363,10 +363,10 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | WordPack | yes | 5/5 | yes |  |  |
 | World | yes | 3/3 | yes |  |  |
 | WorldInfo | yes | 2/2 | yes |  |  |
-| WorldList | yes | 13/15 | yes |  |  |
-| WorldMap | yes | 35/38 | yes |  |  |
-| WorldMapFont | yes | 9/12 | yes |  |  |
-| client | yes | 17/30 | yes |  |  |
+| WorldList | yes | 14/15 | yes |  |  |
+| WorldMap | yes | 38/38 | yes |  |  |
+| WorldMapFont | yes | 10/12 | yes |  |  |
+| client | yes | 23/30 | yes |  |  |
 
 ## Verification notes
 

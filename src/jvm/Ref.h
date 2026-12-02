@@ -80,6 +80,10 @@ std::unique_ptr<T> make_unique(Args&&... args) {
 template <typename T> inline T* rawPtr(const Ref<T>& r) { return r.get(); }
 template <typename T> inline T* rawPtr(T* p) { return p; }
 
+// The Java monitor of a reference (synchronized on an object of a class without a monitor member)
+template <typename T> inline Monitor& monitorOf(const Ref<T>& r) { return r->javaMonitor(); }
+template <typename T> inline Monitor& monitorOf(T* p) { if (!p) throw NullPointerException(); return p->javaMonitor(); }
+
 } // namespace jvm
 
 #endif

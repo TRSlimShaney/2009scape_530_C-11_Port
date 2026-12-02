@@ -41,23 +41,18 @@ VarpDomain::~VarpDomain() {
 
 // client!nh.a (BII)V
 void VarpDomain::set(jint value, jint id) {
-    RT4_NOT_PORTED("VarpDomain.set(int, int)");
-    /* Java:
-    {
-        PluginRepository.OnVarpUpdate(id, value);
-
-        if (id > varp.length) return;
-
-        varp[id] = value;
-        LongNode node = (LongNode) pendingVarpTimers.get(id);
-        if (node == null) {
-            node = new LongNode(4611686018427387905L);
-            pendingVarpTimers.put(node, id);
-        } else if (node.value != 4611686018427387905L) {
-            node.value = MonotonicClock.currentTimeMillis() + 500L | 0x4000000000000000L;
-        }
+    (void)0;
+    if (id > VarpDomain::varp.length()) {
+        return;
     }
-    */
+    VarpDomain::varp[id] = value;
+    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(VarpDomain::pendingVarpTimers->get((jlong)id));
+    if (node == nullptr) {
+        node = jvm::jnew<LongNode>(INT64_C(4611686018427387905));
+        VarpDomain::pendingVarpTimers->put(node, (jlong)id);
+    } else if (node->value != INT64_C(4611686018427387905)) {
+        node->value = (MonotonicClock::currentTimeMillis() + INT64_C(500)) | INT64_C(4611686018427387904);
+    }
 }
 
 // client!aj.i (I)V

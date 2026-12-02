@@ -1,0 +1,295 @@
+# JDK members with a C++ implementation; see the API table section in Java2Cpp.java for the format.
+
+# ---- java.lang.Thread / Runnable (platform/jext.h)
+new    java.lang.Thread (java.lang.Runnable)
+method java.lang.Thread start() void
+method java.lang.Thread join() void
+method java.lang.Thread setDaemon(boolean) void
+method java.lang.Thread setPriority(int) void
+method java.lang.Thread isAlive() boolean
+method java.lang.Thread interrupt() void
+static java.lang.Thread sleep(long) void
+static java.lang.Thread yield() void = jext::java_lang_Thread::yield_()
+method java.lang.Runnable run() void
+
+# ---- AWT subset (platform/jext.h)
+field  java.awt.Dimension width int
+field  java.awt.Dimension height int
+field  java.awt.Insets top int
+field  java.awt.Insets left int
+field  java.awt.Insets bottom int
+field  java.awt.Insets right int
+new    java.awt.Point (int, int)
+field  java.awt.Point x int
+field  java.awt.Point y int
+field  java.awt.Rectangle x int
+field  java.awt.Rectangle y int
+field  java.awt.Rectangle width int
+field  java.awt.Rectangle height int
+method java.awt.Graphics getClipBounds() java.awt.Rectangle
+method java.awt.Graphics dispose() void
+method java.awt.Component setSize(int, int) void
+method java.awt.Component setLocation(int, int) void
+method java.awt.Component setVisible(boolean) void
+method java.awt.Component isVisible() boolean
+method java.awt.Component isShowing() boolean
+method java.awt.Component isDisplayable() boolean
+method java.awt.Component getSize() java.awt.Dimension
+method java.awt.Component getWidth() int
+method java.awt.Component getHeight() int
+method java.awt.Component getParent() java.awt.Container
+method java.awt.Component getGraphics() java.awt.Graphics
+method java.awt.Component requestFocus() void
+method java.awt.Component paint(java.awt.Graphics) void
+method java.awt.Component update(java.awt.Graphics) void
+method java.awt.Component addKeyListener(java.awt.event.KeyListener) void
+method java.awt.Component removeKeyListener(java.awt.event.KeyListener) void
+method java.awt.Component addMouseListener(java.awt.event.MouseListener) void
+method java.awt.Component removeMouseListener(java.awt.event.MouseListener) void
+method java.awt.Component addMouseMotionListener(java.awt.event.MouseMotionListener) void
+method java.awt.Component removeMouseMotionListener(java.awt.event.MouseMotionListener) void
+method java.awt.Component addMouseWheelListener(java.awt.event.MouseWheelListener) void
+method java.awt.Component removeMouseWheelListener(java.awt.event.MouseWheelListener) void
+method java.awt.Component addFocusListener(java.awt.event.FocusListener) void
+method java.awt.Component removeFocusListener(java.awt.event.FocusListener) void
+method java.awt.Container add(java.awt.Component) java.awt.Component = ($this->add($0), $0)
+method java.awt.Container remove(java.awt.Component) void
+method java.awt.Container getInsets() java.awt.Insets
+method java.awt.Window toFront() void
+method java.awt.Window addWindowListener(java.awt.event.WindowListener) void
+method java.awt.Window dispose() void
+method java.awt.Frame setTitle(String) void
+method java.awt.Frame setResizable(boolean) void
+method java.awt.Frame setUndecorated(boolean) void
+new    java.awt.Frame ()
+method java.awt.event.InputEvent getModifiers() int
+method java.awt.event.InputEvent getModifiersEx() int
+method java.awt.event.InputEvent consume() void
+method java.awt.event.KeyEvent getKeyCode() int
+method java.awt.event.KeyEvent getKeyChar() char
+method java.awt.event.MouseEvent getX() int
+method java.awt.event.MouseEvent getY() int
+method java.awt.event.MouseEvent getButton() int
+method java.awt.event.MouseEvent isPopupTrigger() boolean
+method java.awt.event.MouseWheelEvent getWheelRotation() int
+static javax.swing.SwingUtilities isMiddleMouseButton(java.awt.event.MouseEvent) boolean = jext::isMiddleMouseButton($0)
+sfield java.awt.event.InputEvent BUTTON1_DOWN_MASK int
+sfield java.awt.event.InputEvent BUTTON2_DOWN_MASK int
+sfield java.awt.event.InputEvent BUTTON3_DOWN_MASK int
+sfield java.awt.event.MouseEvent BUTTON1_DOWN_MASK int = jext::java_awt_event_InputEvent::BUTTON1_DOWN_MASK
+sfield java.awt.event.MouseEvent BUTTON2_DOWN_MASK int = jext::java_awt_event_InputEvent::BUTTON2_DOWN_MASK
+sfield java.awt.event.MouseEvent BUTTON3_DOWN_MASK int = jext::java_awt_event_InputEvent::BUTTON3_DOWN_MASK
+
+# ---- java.lang.String (jvm/jdk.h; UTF-8 held, client text is ASCII/Latin-1)
+method java.lang.String length() int = jvm::length($this)
+method java.lang.String charAt(int) char = jvm::charAt($this, $0)
+method java.lang.String toLowerCase() String = jvm::toLowerCase($this)
+method java.lang.String toUpperCase() String = jvm::toUpperCase($this)
+method java.lang.String trim() String = jvm::trim($this)
+method java.lang.String startsWith(String) boolean = jvm::startsWith($this, $0)
+method java.lang.String endsWith(String) boolean = jvm::endsWith($this, $0)
+method java.lang.String contains(String) boolean = jvm::contains($this, $0)
+method java.lang.String indexOf(String) int = jvm::indexOf($this, $0)
+method java.lang.String indexOf(String, int) int = jvm::indexOf($this, $0, $1)
+method java.lang.String indexOf(int) int = jvm::indexOfChar($this, $0)
+method java.lang.String indexOf(int, int) int = jvm::indexOfChar($this, $0, $1)
+method java.lang.String lastIndexOf(int) int = jvm::lastIndexOfChar($this, $0)
+method java.lang.String substring(int) String = jvm::substring($this, $0)
+method java.lang.String substring(int, int) String = jvm::substring($this, $0, $1)
+method java.lang.String getBytes(java.nio.charset.Charset) byte[] = jvm::getBytesLatin1($this)
+method java.lang.String isEmpty() boolean = $this.empty()
+new    java.lang.String (byte[]) = jvm::newStringLatin1($0)
+new    java.lang.String (byte[], java.nio.charset.Charset) = jvm::newStringLatin1($0)
+new    java.lang.String (byte[], int, int) = jvm::newStringLatin1($0, $1, $2)
+sfield java.nio.charset.StandardCharsets ISO_8859_1 java.nio.charset.Charset = nullptr
+
+# ---- java.lang.System / Integer / Runtime / Math
+static java.lang.System getProperty(String) String = jvm::getPropertyOrEmpty($0)
+static java.lang.System gc() void = (void)0
+static java.lang.Integer parseInt(String) int = jvm::parseInt($0)
+static java.lang.Integer toString(int) String = jvm::toString($0)
+static java.lang.Math round(double) long = jvm::roundD($0)
+static java.lang.Math round(float) int = jvm::roundF($0)
+
+# ---- java.util.zip.CRC32, java.math.BigInteger, Calendar (jvm/jdk.h)
+new    java.util.zip.CRC32 ()
+method java.util.zip.CRC32 reset() void
+method java.util.zip.CRC32 update(byte[], int, int) void
+method java.util.zip.CRC32 update(int) void
+method java.util.zip.CRC32 getValue() long
+new    java.math.BigInteger (String)
+new    java.math.BigInteger (byte[])
+method java.math.BigInteger modPow(java.math.BigInteger, java.math.BigInteger) java.math.BigInteger
+method java.math.BigInteger toByteArray() byte[]
+static java.util.TimeZone getTimeZone(String) java.util.TimeZone
+new    java.util.Date (long)
+method java.util.Date getTime() long
+static java.util.Calendar getInstance() java.util.Calendar
+static java.util.Calendar getInstance(java.util.TimeZone) java.util.Calendar
+new    java.util.GregorianCalendar ()
+method java.util.Calendar setTime(java.util.Date) void
+method java.util.Calendar getTime() java.util.Date
+method java.util.Calendar get(int) int
+method java.util.Calendar set(int, int) void
+method java.util.Calendar set(int, int, int) void
+method java.util.Calendar clear() void
+sfield java.util.Calendar YEAR int
+sfield java.util.Calendar MONTH int
+sfield java.util.Calendar DATE int
+sfield java.util.Calendar DAY_OF_MONTH int
+sfield java.util.Calendar DAY_OF_WEEK int
+sfield java.util.Calendar HOUR_OF_DAY int
+sfield java.util.Calendar MINUTE int
+sfield java.util.Calendar SECOND int
+
+
+# ---- java.awt.event.KeyEvent.VK_* (literal values)
+sfield java.awt.event.KeyEvent VK_BACK_SPACE int = 8
+sfield java.awt.event.KeyEvent VK_TAB int = 9
+sfield java.awt.event.KeyEvent VK_ENTER int = 10
+sfield java.awt.event.KeyEvent VK_CLEAR int = 12
+sfield java.awt.event.KeyEvent VK_SHIFT int = 16
+sfield java.awt.event.KeyEvent VK_CONTROL int = 17
+sfield java.awt.event.KeyEvent VK_ALT int = 18
+sfield java.awt.event.KeyEvent VK_PAUSE int = 19
+sfield java.awt.event.KeyEvent VK_CAPS_LOCK int = 20
+sfield java.awt.event.KeyEvent VK_ESCAPE int = 27
+sfield java.awt.event.KeyEvent VK_SPACE int = 32
+sfield java.awt.event.KeyEvent VK_PAGE_UP int = 33
+sfield java.awt.event.KeyEvent VK_PAGE_DOWN int = 34
+sfield java.awt.event.KeyEvent VK_END int = 35
+sfield java.awt.event.KeyEvent VK_HOME int = 36
+sfield java.awt.event.KeyEvent VK_LEFT int = 37
+sfield java.awt.event.KeyEvent VK_UP int = 38
+sfield java.awt.event.KeyEvent VK_RIGHT int = 39
+sfield java.awt.event.KeyEvent VK_DOWN int = 40
+sfield java.awt.event.KeyEvent VK_COMMA int = 44
+sfield java.awt.event.KeyEvent VK_MINUS int = 45
+sfield java.awt.event.KeyEvent VK_PERIOD int = 46
+sfield java.awt.event.KeyEvent VK_SLASH int = 47
+sfield java.awt.event.KeyEvent VK_0 int = 48
+sfield java.awt.event.KeyEvent VK_1 int = 49
+sfield java.awt.event.KeyEvent VK_2 int = 50
+sfield java.awt.event.KeyEvent VK_3 int = 51
+sfield java.awt.event.KeyEvent VK_4 int = 52
+sfield java.awt.event.KeyEvent VK_5 int = 53
+sfield java.awt.event.KeyEvent VK_6 int = 54
+sfield java.awt.event.KeyEvent VK_7 int = 55
+sfield java.awt.event.KeyEvent VK_8 int = 56
+sfield java.awt.event.KeyEvent VK_9 int = 57
+sfield java.awt.event.KeyEvent VK_SEMICOLON int = 59
+sfield java.awt.event.KeyEvent VK_EQUALS int = 61
+sfield java.awt.event.KeyEvent VK_A int = 65
+sfield java.awt.event.KeyEvent VK_B int = 66
+sfield java.awt.event.KeyEvent VK_C int = 67
+sfield java.awt.event.KeyEvent VK_D int = 68
+sfield java.awt.event.KeyEvent VK_E int = 69
+sfield java.awt.event.KeyEvent VK_F int = 70
+sfield java.awt.event.KeyEvent VK_G int = 71
+sfield java.awt.event.KeyEvent VK_H int = 72
+sfield java.awt.event.KeyEvent VK_I int = 73
+sfield java.awt.event.KeyEvent VK_J int = 74
+sfield java.awt.event.KeyEvent VK_K int = 75
+sfield java.awt.event.KeyEvent VK_L int = 76
+sfield java.awt.event.KeyEvent VK_M int = 77
+sfield java.awt.event.KeyEvent VK_N int = 78
+sfield java.awt.event.KeyEvent VK_O int = 79
+sfield java.awt.event.KeyEvent VK_P int = 80
+sfield java.awt.event.KeyEvent VK_Q int = 81
+sfield java.awt.event.KeyEvent VK_R int = 82
+sfield java.awt.event.KeyEvent VK_S int = 83
+sfield java.awt.event.KeyEvent VK_T int = 84
+sfield java.awt.event.KeyEvent VK_U int = 85
+sfield java.awt.event.KeyEvent VK_V int = 86
+sfield java.awt.event.KeyEvent VK_W int = 87
+sfield java.awt.event.KeyEvent VK_X int = 88
+sfield java.awt.event.KeyEvent VK_Y int = 89
+sfield java.awt.event.KeyEvent VK_Z int = 90
+sfield java.awt.event.KeyEvent VK_OPEN_BRACKET int = 91
+sfield java.awt.event.KeyEvent VK_BACK_SLASH int = 92
+sfield java.awt.event.KeyEvent VK_CLOSE_BRACKET int = 93
+sfield java.awt.event.KeyEvent VK_NUMPAD0 int = 96
+sfield java.awt.event.KeyEvent VK_NUMPAD1 int = 97
+sfield java.awt.event.KeyEvent VK_NUMPAD2 int = 98
+sfield java.awt.event.KeyEvent VK_NUMPAD3 int = 99
+sfield java.awt.event.KeyEvent VK_NUMPAD4 int = 100
+sfield java.awt.event.KeyEvent VK_NUMPAD5 int = 101
+sfield java.awt.event.KeyEvent VK_NUMPAD6 int = 102
+sfield java.awt.event.KeyEvent VK_NUMPAD7 int = 103
+sfield java.awt.event.KeyEvent VK_NUMPAD8 int = 104
+sfield java.awt.event.KeyEvent VK_NUMPAD9 int = 105
+sfield java.awt.event.KeyEvent VK_MULTIPLY int = 106
+sfield java.awt.event.KeyEvent VK_ADD int = 107
+sfield java.awt.event.KeyEvent VK_SEPARATOR int = 108
+sfield java.awt.event.KeyEvent VK_SUBTRACT int = 109
+sfield java.awt.event.KeyEvent VK_DECIMAL int = 110
+sfield java.awt.event.KeyEvent VK_DIVIDE int = 111
+sfield java.awt.event.KeyEvent VK_F1 int = 112
+sfield java.awt.event.KeyEvent VK_F2 int = 113
+sfield java.awt.event.KeyEvent VK_F3 int = 114
+sfield java.awt.event.KeyEvent VK_F4 int = 115
+sfield java.awt.event.KeyEvent VK_F5 int = 116
+sfield java.awt.event.KeyEvent VK_F6 int = 117
+sfield java.awt.event.KeyEvent VK_F7 int = 118
+sfield java.awt.event.KeyEvent VK_F8 int = 119
+sfield java.awt.event.KeyEvent VK_F9 int = 120
+sfield java.awt.event.KeyEvent VK_F10 int = 121
+sfield java.awt.event.KeyEvent VK_F11 int = 122
+sfield java.awt.event.KeyEvent VK_F12 int = 123
+sfield java.awt.event.KeyEvent VK_DELETE int = 127
+sfield java.awt.event.KeyEvent VK_NUM_LOCK int = 144
+sfield java.awt.event.KeyEvent VK_SCROLL_LOCK int = 145
+sfield java.awt.event.KeyEvent VK_PRINTSCREEN int = 154
+sfield java.awt.event.KeyEvent VK_INSERT int = 155
+sfield java.awt.event.KeyEvent VK_META int = 157
+sfield java.awt.event.KeyEvent VK_BACK_QUOTE int = 192
+sfield java.awt.event.KeyEvent VK_QUOTE int = 222
+
+# ---- System.out (java.io.PrintStream)
+sfield java.lang.System out java.io.PrintStream = nullptr
+sfield java.lang.System err java.io.PrintStream = nullptr
+method java.io.PrintStream println(String) void = jvm::println($0)
+method java.io.PrintStream println(int) void = jvm::println(jvm::str($0))
+method java.io.PrintStream println(long) void = jvm::println(jvm::str($0))
+method java.io.PrintStream println() void = jvm::println(jvm::String())
+method java.io.PrintStream print(String) void = jvm::print($0)
+
+# ---- Runtime
+static java.lang.Runtime getRuntime() java.lang.Runtime = nullptr
+method java.lang.Runtime maxMemory() long = jvm::runtimeMaxMemory()
+method java.lang.Runtime totalMemory() long = jvm::runtimeTotalMemory()
+method java.lang.Runtime freeMemory() long = jvm::runtimeFreeMemory()
+
+# ---- the plugin API (PORTING_PLAN.md Phase 9): no plugins are loaded, so every hook does nothing and
+# the roof-visibility queries answer as API.java does with no RoofVisibilityHandler set.
+static plugin.PluginRepository Init() void = (void)0
+static plugin.PluginRepository Update() void = (void)0
+static plugin.PluginRepository Draw() void = (void)0
+static plugin.PluginRepository LateDraw() void = (void)0
+static plugin.PluginRepository NPCOverheadDraw(rt4.Npc, int, int) void = (void)0
+static plugin.PluginRepository PlayerOverheadDraw(rt4.Player, int, int) void = (void)0
+static plugin.PluginRepository ProcessCommand(rt4.JagString) void = (void)0
+static plugin.PluginRepository ComponentDraw(int, rt4.Component, int, int) void = (void)0
+static plugin.PluginRepository OnVarpUpdate(int, int) void = (void)0
+static plugin.PluginRepository OnXPUpdate(int, int) void = (void)0
+static plugin.PluginRepository OnLogout() void = (void)0
+static plugin.PluginRepository DrawMiniMenu(rt4.MiniMenuEntry) void = (void)0
+static plugin.PluginRepository OnMiniMenuCreate() void = (void)0
+static plugin.PluginRepository OnLogin() void = (void)0
+static plugin.PluginRepository OnKillingBlowNPC(int, int, int) void = (void)0
+static plugin.api.API GetRoofVisibilityGroupLimit() int = 2
+static plugin.api.API IsRoofVisibilityActive() boolean = false
+static plugin.api.API DisableRoofVisibilityIfExpired() void = (void)0
+static plugin.api.API EnsureRoofVisibilityBuffers() void = (void)0
+static plugin.api.API ApplyRoofVisibilityRequests() void = (void)0
+static plugin.api.API IsRoofVisibilityPicking() boolean = false
+static plugin.api.API GetRoofVisibilityPickScreenX() int = 0
+static plugin.api.API GetRoofVisibilityPickScreenY() int = 0
+static plugin.api.API ReportRoofVisibilityTile(int, int, int) void = (void)0
+static plugin.api.API IsRoofVisibilityLocPickable(long) boolean = false
+static plugin.api.API ReportRoofVisibilityLoc(long, int) void = (void)0
+static plugin.api.API BeginRoofVisibilityGroup(int) void = (void)0
+static plugin.api.API AddRoofVisibilityGroupTile(int, int, int, int) void = (void)0
+static plugin.api.API SetDestinationRoofTarget(int, int) void = (void)0
+static plugin.api.API ClearDestinationRoofTarget() void = (void)0
+sfield plugin.api.API TILE_FLAG_UNDER_ROOF int = 4

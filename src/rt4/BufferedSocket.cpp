@@ -137,34 +137,30 @@ jint BufferedSocket::read() {
 
 // client!ma.a (ZI[BI)V
 void BufferedSocket::write(jvm::JArray<jbyte> src, jint len) {
-    RT4_NOT_PORTED("BufferedSocket.write(byte[], int)");
-    /* Java:
-    {
-        if (this.closed) {
-            return;
-        }
-        if (this.error) {
-            this.error = false;
-            throw new IOException();
-        }
-        if (this.buffer == null) {
-            this.buffer = new byte[5000];
-        }
-        synchronized (this) {
-            for (int i = 0; i < len; i++) {
-                this.buffer[this.writePointer] = src[i];
-                this.writePointer = (this.writePointer + 1) % 5000;
-                if (this.writePointer == (this.readPointer + 4900) % 5000) {
-                    throw new IOException();
-                }
-            }
-            if (this.thread == null) {
-                this.thread = this.signLink.startThread(3, this);
-            }
-            this.notifyAll();
-        }
+    if (this->closed) {
+        return;
     }
-    */
+    if (this->error) {
+        this->error = false;
+        throw jvm::IOException();
+    }
+    if (this->buffer == nullptr) {
+        this->buffer = jvm::JArray<jbyte>(5000);
+    }
+    {
+        JSYNCHRONIZED(this->javaMonitor());
+        for (jint i = 0; i < len; i++) {
+            this->buffer[this->writePointer] = src[i];
+            this->writePointer = (this->writePointer + 1) % 5000;
+            if (this->writePointer == (this->readPointer + 4900) % 5000) {
+                throw jvm::IOException();
+            }
+        }
+        if (this->thread == nullptr) {
+            this->thread = this->signLink->startThread(3, jvm::Ref<jext::java_lang_Runnable>(this));
+        }
+        this->javaMonitor().notifyAll();
+    }
 }
 
 // client!ma.finalize ()V
@@ -200,30 +196,26 @@ void BufferedSocket::breakConnection() {
 
 // client!ma.e (I)V
 void BufferedSocket::close() {
-    RT4_NOT_PORTED("BufferedSocket.close()");
-    /* Java:
-    {
-        if (this.closed) {
-            return;
-        }
-        synchronized (this) {
-            this.closed = true;
-            this.notifyAll();
-        }
-        if (this.thread != null) {
-            while (this.thread.status == 0) {
-                ThreadUtils.sleep(1L);
-            }
-            if (this.thread.status == 1) {
-                try {
-                    ((Thread) this.thread.result).join();
-                } catch (InterruptedException ex) {
-                }
-            }
-        }
-        this.thread = null;
+    if (this->closed) {
+        return;
     }
-    */
+    {
+        JSYNCHRONIZED(this->javaMonitor());
+        this->closed = true;
+        this->javaMonitor().notifyAll();
+    }
+    if (this->thread != nullptr) {
+        while (this->thread->status == 0) {
+            ThreadUtils::sleep(INT64_C(1));
+        }
+        if (this->thread->status == 1) {
+            try {
+                (jvm::jcast<jext::java_lang_Thread>(this->thread->result))->join();
+            } catch (const jvm::InterruptedException&) {
+            }
+        }
+    }
+    this->thread = nullptr;
 }
 
 

@@ -46,6 +46,7 @@
 #include "rt4/Inv.h"
 #include "rt4/InvTypeList.h"
 #include "rt4/JagString.h"
+#include "rt4/Js5.h"
 #include "rt4/Js5GlTextureProvider.h"
 #include "rt4/Js5NetQueue.h"
 #include "rt4/Keyboard.h"
@@ -97,6 +98,7 @@
 #include "rt4/SecondaryLinkedList.h"
 #include "rt4/SecondaryNode.h"
 #include "rt4/SignLink.h"
+#include "rt4/SoftLruHashTable.h"
 #include "rt4/SoftwareRaster.h"
 #include "rt4/SoundPlayer.h"
 #include "rt4/SpotAnim.h"
@@ -112,6 +114,7 @@
 #include "rt4/TracingException.h"
 #include "rt4/VarcDomain.h"
 #include "rt4/VarpDomain.h"
+#include "rt4/Wall.h"
 #include "rt4/WordPack.h"
 #include "rt4/World.h"
 #include "rt4/WorldInfo.h"
@@ -412,311 +415,305 @@ void ScriptRunner::renderGameScene(jint height, jboolean minimapOnly, jint left,
 
 // client!lc.a (IIIIIII)V
 void ScriptRunner::drawOverheads(jint top, jint width, jint left, jint zoomH, jint height, jint zoomV) {
-    RT4_NOT_PORTED("ScriptRunner.drawOverheads(int, int, int, int, int, int)");
-    /* Java:
-    {
-        OverheadChat.size = 0;
-        int entityIndex;
-        int spriteHeight;
-        int yOffset;
-        int overheadHeight;
-        int baseHeight;
-        int posY;
-        int fillWidth;
-        for (entityIndex = -1; entityIndex < PlayerList.size + NpcList.size; entityIndex++) {
-            PathingEntity entity;
-            if (entityIndex == -1) {
-                entity = PlayerList.self;
-            } else if (PlayerList.size > entityIndex) {
-                entity = PlayerList.players[PlayerList.ids[entityIndex]];
-            } else {
-                entity = NpcList.npcs[NpcList.ids[entityIndex - PlayerList.size]];
-            }
-            if (entity != null && entity.isVisible()) {
-                setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity.getModelHeight() + 15, width >> 1);
-                if (entityIndex >= PlayerList.size) {
-                    PluginRepository.NPCOverheadDraw((Npc) entity,left + screenX, top + screenY);
-                } else {
-                    PluginRepository.PlayerOverheadDraw((Player) entity,left + screenX, top + screenY);
-                }
-
-                NpcType npcType;
-                if (entity instanceof Npc) {
-                    npcType = ((Npc) entity).type;
-                    if (npcType.multiNpcs != null) {
-                        npcType = npcType.getMultiNpc();
-                    }
-                    if (npcType == null) {
-                        continue;
-                    }
-                }
-                int markerIndex;
-                if (entityIndex >= PlayerList.size) {
-                    npcType = ((Npc) entity).type;
-                    if (npcType.multiNpcs != null) {
-                        npcType = npcType.getMultiNpc();
-                    }
-                    if (npcType.headicon >= 0 && Sprites.headiconPrayers.length > npcType.headicon) {
-                        if (npcType.iconHeight == -1) {
-                            overheadHeight = entity.getModelHeight() + 15;
-                        } else {
-                            overheadHeight = npcType.iconHeight + 15;
-                        }
-                        setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, overheadHeight, width >> 1);
-                        if (screenX > -1) {
-                            Sprites.headiconPrayers[npcType.headicon].render(left + screenX - 12, top + -30 - -screenY);
-                        }
-                    }
-                    MapMarker[] npcHintMarkers = MiniMap.hintMapMarkers;
-                    for (baseHeight = 0; baseHeight < npcHintMarkers.length; baseHeight++) {
-                        MapMarker npcMarker = npcHintMarkers[baseHeight];
-                        if (npcMarker != null && npcMarker.type == 1 && npcMarker.actorTargetId == NpcList.ids[entityIndex - PlayerList.size] && client.loop % 20 < 10) {
-                            if (npcType.iconHeight == -1) {
-                                posY = entity.getModelHeight() + 15;
-                            } else {
-                                posY = npcType.iconHeight + 15;
-                            }
-                            setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, posY, width >> 1);
-                            if (screenX > -1) {
-                                Sprites.headhints[npcMarker.arrowSpriteId].render(left + screenX - 12, screenY + -28 + top);
-                            }
-                        }
-                    }
-                } else {
-                    yOffset = 30;
-                    Player player = (Player) entity;
-                    if (player.skullHeadIcon != -1 || player.prayerHeadIcon != -1) {
-                        setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity.getModelHeight() + 15, width >> 1);
-                        if (screenX > -1) {
-                            if (player.skullHeadIcon != -1) {
-                                Sprites.headiconPks[player.skullHeadIcon].render(screenX + left - 12, top + -30 + screenY);
-                                yOffset += 25;
-                            }
-                            if (player.prayerHeadIcon != -1) {
-                                Sprites.headiconPrayers[player.prayerHeadIcon].render(left + screenX - 12, top - (-screenY + yOffset));
-                                yOffset += 25;
-                            }
-                        }
-                    }
-                    if (entityIndex >= 0) {
-                        MapMarker[] playerHintMarkers = MiniMap.hintMapMarkers;
-                        for (markerIndex = 0; markerIndex < playerHintMarkers.length; markerIndex++) {
-                            MapMarker playerMarker = playerHintMarkers[markerIndex];
-                            if (playerMarker != null && playerMarker.type == 10 && PlayerList.ids[entityIndex] == playerMarker.actorTargetId) {
-                                setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity.getModelHeight() + 15, width >> 1);
-                                if (screenX > -1) {
-                                    Sprites.headhints[playerMarker.arrowSpriteId].render(left + screenX - 12, top + (screenY - yOffset));
-                                }
-                            }
-                        }
-                    }
-                }
-                if (entity.chatMessage != null && (entityIndex >= PlayerList.size || Chat.publicFilter == 0 || Chat.publicFilter == 3 || Chat.publicFilter == 1 && FriendsList.contains(((Player) entity).username))) {
-                    setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity.getModelHeight(), width >> 1);
-                    if (screenX > -1 && OverheadChat.size < OverheadChat.CAPACITY) {
-                        OverheadChat.textHalfWidths[OverheadChat.size] = Fonts.b12Full.getStringWidth(entity.chatMessage) / 2;
-                        OverheadChat.textHeights[OverheadChat.size] = Fonts.b12Full.lineHeight;
-                        OverheadChat.screenX[OverheadChat.size] = screenX;
-                        OverheadChat.screenY[OverheadChat.size] = screenY;
-                        OverheadChat.colors[OverheadChat.size] = entity.chatColor;
-                        OverheadChat.effects[OverheadChat.size] = entity.chatEffect;
-                        OverheadChat.loops[OverheadChat.size] = entity.chatLoops;
-                        OverheadChat.messages[OverheadChat.size] = entity.chatMessage;
-                        OverheadChat.size++;
-                    }
-                }
-                if (entity.hitpointsBarVisibleUntil > client.loop) {
-                    Sprite emptyBarSprite = Sprites.hitbars[0];
-                    Sprite filledBarSprite = Sprites.hitbars[1];
-                    if (entity instanceof Npc) {
-                        Npc npc = (Npc) entity;
-                        Sprite[] customBarSprites = (Sprite[]) HitBarList.hitBars.get(npc.type.hitBarId);
-                        if (customBarSprites == null) {
-                            customBarSprites = SpriteLoader.loadAlphaSprites(npc.type.hitBarId, client.js5Archive8);
-                            if (customBarSprites != null) {
-                                HitBarList.hitBars.put(customBarSprites, npc.type.hitBarId);
-                            }
-                        }
-                        if (customBarSprites != null && customBarSprites.length == 2) {
-                            filledBarSprite = customBarSprites[1];
-                            emptyBarSprite = customBarSprites[0];
-                        }
-                        NpcType hitBarNpcType = npc.type;
-                        if (hitBarNpcType.iconHeight == -1) {
-                            baseHeight = entity.getModelHeight();
-                        } else {
-                            baseHeight = hitBarNpcType.iconHeight;
-                        }
-                    } else {
-                        baseHeight = entity.getModelHeight();
-                    }
-                    setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, emptyBarSprite.height + baseHeight + 10, width >> 1);
-                    if (screenX > -1) {
-                        markerIndex = screenX + left - (emptyBarSprite.width >> 1);
-                        posY = screenY + top - 3;
-                        emptyBarSprite.render(markerIndex, posY);
-                        fillWidth = emptyBarSprite.width * entity.hitpointsBar / 255;
-                        spriteHeight = emptyBarSprite.height;
-                        if (GlRenderer.enabled) {
-                            GlRaster.setClipRegion(markerIndex, posY, markerIndex + fillWidth, posY + spriteHeight);
-                        } else {
-                            SoftwareRaster.shrinkClip(markerIndex, posY, markerIndex + fillWidth, spriteHeight + posY);
-                        }
-                        filledBarSprite.render(markerIndex, posY);
-                        if (GlRenderer.enabled) {
-                            GlRaster.setClip(left, top, width + left, top - -height);
-                        } else {
-                            SoftwareRaster.setClip(left, top, width + left, height + top);
-                        }
-                    }
-                }
-                for (yOffset = 0; yOffset < 4; yOffset++) {
-                    if (entity.hitVisibleUntil[yOffset] > client.loop) {
-                        if (entity instanceof Npc) {
-                            Npc hitNpc = (Npc) entity;
-                            NpcType hitNpcType = hitNpc.type;
-                            if (hitNpcType.iconHeight == -1) {
-                                overheadHeight = entity.getModelHeight() / 2;
-                            } else {
-                                overheadHeight = hitNpcType.iconHeight / 2;
-                            }
-                        } else {
-                            overheadHeight = entity.getModelHeight() / 2;
-                        }
-                        setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, overheadHeight, width >> 1);
-                        if (screenX > -1) {
-                            if (yOffset == 1) {
-                                screenY -= 20;
-                            }
-                            if (yOffset == 2) {
-                                screenY -= 10;
-                                screenX -= 15;
-                            }
-                            if (yOffset == 3) {
-                                screenY -= 10;
-                                screenX += 15;
-                            }
-                            Sprites.hitmarks[entity.hitTypes[yOffset]].render(left + screenX - 12, top + screenY - 12);
-                            Fonts.p11Full.renderCenter(JagString.parseInt(entity.hitDamages[yOffset]), screenX + left - 1, screenY + 3 + top, 16777215, 0);
-                        }
-                    }
-                }
-            }
+    OverheadChat::size = 0;
+    jint entityIndex = 0;
+    jint spriteHeight = 0;
+    jint yOffset = 0;
+    jint overheadHeight = 0;
+    jint baseHeight = 0;
+    jint posY = 0;
+    jint fillWidth = 0;
+    for (entityIndex = -1; entityIndex < PlayerList::size + NpcList::size; entityIndex++) {
+        jvm::Ref<PathingEntity> entity;
+        if (entityIndex == -1) {
+            entity = PlayerList::self;
+        } else if (PlayerList::size > entityIndex) {
+            entity = PlayerList::players[PlayerList::ids[entityIndex]];
+        } else {
+            entity = NpcList::npcs[NpcList::ids[entityIndex - PlayerList::size]];
         }
-        for (entityIndex = 0; entityIndex < OverheadChat.size; entityIndex++) {
-            yOffset = OverheadChat.screenY[entityIndex];
-            int chatScreenX = OverheadChat.screenX[entityIndex];
-            baseHeight = OverheadChat.textHeights[entityIndex];
-            overheadHeight = OverheadChat.textHalfWidths[entityIndex];
-            boolean hasOverlap = true;
-            while (hasOverlap) {
-                hasOverlap = false;
-                for (posY = 0; posY < entityIndex; posY++) {
-                    if (OverheadChat.screenY[posY] - OverheadChat.textHeights[posY] < yOffset + 2 && yOffset - baseHeight < OverheadChat.screenY[posY] - -2 && chatScreenX - overheadHeight < OverheadChat.screenX[posY] + OverheadChat.textHalfWidths[posY] && OverheadChat.screenX[posY] - OverheadChat.textHalfWidths[posY] < overheadHeight + chatScreenX && OverheadChat.screenY[posY] - OverheadChat.textHeights[posY] < yOffset) {
-                        yOffset = OverheadChat.screenY[posY] - OverheadChat.textHeights[posY];
-                        hasOverlap = true;
-                    }
+        if (entity != nullptr && entity->isVisible()) {
+            ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity->getModelHeight() + 15, width >> 1);
+            if (entityIndex >= PlayerList::size) {
+                (void)0;
+            } else {
+                (void)0;
+            }
+            jvm::Ref<NpcType> npcType;
+            if (jvm::instanceOf<Npc>(entity)) {
+                npcType = (jvm::jcast<Npc>(entity))->type;
+                if (npcType->multiNpcs != nullptr) {
+                    npcType = npcType->getMultiNpc();
+                }
+                if (npcType == nullptr) {
+                    continue;
                 }
             }
-            screenX = OverheadChat.screenX[entityIndex];
-            screenY = OverheadChat.screenY[entityIndex] = yOffset;
-            JagString chatMessage = OverheadChat.messages[entityIndex];
-            if (VarpDomain.chatEffectsDisabled == 0) {
-                fillWidth = 16776960;
-                if (OverheadChat.colors[entityIndex] < 6) {
-                    fillWidth = OverheadChat.COLORS[OverheadChat.colors[entityIndex]];
+            jint markerIndex = 0;
+            if (entityIndex >= PlayerList::size) {
+                npcType = (jvm::jcast<Npc>(entity))->type;
+                if (npcType->multiNpcs != nullptr) {
+                    npcType = npcType->getMultiNpc();
                 }
-                if (OverheadChat.colors[entityIndex] == 6) {
-                    fillWidth = renderCycle % 20 >= 10 ? 16776960 : 16711680;
-                }
-                if (OverheadChat.colors[entityIndex] == 7) {
-                    fillWidth = renderCycle % 20 < 10 ? 255 : 65535;
-                }
-                if (OverheadChat.colors[entityIndex] == 8) {
-                    fillWidth = renderCycle % 20 >= 10 ? 8454016 : 45056;
-                }
-                if (OverheadChat.colors[entityIndex] == 9) {
-                    spriteHeight = 150 - OverheadChat.loops[entityIndex];
-                    if (spriteHeight < 50) {
-                        fillWidth = spriteHeight * 1280 + 16711680;
-                    } else if (spriteHeight < 100) {
-                        fillWidth = 16776960 + 16384000 - spriteHeight * 327680;
-                    } else if (spriteHeight < 150) {
-                        fillWidth = spriteHeight * 5 + 65280 - 500;
-                    }
-                }
-                if (OverheadChat.colors[entityIndex] == 10) {
-                    spriteHeight = 150 - OverheadChat.loops[entityIndex];
-                    if (spriteHeight < 50) {
-                        fillWidth = spriteHeight * 5 + 16711680;
-                    } else if (spriteHeight < 100) {
-                        fillWidth = 16711935 - (spriteHeight - 50) * 327680;
-                    } else if (spriteHeight < 150) {
-                        fillWidth = spriteHeight * 327680 + 255 + 500 - spriteHeight * 5 - 32768000;
-                    }
-                }
-                if (OverheadChat.colors[entityIndex] == 11) {
-                    spriteHeight = 150 - OverheadChat.loops[entityIndex];
-                    if (spriteHeight < 50) {
-                        fillWidth = 16777215 - spriteHeight * 327685;
-                    } else if (spriteHeight < 100) {
-                        fillWidth = spriteHeight * 327685 + 65280 - 16384250;
-                    } else if (spriteHeight < 150) {
-                        fillWidth = 16777215 + 32768000 - spriteHeight * 327680;
-                    }
-                }
-                if (OverheadChat.effects[entityIndex] == 0) {
-                    Fonts.b12Full.renderCenter(chatMessage, screenX + left, top + screenY, fillWidth, 0);
-                }
-                if (OverheadChat.effects[entityIndex] == 1) {
-                    Fonts.b12Full.renderWave(chatMessage, left + screenX, screenY + top, fillWidth, renderCycle);
-                }
-                if (OverheadChat.effects[entityIndex] == 2) {
-                    Fonts.b12Full.renderWave2(chatMessage, left + screenX, top - -screenY, fillWidth, renderCycle);
-                }
-                if (OverheadChat.effects[entityIndex] == 3) {
-                    Fonts.b12Full.renderShake(chatMessage, left + screenX, screenY + top, fillWidth, renderCycle, 150 - OverheadChat.loops[entityIndex]);
-                }
-                if (OverheadChat.effects[entityIndex] == 4) {
-                    spriteHeight = (150 - OverheadChat.loops[entityIndex]) * (Fonts.b12Full.getStringWidth(chatMessage) + 100) / 150;
-                    if (GlRenderer.enabled) {
-                        GlRaster.setClipRegion(screenX + left - 50, top, screenX + left + 50, height + top);
+                if (npcType->headicon >= 0 && Sprites::headiconPrayers.length() > npcType->headicon) {
+                    if (npcType->iconHeight == -1) {
+                        overheadHeight = entity->getModelHeight() + 15;
                     } else {
-                        SoftwareRaster.shrinkClip(left + screenX - 50, top, screenX + left + 50, height + top);
+                        overheadHeight = npcType->iconHeight + 15;
                     }
-                    Fonts.b12Full.renderLeft(chatMessage, left + screenX + 50 - spriteHeight, top + screenY, fillWidth, 0);
-                    if (GlRenderer.enabled) {
-                        GlRaster.setClip(left, top, width + left, height + top);
-                    } else {
-                        SoftwareRaster.setClip(left, top, left + width, top + height);
+                    ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, overheadHeight, width >> 1);
+                    if (ScriptRunner::screenX > -1) {
+                        Sprites::headiconPrayers[npcType->headicon]->render(left + ScriptRunner::screenX - 12, top + -30 - -ScriptRunner::screenY);
                     }
                 }
-                if (OverheadChat.effects[entityIndex] == 5) {
-                    int slideOffset = 0;
-                    spriteHeight = 150 - OverheadChat.loops[entityIndex];
-                    if (GlRenderer.enabled) {
-                        GlRaster.setClipRegion(left, screenY + top - Fonts.b12Full.lineHeight - 1, width + left, top + screenY + 5);
-                    } else {
-                        SoftwareRaster.shrinkClip(left, screenY + top - Fonts.b12Full.lineHeight - 1, left + width, screenY + top + 5);
-                    }
-                    if (spriteHeight < 25) {
-                        slideOffset = spriteHeight - 25;
-                    } else if (spriteHeight > 125) {
-                        slideOffset = spriteHeight - 125;
-                    }
-                    Fonts.b12Full.renderCenter(chatMessage, screenX + left, slideOffset + top + screenY, fillWidth, 0);
-                    if (GlRenderer.enabled) {
-                        GlRaster.setClip(left, top, left + width, top + height);
-                    } else {
-                        SoftwareRaster.setClip(left, top, left + width, top + height);
+                jvm::JArray<jvm::Ref<MapMarker> > npcHintMarkers = MiniMap::hintMapMarkers;
+                for (baseHeight = 0; baseHeight < npcHintMarkers.length(); baseHeight++) {
+                    jvm::Ref<MapMarker> npcMarker = npcHintMarkers[baseHeight];
+                    if (npcMarker != nullptr && npcMarker->type == 1 && npcMarker->actorTargetId == NpcList::ids[entityIndex - PlayerList::size] && client::loop % 20 < 10) {
+                        if (npcType->iconHeight == -1) {
+                            posY = entity->getModelHeight() + 15;
+                        } else {
+                            posY = npcType->iconHeight + 15;
+                        }
+                        ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, posY, width >> 1);
+                        if (ScriptRunner::screenX > -1) {
+                            Sprites::headhints[npcMarker->arrowSpriteId]->render(left + ScriptRunner::screenX - 12, ScriptRunner::screenY + -28 + top);
+                        }
                     }
                 }
             } else {
-                Fonts.b12Full.renderCenter(chatMessage, left + screenX, top + screenY, 16776960, 0);
+                yOffset = 30;
+                jvm::Ref<Player> player = jvm::jcast<Player>(entity);
+                if ((player->skullHeadIcon != -1) || (player->prayerHeadIcon != -1)) {
+                    ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity->getModelHeight() + 15, width >> 1);
+                    if (ScriptRunner::screenX > -1) {
+                        if (player->skullHeadIcon != -1) {
+                            Sprites::headiconPks[player->skullHeadIcon]->render(ScriptRunner::screenX + left - 12, top + -30 + ScriptRunner::screenY);
+                            yOffset += 25;
+                        }
+                        if (player->prayerHeadIcon != -1) {
+                            Sprites::headiconPrayers[player->prayerHeadIcon]->render(left + ScriptRunner::screenX - 12, top - (-ScriptRunner::screenY + yOffset));
+                            yOffset += 25;
+                        }
+                    }
+                }
+                if (entityIndex >= 0) {
+                    jvm::JArray<jvm::Ref<MapMarker> > playerHintMarkers = MiniMap::hintMapMarkers;
+                    for (markerIndex = 0; markerIndex < playerHintMarkers.length(); markerIndex++) {
+                        jvm::Ref<MapMarker> playerMarker = playerHintMarkers[markerIndex];
+                        if (playerMarker != nullptr && playerMarker->type == 10 && PlayerList::ids[entityIndex] == playerMarker->actorTargetId) {
+                            ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity->getModelHeight() + 15, width >> 1);
+                            if (ScriptRunner::screenX > -1) {
+                                Sprites::headhints[playerMarker->arrowSpriteId]->render(left + ScriptRunner::screenX - 12, top + (ScriptRunner::screenY - yOffset));
+                            }
+                        }
+                    }
+                }
+            }
+            if (entity->chatMessage != nullptr && ((entityIndex >= PlayerList::size) || (Chat::publicFilter == 0) || (Chat::publicFilter == 3) || (Chat::publicFilter == 1 && FriendsList::contains((jvm::jcast<Player>(entity))->username)))) {
+                ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity->getModelHeight(), width >> 1);
+                if (ScriptRunner::screenX > -1 && OverheadChat::size < OverheadChat::CAPACITY) {
+                    OverheadChat::textHalfWidths[OverheadChat::size] = Fonts::b12Full->getStringWidth(entity->chatMessage) / 2;
+                    OverheadChat::textHeights[OverheadChat::size] = Fonts::b12Full->lineHeight;
+                    OverheadChat::screenX[OverheadChat::size] = ScriptRunner::screenX;
+                    OverheadChat::screenY[OverheadChat::size] = ScriptRunner::screenY;
+                    OverheadChat::colors[OverheadChat::size] = entity->chatColor;
+                    OverheadChat::effects[OverheadChat::size] = entity->chatEffect;
+                    OverheadChat::loops[OverheadChat::size] = entity->chatLoops;
+                    OverheadChat::messages[OverheadChat::size] = entity->chatMessage;
+                    OverheadChat::size++;
+                }
+            }
+            if (entity->hitpointsBarVisibleUntil > client::loop) {
+                jvm::Ref<Sprite> emptyBarSprite = Sprites::hitbars[0];
+                jvm::Ref<Sprite> filledBarSprite = Sprites::hitbars[1];
+                if (jvm::instanceOf<Npc>(entity)) {
+                    jvm::Ref<Npc> npc = jvm::jcast<Npc>(entity);
+                    jvm::JArray<jvm::Ref<Sprite> > customBarSprites = jvm::JArray<jvm::Ref<Sprite> >::fromObject(HitBarList::hitBars->get((jlong)npc->type->hitBarId));
+                    if (customBarSprites == nullptr) {
+                        customBarSprites = SpriteLoader::loadAlphaSprites(npc->type->hitBarId, client::js5Archive8);
+                        if (customBarSprites != nullptr) {
+                            HitBarList::hitBars->put(customBarSprites.toObject(), (jlong)npc->type->hitBarId);
+                        }
+                    }
+                    if (customBarSprites != nullptr && customBarSprites.length() == 2) {
+                        filledBarSprite = customBarSprites[1];
+                        emptyBarSprite = customBarSprites[0];
+                    }
+                    jvm::Ref<NpcType> hitBarNpcType = npc->type;
+                    if (hitBarNpcType->iconHeight == -1) {
+                        baseHeight = entity->getModelHeight();
+                    } else {
+                        baseHeight = hitBarNpcType->iconHeight;
+                    }
+                } else {
+                    baseHeight = entity->getModelHeight();
+                }
+                ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, emptyBarSprite->height + baseHeight + 10, width >> 1);
+                if (ScriptRunner::screenX > -1) {
+                    markerIndex = ScriptRunner::screenX + left - (emptyBarSprite->width >> 1);
+                    posY = ScriptRunner::screenY + top - 3;
+                    emptyBarSprite->render(markerIndex, posY);
+                    fillWidth = emptyBarSprite->width * entity->hitpointsBar / 255;
+                    spriteHeight = emptyBarSprite->height;
+                    if (GlRenderer::enabled) {
+                        GlRaster::setClipRegion(markerIndex, posY, markerIndex + fillWidth, posY + spriteHeight);
+                    } else {
+                        SoftwareRaster::shrinkClip(markerIndex, posY, markerIndex + fillWidth, spriteHeight + posY);
+                    }
+                    filledBarSprite->render(markerIndex, posY);
+                    if (GlRenderer::enabled) {
+                        GlRaster::setClip(left, top, width + left, top - -height);
+                    } else {
+                        SoftwareRaster::setClip(left, top, width + left, height + top);
+                    }
+                }
+            }
+            for (yOffset = 0; yOffset < 4; yOffset++) {
+                if (entity->hitVisibleUntil[yOffset] > client::loop) {
+                    if (jvm::instanceOf<Npc>(entity)) {
+                        jvm::Ref<Npc> hitNpc = jvm::jcast<Npc>(entity);
+                        jvm::Ref<NpcType> hitNpcType = hitNpc->type;
+                        if (hitNpcType->iconHeight == -1) {
+                            overheadHeight = entity->getModelHeight() / 2;
+                        } else {
+                            overheadHeight = hitNpcType->iconHeight / 2;
+                        }
+                    } else {
+                        overheadHeight = entity->getModelHeight() / 2;
+                    }
+                    ScriptRunner::setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, overheadHeight, width >> 1);
+                    if (ScriptRunner::screenX > -1) {
+                        if (yOffset == 1) {
+                            ScriptRunner::screenY -= 20;
+                        }
+                        if (yOffset == 2) {
+                            ScriptRunner::screenY -= 10;
+                            ScriptRunner::screenX -= 15;
+                        }
+                        if (yOffset == 3) {
+                            ScriptRunner::screenY -= 10;
+                            ScriptRunner::screenX += 15;
+                        }
+                        Sprites::hitmarks[entity->hitTypes[yOffset]]->render(left + ScriptRunner::screenX - 12, top + ScriptRunner::screenY - 12);
+                        Fonts::p11Full->renderCenter(JagString::parseInt(entity->hitDamages[yOffset]), ScriptRunner::screenX + left - 1, ScriptRunner::screenY + 3 + top, 16777215, 0);
+                    }
+                }
             }
         }
     }
-    */
+    for (entityIndex = 0; entityIndex < OverheadChat::size; entityIndex++) {
+        yOffset = OverheadChat::screenY[entityIndex];
+        jint chatScreenX = OverheadChat::screenX[entityIndex];
+        baseHeight = OverheadChat::textHeights[entityIndex];
+        overheadHeight = OverheadChat::textHalfWidths[entityIndex];
+        jboolean hasOverlap = true;
+        while (hasOverlap) {
+            hasOverlap = false;
+            for (posY = 0; posY < entityIndex; posY++) {
+                if (OverheadChat::screenY[posY] - OverheadChat::textHeights[posY] < yOffset + 2 && yOffset - baseHeight < OverheadChat::screenY[posY] - -2 && chatScreenX - overheadHeight < OverheadChat::screenX[posY] + OverheadChat::textHalfWidths[posY] && OverheadChat::screenX[posY] - OverheadChat::textHalfWidths[posY] < overheadHeight + chatScreenX && OverheadChat::screenY[posY] - OverheadChat::textHeights[posY] < yOffset) {
+                    yOffset = OverheadChat::screenY[posY] - OverheadChat::textHeights[posY];
+                    hasOverlap = true;
+                }
+            }
+        }
+        ScriptRunner::screenX = OverheadChat::screenX[entityIndex];
+        ScriptRunner::screenY = OverheadChat::screenY[entityIndex] = yOffset;
+        jvm::Ref<JagString> chatMessage = OverheadChat::messages[entityIndex];
+        if (VarpDomain::chatEffectsDisabled == 0) {
+            fillWidth = 16776960;
+            if (OverheadChat::colors[entityIndex] < 6) {
+                fillWidth = OverheadChat::COLORS[OverheadChat::colors[entityIndex]];
+            }
+            if (OverheadChat::colors[entityIndex] == 6) {
+                fillWidth = ScriptRunner::renderCycle % 20 >= 10 ? 16776960 : 16711680;
+            }
+            if (OverheadChat::colors[entityIndex] == 7) {
+                fillWidth = ScriptRunner::renderCycle % 20 < 10 ? 255 : 65535;
+            }
+            if (OverheadChat::colors[entityIndex] == 8) {
+                fillWidth = ScriptRunner::renderCycle % 20 >= 10 ? 8454016 : 45056;
+            }
+            if (OverheadChat::colors[entityIndex] == 9) {
+                spriteHeight = 150 - OverheadChat::loops[entityIndex];
+                if (spriteHeight < 50) {
+                    fillWidth = spriteHeight * 1280 + 16711680;
+                } else if (spriteHeight < 100) {
+                    fillWidth = 16776960 + 16384000 - spriteHeight * 327680;
+                } else if (spriteHeight < 150) {
+                    fillWidth = spriteHeight * 5 + 65280 - 500;
+                }
+            }
+            if (OverheadChat::colors[entityIndex] == 10) {
+                spriteHeight = 150 - OverheadChat::loops[entityIndex];
+                if (spriteHeight < 50) {
+                    fillWidth = spriteHeight * 5 + 16711680;
+                } else if (spriteHeight < 100) {
+                    fillWidth = 16711935 - (spriteHeight - 50) * 327680;
+                } else if (spriteHeight < 150) {
+                    fillWidth = spriteHeight * 327680 + 255 + 500 - spriteHeight * 5 - 32768000;
+                }
+            }
+            if (OverheadChat::colors[entityIndex] == 11) {
+                spriteHeight = 150 - OverheadChat::loops[entityIndex];
+                if (spriteHeight < 50) {
+                    fillWidth = 16777215 - spriteHeight * 327685;
+                } else if (spriteHeight < 100) {
+                    fillWidth = spriteHeight * 327685 + 65280 - 16384250;
+                } else if (spriteHeight < 150) {
+                    fillWidth = 16777215 + 32768000 - spriteHeight * 327680;
+                }
+            }
+            if (OverheadChat::effects[entityIndex] == 0) {
+                Fonts::b12Full->renderCenter(chatMessage, ScriptRunner::screenX + left, top + ScriptRunner::screenY, fillWidth, 0);
+            }
+            if (OverheadChat::effects[entityIndex] == 1) {
+                Fonts::b12Full->renderWave(chatMessage, left + ScriptRunner::screenX, ScriptRunner::screenY + top, fillWidth, ScriptRunner::renderCycle);
+            }
+            if (OverheadChat::effects[entityIndex] == 2) {
+                Fonts::b12Full->renderWave2(chatMessage, left + ScriptRunner::screenX, top - -ScriptRunner::screenY, fillWidth, ScriptRunner::renderCycle);
+            }
+            if (OverheadChat::effects[entityIndex] == 3) {
+                Fonts::b12Full->renderShake(chatMessage, left + ScriptRunner::screenX, ScriptRunner::screenY + top, fillWidth, ScriptRunner::renderCycle, 150 - OverheadChat::loops[entityIndex]);
+            }
+            if (OverheadChat::effects[entityIndex] == 4) {
+                spriteHeight = (150 - OverheadChat::loops[entityIndex]) * (Fonts::b12Full->getStringWidth(chatMessage) + 100) / 150;
+                if (GlRenderer::enabled) {
+                    GlRaster::setClipRegion(ScriptRunner::screenX + left - 50, top, ScriptRunner::screenX + left + 50, height + top);
+                } else {
+                    SoftwareRaster::shrinkClip(left + ScriptRunner::screenX - 50, top, ScriptRunner::screenX + left + 50, height + top);
+                }
+                Fonts::b12Full->renderLeft(chatMessage, left + ScriptRunner::screenX + 50 - spriteHeight, top + ScriptRunner::screenY, fillWidth, 0);
+                if (GlRenderer::enabled) {
+                    GlRaster::setClip(left, top, width + left, height + top);
+                } else {
+                    SoftwareRaster::setClip(left, top, left + width, top + height);
+                }
+            }
+            if (OverheadChat::effects[entityIndex] == 5) {
+                jint slideOffset = 0;
+                spriteHeight = 150 - OverheadChat::loops[entityIndex];
+                if (GlRenderer::enabled) {
+                    GlRaster::setClipRegion(left, ScriptRunner::screenY + top - Fonts::b12Full->lineHeight - 1, width + left, top + ScriptRunner::screenY + 5);
+                } else {
+                    SoftwareRaster::shrinkClip(left, ScriptRunner::screenY + top - Fonts::b12Full->lineHeight - 1, left + width, ScriptRunner::screenY + top + 5);
+                }
+                if (spriteHeight < 25) {
+                    slideOffset = spriteHeight - 25;
+                } else if (spriteHeight > 125) {
+                    slideOffset = spriteHeight - 125;
+                }
+                Fonts::b12Full->renderCenter(chatMessage, ScriptRunner::screenX + left, slideOffset + top + ScriptRunner::screenY, fillWidth, 0);
+                if (GlRenderer::enabled) {
+                    GlRaster::setClip(left, top, left + width, top + height);
+                } else {
+                    SoftwareRaster::setClip(left, top, left + width, top + height);
+                }
+            }
+        } else {
+            Fonts::b12Full->renderCenter(chatMessage, left + ScriptRunner::screenX, top + ScriptRunner::screenY, 16776960, 0);
+        }
+    }
 }
 
 // client!rb.a (I)V
@@ -1035,23 +1032,18 @@ void ScriptRunner::updateSceneSpotAnims() {
 
 // client!wa.o (I)V
 void ScriptRunner::updateRoofRemovalMode() {
-    RT4_NOT_PORTED("ScriptRunner.updateRoofRemovalMode()");
-    /* Java:
-    {
-        int mode = getRoofRemovalMode();
-        if (mode == 0) {
-            roofVisibility = null;
-            allocateRoofVisibilityGroupArrays(0);
-        } else if (mode == 1) {
-            fillRoofVisibility((byte) 0);
-            allocateRoofVisibilityGroupArrays(512);
-            buildAllRoofVisibilityGroups();
-        } else {
-            fillRoofVisibility((byte) (renderCycle - 4 & 0xFF));
-            allocateRoofVisibilityGroupArrays(API.GetRoofVisibilityGroupLimit());
-        }
+    jint mode = ScriptRunner::getRoofRemovalMode();
+    if (mode == 0) {
+        ScriptRunner::roofVisibility = nullptr;
+        ScriptRunner::allocateRoofVisibilityGroupArrays(0);
+    } else if (mode == 1) {
+        ScriptRunner::fillRoofVisibility((jbyte)0);
+        ScriptRunner::allocateRoofVisibilityGroupArrays(512);
+        ScriptRunner::buildAllRoofVisibilityGroups();
+    } else {
+        ScriptRunner::fillRoofVisibility((jbyte)((ScriptRunner::renderCycle - 4) & 0xFF));
+        ScriptRunner::allocateRoofVisibilityGroupArrays(2);
     }
-    */
 }
 
 // client!tc.a (B)I
@@ -1132,181 +1124,178 @@ jboolean ScriptRunner::hideRoofAt(jint sceneX, jint sceneY, jint group, jint pla
 }
 
 jboolean ScriptRunner::floodFillRoofVisibilityGroup(jboolean fillAll, jint startX, jint startY, jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > tiles, jint groupId, jint plane) {
-    RT4_NOT_PORTED("ScriptRunner.floodFillRoofVisibilityGroup(boolean, int, int, Tile[][][], int, int)");
-    /* Java:
-    {
-        if (plane < 0 || plane >= 3) {
-            return false;
-        }
-        byte fillValue = fillAll ? 1 : (byte) (renderCycle & 0xFF);
-        if (fillValue == roofVisibility[plane][startX][startY]) {
-            return false;
-        } else if ((SceneGraph.renderFlags[plane][startX][startY] & API.TILE_FLAG_UNDER_ROOF) == 0) {
-            return false;
-        } else {
-            API.BeginRoofVisibilityGroup(groupId);
-            int queueHead = 0;
-            byte queueStart = 0;
-            PathFinder.queueX[0] = startX;
-            int queueTail = queueStart + 1;
-            PathFinder.queueY[0] = startY;
-            roofVisibility[plane][startX][startY] = fillValue;
-            while (queueHead != queueTail) {
-                int wallFlag1 = PathFinder.queueX[queueHead] >> 16 & 0xFF;
-                int wallFlag2 = PathFinder.queueX[queueHead] >> 24 & 0xFF;
-                int tileX = PathFinder.queueX[queueHead] & 0xFFFF;
-                int wallFlag3 = PathFinder.queueY[queueHead] >> 16 & 0xFF;
-                int tileY = PathFinder.queueY[queueHead] & 0xFFFF;
-                queueHead = queueHead + 1 & 0xFFF;
-                boolean isOutdoors = false;
-                boolean hasRoofAbove = false;
-                if ((SceneGraph.renderFlags[plane][tileX][tileY] & API.TILE_FLAG_UNDER_ROOF) == 0) {
-                    isOutdoors = true;
-                }
-                int upperPlane;
-                int sceneryIndex;
-                nextPlane:
-                for (upperPlane = plane + 1; upperPlane <= 3; upperPlane++) {
-                    if ((SceneGraph.renderFlags[upperPlane][tileX][tileY] & 0x8) == 0) {
-                        int collisionMask;
-                        int locIdWithRotation;
-                        if (isOutdoors && tiles[upperPlane][tileX][tileY] != null) {
-                            if (tiles[upperPlane][tileX][tileY].wall != null) {
-                                sceneryIndex = SceneGraph.getLocCollisionMask(wallFlag1);
-                                if (tiles[upperPlane][tileX][tileY].wall.primaryFlags == sceneryIndex || tiles[upperPlane][tileX][tileY].wall.secondaryFlags == sceneryIndex) {
+    if ((plane < 0) || (plane >= 3)) {
+        return false;
+    }
+    jbyte fillValue = fillAll ? (jbyte)1 : (jbyte)(ScriptRunner::renderCycle & 0xFF);
+    if (fillValue == ScriptRunner::roofVisibility[plane][startX][startY]) {
+        return false;
+    } else if ((SceneGraph::renderFlags[plane][startX][startY] & 4) == 0) {
+        return false;
+    } else {
+        (void)0;
+        jint queueHead = 0;
+        jbyte queueStart = (jbyte)0;
+        PathFinder::queueX[0] = startX;
+        jint queueTail = queueStart + 1;
+        PathFinder::queueY[0] = startY;
+        ScriptRunner::roofVisibility[plane][startX][startY] = fillValue;
+        while (queueHead != queueTail) {
+            jint wallFlag1 = (PathFinder::queueX[queueHead] >> 16) & 0xFF;
+            jint wallFlag2 = (PathFinder::queueX[queueHead] >> 24) & 0xFF;
+            jint tileX = PathFinder::queueX[queueHead] & 0xFFFF;
+            jint wallFlag3 = (PathFinder::queueY[queueHead] >> 16) & 0xFF;
+            jint tileY = PathFinder::queueY[queueHead] & 0xFFFF;
+            queueHead = (queueHead + 1) & 0xFFF;
+            jboolean isOutdoors = false;
+            jboolean hasRoofAbove = false;
+            if ((SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0) {
+                isOutdoors = true;
+            }
+            jint upperPlane = 0;
+            jint sceneryIndex = 0;
+            for (upperPlane = plane + 1; upperPlane <= 3; upperPlane++) {
+                {
+                    if ((SceneGraph::renderFlags[upperPlane][tileX][tileY] & 0x8) == 0) {
+                        jint collisionMask = 0;
+                        jint locIdWithRotation = 0;
+                        if (isOutdoors && tiles[upperPlane][tileX][tileY] != nullptr) {
+                            if (tiles[upperPlane][tileX][tileY]->wall != nullptr) {
+                                sceneryIndex = SceneGraph::getLocCollisionMask(wallFlag1);
+                                if ((tiles[upperPlane][tileX][tileY]->wall->primaryFlags == sceneryIndex) || (tiles[upperPlane][tileX][tileY]->wall->secondaryFlags == sceneryIndex)) {
                                     continue;
                                 }
                                 if (wallFlag2 != 0) {
-                                    collisionMask = SceneGraph.getLocCollisionMask(wallFlag2);
-                                    if (collisionMask == tiles[upperPlane][tileX][tileY].wall.primaryFlags || tiles[upperPlane][tileX][tileY].wall.secondaryFlags == collisionMask) {
+                                    collisionMask = SceneGraph::getLocCollisionMask(wallFlag2);
+                                    if ((collisionMask == tiles[upperPlane][tileX][tileY]->wall->primaryFlags) || (tiles[upperPlane][tileX][tileY]->wall->secondaryFlags == collisionMask)) {
                                         continue;
                                     }
                                 }
                                 if (wallFlag3 != 0) {
-                                    collisionMask = SceneGraph.getLocCollisionMask(wallFlag3);
-                                    if (collisionMask == tiles[upperPlane][tileX][tileY].wall.primaryFlags || collisionMask == tiles[upperPlane][tileX][tileY].wall.secondaryFlags) {
+                                    collisionMask = SceneGraph::getLocCollisionMask(wallFlag3);
+                                    if ((collisionMask == tiles[upperPlane][tileX][tileY]->wall->primaryFlags) || (collisionMask == tiles[upperPlane][tileX][tileY]->wall->secondaryFlags)) {
                                         continue;
                                     }
                                 }
                             }
-                            if (tiles[upperPlane][tileX][tileY].scenery != null) {
-                                for (sceneryIndex = 0; sceneryIndex < tiles[upperPlane][tileX][tileY].sceneryLen; sceneryIndex++) {
-                                    collisionMask = (int) (tiles[upperPlane][tileX][tileY].scenery[sceneryIndex].key >> 14 & 0x3FL);
+                            if (tiles[upperPlane][tileX][tileY]->scenery != nullptr) {
+                                for (sceneryIndex = 0; sceneryIndex < tiles[upperPlane][tileX][tileY]->sceneryLen; sceneryIndex++) {
+                                    collisionMask = (jint)((tiles[upperPlane][tileX][tileY]->scenery[sceneryIndex]->key >> 14) & INT64_C(63));
                                     if (collisionMask == 21) {
                                         collisionMask = 19;
                                     }
-                                    int locRotation = (int) (tiles[upperPlane][tileX][tileY].scenery[sceneryIndex].key >> 20 & 0x3L);
-                                    locIdWithRotation = collisionMask | locRotation << 6;
-                                    if (locIdWithRotation == wallFlag1 || wallFlag2 != 0 && locIdWithRotation == wallFlag2 || wallFlag3 != 0 && wallFlag3 == locIdWithRotation) {
-                                        continue nextPlane;
+                                    jint locRotation = (jint)((tiles[upperPlane][tileX][tileY]->scenery[sceneryIndex]->key >> 20) & INT64_C(3));
+                                    locIdWithRotation = collisionMask | (locRotation << 6);
+                                    if ((locIdWithRotation == wallFlag1) || (wallFlag2 != 0 && locIdWithRotation == wallFlag2) || (wallFlag3 != 0 && wallFlag3 == locIdWithRotation)) {
+                                        goto nextPlane_continue1;
                                     }
                                 }
                             }
                         }
                         hasRoofAbove = true;
-                        Tile upperTile = tiles[upperPlane][tileX][tileY];
-                        if (upperTile != null && upperTile.sceneryLen > 0) {
-                            for (collisionMask = 0; collisionMask < upperTile.sceneryLen; collisionMask++) {
-                                Scenery sceneryObj = upperTile.scenery[collisionMask];
-                                if (sceneryObj.xMax != sceneryObj.xMin || sceneryObj.yMax != sceneryObj.yMin) {
-                                    for (locIdWithRotation = sceneryObj.xMin; locIdWithRotation <= sceneryObj.xMax; locIdWithRotation++) {
-                                        for (int markY = sceneryObj.yMin; markY <= sceneryObj.yMax; markY++) {
-                                            roofVisibility[upperPlane][locIdWithRotation][markY] = fillValue;
+                        jvm::Ref<Tile> upperTile = tiles[upperPlane][tileX][tileY];
+                        if (upperTile != nullptr && upperTile->sceneryLen > 0) {
+                            for (collisionMask = 0; collisionMask < upperTile->sceneryLen; collisionMask++) {
+                                jvm::Ref<Scenery> sceneryObj = upperTile->scenery[collisionMask];
+                                if ((sceneryObj->xMax != sceneryObj->xMin) || (sceneryObj->yMax != sceneryObj->yMin)) {
+                                    for (locIdWithRotation = sceneryObj->xMin; locIdWithRotation <= sceneryObj->xMax; locIdWithRotation++) {
+                                        for (jint markY = sceneryObj->yMin; markY <= sceneryObj->yMax; markY++) {
+                                            ScriptRunner::roofVisibility[upperPlane][locIdWithRotation][markY] = fillValue;
                                         }
                                     }
                                 }
                             }
                         }
-                        roofVisibility[upperPlane][tileX][tileY] = fillValue;
+                        ScriptRunner::roofVisibility[upperPlane][tileX][tileY] = fillValue;
                     }
                 }
-                if (hasRoofAbove) {
-                    if (SceneGraph.tileHeights[plane + 1][tileX][tileY] > roofGroupMaxHeight[groupId]) {
-                        roofGroupMaxHeight[groupId] = SceneGraph.tileHeights[plane + 1][tileX][tileY];
-                    }
-                    upperPlane = tileX << 7;
-                    if (upperPlane < roofGroupMinX[groupId]) {
-                        roofGroupMinX[groupId] = upperPlane;
-                    } else if (roofGroupMaxX[groupId] < upperPlane) {
-                        roofGroupMaxX[groupId] = upperPlane;
-                    }
-                    sceneryIndex = tileY << 7;
-                    if (roofGroupMinZ[groupId] > sceneryIndex) {
-                        roofGroupMinZ[groupId] = sceneryIndex;
-                    } else if (roofGroupMaxZ[groupId] < sceneryIndex) {
-                        roofGroupMaxZ[groupId] = sceneryIndex;
-                    }
-                    API.AddRoofVisibilityGroupTile(groupId, plane, tileX, tileY);
+                nextPlane_continue1:;
+            }
+            if (hasRoofAbove) {
+                if (SceneGraph::tileHeights[plane + 1][tileX][tileY] > ScriptRunner::roofGroupMaxHeight[groupId]) {
+                    ScriptRunner::roofGroupMaxHeight[groupId] = SceneGraph::tileHeights[plane + 1][tileX][tileY];
                 }
-                if (!isOutdoors) {
-                    if (tileX >= 1 && roofVisibility[plane][tileX - 1][tileY] != fillValue) {
-                        PathFinder.queueX[queueTail] = tileX - 1 | 0x120000 | 0xD3000000;
-                        PathFinder.queueY[queueTail] = tileY | 0x130000;
-                        queueTail = queueTail + 1 & 0xFFF;
-                        roofVisibility[plane][tileX - 1][tileY] = fillValue;
+                upperPlane = tileX << 7;
+                if (upperPlane < ScriptRunner::roofGroupMinX[groupId]) {
+                    ScriptRunner::roofGroupMinX[groupId] = upperPlane;
+                } else if (ScriptRunner::roofGroupMaxX[groupId] < upperPlane) {
+                    ScriptRunner::roofGroupMaxX[groupId] = upperPlane;
+                }
+                sceneryIndex = tileY << 7;
+                if (ScriptRunner::roofGroupMinZ[groupId] > sceneryIndex) {
+                    ScriptRunner::roofGroupMinZ[groupId] = sceneryIndex;
+                } else if (ScriptRunner::roofGroupMaxZ[groupId] < sceneryIndex) {
+                    ScriptRunner::roofGroupMaxZ[groupId] = sceneryIndex;
+                }
+                (void)0;
+            }
+            if (!isOutdoors) {
+                if (tileX >= 1 && ScriptRunner::roofVisibility[plane][tileX - 1][tileY] != fillValue) {
+                    PathFinder::queueX[queueTail] = (tileX - 1) | 0x120000 | -754974720;
+                    PathFinder::queueY[queueTail] = tileY | 0x130000;
+                    queueTail = (queueTail + 1) & 0xFFF;
+                    ScriptRunner::roofVisibility[plane][tileX - 1][tileY] = fillValue;
+                }
+                tileY++;
+                if (tileY < 104) {
+                    if (tileX - 1 >= 0 && fillValue != ScriptRunner::roofVisibility[plane][tileX - 1][tileY] && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX - 1][tileY - 1] & 4) == 0) {
+                        PathFinder::queueX[queueTail] = 0x52000000 | 0x120000 | (tileX - 1);
+                        PathFinder::queueY[queueTail] = tileY | 0x130000;
+                        ScriptRunner::roofVisibility[plane][tileX - 1][tileY] = fillValue;
+                        queueTail = (queueTail + 1) & 0xFFF;
                     }
-                    tileY++;
-                    if (tileY < 104) {
-                        if (tileX - 1 >= 0 && fillValue != roofVisibility[plane][tileX - 1][tileY] && (SceneGraph.renderFlags[plane][tileX][tileY] & API.TILE_FLAG_UNDER_ROOF) == 0 && (SceneGraph.renderFlags[plane][tileX - 1][tileY - 1] & API.TILE_FLAG_UNDER_ROOF) == 0) {
-                            PathFinder.queueX[queueTail] = 0x52000000 | 0x120000 | tileX - 1;
-                            PathFinder.queueY[queueTail] = tileY | 0x130000;
-                            roofVisibility[plane][tileX - 1][tileY] = fillValue;
-                            queueTail = queueTail + 1 & 0xFFF;
-                        }
-                        if (fillValue != roofVisibility[plane][tileX][tileY]) {
-                            PathFinder.queueX[queueTail] = tileX | 0x13000000 | 0x520000;
-                            PathFinder.queueY[queueTail] = tileY | 0x530000;
-                            queueTail = queueTail + 1 & 0xFFF;
-                            roofVisibility[plane][tileX][tileY] = fillValue;
-                        }
-                        if (tileX + 1 < 104 && roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph.renderFlags[plane][tileX][tileY] & API.TILE_FLAG_UNDER_ROOF) == 0 && (SceneGraph.renderFlags[plane][tileX + 1][tileY - 1] & API.TILE_FLAG_UNDER_ROOF) == 0) {
-                            PathFinder.queueX[queueTail] = 0x92000000 | 0x520000 | tileX + 1;
-                            PathFinder.queueY[queueTail] = tileY | 0x530000;
-                            roofVisibility[plane][tileX + 1][tileY] = fillValue;
-                            queueTail = queueTail + 1 & 0xFFF;
-                        }
+                    if (fillValue != ScriptRunner::roofVisibility[plane][tileX][tileY]) {
+                        PathFinder::queueX[queueTail] = tileX | 0x13000000 | 0x520000;
+                        PathFinder::queueY[queueTail] = tileY | 0x530000;
+                        queueTail = (queueTail + 1) & 0xFFF;
+                        ScriptRunner::roofVisibility[plane][tileX][tileY] = fillValue;
                     }
-                    tileY--;
-                    if (tileX + 1 < 104 && fillValue != roofVisibility[plane][tileX + 1][tileY]) {
-                        PathFinder.queueX[queueTail] = tileX + 1 | 0x920000 | 0x53000000;
-                        PathFinder.queueY[queueTail] = tileY | 0x930000;
-                        roofVisibility[plane][tileX + 1][tileY] = fillValue;
-                        queueTail = queueTail + 1 & 0xFFF;
+                    if (tileX + 1 < 104 && ScriptRunner::roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX + 1][tileY - 1] & 4) == 0) {
+                        PathFinder::queueX[queueTail] = -1845493760 | 0x520000 | (tileX + 1);
+                        PathFinder::queueY[queueTail] = tileY | 0x530000;
+                        ScriptRunner::roofVisibility[plane][tileX + 1][tileY] = fillValue;
+                        queueTail = (queueTail + 1) & 0xFFF;
                     }
-                    tileY--;
-                    if (tileY >= 0) {
-                        if (tileX - 1 >= 0 && roofVisibility[plane][tileX - 1][tileY] != fillValue && (SceneGraph.renderFlags[plane][tileX][tileY] & API.TILE_FLAG_UNDER_ROOF) == 0 && (SceneGraph.renderFlags[plane][tileX - 1][tileY + 1] & API.TILE_FLAG_UNDER_ROOF) == 0) {
-                            PathFinder.queueX[queueTail] = tileX - 1 | 0xD20000 | 0x12000000;
-                            PathFinder.queueY[queueTail] = tileY | 0xD30000;
-                            roofVisibility[plane][tileX - 1][tileY] = fillValue;
-                            queueTail = queueTail + 1 & 0xFFF;
-                        }
-                        if (fillValue != roofVisibility[plane][tileX][tileY]) {
-                            PathFinder.queueX[queueTail] = tileX | 0xD20000 | 0x93000000;
-                            PathFinder.queueY[queueTail] = tileY | 0xD30000;
-                            queueTail = queueTail + 1 & 0xFFF;
-                            roofVisibility[plane][tileX][tileY] = fillValue;
-                        }
-                        if (tileX + 1 < 104 && roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph.renderFlags[plane][tileX][tileY] & API.TILE_FLAG_UNDER_ROOF) == 0 && (SceneGraph.renderFlags[plane][tileX + 1][tileY + 1] & API.TILE_FLAG_UNDER_ROOF) == 0) {
-                            PathFinder.queueX[queueTail] = tileX + 1 | 0xD2000000 | 0x920000;
-                            PathFinder.queueY[queueTail] = tileY | 0x930000;
-                            roofVisibility[plane][tileX + 1][tileY] = fillValue;
-                            queueTail = queueTail + 1 & 0xFFF;
-                        }
+                }
+                tileY--;
+                if (tileX + 1 < 104 && fillValue != ScriptRunner::roofVisibility[plane][tileX + 1][tileY]) {
+                    PathFinder::queueX[queueTail] = (tileX + 1) | 0x920000 | 0x53000000;
+                    PathFinder::queueY[queueTail] = tileY | 0x930000;
+                    ScriptRunner::roofVisibility[plane][tileX + 1][tileY] = fillValue;
+                    queueTail = (queueTail + 1) & 0xFFF;
+                }
+                tileY--;
+                if (tileY >= 0) {
+                    if (tileX - 1 >= 0 && ScriptRunner::roofVisibility[plane][tileX - 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX - 1][tileY + 1] & 4) == 0) {
+                        PathFinder::queueX[queueTail] = (tileX - 1) | 0xD20000 | 0x12000000;
+                        PathFinder::queueY[queueTail] = tileY | 0xD30000;
+                        ScriptRunner::roofVisibility[plane][tileX - 1][tileY] = fillValue;
+                        queueTail = (queueTail + 1) & 0xFFF;
+                    }
+                    if (fillValue != ScriptRunner::roofVisibility[plane][tileX][tileY]) {
+                        PathFinder::queueX[queueTail] = tileX | 0xD20000 | -1828716544;
+                        PathFinder::queueY[queueTail] = tileY | 0xD30000;
+                        queueTail = (queueTail + 1) & 0xFFF;
+                        ScriptRunner::roofVisibility[plane][tileX][tileY] = fillValue;
+                    }
+                    if (tileX + 1 < 104 && ScriptRunner::roofVisibility[plane][tileX + 1][tileY] != fillValue && (SceneGraph::renderFlags[plane][tileX][tileY] & 4) == 0 && (SceneGraph::renderFlags[plane][tileX + 1][tileY + 1] & 4) == 0) {
+                        PathFinder::queueX[queueTail] = (tileX + 1) | -771751936 | 0x920000;
+                        PathFinder::queueY[queueTail] = tileY | 0x930000;
+                        ScriptRunner::roofVisibility[plane][tileX + 1][tileY] = fillValue;
+                        queueTail = (queueTail + 1) & 0xFFF;
                     }
                 }
             }
-            if (roofGroupMaxHeight[groupId] != -1000000) {
-                roofGroupMaxHeight[groupId] += 10;
-                roofGroupMinX[groupId] -= 50;
-                roofGroupMaxX[groupId] += 50;
-                roofGroupMaxZ[groupId] += 50;
-                roofGroupMinZ[groupId] -= 50;
-            }
-            return true;
         }
+        if (ScriptRunner::roofGroupMaxHeight[groupId] != -1000000) {
+            ScriptRunner::roofGroupMaxHeight[groupId] += 10;
+            ScriptRunner::roofGroupMinX[groupId] -= 50;
+            ScriptRunner::roofGroupMaxX[groupId] += 50;
+            ScriptRunner::roofGroupMaxZ[groupId] += 50;
+            ScriptRunner::roofGroupMinZ[groupId] -= 50;
+        }
+        return true;
     }
-    */
 }
 
 // client!nf.a (Lclient!na;BZ)V
@@ -1426,125 +1415,120 @@ jboolean ScriptRunner::isShowingVideoAd() {
 
 // client!uh.f (I)V
 void ScriptRunner::updateRoofVisibilityGroups() {
-    RT4_NOT_PORTED("ScriptRunner.updateRoofVisibilityGroups()");
-    /* Java:
-    {
-        API.DisableRoofVisibilityIfExpired();
-        if (getRoofRemovalMode() != 2) {
-            return;
+    (void)0;
+    if (ScriptRunner::getRoofRemovalMode() != 2) {
+        return;
+    }
+    (void)0;
+    jboolean roofVisibilityActive = false;
+    jbyte staleValue = (jbyte)((ScriptRunner::renderCycle - 4) & 0xFF);
+    jint column = ScriptRunner::renderCycle % 104;
+    jint i = 0;
+    jint cameraTileY = 0;
+    for (i = 0; i < 4; i++) {
+        for (cameraTileY = 0; cameraTileY < 104; cameraTileY++) {
+            ScriptRunner::roofVisibility[i][column][cameraTileY] = staleValue;
         }
-        API.EnsureRoofVisibilityBuffers();
-        boolean roofVisibilityActive = API.IsRoofVisibilityActive();
-        byte staleValue = (byte) (renderCycle - 4 & 0xFF);
-        int column = renderCycle % 104;
-        int i;
-        int cameraTileY;
-        for (i = 0; i < 4; i++) {
-            for (cameraTileY = 0; cameraTileY < 104; cameraTileY++) {
-                roofVisibility[i][column][cameraTileY] = staleValue;
-            }
+    }
+    if (Player::plane == 3) {
+        return;
+    }
+    for (i = 0; i < ScriptRunner::roofGroupMaxHeight.length(); i++) {
+        ScriptRunner::roofGroupMaxHeight[i] = -1000000;
+        ScriptRunner::roofGroupMinX[i] = 1000000;
+        ScriptRunner::roofGroupMaxX[i] = 0;
+        ScriptRunner::roofGroupMinZ[i] = 1000000;
+        ScriptRunner::roofGroupMaxZ[i] = 0;
+    }
+    if (Camera::cameraType != 1) {
+        i = SceneGraph::getTileHeight(Player::plane, Camera::renderX, Camera::renderY);
+        if (i - Camera::renderZ < 800 && (SceneGraph::renderFlags[Player::plane][Camera::renderX >> 7][Camera::renderY >> 7] & 4) != 0) {
+            ScriptRunner::floodFillRoofVisibilityGroup(false, Camera::renderX >> 7, Camera::renderY >> 7, SceneGraph::tiles, 1);
         }
-        if (Player.plane == 3) {
-            return;
-        }
-        for (i = 0; i < roofGroupMaxHeight.length; i++) {
-            roofGroupMaxHeight[i] = -1000000;
-            roofGroupMinX[i] = 1000000;
-            roofGroupMaxX[i] = 0;
-            roofGroupMinZ[i] = 1000000;
-            roofGroupMaxZ[i] = 0;
-        }
-        if (Camera.cameraType != 1) {
-            i = SceneGraph.getTileHeight(Player.plane, Camera.renderX, Camera.renderY);
-            if (i - Camera.renderZ < 800 && (SceneGraph.renderFlags[Player.plane][Camera.renderX >> 7][Camera.renderY >> 7] & API.TILE_FLAG_UNDER_ROOF) != 0) {
-                floodFillRoofVisibilityGroup(false, Camera.renderX >> 7, Camera.renderY >> 7, SceneGraph.tiles, 1);
-            }
-            return;
-        }
-        if ((SceneGraph.renderFlags[Player.plane][PlayerList.self.xFine >> 7][PlayerList.self.yFine >> 7] & API.TILE_FLAG_UNDER_ROOF) != 0) {
-            floodFillRoofVisibilityGroup(false, PlayerList.self.xFine >> 7, PlayerList.self.yFine >> 7, SceneGraph.tiles, 0);
-        }
-        if (roofVisibilityActive) {
-            API.ApplyRoofVisibilityRequests();
-        }
-        if (Camera.cameraPitch >= 310) {
-            return;
-        }
-        int playerTileY = PlayerList.self.yFine >> 7;
-        cameraTileY = Camera.renderY >> 7;
-        int deltaY;
-        if (cameraTileY < playerTileY) {
-            deltaY = playerTileY - cameraTileY;
-        } else {
-            deltaY = cameraTileY - playerTileY;
-        }
-        i = Camera.renderX >> 7;
-        int playerTileX = PlayerList.self.xFine >> 7;
-        int deltaX;
-        if (playerTileX > i) {
-            deltaX = playerTileX - i;
-        } else {
-            deltaX = i - playerTileX;
-        }
-        int stepFraction;
-        int accumulator;
-        if (deltaX <= deltaY) {
-            accumulator = 32768;
-            stepFraction = deltaX * 65536 / deltaY;
-            while (cameraTileY != playerTileY) {
-                if (cameraTileY < playerTileY) {
-                    cameraTileY++;
-                } else if (cameraTileY > playerTileY) {
-                    cameraTileY--;
-                }
-                if ((SceneGraph.renderFlags[Player.plane][i][cameraTileY] & API.TILE_FLAG_UNDER_ROOF) != 0) {
-                    floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph.tiles, 1);
-                    break;
-                }
-                accumulator += stepFraction;
-                if (accumulator >= 65536) {
-                    if (playerTileX > i) {
-                        i++;
-                    } else if (playerTileX < i) {
-                        i--;
-                    }
-                    accumulator -= 65536;
-                    if ((SceneGraph.renderFlags[Player.plane][i][cameraTileY] & API.TILE_FLAG_UNDER_ROOF) != 0) {
-                        floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph.tiles, 1);
-                        break;
-                    }
-                }
-            }
-            return;
-        }
+        return;
+    }
+    if ((SceneGraph::renderFlags[Player::plane][PlayerList::self->xFine >> 7][PlayerList::self->yFine >> 7] & 4) != 0) {
+        ScriptRunner::floodFillRoofVisibilityGroup(false, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7, SceneGraph::tiles, 0);
+    }
+    if (roofVisibilityActive) {
+        (void)0;
+    }
+    if (Camera::cameraPitch >= 310) {
+        return;
+    }
+    jint playerTileY = PlayerList::self->yFine >> 7;
+    cameraTileY = Camera::renderY >> 7;
+    jint deltaY = 0;
+    if (cameraTileY < playerTileY) {
+        deltaY = playerTileY - cameraTileY;
+    } else {
+        deltaY = cameraTileY - playerTileY;
+    }
+    i = Camera::renderX >> 7;
+    jint playerTileX = PlayerList::self->xFine >> 7;
+    jint deltaX = 0;
+    if (playerTileX > i) {
+        deltaX = playerTileX - i;
+    } else {
+        deltaX = i - playerTileX;
+    }
+    jint stepFraction = 0;
+    jint accumulator = 0;
+    if (deltaX <= deltaY) {
         accumulator = 32768;
-        stepFraction = deltaY * 65536 / deltaX;
-        while (playerTileX != i) {
-            if (playerTileX > i) {
-                i++;
-            } else if (i > playerTileX) {
-                i--;
+        stepFraction = jvm::idiv(deltaX * 65536, deltaY);
+        while (cameraTileY != playerTileY) {
+            if (cameraTileY < playerTileY) {
+                cameraTileY++;
+            } else if (cameraTileY > playerTileY) {
+                cameraTileY--;
             }
-            if ((SceneGraph.renderFlags[Player.plane][i][cameraTileY] & API.TILE_FLAG_UNDER_ROOF) != 0) {
-                floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph.tiles, 1);
+            if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
+                ScriptRunner::floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
                 break;
             }
             accumulator += stepFraction;
             if (accumulator >= 65536) {
-                if (cameraTileY < playerTileY) {
-                    cameraTileY++;
-                } else if (playerTileY < cameraTileY) {
-                    cameraTileY--;
+                if (playerTileX > i) {
+                    i++;
+                } else if (playerTileX < i) {
+                    i--;
                 }
                 accumulator -= 65536;
-                if ((SceneGraph.renderFlags[Player.plane][i][cameraTileY] & API.TILE_FLAG_UNDER_ROOF) != 0) {
-                    floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph.tiles, 1);
+                if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
+                    ScriptRunner::floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
                     break;
                 }
             }
         }
+        return;
     }
-    */
+    accumulator = 32768;
+    stepFraction = jvm::idiv(deltaY * 65536, deltaX);
+    while (playerTileX != i) {
+        if (playerTileX > i) {
+            i++;
+        } else if (i > playerTileX) {
+            i--;
+        }
+        if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
+            ScriptRunner::floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
+            break;
+        }
+        accumulator += stepFraction;
+        if (accumulator >= 65536) {
+            if (cameraTileY < playerTileY) {
+                cameraTileY++;
+            } else if (playerTileY < cameraTileY) {
+                cameraTileY--;
+            }
+            accumulator -= 65536;
+            if ((SceneGraph::renderFlags[Player::plane][i][cameraTileY] & 4) != 0) {
+                ScriptRunner::floodFillRoofVisibilityGroup(false, i, cameraTileY, SceneGraph::tiles, 1);
+                break;
+            }
+        }
+    }
 }
 
 // client!lf.a (I)V
@@ -5754,33 +5738,30 @@ void ScriptRunner::clinit() {
     IMG0 = JagString::parse(jvm::String("<img=0>"));
     CLIENTSCRIPT_ERROR = JagString::parse(jvm::String("Clientscript error in: "));
     IMG1 = JagString::parse(jvm::String("<img=1>"));
-    RT4_NOT_PORTED("ScriptRunner.<clinit>");
-    /* Java (remaining static initializers):
-    aCalendar2 = Calendar.getInstance();
-    CS_ERROR = JagString.parse("Clientscript error )2 check log for details");
-    callStack = new GoSubFrame[50];
-    globalArrayLengths = new int[5];
-    globalArrays = new int[5][5000];
-    ERROR_IN = JagString.parse("(U0a )2 in: ");
-    SPACE = JagString.parse(" ");
-    SLASH = JagString.parse(")4");
-    WWW = JagString.parse("www");
-    WWW_QA = JagString.parse("www)2wtqa");
-    PARAM_SETTINGS = JagString.parse(")4p=");
-    HTTP_PREFIX = JagString.parse("http:)4)4");
-    DOMAIN_LANG = JagString.parse(")3runescape)3com)4l=");
-    PARAM_AFFILIATE = JagString.parse(")4a=");
-    tileEntityCounts = new int[104][104];
-    DASH = JagString.parse(")2");
-    SHOWING_VIDEO_AD = JagString.parse("showingVideoAd");
-    ERROR_NONEXISTENT_GOSUB = JagString.parse("(U0a )2 non)2existant gosub script)2num: ");
-    BR_TAG = JagString.parse("<br>");
-    roofGroupMinX = new int[8];
-    roofGroupMaxX = new int[8];
-    roofGroupMinZ = new int[8];
-    roofGroupMaxZ = new int[8];
-    roofGroupMaxHeight = new int[8];
-    */
+    aCalendar2 = jext::java_util_Calendar::getInstance();
+    CS_ERROR = JagString::parse(jvm::String("Clientscript error )2 check log for details"));
+    callStack = jvm::JArray<jvm::Ref<GoSubFrame> >(50);
+    globalArrayLengths = jvm::JArray<jint>(5);
+    globalArrays = jvm::newArray2D<jint>(5, 5000);
+    ERROR_IN = JagString::parse(jvm::String("(U0a )2 in: "));
+    SPACE = JagString::parse(jvm::String(" "));
+    SLASH = JagString::parse(jvm::String(")4"));
+    WWW = JagString::parse(jvm::String("www"));
+    WWW_QA = JagString::parse(jvm::String("www)2wtqa"));
+    PARAM_SETTINGS = JagString::parse(jvm::String(")4p="));
+    HTTP_PREFIX = JagString::parse(jvm::String("http:)4)4"));
+    DOMAIN_LANG = JagString::parse(jvm::String(")3runescape)3com)4l="));
+    PARAM_AFFILIATE = JagString::parse(jvm::String(")4a="));
+    tileEntityCounts = jvm::newArray2D<jint>(104, 104);
+    DASH = JagString::parse(jvm::String(")2"));
+    SHOWING_VIDEO_AD = JagString::parse(jvm::String("showingVideoAd"));
+    ERROR_NONEXISTENT_GOSUB = JagString::parse(jvm::String("(U0a )2 non)2existant gosub script)2num: "));
+    BR_TAG = JagString::parse(jvm::String("<br>"));
+    roofGroupMinX = jvm::JArray<jint>(8);
+    roofGroupMaxX = jvm::JArray<jint>(8);
+    roofGroupMinZ = jvm::JArray<jint>(8);
+    roofGroupMaxZ = jvm::JArray<jint>(8);
+    roofGroupMaxHeight = jvm::JArray<jint>(8);
 }
 
 
