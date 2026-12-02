@@ -594,6 +594,64 @@ jint displayRefreshRate() {
     return 0;
 }
 
+// ---- audio lines ---------------------------------------------------------------------------
+
+namespace {
+struct AudioLine {
+    SDL_AudioDeviceID dev;
+    int capacityBytes;
+};
+std::once_flag g_audioInit;
+bool g_audioOk = false;
+}
+
+intptr_t audioOpen(int sampleRate, int channels, int bufferFrames) {
+    std::call_once(g_audioInit, []() { g_audioOk = SDL_InitSubSystem(SDL_INIT_AUDIO) == 0; });
+    if (!g_audioOk) return 0;
+    SDL_AudioSpec want, have;
+    SDL_zero(want);
+    want.freq = sampleRate;
+    want.format = AUDIO_S16LSB;
+    want.channels = (Uint8)channels;
+    want.samples = 512;
+    want.callback = nullptr;  // queued audio
+    SDL_AudioDeviceID dev = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
+    if (dev == 0) return 0;
+    SDL_PauseAudioDevice(dev, 0);
+    AudioLine* line = new AudioLine();
+    line->dev = dev;
+    line->capacityBytes = bufferFrames * channels * 2;
+    return reinterpret_cast<intptr_t>(line);
+}
+
+void audioWrite(intptr_t h, const void* pcm, int bytes) {
+    AudioLine* line = reinterpret_cast<AudioLine*>(h);
+    if (!line) return;
+    // SourceDataLine.write blocks until the data fits in the line's buffer
+    while ((int)SDL_GetQueuedAudioSize(line->dev) + bytes > line->capacityBytes && line->capacityBytes >= bytes)
+        SDL_Delay(1);
+    SDL_QueueAudio(line->dev, pcm, (Uint32)bytes);
+}
+
+int audioQueuedBytes(intptr_t h) {
+    AudioLine* line = reinterpret_cast<AudioLine*>(h);
+    if (!line) return 0;
+    int q = (int)SDL_GetQueuedAudioSize(line->dev);
+    return q > line->capacityBytes ? line->capacityBytes : q;
+}
+
+void audioFlush(intptr_t h) {
+    AudioLine* line = reinterpret_cast<AudioLine*>(h);
+    if (line) SDL_ClearQueuedAudio(line->dev);
+}
+
+void audioClose(intptr_t h) {
+    AudioLine* line = reinterpret_cast<AudioLine*>(h);
+    if (!line) return;
+    SDL_CloseAudioDevice(line->dev);
+    delete line;
+}
+
 bool getProperty(const std::string& key, std::string& out) { return jvm::getProperty(key, out); }
 void setProperty(const std::string& key, const std::string& value) { jvm::setProperty(key, value); }
 bool getEnv(const std::string& key, std::string& out) { return jvm::getEnv(key, out); }

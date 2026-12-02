@@ -3,6 +3,7 @@
 #ifndef RT4_PLATFORM_PLATFORM_H
 #define RT4_PLATFORM_PLATFORM_H
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include "jvm/jtypes.h"
@@ -25,6 +26,14 @@ bool onPlatformThread();
 
 // Display information for DisplayMode/FullScreenManager and the FPS target.
 jint displayRefreshRate();
+
+// An audio output line (javax.sound.sampled.SourceDataLine): signed 16-bit little-endian PCM.
+// open returns 0 when no device can be opened. write blocks while the line holds bufferFrames.
+intptr_t audioOpen(int sampleRate, int channels, int bufferFrames);
+void audioWrite(intptr_t line, const void* pcm, int bytes);
+int audioQueuedBytes(intptr_t line);
+void audioFlush(intptr_t line);
+void audioClose(intptr_t line);
 
 // System.getProperty for the keys the client reads (java.vendor, os.name, user.home, ...).
 // Returns false where Java would return null. Overrides come from -D<key>=<value> arguments.

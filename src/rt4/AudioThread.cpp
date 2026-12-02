@@ -1,4 +1,4 @@
-// rt4/AudioThread.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/AudioThread.java -> C++11. Hand-ported.
 #include "rt4/AudioThread.h"
 
 #include "rt4/AudioChannel.h"
@@ -25,29 +25,26 @@ AudioThread::~AudioThread() {
 
 // client!cj.run ()V
 void AudioThread::run() {
-    RT4_NOT_PORTED("AudioThread.run()");
-    /* Java:
-    {
-        this.running = true;
-        try {
-            while (!this.stop) {
-                for (int i = 0; i < 2; i++) {
-                    AudioChannel channel = this.channels[i];
-                    if (channel != null) {
-                        channel.loop();
-                    }
+    this->running = true;
+    try {
+        while (!this->stop) {
+            for (jint i = 0; i < 2; i++) {
+                Ref<AudioChannel> channel = this->channels[i];
+                if (channel != nullptr) {
+                    channel->loop();
                 }
-                ThreadUtils.sleep(10L);
-                GameShell.flush(this.signLink, null);
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            TracingException.report(null, ex);
-        } finally {
-            this.running = false;
+            ThreadUtils::sleep(INT64_C(10));
+            GameShell::flush(this->signLink, Ref<jvm::JObject>());
         }
+    } catch (const jvm::Exception& ex) {
+        jvm::printStackTrace(ex);
+        TracingException::report(nullptr, ex);
+    } catch (...) {
+        this->running = false;  // finally
+        throw;
     }
-    */
+    this->running = false;  // finally
 }
 
 

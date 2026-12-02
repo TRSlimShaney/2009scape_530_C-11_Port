@@ -15,7 +15,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | AttachLocRequest | yes | 5/5 | yes |  |  |
 | AudioChannel | yes | 19/19 | yes |  |  |
 | AudioSource | yes | 1/1 | yes |  |  |
-| AudioThread | yes | 2/3 | yes |  |  |
+| AudioThread | yes | 3/3 | yes |  |  |
 | BasType | yes | 6/6 | yes |  |  |
 | BasTypeList | yes | 8/8 | yes |  |  |
 | Base37 | yes | 4/4 | yes | yes |  |
@@ -124,7 +124,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | InvTypeList | yes | 5/5 | yes |  |  |
 | IsaacRandom | yes | 5/5 | yes | yes |  |
 | JagString | yes | 65/69 | yes | yes |  |
-| JavaAudioChannel | yes | 2/8 | yes |  |  |
+| JavaAudioChannel | yes | 8/8 | yes |  |  |
 | JavaMouseWheel | yes | 6/6 | yes |  |  |
 | Js5 | yes | 32/32 | yes | yes |  |
 | Js5CacheQueue | yes | 8/8 | yes |  |  |
@@ -276,7 +276,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SpotAnimTypeList | yes | 10/10 | yes |  |  |
 | Sprite | yes | 3/3 | yes |  |  |
 | SpriteLoader | yes | 27/27 | yes |  |  |
-| Sprites | yes | 7/8 | yes |  |  |
+| Sprites | yes | 8/8 | yes |  |  |
 | StockMarketManager | yes | 3/3 | yes |  |  |
 | StockMarketOffer | yes | 5/5 | yes |  |  |
 | StringInterface | yes | 1/1 | yes |  |  |
@@ -383,3 +383,18 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   decoders), 680 textures at both detail levels and 48 font renderings (53,029 lines). `SoftwareModel` and
   `Rasteriser` compile but their 3D rendering has no oracle yet (Phase 3).
 
+
+## Phase 3 state (where to pick up)
+
+- All classes not hand-ported are translated by java2cpp (`translate.txt` holds `*`); JDK members the
+  port implements are declared in `tools/java2cpp/jdk-api.txt` (types in `provided.txt`).
+- Run against a local JS5 server: `python tools/js5server.py testdata/cache530`, a `config.json`
+  with `{"ip_management": "127.0.0.1", "server_port": 43593, "world": 1}` in the working directory,
+  and `rt4 -DclientHomeOverride=<dir with cache/runescape/...>/`. The client draws the SD loading
+  screen; the next stub on its path is `MouseRecorder.<init>`.
+- `RT4_TRACE=<text>` prints a symbolised native stack trace when a matching exception is created.
+- **Open bug:** `test_sound` (sound530) fails: every Vorbis sound throws in the C++ port, while all
+  synth sounds match. The bit reader drifts while decoding the Vorbis setup header (archive 14,
+  group 0, 2593 bytes); Java's bit positions after each codebook/floor/residue/mapping are
+  0:15.6, 1:64.4, 2:113.2, ... 22:2507.0, floor 2552.4, residue 2580.0, mapping 2586.2. Compare the
+  C++ positions to find the first diverging structure (VorbisCodebook/Floor/Residue are translated).

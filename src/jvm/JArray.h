@@ -140,6 +140,16 @@ void arraycopy(const JArray<T>& src, jint srcPos, const JArray<T>& dst, jint dst
     }
 }
 
+// Java array covariance (`Base[] b = derivedArray;`): a new array holding the same objects. Only
+// equivalent where neither array is stored into afterwards; each use is checked by hand.
+template <typename Base, typename Derived>
+JArray<Ref<Base> > upcastArray(const JArray<Ref<Derived> >& a) {
+    if (!a) return JArray<Ref<Base> >();
+    JArray<Ref<Base> > r(a.length());
+    for (jint i = 0; i < a.length(); ++i) r[i] = a[i];
+    return r;
+}
+
 // Arrays.fill
 template <typename T>
 void fill(const JArray<T>& a, jint from, jint to, const T& v) {

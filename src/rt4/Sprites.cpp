@@ -1,4 +1,4 @@
-// rt4/Sprites.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/Sprites.java -> C++11. Hand-ported.
 #include "rt4/Sprites.h"
 
 #include "rt4/Font.h"
@@ -157,68 +157,65 @@ jint Sprites::getReady(jvm::Ref<Js5> archive) {
 
 // client!cg.a (ILclient!ve;)V
 void Sprites::load(jvm::Ref<Js5> archive) {
-    RT4_NOT_PORTED("Sprites.load(Js5)");
-    /* Java:
-    {
-        mapfunctions = SpriteLoader.loadSoftwareSprites(mapfunctionId, archive);
-        hitmarks = SpriteLoader.loadAlphaSprites(hitmarksId, archive);
-        hitbars = SpriteLoader.loadAlphaSprites(hitbarId, archive);
-        headiconPks = SpriteLoader.loadAlphaSprites(headiconsPkId, archive);
-        headiconPrayers = SpriteLoader.loadAlphaSprites(headiconsPrayerId, archive);
-        headhints = SpriteLoader.loadAlphaSprites(hintHeadId, archive);
-        mapmarkhints = SpriteLoader.loadAlphaSprites(hintMapMarkId, archive);
-        mapflags = SpriteLoader.loadSprites(mapflagId, archive);
-        crosses = SpriteLoader.loadOpaqueSprites(crossId, archive);
-        mapdots = SpriteLoader.loadOpaqueSprites(mapdotsId, archive);
-        scrollbars = SpriteLoader.loadIndexedSprites(archive, scrollbarId);
-        nameIcons = SpriteLoader.loadIndexedSprites(archive, nameIconsId);
-        Fonts.p11Full.setNameIcons(nameIcons, null);
-        Fonts.p12Full.setNameIcons(nameIcons, null);
-        Fonts.b12Full.setNameIcons(nameIcons, null);
-        if (GlRenderer.enabled) {
-            floorShadows = SpriteLoader.loadSoftwareIndexedSprites(floorShadowsId, archive);
-            for (int i = 0; i < floorShadows.length; i++) {
-                floorShadows[i].trim();
-            }
-        }
-        SoftwareSprite newCompass = SpriteLoader.loadSoftwareSprite(0, archive, compassId);
-        newCompass.trim();
-        if (GlRenderer.enabled) {
-            compass = new GlSprite(newCompass);
-        } else {
-            compass = newCompass;
-        }
-        SoftwareSprite[] edgeSprites = SpriteLoader.loadSoftwareSprites(hintMapEdgeId, archive);
-        int i;
-        for (i = 0; i < edgeSprites.length; i++) {
-            edgeSprites[i].trim();
-        }
-        if (GlRenderer.enabled) {
-            hintMapEdge = new Sprite[edgeSprites.length];
-            for (i = 0; i < edgeSprites.length; i++) {
-                hintMapEdge[i] = new GlSprite(edgeSprites[i]);
-            }
-        } else {
-            hintMapEdge = edgeSprites;
-        }
-        int redOffset = (int) ((double) 21 * Math.random()) - 10;
-        i = (int) (Math.random() * 21.0D) - 10;
-        int blueOffset = (int) (Math.random() * 21.0D) - 10;
-        int baseOffset = (int) (Math.random() * 41.0D) - 20;
-        int j;
-        for (j = 0; j < mapfunctions.length; j++) {
-            mapfunctions[j].adjustRgb(i + baseOffset, baseOffset + redOffset, baseOffset + blueOffset);
-        }
-        if (GlRenderer.enabled) {
-            mapfuncs = new Sprite[mapfunctions.length];
-            for (j = 0; j < mapfunctions.length; j++) {
-                mapfuncs[j] = new GlSprite(mapfunctions[j]);
-            }
-        } else {
-            mapfuncs = mapfunctions;
+    mapfunctions = SpriteLoader::loadSoftwareSprites(mapfunctionId, archive);
+    hitmarks = SpriteLoader::loadAlphaSprites(hitmarksId, archive);
+    hitbars = SpriteLoader::loadAlphaSprites(hitbarId, archive);
+    headiconPks = SpriteLoader::loadAlphaSprites(headiconsPkId, archive);
+    headiconPrayers = SpriteLoader::loadAlphaSprites(headiconsPrayerId, archive);
+    headhints = SpriteLoader::loadAlphaSprites(hintHeadId, archive);
+    mapmarkhints = SpriteLoader::loadAlphaSprites(hintMapMarkId, archive);
+    mapflags = SpriteLoader::loadSprites(mapflagId, archive);
+    crosses = SpriteLoader::loadOpaqueSprites(crossId, archive);
+    mapdots = SpriteLoader::loadOpaqueSprites(mapdotsId, archive);
+    scrollbars = SpriteLoader::loadIndexedSprites(archive, scrollbarId);
+    nameIcons = SpriteLoader::loadIndexedSprites(archive, nameIconsId);
+    Fonts::p11Full->setNameIcons(nameIcons, JArray<jint>());
+    Fonts::p12Full->setNameIcons(nameIcons, JArray<jint>());
+    Fonts::b12Full->setNameIcons(nameIcons, JArray<jint>());
+    if (GlRenderer::enabled) {
+        floorShadows = SpriteLoader::loadSoftwareIndexedSprites(floorShadowsId, archive);
+        for (jint i = 0; i < floorShadows.length(); i++) {
+            floorShadows[i]->trim();
         }
     }
-    */
+    Ref<SoftwareSprite> newCompass = SpriteLoader::loadSoftwareSprite(0, archive, compassId);
+    newCompass->trim();
+    if (GlRenderer::enabled) {
+        compass = jnew<GlSprite>(newCompass);
+    } else {
+        compass = newCompass;
+    }
+    JArray<Ref<SoftwareSprite> > edgeSprites = SpriteLoader::loadSoftwareSprites(hintMapEdgeId, archive);
+    jint i;
+    for (i = 0; i < edgeSprites.length(); i++) {
+        edgeSprites[i]->trim();
+    }
+    if (GlRenderer::enabled) {
+        hintMapEdge = JArray<Ref<Sprite> >(edgeSprites.length());
+        for (i = 0; i < edgeSprites.length(); i++) {
+            hintMapEdge[i] = jnew<GlSprite>(edgeSprites[i]);
+        }
+    } else {
+        // Java: hintMapEdge = edgeSprites (a SoftwareSprite[] seen as a Sprite[]). The copy holds the
+        // same sprites, and neither array is written to afterwards.
+        hintMapEdge = jvm::upcastArray<Sprite>(edgeSprites);
+    }
+    jint redOffset = jvm::d2i((jdouble)21 * jvm::mathRandom()) - 10;
+    i = jvm::d2i(jvm::mathRandom() * 21.0) - 10;
+    jint blueOffset = jvm::d2i(jvm::mathRandom() * 21.0) - 10;
+    jint baseOffset = jvm::d2i(jvm::mathRandom() * 41.0) - 20;
+    jint j;
+    for (j = 0; j < mapfunctions.length(); j++) {
+        mapfunctions[j]->adjustRgb(i + baseOffset, baseOffset + redOffset, baseOffset + blueOffset);
+    }
+    if (GlRenderer::enabled) {
+        mapfuncs = JArray<Ref<Sprite> >(mapfunctions.length());
+        for (j = 0; j < mapfunctions.length(); j++) {
+            mapfuncs[j] = jnew<GlSprite>(mapfunctions[j]);
+        }
+    } else {
+        mapfuncs = jvm::upcastArray<Sprite>(mapfunctions);  // Java: mapfuncs = mapfunctions (see above)
+    }
 }
 
 // client!f.h (I)I

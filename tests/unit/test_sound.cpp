@@ -1,0 +1,154 @@
+// Sound decoding against the Java client (tools/java-oracle/SoundOracle.java): every Vorbis sound
+// (archive 14) and synthesised sound (archive 4) of the cache, as PCM.
+//
+//   test_sound <cache dir> <golden sound530.txt>
+#include <cstdio>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include "jvm/jvm.h"
+#include "rt4/Buffer.h"
+#include "rt4/BufferedFile.h"
+#include "rt4/Cache.h"
+#include "rt4/FileOnDisk.h"
+#include "rt4/Js5.h"
+#include "rt4/Js5Index.h"
+#include "rt4/Js5ResourceProvider.h"
+#include "rt4/PcmSound.h"
+#include "rt4/SynthSound.h"
+#include "rt4/VorbisSound.h"
+
+using namespace rt4;
+using jvm::JArray;
+using jvm::Ref;
+using jvm::jnew;
+
+namespace {
+
+class DiskProvider : public Js5ResourceProvider {
+public:
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+
+    Ref<Js5Index> fetchIndex() override {
+        if (index != nullptr) return index;
+        JArray<jbyte> data = master->read(archive);
+        if (data == nullptr) return nullptr;
+        index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
+        return index;
+    }
+    void prefetchGroup(jint) override {}
+    jint getPercentageComplete(jint) override { return 0; }
+    JArray<jbyte> fetchGroup(jint group) override {
+        JArray<jbyte> data = cache->read(group);
+        if (data == nullptr || data.length() <= 2) return nullptr;
+        if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
+        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
+        return data;
+    }
+
+    Ref<Cache> master, cache;
+    jint archive;
+    Ref<Js5Index> index;
+};
+
+Ref<BufferedFile> dat;
+Ref<Cache> master;
+std::string dir;
+
+Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+    return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
+}
+
+Ref<Js5> js5(jint archive) {
+    Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
+    return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
+}
+
+std::string pcm(const Ref<PcmSound>& s) {
+    if (s == nullptr) return "null";
+    uint64_t h = 0xcbf29ce484222325ULL;
+    for (jint i = 0; i < s->samples.length(); i++) {
+        h ^= (uint8_t)s->samples[i];
+        h *= 0x100000001b3ULL;
+    }
+    return "rate=" + std::to_string(s->rate) + " start=" + std::to_string(s->start) + " end=" + std::to_string(s->end)
+        + " loop=" + (s->pingPongLoop ? "1" : "0") + " samples=#" + std::to_string(s->samples.length()) + ":"
+        + std::to_string((long long)(int64_t)h);
+}
+
+std::string threw(const jvm::Throwable& t) { return std::string("threw ") + t.getClassName(); }
+
+} // namespace
+
+namespace rt4 { void clinitAll(); }
+
+int main(int argc, char** argv) {
+    if (argc < 3) {
+        std::fprintf(stderr, "usage: test_sound <cache dir> <golden sound530.txt>\n");
+        return 2;
+    }
+    dir = argv[1];
+    std::vector<std::string> lines;
+    try {
+        rt4::clinitAll();
+        dat = open(dir + "/main_file_cache.dat2", 5200);
+        master = jnew<Cache>(255, dat, open(dir + "/main_file_cache.idx255", 6000), 500000);
+        Ref<Js5> vorbis = js5(14);
+        vorbis->fetchAll();
+        for (jint g = 0; g < vorbis->capacity(); g++) {
+            JArray<jint> files = vorbis->getFileIds(g);
+            if (files == nullptr) continue;
+            for (jint k = 0; k < files.length(); k++) {
+                jint f = files[k];
+                if (g == 0 && f == 0) continue;
+                std::string r;
+                try {
+                    Ref<VorbisSound> v = VorbisSound::create(vorbis, g, f);
+                    r = v == nullptr ? "null" : pcm(v->toPcmSound(JArray<jint>()));
+                } catch (const jvm::Throwable& t) {
+                    r = threw(t);
+                }
+                lines.push_back("vorbis " + std::to_string(g) + "." + std::to_string(f) + " " + r);
+            }
+        }
+        Ref<Js5> synth = js5(4);
+        synth->fetchAll();
+        for (jint g = 0; g < synth->capacity(); g++) {
+            JArray<jint> files = synth->getFileIds(g);
+            if (files == nullptr) continue;
+            for (jint k = 0; k < files.length(); k++) {
+                jint f = files[k];
+                std::string r;
+                try {
+                    Ref<SynthSound> s = SynthSound::create(synth, g, f);
+                    r = s == nullptr ? "null" : pcm(s->toPcmSound()) + " startOffset=" + std::to_string(s->getStart());
+                } catch (const jvm::Throwable& t) {
+                    r = threw(t);
+                }
+                lines.push_back("synth " + std::to_string(g) + "." + std::to_string(f) + " " + r);
+            }
+        }
+    } catch (const jvm::Throwable& t) {
+        std::printf("FATAL: %s\n", t.what());
+        return 1;
+    }
+    std::ifstream golden(argv[2]);
+    std::string want;
+    size_t i = 0, bad = 0;
+    while (std::getline(golden, want)) {
+        if (!want.empty() && want.back() == '\r') want.pop_back();
+        std::string got = i < lines.size() ? lines[i] : "<missing>";
+        if (got != want) {
+            if (++bad <= 10) std::printf("mismatch line %zu:\n  java: %s\n  c++:  %s\n", i + 1, want.c_str(), got.c_str());
+        }
+        ++i;
+    }
+    if (i != lines.size()) {
+        std::printf("line count: java %zu, c++ %zu\n", i, lines.size());
+        ++bad;
+    }
+    std::printf("test_sound: %zu lines, %zu mismatches\n", i, bad);
+    return bad == 0 ? 0 : 1;
+}

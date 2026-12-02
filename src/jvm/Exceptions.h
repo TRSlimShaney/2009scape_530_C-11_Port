@@ -27,7 +27,13 @@ protected:
         : name_(name), message_(message ? *message : std::string()), hasMessage_(message != 0) { build(); }
 
 private:
-    void build() { what_ = hasMessage_ ? std::string(name_) + ": " + message_ : std::string(name_); }
+    void build() {
+        what_ = hasMessage_ ? std::string(name_) + ": " + message_ : std::string(name_);
+        traceThrowable(what_);
+    }
+    // Debugging: with RT4_TRACE=<text> in the environment, prints a native stack trace for every
+    // Throwable whose toString() contains <text> (RT4_TRACE=* for all).
+    static void traceThrowable(const std::string& what);
     const char* name_;
     std::string message_;
     bool hasMessage_;

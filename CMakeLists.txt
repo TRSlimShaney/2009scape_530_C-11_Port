@@ -37,6 +37,9 @@ if(RT4_CHECKED)
 endif()
 find_package(Threads REQUIRED)
 target_link_libraries(rt4_jvm PUBLIC Threads::Threads)
+if(WIN32)
+  target_link_libraries(rt4_jvm PUBLIC dbghelp)
+endif()
 
 # ---- SDL2 + platform layer (PORTING_PLAN.md section 3) -----------------------------
 if(WIN32)
@@ -114,4 +117,12 @@ target_include_directories(test_assets PRIVATE tests/unit)
 target_link_libraries(test_assets PRIVATE rt4_game)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/assets530.txt)
   add_test(NAME assets530 COMMAND test_assets ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/assets530.txt)
+endif()
+
+# Phase 6 (used early): every Vorbis and synth sound decoded to PCM against the Java client
+# (local only; golden from tools/java-oracle/sound-golden.sh).
+add_executable(test_sound tests/unit/test_sound.cpp)
+target_link_libraries(test_sound PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/sound530.txt)
+  add_test(NAME sound530 COMMAND test_sound ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/sound530.txt)
 endif()

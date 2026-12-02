@@ -1,9 +1,10 @@
-// rt4/JavaAudioChannel.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/JavaAudioChannel.java -> C++11. Hand-ported.
+// javax.sound.sampled.SourceDataLine is a platform audio line (SDL queued audio).
 #include "rt4/JavaAudioChannel.h"
 
+#include "platform/Platform.h"
 #include "rt4/AudioChannel.h"
 #include "rt4/IntUtils.h"
-#include "rt4/gen/JavaExternals.h"
 
 namespace rt4 {
 
@@ -11,123 +12,69 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- JavaAudioChannel ------------------------------------------------------
-
 JavaAudioChannel::JavaAudioChannel() {
 }
 
 JavaAudioChannel::~JavaAudioChannel() {
+    if (this->dataLine != 0) platform::audioClose(this->dataLine);
 }
 
 // client!qa.d ()V
 void JavaAudioChannel::flush() {
-    RT4_NOT_PORTED("JavaAudioChannel.flush()");
-    /* Java:
-    {
-        if (this.dataLine != null) {
-            this.dataLine.close();
-            this.dataLine = null;
-        }
+    if (this->dataLine != 0) {
+        platform::audioClose(this->dataLine);
+        this->dataLine = 0;
     }
-    */
 }
 
 // client!qa.a (Ljava/awt/Component;)V
 void JavaAudioChannel::init(jvm::Ref<jext::java_awt_Component> parent) {
-    RT4_NOT_PORTED("JavaAudioChannel.init(Component)");
-    /* Java:
-    {
-        Info[] mixerInfos = AudioSystem.getMixerInfo();
-        if (mixerInfos != null) {
-            for (int i = 0; i < mixerInfos.length; i++) {
-                Info info = mixerInfos[i];
-                if (info != null) {
-                    String name = info.getName();
-                    if (name != null && name.toLowerCase().indexOf("soundmax") >= 0) {
-                        this.isSoundMax = true;
-                    }
-                }
-            }
-        }
-        this.audioFormat = new AudioFormat((float) AudioChannel.sampleRate, 16, AudioChannel.stereo ? 2 : 1, true, false);
-        this.outputBuffer = new byte[0x100 << (AudioChannel.stereo ? 2 : 1)];
-    }
-    */
+    // Java scans the mixers for a "SoundMAX" device (a driver workaround in close()); none here.
+    // audioFormat: AudioChannel.sampleRate Hz, 16-bit signed little-endian, mono or stereo
+    this->outputBuffer = JArray<jbyte>(0x100 << (AudioChannel::stereo ? 2 : 1));
 }
 
 // client!qa.a (I)V
 void JavaAudioChannel::open(jint size) {
-    RT4_NOT_PORTED("JavaAudioChannel.open(int)");
-    /* Java:
-    {
-        try {
-            javax.sound.sampled.DataLine.Info lineInfo = new javax.sound.sampled.DataLine.Info(SourceDataLine.class, this.audioFormat, size << (AudioChannel.stereo ? 2 : 1));
-            this.dataLine = (SourceDataLine) AudioSystem.getLine(lineInfo);
-            this.dataLine.open();
-            this.dataLine.start();
-            this.bufferSize = size;
-        } catch (LineUnavailableException ex) {
-            if (IntUtils.bitCountFast(size) == 1) {
-                this.dataLine = null;
-                throw ex;
-            } else {
-                this.open(IntUtils.clp2(size));
-            }
+    this->dataLine = platform::audioOpen(AudioChannel::sampleRate, AudioChannel::stereo ? 2 : 1, size);
+    if (this->dataLine == 0) {
+        // Java: LineUnavailableException; it retries once with the size rounded up to a power of 2
+        if (IntUtils::bitCountFast(size) == 1) {
+            throw jvm::Exception("LineUnavailableException");
         }
+        this->open(IntUtils::clp2(size));
+        return;
     }
-    */
+    this->bufferSize = size;
 }
 
 // client!qa.b ()V
 void JavaAudioChannel::close() {
-    RT4_NOT_PORTED("JavaAudioChannel.close()");
-    /* Java:
-    {
-        this.dataLine.flush();
-        if (!this.isSoundMax) {
-            return;
-        }
-        this.dataLine.close();
-        this.dataLine = null;
-        javax.sound.sampled.DataLine.Info lineInfo = new javax.sound.sampled.DataLine.Info(SourceDataLine.class, this.audioFormat, this.bufferSize << (AudioChannel.stereo ? 2 : 1));
-        this.dataLine = (SourceDataLine) AudioSystem.getLine(lineInfo);
-        this.dataLine.open();
-        this.dataLine.start();
-    }
-    */
+    platform::audioFlush(this->dataLine);
+    // isSoundMax is never set: Java returns here as well
 }
 
 // client!qa.c ()I
 jint JavaAudioChannel::getBufferSize() {
-    RT4_NOT_PORTED("JavaAudioChannel.getBufferSize()");
-    /* Java:
-    {
-        return this.bufferSize - (this.dataLine.available() >> (AudioChannel.stereo ? 2 : 1));
-    }
-    */
+    // bufferSize - dataLine.available() frames = the frames still queued
+    return platform::audioQueuedBytes(this->dataLine) >> (AudioChannel::stereo ? 2 : 1);
 }
 
 // client!qa.a ()V
 void JavaAudioChannel::write() {
-    RT4_NOT_PORTED("JavaAudioChannel.write()");
-    /* Java:
-    {
-        short sampleCount = 256;
-        if (AudioChannel.stereo) {
-            sampleCount = 512;
-        }
-        for (int i = 0; i < sampleCount; i++) {
-            int sample = this.samples[i];
-            if ((sample + 8388608 & 0xFF000000) != 0) {
-                sample = sample >> 31 ^ 0x7FFFFF;
-            }
-            this.outputBuffer[i * 2] = (byte) (sample >> 8);
-            this.outputBuffer[i * 2 + 1] = (byte) (sample >> 16);
-        }
-        this.dataLine.write(this.outputBuffer, 0, sampleCount << 1);
+    jint sampleCount = 256;
+    if (AudioChannel::stereo) {
+        sampleCount = 512;
     }
-    */
+    for (jint i = 0; i < sampleCount; i++) {
+        jint sample = this->samples[i];
+        if ((sample + 8388608 & (jint)0xFF000000) != 0) {
+            sample = sample >> 31 ^ 0x7FFFFF;
+        }
+        this->outputBuffer[i * 2] = (jbyte)(sample >> 8);
+        this->outputBuffer[i * 2 + 1] = (jbyte)(sample >> 16);
+    }
+    platform::audioWrite(this->dataLine, this->outputBuffer.data(), sampleCount << 1);
 }
-
 
 } // namespace rt4
