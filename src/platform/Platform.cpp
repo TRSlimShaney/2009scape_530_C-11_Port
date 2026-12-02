@@ -2,6 +2,7 @@
 #include "platform/Platform.h"
 
 #include <SDL.h>
+#include <zlib.h>
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -13,7 +14,9 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+#include "jvm/jdk.h"
 #include "platform/jext.h"
+#include "platform/Text.h"
 
 namespace platform {
 
@@ -439,6 +442,81 @@ void handleEvent(const SDL_Event& e) {
     }
 }
 
+
+// ---- test hooks: -Drt4.screenshot=<file.png> -Drt4.screenshotAfter=<ms> -Drt4.exitAfter=<ms> ----
+
+void put32(std::vector<uint8_t>& v, uint32_t x) {
+    v.push_back((uint8_t)(x >> 24)); v.push_back((uint8_t)(x >> 16)); v.push_back((uint8_t)(x >> 8)); v.push_back((uint8_t)x);
+}
+
+void pngChunk(std::FILE* f, const char* type, const std::vector<uint8_t>& data) {
+    std::vector<uint8_t> c;
+    put32(c, (uint32_t)data.size());
+    c.insert(c.end(), type, type + 4);
+    c.insert(c.end(), data.begin(), data.end());
+    uint32_t crc = (uint32_t)crc32(0, c.data() + 4, (uInt)(c.size() - 4));
+    put32(c, crc);
+    std::fwrite(c.data(), 1, c.size(), f);
+}
+
+// An RGB PNG with stored (uncompressed) deflate blocks: no deflater needed.
+bool writePng(const char* path, const uint32_t* px, int w, int h) {
+    std::FILE* f = std::fopen(path, "wb");
+    if (!f) return false;
+    static const uint8_t sig[8] = {137, 80, 78, 71, 13, 10, 26, 10};
+    std::fwrite(sig, 1, 8, f);
+    std::vector<uint8_t> ihdr;
+    put32(ihdr, (uint32_t)w); put32(ihdr, (uint32_t)h);
+    ihdr.push_back(8); ihdr.push_back(2); ihdr.push_back(0); ihdr.push_back(0); ihdr.push_back(0);
+    pngChunk(f, "IHDR", ihdr);
+    std::vector<uint8_t> raw;
+    raw.reserve((size_t)h * (w * 3 + 1));
+    for (int y = 0; y < h; ++y) {
+        raw.push_back(0);
+        for (int x = 0; x < w; ++x) {
+            uint32_t p = px[(size_t)y * w + x];
+            raw.push_back((uint8_t)(p >> 16)); raw.push_back((uint8_t)(p >> 8)); raw.push_back((uint8_t)p);
+        }
+    }
+    std::vector<uint8_t> z;
+    z.push_back(0x78); z.push_back(0x01);
+    for (size_t off = 0; off < raw.size() || off == 0;) {
+        size_t n = std::min<size_t>(65535, raw.size() - off);
+        bool last = off + n >= raw.size();
+        z.push_back(last ? 1 : 0);
+        z.push_back((uint8_t)n); z.push_back((uint8_t)(n >> 8));
+        z.push_back((uint8_t)~n); z.push_back((uint8_t)(~n >> 8));
+        z.insert(z.end(), raw.begin() + off, raw.begin() + off + n);
+        off += n;
+        if (last) break;
+    }
+    put32(z, (uint32_t)adler32(1, raw.data(), (uInt)raw.size()));
+    pngChunk(f, "IDAT", z);
+    pngChunk(f, "IEND", std::vector<uint8_t>());
+    std::fclose(f);
+    return true;
+}
+
+void testHooks(Uint32 elapsed) {
+    static bool shot = false;
+    std::string path, after, exitAfter;
+    if (!shot && jvm::getProperty("rt4.screenshot", path)) {
+        Uint32 at = jvm::getProperty("rt4.screenshotAfter", after) ? (Uint32)std::atoi(after.c_str()) : 5000;
+        if (elapsed >= at) {
+            shot = true;
+            std::lock_guard<std::mutex> l(g_windowsLock);
+            if (!g_windows.empty()) {
+                WindowState* ws = g_windows[0];
+                std::lock_guard<std::mutex> wl(ws->lock);
+                if (!ws->pixels.empty()) writePng(path.c_str(), ws->pixels.data(), ws->width, ws->height);
+                std::printf("platform: screenshot %s (%dx%d)\n", path.c_str(), ws->width, ws->height);
+                std::fflush(stdout);
+            }
+        }
+    }
+    if (jvm::getProperty("rt4.exitAfter", exitAfter) && elapsed >= (Uint32)std::atoi(exitAfter.c_str())) platform::exit(0);
+}
+
 void runPosted() {
     for (;;) {
         std::function<void()> fn;
@@ -482,7 +560,9 @@ void post(const std::function<void()>& fn) {
 namespace { std::atomic<int> g_exitCode(-1); }
 
 int runEventLoop() {
+    Uint32 start = SDL_GetTicks();
     while (g_exitCode.load() < 0) {
+        testHooks(SDL_GetTicks() - start);
         SDL_Event e;
         if (SDL_WaitEventTimeout(&e, 16)) {
             do {
@@ -525,6 +605,9 @@ bool getEnv(const std::string& key, std::string& out) { return jvm::getEnv(key, 
 namespace jext {
 
 // C++11: out-of-line definitions of the constants (they are ODR-used when passed by reference)
+constexpr jint java_awt_Font::PLAIN;
+constexpr jint java_awt_Font::BOLD;
+constexpr jint java_awt_Font::ITALIC;
 constexpr jint java_awt_event_FocusEvent::FOCUS_GAINED;
 constexpr jint java_awt_event_FocusEvent::FOCUS_LOST;
 constexpr jint java_awt_event_WindowEvent::WINDOW_CLOSING;
@@ -654,6 +737,11 @@ void java_lang_Thread::sleep(jlong millis) {
 }
 
 // java.awt.Component
+
+void java_awt_Component::repaint() {
+    jvm::Ref<java_awt_Component> self(this);
+    platform::post([self]() { self->update(self->getGraphics()); });
+}
 
 jvm::Ref<java_awt_Container> java_awt_Component::getParent() const { return jvm::Ref<java_awt_Container>(parent_); }
 
@@ -879,20 +967,70 @@ void java_awt_Graphics::drawPixels(const jint* pixels, jint width, jint height, 
     platform::wake();
 }
 
-void java_awt_Graphics::fillRect(jint x, jint y, jint width, jint height) {
+// A clipped rectangle fill in the target's coordinates (component bounds, graphics clip, window).
+void java_awt_Graphics::fill(jint x, jint y, jint width, jint height, jint rgb) {
     java_awt_Window* w = nullptr;
     int ox, oy;
-    if (!target_ || !originOf(target_, w, ox, oy)) return;
+    if (!target_ || !originOf(target_, w, ox, oy) || width <= 0 || height <= 0) return;
     platform::WindowState* ws = w->state();
+    jint cx0 = 0, cy0 = 0, cx1 = target_ == w ? 1 << 30 : target_->getWidth(), cy1 = target_ == w ? 1 << 30 : target_->getHeight();
+    if (clipW >= 0) {
+        cx0 = std::max(cx0, clipX); cy0 = std::max(cy0, clipY);
+        cx1 = std::min(cx1, clipX + clipW); cy1 = std::min(cy1, clipY + clipH);
+    }
     std::lock_guard<std::mutex> l(ws->lock);
-    int x0 = std::max(x + ox, 0), y0 = std::max(y + oy, 0);
-    int x1 = std::min(x + width + ox, ws->width), y1 = std::min(y + height + oy, ws->height);
+    int x0 = std::max(std::max(x, cx0) + ox, 0), y0 = std::max(std::max(y, cy0) + oy, 0);
+    int x1 = std::min(std::min(x + width, cx1) + ox, ws->width), y1 = std::min(std::min(y + height, cy1) + oy, ws->height);
+    if (x0 >= x1 || y0 >= y1) return;
     for (int row = y0; row < y1; ++row)
-        std::fill(ws->pixels.begin() + (size_t)row * ws->width + x0, ws->pixels.begin() + (size_t)row * ws->width + x1, 0u);
-    if (x0 < x1 && y0 < y1) {
-        ws->dirty = true;
-        platform::wake();
+        std::fill(ws->pixels.begin() + (size_t)row * ws->width + x0, ws->pixels.begin() + (size_t)row * ws->width + x1, (uint32_t)rgb & 0xFFFFFFu);
+    ws->dirty = true;
+    platform::wake();
+}
+
+void java_awt_Graphics::fillRect(jint x, jint y, jint width, jint height) { fill(x, y, width, height, color_); }
+
+void java_awt_Graphics::drawRect(jint x, jint y, jint width, jint height) {
+    if (width < 0 || height < 0) return;
+    fill(x, y, width + 1, 1, color_);
+    fill(x, y + height, width + 1, 1, color_);
+    fill(x, y + 1, 1, height - 1, color_);
+    fill(x + width, y + 1, 1, height - 1, color_);
+}
+
+void java_awt_Graphics::drawString(const jvm::String& str, jint x, jint y) {
+    if (!font_) return;
+    std::vector<uint8_t> mask;
+    int mw, mh, base;
+    if (!platform::renderText(font_->name, font_->style, font_->size, str, mask, mw, mh, base)) return;
+    // AWT draws text without antialiasing by default: a pixel is set where coverage is >= 50%
+    for (int my = 0; my < mh; ++my) {
+        int run = -1;
+        for (int mx = 0; mx <= mw; ++mx) {
+            bool on = mx < mw && mask[(size_t)my * mw + mx] >= 128;
+            if (on && run < 0) run = mx;
+            if (!on && run >= 0) {
+                fill(x + run, y - base + my, mx - run, 1, color_);
+                run = -1;
+            }
+        }
     }
 }
+
+// java.awt.Color / FontMetrics
+
+jvm::Ref<java_awt_Color> java_awt_Color::black() { static jvm::Ref<java_awt_Color> c = jvm::jnew<java_awt_Color>(0, 0, 0); return c; }
+jvm::Ref<java_awt_Color> java_awt_Color::white() { static jvm::Ref<java_awt_Color> c = jvm::jnew<java_awt_Color>(255, 255, 255); return c; }
+
+jint java_awt_FontMetrics::stringWidth(const jvm::String& s) const { return platform::textWidth(font_->name, font_->style, font_->size, s); }
+jint java_awt_FontMetrics::charWidth(jint c) const {
+    std::string s;
+    if (c < 0x80) s += (char)c;
+    else if (c < 0x800) { s += (char)(0xC0 | (c >> 6)); s += (char)(0x80 | (c & 0x3F)); }
+    else { s += (char)(0xE0 | (c >> 12)); s += (char)(0x80 | ((c >> 6) & 0x3F)); s += (char)(0x80 | (c & 0x3F)); }
+    return platform::textWidth(font_->name, font_->style, font_->size, s);
+}
+jint java_awt_FontMetrics::getAscent() const { return platform::textAscent(font_->name, font_->style, font_->size); }
+jint java_awt_FontMetrics::getDescent() const { return platform::textDescent(font_->name, font_->style, font_->size); }
 
 } // namespace jext

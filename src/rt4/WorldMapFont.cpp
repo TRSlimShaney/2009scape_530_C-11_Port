@@ -21,40 +21,35 @@ jvm::JArray<jint> WorldMapFont::CHAR_INDEXES;
 // client!fd.<init> (IZLjava/awt/Component;)V
 WorldMapFont::WorldMapFont(jint size, jboolean bold, jvm::Ref<jext::java_awt_Component> component) {
     this->data = jvm::JArray<jbyte>(100000);  // field initializer
-    RT4_NOT_PORTED("WorldMapFont.<init>(int, boolean, Component)");
-    /* Java:
-    {
-        this.dataIndex = ALPHABET_SIZE * 9;
-        this.grayscale = false;
-        Font font = new Font("Helvetica", Font.BOLD, size);
-        FontMetrics boldMetrics = component.getFontMetrics(font);
-        int i;
-        for (i = 0; i < ALPHABET_SIZE; i++) {
-            this.preRenderGlyph(font, boldMetrics, ALPHABET.charAt(i), i, false);
-        }
-        if (this.grayscale) {
-            this.dataIndex = ALPHABET_SIZE * 9;
-            this.grayscale = false;
-            font = new Font("Helvetica", Font.PLAIN, size);
-            boldMetrics = component.getFontMetrics(font);
-            for (i = 0; i < ALPHABET_SIZE; i++) {
-                this.preRenderGlyph(font, boldMetrics, ALPHABET.charAt(i), i, false);
-            }
-            if (!this.grayscale) {
-                this.dataIndex = ALPHABET_SIZE * 9;
-                this.grayscale = false;
-                for (i = 0; i < ALPHABET_SIZE; i++) {
-                    this.preRenderGlyph(font, boldMetrics, ALPHABET.charAt(i), i, true);
-                }
-            }
-        }
-        byte[] trimmedData = new byte[this.dataIndex];
-        for (int j = 0; j < this.dataIndex; j++) {
-            trimmedData[j] = this.data[j];
-        }
-        this.data = trimmedData;
+    this->dataIndex = WorldMapFont::ALPHABET_SIZE * 9;
+    this->grayscale = false;
+    jvm::Ref<jext::java_awt_Font> font = jvm::jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::BOLD, size);
+    jvm::Ref<jext::java_awt_FontMetrics> boldMetrics = component->getFontMetrics(font);
+    jint i = 0;
+    for (i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {
+        this->preRenderGlyph(font, boldMetrics, jvm::charAt(WorldMapFont::ALPHABET, i), i, false);
     }
-    */
+    if (this->grayscale) {
+        this->dataIndex = WorldMapFont::ALPHABET_SIZE * 9;
+        this->grayscale = false;
+        font = jvm::jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::PLAIN, size);
+        boldMetrics = component->getFontMetrics(font);
+        for (i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {
+            this->preRenderGlyph(font, boldMetrics, jvm::charAt(WorldMapFont::ALPHABET, i), i, false);
+        }
+        if (!this->grayscale) {
+            this->dataIndex = WorldMapFont::ALPHABET_SIZE * 9;
+            this->grayscale = false;
+            for (i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {
+                this->preRenderGlyph(font, boldMetrics, jvm::charAt(WorldMapFont::ALPHABET, i), i, true);
+            }
+        }
+    }
+    jvm::JArray<jbyte> trimmedData = jvm::JArray<jbyte>(this->dataIndex);
+    for (jint j = 0; j < this->dataIndex; j++) {
+        trimmedData[j] = this->data[j];
+    }
+    this->data = trimmedData;
 }
 
 WorldMapFont::~WorldMapFont() {

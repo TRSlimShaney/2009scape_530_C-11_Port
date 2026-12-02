@@ -385,13 +385,8 @@ jboolean JagString::equalsIgnoreCase(jvm::Ref<JagString> other) {
 
 // client!na.a (IILjava/awt/Graphics;B)V
 void JagString::drawString(jint y, jint x, jvm::Ref<jext::java_awt_Graphics> g) {
-    RT4_NOT_PORTED("JagString.drawString(int, int, Graphics)");
-    /* Java:
-    {
-        String str = new String(this.chars, 0, this.length, StandardCharsets.ISO_8859_1);
-        g.drawString(str, x, y);
-    }
-    */
+    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+    g->drawString(str, x, y);
 }
 
 // client!na.a (Lclient!na;Z)Lclient!na;
@@ -666,13 +661,8 @@ jvm::String JagString::toString() {
 
 // client!na.a (ZLjava/applet/Applet;)V
 void JagString::evalInBrowser(jvm::Ref<jext::java_applet_Applet> applet) {
-    RT4_NOT_PORTED("JagString.evalInBrowser(Applet)");
-    /* Java:
-    {
-        String str = new String(this.chars, 0, this.length);
-        BrowserControl.eval(applet, str);
-    }
-    */
+    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+    BrowserControl::eval(applet, str);
 }
 
 // client!na.a (III)I
@@ -1026,13 +1016,8 @@ jint JagString::getHash() {
 
 // client!na.a (ILjava/awt/FontMetrics;)I
 jint JagString::stringWidth(jvm::Ref<jext::java_awt_FontMetrics> metrics) {
-    RT4_NOT_PORTED("JagString.stringWidth(FontMetrics)");
-    /* Java:
-    {
-        String str = new String(this.chars, 0, this.length, StandardCharsets.ISO_8859_1);
-        return metrics.stringWidth(str);
-    }
-    */
+    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+    return metrics->stringWidth(str);
 }
 
 // client!na.d (B)Lclient!na;

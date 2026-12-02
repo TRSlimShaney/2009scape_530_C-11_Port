@@ -1,5 +1,7 @@
-// rt4/client.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/client.java -> C++11. Hand-ported.
 #include "rt4/client.h"
+
+#include "platform/Platform.h"
 
 #include "rt4/AudioChannel.h"
 #include "rt4/BasTypeList.h"
@@ -256,115 +258,104 @@ client::~client() {
 
 // client!client.main ([Ljava/lang/String;)V
 void client::main_(jvm::JArray<jvm::String> args) {
-    RT4_NOT_PORTED("client.main(String[])");
-    /* Java:
-    {
     try {
-      String configPath = GlobalConfig.EXTENDED_CONFIG_PATH;
-      boolean helpRequested = false;
+        jvm::String configPath = GlobalConfig::EXTENDED_CONFIG_PATH;
+        jboolean helpRequested = false;
 
-      for (int i = 0; i < args.length; i++) {
-        if ("--config".equals(args[i]) && i + 1 < args.length) {
-          configPath = args[i + 1];
-          i++; // Skip next argument since it's the config file path
-        } else if ("--help".equals(args[i])) {
-          helpRequested = true;
+        for (jint i = 0; i < args.length(); i++) {
+            if (jvm::String("--config") == args[i] && i + 1 < args.length()) {
+                configPath = args[i + 1];
+                i++; // Skip next argument since it's the config file path
+            } else if (jvm::String("--help") == args[i]) {
+                helpRequested = true;
+            }
         }
-      }
 
-      if (helpRequested) {
-        System.out.println("Usage: java path-to-jar.jra [--config <path>] [--help]");
-        System.out.println("Custom Options:");
-        System.out.println("  --config <path>  Path to the configuration file.");
-        System.out.println("  --help               Display this help message.");
-        System.out.println("\nDefault Arguments:");
-        System.out.println("  worldListId: Identifier for the world list, usually an integer.");
-        System.out.println("  modeWhat: Operational mode, where 'live' is normal operation, 'rc' for release candidate, and 'wip' for work-in-progress.");
-        System.out.println("  language: Language setting, like 'english' or 'german'.");
-        System.out.println("  game: Game version identifier, e.g., 'game0' or 'game1'.");
-        System.out.println("\nThese arguments are kept for authentic purposes, reflecting original application parameters.");
-        return;
-      }
+        if (helpRequested) {
+            jvm::println("Usage: java path-to-jar.jra [--config <path>] [--help]");
+            jvm::println("Custom Options:");
+            jvm::println("  --config <path>  Path to the configuration file.");
+            jvm::println("  --help               Display this help message.");
+            jvm::println("\nDefault Arguments:");
+            jvm::println("  worldListId: Identifier for the world list, usually an integer.");
+            jvm::println("  modeWhat: Operational mode, where 'live' is normal operation, 'rc' for release candidate, and 'wip' for work-in-progress.");
+            jvm::println("  language: Language setting, like 'english' or 'german'.");
+            jvm::println("  game: Game version identifier, e.g., 'game0' or 'game1'.");
+            jvm::println("\nThese arguments are kept for authentic purposes, reflecting original application parameters.");
+            platform::exit(0);  // Java returns from main with no window and no other thread: the VM exits
+        }
 
-      System.out.println("Loading config path " + configPath);
-      GlobalJsonConfig.load(configPath);
-    } catch (Exception ex) {
-      ex.printStackTrace();
+        jvm::println("Loading config path " + configPath);
+        GlobalJsonConfig::load(configPath);
+    } catch (const jvm::Exception& ex) {
+        jvm::printStackTrace(ex);
     }
+    try {
+        if (args.length() != 4) {
+            args = JArray<jvm::String>(4);
+            args[0] = "1";
+            args[1] = "live";
+            args[2] = "english";
+            args[3] = "game0";
+        }
+        jint languageId = -1;
+        worldListId = jvm::parseInt(args[0]);
+        if (GlobalJsonConfig::instance != nullptr) {
+            worldListId = GlobalJsonConfig::instance->world;
+        }
+        modeWhere = 2;
+        if (args[1] == "live") {
+            modeWhat = 0;
+        } else if (args[1] == "rc") {
+            modeWhat = 1;
+        } else if (args[1] == "wip") {
+            modeWhat = 2;
+        } else {
+            printUsage("modewhat");
+        }
+        advertSuppressed = false;
         try {
-            if (args.length != 4) {
-                args = new String[4];
-                args[0] = "1";
-                args[1] = "live";
-                args[2] = "english";
-                args[3] = "game0";
-                // Static131.method2577("argument count");
-            }
-            int languageId = -1;
-            worldListId = Integer.parseInt(args[0]);
-            if (GlobalJsonConfig.instance != null) {
-                worldListId = GlobalJsonConfig.instance.world;
-            }
-            modeWhere = 2;
-            if (args[1].equals("live")) {
-                modeWhat = 0;
-            } else if (args[1].equals("rc")) {
-                modeWhat = 1;
-            } else if (args[1].equals("wip")) {
-                modeWhat = 2;
-            } else {
-                printUsage("modewhat");
-            }
-            advertSuppressed = false;
-            try {
-                byte[] langBytes = args[2].getBytes(StandardCharsets.ISO_8859_1);
-                languageId = LangUtils.getLanguageId(JagString.decodeString(langBytes, langBytes.length, 0));
-            } catch (Exception ignored) {
-            }
-            if (languageId != -1) {
-                language = languageId;
-            } else if (args[2].equals("english")) {
-                language = 0;
-            } else if (args[2].equals("german")) {
-                language = 1;
-            } else {
-                printUsage("language");
-            }
-            LocalizedText.setLanguage(language);
-            javaScript = false;
-            objectTag = false;
-            if (args[3].equals("game0")) {
-                game = 0;
-            } else if (args[3].equals("game1")) {
-                game = 1;
-            } else {
-                printUsage("game");
-            }
-            country = 0;
-            haveIe6 = false;
-            affiliate = 0;
-            settings = JagString.EMPTY;
-            client c = new client();
-            instance = c;
-            c.startApplication(modeWhat + 32, "runescape");
-            GameShell.frame.setLocationRelativeTo(null);
-            GameShell.frame.setSize(1024, 768); // set a reasonable size by default
-        } catch (Exception ex) {
-            TracingException.report(null, ex);
+            JArray<jbyte> langBytes = jvm::getBytesLatin1(args[2]);
+            languageId = LangUtils::getLanguageId(JagString::decodeString(langBytes, langBytes.length(), 0));
+        } catch (const jvm::Exception& ignored) {
         }
+        if (languageId != -1) {
+            language = languageId;
+        } else if (args[2] == "english") {
+            language = 0;
+        } else if (args[2] == "german") {
+            language = 1;
+        } else {
+            printUsage("language");
+        }
+        LocalizedText::setLanguage(language);
+        javaScript = false;
+        objectTag = false;
+        if (args[3] == "game0") {
+            game = 0;
+        } else if (args[3] == "game1") {
+            game = 1;
+        } else {
+            printUsage("game");
+        }
+        country = 0;
+        haveIe6 = false;
+        affiliate = 0;
+        settings = JagString::EMPTY;
+        Ref<client> c = jnew<client>();
+        instance = c;
+        c->startApplication(modeWhat + 32, "runescape");
+        GameShell::frame->setLocationRelativeTo(nullptr);
+        GameShell::frame->setSize(1024, 768); // set a reasonable size by default
+    } catch (const jvm::Exception& ex) {
+        TracingException::report(nullptr, ex);
     }
-    */
 }
 
 // client!kd.a (Ljava/lang/String;B)V
 void client::printUsage(jvm::String reason) {
-    RT4_NOT_PORTED("client.printUsage(String)");
-    /* Java:
-    {
-        System.out.println("Bad " + reason + ", Usage: worldid, <live/rc/wip>, <english/german>, <game0/game1>");
-        System.exit(1);
-    }
-    */
+    jvm::println("Bad " + reason + ", Usage: worldid, <live/rc/wip>, <english/german>, <game0/game1>");
+    platform::exit(1);
 }
 
 // client!re.a (I)V
@@ -850,258 +841,188 @@ jboolean client::showVideoAd() {
 
 // client!client.f (I)V
 void client::mainRedraw() {
-    RT4_NOT_PORTED("client.mainRedraw()");
-    /* Java:
-    {
-        if(DisplayMode.resizableSD && !GlRenderer.enabled){
-            GameShell.fullRedraw = true;
-            InterfaceList.fullRedrawAllInterfaces();
-        }
-        if (gameState == 1000) {
-            return;
-        }
-        boolean songStarted = MidiPlayer.tryStartLoadedSong();
-        if (songStarted && MidiPlayer.jingle && musicChannel != null) {
-            musicChannel.forceClose();
-        }
-        if ((gameState == 30 || gameState == 10) && (GameShell.replaceCanvas || DisplayMode.canvasReplaceTime != 0L && DisplayMode.canvasReplaceTime < MonotonicClock.currentTimeMillis())) {
-            DisplayMode.setWindowMode(GameShell.replaceCanvas, DisplayMode.getWindowMode(), Preferences.fullScreenWidth, Preferences.fullScreenHeight);
-        }
-        int w;
-        int h;
-        if (GameShell.fullScreenFrame == null) {
-            Container container;
-            if (GameShell.fullScreenFrame != null) {
-                container = GameShell.fullScreenFrame;
-            } else if (GameShell.frame == null) {
-                container = GameShell.signLink.applet;
-            } else {
-                container = GameShell.frame;
-            }
-            w = container.getSize().width;
-            h = container.getSize().height;
-            if (container == GameShell.frame) {
-                Insets insets = GameShell.frame.getInsets();
-                w -= insets.right + insets.left;
-                h -= insets.top + insets.bottom;
-            }
-            if (w != GameShell.frameWidth || h != GameShell.frameHeight) {
-                GameShell.updateCanvasSize();
-                DisplayMode.canvasReplaceTime = MonotonicClock.currentTimeMillis() + 500L;
-            }
-        }
-        /\**
-         *  If the game is running in fullscreen mode and focus is lost, by alt tab or ctrl alt tab, the client exits
-         *  fullscreen mode and enters window mode.
-         *  This line can also be used to launch back into full screen when out of focus and refocused by sending mode 3
-         *  with the right width and height, by Preference.width and Preference.height for exmaple.
-         *\/
-        if (GameShell.fullScreenFrame != null && !GameShell.focus && (gameState == 30 || gameState == 10)) {
-            DisplayMode.setWindowMode(false, Preferences.favoriteWorlds, -1, -1);
-        }
-        boolean fullRedraw = false;
-        if (GameShell.fullRedraw) {
-            fullRedraw = true;
-            GameShell.fullRedraw = false;
-        }
-        if (fullRedraw) {
-            GameShell.paintFrameLetterbox(); // Creates a black background for SD Mode gameplay frame to render on top of.
-        }
-        if (GlRenderer.enabled) {
-            for (w = 0; w < 100; w++) {
-                InterfaceList.rectangleDirty[w] = true;
-            }
-        }
-        if (gameState == 0) {
-            LoadingBarAwt.render(null, fullRedraw, mainLoadSecondaryText, mainLoadPercentage);
-        } else if (gameState == 5) {
-            LoadingBar.render(false, Fonts.b12Full);
-        } else if (gameState == 10) {
-            InterfaceList.updateLoginScreen();
-        } else if (gameState == 25 || gameState == 28) {
-            if (LoginManager.loadingScreenState == 1) {
-                if (peakMapFilesMissing < LoginManager.mapFilesMissingCount) {
-                    peakMapFilesMissing = LoginManager.mapFilesMissingCount;
-                }
-                w = (peakMapFilesMissing - LoginManager.mapFilesMissingCount) * 50 / peakMapFilesMissing;
-                Fonts.drawTextOnScreen(false, JagString.concatenate(new JagString[]{LocalizedText.LOADING, LOADING_PERCENT_PREFIX, JagString.parseInt(w), Cs1ScriptRunner.CACHE_STAT_SUFFIX}));
-            } else if (LoginManager.loadingScreenState == 2) {
-                if (peakLocModelsMissing < LoginManager.missingLocModelCount) {
-                    peakLocModelsMissing = LoginManager.missingLocModelCount;
-                }
-                w = (peakLocModelsMissing - LoginManager.missingLocModelCount) * 50 / peakLocModelsMissing + 50;
-                Fonts.drawTextOnScreen(false, JagString.concatenate(new JagString[]{LocalizedText.LOADING, LOADING_PERCENT_PREFIX, JagString.parseInt(w), Cs1ScriptRunner.CACHE_STAT_SUFFIX}));
-            } else {
-                Fonts.drawTextOnScreen(false, LocalizedText.LOADING);
-            }
-        } else if (gameState == 30) {
-            LoginManager.processInterface();
-        } else if (gameState == 40) {
-            Fonts.drawTextOnScreen(false, JagString.concatenate(new JagString[]{LocalizedText.CONLOST, JagString.LINE_BREAK, LocalizedText.ATTEMPT_TO_REESTABLISH}));
-        }
-        if (GlRenderer.enabled && gameState != 0) {
-            GlRenderer.swapBuffers();
-            for (w = 0; w < InterfaceList.rectangles; w++) {
-                InterfaceList.rectangleRedraw[w] = false;
-            }
-        } else {
-            Graphics graphics;
-            if ((gameState == 30 || gameState == 10) && Cheat.rectDebug == 0 && !fullRedraw) {
-                try {
-                    graphics = GameShell.canvas.getGraphics();
-                    for (h = 0; h < InterfaceList.rectangles; h++) {
-                        if (InterfaceList.rectangleRedraw[h]) {
-                            SoftwareRaster.frameBuffer.drawAt(InterfaceList.rectangleWidth[h], InterfaceList.rectangleX[h], InterfaceList.rectangleHeight[h], graphics, InterfaceList.rectangleY[h]);
-                            InterfaceList.rectangleRedraw[h] = false;
-                        }
-                    }
-                } catch (Exception ignored) {
-                    GameShell.canvas.repaint();
-                }
-            } else if (gameState != 0) {
-                try {
-                    graphics = GameShell.canvas.getGraphics();
-                    SoftwareRaster.frameBuffer.draw(graphics);
-                    for (h = 0; h < InterfaceList.rectangles; h++) {
-                        InterfaceList.rectangleRedraw[h] = false;
-                    }
-                } catch (Exception ignored) {
-                    GameShell.canvas.repaint();
-                }
-            }
-        }
-        if (clean) {
-            clean();
-        }
-        if (Preferences.safeMode && gameState == 10 && InterfaceList.topLevelInterface != -1) {
-            Preferences.safeMode = false;
-            Preferences.write(GameShell.signLink);
-        }
-        PluginRepository.LateDraw();
+    if (DisplayMode::resizableSD && !GlRenderer::enabled) {
+        GameShell::fullRedraw = true;
+        InterfaceList::fullRedrawAllInterfaces();
     }
-    */
+    if (client::gameState == 1000) {
+        return;
+    }
+    jboolean songStarted = MidiPlayer::tryStartLoadedSong();
+    if (songStarted && MidiPlayer::jingle && client::musicChannel != nullptr) {
+        client::musicChannel->forceClose();
+    }
+    if (((client::gameState == 30) || (client::gameState == 10)) && (GameShell::replaceCanvas || (DisplayMode::canvasReplaceTime != INT64_C(0) && DisplayMode::canvasReplaceTime < MonotonicClock::currentTimeMillis()))) {
+        DisplayMode::setWindowMode(GameShell::replaceCanvas, DisplayMode::getWindowMode(), Preferences::fullScreenWidth, Preferences::fullScreenHeight);
+    }
+    jint w = 0;
+    jint h = 0;
+    if (GameShell::fullScreenFrame == nullptr) {
+        jvm::Ref<jext::java_awt_Container> container;
+        if (GameShell::fullScreenFrame != nullptr) {
+            container = GameShell::fullScreenFrame;
+        } else if (GameShell::frame == nullptr) {
+            container = GameShell::signLink->applet;
+        } else {
+            container = GameShell::frame;
+        }
+        w = container->getSize()->width;
+        h = container->getSize()->height;
+        if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(GameShell::frame.get())) {
+            jvm::Ref<jext::java_awt_Insets> insets = GameShell::frame->getInsets();
+            w -= insets->right + insets->left;
+            h -= insets->top + insets->bottom;
+        }
+        if ((w != GameShell::frameWidth) || (h != GameShell::frameHeight)) {
+            GameShell::updateCanvasSize();
+            DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + INT64_C(500);
+        }
+    }
+    if (GameShell::fullScreenFrame != nullptr && !GameShell::focus && ((client::gameState == 30) || (client::gameState == 10))) {
+        DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+    }
+    jboolean fullRedraw = false;
+    if (GameShell::fullRedraw) {
+        fullRedraw = true;
+        GameShell::fullRedraw = false;
+    }
+    if (fullRedraw) {
+        GameShell::paintFrameLetterbox();
+    }
+    if (GlRenderer::enabled) {
+        for (w = 0; w < 100; w++) {
+            InterfaceList::rectangleDirty[w] = true;
+        }
+    }
+    if (client::gameState == 0) {
+        LoadingBarAwt::render(nullptr, fullRedraw, client::mainLoadSecondaryText, client::mainLoadPercentage);
+    } else if (client::gameState == 5) {
+        LoadingBar::render(false, Fonts::b12Full);
+    } else if (client::gameState == 10) {
+        InterfaceList::updateLoginScreen();
+    } else if ((client::gameState == 25) || (client::gameState == 28)) {
+        if (LoginManager::loadingScreenState == 1) {
+            if (client::peakMapFilesMissing < LoginManager::mapFilesMissingCount) {
+                client::peakMapFilesMissing = LoginManager::mapFilesMissingCount;
+            }
+            w = jvm::idiv((client::peakMapFilesMissing - LoginManager::mapFilesMissingCount) * 50, client::peakMapFilesMissing);
+            Fonts::drawTextOnScreen(false, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::LOADING, client::LOADING_PERCENT_PREFIX, JagString::parseInt(w), Cs1ScriptRunner::CACHE_STAT_SUFFIX}));
+        } else if (LoginManager::loadingScreenState == 2) {
+            if (client::peakLocModelsMissing < LoginManager::missingLocModelCount) {
+                client::peakLocModelsMissing = LoginManager::missingLocModelCount;
+            }
+            w = jvm::idiv((client::peakLocModelsMissing - LoginManager::missingLocModelCount) * 50, client::peakLocModelsMissing) + 50;
+            Fonts::drawTextOnScreen(false, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::LOADING, client::LOADING_PERCENT_PREFIX, JagString::parseInt(w), Cs1ScriptRunner::CACHE_STAT_SUFFIX}));
+        } else {
+            Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
+        }
+    } else if (client::gameState == 30) {
+        LoginManager::processInterface();
+    } else if (client::gameState == 40) {
+        Fonts::drawTextOnScreen(false, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::CONLOST, JagString::LINE_BREAK, LocalizedText::ATTEMPT_TO_REESTABLISH}));
+    }
+    if (GlRenderer::enabled && client::gameState != 0) {
+        GlRenderer::swapBuffers();
+        for (w = 0; w < InterfaceList::rectangles; w++) {
+            InterfaceList::rectangleRedraw[w] = false;
+        }
+    } else {
+        jvm::Ref<jext::java_awt_Graphics> graphics;
+        if (((client::gameState == 30) || (client::gameState == 10)) && Cheat::rectDebug == 0 && !fullRedraw) {
+            try {
+                graphics = GameShell::canvas->getGraphics();
+                for (h = 0; h < InterfaceList::rectangles; h++) {
+                    if (InterfaceList::rectangleRedraw[h]) {
+                        SoftwareRaster::frameBuffer->drawAt(InterfaceList::rectangleWidth[h], InterfaceList::rectangleX[h], InterfaceList::rectangleHeight[h], graphics, InterfaceList::rectangleY[h]);
+                        InterfaceList::rectangleRedraw[h] = false;
+                    }
+                }
+            } catch (const jvm::Exception&) {
+                GameShell::canvas->repaint();
+            }
+        } else if (client::gameState != 0) {
+            try {
+                graphics = GameShell::canvas->getGraphics();
+                SoftwareRaster::frameBuffer->draw(graphics);
+                for (h = 0; h < InterfaceList::rectangles; h++) {
+                    InterfaceList::rectangleRedraw[h] = false;
+                }
+            } catch (const jvm::Exception&) {
+                GameShell::canvas->repaint();
+            }
+        }
+    }
+    if (client::clean_) {
+        client::clean();
+    }
+    if (Preferences::safeMode && client::gameState == 10 && InterfaceList::topLevelInterface != -1) {
+        Preferences::safeMode = false;
+        Preferences::write(GameShell::signLink);
+    }
+    (void)0;
 }
 
 // client!client.c (B)V
 void client::mainQuit() {
-    RT4_NOT_PORTED("client.mainQuit()");
-    /* Java:
-    {
-        if (GlRenderer.enabled) {
-            GlRenderer.quit();
+    if (GlRenderer::enabled) {
+        GlRenderer::quit();
+    }
+    if (GameShell::fullScreenFrame != nullptr) {
+        DisplayMode::exitFullScreen(GameShell::fullScreenFrame, GameShell::signLink);
+        GameShell::fullScreenFrame = nullptr;
+    }
+    if (GameShell::signLink != nullptr) {
+        GameShell::signLink->unloadGlNatives(Ref<jext::java_lang_Class>());
+    }
+    if (MouseRecorder::instance != nullptr) {
+        MouseRecorder::instance->running = false;
+    }
+    MouseRecorder::instance = nullptr;
+    if (Protocol::socket != nullptr) {
+        Protocol::socket->close();
+        Protocol::socket = nullptr;
+    }
+    Keyboard::stop(Ref<jext::java_awt_Component>(GameShell::canvas));
+    Mouse::stop(Ref<jext::java_awt_Component>(GameShell::canvas));
+    if (mouseWheel != nullptr) {
+        mouseWheel->stop(Ref<jext::java_awt_Component>(GameShell::canvas));
+    }
+    Keyboard::quit();
+    Mouse::quit();
+    mouseWheel = nullptr;
+    if (musicChannel != nullptr) {
+        musicChannel->quit();
+    }
+    if (soundChannel != nullptr) {
+        soundChannel->quit();
+    }
+    js5NetQueue->quit();
+    js5CacheQueue->quit();
+    try {
+        if (cacheData != nullptr) {
+            cacheData->close();
         }
-        if (GameShell.fullScreenFrame != null) {
-            DisplayMode.exitFullScreen(GameShell.fullScreenFrame, GameShell.signLink);
-            GameShell.fullScreenFrame = null;
-        }
-        if (GameShell.signLink != null) {
-            GameShell.signLink.unloadGlNatives(this.getClass());
-        }
-        if (MouseRecorder.instance != null) {
-            MouseRecorder.instance.running = false;
-        }
-        MouseRecorder.instance = null;
-        if (Protocol.socket != null) {
-            Protocol.socket.close();
-            Protocol.socket = null;
-        }
-        Keyboard.stop(GameShell.canvas);
-        Mouse.stop(GameShell.canvas);
-        if (mouseWheel != null) {
-            mouseWheel.stop(GameShell.canvas);
-        }
-        Keyboard.quit();
-        Mouse.quit();
-        mouseWheel = null;
-        if (musicChannel != null) {
-            musicChannel.quit();
-        }
-        if (soundChannel != null) {
-            soundChannel.quit();
-        }
-        js5NetQueue.quit();
-        js5CacheQueue.quit();
-        try {
-            if (cacheData != null) {
-                cacheData.close();
-            }
-            if (cacheIndexes != null) {
-                for (int i = 0; i < cacheIndexes.length; i++) {
-                    if (cacheIndexes[i] != null) {
-                        cacheIndexes[i].close();
-                    }
+        if (cacheIndexes) {
+            for (jint i = 0; i < cacheIndexes.length(); i++) {
+                if (cacheIndexes[i] != nullptr) {
+                    cacheIndexes[i]->close();
                 }
             }
-            if (cacheMasterIndex != null) {
-                cacheMasterIndex.close();
-            }
-            if (uid != null) {
-                uid.close();
-            }
-        } catch (IOException ignored) {
         }
+        if (cacheMasterIndex != nullptr) {
+            cacheMasterIndex->close();
+        }
+        if (uid != nullptr) {
+            uid->close();
+        }
+    } catch (const jvm::IOException& ex) {
     }
-    */
 }
 
 // client!client.init ()V
 void client::init() {
-    RT4_NOT_PORTED("client.init()");
-    /* Java:
-    {
-        if (!this.isHostnameValid()) {
-            return;
-        }
-        worldListId = Integer.parseInt(this.getParameter("worldid"));
-        modeWhere = Integer.parseInt(this.getParameter("modewhere"));
-        if (modeWhere < 0 || modeWhere > 1) {
-            modeWhere = 0;
-        }
-        modeWhat = Integer.parseInt(this.getParameter("modewhat"));
-        if (modeWhat < 0 || modeWhat > 2) {
-            modeWhat = 0;
-        }
-        String advertParam = this.getParameter("advertsuppressed");
-        advertSuppressed = advertParam != null && advertParam.equals("1");
-        try {
-            language = Integer.parseInt(this.getParameter("lang"));
-        } catch (Exception ignored) {
-            language = 0;
-        }
-        LocalizedText.setLanguage(language);
-        String objectTagParam = this.getParameter("objecttag");
-        javaScript = objectTagParam != null && objectTagParam.equals("1");
-        String jsParam = this.getParameter("js");
-        objectTag = jsParam != null && jsParam.equals("1");
-        String gameParam = this.getParameter("game");
-        if (gameParam != null && gameParam.equals("1")) {
-            game = 1;
-        } else {
-            game = 0;
-        }
-        try {
-            affiliate = Integer.parseInt(this.getParameter("affid"));
-        } catch (Exception ignored) {
-            affiliate = 0;
-        }
-        settings = SETTINGS.fromParameters(this);
-        if (settings == null) {
-            settings = JagString.EMPTY;
-        }
-        String countryParam = this.getParameter("country");
-        if (countryParam != null) {
-            try {
-                country = Integer.parseInt(countryParam);
-            } catch (Exception ignored) {
-                country = 0;
-            }
-        }
-        String ie6Param = this.getParameter("haveie6");
-        haveIe6 = ie6Param != null && ie6Param.equals("1");
-        instance = this;
-        this.startApplet(modeWhat + 32);
-    }
-    */
+    // Applet entry point (Applet.init with the page's <param>s). The port runs as an application.
+    this->startApplet(modeWhat + 32);
 }
 
 // client!client.g (I)V
@@ -1741,62 +1662,57 @@ void client::mainLoad() {
 
 // client!client.a (B)V
 void client::mainLoop() {
-    RT4_NOT_PORTED("client.mainLoop()");
-    /* Java:
-    {
-        if (gameState == 1000) {
-            return;
-        }
-        loop++;
-        if (loop % 1000 == 1) {
-            GregorianCalendar gregorianCalendar = new GregorianCalendar();
-            MiniMenu.gregorianDateSeed = gregorianCalendar.get(Calendar.HOUR_OF_DAY) * 600 + gregorianCalendar.get(Calendar.MINUTE) * 10 + gregorianCalendar.get(Calendar.SECOND) / 6;
-            aRandom1.setSeed(MiniMenu.gregorianDateSeed);
-            PluginRepository.Update();
-        }
-        this.js5NetworkLoop();
-        if (js5MasterIndex != null) {
-            js5MasterIndex.processResourceProviders();
-        }
-        MidiPlayer.loop();
-        audioLoop();
-        Keyboard.loop();
-        Mouse.loop();
-        if (GlRenderer.enabled) {
-            GlCleaner.process();
-        }
-        if (mouseWheel != null) {
-            int wheelRotation = mouseWheel.getRotation();
-            MouseWheel.wheelRotation = wheelRotation;
-        }
-        if (gameState == 0) {
-            this.mainLoad();
-            GameShell.resetTimer();
-        } else if (gameState == 5) {
-            this.mainLoad();
-            GameShell.resetTimer();
-        } else if (gameState == 25 || gameState == 28) {
-            LoginManager.rebuildMap();
-        }
-        if (gameState == 10) {
-            this.mainUpdate();
-            CreateManager.loop();
-            LoginManager.loopAuto();
-            LoginManager.loop();
-        } else if (gameState == 30) {
-            Protocol.loop();
-        } else if (gameState == 40) {
-            LoginManager.loop();
-            if (LoginManager.reply != -3) {
-                if (LoginManager.reply == 15) {
-                    LoginManager.reconnect();
-                } else if (LoginManager.reply != 2) {
-                    LoginManager.processLogout();
-                }
+    if (client::gameState == 1000) {
+        return;
+    }
+    client::loop++;
+    if (client::loop % 1000 == 1) {
+        jvm::Ref<jext::java_util_GregorianCalendar> gregorianCalendar = jvm::jnew<jext::java_util_GregorianCalendar>();
+        MiniMenu::gregorianDateSeed = [&]() -> jint { jint seq2 = [&]() -> jint { jint seq1 = gregorianCalendar->get(jext::java_util_Calendar::HOUR_OF_DAY) * 600; return seq1 + gregorianCalendar->get(jext::java_util_Calendar::MINUTE) * 10; }(); return seq2 + gregorianCalendar->get(jext::java_util_Calendar::SECOND) / 6; }();
+        client::aRandom1->setSeed((jlong)MiniMenu::gregorianDateSeed);
+        (void)0;
+    }
+    this->js5NetworkLoop();
+    if (client::js5MasterIndex != nullptr) {
+        client::js5MasterIndex->processResourceProviders();
+    }
+    MidiPlayer::loop();
+    client::audioLoop();
+    Keyboard::loop();
+    Mouse::loop();
+    if (GlRenderer::enabled) {
+        GlCleaner::process();
+    }
+    if (client::mouseWheel != nullptr) {
+        jint wheelRotation = client::mouseWheel->getRotation();
+        MouseWheel::wheelRotation = wheelRotation;
+    }
+    if (client::gameState == 0) {
+        this->mainLoad();
+        GameShell::resetTimer();
+    } else if (client::gameState == 5) {
+        this->mainLoad();
+        GameShell::resetTimer();
+    } else if ((client::gameState == 25) || (client::gameState == 28)) {
+        LoginManager::rebuildMap();
+    }
+    if (client::gameState == 10) {
+        this->mainUpdate();
+        CreateManager::loop();
+        LoginManager::loopAuto();
+        LoginManager::loop();
+    } else if (client::gameState == 30) {
+        Protocol::loop();
+    } else if (client::gameState == 40) {
+        LoginManager::loop();
+        if (LoginManager::reply != -3) {
+            if (LoginManager::reply == 15) {
+                LoginManager::reconnect();
+            } else if (LoginManager::reply != 2) {
+                LoginManager::processLogout();
             }
         }
     }
-    */
 }
 
 // static initializers, in Java's textual order

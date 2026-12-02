@@ -106,21 +106,16 @@ void Buffer::tinydec(jvm::JArray<jint> key, jint len) {
 
 // client!wa.a (Ljava/math/BigInteger;Ljava/math/BigInteger;I)V
 void Buffer::rsaenc(jvm::Ref<jext::java_math_BigInteger> exp, jvm::Ref<jext::java_math_BigInteger> mod) {
-    RT4_NOT_PORTED("Buffer.rsaenc(BigInteger, BigInteger)");
-    /* Java:
-    {
-        int len = this.offset;
-        this.offset = 0;
-        byte[] plaintextBytes = new byte[len];
-        this.gdata(len, plaintextBytes);
-        BigInteger plaintext = new BigInteger(plaintextBytes);
-        BigInteger ciphertext = plaintext.modPow(exp, mod);
-        byte[] ciphertextBytes = ciphertext.toByteArray();
-        this.offset = 0;
-        this.p1(ciphertextBytes.length);
-        this.pdata(ciphertextBytes, ciphertextBytes.length);
-    }
-    */
+    jint len = this->offset;
+    this->offset = 0;
+    jvm::JArray<jbyte> plaintextBytes = jvm::JArray<jbyte>(len);
+    this->gdata(len, plaintextBytes);
+    jvm::Ref<jext::java_math_BigInteger> plaintext = jvm::jnew<jext::java_math_BigInteger>(plaintextBytes);
+    jvm::Ref<jext::java_math_BigInteger> ciphertext = plaintext->modPow(exp, mod);
+    jvm::JArray<jbyte> ciphertextBytes = ciphertext->toByteArray();
+    this->offset = 0;
+    this->p1(ciphertextBytes.length());
+    this->pdata(ciphertextBytes, ciphertextBytes.length());
 }
 
 // client!wa.p (B)I

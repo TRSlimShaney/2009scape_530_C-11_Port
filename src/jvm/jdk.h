@@ -15,6 +15,24 @@
 
 namespace jext {
 
+// java.io.InputStream / OutputStream with Java's default methods (subclasses override read()/write(int)
+// and, for speed, the array forms).
+class java_io_InputStream : public virtual jvm::JObject {
+public:
+    virtual jint read() = 0;
+    virtual jint read(const jvm::JArray<jbyte>& b, jint off, jint len);
+    virtual jint available() { return 0; }
+    virtual void close() {}
+};
+
+class java_io_OutputStream : public virtual jvm::JObject {
+public:
+    virtual void write(jint b) = 0;
+    virtual void write(const jvm::JArray<jbyte>& b, jint off, jint len);
+    virtual void flush() {}
+    virtual void close() {}
+};
+
 class java_util_zip_CRC32 : public virtual jvm::JObject {
 public:
     java_util_zip_CRC32() : crc_(0) {}

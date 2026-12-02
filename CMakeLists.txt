@@ -59,9 +59,13 @@ else()
   endif()
 endif()
 
-add_library(rt4_platform STATIC src/platform/Platform.cpp)
-target_link_libraries(rt4_platform PUBLIC rt4_jvm PRIVATE SDL2::SDL2)
+add_library(rt4_platform STATIC src/platform/Platform.cpp src/platform/Net.cpp src/platform/Text.cpp)
+target_include_directories(rt4_platform PRIVATE third_party/stb)
+target_link_libraries(rt4_platform PUBLIC rt4_jvm PRIVATE SDL2::SDL2 rt4_zlib)
 target_compile_definitions(rt4_platform PRIVATE SDL_MAIN_HANDLED)
+if(WIN32)
+  target_link_libraries(rt4_platform PRIVATE ws2_32 shell32)
+endif()
 
 # ---- tests -------------------------------------------------------------------
 enable_testing()

@@ -1,4 +1,4 @@
-// rt4/PrivilegedRequest.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/PrivilegedRequest.java -> C++11. Hand-ported.
 #include "rt4/PrivilegedRequest.h"
 
 #include "rt4/gen/JavaExternals.h"

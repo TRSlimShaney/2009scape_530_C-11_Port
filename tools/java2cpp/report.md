@@ -4,17 +4,17 @@ Generated with every run. Counts:
 
 - clinit: stub: 1
 - clinit: translated (body): 118
-- constructors: stub: 13
-- constructors: translated: 171
-- constructors: translated (body): 81
-- constructors: untranslatable: 14
+- constructors: stub: 11
+- constructors: translated: 173
+- constructors: translated (body): 83
+- constructors: untranslatable: 12
 - initializers: allocation: 1153
 - initializers: constant: 1603
 - initializers: pending (hand-port): 24
 - methods: stub: 2230
 - methods: translated: 117
-- methods: translated (body): 1988
-- methods: untranslatable: 242
+- methods: translated (body): 2000
+- methods: untranslatable: 230
 - renamed members: 17
 - external placeholder types: 127
 
@@ -32,33 +32,24 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - BufferedImageFrameBuffer.draw: call drawImage on java.awt.Graphics (line 22)
 - BufferedImageFrameBuffer.init: new DataBufferInt (line 31)
 - BufferedImageFrameBuffer.drawAt: call getClip on java.awt.Graphics (line 42)
-- BufferedSocket.run: call close on java.io.InputStream (line 89)
-- BufferedSocket.read: call read on java.io.InputStream (line 129)
-- BufferedSocket.read: call read on java.io.InputStream (line 140)
-- BufferedSocket.available: call available on java.io.InputStream (line 178)
-- BufferedSocket.<init>: call setSoTimeout on java.net.Socket (line 51)
 - Cheat.execute: JDK call plugin.PluginRepository.reloadPlugins (line 236)
 - client.main: call setLocationRelativeTo on java.awt.Frame (line 314)
 - client.printUsage: JDK call java.lang.System.exit (line 324)
 - client.saveScreenshot: varargs (line 521)
-- client.mainRedraw: call repaint on java.awt.Canvas (line 909)
 - client.mainQuit: no matching method (line 944)
 - client.init: String identity comparison (line 1007)
-- client.mainLoop: call get on java.util.GregorianCalendar (line 1700)
 - Component.decodeEventHandler: JDK call java.lang.Integer.valueOf (line 840)
 - Cs1ScriptRunner.interpolate: cast to String (line 240)
 - DirectByteArray.set: JDK call java.nio.ByteBuffer.allocateDirect (line 19)
 - DirectByteArray.get: call capacity on java.nio.ByteBuffer (line 27)
-- DisplayMode.setWindowMode: call setIgnoreRepaint on java.awt.Canvas (line 171)
+- DisplayMode.setWindowMode: JDK call plugin.PluginRepository.reloadPlugins (line 280)
 - DisplayMode.getDisplayModes: no matching method (line 307)
 - FogManager.applyLightPosition: JDK field com.jogamp.opengl.GL2.GL_LIGHT0 (line 101)
 - FogManager.setLightParams: JDK field com.jogamp.opengl.GL2.GL_LIGHT_MODEL_AMBIENT (line 124)
 - FogManager.setFogParams: JDK field com.jogamp.opengl.GL2.GL_FOG_MODE (line 142)
 - FogManager.setup: JDK field com.jogamp.opengl.GL2.GL_FRONT (line 178)
 - FogManager.setFogColor: JDK field com.jogamp.opengl.GL2.GL_FOG_COLOR (line 197)
-- Fonts.drawTextOnScreen: call repaint on java.awt.Canvas (line 82)
 - GameShell.flush: call peekEvent on java.awt.EventQueue (line 156)
-- GameShell.paintFrameLetterbox: JDK field java.awt.Color.black (line 254)
 - GameShell.getAppletContext: super call to a JDK class (line 300)
 - GameShell.addCanvas: call setLayout on java.awt.Container (line 337)
 - GameShell.error: new URL (line 382)
@@ -69,7 +60,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - GameShell.getCodeBase: super call to a JDK class (line 531)
 - GameShell.run: String identity comparison (line 569)
 - GameShell.getParameter: super call to a JDK class (line 661)
-- GameShell.startApplication: JDK field java.awt.Color.black (line 697)
+- GameShell.startApplication: call setBackground on java.awt.Frame (line 697)
 - GameShell.setWindowTitle: switch on a reference (line 717)
 - GameShell.configureTargetFPS: String identity comparison (line 742)
 - GameShell.startApplet: call showDocument on java.applet.AppletContext (line 776)
@@ -174,13 +165,9 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - Inv.renderObjectSprite: conditional of unrelated reference types (line 260)
 - JagString.parse: String.getBytes (line 146)
 - JagString.toUrl: new URL (line 309)
-- JagString.drawString: new String (line 402)
 - JagString.toRelativeUrl: new URL (line 599)
-- JagString.print: new String (line 617)
-- JagString.toString: new String (line 670)
 - JagString.intern: expression ClassExpr (line 971)
 - JagString.fromParameters: call getParameter on java.applet.Applet (line 1014)
-- JagString.stringWidth: new String (line 1029)
 - JagString.browserControlCall: instanceof String (line 1050)
 - JavaAudioChannel.flush: call close on javax.sound.sampled.SourceDataLine (line 37)
 - JavaAudioChannel.init: JDK call javax.sound.sampled.AudioSystem.getMixerInfo (line 45)
@@ -201,7 +188,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - LiquidMaterialRenderer.uploadVertexProgram: JDK field com.jogamp.opengl.GL2.GL_VERTEX_PROGRAM_ARB (line 173)
 - LiquidMaterialRenderer.setArgument: JDK field com.jogamp.opengl.GL2.GL_TEXTURE1 (line 188)
 - LiquidMaterialRenderer.<init>: call glGenProgramsARB on com.jogamp.opengl.GL2 (line 35)
-- LoadingBarAwt.render: new Font (line 25)
+- LoadingBarAwt.render: call createImage on java.awt.Canvas (line 37)
 - MaterialManager.initNoiseTextures: JDK call java.nio.ByteBuffer.allocateDirect (line 118)
 - MaterialManager.deleteNoiseTextures: call glDeleteTextures on com.jogamp.opengl.GL2 (line 140)
 - MaterialManager.uploadNoiseTexture: call glGenTextures on com.jogamp.opengl.GL2 (line 178)
@@ -255,8 +242,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - WaterMaterialRenderer.setArgument: JDK field com.jogamp.opengl.GL2.GL_TEXTURE1 (line 148)
 - WaterMaterialRenderer.bind: call glCallList on com.jogamp.opengl.GL2 (line 180)
 - WorldList.hopWorld: call showDocument on java.applet.AppletContext (line 314)
-- WorldMapFont.preRenderGlyph: call charWidth on java.awt.FontMetrics (line 214)
-- WorldMapFont.<init>: JDK field java.awt.Font.BOLD (line 48)
+- WorldMapFont.preRenderGlyph: call getMaxDescent on java.awt.FontMetrics (line 228)
 - CursorManager.setCursor: call setCursor on java.awt.Component (line 27)
 - CursorManager.setPosition: call mouseMove on java.awt.Robot (line 37)
 - CursorManager.setComponent: call setCursor on java.awt.Component (line 51)

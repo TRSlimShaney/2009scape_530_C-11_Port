@@ -1,4 +1,4 @@
-// rt4/Keyboard.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/Keyboard.java -> C++11. Hand-ported.
 #include "rt4/Keyboard.h"
 
 #include "rt4/SignLink.h"
@@ -148,20 +148,12 @@ void Keyboard::init() {
 
 // client!bi.a (BLjava/awt/Component;)V
 void Keyboard::start(jvm::Ref<jext::java_awt_Component> component) {
-    RT4_NOT_PORTED("Keyboard.start(Component)");
-    /* Java:
-    {
-        Method method = SignLink.setFocusTraversalKeysEnabled;
-        if (method != null) {
-            try {
-                method.invoke(component, Boolean.FALSE);
-            } catch (Throwable ex) {
-            }
-        }
-        component.addKeyListener(instance);
-        component.addFocusListener(instance);
+    // Java: SignLink.setFocusTraversalKeysEnabled.invoke(component, FALSE) by reflection
+    if (SignLink::setFocusTraversalKeysEnabled != nullptr) {
+        component->setFocusTraversalKeysEnabled(false);
     }
-    */
+    component->addKeyListener(instance);
+    component->addFocusListener(instance);
 }
 
 // client!ag.h (I)V

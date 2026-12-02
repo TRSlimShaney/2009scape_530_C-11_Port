@@ -14,6 +14,31 @@
 
 namespace jext {
 
+// ---- InputStream / OutputStream ----------------------------------------------------------------
+
+jint java_io_InputStream::read(const jvm::JArray<jbyte>& b, jint off, jint len) {
+    if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
+    if (len == 0) return 0;
+    jint c = read();
+    if (c == -1) return -1;
+    b[off] = (jbyte)c;
+    jint i = 1;
+    try {
+        for (; i < len; i++) {
+            c = read();
+            if (c == -1) break;
+            b[off + i] = (jbyte)c;
+        }
+    } catch (const jvm::IOException&) {
+    }
+    return i;
+}
+
+void java_io_OutputStream::write(const jvm::JArray<jbyte>& b, jint off, jint len) {
+    if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
+    for (jint i = 0; i < len; i++) write(b[off + i]);
+}
+
 // ---- CRC32 -------------------------------------------------------------------------------------
 
 void java_util_zip_CRC32::update(jint b) {

@@ -22,10 +22,10 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | BrokenInputStream | yes | 3/3 | yes |  |  |
 | BrokenOutputStream | yes | 3/3 | yes |  |  |
 | BrowserControl | yes | 5/5 | yes |  |  |
-| Buffer | yes | 65/66 | yes | yes |  |
+| Buffer | yes | 66/66 | yes | yes |  |
 | BufferedFile | yes | 11/11 | yes | yes |  |
-| BufferedImageFrameBuffer | yes | 2/5 | yes |  |  |
-| BufferedSocket | yes | 6/11 | yes |  |  |
+| BufferedImageFrameBuffer | yes | 5/5 | yes |  |  |
+| BufferedSocket | yes | 11/11 | yes |  |  |
 | ByteArray | yes | 5/5 | yes | yes |  |
 | ByteArrayNode | yes | 2/2 | yes |  |  |
 | ByteArrayNodeSecondary | yes | 2/2 | yes |  |  |
@@ -75,14 +75,14 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | FogManager | yes | 13/18 | yes |  |  |
 | Font | yes | 31/31 | yes |  |  |
 | FontMetricsList | yes | 4/4 | yes |  |  |
-| Fonts | yes | 5/6 | yes |  |  |
+| Fonts | yes | 6/6 | yes |  |  |
 | FractalNoiseGenerator | yes | 6/6 | yes |  |  |
 | FractalNoiseTexture | yes | 4/4 | yes |  |  |
 | FrameBuffer | yes | 4/4 | yes |  |  |
 | FriendsList | yes | 8/8 | yes |  |  |
 | FullScreenManager | yes | 1/6 | yes |  |  |
 | GameCanvas | yes | 4/4 | yes |  |  |
-| GameShell | yes | 27/43 | yes |  |  |
+| GameShell | yes | 43/43 | yes |  |  |
 | GlAlphaSprite | yes | 3/4 | yes |  |  |
 | GlBoundingBox | yes | 2/2 | yes |  |  |
 | GlBuffer | yes | 2/2 | yes |  |  |
@@ -99,7 +99,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | GlTile | yes | 6/8 | yes |  |  |
 | GlVertexBufferObject | yes | 2/9 | yes |  |  |
 | GlobalConfig | yes | 3/3 | yes |  |  |
-| GlobalJsonConfig | yes | 2/3 | yes |  |  |
+| GlobalJsonConfig | yes | 3/3 | yes |  |  |
 | GoSubFrame | yes | 2/2 | yes |  |  |
 | GroundDecor | yes | 2/2 | yes |  |  |
 | GzipDecompressor | yes | 4/4 | yes | yes |  |
@@ -123,7 +123,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | InvType | yes | 4/4 | yes |  |  |
 | InvTypeList | yes | 5/5 | yes |  |  |
 | IsaacRandom | yes | 5/5 | yes | yes |  |
-| JagString | yes | 62/69 | yes | yes |  |
+| JagString | yes | 65/69 | yes | yes |  |
 | JavaAudioChannel | yes | 2/8 | yes |  |  |
 | JavaMouseWheel | yes | 6/6 | yes |  |  |
 | Js5 | yes | 32/32 | yes | yes |  |
@@ -139,7 +139,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Js5QuickChatCommandDecoder | yes | 3/3 | yes |  |  |
 | Js5Request | yes | 2/2 | yes |  |  |
 | Js5ResourceProvider | yes | 2/2 | yes |  |  |
-| Keyboard | yes | 16/17 | yes |  |  |
+| Keyboard | yes | 17/17 | yes |  |  |
 | LangUtils | yes | 4/4 | yes |  |  |
 | Light | yes | 8/8 | yes |  |  |
 | LightMesh | yes | 5/7 | yes |  |  |
@@ -149,7 +149,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | LinkedList | yes | 10/10 | yes | yes |  |
 | LiquidMaterialRenderer | yes | 4/10 | yes |  |  |
 | LoadingBar | yes | 3/3 | yes |  |  |
-| LoadingBarAwt | yes | 3/4 | yes |  |  |
+| LoadingBarAwt | yes | 4/4 | yes |  |  |
 | Loc | yes | 12/12 | yes |  |  |
 | LocEntity | yes | 2/2 | yes |  |  |
 | LocType | yes | 16/16 | yes |  |  |
@@ -252,7 +252,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ShadowManager | yes | 18/19 | yes |  |  |
 | ShadowModelList | yes | 7/7 | yes |  |  |
 | ShapedTile | yes | 3/3 | yes |  |  |
-| SignLink | yes | 15/25 | yes |  |  |
+| SignLink | yes | 26/26 | yes |  |  |
 | SignLinkAudioChannel | yes | 8/8 | yes |  |  |
 | SlotAnimation | yes | 2/2 | yes |  |  |
 | SoftLruHashTable | yes | 9/9 | yes |  |  |
@@ -365,8 +365,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | WorldInfo | yes | 2/2 | yes |  |  |
 | WorldList | yes | 14/15 | yes |  |  |
 | WorldMap | yes | 38/38 | yes |  |  |
-| WorldMapFont | yes | 10/12 | yes |  |  |
-| client | yes | 23/30 | yes |  |  |
+| WorldMapFont | yes | 11/12 | yes |  |  |
+| client | yes | 29/30 | yes |  |  |
 
 ## Verification notes
 

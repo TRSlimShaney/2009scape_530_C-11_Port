@@ -29,3 +29,9 @@ java.util.TimeZone
 java.util.Date
 java.util.Calendar
 java.util.GregorianCalendar
+java.io.InputStream
+java.io.OutputStream
+java.net.Socket
+java.awt.Color
+java.awt.Font
+java.awt.FontMetrics

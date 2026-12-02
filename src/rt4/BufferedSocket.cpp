@@ -19,17 +19,12 @@ using jvm::jnew;
 
 // client!ma.<init> (Ljava/net/Socket;Lsignlink!ll;)V
 BufferedSocket::BufferedSocket(jvm::Ref<jext::java_net_Socket> socket, jvm::Ref<SignLink> signLink) {
-    RT4_NOT_PORTED("BufferedSocket.<init>(Socket, SignLink)");
-    /* Java:
-    {
-        this.signLink = signLink;
-        this.socket = socket;
-        this.socket.setSoTimeout(30000);
-        this.socket.setTcpNoDelay(true);
-        this.in = this.socket.getInputStream();
-        this.out = this.socket.getOutputStream();
-    }
-    */
+    this->signLink = signLink;
+    this->socket = socket;
+    this->socket->setSoTimeout(30000);
+    this->socket->setTcpNoDelay(true);
+    this->in = this->socket->getInputStream();
+    this->out = this->socket->getOutputStream();
 }
 
 BufferedSocket::~BufferedSocket() {
@@ -37,102 +32,88 @@ BufferedSocket::~BufferedSocket() {
 
 // client!ma.run ()V
 void BufferedSocket::run() {
-    RT4_NOT_PORTED("BufferedSocket.run()");
-    /* Java:
-    {
-        try {
-            while (true) {
-                int len;
-                int off;
-                ready:
+    try {
+        while (true) {
+            jint len = 0;
+            jint off = 0;
+            {
                 {
-                    synchronized (this) {
-                        close:
-                        {
-                            if (this.writePointer == this.readPointer) {
-                                if (this.closed) {
-                                    break close;
-                                }
-                                try {
-                                    this.wait();
-                                } catch (InterruptedException ex) {
-                                }
+                    JSYNCHRONIZED(this->javaMonitor());
+                    {
+                        if (this->writePointer == this->readPointer) {
+                            if (this->closed) {
+                                goto close_break2;
                             }
-                            off = this.readPointer;
-                            if (this.readPointer > this.writePointer) {
-                                len = 5000 - this.readPointer;
-                            } else {
-                                len = this.writePointer - this.readPointer;
+                            try {
+                                this->javaMonitor().wait();
+                            } catch (const jvm::InterruptedException&) {
                             }
-                            break ready;
                         }
+                        off = this->readPointer;
+                        if (this->readPointer > this->writePointer) {
+                            len = 5000 - this->readPointer;
+                        } else {
+                            len = this->writePointer - this->readPointer;
+                        }
+                        goto ready_break1;
                     }
-                    try {
-                        if (this.in != null) {
-                            this.in.close();
-                        }
-                        if (this.out != null) {
-                            this.out.close();
-                        }
-                        if (this.socket != null) {
-                            this.socket.close();
-                        }
-                    } catch (IOException ex) {
-                    }
-                    this.buffer = null;
-                    break;
+                    close_break2:;
                 }
-                if (len > 0) {
-                    try {
-                        this.out.write(this.buffer, off, len);
-                    } catch (IOException ex) {
-                        this.error = true;
+                try {
+                    if (this->in != nullptr) {
+                        this->in->close();
                     }
-                    this.readPointer = (len + this.readPointer) % 5000;
-                    try {
-                        if (this.writePointer == this.readPointer) {
-                            this.out.flush();
-                        }
-                    } catch (IOException ex) {
-                        this.error = true;
+                    if (this->out != nullptr) {
+                        this->out->close();
                     }
+                    if (this->socket != nullptr) {
+                        this->socket->close();
+                    }
+                } catch (const jvm::IOException&) {
+                }
+                this->buffer = nullptr;
+                break;
+            }
+            ready_break1:;
+            if (len > 0) {
+                try {
+                    this->out->write(this->buffer, off, len);
+                } catch (const jvm::IOException&) {
+                    this->error = true;
+                }
+                this->readPointer = (len + this->readPointer) % 5000;
+                try {
+                    if (this->writePointer == this->readPointer) {
+                        this->out->flush();
+                    }
+                } catch (const jvm::IOException&) {
+                    this->error = true;
                 }
             }
-        } catch (Exception ex) {
-            TracingException.report(null, ex);
         }
+    } catch (const jvm::Exception& ex) {
+        TracingException::report(nullptr, ex);
     }
-    */
 }
 
 // client!ma.a (III[B)V
 void BufferedSocket::read(jint off, jint len, jvm::JArray<jbyte> b) {
-    RT4_NOT_PORTED("BufferedSocket.read(int, int, byte[])");
-    /* Java:
-    {
-        if (this.closed) {
-            return;
-        }
-        while (len > 0) {
-            int n = this.in.read(b, off, len);
-            if (n <= 0) {
-                throw new EOFException();
-            }
-            off += n;
-            len -= n;
-        }
+    if (this->closed) {
+        return;
     }
-    */
+    while (len > 0) {
+        jint n = this->in->read(b, off, len);
+        if (n <= 0) {
+            throw jvm::EOFException();
+        }
+        off += n;
+        len -= n;
+    }
 }
 
 // client!ma.a (I)I
 jint BufferedSocket::read() {
-    RT4_NOT_PORTED("BufferedSocket.read()");
-    /* Java:
-    {
-        return this.closed ? 0 : this.in.read();
-    }
-    */
+    return this->closed ? 0 : this->in->read();
 }
 
 // client!ma.a (ZI[BI)V
@@ -170,12 +151,7 @@ void BufferedSocket::finalize() {
 
 // client!ma.c (I)I
 jint BufferedSocket::available() {
-    RT4_NOT_PORTED("BufferedSocket.available()");
-    /* Java:
-    {
-        return this.closed ? 0 : this.in.available();
-    }
-    */
+    return this->closed ? 0 : this->in->available();
 }
 
 // client!ma.d (I)V

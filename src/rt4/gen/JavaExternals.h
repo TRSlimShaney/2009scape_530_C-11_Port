@@ -5,7 +5,7 @@
 #define RT4_GEN_JAVAEXTERNALS_H
 
 #include "jvm/jvm.h"
-#include "platform/jext.h"  // provided: java.applet.Applet, java.awt.Canvas, java.awt.Component, java.awt.Container, java.awt.Dimension, java.awt.Frame, java.awt.Graphics, java.awt.Insets, java.awt.Point, java.awt.Rectangle, java.awt.Window, java.awt.event.FocusEvent, java.awt.event.FocusListener, java.awt.event.KeyEvent, java.awt.event.KeyListener, java.awt.event.MouseEvent, java.awt.event.MouseListener, java.awt.event.MouseMotionListener, java.awt.event.MouseWheelEvent, java.awt.event.MouseWheelListener, java.awt.event.WindowEvent, java.awt.event.WindowListener, java.lang.Runnable, java.lang.Thread, java.math.BigInteger, java.util.Calendar, java.util.Date, java.util.GregorianCalendar, java.util.TimeZone, java.util.zip.CRC32
+#include "platform/jext.h"  // provided: java.applet.Applet, java.awt.Canvas, java.awt.Color, java.awt.Component, java.awt.Container, java.awt.Dimension, java.awt.Font, java.awt.FontMetrics, java.awt.Frame, java.awt.Graphics, java.awt.Insets, java.awt.Point, java.awt.Rectangle, java.awt.Window, java.awt.event.FocusEvent, java.awt.event.FocusListener, java.awt.event.KeyEvent, java.awt.event.KeyListener, java.awt.event.MouseEvent, java.awt.event.MouseListener, java.awt.event.MouseMotionListener, java.awt.event.MouseWheelEvent, java.awt.event.MouseWheelListener, java.awt.event.WindowEvent, java.awt.event.WindowListener, java.io.InputStream, java.io.OutputStream, java.lang.Runnable, java.lang.Thread, java.math.BigInteger, java.net.Socket, java.util.Calendar, java.util.Date, java.util.GregorianCalendar, java.util.TimeZone, java.util.zip.CRC32
 
 namespace jext {
 
@@ -19,11 +19,8 @@ class com_jogamp_opengl_GLDrawable : public virtual jvm::JObject {};  // com.jog
 class com_jogamp_opengl_GLDrawableFactory : public virtual jvm::JObject {};  // com.jogamp.opengl.GLDrawableFactory
 class com_jogamp_opengl_GLProfile : public virtual jvm::JObject {};  // com.jogamp.opengl.GLProfile
 class java_applet_AppletContext : public virtual jvm::JObject {};  // java.applet.AppletContext
-class java_awt_Color : public virtual jvm::JObject {};  // java.awt.Color
 class java_awt_DisplayMode : public virtual jvm::JObject {};  // java.awt.DisplayMode
 class java_awt_EventQueue : public virtual jvm::JObject {};  // java.awt.EventQueue
-class java_awt_Font : public virtual jvm::JObject {};  // java.awt.Font
-class java_awt_FontMetrics : public virtual jvm::JObject {};  // java.awt.FontMetrics
 class java_awt_GraphicsConfiguration : public virtual jvm::JObject {};  // java.awt.GraphicsConfiguration
 class java_awt_GraphicsDevice : public virtual jvm::JObject {};  // java.awt.GraphicsDevice
 class java_awt_GraphicsEnvironment : public virtual jvm::JObject {};  // java.awt.GraphicsEnvironment
@@ -42,7 +39,6 @@ class java_awt_image_ImageProducer : public virtual jvm::JObject {};  // java.aw
 class java_awt_image_PixelGrabber : public virtual jvm::JObject {};  // java.awt.image.PixelGrabber
 class java_awt_image_WritableRaster : public virtual jvm::JObject {};  // java.awt.image.WritableRaster
 class java_io_BufferedReader : public virtual jvm::JObject {};  // java.io.BufferedReader
-class java_io_InputStream : public virtual jvm::JObject {};  // java.io.InputStream
 class java_io_ByteArrayInputStream : public java_io_InputStream {};  // java.io.ByteArrayInputStream
 class java_io_DataInputStream : public java_io_InputStream {};  // java.io.DataInputStream
 class java_io_EOFException : public virtual jvm::JObject {};  // java.io.EOFException
@@ -51,7 +47,6 @@ class java_io_IOException : public virtual jvm::JObject {};  // java.io.IOExcept
 class java_io_InvalidClassException : public virtual jvm::JObject {};  // java.io.InvalidClassException
 class java_io_ObjectInputStream : public virtual jvm::JObject {};  // java.io.ObjectInputStream
 class java_io_OptionalDataException : public virtual jvm::JObject {};  // java.io.OptionalDataException
-class java_io_OutputStream : public virtual jvm::JObject {};  // java.io.OutputStream
 class java_io_PrintStream : public virtual jvm::JObject {};  // java.io.PrintStream
 class java_io_PrintWriter : public virtual jvm::JObject {};  // java.io.PrintWriter
 class java_io_StreamCorruptedException : public virtual jvm::JObject {};  // java.io.StreamCorruptedException
@@ -86,7 +81,6 @@ class java_lang_reflect_InvocationTargetException : public virtual jvm::JObject 
 class java_lang_reflect_Method : public virtual jvm::JObject {};  // java.lang.reflect.Method
 class java_net_InetAddress : public virtual jvm::JObject {};  // java.net.InetAddress
 class java_net_MalformedURLException : public virtual jvm::JObject {};  // java.net.MalformedURLException
-class java_net_Socket : public virtual jvm::JObject {};  // java.net.Socket
 class java_net_URL : public virtual jvm::JObject {};  // java.net.URL
 class java_nio_ByteBuffer : public virtual jvm::JObject {};  // java.nio.ByteBuffer
 class java_nio_FloatBuffer : public virtual jvm::JObject {};  // java.nio.FloatBuffer

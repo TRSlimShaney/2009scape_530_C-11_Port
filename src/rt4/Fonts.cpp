@@ -76,34 +76,29 @@ void Fonts::load(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
 
 // client!j.a (BZLclient!na;)V
 void Fonts::drawTextOnScreen(jboolean swapBuffers, jvm::Ref<JagString> text) {
-    RT4_NOT_PORTED("Fonts.drawTextOnScreen(boolean, JagString)");
-    /* Java:
-    {
-        int maxWidth = p12Full.getMaxLineWidth(text, 250);
-        int textHeight = p12Full.getParagraphLineCount(text, 250) * 13;
-        if (GlRenderer.enabled) {
-            GlRaster.fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
-            GlRaster.drawRect(6, 6, maxWidth + 4 + 4, textHeight + 4 + 4, 16777215);
-        } else {
-            SoftwareRaster.fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
-            SoftwareRaster.drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
-        }
-        p12Full.drawInterfaceText(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
-        InterfaceList.redrawScreen(6, maxWidth + 8, 6, textHeight + 4 + 4);
-        if (!swapBuffers) {
-            InterfaceList.forceRedrawScreen(10, 10, textHeight, maxWidth);
-        } else if (GlRenderer.enabled) {
-            GlRenderer.swapBuffers();
-        } else {
-            try {
-                Graphics graphics = GameShell.canvas.getGraphics();
-                SoftwareRaster.frameBuffer.draw(graphics);
-            } catch (Exception ex) {
-                GameShell.canvas.repaint();
-            }
+    jint maxWidth = Fonts::p12Full->getMaxLineWidth(text, 250);
+    jint textHeight = Fonts::p12Full->getParagraphLineCount(text, 250) * 13;
+    if (GlRenderer::enabled) {
+        GlRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
+        GlRaster::drawRect(6, 6, maxWidth + 4 + 4, textHeight + 4 + 4, 16777215);
+    } else {
+        SoftwareRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
+        SoftwareRaster::drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
+    }
+    Fonts::p12Full->drawInterfaceText(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
+    InterfaceList::redrawScreen(6, maxWidth + 8, 6, textHeight + 4 + 4);
+    if (!swapBuffers) {
+        InterfaceList::forceRedrawScreen(10, 10, textHeight, maxWidth);
+    } else if (GlRenderer::enabled) {
+        GlRenderer::swapBuffers();
+    } else {
+        try {
+            jvm::Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
+            SoftwareRaster::frameBuffer->draw(graphics);
+        } catch (const jvm::Exception&) {
+            GameShell::canvas->repaint();
         }
     }
-    */
 }
 
 

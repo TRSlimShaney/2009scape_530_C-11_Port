@@ -2720,6 +2720,7 @@ public class Java2Cpp {
         JDK_SUPER.put("java.awt.image.DirectColorModel", "java.awt.image.ColorModel");
         JDK_SUPER.put("java.io.DataInputStream", "java.io.InputStream");
         JDK_SUPER.put("java.io.ByteArrayInputStream", "java.io.InputStream");
+        JDK_SUPER.put("java.util.GregorianCalendar", "java.util.Calendar");
         JDK_SUPER.put("java.awt.event.KeyEvent", "java.awt.event.InputEvent");
         JDK_SUPER.put("java.awt.event.MouseEvent", "java.awt.event.InputEvent");
         JDK_SUPER.put("java.awt.event.MouseWheelEvent", "java.awt.event.MouseEvent");

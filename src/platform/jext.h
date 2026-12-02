@@ -15,6 +15,7 @@
 #include <vector>
 #include "jvm/jvm.h"
 #include "jvm/jdk.h"
+#include "platform/Net.h"
 
 namespace platform { struct WindowState; }
 
@@ -78,6 +79,47 @@ public:
     jint x, y, width, height;
 };
 
+class java_awt_Color : public virtual jvm::JObject {
+public:
+    java_awt_Color(jint r, jint g, jint b) : rgb(((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) {}
+    explicit java_awt_Color(jint rgb24) : rgb(rgb24 & 0xFFFFFF) {}
+    jint getRGB() const { return (jint)0xFF000000 | rgb; }
+    jint getRed() const { return (rgb >> 16) & 255; }
+    jint getGreen() const { return (rgb >> 8) & 255; }
+    jint getBlue() const { return rgb & 255; }
+    static jvm::Ref<java_awt_Color> black();
+    static jvm::Ref<java_awt_Color> white();
+    jint rgb;
+};
+
+// java.awt.Font: rendered with a TrueType face standing in for Java's logical fonts (Helvetica ->
+// Arial / Liberation Sans, as Java's font configuration maps it).
+class java_awt_Font : public virtual jvm::JObject {
+public:
+    static constexpr jint PLAIN = 0, BOLD = 1, ITALIC = 2;
+    java_awt_Font(const jvm::String& name, jint style, jint size) : name(name), style(style), size(size) {}
+    jvm::String getName() const { return name; }
+    jint getStyle() const { return style; }
+    jint getSize() const { return size; }
+    jvm::String name;
+    jint style, size;
+};
+
+class java_awt_FontMetrics : public virtual jvm::JObject {
+public:
+    explicit java_awt_FontMetrics(jvm::Ref<java_awt_Font> font) : font_(font) {}
+    jvm::Ref<java_awt_Font> getFont() const { return font_; }
+    jint stringWidth(const jvm::String& s) const;
+    jint charWidth(jint c) const;
+    jint getAscent() const;
+    jint getDescent() const;
+    jint getLeading() const { return 0; }
+    jint getHeight() const { return getAscent() + getDescent() + getLeading(); }
+    jint getMaxAscent() const { return getAscent(); }
+private:
+    jvm::Ref<java_awt_Font> font_;
+};
+
 class java_awt_Component;
 
 // A Graphics drawing into a component's window. The port's frame buffers draw through
@@ -88,7 +130,12 @@ public:
     // Draws width*height ARGB pixels (row stride `width`) at (x, y) in the target's coordinates,
     // limited to the clip rectangle.
     void drawPixels(const jint* pixels, jint width, jint height, jint x, jint y);
-    void fillRect(jint x, jint y, jint width, jint height);  // black: the only colour the client fills with
+    void fillRect(jint x, jint y, jint width, jint height);
+    void drawRect(jint x, jint y, jint width, jint height);   // outline of (width + 1) x (height + 1), as AWT
+    void setColor(const jvm::Ref<java_awt_Color>& c) { if (c) color_ = c->rgb; }
+    void setFont(const jvm::Ref<java_awt_Font>& f) { font_ = f; }
+    jvm::Ref<java_awt_Font> getFont() const { return font_; }
+    void drawString(const jvm::String& s, jint x, jint y);    // y is the baseline; aliased, as AWT's default
     void clipRect(jint x, jint y, jint width, jint height);
     void setClip(jint x, jint y, jint width, jint height) { clipX = x; clipY = y; clipW = width; clipH = height; }
     void clearClip() { clipW = clipH = -1; }
@@ -99,8 +146,11 @@ public:
     void dispose() {}
 
 private:
+    void fill(jint x, jint y, jint width, jint height, jint rgb);
     java_awt_Component* target_;
     jint clipX, clipY, clipW, clipH;
+    jint color_ = 0;
+    jvm::Ref<java_awt_Font> font_;
 };
 
 // ---- events ------------------------------------------------------------------------------------
@@ -269,7 +319,11 @@ public:
     jint getY() const { return y_; }
     jvm::Ref<java_awt_Container> getParent() const;
     virtual jvm::Ref<java_awt_Graphics> getGraphics() { return jvm::jnew<java_awt_Graphics>(this); }
+    jvm::Ref<java_awt_FontMetrics> getFontMetrics(const jvm::Ref<java_awt_Font>& f) const { return jvm::jnew<java_awt_FontMetrics>(f); }
     void requestFocus() {}
+    // Asynchronous update(getGraphics()) on the platform thread, as AWT's repaint() does.
+    void repaint();
+    void setIgnoreRepaint(jboolean) {}
     void setFocusTraversalKeysEnabled(jboolean) {}
     void setBackground(jint) {}
 
