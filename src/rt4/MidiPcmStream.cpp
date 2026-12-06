@@ -53,8 +53,8 @@ MidiPcmStream::MidiPcmStream() {
     this->channelPitchBendRange = jvm::JArray<jint>(16);  // field initializer
     this->channelPortamentoTime = jvm::JArray<jint>(16);  // field initializer
     this->midiDecoder = jvm::jnew<MidiDecoder>();  // field initializer
-    this->instrumentCache = jvm::jnew<HashTable>(128);  // field initializer
     this->noteStream = jvm::jnew<MidiNoteStream>(jvm::Ref<MidiPcmStream>(this));  // field initializer
+    this->instrumentCache = jvm::jnew<HashTable>(128);  // field initializer
     this->initChannelVolumeScalars();
     this->stopAllNotes(true);
 }

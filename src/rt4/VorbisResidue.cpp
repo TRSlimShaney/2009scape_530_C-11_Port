@@ -18,9 +18,9 @@ VorbisResidue::VorbisResidue() {
     this->type = VorbisSound::readBits(16);  // field initializer
     this->begin = VorbisSound::readBits(24);  // field initializer
     this->end = VorbisSound::readBits(24);  // field initializer
-    this->classBook = VorbisSound::readBits(8);  // field initializer
     this->partitionSize = VorbisSound::readBits(24) + 1;  // field initializer
     this->classifications = VorbisSound::readBits(6) + 1;  // field initializer
+    this->classBook = VorbisSound::readBits(8);  // field initializer
     jvm::JArray<jint> cascades = jvm::JArray<jint>(this->classifications);
     jint i = 0;
     for (i = 0; i < this->classifications; i++) {

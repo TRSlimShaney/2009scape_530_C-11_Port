@@ -351,11 +351,11 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | VarpType | yes | 4/4 | yes |  |  |
 | VarpTypeList | yes | 8/8 | yes |  |  |
 | VertexNormal | yes | 3/3 | yes |  |  |
-| VorbisCodebook | yes | 6/6 | yes |  |  |
-| VorbisFloor | yes | 10/10 | yes |  |  |
-| VorbisMapping | yes | 2/2 | yes |  |  |
-| VorbisResidue | yes | 3/3 | yes |  |  |
-| VorbisSound | yes | 12/12 | yes |  |  |
+| VorbisCodebook | yes | 6/6 | yes | sound530 |  |
+| VorbisFloor | yes | 10/10 | yes | sound530 |  |
+| VorbisMapping | yes | 2/2 | yes | sound530 |  |
+| VorbisResidue | yes | 3/3 | yes | sound530 |  |
+| VorbisSound | yes | 12/12 | yes | sound530 |  |
 | Wall | yes | 2/2 | yes |  |  |
 | WallDecor | yes | 2/2 | yes |  |  |
 | WaterMaterialRenderer | yes | 6/11 | yes |  |  |
@@ -393,8 +393,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   and `rt4 -DclientHomeOverride=<dir with cache/runescape/...>/`. The client draws the SD loading
   screen; the next stub on its path is `MouseRecorder.<init>`.
 - `RT4_TRACE=<text>` prints a symbolised native stack trace when a matching exception is created.
-- **Open bug:** `test_sound` (sound530) fails: every Vorbis sound throws in the C++ port, while all
-  synth sounds match. The bit reader drifts while decoding the Vorbis setup header (archive 14,
-  group 0, 2593 bytes); Java's bit positions after each codebook/floor/residue/mapping are
-  0:15.6, 1:64.4, 2:113.2, ... 22:2507.0, floor 2552.4, residue 2580.0, mapping 2586.2. Compare the
-  C++ positions to find the first diverging structure (VorbisCodebook/Floor/Residue are translated).
+- `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
+  failure was a java2cpp bug: constructors wrote allocation-style field initializers (which include
+  static calls such as `VorbisSound.readBits(16)`) before the other initializers, so `VorbisResidue`
+  read `classBook` before `partitionSize`. Translated constructors now run every instance field
+  initializer in declaration order (this also reordered `MidiPcmStream`'s `instrumentCache`).

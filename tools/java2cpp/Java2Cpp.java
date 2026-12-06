@@ -1709,10 +1709,17 @@ public class Java2Cpp {
             }
             StringBuilder b = new StringBuilder();
             boolean delegating = start == 1 && ((ExplicitConstructorInvocationStmt) st.get(0)).isThis();
-            if (!delegating)   // field initializers the skeleton could not translate run here, after super()
-                for (FieldInfo f : t.fields)
-                    if (!f.isStatic && f.pending)
+            // Every instance field initializer runs here, after super(), in declaration order, as in Java:
+            // allocation (ctorInit) and translated (pending) ones interleave, and either kind can read the
+            // stream (VorbisResidue's readBits calls), so emitCtor must not hoist the ctorInit ones.
+            if (!delegating)
+                for (FieldInfo f : t.fields) {
+                    if (f.isStatic) continue;
+                    if (f.pending)
                         b.append("    this->").append(f.cppName).append(" = ").append(exprTo(f.init, jt(f.type, t), x)).append(";  // field initializer\n");
+                    else if (f.ctorInit != null)
+                        b.append("    this->").append(f.cppName).append(" = ").append(f.ctorInit).append(";  // field initializer\n");
+                }
             for (int i = start; i < st.size(); i++) stmt(st.get(i), x, b, "    ");
             String body = b.toString();
             if (x.thisAsValue) body = "    jvm::CtorGuard ctorGuard_(this);  // `this` escapes during construction\n" + body;
@@ -3633,6 +3640,7 @@ public class Java2Cpp {
                 && c.decl.getBody().getStatements().get(0) instanceof ExplicitConstructorInvocationStmt
                 && ((ExplicitConstructorInvocationStmt) c.decl.getBody().getStatements().get(0)).isThis();
         if (delegating) fieldInits.setLength(0);   // this(...) runs them in the target constructor
+        if (c.txBody != null) fieldInits.setLength(0);   // translateCtor wrote them all, in declaration order
         if (c.autoBody != null) {
             if (c.autoInit != null) b.append(" : ").append(c.autoInit);
             b.append(" {\n");

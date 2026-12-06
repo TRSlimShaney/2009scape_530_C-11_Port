@@ -60,7 +60,7 @@ construct keeps Java's meaning:
 
 Anything else (most JDK and JOGL/AWT calls, `finally`, Strings compared by identity, boxing, ...)
 makes that one body stay a stub; `report.md` lists each with the reason. Translated files start
-with `Translated by tools/java2cpp` and are rewritten on every run. To edit one by hand, change
+with `Translated by tools/java2cpp` and are rewritten by every `--refresh` run. To edit one by hand, change
 that line to `Hand-ported` and remove the class from `translate.txt`.
 
 Translated code is verified the same way as hand-ported code: with an oracle test against the
