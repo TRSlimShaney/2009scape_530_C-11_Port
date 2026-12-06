@@ -90,6 +90,7 @@
 #include "rt4/SpotAnimNode.h"
 #include "rt4/SpotAnimType.h"
 #include "rt4/SpotAnimTypeList.h"
+#include "rt4/Sprite.h"
 #include "rt4/Sprites.h"
 #include "rt4/StockMarketManager.h"
 #include "rt4/StockMarketOffer.h"
@@ -947,1475 +948,1457 @@ void Protocol::readExtendedPlayerInfo() {
 
 // client!ac.a (B)Z
 jboolean Protocol::readPacketInternal() {
-    RT4_NOT_PORTED("Protocol.readPacketInternal()");
-    /* Java:
-    {
-        if (socket == null) {
+    if (Protocol::socket == nullptr) {
+        return false;
+    }
+    jint available = Protocol::socket->available();
+    if (available == 0) {
+        return false;
+    }
+    if (Protocol::opcode == -1) {
+        available--;
+        Protocol::socket->read(0, 1, Protocol::inboundBuffer->data);
+        Protocol::inboundBuffer->offset = 0;
+        Protocol::opcode = Protocol::inboundBuffer->g1isaac();
+        Protocol::length = Protocol::PACKET_LENGTHS[Protocol::opcode];
+    }
+    if (Protocol::length == -1) {
+        if (available <= 0) {
             return false;
         }
-
-        int available = socket.available();
-        if (available == 0) {
+        Protocol::socket->read(0, 1, Protocol::inboundBuffer->data);
+        available--;
+        Protocol::length = Protocol::inboundBuffer->data[0] & 0xFF;
+    } else if (Protocol::length == -2) {
+        if (available <= 1) {
             return false;
         }
-
-        if (opcode == -1) {
-            available--;
-            socket.read(0, 1, inboundBuffer.data);
-            inboundBuffer.offset = 0;
-            opcode = inboundBuffer.g1isaac();
-            length = PACKET_LENGTHS[opcode];
-        }
-
-        if (length == -1) {
-            if (available <= 0) {
-                return false;
-            }
-            socket.read(0, 1, inboundBuffer.data);
-            available--;
-            length = inboundBuffer.data[0] & 0xFF;
-        } else if (length == -2) {
-            if (available <= 1) {
-                return false;
-            }
-            available -= 2;
-            socket.read(0, 2, inboundBuffer.data);
-            inboundBuffer.offset = 0;
-            length = inboundBuffer.g2();
-        }
-
-        if (length > available) {
-            return false;
-        }
-
-        inboundBuffer.offset = 0;
-        socket.read(0, length, inboundBuffer.data);
-        opcode4 = opcode3;
-        opcode3 = opcode2;
-        opcode2 = opcode;
-        LoginManager.ticksSinceLastPacket = 0;
-
-        if (opcode == ServerProt.VARP_SMALL) {
-            int id = inboundBuffer.g2add();
-            byte value = inboundBuffer.g1bneg();
-            VarpDomain.set(value, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.RUN_CS2) {
-            int tracknum = inboundBuffer.g2();
-            JagString argTypes = inboundBuffer.gjstr();
-            Object[] scriptArgs = new Object[argTypes.length() + 1];
-            for (int i = argTypes.length() - 1; i >= 0; i--) {
-                if (argTypes.charAt(i) == 115) {
-                    scriptArgs[i + 1] = inboundBuffer.gjstr();
-                } else {
-                    scriptArgs[i + 1] = inboundBuffer.g4();
-                }
-            }
-            scriptArgs[0] = inboundBuffer.g4();
-            setVerifyId(tracknum);
-            HookRequest request = new HookRequest();
-            request.arguments = scriptArgs;
-            ScriptRunner.run(request);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MESSAGE_GAME) {
-            JagString message = inboundBuffer.gjstr();
-            if (message.endsWith(TRADEREQ)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (IgnoreList.encodedUsernames[i] == name37) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    Chat.add(name, 4, LocalizedText.TRADEREQ);
-                }
-            } else if (message.endsWith(CHALREQ)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (IgnoreList.encodedUsernames[i] == name37) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    JagString detail = message.substring(message.length() - 9, message.indexOf(JagString.COLON) + 1);
-                    Chat.add(name, 8, detail);
-                }
-            } else if (message.endsWith(ASSISTREQ)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (name37 == IgnoreList.encodedUsernames[i]) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    Chat.add(name, 10, JagString.EMPTY);
-                }
-            } else if (message.endsWith(CLAN)) {
-                JagString name = message.substring(message.indexOf(CLAN), 0);
-                Chat.add(JagString.EMPTY, 11, name);
-            } else if (message.endsWith(TRADE)) {
-                JagString name = message.substring(message.indexOf(TRADE), 0);
-                if (Player.inTutorialIsland == 0) {
-                    Chat.add(JagString.EMPTY, 12, name);
-                }
-            } else if (message.endsWith(ASSIST)) {
-                JagString name = message.substring(message.indexOf(ASSIST), 0);
-                if (Player.inTutorialIsland == 0) {
-                    Chat.add(JagString.EMPTY, 13, name);
-                }
-            } else if (message.endsWith(DUELSTAKE)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (name37 == IgnoreList.encodedUsernames[i]) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    Chat.add(name, 14, JagString.EMPTY);
-                }
-            } else if (message.endsWith(DUELFRIEND)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (IgnoreList.encodedUsernames[i] == name37) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    Chat.add(name, 15, JagString.EMPTY);
-                }
-            } else if (message.endsWith(CLAN_REQUEST_SUFFIX)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (name37 == IgnoreList.encodedUsernames[i]) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    Chat.add(name, 16, JagString.EMPTY);
-                }
-            } else if (message.endsWith(ALLY_REQUEST_SUFFIX)) {
-                JagString name = message.substring(message.indexOf(JagString.COLON), 0);
-                long name37 = name.encode37();
-                boolean ignored = false;
-                for (int i = 0; i < IgnoreList.size; i++) {
-                    if (IgnoreList.encodedUsernames[i] == name37) {
-                        ignored = true;
-                        break;
-                    }
-                }
-                if (!ignored && Player.inTutorialIsland == 0) {
-                    JagString detail = message.substring(message.length() - 9, message.indexOf(JagString.COLON) + 1);
-                    Chat.add(name, 21, detail);
-                }
+        available -= 2;
+        Protocol::socket->read(0, 2, Protocol::inboundBuffer->data);
+        Protocol::inboundBuffer->offset = 0;
+        Protocol::length = Protocol::inboundBuffer->g2();
+    }
+    if (Protocol::length > available) {
+        return false;
+    }
+    Protocol::inboundBuffer->offset = 0;
+    Protocol::socket->read(0, Protocol::length, Protocol::inboundBuffer->data);
+    Protocol::opcode4 = Protocol::opcode3;
+    Protocol::opcode3 = Protocol::opcode2;
+    Protocol::opcode2 = Protocol::opcode;
+    LoginManager::ticksSinceLastPacket = 0;
+    if (Protocol::opcode == ServerProt::VARP_SMALL) {
+        jint id = Protocol::inboundBuffer->g2add();
+        jbyte value = Protocol::inboundBuffer->g1bneg();
+        VarpDomain::set((jint)value, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::RUN_CS2) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jvm::Ref<JagString> argTypes = Protocol::inboundBuffer->gjstr();
+        jvm::JArray<jvm::Ref<jvm::JObject> > scriptArgs = jvm::JArray<jvm::Ref<jvm::JObject> >(argTypes->length() + 1);
+        for (jint i = argTypes->length() - 1; i >= 0; i--) {
+            if (argTypes->charAt(i) == 115) {
+                scriptArgs[i + 1] = Protocol::inboundBuffer->gjstr();
             } else {
-                Chat.add(JagString.EMPTY, 0, message);
+                scriptArgs[i + 1] = jvm::Ref<jvm::JObject>(jvm::boxInt(Protocol::inboundBuffer->g4()));
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETTEXT3) {
-            int id = inboundBuffer.ig2();
-            int tracknum = inboundBuffer.g2add();
-            JagString value = inboundBuffer.gjstr();
-            setVerifyId(tracknum);
-            DelayedStateChange.setVarcStrServer(value, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_ZONE_PARTIAL_ENCLOSED) {
-            SceneGraph.currentChunkY = inboundBuffer.g1add();
-            SceneGraph.currentChunkX = inboundBuffer.g1sub();
-            while (length > inboundBuffer.offset) {
-                opcode = inboundBuffer.g1();
-                readZonePacket();
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CLEAR_MINIMAP_FLAG) {
-            opcode = -1;
-            LoginManager.mapFlagX = 0;
-            return true;
-        } else if (opcode == ServerProt.IF_SETSCROLLPOS) {
-            int id = inboundBuffer.mg4();
-            int pos = inboundBuffer.ig2();
-            int tracknum = inboundBuffer.g2();
-            setVerifyId(tracknum);
-            DelayedStateChange.setComponentScrollServer(pos, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CLAN_QUICK_CHAT) {
-            long name37 = inboundBuffer.g8();
-            inboundBuffer.g1b();
-            long clan37 = inboundBuffer.g8();
-            int top = inboundBuffer.g2();
-            int bot = inboundBuffer.g3();
-            int rights = inboundBuffer.g1();
-            int quickchatId = inboundBuffer.g2();
-
-            boolean ignored = false;
-            long messageId = ((long) top << 32) + bot;
-            int n = 0;
-
-            check:
-            while (true) {
-                if (n < 100) {
-                    if (messageId != Chat.recentMessages[n]) {
-                        n++;
-                        continue;
-                    }
+        }
+        scriptArgs[0] = jvm::Ref<jvm::JObject>(jvm::boxInt(Protocol::inboundBuffer->g4()));
+        Protocol::setVerifyId(tracknum);
+        jvm::Ref<HookRequest> request = jvm::jnew<HookRequest>();
+        request->arguments = scriptArgs;
+        ScriptRunner::run(request);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MESSAGE_GAME) {
+        jvm::Ref<JagString> message = Protocol::inboundBuffer->gjstr();
+        if (message->endsWith(Protocol::TRADEREQ)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (IgnoreList::encodedUsernames[i] == name37) {
                     ignored = true;
                     break;
                 }
-                if (rights <= 1) {
-                    for (n = 0; n < IgnoreList.size; n++) {
-                        if (IgnoreList.encodedUsernames[n] == name37) {
-                            ignored = true;
-                            break check;
-                        }
-                    }
-                }
-                break;
             }
-            if (!ignored && Player.inTutorialIsland == 0) {
-                Chat.recentMessages[Chat.messageCounter] = messageId;
-                Chat.messageCounter = (Chat.messageCounter + 1) % 100;
-                JagString message = QuickChatPhraseTypeList.get(quickchatId).decodeMessage(inboundBuffer);
-                if (rights == 2 || rights == 3) {
-                    Chat.add(quickchatId, 20, message, Base37.decode37(clan37).toTitleCase(), JagString.concatenate(new JagString[]{IMG1, Base37.decode37(name37).toTitleCase()}));
-                } else if (rights == 1) {
-                    Chat.add(quickchatId, 20, message, Base37.decode37(clan37).toTitleCase(), JagString.concatenate(new JagString[]{IMG0, Base37.decode37(name37).toTitleCase()}));
-                } else {
-                    Chat.add(quickchatId, 20, message, Base37.decode37(clan37).toTitleCase(), Base37.decode37(name37).toTitleCase());
-                }
+            if (!ignored && Player::inTutorialIsland == 0) {
+                Chat::add(name, 4, LocalizedText::TRADEREQ);
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.JOIN_CLAN_CHAT) {
-            ClanChat.transmitAt = InterfaceList.transmitTimer;
-            long owner37 = inboundBuffer.g8();
-            if (owner37 == 0L) {
-                ClanChat.owner = null;
-                opcode = -1;
-                ClanChat.name = null;
-                ClanChat.members = null;
-                ClanChat.size = 0;
-                return true;
-            }
-
-            long name37 = inboundBuffer.g8();
-            ClanChat.name = Base37.decode37(name37);
-            ClanChat.owner = Base37.decode37(owner37);
-            ClanChat.minKick = inboundBuffer.g1b();
-            int clanSize = inboundBuffer.g1();
-            if (clanSize == 255) {
-                opcode = -1;
-                return true;
-            }
-
-            ClanChat.size = clanSize;
-            ClanMember[] members = new ClanMember[100];
-            for (int i = 0; i < ClanChat.size; i++) {
-                members[i] = new ClanMember();
-                members[i].key = inboundBuffer.g8();
-                members[i].username = Base37.decode37(members[i].key);
-                members[i].world = inboundBuffer.g2();
-                members[i].rank = inboundBuffer.g1b();
-                members[i].worldName = inboundBuffer.gjstr();
-                if (members[i].key == Player.name37) {
-                    ClanChat.rank = members[i].rank;
-                }
-            }
-
-            int count = ClanChat.size;
-            while (count > 0) {
-                boolean sorted = true;
-                count--;
-                for (int i = 0; i < count; i++) {
-                    if (members[i].username.compareTo(members[i + 1].username) > 0) {
-                        sorted = false;
-                        ClanMember member = members[i];
-                        members[i] = members[i + 1];
-                        members[i + 1] = member;
-                    }
-                }
-                if (sorted) {
+        } else if (message->endsWith(Protocol::CHALREQ)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (IgnoreList::encodedUsernames[i] == name37) {
+                    ignored = true;
                     break;
                 }
             }
-            ClanChat.members = members;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.LAST_LOGIN_INFO) {
-            int ip32 = inboundBuffer.img4();
-            Player.lastLogAddress = GameShell.signLink.getReverseDns(ip32);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.PLAYER_INFO) {
-            readPlayerInfoPacket();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETTEXT2) {
-            int tracknum = inboundBuffer.g2();
-            JagString text = inboundBuffer.gjstr();
-            int id = inboundBuffer.ig2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.setVarcStrServer(text, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CHAT_FILTER_SETTINGS) {
-            Chat.publicFilter = inboundBuffer.g1();
-            Chat.privateFilter = inboundBuffer.g1();
-            Chat.tradeFilter = inboundBuffer.g1();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SET_INTERACTION) {
-            int cursor = inboundBuffer.ig2add();
-            if (cursor == 65535) {
-                cursor = -1;
+            if (!ignored && Player::inTutorialIsland == 0) {
+                jvm::Ref<JagString> detail = [&]() -> jvm::Ref<JagString> { jint seq1 = message->length() - 9; return message->substring(seq1, message->indexOf(JagString::COLON) + 1); }();
+                Chat::add(name, 8, detail);
             }
-            int top = inboundBuffer.g1();
-            int optId = inboundBuffer.g1();
-            JagString option = inboundBuffer.gjstr();
-            if (optId >= 1 && optId <= 8) {
-                if (option.equalsIgnoreCase(MiniMenu.NULL)) {
-                    option = null;
+        } else if (message->endsWith(Protocol::ASSISTREQ)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (name37 == IgnoreList::encodedUsernames[i]) {
+                    ignored = true;
+                    break;
                 }
-                Player.options[optId - 1] = option;
-                Player.cursors[optId - 1] = cursor;
-                Player.secondaryOptions[optId - 1] = top == 0;
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.VARP_LARGE) {
-            int value = inboundBuffer.g4();
-            int id = inboundBuffer.g2add();
-            VarpDomain.set(value, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETHIDE) {
-            int parent = inboundBuffer.g1neg();
-            int tracknum = inboundBuffer.g2();
-            int reset = inboundBuffer.ig4();
-            setVerifyId(tracknum);
-            DelayedStateChange.setComponentHiddenServer(reset, parent);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_OPENSUB) {
-            int parent = inboundBuffer.ig2add();
-            int reset = inboundBuffer.g1add();
-            int tracknum = inboundBuffer.ig2add();
-            setVerifyId(tracknum);
-            if (reset == 2) {
-                WorldMap.reset();
+            if (!ignored && Player::inTutorialIsland == 0) {
+                Chat::add(name, 10, JagString::EMPTY);
             }
-            InterfaceList.topLevelInterface = parent;
-            InterfaceList.resetAnimations(parent);
-            InterfaceList.layoutTopLevel(false);
-            InterfaceList.runOnLoadScripts(InterfaceList.topLevelInterface);
-            for (int i = 0; i < 100; i++) {
-                InterfaceList.rectangleDirty[i] = true;
+        } else if (message->endsWith(Protocol::CLAN)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(Protocol::CLAN), 0);
+            Chat::add(JagString::EMPTY, 11, name);
+        } else if (message->endsWith(Protocol::TRADE)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(Protocol::TRADE), 0);
+            if (Player::inTutorialIsland == 0) {
+                Chat::add(JagString::EMPTY, 12, name);
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CLIENT_SETVARC_LARGE) {
-            int tracknum = inboundBuffer.ig2add();
-            int value = inboundBuffer.g4();
-            int id = inboundBuffer.g2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.updateVarC(id, value);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MESSAGE_QUICKCHAT_PRIVATE_ECHO) {
-            long name37 = inboundBuffer.g8();
-            int chatId = inboundBuffer.g2();
-            JagString message = QuickChatPhraseTypeList.get(chatId).decodeMessage(inboundBuffer);
-            Chat.add(chatId, 19, message, null, Base37.decode37(name37).toTitleCase());
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_UID192) {
-            writeRandom(inboundBuffer);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.RESET_CLIENT_VARCACHE) {
-            VarpDomain.reset();
-            InterfaceList.redrawActiveInterfaces();
-            VarpDomain.updatedVarpsWriterIndex += 32;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CAM_LOOKAT) {
-            int tracknum = inboundBuffer.g2();
-            int tx = inboundBuffer.g1();
-            int tz = inboundBuffer.g1();
-            int cy = inboundBuffer.g2();
-            int step = inboundBuffer.g1();
-            int dur = inboundBuffer.g1();
-            setVerifyId(tracknum);
-            Camera.setLockedLookAt(cy, tz, step, tx, dur);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETANIM) {
-            int id = inboundBuffer.mg4();
-            int value = inboundBuffer.ig2b();
-            int tracknum = inboundBuffer.g2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.setComponentAnimServer(id, value);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.WIDGETSTRUCT_SETTING) {
-            int value = inboundBuffer.ig2add();
-            int parent = inboundBuffer.ig4();
-            int tracknum = inboundBuffer.g2add();
-            int end = inboundBuffer.ig2();
-            if (end == 65535) {
-                end = -1;
+        } else if (message->endsWith(Protocol::ASSIST)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(Protocol::ASSIST), 0);
+            if (Player::inTutorialIsland == 0) {
+                Chat::add(JagString::EMPTY, 13, name);
             }
-            int start = inboundBuffer.g2add();
-            if (start == 65535) {
-                start = -1;
-            }
-            setVerifyId(tracknum);
-            ServerActiveProperties properties;
-            for (int slot = start; slot <= end; slot++) {
-                long ptr = (long) slot + ((long) parent << 32);
-                ServerActiveProperties prev = (ServerActiveProperties) InterfaceList.properties.get(ptr);
-                if (prev != null) {
-                    properties = new ServerActiveProperties(prev.events, value);
-                    prev.unlink();
-                } else if (slot == -1) {
-                    properties = new ServerActiveProperties(InterfaceList.getComponent(parent).properties.events, value);
-                } else {
-                    properties = new ServerActiveProperties(0, value);
+        } else if (message->endsWith(Protocol::DUELSTAKE)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (name37 == IgnoreList::encodedUsernames[i]) {
+                    ignored = true;
+                    break;
                 }
-                InterfaceList.properties.put(properties, ptr);
             }
-            opcode = -1;
+            if (!ignored && Player::inTutorialIsland == 0) {
+                Chat::add(name, 14, JagString::EMPTY);
+            }
+        } else if (message->endsWith(Protocol::DUELFRIEND)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (IgnoreList::encodedUsernames[i] == name37) {
+                    ignored = true;
+                    break;
+                }
+            }
+            if (!ignored && Player::inTutorialIsland == 0) {
+                Chat::add(name, 15, JagString::EMPTY);
+            }
+        } else if (message->endsWith(Protocol::CLAN_REQUEST_SUFFIX)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (name37 == IgnoreList::encodedUsernames[i]) {
+                    ignored = true;
+                    break;
+                }
+            }
+            if (!ignored && Player::inTutorialIsland == 0) {
+                Chat::add(name, 16, JagString::EMPTY);
+            }
+        } else if (message->endsWith(Protocol::ALLY_REQUEST_SUFFIX)) {
+            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            jlong name37 = name->encode37();
+            jboolean ignored = false;
+            for (jint i = 0; i < IgnoreList::size; i++) {
+                if (IgnoreList::encodedUsernames[i] == name37) {
+                    ignored = true;
+                    break;
+                }
+            }
+            if (!ignored && Player::inTutorialIsland == 0) {
+                jvm::Ref<JagString> detail = [&]() -> jvm::Ref<JagString> { jint seq2 = message->length() - 9; return message->substring(seq2, message->indexOf(JagString::COLON) + 1); }();
+                Chat::add(name, 21, detail);
+            }
+        } else {
+            Chat::add(JagString::EMPTY, 0, message);
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETTEXT3) {
+        jint id = Protocol::inboundBuffer->ig2();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jvm::Ref<JagString> value = Protocol::inboundBuffer->gjstr();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setVarcStrServer(value, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_ZONE_PARTIAL_ENCLOSED) {
+        SceneGraph::currentChunkY = Protocol::inboundBuffer->g1add();
+        SceneGraph::currentChunkX = Protocol::inboundBuffer->g1sub();
+        while (Protocol::length > Protocol::inboundBuffer->offset) {
+            Protocol::opcode = Protocol::inboundBuffer->g1();
+            Protocol::readZonePacket();
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CLEAR_MINIMAP_FLAG) {
+        Protocol::opcode = -1;
+        LoginManager::mapFlagX = 0;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETSCROLLPOS) {
+        jint id = Protocol::inboundBuffer->mg4();
+        jint pos = Protocol::inboundBuffer->ig2();
+        jint tracknum = Protocol::inboundBuffer->g2();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setComponentScrollServer(pos, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CLAN_QUICK_CHAT) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        Protocol::inboundBuffer->g1b();
+        jlong clan37 = Protocol::inboundBuffer->g8();
+        jint top = Protocol::inboundBuffer->g2();
+        jint bot = Protocol::inboundBuffer->g3();
+        jint rights = Protocol::inboundBuffer->g1();
+        jint quickchatId = Protocol::inboundBuffer->g2();
+        jboolean ignored = false;
+        jlong messageId = ((jlong)top << 32) + bot;
+        jint n = 0;
+        while (true) {
+            if (n < 100) {
+                if (messageId != Chat::recentMessages[n]) {
+                    n++;
+                    continue;
+                }
+                ignored = true;
+                break;
+            }
+            if (rights <= 1) {
+                for (n = 0; n < IgnoreList::size; n++) {
+                    if (IgnoreList::encodedUsernames[n] == name37) {
+                        ignored = true;
+                        goto check_break1;
+                    }
+                }
+            }
+            break;
+        }
+        check_break1:;
+        if (!ignored && Player::inTutorialIsland == 0) {
+            Chat::recentMessages[Chat::messageCounter] = messageId;
+            Chat::messageCounter = (Chat::messageCounter + 1) % 100;
+            jvm::Ref<JagString> message = QuickChatPhraseTypeList::get(quickchatId)->decodeMessage(Protocol::inboundBuffer);
+            if ((rights == 2) || (rights == 3)) {
+                [&]() { jvm::Ref<JagString> seq3 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq3, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG1, Base37::decode37(name37)->toTitleCase()})); }();
+            } else if (rights == 1) {
+                [&]() { jvm::Ref<JagString> seq4 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq4, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG0, Base37::decode37(name37)->toTitleCase()})); }();
+            } else {
+                [&]() { jvm::Ref<JagString> seq5 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq5, Base37::decode37(name37)->toTitleCase()); }();
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::JOIN_CLAN_CHAT) {
+        ClanChat::transmitAt = InterfaceList::transmitTimer;
+        jlong owner37 = Protocol::inboundBuffer->g8();
+        if (owner37 == INT64_C(0)) {
+            ClanChat::owner = nullptr;
+            Protocol::opcode = -1;
+            ClanChat::name = nullptr;
+            ClanChat::members = nullptr;
+            ClanChat::size = 0;
             return true;
-        } else if (opcode == ServerProt.SPOTANIM_ENTITY) {
-            int delay = inboundBuffer.g2();
-            int height = inboundBuffer.ig2();
-            int target = inboundBuffer.img4();
-            int gfxId = inboundBuffer.ig2add();
-            if (target >> 30 == 0) {
-                SeqType seq;
-                if (target >> 29 != 0) {
-                    int npcId = target & 0xFFFF;
-                    Npc npc = NpcList.npcs[npcId];
-                    if (npc != null) {
-                        if (gfxId == 65535) {
-                            gfxId = -1;
+        }
+        jlong name37 = Protocol::inboundBuffer->g8();
+        ClanChat::name = Base37::decode37(name37);
+        ClanChat::owner = Base37::decode37(owner37);
+        ClanChat::minKick = Protocol::inboundBuffer->g1b();
+        jint clanSize = Protocol::inboundBuffer->g1();
+        if (clanSize == 255) {
+            Protocol::opcode = -1;
+            return true;
+        }
+        ClanChat::size = clanSize;
+        jvm::JArray<jvm::Ref<ClanMember> > members = jvm::JArray<jvm::Ref<ClanMember> >(100);
+        for (jint i = 0; i < ClanChat::size; i++) {
+            members[i] = jvm::jnew<ClanMember>();
+            members[i]->key = Protocol::inboundBuffer->g8();
+            members[i]->username = Base37::decode37(members[i]->key);
+            members[i]->world = Protocol::inboundBuffer->g2();
+            members[i]->rank = Protocol::inboundBuffer->g1b();
+            members[i]->worldName = Protocol::inboundBuffer->gjstr();
+            if (members[i]->key == Player::name37) {
+                ClanChat::rank = members[i]->rank;
+            }
+        }
+        jint count = ClanChat::size;
+        while (count > 0) {
+            jboolean sorted = true;
+            count--;
+            for (jint i = 0; i < count; i++) {
+                if (members[i]->username->compareTo(members[i + 1]->username) > 0) {
+                    sorted = false;
+                    jvm::Ref<ClanMember> member = members[i];
+                    members[i] = members[i + 1];
+                    members[i + 1] = member;
+                }
+            }
+            if (sorted) {
+                break;
+            }
+        }
+        ClanChat::members = members;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::LAST_LOGIN_INFO) {
+        jint ip32 = Protocol::inboundBuffer->img4();
+        Player::lastLogAddress = GameShell::signLink->getReverseDns(ip32);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::PLAYER_INFO) {
+        Protocol::readPlayerInfoPacket();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETTEXT2) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jvm::Ref<JagString> text = Protocol::inboundBuffer->gjstr();
+        jint id = Protocol::inboundBuffer->ig2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setVarcStrServer(text, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CHAT_FILTER_SETTINGS) {
+        Chat::publicFilter = Protocol::inboundBuffer->g1();
+        Chat::privateFilter = Protocol::inboundBuffer->g1();
+        Chat::tradeFilter = Protocol::inboundBuffer->g1();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SET_INTERACTION) {
+        jint cursor = Protocol::inboundBuffer->ig2add();
+        if (cursor == 65535) {
+            cursor = -1;
+        }
+        jint top = Protocol::inboundBuffer->g1();
+        jint optId = Protocol::inboundBuffer->g1();
+        jvm::Ref<JagString> option = Protocol::inboundBuffer->gjstr();
+        if (optId >= 1 && optId <= 8) {
+            if (option->equalsIgnoreCase(MiniMenu::NULL_)) {
+                option = nullptr;
+            }
+            Player::options[optId - 1] = option;
+            Player::cursors[optId - 1] = cursor;
+            Player::secondaryOptions[optId - 1] = top == 0;
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::VARP_LARGE) {
+        jint value = Protocol::inboundBuffer->g4();
+        jint id = Protocol::inboundBuffer->g2add();
+        VarpDomain::set(value, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETHIDE) {
+        jint parent = Protocol::inboundBuffer->g1neg();
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jint reset = Protocol::inboundBuffer->ig4();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setComponentHiddenServer(reset, parent);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_OPENSUB) {
+        jint parent = Protocol::inboundBuffer->ig2add();
+        jint reset = Protocol::inboundBuffer->g1add();
+        jint tracknum = Protocol::inboundBuffer->ig2add();
+        Protocol::setVerifyId(tracknum);
+        if (reset == 2) {
+            WorldMap::reset();
+        }
+        InterfaceList::topLevelInterface = parent;
+        InterfaceList::resetAnimations(parent);
+        InterfaceList::layoutTopLevel(false);
+        InterfaceList::runOnLoadScripts(InterfaceList::topLevelInterface);
+        for (jint i = 0; i < 100; i++) {
+            InterfaceList::rectangleDirty[i] = true;
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CLIENT_SETVARC_LARGE) {
+        jint tracknum = Protocol::inboundBuffer->ig2add();
+        jint value = Protocol::inboundBuffer->g4();
+        jint id = Protocol::inboundBuffer->g2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::updateVarC(id, value);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MESSAGE_QUICKCHAT_PRIVATE_ECHO) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        jint chatId = Protocol::inboundBuffer->g2();
+        jvm::Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(Protocol::inboundBuffer);
+        Chat::add(chatId, 19, message, nullptr, Base37::decode37(name37)->toTitleCase());
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_UID192) {
+        Protocol::writeRandom(Protocol::inboundBuffer);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::RESET_CLIENT_VARCACHE) {
+        VarpDomain::reset();
+        InterfaceList::redrawActiveInterfaces();
+        VarpDomain::updatedVarpsWriterIndex += 32;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CAM_LOOKAT) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jint tx = Protocol::inboundBuffer->g1();
+        jint tz = Protocol::inboundBuffer->g1();
+        jint cy = Protocol::inboundBuffer->g2();
+        jint step = Protocol::inboundBuffer->g1();
+        jint dur = Protocol::inboundBuffer->g1();
+        Protocol::setVerifyId(tracknum);
+        Camera::setLockedLookAt(cy, tz, step, tx, dur);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETANIM) {
+        jint id = Protocol::inboundBuffer->mg4();
+        jint value = Protocol::inboundBuffer->ig2b();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setComponentAnimServer(id, value);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::WIDGETSTRUCT_SETTING) {
+        jint value = Protocol::inboundBuffer->ig2add();
+        jint parent = Protocol::inboundBuffer->ig4();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint end = Protocol::inboundBuffer->ig2();
+        if (end == 65535) {
+            end = -1;
+        }
+        jint start = Protocol::inboundBuffer->g2add();
+        if (start == 65535) {
+            start = -1;
+        }
+        Protocol::setVerifyId(tracknum);
+        jvm::Ref<ServerActiveProperties> properties;
+        for (jint slot = start; slot <= end; slot++) {
+            jlong ptr = (jlong)slot + ((jlong)parent << 32);
+            jvm::Ref<ServerActiveProperties> prev = jvm::jcast<ServerActiveProperties>(InterfaceList::properties->get(ptr));
+            if (prev != nullptr) {
+                properties = jvm::jnew<ServerActiveProperties>(prev->events, value);
+                prev->unlink();
+            } else if (slot == -1) {
+                properties = jvm::jnew<ServerActiveProperties>(InterfaceList::getComponent(parent)->properties->events, value);
+            } else {
+                properties = jvm::jnew<ServerActiveProperties>(0, value);
+            }
+            InterfaceList::properties->put(properties, ptr);
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SPOTANIM_ENTITY) {
+        jint delay = Protocol::inboundBuffer->g2();
+        jint height = Protocol::inboundBuffer->ig2();
+        jint target = Protocol::inboundBuffer->img4();
+        jint gfxId = Protocol::inboundBuffer->ig2add();
+        if (target >> 30 == 0) {
+            jvm::Ref<SeqType> seq;
+            if (target >> 29 != 0) {
+                jint npcId = target & 0xFFFF;
+                jvm::Ref<Npc> npc = NpcList::npcs[npcId];
+                if (npc != nullptr) {
+                    if (gfxId == 65535) {
+                        gfxId = -1;
+                    }
+                    jboolean animated = (gfxId == -1) || (npc->spotAnimId == -1) || ([&]() -> jboolean { jint seq6 = SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority; return seq6 >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority; }());
+                    if (animated) {
+                        npc->spotAnimDelayClock = 0;
+                        npc->spotAnimId = gfxId;
+                        npc->spotAnimStart = client::loop + delay;
+                        npc->spotAnimFrame = 0;
+                        if (npc->spotAnimStart > client::loop) {
+                            npc->spotAnimFrame = -1;
                         }
-                        boolean animated = gfxId == -1 || npc.spotAnimId == -1 || SeqTypeList.get(SpotAnimTypeList.get(gfxId).seqId).priority >= SeqTypeList.get(SpotAnimTypeList.get(npc.spotAnimId).seqId).priority;
-                        if (animated) {
-                            npc.spotAnimDelayClock = 0;
-                            npc.spotAnimId = gfxId;
-                            npc.spotAnimStart = client.loop + delay;
-                            npc.spotAnimFrame = 0;
-                            if (npc.spotAnimStart > client.loop) {
-                                npc.spotAnimFrame = -1;
-                            }
-                            npc.spotAnimY = height;
-                            npc.spotAnimNextFrame = 1;
-                            if (npc.spotAnimId != -1 && client.loop == npc.spotAnimStart) {
-                                int seqId = SpotAnimTypeList.get(npc.spotAnimId).seqId;
-                                if (seqId != -1) {
-                                    seq = SeqTypeList.get(seqId);
-                                    if (seq.frames != null) {
-                                        SoundPlayer.playSeqSound(npc.yFine, seq, npc.xFine, false, 0);
-                                    }
+                        npc->spotAnimY = height;
+                        npc->spotAnimNextFrame = 1;
+                        if (npc->spotAnimId != -1 && client::loop == npc->spotAnimStart) {
+                            jint seqId = SpotAnimTypeList::get(npc->spotAnimId)->seqId;
+                            if (seqId != -1) {
+                                seq = SeqTypeList::get(seqId);
+                                if (seq->frames != nullptr) {
+                                    SoundPlayer::playSeqSound(npc->yFine, seq, npc->xFine, false, 0);
                                 }
                             }
                         }
                     }
-                } else if (target >> 28 != 0) {
-                    int playerId = target & 0xFFFF;
-                    Player player;
-                    if (PlayerList.selfId == playerId) {
-                        player = PlayerList.self;
+                }
+            } else if (target >> 28 != 0) {
+                jint playerId = target & 0xFFFF;
+                jvm::Ref<Player> player;
+                if (PlayerList::selfId == playerId) {
+                    player = PlayerList::self;
+                } else {
+                    player = PlayerList::players[playerId];
+                }
+                if (player != nullptr) {
+                    if (gfxId == 65535) {
+                        gfxId = -1;
+                    }
+                    jboolean animated = (gfxId == -1) || (player->spotAnimId == -1) || ([&]() -> jboolean { jint seq7 = SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority; return seq7 >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority; }());
+                    if (animated) {
+                        player->spotAnimStart = delay + client::loop;
+                        player->spotAnimY = height;
+                        player->spotAnimId = gfxId;
+                        player->spotAnimNextFrame = 1;
+                        player->spotAnimDelayClock = 0;
+                        player->spotAnimFrame = 0;
+                        if (player->spotAnimStart > client::loop) {
+                            player->spotAnimFrame = -1;
+                        }
+                        if (player->spotAnimId != -1 && player->spotAnimStart == client::loop) {
+                            jint seqId = SpotAnimTypeList::get(player->spotAnimId)->seqId;
+                            if (seqId != -1) {
+                                seq = SeqTypeList::get(seqId);
+                                if (seq->frames != nullptr) {
+                                    SoundPlayer::playSeqSound(player->yFine, seq, player->xFine, player == PlayerList::self, 0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            jint plane = (target >> 28) & 0x3;
+            jint posX = ((target >> 14) & 0x3FFF) - Camera::originX;
+            jint posY = (target & 0x3FFF) - Camera::originY;
+            if (posX >= 0 && posY >= 0 && posX < 104 && posY < 104) {
+                posY = posY * 128 + 64;
+                posX = posX * 128 + 64;
+                jvm::Ref<SpotAnim> spotAnim = jvm::jnew<SpotAnim>(gfxId, plane, posX, posY, SceneGraph::getTileHeight(plane, posX, posY) - height, delay, client::loop);
+                SceneGraph::spotanims->addTail(jvm::jnew<SpotAnimNode>(spotAnim));
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::INTERFACE_ANIMATE_ROTATE) {
+        jint ptr = Protocol::inboundBuffer->mg4();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint pitchStep = Protocol::inboundBuffer->g2();
+        jint yawStep = Protocol::inboundBuffer->g2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setComponentModelRotationSpeedServer(yawStep + (pitchStep << 16), ptr);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_STAT) {
+        InterfaceList::redrawActiveInterfaces();
+        jint level = Protocol::inboundBuffer->g1add();
+        jint xp = Protocol::inboundBuffer->img4();
+        jint skill = Protocol::inboundBuffer->g1();
+        PlayerSkillXpTable::experience[skill] = xp;
+        PlayerSkillXpTable::boostedLevels[skill] = level;
+        PlayerSkillXpTable::baseLevels[skill] = 1;
+        for (jint i = 0; i < 98; i++) {
+            if (PlayerSkillXpTable::xpLevelLookup[i] <= xp) {
+                PlayerSkillXpTable::baseLevels[skill] = i + 2;
+            }
+        }
+        (void)0;
+        PlayerSkillXpTable::updatedStats[PlayerSkillXpTable::updatedStatsWriterIndex++ & 0x1F] = skill;
+        Protocol::opcode = -1;
+        return true;
+    } else if ((Protocol::opcode == ServerProt::MAP_PROJANIM) || (Protocol::opcode == ServerProt::MAP_PROJANIM_3) || (Protocol::opcode == ServerProt::SOUND_AREA) || (Protocol::opcode == ServerProt::OBJ_COUNT) || (Protocol::opcode == ServerProt::LOC_ADD_CHANGE) || (Protocol::opcode == ServerProt::OBJ_ADD) || (Protocol::opcode == ServerProt::SPOTANIM_SPECIFIC) || (Protocol::opcode == ServerProt::MAP_PROJANIM_2) || (Protocol::opcode == ServerProt::OBJ_DEL) || (Protocol::opcode == ServerProt::OBJ_REVEAL) || (Protocol::opcode == ServerProt::LOC_ANIM) || (Protocol::opcode == ServerProt::LOC_DEL) || (Protocol::opcode == ServerProt::LOC_ADD)) {
+        Protocol::readZonePacket();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_CLOSESUB) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jint id = Protocol::inboundBuffer->g4();
+        Protocol::setVerifyId(tracknum);
+        jvm::Ref<ComponentPointer> pointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((jlong)id));
+        if (pointer != nullptr) {
+            InterfaceList::closeInterface(true, pointer);
+        }
+        if (Cs1ScriptRunner::pleaseWaitComponent != nullptr) {
+            InterfaceList::redraw(Cs1ScriptRunner::pleaseWaitComponent);
+            Cs1ScriptRunner::pleaseWaitComponent = nullptr;
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CAM_FORCEANGLE) {
+        jint yaw = Protocol::inboundBuffer->ig2();
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jint pitch = Protocol::inboundBuffer->g2();
+        Protocol::setVerifyId(tracknum);
+        Camera::yawTarget = (jdouble)yaw;
+        Camera::pitchTarget = (jdouble)pitch;
+        if (Camera::cameraType == 2) {
+            Camera::cameraPitch = jvm::d2i(Camera::pitchTarget);
+            Camera::cameraYaw = jvm::d2i(Camera::yawTarget);
+        }
+        Camera::clampCameraAngle();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETANGLE) {
+        jint pitch = Protocol::inboundBuffer->g2();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint scale = Protocol::inboundBuffer->ig2add();
+        jint yaw = Protocol::inboundBuffer->ig2add();
+        jint ptr = Protocol::inboundBuffer->g4();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::updateView(scale, ptr, yaw, pitch);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_ZONE_FULL_FOLLOWS) {
+        SceneGraph::currentChunkX = Protocol::inboundBuffer->g1();
+        SceneGraph::currentChunkY = Protocol::inboundBuffer->g1neg();
+        for (jint x = SceneGraph::currentChunkX; x < SceneGraph::currentChunkX + 8; x++) {
+            for (jint y = SceneGraph::currentChunkY; y < SceneGraph::currentChunkY + 8; y++) {
+                if (SceneGraph::objStacks[Player::plane][x][y] != nullptr) {
+                    SceneGraph::objStacks[Player::plane][x][y] = nullptr;
+                    Protocol::spawnGroundObject(y, x);
+                }
+            }
+        }
+        for (jvm::Ref<ChangeLocRequest> loc = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); loc != nullptr; loc = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+            if (loc->x >= SceneGraph::currentChunkX && SceneGraph::currentChunkX + 8 > loc->x && loc->y >= SceneGraph::currentChunkY && loc->y < SceneGraph::currentChunkY + 8 && loc->level == Player::plane) {
+                loc->resetLoops = 0;
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_INV_CLEAR) {
+        jint id = Protocol::inboundBuffer->mg4();
+        jvm::Ref<Component> component = InterfaceList::getComponent(id);
+        for (jint i = 0; i < component->objTypes.length(); i++) {
+            component->objTypes[i] = -1;
+            component->objTypes[i] = 0;
+        }
+        InterfaceList::redraw(component);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETMODEL) {
+        jint id = Protocol::inboundBuffer->ig4();
+        jint tracknum = Protocol::inboundBuffer->ig2add();
+        jint modelId = Protocol::inboundBuffer->g2add();
+        if (modelId == 65535) {
+            modelId = -1;
+        }
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::updateComponentModel(-1, 1, id, modelId);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SET_MINIMAP_STATE) {
+        MiniMap::state = Protocol::inboundBuffer->g1();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::TELEPORT_LOCAL_PLAYER) {
+        jint pos1 = Protocol::inboundBuffer->g1sub();
+        jint flags = Protocol::inboundBuffer->g1add();
+        jint pos2 = Protocol::inboundBuffer->g1();
+        Player::plane = flags >> 1;
+        PlayerList::self->teleport(pos1, (flags & 0x1) == 1, pos2);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_FRIENDLIST) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        jint worldId = Protocol::inboundBuffer->g2();
+        jint x = Protocol::inboundBuffer->g1();
+        jboolean ignored = true;
+        if (name37 < INT64_C(0)) {
+            name37 &= INT64_C(9223372036854775807);
+            ignored = false;
+        }
+        jvm::Ref<JagString> worldName = JagString::EMPTY;
+        if (worldId > 0) {
+            worldName = Protocol::inboundBuffer->gjstr();
+        }
+        jvm::Ref<JagString> name = Base37::decode37(name37)->toTitleCase();
+        for (jint i = 0; i < FriendsList::size; i++) {
+            if (name37 == FriendsList::encodedUsernames[i]) {
+                if (worldId != FriendsList::worlds[i]) {
+                    FriendsList::worlds[i] = worldId;
+                    if (worldId > 0) {
+                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::FRIENDLOGIN}));
+                    }
+                    if (worldId == 0) {
+                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::FRIENDLOGOUT}));
+                    }
+                }
+                FriendsList::worldNames[i] = worldName;
+                FriendsList::ranks[i] = x;
+                name = nullptr;
+                FriendsList::sameGame[i] = ignored;
+                break;
+            }
+        }
+        if (name != nullptr && FriendsList::size < 200) {
+            FriendsList::encodedUsernames[FriendsList::size] = name37;
+            FriendsList::usernames[FriendsList::size] = name;
+            FriendsList::worlds[FriendsList::size] = worldId;
+            FriendsList::worldNames[FriendsList::size] = worldName;
+            FriendsList::ranks[FriendsList::size] = x;
+            FriendsList::sameGame[FriendsList::size] = ignored;
+            FriendsList::size++;
+        }
+        FriendsList::transmitAt = InterfaceList::transmitTimer;
+        jint friendCount = FriendsList::size;
+        while (friendCount > 0) {
+            friendCount--;
+            jboolean sorting = true;
+            for (jint i = 0; i < friendCount; i++) {
+                if ((FriendsList::worlds[i] != Player::worldId && Player::worldId == FriendsList::worlds[i + 1]) || (FriendsList::worlds[i] == 0 && FriendsList::worlds[i + 1] != 0)) {
+                    sorting = false;
+                    jint tmpWorld = FriendsList::worlds[i];
+                    FriendsList::worlds[i] = FriendsList::worlds[i + 1];
+                    FriendsList::worlds[i + 1] = tmpWorld;
+                    jvm::Ref<JagString> tmpWorldName = FriendsList::worldNames[i];
+                    FriendsList::worldNames[i] = FriendsList::worldNames[i + 1];
+                    FriendsList::worldNames[i + 1] = tmpWorldName;
+                    jvm::Ref<JagString> tmpUsername = FriendsList::usernames[i];
+                    FriendsList::usernames[i] = FriendsList::usernames[i + 1];
+                    FriendsList::usernames[i + 1] = tmpUsername;
+                    jlong tmpEncoded = FriendsList::encodedUsernames[i];
+                    FriendsList::encodedUsernames[i] = FriendsList::encodedUsernames[i + 1];
+                    FriendsList::encodedUsernames[i + 1] = tmpEncoded;
+                    jint tmpRank = FriendsList::ranks[i];
+                    FriendsList::ranks[i] = FriendsList::ranks[i + 1];
+                    FriendsList::ranks[i + 1] = tmpRank;
+                    jboolean tmpSameGame = FriendsList::sameGame[i];
+                    FriendsList::sameGame[i] = FriendsList::sameGame[i + 1];
+                    FriendsList::sameGame[i + 1] = tmpSameGame;
+                }
+            }
+            if (sorting) {
+                break;
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SET_WALK_TEXT) {
+        if (Protocol::length == 0) {
+            MiniMenu::walkText = LocalizedText::WALKHERE;
+        } else {
+            MiniMenu::walkText = Protocol::inboundBuffer->gjstr();
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::FORCE_VARP_REFRESH) {
+        for (jint i = 0; i < VarpDomain::activeVarps.length(); i++) {
+            if (VarpDomain::varp[i] != VarpDomain::activeVarps[i]) {
+                VarpDomain::activeVarps[i] = VarpDomain::varp[i];
+                VarpDomain::refreshMagicVarp(i);
+                VarpDomain::updatedVarps[VarpDomain::updatedVarpsWriterIndex++ & 0x1F] = i;
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CAMERA_DETACH) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jint type = Protocol::inboundBuffer->g1();
+        jint modelId = Protocol::inboundBuffer->g1();
+        jint counter = Protocol::inboundBuffer->g2();
+        jint speed = Protocol::inboundBuffer->g1();
+        jint accel = Protocol::inboundBuffer->g1();
+        Protocol::setVerifyId(tracknum);
+        Camera::setLockedPosition(true, speed, counter, accel, modelId, type);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MESSAGE_QUICKCHAT_PRIVATE) {
+        jlong name = Protocol::inboundBuffer->g8();
+        jint top = Protocol::inboundBuffer->g2();
+        jint bot = Protocol::inboundBuffer->g3();
+        jint rights = Protocol::inboundBuffer->g1();
+        jint chatId = Protocol::inboundBuffer->g2();
+        jboolean ignore = false;
+        jlong messageId = ((jlong)top << 32) + bot;
+        jint ix = 0;
+        while (true) {
+            if (ix < 100) {
+                if (messageId != Chat::recentMessages[ix]) {
+                    ix++;
+                    continue;
+                }
+                ignore = true;
+                break;
+            }
+            if (rights <= 1) {
+                for (ix = 0; ix < IgnoreList::size; ix++) {
+                    if (name == IgnoreList::encodedUsernames[ix]) {
+                        ignore = true;
+                        goto check_break2;
+                    }
+                }
+            }
+            break;
+        }
+        check_break2:;
+        if (!ignore && Player::inTutorialIsland == 0) {
+            Chat::recentMessages[Chat::messageCounter] = messageId;
+            Chat::messageCounter = (Chat::messageCounter + 1) % 100;
+            jvm::Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(Protocol::inboundBuffer);
+            if (rights == 2) {
+                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG1, Base37::decode37(name)->toTitleCase()}));
+            } else if (rights == 1) {
+                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG0, Base37::decode37(name)->toTitleCase()}));
+            } else {
+                Chat::add(chatId, 18, message, nullptr, Base37::decode37(name)->toTitleCase());
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SWITCH_WIDGET) {
+        jint source = Protocol::inboundBuffer->img4();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint target = Protocol::inboundBuffer->img4();
+        Protocol::setVerifyId(tracknum);
+        jvm::Ref<ComponentPointer> src = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((jlong)source));
+        jvm::Ref<ComponentPointer> tgt = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((jlong)target));
+        if (tgt != nullptr) {
+            InterfaceList::closeInterface((src == nullptr) || (tgt->interfaceId != src->interfaceId), tgt);
+        }
+        if (src != nullptr) {
+            src->unlink();
+            InterfaceList::openInterfaces->put(src, (jlong)target);
+        }
+        jvm::Ref<Component> component = InterfaceList::getComponent(source);
+        if (component != nullptr) {
+            InterfaceList::redraw(component);
+        }
+        component = InterfaceList::getComponent(target);
+        if (component != nullptr) {
+            InterfaceList::redraw(component);
+            InterfaceList::layoutComponent(component, true);
+        }
+        if (InterfaceList::topLevelInterface != -1) {
+            InterfaceList::runScripts(1, InterfaceList::topLevelInterface);
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CAM_SHAKE) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        jint cameraId = Protocol::inboundBuffer->g1();
+        jint jitter = Protocol::inboundBuffer->g1();
+        jint amplitude = Protocol::inboundBuffer->g1();
+        jint frequency = Protocol::inboundBuffer->g1();
+        jint shake4 = Protocol::inboundBuffer->g2();
+        Protocol::setVerifyId(tracknum);
+        Camera::customCameraActive[cameraId] = true;
+        Camera::cameraJitter[cameraId] = jitter;
+        Camera::cameraAmplitude[cameraId] = amplitude;
+        Camera::cameraFrequency[cameraId] = frequency;
+        Protocol::cameraShakePhase[cameraId] = shake4;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETCOLOUR) {
+        jint id = Protocol::inboundBuffer->img4();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint color = Protocol::inboundBuffer->ig2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setColor(color, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_REBOOT_TIMER) {
+        Player::rebootTimer = Protocol::inboundBuffer->g2() * 30;
+        Protocol::opcode = -1;
+        InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+        return true;
+    } else if (Protocol::opcode == ServerProt::REFLECTION_CHEAT_CHECK) {
+        ReflectionCheck::push(GameShell::signLink, Protocol::inboundBuffer, Protocol::length);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CLIENT_SETVARC_SMALL) {
+        jint tracknum = Protocol::inboundBuffer->ig2();
+        jint value = Protocol::inboundBuffer->g1neg();
+        jint id = Protocol::inboundBuffer->ig2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::updateVarC(id, value);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_RUNENERGY) {
+        InterfaceList::redrawActiveInterfaces();
+        Player::runEnergy = Protocol::inboundBuffer->g1();
+        InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::GAME_FRAME_UNK) {
+        if (InterfaceList::topLevelInterface != -1) {
+            InterfaceList::runScripts(0, InterfaceList::topLevelInterface);
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::DELETE_INVENTORY) {
+        jint id = Protocol::inboundBuffer->ig2();
+        Inv::delete_(id);
+        Inv::updatedInventories[Inv::updatedInventoriesWriterIndex++ & 0x1F] = id & 0x7FFF;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::NPC_ANIM_SPECIFIC) {
+        jint npcId = Protocol::inboundBuffer->ig2();
+        jint value = Protocol::inboundBuffer->g1sub();
+        jint seqId = Protocol::inboundBuffer->g2();
+        jvm::Ref<Npc> npc = NpcList::npcs[npcId];
+        if (npc != nullptr) {
+            Protocol::animateNpc(value, seqId, npc);
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_RUNWEIGHT) {
+        InterfaceList::redrawActiveInterfaces();
+        Player::weight = Protocol::inboundBuffer->g2b();
+        InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MESSAGE_PRIVATE_ECHO) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        jvm::Ref<JagString> message = Font::escape(Protocol::formatChatMessage(Protocol::inboundBuffer)->encodeMessage());
+        Chat::add(Base37::decode37(name37)->toTitleCase(), 6, message);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::URL_OPEN) {
+        if (GameShell::fullScreenFrame != nullptr) {
+            DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
+        }
+        jvm::JArray<jbyte> data = jvm::JArray<jbyte>(Protocol::length);
+        Protocol::inboundBuffer->gBytesIsaac(data, Protocol::length);
+        jvm::Ref<JagString> url = JagString::decodeString(data, Protocol::length, 0);
+        if (GameShell::frame == nullptr && ((SignLink::clientMode == 3) || !jvm::startsWith(SignLink::osName, jvm::String("win")) || client::haveIe6)) {
+            ScriptRunner::openUrl(url, true);
+        } else {
+            ScriptRunner::url = url;
+            Protocol::newTab = true;
+            Protocol::openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(url->toByteArray()));
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::GENERATE_CHAT_HEAD_FROM_BODY) {
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint id = Protocol::inboundBuffer->mg4();
+        jint value1 = Protocol::inboundBuffer->ig2add();
+        jint value2 = Protocol::inboundBuffer->ig2();
+        jint value3 = Protocol::inboundBuffer->ig2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::updateComponentModel(value1, 7, id, (value2 << 16) | value3);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::VARBIT_SMALL) {
+        jint value = Protocol::inboundBuffer->g1add();
+        jint id = Protocol::inboundBuffer->ig2();
+        VarpDomain::setVarbit(value, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_OPENTOP) {
+        jint type = Protocol::inboundBuffer->g1();
+        jint pointer = Protocol::inboundBuffer->mg4();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint component = Protocol::inboundBuffer->g2();
+        Protocol::setVerifyId(tracknum);
+        jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((jlong)pointer));
+        if (ptr != nullptr) {
+            InterfaceList::closeInterface(ptr->interfaceId != component, ptr);
+        }
+        Protocol::openTopLevelInterface(component, pointer, type);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::RESET_ANIMS) {
+        for (jint i = 0; i < PlayerList::players.length(); i++) {
+            if (PlayerList::players[i] != nullptr) {
+                PlayerList::players[i]->seqId = -1;
+            }
+        }
+        for (jint i = 0; i < NpcList::npcs.length(); i++) {
+            if (NpcList::npcs[i] != nullptr) {
+                NpcList::npcs[i]->seqId = -1;
+            }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::HINT_ARROW) {
+        jint flags = Protocol::inboundBuffer->g1();
+        jvm::Ref<MapMarker> mapMarker = jvm::jnew<MapMarker>();
+        jint slot = flags >> 6;
+        mapMarker->type = flags & 0x3F;
+        mapMarker->arrowSpriteId = Protocol::inboundBuffer->g1();
+        if (mapMarker->arrowSpriteId >= 0 && mapMarker->arrowSpriteId < Sprites::headhints.length()) {
+            if ((mapMarker->type == 1) || (mapMarker->type == 10)) {
+                mapMarker->actorTargetId = Protocol::inboundBuffer->g2();
+                Protocol::inboundBuffer->offset += 3;
+            } else if (mapMarker->type >= 2 && mapMarker->type <= 6) {
+                if (mapMarker->type == 2) {
+                    mapMarker->targetXFine = 64;
+                    mapMarker->targetYFine = 64;
+                }
+                if (mapMarker->type == 3) {
+                    mapMarker->targetXFine = 0;
+                    mapMarker->targetYFine = 64;
+                }
+                if (mapMarker->type == 4) {
+                    mapMarker->targetXFine = 128;
+                    mapMarker->targetYFine = 64;
+                }
+                if (mapMarker->type == 5) {
+                    mapMarker->targetXFine = 64;
+                    mapMarker->targetYFine = 0;
+                }
+                if (mapMarker->type == 6) {
+                    mapMarker->targetXFine = 64;
+                    mapMarker->targetYFine = 128;
+                }
+                mapMarker->type = 2;
+                mapMarker->targetX = Protocol::inboundBuffer->g2();
+                mapMarker->targetY = Protocol::inboundBuffer->g2();
+                mapMarker->targetHeight = Protocol::inboundBuffer->g1();
+            }
+            mapMarker->playerModelId = Protocol::inboundBuffer->g2();
+            if (mapMarker->playerModelId == 65535) {
+                mapMarker->playerModelId = -1;
+            }
+            MiniMap::hintMapMarkers[slot] = mapMarker;
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_IGNORELIST) {
+        IgnoreList::size = Protocol::length / 8;
+        for (jint i = 0; i < IgnoreList::size; i++) {
+            IgnoreList::encodedUsernames[i] = Protocol::inboundBuffer->g8();
+            IgnoreList::usernames[i] = Base37::decode37(IgnoreList::encodedUsernames[i]);
+        }
+        FriendsList::transmitAt = InterfaceList::transmitTimer;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::NPC_INFO) {
+        Protocol::readNpcPacket();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETPOSITION) {
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        jint ptr = Protocol::inboundBuffer->ig4();
+        jint x = Protocol::inboundBuffer->g2b();
+        jint y = Protocol::inboundBuffer->g2badd();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setComponentPositionServer(x, ptr, y);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::LOC_ANIM_SPECIFIC) {
+        jint slot = Protocol::inboundBuffer->g1sub();
+        jint type = slot >> 2;
+        jint rotation = slot & 0x3;
+        jint type2 = Loc::LAYERS[type];
+        jint seqId = Protocol::inboundBuffer->g2();
+        jint pos = Protocol::inboundBuffer->g4();
+        if (seqId == 65535) {
+            seqId = -1;
+        }
+        jint y = pos & 0x3FFF;
+        jint x = (pos >> 14) & 0x3FFF;
+        x -= Camera::originX;
+        y -= Camera::originY;
+        jint plane = (pos >> 28) & 0x3;
+        SceneGraph::addLoc(plane, rotation, type, y, type2, x, seqId);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MESSAGE_PRIVATE) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        jint top = Protocol::inboundBuffer->g2();
+        jint bot = Protocol::inboundBuffer->g3();
+        jint rights = Protocol::inboundBuffer->g1();
+        jboolean ignored = false;
+        jlong messageId = bot + ((jlong)top << 32);
+        jint ix = 0;
+        while (true) {
+            if (ix >= 100) {
+                if (rights <= 1) {
+                    if ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat) {
+                        ignored = true;
                     } else {
-                        player = PlayerList.players[playerId];
-                    }
-                    if (player != null) {
-                        if (gfxId == 65535) {
-                            gfxId = -1;
-                        }
-                        boolean animated = gfxId == -1 || player.spotAnimId == -1 || SeqTypeList.get(SpotAnimTypeList.get(gfxId).seqId).priority >= SeqTypeList.get(SpotAnimTypeList.get(player.spotAnimId).seqId).priority;
-                        if (animated) {
-                            player.spotAnimStart = delay + client.loop;
-                            player.spotAnimY = height;
-                            player.spotAnimId = gfxId;
-                            player.spotAnimNextFrame = 1;
-                            player.spotAnimDelayClock = 0;
-                            player.spotAnimFrame = 0;
-                            if (player.spotAnimStart > client.loop) {
-                                player.spotAnimFrame = -1;
+                        for (ix = 0; ix < IgnoreList::size; ix++) {
+                            if (name37 == IgnoreList::encodedUsernames[ix]) {
+                                ignored = true;
+                                goto check_break3;
                             }
-                            if (player.spotAnimId != -1 && player.spotAnimStart == client.loop) {
-                                int seqId = SpotAnimTypeList.get(player.spotAnimId).seqId;
-                                if (seqId != -1) {
-                                    seq = SeqTypeList.get(seqId);
-                                    if (seq.frames != null) {
-                                        SoundPlayer.playSeqSound(player.yFine, seq, player.xFine, player == PlayerList.self, 0);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                int plane = target >> 28 & 0x3;
-                int posX = (target >> 14 & 0x3FFF) - Camera.originX;
-                int posY = (target & 0x3FFF) - Camera.originY;
-                if (posX >= 0 && posY >= 0 && posX < 104 && posY < 104) {
-                    posY = posY * 128 + 64;
-                    posX = posX * 128 + 64;
-                    SpotAnim spotAnim = new SpotAnim(gfxId, plane, posX, posY, SceneGraph.getTileHeight(plane, posX, posY) - height, delay, client.loop);
-                    SceneGraph.spotanims.addTail(new SpotAnimNode(spotAnim));
-                }
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.INTERFACE_ANIMATE_ROTATE) {
-            int ptr = inboundBuffer.mg4();
-            int tracknum = inboundBuffer.g2add();
-            int pitchStep = inboundBuffer.g2();
-            int yawStep = inboundBuffer.g2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.setComponentModelRotationSpeedServer(yawStep + (pitchStep << 16), ptr);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_STAT) {
-            InterfaceList.redrawActiveInterfaces();
-            int level = inboundBuffer.g1add();
-            int xp = inboundBuffer.img4();
-            int skill = inboundBuffer.g1();
-            PlayerSkillXpTable.experience[skill] = xp;
-            PlayerSkillXpTable.boostedLevels[skill] = level;
-            PlayerSkillXpTable.baseLevels[skill] = 1;
-            for (int i = 0; i < 98; i++) {
-                if (PlayerSkillXpTable.xpLevelLookup[i] <= xp) {
-                    PlayerSkillXpTable.baseLevels[skill] = i + 2;
-                }
-            }
-            PluginRepository.OnXPUpdate(skill, xp);
-            PlayerSkillXpTable.updatedStats[PlayerSkillXpTable.updatedStatsWriterIndex++ & 0x1F] = skill;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MAP_PROJANIM || opcode == ServerProt.MAP_PROJANIM_3 || opcode == ServerProt.SOUND_AREA || opcode == ServerProt.OBJ_COUNT || opcode == ServerProt.LOC_ADD_CHANGE || opcode == ServerProt.OBJ_ADD || opcode == ServerProt.SPOTANIM_SPECIFIC || opcode == ServerProt.MAP_PROJANIM_2 || opcode == ServerProt.OBJ_DEL || opcode == ServerProt.OBJ_REVEAL || opcode == ServerProt.LOC_ANIM || opcode == ServerProt.LOC_DEL || opcode == ServerProt.LOC_ADD) {
-            readZonePacket();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_CLOSESUB) {
-            int tracknum = inboundBuffer.g2();
-            int id = inboundBuffer.g4();
-            setVerifyId(tracknum);
-            ComponentPointer pointer = (ComponentPointer) InterfaceList.openInterfaces.get(id);
-            if (pointer != null) {
-                InterfaceList.closeInterface(true, pointer);
-            }
-            if (Cs1ScriptRunner.pleaseWaitComponent != null) {
-                InterfaceList.redraw(Cs1ScriptRunner.pleaseWaitComponent);
-                Cs1ScriptRunner.pleaseWaitComponent = null;
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CAM_FORCEANGLE) {
-            int yaw = inboundBuffer.ig2();
-            int tracknum = inboundBuffer.g2();
-            int pitch = inboundBuffer.g2();
-            setVerifyId(tracknum);
-            Camera.yawTarget = yaw;
-            Camera.pitchTarget = pitch;
-            if (Camera.cameraType == 2) {
-                Camera.cameraPitch = (int) Camera.pitchTarget;
-                Camera.cameraYaw = (int) Camera.yawTarget;
-            }
-            Camera.clampCameraAngle();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETANGLE) {
-            int pitch = inboundBuffer.g2();
-            int tracknum = inboundBuffer.g2add();
-            int scale = inboundBuffer.ig2add();
-            int yaw = inboundBuffer.ig2add();
-            int ptr = inboundBuffer.g4();
-            setVerifyId(tracknum);
-            DelayedStateChange.updateView(scale, ptr, yaw, pitch);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_ZONE_FULL_FOLLOWS) {
-            SceneGraph.currentChunkX = inboundBuffer.g1();
-            SceneGraph.currentChunkY = inboundBuffer.g1neg();
-            for (int x = SceneGraph.currentChunkX; x < SceneGraph.currentChunkX + 8; x++) {
-                for (int y = SceneGraph.currentChunkY; y < SceneGraph.currentChunkY + 8; y++) {
-                    if (SceneGraph.objStacks[Player.plane][x][y] != null) {
-                        SceneGraph.objStacks[Player.plane][x][y] = null;
-                        spawnGroundObject(y, x);
-                    }
-                }
-            }
-            for (ChangeLocRequest loc = (ChangeLocRequest) ChangeLocRequest.queue.head(); loc != null; loc = (ChangeLocRequest) ChangeLocRequest.queue.next()) {
-                if (loc.x >= SceneGraph.currentChunkX && SceneGraph.currentChunkX + 8 > loc.x && loc.y >= SceneGraph.currentChunkY && loc.y < SceneGraph.currentChunkY + 8 && loc.level == Player.plane) {
-                    loc.resetLoops = 0;
-                }
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_INV_CLEAR) {
-            int id = inboundBuffer.mg4();
-            Component component = InterfaceList.getComponent(id);
-            for (int i = 0; i < component.objTypes.length; i++) {
-                component.objTypes[i] = -1;
-                component.objTypes[i] = 0;
-            }
-            InterfaceList.redraw(component);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETMODEL) {
-            int id = inboundBuffer.ig4();
-            int tracknum = inboundBuffer.ig2add();
-            int modelId = inboundBuffer.g2add();
-            if (modelId == 65535) {
-                modelId = -1;
-            }
-            setVerifyId(tracknum);
-            DelayedStateChange.updateComponentModel(-1, 1, id, modelId);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SET_MINIMAP_STATE) {
-            MiniMap.state = inboundBuffer.g1();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.TELEPORT_LOCAL_PLAYER) {
-            int pos1 = inboundBuffer.g1sub();
-            int flags = inboundBuffer.g1add();
-            int pos2 = inboundBuffer.g1();
-            Player.plane = flags >> 1;
-            PlayerList.self.teleport(pos1, (flags & 0x1) == 1, pos2);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_FRIENDLIST) {
-            long name37 = inboundBuffer.g8();
-            int worldId = inboundBuffer.g2();
-            int x = inboundBuffer.g1();
-            boolean ignored = true;
-            if (name37 < 0L) {
-                name37 &= Long.MAX_VALUE;
-                ignored = false;
-            }
-            JagString worldName = JagString.EMPTY;
-            if (worldId > 0) {
-                worldName = inboundBuffer.gjstr();
-            }
-            JagString name = Base37.decode37(name37).toTitleCase();
-            for (int i = 0; i < FriendsList.size; i++) {
-                if (name37 == FriendsList.encodedUsernames[i]) {
-                    if (worldId != FriendsList.worlds[i]) {
-                        FriendsList.worlds[i] = worldId;
-                        if (worldId > 0) {
-                            Chat.add(JagString.EMPTY, 5, JagString.concatenate(new JagString[]{name, LocalizedText.FRIENDLOGIN}));
-                        }
-                        if (worldId == 0) {
-                            Chat.add(JagString.EMPTY, 5, JagString.concatenate(new JagString[]{name, LocalizedText.FRIENDLOGOUT}));
-                        }
-                    }
-                    FriendsList.worldNames[i] = worldName;
-                    FriendsList.ranks[i] = x;
-                    name = null;
-                    FriendsList.sameGame[i] = ignored;
-                    break;
-                }
-            }
-            if (name != null && FriendsList.size < 200) {
-                FriendsList.encodedUsernames[FriendsList.size] = name37;
-                FriendsList.usernames[FriendsList.size] = name;
-                FriendsList.worlds[FriendsList.size] = worldId;
-                FriendsList.worldNames[FriendsList.size] = worldName;
-                FriendsList.ranks[FriendsList.size] = x;
-                FriendsList.sameGame[FriendsList.size] = ignored;
-                FriendsList.size++;
-            }
-            FriendsList.transmitAt = InterfaceList.transmitTimer;
-            int friendCount = FriendsList.size;
-            while (friendCount > 0) {
-                friendCount--;
-                boolean sorting = true;
-                for (int i = 0; i < friendCount; i++) {
-                    if (FriendsList.worlds[i] != Player.worldId && Player.worldId == FriendsList.worlds[i + 1] || FriendsList.worlds[i] == 0 && FriendsList.worlds[i + 1] != 0) {
-                        sorting = false;
-                        int tmpWorld = FriendsList.worlds[i];
-                        FriendsList.worlds[i] = FriendsList.worlds[i + 1];
-                        FriendsList.worlds[i + 1] = tmpWorld;
-                        JagString tmpWorldName = FriendsList.worldNames[i];
-                        FriendsList.worldNames[i] = FriendsList.worldNames[i + 1];
-                        FriendsList.worldNames[i + 1] = tmpWorldName;
-                        JagString tmpUsername = FriendsList.usernames[i];
-                        FriendsList.usernames[i] = FriendsList.usernames[i + 1];
-                        FriendsList.usernames[i + 1] = tmpUsername;
-                        long tmpEncoded = FriendsList.encodedUsernames[i];
-                        FriendsList.encodedUsernames[i] = FriendsList.encodedUsernames[i + 1];
-                        FriendsList.encodedUsernames[i + 1] = tmpEncoded;
-                        int tmpRank = FriendsList.ranks[i];
-                        FriendsList.ranks[i] = FriendsList.ranks[i + 1];
-                        FriendsList.ranks[i + 1] = tmpRank;
-                        boolean tmpSameGame = FriendsList.sameGame[i];
-                        FriendsList.sameGame[i] = FriendsList.sameGame[i + 1];
-                        FriendsList.sameGame[i + 1] = tmpSameGame;
-                    }
-                }
-                if (sorting) {
-                    break;
-                }
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SET_WALK_TEXT) {
-            if (length == 0) {
-                MiniMenu.walkText = LocalizedText.WALKHERE;
-            } else {
-                MiniMenu.walkText = inboundBuffer.gjstr();
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.FORCE_VARP_REFRESH) {
-            for (int i = 0; i < VarpDomain.activeVarps.length; i++) {
-                if (VarpDomain.varp[i] != VarpDomain.activeVarps[i]) {
-                    VarpDomain.activeVarps[i] = VarpDomain.varp[i];
-                    VarpDomain.refreshMagicVarp(i);
-                    VarpDomain.updatedVarps[VarpDomain.updatedVarpsWriterIndex++ & 0x1F] = i;
-                }
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CAMERA_DETACH) {
-            int tracknum = inboundBuffer.g2();
-            int type = inboundBuffer.g1();
-            int modelId = inboundBuffer.g1();
-            int counter = inboundBuffer.g2();
-            int speed = inboundBuffer.g1();
-            int accel = inboundBuffer.g1();
-            setVerifyId(tracknum);
-            Camera.setLockedPosition(true, speed, counter, accel, modelId, type);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MESSAGE_QUICKCHAT_PRIVATE) {
-            long name = inboundBuffer.g8();
-            int top = inboundBuffer.g2();
-            int bot = inboundBuffer.g3();
-            int rights = inboundBuffer.g1();
-            int chatId = inboundBuffer.g2();
-
-            boolean ignore = false;
-            long messageId = ((long) top << 32) + bot;
-            int ix = 0;
-
-            check:
-            while (true) {
-                if (ix < 100) {
-                    if (messageId != Chat.recentMessages[ix]) {
-                        ix++;
-                        continue;
-                    }
-                    ignore = true;
-                    break;
-                }
-                if (rights <= 1) {
-                    for (ix = 0; ix < IgnoreList.size; ix++) {
-                        if (name == IgnoreList.encodedUsernames[ix]) {
-                            ignore = true;
-                            break check;
                         }
                     }
                 }
                 break;
             }
-            if (!ignore && Player.inTutorialIsland == 0) {
-                Chat.recentMessages[Chat.messageCounter] = messageId;
-                Chat.messageCounter = (Chat.messageCounter + 1) % 100;
-                JagString message = QuickChatPhraseTypeList.get(chatId).decodeMessage(inboundBuffer);
-                if (rights == 2) {
-                    Chat.add(chatId, 18, message, null, JagString.concatenate(new JagString[]{IMG1, Base37.decode37(name).toTitleCase()}));
-                } else if (rights == 1) {
-                    Chat.add(chatId, 18, message, null, JagString.concatenate(new JagString[]{IMG0, Base37.decode37(name).toTitleCase()}));
-                } else {
-                    Chat.add(chatId, 18, message, null, Base37.decode37(name).toTitleCase());
-                }
+            if (messageId == Chat::recentMessages[ix]) {
+                ignored = true;
+                break;
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SWITCH_WIDGET) {
-            int source = inboundBuffer.img4();
-            int tracknum = inboundBuffer.g2add();
-            int target = inboundBuffer.img4();
-            setVerifyId(tracknum);
-            ComponentPointer src = (ComponentPointer) InterfaceList.openInterfaces.get(source);
-            ComponentPointer tgt = (ComponentPointer) InterfaceList.openInterfaces.get(target);
-            if (tgt != null) {
-                InterfaceList.closeInterface(src == null || tgt.interfaceId != src.interfaceId, tgt);
-            }
-            if (src != null) {
-                src.unlink();
-                InterfaceList.openInterfaces.put(src, target);
-            }
-            Component component = InterfaceList.getComponent(source);
-            if (component != null) {
-                InterfaceList.redraw(component);
-            }
-            component = InterfaceList.getComponent(target);
-            if (component != null) {
-                InterfaceList.redraw(component);
-                InterfaceList.layoutComponent(component, true);
-            }
-            if (InterfaceList.topLevelInterface != -1) {
-                InterfaceList.runScripts(1, InterfaceList.topLevelInterface);
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CAM_SHAKE) {
-            int tracknum = inboundBuffer.g2();
-            int cameraId = inboundBuffer.g1();
-            int jitter = inboundBuffer.g1();
-            int amplitude = inboundBuffer.g1();
-            int frequency = inboundBuffer.g1();
-            int shake4 = inboundBuffer.g2();
-            setVerifyId(tracknum);
-            Camera.customCameraActive[cameraId] = true;
-            Camera.cameraJitter[cameraId] = jitter;
-            Camera.cameraAmplitude[cameraId] = amplitude;
-            Camera.cameraFrequency[cameraId] = frequency;
-            cameraShakePhase[cameraId] = shake4;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETCOLOUR) {
-            int id = inboundBuffer.img4();
-            int tracknum = inboundBuffer.g2add();
-            int color = inboundBuffer.ig2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.setColor(color, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_REBOOT_TIMER) {
-            Player.rebootTimer = inboundBuffer.g2() * 30;
-            opcode = -1;
-            InterfaceList.miscTransmitAt = InterfaceList.transmitTimer;
-            return true;
-        } else if (opcode == ServerProt.REFLECTION_CHEAT_CHECK) {
-            ReflectionCheck.push(GameShell.signLink, inboundBuffer, length);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CLIENT_SETVARC_SMALL) {
-            int tracknum = inboundBuffer.ig2();
-            int value = inboundBuffer.g1neg();
-            int id = inboundBuffer.ig2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.updateVarC(id, value);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_RUNENERGY) {
-            InterfaceList.redrawActiveInterfaces();
-            Player.runEnergy = inboundBuffer.g1();
-            InterfaceList.miscTransmitAt = InterfaceList.transmitTimer;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.GAME_FRAME_UNK) {
-            if (InterfaceList.topLevelInterface != -1) {
-                InterfaceList.runScripts(0, InterfaceList.topLevelInterface);
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.DELETE_INVENTORY) {
-            int id = inboundBuffer.ig2();
-            Inv.delete(id);
-            Inv.updatedInventories[Inv.updatedInventoriesWriterIndex++ & 0x1F] = id & 0x7FFF;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.NPC_ANIM_SPECIFIC) {
-            int npcId = inboundBuffer.ig2();
-            int value = inboundBuffer.g1sub();
-            int seqId = inboundBuffer.g2();
-            Npc npc = NpcList.npcs[npcId];
-            if (npc != null) {
-                animateNpc(value, seqId, npc);
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_RUNWEIGHT) {
-            InterfaceList.redrawActiveInterfaces();
-            Player.weight = inboundBuffer.g2b();
-            InterfaceList.miscTransmitAt = InterfaceList.transmitTimer;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MESSAGE_PRIVATE_ECHO) {
-            long name37 = inboundBuffer.g8();
-            JagString message = Font.escape(formatChatMessage(inboundBuffer).encodeMessage());
-            Chat.add(Base37.decode37(name37).toTitleCase(), 6, message);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.URL_OPEN) {
-            if (GameShell.fullScreenFrame != null) {
-                DisplayMode.setWindowMode(false, Preferences.favoriteWorlds, -1, -1);
-            }
-            byte[] data = new byte[length];
-            inboundBuffer.gBytesIsaac(data, length);
-            JagString url = JagString.decodeString(data, length, 0);
-            if (GameShell.frame == null && (SignLink.clientMode == 3 || !SignLink.osName.startsWith("win") || client.haveIe6)) {
-                ScriptRunner.openUrl(url, true);
+            ix++;
+        }
+        check_break3:;
+        if (!ignored && Player::inTutorialIsland == 0) {
+            Chat::recentMessages[Chat::messageCounter] = messageId;
+            Chat::messageCounter = (Chat::messageCounter + 1) % 100;
+            jvm::Ref<JagString> message = Font::escape(Protocol::formatChatMessage(Protocol::inboundBuffer)->encodeMessage());
+            if ((rights == 2) || (rights == 3)) {
+                Chat::add(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG1, Base37::decode37(name37)->toTitleCase()}), 7, message);
+            } else if (rights == 1) {
+                Chat::add(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG0, Base37::decode37(name37)->toTitleCase()}), 7, message);
             } else {
-                ScriptRunner.url = url;
-                newTab = true;
-                openUrlRequest = GameShell.signLink.openUrl(new String(url.toByteArray(), StandardCharsets.ISO_8859_1));
+                Chat::add(Base37::decode37(name37)->toTitleCase(), 3, message);
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.GENERATE_CHAT_HEAD_FROM_BODY) {
-            int tracknum = inboundBuffer.g2add();
-            int id = inboundBuffer.mg4();
-            int value1 = inboundBuffer.ig2add();
-            int value2 = inboundBuffer.ig2();
-            int value3 = inboundBuffer.ig2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.updateComponentModel(value1, 7, id, value2 << 16 | value3);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.VARBIT_SMALL) {
-            int value = inboundBuffer.g1add();
-            int id = inboundBuffer.ig2();
-            VarpDomain.setVarbit(value, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_OPENTOP) {
-            int type = inboundBuffer.g1();
-            int pointer = inboundBuffer.mg4();
-            int tracknum = inboundBuffer.g2add();
-            int component = inboundBuffer.g2();
-            setVerifyId(tracknum);
-            ComponentPointer ptr = (ComponentPointer) InterfaceList.openInterfaces.get(pointer);
-            if (ptr != null) {
-                InterfaceList.closeInterface(ptr.interfaceId != component, ptr);
-            }
-            openTopLevelInterface(component, pointer, type);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.RESET_ANIMS) {
-            for (int i = 0; i < PlayerList.players.length; i++) {
-                if (PlayerList.players[i] != null) {
-                    PlayerList.players[i].seqId = -1;
-                }
-            }
-            for (int i = 0; i < NpcList.npcs.length; i++) {
-                if (NpcList.npcs[i] != null) {
-                    NpcList.npcs[i].seqId = -1;
-                }
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.HINT_ARROW) {
-            int flags = inboundBuffer.g1();
-            MapMarker mapMarker = new MapMarker();
-            int slot = flags >> 6;
-            mapMarker.type = flags & 0x3F;
-            mapMarker.arrowSpriteId = inboundBuffer.g1();
-            if (mapMarker.arrowSpriteId >= 0 && mapMarker.arrowSpriteId < Sprites.headhints.length) {
-                if (mapMarker.type == 1 || mapMarker.type == 10) {
-                    mapMarker.actorTargetId = inboundBuffer.g2();
-                    inboundBuffer.offset += 3;
-                } else if (mapMarker.type >= 2 && mapMarker.type <= 6) {
-                    if (mapMarker.type == 2) {
-                        mapMarker.targetXFine = 64;
-                        mapMarker.targetYFine = 64;
-                    }
-                    if (mapMarker.type == 3) {
-                        mapMarker.targetXFine = 0;
-                        mapMarker.targetYFine = 64;
-                    }
-                    if (mapMarker.type == 4) {
-                        mapMarker.targetXFine = 128;
-                        mapMarker.targetYFine = 64;
-                    }
-                    if (mapMarker.type == 5) {
-                        mapMarker.targetXFine = 64;
-                        mapMarker.targetYFine = 0;
-                    }
-                    if (mapMarker.type == 6) {
-                        mapMarker.targetXFine = 64;
-                        mapMarker.targetYFine = 128;
-                    }
-                    mapMarker.type = 2;
-                    mapMarker.targetX = inboundBuffer.g2();
-                    mapMarker.targetY = inboundBuffer.g2();
-                    mapMarker.targetHeight = inboundBuffer.g1();
-                }
-                mapMarker.playerModelId = inboundBuffer.g2();
-                if (mapMarker.playerModelId == 65535) {
-                    mapMarker.playerModelId = -1;
-                }
-                MiniMap.hintMapMarkers[slot] = mapMarker;
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_IGNORELIST) {
-            IgnoreList.size = length / 8;
-            for (int i = 0; i < IgnoreList.size; i++) {
-                IgnoreList.encodedUsernames[i] = inboundBuffer.g8();
-                IgnoreList.usernames[i] = Base37.decode37(IgnoreList.encodedUsernames[i]);
-            }
-            FriendsList.transmitAt = InterfaceList.transmitTimer;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.NPC_INFO) {
-            readNpcPacket();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETPOSITION) {
-            int tracknum = inboundBuffer.g2add();
-            int ptr = inboundBuffer.ig4();
-            int x = inboundBuffer.g2b();
-            int y = inboundBuffer.g2badd();
-            setVerifyId(tracknum);
-            DelayedStateChange.setComponentPositionServer(x, ptr, y);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.LOC_ANIM_SPECIFIC) {
-            int slot = inboundBuffer.g1sub();
-            int type = slot >> 2;
-            int rotation = slot & 0x3;
-            int type2 = Loc.LAYERS[type];
-            int seqId = inboundBuffer.g2();
-            int pos = inboundBuffer.g4();
-            if (seqId == 65535) {
-                seqId = -1;
-            }
-            int y = pos & 0x3FFF;
-            int x = pos >> 14 & 0x3FFF;
-            x -= Camera.originX;
-            y -= Camera.originY;
-            int plane = pos >> 28 & 0x3;
-            SceneGraph.addLoc(plane, rotation, type, y, type2, x, seqId);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MESSAGE_PRIVATE) {
-            long name37 = inboundBuffer.g8();
-            int top = inboundBuffer.g2();
-            int bot = inboundBuffer.g3();
-            int rights = inboundBuffer.g1();
-            boolean ignored = false;
-            long messageId = bot + ((long) top << 32);
-            int ix = 0;
-            check:
-            while (true) {
-                if (ix >= 100) {
-                    if (rights <= 1) {
-                        if (LoginManager.playerUnderage && !LoginManager.parentalChatConsent || LoginManager.mapQuickChat) {
-                            ignored = true;
-                        } else {
-                            for (ix = 0; ix < IgnoreList.size; ix++) {
-                                if (name37 == IgnoreList.encodedUsernames[ix]) {
-                                    ignored = true;
-                                    break check;
-                                }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MESSAGE_CLANCHANNEL) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        Protocol::inboundBuffer->g1b();
+        jlong chat37 = Protocol::inboundBuffer->g8();
+        jint top = Protocol::inboundBuffer->g2();
+        jint bot = Protocol::inboundBuffer->g3();
+        jlong messageId = ((jlong)top << 32) + bot;
+        jint rights = Protocol::inboundBuffer->g1();
+        jboolean ignored = false;
+        jint ix = 0;
+        while (true) {
+            if (ix >= 100) {
+                if (rights <= 1) {
+                    if ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat) {
+                        ignored = true;
+                    } else {
+                        for (ix = 0; ix < IgnoreList::size; ix++) {
+                            if (IgnoreList::encodedUsernames[ix] == name37) {
+                                ignored = true;
+                                goto check_break4;
                             }
                         }
                     }
-                    break;
                 }
-                if (messageId == Chat.recentMessages[ix]) {
-                    ignored = true;
-                    break;
-                }
-                ix++;
+                break;
             }
-            if (!ignored && Player.inTutorialIsland == 0) {
-                Chat.recentMessages[Chat.messageCounter] = messageId;
-                Chat.messageCounter = (Chat.messageCounter + 1) % 100;
-                JagString message = Font.escape(formatChatMessage(inboundBuffer).encodeMessage());
-                if (rights == 2 || rights == 3) {
-                    Chat.add(JagString.concatenate(new JagString[]{IMG1, Base37.decode37(name37).toTitleCase()}), 7, message);
-                } else if (rights == 1) {
-                    Chat.add(JagString.concatenate(new JagString[]{IMG0, Base37.decode37(name37).toTitleCase()}), 7, message);
-                } else {
-                    Chat.add(Base37.decode37(name37).toTitleCase(), 3, message);
-                }
+            if (Chat::recentMessages[ix] == messageId) {
+                ignored = true;
+                break;
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MESSAGE_CLANCHANNEL) {
-            long name37 = inboundBuffer.g8();
-            inboundBuffer.g1b();
-            long chat37 = inboundBuffer.g8();
-            int top = inboundBuffer.g2();
-            int bot = inboundBuffer.g3();
-            long messageId = ((long) top << 32) + bot;
-            int rights = inboundBuffer.g1();
-            boolean ignored = false;
-            int ix = 0;
-            check:
-            while (true) {
-                if (ix >= 100) {
-                    if (rights <= 1) {
-                        if (LoginManager.playerUnderage && !LoginManager.parentalChatConsent || LoginManager.mapQuickChat) {
-                            ignored = true;
-                        } else {
-                            for (ix = 0; ix < IgnoreList.size; ix++) {
-                                if (IgnoreList.encodedUsernames[ix] == name37) {
-                                    ignored = true;
-                                    break check;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                }
-                if (Chat.recentMessages[ix] == messageId) {
-                    ignored = true;
-                    break;
-                }
-                ix++;
-            }
-            if (!ignored && Player.inTutorialIsland == 0) {
-                Chat.recentMessages[Chat.messageCounter] = messageId;
-                Chat.messageCounter = (Chat.messageCounter + 1) % 100;
-                JagString message = Font.escape(formatChatMessage(inboundBuffer).encodeMessage());
-                if (rights == 2 || rights == 3) {
-                    Chat.addClanChannelMessage(message, JagString.concatenate(new JagString[]{IMG1, Base37.decode37(name37).toTitleCase()}), Base37.decode37(chat37).toTitleCase());
-                } else if (rights == 1) {
-                    Chat.addClanChannelMessage(message, JagString.concatenate(new JagString[]{IMG0, Base37.decode37(name37).toTitleCase()}), Base37.decode37(chat37).toTitleCase());
-                } else {
-                    Chat.addClanChannelMessage(message, Base37.decode37(name37).toTitleCase(), Base37.decode37(chat37).toTitleCase());
-                }
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.REBUILD_REGION) {
-            readRebuildPacket(true);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SYNTH_SOUND) {
-            int trackId = inboundBuffer.g2();
-            int volume = inboundBuffer.g1();
-            if (trackId == 65535) {
-                trackId = -1;
-            }
-            int delay = inboundBuffer.g2();
-            SoundPlayer.play(volume, trackId, delay);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETPLAYERHEAD) {
-            int tracknum = inboundBuffer.ig2add();
-            int id = inboundBuffer.img4();
-            setVerifyId(tracknum);
-            int set = 0;
-            if (PlayerList.self.appearance != null) {
-                set = PlayerList.self.appearance.getAppearanceHash();
-            }
-            DelayedStateChange.updateComponentModel(-1, 3, id, set);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.IF_SETTEXT1) {
-            int id = inboundBuffer.mg4();
-            JagString text = inboundBuffer.gjstr();
-            int tracknum = inboundBuffer.g2add();
-            setVerifyId(tracknum);
-            DelayedStateChange.setComponentTextServer(text, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.VARBIT_LARGE) {
-            int value = inboundBuffer.ig4();
-            int id = inboundBuffer.ig2add();
-            VarpDomain.setVarbit(value, id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_INV_PARTIAL) {
-            int componentHash = inboundBuffer.g4();
-            int containerId = inboundBuffer.g2();
-            if (componentHash < -70000) {
-                containerId += 32768;
-            }
-            Component component;
-            if (componentHash < 0) {
-                component = null;
+            ix++;
+        }
+        check_break4:;
+        if (!ignored && Player::inTutorialIsland == 0) {
+            Chat::recentMessages[Chat::messageCounter] = messageId;
+            Chat::messageCounter = (Chat::messageCounter + 1) % 100;
+            jvm::Ref<JagString> message = Font::escape(Protocol::formatChatMessage(Protocol::inboundBuffer)->encodeMessage());
+            if ((rights == 2) || (rights == 3)) {
+                [&]() { jvm::Ref<JagString> seq8 = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG1, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq8, Base37::decode37(chat37)->toTitleCase()); }();
+            } else if (rights == 1) {
+                [&]() { jvm::Ref<JagString> seq9 = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Protocol::IMG0, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq9, Base37::decode37(chat37)->toTitleCase()); }();
             } else {
-                component = InterfaceList.getComponent(componentHash);
+                [&]() { jvm::Ref<JagString> seq10 = Base37::decode37(name37)->toTitleCase(); Chat::addClanChannelMessage(message, seq10, Base37::decode37(chat37)->toTitleCase()); }();
             }
-            while (inboundBuffer.offset < length) {
-                int slot = inboundBuffer.gsmarts();
-                int amount = inboundBuffer.g2();
-                int id = 0;
-                if (amount != 0) {
-                    id = inboundBuffer.g1();
-                    if (id == 255) {
-                        id = inboundBuffer.g4();
-                    }
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::REBUILD_REGION) {
+        Protocol::readRebuildPacket(true);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SYNTH_SOUND) {
+        jint trackId = Protocol::inboundBuffer->g2();
+        jint volume = Protocol::inboundBuffer->g1();
+        if (trackId == 65535) {
+            trackId = -1;
+        }
+        jint delay = Protocol::inboundBuffer->g2();
+        SoundPlayer::play(volume, trackId, delay);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETPLAYERHEAD) {
+        jint tracknum = Protocol::inboundBuffer->ig2add();
+        jint id = Protocol::inboundBuffer->img4();
+        Protocol::setVerifyId(tracknum);
+        jint set = 0;
+        if (PlayerList::self->appearance != nullptr) {
+            set = PlayerList::self->appearance->getAppearanceHash();
+        }
+        DelayedStateChange::updateComponentModel(-1, 3, id, set);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETTEXT1) {
+        jint id = Protocol::inboundBuffer->mg4();
+        jvm::Ref<JagString> text = Protocol::inboundBuffer->gjstr();
+        jint tracknum = Protocol::inboundBuffer->g2add();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::setComponentTextServer(text, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::VARBIT_LARGE) {
+        jint value = Protocol::inboundBuffer->ig4();
+        jint id = Protocol::inboundBuffer->ig2add();
+        VarpDomain::setVarbit(value, id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_INV_PARTIAL) {
+        jint componentHash = Protocol::inboundBuffer->g4();
+        jint containerId = Protocol::inboundBuffer->g2();
+        if (componentHash < -70000) {
+            containerId += 32768;
+        }
+        jvm::Ref<Component> component;
+        if (componentHash < 0) {
+            component = nullptr;
+        } else {
+            component = InterfaceList::getComponent(componentHash);
+        }
+        while (Protocol::inboundBuffer->offset < Protocol::length) {
+            jint slot = Protocol::inboundBuffer->gsmarts();
+            jint amount = Protocol::inboundBuffer->g2();
+            jint id = 0;
+            if (amount != 0) {
+                id = Protocol::inboundBuffer->g1();
+                if (id == 255) {
+                    id = Protocol::inboundBuffer->g4();
                 }
-                if (component != null && slot >= 0 && component.objTypes.length > slot) {
-                    component.objTypes[slot] = amount;
-                    component.objCounts[slot] = id;
-                }
-                Inv.updateContainer(amount - 1, slot, id, containerId);
             }
-            if (component != null) {
-                InterfaceList.redraw(component);
+            if (component != nullptr && slot >= 0 && component->objTypes.length() > slot) {
+                component->objTypes[slot] = amount;
+                component->objCounts[slot] = id;
             }
-            InterfaceList.redrawActiveInterfaces();
-            Inv.updatedInventories[Inv.updatedInventoriesWriterIndex++ & 0x1F] = containerId & 0x7FFF;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.CAM_RESET) {
-            int tracknum = inboundBuffer.g2();
-            setVerifyId(tracknum);
-            Camera.resetCameraEffects();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.LOGOUT) {
-            LoginManager.processLogout();
-            opcode = -1;
-            return false;
-        } else if (opcode == ServerProt.GRAND_EXCHANGE_OFFERS) {
-            int offer = inboundBuffer.g1();
-            if (inboundBuffer.g1() == 0) {
-                StockMarketManager.offers[offer] = new StockMarketOffer();
+            Inv::updateContainer(amount - 1, slot, id, containerId);
+        }
+        if (component != nullptr) {
+            InterfaceList::redraw(component);
+        }
+        InterfaceList::redrawActiveInterfaces();
+        Inv::updatedInventories[Inv::updatedInventoriesWriterIndex++ & 0x1F] = containerId & 0x7FFF;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::CAM_RESET) {
+        jint tracknum = Protocol::inboundBuffer->g2();
+        Protocol::setVerifyId(tracknum);
+        Camera::resetCameraEffects();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::LOGOUT) {
+        LoginManager::processLogout();
+        Protocol::opcode = -1;
+        return false;
+    } else if (Protocol::opcode == ServerProt::GRAND_EXCHANGE_OFFERS) {
+        jint offer = Protocol::inboundBuffer->g1();
+        if (Protocol::inboundBuffer->g1() == 0) {
+            StockMarketManager::offers[offer] = jvm::jnew<StockMarketOffer>();
+        } else {
+            Protocol::inboundBuffer->offset--;
+            StockMarketManager::offers[offer] = jvm::jnew<StockMarketOffer>(jvm::Ref<Buffer>(Protocol::inboundBuffer));
+        }
+        Protocol::opcode = -1;
+        StockMarketManager::transmitAt = InterfaceList::transmitTimer;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETNPCHEAD) {
+        jint npcId = Protocol::inboundBuffer->g2add();
+        jint id = Protocol::inboundBuffer->ig4();
+        if (npcId == 65535) {
+            npcId = -1;
+        }
+        jint tracknum = Protocol::inboundBuffer->ig2();
+        Protocol::setVerifyId(tracknum);
+        DelayedStateChange::updateComponentModel(-1, 2, id, npcId);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::REBUILD_NORMAL) {
+        Protocol::readRebuildPacket(false);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SET_INTERFACE_SETTINGS) {
+        jint tracknum = Protocol::inboundBuffer->ig2();
+        jint end = Protocol::inboundBuffer->ig2();
+        if (end == 65535) {
+            end = -1;
+        }
+        jint pointer = Protocol::inboundBuffer->g4();
+        jint start = Protocol::inboundBuffer->g2add();
+        jint accessMask = Protocol::inboundBuffer->img4();
+        if (start == 65535) {
+            start = -1;
+        }
+        Protocol::setVerifyId(tracknum);
+        for (jint slot = start; slot <= end; slot++) {
+            jlong key = ((jlong)pointer << 32) + ((jlong)slot);
+            jvm::Ref<ServerActiveProperties> properties = jvm::jcast<ServerActiveProperties>(InterfaceList::properties->get(key));
+            jvm::Ref<ServerActiveProperties> target;
+            if (properties != nullptr) {
+                target = jvm::jnew<ServerActiveProperties>(accessMask, properties->targetParam);
+                properties->unlink();
+            } else if (slot == -1) {
+                target = jvm::jnew<ServerActiveProperties>(accessMask, InterfaceList::getComponent(pointer)->properties->targetParam);
             } else {
-                inboundBuffer.offset--;
-                StockMarketManager.offers[offer] = new StockMarketOffer(inboundBuffer);
+                target = jvm::jnew<ServerActiveProperties>(accessMask, -1);
             }
-            opcode = -1;
-            StockMarketManager.transmitAt = InterfaceList.transmitTimer;
-            return true;
-        } else if (opcode == ServerProt.IF_SETNPCHEAD) {
-            int npcId = inboundBuffer.g2add();
-            int id = inboundBuffer.ig4();
-            if (npcId == 65535) {
-                npcId = -1;
-            }
-            int tracknum = inboundBuffer.ig2();
-            setVerifyId(tracknum);
-            DelayedStateChange.updateComponentModel(-1, 2, id, npcId);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.REBUILD_NORMAL) {
-            readRebuildPacket(false);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SET_INTERFACE_SETTINGS) {
-            int tracknum = inboundBuffer.ig2();
-            int end = inboundBuffer.ig2();
-            if (end == 65535) {
-                end = -1;
-            }
-            int pointer = inboundBuffer.g4();
-            int start = inboundBuffer.g2add();
-            int accessMask = inboundBuffer.img4();
-            if (start == 65535) {
-                start = -1;
-            }
-            setVerifyId(tracknum);
-            for (int slot = start; slot <= end; slot++) {
-                long key = ((long) pointer << 32) + ((long) slot);
-                ServerActiveProperties properties = (ServerActiveProperties) InterfaceList.properties.get(key);
-                ServerActiveProperties target;
-                if (properties != null) {
-                    target = new ServerActiveProperties(accessMask, properties.targetParam);
-                    properties.unlink();
-                } else if (slot == -1) {
-                    target = new ServerActiveProperties(accessMask, InterfaceList.getComponent(pointer).properties.targetParam);
-                } else {
-                    target = new ServerActiveProperties(accessMask, -1);
-                }
-                InterfaceList.properties.put(target, key);
-            }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.FRIENDLIST_LOADED) {
-            FriendsList.state = inboundBuffer.g1();
-            FriendsList.transmitAt = InterfaceList.transmitTimer;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_CLAN) {
-            long name37 = inboundBuffer.g8();
-            int worldId = inboundBuffer.g2();
-            byte rights = inboundBuffer.g1b();
-            boolean ignored = (Long.MIN_VALUE & name37) != 0L;
-            if (ignored) {
-                if (ClanChat.size == 0) {
-                    opcode = -1;
-                    return true;
-                }
-                name37 &= Long.MAX_VALUE;
-                int i;
-                for (i = 0; ClanChat.size > i && (name37 != ClanChat.members[i].key || worldId != ClanChat.members[i].world); i++) {
-                }
-                if (i < ClanChat.size) {
-                    while (ClanChat.size - 1 > i) {
-                        ClanChat.members[i] = ClanChat.members[i + 1];
-                        i++;
-                    }
-                    ClanChat.size--;
-                    ClanChat.members[ClanChat.size] = null;
-                }
-            } else {
-                JagString worldName = inboundBuffer.gjstr();
-                ClanMember member = new ClanMember();
-                member.key = name37;
-                member.username = Base37.decode37(member.key);
-                member.rank = rights;
-                member.worldName = worldName;
-                member.world = worldId;
-                int n;
-                for (n = ClanChat.size - 1; n >= 0; n--) {
-                    int m = ClanChat.members[n].username.compareTo(member.username);
-                    if (m == 0) {
-                        ClanChat.members[n].world = worldId;
-                        ClanChat.members[n].rank = rights;
-                        ClanChat.members[n].worldName = worldName;
-                        if (name37 == Player.name37) {
-                            ClanChat.rank = rights;
-                        }
-                        ClanChat.transmitAt = InterfaceList.transmitTimer;
-                        opcode = -1;
-                        return true;
-                    }
-                    if (m < 0) {
-                        break;
-                    }
-                }
-                if (ClanChat.members.length <= ClanChat.size) {
-                    opcode = -1;
-                    return true;
-                }
-                for (int i = ClanChat.size - 1; i > n; i--) {
-                    ClanChat.members[i + 1] = ClanChat.members[i];
-                }
-                if (ClanChat.size == 0) {
-                    ClanChat.members = new ClanMember[100];
-                }
-                ClanChat.members[n + 1] = member;
-                if (Player.name37 == name37) {
-                    ClanChat.rank = rights;
-                }
-                ClanChat.size++;
-            }
-            opcode = -1;
-            ClanChat.transmitAt = InterfaceList.transmitTimer;
-            return true;
-        } else if (opcode == ServerProt.IF_SETOBJECT) {
-            int slot = inboundBuffer.g4();
-            int id = inboundBuffer.mg4();
-            int itemId = inboundBuffer.ig2add();
-            if (itemId == 65535) {
-                itemId = -1;
-            }
-            int tracknum = inboundBuffer.ig2();
-            setVerifyId(tracknum);
-            Component component = InterfaceList.getComponent(id);
-            ObjType objType;
-            if (component.if3) {
-                DelayedStateChange.setComponentObjServer(id, slot, itemId);
-                objType = ObjTypeList.get(itemId);
-                DelayedStateChange.updateView(objType.zoom2d, id, objType.yAngle2D, objType.xAngle2D);
-                DelayedStateChange.setComponentModelOffsetServer(id, objType.zAngle2D, objType.yOffset2D, objType.xOffset2D);
-            } else if (itemId == -1) {
-                component.modelType = 0;
-                opcode = -1;
+            InterfaceList::properties->put(target, key);
+        }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::FRIENDLIST_LOADED) {
+        FriendsList::state = Protocol::inboundBuffer->g1();
+        FriendsList::transmitAt = InterfaceList::transmitTimer;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_CLAN) {
+        jlong name37 = Protocol::inboundBuffer->g8();
+        jint worldId = Protocol::inboundBuffer->g2();
+        jbyte rights = Protocol::inboundBuffer->g1b();
+        jboolean ignored = (JLONG_MIN & name37) != INT64_C(0);
+        if (ignored) {
+            if (ClanChat::size == 0) {
+                Protocol::opcode = -1;
                 return true;
-            } else {
-                objType = ObjTypeList.get(itemId);
-                component.modelXAngle = objType.xAngle2D;
-                component.modelZoom = objType.zoom2d * 100 / slot;
-                component.modelType = 4;
-                component.modelId = itemId;
-                component.modelYAngle = objType.yAngle2D;
-                InterfaceList.redraw(component);
             }
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_INV_FULL) {
-            int componentHash = inboundBuffer.g4();
-            int containerId = inboundBuffer.g2();
-            if (componentHash < -70000) {
-                containerId += 32768;
+            name37 &= INT64_C(9223372036854775807);
+            jint i = 0;
+            for (i = 0; ClanChat::size > i && ((name37 != ClanChat::members[i]->key) || (worldId != ClanChat::members[i]->world)); i++) {
             }
-            Component component;
-            if (componentHash >= 0) {
-                component = InterfaceList.getComponent(componentHash);
-            } else {
-                component = null;
+            if (i < ClanChat::size) {
+                while (ClanChat::size - 1 > i) {
+                    ClanChat::members[i] = ClanChat::members[i + 1];
+                    i++;
+                }
+                ClanChat::size--;
+                ClanChat::members[ClanChat::size] = nullptr;
             }
-            if (component != null) {
-                for (int i = 0; i < component.objTypes.length; i++) {
-                    component.objTypes[i] = 0;
-                    component.objCounts[i] = 0;
+        } else {
+            jvm::Ref<JagString> worldName = Protocol::inboundBuffer->gjstr();
+            jvm::Ref<ClanMember> member = jvm::jnew<ClanMember>();
+            member->key = name37;
+            member->username = Base37::decode37(member->key);
+            member->rank = rights;
+            member->worldName = worldName;
+            member->world = worldId;
+            jint n = 0;
+            for (n = ClanChat::size - 1; n >= 0; n--) {
+                jint m = ClanChat::members[n]->username->compareTo(member->username);
+                if (m == 0) {
+                    ClanChat::members[n]->world = worldId;
+                    ClanChat::members[n]->rank = rights;
+                    ClanChat::members[n]->worldName = worldName;
+                    if (name37 == Player::name37) {
+                        ClanChat::rank = rights;
+                    }
+                    ClanChat::transmitAt = InterfaceList::transmitTimer;
+                    Protocol::opcode = -1;
+                    return true;
+                }
+                if (m < 0) {
+                    break;
                 }
             }
-            Inv.clearContainer(containerId);
-            int total = inboundBuffer.g2();
-            for (int slot = 0; slot < total; slot++) {
-                int amount = inboundBuffer.g1sub();
-                if (amount == 255) {
-                    amount = inboundBuffer.g4();
-                }
-                int itemId = inboundBuffer.g2();
-                if (component != null && slot < component.objTypes.length) {
-                    component.objTypes[slot] = itemId;
-                    component.objCounts[slot] = amount;
-                }
-                Inv.updateContainer(itemId - 1, slot, amount, containerId);
+            if (ClanChat::members.length() <= ClanChat::size) {
+                Protocol::opcode = -1;
+                return true;
             }
-            if (component != null) {
-                InterfaceList.redraw(component);
+            for (jint i = ClanChat::size - 1; i > n; i--) {
+                ClanChat::members[i + 1] = ClanChat::members[i];
             }
-            InterfaceList.redrawActiveInterfaces();
-            Inv.updatedInventories[Inv.updatedInventoriesWriterIndex++ & 0x1F] = containerId & 0x7FFF;
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.SET_SETTINGS_STRING) {
-            saveSettingsCookie(inboundBuffer.gjstr());
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.UPDATE_ZONE_PARTIAL_FOLLOWS) {
-            SceneGraph.currentChunkX = inboundBuffer.g1neg();
-            SceneGraph.currentChunkY = inboundBuffer.g1();
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MIDI_SONG) {
-            int id = inboundBuffer.ig2add();
-            if (id == 65535) {
-                id = -1;
+            if (ClanChat::size == 0) {
+                ClanChat::members = jvm::JArray<jvm::Ref<ClanMember> >(100);
             }
-            MusicPlayer.playSong(id);
-            opcode = -1;
-            return true;
-        } else if (opcode == ServerProt.MIDI_JINGLE) {
-            int volume = inboundBuffer.ig3();
-            int id = inboundBuffer.ig2();
-            if (id == 65535) {
-                id = -1;
+            ClanChat::members[n + 1] = member;
+            if (Player::name37 == name37) {
+                ClanChat::rank = rights;
             }
-            MusicPlayer.playJingle(volume, id);
-            opcode = -1;
+            ClanChat::size++;
+        }
+        Protocol::opcode = -1;
+        ClanChat::transmitAt = InterfaceList::transmitTimer;
+        return true;
+    } else if (Protocol::opcode == ServerProt::IF_SETOBJECT) {
+        jint slot = Protocol::inboundBuffer->g4();
+        jint id = Protocol::inboundBuffer->mg4();
+        jint itemId = Protocol::inboundBuffer->ig2add();
+        if (itemId == 65535) {
+            itemId = -1;
+        }
+        jint tracknum = Protocol::inboundBuffer->ig2();
+        Protocol::setVerifyId(tracknum);
+        jvm::Ref<Component> component = InterfaceList::getComponent(id);
+        jvm::Ref<ObjType> objType;
+        if (component->if3) {
+            DelayedStateChange::setComponentObjServer(id, slot, itemId);
+            objType = ObjTypeList::get(itemId);
+            DelayedStateChange::updateView(objType->zoom2d, id, objType->yAngle2D, objType->xAngle2D);
+            DelayedStateChange::setComponentModelOffsetServer(id, objType->zAngle2D, objType->yOffset2D, objType->xOffset2D);
+        } else if (itemId == -1) {
+            component->modelType = 0;
+            Protocol::opcode = -1;
             return true;
         } else {
-            TracingException.report("T1 - " + opcode + "," + opcode3 + "," + opcode4 + " - " + length, null);
-            LoginManager.processLogout();
-            return true;
+            objType = ObjTypeList::get(itemId);
+            component->modelXAngle = objType->xAngle2D;
+            component->modelZoom = jvm::idiv(objType->zoom2d * 100, slot);
+            component->modelType = 4;
+            component->modelId = itemId;
+            component->modelYAngle = objType->yAngle2D;
+            InterfaceList::redraw(component);
         }
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_INV_FULL) {
+        jint componentHash = Protocol::inboundBuffer->g4();
+        jint containerId = Protocol::inboundBuffer->g2();
+        if (componentHash < -70000) {
+            containerId += 32768;
+        }
+        jvm::Ref<Component> component;
+        if (componentHash >= 0) {
+            component = InterfaceList::getComponent(componentHash);
+        } else {
+            component = nullptr;
+        }
+        if (component != nullptr) {
+            for (jint i = 0; i < component->objTypes.length(); i++) {
+                component->objTypes[i] = 0;
+                component->objCounts[i] = 0;
+            }
+        }
+        Inv::clearContainer(containerId);
+        jint total = Protocol::inboundBuffer->g2();
+        for (jint slot = 0; slot < total; slot++) {
+            jint amount = Protocol::inboundBuffer->g1sub();
+            if (amount == 255) {
+                amount = Protocol::inboundBuffer->g4();
+            }
+            jint itemId = Protocol::inboundBuffer->g2();
+            if (component != nullptr && slot < component->objTypes.length()) {
+                component->objTypes[slot] = itemId;
+                component->objCounts[slot] = amount;
+            }
+            Inv::updateContainer(itemId - 1, slot, amount, containerId);
+        }
+        if (component != nullptr) {
+            InterfaceList::redraw(component);
+        }
+        InterfaceList::redrawActiveInterfaces();
+        Inv::updatedInventories[Inv::updatedInventoriesWriterIndex++ & 0x1F] = containerId & 0x7FFF;
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::SET_SETTINGS_STRING) {
+        Protocol::saveSettingsCookie(Protocol::inboundBuffer->gjstr());
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::UPDATE_ZONE_PARTIAL_FOLLOWS) {
+        SceneGraph::currentChunkX = Protocol::inboundBuffer->g1neg();
+        SceneGraph::currentChunkY = Protocol::inboundBuffer->g1();
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MIDI_SONG) {
+        jint id = Protocol::inboundBuffer->ig2add();
+        if (id == 65535) {
+            id = -1;
+        }
+        MusicPlayer::playSong(id);
+        Protocol::opcode = -1;
+        return true;
+    } else if (Protocol::opcode == ServerProt::MIDI_JINGLE) {
+        jint volume = Protocol::inboundBuffer->ig3();
+        jint id = Protocol::inboundBuffer->ig2();
+        if (id == 65535) {
+            id = -1;
+        }
+        MusicPlayer::playJingle(volume, id);
+        Protocol::opcode = -1;
+        return true;
+    } else {
+        TracingException::report(jvm::String("T1 - ") + jvm::str(Protocol::opcode) + jvm::String(",") + jvm::str(Protocol::opcode3) + jvm::String(",") + jvm::str(Protocol::opcode4) + jvm::String(" - ") + jvm::str(Protocol::length), nullptr);
+        LoginManager::processLogout();
+        return true;
     }
-    */
 }
 
 // client!an.h (I)Z

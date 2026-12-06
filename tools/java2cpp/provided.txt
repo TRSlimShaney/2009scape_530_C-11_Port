@@ -35,3 +35,5 @@ java.net.Socket
 java.awt.Color
 java.awt.Font
 java.awt.FontMetrics
+java.nio.ByteBuffer
+java.nio.ByteOrder

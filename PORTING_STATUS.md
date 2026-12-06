@@ -388,11 +388,28 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 
 - All classes not hand-ported are translated by java2cpp (`translate.txt` holds `*`); JDK members the
   port implements are declared in `tools/java2cpp/jdk-api.txt` (types in `provided.txt`).
-- Run against a local JS5 server: `python tools/js5server.py testdata/cache530`, a `config.json`
-  with `{"ip_management": "127.0.0.1", "server_port": 43593, "world": 1}` in the working directory,
-  and `rt4 -DclientHomeOverride=<dir with cache/runescape/...>/`. The client draws the SD loading
-  screen; the next stub on its path is `MouseRecorder.<init>`.
+- Run against a local JS5 server: `python tools/js5server.py testdata/cache530` (it also serves a
+  one-world list on port 43600), a `config.json` with
+  `{"ip_management": "127.0.0.1", "server_port": 43593, "world": 1, "wl_port": 43600}` in the working
+  directory, and `rt4 -DclientHomeOverride=<dir with cache/runescape/...>/` (use a copy of the cache:
+  the client writes to it). The client loads every archive and the world list and reaches its main
+  loop with no `NotPorted` on the path; nothing is drawn past the loading screen yet.
 - `RT4_TRACE=<text>` prints a symbolised native stack trace when a matching exception is created.
+- java2cpp now handles `new Object()` (lock objects), `java.nio.ByteBuffer`/`ByteOrder`
+  (`jvm/jdk.h`), boxed `Integer` and `String`-as-`Object` (`jvm::JInteger`, `jvm::JStringBox`), and
+  `T[]` passed as `Object[]` (`jvm::CovariantArray`, which writes changed elements back after the
+  call). That un-stubbed `ScriptRunner.run`, `Protocol.readPacketInternal` and
+  `Component.decodeEventHandler`.
+- **Open bug (next):** the login music fails on the audio thread. A `NullPointerException` in
+  `MidiPcmStream.calculateVolume`, called from the lambda in `noteOn`, finds the new note's
+  `trackState`, `instrument` and `sound` all null though `noteOn` had just set them (they were
+  non-null when assigned, and `calculatePitch` read them a moment earlier); `noteKey` and
+  `channel` are intact. That looks like `MidiNote.release()` running on the note, or the note being
+  freed, between the two calls: check threads and refcounts. Afterwards `MidiDecoder` indexes its
+  buffer at -1 every tick (`ArrayIndexOutOfBoundsException: -1`), probably fallout from the first
+  exception leaving the sequencer half-updated. `MidiInstrument` decoding itself matches Java: the
+  sound530 golden now includes all 148 instruments (regenerate it with
+  `tools/java-oracle/sound-golden.sh`).
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
   failure was a java2cpp bug: constructors wrote allocation-style field initializers (which include
   static calls such as `VorbisSound.readBits(16)`) before the other initializers, so `VorbisResidue`

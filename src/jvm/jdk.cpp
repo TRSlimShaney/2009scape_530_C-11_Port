@@ -372,6 +372,99 @@ void java_util_Calendar::clear() {
     timeValid_ = false;
 }
 
+// ---- java.nio.ByteOrder / ByteBuffer ---------------------------------------
+
+jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::bigEndian() {
+    static const jvm::Ref<java_nio_ByteOrder> instance(new java_nio_ByteOrder());
+    return instance;
+}
+
+jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::littleEndian() {
+    static const jvm::Ref<java_nio_ByteOrder> instance(new java_nio_ByteOrder());
+    return instance;
+}
+
+jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::nativeOrder() {
+    const uint16_t probe = 1;
+    return *reinterpret_cast<const uint8_t*>(&probe) == 1 ? littleEndian() : bigEndian();
+}
+
+java_nio_ByteBuffer::java_nio_ByteBuffer(const jvm::JArray<jbyte>& array)
+    : array_(array), capacity_(array.length()), limit_(array.length()), position_(0),
+      order_(java_nio_ByteOrder::bigEndian()) {}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::allocateDirect(jint capacity) {
+    if (capacity < 0) throw jvm::IllegalArgumentException("ByteBuffer capacity < 0");
+    return jvm::jnew<java_nio_ByteBuffer>(jvm::JArray<jbyte>(capacity));
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<jbyte>& array) {
+    array.length();   // NullPointerException for a null array, as in Java
+    return jvm::jnew<java_nio_ByteBuffer>(array);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<jbyte>& array, jint offset, jint length) {
+    if (offset < 0 || length < 0 || offset > array.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.wrap");
+    jvm::Ref<java_nio_ByteBuffer> b = jvm::jnew<java_nio_ByteBuffer>(array);
+    b->position_ = offset;
+    b->limit_ = offset + length;
+    return b;
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::position(jint newPosition) {
+    if (newPosition < 0 || newPosition > limit_) throw jvm::IllegalArgumentException("ByteBuffer.position");
+    position_ = newPosition;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::limit(jint newLimit) {
+    if (newLimit < 0 || newLimit > capacity_) throw jvm::IllegalArgumentException("ByteBuffer.limit");
+    limit_ = newLimit;
+    if (position_ > limit_) position_ = limit_;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::flip() {
+    limit_ = position_;
+    position_ = 0;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::clear() {
+    position_ = 0;
+    limit_ = capacity_;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::rewind() {
+    position_ = 0;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const jvm::JArray<jbyte>& src, jint offset, jint length) {
+    if (offset < 0 || length < 0 || offset > src.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.put");
+    if (length > limit_ - position_) throw jvm::BufferOverflowException("ByteBuffer.put");
+    jvm::arraycopy(src, offset, array_, position_, length);
+    position_ += length;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(jbyte b) {
+    if (position_ >= limit_) throw jvm::BufferOverflowException("ByteBuffer.put");
+    array_[position_++] = b;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jbyte java_nio_ByteBuffer::get(jint index) const {
+    if (index < 0 || index >= limit_) throw jvm::IndexOutOfBoundsException("ByteBuffer.get");
+    return array_[index];
+}
+
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::order(const jvm::Ref<java_nio_ByteOrder>& bo) {
+    order_ = bo;
+    return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
 } // namespace jext
 
 namespace jvm {

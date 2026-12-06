@@ -285,7 +285,7 @@ void SignLink::run() {
                     throw jvm::IOException();
                 }
                 jint ip = request->intArg2;
-                request->stringResult = platform::reverseDns(ip);
+                request->result = Ref<jvm::JObject>(jvm::boxString(platform::reverseDns(ip)));
             } else if (type == 4) {
                 // Java: new DataInputStream(url.openStream()). The client only fetches URLs as an
                 // applet (error reports, world list from the website); the application never does.

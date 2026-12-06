@@ -83,64 +83,59 @@ jint LightMesh::addVertex(jvm::Ref<Light> light, jint x, jint y, jint z, jfloat 
 
 // client!fj.a ()V
 void LightMesh::upload() {
-    RT4_NOT_PORTED("LightMesh.upload()");
-    /* Java:
-    {
-        Buffer idxBuf = new Buffer(this.indexCount * 4);
-        Buffer vtxBuf = new Buffer(this.vertexCount * 16);
-        int i;
-        if (GlRenderer.bigEndian) {
-            for (i = 0; i < this.vertexCount; i++) {
-                vtxBuf.p1(this.colorR[i]);
-                vtxBuf.p1(this.colorG[i]);
-                vtxBuf.p1(this.colorB[i]);
-                vtxBuf.p1(255);
-                vtxBuf.pFloat((float) this.vertexX[i]);
-                vtxBuf.pFloat((float) this.vertexY[i]);
-                vtxBuf.pFloat((float) this.vertexZ[i]);
-            }
-            for (i = 0; i < this.indexCount; i++) {
-                idxBuf.p4(this.indices[i]);
-            }
-        } else {
-            for (i = 0; i < this.vertexCount; i++) {
-                vtxBuf.p1(this.colorR[i]);
-                vtxBuf.p1(this.colorG[i]);
-                vtxBuf.p1(this.colorB[i]);
-                vtxBuf.p1(255);
-                vtxBuf.gFloat((float) this.vertexX[i]);
-                vtxBuf.gFloat((float) this.vertexY[i]);
-                vtxBuf.gFloat((float) this.vertexZ[i]);
-            }
-            for (i = 0; i < this.indexCount; i++) {
-                idxBuf.ip4(this.indices[i]);
-            }
+    jvm::Ref<Buffer> idxBuf = jvm::jnew<Buffer>(this->indexCount * 4);
+    jvm::Ref<Buffer> vtxBuf = jvm::jnew<Buffer>(this->vertexCount * 16);
+    jint i = 0;
+    if (GlRenderer::bigEndian) {
+        for (i = 0; i < this->vertexCount; i++) {
+            vtxBuf->p1((jint)this->colorR[i]);
+            vtxBuf->p1((jint)this->colorG[i]);
+            vtxBuf->p1((jint)this->colorB[i]);
+            vtxBuf->p1(255);
+            vtxBuf->pFloat((jfloat)this->vertexX[i]);
+            vtxBuf->pFloat((jfloat)this->vertexY[i]);
+            vtxBuf->pFloat((jfloat)this->vertexZ[i]);
         }
-        if (GlRenderer.arbVboSupported) {
-            this.vertexVbo = new GlVertexBufferObject();
-            ByteBuffer vtxData = ByteBuffer.wrap(vtxBuf.data);
-            this.vertexVbo.setArrayBuffer(vtxData);
-            this.indexVbo = new GlVertexBufferObject();
-            ByteBuffer idxData = ByteBuffer.wrap(idxBuf.data);
-            this.indexVbo.setElementArrayBuffer(idxData);
-        } else {
-            this.vertexBuffer = ByteBuffer.allocateDirect(vtxBuf.offset);
-            this.vertexBuffer.put(vtxBuf.data);
-            this.vertexBuffer.flip();
-            this.indexBuffer = ByteBuffer.allocateDirect(idxBuf.offset);
-            this.indexBuffer.put(idxBuf.data);
-            this.indexBuffer.flip();
+        for (i = 0; i < this->indexCount; i++) {
+            idxBuf->p4(this->indices[i]);
         }
-        this.vertexX = null;
-        this.vertexY = null;
-        this.vertexZ = null;
-        this.colorR = null;
-        this.colorG = null;
-        this.colorB = null;
-        this.indices = null;
-        this.vertexCache = null;
+    } else {
+        for (i = 0; i < this->vertexCount; i++) {
+            vtxBuf->p1((jint)this->colorR[i]);
+            vtxBuf->p1((jint)this->colorG[i]);
+            vtxBuf->p1((jint)this->colorB[i]);
+            vtxBuf->p1(255);
+            vtxBuf->gFloat((jfloat)this->vertexX[i]);
+            vtxBuf->gFloat((jfloat)this->vertexY[i]);
+            vtxBuf->gFloat((jfloat)this->vertexZ[i]);
+        }
+        for (i = 0; i < this->indexCount; i++) {
+            idxBuf->ip4(this->indices[i]);
+        }
     }
-    */
+    if (GlRenderer::arbVboSupported) {
+        this->vertexVbo = jvm::jnew<GlVertexBufferObject>();
+        jvm::Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data);
+        this->vertexVbo->setArrayBuffer(vtxData);
+        this->indexVbo = jvm::jnew<GlVertexBufferObject>();
+        jvm::Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data);
+        this->indexVbo->setElementArrayBuffer(idxData);
+    } else {
+        this->vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset);
+        this->vertexBuffer->put(vtxBuf->data);
+        this->vertexBuffer->flip();
+        this->indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset);
+        this->indexBuffer->put(idxBuf->data);
+        this->indexBuffer->flip();
+    }
+    this->vertexX = nullptr;
+    this->vertexY = nullptr;
+    this->vertexZ = nullptr;
+    this->colorR = nullptr;
+    this->colorG = nullptr;
+    this->colorB = nullptr;
+    this->indices = nullptr;
+    this->vertexCache = nullptr;
 }
 
 // client!fj.b ()V

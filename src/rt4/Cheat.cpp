@@ -95,139 +95,131 @@ void Cheat::teleport(jint tileX, jint tileY, jint plane) {
 
 // client!k.a (Lclient!na;Z)V
 void Cheat::execute(jvm::Ref<JagString> command) {
-    RT4_NOT_PORTED("Cheat.execute(JagString)");
-    /* Java:
-    {
-        PluginRepository.ProcessCommand(command);
-        // if (LoginManager.staffModLevel >= 2) {
-            int i;
-            int memory;
-            Runtime runtime;
-            if (command.equalsIgnoreCase(GC)) {
-                client.unloadSoft();
-                for (i = 0; i < 10; i++) {
-                    System.gc();
-                }
-                runtime = Runtime.getRuntime();
-                memory = (int) ((runtime.totalMemory() - runtime.freeMemory()) / 1024L);
-                Chat.add(null, 0, JagString.concatenate(new JagString[]{MSG_MEMORY, JagString.parseInt(memory), DEBUG_MEM_UNIT}));
-            }
-            int j;
-            if (command.equalsIgnoreCase(MM)) {
-                client.unloadSoft();
-                for (i = 0; i < 10; i++) {
-                    System.gc();
-                }
-                runtime = Runtime.getRuntime();
-                memory = (int) ((runtime.totalMemory() - runtime.freeMemory()) / 1024L);
-                Chat.add(null, 0, JagString.concatenate(new JagString[]{MSG_MEMORY_BEFORE_CLEANUP, JagString.parseInt(memory), DEBUG_MEM_UNIT}));
-                Player.invalidateGlModels();
-                client.unloadSoft();
-                for (j = 0; j < 10; j++) {
-                    System.gc();
-                }
-                memory = (int) ((runtime.totalMemory() - runtime.freeMemory()) / 1024L);
-                Chat.add(null, 0, JagString.concatenate(new JagString[]{MSG_MEMORY_AFTER_CLEANUP, JagString.parseInt(memory), DEBUG_MEM_UNIT}));
-            }
-            if (command.equalsIgnoreCase(PCACHESIZE)) {
-                Chat.add(null, 0, JagString.concatenate(new JagString[]{MSG_MODEL_CACHE_SIZE, JagString.parseInt(PlayerAppearance.getModelCacheSize())}));
-            }
-            if (GlRenderer.enabled && command.equalsIgnoreCase(CARDMEM)) {
-                System.out.println("oncard_geometry:" + GlCleaner.onCardGeometry);
-                System.out.println("oncard_2d:" + GlCleaner.onCard2d);
-                System.out.println("oncard_texture:" + GlCleaner.onCardTexture);
-            }
-            if (command.equalsIgnoreCase(CLIENTDROP)) {
-                Protocol.handleConnectionLost();
-            }
-            if (command.equalsIgnoreCase(CLIENTJS5DROP)) {
-                client.js5NetQueue.quit();
-            }
-            if (command.equalsIgnoreCase(JS5DROP)) {
-                client.js5NetQueue.drop();
-            }
-            if (command.equalsIgnoreCase(BREAKCON)) {
-                GameShell.signLink.breakConnection();
-                Protocol.socket.breakConnection();
-                client.js5NetQueue.breakConnection();
-            }
-            if (command.equalsIgnoreCase(REPLACECANVAS)) {
-                GameShell.replaceCanvas = true;
-            }
-            if (command.equalsIgnoreCase(REBUILD)) {
-                client.setGameState(25);
-            }
-            if (command.equalsIgnoreCase(FPSON)) {
-                displayFps = true;
-            }
-            if (command.equalsIgnoreCase(FPSOFF)) {
-                displayFps = false;
-            }
-            if (command.equalsIgnoreCase(WM0)) {
-                DisplayMode.setWindowMode(false, 0, -1, -1);
-            }
-            if (command.equalsIgnoreCase(WM1)) {
-                DisplayMode.setWindowMode(false, 1, -1, -1);
-            }
-            if (command.equalsIgnoreCase(WM2)) {
-                DisplayMode.setWindowMode(false, 2, -1, -1);
-            }
-            if (command.equalsIgnoreCase(WM3)) {
-                DisplayMode.setWindowMode(false, 3, 1024, 768);
-            }
-            if (command.equalsIgnoreCase(NOCLIP)) {
-                for (i = 0; i < 4; i++) {
-                    for (memory = 1; memory < 103; memory++) {
-                        for (j = 1; j < 103; j++) {
-                            PathFinder.collisionMaps[i].flags[memory][j] = 0;
-                        }
-                    }
-                }
-            }
-            if (command.startsWith(PARTICLES)) {
-                Preferences.setParticles(command.substring(15).parseInt());
-                Preferences.write(GameShell.signLink);
-                Preferences.sentToServer = false;
-            }
-            if (command.startsWith(COMMAND_FPS) && client.modeWhere != 0) {
-                GameShell.setFpsTarget(command.substring(6).parseInt());
-            }
-            if (command.equalsIgnoreCase(ERROR_TEST)) {
-                throw new RuntimeException();
-            }
-            if (command.startsWith(RECT_DEBUG)) {
-                rectDebug = command.substring(12).trim().parseInt();
-                Chat.add(null, 0, JagString.concatenate(new JagString[]{RECT_DEBUG_EQUALS, JagString.parseInt(rectDebug)}));
-            }
-            if (command.equalsIgnoreCase(QA_OP_TEST)) {
-                qaOpTest = true;
-            }
-            if (command.equalsIgnoreCase(TWEENING)) {
-                if (SeqType.applyTweening) {
-                    SeqType.applyTweening = false;
-                    Chat.add(null, 0, MSG_TWEENING_DISABLED);
-                } else {
-                    SeqType.applyTweening = true;
-                    Chat.add(null, 0, MSG_TWEENING_ENABLED);
-                }
-            }
-            if (command.equalsIgnoreCase(SHIFTCLICK)) {
-                if (shiftClick) {
-                    MSG_SHIFTCLICK_DISABLED.print();
-                    shiftClick = false;
-                } else {
-                    MSG_SHIFTCLICK_ENABLED.print();
-                    shiftClick = true;
-                }
-            }
-
-        if (command.equalsIgnoreCase(RELOADPLUGINS)) {
-            PluginRepository.reloadPlugins();
+    (void)0;
+    jint i = 0;
+    jint memory = 0;
+    jvm::Ref<jext::java_lang_Runtime> runtime;
+    if (command->equalsIgnoreCase(Cheat::GC)) {
+        client::unloadSoft();
+        for (i = 0; i < 10; i++) {
+            (void)0;
         }
-        //}
-        sendCheatPacket(command);
+        runtime = nullptr;
+        memory = (jint)(([&]() -> jlong { jlong seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MEMORY, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}));
     }
-    */
+    jint j = 0;
+    if (command->equalsIgnoreCase(Cheat::MM)) {
+        client::unloadSoft();
+        for (i = 0; i < 10; i++) {
+            (void)0;
+        }
+        runtime = nullptr;
+        memory = (jint)(([&]() -> jlong { jlong seq2 = jvm::runtimeTotalMemory(); return seq2 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MEMORY_BEFORE_CLEANUP, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}));
+        Player::invalidateGlModels();
+        client::unloadSoft();
+        for (j = 0; j < 10; j++) {
+            (void)0;
+        }
+        memory = (jint)(([&]() -> jlong { jlong seq3 = jvm::runtimeTotalMemory(); return seq3 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MEMORY_AFTER_CLEANUP, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}));
+    }
+    if (command->equalsIgnoreCase(Cheat::PCACHESIZE)) {
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MODEL_CACHE_SIZE, JagString::parseInt(PlayerAppearance::getModelCacheSize())}));
+    }
+    if (GlRenderer::enabled && command->equalsIgnoreCase(Cheat::CARDMEM)) {
+        jvm::println((jvm::String("oncard_geometry:") + jvm::str(GlCleaner::onCardGeometry)));
+        jvm::println((jvm::String("oncard_2d:") + jvm::str(GlCleaner::onCard2d)));
+        jvm::println((jvm::String("oncard_texture:") + jvm::str(GlCleaner::onCardTexture)));
+    }
+    if (command->equalsIgnoreCase(Cheat::CLIENTDROP)) {
+        Protocol::handleConnectionLost();
+    }
+    if (command->equalsIgnoreCase(Cheat::CLIENTJS5DROP)) {
+        client::js5NetQueue->quit();
+    }
+    if (command->equalsIgnoreCase(Cheat::JS5DROP)) {
+        client::js5NetQueue->drop();
+    }
+    if (command->equalsIgnoreCase(Cheat::BREAKCON)) {
+        GameShell::signLink->breakConnection();
+        Protocol::socket->breakConnection();
+        client::js5NetQueue->breakConnection();
+    }
+    if (command->equalsIgnoreCase(Cheat::REPLACECANVAS)) {
+        GameShell::replaceCanvas = true;
+    }
+    if (command->equalsIgnoreCase(Cheat::REBUILD)) {
+        client::setGameState(25);
+    }
+    if (command->equalsIgnoreCase(Cheat::FPSON)) {
+        Cheat::displayFps = true;
+    }
+    if (command->equalsIgnoreCase(Cheat::FPSOFF)) {
+        Cheat::displayFps = false;
+    }
+    if (command->equalsIgnoreCase(Cheat::WM0)) {
+        DisplayMode::setWindowMode(false, 0, -1, -1);
+    }
+    if (command->equalsIgnoreCase(Cheat::WM1)) {
+        DisplayMode::setWindowMode(false, 1, -1, -1);
+    }
+    if (command->equalsIgnoreCase(Cheat::WM2)) {
+        DisplayMode::setWindowMode(false, 2, -1, -1);
+    }
+    if (command->equalsIgnoreCase(Cheat::WM3)) {
+        DisplayMode::setWindowMode(false, 3, 1024, 768);
+    }
+    if (command->equalsIgnoreCase(Cheat::NOCLIP)) {
+        for (i = 0; i < 4; i++) {
+            for (memory = 1; memory < 103; memory++) {
+                for (j = 1; j < 103; j++) {
+                    PathFinder::collisionMaps[i]->flags[memory][j] = 0;
+                }
+            }
+        }
+    }
+    if (command->startsWith(Cheat::PARTICLES)) {
+        Preferences::setParticles(command->substring(15)->parseInt());
+        Preferences::write(GameShell::signLink);
+        Preferences::sentToServer = false;
+    }
+    if (command->startsWith(Cheat::COMMAND_FPS) && client::modeWhere != 0) {
+        GameShell::setFpsTarget(command->substring(6)->parseInt());
+    }
+    if (command->equalsIgnoreCase(Cheat::ERROR_TEST)) {
+        throw jvm::RuntimeException();
+    }
+    if (command->startsWith(Cheat::RECT_DEBUG)) {
+        Cheat::rectDebug = command->substring(12)->trim()->parseInt();
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::RECT_DEBUG_EQUALS, JagString::parseInt(Cheat::rectDebug)}));
+    }
+    if (command->equalsIgnoreCase(Cheat::QA_OP_TEST)) {
+        Cheat::qaOpTest = true;
+    }
+    if (command->equalsIgnoreCase(Cheat::TWEENING)) {
+        if (SeqType::applyTweening) {
+            SeqType::applyTweening = false;
+            Chat::add(nullptr, 0, Cheat::MSG_TWEENING_DISABLED);
+        } else {
+            SeqType::applyTweening = true;
+            Chat::add(nullptr, 0, Cheat::MSG_TWEENING_ENABLED);
+        }
+    }
+    if (command->equalsIgnoreCase(Cheat::SHIFTCLICK)) {
+        if (Cheat::shiftClick) {
+            Cheat::MSG_SHIFTCLICK_DISABLED->print();
+            Cheat::shiftClick = false;
+        } else {
+            Cheat::MSG_SHIFTCLICK_ENABLED->print();
+            Cheat::shiftClick = true;
+        }
+    }
+    if (command->equalsIgnoreCase(Cheat::RELOADPLUGINS)) {
+        (void)0;
+    }
+    Cheat::sendCheatPacket(command);
 }
 
 void Cheat::sendCheatPacket(jvm::Ref<JagString> commandLine) {

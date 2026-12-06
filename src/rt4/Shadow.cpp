@@ -43,68 +43,63 @@ Shadow::~Shadow() {
 
 // client!wm.a ([[III)V
 void Shadow::buildShadowMesh(jvm::JArray<jvm::JArray<jint> > heightmap, jint tileX, jint tileY) {
-    RT4_NOT_PORTED("Shadow.buildShadowMesh(int[][], int, int)");
-    /* Java:
-    {
-        Buffer vtxBuf = new Buffer(1620);
-        int x;
-        for (int y = 0; y <= 8; y++) {
-            for (x = 0; x <= 8; x++) {
-                if (GlRenderer.bigEndian) {
-                    vtxBuf.pFloat((float) x / 8.0F);
-                    vtxBuf.pFloat((float) y / 8.0F);
-                    vtxBuf.pFloat((float) (x * 128));
-                    vtxBuf.pFloat((float) heightmap[x + tileX][y + tileY]);
-                    vtxBuf.pFloat((float) (y * 128));
-                } else {
-                    vtxBuf.gFloat((float) x / 8.0F);
-                    vtxBuf.gFloat((float) y / 8.0F);
-                    vtxBuf.gFloat((float) (x * 128));
-                    vtxBuf.gFloat((float) heightmap[x + tileX][y + tileY]);
-                    vtxBuf.gFloat((float) (y * 128));
-                }
+    jvm::Ref<Buffer> vtxBuf = jvm::jnew<Buffer>(1620);
+    jint x = 0;
+    for (jint y = 0; y <= 8; y++) {
+        for (x = 0; x <= 8; x++) {
+            if (GlRenderer::bigEndian) {
+                vtxBuf->pFloat((jfloat)x / 8.0f);
+                vtxBuf->pFloat((jfloat)y / 8.0f);
+                vtxBuf->pFloat((jfloat)(x * 128));
+                vtxBuf->pFloat((jfloat)heightmap[x + tileX][y + tileY]);
+                vtxBuf->pFloat((jfloat)(y * 128));
+            } else {
+                vtxBuf->gFloat((jfloat)x / 8.0f);
+                vtxBuf->gFloat((jfloat)y / 8.0f);
+                vtxBuf->gFloat((jfloat)(x * 128));
+                vtxBuf->gFloat((jfloat)heightmap[x + tileX][y + tileY]);
+                vtxBuf->gFloat((jfloat)(y * 128));
             }
-        }
-        if (GlRenderer.arbVboSupported) {
-            ByteBuffer vtxData = ByteBuffer.wrap(vtxBuf.data, 0, vtxBuf.offset);
-            this.vertexVbo = new GlVertexBufferObject();
-            this.vertexVbo.setArrayBuffer(vtxData);
-        } else {
-            this.vertexBuffer = ByteBuffer.allocateDirect(vtxBuf.offset).order(ByteOrder.nativeOrder());
-            this.vertexBuffer.put(vtxBuf.data, 0, vtxBuf.offset);
-            this.vertexBuffer.flip();
-        }
-        Buffer idxBuf = new Buffer(1536);
-        for (x = 0; x < 8; x++) {
-            for (int col = 0; col < 8; col++) {
-                if (GlRenderer.bigEndian) {
-                    idxBuf.p4(col + (x + 1) * 9);
-                    idxBuf.p4(col + x * 9);
-                    idxBuf.p4(col + x * 9 + 1);
-                    idxBuf.p4(col + (x + 1) * 9);
-                    idxBuf.p4(col + x * 9 + 1);
-                    idxBuf.p4(col + (x + 1) * 9 + 1);
-                } else {
-                    idxBuf.ip4(col + (x + 1) * 9);
-                    idxBuf.ip4(col + x * 9);
-                    idxBuf.ip4(col + x * 9 + 1);
-                    idxBuf.ip4(col + (x + 1) * 9);
-                    idxBuf.ip4(col + x * 9 + 1);
-                    idxBuf.ip4(col + (x + 1) * 9 + 1);
-                }
-            }
-        }
-        if (GlRenderer.arbVboSupported) {
-            ByteBuffer idxData = ByteBuffer.wrap(idxBuf.data, 0, idxBuf.offset);
-            this.indexVbo = new GlVertexBufferObject();
-            this.indexVbo.setElementArrayBuffer(idxData);
-        } else {
-            this.indexBuffer = ByteBuffer.allocateDirect(idxBuf.offset).order(ByteOrder.nativeOrder());
-            this.indexBuffer.put(idxBuf.data, 0, idxBuf.offset);
-            this.indexBuffer.flip();
         }
     }
-    */
+    if (GlRenderer::arbVboSupported) {
+        jvm::Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data, 0, vtxBuf->offset);
+        this->vertexVbo = jvm::jnew<GlVertexBufferObject>();
+        this->vertexVbo->setArrayBuffer(vtxData);
+    } else {
+        this->vertexBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        this->vertexBuffer->put(vtxBuf->data, 0, vtxBuf->offset);
+        this->vertexBuffer->flip();
+    }
+    jvm::Ref<Buffer> idxBuf = jvm::jnew<Buffer>(1536);
+    for (x = 0; x < 8; x++) {
+        for (jint col = 0; col < 8; col++) {
+            if (GlRenderer::bigEndian) {
+                idxBuf->p4(col + (x + 1) * 9);
+                idxBuf->p4(col + x * 9);
+                idxBuf->p4(col + x * 9 + 1);
+                idxBuf->p4(col + (x + 1) * 9);
+                idxBuf->p4(col + x * 9 + 1);
+                idxBuf->p4(col + (x + 1) * 9 + 1);
+            } else {
+                idxBuf->ip4(col + (x + 1) * 9);
+                idxBuf->ip4(col + x * 9);
+                idxBuf->ip4(col + x * 9 + 1);
+                idxBuf->ip4(col + (x + 1) * 9);
+                idxBuf->ip4(col + x * 9 + 1);
+                idxBuf->ip4(col + (x + 1) * 9 + 1);
+            }
+        }
+    }
+    if (GlRenderer::arbVboSupported) {
+        jvm::Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data, 0, idxBuf->offset);
+        this->indexVbo = jvm::jnew<GlVertexBufferObject>();
+        this->indexVbo->setElementArrayBuffer(idxData);
+    } else {
+        this->indexBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq2 = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset); return seq2->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        this->indexBuffer->put(idxBuf->data, 0, idxBuf->offset);
+        this->indexBuffer->flip();
+    }
 }
 
 // client!wm.a (Lclient!ek;II)Z

@@ -1,6 +1,7 @@
 // Phase 6 oracle (used early to check the port's sound decoders): every Vorbis sound (archive 14)
-// and every synthesised sound (archive 4) of the cache decoded to PCM by the Java client. Sample
-// arrays are printed as a length and an FNV-1a hash. tests/unit/test_sound.cpp does the same with the
+// and every synthesised sound (archive 4) of the cache decoded to PCM by the Java client, then every
+// MIDI instrument (archive 15) as decoded by MidiInstrument. Arrays are printed as a length and an
+// FNV-1a hash. tests/unit/test_sound.cpp does the same with the
 // C++ port.
 //
 //   java -cp build-oracle/classes tools/java-oracle/SoundOracle.java <cache dir> <out.txt>
@@ -75,6 +76,68 @@ public class SoundOracle {
                 + " samples=#" + s.samples.length + ":" + h;
     }
 
+    static long fnv(long h, int v) {
+        h ^= v & 0xFF;
+        return h * 0x100000001b3L;
+    }
+
+    static String bytes(byte[] a) {
+        if (a == null) return "null";
+        long h = FNV0;
+        for (byte b : a) h = fnv(h, b);
+        return "#" + a.length + ":" + h;
+    }
+
+    static String shorts(short[] a) {
+        long h = FNV0;
+        for (short v : a) h = fnv(fnv(h, v >> 8), v);
+        return "#" + a.length + ":" + h;
+    }
+
+    static String ints(int[] a) {
+        if (a == null) return "null";
+        long h = FNV0;
+        for (int v : a) h = fnv(fnv(fnv(fnv(h, v >> 24), v >> 16), v >> 8), v);
+        return "#" + a.length + ":" + h;
+    }
+
+    // Per note, the index of its track state in order of first use ("-" for none), run-length coded,
+    // then each distinct state's fields.
+    static String instrument(MidiInstrument m) throws Exception {
+        java.lang.reflect.Field lookup = MidiInstrument.class.getDeclaredField("soundLookup");
+        lookup.setAccessible(true);
+        StringBuilder b = new StringBuilder();
+        b.append("vm=").append(m.volumeMultiplier).append(" pan=").append(bytes(m.notePan))
+                .append(" excl=").append(bytes(m.noteExclusiveGroup)).append(" vol=").append(bytes(m.noteVolume))
+                .append(" pitch=").append(shorts(m.notePitchOffset)).append(" lookup=").append(ints((int[]) lookup.get(m)))
+                .append(" states=");
+        java.util.List<MidiTrackState> seen = new java.util.ArrayList<>();
+        String prev = null;
+        int run = 0;
+        for (int n = 0; n <= 128; n++) {
+            String id = null;
+            if (n < 128) {
+                MidiTrackState st = m.trackStates[n];
+                if (st == null) id = "-";
+                else {
+                    int k = seen.indexOf(st);
+                    if (k < 0) { seen.add(st); k = seen.size() - 1; }
+                    id = Integer.toString(k);
+                }
+            }
+            if (id != null && id.equals(prev)) { run++; continue; }
+            if (prev != null) b.append(prev).append('x').append(run).append(',');
+            prev = id;
+            run = 1;
+        }
+        for (MidiTrackState st : seen)
+            b.append(" {").append(st.sustainRate).append(',').append(st.vibratoDepth).append(',').append(st.attackRate)
+                    .append(',').append(st.vibratoDelay).append(',').append(st.releaseRate).append(',').append(st.vibratoSpeed)
+                    .append(',').append(st.decayRate).append(',').append(bytes(st.attackEnvelope)).append(',')
+                    .append(bytes(st.releaseEnvelope)).append('}');
+        return b.toString();
+    }
+
     public static void main(String[] args) throws Exception {
         dir = args[0];
         dat = new BufferedFile(new FileOnDisk(new File(dir, "main_file_cache.dat2"), "r", -1L), 5200, 0);
@@ -112,6 +175,22 @@ public class SoundOracle {
                         r = "threw " + t.getClass().getSimpleName();
                     }
                     out.println("synth " + g + "." + f + " " + r);
+                }
+            }
+            Js5 instruments = js5(15);
+            instruments.fetchAll();
+            for (int g = 0; g < instruments.capacity(); g++) {
+                int[] files = instruments.getFileIds(g);
+                if (files == null) continue;
+                for (int f : files) {
+                    String r;
+                    try {
+                        byte[] data = instruments.fetchFile(g, f);
+                        r = data == null ? "null" : instrument(new MidiInstrument(data));
+                    } catch (Throwable t) {
+                        r = "threw " + t.getClass().getSimpleName();
+                    }
+                    out.println("instrument " + g + "." + f + " " + r);
                 }
             }
         }

@@ -1308,31 +1308,26 @@ void InterfaceList::updateAnimationsRecursive(jint overlayerId, jvm::JArray<jvm:
 
 // client!gg.c (II)V
 void InterfaceList::setCursor(jint cursorId) {
-    RT4_NOT_PORTED("InterfaceList.setCursor(int)");
-    /* Java:
-    {
-        if (!Preferences.cursorsEnabled) {
+    if (!Preferences::cursorsEnabled) {
+        cursorId = -1;
+    }
+    if (cursorId == InterfaceList::currentCursorId) {
+        return;
+    }
+    if (cursorId != -1) {
+        jvm::Ref<CursorType> cursorType = CursorTypeList::get(cursorId);
+        jvm::Ref<SoftwareSprite> sprite = cursorType->getSprite();
+        if (sprite == nullptr) {
             cursorId = -1;
-        }
-        if (cursorId == currentCursorId) {
-            return;
-        }
-        if (cursorId != -1) {
-            CursorType cursorType = CursorTypeList.get(cursorId);
-            SoftwareSprite sprite = cursorType.getSprite();
-            if (sprite == null) {
-                cursorId = -1;
-            } else {
-                GameShell.signLink.setCursor(sprite.toFullImage(), sprite.innerWidth, GameShell.canvas, new Point(cursorType.hotSpotX, cursorType.hotSpotY), sprite.innerHeight);
-                currentCursorId = cursorId;
-            }
-        }
-        if (cursorId == -1 && currentCursorId != -1) {
-            GameShell.signLink.setCursor(null, -1, GameShell.canvas, new Point(), -1);
-            currentCursorId = -1;
+        } else {
+            [&]() -> jvm::Ref<PrivilegedRequest> { jvm::Ref<SignLink> seq1 = GameShell::signLink; jvm::JArray<jint> seq2 = sprite->toFullImage(); return seq1->setCursor(seq2, sprite->innerWidth, GameShell::canvas, jvm::jnew<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight); }();
+            InterfaceList::currentCursorId = cursorId;
         }
     }
-    */
+    if (cursorId == -1 && InterfaceList::currentCursorId != -1) {
+        GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, jvm::jnew<jext::java_awt_Point>(), -1);
+        InterfaceList::currentCursorId = -1;
+    }
 }
 
 // static initializers, in Java's textual order

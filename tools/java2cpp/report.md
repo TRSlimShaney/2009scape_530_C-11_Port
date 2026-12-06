@@ -6,15 +6,15 @@ Generated with every run. Counts:
 - clinit: translated (body): 118
 - constructors: stub: 11
 - constructors: translated: 173
-- constructors: translated (body): 83
-- constructors: untranslatable: 12
+- constructors: translated (body): 84
+- constructors: untranslatable: 11
 - initializers: allocation: 1153
 - initializers: constant: 1603
 - initializers: pending (hand-port): 24
 - methods: stub: 2230
 - methods: translated: 117
-- methods: translated (body): 2000
-- methods: untranslatable: 230
+- methods: translated (body): 2017
+- methods: untranslatable: 213
 - renamed members: 17
 - external placeholder types: 127
 
@@ -32,18 +32,11 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - BufferedImageFrameBuffer.draw: call drawImage on java.awt.Graphics (line 22)
 - BufferedImageFrameBuffer.init: new DataBufferInt (line 31)
 - BufferedImageFrameBuffer.drawAt: call getClip on java.awt.Graphics (line 42)
-- Cheat.execute: JDK call plugin.PluginRepository.reloadPlugins (line 236)
 - client.main: call setLocationRelativeTo on java.awt.Frame (line 314)
-- client.printUsage: JDK call java.lang.System.exit (line 324)
 - client.saveScreenshot: varargs (line 521)
 - client.mainQuit: no matching method (line 944)
 - client.init: String identity comparison (line 1007)
-- Component.decodeEventHandler: JDK call java.lang.Integer.valueOf (line 840)
-- Cs1ScriptRunner.interpolate: cast to String (line 240)
-- DirectByteArray.set: JDK call java.nio.ByteBuffer.allocateDirect (line 19)
-- DirectByteArray.get: call capacity on java.nio.ByteBuffer (line 27)
-- DisplayMode.setWindowMode: JDK call plugin.PluginRepository.reloadPlugins (line 280)
-- DisplayMode.getDisplayModes: no matching method (line 307)
+- DirectByteArray.get: call get on java.nio.ByteBuffer (line 29)
 - FogManager.applyLightPosition: JDK field com.jogamp.opengl.GL2.GL_LIGHT0 (line 101)
 - FogManager.setLightParams: JDK field com.jogamp.opengl.GL2.GL_LIGHT_MODEL_AMBIENT (line 124)
 - FogManager.setFogParams: JDK field com.jogamp.opengl.GL2.GL_FOG_MODE (line 142)
@@ -64,14 +57,14 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - GameShell.setWindowTitle: switch on a reference (line 717)
 - GameShell.configureTargetFPS: String identity comparison (line 742)
 - GameShell.startApplet: call showDocument on java.applet.AppletContext (line 776)
-- GlAlphaSprite.uploadPixels: JDK call java.nio.ByteBuffer.wrap (line 47)
+- GlAlphaSprite.uploadPixels: call glGenTextures on com.jogamp.opengl.GL2 (line 51)
 - GlCleaner.process: call glDeleteBuffers on com.jogamp.opengl.GL2 (line 87)
 - GlFont.finalize: no matching method (line 65)
 - GlFont.renderGlyph: call glColor3ub on com.jogamp.opengl.GL2 (line 76)
 - GlFont.renderGlyphTransparent: call glColor4ub on com.jogamp.opengl.GL2 (line 128)
 - GlFont.createLists: call glGenLists on com.jogamp.opengl.GL2 (line 146)
-- GlFont.createTexture: JDK call java.nio.ByteBuffer.wrap (line 201)
-- GlIndexedSprite.uploadPixels: JDK call java.nio.ByteBuffer.wrap (line 75)
+- GlFont.createTexture: call glGenTextures on com.jogamp.opengl.GL2 (line 205)
+- GlIndexedSprite.uploadPixels: call glGenTextures on com.jogamp.opengl.GL2 (line 79)
 - GlIndexedSprite.renderAlpha: call glColor4f on com.jogamp.opengl.GL2 (line 98)
 - GlIndexedSprite.setNearestFilter: JDK field com.jogamp.opengl.GL2.GL_TEXTURE_2D (line 109)
 - GlIndexedSprite.renderTransparent: call glTranslatef on com.jogamp.opengl.GL2 (line 123)
@@ -79,8 +72,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - GlIndexedSprite.compileDisplayList: call glGenLists on com.jogamp.opengl.GL2 (line 149)
 - GlModel.render: call glPushMatrix on com.jogamp.opengl.GL2 (line 1131)
 - GlModel.setCamera: call glPushMatrix on com.jogamp.opengl.GL2 (line 1389)
-- GlModel.buildIndexBuffer: JDK call java.nio.ByteBuffer.allocateDirect (line 2020)
-- GlModel.packInterleavedVertexData: JDK call java.nio.ByteBuffer.wrap (line 2547)
 - GlModel.ensureBuffersAndDraw: JDK field com.jogamp.opengl.GL2.GL_FLOAT (line 3338)
 - GlobalJsonConfig.load: new Gson (line 11)
 - GlRaster.drawHorizontalLine: JDK field com.jogamp.opengl.GL2.GL_LINES (line 31)
@@ -99,7 +90,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - GlRenderer.resetTextureMatrix: JDK field com.jogamp.opengl.GL2.GL_TEXTURE (line 164)
 - GlRenderer.setDepthBias: JDK field com.jogamp.opengl.GL2.GL_PROJECTION (line 200)
 - GlRenderer.swapBuffers: call swapBuffers on com.jogamp.opengl.GLDrawable (line 208)
-- GlRenderer.initializePixelBuffer: JDK call java.nio.ByteBuffer.allocateDirect (line 216)
+- GlRenderer.initializePixelBuffer: call asIntBuffer on java.nio.ByteBuffer (line 217)
 - GlRenderer.readPixels: call capacity on java.nio.IntBuffer (line 223)
 - GlRenderer.setFogEnabled: JDK field com.jogamp.opengl.GL2.GL_FOG (line 243)
 - GlRenderer.initGlState: JDK field com.jogamp.opengl.GL2.GL_TEXTURE_2D (line 265)
@@ -140,14 +131,13 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - GlSprite.drawRotatedScaled: call glTranslatef on com.jogamp.opengl.GL2 (line 358)
 - GlSprite.renderAlpha: JDK field com.jogamp.opengl.GL2.GL_TRIANGLE_FAN (line 410)
 - GlSprite.renderTiled: JDK field com.jogamp.opengl.GL2.GL_TRIANGLE_FAN (line 437)
-- GlSprite.uploadPixels: JDK call java.nio.ByteBuffer.wrap (line 471)
+- GlSprite.uploadPixels: call glGenTextures on com.jogamp.opengl.GL2 (line 475)
 - GlSprite.renderAlpha: call glColor4f on com.jogamp.opengl.GL2 (line 494)
 - GlSprite.compileDisplayList: call glGenLists on com.jogamp.opengl.GL2 (line 506)
 - GlTexture.bind: call glGenTextures on com.jogamp.opengl.GL2 (line 185)
 - GlTexture.finalize: no matching method (line 320)
-- GlTile.uploadVertexData: JDK call java.nio.ByteBuffer.wrap (line 213)
 - GlTile.renderTiles: JDK field com.jogamp.opengl.GL2.GL_ARRAY_BUFFER (line 311)
-- GlVertexBufferObject.updateArrayBuffer: call limit on java.nio.ByteBuffer (line 45)
+- GlVertexBufferObject.updateArrayBuffer: JDK field com.jogamp.opengl.GL2.GL_ARRAY_BUFFER (line 47)
 - GlVertexBufferObject.finalize: super call to a JDK class (line 62)
 - GlVertexBufferObject.bindArray: JDK field com.jogamp.opengl.GL2.GL_ARRAY_BUFFER (line 68)
 - GlVertexBufferObject.setElementArrayBuffer: JDK field com.jogamp.opengl.GL2.GL_ELEMENT_ARRAY_BUFFER (line 74)
@@ -161,7 +151,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - ImageProducerFrameBuffer.setPixels: call setPixels on java.awt.image.ImageConsumer (line 66)
 - ImageProducerFrameBuffer.draw: call drawImage on java.awt.Graphics (line 81)
 - ImageProducerFrameBuffer.init: new DirectColorModel (line 90)
-- InterfaceList.setCursor: new Point (line 1322)
 - Inv.renderObjectSprite: conditional of unrelated reference types (line 260)
 - JagString.parse: String.getBytes (line 146)
 - JagString.toUrl: new URL (line 309)
@@ -180,7 +169,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - LightingManager.initGlLightParameters: JDK field com.jogamp.opengl.GL2.GL_AMBIENT (line 365)
 - LightingManager.renderLightMeshes: call glDepthMask on com.jogamp.opengl.GL2 (line 395)
 - LightingManager.enableGlLight: call glEnable on com.jogamp.opengl.GL2 (line 458)
-- LightMesh.upload: JDK call java.nio.ByteBuffer.wrap (line 150)
 - LightMesh.draw: JDK field com.jogamp.opengl.GL2.GL_C4UB_V3F (line 190)
 - LiquidMaterialRenderer.unbind: call glCallList on com.jogamp.opengl.GL2 (line 88)
 - LiquidMaterialRenderer.bind: call glCallList on com.jogamp.opengl.GL2 (line 105)
@@ -189,16 +177,12 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - LiquidMaterialRenderer.setArgument: JDK field com.jogamp.opengl.GL2.GL_TEXTURE1 (line 188)
 - LiquidMaterialRenderer.<init>: call glGenProgramsARB on com.jogamp.opengl.GL2 (line 35)
 - LoadingBarAwt.render: call createImage on java.awt.Canvas (line 37)
-- MaterialManager.initNoiseTextures: JDK call java.nio.ByteBuffer.allocateDirect (line 118)
 - MaterialManager.deleteNoiseTextures: call glDeleteTextures on com.jogamp.opengl.GL2 (line 140)
 - MaterialManager.uploadNoiseTexture: call glGenTextures on com.jogamp.opengl.GL2 (line 178)
 - MaterialManager.uploadWaterfallNoiseTexture: call glGenTextures on com.jogamp.opengl.GL2 (line 205)
 - MiniMenu.add: new MiniMenuEntry (line 382)
-- MiniMenu.remove: no matching method (line 426)
 - MiniMenu.doAction: JDK field plugin.api.API.miniMenuCustomActions (line 1147)
-- MouseRecorder.<init>: new Object (line 22)
 - ParticleSystem.load: call isExtensionAvailable on com.jogamp.opengl.GL2 (line 21)
-- Protocol.readPacketInternal: boxing
 - ReflectionCheck.loop: call getInt on java.lang.reflect.Field (line 85)
 - ReflectionCheck.push: exception type java.lang.ClassNotFoundException (line 212)
 - ReflectionCheck.classForName: JDK field java.lang.Byte.TYPE (line 235)
@@ -207,9 +191,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - SceneGraph.buildGlShapedTiles: no matching method (line 4806)
 - ScriptRunner.openUrl: call showDocument on java.applet.AppletContext (line 1240)
 - ScriptRunner.isShowingVideoAd: cast to Boolean (line 1334)
-- ScriptRunner.run: cast to Integer (line 1855)
-- Shadow.buildShadowMesh: JDK call java.nio.ByteBuffer.wrap (line 74)
-- Shadow.updateShadowTexture: JDK call java.nio.ByteBuffer.wrap (line 161)
+- Shadow.updateShadowTexture: JDK field com.jogamp.opengl.GL2.GL_TEXTURE_2D (line 164)
 - Shadow.renderShadow: JDK field com.jogamp.opengl.GL2.GL_ARRAY_BUFFER (line 174)
 - Shadow.<init>: call glGenTextures on com.jogamp.opengl.GL2 (line 42)
 - ShadowManager.renderShadowMapGL: call glDepthMask on com.jogamp.opengl.GL2 (line 129)
@@ -264,7 +246,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - SignLink.openPreferences: String conversion
 - SignLink.openSocket: String conversion
 - SignLink.getDeclaredMethod: String conversion
-- SignLink.run: cast to String (line 372)
+- SignLink.run: JDK call java.net.InetAddress.getByName (line 372)
 - SignLink.getDeclaredField: String conversion
 - SignLink.openUrl: String conversion
 - SignLink.<init>: String identity comparison (line 199)
@@ -352,7 +334,6 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.lang.IllegalAccessException`
 - `java.lang.IllegalArgumentException`
 - `java.lang.IllegalStateException`
-- `java.lang.Integer`
 - `java.lang.InterruptedException`
 - `java.lang.Long`
 - `java.lang.Math`
@@ -377,6 +358,7 @@ Renamed members are listed in `renames.tsv`: apply them when porting bodies that
 - `java.net.Socket`
 - `java.net.URL`
 - `java.nio.ByteBuffer`
+- `java.nio.ByteOrder`
 - `java.nio.FloatBuffer`
 - `java.nio.IntBuffer`
 - `java.nio.charset.Charset`

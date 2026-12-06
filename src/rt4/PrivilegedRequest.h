@@ -14,7 +14,7 @@ public:
     jvm::Ref<PrivilegedRequest> next;  // signlink!im.b Lsignlink!im;
     jvm::Ref<jvm::JObject> objectArg;  // signlink!im.c Ljava/lang/Object;
     jvm::String stringArg;  // objectArg when Java passed a String (jvm::String is not an object reference)
-    jvm::String stringResult;  // result when Java returned a String (reverse DNS)
+    jvm::String stringResult;  // error text of an openUrl request (Java dropped it)
     jint intArg2{};  // signlink!im.a I
     jint intArg1{};  // signlink!im.g I
     std::atomic<jint> status{0};  // signlink!im.d I

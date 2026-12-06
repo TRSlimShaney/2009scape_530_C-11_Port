@@ -3,6 +3,7 @@
 
 #include <cmath>
 
+#include "rt4/AbstractWorld.h"
 #include "rt4/BasType.h"
 #include "rt4/Base37.h"
 #include "rt4/BrowserControl.h"
@@ -12,6 +13,7 @@
 #include "rt4/Chat.h"
 #include "rt4/Cheat.h"
 #include "rt4/ClanChat.h"
+#include "rt4/ClanMember.h"
 #include "rt4/ClientProt.h"
 #include "rt4/ClientScript.h"
 #include "rt4/ClientScriptList.h"
@@ -44,6 +46,7 @@
 #include "rt4/IntNode.h"
 #include "rt4/InterfaceList.h"
 #include "rt4/Inv.h"
+#include "rt4/InvType.h"
 #include "rt4/InvTypeList.h"
 #include "rt4/JagString.h"
 #include "rt4/Js5.h"
@@ -52,10 +55,12 @@
 #include "rt4/Keyboard.h"
 #include "rt4/LightingManager.h"
 #include "rt4/LinkedList.h"
+#include "rt4/LocType.h"
 #include "rt4/LocTypeList.h"
 #include "rt4/LocalizedText.h"
 #include "rt4/LoginManager.h"
 #include "rt4/Map.h"
+#include "rt4/MapElementList.h"
 #include "rt4/MapList.h"
 #include "rt4/MapMarker.h"
 #include "rt4/MaterialManager.h"
@@ -74,6 +79,7 @@
 #include "rt4/ObjType.h"
 #include "rt4/ObjTypeList.h"
 #include "rt4/OverheadChat.h"
+#include "rt4/Packet.h"
 #include "rt4/ParamType.h"
 #include "rt4/ParamTypeList.h"
 #include "rt4/PathFinder.h"
@@ -83,6 +89,7 @@
 #include "rt4/PlayerList.h"
 #include "rt4/PlayerSkillXpTable.h"
 #include "rt4/Preferences.h"
+#include "rt4/PrivilegedRequest.h"
 #include "rt4/ProjAnim.h"
 #include "rt4/ProjAnimNode.h"
 #include "rt4/Protocol.h"
@@ -97,8 +104,10 @@
 #include "rt4/Scenery.h"
 #include "rt4/SecondaryLinkedList.h"
 #include "rt4/SecondaryNode.h"
+#include "rt4/ServerActiveProperties.h"
 #include "rt4/SignLink.h"
 #include "rt4/SoftLruHashTable.h"
+#include "rt4/SoftwareFont.h"
 #include "rt4/SoftwareRaster.h"
 #include "rt4/SoundPlayer.h"
 #include "rt4/SpotAnim.h"
@@ -107,7 +116,9 @@
 #include "rt4/SpriteLoader.h"
 #include "rt4/Sprites.h"
 #include "rt4/StockMarketManager.h"
+#include "rt4/StockMarketOffer.h"
 #include "rt4/StringUtils.h"
+#include "rt4/StructType.h"
 #include "rt4/StructTypeList.h"
 #include "rt4/TextureProvider.h"
 #include "rt4/Tile.h"
@@ -1600,100 +1611,97 @@ void ScriptRunner::forceRedrawAllRectangles() {
 
 // client!h.a (BILclient!jl;)V
 void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
-    RT4_NOT_PORTED("ScriptRunner.run(int, HookRequest)");
-    /* Java:
-    {
-        Object[] arguments = request.arguments;
-        int sid = (Integer) arguments[0];
-        ClientScript script = ClientScriptList.get(sid);
-        if (script == null) {
-            return;
-        }
-        fp = 0;
-        int ssp = 0;
-        int isp = 0;
-        int pc = -1;
-        int[] intOperands = script.intOperands;
-        int[] opcodes = script.opcodes;
-        byte op = -1;
-        int cycles;
-        try {
-            intLocals = new int[script.intLocals];
-            int intLocalIndex = 0;
-            stringLocals = new JagString[script.stringLocals];
-            int stringLocalIndex = 0;
-            int id;
-            JagString value;
-            for (cycles = 1; cycles < arguments.length; cycles++) {
-                if (arguments[cycles] instanceof Integer) {
-                    id = (Integer) arguments[cycles];
-                    if (id == 0x80000001) {
-                        id = request.mouseX;
-                    }
-                    if (id == 0x80000002) {
-                        id = request.mouseY;
-                    }
-                    if (id == 0x80000003) {
-                        id = request.source == null ? -1 : request.source.id;
-                    }
-                    if (id == 0x80000004) {
-                        id = request.op;
-                    }
-                    if (id == 0x80000005) {
-                        id = request.source == null ? -1 : request.source.createdComponentId;
-                    }
-                    if (id == 0x80000006) {
-                        id = request.target == null ? -1 : request.target.id;
-                    }
-                    if (id == 0x80000007) {
-                        id = request.target == null ? -1 : request.target.createdComponentId;
-                    }
-                    if (id == 0x80000008) {
-                        id = request.keyCode;
-                    }
-                    if (id == 0x80000009) {
-                        id = request.keyChar;
-                    }
-                    intLocals[intLocalIndex++] = id;
-                } else if (arguments[cycles] instanceof JagString) {
-                    value = (JagString) arguments[cycles];
-                    if (value.strEquals(EVENT_OPBASE)) {
-                        value = request.opBase;
-                    }
-                    stringLocals[stringLocalIndex++] = value;
+    jvm::JArray<jvm::Ref<jvm::JObject> > arguments = request->arguments;
+    jint sid = jvm::jcast<jvm::JInteger>(arguments[0])->value;
+    jvm::Ref<ClientScript> script = ClientScriptList::get(sid);
+    if (script == nullptr) {
+        return;
+    }
+    ScriptRunner::fp = 0;
+    jint ssp = 0;
+    jint isp = 0;
+    jint pc = -1;
+    jvm::JArray<jint> intOperands = script->intOperands;
+    jvm::JArray<jint> opcodes = script->opcodes;
+    jbyte op = (jbyte)-1;
+    jint cycles = 0;
+    try {
+        ScriptRunner::intLocals = jvm::JArray<jint>(script->intLocals);
+        jint intLocalIndex = 0;
+        ScriptRunner::stringLocals = jvm::JArray<jvm::Ref<JagString> >(script->stringLocals);
+        jint stringLocalIndex = 0;
+        jint id = 0;
+        jvm::Ref<JagString> value;
+        for (cycles = 1; cycles < arguments.length(); cycles++) {
+            if (jvm::instanceOf<jvm::JInteger>(arguments[cycles])) {
+                id = jvm::jcast<jvm::JInteger>(arguments[cycles])->value;
+                if (id == -2147483647) {
+                    id = request->mouseX;
                 }
+                if (id == -2147483646) {
+                    id = request->mouseY;
+                }
+                if (id == -2147483645) {
+                    id = request->source == nullptr ? -1 : request->source->id;
+                }
+                if (id == -2147483644) {
+                    id = request->op;
+                }
+                if (id == -2147483643) {
+                    id = request->source == nullptr ? -1 : request->source->createdComponentId;
+                }
+                if (id == -2147483642) {
+                    id = request->target == nullptr ? -1 : request->target->id;
+                }
+                if (id == -2147483641) {
+                    id = request->target == nullptr ? -1 : request->target->createdComponentId;
+                }
+                if (id == -2147483640) {
+                    id = request->keyCode;
+                }
+                if (id == -2147483639) {
+                    id = request->keyChar;
+                }
+                ScriptRunner::intLocals[intLocalIndex++] = id;
+            } else if (jvm::instanceOf<JagString>(arguments[cycles])) {
+                value = jvm::jcast<JagString>(arguments[cycles]);
+                if (value->strEquals(ScriptRunner::EVENT_OPBASE)) {
+                    value = request->opBase;
+                }
+                ScriptRunner::stringLocals[stringLocalIndex++] = value;
             }
-            cycles = 0;
-            nextOp:
-            while (true) {
+        }
+        cycles = 0;
+        while (true) {
+            {
                 cycles++;
                 if (maxCycles < cycles) {
-                    throw new RuntimeException("slow");
+                    throw jvm::RuntimeException(jvm::String("slow"));
                 }
                 pc++;
-                int opcode = opcodes[pc];
-                int int3;
-                int argIndex;
-                int int1;
-                JagString string;
+                jint opcode = opcodes[pc];
+                jint int3 = 0;
+                jint argIndex = 0;
+                jint int1 = 0;
+                jvm::Ref<JagString> string;
                 if (opcode < 100) {
                     if (opcode == 0) {
-                        intStack[isp++] = intOperands[pc];
+                        ScriptRunner::intStack[isp++] = intOperands[pc];
                         continue;
                     }
                     if (opcode == 1) {
                         id = intOperands[pc];
-                        intStack[isp++] = VarpDomain.activeVarps[id];
+                        ScriptRunner::intStack[isp++] = VarpDomain::activeVarps[id];
                         continue;
                     }
                     if (opcode == 2) {
                         id = intOperands[pc];
                         isp--;
-                        VarpDomain.setVarp(id, intStack[isp]);
+                        VarpDomain::setVarp(id, ScriptRunner::intStack[isp]);
                         continue;
                     }
                     if (opcode == 3) {
-                        stringStack[ssp++] = script.stringOperands[pc];
+                        ScriptRunner::stringStack[ssp++] = script->stringOperands[pc];
                         continue;
                     }
                     if (opcode == 6) {
@@ -1702,96 +1710,96 @@ void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
                     }
                     if (opcode == 7) {
                         isp -= 2;
-                        if (intStack[isp] != intStack[isp + 1]) {
+                        if (ScriptRunner::intStack[isp] != ScriptRunner::intStack[isp + 1]) {
                             pc += intOperands[pc];
                         }
                         continue;
                     }
                     if (opcode == 8) {
                         isp -= 2;
-                        if (intStack[isp + 1] == intStack[isp]) {
+                        if (ScriptRunner::intStack[isp + 1] == ScriptRunner::intStack[isp]) {
                             pc += intOperands[pc];
                         }
                         continue;
                     }
                     if (opcode == 9) {
                         isp -= 2;
-                        if (intStack[isp] < intStack[isp + 1]) {
+                        if (ScriptRunner::intStack[isp] < ScriptRunner::intStack[isp + 1]) {
                             pc += intOperands[pc];
                         }
                         continue;
                     }
                     if (opcode == 10) {
                         isp -= 2;
-                        if (intStack[isp + 1] < intStack[isp]) {
+                        if (ScriptRunner::intStack[isp + 1] < ScriptRunner::intStack[isp]) {
                             pc += intOperands[pc];
                         }
                         continue;
                     }
                     if (opcode == 21) {
-                        if (fp == 0) {
+                        if (ScriptRunner::fp == 0) {
                             return;
                         }
-                        GoSubFrame frame = callStack[--fp];
-                        script = frame.script;
-                        intLocals = frame.intLocals;
-                        opcodes = script.opcodes;
-                        pc = frame.pc;
-                        stringLocals = frame.stringLocals;
-                        intOperands = script.intOperands;
+                        jvm::Ref<GoSubFrame> frame = ScriptRunner::callStack[--ScriptRunner::fp];
+                        script = frame->script;
+                        ScriptRunner::intLocals = frame->intLocals;
+                        opcodes = script->opcodes;
+                        pc = frame->pc;
+                        ScriptRunner::stringLocals = frame->stringLocals;
+                        intOperands = script->intOperands;
                         continue;
                     }
                     if (opcode == 25) {
                         id = intOperands[pc];
-                        intStack[isp++] = VarpDomain.getVarbit(id);
+                        [&]() -> jint { jvm::JArray<jint> seq1 = ScriptRunner::intStack; jint seq2 = isp++; return seq1[seq2] = VarpDomain::getVarbit(id); }();
                         continue;
                     }
                     if (opcode == 27) {
                         id = intOperands[pc];
                         isp--;
-                        VarpDomain.setVarbitClient(id, intStack[isp]);
+                        VarpDomain::setVarbitClient(id, ScriptRunner::intStack[isp]);
                         continue;
                     }
                     if (opcode == 31) {
                         isp -= 2;
-                        if (intStack[isp + 1] >= intStack[isp]) {
+                        if (ScriptRunner::intStack[isp + 1] >= ScriptRunner::intStack[isp]) {
                             pc += intOperands[pc];
                         }
                         continue;
                     }
                     if (opcode == 32) {
                         isp -= 2;
-                        if (intStack[isp] >= intStack[isp + 1]) {
+                        if (ScriptRunner::intStack[isp] >= ScriptRunner::intStack[isp + 1]) {
                             pc += intOperands[pc];
                         }
                         continue;
                     }
                     if (opcode == 33) {
-                        intStack[isp++] = intLocals[intOperands[pc]];
+                        ScriptRunner::intStack[isp++] = ScriptRunner::intLocals[intOperands[pc]];
                         continue;
                     }
-                    int local;
+                    jint local = 0;
                     if (opcode == 34) {
                         local = intOperands[pc];
                         isp--;
-                        intLocals[local] = intStack[isp];
+                        ScriptRunner::intLocals[local] = ScriptRunner::intStack[isp];
                         continue;
                     }
                     if (opcode == 35) {
-                        stringStack[ssp++] = stringLocals[intOperands[pc]];
+                        ScriptRunner::stringStack[ssp++] = ScriptRunner::stringLocals[intOperands[pc]];
                         continue;
                     }
                     if (opcode == 36) {
                         local = intOperands[pc];
                         ssp--;
-                        stringLocals[local] = stringStack[ssp];
+                        ScriptRunner::stringLocals[local] = ScriptRunner::stringStack[ssp];
                         continue;
                     }
                     if (opcode == 37) {
                         id = intOperands[pc];
                         ssp -= id;
-                        string = JagString.concatenateRange(ssp, id, stringStack);
-                        stringStack[ssp++] = string;
+                        string = JagString::concatenateRange(ssp, id, ScriptRunner::stringStack);
+                        ScriptRunner::stringStack[ssp++] = string;
                         continue;
                     }
                     if (opcode == 38) {
@@ -1804,3212 +1812,3211 @@ void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
                     }
                     if (opcode == 40) {
                         id = intOperands[pc];
-                        ClientScript gosubScript = ClientScriptList.get(id);
-                        int[] gosubIntLocals = new int[gosubScript.intLocals];
-                        JagString[] gosubStringLocals = new JagString[gosubScript.stringLocals];
-                        for (argIndex = 0; argIndex < gosubScript.intArgs; argIndex++) {
-                            gosubIntLocals[argIndex] = intStack[argIndex + isp - gosubScript.intArgs];
+                        jvm::Ref<ClientScript> gosubScript = ClientScriptList::get(id);
+                        jvm::JArray<jint> gosubIntLocals = jvm::JArray<jint>(gosubScript->intLocals);
+                        jvm::JArray<jvm::Ref<JagString> > gosubStringLocals = jvm::JArray<jvm::Ref<JagString> >(gosubScript->stringLocals);
+                        for (argIndex = 0; argIndex < gosubScript->intArgs; argIndex++) {
+                            gosubIntLocals[argIndex] = ScriptRunner::intStack[argIndex + isp - gosubScript->intArgs];
                         }
-                        for (argIndex = 0; argIndex < gosubScript.stringArgs; argIndex++) {
-                            gosubStringLocals[argIndex] = stringStack[argIndex + ssp - gosubScript.stringArgs];
+                        for (argIndex = 0; argIndex < gosubScript->stringArgs; argIndex++) {
+                            gosubStringLocals[argIndex] = ScriptRunner::stringStack[argIndex + ssp - gosubScript->stringArgs];
                         }
-                        isp -= gosubScript.intArgs;
-                        ssp -= gosubScript.stringArgs;
-                        GoSubFrame gosubFrame = new GoSubFrame();
-                        gosubFrame.stringLocals = stringLocals;
-                        gosubFrame.intLocals = intLocals;
-                        gosubFrame.pc = pc;
-                        gosubFrame.script = script;
-                        if (fp >= callStack.length) {
-                            throw new RuntimeException();
+                        isp -= gosubScript->intArgs;
+                        ssp -= gosubScript->stringArgs;
+                        jvm::Ref<GoSubFrame> gosubFrame = jvm::jnew<GoSubFrame>();
+                        gosubFrame->stringLocals = ScriptRunner::stringLocals;
+                        gosubFrame->intLocals = ScriptRunner::intLocals;
+                        gosubFrame->pc = pc;
+                        gosubFrame->script = script;
+                        if (ScriptRunner::fp >= ScriptRunner::callStack.length()) {
+                            throw jvm::RuntimeException();
                         }
                         script = gosubScript;
                         pc = -1;
-                        callStack[fp++] = gosubFrame;
-                        intLocals = gosubIntLocals;
-                        intOperands = gosubScript.intOperands;
-                        opcodes = gosubScript.opcodes;
-                        stringLocals = gosubStringLocals;
+                        ScriptRunner::callStack[ScriptRunner::fp++] = gosubFrame;
+                        ScriptRunner::intLocals = gosubIntLocals;
+                        intOperands = gosubScript->intOperands;
+                        opcodes = gosubScript->opcodes;
+                        ScriptRunner::stringLocals = gosubStringLocals;
                         continue;
                     }
                     if (opcode == 42) {
-                        intStack[isp++] = VarcDomain.varcs[intOperands[pc]];
+                        ScriptRunner::intStack[isp++] = VarcDomain::varcs[intOperands[pc]];
                         continue;
                     }
                     if (opcode == 43) {
                         id = intOperands[pc];
                         isp--;
-                        VarcDomain.varcs[id] = intStack[isp];
-                        DelayedStateChange.setVarpClient(id);
+                        VarcDomain::varcs[id] = ScriptRunner::intStack[isp];
+                        DelayedStateChange::setVarpClient(id);
                         continue;
                     }
                     if (opcode == 44) {
                         id = intOperands[pc] >> 16;
                         isp--;
-                        int3 = intStack[isp];
+                        int3 = ScriptRunner::intStack[isp];
                         int1 = intOperands[pc] & 0xFFFF;
                         if (int3 >= 0 && int3 <= 5000) {
-                            globalArrayLengths[id] = int3;
-                            byte defaultValue = -1;
+                            ScriptRunner::globalArrayLengths[id] = int3;
+                            jbyte defaultValue = (jbyte)-1;
                             if (int1 == 105) {
-                                defaultValue = 0;
+                                defaultValue = (jbyte)0;
                             }
                             argIndex = 0;
                             while (true) {
                                 if (int3 <= argIndex) {
-                                    continue nextOp;
+                                    goto nextOp_continue1;
                                 }
-                                globalArrays[id][argIndex] = defaultValue;
+                                ScriptRunner::globalArrays[id][argIndex] = (jint)defaultValue;
                                 argIndex++;
                             }
                         }
-                        throw new RuntimeException();
+                        throw jvm::RuntimeException();
                     }
                     if (opcode == 45) {
                         id = intOperands[pc];
                         isp--;
-                        int1 = intStack[isp];
-                        if (int1 >= 0 && int1 < globalArrayLengths[id]) {
-                            intStack[isp++] = globalArrays[id][int1];
+                        int1 = ScriptRunner::intStack[isp];
+                        if (int1 >= 0 && int1 < ScriptRunner::globalArrayLengths[id]) {
+                            ScriptRunner::intStack[isp++] = ScriptRunner::globalArrays[id][int1];
                             continue;
                         }
-                        throw new RuntimeException();
+                        throw jvm::RuntimeException();
                     }
                     if (opcode == 46) {
                         id = intOperands[pc];
                         isp -= 2;
-                        int1 = intStack[isp];
-                        if (int1 >= 0 && int1 < globalArrayLengths[id]) {
-                            globalArrays[id][int1] = intStack[isp + 1];
+                        int1 = ScriptRunner::intStack[isp];
+                        if (int1 >= 0 && int1 < ScriptRunner::globalArrayLengths[id]) {
+                            ScriptRunner::globalArrays[id][int1] = ScriptRunner::intStack[isp + 1];
                             continue;
                         }
-                        throw new RuntimeException();
+                        throw jvm::RuntimeException();
                     }
                     if (opcode == 47) {
-                        value = VarcDomain.varcstrs[intOperands[pc]];
-                        if (value == null) {
-                            value = VarpDomain.NULL_STRING;
+                        value = VarcDomain::varcstrs[intOperands[pc]];
+                        if (value == nullptr) {
+                            value = VarpDomain::NULL_STRING;
                         }
-                        stringStack[ssp++] = value;
+                        ScriptRunner::stringStack[ssp++] = value;
                         continue;
                     }
                     if (opcode == 48) {
                         id = intOperands[pc];
                         ssp--;
-                        VarcDomain.varcstrs[id] = stringStack[ssp];
-                        DelayedStateChange.setVarcStrClient(id);
+                        VarcDomain::varcstrs[id] = ScriptRunner::stringStack[ssp];
+                        DelayedStateChange::setVarcStrClient(id);
                         continue;
                     }
                     if (opcode == 51) {
-                        HashTable switchTable = script.switchTables[intOperands[pc]];
+                        jvm::Ref<HashTable> switchTable = script->switchTables[intOperands[pc]];
                         isp--;
-                        IntNode switchEntry = (IntNode) switchTable.get(intStack[isp]);
-                        if (switchEntry != null) {
-                            pc += switchEntry.value;
+                        jvm::Ref<IntNode> switchEntry = jvm::jcast<IntNode>(switchTable->get((jlong)ScriptRunner::intStack[isp]));
+                        if (switchEntry != nullptr) {
+                            pc += switchEntry->value;
                         }
                         continue;
                     }
                 }
-                boolean useActiveComponent1;
+                jboolean useActiveComponent1 = false;
                 useActiveComponent1 = intOperands[pc] == 1;
-                Component component;
-                int int2;
-                Component parentComponent;
-                int j;
-                Component targetComponent;
+                jvm::Ref<Component> component;
+                jint int2 = 0;
+                jvm::Ref<Component> parentComponent;
+                jint j = 0;
+                jvm::Ref<Component> targetComponent;
                 if (opcode < 300) {
                     if (opcode == 100) {
                         isp -= 3;
-                        int1 = intStack[isp];
-                        int3 = intStack[isp + 1];
-                        int2 = intStack[isp + 2];
+                        int1 = ScriptRunner::intStack[isp];
+                        int3 = ScriptRunner::intStack[isp + 1];
+                        int2 = ScriptRunner::intStack[isp + 2];
                         if (int3 != 0) {
-                            parentComponent = InterfaceList.getComponent(int1);
-                            if (parentComponent.createdComponents == null) {
-                                parentComponent.createdComponents = new Component[int2 + 1];
+                            parentComponent = InterfaceList::getComponent(int1);
+                            if (parentComponent->createdComponents == nullptr) {
+                                parentComponent->createdComponents = jvm::JArray<jvm::Ref<Component> >(int2 + 1);
                             }
-                            if (int2 >= parentComponent.createdComponents.length) {
-                                Component[] expandedArray = new Component[int2 + 1];
-                                for (j = 0; j < parentComponent.createdComponents.length; j++) {
-                                    expandedArray[j] = parentComponent.createdComponents[j];
+                            if (int2 >= parentComponent->createdComponents.length()) {
+                                jvm::JArray<jvm::Ref<Component> > expandedArray = jvm::JArray<jvm::Ref<Component> >(int2 + 1);
+                                for (j = 0; j < parentComponent->createdComponents.length(); j++) {
+                                    expandedArray[j] = parentComponent->createdComponents[j];
                                 }
-                                parentComponent.createdComponents = expandedArray;
+                                parentComponent->createdComponents = expandedArray;
                             }
-                            if (int2 > 0 && parentComponent.createdComponents[int2 - 1] == null) {
-                                throw new RuntimeException("Gap at:" + (int2 - 1));
+                            if (int2 > 0 && parentComponent->createdComponents[int2 - 1] == nullptr) {
+                                throw jvm::RuntimeException(jvm::String("Gap at:") + jvm::str((int2 - 1)));
                             }
-                            Component createdComponent = new Component();
-                            createdComponent.if3 = true;
-                            createdComponent.createdComponentId = int2;
-                            createdComponent.overlayer = createdComponent.id = parentComponent.id;
-                            createdComponent.type = int3;
-                            parentComponent.createdComponents[int2] = createdComponent;
+                            jvm::Ref<Component> createdComponent = jvm::jnew<Component>();
+                            createdComponent->if3 = true;
+                            createdComponent->createdComponentId = int2;
+                            createdComponent->overlayer = createdComponent->id = parentComponent->id;
+                            createdComponent->type = int3;
+                            parentComponent->createdComponents[int2] = createdComponent;
                             if (useActiveComponent1) {
-                                staticActiveComponent1 = createdComponent;
+                                ScriptRunner::staticActiveComponent1 = createdComponent;
                             } else {
-                                staticActiveComponent2 = createdComponent;
+                                ScriptRunner::staticActiveComponent2 = createdComponent;
                             }
-                            InterfaceList.redraw(parentComponent);
+                            InterfaceList::redraw(parentComponent);
                             continue;
                         }
-                        throw new RuntimeException();
+                        throw jvm::RuntimeException();
                     }
-                    Component ownerComponent;
+                    jvm::Ref<Component> ownerComponent;
                     if (opcode == 101) {
-                        component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
-                        if (component.createdComponentId == -1) {
+                        component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
+                        if (component->createdComponentId == -1) {
                             if (!useActiveComponent1) {
-                                throw new RuntimeException("Tried to cc_delete static active-component!");
+                                throw jvm::RuntimeException(jvm::String("Tried to cc_delete static active-component!"));
                             }
-                            throw new RuntimeException("Tried to .cc_delete static .active-component!");
+                            throw jvm::RuntimeException(jvm::String("Tried to .cc_delete static .active-component!"));
                         }
-                        ownerComponent = InterfaceList.getComponent(component.id);
-                        ownerComponent.createdComponents[component.createdComponentId] = null;
-                        InterfaceList.redraw(ownerComponent);
+                        ownerComponent = InterfaceList::getComponent(component->id);
+                        ownerComponent->createdComponents[component->createdComponentId] = nullptr;
+                        InterfaceList::redraw(ownerComponent);
                         continue;
                     }
                     if (opcode == 102) {
                         isp--;
-                        component = InterfaceList.getComponent(intStack[isp]);
-                        component.createdComponents = null;
-                        InterfaceList.redraw(component);
+                        component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                        component->createdComponents = nullptr;
+                        InterfaceList::redraw(component);
                         continue;
                     }
-                    if (opcode == Cs2Opcodes.setChild) {
+                    if (opcode == ScriptRunner::Cs2Opcodes::setChild) {
                         isp -= 2;
-                        int1 = intStack[isp];
-                        int3 = intStack[isp + 1];
-                        targetComponent = InterfaceList.getComponent(int1, int3);
-                        if (targetComponent != null && int3 != -1) {
-                            intStack[isp++] = 1;
+                        int1 = ScriptRunner::intStack[isp];
+                        int3 = ScriptRunner::intStack[isp + 1];
+                        targetComponent = InterfaceList::getComponent(int1, int3);
+                        if (targetComponent != nullptr && int3 != -1) {
+                            ScriptRunner::intStack[isp++] = 1;
                             if (useActiveComponent1) {
-                                staticActiveComponent1 = targetComponent;
+                                ScriptRunner::staticActiveComponent1 = targetComponent;
                             } else {
-                                staticActiveComponent2 = targetComponent;
+                                ScriptRunner::staticActiveComponent2 = targetComponent;
                             }
                             continue;
                         }
-                        intStack[isp++] = 0;
+                        ScriptRunner::intStack[isp++] = 0;
                         continue;
                     }
-                    if (opcode == Cs2Opcodes.setChild2) {
+                    if (opcode == ScriptRunner::Cs2Opcodes::setChild2) {
                         isp--;
-                        int1 = intStack[isp];
-                        ownerComponent = InterfaceList.getComponent(int1);
-                        if (ownerComponent == null) {
-                            intStack[isp++] = 0;
+                        int1 = ScriptRunner::intStack[isp];
+                        ownerComponent = InterfaceList::getComponent(int1);
+                        if (ownerComponent == nullptr) {
+                            ScriptRunner::intStack[isp++] = 0;
                         } else {
-                            intStack[isp++] = 1;
+                            ScriptRunner::intStack[isp++] = 1;
                             if (useActiveComponent1) {
-                                staticActiveComponent1 = ownerComponent;
+                                ScriptRunner::staticActiveComponent1 = ownerComponent;
                             } else {
-                                staticActiveComponent2 = ownerComponent;
+                                ScriptRunner::staticActiveComponent2 = ownerComponent;
                             }
                         }
                         continue;
                     }
                 } else {
-                    boolean boolResult;
+                    jboolean boolResult = false;
                     if (opcode < 500) {
-                        if (opcode == Cs2Opcodes.setBaseIdkit) {
+                        if (opcode == ScriptRunner::Cs2Opcodes::setBaseIdkit) {
                             isp -= 2;
-                            int3 = intStack[isp + 1];
-                            int1 = intStack[isp];
-                            for (int2 = 0; int2 < PlayerAppearance.MALE_FEATURES.length; int2++) {
-                                if (int1 == PlayerAppearance.MALE_FEATURES[int2]) {
-                                    PlayerList.self.appearance.setIdentikit(int2, int3);
-                                    continue nextOp;
+                            int3 = ScriptRunner::intStack[isp + 1];
+                            int1 = ScriptRunner::intStack[isp];
+                            for (int2 = 0; int2 < PlayerAppearance::MALE_FEATURES.length(); int2++) {
+                                if (int1 == PlayerAppearance::MALE_FEATURES[int2]) {
+                                    PlayerList::self->appearance->setIdentikit(int2, int3);
+                                    goto nextOp_continue1;
                                 }
                             }
                             int2 = 0;
                             while (true) {
-                                if (int2 >= PlayerAppearance.FEMALE_FEATURES.length) {
-                                    continue nextOp;
+                                if (int2 >= PlayerAppearance::FEMALE_FEATURES.length()) {
+                                    goto nextOp_continue1;
                                 }
-                                if (int1 == PlayerAppearance.FEMALE_FEATURES[int2]) {
-                                    PlayerList.self.appearance.setIdentikit(int2, int3);
-                                    continue nextOp;
+                                if (int1 == PlayerAppearance::FEMALE_FEATURES[int2]) {
+                                    PlayerList::self->appearance->setIdentikit(int2, int3);
+                                    goto nextOp_continue1;
                                 }
                                 int2++;
                             }
                         }
-                        if (opcode == Cs2Opcodes.setBaseColor) {
+                        if (opcode == ScriptRunner::Cs2Opcodes::setBaseColor) {
                             isp -= 2;
-                            int1 = intStack[isp];
-                            int3 = intStack[isp + 1];
-                            PlayerList.self.appearance.setColor(int1, int3);
+                            int1 = ScriptRunner::intStack[isp];
+                            int3 = ScriptRunner::intStack[isp + 1];
+                            PlayerList::self->appearance->setColor(int1, int3);
                             continue;
                         }
-                        if (opcode == Cs2Opcodes.setFemale) {
+                        if (opcode == ScriptRunner::Cs2Opcodes::setFemale) {
                             isp--;
-                            boolResult = intStack[isp] != 0;
-                            PlayerList.self.appearance.setGender(boolResult);
+                            boolResult = ScriptRunner::intStack[isp] != 0;
+                            PlayerList::self->appearance->setGender(boolResult);
                             continue;
                         }
                     } else {
-                        boolean boolValue;
-                        if ((opcode < 1000 || opcode >= 1100) && (opcode < 2000 || opcode >= 2100)) {
-                            JagString str1;
-                            if (opcode >= 1100 && opcode < 1200 || !(opcode < 2100 || opcode >= 2200)) {
+                        jboolean boolValue = false;
+                        if (((opcode < 1000) || (opcode >= 1100)) && ((opcode < 2000) || (opcode >= 2100))) {
+                            jvm::Ref<JagString> str1;
+                            if ((opcode >= 1100 && opcode < 1200) || !((opcode < 2100) || (opcode >= 2200))) {
                                 if (opcode < 2000) {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
                                 } else {
                                     opcode -= 1000;
                                     isp--;
-                                    component = InterfaceList.getComponent(intStack[isp]);
+                                    component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
                                 }
-                                if (opcode == Cs2Opcodes.setScrollPos) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setScrollPos) {
                                     isp -= 2;
-                                    component.scrollX = intStack[isp];
-                                    if (component.scrollX > component.scrollMaxH - component.width) {
-                                        component.scrollX = component.scrollMaxH - component.width;
+                                    component->scrollX = ScriptRunner::intStack[isp];
+                                    if (component->scrollX > component->scrollMaxH - component->width) {
+                                        component->scrollX = component->scrollMaxH - component->width;
                                     }
-                                    if (component.scrollX < 0) {
-                                        component.scrollX = 0;
+                                    if (component->scrollX < 0) {
+                                        component->scrollX = 0;
                                     }
-                                    component.scrollY = intStack[isp + 1];
-                                    if (component.scrollY > component.scrollMaxV - component.height) {
-                                        component.scrollY = component.scrollMaxV - component.height;
+                                    component->scrollY = ScriptRunner::intStack[isp + 1];
+                                    if (component->scrollY > component->scrollMaxV - component->height) {
+                                        component->scrollY = component->scrollMaxV - component->height;
                                     }
-                                    if (component.scrollY < 0) {
-                                        component.scrollY = 0;
+                                    if (component->scrollY < 0) {
+                                        component->scrollY = 0;
                                     }
-                                    InterfaceList.redraw(component);
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentScrollClient(component.id);
-                                    }
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.setRGB) {
-                                    isp--;
-                                    component.color = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentColorClient(component.id);
+                                    InterfaceList::redraw(component);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentScrollClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setFilled) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setRGB) {
                                     isp--;
-                                    component.filled = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.setTrans) {
-                                    isp--;
-                                    component.alpha = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.setLineWid) {
-                                    isp--;
-                                    component.lineWidth = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.setSprite) {
-                                    isp--;
-                                    component.spriteId = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.set2DAngle) {
-                                    isp--;
-                                    component.angle2d = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.setSpriteTiling) {
-                                    isp--;
-                                    component.spriteTiling = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
-                                    continue;
-                                }
-                                if (opcode == Cs2Opcodes.setModel) {
-                                    component.modelType = 1;
-                                    isp--;
-                                    component.modelId = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelClient(component.id);
+                                    component->color = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentColorClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.set3DRotation) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setFilled) {
+                                    isp--;
+                                    component->filled = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::setTrans) {
+                                    isp--;
+                                    component->alpha = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::setLineWid) {
+                                    isp--;
+                                    component->lineWidth = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::setSprite) {
+                                    isp--;
+                                    component->spriteId = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::set2DAngle) {
+                                    isp--;
+                                    component->angle2d = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::setSpriteTiling) {
+                                    isp--;
+                                    component->spriteTiling = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::setModel) {
+                                    component->modelType = 1;
+                                    isp--;
+                                    component->modelId = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelClient(component->id);
+                                    }
+                                    continue;
+                                }
+                                if (opcode == ScriptRunner::Cs2Opcodes::set3DRotation) {
                                     isp -= 6;
-                                    component.modelXOffset = intStack[isp];
-                                    component.modelZOffset = intStack[isp + 1];
-                                    component.modelXAngle = intStack[isp + 2];
-                                    component.modelYAngle = intStack[isp + 3];
-                                    component.modelYOffset = intStack[isp + 4];
-                                    component.modelZoom = intStack[isp + 5];
-                                    InterfaceList.redraw(component);
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelAngleClient(component.id);
-                                        DelayedStateChange.setComponentModelOffsetClient(component.id);
+                                    component->modelXOffset = ScriptRunner::intStack[isp];
+                                    component->modelZOffset = ScriptRunner::intStack[isp + 1];
+                                    component->modelXAngle = ScriptRunner::intStack[isp + 2];
+                                    component->modelYAngle = ScriptRunner::intStack[isp + 3];
+                                    component->modelYOffset = ScriptRunner::intStack[isp + 4];
+                                    component->modelZoom = ScriptRunner::intStack[isp + 5];
+                                    InterfaceList::redraw(component);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelAngleClient(component->id);
+                                        DelayedStateChange::setComponentModelOffsetClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setAnimation) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setAnimation) {
                                     isp--;
-                                    int3 = intStack[isp];
-                                    if (component.modelSeqId != int3) {
-                                        component.modelSeqId = int3;
-                                        component.seqFrame = 0;
-                                        component.seqCycle = 0;
-                                        component.seqNextFrame = 1;
-                                        InterfaceList.redraw(component);
+                                    int3 = ScriptRunner::intStack[isp];
+                                    if (component->modelSeqId != int3) {
+                                        component->modelSeqId = int3;
+                                        component->seqFrame = 0;
+                                        component->seqCycle = 0;
+                                        component->seqNextFrame = 1;
+                                        InterfaceList::redraw(component);
                                     }
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentAnimClient(component.id);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentAnimClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setModelOrthog) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setModelOrthog) {
                                     isp--;
-                                    component.modelOrtho = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
+                                    component->modelOrtho = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setText) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setText) {
                                     ssp--;
-                                    str1 = stringStack[ssp];
-                                    if (!str1.strEquals(component.text)) {
-                                        component.text = str1;
-                                        InterfaceList.redraw(component);
+                                    str1 = ScriptRunner::stringStack[ssp];
+                                    if (!str1->strEquals(component->text)) {
+                                        component->text = str1;
+                                        InterfaceList::redraw(component);
                                     }
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentTextClient(component.id);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentTextClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setFont) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setFont) {
                                     isp--;
-                                    component.font = intStack[isp];
-                                    InterfaceList.redraw(component);
+                                    component->font = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setTextAlignment) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setTextAlignment) {
                                     isp -= 3;
-                                    component.halign = intStack[isp];
-                                    component.valign = intStack[isp + 1];
-                                    component.vpadding = intStack[isp + 2];
-                                    InterfaceList.redraw(component);
+                                    component->halign = ScriptRunner::intStack[isp];
+                                    component->valign = ScriptRunner::intStack[isp + 1];
+                                    component->vpadding = ScriptRunner::intStack[isp + 2];
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setTextAntiMacro) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setTextAntiMacro) {
                                     isp--;
-                                    component.shadowed = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
+                                    component->shadowed = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setOutlineThickness) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setOutlineThickness) {
                                     isp--;
-                                    component.outlineThickness = intStack[isp];
-                                    InterfaceList.redraw(component);
+                                    component->outlineThickness = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setShadowColor) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setShadowColor) {
                                     isp--;
-                                    component.shadowColor = intStack[isp];
-                                    InterfaceList.redraw(component);
+                                    component->shadowColor = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setVFlip) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setVFlip) {
                                     isp--;
-                                    component.vFlip = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
+                                    component->vFlip = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setHFlip) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setHFlip) {
                                     isp--;
-                                    component.hFlip = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
+                                    component->hFlip = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setScrollMax) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setScrollMax) {
                                     isp -= 2;
-                                    component.scrollMaxH = intStack[isp];
-                                    component.scrollMaxV = intStack[isp + 1];
-                                    InterfaceList.redraw(component);
-                                    if (component.type == 0) {
-                                        InterfaceList.layoutComponent(component, false);
+                                    component->scrollMaxH = ScriptRunner::intStack[isp];
+                                    component->scrollMaxV = ScriptRunner::intStack[isp + 1];
+                                    InterfaceList::redraw(component);
+                                    if (component->type == 0) {
+                                        InterfaceList::layoutComponent(component, false);
                                     }
                                     continue;
                                 }
                                 if (opcode == 1121) {
                                     isp -= 2;
-                                    component.modelViewAngle = (short) intStack[isp];
-                                    component.modelNearClip = (short) intStack[isp + 1];
-                                    InterfaceList.redraw(component);
+                                    component->modelViewAngle = (jshort)ScriptRunner::intStack[isp];
+                                    component->modelNearClip = (jshort)ScriptRunner::intStack[isp + 1];
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setAlpha) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setAlpha) {
                                     isp--;
-                                    component.hasAlpha = intStack[isp] == 1;
-                                    InterfaceList.redraw(component);
+                                    component->hasAlpha = ScriptRunner::intStack[isp] == 1;
+                                    InterfaceList::redraw(component);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.set3DViewDistance) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::set3DViewDistance) {
                                     isp--;
-                                    component.modelZoom = intStack[isp];
-                                    InterfaceList.redraw(component);
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelAngleClient(component.id);
+                                    component->modelZoom = ScriptRunner::intStack[isp];
+                                    InterfaceList::redraw(component);
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelAngleClient(component->id);
                                     }
                                     continue;
                                 }
-                            } else if (opcode >= 1200 && opcode < 1300 || !(opcode < 2200 || opcode >= 2300)) {
+                            } else if ((opcode >= 1200 && opcode < 1300) || !((opcode < 2200) || (opcode >= 2300))) {
                                 if (opcode < 2000) {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
                                 } else {
                                     isp--;
-                                    component = InterfaceList.getComponent(intStack[isp]);
+                                    component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
                                     opcode -= 1000;
                                 }
-                                InterfaceList.redraw(component);
-                                if (opcode == Cs2Opcodes.setItem || opcode == Cs2Opcodes.setItemNoNum) {
+                                InterfaceList::redraw(component);
+                                if ((opcode == ScriptRunner::Cs2Opcodes::setItem) || (opcode == ScriptRunner::Cs2Opcodes::setItemNoNum)) {
                                     isp -= 2;
-                                    int2 = intStack[isp + 1];
-                                    int3 = intStack[isp];
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentObjClient(component.id);
-                                        DelayedStateChange.setComponentModelAngleClient(component.id);
-                                        DelayedStateChange.setComponentModelOffsetClient(component.id);
+                                    int2 = ScriptRunner::intStack[isp + 1];
+                                    int3 = ScriptRunner::intStack[isp];
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentObjClient(component->id);
+                                        DelayedStateChange::setComponentModelAngleClient(component->id);
+                                        DelayedStateChange::setComponentModelOffsetClient(component->id);
                                     }
                                     if (int3 == -1) {
-                                        component.modelId = -1;
-                                        component.modelType = 1;
-                                        component.objId = -1;
+                                        component->modelId = -1;
+                                        component->modelType = 1;
+                                        component->objId = -1;
                                     } else {
-                                        component.objId = int3;
-                                        component.objCount = int2;
-                                        ObjType objType = ObjTypeList.get(int3);
-                                        component.modelYOffset = objType.zAngle2D;
-                                        component.modelXOffset = objType.xOffset2D;
-                                        component.modelXAngle = objType.xAngle2D;
-                                        component.modelZOffset = objType.yOffset2D;
-                                        component.modelYAngle = objType.yAngle2D;
-                                        component.modelZoom = objType.zoom2d;
-                                        if (component.modelViewportWidth > 0) {
-                                            component.modelZoom = component.modelZoom * 32 / component.modelViewportWidth;
-                                        } else if (component.baseWidth > 0) {
-                                            component.modelZoom = component.modelZoom * 32 / component.baseWidth;
+                                        component->objId = int3;
+                                        component->objCount = int2;
+                                        jvm::Ref<ObjType> objType = ObjTypeList::get(int3);
+                                        component->modelYOffset = objType->zAngle2D;
+                                        component->modelXOffset = objType->xOffset2D;
+                                        component->modelXAngle = objType->xAngle2D;
+                                        component->modelZOffset = objType->yOffset2D;
+                                        component->modelYAngle = objType->yAngle2D;
+                                        component->modelZoom = objType->zoom2d;
+                                        if (component->modelViewportWidth > 0) {
+                                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->modelViewportWidth);
+                                        } else if (component->baseWidth > 0) {
+                                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->baseWidth);
                                         }
-                                        component.objDrawText = opcode != Cs2Opcodes.setItemNoNum;
+                                        component->objDrawText = opcode != ScriptRunner::Cs2Opcodes::setItemNoNum;
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setNpcHead) {
-                                    component.modelType = 2;
+                                if (opcode == ScriptRunner::Cs2Opcodes::setNpcHead) {
+                                    component->modelType = 2;
                                     isp--;
-                                    component.modelId = intStack[isp];
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelClient(component.id);
+                                    component->modelId = ScriptRunner::intStack[isp];
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelClient(component->id);
                                     }
                                     continue;
                                 }
                                 if (opcode == 1202) {
-                                    component.modelType = 3;
-                                    component.modelId = PlayerList.self.appearance.getAppearanceHash();
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelClient(component.id);
+                                    component->modelType = 3;
+                                    component->modelId = PlayerList::self->appearance->getAppearanceHash();
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setPlayerHead) {
-                                    component.modelType = 6;
+                                if (opcode == ScriptRunner::Cs2Opcodes::setPlayerHead) {
+                                    component->modelType = 6;
                                     isp--;
-                                    component.modelId = intStack[isp];
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelClient(component.id);
+                                    component->modelId = ScriptRunner::intStack[isp];
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelClient(component->id);
                                     }
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setPlayerFull) {
-                                    component.modelType = 5;
+                                if (opcode == ScriptRunner::Cs2Opcodes::setPlayerFull) {
+                                    component->modelType = 5;
                                     isp--;
-                                    component.modelId = intStack[isp];
-                                    if (component.createdComponentId == -1) {
-                                        DelayedStateChange.setComponentModelClient(component.id);
+                                    component->modelId = ScriptRunner::intStack[isp];
+                                    if (component->createdComponentId == -1) {
+                                        DelayedStateChange::setComponentModelClient(component->id);
                                     }
                                     continue;
                                 }
-                            } else if (opcode >= 1300 && opcode < 1400 || opcode >= 2300 && opcode < 2400) {
+                            } else if ((opcode >= 1300 && opcode < 1400) || (opcode >= 2300 && opcode < 2400)) {
                                 if (opcode >= 2000) {
                                     isp--;
-                                    component = InterfaceList.getComponent(intStack[isp]);
+                                    component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
                                     opcode -= 1000;
                                 } else {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
                                 }
-                                if (opcode == Cs2Opcodes.setContextMenuOption) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setContextMenuOption) {
                                     isp--;
-                                    int3 = intStack[isp] - 1;
+                                    int3 = ScriptRunner::intStack[isp] - 1;
                                     if (int3 >= 0 && int3 <= 9) {
                                         ssp--;
-                                        component.setOp(stringStack[ssp], int3);
+                                        component->setOp(ScriptRunner::stringStack[ssp], int3);
                                         continue;
                                     }
                                     ssp--;
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setDraggable) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setDraggable) {
                                     isp -= 2;
-                                    int2 = intStack[isp + 1];
-                                    int3 = intStack[isp];
-                                    component.dragParent = InterfaceList.getComponent(int3, int2);
+                                    int2 = ScriptRunner::intStack[isp + 1];
+                                    int3 = ScriptRunner::intStack[isp];
+                                    component->dragParent = InterfaceList::getComponent(int3, int2);
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setDragRenderBehaviour) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setDragRenderBehaviour) {
                                     isp--;
-                                    component.dragRenderBehavior = intStack[isp] == 1;
+                                    component->dragRenderBehavior = ScriptRunner::intStack[isp] == 1;
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setDragDeadZone) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setDragDeadZone) {
                                     isp--;
-                                    component.dragDeadzone = intStack[isp];
+                                    component->dragDeadzone = ScriptRunner::intStack[isp];
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setDragDeadTime) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setDragDeadTime) {
                                     isp--;
-                                    component.dragDeadtime = intStack[isp];
+                                    component->dragDeadtime = ScriptRunner::intStack[isp];
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setOptionBase) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setOptionBase) {
                                     ssp--;
-                                    component.optionBase = stringStack[ssp];
+                                    component->optionBase = ScriptRunner::stringStack[ssp];
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setTargetVerb) {
+                                if (opcode == ScriptRunner::Cs2Opcodes::setTargetVerb) {
                                     ssp--;
-                                    component.optionCircumfix = stringStack[ssp];
+                                    component->optionCircumfix = ScriptRunner::stringStack[ssp];
                                     continue;
                                 }
-                                if (opcode == Cs2Opcodes.setNoOptions) {
-                                    component.ops = null;
+                                if (opcode == ScriptRunner::Cs2Opcodes::setNoOptions) {
+                                    component->ops = nullptr;
                                     continue;
                                 }
                                 if (opcode == 1308) {
                                     isp--;
-                                    component.defaultTargetCursor = intStack[isp];
+                                    component->defaultTargetCursor = ScriptRunner::intStack[isp];
                                     isp--;
-                                    component.targetCursor = intStack[isp];
+                                    component->targetCursor = ScriptRunner::intStack[isp];
                                     continue;
                                 }
                                 if (opcode == 1309) {
                                     isp--;
-                                    int3 = intStack[isp];
+                                    int3 = ScriptRunner::intStack[isp];
                                     isp--;
-                                    int2 = intStack[isp];
+                                    int2 = ScriptRunner::intStack[isp];
                                     if (int2 >= 1 && int2 <= 10) {
-                                        component.setDragTarget(int2 - 1, int3);
+                                        component->setDragTarget(int2 - 1, int3);
                                     }
                                     continue;
                                 }
                             } else {
-                                int c;
-                                if (opcode >= 1400 && opcode < 1500 || opcode >= 2400 && opcode < 2500) {
+                                jint c = 0;
+                                if ((opcode >= 1400 && opcode < 1500) || (opcode >= 2400 && opcode < 2500)) {
                                     if (opcode < 2000) {
-                                        component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
+                                        component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
                                     } else {
                                         opcode -= 1000;
                                         isp--;
-                                        component = InterfaceList.getComponent(intStack[isp]);
+                                        component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
                                     }
-                                    int[] triggers = null;
+                                    jvm::JArray<jint> triggers = nullptr;
                                     ssp--;
-                                    str1 = stringStack[ssp];
-                                    if (str1.length() > 0 && str1.charAt(str1.length() - 1) == 89) {
+                                    str1 = ScriptRunner::stringStack[ssp];
+                                    if (str1->length() > 0 && str1->charAt(str1->length() - 1) == 89) {
                                         isp--;
-                                        argIndex = intStack[isp];
+                                        argIndex = ScriptRunner::intStack[isp];
                                         if (argIndex > 0) {
-                                            triggers = new int[argIndex];
+                                            triggers = jvm::JArray<jint>(argIndex);
                                             while (argIndex-- > 0) {
                                                 isp--;
-                                                triggers[argIndex] = intStack[isp];
+                                                triggers[argIndex] = ScriptRunner::intStack[isp];
                                             }
                                         }
-                                        str1 = str1.substring(str1.length() - 1, 0);
+                                        str1 = str1->substring(str1->length() - 1, 0);
                                     }
-                                    Object[] hookArgs = new Object[str1.length() + 1];
-                                    for (c = hookArgs.length - 1; c >= 1; c--) {
-                                        if (str1.charAt(c - 1) == 115) {
+                                    jvm::JArray<jvm::Ref<jvm::JObject> > hookArgs = jvm::JArray<jvm::Ref<jvm::JObject> >(str1->length() + 1);
+                                    for (c = hookArgs.length() - 1; c >= 1; c--) {
+                                        if (str1->charAt(c - 1) == 115) {
                                             ssp--;
-                                            hookArgs[c] = stringStack[ssp];
+                                            hookArgs[c] = ScriptRunner::stringStack[ssp];
                                         } else {
                                             isp--;
-                                            hookArgs[c] = intStack[isp];
+                                            hookArgs[c] = jvm::Ref<jvm::JObject>(jvm::boxInt(ScriptRunner::intStack[isp]));
                                         }
                                     }
                                     isp--;
-                                    c = intStack[isp];
+                                    c = ScriptRunner::intStack[isp];
                                     if (c == -1) {
-                                        hookArgs = null;
+                                        hookArgs = nullptr;
                                     } else {
-                                        hookArgs[0] = c;
+                                        hookArgs[0] = jvm::Ref<jvm::JObject>(jvm::boxInt(c));
                                     }
-                                    component.hasEventHandlers = true;
-                                    if (opcode == Cs2Opcodes.hookMousePress) {
-                                        component.onClickRepeat = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookDraggedOver) {
-                                        component.onHold = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMouseRelease) {
-                                        component.onRelease = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMouseEnter) {
-                                        component.onMouseOver = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMouseExit) {
-                                        component.onMouseLeave = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookDragStart) {
-                                        component.onDragStart = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookUseWith) {
-                                        component.onUseWith = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookVARP) {
-                                        component.varpTriggers = triggers;
-                                        component.onVarpTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookFrame) {
-                                        component.onTimer = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookOptionClick) {
-                                        component.onOptionClick = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookDragRelease) {
-                                        component.onDragRelease = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookDrag) {
-                                        component.onDrag = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMouseHover) {
-                                        component.onMouseRepeat = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookContainer) {
-                                        component.inventoryTriggers = triggers;
-                                        component.onInvTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookSkill) {
-                                        component.statTriggers = triggers;
-                                        component.onStatTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookOnUse) {
-                                        component.onUse = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookScroll) {
-                                        component.onScroll = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMsg) {
-                                        component.onMsg = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookKey) {
-                                        component.onKey = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookFriendList) {
-                                        component.onFriendTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookClanList) {
-                                        component.onClanTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMiscData) {
-                                        component.onMiscTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookDialogAbort) {
-                                        component.onDialogAbort = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookWidgetsOpenClose) {
-                                        component.onWidgetsOpenClose = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookGEUpdate) { // if_setonstocktransmit
-                                        component.onStockTransmit = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookMinimapUnlock) {
-                                        component.onMinimapUnlock = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookResize) {
-                                        component.onResize = hookArgs;
-                                    } else if (opcode == Cs2Opcodes.hookVARC) {
-                                        component.onVarcTransmit = hookArgs;
-                                        component.varcTriggers = triggers;
-                                    } else if (opcode == Cs2Opcodes.hookSTRING) {
-                                        component.varcstrTriggers = triggers;
-                                        component.onVarcstrTransmit = hookArgs;
+                                    component->hasEventHandlers = true;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::hookMousePress) {
+                                        component->onClickRepeat = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookDraggedOver) {
+                                        component->onHold = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMouseRelease) {
+                                        component->onRelease = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMouseEnter) {
+                                        component->onMouseOver = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMouseExit) {
+                                        component->onMouseLeave = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookDragStart) {
+                                        component->onDragStart = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookUseWith) {
+                                        component->onUseWith = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookVARP) {
+                                        component->varpTriggers = triggers;
+                                        component->onVarpTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookFrame) {
+                                        component->onTimer = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookOptionClick) {
+                                        component->onOptionClick = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookDragRelease) {
+                                        component->onDragRelease = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookDrag) {
+                                        component->onDrag = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMouseHover) {
+                                        component->onMouseRepeat = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookContainer) {
+                                        component->inventoryTriggers = triggers;
+                                        component->onInvTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookSkill) {
+                                        component->statTriggers = triggers;
+                                        component->onStatTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookOnUse) {
+                                        component->onUse = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookScroll) {
+                                        component->onScroll = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMsg) {
+                                        component->onMsg = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookKey) {
+                                        component->onKey = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookFriendList) {
+                                        component->onFriendTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookClanList) {
+                                        component->onClanTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMiscData) {
+                                        component->onMiscTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookDialogAbort) {
+                                        component->onDialogAbort = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookWidgetsOpenClose) {
+                                        component->onWidgetsOpenClose = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookGEUpdate) {
+                                        component->onStockTransmit = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookMinimapUnlock) {
+                                        component->onMinimapUnlock = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookResize) {
+                                        component->onResize = hookArgs;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookVARC) {
+                                        component->onVarcTransmit = hookArgs;
+                                        component->varcTriggers = triggers;
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::hookSTRING) {
+                                        component->varcstrTriggers = triggers;
+                                        component->onVarcstrTransmit = hookArgs;
                                     }
                                     continue;
                                 }
                                 if (opcode < 1600) {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
-                                    if (opcode == Cs2Opcodes.getX) {
-                                        intStack[isp++] = component.x;
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getX) {
+                                        ScriptRunner::intStack[isp++] = component->x;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getY) {
-                                        intStack[isp++] = component.y;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getY) {
+                                        ScriptRunner::intStack[isp++] = component->y;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getWidth) {
-                                        intStack[isp++] = component.width;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getWidth) {
+                                        ScriptRunner::intStack[isp++] = component->width;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getHeight) {
-                                        intStack[isp++] = component.height;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getHeight) {
+                                        ScriptRunner::intStack[isp++] = component->height;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getHidden) {
-                                        intStack[isp++] = component.hidden ? 1 : 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getHidden) {
+                                        ScriptRunner::intStack[isp++] = component->hidden ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getLayer) {
-                                        intStack[isp++] = component.overlayer;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getLayer) {
+                                        ScriptRunner::intStack[isp++] = component->overlayer;
                                         continue;
                                     }
                                 } else if (opcode < 1700) {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
-                                    if (opcode == Cs2Opcodes.getScrollX) {
-                                        intStack[isp++] = component.scrollX;
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollX) {
+                                        ScriptRunner::intStack[isp++] = component->scrollX;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getScrollY) {
-                                        intStack[isp++] = component.scrollY;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollY) {
+                                        ScriptRunner::intStack[isp++] = component->scrollY;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getText) {
-                                        stringStack[ssp++] = component.text;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getText) {
+                                        ScriptRunner::stringStack[ssp++] = component->text;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getScrollMaxH) {
-                                        intStack[isp++] = component.scrollMaxH;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollMaxH) {
+                                        ScriptRunner::intStack[isp++] = component->scrollMaxH;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getScrollMaxV) {
-                                        intStack[isp++] = component.scrollMaxV;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollMaxV) {
+                                        ScriptRunner::intStack[isp++] = component->scrollMaxV;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.get3DDistance) {
-                                        intStack[isp++] = component.modelZoom;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::get3DDistance) {
+                                        ScriptRunner::intStack[isp++] = component->modelZoom;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRotateX) {
-                                        intStack[isp++] = component.modelXAngle;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRotateX) {
+                                        ScriptRunner::intStack[isp++] = component->modelXAngle;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRotateZ) {
-                                        intStack[isp++] = component.modelYOffset;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRotateZ) {
+                                        ScriptRunner::intStack[isp++] = component->modelYOffset;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRotateY) {
-                                        intStack[isp++] = component.modelYAngle;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRotateY) {
+                                        ScriptRunner::intStack[isp++] = component->modelYAngle;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getAlpha) {
-                                        intStack[isp++] = component.alpha;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getAlpha) {
+                                        ScriptRunner::intStack[isp++] = component->alpha;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getModelXOffset) {
-                                        intStack[isp++] = component.modelXOffset;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getModelXOffset) {
+                                        ScriptRunner::intStack[isp++] = component->modelXOffset;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getModelYOffset) {
-                                        intStack[isp++] = component.modelZOffset;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getModelYOffset) {
+                                        ScriptRunner::intStack[isp++] = component->modelZOffset;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getSpriteId) {
-                                        intStack[isp++] = component.spriteId;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getSpriteId) {
+                                        ScriptRunner::intStack[isp++] = component->spriteId;
                                         continue;
                                     }
                                 } else if (opcode < 1800) {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
-                                    if (opcode == Cs2Opcodes.getItemId) {
-                                        intStack[isp++] = component.objId;
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemId) {
+                                        ScriptRunner::intStack[isp++] = component->objId;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemAmt) {
-                                        if (component.objId == -1) {
-                                            intStack[isp++] = 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemAmt) {
+                                        if (component->objId == -1) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = component.objCount;
+                                            ScriptRunner::intStack[isp++] = component->objCount;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getChildId) {
-                                        intStack[isp++] = component.createdComponentId;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getChildId) {
+                                        ScriptRunner::intStack[isp++] = component->createdComponentId;
                                         continue;
                                     }
                                 } else if (opcode < 1900) {
-                                    component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
-                                    if (opcode == Cs2Opcodes.getTargetMask) {
-                                        intStack[isp++] = InterfaceList.getServerActiveProperties(component).getTargetMask();
+                                    component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getTargetMask) {
+                                        [&]() -> jint { jvm::JArray<jint> seq3 = ScriptRunner::intStack; jint seq4 = isp++; return seq3[seq4] = InterfaceList::getServerActiveProperties(component)->getTargetMask(); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getOption) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getOption) {
                                         isp--;
-                                        int3 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp];
                                         int3--;
-                                        if (component.ops != null && int3 < component.ops.length && component.ops[int3] != null) {
-                                            stringStack[ssp++] = component.ops[int3];
+                                        if (component->ops != nullptr && int3 < component->ops.length() && component->ops[int3] != nullptr) {
+                                            ScriptRunner::stringStack[ssp++] = component->ops[int3];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getOptionBase) {
-                                        if (component.optionBase == null) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getOptionBase) {
+                                        if (component->optionBase == nullptr) {
+                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         } else {
-                                            stringStack[ssp++] = component.optionBase;
+                                            ScriptRunner::stringStack[ssp++] = component->optionBase;
                                         }
                                         continue;
                                     }
                                 } else if (opcode < 2600) {
                                     isp--;
-                                    component = InterfaceList.getComponent(intStack[isp]);
-                                    if (opcode == Cs2Opcodes.getX2) {
-                                        intStack[isp++] = component.x;
+                                    component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getX2) {
+                                        ScriptRunner::intStack[isp++] = component->x;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getY2) {
-                                        intStack[isp++] = component.y;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getY2) {
+                                        ScriptRunner::intStack[isp++] = component->y;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getWidth2) {
-                                        intStack[isp++] = component.width;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getWidth2) {
+                                        ScriptRunner::intStack[isp++] = component->width;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getHeight2) {
-                                        intStack[isp++] = component.height;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getHeight2) {
+                                        ScriptRunner::intStack[isp++] = component->height;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isHidden2) {
-                                        intStack[isp++] = component.hidden ? 1 : 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isHidden2) {
+                                        ScriptRunner::intStack[isp++] = component->hidden ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getLayer2) {
-                                        intStack[isp++] = component.overlayer;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getLayer2) {
+                                        ScriptRunner::intStack[isp++] = component->overlayer;
                                         continue;
                                     }
                                 } else if (opcode < 2700) {
                                     isp--;
-                                    component = InterfaceList.getComponent(intStack[isp]);
-                                    if (opcode == Cs2Opcodes.getScrollX2) {
-                                        intStack[isp++] = component.scrollX;
+                                    component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollX2) {
+                                        ScriptRunner::intStack[isp++] = component->scrollX;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getScrollY2) {
-                                        intStack[isp++] = component.scrollY;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollY2) {
+                                        ScriptRunner::intStack[isp++] = component->scrollY;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getText2) {
-                                        stringStack[ssp++] = component.text;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getText2) {
+                                        ScriptRunner::stringStack[ssp++] = component->text;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getScrollMaxH2) {
-                                        intStack[isp++] = component.scrollMaxH;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollMaxH2) {
+                                        ScriptRunner::intStack[isp++] = component->scrollMaxH;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getScrollMaxV2) {
-                                        intStack[isp++] = component.scrollMaxV;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getScrollMaxV2) {
+                                        ScriptRunner::intStack[isp++] = component->scrollMaxV;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.get3DDistance2) {
-                                        intStack[isp++] = component.modelZoom;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::get3DDistance2) {
+                                        ScriptRunner::intStack[isp++] = component->modelZoom;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRotateX2) {
-                                        intStack[isp++] = component.modelXAngle;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRotateX2) {
+                                        ScriptRunner::intStack[isp++] = component->modelXAngle;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRotateZ2) {
-                                        intStack[isp++] = component.modelYOffset;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRotateZ2) {
+                                        ScriptRunner::intStack[isp++] = component->modelYOffset;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRotateY2) {
-                                        intStack[isp++] = component.modelYAngle;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRotateY2) {
+                                        ScriptRunner::intStack[isp++] = component->modelYAngle;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getAlpha2) {
-                                        intStack[isp++] = component.alpha;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getAlpha2) {
+                                        ScriptRunner::intStack[isp++] = component->alpha;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getModelXOffset2) {
-                                        intStack[isp++] = component.modelXOffset;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getModelXOffset2) {
+                                        ScriptRunner::intStack[isp++] = component->modelXOffset;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getModelYOffset2) {
-                                        intStack[isp++] = component.modelZOffset;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getModelYOffset2) {
+                                        ScriptRunner::intStack[isp++] = component->modelZOffset;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getSpriteId2) {
-                                        intStack[isp++] = component.spriteId;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getSpriteId2) {
+                                        ScriptRunner::intStack[isp++] = component->spriteId;
                                         continue;
                                     }
                                 } else if (opcode < 2800) {
-                                    if (opcode == Cs2Opcodes.getItemId2) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemId2) {
                                         isp--;
-                                        component = InterfaceList.getComponent(intStack[isp]);
-                                        intStack[isp++] = component.objId;
+                                        component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                                        ScriptRunner::intStack[isp++] = component->objId;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemAmt2) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemAmt2) {
                                         isp--;
-                                        component = InterfaceList.getComponent(intStack[isp]);
-                                        if (component.objId == -1) {
-                                            intStack[isp++] = 0;
+                                        component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                                        if (component->objId == -1) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = component.objCount;
+                                            ScriptRunner::intStack[isp++] = component->objCount;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.hasChild) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::hasChild) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        ComponentPointer componentPointer = (ComponentPointer) InterfaceList.openInterfaces.get(int1);
-                                        if (componentPointer == null) {
-                                            intStack[isp++] = 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        jvm::Ref<ComponentPointer> componentPointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((jlong)int1));
+                                        if (componentPointer == nullptr) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = 1;
+                                            ScriptRunner::intStack[isp++] = 1;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.nextChild) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::nextChild) {
                                         isp--;
-                                        component = InterfaceList.getComponent(intStack[isp]);
-                                        if (component.createdComponents == null) {
-                                            intStack[isp++] = 0;
+                                        component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                                        if (component->createdComponents == nullptr) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                             continue;
                                         }
-                                        int3 = component.createdComponents.length;
-                                        for (int2 = 0; int2 < component.createdComponents.length; int2++) {
-                                            if (component.createdComponents[int2] == null) {
+                                        int3 = component->createdComponents.length();
+                                        for (int2 = 0; int2 < component->createdComponents.length(); int2++) {
+                                            if (component->createdComponents[int2] == nullptr) {
                                                 int3 = int2;
                                                 break;
                                             }
                                         }
-                                        intStack[isp++] = int3;
+                                        ScriptRunner::intStack[isp++] = int3;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.hasChildModal || opcode == Cs2Opcodes.hasChildOverlay) {
+                                    if ((opcode == ScriptRunner::Cs2Opcodes::hasChildModal) || (opcode == ScriptRunner::Cs2Opcodes::hasChildOverlay)) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        ComponentPointer componentPointer2 = (ComponentPointer) InterfaceList.openInterfaces.get(int1);
-                                        if (componentPointer2 != null && componentPointer2.interfaceId == int3) {
-                                            intStack[isp++] = 1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        jvm::Ref<ComponentPointer> componentPointer2 = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((jlong)int1));
+                                        if (componentPointer2 != nullptr && componentPointer2->interfaceId == int3) {
+                                            ScriptRunner::intStack[isp++] = 1;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
                                 } else if (opcode < 2900) {
                                     isp--;
-                                    component = InterfaceList.getComponent(intStack[isp]);
-                                    if (opcode == Cs2Opcodes.getTargetMask2) {
-                                        intStack[isp++] = InterfaceList.getServerActiveProperties(component).getTargetMask();
+                                    component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getTargetMask2) {
+                                        [&]() -> jint { jvm::JArray<jint> seq5 = ScriptRunner::intStack; jint seq6 = isp++; return seq5[seq6] = InterfaceList::getServerActiveProperties(component)->getTargetMask(); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getOption2) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getOption2) {
                                         isp--;
-                                        int3 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp];
                                         int3--;
-                                        if (component.ops != null && component.ops.length > int3 && component.ops[int3] != null) {
-                                            stringStack[ssp++] = component.ops[int3];
+                                        if (component->ops != nullptr && component->ops.length() > int3 && component->ops[int3] != nullptr) {
+                                            ScriptRunner::stringStack[ssp++] = component->ops[int3];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getOptionBase2) {
-                                        if (component.optionBase == null) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getOptionBase2) {
+                                        if (component->optionBase == nullptr) {
+                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         } else {
-                                            stringStack[ssp++] = component.optionBase;
+                                            ScriptRunner::stringStack[ssp++] = component->optionBase;
                                         }
                                         continue;
                                     }
                                 } else if (opcode < 3200) {
-                                    if (opcode == Cs2Opcodes.msg) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::msg) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        Chat.add(EMPTY_STRING, 0, string);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        Chat::add(ScriptRunner::EMPTY_STRING, 0, string);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.animateSelf) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::animateSelf) {
                                         isp -= 2;
-                                        Player.animate(intStack[isp + 1], intStack[isp], PlayerList.self);
+                                        Player::animate(ScriptRunner::intStack[isp + 1], ScriptRunner::intStack[isp], PlayerList::self);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.sendCloseWidgetPacket) {
-                                        ClientProt.closeWidget();
+                                    if (opcode == ScriptRunner::Cs2Opcodes::sendCloseWidgetPacket) {
+                                        ClientProt::closeWidget();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.sendIntegerInput) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::sendIntegerInput) {
                                         ssp--;
-                                        string = stringStack[ssp];
+                                        string = ScriptRunner::stringStack[ssp];
                                         int3 = 0;
-                                        if (string.isInt()) {
-                                            int3 = string.parseInt();
+                                        if (string->isInt()) {
+                                            int3 = string->parseInt();
                                         }
-                                        Protocol.outboundBuffer.p1isaac(ClientProt.RESUME_P_COUNTDIALOG);
-                                        Protocol.outboundBuffer.p4(int3);
+                                        Protocol::outboundBuffer->p1isaac(ClientProt::RESUME_P_COUNTDIALOG);
+                                        Protocol::outboundBuffer->p4(int3);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.sendNameInput) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::sendNameInput) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        Protocol.outboundBuffer.p1isaac(ClientProt.RESUME_P_NAMEDIALOG);
-                                        Protocol.outboundBuffer.p8(string.encode37());
+                                        string = ScriptRunner::stringStack[ssp];
+                                        Protocol::outboundBuffer->p1isaac(ClientProt::RESUME_P_NAMEDIALOG);
+                                        Protocol::outboundBuffer->p8(string->encode37());
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.sendStringInput) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::sendStringInput) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        Protocol.outboundBuffer.p1isaac(ClientProt.RESUME_P_STRINGDIALOG);
-                                        Protocol.outboundBuffer.p1(string.length() + 1);
-                                        Protocol.outboundBuffer.pjstr(string);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        Protocol::outboundBuffer->p1isaac(ClientProt::RESUME_P_STRINGDIALOG);
+                                        Protocol::outboundBuffer->p1(string->length() + 1);
+                                        Protocol::outboundBuffer->pjstr(string);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.clickPlayerOption) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::clickPlayerOption) {
                                         isp--;
-                                        int1 = intStack[isp];
+                                        int1 = ScriptRunner::intStack[isp];
                                         ssp--;
-                                        str1 = stringStack[ssp];
-                                        ClientProt.clickPlayerOption(int1, str1);
+                                        str1 = ScriptRunner::stringStack[ssp];
+                                        ClientProt::clickPlayerOption(int1, str1);
                                         continue;
                                     }
                                     if (opcode == 3108) {
                                         isp -= 3;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        int2 = intStack[isp + 2];
-                                        parentComponent = InterfaceList.getComponent(int2);
-                                        Cs1ScriptRunner.startComponentDrag(int3, int1, parentComponent);
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int2 = ScriptRunner::intStack[isp + 2];
+                                        parentComponent = InterfaceList::getComponent(int2);
+                                        Cs1ScriptRunner::startComponentDrag(int3, int1, parentComponent);
                                         continue;
                                     }
                                     if (opcode == 3109) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        targetComponent = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
-                                        int3 = intStack[isp + 1];
-                                        Cs1ScriptRunner.startComponentDrag(int3, int1, targetComponent);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        targetComponent = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        Cs1ScriptRunner::startComponentDrag(int3, int1, targetComponent);
                                         continue;
                                     }
                                     if (opcode == 3110) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        Protocol.outboundBuffer.p1isaac(111);
-                                        Protocol.outboundBuffer.p2(int1);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        Protocol::outboundBuffer->p1isaac(111);
+                                        Protocol::outboundBuffer->p2(int1);
                                         continue;
                                     }
                                 } else if (opcode < 3300) {
-                                    if (opcode == Cs2Opcodes.playSoundEffect) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::playSoundEffect) {
                                         isp -= 3;
-                                        SoundPlayer.play(intStack[isp + 1], intStack[isp], intStack[isp + 2]);
+                                        SoundPlayer::play(ScriptRunner::intStack[isp + 1], ScriptRunner::intStack[isp], ScriptRunner::intStack[isp + 2]);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.playMusic) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::playMusic) {
                                         isp--;
-                                        MusicPlayer.playSong(intStack[isp]);
+                                        MusicPlayer::playSong(ScriptRunner::intStack[isp]);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.playMusicEffect) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::playMusicEffect) {
                                         isp -= 2;
-                                        MusicPlayer.playJingle(intStack[isp + 1], intStack[isp]);
+                                        MusicPlayer::playJingle(ScriptRunner::intStack[isp + 1], ScriptRunner::intStack[isp]);
                                         continue;
                                     }
                                 } else if (opcode < 3400) {
-                                    if (opcode == Cs2Opcodes.getClientCycle) {
-                                        intStack[isp++] = client.loop;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getClientCycle) {
+                                        ScriptRunner::intStack[isp++] = client::loop;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemIdInSlot) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemIdInSlot) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = Inv.getItemType(int1, int3);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jint { jvm::JArray<jint> seq7 = ScriptRunner::intStack; jint seq8 = isp++; return seq7[seq8] = Inv::getItemType(int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemAmtInSlot) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInSlot) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = Inv.getItemCount(int1, int3);
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq9 = ScriptRunner::intStack; jint seq10 = isp++; return seq9[seq10] = Inv::getItemCount(int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemAmtInContainer) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInContainer) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = Inv.getSlotTotal(int1, int3);
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq11 = ScriptRunner::intStack; jint seq12 = isp++; return seq11[seq12] = Inv::getSlotTotal(int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemContainerLength) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemContainerLength) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = InvTypeList.get(int1).size;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq13 = ScriptRunner::intStack; jint seq14 = isp++; return seq13[seq14] = InvTypeList::get(int1)->size; }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getSkillCurrentLvl) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getSkillCurrentLvl) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = PlayerSkillXpTable.boostedLevels[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = PlayerSkillXpTable::boostedLevels[int1];
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getSkillActualLvl) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getSkillActualLvl) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = PlayerSkillXpTable.baseLevels[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = PlayerSkillXpTable::baseLevels[int1];
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getSkillXp) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getSkillXp) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = PlayerSkillXpTable.experience[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = PlayerSkillXpTable::experience[int1];
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getMyLocation) {
-                                        int1 = Player.plane;
-                                        int3 = Camera.originX + (PlayerList.self.xFine >> 7);
-                                        int2 = (PlayerList.self.yFine >> 7) + Camera.originY;
-                                        intStack[isp++] = (int1 << 28) - (-(int3 << 14) - int2);
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getMyLocation) {
+                                        int1 = Player::plane;
+                                        int3 = Camera::originX + (PlayerList::self->xFine >> 7);
+                                        int2 = (PlayerList::self->yFine >> 7) + Camera::originY;
+                                        ScriptRunner::intStack[isp++] = (int1 << 28) - (-(int3 << 14) - int2);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.x) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::x) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = int1 >> 14 & 0x3FFF;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = (int1 >> 14) & 0x3FFF;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.z) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::z) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = int1 >> 28;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = int1 >> 28;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.y) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::y) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = int1 & 0x3FFF;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = int1 & 0x3FFF;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isMember) {
-                                        intStack[isp++] = LoginManager.mapMembers ? 1 : 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isMember) {
+                                        ScriptRunner::intStack[isp++] = LoginManager::mapMembers ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemIdInInpsectingSlot) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemIdInInpsectingSlot) {
                                         isp -= 2;
-                                        int1 = intStack[isp] + 32768;
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = Inv.getItemType(int1, int3);
+                                        int1 = ScriptRunner::intStack[isp] + 32768;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jint { jvm::JArray<jint> seq15 = ScriptRunner::intStack; jint seq16 = isp++; return seq15[seq16] = Inv::getItemType(int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemAmtInInspectingSlot) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInInspectingSlot) {
                                         isp -= 2;
-                                        int1 = intStack[isp] + 32768;
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = Inv.getItemCount(int1, int3);
+                                        int1 = ScriptRunner::intStack[isp] + 32768;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jint { jvm::JArray<jint> seq17 = ScriptRunner::intStack; jint seq18 = isp++; return seq17[seq18] = Inv::getItemCount(int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getItemAmtInInspectingContainer) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInInspectingContainer) {
                                         isp -= 2;
-                                        int1 = intStack[isp] + 32768;
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = Inv.getSlotTotal(int1, int3);
+                                        int1 = ScriptRunner::intStack[isp] + 32768;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jint { jvm::JArray<jint> seq19 = ScriptRunner::intStack; jint seq20 = isp++; return seq19[seq20] = Inv::getSlotTotal(int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getClientRights) {
-                                        if (LoginManager.staffModLevel < 2) {
-                                            intStack[isp++] = 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getClientRights) {
+                                        if (LoginManager::staffModLevel < 2) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = LoginManager.staffModLevel;
+                                            ScriptRunner::intStack[isp++] = LoginManager::staffModLevel;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getSystemUpdateTimer) {
-                                        intStack[isp++] = Player.rebootTimer;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getSystemUpdateTimer) {
+                                        ScriptRunner::intStack[isp++] = Player::rebootTimer;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getWorldId) {
-                                        intStack[isp++] = Player.worldId;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getWorldId) {
+                                        ScriptRunner::intStack[isp++] = Player::worldId;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getRunEnergy) {
-                                        intStack[isp++] = Player.runEnergy;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getRunEnergy) {
+                                        ScriptRunner::intStack[isp++] = Player::runEnergy;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getPlayerWeight) {
-                                        intStack[isp++] = Player.weight;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getPlayerWeight) {
+                                        ScriptRunner::intStack[isp++] = Player::weight;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.hasMoreThen5Blackmarks) {
-                                        if (LoginManager.blackmarks >= 5 && LoginManager.blackmarks <= 9) {
-                                            intStack[isp++] = 1;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::hasMoreThen5Blackmarks) {
+                                        if (LoginManager::blackmarks >= 5 && LoginManager::blackmarks <= 9) {
+                                            ScriptRunner::intStack[isp++] = 1;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getBlackmarks) {
-                                        if (LoginManager.blackmarks >= 5 && LoginManager.blackmarks <= 9) {
-                                            intStack[isp++] = LoginManager.blackmarks;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getBlackmarks) {
+                                        if (LoginManager::blackmarks >= 5 && LoginManager::blackmarks <= 9) {
+                                            ScriptRunner::intStack[isp++] = LoginManager::blackmarks;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isSiteSettingsMembers) {
-                                        intStack[isp++] = LoginManager.playerMember ? 1 : 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isSiteSettingsMembers) {
+                                        ScriptRunner::intStack[isp++] = LoginManager::playerMember ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getMyCombat) {
-                                        intStack[isp++] = PlayerList.self.combatLevel;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getMyCombat) {
+                                        ScriptRunner::intStack[isp++] = PlayerList::self->combatLevel;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.IsFemale) {
-                                        intStack[isp++] = PlayerList.self.appearance.gender ? 1 : 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::IsFemale) {
+                                        ScriptRunner::intStack[isp++] = PlayerList::self->appearance->gender ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == 3328) {
-                                        intStack[isp++] = LoginManager.playerUnderage && !LoginManager.parentalChatConsent ? 1 : 0;
+                                        ScriptRunner::intStack[isp++] = LoginManager::playerUnderage && !LoginManager::parentalChatConsent ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.mapQuickchat) {
-                                        intStack[isp++] = LoginManager.mapQuickChat ? 1 : 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::mapQuickchat) {
+                                        ScriptRunner::intStack[isp++] = LoginManager::mapQuickChat ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getContainerFreeSlots) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getContainerFreeSlots) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = Inv.getFreeSpace(int1);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq21 = ScriptRunner::intStack; jint seq22 = isp++; return seq21[seq22] = Inv::getFreeSpace(int1); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getContainerIntAttrCountIgnoreStacks) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getContainerIntAttrCountIgnoreStacks) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = Inv.getTotalParam(false, int1, int3);
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq23 = ScriptRunner::intStack; jint seq24 = isp++; return seq23[seq24] = Inv::getTotalParam(false, int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getContainerIntAttrCount) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getContainerIntAttrCount) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = Inv.getTotalParam(true, int1, int3);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jint { jvm::JArray<jint> seq25 = ScriptRunner::intStack; jint seq26 = isp++; return seq25[seq26] = Inv::getTotalParam(true, int1, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getLoginTypeRelatedMethod3333) {
-                                        intStack[isp++] = LoginManager.loginType;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getLoginTypeRelatedMethod3333) {
+                                        ScriptRunner::intStack[isp++] = LoginManager::loginType;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getLanguage) {
-                                        intStack[isp++] = client.language;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getLanguage) {
+                                        ScriptRunner::intStack[isp++] = client::language;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.moveCoord) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::moveCoord) {
                                         isp -= 4;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
                                         int1 += int3 << 14;
-                                        argIndex = intStack[isp + 3];
-                                        int2 = intStack[isp + 2];
+                                        argIndex = ScriptRunner::intStack[isp + 3];
+                                        int2 = ScriptRunner::intStack[isp + 2];
                                         int1 += int2 << 28;
                                         int1 += argIndex;
-                                        intStack[isp++] = int1;
+                                        ScriptRunner::intStack[isp++] = int1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getAffid) {
-                                        intStack[isp++] = client.affiliate;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getAffid) {
+                                        ScriptRunner::intStack[isp++] = client::affiliate;
                                         continue;
                                     }
                                 } else if (opcode < 3500) {
-                                    EnumType enumType;
-                                    if (opcode == Cs2Opcodes.datamap) {
+                                    jvm::Ref<EnumType> enumType;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::datamap) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        enumType = EnumTypeList.get(int1);
-                                        if (enumType.valueType == 115) {
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        enumType = EnumTypeList::get(int1);
+                                        if (enumType->valueType == 115) {
                                         }
-                                        stringStack[ssp++] = enumType.getString(int3);
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq27 = ScriptRunner::stringStack; jint seq28 = ssp++; return seq27[seq28] = enumType->getString(int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.datamap2) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::datamap2) {
                                         isp -= 4;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        argIndex = intStack[isp + 3];
-                                        int2 = intStack[isp + 2];
-                                        EnumType enumType2 = EnumTypeList.get(int2);
-                                        if (enumType2.keyType == int1 && enumType2.valueType == int3) {
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        argIndex = ScriptRunner::intStack[isp + 3];
+                                        int2 = ScriptRunner::intStack[isp + 2];
+                                        jvm::Ref<EnumType> enumType2 = EnumTypeList::get(int2);
+                                        if (enumType2->keyType == int1 && enumType2->valueType == int3) {
                                             if (int3 == 115) {
-                                                stringStack[ssp++] = enumType2.getString(argIndex);
+                                                [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq29 = ScriptRunner::stringStack; jint seq30 = ssp++; return seq29[seq30] = enumType2->getString(argIndex); }();
                                             } else {
-                                                intStack[isp++] = enumType2.getInt(argIndex);
+                                                [&]() -> jint { jvm::JArray<jint> seq31 = ScriptRunner::intStack; jint seq32 = isp++; return seq31[seq32] = enumType2->getInt(argIndex); }();
                                             }
                                             continue;
                                         }
-                                        throw new RuntimeException("C3408-1");
+                                        throw jvm::RuntimeException(jvm::String("C3408-1"));
                                     }
-                                    if (opcode == Cs2Opcodes.datamapContainsValue) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::datamapContainsValue) {
                                         isp -= 3;
-                                        int3 = intStack[isp + 1];
-                                        int2 = intStack[isp + 2];
-                                        int1 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int2 = ScriptRunner::intStack[isp + 2];
+                                        int1 = ScriptRunner::intStack[isp];
                                         if (int3 == -1) {
-                                            throw new RuntimeException("C3409-2");
+                                            throw jvm::RuntimeException(jvm::String("C3409-2"));
                                         }
-                                        EnumType enumType3 = EnumTypeList.get(int3);
-                                        if (enumType3.valueType != int1) {
-                                            throw new RuntimeException("C3409-1");
+                                        jvm::Ref<EnumType> enumType3 = EnumTypeList::get(int3);
+                                        if (enumType3->valueType != int1) {
+                                            throw jvm::RuntimeException(jvm::String("C3409-1"));
                                         }
-                                        intStack[isp++] = enumType3.containsValue(int2) ? 1 : 0;
+                                        [&]() -> jint { jvm::JArray<jint> seq33 = ScriptRunner::intStack; jint seq34 = isp++; return seq33[seq34] = enumType3->containsValue(int2) ? 1 : 0; }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.datamapContainsValue2) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::datamapContainsValue2) {
                                         isp--;
-                                        int1 = intStack[isp];
+                                        int1 = ScriptRunner::intStack[isp];
                                         ssp--;
-                                        str1 = stringStack[ssp];
+                                        str1 = ScriptRunner::stringStack[ssp];
                                         if (int1 == -1) {
-                                            throw new RuntimeException("C3410-2");
+                                            throw jvm::RuntimeException(jvm::String("C3410-2"));
                                         }
-                                        enumType = EnumTypeList.get(int1);
-                                        if (enumType.valueType != 115) {
-                                            throw new RuntimeException("C3410-1");
+                                        enumType = EnumTypeList::get(int1);
+                                        if (enumType->valueType != 115) {
+                                            throw jvm::RuntimeException(jvm::String("C3410-1"));
                                         }
-                                        intStack[isp++] = enumType.containsValue(str1) ? 1 : 0;
+                                        [&]() -> jint { jvm::JArray<jint> seq35 = ScriptRunner::intStack; jint seq36 = isp++; return seq35[seq36] = enumType->containsValue(str1) ? 1 : 0; }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.datamapSize) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::datamapSize) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        EnumType enumType4 = EnumTypeList.get(int1);
-                                        intStack[isp++] = enumType4.table.size();
+                                        int1 = ScriptRunner::intStack[isp];
+                                        jvm::Ref<EnumType> enumType4 = EnumTypeList::get(int1);
+                                        [&]() -> jint { jvm::JArray<jint> seq37 = ScriptRunner::intStack; jint seq38 = isp++; return seq37[seq38] = enumType4->table->size(); }();
                                         continue;
                                     }
                                 } else if (opcode < 3700) {
-                                    if (opcode == Cs2Opcodes.getFriendCount) {
-                                        if (FriendsList.state == 0) {
-                                            intStack[isp++] = -2;
-                                        } else if (FriendsList.state == 1) {
-                                            intStack[isp++] = -1;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getFriendCount) {
+                                        if (FriendsList::state == 0) {
+                                            ScriptRunner::intStack[isp++] = -2;
+                                        } else if (FriendsList::state == 1) {
+                                            ScriptRunner::intStack[isp++] = -1;
                                         } else {
-                                            intStack[isp++] = FriendsList.size;
+                                            ScriptRunner::intStack[isp++] = FriendsList::size;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getFriendName) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getFriendName) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (FriendsList.state == 2 && int1 < FriendsList.size) {
-                                            stringStack[ssp++] = FriendsList.usernames[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (FriendsList::state == 2 && int1 < FriendsList::size) {
+                                            ScriptRunner::stringStack[ssp++] = FriendsList::usernames[int1];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getFriendWorld) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getFriendWorld) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (FriendsList.state == 2 && FriendsList.size > int1) {
-                                            intStack[isp++] = FriendsList.worlds[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (FriendsList::state == 2 && FriendsList::size > int1) {
+                                            ScriptRunner::intStack[isp++] = FriendsList::worlds[int1];
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getFriendRank) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getFriendRank) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (FriendsList.state == 2 && FriendsList.size > int1) {
-                                            intStack[isp++] = FriendsList.ranks[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (FriendsList::state == 2 && FriendsList::size > int1) {
+                                            ScriptRunner::intStack[isp++] = FriendsList::ranks[int1];
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
                                     if (opcode == 3604) {
                                         isp--;
-                                        int3 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp];
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        FriendsList.setRank(string, int3);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        FriendsList::setRank(string, int3);
                                         continue;
                                     }
                                     if (opcode == 3605) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        FriendsList.add(string.encode37());
+                                        string = ScriptRunner::stringStack[ssp];
+                                        FriendsList::add(string->encode37());
                                         continue;
                                     }
                                     if (opcode == 3606) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        FriendsList.remove(string.encode37());
+                                        string = ScriptRunner::stringStack[ssp];
+                                        FriendsList::remove(string->encode37());
                                         continue;
                                     }
                                     if (opcode == 3607) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        IgnoreList.add(string.encode37());
+                                        string = ScriptRunner::stringStack[ssp];
+                                        IgnoreList::add(string->encode37());
                                         continue;
                                     }
                                     if (opcode == 3608) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        IgnoreList.remove(string.encode37());
+                                        string = ScriptRunner::stringStack[ssp];
+                                        IgnoreList::remove(string->encode37());
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isFriend) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isFriend) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        if (string.startsWith(IMG0) || string.startsWith(IMG1)) {
-                                            string = string.substring(7);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        if (string->startsWith(ScriptRunner::IMG0) || string->startsWith(ScriptRunner::IMG1)) {
+                                            string = string->substring(7);
                                         }
-                                        intStack[isp++] = FriendsList.contains(string) ? 1 : 0;
+                                        [&]() -> jint { jvm::JArray<jint> seq39 = ScriptRunner::intStack; jint seq40 = isp++; return seq39[seq40] = FriendsList::contains(string) ? 1 : 0; }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getFriendWorldName) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getFriendWorldName) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (FriendsList.state == 2 && FriendsList.size > int1) {
-                                            stringStack[ssp++] = FriendsList.worldNames[int1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (FriendsList::state == 2 && FriendsList::size > int1) {
+                                            ScriptRunner::stringStack[ssp++] = FriendsList::worldNames[int1];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.clanChatDisplayName) {
-                                        if (ClanChat.name == null) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::clanChatDisplayName) {
+                                        if (ClanChat::name == nullptr) {
+                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         } else {
-                                            stringStack[ssp++] = ClanChat.name.toTitleCase();
+                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq41 = ScriptRunner::stringStack; jint seq42 = ssp++; return seq41[seq42] = ClanChat::name->toTitleCase(); }();
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.clanGetChatCount) {
-                                        if (ClanChat.name == null) {
-                                            intStack[isp++] = 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::clanGetChatCount) {
+                                        if (ClanChat::name == nullptr) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = ClanChat.size;
+                                            ScriptRunner::intStack[isp++] = ClanChat::size;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.clanChatUsername) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::clanChatUsername) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (ClanChat.name != null && ClanChat.size > int1) {
-                                            stringStack[ssp++] = ClanChat.members[int1].username.toTitleCase();
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (ClanChat::name != nullptr && ClanChat::size > int1) {
+                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq43 = ScriptRunner::stringStack; jint seq44 = ssp++; return seq43[seq44] = ClanChat::members[int1]->username->toTitleCase(); }();
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.clanChatUserWorld) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::clanChatUserWorld) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (ClanChat.name != null && int1 < ClanChat.size) {
-                                            intStack[isp++] = ClanChat.members[int1].world;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (ClanChat::name != nullptr && int1 < ClanChat::size) {
+                                            ScriptRunner::intStack[isp++] = ClanChat::members[int1]->world;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.clanChatUserRank) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::clanChatUserRank) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (ClanChat.name != null && ClanChat.size > int1) {
-                                            intStack[isp++] = ClanChat.members[int1].rank;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (ClanChat::name != nullptr && ClanChat::size > int1) {
+                                            ScriptRunner::intStack[isp++] = (jint)ClanChat::members[int1]->rank;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
                                     if (opcode == 3616) {
-                                        intStack[isp++] = ClanChat.minKick;
+                                        ScriptRunner::intStack[isp++] = (jint)ClanChat::minKick;
                                         continue;
                                     }
                                     if (opcode == 3617) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        ClanChat.kick(string);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        ClanChat::kick(string);
                                         continue;
                                     }
                                     if (opcode == 3618) {
-                                        intStack[isp++] = ClanChat.rank;
+                                        ScriptRunner::intStack[isp++] = (jint)ClanChat::rank;
                                         continue;
                                     }
                                     if (opcode == 3619) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        ClanChat.join(string.encode37());
+                                        string = ScriptRunner::stringStack[ssp];
+                                        ClanChat::join(string->encode37());
                                         continue;
                                     }
                                     if (opcode == 3620) {
-                                        ClanChat.leave();
+                                        ClanChat::leave();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getIgnoreCount) {
-                                        if (FriendsList.state == 0) {
-                                            intStack[isp++] = -1;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getIgnoreCount) {
+                                        if (FriendsList::state == 0) {
+                                            ScriptRunner::intStack[isp++] = -1;
                                         } else {
-                                            intStack[isp++] = IgnoreList.size;
+                                            ScriptRunner::intStack[isp++] = IgnoreList::size;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getIgnoreName) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getIgnoreName) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (FriendsList.state != 0 && IgnoreList.size > int1) {
-                                            stringStack[ssp++] = Base37.decode37(IgnoreList.encodedUsernames[int1]).toTitleCase();
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (FriendsList::state != 0 && IgnoreList::size > int1) {
+                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq45 = ScriptRunner::stringStack; jint seq46 = ssp++; return seq45[seq46] = Base37::decode37(IgnoreList::encodedUsernames[int1])->toTitleCase(); }();
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
                                     if (opcode == 3623) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        if (string.startsWith(IMG0) || string.startsWith(IMG1)) {
-                                            string = string.substring(7);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        if (string->startsWith(ScriptRunner::IMG0) || string->startsWith(ScriptRunner::IMG1)) {
+                                            string = string->substring(7);
                                         }
-                                        intStack[isp++] = IgnoreList.contains(string) ? 1 : 0;
+                                        [&]() -> jint { jvm::JArray<jint> seq47 = ScriptRunner::intStack; jint seq48 = isp++; return seq47[seq48] = IgnoreList::contains(string) ? 1 : 0; }();
                                         continue;
                                     }
                                     if (opcode == 3624) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (ClanChat.members != null && ClanChat.size > int1 && ClanChat.members[int1].username.equalsIgnoreCase(PlayerList.self.username)) {
-                                            intStack[isp++] = 1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (ClanChat::members != nullptr && ClanChat::size > int1 && ClanChat::members[int1]->username->equalsIgnoreCase(PlayerList::self->username)) {
+                                            ScriptRunner::intStack[isp++] = 1;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
                                     if (opcode == 3625) {
-                                        if (ClanChat.owner == null) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                        if (ClanChat::owner == nullptr) {
+                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         } else {
-                                            stringStack[ssp++] = ClanChat.owner.toTitleCase();
+                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq49 = ScriptRunner::stringStack; jint seq50 = ssp++; return seq49[seq50] = ClanChat::owner->toTitleCase(); }();
                                         }
                                         continue;
                                     }
                                     if (opcode == 3626) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (ClanChat.name != null && ClanChat.size > int1) {
-                                            stringStack[ssp++] = ClanChat.members[int1].worldName;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (ClanChat::name != nullptr && ClanChat::size > int1) {
+                                            ScriptRunner::stringStack[ssp++] = ClanChat::members[int1]->worldName;
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                         continue;
                                     }
                                     if (opcode == 3627) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        if (FriendsList.state == 2 && int1 >= 0 && int1 < FriendsList.size) {
-                                            intStack[isp++] = FriendsList.sameGame[int1] ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        if (FriendsList::state == 2 && int1 >= 0 && int1 < FriendsList::size) {
+                                            ScriptRunner::intStack[isp++] = FriendsList::sameGame[int1] ? 1 : 0;
                                             continue;
                                         }
-                                        intStack[isp++] = 0;
+                                        ScriptRunner::intStack[isp++] = 0;
                                         continue;
                                     }
                                     if (opcode == 3628) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        if (string.startsWith(IMG0) || string.startsWith(IMG1)) {
-                                            string = string.substring(7);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        if (string->startsWith(ScriptRunner::IMG0) || string->startsWith(ScriptRunner::IMG1)) {
+                                            string = string->substring(7);
                                         }
-                                        intStack[isp++] = FriendsList.indexOf(string);
+                                        [&]() -> jint { jvm::JArray<jint> seq51 = ScriptRunner::intStack; jint seq52 = isp++; return seq51[seq52] = FriendsList::indexOf(string); }();
                                         continue;
                                     }
                                     if (opcode == 3629) {
-                                        intStack[isp++] = client.country;
+                                        ScriptRunner::intStack[isp++] = client::country;
                                         continue;
                                     }
                                 } else if (opcode < 4000) {
-                                    if (opcode == Cs2Opcodes.getGEIsSelling) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEIsSelling) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = StockMarketManager.offers[int1].getType();
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq53 = ScriptRunner::intStack; jint seq54 = isp++; return seq53[seq54] = StockMarketManager::offers[int1]->getType(); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEItem) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEItem) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = StockMarketManager.offers[int1].item;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = StockMarketManager::offers[int1]->item;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEItemPrice) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEItemPrice) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = StockMarketManager.offers[int1].price;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = StockMarketManager::offers[int1]->price;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEItemAmt) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEItemAmt) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = StockMarketManager.offers[int1].count;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = StockMarketManager::offers[int1]->count;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEItemAmtTransfered) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEItemAmtTransfered) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = StockMarketManager.offers[int1].completedCount;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = StockMarketManager::offers[int1]->completedCount;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGECashTransfered) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGECashTransfered) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = StockMarketManager.offers[int1].completedGold;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = StockMarketManager::offers[int1]->completedGold;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGENotStarted) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGENotStarted) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        int3 = StockMarketManager.offers[int1].getStatus();
-                                        intStack[isp++] = int3 == 0 ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = StockMarketManager::offers[int1]->getStatus();
+                                        ScriptRunner::intStack[isp++] = int3 == 0 ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEIsStatus2) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEIsStatus2) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        int3 = StockMarketManager.offers[int1].getStatus();
-                                        intStack[isp++] = int3 == 2 ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = StockMarketManager::offers[int1]->getStatus();
+                                        ScriptRunner::intStack[isp++] = int3 == 2 ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEIsDone) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEIsDone) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        int3 = StockMarketManager.offers[int1].getStatus();
-                                        intStack[isp++] = int3 == 5 ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = StockMarketManager::offers[int1]->getStatus();
+                                        ScriptRunner::intStack[isp++] = int3 == 5 ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getGEIsStatus1) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getGEIsStatus1) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        int3 = StockMarketManager.offers[int1].getStatus();
-                                        intStack[isp++] = int3 == 1 ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = StockMarketManager::offers[int1]->getStatus();
+                                        ScriptRunner::intStack[isp++] = int3 == 1 ? 1 : 0;
                                         continue;
                                     }
                                 } else if (opcode < 4100) {
-                                    if (opcode == Cs2Opcodes.add) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::add) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int3 + int1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = int3 + int1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.subtract) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::subtract) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int1 - int3;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = int1 - int3;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.multiply) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::multiply) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int3 * int1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = int3 * int1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.divide) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::divide) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int1 / int3;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = jvm::idiv(int1, int3);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.rndExcl) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::rndExcl) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = (int) ((double) int1 * Math.random());
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = jvm::d2i(((jdouble)int1 * jvm::mathRandom()));
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.rnd) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::rnd) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = (int) (Math.random() * (double) (int1 + 1));
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = jvm::d2i((jvm::mathRandom() * (jdouble)(int1 + 1)));
                                         continue;
                                     }
                                     if (opcode == 4006) {
                                         isp -= 5;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        argIndex = intStack[isp + 3];
-                                        int2 = intStack[isp + 2];
-                                        c = intStack[isp + 4];
-                                        intStack[isp++] = (int3 - int1) * (c + -int2) / (argIndex - int2) + int1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        argIndex = ScriptRunner::intStack[isp + 3];
+                                        int2 = ScriptRunner::intStack[isp + 2];
+                                        c = ScriptRunner::intStack[isp + 4];
+                                        ScriptRunner::intStack[isp++] = jvm::idiv((int3 - int1) * (c + -int2), (argIndex - int2)) + int1;
                                         continue;
                                     }
-                                    long longVal2;
-                                    long longVal1;
-                                    if (opcode == Cs2Opcodes.addPercent) {
+                                    jlong longVal2 = 0;
+                                    jlong longVal1 = 0;
+                                    if (opcode == ScriptRunner::Cs2Opcodes::addPercent) {
                                         isp -= 2;
-                                        longVal1 = intStack[isp];
-                                        longVal2 = intStack[isp + 1];
-                                        intStack[isp++] = (int) (longVal1 * longVal2 / 100L + longVal1);
+                                        longVal1 = (jlong)ScriptRunner::intStack[isp];
+                                        longVal2 = (jlong)ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = (jint)(longVal1 * longVal2 / INT64_C(100) + longVal1);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.flagBit) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::flagBit) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int1 | 0x1 << int3;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = int1 | (jvm::ishl(0x1, int3));
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.unflagBit) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::unflagBit) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = -(0x1 << int3) - 1 & int1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = (-(jvm::ishl(0x1, int3)) - 1) & int1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isBitFlagged) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isBitFlagged) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = (int1 & 0x1 << int3) == 0 ? 0 : 1;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = (int1 & (jvm::ishl(0x1, int3))) == 0 ? 0 : 1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.mod) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::mod) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = int1 % int3;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = jvm::irem(int1, int3);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.pow) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::pow) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
                                         if (int1 == 0) {
-                                            intStack[isp++] = 0;
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = (int) Math.pow(int1, int3);
+                                            ScriptRunner::intStack[isp++] = jvm::d2i(std::pow((jdouble)int1, (jdouble)int3));
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.root) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::root) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
                                         if (int1 == 0) {
-                                            intStack[isp++] = 0;
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else if (int3 == 0) {
-                                            intStack[isp++] = Integer.MAX_VALUE;
+                                            ScriptRunner::intStack[isp++] = 2147483647;
                                         } else {
-                                            intStack[isp++] = (int) Math.pow(int1, 1.0D / (double) int3);
+                                            ScriptRunner::intStack[isp++] = jvm::d2i(std::pow((jdouble)int1, 1.0 / (jdouble)int3));
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.bitAnd) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::bitAnd) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = int3 & int1;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = int3 & int1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.bitOr) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::bitOr) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int1 | int3;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = int1 | int3;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.min) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::min_) {
                                         isp -= 2;
-                                        int1 = intStack[isp];
-                                        int3 = intStack[isp + 1];
-                                        intStack[isp++] = int1 < int3 ? int1 : int3;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        ScriptRunner::intStack[isp++] = int1 < int3 ? int1 : int3;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.max) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::max_) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = int3 >= int1 ? int3 : int1;
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = int3 >= int1 ? int3 : int1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.multiplyDivide) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::multiplyDivide) {
                                         isp -= 3;
-                                        longVal1 = intStack[isp];
-                                        longVal2 = intStack[isp + 1];
-                                        long longVal3 = intStack[isp + 2];
-                                        intStack[isp++] = (int) (longVal1 * longVal3 / longVal2);
+                                        longVal1 = (jlong)ScriptRunner::intStack[isp];
+                                        longVal2 = (jlong)ScriptRunner::intStack[isp + 1];
+                                        jlong longVal3 = (jlong)ScriptRunner::intStack[isp + 2];
+                                        ScriptRunner::intStack[isp++] = (jint)(jvm::ldiv(longVal1 * longVal3, longVal2));
                                         continue;
                                     }
                                 } else if (opcode >= 4200) {
-                                    ParamType paramType;
+                                    jvm::Ref<ParamType> paramType;
                                     if (opcode < 4300) {
-                                        if (opcode == Cs2Opcodes.getItemName) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getItemName) {
                                             isp--;
-                                            int1 = intStack[isp];
-                                            stringStack[ssp++] = ObjTypeList.get(int1).name;
+                                            int1 = ScriptRunner::intStack[isp];
+                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq55 = ScriptRunner::stringStack; jint seq56 = ssp++; return seq55[seq56] = ObjTypeList::get(int1)->name; }();
                                             continue;
                                         }
-                                        ObjType itemType;
-                                        if (opcode == Cs2Opcodes.getItemGroundOption) {
+                                        jvm::Ref<ObjType> itemType;
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getItemGroundOption) {
                                             isp -= 2;
-                                            int1 = intStack[isp];
-                                            int3 = intStack[isp + 1];
-                                            itemType = ObjTypeList.get(int1);
-                                            if (int3 >= 1 && int3 <= 5 && itemType.ops[int3 - 1] != null) {
-                                                stringStack[ssp++] = itemType.ops[int3 - 1];
+                                            int1 = ScriptRunner::intStack[isp];
+                                            int3 = ScriptRunner::intStack[isp + 1];
+                                            itemType = ObjTypeList::get(int1);
+                                            if (int3 >= 1 && int3 <= 5 && itemType->ops[int3 - 1] != nullptr) {
+                                                ScriptRunner::stringStack[ssp++] = itemType->ops[int3 - 1];
                                                 continue;
                                             }
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.getItemOption) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getItemOption) {
                                             isp -= 2;
-                                            int1 = intStack[isp];
-                                            int3 = intStack[isp + 1];
-                                            itemType = ObjTypeList.get(int1);
-                                            if (int3 >= 1 && int3 <= 5 && itemType.iops[int3 - 1] != null) {
-                                                stringStack[ssp++] = itemType.iops[int3 - 1];
+                                            int1 = ScriptRunner::intStack[isp];
+                                            int3 = ScriptRunner::intStack[isp + 1];
+                                            itemType = ObjTypeList::get(int1);
+                                            if (int3 >= 1 && int3 <= 5 && itemType->iops[int3 - 1] != nullptr) {
+                                                ScriptRunner::stringStack[ssp++] = itemType->iops[int3 - 1];
                                                 continue;
                                             }
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.getItemValue) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getItemValue) {
                                             isp--;
-                                            int1 = intStack[isp];
-                                            intStack[isp++] = ObjTypeList.get(int1).cost;
+                                            int1 = ScriptRunner::intStack[isp];
+                                            [&]() -> jint { jvm::JArray<jint> seq57 = ScriptRunner::intStack; jint seq58 = isp++; return seq57[seq58] = ObjTypeList::get(int1)->cost; }();
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.itemIsStackable) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::itemIsStackable) {
                                             isp--;
-                                            int1 = intStack[isp];
-                                            intStack[isp++] = ObjTypeList.get(int1).stackable == 1 ? 1 : 0;
+                                            int1 = ScriptRunner::intStack[isp];
+                                            [&]() -> jint { jvm::JArray<jint> seq59 = ScriptRunner::intStack; jint seq60 = isp++; return seq59[seq60] = ObjTypeList::get(int1)->stackable == 1 ? 1 : 0; }();
                                             continue;
                                         }
-                                        ObjType certType;
-                                        if (opcode == Cs2Opcodes.getNotedItem) {
+                                        jvm::Ref<ObjType> certType;
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getNotedItem) {
                                             isp--;
-                                            int1 = intStack[isp];
-                                            certType = ObjTypeList.get(int1);
-                                            if (certType.certtemplate == -1 && certType.certlink >= 0) {
-                                                intStack[isp++] = certType.certlink;
+                                            int1 = ScriptRunner::intStack[isp];
+                                            certType = ObjTypeList::get(int1);
+                                            if (certType->certtemplate == -1 && certType->certlink >= 0) {
+                                                ScriptRunner::intStack[isp++] = certType->certlink;
                                                 continue;
                                             }
-                                            intStack[isp++] = int1;
+                                            ScriptRunner::intStack[isp++] = int1;
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.getRealItem) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getRealItem) {
                                             isp--;
-                                            int1 = intStack[isp];
-                                            certType = ObjTypeList.get(int1);
-                                            if (certType.certtemplate >= 0 && certType.certlink >= 0) {
-                                                intStack[isp++] = certType.certlink;
+                                            int1 = ScriptRunner::intStack[isp];
+                                            certType = ObjTypeList::get(int1);
+                                            if (certType->certtemplate >= 0 && certType->certlink >= 0) {
+                                                ScriptRunner::intStack[isp++] = certType->certlink;
                                                 continue;
                                             }
-                                            intStack[isp++] = int1;
+                                            ScriptRunner::intStack[isp++] = int1;
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.itemIsMembers) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::itemIsMembers) {
                                             isp--;
-                                            int1 = intStack[isp];
-                                            intStack[isp++] = ObjTypeList.get(int1).members ? 1 : 0;
+                                            int1 = ScriptRunner::intStack[isp];
+                                            [&]() -> jint { jvm::JArray<jint> seq61 = ScriptRunner::intStack; jint seq62 = isp++; return seq61[seq62] = ObjTypeList::get(int1)->members ? 1 : 0; }();
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.itemAttribute) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::itemAttribute) {
                                             isp -= 2;
-                                            int1 = intStack[isp];
-                                            int3 = intStack[isp + 1];
-                                            paramType = ParamTypeList.get(int3);
-                                            if (paramType.isString()) {
-                                                stringStack[ssp++] = ObjTypeList.get(int1).getParam(paramType.defaultString, int3);
+                                            int1 = ScriptRunner::intStack[isp];
+                                            int3 = ScriptRunner::intStack[isp + 1];
+                                            paramType = ParamTypeList::get(int3);
+                                            if (paramType->isString()) {
+                                                [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq63 = ScriptRunner::stringStack; jint seq64 = ssp++; return seq63[seq64] = ObjTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
                                             } else {
-                                                intStack[isp++] = ObjTypeList.get(int1).getParam(paramType.defaultInt, int3);
+                                                [&]() -> jint { jvm::JArray<jint> seq65 = ScriptRunner::intStack; jint seq66 = isp++; return seq65[seq66] = ObjTypeList::get(int1)->getParam(paramType->defaultInt, int3); }();
                                             }
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.searchItem) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::searchItem) {
                                             ssp--;
-                                            string = stringStack[ssp];
+                                            string = ScriptRunner::stringStack[ssp];
                                             isp--;
-                                            int3 = intStack[isp];
-                                            Find.search(int3 == 1, string);
-                                            intStack[isp++] = Find.index;
+                                            int3 = ScriptRunner::intStack[isp];
+                                            Find::search(int3 == 1, string);
+                                            ScriptRunner::intStack[isp++] = Find::index;
                                             continue;
                                         }
-                                        if (opcode == Cs2Opcodes.nextSearchResult) {
-                                            if (Find.results != null && Find.size < Find.index) {
-                                                intStack[isp++] = Find.results[Find.size++] & 0xFFFF;
+                                        if (opcode == ScriptRunner::Cs2Opcodes::nextSearchResult) {
+                                            if (Find::results != nullptr && Find::size < Find::index) {
+                                                [&]() -> jint { jvm::JArray<jint> seq67 = ScriptRunner::intStack; jint seq68 = isp++; return seq67[seq68] = Find::results[Find::size++] & 0xFFFF; }();
                                                 continue;
                                             }
-                                            intStack[isp++] = -1;
+                                            ScriptRunner::intStack[isp++] = -1;
                                             continue;
                                         }
                                         if (opcode == 4212) {
-                                            Find.size = 0;
+                                            Find::size = 0;
                                             continue;
                                         }
                                     } else if (opcode < 4400) {
-                                        if (opcode == Cs2Opcodes.getNpcAttribute) {
+                                        if (opcode == ScriptRunner::Cs2Opcodes::getNpcAttribute) {
                                             isp -= 2;
-                                            int1 = intStack[isp];
-                                            int3 = intStack[isp + 1];
-                                            paramType = ParamTypeList.get(int3);
-                                            if (paramType.isString()) {
-                                                stringStack[ssp++] = NpcTypeList.get(int1).getParam(int3, paramType.defaultString);
+                                            int1 = ScriptRunner::intStack[isp];
+                                            int3 = ScriptRunner::intStack[isp + 1];
+                                            paramType = ParamTypeList::get(int3);
+                                            if (paramType->isString()) {
+                                                [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq69 = ScriptRunner::stringStack; jint seq70 = ssp++; return seq69[seq70] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultString); }();
                                             } else {
-                                                intStack[isp++] = NpcTypeList.get(int1).getParam(int3, paramType.defaultInt);
+                                                [&]() -> jint { jvm::JArray<jint> seq71 = ScriptRunner::intStack; jint seq72 = isp++; return seq71[seq72] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultInt); }();
                                             }
                                             continue;
                                         }
                                     } else if (opcode >= 4500) {
                                         if (opcode >= 4600) {
                                             if (opcode < 5100) {
-                                                if (opcode == Cs2Opcodes.getPublicChatSetting) {
-                                                    intStack[isp++] = Chat.publicFilter;
+                                                if (opcode == ScriptRunner::Cs2Opcodes::getPublicChatSetting) {
+                                                    ScriptRunner::intStack[isp++] = Chat::publicFilter;
                                                     continue;
                                                 }
-                                                if (opcode == Cs2Opcodes.setChatSettings) {
+                                                if (opcode == ScriptRunner::Cs2Opcodes::setChatSettings) {
                                                     isp -= 3;
-                                                    Chat.publicFilter = intStack[isp];
-                                                    Chat.privateFilter = intStack[isp + 1];
-                                                    Chat.tradeFilter = intStack[isp + 2];
-                                                    Protocol.outboundBuffer.p1isaac(ClientProt.SET_CHATFILTERSETTINGS);
-                                                    Protocol.outboundBuffer.p1(Chat.publicFilter);
-                                                    Protocol.outboundBuffer.p1(Chat.privateFilter);
-                                                    Protocol.outboundBuffer.p1(Chat.tradeFilter);
+                                                    Chat::publicFilter = ScriptRunner::intStack[isp];
+                                                    Chat::privateFilter = ScriptRunner::intStack[isp + 1];
+                                                    Chat::tradeFilter = ScriptRunner::intStack[isp + 2];
+                                                    Protocol::outboundBuffer->p1isaac(ClientProt::SET_CHATFILTERSETTINGS);
+                                                    Protocol::outboundBuffer->p1(Chat::publicFilter);
+                                                    Protocol::outboundBuffer->p1(Chat::privateFilter);
+                                                    Protocol::outboundBuffer->p1(Chat::tradeFilter);
                                                     continue;
                                                 }
                                                 if (opcode == 5002) {
                                                     ssp--;
-                                                    string = stringStack[ssp];
+                                                    string = ScriptRunner::stringStack[ssp];
                                                     isp -= 2;
-                                                    int3 = intStack[isp];
-                                                    int2 = intStack[isp + 1];
-                                                    Protocol.outboundBuffer.p1isaac(ClientProt.BUG_REPORT);
-                                                    Protocol.outboundBuffer.p8(string.encode37());
-                                                    Protocol.outboundBuffer.p1(int3 - 1);
-                                                    Protocol.outboundBuffer.p1(int2);
+                                                    int3 = ScriptRunner::intStack[isp];
+                                                    int2 = ScriptRunner::intStack[isp + 1];
+                                                    Protocol::outboundBuffer->p1isaac(ClientProt::BUG_REPORT);
+                                                    Protocol::outboundBuffer->p8(string->encode37());
+                                                    Protocol::outboundBuffer->p1(int3 - 1);
+                                                    Protocol::outboundBuffer->p1(int2);
                                                     continue;
                                                 }
                                                 if (opcode == 5003) {
-                                                    str1 = null;
+                                                    str1 = nullptr;
                                                     isp--;
-                                                    int1 = intStack[isp];
+                                                    int1 = ScriptRunner::intStack[isp];
                                                     if (int1 < 100) {
-                                                        str1 = Chat.messages[int1];
+                                                        str1 = Chat::messages[int1];
                                                     }
-                                                    if (str1 == null) {
-                                                        str1 = EMPTY_STRING;
+                                                    if (str1 == nullptr) {
+                                                        str1 = ScriptRunner::EMPTY_STRING;
                                                     }
-                                                    stringStack[ssp++] = str1;
+                                                    ScriptRunner::stringStack[ssp++] = str1;
                                                     continue;
                                                 }
                                                 if (opcode == 5004) {
                                                     isp--;
-                                                    int1 = intStack[isp];
+                                                    int1 = ScriptRunner::intStack[isp];
                                                     int3 = -1;
-                                                    if (int1 < 100 && Chat.messages[int1] != null) {
-                                                        int3 = Chat.types[int1];
+                                                    if (int1 < 100 && Chat::messages[int1] != nullptr) {
+                                                        int3 = Chat::types[int1];
                                                     }
-                                                    intStack[isp++] = int3;
+                                                    ScriptRunner::intStack[isp++] = int3;
                                                     continue;
                                                 }
-                                                if (opcode == Cs2Opcodes.getPrivateChatSetting) {
-                                                    intStack[isp++] = Chat.privateFilter;
+                                                if (opcode == ScriptRunner::Cs2Opcodes::getPrivateChatSetting) {
+                                                    ScriptRunner::intStack[isp++] = Chat::privateFilter;
                                                     continue;
                                                 }
                                                 if (opcode == 5008) {
                                                     ssp--;
-                                                    string = stringStack[ssp];
-                                                    if (!string.startsWith(DOUBLE_COLON)) {
-                                                        if (LoginManager.staffModLevel == 0 && (LoginManager.playerUnderage && !LoginManager.parentalChatConsent || LoginManager.mapQuickChat)) {
+                                                    string = ScriptRunner::stringStack[ssp];
+                                                    if (!string->startsWith(ScriptRunner::DOUBLE_COLON)) {
+                                                        if (LoginManager::staffModLevel == 0 && ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat)) {
                                                             continue;
                                                         }
-                                                        str1 = string.toLowerCase();
-                                                        byte chatColor = 0;
-                                                        if (str1.startsWith(LocalizedText.STABLE_CHATCOL0)) {
-                                                            chatColor = 0;
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL0.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL1)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL1.length());
-                                                            chatColor = 1;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL2)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL2.length());
-                                                            chatColor = 2;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL3)) {
-                                                            chatColor = 3;
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL3.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL4)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL4.length());
-                                                            chatColor = 4;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL5)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL5.length());
-                                                            chatColor = 5;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL6)) {
-                                                            chatColor = 6;
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL6.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL7)) {
-                                                            chatColor = 7;
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL7.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL8)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL8.length());
-                                                            chatColor = 8;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL9)) {
-                                                            chatColor = 9;
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL9.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL10)) {
-                                                            chatColor = 10;
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL10.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATCOL11)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATCOL11.length());
-                                                            chatColor = 11;
-                                                        } else if (client.language != 0) {
-                                                            if (str1.startsWith(LocalizedText.CHATCOL0)) {
-                                                                chatColor = 0;
-                                                                string = string.substring(LocalizedText.CHATCOL0.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL1)) {
-                                                                string = string.substring(LocalizedText.CHATCOL1.length());
-                                                                chatColor = 1;
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL2)) {
-                                                                string = string.substring(LocalizedText.CHATCOL2.length());
-                                                                chatColor = 2;
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL3)) {
-                                                                string = string.substring(LocalizedText.CHATCOL3.length());
-                                                                chatColor = 3;
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL4)) {
-                                                                string = string.substring(LocalizedText.CHATCOL4.length());
-                                                                chatColor = 4;
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL5)) {
-                                                                chatColor = 5;
-                                                                string = string.substring(LocalizedText.CHATCOL5.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL6)) {
-                                                                string = string.substring(LocalizedText.CHATCOL6.length());
-                                                                chatColor = 6;
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL7)) {
-                                                                chatColor = 7;
-                                                                string = string.substring(LocalizedText.CHATCOL7.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL8)) {
-                                                                chatColor = 8;
-                                                                string = string.substring(LocalizedText.CHATCOL8.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL9)) {
-                                                                chatColor = 9;
-                                                                string = string.substring(LocalizedText.CHATCOL9.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL10)) {
-                                                                string = string.substring(LocalizedText.CHATCOL10.length());
-                                                                chatColor = 10;
-                                                            } else if (str1.startsWith(LocalizedText.CHATCOL11)) {
-                                                                string = string.substring(LocalizedText.CHATCOL11.length());
-                                                                chatColor = 11;
+                                                        str1 = string->toLowerCase();
+                                                        jbyte chatColor = (jbyte)0;
+                                                        if (str1->startsWith(LocalizedText::STABLE_CHATCOL0)) {
+                                                            chatColor = (jbyte)0;
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL0->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL1)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL1->length());
+                                                            chatColor = (jbyte)1;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL2)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL2->length());
+                                                            chatColor = (jbyte)2;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL3)) {
+                                                            chatColor = (jbyte)3;
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL3->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL4)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL4->length());
+                                                            chatColor = (jbyte)4;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL5)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL5->length());
+                                                            chatColor = (jbyte)5;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL6)) {
+                                                            chatColor = (jbyte)6;
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL6->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL7)) {
+                                                            chatColor = (jbyte)7;
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL7->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL8)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL8->length());
+                                                            chatColor = (jbyte)8;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL9)) {
+                                                            chatColor = (jbyte)9;
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL9->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL10)) {
+                                                            chatColor = (jbyte)10;
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL10->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL11)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATCOL11->length());
+                                                            chatColor = (jbyte)11;
+                                                        } else if (client::language != 0) {
+                                                            if (str1->startsWith(LocalizedText::CHATCOL0)) {
+                                                                chatColor = (jbyte)0;
+                                                                string = string->substring(LocalizedText::CHATCOL0->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL1)) {
+                                                                string = string->substring(LocalizedText::CHATCOL1->length());
+                                                                chatColor = (jbyte)1;
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL2)) {
+                                                                string = string->substring(LocalizedText::CHATCOL2->length());
+                                                                chatColor = (jbyte)2;
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL3)) {
+                                                                string = string->substring(LocalizedText::CHATCOL3->length());
+                                                                chatColor = (jbyte)3;
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL4)) {
+                                                                string = string->substring(LocalizedText::CHATCOL4->length());
+                                                                chatColor = (jbyte)4;
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL5)) {
+                                                                chatColor = (jbyte)5;
+                                                                string = string->substring(LocalizedText::CHATCOL5->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL6)) {
+                                                                string = string->substring(LocalizedText::CHATCOL6->length());
+                                                                chatColor = (jbyte)6;
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL7)) {
+                                                                chatColor = (jbyte)7;
+                                                                string = string->substring(LocalizedText::CHATCOL7->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL8)) {
+                                                                chatColor = (jbyte)8;
+                                                                string = string->substring(LocalizedText::CHATCOL8->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL9)) {
+                                                                chatColor = (jbyte)9;
+                                                                string = string->substring(LocalizedText::CHATCOL9->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL10)) {
+                                                                string = string->substring(LocalizedText::CHATCOL10->length());
+                                                                chatColor = (jbyte)10;
+                                                            } else if (str1->startsWith(LocalizedText::CHATCOL11)) {
+                                                                string = string->substring(LocalizedText::CHATCOL11->length());
+                                                                chatColor = (jbyte)11;
                                                             }
                                                         }
-                                                        byte chatEffect = 0;
-                                                        str1 = string.toLowerCase();
-                                                        if (str1.startsWith(LocalizedText.STABLE_CHATEFFECT1)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATEFFECT1.length());
-                                                            chatEffect = 1;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATEFFECT2)) {
-                                                            chatEffect = 2;
-                                                            string = string.substring(LocalizedText.STABLE_CHATEFFECT2.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATEFFECT3)) {
-                                                            string = string.substring(LocalizedText.STABLE_CHATEFFECT3.length());
-                                                            chatEffect = 3;
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATEFFECT4)) {
-                                                            chatEffect = 4;
-                                                            string = string.substring(LocalizedText.STABLE_CHATEFFECT4.length());
-                                                        } else if (str1.startsWith(LocalizedText.STABLE_CHATEFFECTC5)) {
-                                                            chatEffect = 5;
-                                                            string = string.substring(LocalizedText.STABLE_CHATEFFECTC5.length());
-                                                        } else if (client.language != 0) {
-                                                            if (str1.startsWith(LocalizedText.CHATEFFECT1)) {
-                                                                string = string.substring(LocalizedText.CHATEFFECT1.length());
-                                                                chatEffect = 1;
-                                                            } else if (str1.startsWith(LocalizedText.CHATEFFECT2)) {
-                                                                chatEffect = 2;
-                                                                string = string.substring(LocalizedText.CHATEFFECT2.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATEFFECT3)) {
-                                                                chatEffect = 3;
-                                                                string = string.substring(LocalizedText.CHATEFFECT3.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATEFFECT4)) {
-                                                                chatEffect = 4;
-                                                                string = string.substring(LocalizedText.CHATEFFECT4.length());
-                                                            } else if (str1.startsWith(LocalizedText.CHATEFFECT5)) {
-                                                                string = string.substring(LocalizedText.CHATEFFECT5.length());
-                                                                chatEffect = 5;
+                                                        jbyte chatEffect = (jbyte)0;
+                                                        str1 = string->toLowerCase();
+                                                        if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT1)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT1->length());
+                                                            chatEffect = (jbyte)1;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT2)) {
+                                                            chatEffect = (jbyte)2;
+                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT2->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT3)) {
+                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT3->length());
+                                                            chatEffect = (jbyte)3;
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT4)) {
+                                                            chatEffect = (jbyte)4;
+                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT4->length());
+                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECTC5)) {
+                                                            chatEffect = (jbyte)5;
+                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECTC5->length());
+                                                        } else if (client::language != 0) {
+                                                            if (str1->startsWith(LocalizedText::CHATEFFECT1)) {
+                                                                string = string->substring(LocalizedText::CHATEFFECT1->length());
+                                                                chatEffect = (jbyte)1;
+                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT2)) {
+                                                                chatEffect = (jbyte)2;
+                                                                string = string->substring(LocalizedText::CHATEFFECT2->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT3)) {
+                                                                chatEffect = (jbyte)3;
+                                                                string = string->substring(LocalizedText::CHATEFFECT3->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT4)) {
+                                                                chatEffect = (jbyte)4;
+                                                                string = string->substring(LocalizedText::CHATEFFECT4->length());
+                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT5)) {
+                                                                string = string->substring(LocalizedText::CHATEFFECT5->length());
+                                                                chatEffect = (jbyte)5;
                                                             }
                                                         }
-                                                        Protocol.outboundBuffer.p1isaac(237);
-                                                        Protocol.outboundBuffer.p1(0);
-                                                        c = Protocol.outboundBuffer.offset;
-                                                        Protocol.outboundBuffer.p1(chatColor);
-                                                        Protocol.outboundBuffer.p1(chatEffect);
-                                                        WordPack.encode(Protocol.outboundBuffer, string);
-                                                        Protocol.outboundBuffer.psize1(Protocol.outboundBuffer.offset - c);
+                                                        Protocol::outboundBuffer->p1isaac(237);
+                                                        Protocol::outboundBuffer->p1(0);
+                                                        c = Protocol::outboundBuffer->offset;
+                                                        Protocol::outboundBuffer->p1((jint)chatColor);
+                                                        Protocol::outboundBuffer->p1((jint)chatEffect);
+                                                        WordPack::encode(Protocol::outboundBuffer, string);
+                                                        Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - c);
                                                         continue;
                                                     }
-                                                    Cheat.execute(string);
+                                                    Cheat::execute(string);
                                                     continue;
                                                 }
                                                 if (opcode == 5009) {
                                                     ssp -= 2;
-                                                    str1 = stringStack[ssp + 1];
-                                                    string = stringStack[ssp];
-                                                    if (LoginManager.staffModLevel != 0 || (!LoginManager.playerUnderage || LoginManager.parentalChatConsent) && !LoginManager.mapQuickChat) {
-                                                        Protocol.outboundBuffer.p1isaac(201);
-                                                        Protocol.outboundBuffer.p1(0);
-                                                        int2 = Protocol.outboundBuffer.offset;
-                                                        Protocol.outboundBuffer.p8(string.encode37());
-                                                        WordPack.encode(Protocol.outboundBuffer, str1);
-                                                        Protocol.outboundBuffer.psize1(Protocol.outboundBuffer.offset - int2);
+                                                    str1 = ScriptRunner::stringStack[ssp + 1];
+                                                    string = ScriptRunner::stringStack[ssp];
+                                                    if ((LoginManager::staffModLevel != 0) || ((!LoginManager::playerUnderage || LoginManager::parentalChatConsent) && !LoginManager::mapQuickChat)) {
+                                                        Protocol::outboundBuffer->p1isaac(201);
+                                                        Protocol::outboundBuffer->p1(0);
+                                                        int2 = Protocol::outboundBuffer->offset;
+                                                        Protocol::outboundBuffer->p8(string->encode37());
+                                                        WordPack::encode(Protocol::outboundBuffer, str1);
+                                                        Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int2);
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5010) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    str1 = null;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    str1 = nullptr;
                                                     if (int1 < 100) {
-                                                        str1 = Chat.names[int1];
+                                                        str1 = Chat::names[int1];
                                                     }
-                                                    if (str1 == null) {
-                                                        str1 = EMPTY_STRING;
+                                                    if (str1 == nullptr) {
+                                                        str1 = ScriptRunner::EMPTY_STRING;
                                                     }
-                                                    stringStack[ssp++] = str1;
+                                                    ScriptRunner::stringStack[ssp++] = str1;
                                                     continue;
                                                 }
                                                 if (opcode == 5011) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    str1 = null;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    str1 = nullptr;
                                                     if (int1 < 100) {
-                                                        str1 = Chat.clans[int1];
+                                                        str1 = Chat::clans[int1];
                                                     }
-                                                    if (str1 == null) {
-                                                        str1 = EMPTY_STRING;
+                                                    if (str1 == nullptr) {
+                                                        str1 = ScriptRunner::EMPTY_STRING;
                                                     }
-                                                    stringStack[ssp++] = str1;
+                                                    ScriptRunner::stringStack[ssp++] = str1;
                                                     continue;
                                                 }
                                                 if (opcode == 5012) {
                                                     isp--;
-                                                    int1 = intStack[isp];
+                                                    int1 = ScriptRunner::intStack[isp];
                                                     int3 = -1;
                                                     if (int1 < 100) {
-                                                        int3 = Chat.phraseIds[int1];
+                                                        int3 = Chat::phraseIds[int1];
                                                     }
-                                                    intStack[isp++] = int3;
+                                                    ScriptRunner::intStack[isp++] = int3;
                                                     continue;
                                                 }
                                                 if (opcode == 5015) {
-                                                    if (PlayerList.self == null || PlayerList.self.username == null) {
-                                                        string = Player.usernameInput;
+                                                    if ((PlayerList::self == nullptr) || (PlayerList::self->username == nullptr)) {
+                                                        string = Player::usernameInput;
                                                     } else {
-                                                        string = PlayerList.self.getName();
+                                                        string = PlayerList::self->getName();
                                                     }
-                                                    stringStack[ssp++] = string;
+                                                    ScriptRunner::stringStack[ssp++] = string;
                                                     continue;
                                                 }
-                                                if (opcode == Cs2Opcodes.getTradeSetting) {
-                                                    intStack[isp++] = Chat.tradeFilter;
+                                                if (opcode == ScriptRunner::Cs2Opcodes::getTradeSetting) {
+                                                    ScriptRunner::intStack[isp++] = Chat::tradeFilter;
                                                     continue;
                                                 }
                                                 if (opcode == 5017) {
-                                                    intStack[isp++] = Chat.size;
+                                                    ScriptRunner::intStack[isp++] = Chat::size;
                                                     continue;
                                                 }
                                                 if (opcode == 5050) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    stringStack[ssp++] = QuickChatCatTypeList.get(int1).description;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq73 = ScriptRunner::stringStack; jint seq74 = ssp++; return seq73[seq74] = QuickChatCatTypeList::get(int1)->description; }();
                                                     continue;
                                                 }
-                                                QuickChatCatType quickChatCat;
+                                                jvm::Ref<QuickChatCatType> quickChatCat;
                                                 if (opcode == 5051) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    quickChatCat = QuickChatCatTypeList.get(int1);
-                                                    if (quickChatCat.subcategories == null) {
-                                                        intStack[isp++] = 0;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    quickChatCat = QuickChatCatTypeList::get(int1);
+                                                    if (quickChatCat->subcategories == nullptr) {
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                     } else {
-                                                        intStack[isp++] = quickChatCat.subcategories.length;
+                                                        ScriptRunner::intStack[isp++] = quickChatCat->subcategories.length();
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5052) {
                                                     isp -= 2;
-                                                    int1 = intStack[isp];
-                                                    int3 = intStack[isp + 1];
-                                                    QuickChatCatType quickChatCat2 = QuickChatCatTypeList.get(int1);
-                                                    argIndex = quickChatCat2.subcategories[int3];
-                                                    intStack[isp++] = argIndex;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    jvm::Ref<QuickChatCatType> quickChatCat2 = QuickChatCatTypeList::get(int1);
+                                                    argIndex = quickChatCat2->subcategories[int3];
+                                                    ScriptRunner::intStack[isp++] = argIndex;
                                                     continue;
                                                 }
                                                 if (opcode == 5053) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    quickChatCat = QuickChatCatTypeList.get(int1);
-                                                    if (quickChatCat.phrases == null) {
-                                                        intStack[isp++] = 0;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    quickChatCat = QuickChatCatTypeList::get(int1);
+                                                    if (quickChatCat->phrases == nullptr) {
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                     } else {
-                                                        intStack[isp++] = quickChatCat.phrases.length;
+                                                        ScriptRunner::intStack[isp++] = quickChatCat->phrases.length();
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5054) {
                                                     isp -= 2;
-                                                    int3 = intStack[isp + 1];
-                                                    int1 = intStack[isp];
-                                                    intStack[isp++] = QuickChatCatTypeList.get(int1).phrases[int3];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jint { jvm::JArray<jint> seq75 = ScriptRunner::intStack; jint seq76 = isp++; return seq75[seq76] = QuickChatCatTypeList::get(int1)->phrases[int3]; }();
                                                     continue;
                                                 }
                                                 if (opcode == 5055) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    stringStack[ssp++] = QuickChatPhraseTypeList.get(int1).getText();
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq77 = ScriptRunner::stringStack; jint seq78 = ssp++; return seq77[seq78] = QuickChatPhraseTypeList::get(int1)->getText(); }();
                                                     continue;
                                                 }
                                                 if (opcode == 5056) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    QuickChatPhraseType phraseType = QuickChatPhraseTypeList.get(int1);
-                                                    if (phraseType.automaticResponses == null) {
-                                                        intStack[isp++] = 0;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    jvm::Ref<QuickChatPhraseType> phraseType = QuickChatPhraseTypeList::get(int1);
+                                                    if (phraseType->automaticResponses == nullptr) {
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                     } else {
-                                                        intStack[isp++] = phraseType.automaticResponses.length;
+                                                        ScriptRunner::intStack[isp++] = phraseType->automaticResponses.length();
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5057) {
                                                     isp -= 2;
-                                                    int3 = intStack[isp + 1];
-                                                    int1 = intStack[isp];
-                                                    intStack[isp++] = QuickChatPhraseTypeList.get(int1).automaticResponses[int3];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jint { jvm::JArray<jint> seq79 = ScriptRunner::intStack; jint seq80 = isp++; return seq79[seq80] = QuickChatPhraseTypeList::get(int1)->automaticResponses[int3]; }();
                                                     continue;
                                                 }
                                                 if (opcode == 5058) {
-                                                    activePhrase = new QuickChatPhrase();
+                                                    ScriptRunner::activePhrase = jvm::jnew<QuickChatPhrase>();
                                                     isp--;
-                                                    activePhrase.id = intStack[isp];
-                                                    activePhrase.type = QuickChatPhraseTypeList.get(activePhrase.id);
-                                                    activePhrase.values = new int[activePhrase.type.getDynamicCommandCount()];
+                                                    ScriptRunner::activePhrase->id = ScriptRunner::intStack[isp];
+                                                    ScriptRunner::activePhrase->type = QuickChatPhraseTypeList::get(ScriptRunner::activePhrase->id);
+                                                    ScriptRunner::activePhrase->values = jvm::JArray<jint>(ScriptRunner::activePhrase->type->getDynamicCommandCount());
                                                     continue;
                                                 }
                                                 if (opcode == 5059) {
-                                                    Protocol.outboundBuffer.p1isaac(167);
-                                                    Protocol.outboundBuffer.p1(0);
-                                                    int1 = Protocol.outboundBuffer.offset;
-                                                    Protocol.outboundBuffer.p1(0);
-                                                    Protocol.outboundBuffer.p2(activePhrase.id);
-                                                    activePhrase.type.encodeMessage(Protocol.outboundBuffer, activePhrase.values);
-                                                    Protocol.outboundBuffer.psize1(Protocol.outboundBuffer.offset - int1);
+                                                    Protocol::outboundBuffer->p1isaac(167);
+                                                    Protocol::outboundBuffer->p1(0);
+                                                    int1 = Protocol::outboundBuffer->offset;
+                                                    Protocol::outboundBuffer->p1(0);
+                                                    Protocol::outboundBuffer->p2(ScriptRunner::activePhrase->id);
+                                                    ScriptRunner::activePhrase->type->encodeMessage(Protocol::outboundBuffer, ScriptRunner::activePhrase->values);
+                                                    Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int1);
                                                     continue;
                                                 }
                                                 if (opcode == 5060) {
                                                     ssp--;
-                                                    string = stringStack[ssp];
-                                                    Protocol.outboundBuffer.p1isaac(178);
-                                                    Protocol.outboundBuffer.p1(0);
-                                                    int3 = Protocol.outboundBuffer.offset;
-                                                    Protocol.outboundBuffer.p8(string.encode37());
-                                                    Protocol.outboundBuffer.p2(activePhrase.id);
-                                                    activePhrase.type.encodeMessage(Protocol.outboundBuffer, activePhrase.values);
-                                                    Protocol.outboundBuffer.psize1(Protocol.outboundBuffer.offset - int3);
+                                                    string = ScriptRunner::stringStack[ssp];
+                                                    Protocol::outboundBuffer->p1isaac(178);
+                                                    Protocol::outboundBuffer->p1(0);
+                                                    int3 = Protocol::outboundBuffer->offset;
+                                                    Protocol::outboundBuffer->p8(string->encode37());
+                                                    Protocol::outboundBuffer->p2(ScriptRunner::activePhrase->id);
+                                                    ScriptRunner::activePhrase->type->encodeMessage(Protocol::outboundBuffer, ScriptRunner::activePhrase->values);
+                                                    Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int3);
                                                     continue;
                                                 }
                                                 if (opcode == 5061) {
-                                                    Protocol.outboundBuffer.p1isaac(167);
-                                                    Protocol.outboundBuffer.p1(0);
-                                                    int1 = Protocol.outboundBuffer.offset;
-                                                    Protocol.outboundBuffer.p1(1);
-                                                    Protocol.outboundBuffer.p2(activePhrase.id);
-                                                    activePhrase.type.encodeMessage(Protocol.outboundBuffer, activePhrase.values);
-                                                    Protocol.outboundBuffer.psize1(Protocol.outboundBuffer.offset - int1);
+                                                    Protocol::outboundBuffer->p1isaac(167);
+                                                    Protocol::outboundBuffer->p1(0);
+                                                    int1 = Protocol::outboundBuffer->offset;
+                                                    Protocol::outboundBuffer->p1(1);
+                                                    Protocol::outboundBuffer->p2(ScriptRunner::activePhrase->id);
+                                                    ScriptRunner::activePhrase->type->encodeMessage(Protocol::outboundBuffer, ScriptRunner::activePhrase->values);
+                                                    Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int1);
                                                     continue;
                                                 }
                                                 if (opcode == 5062) {
                                                     isp -= 2;
-                                                    int3 = intStack[isp + 1];
-                                                    int1 = intStack[isp];
-                                                    intStack[isp++] = QuickChatCatTypeList.get(int1).subcategoryShortcuts[int3];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jint { jvm::JArray<jint> seq81 = ScriptRunner::intStack; jint seq82 = isp++; return seq81[seq82] = QuickChatCatTypeList::get(int1)->subcategoryShortcuts[int3]; }();
                                                     continue;
                                                 }
                                                 if (opcode == 5063) {
                                                     isp -= 2;
-                                                    int3 = intStack[isp + 1];
-                                                    int1 = intStack[isp];
-                                                    intStack[isp++] = QuickChatCatTypeList.get(int1).phraseShortcuts[int3];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jint { jvm::JArray<jint> seq83 = ScriptRunner::intStack; jint seq84 = isp++; return seq83[seq84] = QuickChatCatTypeList::get(int1)->phraseShortcuts[int3]; }();
                                                     continue;
                                                 }
                                                 if (opcode == 5064) {
                                                     isp -= 2;
-                                                    int3 = intStack[isp + 1];
-                                                    int1 = intStack[isp];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
                                                     if (int3 == -1) {
-                                                        intStack[isp++] = -1;
+                                                        ScriptRunner::intStack[isp++] = -1;
                                                     } else {
-                                                        intStack[isp++] = QuickChatCatTypeList.get(int1).getSubcategoryByShortcut(int3);
+                                                        [&]() -> jint { jvm::JArray<jint> seq85 = ScriptRunner::intStack; jint seq86 = isp++; return seq85[seq86] = QuickChatCatTypeList::get(int1)->getSubcategoryByShortcut(int3); }();
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5065) {
                                                     isp -= 2;
-                                                    int1 = intStack[isp];
-                                                    int3 = intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
                                                     if (int3 == -1) {
-                                                        intStack[isp++] = -1;
+                                                        ScriptRunner::intStack[isp++] = -1;
                                                     } else {
-                                                        intStack[isp++] = QuickChatCatTypeList.get(int1).getPhraseByShortcut(int3);
+                                                        [&]() -> jint { jvm::JArray<jint> seq87 = ScriptRunner::intStack; jint seq88 = isp++; return seq87[seq88] = QuickChatCatTypeList::get(int1)->getPhraseByShortcut(int3); }();
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5066) {
                                                     isp--;
-                                                    int1 = intStack[isp];
-                                                    intStack[isp++] = QuickChatPhraseTypeList.get(int1).getDynamicCommandCount();
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    [&]() -> jint { jvm::JArray<jint> seq89 = ScriptRunner::intStack; jint seq90 = isp++; return seq89[seq90] = QuickChatPhraseTypeList::get(int1)->getDynamicCommandCount(); }();
                                                     continue;
                                                 }
                                                 if (opcode == 5067) {
                                                     isp -= 2;
-                                                    int3 = intStack[isp + 1];
-                                                    int1 = intStack[isp];
-                                                    int2 = QuickChatPhraseTypeList.get(int1).getDynamicCommand(int3);
-                                                    intStack[isp++] = int2;
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    int2 = QuickChatPhraseTypeList::get(int1)->getDynamicCommand(int3);
+                                                    ScriptRunner::intStack[isp++] = int2;
                                                     continue;
                                                 }
                                                 if (opcode == 5068) {
                                                     isp -= 2;
-                                                    int1 = intStack[isp];
-                                                    int3 = intStack[isp + 1];
-                                                    activePhrase.values[int1] = int3;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    ScriptRunner::activePhrase->values[int1] = int3;
                                                     continue;
                                                 }
                                                 if (opcode == 5069) {
                                                     isp -= 2;
-                                                    int1 = intStack[isp];
-                                                    int3 = intStack[isp + 1];
-                                                    activePhrase.values[int1] = int3;
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    ScriptRunner::activePhrase->values[int1] = int3;
                                                     continue;
                                                 }
                                                 if (opcode == 5070) {
                                                     isp -= 3;
-                                                    int1 = intStack[isp];
-                                                    int2 = intStack[isp + 2];
-                                                    int3 = intStack[isp + 1];
-                                                    QuickChatPhraseType type = QuickChatPhraseTypeList.get(int1);
-                                                    if (type.getDynamicCommand(int3) != 0) {
-                                                        throw new RuntimeException("bad command");
+                                                    int1 = ScriptRunner::intStack[isp];
+                                                    int2 = ScriptRunner::intStack[isp + 2];
+                                                    int3 = ScriptRunner::intStack[isp + 1];
+                                                    jvm::Ref<QuickChatPhraseType> type = QuickChatPhraseTypeList::get(int1);
+                                                    if (type->getDynamicCommand(int3) != 0) {
+                                                        throw jvm::RuntimeException(jvm::String("bad command"));
                                                     }
-                                                    intStack[isp++] = type.getDynamicCommandParam(int2, int3);
+                                                    [&]() -> jint { jvm::JArray<jint> seq91 = ScriptRunner::intStack; jint seq92 = isp++; return seq91[seq92] = type->getDynamicCommandParam(int2, int3); }();
                                                     continue;
                                                 }
                                                 if (opcode == 5071) {
                                                     ssp--;
-                                                    string = stringStack[ssp];
+                                                    string = ScriptRunner::stringStack[ssp];
                                                     isp--;
-                                                    boolValue = intStack[isp] == 1;
-                                                    Find.findQuickChatPhrases(boolValue, string);
-                                                    intStack[isp++] = Find.index;
+                                                    boolValue = ScriptRunner::intStack[isp] == 1;
+                                                    Find::findQuickChatPhrases(boolValue, string);
+                                                    ScriptRunner::intStack[isp++] = Find::index;
                                                     continue;
                                                 }
                                                 if (opcode == 5072) {
-                                                    if (Find.results != null && Find.size < Find.index) {
-                                                        intStack[isp++] = Find.results[Find.size++] & 0xFFFF;
+                                                    if (Find::results != nullptr && Find::size < Find::index) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq93 = ScriptRunner::intStack; jint seq94 = isp++; return seq93[seq94] = Find::results[Find::size++] & 0xFFFF; }();
                                                         continue;
                                                     }
-                                                    intStack[isp++] = -1;
+                                                    ScriptRunner::intStack[isp++] = -1;
                                                     continue;
                                                 }
                                                 if (opcode == 5073) {
-                                                    Find.size = 0;
+                                                    Find::size = 0;
                                                     continue;
                                                 }
                                             } else if (opcode < 5200) {
-                                                if (opcode == Cs2Opcodes.isHoldingAlt) {
-                                                    if (Keyboard.pressedKeys[Keyboard.KEY_ALT]) {
-                                                        intStack[isp++] = 1;
+                                                if (opcode == ScriptRunner::Cs2Opcodes::isHoldingAlt) {
+                                                    if (Keyboard::pressedKeys[Keyboard::KEY_ALT]) {
+                                                        ScriptRunner::intStack[isp++] = 1;
                                                     } else {
-                                                        intStack[isp++] = 0;
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                     }
                                                     continue;
                                                 }
-                                                if (opcode == Cs2Opcodes.isHoldingCtrl) {
-                                                    if (Keyboard.pressedKeys[Keyboard.KEY_CTRL]) {
-                                                        intStack[isp++] = 1;
+                                                if (opcode == ScriptRunner::Cs2Opcodes::isHoldingCtrl) {
+                                                    if (Keyboard::pressedKeys[Keyboard::KEY_CTRL]) {
+                                                        ScriptRunner::intStack[isp++] = 1;
                                                     } else {
-                                                        intStack[isp++] = 0;
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                     }
                                                     continue;
                                                 }
-                                                if (opcode == Cs2Opcodes.isHoldingShift) {
-                                                    if (Keyboard.pressedKeys[Keyboard.KEY_SHIFT]) {
-                                                        intStack[isp++] = 1;
+                                                if (opcode == ScriptRunner::Cs2Opcodes::isHoldingShift) {
+                                                    if (Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
+                                                        ScriptRunner::intStack[isp++] = 1;
                                                     } else {
-                                                        intStack[isp++] = 0;
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                     }
                                                     continue;
                                                 }
                                             } else {
-                                                boolean found;
+                                                jboolean found = false;
                                                 if (opcode < 5300) {
-                                                    if (opcode == Cs2Opcodes.setWorldmapZoom) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::setWorldmapZoom) {
                                                         isp--;
-                                                        WorldMap.setTargetZoom(intStack[isp]);
+                                                        WorldMap::setTargetZoom(ScriptRunner::intStack[isp]);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getWorldmapZoom) {
-                                                        intStack[isp++] = WorldMap.getTargetZoom();
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getWorldmapZoom) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq95 = ScriptRunner::intStack; jint seq96 = isp++; return seq95[seq96] = WorldMap::getTargetZoom(); }();
                                                         continue;
                                                     }
                                                     if (opcode == 5202) {
                                                         isp--;
-                                                        WorldMap.highlightMapElement(intStack[isp]);
+                                                        WorldMap::highlightMapElement(ScriptRunner::intStack[isp]);
                                                         continue;
                                                     }
                                                     if (opcode == 5203) {
                                                         ssp--;
-                                                        WorldMap.panToLabelByPrefix(stringStack[ssp]);
+                                                        WorldMap::panToLabelByPrefix(ScriptRunner::stringStack[ssp]);
                                                         continue;
                                                     }
                                                     if (opcode == 5204) {
-                                                        stringStack[ssp - 1] = WorldMap.getLabelTextByPrefix(stringStack[ssp - 1]);
+                                                        ScriptRunner::stringStack[ssp - 1] = WorldMap::getLabelTextByPrefix(ScriptRunner::stringStack[ssp - 1]);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.loadDungeonmap) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::loadDungeonmap) {
                                                         ssp--;
-                                                        WorldMap.switchMap(stringStack[ssp]);
+                                                        WorldMap::switchMap(ScriptRunner::stringStack[ssp]);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getDungeonmap) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getDungeonmap) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        Map sourceMap = MapList.getContainingSource(int1 >> 14 & 0x3FFF, int1 & 0x3FFF);
-                                                        if (sourceMap == null) {
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        jvm::Ref<Map> sourceMap = MapList::getContainingSource((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
+                                                        if (sourceMap == nullptr) {
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                                         } else {
-                                                            stringStack[ssp++] = sourceMap.group;
+                                                            ScriptRunner::stringStack[ssp++] = sourceMap->group;
                                                         }
                                                         continue;
                                                     }
-                                                    Map map;
-                                                    if (opcode == Cs2Opcodes.getDungeonMapName) {
+                                                    jvm::Ref<Map> map;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getDungeonMapName) {
                                                         ssp--;
-                                                        map = MapList.get(stringStack[ssp]);
-                                                        if (map != null && map.name != null) {
-                                                            stringStack[ssp++] = map.name;
+                                                        map = MapList::get(ScriptRunner::stringStack[ssp]);
+                                                        if (map != nullptr && map->name != nullptr) {
+                                                            ScriptRunner::stringStack[ssp++] = map->name;
                                                             continue;
                                                         }
-                                                        stringStack[ssp++] = EMPTY_STRING;
+                                                        ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
                                                         continue;
                                                     }
                                                     if (opcode == 5208) {
-                                                        intStack[isp++] = WorldMap.viewportWidth;
-                                                        intStack[isp++] = WorldMap.viewportHeight;
+                                                        ScriptRunner::intStack[isp++] = WorldMap::viewportWidth;
+                                                        ScriptRunner::intStack[isp++] = WorldMap::viewportHeight;
                                                         continue;
                                                     }
                                                     if (opcode == 5209) {
-                                                        intStack[isp++] = WorldMap.originX + WorldMap.viewX;
-                                                        intStack[isp++] = WorldMap.originY + WorldMap.length - WorldMap.viewY - 1;
+                                                        ScriptRunner::intStack[isp++] = WorldMap::originX + WorldMap::viewX;
+                                                        ScriptRunner::intStack[isp++] = WorldMap::originY + WorldMap::length - WorldMap::viewY - 1;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getDungeonmapCenter) {
-                                                        map = WorldMap.getCurrentMap();
-                                                        if (map == null) {
-                                                            intStack[isp++] = 0;
-                                                            intStack[isp++] = 0;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getDungeonmapCenter) {
+                                                        map = WorldMap::getCurrentMap();
+                                                        if (map == nullptr) {
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         } else {
-                                                            intStack[isp++] = map.originX * 64;
-                                                            intStack[isp++] = map.originY * 64;
+                                                            ScriptRunner::intStack[isp++] = map->originX * 64;
+                                                            ScriptRunner::intStack[isp++] = map->originY * 64;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5211) {
-                                                        map = WorldMap.getCurrentMap();
-                                                        if (map == null) {
-                                                            intStack[isp++] = 0;
-                                                            intStack[isp++] = 0;
+                                                        map = WorldMap::getCurrentMap();
+                                                        if (map == nullptr) {
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         } else {
-                                                            intStack[isp++] = map.displayMaxZ - map.displayMinX;
-                                                            intStack[isp++] = map.displayMinZ - map.displayMaxX;
+                                                            ScriptRunner::intStack[isp++] = map->displayMaxZ - map->displayMinX;
+                                                            ScriptRunner::intStack[isp++] = map->displayMinZ - map->displayMaxX;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5212) {
-                                                        int1 = WorldMap.getFirstVisibleLabel();
+                                                        int1 = WorldMap::getFirstVisibleLabel();
                                                         int2 = 0;
                                                         if (int1 == -1) {
-                                                            str1 = EMPTY_STRING;
+                                                            str1 = ScriptRunner::EMPTY_STRING;
                                                         } else {
-                                                            str1 = WorldMap.labels.names[int1];
-                                                            int2 = WorldMap.labels.getLabelSize(int1);
+                                                            str1 = WorldMap::labels->names[int1];
+                                                            int2 = WorldMap::labels->getLabelSize(int1);
                                                         }
-                                                        str1 = str1.replaceAll(SPACE, BR_TAG);
-                                                        stringStack[ssp++] = str1;
-                                                        intStack[isp++] = int2;
+                                                        str1 = str1->replaceAll(ScriptRunner::SPACE, ScriptRunner::BR_TAG);
+                                                        ScriptRunner::stringStack[ssp++] = str1;
+                                                        ScriptRunner::intStack[isp++] = int2;
                                                         continue;
                                                     }
                                                     if (opcode == 5213) {
                                                         int2 = 0;
-                                                        int1 = WorldMap.getNextVisibleLabel();
+                                                        int1 = WorldMap::getNextVisibleLabel();
                                                         if (int1 == -1) {
-                                                            str1 = EMPTY_STRING;
+                                                            str1 = ScriptRunner::EMPTY_STRING;
                                                         } else {
-                                                            str1 = WorldMap.labels.names[int1];
-                                                            int2 = WorldMap.labels.getLabelSize(int1);
+                                                            str1 = WorldMap::labels->names[int1];
+                                                            int2 = WorldMap::labels->getLabelSize(int1);
                                                         }
-                                                        str1 = str1.replaceAll(SPACE, BR_TAG);
-                                                        stringStack[ssp++] = str1;
-                                                        intStack[isp++] = int2;
+                                                        str1 = str1->replaceAll(ScriptRunner::SPACE, ScriptRunner::BR_TAG);
+                                                        ScriptRunner::stringStack[ssp++] = str1;
+                                                        ScriptRunner::intStack[isp++] = int2;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.setPositionInMap) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::setPositionInMap) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        WorldMap.panToCoords(int1 >> 14 & 0x3FFF, int1 & 0x3FFF);
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        WorldMap::panToCoords((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.dungeonmapContains) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::dungeonmapContains) {
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         ssp--;
-                                                        str1 = stringStack[ssp];
+                                                        str1 = ScriptRunner::stringStack[ssp];
                                                         found = false;
-                                                        SecondaryLinkedList mapsAtCoord = findMapsAtCoordinate(int1 >> 14 & 0x3FFF, int1 & 0x3FFF);
-                                                        for (Map mapEntry = (Map) mapsAtCoord.head(); mapEntry != null; mapEntry = (Map) mapsAtCoord.next()) {
-                                                            if (mapEntry.group.equalsIgnoreCase(str1)) {
+                                                        jvm::Ref<SecondaryLinkedList> mapsAtCoord = ScriptRunner::findMapsAtCoordinate((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
+                                                        for (jvm::Ref<Map> mapEntry = jvm::jcast<Map>(mapsAtCoord->head()); mapEntry != nullptr; mapEntry = jvm::jcast<Map>(mapsAtCoord->next())) {
+                                                            if (mapEntry->group->equalsIgnoreCase(str1)) {
                                                                 found = true;
                                                                 break;
                                                             }
                                                         }
                                                         if (found) {
-                                                            intStack[isp++] = 1;
+                                                            ScriptRunner::intStack[isp++] = 1;
                                                         } else {
-                                                            intStack[isp++] = 0;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5216) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        MapList.toggleMapVisibility(int1);
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        MapList::toggleMapVisibility(int1);
                                                         continue;
                                                     }
                                                     if (opcode == 5217) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (MapList.isMapVisible(int1)) {
-                                                            intStack[isp++] = 1;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if (MapList::isMapVisible(int1)) {
+                                                            ScriptRunner::intStack[isp++] = 1;
                                                         } else {
-                                                            intStack[isp++] = 0;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getMapDefaultZoom) {
-                                                        map = WorldMap.getCurrentMap();
-                                                        if (map == null) {
-                                                            intStack[isp++] = -1;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getMapDefaultZoom) {
+                                                        map = WorldMap::getCurrentMap();
+                                                        if (map == nullptr) {
+                                                            ScriptRunner::intStack[isp++] = -1;
                                                         } else {
-                                                            intStack[isp++] = map.defaultZoom;
+                                                            ScriptRunner::intStack[isp++] = map->defaultZoom;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5219) {
                                                         ssp--;
-                                                        WorldMap.panToLabelByExactName(stringStack[ssp]);
+                                                        WorldMap::panToLabelByExactName(ScriptRunner::stringStack[ssp]);
                                                         continue;
                                                     }
                                                     if (opcode == 5220) {
-                                                        intStack[isp++] = WorldMap.loadPercentage == 100 ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = WorldMap::loadPercentage == 100 ? 1 : 0;
                                                         continue;
                                                     }
                                                 } else if (opcode < 5400) {
                                                     if (opcode == 5300) {
                                                         isp -= 2;
-                                                        int3 = intStack[isp + 1];
-                                                        int1 = intStack[isp];
-                                                        DisplayMode.setWindowMode(false, 3, int1, int3);
-                                                        intStack[isp++] = GameShell.fullScreenFrame == null ? 0 : 1;
+                                                        int3 = ScriptRunner::intStack[isp + 1];
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        DisplayMode::setWindowMode(false, 3, int1, int3);
+                                                        ScriptRunner::intStack[isp++] = GameShell::fullScreenFrame == nullptr ? 0 : 1;
                                                         continue;
                                                     }
                                                     if (opcode == 5301) {
-                                                        if (GameShell.fullScreenFrame != null) {
-                                                            DisplayMode.setWindowMode(false, Preferences.favoriteWorlds, -1, -1);
+                                                        if (GameShell::fullScreenFrame != nullptr) {
+                                                            DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5302) {
-                                                        DisplayMode[] displayModes = DisplayMode.getDisplayModes();
-                                                        intStack[isp++] = displayModes.length;
+                                                        jvm::JArray<jvm::Ref<DisplayMode> > displayModes = DisplayMode::getDisplayModes();
+                                                        ScriptRunner::intStack[isp++] = displayModes.length();
                                                         continue;
                                                     }
                                                     if (opcode == 5303) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        DisplayMode[] displayModes = DisplayMode.getDisplayModes();
-                                                        intStack[isp++] = displayModes[int1].width;
-                                                        intStack[isp++] = displayModes[int1].height;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        jvm::JArray<jvm::Ref<DisplayMode> > displayModes = DisplayMode::getDisplayModes();
+                                                        ScriptRunner::intStack[isp++] = displayModes[int1]->width;
+                                                        ScriptRunner::intStack[isp++] = displayModes[int1]->height;
                                                         continue;
                                                     }
                                                     if (opcode == 5305) {
-                                                        int3 = Preferences.fullScreenHeight;
-                                                        int1 = Preferences.fullScreenWidth;
+                                                        int3 = Preferences::fullScreenHeight;
+                                                        int1 = Preferences::fullScreenWidth;
                                                         int2 = -1;
-                                                        DisplayMode[] displayModes = DisplayMode.getDisplayModes();
-                                                        for (c = 0; c < displayModes.length; c++) {
-                                                            DisplayMode displayMode = displayModes[c];
-                                                            if (int1 == displayMode.width && displayMode.height == int3) {
+                                                        jvm::JArray<jvm::Ref<DisplayMode> > displayModes = DisplayMode::getDisplayModes();
+                                                        for (c = 0; c < displayModes.length(); c++) {
+                                                            jvm::Ref<DisplayMode> displayMode = displayModes[c];
+                                                            if (int1 == displayMode->width && displayMode->height == int3) {
                                                                 int2 = c;
                                                                 break;
                                                             }
                                                         }
-                                                        intStack[isp++] = int2;
+                                                        ScriptRunner::intStack[isp++] = int2;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getDisplayMode) {
-                                                        intStack[isp++] = DisplayMode.getWindowMode();
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getDisplayMode) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq97 = ScriptRunner::intStack; jint seq98 = isp++; return seq97[seq98] = DisplayMode::getWindowMode(); }();
                                                         continue;
                                                     }
                                                     if (opcode == 5307) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (int1 < 0 || int1 > 2) {
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if ((int1 < 0) || (int1 > 2)) {
                                                             int1 = 0;
                                                         }
-                                                        // Gets called on every mode change.
-                                                        DisplayMode.setWindowMode(false, int1, -1, -1);
+                                                        DisplayMode::setWindowMode(false, int1, -1, -1);
                                                         continue;
                                                     }
                                                     if (opcode == 5308) {
-                                                        intStack[isp++] = Preferences.favoriteWorlds;
+                                                        ScriptRunner::intStack[isp++] = Preferences::favoriteWorlds;
                                                         continue;
                                                     }
                                                     if (opcode == 5309) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (int1 < 0 || int1 > 2) {
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if ((int1 < 0) || (int1 > 2)) {
                                                             int1 = 0;
                                                         }
-                                                        Preferences.favoriteWorlds = int1;
-                                                        Preferences.write(GameShell.signLink);
+                                                        Preferences::favoriteWorlds = int1;
+                                                        Preferences::write(GameShell::signLink);
                                                         continue;
                                                     }
                                                 } else if (opcode < 5500) {
                                                     if (opcode == 5400) {
                                                         ssp -= 2;
-                                                        string = stringStack[ssp];
-                                                        str1 = stringStack[ssp + 1];
+                                                        string = ScriptRunner::stringStack[ssp];
+                                                        str1 = ScriptRunner::stringStack[ssp + 1];
                                                         isp--;
-                                                        int2 = intStack[isp];
-                                                        Protocol.outboundBuffer.p1isaac(117);
-                                                        Protocol.outboundBuffer.p1(Buffer.gjstrlen(string) + Buffer.gjstrlen(str1) + 1);
-                                                        Protocol.outboundBuffer.pjstr(string);
-                                                        Protocol.outboundBuffer.pjstr(str1);
-                                                        Protocol.outboundBuffer.p1(int2);
+                                                        int2 = ScriptRunner::intStack[isp];
+                                                        Protocol::outboundBuffer->p1isaac(117);
+                                                        Protocol::outboundBuffer->p1([&]() -> jint { jint seq99 = Buffer::gjstrlen(string); return seq99 + Buffer::gjstrlen(str1); }() + 1);
+                                                        Protocol::outboundBuffer->pjstr(string);
+                                                        Protocol::outboundBuffer->pjstr(str1);
+                                                        Protocol::outboundBuffer->p1(int2);
                                                         continue;
                                                     }
                                                     if (opcode == 5401) {
                                                         isp -= 2;
-                                                        client.scriptRecolorPalette[intStack[isp]] = (short) ColorUtils.rgbToHsl(intStack[isp + 1]);
-                                                        ObjTypeList.clearModels();
-                                                        ObjTypeList.clearSprites();
-                                                        NpcTypeList.clearModels();
-                                                        NpcTypeList.clearHeadModels();
-                                                        forceRedrawAllRectangles();
+                                                        client::scriptRecolorPalette[ScriptRunner::intStack[isp]] = (jshort)ColorUtils::rgbToHsl(ScriptRunner::intStack[isp + 1]);
+                                                        ObjTypeList::clearModels();
+                                                        ObjTypeList::clearSprites();
+                                                        NpcTypeList::clearModels();
+                                                        NpcTypeList::clearHeadModels();
+                                                        ScriptRunner::forceRedrawAllRectangles();
                                                         continue;
                                                     }
                                                     if (opcode == 5405) {
                                                         isp -= 2;
-                                                        int1 = intStack[isp];
-                                                        int3 = intStack[isp + 1];
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        int3 = ScriptRunner::intStack[isp + 1];
                                                         if (int1 >= 0 && int1 < 2) {
-                                                            Camera.cameraPathData[int1] = new int[int3 << 1][4];
+                                                            Camera::cameraPathData[int1] = jvm::newArray2D<jint>(int3 << 1, 4);
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5406) {
                                                         isp -= 7;
-                                                        int1 = intStack[isp];
-                                                        int3 = intStack[isp + 1] << 1;
-                                                        argIndex = intStack[isp + 3];
-                                                        int2 = intStack[isp + 2];
-                                                        c = intStack[isp + 4];
-                                                        int speed = intStack[isp + 6];
-                                                        j = intStack[isp + 5];
-                                                        if (int1 >= 0 && int1 < 2 && Camera.cameraPathData[int1] != null && int3 >= 0 && Camera.cameraPathData[int1].length > int3) {
-                                                            Camera.cameraPathData[int1][int3] = new int[]{(int2 >> 14 & 0x3FFF) * 128, argIndex, (int2 & 0x3FFF) * 128, speed};
-                                                            Camera.cameraPathData[int1][int3 + 1] = new int[]{(c >> 14 & 0x3FFF) * 128, j, (c & 0x3FFF) * 128};
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        int3 = ScriptRunner::intStack[isp + 1] << 1;
+                                                        argIndex = ScriptRunner::intStack[isp + 3];
+                                                        int2 = ScriptRunner::intStack[isp + 2];
+                                                        c = ScriptRunner::intStack[isp + 4];
+                                                        jint speed = ScriptRunner::intStack[isp + 6];
+                                                        j = ScriptRunner::intStack[isp + 5];
+                                                        if (int1 >= 0 && int1 < 2 && Camera::cameraPathData[int1] != nullptr && int3 >= 0 && Camera::cameraPathData[int1].length() > int3) {
+                                                            Camera::cameraPathData[int1][int3] = jvm::JArray<jint>{((int2 >> 14) & 0x3FFF) * 128, argIndex, (int2 & 0x3FFF) * 128, speed};
+                                                            Camera::cameraPathData[int1][int3 + 1] = jvm::JArray<jint>{((c >> 14) & 0x3FFF) * 128, j, (c & 0x3FFF) * 128};
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5407) {
                                                         isp--;
-                                                        int1 = Camera.cameraPathData[intStack[isp]].length >> 1;
-                                                        intStack[isp++] = int1;
+                                                        int1 = Camera::cameraPathData[ScriptRunner::intStack[isp]].length() >> 1;
+                                                        ScriptRunner::intStack[isp++] = int1;
                                                         continue;
                                                     }
                                                     if (opcode == 5411) {
-                                                        if (GameShell.fullScreenFrame != null) {
-                                                            DisplayMode.setWindowMode(false, Preferences.favoriteWorlds, -1, -1);
+                                                        if (GameShell::fullScreenFrame != nullptr) {
+                                                            DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
                                                         }
-                                                        if (GameShell.frame == null) {
-                                                            openUrl(buildSettingsUrl(), false);
+                                                        if (GameShell::frame == nullptr) {
+                                                            ScriptRunner::openUrl(ScriptRunner::buildSettingsUrl(), false);
                                                         } else {
-                                                            System.exit(0);
+                                                            jvm::systemExit(0);
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getLastIp5419) {
-                                                        string = EMPTY_STRING;
-                                                        if (Player.lastLogAddress != null) {
-                                                            string = JagString.formatIp(Player.lastLogAddress.intArg2);
-                                                            if (Player.lastLogAddress.result != null) {
-                                                                byte[] ipBytes = ((String) Player.lastLogAddress.result).getBytes(StandardCharsets.ISO_8859_1);
-                                                                string = JagString.decodeString(ipBytes, ipBytes.length, 0);
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getLastIp5419) {
+                                                        string = ScriptRunner::EMPTY_STRING;
+                                                        if (Player::lastLogAddress != nullptr) {
+                                                            string = JagString::formatIp(Player::lastLogAddress->intArg2);
+                                                            if (Player::lastLogAddress->result != nullptr) {
+                                                                jvm::JArray<jbyte> ipBytes = jvm::getBytesLatin1((jvm::jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
+                                                                string = JagString::decodeString(ipBytes, ipBytes.length(), 0);
                                                             }
                                                         }
-                                                        stringStack[ssp++] = string;
+                                                        ScriptRunner::stringStack[ssp++] = string;
                                                         continue;
                                                     }
                                                     if (opcode == 5420) {
-                                                        intStack[isp++] = SignLink.clientMode == 3 ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = SignLink::clientMode == 3 ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 5421) {
-                                                        if (GameShell.fullScreenFrame != null) {
-                                                            DisplayMode.setWindowMode(false, Preferences.favoriteWorlds, -1, -1);
+                                                        if (GameShell::fullScreenFrame != nullptr) {
+                                                            DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
                                                         }
                                                         isp--;
-                                                        boolValue = intStack[isp] == 1;
+                                                        boolValue = ScriptRunner::intStack[isp] == 1;
                                                         ssp--;
-                                                        string = stringStack[ssp];
-                                                        JagString fullUrl = JagString.concatenate(new JagString[]{buildSettingsUrl(), string});
-                                                        if (GameShell.frame != null || boolValue && SignLink.clientMode != 3 && SignLink.osName.startsWith("win") && !client.haveIe6) {
-                                                            Protocol.newTab = boolValue;
-                                                            url = fullUrl;
-                                                            Protocol.openUrlRequest = GameShell.signLink.openUrl(new String(fullUrl.toByteArray(), StandardCharsets.ISO_8859_1));
+                                                        string = ScriptRunner::stringStack[ssp];
+                                                        jvm::Ref<JagString> fullUrl = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{ScriptRunner::buildSettingsUrl(), string});
+                                                        if ((GameShell::frame != nullptr) || (boolValue && SignLink::clientMode != 3 && jvm::startsWith(SignLink::osName, jvm::String("win")) && !client::haveIe6)) {
+                                                            Protocol::newTab = boolValue;
+                                                            ScriptRunner::url = fullUrl;
+                                                            Protocol::openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(fullUrl->toByteArray()));
                                                             continue;
                                                         }
-                                                        openUrl(fullUrl, boolValue);
+                                                        ScriptRunner::openUrl(fullUrl, boolValue);
                                                         continue;
                                                     }
                                                     if (opcode == 5422) {
                                                         isp--;
-                                                        int2 = intStack[isp];
+                                                        int2 = ScriptRunner::intStack[isp];
                                                         ssp -= 2;
-                                                        str1 = stringStack[ssp + 1];
-                                                        string = stringStack[ssp];
-                                                        if (string.length() > 0) {
-                                                            if (PlayerList.playerNames == null) {
-                                                                PlayerList.playerNames = new JagString[PlayerList.nameSlotCounts[client.game]];
+                                                        str1 = ScriptRunner::stringStack[ssp + 1];
+                                                        string = ScriptRunner::stringStack[ssp];
+                                                        if (string->length() > 0) {
+                                                            if (PlayerList::playerNames == nullptr) {
+                                                                PlayerList::playerNames = jvm::JArray<jvm::Ref<JagString> >(PlayerList::nameSlotCounts[client::game]);
                                                             }
-                                                            PlayerList.playerNames[int2] = string;
+                                                            PlayerList::playerNames[int2] = string;
                                                         }
-                                                        if (str1.length() > 0) {
-                                                            if (PlayerList.playerNames2 == null) {
-                                                                PlayerList.playerNames2 = new JagString[PlayerList.nameSlotCounts[client.game]];
+                                                        if (str1->length() > 0) {
+                                                            if (PlayerList::playerNames2 == nullptr) {
+                                                                PlayerList::playerNames2 = jvm::JArray<jvm::Ref<JagString> >(PlayerList::nameSlotCounts[client::game]);
                                                             }
-                                                            PlayerList.playerNames2[int2] = str1;
+                                                            PlayerList::playerNames2[int2] = str1;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5423) {
                                                         ssp--;
-                                                        stringStack[ssp].print();
+                                                        ScriptRunner::stringStack[ssp]->print();
                                                         continue;
                                                     }
                                                     if (opcode == 5424) {
                                                         isp -= 11;
-                                                        LoginManager.menuFillColor = intStack[isp];
-                                                        LoginManager.menuFillTransparency = intStack[isp + 1];
-                                                        LoginManager.menuHighlightColor = intStack[isp + 2];
-                                                        LoginManager.menuHighlightTransparency = intStack[isp + 3];
-                                                        LoginManager.menuHeaderFillSpriteId = intStack[isp + 4];
-                                                        LoginManager.menuHeaderEdgeSpriteId = intStack[isp + 5];
-                                                        LoginManager.menuBottomFillSpriteId = intStack[isp + 6];
-                                                        LoginManager.menuSideFillSpriteId = intStack[isp + 7];
-                                                        LoginManager.menuBottomEdgeSpriteId = intStack[isp + 8];
-                                                        LoginManager.menuTextColor = intStack[isp + 9];
-                                                        LoginManager.menuHighlightTextColor = intStack[isp + 10];
-                                                        client.js5Archive8.isFileReady(LoginManager.menuHeaderFillSpriteId);
-                                                        client.js5Archive8.isFileReady(LoginManager.menuHeaderEdgeSpriteId);
-                                                        client.js5Archive8.isFileReady(LoginManager.menuBottomFillSpriteId);
-                                                        client.js5Archive8.isFileReady(LoginManager.menuSideFillSpriteId);
-                                                        client.js5Archive8.isFileReady(LoginManager.menuBottomEdgeSpriteId);
-                                                        InterfaceList.useStyledMenu = true;
+                                                        LoginManager::menuFillColor = ScriptRunner::intStack[isp];
+                                                        LoginManager::menuFillTransparency = ScriptRunner::intStack[isp + 1];
+                                                        LoginManager::menuHighlightColor = ScriptRunner::intStack[isp + 2];
+                                                        LoginManager::menuHighlightTransparency = ScriptRunner::intStack[isp + 3];
+                                                        LoginManager::menuHeaderFillSpriteId = ScriptRunner::intStack[isp + 4];
+                                                        LoginManager::menuHeaderEdgeSpriteId = ScriptRunner::intStack[isp + 5];
+                                                        LoginManager::menuBottomFillSpriteId = ScriptRunner::intStack[isp + 6];
+                                                        LoginManager::menuSideFillSpriteId = ScriptRunner::intStack[isp + 7];
+                                                        LoginManager::menuBottomEdgeSpriteId = ScriptRunner::intStack[isp + 8];
+                                                        LoginManager::menuTextColor = ScriptRunner::intStack[isp + 9];
+                                                        LoginManager::menuHighlightTextColor = ScriptRunner::intStack[isp + 10];
+                                                        client::js5Archive8->isFileReady(LoginManager::menuHeaderFillSpriteId);
+                                                        client::js5Archive8->isFileReady(LoginManager::menuHeaderEdgeSpriteId);
+                                                        client::js5Archive8->isFileReady(LoginManager::menuBottomFillSpriteId);
+                                                        client::js5Archive8->isFileReady(LoginManager::menuSideFillSpriteId);
+                                                        client::js5Archive8->isFileReady(LoginManager::menuBottomEdgeSpriteId);
+                                                        InterfaceList::useStyledMenu = true;
                                                         continue;
                                                     }
                                                     if (opcode == 5425) {
-                                                        LoginManager.clearLoginScreenSprites();
-                                                        InterfaceList.useStyledMenu = false;
+                                                        LoginManager::clearLoginScreenSprites();
+                                                        InterfaceList::useStyledMenu = false;
                                                         continue;
                                                     }
                                                     if (opcode == 5426) {
                                                         isp--;
-                                                        scriptCursorId = intStack[isp];
+                                                        ScriptRunner::scriptCursorId = ScriptRunner::intStack[isp];
                                                         continue;
                                                     }
                                                     if (opcode == 5427) {
                                                         isp -= 2;
-                                                        MiniMap.useCursor = intStack[isp];
-                                                        MiniMap.examineCursor = intStack[isp + 1];
+                                                        MiniMap::useCursor = ScriptRunner::intStack[isp];
+                                                        MiniMap::examineCursor = ScriptRunner::intStack[isp + 1];
                                                         continue;
                                                     }
                                                 } else if (opcode < 5600) {
-                                                    if (opcode == Cs2Opcodes.cameraMoveTo) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::cameraMoveTo) {
                                                         isp -= 4;
-                                                        int1 = intStack[isp];
-                                                        argIndex = intStack[isp + 3];
-                                                        int2 = intStack[isp + 2];
-                                                        int3 = intStack[isp + 1];
-                                                        Camera.setLockedPosition(false, int2, int3, argIndex, (int1 & 0x3FFF) - Camera.originY, (int1 >> 14 & 0x3FFF) - Camera.originX);
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        argIndex = ScriptRunner::intStack[isp + 3];
+                                                        int2 = ScriptRunner::intStack[isp + 2];
+                                                        int3 = ScriptRunner::intStack[isp + 1];
+                                                        Camera::setLockedPosition(false, int2, int3, argIndex, (int1 & 0x3FFF) - Camera::originY, ((int1 >> 14) & 0x3FFF) - Camera::originX);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.cameraPointAt) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::cameraPointAt) {
                                                         isp -= 4;
-                                                        int3 = intStack[isp + 1];
-                                                        int1 = intStack[isp];
-                                                        argIndex = intStack[isp + 3];
-                                                        int2 = intStack[isp + 2];
-                                                        Camera.setLockedLookAt(int3, (int1 & 0x3FFF) - Camera.originY, int2, (int1 >> 14 & 0x3FFF) - Camera.originX, argIndex);
+                                                        int3 = ScriptRunner::intStack[isp + 1];
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        argIndex = ScriptRunner::intStack[isp + 3];
+                                                        int2 = ScriptRunner::intStack[isp + 2];
+                                                        Camera::setLockedLookAt(int3, (int1 & 0x3FFF) - Camera::originY, int2, ((int1 >> 14) & 0x3FFF) - Camera::originX, argIndex);
                                                         continue;
                                                     }
                                                     if (opcode == 5502) {
                                                         isp -= 6;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 >= 2) {
-                                                            throw new RuntimeException();
+                                                            throw jvm::RuntimeException();
                                                         }
-                                                        Camera.movePathId = int1;
-                                                        int3 = intStack[isp + 1];
-                                                        if (Camera.cameraPathData[Camera.movePathId].length >> 1 <= int3 + 1) {
-                                                            throw new RuntimeException();
+                                                        Camera::movePathId = int1;
+                                                        int3 = ScriptRunner::intStack[isp + 1];
+                                                        if (Camera::cameraPathData[Camera::movePathId].length() >> 1 <= int3 + 1) {
+                                                            throw jvm::RuntimeException();
                                                         }
-                                                        Camera.moveSplineIndex = int3;
-                                                        Camera.splineProgress = 0;
-                                                        Camera.moveSplineSpeedStart = intStack[isp + 2];
-                                                        Camera.moveSplineSpeedEnd = intStack[isp + 3];
-                                                        int2 = intStack[isp + 4];
+                                                        Camera::moveSplineIndex = int3;
+                                                        Camera::splineProgress = 0;
+                                                        Camera::moveSplineSpeedStart = ScriptRunner::intStack[isp + 2];
+                                                        Camera::moveSplineSpeedEnd = ScriptRunner::intStack[isp + 3];
+                                                        int2 = ScriptRunner::intStack[isp + 4];
                                                         if (int2 >= 2) {
-                                                            throw new RuntimeException();
+                                                            throw jvm::RuntimeException();
                                                         }
-                                                        Camera.lookAtPathId = int2;
-                                                        argIndex = intStack[isp + 5];
-                                                        if (Camera.cameraPathData[Camera.lookAtPathId].length >> 1 <= argIndex + 1) {
-                                                            throw new RuntimeException();
+                                                        Camera::lookAtPathId = int2;
+                                                        argIndex = ScriptRunner::intStack[isp + 5];
+                                                        if (Camera::cameraPathData[Camera::lookAtPathId].length() >> 1 <= argIndex + 1) {
+                                                            throw jvm::RuntimeException();
                                                         }
-                                                        Camera.lookAtSplineIndex = argIndex;
-                                                        Camera.cameraType = 3;
+                                                        Camera::lookAtSplineIndex = argIndex;
+                                                        Camera::cameraType = 3;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.cameraUnlock) {
-                                                        Camera.resetCameraEffects();
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::cameraUnlock) {
+                                                        Camera::resetCameraEffects();
                                                         continue;
                                                     }
                                                     if (opcode == 5504) {
                                                         isp -= 2;
-                                                        Camera.pitchTarget = intStack[isp];
-                                                        Camera.yawTarget = intStack[isp + 1];
-                                                        if (Camera.cameraType == 2) {
-                                                            Camera.cameraYaw = (int) Camera.yawTarget;
-                                                            Camera.cameraPitch = (int) Camera.pitchTarget;
+                                                        Camera::pitchTarget = (jdouble)ScriptRunner::intStack[isp];
+                                                        Camera::yawTarget = (jdouble)ScriptRunner::intStack[isp + 1];
+                                                        if (Camera::cameraType == 2) {
+                                                            Camera::cameraYaw = jvm::d2i(Camera::yawTarget);
+                                                            Camera::cameraPitch = jvm::d2i(Camera::pitchTarget);
                                                         }
-                                                        Camera.clampCameraAngle();
+                                                        Camera::clampCameraAngle();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.cameraGetVrot) {
-                                                        intStack[isp++] = (int) Camera.pitchTarget;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::cameraGetVrot) {
+                                                        ScriptRunner::intStack[isp++] = jvm::d2i(Camera::pitchTarget);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.cameraGetHrot) {
-                                                        intStack[isp++] = (int) Camera.yawTarget;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::cameraGetHrot) {
+                                                        ScriptRunner::intStack[isp++] = jvm::d2i(Camera::yawTarget);
                                                         continue;
                                                     }
                                                 } else if (opcode < 5700) {
-                                                    if (opcode == Cs2Opcodes.directlogin) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::directlogin) {
                                                         ssp -= 2;
-                                                        string = stringStack[ssp];
-                                                        str1 = stringStack[ssp + 1];
+                                                        string = ScriptRunner::stringStack[ssp];
+                                                        str1 = ScriptRunner::stringStack[ssp + 1];
                                                         isp--;
-                                                        int2 = intStack[isp];
-                                                        if (client.gameState == 10 && LoginManager.hopStep == 0 && LoginManager.step == 0 && CreateManager.step == 0 && WorldList.step == 0) {
-                                                            LoginManager.startLogin(string, str1, int2);
+                                                        int2 = ScriptRunner::intStack[isp];
+                                                        if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0 && WorldList::step == 0) {
+                                                            LoginManager::startLogin(string, str1, int2);
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.skipLoginstage10) {
-                                                        LoginManager.continueDelayedLogin();
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::skipLoginstage10) {
+                                                        LoginManager::continueDelayedLogin();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.resetRCs) {
-                                                        if (LoginManager.step == 0) {
-                                                            LoginManager.reply = -2;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::resetRCs) {
+                                                        if (LoginManager::step == 0) {
+                                                            LoginManager::reply = -2;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5603) {
                                                         isp -= 4;
-                                                        if (client.gameState == 10 && LoginManager.hopStep == 0 && LoginManager.step == 0 && CreateManager.step == 0 && WorldList.step == 0) {
-                                                            CreateManager.checkInfo(intStack[isp + 2], intStack[isp + 3], intStack[isp], intStack[isp + 1]);
+                                                        if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0 && WorldList::step == 0) {
+                                                            CreateManager::checkInfo(ScriptRunner::intStack[isp + 2], ScriptRunner::intStack[isp + 3], ScriptRunner::intStack[isp], ScriptRunner::intStack[isp + 1]);
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.sendRequestAccount) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::sendRequestAccount) {
                                                         ssp--;
-                                                        if (client.gameState == 10 && LoginManager.hopStep == 0 && LoginManager.step == 0 && CreateManager.step == 0 && WorldList.step == 0) {
-                                                            CreateManager.checkName(stringStack[ssp].encode37());
+                                                        if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0 && WorldList::step == 0) {
+                                                            CreateManager::checkName(ScriptRunner::stringStack[ssp]->encode37());
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.sendCreateAccount) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::sendCreateAccount) {
                                                         isp -= 4;
                                                         ssp -= 2;
-                                                        if (client.gameState == 10 && LoginManager.hopStep == 0 && LoginManager.step == 0 && CreateManager.step == 0 && WorldList.step == 0) {
-                                                            CreateManager.createAccount(intStack[isp], intStack[isp + 3], intStack[isp + 1], stringStack[ssp + 1], stringStack[ssp].encode37(), intStack[isp + 2]);
+                                                        if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0 && WorldList::step == 0) {
+                                                            CreateManager::createAccount(ScriptRunner::intStack[isp], ScriptRunner::intStack[isp + 3], ScriptRunner::intStack[isp + 1], ScriptRunner::stringStack[ssp + 1], ScriptRunner::stringStack[ssp]->encode37(), ScriptRunner::intStack[isp + 2]);
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.resetAccountCreateRC) {
-                                                        if (CreateManager.step == 0) {
-                                                            CreateManager.reply = -2;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::resetAccountCreateRC) {
+                                                        if (CreateManager::step == 0) {
+                                                            CreateManager::reply = -2;
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getGameloginRc) {
-                                                        intStack[isp++] = LoginManager.reply;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getGameloginRc) {
+                                                        ScriptRunner::intStack[isp++] = LoginManager::reply;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getWorldswitchTimer) {
-                                                        intStack[isp++] = LoginManager.hopTime;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getWorldswitchTimer) {
+                                                        ScriptRunner::intStack[isp++] = LoginManager::hopTime;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getAccountCreateRC) {
-                                                        intStack[isp++] = CreateManager.reply;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getAccountCreateRC) {
+                                                        ScriptRunner::intStack[isp++] = CreateManager::reply;
                                                         continue;
                                                     }
                                                     if (opcode == 5610) {
                                                         for (int1 = 0; int1 < 5; int1++) {
-                                                            stringStack[ssp++] = CreateManager.suggestedNames.length > int1 ? CreateManager.suggestedNames[int1].toTitleCase() : EMPTY_STRING;
+                                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq100 = ScriptRunner::stringStack; jint seq101 = ssp++; return seq100[seq101] = CreateManager::suggestedNames.length() > int1 ? CreateManager::suggestedNames[int1]->toTitleCase() : ScriptRunner::EMPTY_STRING; }();
                                                         }
-                                                        CreateManager.suggestedNames = null;
+                                                        CreateManager::suggestedNames = nullptr;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getDetailedRC) {
-                                                        intStack[isp++] = LoginManager.disallowResult;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getDetailedRC) {
+                                                        ScriptRunner::intStack[isp++] = LoginManager::disallowResult;
                                                         continue;
                                                     }
                                                 } else if (opcode < 6100) {
                                                     if (opcode == 6001) {
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 < 1) {
                                                             int1 = 1;
                                                         }
                                                         if (int1 > 4) {
                                                             int1 = 4;
                                                         }
-                                                        Preferences.brightness = int1;
-                                                        if (!GlRenderer.enabled || !Preferences.highDetailLighting) {
-                                                            if (Preferences.brightness == 1) {
-                                                                Rasteriser.setBrightness(0.9F);
+                                                        Preferences::brightness = int1;
+                                                        if (!GlRenderer::enabled || !Preferences::highDetailLighting) {
+                                                            if (Preferences::brightness == 1) {
+                                                                Rasteriser::setBrightness(0.9f);
                                                             }
-                                                            if (Preferences.brightness == 2) {
-                                                                Rasteriser.setBrightness(0.8F);
+                                                            if (Preferences::brightness == 2) {
+                                                                Rasteriser::setBrightness(0.8f);
                                                             }
-                                                            if (Preferences.brightness == 3) {
-                                                                Rasteriser.setBrightness(0.7F);
+                                                            if (Preferences::brightness == 3) {
+                                                                Rasteriser::setBrightness(0.7f);
                                                             }
-                                                            if (Preferences.brightness == 4) {
-                                                                Rasteriser.setBrightness(0.6F);
-                                                            }
-                                                        }
-                                                        if (GlRenderer.enabled) {
-                                                            FogManager.setInstantFade();
-                                                            if (!Preferences.highDetailLighting) {
-                                                                refreshGameStateAfterSettingsChange();
+                                                            if (Preferences::brightness == 4) {
+                                                                Rasteriser::setBrightness(0.6f);
                                                             }
                                                         }
-                                                        ObjTypeList.clearSprites();
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        if (GlRenderer::enabled) {
+                                                            FogManager::setInstantFade();
+                                                            if (!Preferences::highDetailLighting) {
+                                                                ScriptRunner::refreshGameStateAfterSettingsChange();
+                                                            }
+                                                        }
+                                                        ObjTypeList::clearSprites();
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6002) {
                                                         isp--;
-                                                        Preferences.setAllVisibleLevels(intStack[isp] == 1);
-                                                        LocTypeList.clear();
-                                                        refreshGameStateAfterSettingsChange();
-                                                        updateRoofRemovalMode();
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::setAllVisibleLevels(ScriptRunner::intStack[isp] == 1);
+                                                        LocTypeList::clear();
+                                                        ScriptRunner::refreshGameStateAfterSettingsChange();
+                                                        ScriptRunner::updateRoofRemovalMode();
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6003) {
                                                         isp--;
-                                                        Preferences.removeRoofsSelectively = intStack[isp] == 1;
-                                                        updateRoofRemovalMode();
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::removeRoofsSelectively = ScriptRunner::intStack[isp] == 1;
+                                                        ScriptRunner::updateRoofRemovalMode();
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6005) {
                                                         isp--;
-                                                        Preferences.showGroundDecorations = intStack[isp] == 1;
-                                                        refreshGameStateAfterSettingsChange();
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::showGroundDecorations = ScriptRunner::intStack[isp] == 1;
+                                                        ScriptRunner::refreshGameStateAfterSettingsChange();
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6006) {
                                                         isp--;
-                                                        Preferences.highDetailTextures = intStack[isp] == 1;
-                                                        ((Js5GlTextureProvider) Rasteriser.textureProvider).setLowDetail(!Preferences.highDetailTextures);
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::highDetailTextures = ScriptRunner::intStack[isp] == 1;
+                                                        (jvm::jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setLowDetail(!Preferences::highDetailTextures);
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6007) {
                                                         isp--;
-                                                        Preferences.manyIdleAnimations = intStack[isp] == 1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::manyIdleAnimations = ScriptRunner::intStack[isp] == 1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6008) {
                                                         isp--;
-                                                        Preferences.flickeringEffectsOn = intStack[isp] == 1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::flickeringEffectsOn = ScriptRunner::intStack[isp] == 1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6009) {
                                                         isp--;
-                                                        Preferences.manyGroundTextures = intStack[isp] == 1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::manyGroundTextures = ScriptRunner::intStack[isp] == 1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6010) {
                                                         isp--;
-                                                        Preferences.characterShadowsOn = intStack[isp] == 1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::characterShadowsOn = ScriptRunner::intStack[isp] == 1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6011) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (int1 < 0 || int1 > 2) {
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if ((int1 < 0) || (int1 > 2)) {
                                                             int1 = 0;
                                                         }
-                                                        Preferences.sceneryShadowsType = int1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::sceneryShadowsType = int1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6012) {
-                                                        if (GlRenderer.enabled) {
-                                                            MaterialManager.setMaterial(0, 0);
+                                                        if (GlRenderer::enabled) {
+                                                            MaterialManager::setMaterial(0, 0);
                                                         }
                                                         isp--;
-                                                        Preferences.highDetailLighting = intStack[isp] == 1;
-                                                        if (GlRenderer.enabled && Preferences.highDetailLighting) {
-                                                            Rasteriser.setBrightness(0.7F);
+                                                        Preferences::highDetailLighting = ScriptRunner::intStack[isp] == 1;
+                                                        if (GlRenderer::enabled && Preferences::highDetailLighting) {
+                                                            Rasteriser::setBrightness(0.7f);
                                                         } else {
-                                                            if (Preferences.brightness == 1) {
-                                                                Rasteriser.setBrightness(0.9F);
+                                                            if (Preferences::brightness == 1) {
+                                                                Rasteriser::setBrightness(0.9f);
                                                             }
-                                                            if (Preferences.brightness == 2) {
-                                                                Rasteriser.setBrightness(0.8F);
+                                                            if (Preferences::brightness == 2) {
+                                                                Rasteriser::setBrightness(0.8f);
                                                             }
-                                                            if (Preferences.brightness == 3) {
-                                                                Rasteriser.setBrightness(0.7F);
+                                                            if (Preferences::brightness == 3) {
+                                                                Rasteriser::setBrightness(0.7f);
                                                             }
-                                                            if (Preferences.brightness == 4) {
-                                                                Rasteriser.setBrightness(0.6F);
+                                                            if (Preferences::brightness == 4) {
+                                                                Rasteriser::setBrightness(0.6f);
                                                             }
                                                         }
-                                                        refreshGameStateAfterSettingsChange();
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        ScriptRunner::refreshGameStateAfterSettingsChange();
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6014) {
                                                         isp--;
-                                                        Preferences.highWaterDetail = intStack[isp] == 1;
-                                                        if (GlRenderer.enabled) {
-                                                            refreshGameStateAfterSettingsChange();
+                                                        Preferences::highWaterDetail = ScriptRunner::intStack[isp] == 1;
+                                                        if (GlRenderer::enabled) {
+                                                            ScriptRunner::refreshGameStateAfterSettingsChange();
                                                         }
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6015) {
                                                         isp--;
-                                                        Preferences.fogEnabled = intStack[isp] == 1;
-                                                        if (GlRenderer.enabled) {
-                                                            FogManager.setInstantFade();
+                                                        Preferences::fogEnabled = ScriptRunner::intStack[isp] == 1;
+                                                        if (GlRenderer::enabled) {
+                                                            FogManager::setInstantFade();
                                                         }
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6016) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (GlRenderer.enabled) {
-                                                            GameShell.replaceCanvas = true;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if (GlRenderer::enabled) {
+                                                            GameShell::replaceCanvas = true;
                                                         }
-                                                        if (int1 < 0 || int1 > 2) {
+                                                        if ((int1 < 0) || (int1 > 2)) {
                                                             int1 = 0;
                                                         }
-                                                        Preferences.antiAliasingMode = int1;
+                                                        Preferences::antiAliasingMode = int1;
                                                         continue;
                                                     }
                                                     if (opcode == 6017) {
                                                         isp--;
-                                                        Preferences.stereo = intStack[isp] == 1;
-                                                        client.reinitAudio();
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::stereo = ScriptRunner::intStack[isp] == 1;
+                                                        client::reinitAudio();
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6018) {
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 < 0) {
                                                             int1 = 0;
                                                         }
                                                         if (int1 > 127) {
                                                             int1 = 127;
                                                         }
-                                                        Preferences.soundEffectVolume = int1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::soundEffectVolume = int1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6019) {
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 < 0) {
                                                             int1 = 0;
                                                         }
                                                         if (int1 > 255) {
                                                             int1 = 255;
                                                         }
-                                                        if (int1 != Preferences.musicVolume) {
-                                                            if (Preferences.musicVolume == 0 && MusicPlayer.groupId != -1) {
-                                                                MidiPlayer.playImmediate(client.js5Archive6, MusicPlayer.groupId, int1);
-                                                                MidiPlayer.jingle = false;
+                                                        if (int1 != Preferences::musicVolume) {
+                                                            if (Preferences::musicVolume == 0 && MusicPlayer::groupId != -1) {
+                                                                MidiPlayer::playImmediate(client::js5Archive6, MusicPlayer::groupId, int1);
+                                                                MidiPlayer::jingle = false;
                                                             } else if (int1 == 0) {
-                                                                MidiPlayer.stop();
-                                                                MidiPlayer.jingle = false;
+                                                                MidiPlayer::stop();
+                                                                MidiPlayer::jingle = false;
                                                             } else {
-                                                                MidiPlayer.setVolume(int1);
+                                                                MidiPlayer::setVolume(int1);
                                                             }
-                                                            Preferences.musicVolume = int1;
+                                                            Preferences::musicVolume = int1;
                                                         }
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6020) {
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 < 0) {
                                                             int1 = 0;
                                                         }
                                                         if (int1 > 127) {
                                                             int1 = 127;
                                                         }
-                                                        Preferences.ambientSoundsVolume = int1;
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
+                                                        Preferences::ambientSoundsVolume = int1;
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
                                                         continue;
                                                     }
                                                     if (opcode == 6021) {
                                                         isp--;
-                                                        neverRemoveRoofs = intStack[isp] == 1;
-                                                        updateRoofRemovalMode();
+                                                        ScriptRunner::neverRemoveRoofs = ScriptRunner::intStack[isp] == 1;
+                                                        ScriptRunner::updateRoofRemovalMode();
                                                         continue;
                                                     }
                                                     if (opcode == 6023) {
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 < 0) {
                                                             int1 = 0;
                                                         }
@@ -5017,220 +5024,220 @@ void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
                                                             int1 = 2;
                                                         }
                                                         boolValue = false;
-                                                        if (GameShell.maxMemory < 96) {
+                                                        if (GameShell::maxMemory < 96) {
                                                             boolValue = true;
                                                             int1 = 0;
                                                         }
-                                                        Preferences.setParticles(int1);
-                                                        Preferences.write(GameShell.signLink);
-                                                        Preferences.sentToServer = false;
-                                                        intStack[isp++] = boolValue ? 0 : 1;
+                                                        Preferences::setParticles(int1);
+                                                        Preferences::write(GameShell::signLink);
+                                                        Preferences::sentToServer = false;
+                                                        ScriptRunner::intStack[isp++] = boolValue ? 0 : 1;
                                                         continue;
                                                     }
                                                     if (opcode == 6024) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (int1 < 0 || int1 > 2) {
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if ((int1 < 0) || (int1 > 2)) {
                                                             int1 = 0;
                                                         }
-                                                        Preferences.windowMode = int1;
-                                                        Preferences.write(GameShell.signLink);
+                                                        Preferences::windowMode = int1;
+                                                        Preferences::write(GameShell::signLink);
                                                         continue;
                                                     }
                                                     if (opcode == 6028) {
                                                         isp--;
-                                                        Preferences.cursorsEnabled = intStack[isp] != 0;
-                                                        Preferences.write(GameShell.signLink);
+                                                        Preferences::cursorsEnabled = ScriptRunner::intStack[isp] != 0;
+                                                        Preferences::write(GameShell::signLink);
                                                         continue;
                                                     }
                                                 } else if (opcode < 6200) {
                                                     if (opcode == 6101) {
-                                                        intStack[isp++] = Preferences.brightness;
+                                                        ScriptRunner::intStack[isp++] = Preferences::brightness;
                                                         continue;
                                                     }
                                                     if (opcode == 6102) {
-                                                        intStack[isp++] = SceneGraph.allLevelsAreVisible() ? 1 : 0;
+                                                        [&]() -> jint { jvm::JArray<jint> seq102 = ScriptRunner::intStack; jint seq103 = isp++; return seq102[seq103] = SceneGraph::allLevelsAreVisible() ? 1 : 0; }();
                                                         continue;
                                                     }
                                                     if (opcode == 6103) {
-                                                        intStack[isp++] = Preferences.removeRoofsSelectively ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::removeRoofsSelectively ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6105) {
-                                                        intStack[isp++] = Preferences.showGroundDecorations ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::showGroundDecorations ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6106) {
-                                                        intStack[isp++] = Preferences.highDetailTextures ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::highDetailTextures ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6107) {
-                                                        intStack[isp++] = Preferences.manyIdleAnimations ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::manyIdleAnimations ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6108) {
-                                                        intStack[isp++] = Preferences.flickeringEffectsOn ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::flickeringEffectsOn ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6109) {
-                                                        intStack[isp++] = Preferences.manyGroundTextures ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::manyGroundTextures ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6110) {
-                                                        intStack[isp++] = Preferences.characterShadowsOn ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::characterShadowsOn ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6111) {
-                                                        intStack[isp++] = Preferences.sceneryShadowsType;
+                                                        ScriptRunner::intStack[isp++] = Preferences::sceneryShadowsType;
                                                         continue;
                                                     }
                                                     if (opcode == 6112) {
-                                                        intStack[isp++] = Preferences.highDetailLighting ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::highDetailLighting ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6114) {
-                                                        intStack[isp++] = Preferences.highWaterDetail ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::highWaterDetail ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6115) {
-                                                        intStack[isp++] = Preferences.fogEnabled ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::fogEnabled ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6116) {
-                                                        intStack[isp++] = Preferences.antiAliasingMode;
+                                                        ScriptRunner::intStack[isp++] = Preferences::antiAliasingMode;
                                                         continue;
                                                     }
                                                     if (opcode == 6117) {
-                                                        intStack[isp++] = Preferences.stereo ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::stereo ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6118) {
-                                                        intStack[isp++] = Preferences.soundEffectVolume;
+                                                        ScriptRunner::intStack[isp++] = Preferences::soundEffectVolume;
                                                         continue;
                                                     }
                                                     if (opcode == 6119) {
-                                                        intStack[isp++] = Preferences.musicVolume;
+                                                        ScriptRunner::intStack[isp++] = Preferences::musicVolume;
                                                         continue;
                                                     }
                                                     if (opcode == 6120) {
-                                                        intStack[isp++] = Preferences.ambientSoundsVolume;
+                                                        ScriptRunner::intStack[isp++] = Preferences::ambientSoundsVolume;
                                                         continue;
                                                     }
                                                     if (opcode == 6121) {
-                                                        if (GlRenderer.enabled) {
-                                                            intStack[isp++] = GlRenderer.arbMultisampleSupported ? 1 : 0;
+                                                        if (GlRenderer::enabled) {
+                                                            ScriptRunner::intStack[isp++] = GlRenderer::arbMultisampleSupported ? 1 : 0;
                                                         } else {
-                                                            intStack[isp++] = 0;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 6123) {
-                                                        intStack[isp++] = Preferences.getParticleSetting();
+                                                        [&]() -> jint { jvm::JArray<jint> seq104 = ScriptRunner::intStack; jint seq105 = isp++; return seq104[seq105] = Preferences::getParticleSetting(); }();
                                                         continue;
                                                     }
                                                     if (opcode == 6124) {
-                                                        intStack[isp++] = Preferences.windowMode;
+                                                        ScriptRunner::intStack[isp++] = Preferences::windowMode;
                                                         continue;
                                                     }
                                                     if (opcode == 6128) {
-                                                        intStack[isp++] = Preferences.cursorsEnabled ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::cursorsEnabled ? 1 : 0;
                                                         continue;
                                                     }
                                                 } else if (opcode < 6300) {
                                                     if (opcode == 6200) {
                                                         isp -= 2;
-                                                        nearZoom = (short) intStack[isp];
-                                                        if (nearZoom <= 0) {
-                                                            nearZoom = 256;
+                                                        ScriptRunner::nearZoom = (jshort)ScriptRunner::intStack[isp];
+                                                        if (ScriptRunner::nearZoom <= 0) {
+                                                            ScriptRunner::nearZoom = (jshort)256;
                                                         }
-                                                        farZoom = (short) intStack[isp + 1];
-                                                        if (farZoom <= 0) {
-                                                            farZoom = 205;
+                                                        ScriptRunner::farZoom = (jshort)ScriptRunner::intStack[isp + 1];
+                                                        if (ScriptRunner::farZoom <= 0) {
+                                                            ScriptRunner::farZoom = (jshort)205;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 6201) {
                                                         isp -= 2;
-                                                        minViewDistance = (short) intStack[isp];
-                                                        if (minViewDistance <= 0) {
-                                                            minViewDistance = 256;
+                                                        ScriptRunner::minViewDistance = (jshort)ScriptRunner::intStack[isp];
+                                                        if (ScriptRunner::minViewDistance <= 0) {
+                                                            ScriptRunner::minViewDistance = (jshort)256;
                                                         }
-                                                        maxViewDistance = (short) intStack[isp + 1];
-                                                        if (maxViewDistance <= 0) {
-                                                            maxViewDistance = 320;
+                                                        ScriptRunner::maxViewDistance = (jshort)ScriptRunner::intStack[isp + 1];
+                                                        if (ScriptRunner::maxViewDistance <= 0) {
+                                                            ScriptRunner::maxViewDistance = (jshort)320;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 6202) {
                                                         isp -= 4;
-                                                        minZoom = (short) intStack[isp];
-                                                        if (minZoom <= 0) {
-                                                            minZoom = 1;
+                                                        ScriptRunner::minZoom = (jshort)ScriptRunner::intStack[isp];
+                                                        if (ScriptRunner::minZoom <= 0) {
+                                                            ScriptRunner::minZoom = (jshort)1;
                                                         }
-                                                        maxZoom = (short) intStack[isp + 1];
-                                                        if (maxZoom <= 0) {
-                                                            maxZoom = 32767;
-                                                        } else if (minZoom > maxZoom) {
-                                                            maxZoom = minZoom;
+                                                        ScriptRunner::maxZoom = (jshort)ScriptRunner::intStack[isp + 1];
+                                                        if (ScriptRunner::maxZoom <= 0) {
+                                                            ScriptRunner::maxZoom = (jshort)32767;
+                                                        } else if (ScriptRunner::minZoom > ScriptRunner::maxZoom) {
+                                                            ScriptRunner::maxZoom = ScriptRunner::minZoom;
                                                         }
-                                                        minFov = (short) intStack[isp + 2];
-                                                        if (minFov <= 0) {
-                                                            minFov = 1;
+                                                        ScriptRunner::minFov = (jshort)ScriptRunner::intStack[isp + 2];
+                                                        if (ScriptRunner::minFov <= 0) {
+                                                            ScriptRunner::minFov = (jshort)1;
                                                         }
-                                                        maxFov = (short) intStack[isp + 3];
-                                                        if (maxFov <= 0) {
-                                                            maxFov = 32767;
-                                                        } else if (maxFov < minFov) {
-                                                            maxFov = minFov;
+                                                        ScriptRunner::maxFov = (jshort)ScriptRunner::intStack[isp + 3];
+                                                        if (ScriptRunner::maxFov <= 0) {
+                                                            ScriptRunner::maxFov = (jshort)32767;
+                                                        } else if (ScriptRunner::maxFov < ScriptRunner::minFov) {
+                                                            ScriptRunner::maxFov = ScriptRunner::minFov;
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 6203) {
-                                                        calculateViewportBounds(InterfaceList.gameViewportComponent.width, 0, InterfaceList.gameViewportComponent.height, 0, false);
-                                                        intStack[isp++] = viewportWidth;
-                                                        intStack[isp++] = viewportHeight;
+                                                        ScriptRunner::calculateViewportBounds(InterfaceList::gameViewportComponent->width, 0, InterfaceList::gameViewportComponent->height, 0, false);
+                                                        ScriptRunner::intStack[isp++] = ScriptRunner::viewportWidth;
+                                                        ScriptRunner::intStack[isp++] = ScriptRunner::viewportHeight;
                                                         continue;
                                                     }
                                                     if (opcode == 6204) {
-                                                        intStack[isp++] = minViewDistance;
-                                                        intStack[isp++] = maxViewDistance;
+                                                        ScriptRunner::intStack[isp++] = (jint)ScriptRunner::minViewDistance;
+                                                        ScriptRunner::intStack[isp++] = (jint)ScriptRunner::maxViewDistance;
                                                         continue;
                                                     }
                                                     if (opcode == 6205) {
-                                                        intStack[isp++] = nearZoom;
-                                                        intStack[isp++] = farZoom;
+                                                        ScriptRunner::intStack[isp++] = (jint)ScriptRunner::nearZoom;
+                                                        ScriptRunner::intStack[isp++] = (jint)ScriptRunner::farZoom;
                                                         continue;
                                                     }
                                                 } else if (opcode < 6400) {
-                                                    if (opcode == Cs2Opcodes.getMinute) {
-                                                        intStack[isp++] = (int) (MonotonicClock.currentTimeMillis() / 60000L);
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getMinute) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq106 = ScriptRunner::intStack; jint seq107 = isp++; return seq106[seq107] = (jint)(MonotonicClock::currentTimeMillis() / INT64_C(60000)); }();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getCurrentDaysSinceLaunch) {
-                                                        intStack[isp++] = (int) (MonotonicClock.currentTimeMillis() / 86400000L) - 11745;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getCurrentDaysSinceLaunch) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq108 = ScriptRunner::intStack; jint seq109 = isp++; return seq108[seq109] = (jint)(MonotonicClock::currentTimeMillis() / INT64_C(86400000)) - 11745; }();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getDaysSinceLaunch) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getDaysSinceLaunch) {
                                                         isp -= 3;
-                                                        int2 = intStack[isp + 2];
-                                                        int3 = intStack[isp + 1];
-                                                        int1 = intStack[isp];
-                                                        aCalendar2.clear();
-                                                        aCalendar2.set(Calendar.HOUR_OF_DAY, 12);
-                                                        aCalendar2.set(int2, int3, int1);
-                                                        intStack[isp++] = (int) (aCalendar2.getTime().getTime() / 86400000L) - 11745;
+                                                        int2 = ScriptRunner::intStack[isp + 2];
+                                                        int3 = ScriptRunner::intStack[isp + 1];
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        ScriptRunner::aCalendar2->clear();
+                                                        ScriptRunner::aCalendar2->set(jext::java_util_Calendar::HOUR_OF_DAY, 12);
+                                                        ScriptRunner::aCalendar2->set(int2, int3, int1);
+                                                        [&]() -> jint { jvm::JArray<jint> seq110 = ScriptRunner::intStack; jint seq111 = isp++; return seq110[seq111] = (jint)(ScriptRunner::aCalendar2->getTime()->getTime() / INT64_C(86400000)) - 11745; }();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getYear) {
-                                                        aCalendar2.clear();
-                                                        aCalendar2.setTime(new Date(MonotonicClock.currentTimeMillis()));
-                                                        intStack[isp++] = aCalendar2.get(Calendar.YEAR);
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getYear) {
+                                                        ScriptRunner::aCalendar2->clear();
+                                                        ScriptRunner::aCalendar2->setTime(jvm::jnew<jext::java_util_Date>(MonotonicClock::currentTimeMillis()));
+                                                        [&]() -> jint { jvm::JArray<jint> seq112 = ScriptRunner::intStack; jint seq113 = isp++; return seq112[seq113] = ScriptRunner::aCalendar2->get(jext::java_util_Calendar::YEAR); }();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.isLeapYear) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::isLeapYear) {
                                                         boolValue = true;
                                                         isp--;
-                                                        int1 = intStack[isp];
+                                                        int1 = ScriptRunner::intStack[isp];
                                                         if (int1 < 0) {
                                                             boolValue = (int1 + 1) % 4 == 0;
                                                         } else if (int1 < 1582) {
@@ -5242,484 +5249,484 @@ void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
                                                         } else if (int1 % 400 != 0) {
                                                             boolValue = false;
                                                         }
-                                                        intStack[isp++] = boolValue ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = boolValue ? 1 : 0;
                                                         continue;
                                                     }
                                                 } else if (opcode < 6500) {
-                                                    if (opcode == Cs2Opcodes.canShowVideoAd) {
-                                                        intStack[isp++] = client.showVideoAd() ? 1 : 0;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::canShowVideoAd) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq114 = ScriptRunner::intStack; jint seq115 = isp++; return seq114[seq115] = client::showVideoAd() ? 1 : 0; }();
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.isShowingVideoAd) {
-                                                        intStack[isp++] = isShowingVideoAd() ? 1 : 0;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::isShowingVideoAd) {
+                                                        [&]() -> jint { jvm::JArray<jint> seq116 = ScriptRunner::intStack; jint seq117 = isp++; return seq116[seq117] = ScriptRunner::isShowingVideoAd() ? 1 : 0; }();
                                                         continue;
                                                     }
                                                 } else if (opcode < 6600) {
                                                     if (opcode == 6500) {
-                                                        if (client.gameState == 10 && LoginManager.hopStep == 0 && LoginManager.step == 0 && CreateManager.step == 0) {
-                                                            intStack[isp++] = WorldList.fetch() == -1 ? 0 : 1;
+                                                        if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0) {
+                                                            [&]() -> jint { jvm::JArray<jint> seq118 = ScriptRunner::intStack; jint seq119 = isp++; return seq118[seq119] = WorldList::fetch() == -1 ? 0 : 1; }();
                                                             continue;
                                                         }
-                                                        intStack[isp++] = 1;
+                                                        ScriptRunner::intStack[isp++] = 1;
                                                         continue;
                                                     }
-                                                    WorldInfo worldInfo;
-                                                    World world;
-                                                    if (opcode == Cs2Opcodes.getFirstWorldData) {
-                                                        world = WorldList.getFirstWorld();
-                                                        if (world == null) {
-                                                            intStack[isp++] = -1;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
-                                                            intStack[isp++] = 0;
+                                                    jvm::Ref<WorldInfo> worldInfo;
+                                                    jvm::Ref<World> world;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getFirstWorldData) {
+                                                        world = WorldList::getFirstWorld();
+                                                        if (world == nullptr) {
+                                                            ScriptRunner::intStack[isp++] = -1;
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         } else {
-                                                            intStack[isp++] = world.id;
-                                                            intStack[isp++] = world.flags;
-                                                            stringStack[ssp++] = world.activity;
-                                                            worldInfo = world.getWorldInfo();
-                                                            intStack[isp++] = worldInfo.flag;
-                                                            stringStack[ssp++] = worldInfo.name;
-                                                            intStack[isp++] = world.players;
+                                                            ScriptRunner::intStack[isp++] = world->id;
+                                                            ScriptRunner::intStack[isp++] = world->flags;
+                                                            ScriptRunner::stringStack[ssp++] = world->activity;
+                                                            worldInfo = world->getWorldInfo();
+                                                            ScriptRunner::intStack[isp++] = worldInfo->flag;
+                                                            ScriptRunner::stringStack[ssp++] = worldInfo->name;
+                                                            ScriptRunner::intStack[isp++] = world->players;
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getNextWorldData) {
-                                                        world = WorldList.getNextWorld();
-                                                        if (world == null) {
-                                                            intStack[isp++] = -1;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
-                                                            intStack[isp++] = 0;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getNextWorldData) {
+                                                        world = WorldList::getNextWorld();
+                                                        if (world == nullptr) {
+                                                            ScriptRunner::intStack[isp++] = -1;
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         } else {
-                                                            intStack[isp++] = world.id;
-                                                            intStack[isp++] = world.flags;
-                                                            stringStack[ssp++] = world.activity;
-                                                            worldInfo = world.getWorldInfo();
-                                                            intStack[isp++] = worldInfo.flag;
-                                                            stringStack[ssp++] = worldInfo.name;
-                                                            intStack[isp++] = world.players;
+                                                            ScriptRunner::intStack[isp++] = world->id;
+                                                            ScriptRunner::intStack[isp++] = world->flags;
+                                                            ScriptRunner::stringStack[ssp++] = world->activity;
+                                                            worldInfo = world->getWorldInfo();
+                                                            ScriptRunner::intStack[isp++] = worldInfo->flag;
+                                                            ScriptRunner::stringStack[ssp++] = worldInfo->name;
+                                                            ScriptRunner::intStack[isp++] = world->players;
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.setWorldHost) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::setWorldHost) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        if (client.gameState == 10 && LoginManager.hopStep == 0 && LoginManager.step == 0 && CreateManager.step == 0) {
-                                                            intStack[isp++] = WorldList.hopWorld(int1) ? 1 : 0;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0) {
+                                                            [&]() -> jint { jvm::JArray<jint> seq120 = ScriptRunner::intStack; jint seq121 = isp++; return seq120[seq121] = WorldList::hopWorld(int1) ? 1 : 0; }();
                                                             continue;
                                                         }
-                                                        intStack[isp++] = 0;
+                                                        ScriptRunner::intStack[isp++] = 0;
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.setLastWorld) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::setLastWorld) {
                                                         isp--;
-                                                        Preferences.lastWorldId = intStack[isp];
-                                                        Preferences.write(GameShell.signLink);
+                                                        Preferences::lastWorldId = ScriptRunner::intStack[isp];
+                                                        Preferences::write(GameShell::signLink);
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.getLastWorld) {
-                                                        intStack[isp++] = Preferences.lastWorldId;
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::getLastWorld) {
+                                                        ScriptRunner::intStack[isp++] = Preferences::lastWorldId;
                                                         continue;
                                                     }
                                                     if (opcode == 6506) {
                                                         isp--;
-                                                        int1 = intStack[isp];
-                                                        World selectedWorld = getWorld(int1);
-                                                        if (selectedWorld == null) {
-                                                            intStack[isp++] = -1;
-                                                            stringStack[ssp++] = EMPTY_STRING;
-                                                            intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
-                                                            intStack[isp++] = 0;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        jvm::Ref<World> selectedWorld = ScriptRunner::getWorld(int1);
+                                                        if (selectedWorld == nullptr) {
+                                                            ScriptRunner::intStack[isp++] = -1;
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
+                                                            ScriptRunner::intStack[isp++] = 0;
+                                                            ScriptRunner::stringStack[ssp++] = ScriptRunner::EMPTY_STRING;
+                                                            ScriptRunner::intStack[isp++] = 0;
                                                         } else {
-                                                            intStack[isp++] = selectedWorld.flags;
-                                                            stringStack[ssp++] = selectedWorld.activity;
-                                                            WorldInfo selectedWorldInfo = selectedWorld.getWorldInfo();
-                                                            intStack[isp++] = selectedWorldInfo.flag;
-                                                            stringStack[ssp++] = selectedWorldInfo.name;
-                                                            intStack[isp++] = selectedWorld.players;
+                                                            ScriptRunner::intStack[isp++] = selectedWorld->flags;
+                                                            ScriptRunner::stringStack[ssp++] = selectedWorld->activity;
+                                                            jvm::Ref<WorldInfo> selectedWorldInfo = selectedWorld->getWorldInfo();
+                                                            ScriptRunner::intStack[isp++] = selectedWorldInfo->flag;
+                                                            ScriptRunner::stringStack[ssp++] = selectedWorldInfo->name;
+                                                            ScriptRunner::intStack[isp++] = selectedWorld->players;
                                                         }
                                                         continue;
                                                     }
-                                                    if (opcode == Cs2Opcodes.sortWorldList) {
+                                                    if (opcode == ScriptRunner::Cs2Opcodes::sortWorldList) {
                                                         isp -= 4;
-                                                        int2 = intStack[isp + 2];
-                                                        int1 = intStack[isp];
-                                                        found = intStack[isp + 3] == 1;
-                                                        boolValue = intStack[isp + 1] == 1;
-                                                        WorldList.sortWorldList(int2, boolValue, int1, found);
+                                                        int2 = ScriptRunner::intStack[isp + 2];
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        found = ScriptRunner::intStack[isp + 3] == 1;
+                                                        boolValue = ScriptRunner::intStack[isp + 1] == 1;
+                                                        WorldList::sortWorldList(int2, boolValue, int1, found);
                                                         continue;
                                                     }
                                                 } else if (opcode < 6700) {
                                                     if (opcode == 6600) {
                                                         isp--;
-                                                        Preferences.keyboardCameraEnabled = intStack[isp] == 1;
-                                                        Preferences.write(GameShell.signLink);
+                                                        Preferences::keyboardCameraEnabled = ScriptRunner::intStack[isp] == 1;
+                                                        Preferences::write(GameShell::signLink);
                                                         continue;
                                                     }
                                                     if (opcode == 6601) {
-                                                        intStack[isp++] = Preferences.keyboardCameraEnabled ? 1 : 0;
+                                                        ScriptRunner::intStack[isp++] = Preferences::keyboardCameraEnabled ? 1 : 0;
                                                         continue;
                                                     }
                                                 }
                                             }
-                                        } else if (opcode == Cs2Opcodes.getStructParam) {
+                                        } else if (opcode == ScriptRunner::Cs2Opcodes::getStructParam) {
                                             isp -= 2;
-                                            int1 = intStack[isp];
-                                            int3 = intStack[isp + 1];
-                                            paramType = ParamTypeList.get(int3);
-                                            if (paramType.isString()) {
-                                                stringStack[ssp++] = StructTypeList.get(int1).getParam(paramType.defaultString, int3);
+                                            int1 = ScriptRunner::intStack[isp];
+                                            int3 = ScriptRunner::intStack[isp + 1];
+                                            paramType = ParamTypeList::get(int3);
+                                            if (paramType->isString()) {
+                                                [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq122 = ScriptRunner::stringStack; jint seq123 = ssp++; return seq122[seq123] = StructTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
                                             } else {
-                                                intStack[isp++] = StructTypeList.get(int1).getParam(int3, paramType.defaultInt);
+                                                [&]() -> jint { jvm::JArray<jint> seq124 = ScriptRunner::intStack; jint seq125 = isp++; return seq124[seq125] = StructTypeList::get(int1)->getParam(int3, paramType->defaultInt); }();
                                             }
                                             continue;
                                         }
-                                    } else if (opcode == Cs2Opcodes.getLocParam) {
+                                    } else if (opcode == ScriptRunner::Cs2Opcodes::getLocParam) {
                                         isp -= 2;
-                                        int3 = intStack[isp + 1];
-                                        int1 = intStack[isp];
-                                        paramType = ParamTypeList.get(int3);
-                                        if (paramType.isString()) {
-                                            stringStack[ssp++] = LocTypeList.get(int1).getParam(paramType.defaultString, int3);
+                                        int3 = ScriptRunner::intStack[isp + 1];
+                                        int1 = ScriptRunner::intStack[isp];
+                                        paramType = ParamTypeList::get(int3);
+                                        if (paramType->isString()) {
+                                            [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq126 = ScriptRunner::stringStack; jint seq127 = ssp++; return seq126[seq127] = LocTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
                                         } else {
-                                            intStack[isp++] = LocTypeList.get(int1).getParam(paramType.defaultInt, int3);
+                                            [&]() -> jint { jvm::JArray<jint> seq128 = ScriptRunner::intStack; jint seq129 = isp++; return seq128[seq129] = LocTypeList::get(int1)->getParam(paramType->defaultInt, int3); }();
                                         }
                                         continue;
                                     }
                                 } else {
-                                    if (opcode == Cs2Opcodes.concatInt) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::concatInt) {
                                         ssp--;
-                                        string = stringStack[ssp];
+                                        string = ScriptRunner::stringStack[ssp];
                                         isp--;
-                                        int3 = intStack[isp];
-                                        stringStack[ssp++] = JagString.concatenate(new JagString[]{string, JagString.parseInt(int3)});
+                                        int3 = ScriptRunner::intStack[isp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq130 = ScriptRunner::stringStack; jint seq131 = ssp++; return seq130[seq131] = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{string, JagString::parseInt(int3)}); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.concatString) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::concatString) {
                                         ssp -= 2;
-                                        str1 = stringStack[ssp + 1];
-                                        string = stringStack[ssp];
-                                        stringStack[ssp++] = JagString.concatenate(new JagString[]{string, str1});
+                                        str1 = ScriptRunner::stringStack[ssp + 1];
+                                        string = ScriptRunner::stringStack[ssp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq132 = ScriptRunner::stringStack; jint seq133 = ssp++; return seq132[seq133] = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{string, str1}); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.concatSignedInt) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::concatSignedInt) {
                                         ssp--;
-                                        string = stringStack[ssp];
+                                        string = ScriptRunner::stringStack[ssp];
                                         isp--;
-                                        int3 = intStack[isp];
-                                        stringStack[ssp++] = JagString.concatenate(new JagString[]{string, JagString.parseIntTrue(int3)});
+                                        int3 = ScriptRunner::intStack[isp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq134 = ScriptRunner::stringStack; jint seq135 = ssp++; return seq134[seq135] = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{string, JagString::parseIntTrue(int3)}); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.toLowerStr) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::toLowerStr) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        stringStack[ssp++] = string.toLowerCase();
+                                        string = ScriptRunner::stringStack[ssp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq136 = ScriptRunner::stringStack; jint seq137 = ssp++; return seq136[seq137] = string->toLowerCase(); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.timeToStr) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::timeToStr) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        long millis = (long) int1 * 86400000L + 1014768000000L;
-                                        aCalendar2.setTime(new Date(millis));
-                                        argIndex = aCalendar2.get(Calendar.DATE);
-                                        c = aCalendar2.get(Calendar.MONTH);
-                                        j = aCalendar2.get(Calendar.YEAR);
-                                        stringStack[ssp++] = JagString.concatenate(new JagString[]{JagString.parseInt(argIndex), DASH, DateUtil.SCRIPT_MONTHS[c], DASH, JagString.parseInt(j)});
+                                        int1 = ScriptRunner::intStack[isp];
+                                        jlong millis = (jlong)int1 * INT64_C(86400000) + INT64_C(1014768000000);
+                                        ScriptRunner::aCalendar2->setTime(jvm::jnew<jext::java_util_Date>(millis));
+                                        argIndex = ScriptRunner::aCalendar2->get(jext::java_util_Calendar::DATE);
+                                        c = ScriptRunner::aCalendar2->get(jext::java_util_Calendar::MONTH);
+                                        j = ScriptRunner::aCalendar2->get(jext::java_util_Calendar::YEAR);
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq138 = ScriptRunner::stringStack; jint seq139 = ssp++; return seq138[seq139] = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{JagString::parseInt(argIndex), ScriptRunner::DASH, DateUtil::SCRIPT_MONTHS[c], ScriptRunner::DASH, JagString::parseInt(j)}); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.strForGender) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::strForGender) {
                                         ssp -= 2;
-                                        str1 = stringStack[ssp + 1];
-                                        string = stringStack[ssp];
-                                        if (PlayerList.self.appearance != null && PlayerList.self.appearance.gender) {
-                                            stringStack[ssp++] = str1;
+                                        str1 = ScriptRunner::stringStack[ssp + 1];
+                                        string = ScriptRunner::stringStack[ssp];
+                                        if (PlayerList::self->appearance != nullptr && PlayerList::self->appearance->gender) {
+                                            ScriptRunner::stringStack[ssp++] = str1;
                                             continue;
                                         }
-                                        stringStack[ssp++] = string;
+                                        ScriptRunner::stringStack[ssp++] = string;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.parseInt) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::parseInt) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        stringStack[ssp++] = JagString.parseInt(int1);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq140 = ScriptRunner::stringStack; jint seq141 = ssp++; return seq140[seq141] = JagString::parseInt(int1); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.compare) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::compare) {
                                         ssp -= 2;
-                                        intStack[isp++] = stringStack[ssp].compare(stringStack[ssp + 1]);
+                                        [&]() -> jint { jvm::JArray<jint> seq142 = ScriptRunner::intStack; jint seq143 = isp++; return seq142[seq143] = ScriptRunner::stringStack[ssp]->compare(ScriptRunner::stringStack[ssp + 1]); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getLineCount) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getLineCount) {
                                         ssp--;
-                                        string = stringStack[ssp];
+                                        string = ScriptRunner::stringStack[ssp];
                                         isp -= 2;
-                                        int2 = intStack[isp + 1];
-                                        int3 = intStack[isp];
-                                        intStack[isp++] = FontMetricsList.get(int2).getParagraphLineCount(string, int3);
+                                        int2 = ScriptRunner::intStack[isp + 1];
+                                        int3 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq144 = ScriptRunner::intStack; jint seq145 = isp++; return seq144[seq145] = FontMetricsList::get(int2)->getParagraphLineCount(string, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.getMaxLineWidth) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::getMaxLineWidth) {
                                         isp -= 2;
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        int2 = intStack[isp + 1];
-                                        int3 = intStack[isp];
-                                        intStack[isp++] = FontMetricsList.get(int2).getMaxLineWidth(string, int3);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        int2 = ScriptRunner::intStack[isp + 1];
+                                        int3 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq146 = ScriptRunner::intStack; jint seq147 = isp++; return seq146[seq147] = FontMetricsList::get(int2)->getMaxLineWidth(string, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.chooseString) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::chooseString) {
                                         ssp -= 2;
-                                        string = stringStack[ssp];
-                                        str1 = stringStack[ssp + 1];
+                                        string = ScriptRunner::stringStack[ssp];
+                                        str1 = ScriptRunner::stringStack[ssp + 1];
                                         isp--;
-                                        if (intStack[isp] == 1) {
-                                            stringStack[ssp++] = string;
+                                        if (ScriptRunner::intStack[isp] == 1) {
+                                            ScriptRunner::stringStack[ssp++] = string;
                                         } else {
-                                            stringStack[ssp++] = str1;
+                                            ScriptRunner::stringStack[ssp++] = str1;
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.escape) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::escape) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        stringStack[ssp++] = Font.escape(string);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq148 = ScriptRunner::stringStack; jint seq149 = ssp++; return seq148[seq149] = Font::escape(string); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.concatChar) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::concatChar) {
                                         ssp--;
-                                        string = stringStack[ssp];
+                                        string = ScriptRunner::stringStack[ssp];
                                         isp--;
-                                        int3 = intStack[isp];
+                                        int3 = ScriptRunner::intStack[isp];
                                         if (int3 == -1) {
-                                            throw new RuntimeException("null char");
+                                            throw jvm::RuntimeException(jvm::String("null char"));
                                         }
-                                        stringStack[ssp++] = string.concatChar(int3);
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq150 = ScriptRunner::stringStack; jint seq151 = ssp++; return seq150[seq151] = string->concatChar(int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isValidChar) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isValidChar) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils.isValidChar(int1) ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = CharUtils::isValidChar(int1) ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isAlphaNumeric) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isAlphaNumeric) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils.isLetterOrDigit(int1) ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = CharUtils::isLetterOrDigit(int1) ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isLetter) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isLetter) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils.isLetter(int1) ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = CharUtils::isLetter(int1) ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.isDigit) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::isDigit) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils.isDigit(int1) ? 1 : 0;
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = CharUtils::isDigit(int1) ? 1 : 0;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.length) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::length) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        if (string == null) {
-                                            intStack[isp++] = 0;
+                                        string = ScriptRunner::stringStack[ssp];
+                                        if (string == nullptr) {
+                                            ScriptRunner::intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = string.length();
+                                            [&]() -> jint { jvm::JArray<jint> seq152 = ScriptRunner::intStack; jint seq153 = isp++; return seq152[seq153] = string->length(); }();
                                         }
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.substr) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::substr) {
                                         isp -= 2;
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        int3 = intStack[isp];
-                                        int2 = intStack[isp + 1];
-                                        stringStack[ssp++] = string.substring(int2, int3);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        int3 = ScriptRunner::intStack[isp];
+                                        int2 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq154 = ScriptRunner::stringStack; jint seq155 = ssp++; return seq154[seq155] = string->substring(int2, int3); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.removeTags) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::removeTags) {
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        str1 = JagString.allocate(string.length());
-                                        boolean inTag = false;
-                                        for (argIndex = 0; argIndex < string.length(); argIndex++) {
-                                            c = string.charAt(argIndex);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        str1 = JagString::allocate(string->length());
+                                        jboolean inTag = false;
+                                        for (argIndex = 0; argIndex < string->length(); argIndex++) {
+                                            c = string->charAt(argIndex);
                                             if (c == 60) {
                                                 inTag = true;
                                             } else if (c == 62) {
                                                 inTag = false;
                                             } else if (!inTag) {
-                                                str1.append(c);
+                                                str1->append(c);
                                             }
                                         }
-                                        str1.compact();
-                                        stringStack[ssp++] = str1;
+                                        str1->compact();
+                                        ScriptRunner::stringStack[ssp++] = str1;
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.indexOfChar) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::indexOfChar) {
                                         isp -= 2;
                                         ssp--;
-                                        string = stringStack[ssp];
-                                        int3 = intStack[isp];
-                                        int2 = intStack[isp + 1];
-                                        intStack[isp++] = string.indexOf(int3, int2);
+                                        string = ScriptRunner::stringStack[ssp];
+                                        int3 = ScriptRunner::intStack[isp];
+                                        int2 = ScriptRunner::intStack[isp + 1];
+                                        [&]() -> jint { jvm::JArray<jint> seq156 = ScriptRunner::intStack; jint seq157 = isp++; return seq156[seq157] = string->indexOf(int3, int2); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.indexOfStr) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::indexOfStr) {
                                         ssp -= 2;
-                                        string = stringStack[ssp];
-                                        str1 = stringStack[ssp + 1];
+                                        string = ScriptRunner::stringStack[ssp];
+                                        str1 = ScriptRunner::stringStack[ssp + 1];
                                         isp--;
-                                        int2 = intStack[isp];
-                                        intStack[isp++] = string.indexOf(str1, int2);
+                                        int2 = ScriptRunner::intStack[isp];
+                                        [&]() -> jint { jvm::JArray<jint> seq158 = ScriptRunner::intStack; jint seq159 = isp++; return seq158[seq159] = string->indexOf(str1, int2); }();
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.toLower) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::toLower) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils.toLowerCase(int1);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = CharUtils::toLowerCase(int1);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.toUpper) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::toUpper) {
                                         isp--;
-                                        int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils.toUpperCase(int1);
+                                        int1 = ScriptRunner::intStack[isp];
+                                        ScriptRunner::intStack[isp++] = CharUtils::toUpperCase(int1);
                                         continue;
                                     }
-                                    if (opcode == Cs2Opcodes.formatNumber) {
+                                    if (opcode == ScriptRunner::Cs2Opcodes::formatNumber) {
                                         isp--;
-                                        boolResult = intStack[isp] != 0;
+                                        boolResult = ScriptRunner::intStack[isp] != 0;
                                         isp--;
-                                        int3 = intStack[isp];
-                                        stringStack[ssp++] = StringUtils.formatNumber(client.language, boolResult, 0, int3);
+                                        int3 = ScriptRunner::intStack[isp];
+                                        [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq160 = ScriptRunner::stringStack; jint seq161 = ssp++; return seq160[seq161] = StringUtils::formatNumber(client::language, boolResult, 0, (jlong)int3); }();
                                         continue;
                                     }
                                 }
                             }
                         } else {
                             if (opcode < 2000) {
-                                component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
+                                component = useActiveComponent1 ? ScriptRunner::staticActiveComponent1 : ScriptRunner::staticActiveComponent2;
                             } else {
                                 isp--;
-                                component = InterfaceList.getComponent(intStack[isp]);
+                                component = InterfaceList::getComponent(ScriptRunner::intStack[isp]);
                                 opcode -= 1000;
                             }
-                            if (opcode == Cs2Opcodes.setPosition) {
+                            if (opcode == ScriptRunner::Cs2Opcodes::setPosition) {
                                 isp -= 4;
-                                component.baseX = intStack[isp];
-                                component.baseY = intStack[isp + 1];
-                                int2 = intStack[isp + 3];
+                                component->baseX = ScriptRunner::intStack[isp];
+                                component->baseY = ScriptRunner::intStack[isp + 1];
+                                int2 = ScriptRunner::intStack[isp + 3];
                                 if (int2 < 0) {
                                     int2 = 0;
                                 } else if (int2 > 5) {
                                     int2 = 5;
                                 }
-                                int3 = intStack[isp + 2];
+                                int3 = ScriptRunner::intStack[isp + 2];
                                 if (int3 < 0) {
                                     int3 = 0;
                                 } else if (int3 > 5) {
                                     int3 = 5;
                                 }
-                                component.xMode = (byte) int2;
-                                component.yMode = (byte) int3;
-                                InterfaceList.redraw(component);
-                                InterfaceList.update(component);
-                                if (component.createdComponentId == -1) {
-                                    DelayedStateChange.setComponentPositionClient(component.id);
+                                component->xMode = (jbyte)int2;
+                                component->yMode = (jbyte)int3;
+                                InterfaceList::redraw(component);
+                                InterfaceList::update(component);
+                                if (component->createdComponentId == -1) {
+                                    DelayedStateChange::setComponentPositionClient(component->id);
                                 }
                                 continue;
                             }
-                            if (opcode == Cs2Opcodes.setSize) {
+                            if (opcode == ScriptRunner::Cs2Opcodes::setSize) {
                                 isp -= 4;
-                                component.baseWidth = intStack[isp];
-                                component.baseHeight = intStack[isp + 1];
-                                component.modelViewportWidth = 0;
-                                component.modelViewportHeight = 0;
-                                int3 = intStack[isp + 2];
-                                int2 = intStack[isp + 3];
+                                component->baseWidth = ScriptRunner::intStack[isp];
+                                component->baseHeight = ScriptRunner::intStack[isp + 1];
+                                component->modelViewportWidth = 0;
+                                component->modelViewportHeight = 0;
+                                int3 = ScriptRunner::intStack[isp + 2];
+                                int2 = ScriptRunner::intStack[isp + 3];
                                 if (int2 < 0) {
                                     int2 = 0;
                                 } else if (int2 > 4) {
                                     int2 = 4;
                                 }
-                                component.dynamicHeightValue = (byte) int2;
+                                component->dynamicHeightValue = (jbyte)int2;
                                 if (int3 < 0) {
                                     int3 = 0;
                                 } else if (int3 > 4) {
                                     int3 = 4;
                                 }
-                                component.dynamicWidthValue = (byte) int3;
-                                InterfaceList.redraw(component);
-                                InterfaceList.update(component);
-                                if (component.type == 0) {
-                                    InterfaceList.layoutComponent(component, false);
+                                component->dynamicWidthValue = (jbyte)int3;
+                                InterfaceList::redraw(component);
+                                InterfaceList::update(component);
+                                if (component->type == 0) {
+                                    InterfaceList::layoutComponent(component, false);
                                 }
                                 continue;
                             }
-                            if (opcode == Cs2Opcodes.setHidden) {
+                            if (opcode == ScriptRunner::Cs2Opcodes::setHidden) {
                                 isp--;
-                                boolValue = intStack[isp] == 1;
-                                if (boolValue != component.hidden) {
-                                    component.hidden = boolValue;
-                                    InterfaceList.redraw(component);
+                                boolValue = ScriptRunner::intStack[isp] == 1;
+                                if (boolValue != component->hidden) {
+                                    component->hidden = boolValue;
+                                    InterfaceList::redraw(component);
                                 }
-                                if (component.createdComponentId == -1) {
-                                    DelayedStateChange.setComponentHiddenClient(component.id);
+                                if (component->createdComponentId == -1) {
+                                    DelayedStateChange::setComponentHiddenClient(component->id);
                                 }
                                 continue;
                             }
-                            if (opcode == Cs2Opcodes.setAspect) {
+                            if (opcode == ScriptRunner::Cs2Opcodes::setAspect) {
                                 isp -= 2;
-                                component.aspectWidth = intStack[isp];
-                                component.aspectHeight = intStack[isp + 1];
-                                InterfaceList.redraw(component);
-                                InterfaceList.update(component);
-                                if (component.type == 0) {
-                                    InterfaceList.layoutComponent(component, false);
+                                component->aspectWidth = ScriptRunner::intStack[isp];
+                                component->aspectHeight = ScriptRunner::intStack[isp + 1];
+                                InterfaceList::redraw(component);
+                                InterfaceList::update(component);
+                                if (component->type == 0) {
+                                    InterfaceList::layoutComponent(component, false);
                                 }
                                 continue;
                             }
-                            if (opcode == Cs2Opcodes.setNoClickThrough) {
+                            if (opcode == ScriptRunner::Cs2Opcodes::setNoClickThrough) {
                                 isp--;
-                                component.noClickThrough = intStack[isp] == 1;
+                                component->noClickThrough = ScriptRunner::intStack[isp] == 1;
                                 continue;
                             }
                         }
                     }
                 }
-                throw new IllegalStateException();
+                throw jvm::IllegalStateException();
             }
-        } catch (Exception ex) {
-            if (script.name == null) {
-                if (client.modeWhere != 0) {
-                    Chat.add(EMPTY_STRING, 0, CS_ERROR);
-                }
-                TracingException.report("CS2 - scr:" + script.key + " op:" + op, ex);
-            } else {
-                JagString str = JagString.allocate(30);
-                str.appendString(ERROR_IN).appendString(script.name);
-                for (cycles = fp - 1; cycles >= 0; cycles--) {
-                    str.appendString(ERROR_VIA).appendString(callStack[cycles].script.name);
-                }
-                if (op == 40) {
-                    cycles = intOperands[pc];
-                    str.appendString(ERROR_NONEXISTENT_GOSUB).appendString(JagString.parseInt(cycles));
-                }
-                if (client.modeWhere != 0) {
-                    Chat.add(EMPTY_STRING, 0, JagString.concatenate(new JagString[]{CLIENTSCRIPT_ERROR, script.name}));
-                }
-                TracingException.report("CS2 - scr:" + script.key + " op:" + op + new String(str.toByteArray()), ex);
+            nextOp_continue1:;
+        }
+    } catch (const jvm::Exception& ex) {
+        if (script->name == nullptr) {
+            if (client::modeWhere != 0) {
+                Chat::add(ScriptRunner::EMPTY_STRING, 0, ScriptRunner::CS_ERROR);
             }
+            TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op), ex);
+        } else {
+            jvm::Ref<JagString> str = JagString::allocate(30);
+            str->appendString(ScriptRunner::ERROR_IN)->appendString(script->name);
+            for (cycles = ScriptRunner::fp - 1; cycles >= 0; cycles--) {
+                str->appendString(ScriptRunner::ERROR_VIA)->appendString(ScriptRunner::callStack[cycles]->script->name);
+            }
+            if (op == 40) {
+                cycles = intOperands[pc];
+                [&]() -> jvm::Ref<JagString> { jvm::Ref<JagString> seq162 = str->appendString(ScriptRunner::ERROR_NONEXISTENT_GOSUB); return seq162->appendString(JagString::parseInt(cycles)); }();
+            }
+            if (client::modeWhere != 0) {
+                Chat::add(ScriptRunner::EMPTY_STRING, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{ScriptRunner::CLIENTSCRIPT_ERROR, script->name}));
+            }
+            TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op) + jvm::newStringLatin1(str->toByteArray()), ex);
         }
     }
-    */
 }
 
 // client!gi.a (ILclient!jl;)V

@@ -245,60 +245,54 @@ jint Cs1ScriptRunner::run(jint scriptIndex, jvm::Ref<Component> component) {
 
 // client!k.a (Lclient!be;Lclient!na;I)Lclient!na;
 jvm::Ref<JagString> Cs1ScriptRunner::interpolate(jvm::Ref<Component> component, jvm::Ref<JagString> text) {
-    RT4_NOT_PORTED("Cs1ScriptRunner.interpolate(Component, JagString)");
-    /* Java:
-    {
-        if (text.indexOf(JagString.PERCENT_SIGN) == -1) {
-            return text;
-        }
-
-        while (true) {
-            int index = text.indexOf(CS1_PLACEHOLDER_1);
-            if (index == -1) {
-                while (true) {
-                    index = text.indexOf(CS1_PLACEHOLDER_2);
-                    if (index == -1) {
-                        while (true) {
-                            index = text.indexOf(CS1_PLACEHOLDER_3);
-                            if (index == -1) {
-                                while (true) {
-                                    index = text.indexOf(CS1_PLACEHOLDER_4);
-                                    if (index == -1) {
-                                        while (true) {
-                                            index = text.indexOf(CS1_PLACEHOLDER_5);
-                                            if (index == -1) {
-                                                while (true) {
-                                                    index = text.indexOf(CS1_PLACEHOLDER_DNS);
-                                                    if (index == -1) {
-                                                        return text;
-                                                    }
-                                                    JagString dnsString = JagString.EMPTY;
-                                                    if (Player.lastLogAddress != null) {
-                                                        dnsString = JagString.formatIp(Player.lastLogAddress.intArg2);
-                                                        if (Player.lastLogAddress.result != null) {
-                                                            byte[] dnsBytes = ((String) Player.lastLogAddress.result).getBytes(StandardCharsets.ISO_8859_1);
-                                                            dnsString = JagString.decodeString(dnsBytes, dnsBytes.length, 0);
-                                                        }
-                                                    }
-                                                    text = JagString.concatenate(new JagString[]{text.substring(index, 0), dnsString, text.substring(index + 4)});
-                                                }
-                                            }
-                                            text = JagString.concatenate(new JagString[]{text.substring(index, 0), StringUtils.toString(run(4, component)), text.substring(index + 2)});
-                                        }
-                                    }
-                                    text = JagString.concatenate(new JagString[]{text.substring(index, 0), StringUtils.toString(run(3, component)), text.substring(index + 2)});
-                                }
-                            }
-                            text = JagString.concatenate(new JagString[]{text.substring(index, 0), StringUtils.toString(run(2, component)), text.substring(index + 2)});
-                        }
-                    }
-                    text = JagString.concatenate(new JagString[]{text.substring(index, 0), StringUtils.toString(run(1, component)), text.substring(index + 2)});
-                }
-            }
-            text = JagString.concatenate(new JagString[]{text.substring(index, 0), StringUtils.toString(run(0, component)), text.substring(index + 2)});
-        }
+    if (text->indexOf(JagString::PERCENT_SIGN) == -1) {
+        return text;
     }
-    */
+    while (true) {
+        jint index = text->indexOf(Cs1ScriptRunner::CS1_PLACEHOLDER_1);
+        if (index == -1) {
+            while (true) {
+                index = text->indexOf(Cs1ScriptRunner::CS1_PLACEHOLDER_2);
+                if (index == -1) {
+                    while (true) {
+                        index = text->indexOf(Cs1ScriptRunner::CS1_PLACEHOLDER_3);
+                        if (index == -1) {
+                            while (true) {
+                                index = text->indexOf(Cs1ScriptRunner::CS1_PLACEHOLDER_4);
+                                if (index == -1) {
+                                    while (true) {
+                                        index = text->indexOf(Cs1ScriptRunner::CS1_PLACEHOLDER_5);
+                                        if (index == -1) {
+                                            while (true) {
+                                                index = text->indexOf(Cs1ScriptRunner::CS1_PLACEHOLDER_DNS);
+                                                if (index == -1) {
+                                                    return text;
+                                                }
+                                                jvm::Ref<JagString> dnsString = JagString::EMPTY;
+                                                if (Player::lastLogAddress != nullptr) {
+                                                    dnsString = JagString::formatIp(Player::lastLogAddress->intArg2);
+                                                    if (Player::lastLogAddress->result != nullptr) {
+                                                        jvm::JArray<jbyte> dnsBytes = jvm::getBytesLatin1((jvm::jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
+                                                        dnsString = JagString::decodeString(dnsBytes, dnsBytes.length(), 0);
+                                                    }
+                                                }
+                                                text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), dnsString, text->substring(index + 4)});
+                                            }
+                                        }
+                                        text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(Cs1ScriptRunner::run(4, component)), text->substring(index + 2)});
+                                    }
+                                }
+                                text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(Cs1ScriptRunner::run(3, component)), text->substring(index + 2)});
+                            }
+                        }
+                        text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(Cs1ScriptRunner::run(2, component)), text->substring(index + 2)});
+                    }
+                }
+                text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(Cs1ScriptRunner::run(1, component)), text->substring(index + 2)});
+            }
+        }
+        text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(Cs1ScriptRunner::run(0, component)), text->substring(index + 2)});
+    }
 }
 
 // client!md.a (Lclient!be;I)Z

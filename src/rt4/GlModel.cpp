@@ -1853,45 +1853,40 @@ void GlModel::rotate180() {
 
 // client!td.q ()V
 void GlModel::buildIndexBuffer() {
-    RT4_NOT_PORTED("GlModel.buildIndexBuffer()");
-    /* Java:
-    {
-        if (tempBuffer.data.length < this.uniqueVertexCount * 12) {
-            tempBuffer = new Buffer((this.uniqueVertexCount + 100) * 12);
-        } else {
-            tempBuffer.offset = 0;
-        }
-        int i;
-        if (GlRenderer.bigEndian) {
-            for (i = 0; i < this.triangleCount; i++) {
-                tempBuffer.p4(this.triangleVertexA[i]);
-                tempBuffer.p4(this.triangleVertexB[i]);
-                tempBuffer.p4(this.triangleVertexC[i]);
-            }
-        } else {
-            for (i = 0; i < this.triangleCount; i++) {
-                tempBuffer.ip4(this.triangleVertexA[i]);
-                tempBuffer.ip4(this.triangleVertexB[i]);
-                tempBuffer.ip4(this.triangleVertexC[i]);
-            }
-        }
-        if (!GlRenderer.arbVboSupported) {
-            ByteBuffer directBuffer = ByteBuffer.allocateDirect(tempBuffer.offset);
-            directBuffer.put(tempBuffer.data, 0, tempBuffer.offset);
-            directBuffer.flip();
-            this.indexBuffer.valid = true;
-            this.indexBuffer.buffer = directBuffer;
-            this.indexBuffer.vbo = null;
-            return;
-        }
-        GlVertexBufferObject vbo = new GlVertexBufferObject();
-        ByteBuffer buffer = ByteBuffer.wrap(tempBuffer.data, 0, tempBuffer.offset);
-        vbo.setArrayBuffer(buffer);
-        this.indexBuffer.valid = true;
-        this.indexBuffer.buffer = null;
-        this.indexBuffer.vbo = vbo;
+    if (GlModel::tempBuffer->data.length() < this->uniqueVertexCount * 12) {
+        GlModel::tempBuffer = jvm::jnew<Buffer>((this->uniqueVertexCount + 100) * 12);
+    } else {
+        GlModel::tempBuffer->offset = 0;
     }
-    */
+    jint i = 0;
+    if (GlRenderer::bigEndian) {
+        for (i = 0; i < this->triangleCount; i++) {
+            GlModel::tempBuffer->p4((jint)this->triangleVertexA[i]);
+            GlModel::tempBuffer->p4((jint)this->triangleVertexB[i]);
+            GlModel::tempBuffer->p4((jint)this->triangleVertexC[i]);
+        }
+    } else {
+        for (i = 0; i < this->triangleCount; i++) {
+            GlModel::tempBuffer->ip4((jint)this->triangleVertexA[i]);
+            GlModel::tempBuffer->ip4((jint)this->triangleVertexB[i]);
+            GlModel::tempBuffer->ip4((jint)this->triangleVertexC[i]);
+        }
+    }
+    if (!GlRenderer::arbVboSupported) {
+        jvm::Ref<jext::java_nio_ByteBuffer> directBuffer = jext::java_nio_ByteBuffer::allocateDirect(GlModel::tempBuffer->offset);
+        directBuffer->put(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+        directBuffer->flip();
+        this->indexBuffer->valid = true;
+        this->indexBuffer->buffer = directBuffer;
+        this->indexBuffer->vbo = nullptr;
+        return;
+    }
+    jvm::Ref<GlVertexBufferObject> vbo = jvm::jnew<GlVertexBufferObject>();
+    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+    vbo->setArrayBuffer(buffer);
+    this->indexBuffer->valid = true;
+    this->indexBuffer->buffer = nullptr;
+    this->indexBuffer->vbo = vbo;
 }
 
 // client!td.f (I)V
@@ -2186,350 +2181,345 @@ void GlModel::uploadBuffers(jboolean releaseVertices, jboolean releaseColors, jb
 
 // client!td.a (ZZZZZ)V
 void GlModel::packInterleavedVertexData(jboolean useVbo, jboolean packVertices, jboolean packColors, jboolean packNormals, jboolean packTexCoords) {
-    RT4_NOT_PORTED("GlModel.packInterleavedVertexData(boolean, boolean, boolean, boolean, boolean)");
-    /* Java:
-    {
-        int stride = 0;
-        if (packVertices) {
-            this.vertexBuffer.pointer = 0;
-            stride += 12;
-        }
-        if (packColors) {
-            this.colorBuffer.pointer = stride;
-            stride += 4;
-        }
-        if (packNormals) {
-            this.normalsBuffer.pointer = stride;
-            stride += 12;
-        }
-        if (packTexCoords) {
-            this.texCoordBuffer.pointer = stride;
-            stride += 8;
-        }
-        if (stride == 0) {
-            return;
-        }
-        if (tempBuffer.data.length < this.uniqueVertexCount * stride) {
-            tempBuffer = new Buffer((this.uniqueVertexCount + 100) * stride);
-        } else {
-            tempBuffer.offset = 0;
-        }
-        int i;
-        int bitsX;
-        int bitsY;
-        int bitsZ;
-        int startOff;
-        int endOff;
-        int oi;
-        if (packVertices) {
-            int uniqueIdx;
-            if (GlRenderer.bigEndian) {
-                for (i = 0; i < this.vertexCount; i++) {
-                    bitsX = Float.floatToRawIntBits((float) this.vertexX[i]);
-                    bitsY = Float.floatToRawIntBits((float) this.vertexY[i]);
-                    bitsZ = Float.floatToRawIntBits((float) this.vertexZ[i]);
-                    startOff = this.vertexOffsets[i];
-                    endOff = this.vertexOffsets[i + 1];
-                    for (oi = startOff; oi < endOff; oi++) {
-                        uniqueIdx = this.vertexLookup[oi] - 1;
-                        if (uniqueIdx == -1) {
-                            break;
-                        }
-                        tempBuffer.offset = uniqueIdx * stride;
-                        tempBuffer.p4(bitsX);
-                        tempBuffer.p4(bitsY);
-                        tempBuffer.p4(bitsZ);
+    jint stride = 0;
+    if (packVertices) {
+        this->vertexBuffer->pointer = 0;
+        stride += 12;
+    }
+    if (packColors) {
+        this->colorBuffer->pointer = stride;
+        stride += 4;
+    }
+    if (packNormals) {
+        this->normalsBuffer->pointer = stride;
+        stride += 12;
+    }
+    if (packTexCoords) {
+        this->texCoordBuffer->pointer = stride;
+        stride += 8;
+    }
+    if (stride == 0) {
+        return;
+    }
+    if (GlModel::tempBuffer->data.length() < this->uniqueVertexCount * stride) {
+        GlModel::tempBuffer = jvm::jnew<Buffer>((this->uniqueVertexCount + 100) * stride);
+    } else {
+        GlModel::tempBuffer->offset = 0;
+    }
+    jint i = 0;
+    jint bitsX = 0;
+    jint bitsY = 0;
+    jint bitsZ = 0;
+    jint startOff = 0;
+    jint endOff = 0;
+    jint oi = 0;
+    if (packVertices) {
+        jint uniqueIdx = 0;
+        if (GlRenderer::bigEndian) {
+            for (i = 0; i < this->vertexCount; i++) {
+                bitsX = jvm::floatToRawIntBits((jfloat)this->vertexX[i]);
+                bitsY = jvm::floatToRawIntBits((jfloat)this->vertexY[i]);
+                bitsZ = jvm::floatToRawIntBits((jfloat)this->vertexZ[i]);
+                startOff = this->vertexOffsets[i];
+                endOff = this->vertexOffsets[i + 1];
+                for (oi = startOff; oi < endOff; oi++) {
+                    uniqueIdx = this->vertexLookup[oi] - 1;
+                    if (uniqueIdx == -1) {
+                        break;
                     }
+                    GlModel::tempBuffer->offset = uniqueIdx * stride;
+                    GlModel::tempBuffer->p4(bitsX);
+                    GlModel::tempBuffer->p4(bitsY);
+                    GlModel::tempBuffer->p4(bitsZ);
                 }
-            } else {
-                for (i = 0; i < this.vertexCount; i++) {
-                    bitsX = Float.floatToRawIntBits((float) this.vertexX[i]);
-                    bitsY = Float.floatToRawIntBits((float) this.vertexY[i]);
-                    bitsZ = Float.floatToRawIntBits((float) this.vertexZ[i]);
-                    startOff = this.vertexOffsets[i];
-                    endOff = this.vertexOffsets[i + 1];
-                    for (oi = startOff; oi < endOff; oi++) {
-                        uniqueIdx = this.vertexLookup[oi] - 1;
-                        if (uniqueIdx == -1) {
-                            break;
-                        }
-                        tempBuffer.offset = uniqueIdx * stride;
-                        tempBuffer.ip4(bitsX);
-                        tempBuffer.ip4(bitsY);
-                        tempBuffer.ip4(bitsZ);
-                    }
-                }
-            }
-        }
-        if (packColors) {
-            if (Preferences.highDetailLighting) {
-                for (i = 0; i < this.triangleCount; i++) {
-                    bitsX = packColorToRGBA(this.triangleColors[i], this.triangleTextures[i], this.ambient, this.triangleAlpha[i]);
-                    tempBuffer.offset = this.colorBuffer.pointer + this.triangleVertexA[i] * stride;
-                    tempBuffer.p4(bitsX);
-                    tempBuffer.offset = this.colorBuffer.pointer + this.triangleVertexB[i] * stride;
-                    tempBuffer.p4(bitsX);
-                    tempBuffer.offset = this.colorBuffer.pointer + this.triangleVertexC[i] * stride;
-                    tempBuffer.p4(bitsX);
-                }
-            } else {
-                i = (int) FogManager.light0Position[0];
-                bitsX = (int) FogManager.light0Position[1];
-                bitsY = (int) FogManager.light0Position[2];
-                bitsZ = (int) Math.sqrt(i * i + bitsX * bitsX + bitsY * bitsY);
-                startOff = (int) ((float) this.ambient * 1.3F);
-                endOff = this.contrast * bitsZ >> 8;
-                for (oi = 0; oi < this.triangleCount; oi++) {
-                    short vertA = this.triangleVertexA[oi];
-                    short magA = this.normalMagnitude[vertA];
-                    int lightnessA;
-                    if (magA < 0) {
-                        lightnessA = -magA - 1;
-                    } else {
-                        if (magA == 0) {
-                            lightnessA = startOff + (i * this.normalX[vertA] + bitsX * this.normalY[vertA] + bitsY * this.normalZ[vertA]) / (endOff + endOff / 2);
-                        } else {
-                            lightnessA = startOff + (i * this.normalX[vertA] + bitsX * this.normalY[vertA] + bitsY * this.normalZ[vertA]) / (endOff * magA);
-                        }
-                        if (lightnessA < 0) {
-                            lightnessA = 0;
-                        } else if (lightnessA > 16384) {
-                            lightnessA = 16384;
-                        }
-                        this.normalMagnitude[vertA] = (short) (-lightnessA - 1);
-                    }
-                    short vertB = this.triangleVertexB[oi];
-                    short magB = this.normalMagnitude[vertB];
-                    int lightnessB;
-                    if (magB < 0) {
-                        lightnessB = -magB - 1;
-                    } else {
-                        if (magB == 0) {
-                            lightnessB = startOff + (i * this.normalX[vertB] + bitsX * this.normalY[vertB] + bitsY * this.normalZ[vertB]) / (endOff + endOff / 2);
-                        } else {
-                            lightnessB = startOff + (i * this.normalX[vertB] + bitsX * this.normalY[vertB] + bitsY * this.normalZ[vertB]) / (endOff * magB);
-                        }
-                        if (lightnessB < 0) {
-                            lightnessB = 0;
-                        } else if (lightnessB > 16384) {
-                            lightnessB = 16384;
-                        }
-                        this.normalMagnitude[vertB] = (short) (-lightnessB - 1);
-                    }
-                    short vertC = this.triangleVertexC[oi];
-                    short magC = this.normalMagnitude[vertC];
-                    int lightnessC;
-                    if (magC < 0) {
-                        lightnessC = -magC - 1;
-                    } else {
-                        if (magC == 0) {
-                            lightnessC = startOff + (i * this.normalX[vertC] + bitsX * this.normalY[vertC] + bitsY * this.normalZ[vertC]) / (endOff + endOff / 2);
-                        } else {
-                            lightnessC = startOff + (i * this.normalX[vertC] + bitsX * this.normalY[vertC] + bitsY * this.normalZ[vertC]) / (endOff * magC);
-                        }
-                        if (lightnessC < 0) {
-                            lightnessC = 0;
-                        } else if (lightnessC > 16384) {
-                            lightnessC = 16384;
-                        }
-                        this.normalMagnitude[vertC] = (short) (-lightnessC - 1);
-                    }
-                    int colorA = packColorToRGBA(this.triangleColors[oi], this.triangleTextures[oi], lightnessA, this.triangleAlpha[oi]);
-                    int colorB = packColorToRGBA(this.triangleColors[oi], this.triangleTextures[oi], lightnessB, this.triangleAlpha[oi]);
-                    int colorC = packColorToRGBA(this.triangleColors[oi], this.triangleTextures[oi], lightnessC, this.triangleAlpha[oi]);
-                    tempBuffer.offset = this.colorBuffer.pointer + vertA * stride;
-                    tempBuffer.p4(colorA);
-                    tempBuffer.offset = this.colorBuffer.pointer + vertB * stride;
-                    tempBuffer.p4(colorB);
-                    tempBuffer.offset = this.colorBuffer.pointer + vertC * stride;
-                    tempBuffer.p4(colorC);
-                }
-                this.normalX = null;
-                this.normalY = null;
-                this.normalZ = null;
-            }
-        }
-        if (packNormals) {
-            float normalScale = 3.0F / (float) this.contrast;
-            float normalScaleZero = 3.0F / (float) (this.contrast + this.contrast / 2);
-            tempBuffer.offset = this.normalsBuffer.pointer;
-            short magnitude;
-            float adjustedScale;
-            if (GlRenderer.bigEndian) {
-                for (bitsY = 0; bitsY < this.uniqueVertexCount; bitsY++) {
-                    magnitude = this.normalMagnitude[bitsY];
-                    if (magnitude == 0) {
-                        tempBuffer.pFloat((float) this.normalX[bitsY] * normalScaleZero);
-                        tempBuffer.pFloat((float) this.normalY[bitsY] * normalScaleZero);
-                        tempBuffer.pFloat((float) this.normalZ[bitsY] * normalScaleZero);
-                    } else {
-                        adjustedScale = normalScale / (float) magnitude;
-                        tempBuffer.pFloat((float) this.normalX[bitsY] * adjustedScale);
-                        tempBuffer.pFloat((float) this.normalY[bitsY] * adjustedScale);
-                        tempBuffer.pFloat((float) this.normalZ[bitsY] * adjustedScale);
-                    }
-                    tempBuffer.offset += stride - 12;
-                }
-            } else {
-                for (bitsY = 0; bitsY < this.uniqueVertexCount; bitsY++) {
-                    magnitude = this.normalMagnitude[bitsY];
-                    if (magnitude == 0) {
-                        tempBuffer.gFloat((float) this.normalX[bitsY] * normalScaleZero);
-                        tempBuffer.gFloat((float) this.normalY[bitsY] * normalScaleZero);
-                        tempBuffer.gFloat((float) this.normalZ[bitsY] * normalScaleZero);
-                    } else {
-                        adjustedScale = normalScale / (float) magnitude;
-                        tempBuffer.gFloat((float) this.normalX[bitsY] * adjustedScale);
-                        tempBuffer.gFloat((float) this.normalY[bitsY] * adjustedScale);
-                        tempBuffer.gFloat((float) this.normalZ[bitsY] * adjustedScale);
-                    }
-                    tempBuffer.offset += stride - 12;
-                }
-            }
-        }
-        if (packTexCoords) {
-            tempBuffer.offset = this.texCoordBuffer.pointer;
-            if (GlRenderer.bigEndian) {
-                for (i = 0; i < this.uniqueVertexCount; i++) {
-                    tempBuffer.pFloat(this.vertexS[i]);
-                    tempBuffer.pFloat(this.vertexT[i]);
-                    tempBuffer.offset += stride - 8;
-                }
-            } else {
-                for (i = 0; i < this.uniqueVertexCount; i++) {
-                    tempBuffer.gFloat(this.vertexS[i]);
-                    tempBuffer.gFloat(this.vertexT[i]);
-                    tempBuffer.offset += stride - 8;
-                }
-            }
-        }
-        tempBuffer.offset = stride * this.uniqueVertexCount;
-        ByteBuffer byteBuffer;
-        if (useVbo) {
-            if (arbVboSupported) {
-                byteBuffer = ByteBuffer.wrap(tempBuffer.data, 0, tempBuffer.offset);
-                if (this.interleavedVbo == null) {
-                    this.interleavedVbo = new GlVertexBufferObject(true);
-                    this.interleavedVbo.setArrayBuffer(byteBuffer);
-                } else {
-                    this.interleavedVbo.updateArrayBuffer(byteBuffer);
-                }
-                if (packVertices) {
-                    this.vertexBuffer.valid = true;
-                    this.vertexBuffer.buffer = null;
-                    this.vertexBuffer.vbo = this.interleavedVbo;
-                    this.vertexBuffer.stride = stride;
-                }
-                if (packColors) {
-                    this.colorBuffer.valid = true;
-                    this.colorBuffer.buffer = null;
-                    this.colorBuffer.vbo = this.interleavedVbo;
-                    this.colorBuffer.stride = stride;
-                }
-                if (packNormals) {
-                    this.normalsBuffer.valid = true;
-                    this.normalsBuffer.buffer = null;
-                    this.normalsBuffer.vbo = this.interleavedVbo;
-                    this.normalsBuffer.stride = stride;
-                }
-                if (packTexCoords) {
-                    this.texCoordBuffer.valid = true;
-                    this.texCoordBuffer.buffer = null;
-                    this.texCoordBuffer.vbo = this.interleavedVbo;
-                    this.texCoordBuffer.stride = stride;
-                }
-            } else {
-                if (aByteBuffer9 == null || aByteBuffer9.capacity() < tempBuffer.offset) {
-                    aByteBuffer9 = ByteBuffer.allocateDirect(tempBuffer.offset + stride * 100);
-                } else {
-                    aByteBuffer9.clear();
-                }
-                aByteBuffer9.put(tempBuffer.data, 0, tempBuffer.offset);
-                aByteBuffer9.flip();
-                if (packVertices) {
-                    this.vertexBuffer.valid = true;
-                    this.vertexBuffer.buffer = aByteBuffer9;
-                    this.vertexBuffer.vbo = null;
-                    this.vertexBuffer.stride = stride;
-                }
-                if (packColors) {
-                    this.colorBuffer.valid = true;
-                    this.colorBuffer.buffer = aByteBuffer9;
-                    this.vertexBuffer.vbo = null;
-                    this.colorBuffer.stride = stride;
-                }
-                if (packNormals) {
-                    this.normalsBuffer.valid = true;
-                    this.normalsBuffer.buffer = aByteBuffer9;
-                    this.normalsBuffer.vbo = null;
-                    this.normalsBuffer.stride = stride;
-                }
-                if (packTexCoords) {
-                    this.texCoordBuffer.valid = true;
-                    this.texCoordBuffer.buffer = aByteBuffer9;
-                    this.texCoordBuffer.vbo = null;
-                    this.texCoordBuffer.stride = stride;
-                }
-            }
-        } else if (GlRenderer.arbVboSupported) {
-            GlVertexBufferObject vbo = new GlVertexBufferObject();
-            ByteBuffer wrappedBuffer = ByteBuffer.wrap(tempBuffer.data, 0, tempBuffer.offset);
-            vbo.setArrayBuffer(wrappedBuffer);
-            if (packVertices) {
-                this.vertexBuffer.valid = true;
-                this.vertexBuffer.buffer = null;
-                this.vertexBuffer.vbo = vbo;
-                this.vertexBuffer.stride = stride;
-            }
-            if (packColors) {
-                this.colorBuffer.valid = true;
-                this.colorBuffer.buffer = null;
-                this.colorBuffer.vbo = vbo;
-                this.colorBuffer.stride = stride;
-            }
-            if (packNormals) {
-                this.normalsBuffer.valid = true;
-                this.normalsBuffer.buffer = null;
-                this.normalsBuffer.vbo = vbo;
-                this.normalsBuffer.stride = stride;
-            }
-            if (packTexCoords) {
-                this.texCoordBuffer.valid = true;
-                this.texCoordBuffer.buffer = null;
-                this.texCoordBuffer.vbo = vbo;
-                this.texCoordBuffer.stride = stride;
             }
         } else {
-            byteBuffer = ByteBuffer.allocateDirect(tempBuffer.offset);
-            byteBuffer.put(tempBuffer.data, 0, tempBuffer.offset);
-            byteBuffer.flip();
-            if (packVertices) {
-                this.vertexBuffer.valid = true;
-                this.vertexBuffer.buffer = byteBuffer;
-                this.vertexBuffer.vbo = null;
-                this.vertexBuffer.stride = stride;
-            }
-            if (packColors) {
-                this.colorBuffer.valid = true;
-                this.colorBuffer.buffer = byteBuffer;
-                this.vertexBuffer.vbo = null;
-                this.colorBuffer.stride = stride;
-            }
-            if (packNormals) {
-                this.normalsBuffer.valid = true;
-                this.normalsBuffer.buffer = byteBuffer;
-                this.normalsBuffer.vbo = null;
-                this.normalsBuffer.stride = stride;
-            }
-            if (packTexCoords) {
-                this.texCoordBuffer.valid = true;
-                this.texCoordBuffer.buffer = byteBuffer;
-                this.texCoordBuffer.vbo = null;
-                this.texCoordBuffer.stride = stride;
+            for (i = 0; i < this->vertexCount; i++) {
+                bitsX = jvm::floatToRawIntBits((jfloat)this->vertexX[i]);
+                bitsY = jvm::floatToRawIntBits((jfloat)this->vertexY[i]);
+                bitsZ = jvm::floatToRawIntBits((jfloat)this->vertexZ[i]);
+                startOff = this->vertexOffsets[i];
+                endOff = this->vertexOffsets[i + 1];
+                for (oi = startOff; oi < endOff; oi++) {
+                    uniqueIdx = this->vertexLookup[oi] - 1;
+                    if (uniqueIdx == -1) {
+                        break;
+                    }
+                    GlModel::tempBuffer->offset = uniqueIdx * stride;
+                    GlModel::tempBuffer->ip4(bitsX);
+                    GlModel::tempBuffer->ip4(bitsY);
+                    GlModel::tempBuffer->ip4(bitsZ);
+                }
             }
         }
     }
-    */
+    if (packColors) {
+        if (Preferences::highDetailLighting) {
+            for (i = 0; i < this->triangleCount; i++) {
+                bitsX = GlModel::packColorToRGBA((jint)this->triangleColors[i], this->triangleTextures[i], (jint)this->ambient, this->triangleAlpha[i]);
+                GlModel::tempBuffer->offset = this->colorBuffer->pointer + this->triangleVertexA[i] * stride;
+                GlModel::tempBuffer->p4(bitsX);
+                GlModel::tempBuffer->offset = this->colorBuffer->pointer + this->triangleVertexB[i] * stride;
+                GlModel::tempBuffer->p4(bitsX);
+                GlModel::tempBuffer->offset = this->colorBuffer->pointer + this->triangleVertexC[i] * stride;
+                GlModel::tempBuffer->p4(bitsX);
+            }
+        } else {
+            i = jvm::f2i(FogManager::light0Position[0]);
+            bitsX = jvm::f2i(FogManager::light0Position[1]);
+            bitsY = jvm::f2i(FogManager::light0Position[2]);
+            bitsZ = jvm::d2i(std::sqrt((jdouble)(i * i + bitsX * bitsX + bitsY * bitsY)));
+            startOff = jvm::f2i(((jfloat)this->ambient * 1.3f));
+            endOff = (this->contrast * bitsZ) >> 8;
+            for (oi = 0; oi < this->triangleCount; oi++) {
+                jshort vertA = this->triangleVertexA[oi];
+                jshort magA = this->normalMagnitude[vertA];
+                jint lightnessA = 0;
+                if (magA < 0) {
+                    lightnessA = -magA - 1;
+                } else {
+                    if (magA == 0) {
+                        lightnessA = startOff + jvm::idiv((i * this->normalX[vertA] + bitsX * this->normalY[vertA] + bitsY * this->normalZ[vertA]), (endOff + endOff / 2));
+                    } else {
+                        lightnessA = startOff + jvm::idiv((i * this->normalX[vertA] + bitsX * this->normalY[vertA] + bitsY * this->normalZ[vertA]), (endOff * magA));
+                    }
+                    if (lightnessA < 0) {
+                        lightnessA = 0;
+                    } else if (lightnessA > 16384) {
+                        lightnessA = 16384;
+                    }
+                    this->normalMagnitude[vertA] = (jshort)(-lightnessA - 1);
+                }
+                jshort vertB = this->triangleVertexB[oi];
+                jshort magB = this->normalMagnitude[vertB];
+                jint lightnessB = 0;
+                if (magB < 0) {
+                    lightnessB = -magB - 1;
+                } else {
+                    if (magB == 0) {
+                        lightnessB = startOff + jvm::idiv((i * this->normalX[vertB] + bitsX * this->normalY[vertB] + bitsY * this->normalZ[vertB]), (endOff + endOff / 2));
+                    } else {
+                        lightnessB = startOff + jvm::idiv((i * this->normalX[vertB] + bitsX * this->normalY[vertB] + bitsY * this->normalZ[vertB]), (endOff * magB));
+                    }
+                    if (lightnessB < 0) {
+                        lightnessB = 0;
+                    } else if (lightnessB > 16384) {
+                        lightnessB = 16384;
+                    }
+                    this->normalMagnitude[vertB] = (jshort)(-lightnessB - 1);
+                }
+                jshort vertC = this->triangleVertexC[oi];
+                jshort magC = this->normalMagnitude[vertC];
+                jint lightnessC = 0;
+                if (magC < 0) {
+                    lightnessC = -magC - 1;
+                } else {
+                    if (magC == 0) {
+                        lightnessC = startOff + jvm::idiv((i * this->normalX[vertC] + bitsX * this->normalY[vertC] + bitsY * this->normalZ[vertC]), (endOff + endOff / 2));
+                    } else {
+                        lightnessC = startOff + jvm::idiv((i * this->normalX[vertC] + bitsX * this->normalY[vertC] + bitsY * this->normalZ[vertC]), (endOff * magC));
+                    }
+                    if (lightnessC < 0) {
+                        lightnessC = 0;
+                    } else if (lightnessC > 16384) {
+                        lightnessC = 16384;
+                    }
+                    this->normalMagnitude[vertC] = (jshort)(-lightnessC - 1);
+                }
+                jint colorA = GlModel::packColorToRGBA((jint)this->triangleColors[oi], this->triangleTextures[oi], lightnessA, this->triangleAlpha[oi]);
+                jint colorB = GlModel::packColorToRGBA((jint)this->triangleColors[oi], this->triangleTextures[oi], lightnessB, this->triangleAlpha[oi]);
+                jint colorC = GlModel::packColorToRGBA((jint)this->triangleColors[oi], this->triangleTextures[oi], lightnessC, this->triangleAlpha[oi]);
+                GlModel::tempBuffer->offset = this->colorBuffer->pointer + vertA * stride;
+                GlModel::tempBuffer->p4(colorA);
+                GlModel::tempBuffer->offset = this->colorBuffer->pointer + vertB * stride;
+                GlModel::tempBuffer->p4(colorB);
+                GlModel::tempBuffer->offset = this->colorBuffer->pointer + vertC * stride;
+                GlModel::tempBuffer->p4(colorC);
+            }
+            this->normalX = nullptr;
+            this->normalY = nullptr;
+            this->normalZ = nullptr;
+        }
+    }
+    if (packNormals) {
+        jfloat normalScale = 3.0f / (jfloat)this->contrast;
+        jfloat normalScaleZero = 3.0f / (jfloat)(this->contrast + this->contrast / 2);
+        GlModel::tempBuffer->offset = this->normalsBuffer->pointer;
+        jshort magnitude = 0;
+        jfloat adjustedScale = 0;
+        if (GlRenderer::bigEndian) {
+            for (bitsY = 0; bitsY < this->uniqueVertexCount; bitsY++) {
+                magnitude = this->normalMagnitude[bitsY];
+                if (magnitude == 0) {
+                    GlModel::tempBuffer->pFloat((jfloat)this->normalX[bitsY] * normalScaleZero);
+                    GlModel::tempBuffer->pFloat((jfloat)this->normalY[bitsY] * normalScaleZero);
+                    GlModel::tempBuffer->pFloat((jfloat)this->normalZ[bitsY] * normalScaleZero);
+                } else {
+                    adjustedScale = normalScale / (jfloat)magnitude;
+                    GlModel::tempBuffer->pFloat((jfloat)this->normalX[bitsY] * adjustedScale);
+                    GlModel::tempBuffer->pFloat((jfloat)this->normalY[bitsY] * adjustedScale);
+                    GlModel::tempBuffer->pFloat((jfloat)this->normalZ[bitsY] * adjustedScale);
+                }
+                GlModel::tempBuffer->offset += stride - 12;
+            }
+        } else {
+            for (bitsY = 0; bitsY < this->uniqueVertexCount; bitsY++) {
+                magnitude = this->normalMagnitude[bitsY];
+                if (magnitude == 0) {
+                    GlModel::tempBuffer->gFloat((jfloat)this->normalX[bitsY] * normalScaleZero);
+                    GlModel::tempBuffer->gFloat((jfloat)this->normalY[bitsY] * normalScaleZero);
+                    GlModel::tempBuffer->gFloat((jfloat)this->normalZ[bitsY] * normalScaleZero);
+                } else {
+                    adjustedScale = normalScale / (jfloat)magnitude;
+                    GlModel::tempBuffer->gFloat((jfloat)this->normalX[bitsY] * adjustedScale);
+                    GlModel::tempBuffer->gFloat((jfloat)this->normalY[bitsY] * adjustedScale);
+                    GlModel::tempBuffer->gFloat((jfloat)this->normalZ[bitsY] * adjustedScale);
+                }
+                GlModel::tempBuffer->offset += stride - 12;
+            }
+        }
+    }
+    if (packTexCoords) {
+        GlModel::tempBuffer->offset = this->texCoordBuffer->pointer;
+        if (GlRenderer::bigEndian) {
+            for (i = 0; i < this->uniqueVertexCount; i++) {
+                GlModel::tempBuffer->pFloat(this->vertexS[i]);
+                GlModel::tempBuffer->pFloat(this->vertexT[i]);
+                GlModel::tempBuffer->offset += stride - 8;
+            }
+        } else {
+            for (i = 0; i < this->uniqueVertexCount; i++) {
+                GlModel::tempBuffer->gFloat(this->vertexS[i]);
+                GlModel::tempBuffer->gFloat(this->vertexT[i]);
+                GlModel::tempBuffer->offset += stride - 8;
+            }
+        }
+    }
+    GlModel::tempBuffer->offset = stride * this->uniqueVertexCount;
+    jvm::Ref<jext::java_nio_ByteBuffer> byteBuffer;
+    if (useVbo) {
+        if (GlModel::arbVboSupported) {
+            byteBuffer = jext::java_nio_ByteBuffer::wrap(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+            if (this->interleavedVbo == nullptr) {
+                this->interleavedVbo = jvm::jnew<GlVertexBufferObject>(true);
+                this->interleavedVbo->setArrayBuffer(byteBuffer);
+            } else {
+                this->interleavedVbo->updateArrayBuffer(byteBuffer);
+            }
+            if (packVertices) {
+                this->vertexBuffer->valid = true;
+                this->vertexBuffer->buffer = nullptr;
+                this->vertexBuffer->vbo = this->interleavedVbo;
+                this->vertexBuffer->stride = stride;
+            }
+            if (packColors) {
+                this->colorBuffer->valid = true;
+                this->colorBuffer->buffer = nullptr;
+                this->colorBuffer->vbo = this->interleavedVbo;
+                this->colorBuffer->stride = stride;
+            }
+            if (packNormals) {
+                this->normalsBuffer->valid = true;
+                this->normalsBuffer->buffer = nullptr;
+                this->normalsBuffer->vbo = this->interleavedVbo;
+                this->normalsBuffer->stride = stride;
+            }
+            if (packTexCoords) {
+                this->texCoordBuffer->valid = true;
+                this->texCoordBuffer->buffer = nullptr;
+                this->texCoordBuffer->vbo = this->interleavedVbo;
+                this->texCoordBuffer->stride = stride;
+            }
+        } else {
+            if ((GlModel::aByteBuffer9 == nullptr) || (GlModel::aByteBuffer9->capacity() < GlModel::tempBuffer->offset)) {
+                GlModel::aByteBuffer9 = jext::java_nio_ByteBuffer::allocateDirect(GlModel::tempBuffer->offset + stride * 100);
+            } else {
+                GlModel::aByteBuffer9->clear();
+            }
+            GlModel::aByteBuffer9->put(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+            GlModel::aByteBuffer9->flip();
+            if (packVertices) {
+                this->vertexBuffer->valid = true;
+                this->vertexBuffer->buffer = GlModel::aByteBuffer9;
+                this->vertexBuffer->vbo = nullptr;
+                this->vertexBuffer->stride = stride;
+            }
+            if (packColors) {
+                this->colorBuffer->valid = true;
+                this->colorBuffer->buffer = GlModel::aByteBuffer9;
+                this->vertexBuffer->vbo = nullptr;
+                this->colorBuffer->stride = stride;
+            }
+            if (packNormals) {
+                this->normalsBuffer->valid = true;
+                this->normalsBuffer->buffer = GlModel::aByteBuffer9;
+                this->normalsBuffer->vbo = nullptr;
+                this->normalsBuffer->stride = stride;
+            }
+            if (packTexCoords) {
+                this->texCoordBuffer->valid = true;
+                this->texCoordBuffer->buffer = GlModel::aByteBuffer9;
+                this->texCoordBuffer->vbo = nullptr;
+                this->texCoordBuffer->stride = stride;
+            }
+        }
+    } else if (GlRenderer::arbVboSupported) {
+        jvm::Ref<GlVertexBufferObject> vbo = jvm::jnew<GlVertexBufferObject>();
+        jvm::Ref<jext::java_nio_ByteBuffer> wrappedBuffer = jext::java_nio_ByteBuffer::wrap(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+        vbo->setArrayBuffer(wrappedBuffer);
+        if (packVertices) {
+            this->vertexBuffer->valid = true;
+            this->vertexBuffer->buffer = nullptr;
+            this->vertexBuffer->vbo = vbo;
+            this->vertexBuffer->stride = stride;
+        }
+        if (packColors) {
+            this->colorBuffer->valid = true;
+            this->colorBuffer->buffer = nullptr;
+            this->colorBuffer->vbo = vbo;
+            this->colorBuffer->stride = stride;
+        }
+        if (packNormals) {
+            this->normalsBuffer->valid = true;
+            this->normalsBuffer->buffer = nullptr;
+            this->normalsBuffer->vbo = vbo;
+            this->normalsBuffer->stride = stride;
+        }
+        if (packTexCoords) {
+            this->texCoordBuffer->valid = true;
+            this->texCoordBuffer->buffer = nullptr;
+            this->texCoordBuffer->vbo = vbo;
+            this->texCoordBuffer->stride = stride;
+        }
+    } else {
+        byteBuffer = jext::java_nio_ByteBuffer::allocateDirect(GlModel::tempBuffer->offset);
+        byteBuffer->put(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+        byteBuffer->flip();
+        if (packVertices) {
+            this->vertexBuffer->valid = true;
+            this->vertexBuffer->buffer = byteBuffer;
+            this->vertexBuffer->vbo = nullptr;
+            this->vertexBuffer->stride = stride;
+        }
+        if (packColors) {
+            this->colorBuffer->valid = true;
+            this->colorBuffer->buffer = byteBuffer;
+            this->vertexBuffer->vbo = nullptr;
+            this->colorBuffer->stride = stride;
+        }
+        if (packNormals) {
+            this->normalsBuffer->valid = true;
+            this->normalsBuffer->buffer = byteBuffer;
+            this->normalsBuffer->vbo = nullptr;
+            this->normalsBuffer->stride = stride;
+        }
+        if (packTexCoords) {
+            this->texCoordBuffer->valid = true;
+            this->texCoordBuffer->buffer = byteBuffer;
+            this->texCoordBuffer->vbo = nullptr;
+            this->texCoordBuffer->stride = stride;
+        }
+    }
 }
 
 // client!td.a (ZZZLclient!td;Lclient!td;)Lclient!ak;

@@ -389,26 +389,21 @@ jvm::Ref<Sprite> Component::getInvSprite(jint index) {
 
 // client!be.b (ILclient!wa;)[Ljava/lang/Object;
 jvm::JArray<jvm::Ref<jvm::JObject> > Component::decodeEventHandler(jvm::Ref<Buffer> buffer) {
-    RT4_NOT_PORTED("Component.decodeEventHandler(Buffer)");
-    /* Java:
-    {
-        int count = buffer.g1();
-        if (count == 0) {
-            return null;
-        }
-        Object[] result = new Object[count];
-        for (int i = 0; i < count; i++) {
-            int valueType = buffer.g1();
-            if (valueType == 0) {
-                result[i] = Integer.valueOf(buffer.g4());
-            } else if (valueType == 1) {
-                result[i] = buffer.gjstr();
-            }
-        }
-        this.hasEventHandlers = true;
-        return result;
+    jint count = buffer->g1();
+    if (count == 0) {
+        return nullptr;
     }
-    */
+    jvm::JArray<jvm::Ref<jvm::JObject> > result = jvm::JArray<jvm::Ref<jvm::JObject> >(count);
+    for (jint i = 0; i < count; i++) {
+        jint valueType = buffer->g1();
+        if (valueType == 0) {
+            result[i] = jvm::boxInt(buffer->g4());
+        } else if (valueType == 1) {
+            result[i] = buffer->gjstr();
+        }
+    }
+    this->hasEventHandlers = true;
+    return result;
 }
 
 // client!be.a (Lclient!wa;Z)[I

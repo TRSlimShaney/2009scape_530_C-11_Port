@@ -412,22 +412,17 @@ void MiniMenu::sort() {
 
 // client!qe.b (II)V
 void MiniMenu::remove(jint i) {
-    RT4_NOT_PORTED("MiniMenu.remove(int)");
-    /* Java:
-    {
-        size--;
-        if (size == i) {
-            return;
-        }
-        ArrayUtils.copy(ops, i + 1, ops, i, size - i);
-        ArrayUtils.copy(opBases, i + 1, opBases, i, size - i);
-        ArrayUtils.copy(cursors, i + 1, cursors, i, size - i);
-        ArrayUtils.copy(actions, i + 1, actions, i, size - i);
-        ArrayUtils.copy(keys, i + 1, keys, i, size - i);
-        ArrayUtils.copy(intArgs1, i + 1, intArgs1, i, size - i);
-        ArrayUtils.copy(intArgs2, i + 1, intArgs2, i, size - i);
+    MiniMenu::size--;
+    if (MiniMenu::size == i) {
+        return;
     }
-    */
+    ArrayUtils::copy(jvm::CovariantArray<JagString>(MiniMenu::ops), i + 1, jvm::CovariantArray<JagString>(MiniMenu::ops), i, MiniMenu::size - i);
+    ArrayUtils::copy(jvm::CovariantArray<JagString>(MiniMenu::opBases), i + 1, jvm::CovariantArray<JagString>(MiniMenu::opBases), i, MiniMenu::size - i);
+    ArrayUtils::copy(MiniMenu::cursors, i + 1, MiniMenu::cursors, i, MiniMenu::size - i);
+    ArrayUtils::copy(MiniMenu::actions, i + 1, MiniMenu::actions, i, MiniMenu::size - i);
+    ArrayUtils::copy(MiniMenu::keys, i + 1, MiniMenu::keys, i, MiniMenu::size - i);
+    ArrayUtils::copy(MiniMenu::intArgs1, i + 1, MiniMenu::intArgs1, i, MiniMenu::size - i);
+    ArrayUtils::copy(MiniMenu::intArgs2, i + 1, MiniMenu::intArgs2, i, MiniMenu::size - i);
 }
 
 // client!wa.a (IZ)Lclient!na;

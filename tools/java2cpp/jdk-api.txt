@@ -19,6 +19,7 @@ field  java.awt.Insets top int
 field  java.awt.Insets left int
 field  java.awt.Insets bottom int
 field  java.awt.Insets right int
+new    java.awt.Point ()
 new    java.awt.Point (int, int)
 field  java.awt.Point x int
 field  java.awt.Point y int
@@ -106,6 +107,7 @@ sfield java.nio.charset.StandardCharsets ISO_8859_1 java.nio.charset.Charset = n
 # ---- java.lang.System / Integer / Runtime / Math
 static java.lang.System getProperty(String) String = jvm::getPropertyOrEmpty($0)
 static java.lang.System gc() void = (void)0
+static java.lang.System exit(int) void = jvm::systemExit($0)
 static java.lang.Integer parseInt(String) int = jvm::parseInt($0)
 static java.lang.Integer toString(int) String = jvm::toString($0)
 static java.lang.Math round(double) long = jvm::roundD($0)
@@ -263,6 +265,7 @@ method java.lang.Runtime freeMemory() long = jvm::runtimeFreeMemory()
 # ---- the plugin API (PORTING_PLAN.md Phase 9): no plugins are loaded, so every hook does nothing and
 # the roof-visibility queries answer as API.java does with no RoofVisibilityHandler set.
 static plugin.PluginRepository Init() void = (void)0
+static plugin.PluginRepository reloadPlugins() void = (void)0
 static plugin.PluginRepository Update() void = (void)0
 static plugin.PluginRepository Draw() void = (void)0
 static plugin.PluginRepository LateDraw() void = (void)0
@@ -335,3 +338,32 @@ method java.awt.Graphics fillRect(int, int, int, int) void
 method java.awt.Graphics drawRect(int, int, int, int) void
 method java.awt.Graphics drawString(String, int, int) void
 new    java.lang.String (byte[], int, int, java.nio.charset.Charset) = jvm::newStringLatin1($0, $1, $2)
+
+# ---- java.nio.ByteBuffer / ByteOrder (jvm/jdk.h)
+static java.nio.ByteBuffer allocateDirect(int) java.nio.ByteBuffer
+static java.nio.ByteBuffer allocate(int) java.nio.ByteBuffer
+static java.nio.ByteBuffer wrap(byte[]) java.nio.ByteBuffer
+static java.nio.ByteBuffer wrap(byte[], int, int) java.nio.ByteBuffer
+method java.nio.ByteBuffer capacity() int
+method java.nio.ByteBuffer position() int
+method java.nio.ByteBuffer position(int) java.nio.ByteBuffer
+method java.nio.ByteBuffer limit() int
+method java.nio.ByteBuffer limit(int) java.nio.ByteBuffer
+method java.nio.ByteBuffer remaining() int
+method java.nio.ByteBuffer hasRemaining() boolean
+method java.nio.ByteBuffer flip() java.nio.ByteBuffer
+method java.nio.ByteBuffer clear() java.nio.ByteBuffer
+method java.nio.ByteBuffer rewind() java.nio.ByteBuffer
+method java.nio.ByteBuffer put(byte[]) java.nio.ByteBuffer
+method java.nio.ByteBuffer put(byte[], int, int) java.nio.ByteBuffer
+method java.nio.ByteBuffer put(byte) java.nio.ByteBuffer
+method java.nio.ByteBuffer get(int) byte
+method java.nio.ByteBuffer order() java.nio.ByteOrder
+method java.nio.ByteBuffer order(java.nio.ByteOrder) java.nio.ByteBuffer
+static java.nio.ByteOrder nativeOrder() java.nio.ByteOrder
+sfield java.nio.ByteOrder BIG_ENDIAN java.nio.ByteOrder = jext::java_nio_ByteOrder::bigEndian()
+sfield java.nio.ByteOrder LITTLE_ENDIAN java.nio.ByteOrder = jext::java_nio_ByteOrder::littleEndian()
+
+# ---- java.lang.Integer boxing (jvm/Ref.h)
+static java.lang.Integer valueOf(int) java.lang.Integer = jvm::boxInt($0)
+method java.lang.Integer intValue() int = $this->value

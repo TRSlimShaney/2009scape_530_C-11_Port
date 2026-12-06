@@ -98,250 +98,205 @@ jint DisplayMode::getWindowMode() {
 
 // client!pm.a (ZIZIZII)V
 void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean useHD, jint currentMode, jint width, jint height) {
-    RT4_NOT_PORTED("DisplayMode.setWindowMode(boolean, int, boolean, int, int, int)");
-    /* Java:
-    {
-        if (useHD) {
-            GlRenderer.quit();
-        }
-        if (GameShell.fullScreenFrame != null && (newMode != 3 || width != Preferences.fullScreenWidth || height != Preferences.fullScreenHeight)) {
-            exitFullScreen(GameShell.fullScreenFrame, GameShell.signLink);
-            GameShell.fullScreenFrame = null;
-        }
-        if (newMode == 3 && GameShell.fullScreenFrame == null) {
-            GameShell.fullScreenFrame = createFullScreenFrame(0, height, width, GameShell.signLink);
-            if (GameShell.fullScreenFrame != null) {
-                Preferences.fullScreenHeight = height;
-                Preferences.fullScreenWidth = width;
-                Preferences.write(GameShell.signLink);
-            }
-        }
-        /\**
-         * If somehow the above code block fails to produce a frame for Fullscreen then this block is a safeguard
-         * to fall back to Standard Mode.
-          *\/
-        if (newMode == 3 && GameShell.fullScreenFrame == null) {
-            setWindowMode(true, Preferences.favoriteWorlds, true, currentMode, -1, -1);
-            return;
-        }
-        Container container;
-        if (GameShell.fullScreenFrame != null) {
-            container = GameShell.fullScreenFrame;
-        } else if (GameShell.frame == null) {
-            container = GameShell.signLink.applet;
-        } else {
-            container = GameShell.frame;
-        }
-        GameShell.frameWidth = container.getSize().width;
-        GameShell.frameHeight = container.getSize().height;
-        Insets insets;
-        if (GameShell.frame == container) {
-            insets = GameShell.frame.getInsets();
-            GameShell.frameWidth -= insets.right + insets.left;
-            GameShell.frameHeight -= insets.bottom + insets.top;
-        }
-        if (newMode >= 2 || resizableSD) {
-            GameShell.canvasWidth = GameShell.frameWidth;
-            GameShell.canvasHeight = GameShell.frameHeight;
-            GameShell.leftMargin = 0;
-            GameShell.topMargin = 0;
-        } else {
-            GameShell.topMargin = 0;
-            GameShell.leftMargin = (GameShell.frameWidth - 765) / 2;
-            GameShell.canvasWidth = 765;
-            GameShell.canvasHeight = 503;
-        }
-        /\**
-         * This code bock executes for Fullscreen mode and removes current canvas in main frame window
-         * with a new canvas for the fullscreen frame window. Else if no canvas is replaced then just makes
-         * size adjustments to current canvas.
-         *\/
-        if (replaceCanvas) {
-            Keyboard.stop(GameShell.canvas);
-            Mouse.stop(GameShell.canvas);
-            if (client.mouseWheel != null) {
-                client.mouseWheel.stop(GameShell.canvas);
-            }
-            client.instance.addCanvas();
-            Keyboard.start(GameShell.canvas);
-            Mouse.start(GameShell.canvas);
-            if (client.mouseWheel != null) {
-                client.mouseWheel.start(GameShell.canvas);
-            }
-        } else {
-            if (GlRenderer.enabled) {
-                GlRenderer.setCanvasSize(GameShell.canvasWidth, GameShell.canvasHeight);
-            }
-            GameShell.canvas.setSize(GameShell.canvasWidth, GameShell.canvasHeight);
-            if (GameShell.frame == container) {
-                insets = GameShell.frame.getInsets();
-                GameShell.canvas.setLocation(insets.left + GameShell.leftMargin, insets.top + GameShell.topMargin);
-            } else {
-                GameShell.canvas.setLocation(GameShell.leftMargin, GameShell.topMargin);
-            }
-        }
-        /\**
-         * newMode 0 is no mode, so this would be a reset of the canvas and glrenderer
-         *\/
-        if (newMode == 0 && currentMode > 0) {
-            GlRenderer.createAndDestroyContext(GameShell.canvas);
-        }
-        /\**
-         *  This Code block starts on mode 1=HD,2=HDResize,3=Fullscreen. It also Starts the GLrenderer.
-         *\/
-        if (useHD && newMode > 0) {
-            GameShell.canvas.setIgnoreRepaint(true);
-            if (!start_GLRenderer) {
-                SceneGraph.clear();
-                SoftwareRaster.frameBuffer = null;
-                SoftwareRaster.frameBuffer = FrameBuffer.create(GameShell.canvasHeight, GameShell.canvasWidth, GameShell.canvas);
-                SoftwareRaster.clear();
-                if (client.gameState == 5) {
-                    LoadingBar.render(true, Fonts.b12Full);
-                } else {
-                    Fonts.drawTextOnScreen(false, LocalizedText.LOADING);
-                }
-                try {
-                    Graphics graphics = GameShell.canvas.getGraphics();
-                    SoftwareRaster.frameBuffer.draw(graphics);
-                } catch (Exception ignored) {
-                }
-                GameShell.paintFrameLetterbox(); // Creates a black background for SD Mode window, gameplay frame will render on top of.
-                if (currentMode == 0) {
-                    if(resizableSD)
-                        SoftwareRaster.frameBuffer = FrameBuffer.create(GameShell.frameHeight, GameShell.frameWidth, GameShell.canvas);
-                    else
-                        SoftwareRaster.frameBuffer = FrameBuffer.create(503, 765, GameShell.canvas);
-                } else {
-                    SoftwareRaster.frameBuffer = null;
-                }
-
-                /\**
-                 * Code below tries to trigger GLProfile.initSingleton() through a queue in PrivilegedRequest where it waits
-                 * for its turn. This along with the while loop waits long enough to cause a de-sync in the start process which causes
-                 * lag and delay when switching to HD Mode and when launching the client in HD Mode.
-                 * GLProfile.initSingleton() is automatically run starting with jogl 2.0 and later. So no need to execute it.
-                 * After it returns status code 1, it also sets an important variable start_GLRenderer to true.
-                 * This triggers the needed GLRenderer.init() function which we can control to be true manually as intended.
-                 **\/
-
-                /\**
-                 PrivilegedRequest glNativesRequest = GameShell.signLink.loadGlNatives(client.instance.getClass());
-                 while (glNativesRequest.status == 0) {
-                 ThreadUtils.sleep(100L);
-                 }
-                 if (glNativesRequest.status == 1) {
-                 start_GLRenderer = true;
-                 }
-                 *\/
-
-                start_GLRenderer = true; // Manually set here to allow GLRenderer.init() to execute.
-            }
-            if (start_GLRenderer) {
-                GlRenderer.init(GameShell.canvas, Preferences.antiAliasingMode * 2);
-            }
-        }
-        // If HD Mode fails, this restarts the whole process to enter into SD Mode
-        if (!GlRenderer.enabled && newMode > 0) {
-            setWindowMode(true, 0, true, currentMode, -1, -1);
-            return;
-        }
-        /\**
-         * Executes once when the client is launched. Doesn't need to be executed more than that.
-         *\/
-        if (newMode > 0 && currentMode == 0) {
-            GameShell.thread.setPriority(5);
-            SoftwareRaster.frameBuffer = null;
-            SoftwareModel.enableDepthSortMode();
-            ((Js5GlTextureProvider) Rasteriser.textureProvider).setCapacity(200);
-            if (Preferences.highDetailLighting) {
-                Rasteriser.setBrightness(0.7F);
-            }
-            LoginManager.clearLoginScreenSprites();
-        } else if (newMode == 0 && currentMode > 0) { // This is when client switches from any other mode to SD Mode
-            GameShell.thread.setPriority(1);
-            if(resizableSD)
-                SoftwareRaster.frameBuffer = FrameBuffer.create(GameShell.frameHeight, GameShell.frameWidth, GameShell.canvas);
-            else
-                SoftwareRaster.frameBuffer = FrameBuffer.create(503, 765, GameShell.canvas);
-            SoftwareModel.enableBucketSortMode();
-            ParticleSystem.quit();
-            ((Js5GlTextureProvider) Rasteriser.textureProvider).setCapacity(20);
-            if (Preferences.highDetailLighting) {
-                if (Preferences.brightness == 1) {
-                    Rasteriser.setBrightness(0.9F);
-                }
-                if (Preferences.brightness == 2) {
-                    Rasteriser.setBrightness(0.8F);
-                }
-                if (Preferences.brightness == 3) {
-                    Rasteriser.setBrightness(0.7F);
-                }
-                if (Preferences.brightness == 4) {
-                    Rasteriser.setBrightness(0.6F);
-                }
-            }
-            GlTile.resetStaticBuffers();
-            LoginManager.clearLoginScreenSprites();
-        }
-        SceneGraph.levelsHidden = !SceneGraph.allLevelsAreVisible();
-        if (useHD) {
-            client.reloadResourcesOnDisplayModeChange();
-        }
-        resizable = newMode == 2; // resizeable should only be done in HD-Resizeable mode and not full screen mode.
-        if (InterfaceList.topLevelInterface != -1) {
-            InterfaceList.layoutTopLevel(true);
-        }
-        if (Protocol.socket != null && (client.gameState == 30 || client.gameState == 25)) {
-            ClientProt.sendWindowDetails();
-        }
-        for (int i = 0; i < 100; i++) {
-            InterfaceList.rectangleDirty[i] = true;
-        }
-        GameShell.fullRedraw = true;
-        PluginRepository.reloadPlugins();
+    if (useHD) {
+        GlRenderer::quit();
     }
-    */
+    if (GameShell::fullScreenFrame != nullptr && ((newMode != 3) || (width != Preferences::fullScreenWidth) || (height != Preferences::fullScreenHeight))) {
+        DisplayMode::exitFullScreen(GameShell::fullScreenFrame, GameShell::signLink);
+        GameShell::fullScreenFrame = nullptr;
+    }
+    if (newMode == 3 && GameShell::fullScreenFrame == nullptr) {
+        GameShell::fullScreenFrame = DisplayMode::createFullScreenFrame(0, height, width, GameShell::signLink);
+        if (GameShell::fullScreenFrame != nullptr) {
+            Preferences::fullScreenHeight = height;
+            Preferences::fullScreenWidth = width;
+            Preferences::write(GameShell::signLink);
+        }
+    }
+    if (newMode == 3 && GameShell::fullScreenFrame == nullptr) {
+        DisplayMode::setWindowMode(true, Preferences::favoriteWorlds, true, currentMode, -1, -1);
+        return;
+    }
+    jvm::Ref<jext::java_awt_Container> container;
+    if (GameShell::fullScreenFrame != nullptr) {
+        container = GameShell::fullScreenFrame;
+    } else if (GameShell::frame == nullptr) {
+        container = GameShell::signLink->applet;
+    } else {
+        container = GameShell::frame;
+    }
+    GameShell::frameWidth = container->getSize()->width;
+    GameShell::frameHeight = container->getSize()->height;
+    jvm::Ref<jext::java_awt_Insets> insets;
+    if (static_cast<const jvm::JObject*>(GameShell::frame.get()) == static_cast<const jvm::JObject*>(container.get())) {
+        insets = GameShell::frame->getInsets();
+        GameShell::frameWidth -= insets->right + insets->left;
+        GameShell::frameHeight -= insets->bottom + insets->top;
+    }
+    if ((newMode >= 2) || DisplayMode::resizableSD) {
+        GameShell::canvasWidth = GameShell::frameWidth;
+        GameShell::canvasHeight = GameShell::frameHeight;
+        GameShell::leftMargin = 0;
+        GameShell::topMargin = 0;
+    } else {
+        GameShell::topMargin = 0;
+        GameShell::leftMargin = (GameShell::frameWidth - 765) / 2;
+        GameShell::canvasWidth = 765;
+        GameShell::canvasHeight = 503;
+    }
+    if (replaceCanvas) {
+        Keyboard::stop(GameShell::canvas);
+        Mouse::stop(GameShell::canvas);
+        if (client::mouseWheel != nullptr) {
+            client::mouseWheel->stop(GameShell::canvas);
+        }
+        client::instance->addCanvas();
+        Keyboard::start(GameShell::canvas);
+        Mouse::start(GameShell::canvas);
+        if (client::mouseWheel != nullptr) {
+            client::mouseWheel->start(GameShell::canvas);
+        }
+    } else {
+        if (GlRenderer::enabled) {
+            GlRenderer::setCanvasSize(GameShell::canvasWidth, GameShell::canvasHeight);
+        }
+        GameShell::canvas->setSize(GameShell::canvasWidth, GameShell::canvasHeight);
+        if (static_cast<const jvm::JObject*>(GameShell::frame.get()) == static_cast<const jvm::JObject*>(container.get())) {
+            insets = GameShell::frame->getInsets();
+            GameShell::canvas->setLocation(insets->left + GameShell::leftMargin, insets->top + GameShell::topMargin);
+        } else {
+            GameShell::canvas->setLocation(GameShell::leftMargin, GameShell::topMargin);
+        }
+    }
+    if (newMode == 0 && currentMode > 0) {
+        GlRenderer::createAndDestroyContext(GameShell::canvas);
+    }
+    if (useHD && newMode > 0) {
+        GameShell::canvas->setIgnoreRepaint(true);
+        if (!DisplayMode::start_GLRenderer) {
+            SceneGraph::clear();
+            SoftwareRaster::frameBuffer = nullptr;
+            SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasHeight, GameShell::canvasWidth, GameShell::canvas);
+            SoftwareRaster::clear();
+            if (client::gameState == 5) {
+                LoadingBar::render(true, Fonts::b12Full);
+            } else {
+                Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
+            }
+            try {
+                jvm::Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
+                SoftwareRaster::frameBuffer->draw(graphics);
+            } catch (const jvm::Exception&) {
+            }
+            GameShell::paintFrameLetterbox();
+            if (currentMode == 0) {
+                if (DisplayMode::resizableSD) {
+                    SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameHeight, GameShell::frameWidth, GameShell::canvas);
+                } else {
+                    SoftwareRaster::frameBuffer = FrameBuffer::create(503, 765, GameShell::canvas);
+                }
+            } else {
+                SoftwareRaster::frameBuffer = nullptr;
+            }
+            DisplayMode::start_GLRenderer = true;
+        }
+        if (DisplayMode::start_GLRenderer) {
+            GlRenderer::init(GameShell::canvas, Preferences::antiAliasingMode * 2);
+        }
+    }
+    if (!GlRenderer::enabled && newMode > 0) {
+        DisplayMode::setWindowMode(true, 0, true, currentMode, -1, -1);
+        return;
+    }
+    if (newMode > 0 && currentMode == 0) {
+        GameShell::thread->setPriority(5);
+        SoftwareRaster::frameBuffer = nullptr;
+        SoftwareModel::enableDepthSortMode();
+        (jvm::jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(200);
+        if (Preferences::highDetailLighting) {
+            Rasteriser::setBrightness(0.7f);
+        }
+        LoginManager::clearLoginScreenSprites();
+    } else if (newMode == 0 && currentMode > 0) {
+        GameShell::thread->setPriority(1);
+        if (DisplayMode::resizableSD) {
+            SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameHeight, GameShell::frameWidth, GameShell::canvas);
+        } else {
+            SoftwareRaster::frameBuffer = FrameBuffer::create(503, 765, GameShell::canvas);
+        }
+        SoftwareModel::enableBucketSortMode();
+        ParticleSystem::quit();
+        (jvm::jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(20);
+        if (Preferences::highDetailLighting) {
+            if (Preferences::brightness == 1) {
+                Rasteriser::setBrightness(0.9f);
+            }
+            if (Preferences::brightness == 2) {
+                Rasteriser::setBrightness(0.8f);
+            }
+            if (Preferences::brightness == 3) {
+                Rasteriser::setBrightness(0.7f);
+            }
+            if (Preferences::brightness == 4) {
+                Rasteriser::setBrightness(0.6f);
+            }
+        }
+        GlTile::resetStaticBuffers();
+        LoginManager::clearLoginScreenSprites();
+    }
+    SceneGraph::levelsHidden = !SceneGraph::allLevelsAreVisible();
+    if (useHD) {
+        client::reloadResourcesOnDisplayModeChange();
+    }
+    DisplayMode::resizable = newMode == 2;
+    if (InterfaceList::topLevelInterface != -1) {
+        InterfaceList::layoutTopLevel(true);
+    }
+    if (Protocol::socket != nullptr && ((client::gameState == 30) || (client::gameState == 25))) {
+        ClientProt::sendWindowDetails();
+    }
+    for (jint i = 0; i < 100; i++) {
+        InterfaceList::rectangleDirty[i] = true;
+    }
+    GameShell::fullRedraw = true;
+    (void)0;
 }
 
 // client!ab.c (B)[Lclient!od;
 jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getDisplayModes() {
-    RT4_NOT_PORTED("DisplayMode.getDisplayModes()");
-    /* Java:
-    {
-        if (cachedDisplayModes == null) {
-            DisplayMode[] available = getAvailableDisplayModes(GameShell.signLink);
-            DisplayMode[] filtered = new DisplayMode[available.length];
-            int count = 0;
-            nextMode:
-            for (int i = 0; i < available.length; i++) {
-                DisplayMode mode = available[i];
-                if ((mode.bitDepth <= 0 || mode.bitDepth >= 24) && mode.width >= 800 && mode.height >= 600) {
-                    for (int j = 0; j < count; j++) {
-                        DisplayMode existing = filtered[j];
-                        if (mode.width == existing.width && existing.height == mode.height) {
-                            if (mode.bitDepth > existing.bitDepth) {
+    if (DisplayMode::cachedDisplayModes == nullptr) {
+        jvm::JArray<jvm::Ref<DisplayMode> > available = DisplayMode::getAvailableDisplayModes(GameShell::signLink);
+        jvm::JArray<jvm::Ref<DisplayMode> > filtered = jvm::JArray<jvm::Ref<DisplayMode> >(available.length());
+        jint count = 0;
+        for (jint i = 0; i < available.length(); i++) {
+            {
+                jvm::Ref<DisplayMode> mode = available[i];
+                if (((mode->bitDepth <= 0) || (mode->bitDepth >= 24)) && mode->width >= 800 && mode->height >= 600) {
+                    for (jint j = 0; j < count; j++) {
+                        jvm::Ref<DisplayMode> existing = filtered[j];
+                        if (mode->width == existing->width && existing->height == mode->height) {
+                            if (mode->bitDepth > existing->bitDepth) {
                                 filtered[j] = mode;
                             }
-                            continue nextMode;
+                            goto nextMode_continue1;
                         }
                     }
                     filtered[count] = mode;
                     count++;
                 }
             }
-            cachedDisplayModes = new DisplayMode[count];
-            ArrayUtils.copy(filtered, 0, cachedDisplayModes, 0, count);
-            int[] sortKeys = new int[cachedDisplayModes.length];
-            for (int i = 0; i < cachedDisplayModes.length; i++) {
-                DisplayMode mode = cachedDisplayModes[i];
-                sortKeys[i] = mode.height * mode.width;
-            }
-            ArrayUtils.sort(sortKeys, cachedDisplayModes);
+            nextMode_continue1:;
         }
-        return cachedDisplayModes;
+        DisplayMode::cachedDisplayModes = jvm::JArray<jvm::Ref<DisplayMode> >(count);
+        ArrayUtils::copy(jvm::CovariantArray<DisplayMode>(filtered), 0, jvm::CovariantArray<DisplayMode>(DisplayMode::cachedDisplayModes), 0, count);
+        jvm::JArray<jint> sortKeys = jvm::JArray<jint>(DisplayMode::cachedDisplayModes.length());
+        for (jint i = 0; i < DisplayMode::cachedDisplayModes.length(); i++) {
+            jvm::Ref<DisplayMode> mode = DisplayMode::cachedDisplayModes[i];
+            sortKeys[i] = mode->height * mode->width;
+        }
+        ArrayUtils::sort(sortKeys, jvm::CovariantArray<DisplayMode>(DisplayMode::cachedDisplayModes));
     }
-    */
+    return DisplayMode::cachedDisplayModes;
 }
 
 // client!pm.a (ILsignlink!ll;)[Lclient!od;

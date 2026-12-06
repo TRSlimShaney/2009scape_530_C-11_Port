@@ -405,6 +405,7 @@ public class Java2Cpp {
         JDK_MAP.put("java.io.File", "jvm::File");
         JDK_MAP.put("java.io.RandomAccessFile", "jvm::RandomAccessFile");
         JDK_MAP.put("java.util.zip.Inflater", "jvm::Inflater");
+        JDK_MAP.put("java.lang.Integer", "jvm::JInteger");   // boxed script arguments
     }
 
     static Ref ext(String fq) {
@@ -1563,7 +1564,7 @@ public class Java2Cpp {
         if (from.kind == JT.PRIM || to.kind == JT.PRIM) return -1;
         if (from.kind == JT.NULL) return 1;
         if (to.isObject()) return from.isObject() ? 4 : 1;
-        if (from.kind == JT.ARRAY && to.kind == JT.ARRAY) return sameJT(from, to, ctx) ? 4 : -1;
+        if (from.kind == JT.ARRAY && to.kind == JT.ARRAY) return sameJT(from, to, ctx) ? 4 : covariantObjectArray(from, to) ? 1 : -1;
         if (from.kind == JT.ARRAY || to.kind == JT.ARRAY) return -1;
         if (from.isString() || to.isString()) return from.isString() && to.isString() ? 4 : -1;
         if (from.rt4() != null && to.rt4() != null) return from.rt4() == to.rt4() ? 4 : isSubclass(from.rt4(), to.rt4()) ? 3 : -1;
@@ -2271,14 +2272,32 @@ public class Java2Cpp {
         return r;
     }
 
+    // T[] passed as Object[] (T an rt4 class): Java shares the array; C++ element types differ, so the
+    // call gets a temporary Object[] copy that writes changed elements back after the call
+    // (jvm::CovariantArray). Only for arguments: the callee must not keep the array.
+    static boolean covariantObjectArray(JT from, JT to) {
+        return from.kind == JT.ARRAY && to.kind == JT.ARRAY && to.elem.isObject() && from.elem.rt4() != null;
+    }
+
     static String joinArgs(List<E> args, List<String> cppTypes, List<JT> javaTypes, boolean overloaded, Tx x) {
         List<String> out = new ArrayList<>();
-        for (int i = 0; i < args.size(); i++) out.add(coerce(args.get(i), javaTypes.get(i), overloaded, x));
+        for (int i = 0; i < args.size(); i++) {
+            E a = args.get(i);
+            if (covariantObjectArray(a.t, javaTypes.get(i))) {
+                x.include(a.t.elem.rt4());
+                out.add("jvm::CovariantArray<" + a.t.elem.rt4().cppName + ">(" + a.c + ")");
+            } else out.add(coerce(a, javaTypes.get(i), overloaded, x));
+        }
         return String.join(", ", out);
     }
 
     // Convert an expression for an assignment/argument/return context of type `to`.
+    static boolean isBoxedInt(JT t) { return "java.lang.Integer".equals(t.ext()); }
+
     static String coerce(E e, JT to, boolean explicit, Tx x) {
+        if (to.isPrim() && isBoxedInt(e.t) && !to.isBool()) return coerce(new E(paren(e.c) + "->value", JT.INT), to, explicit, x);   // unboxing
+        if (e.t.is("int") && (to.isObject() || isBoxedInt(to)))   // autoboxing
+            return to.isObject() ? "jvm::Ref<jvm::JObject>(jvm::boxInt(" + e.c + "))" : "jvm::boxInt(" + e.c + ")";
         if (to.isPrim()) {
             if (!e.t.isPrim()) throw new Untranslatable("boxing");
             if (e.t.prim.equals(to.prim)) return e.c;
@@ -2418,6 +2437,7 @@ public class Java2Cpp {
                 if (!v.t.isObject()) throw fail("instanceof array on non-Object", e);
                 return new E(cpp(ty, x.t) + "::isInstance(" + v.c + ")", JT.BOOL);
             }
+            if (isBoxedInt(ty)) return new E("jvm::instanceOf<jvm::JInteger>(" + v.c + ")", JT.BOOL);
             if (ty.rt4() == null) throw fail("instanceof " + io.getType(), e);
             x.include(ty.rt4());
             return new E("jvm::instanceOf<" + ty.rt4().cppName + ">(" + v.c + ")", JT.BOOL);
@@ -2902,6 +2922,7 @@ public class Java2Cpp {
             return seq.wrap(new E("jvm::jnew<" + t.cppName + ">(" + joinArgs(args, c.paramTypes, ctorParamJTs(c), t.ctors.size() > 1, x) + ")", ty));
         }
         if (seq.any()) throw fail("argument order of a JDK constructor", oc);
+        if (ty.isObject() && args.isEmpty()) return new E("jvm::jnew<jvm::JObject>()", ty);   // a lock object
         if (ty.isString()) {
             Api api = apiPick("new", "java.lang.String", "<init>", args, x);
             if (api != null) return apiApply(api, null, args, x);
@@ -2948,6 +2969,15 @@ public class Java2Cpp {
     static E cast(CastExpr ce, Tx x) {
         JT to = jt(ce.getType(), x.t);
         E v = expr(ce.getExpression(), x);
+        if (to.isPrim() && isBoxedInt(v.t) && !to.isBool()) v = new E(paren(v.c) + "->value", JT.INT);   // (int) boxed
+        if (to.isString() && v.t.isObject())   // a String stored as an Object (jvm::JStringBox)
+            return new E("jvm::jcast<jvm::JStringBox>(" + v.c + ")->value", to);
+        if (isBoxedInt(to)) {
+            if (isBoxedInt(v.t)) return v;
+            if (v.t.is("int")) return new E("jvm::boxInt(" + v.c + ")", to);
+            if (v.t.isObject()) return new E("jvm::jcast<jvm::JInteger>(" + v.c + ")", to);
+            throw fail("cast to Integer from " + cpp(v.t, x.t), ce);
+        }
         if (to.isPrim()) {
             if (!v.t.isPrim()) throw fail("unboxing cast", ce);
             if (to.isBool() || v.t.isBool()) {

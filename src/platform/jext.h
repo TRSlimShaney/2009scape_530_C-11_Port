@@ -69,6 +69,7 @@ public:
 
 class java_awt_Point : public virtual jvm::JObject {
 public:
+    java_awt_Point() : x(0), y(0) {}
     java_awt_Point(jint px, jint py) : x(px), y(py) {}
     jint x, y;
 };

@@ -1,5 +1,6 @@
 // Sound decoding against the Java client (tools/java-oracle/SoundOracle.java): every Vorbis sound
-// (archive 14) and synthesised sound (archive 4) of the cache, as PCM.
+// (archive 14) and synthesised sound (archive 4) of the cache, as PCM, then every MIDI instrument
+// (archive 15) as MidiInstrument decodes it.
 //
 //   test_sound <cache dir> <golden sound530.txt>
 #include <cstdio>
@@ -15,6 +16,8 @@
 #include "rt4/Js5.h"
 #include "rt4/Js5Index.h"
 #include "rt4/Js5ResourceProvider.h"
+#include "rt4/MidiInstrument.h"
+#include "rt4/MidiTrackState.h"
 #include "rt4/PcmSound.h"
 #include "rt4/SynthSound.h"
 #include "rt4/VorbisSound.h"
@@ -78,6 +81,63 @@ std::string pcm(const Ref<PcmSound>& s) {
         + std::to_string((long long)(int64_t)h);
 }
 
+uint64_t fnv(uint64_t h, jint v) {
+    h ^= (uint8_t)(v & 0xFF);
+    return h * 0x100000001b3ULL;
+}
+
+std::string hashed(uint64_t h, jint n) { return "#" + std::to_string(n) + ":" + std::to_string((long long)(int64_t)h); }
+
+std::string bytes(const JArray<jbyte>& a) {
+    if (a == nullptr) return "null";
+    uint64_t h = 0xcbf29ce484222325ULL;
+    for (jint i = 0; i < a.length(); i++) h = fnv(h, a[i]);
+    return hashed(h, a.length());
+}
+
+std::string shorts(const JArray<jshort>& a) {
+    uint64_t h = 0xcbf29ce484222325ULL;
+    for (jint i = 0; i < a.length(); i++) h = fnv(fnv(h, a[i] >> 8), a[i]);
+    return hashed(h, a.length());
+}
+
+std::string ints(const JArray<jint>& a) {
+    if (a == nullptr) return "null";
+    uint64_t h = 0xcbf29ce484222325ULL;
+    for (jint i = 0; i < a.length(); i++) h = fnv(fnv(fnv(fnv(h, a[i] >> 24), a[i] >> 16), a[i] >> 8), a[i]);
+    return hashed(h, a.length());
+}
+
+std::string instrument(const Ref<MidiInstrument>& m) {
+    std::string b = "vm=" + std::to_string(m->volumeMultiplier) + " pan=" + bytes(m->notePan) + " excl=" + bytes(m->noteExclusiveGroup)
+        + " vol=" + bytes(m->noteVolume) + " pitch=" + shorts(m->notePitchOffset) + " lookup=" + ints(m->soundLookup) + " states=";
+    std::vector<MidiTrackState*> seen;
+    std::string prev;
+    int run = 0;
+    for (int n = 0; n <= 128; n++) {
+        std::string id;
+        if (n < 128) {
+            MidiTrackState* st = m->trackStates[n].get();
+            if (st == nullptr) id = "-";
+            else {
+                size_t k = 0;
+                while (k < seen.size() && seen[k] != st) k++;
+                if (k == seen.size()) seen.push_back(st);
+                id = std::to_string(k);
+            }
+        }
+        if (!id.empty() && id == prev) { run++; continue; }
+        if (!prev.empty()) b += prev + "x" + std::to_string(run) + ",";
+        prev = id;
+        run = 1;
+    }
+    for (MidiTrackState* st : seen)
+        b += " {" + std::to_string(st->sustainRate) + "," + std::to_string(st->vibratoDepth) + "," + std::to_string(st->attackRate)
+            + "," + std::to_string(st->vibratoDelay) + "," + std::to_string(st->releaseRate) + "," + std::to_string(st->vibratoSpeed)
+            + "," + std::to_string(st->decayRate) + "," + bytes(st->attackEnvelope) + "," + bytes(st->releaseEnvelope) + "}";
+    return b;
+}
+
 std::string threw(const jvm::Throwable& t) { return std::string("threw ") + t.getClassName(); }
 
 } // namespace
@@ -128,6 +188,23 @@ int main(int argc, char** argv) {
                     r = threw(t);
                 }
                 lines.push_back("synth " + std::to_string(g) + "." + std::to_string(f) + " " + r);
+            }
+        }
+        Ref<Js5> instruments = js5(15);
+        instruments->fetchAll();
+        for (jint g = 0; g < instruments->capacity(); g++) {
+            JArray<jint> files = instruments->getFileIds(g);
+            if (files == nullptr) continue;
+            for (jint k = 0; k < files.length(); k++) {
+                jint f = files[k];
+                std::string r;
+                try {
+                    JArray<jbyte> data = instruments->fetchFile(g, f);
+                    r = data == nullptr ? "null" : instrument(jnew<MidiInstrument>(data));
+                } catch (const jvm::Throwable& t) {
+                    r = threw(t);
+                }
+                lines.push_back("instrument " + std::to_string(g) + "." + std::to_string(f) + " " + r);
             }
         }
     } catch (const jvm::Throwable& t) {

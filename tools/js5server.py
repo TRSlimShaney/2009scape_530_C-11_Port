@@ -1,6 +1,6 @@
 """A local JS5 (update server) for testing the client without the live servers.
 
-    python tools/js5server.py <cache dir> [--port 43594] [--port 43595]
+    python tools/js5server.py <cache dir> [--port 43594] [--port 43595] [--wl-port 43600]
 
 Serves the groups of a revision 530 disk cache (main_file_cache.dat2 / .idx*) over the JS5
 protocol that rt4.Js5NetQueue speaks:
@@ -11,8 +11,9 @@ protocol that rt4.Js5NetQueue speaks:
              with a 0xFF byte before every 512-byte block after the first.
 (255, 255) is the master index: per archive the CRC-32 and version of its index container.
 
-Point the client at it with a config.json next to the executable:
-  {"ip_management": "127.0.0.1", "server_port": 43593, "world": 1}
+It also answers the world list request (WorldList.fetch) on --wl-port with a single world, id 1 on
+127.0.0.1. Point the client at it with a config.json next to the executable:
+  {"ip_management": "127.0.0.1", "server_port": 43593, "world": 1, "wl_port": 43600}
 (the client connects to server_port + world, and alternates with port 43595 on errors).
 """
 import bz2
@@ -173,30 +174,67 @@ def serve(conn, addr, cache, master):
         print("js5: %s closed" % (addr,), flush=True)
 
 
+def smart(v):
+    return struct.pack(">B", v) if v < 128 else struct.pack(">H", v + 0x8000)
+
+
+def jstr2(s):
+    return b"\0" + s.encode("latin-1") + b"\0"
+
+
+def world_list():
+    """WorldList.decode: version 1, one country, one world (id 1 on 127.0.0.1), then player counts."""
+    body = bytes([1, 1])                          # version, hasWorlds
+    body += smart(1) + smart(0) + jstr2("Local")  # countries: count, flag, name
+    body += smart(1) + smart(1) + smart(1)        # minId, maxId, size
+    body += smart(0) + bytes([0]) + struct.pack(">i", 0) + jstr2("") + jstr2("127.0.0.1")
+    body += struct.pack(">i", 1)                  # checksum
+    body += smart(0) + struct.pack(">H", 0)       # players: index 0, 0 players
+    return struct.pack(">H", len(body)) + body
+
+
+def serve_world_list(conn, addr):
+    """WorldList.fetch: client sends [255][int checksum]; reply [0][short length][world list]."""
+    try:
+        req = recv_exact(conn, 5)
+        if req[0] != 255:
+            return
+        conn.sendall(bytes([0]) + world_list())
+        print("wl: sent world list to %s" % (addr,), flush=True)
+    except (EOFError, ConnectionError, OSError):
+        pass
+    finally:
+        conn.close()
+
+
 def main():
     args = sys.argv[1:]
     if not args:
         sys.exit(__doc__)
     cache = Cache(args[0])
     ports = [int(args[i + 1]) for i in range(len(args)) if args[i] == "--port"] or [43594, 43595]
+    wl_ports = [int(args[i + 1]) for i in range(len(args)) if args[i] == "--wl-port"] or [43600]
     master = build_master(cache)
-    print("js5: %d archives; serving %s on 127.0.0.1:%s" % (cache.archives, args[0], ports), flush=True)
-    servers = []
-    for p in ports:
+    print("js5: %d archives; serving %s on 127.0.0.1:%s; world list on %s" % (cache.archives, args[0], ports, wl_ports), flush=True)
+
+    def listen(p):
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         s.bind(("127.0.0.1", p))
         s.listen(8)
-        servers.append(s)
+        return s
 
-    def accept_loop(s):
+    def accept_loop(s, handler, extra):
         while True:
             conn, addr = s.accept()
-            threading.Thread(target=serve, args=(conn, addr, cache, master), daemon=True).start()
+            threading.Thread(target=handler, args=(conn, addr) + extra, daemon=True).start()
 
+    for p in wl_ports:
+        threading.Thread(target=accept_loop, args=(listen(p), serve_world_list, ()), daemon=True).start()
+    servers = [listen(p) for p in ports]
     for s in servers[1:]:
-        threading.Thread(target=accept_loop, args=(s,), daemon=True).start()
-    accept_loop(servers[0])
+        threading.Thread(target=accept_loop, args=(s, serve, (cache, master)), daemon=True).start()
+    accept_loop(servers[0], serve, (cache, master))
 
 
 if __name__ == "__main__":

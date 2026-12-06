@@ -8,6 +8,7 @@
 #include <initializer_list>
 #include <new>
 #include <type_traits>
+#include <vector>
 #include "Exceptions.h"
 #include "JObject.h"
 #include "Ref.h"
@@ -149,6 +150,44 @@ JArray<Ref<Base> > upcastArray(const JArray<Ref<Derived> >& a) {
     for (jint i = 0; i < a.length(); ++i) r[i] = a[i];
     return r;
 }
+
+// A Derived[] passed where a method takes Object[] (ArrayUtils.copy/sort on JagString[] etc.). The
+// element types differ in C++, so the call sees a temporary Object[] copy; when the full expression
+// ends, elements the callee changed are written back into the caller's array, as if it had stored
+// into the shared Java array. Snapshot comparison keeps `copy(a, 1, a, 0, n)` right: the unchanged
+// source temporary writes nothing back. Java would throw ArrayStoreException on a wrong-typed store;
+// the write-back throws ClassCastException instead. The callee must not keep the array.
+template <typename Derived>
+class CovariantArray {
+public:
+    explicit CovariantArray(const JArray<Ref<Derived> >& a) : orig_(a) {
+        if (!a) return;
+        obj_ = JArray<Ref<JObject> >(a.length());
+        snap_.resize((size_t)a.length());
+        for (jint i = 0; i < a.length(); ++i) {
+            obj_[i] = a[i];
+            snap_[(size_t)i] = obj_[i].get();
+        }
+    }
+    ~CovariantArray() noexcept(false) {
+        if (!orig_) return;
+        for (jint i = 0; i < obj_.length(); ++i) {
+            JObject* now = obj_[i].get();
+            if (now == snap_[(size_t)i]) continue;
+            Derived* d = now ? dynamic_cast<Derived*>(now) : 0;
+            if (now && !d) throw ClassCastException("array store");
+            orig_[i] = Ref<Derived>(d);
+        }
+    }
+    operator JArray<Ref<JObject> >() const { return obj_; }
+    CovariantArray(const CovariantArray&) = delete;
+    CovariantArray& operator=(const CovariantArray&) = delete;
+
+private:
+    JArray<Ref<Derived> > orig_;
+    JArray<Ref<JObject> > obj_;
+    std::vector<JObject*> snap_;
+};
 
 // Arrays.fill
 template <typename T>

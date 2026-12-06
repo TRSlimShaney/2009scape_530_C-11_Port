@@ -103,59 +103,54 @@ jint GlTile::addVertex(jint x, jint y, jint z, jfloat normalX, jfloat normalY, j
 
 // client!hg.d ()V
 void GlTile::uploadVertexData() {
-    RT4_NOT_PORTED("GlTile.uploadVertexData()");
-    /* Java:
-    {
-        Buffer buf = new Buffer((this.underwater ? 40 : 36) * this.vertexCount);
-        for (int i = 0; i < this.vertexCount; i++) {
-            if (GlRenderer.bigEndian) {
-                buf.pFloat((float) this.vertexX[i]);
-                buf.pFloat((float) this.vertexY[i]);
-                buf.pFloat((float) this.vertexZ[i]);
-                buf.p4(this.vertexColor[i]);
-                buf.pFloat(this.vertexNormalX[i]);
-                buf.pFloat(this.vertexNormalY[i]);
-                buf.pFloat(this.vertexNormalZ[i]);
-                buf.pFloat((float) this.vertexX[i] / this.textureScale);
-                buf.pFloat((float) this.vertexZ[i] / this.textureScale);
-                if (this.underwater) {
-                    buf.pFloat(this.vertexUnderwaterCoord[i]);
-                }
-            } else {
-                buf.gFloat((float) this.vertexX[i]);
-                buf.gFloat((float) this.vertexY[i]);
-                buf.gFloat((float) this.vertexZ[i]);
-                buf.p4(this.vertexColor[i]);
-                buf.gFloat(this.vertexNormalX[i]);
-                buf.gFloat(this.vertexNormalY[i]);
-                buf.gFloat(this.vertexNormalZ[i]);
-                buf.gFloat((float) this.vertexX[i] / this.textureScale);
-                buf.gFloat((float) this.vertexZ[i] / this.textureScale);
-                if (this.underwater) {
-                    buf.gFloat(this.vertexUnderwaterCoord[i]);
-                }
+    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>((this->underwater ? 40 : 36) * this->vertexCount);
+    for (jint i = 0; i < this->vertexCount; i++) {
+        if (GlRenderer::bigEndian) {
+            buf->pFloat((jfloat)this->vertexX[i]);
+            buf->pFloat((jfloat)this->vertexY[i]);
+            buf->pFloat((jfloat)this->vertexZ[i]);
+            buf->p4(this->vertexColor[i]);
+            buf->pFloat(this->vertexNormalX[i]);
+            buf->pFloat(this->vertexNormalY[i]);
+            buf->pFloat(this->vertexNormalZ[i]);
+            buf->pFloat((jfloat)this->vertexX[i] / this->textureScale);
+            buf->pFloat((jfloat)this->vertexZ[i] / this->textureScale);
+            if (this->underwater) {
+                buf->pFloat(this->vertexUnderwaterCoord[i]);
+            }
+        } else {
+            buf->gFloat((jfloat)this->vertexX[i]);
+            buf->gFloat((jfloat)this->vertexY[i]);
+            buf->gFloat((jfloat)this->vertexZ[i]);
+            buf->p4(this->vertexColor[i]);
+            buf->gFloat(this->vertexNormalX[i]);
+            buf->gFloat(this->vertexNormalY[i]);
+            buf->gFloat(this->vertexNormalZ[i]);
+            buf->gFloat((jfloat)this->vertexX[i] / this->textureScale);
+            buf->gFloat((jfloat)this->vertexZ[i] / this->textureScale);
+            if (this->underwater) {
+                buf->gFloat(this->vertexUnderwaterCoord[i]);
             }
         }
-        if (GlRenderer.arbVboSupported) {
-            ByteBuffer wrapped = ByteBuffer.wrap(buf.data, 0, buf.offset);
-            this.vertexVbo = new GlVertexBufferObject();
-            this.vertexVbo.setArrayBuffer(wrapped);
-        } else {
-            this.vertexByteBuffer = ByteBuffer.allocateDirect(buf.offset).order(ByteOrder.nativeOrder());
-            this.vertexByteBuffer.put(buf.data, 0, buf.offset);
-            this.vertexByteBuffer.flip();
-        }
-        this.vertexX = null;
-        this.vertexY = null;
-        this.vertexZ = null;
-        this.vertexColor = null;
-        this.vertexNormalX = null;
-        this.vertexNormalY = null;
-        this.vertexNormalZ = null;
-        this.vertexDedup = null;
-        this.vertexUnderwaterCoord = null;
     }
-    */
+    if (GlRenderer::arbVboSupported) {
+        jvm::Ref<jext::java_nio_ByteBuffer> wrapped = jext::java_nio_ByteBuffer::wrap(buf->data, 0, buf->offset);
+        this->vertexVbo = jvm::jnew<GlVertexBufferObject>();
+        this->vertexVbo->setArrayBuffer(wrapped);
+    } else {
+        this->vertexByteBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(buf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        this->vertexByteBuffer->put(buf->data, 0, buf->offset);
+        this->vertexByteBuffer->flip();
+    }
+    this->vertexX = nullptr;
+    this->vertexY = nullptr;
+    this->vertexZ = nullptr;
+    this->vertexColor = nullptr;
+    this->vertexNormalX = nullptr;
+    this->vertexNormalY = nullptr;
+    this->vertexNormalZ = nullptr;
+    this->vertexDedup = nullptr;
+    this->vertexUnderwaterCoord = nullptr;
 }
 
 // client!hg.a ([[[Lclient!bj;FZ)V

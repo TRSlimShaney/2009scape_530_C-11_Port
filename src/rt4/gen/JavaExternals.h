@@ -5,7 +5,7 @@
 #define RT4_GEN_JAVAEXTERNALS_H
 
 #include "jvm/jvm.h"
-#include "platform/jext.h"  // provided: java.applet.Applet, java.awt.Canvas, java.awt.Color, java.awt.Component, java.awt.Container, java.awt.Dimension, java.awt.Font, java.awt.FontMetrics, java.awt.Frame, java.awt.Graphics, java.awt.Insets, java.awt.Point, java.awt.Rectangle, java.awt.Window, java.awt.event.FocusEvent, java.awt.event.FocusListener, java.awt.event.KeyEvent, java.awt.event.KeyListener, java.awt.event.MouseEvent, java.awt.event.MouseListener, java.awt.event.MouseMotionListener, java.awt.event.MouseWheelEvent, java.awt.event.MouseWheelListener, java.awt.event.WindowEvent, java.awt.event.WindowListener, java.io.InputStream, java.io.OutputStream, java.lang.Runnable, java.lang.Thread, java.math.BigInteger, java.net.Socket, java.util.Calendar, java.util.Date, java.util.GregorianCalendar, java.util.TimeZone, java.util.zip.CRC32
+#include "platform/jext.h"  // provided: java.applet.Applet, java.awt.Canvas, java.awt.Color, java.awt.Component, java.awt.Container, java.awt.Dimension, java.awt.Font, java.awt.FontMetrics, java.awt.Frame, java.awt.Graphics, java.awt.Insets, java.awt.Point, java.awt.Rectangle, java.awt.Window, java.awt.event.FocusEvent, java.awt.event.FocusListener, java.awt.event.KeyEvent, java.awt.event.KeyListener, java.awt.event.MouseEvent, java.awt.event.MouseListener, java.awt.event.MouseMotionListener, java.awt.event.MouseWheelEvent, java.awt.event.MouseWheelListener, java.awt.event.WindowEvent, java.awt.event.WindowListener, java.io.InputStream, java.io.OutputStream, java.lang.Runnable, java.lang.Thread, java.math.BigInteger, java.net.Socket, java.nio.ByteBuffer, java.nio.ByteOrder, java.util.Calendar, java.util.Date, java.util.GregorianCalendar, java.util.TimeZone, java.util.zip.CRC32
 
 namespace jext {
 
@@ -62,7 +62,6 @@ class java_lang_Float : public virtual jvm::JObject {};  // java.lang.Float
 class java_lang_IllegalAccessException : public virtual jvm::JObject {};  // java.lang.IllegalAccessException
 class java_lang_IllegalArgumentException : public virtual jvm::JObject {};  // java.lang.IllegalArgumentException
 class java_lang_IllegalStateException : public virtual jvm::JObject {};  // java.lang.IllegalStateException
-class java_lang_Integer : public virtual jvm::JObject {};  // java.lang.Integer
 class java_lang_InterruptedException : public virtual jvm::JObject {};  // java.lang.InterruptedException
 class java_lang_Long : public virtual jvm::JObject {};  // java.lang.Long
 class java_lang_Math : public virtual jvm::JObject {};  // java.lang.Math
@@ -82,7 +81,6 @@ class java_lang_reflect_Method : public virtual jvm::JObject {};  // java.lang.r
 class java_net_InetAddress : public virtual jvm::JObject {};  // java.net.InetAddress
 class java_net_MalformedURLException : public virtual jvm::JObject {};  // java.net.MalformedURLException
 class java_net_URL : public virtual jvm::JObject {};  // java.net.URL
-class java_nio_ByteBuffer : public virtual jvm::JObject {};  // java.nio.ByteBuffer
 class java_nio_FloatBuffer : public virtual jvm::JObject {};  // java.nio.FloatBuffer
 class java_nio_IntBuffer : public virtual jvm::JObject {};  // java.nio.IntBuffer
 class java_nio_charset_Charset : public virtual jvm::JObject {};  // java.nio.charset.Charset

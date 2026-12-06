@@ -19,12 +19,9 @@ jint MouseRecorder::mouseRecorderPrevY = 0;
 jint MouseRecorder::mouseRecorderPrevX = 0;
 
 MouseRecorder::MouseRecorder() {
+    this->lock = jvm::jnew<jvm::JObject>();  // field initializer
     this->y = jvm::JArray<jint>(500);  // field initializer
     this->x = jvm::JArray<jint>(500);  // field initializer
-    RT4_NOT_PORTED("MouseRecorder.<init>()");
-    /* Java field initializers (run after super(), before the body):
-    lock = new Object();
-    */
 }
 
 MouseRecorder::~MouseRecorder() {

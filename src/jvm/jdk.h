@@ -104,6 +104,53 @@ protected:
 class java_util_GregorianCalendar : public java_util_Calendar {
 };
 
+// java.nio.ByteOrder: two shared instances, compared by identity as in Java. The constants are
+// functions because BIG_ENDIAN/LITTLE_ENDIAN are macros in some C headers.
+class java_nio_ByteOrder : public virtual jvm::JObject {
+public:
+    static jvm::Ref<java_nio_ByteOrder> bigEndian();
+    static jvm::Ref<java_nio_ByteOrder> littleEndian();
+    static jvm::Ref<java_nio_ByteOrder> nativeOrder();
+};
+
+// java.nio.ByteBuffer, heap-backed. allocateDirect and allocate are the same here: "direct" only
+// mattered to Java because JOGL needs a stable address, which address() gives. wrap() shares the
+// array's storage, as Java does. Only the methods the client calls are implemented.
+class java_nio_ByteBuffer : public virtual jvm::JObject {
+public:
+    static jvm::Ref<java_nio_ByteBuffer> allocateDirect(jint capacity);
+    static jvm::Ref<java_nio_ByteBuffer> allocate(jint capacity) { return allocateDirect(capacity); }
+    static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<jbyte>& array);
+    static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<jbyte>& array, jint offset, jint length);
+
+    jint capacity() const { return capacity_; }
+    jint position() const { return position_; }
+    jvm::Ref<java_nio_ByteBuffer> position(jint newPosition);
+    jint limit() const { return limit_; }
+    jvm::Ref<java_nio_ByteBuffer> limit(jint newLimit);
+    jint remaining() const { return limit_ - position_; }
+    jboolean hasRemaining() const { return position_ < limit_; }
+    jvm::Ref<java_nio_ByteBuffer> flip();
+    jvm::Ref<java_nio_ByteBuffer> clear();
+    jvm::Ref<java_nio_ByteBuffer> rewind();
+    jvm::Ref<java_nio_ByteBuffer> put(const jvm::JArray<jbyte>& src, jint offset, jint length);
+    jvm::Ref<java_nio_ByteBuffer> put(const jvm::JArray<jbyte>& src) { return put(src, 0, src.length()); }
+    jvm::Ref<java_nio_ByteBuffer> put(jbyte b);
+    jbyte get(jint index) const;
+    jvm::Ref<java_nio_ByteOrder> order() const { return order_; }
+    jvm::Ref<java_nio_ByteBuffer> order(const jvm::Ref<java_nio_ByteOrder>& bo);
+
+    // For the GL layer (Java passed the buffer to JOGL): the first byte of the backing storage.
+    jbyte* address() const { return array_.data(); }
+
+    explicit java_nio_ByteBuffer(const jvm::JArray<jbyte>& array);   // use allocateDirect/wrap
+
+private:
+    jvm::JArray<jbyte> array_;
+    jint capacity_, limit_, position_;
+    jvm::Ref<java_nio_ByteOrder> order_;
+};
+
 } // namespace jext
 
 namespace jvm {

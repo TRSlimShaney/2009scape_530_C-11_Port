@@ -115,28 +115,23 @@ void MaterialManager::setCameraTransform(jint pitch, jint renderY, jint renderZ,
 
 // client!lm.a ()V
 void MaterialManager::initNoiseTextures() {
-    RT4_NOT_PORTED("MaterialManager.initNoiseTextures()");
-    /* Java:
-    {
-        byte[] texData;
-        if (textureBuffer == null) {
-            RidgedNoiseTexture ridgedNoise = new RidgedNoiseTexture();
-            texData = ridgedNoise.generateTexture();
-            textureBuffer = ByteBuffer.allocateDirect(texData.length);
-            textureBuffer.position(0);
-            textureBuffer.put(texData);
-            textureBuffer.flip();
-        }
-        if (waterfallNoiseBuffer == null) {
-            FractalNoiseTexture fractalNoise = new FractalNoiseTexture();
-            texData = fractalNoise.generateTexture();
-            waterfallNoiseBuffer = ByteBuffer.allocateDirect(texData.length);
-            waterfallNoiseBuffer.position(0);
-            waterfallNoiseBuffer.put(texData);
-            waterfallNoiseBuffer.flip();
-        }
+    jvm::JArray<jbyte> texData;
+    if (MaterialManager::textureBuffer == nullptr) {
+        jvm::Ref<RidgedNoiseTexture> ridgedNoise = jvm::jnew<RidgedNoiseTexture>();
+        texData = ridgedNoise->generateTexture();
+        MaterialManager::textureBuffer = jext::java_nio_ByteBuffer::allocateDirect(texData.length());
+        MaterialManager::textureBuffer->position(0);
+        MaterialManager::textureBuffer->put(texData);
+        MaterialManager::textureBuffer->flip();
     }
-    */
+    if (MaterialManager::waterfallNoiseBuffer == nullptr) {
+        jvm::Ref<FractalNoiseTexture> fractalNoise = jvm::jnew<FractalNoiseTexture>();
+        texData = fractalNoise->generateTexture();
+        MaterialManager::waterfallNoiseBuffer = jext::java_nio_ByteBuffer::allocateDirect(texData.length());
+        MaterialManager::waterfallNoiseBuffer->position(0);
+        MaterialManager::waterfallNoiseBuffer->put(texData);
+        MaterialManager::waterfallNoiseBuffer->flip();
+    }
 }
 
 // client!lm.b ()V

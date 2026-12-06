@@ -7,6 +7,7 @@
 #include <utility>
 #include "Exceptions.h"
 #include "JObject.h"
+#include "JString.h"
 
 namespace jvm {
 
@@ -65,6 +66,28 @@ Ref<U> jcast(const Ref<T>& r) {
     if (!u) throw ClassCastException();
     return Ref<U>(u);
 }
+
+// java.lang.Integer, for the few places the client boxes an int into an Object (script arguments).
+// Unboxing is `r->value`, which throws NullPointerException on null as Java's does.
+class JInteger : public JObject {
+public:
+    explicit JInteger(jint v) : value(v) {}
+    const jint value;
+};
+
+// Integer.valueOf(int) and autoboxing. Java caches -128..127; the client never compares boxed
+// Integers by identity, so every call allocates.
+inline Ref<JInteger> boxInt(jint v) { return jnew<JInteger>(v); }
+
+// A java.lang.String held as an Object (jvm::String is a value type, not an object reference):
+// PrivilegedRequest.result for a reverse DNS lookup. `(String) o` is jcast<JStringBox>(o)->value.
+class JStringBox : public JObject {
+public:
+    explicit JStringBox(const String& v) : value(v) {}
+    const String value;
+};
+
+inline Ref<JStringBox> boxString(const String& v) { return jnew<JStringBox>(v); }
 
 // C++11 has no std::make_unique.
 } // namespace jvm
