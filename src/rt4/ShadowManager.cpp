@@ -130,44 +130,41 @@ void ShadowManager::addFloorShadow(jint shape, jint orientation, jboolean flag1,
 
 // client!tj.a (IIII[[Z[[I)V
 void ShadowManager::renderShadowMapGL(jint centerX, jint centerY, jint radius, jint unused, jvm::JArray<jvm::JArray<jboolean> > visibility, jvm::JArray<jvm::JArray<jint> > heightmap) {
-    RT4_NOT_PORTED("ShadowManager.renderShadowMapGL(int, int, int, int, boolean[][], int[][])");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        GlRenderer.setTextureCombineRgbMode(1);
-        GlRenderer.setTextureCombineAlphaMode(1);
-        GlRenderer.resetTextureMatrix();
-        GlRenderer.setLightingEnabled(false);
-        MaterialManager.setMaterial(0, 0);
-        gl.glDepthMask(false);
-        for (int col = 0; col < gridColumns; col++) {
-            nextRow:
-            for (int row = 0; row < gridRows; row++) {
-                for (int tileX = col * 8; tileX < col * 8 + 8; tileX++) {
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    GlRenderer::setTextureCombineRgbMode(1);
+    GlRenderer::setTextureCombineAlphaMode(1);
+    GlRenderer::resetTextureMatrix();
+    GlRenderer::setLightingEnabled(false);
+    MaterialManager::setMaterial(0, 0);
+    gl->glDepthMask(false);
+    for (jint col = 0; col < ShadowManager::gridColumns; col++) {
+        for (jint row = 0; row < ShadowManager::gridRows; row++) {
+            {
+                for (jint tileX = col * 8; tileX < col * 8 + 8; tileX++) {
                     if (tileX - centerX >= -radius && tileX - centerX <= radius) {
-                        for (int tileY = row * 8; tileY < row * 8 + 8; tileY++) {
+                        for (jint tileY = row * 8; tileY < row * 8 + 8; tileY++) {
                             if (tileY - centerY >= -radius && tileY - centerY <= radius && visibility[tileX + radius - centerX][tileY + radius - centerY]) {
-                                Shadow shadow = shadows[col][row];
-                                if (shadow.outputToSprite) {
-                                    shadow.updateShadowTexture(shadowMapImage, col, row);
-                                    shadow.outputToSprite = false;
+                                jvm::Ref<Shadow> shadow = ShadowManager::shadows[col][row];
+                                if (shadow->outputToSprite) {
+                                    shadow->updateShadowTexture(ShadowManager::shadowMapImage, col, row);
+                                    shadow->outputToSprite = false;
                                 }
-                                gl.glPushMatrix();
-                                gl.glTranslatef((float) (col * 1024), 0.0F, (float) (row * 1024));
-                                shadow.renderShadow();
-                                gl.glPopMatrix();
-                                continue nextRow;
+                                gl->glPushMatrix();
+                                gl->glTranslatef((jfloat)(col * 1024), 0.0f, (jfloat)(row * 1024));
+                                shadow->renderShadow();
+                                gl->glPopMatrix();
+                                goto nextRow_continue1;
                             }
                         }
                     }
                 }
             }
+            nextRow_continue1:;
         }
-        gl.glEnableClientState(GL2.GL_COLOR_ARRAY);
-        gl.glDepthMask(true);
-        GlRenderer.restoreLighting();
     }
-    */
+    gl->glEnableClientState(32886);
+    gl->glDepthMask(true);
+    GlRenderer::restoreLighting();
 }
 
 // client!tj.a ([BIIIII)Z

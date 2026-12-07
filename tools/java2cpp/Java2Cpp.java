@@ -2272,11 +2272,13 @@ public class Java2Cpp {
         return r;
     }
 
-    // T[] passed as Object[] (T an rt4 class): Java shares the array; C++ element types differ, so the
-    // call gets a temporary Object[] copy that writes changed elements back after the call
-    // (jvm::CovariantArray). Only for arguments: the callee must not keep the array.
+    // T[] passed as Object[] or as B[] (T an rt4 class, B an rt4 superclass of T): Java shares the
+    // array; C++ element types differ, so the call gets a temporary copy that writes changed elements
+    // back after the call (jvm::CovariantArray). Only for arguments: the callee must not keep the array.
     static boolean covariantObjectArray(JT from, JT to) {
-        return from.kind == JT.ARRAY && to.kind == JT.ARRAY && to.elem.isObject() && from.elem.rt4() != null;
+        if (from.kind != JT.ARRAY || to.kind != JT.ARRAY || from.elem.rt4() == null) return false;
+        if (to.elem.isObject()) return true;
+        return to.elem.rt4() != null && to.elem.rt4() != from.elem.rt4() && isSubclass(from.elem.rt4(), to.elem.rt4());
     }
 
     static String joinArgs(List<E> args, List<String> cppTypes, List<JT> javaTypes, boolean overloaded, Tx x) {
@@ -2285,7 +2287,10 @@ public class Java2Cpp {
             E a = args.get(i);
             if (covariantObjectArray(a.t, javaTypes.get(i))) {
                 x.include(a.t.elem.rt4());
-                out.add("jvm::CovariantArray<" + a.t.elem.rt4().cppName + ">(" + a.c + ")");
+                JT base = javaTypes.get(i).elem;
+                String baseArg = base.isObject() ? "" : ", " + base.rt4().cppName;
+                if (!base.isObject()) x.include(base.rt4());
+                out.add("jvm::CovariantArray<" + a.t.elem.rt4().cppName + baseArg + ">(" + a.c + ")");
             } else out.add(coerce(a, javaTypes.get(i), overloaded, x));
         }
         return String.join(", ", out);
@@ -2655,6 +2660,9 @@ public class Java2Cpp {
         Expression sc = mc.getScope().get();
         if (sc instanceof SuperExpr) {
             TypeInfo st = x.t.superType();
+            // Object.finalize() does nothing (finalize itself runs from the C++ destructor)
+            if (name.equals("finalize") && mc.getArguments().isEmpty() && (st == null || candidates(st, name).isEmpty()))
+                return new E("(void)0", JT.VOID_T);
             if (st == null) throw fail("super call to a JDK class", mc);
             List<E> args = seq.takeAll(off, args(mc.getArguments(), x));
             MethodInfo m = pick(candidates(st, name), args, mc, x);
@@ -2751,6 +2759,9 @@ public class Java2Cpp {
         JDK_SUPER.put("java.awt.event.KeyEvent", "java.awt.event.InputEvent");
         JDK_SUPER.put("java.awt.event.MouseEvent", "java.awt.event.InputEvent");
         JDK_SUPER.put("java.awt.event.MouseWheelEvent", "java.awt.event.MouseEvent");
+        JDK_SUPER.put("java.nio.ByteBuffer", "java.nio.Buffer");
+        JDK_SUPER.put("java.nio.IntBuffer", "java.nio.Buffer");
+        JDK_SUPER.put("java.nio.FloatBuffer", "java.nio.Buffer");
     }
 
     static JT apiType(String n) {
@@ -3050,12 +3061,21 @@ public class Java2Cpp {
         else if (sameJT(a.t, b.t, x.t)) t = a.t;
         else if (a.t.rt4() != null && b.t.rt4() != null && isSubclass(a.t.rt4(), b.t.rt4())) t = b.t;
         else if (a.t.rt4() != null && b.t.rt4() != null && isSubclass(b.t.rt4(), a.t.rt4())) t = a.t;
+        else if (a.t.rt4() != null && b.t.rt4() != null && commonSuperclass(a.t.rt4(), b.t.rt4()) != null)
+            t = JT.cls(Ref.ofRt4(commonSuperclass(a.t.rt4(), b.t.rt4())));   // JLS 15.25: lub of the two classes
         else throw fail("conditional of unrelated reference types", ce);
         if (t.isString() && (a.t.kind == JT.NULL || b.t.kind == JT.NULL)) throw fail("null String", ce);
         String tc = cpp(t, x.t);
         String ac = a.t.kind == JT.NULL ? tc + "()" : sameJT(a.t, t, x.t) && !a.isThis ? a.c : tc + "(" + a.c + ")";
         String bc = b.t.kind == JT.NULL ? tc + "()" : sameJT(b.t, t, x.t) && !b.isThis ? b.c : tc + "(" + b.c + ")";
         return new E(c + " ? " + ac + " : " + bc, t);
+    }
+
+    // The nearest rt4 superclass of a that b also extends (null if they share none below Object).
+    static TypeInfo commonSuperclass(TypeInfo a, TypeInfo b) {
+        for (TypeInfo c = a.superType(); c != null; c = c.superType())
+            if (isSubclass(b, c)) return c;
+        return null;
     }
 
     // JLS 15.25: an int constant representable in the other operand's byte/short/char type

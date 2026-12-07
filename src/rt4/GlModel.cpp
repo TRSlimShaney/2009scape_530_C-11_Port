@@ -791,216 +791,211 @@ jvm::Ref<Model> GlModel::copyForAnimation(jboolean shareAlpha, jboolean shareCol
 
 // client!td.a (IIIIIIIIJILclient!ga;)V
 void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint sinCameraYaw, jint cosCameraYaw, jint sceneX, jint sceneY, jint sceneZ, jlong key, jint plane, jvm::Ref<ParticleSystem> particleSystem) {
-    RT4_NOT_PORTED("GlModel.render(int, int, int, int, int, int, int, int, long, int, ParticleSystem)");
-    /* Java:
-    {
-        if (this.uniqueVertexCount == 0) {
-            return;
+    if (this->uniqueVertexCount == 0) {
+        return;
+    }
+    if (!this->bounds->valid) {
+        this->calculateBounds();
+    }
+    jshort cylinderRadius = this->bounds->cylinderRadius;
+    jshort minY = this->bounds->minY;
+    jshort maxY = this->bounds->maxY;
+    jint rotatedZ = (sceneZ * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
+    jint projectedDepth = (sceneY * sinCameraPitch + rotatedZ * cosCameraPitch) >> 16;
+    jint nearClip = projectedDepth + ((cylinderRadius * cosCameraPitch + maxY * sinCameraPitch) >> 16);
+    if (nearClip <= 50) {
+        return;
+    }
+    jint farClip = projectedDepth + ((-cylinderRadius * cosCameraPitch + minY * sinCameraPitch) >> 16);
+    if (farClip >= GlobalConfig::VIEW_DISTANCE) {
+        return;
+    }
+    jint projectedX = (sceneZ * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
+    jint rightEdge = (projectedX + cylinderRadius) << 9;
+    if (jvm::idiv(rightEdge, nearClip) <= Rasteriser::screenLowerX) {
+        return;
+    }
+    jint leftEdge = (projectedX - cylinderRadius) << 9;
+    if (jvm::idiv(leftEdge, nearClip) >= Rasteriser::screenUpperX) {
+        return;
+    }
+    jint projectedY = (sceneY * cosCameraPitch - rotatedZ * sinCameraPitch) >> 16;
+    jint topEdge = (projectedY + ((cylinderRadius * sinCameraPitch + maxY * cosCameraPitch) >> 16)) << 9;
+    if (jvm::idiv(topEdge, nearClip) <= Rasteriser::screenLowerY) {
+        return;
+    }
+    jint bottomEdge = (projectedY + ((-cylinderRadius * sinCameraPitch + minY * cosCameraPitch) >> 16)) << 9;
+    if (jvm::idiv(bottomEdge, nearClip) >= Rasteriser::screenUpperY) {
+        return;
+    }
+    jint sinYaw = 0;
+    jint cosYaw = 0;
+    if (yaw != 0) {
+        sinYaw = MathUtils::sin[yaw];
+        cosYaw = MathUtils::cos[yaw];
+    }
+    jboolean roofVisibilityLocPick = false;
+    jboolean miniMenuPick = key > INT64_C(0);
+    if ((miniMenuPick || roofVisibilityLocPick) && RawModel::allowInput && farClip > 0) {
+        jint minScreenX = 0;
+        jint maxScreenX = 0;
+        if (projectedX > 0) {
+            minScreenX = jvm::idiv(leftEdge, nearClip);
+            maxScreenX = jvm::idiv(rightEdge, farClip);
+        } else {
+            minScreenX = jvm::idiv(leftEdge, farClip);
+            maxScreenX = jvm::idiv(rightEdge, nearClip);
         }
-        if (!this.bounds.valid) {
-            this.calculateBounds();
+        jint minScreenY = 0;
+        jint maxScreenY = 0;
+        if (projectedY > 0) {
+            minScreenY = jvm::idiv(bottomEdge, nearClip);
+            maxScreenY = jvm::idiv(topEdge, farClip);
+        } else {
+            minScreenY = jvm::idiv(bottomEdge, farClip);
+            maxScreenY = jvm::idiv(topEdge, nearClip);
         }
-        short cylinderRadius = this.bounds.cylinderRadius;
-        short minY = this.bounds.minY;
-        short maxY = this.bounds.maxY;
-        int rotatedZ = sceneZ * cosCameraYaw - sceneX * sinCameraYaw >> 16;
-        int projectedDepth = sceneY * sinCameraPitch + rotatedZ * cosCameraPitch >> 16;
-        int nearClip = projectedDepth + (cylinderRadius * cosCameraPitch + maxY * sinCameraPitch >> 16);
-        if (nearClip <= 50) {
-            return;
-        }
-        int farClip = projectedDepth + (-cylinderRadius * cosCameraPitch + minY * sinCameraPitch >> 16);
-        if (farClip >= GlobalConfig.VIEW_DISTANCE) {
-            return;
-        }
-        int projectedX = sceneZ * sinCameraYaw + sceneX * cosCameraYaw >> 16;
-        int rightEdge = projectedX + cylinderRadius << 9;
-        if (rightEdge / nearClip <= Rasteriser.screenLowerX) {
-            return;
-        }
-        int leftEdge = projectedX - cylinderRadius << 9;
-        if (leftEdge / nearClip >= Rasteriser.screenUpperX) {
-            return;
-        }
-        int projectedY = sceneY * cosCameraPitch - rotatedZ * sinCameraPitch >> 16;
-        int topEdge = projectedY + (cylinderRadius * sinCameraPitch + maxY * cosCameraPitch >> 16) << 9;
-        if (topEdge / nearClip <= Rasteriser.screenLowerY) {
-            return;
-        }
-        int bottomEdge = projectedY + (-cylinderRadius * sinCameraPitch + minY * cosCameraPitch >> 16) << 9;
-        if (bottomEdge / nearClip >= Rasteriser.screenUpperY) {
-            return;
-        }
-        int sinYaw = 0;
-        int cosYaw = 0;
-        if (yaw != 0) {
-            sinYaw = MathUtils.sin[yaw];
-            cosYaw = MathUtils.cos[yaw];
-        }
-        boolean roofVisibilityLocPick = API.IsRoofVisibilityLocPickable(key);
-        boolean miniMenuPick = key > 0L;
-        if ((miniMenuPick || roofVisibilityLocPick) && RawModel.allowInput && farClip > 0) {
-            int minScreenX;
-            int maxScreenX;
-            if (projectedX > 0) {
-                minScreenX = leftEdge / nearClip;
-                maxScreenX = rightEdge / farClip;
-            } else {
-                minScreenX = leftEdge / farClip;
-                maxScreenX = rightEdge / nearClip;
-            }
-            int minScreenY;
-            int maxScreenY;
-            if (projectedY > 0) {
-                minScreenY = bottomEdge / nearClip;
-                maxScreenY = topEdge / farClip;
-            } else {
-                minScreenY = bottomEdge / farClip;
-                maxScreenY = topEdge / nearClip;
-            }
-            if (pickScreenX >= minScreenX && pickScreenX <= maxScreenX && RawModel.pickScreenY >= minScreenY && RawModel.pickScreenY <= maxScreenY) {
-                minScreenX = 999999;
-                maxScreenX = -999999;
-                minScreenY = 999999;
-                maxScreenY = -999999;
-                short boundsMinX = this.bounds.minX;
-                short boundsMaxX = this.bounds.maxX;
-                short boundsMinZ = this.bounds.minZ;
-                short boundsMaxZ = this.bounds.maxZ;
-                int[] cornersX = new int[]{boundsMinX, boundsMaxX, boundsMinX, boundsMaxX, boundsMinX, boundsMaxX, boundsMinX, boundsMaxX};
-                int[] cornersZ = new int[]{boundsMinZ, boundsMinZ, boundsMaxZ, boundsMaxZ, boundsMinZ, boundsMinZ, boundsMaxZ, boundsMaxZ};
-                int[] cornersY = new int[]{minY, minY, minY, minY, maxY, maxY, maxY, maxY};
-                int ci;
-                int cx;
-                int cy;
-                int cz;
-                int temp;
-                int screenX;
-                int screenY;
-                for (ci = 0; ci < 8; ci++) {
-                    cx = cornersX[ci];
-                    cy = cornersY[ci];
-                    cz = cornersZ[ci];
-                    if (yaw != 0) {
-                        temp = cz * sinYaw + cx * cosYaw >> 16;
-                        cz = cz * cosYaw - cx * sinYaw >> 16;
-                        cx = temp;
-                    }
-                    cx += sceneX;
-                    cy += sceneY;
-                    cz += sceneZ;
-                    temp = cz * sinCameraYaw + cx * cosCameraYaw >> 16;
-                    cz = cz * cosCameraYaw - cx * sinCameraYaw >> 16;
+        if (GlModel::pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
+            minScreenX = 999999;
+            maxScreenX = -999999;
+            minScreenY = 999999;
+            maxScreenY = -999999;
+            jshort boundsMinX = this->bounds->minX;
+            jshort boundsMaxX = this->bounds->maxX;
+            jshort boundsMinZ = this->bounds->minZ;
+            jshort boundsMaxZ = this->bounds->maxZ;
+            jvm::JArray<jint> cornersX = jvm::JArray<jint>{(jint)boundsMinX, (jint)boundsMaxX, (jint)boundsMinX, (jint)boundsMaxX, (jint)boundsMinX, (jint)boundsMaxX, (jint)boundsMinX, (jint)boundsMaxX};
+            jvm::JArray<jint> cornersZ = jvm::JArray<jint>{(jint)boundsMinZ, (jint)boundsMinZ, (jint)boundsMaxZ, (jint)boundsMaxZ, (jint)boundsMinZ, (jint)boundsMinZ, (jint)boundsMaxZ, (jint)boundsMaxZ};
+            jvm::JArray<jint> cornersY = jvm::JArray<jint>{(jint)minY, (jint)minY, (jint)minY, (jint)minY, (jint)maxY, (jint)maxY, (jint)maxY, (jint)maxY};
+            jint ci = 0;
+            jint cx = 0;
+            jint cy = 0;
+            jint cz = 0;
+            jint temp = 0;
+            jint screenX = 0;
+            jint screenY = 0;
+            for (ci = 0; ci < 8; ci++) {
+                cx = cornersX[ci];
+                cy = cornersY[ci];
+                cz = cornersZ[ci];
+                if (yaw != 0) {
+                    temp = (cz * sinYaw + cx * cosYaw) >> 16;
+                    cz = (cz * cosYaw - cx * sinYaw) >> 16;
                     cx = temp;
-                    temp = cy * cosCameraPitch - cz * sinCameraPitch >> 16;
-                    cz = cy * sinCameraPitch + cz * cosCameraPitch >> 16;
-                    if (cz > 0) {
-                        screenX = (cx << 9) / cz;
-                        screenY = (temp << 9) / cz;
-                        if (screenX < minScreenX) {
-                            minScreenX = screenX;
-                        }
-                        if (screenX > maxScreenX) {
-                            maxScreenX = screenX;
-                        }
-                        if (screenY < minScreenY) {
-                            minScreenY = screenY;
-                        }
-                        if (screenY > maxScreenY) {
-                            maxScreenY = screenY;
-                        }
+                }
+                cx += sceneX;
+                cy += sceneY;
+                cz += sceneZ;
+                temp = (cz * sinCameraYaw + cx * cosCameraYaw) >> 16;
+                cz = (cz * cosCameraYaw - cx * sinCameraYaw) >> 16;
+                cx = temp;
+                temp = (cy * cosCameraPitch - cz * sinCameraPitch) >> 16;
+                cz = (cy * sinCameraPitch + cz * cosCameraPitch) >> 16;
+                if (cz > 0) {
+                    screenX = jvm::idiv((cx << 9), cz);
+                    screenY = jvm::idiv((temp << 9), cz);
+                    if (screenX < minScreenX) {
+                        minScreenX = screenX;
+                    }
+                    if (screenX > maxScreenX) {
+                        maxScreenX = screenX;
+                    }
+                    if (screenY < minScreenY) {
+                        minScreenY = screenY;
+                    }
+                    if (screenY > maxScreenY) {
+                        maxScreenY = screenY;
                     }
                 }
-                if (pickScreenX >= minScreenX && pickScreenX <= maxScreenX && RawModel.pickScreenY >= minScreenY && RawModel.pickScreenY <= maxScreenY) {
-                    if (this.pickable) {
-                        if (miniMenuPick) {
-                            Model.pickResults[MiniMenu.pickResultCount++] = key;
-                        }
+            }
+            if (GlModel::pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
+                if (this->pickable) {
+                    if (miniMenuPick) {
+                        Model::pickResults[MiniMenu::pickResultCount++] = key;
+                    }
+                    if (roofVisibilityLocPick) {
+                        (void)0;
+                    }
+                } else {
+                    if ((this->vertexX == nullptr) || (this->vertexY == nullptr) || (this->vertexZ == nullptr) || (this->vertexOffsets == nullptr) || (this->vertexLookup == nullptr) || (this->triangleVertexA == nullptr) || (this->triangleVertexB == nullptr) || (this->triangleVertexC == nullptr)) {
                         if (roofVisibilityLocPick) {
-                            API.ReportRoofVisibilityLoc(key, plane);
+                            (void)0;
                         }
                     } else {
-                        if (this.vertexX == null || this.vertexY == null || this.vertexZ == null || this.vertexOffsets == null || this.vertexLookup == null || this.triangleVertexA == null || this.triangleVertexB == null || this.triangleVertexC == null) {
-                            if (roofVisibilityLocPick) {
-                                API.ReportRoofVisibilityLoc(key, plane);
-                            }
-                        } else {
-                            if (pickVertexScreenX.length < this.uniqueVertexCount) {
-                                pickVertexScreenX = new int[this.uniqueVertexCount];
-                                pickVertexScreenY = new int[this.uniqueVertexCount];
-                            }
-                            ci = 0;
-                            processRoofCheck:
-                            while (true) {
-                                if (ci >= this.vertexCount) {
-                                    ci = 0;
-                                    while (true) {
-                                        if (ci >= this.triangleCount) {
-                                            break processRoofCheck;
-                                        }
-                                        short triA = this.triangleVertexA[ci];
-                                        short triB = this.triangleVertexB[ci];
-                                        short triC = this.triangleVertexC[ci];
-                                        if (this.pointWithinTriangle(pickScreenX, RawModel.pickScreenY, pickVertexScreenY[triA], pickVertexScreenY[triB], pickVertexScreenY[triC], pickVertexScreenX[triA], pickVertexScreenX[triB], pickVertexScreenX[triC])) {
-                                            if (miniMenuPick) {
-                                                Model.pickResults[MiniMenu.pickResultCount++] = key;
-                                            }
-                                            if (roofVisibilityLocPick) {
-                                                API.ReportRoofVisibilityLoc(key, plane);
-                                            }
-                                            break processRoofCheck;
-                                        }
-                                        ci++;
+                        if (GlModel::pickVertexScreenX.length() < this->uniqueVertexCount) {
+                            GlModel::pickVertexScreenX = jvm::JArray<jint>(this->uniqueVertexCount);
+                            GlModel::pickVertexScreenY = jvm::JArray<jint>(this->uniqueVertexCount);
+                        }
+                        ci = 0;
+                        while (true) {
+                            if (ci >= this->vertexCount) {
+                                ci = 0;
+                                while (true) {
+                                    if (ci >= this->triangleCount) {
+                                        goto processRoofCheck_break1;
                                     }
+                                    jshort triA = this->triangleVertexA[ci];
+                                    jshort triB = this->triangleVertexB[ci];
+                                    jshort triC = this->triangleVertexC[ci];
+                                    if (this->pointWithinTriangle(GlModel::pickScreenX, RawModel::pickScreenY, GlModel::pickVertexScreenY[triA], GlModel::pickVertexScreenY[triB], GlModel::pickVertexScreenY[triC], GlModel::pickVertexScreenX[triA], GlModel::pickVertexScreenX[triB], GlModel::pickVertexScreenX[triC])) {
+                                        if (miniMenuPick) {
+                                            Model::pickResults[MiniMenu::pickResultCount++] = key;
+                                        }
+                                        if (roofVisibilityLocPick) {
+                                            (void)0;
+                                        }
+                                        goto processRoofCheck_break1;
+                                    }
+                                    ci++;
                                 }
-                                cx = this.vertexX[ci];
-                                cy = this.vertexY[ci];
-                                cz = this.vertexZ[ci];
-                                if (yaw != 0) {
-                                    temp = cz * sinYaw + cx * cosYaw >> 16;
-                                    cz = cz * cosYaw - cx * sinYaw >> 16;
-                                    cx = temp;
-                                }
-                                cx += sceneX;
-                                cy += sceneY;
-                                cz += sceneZ;
-                                temp = cz * sinCameraYaw + cx * cosCameraYaw >> 16;
-                                cz = cz * cosCameraYaw - cx * sinCameraYaw >> 16;
+                            }
+                            cx = this->vertexX[ci];
+                            cy = this->vertexY[ci];
+                            cz = this->vertexZ[ci];
+                            if (yaw != 0) {
+                                temp = (cz * sinYaw + cx * cosYaw) >> 16;
+                                cz = (cz * cosYaw - cx * sinYaw) >> 16;
                                 cx = temp;
-                                temp = cy * cosCameraPitch - cz * sinCameraPitch >> 16;
-                                cz = cy * sinCameraPitch + cz * cosCameraPitch >> 16;
-                                if (cz < 50) {
+                            }
+                            cx += sceneX;
+                            cy += sceneY;
+                            cz += sceneZ;
+                            temp = (cz * sinCameraYaw + cx * cosCameraYaw) >> 16;
+                            cz = (cz * cosCameraYaw - cx * sinCameraYaw) >> 16;
+                            cx = temp;
+                            temp = (cy * cosCameraPitch - cz * sinCameraPitch) >> 16;
+                            cz = (cy * sinCameraPitch + cz * cosCameraPitch) >> 16;
+                            if (cz < 50) {
+                                break;
+                            }
+                            screenX = jvm::idiv((cx << 9), cz);
+                            screenY = jvm::idiv((temp << 9), cz);
+                            jint offsetStart = this->vertexOffsets[ci];
+                            jint offsetEnd = this->vertexOffsets[ci + 1];
+                            for (jint oi = offsetStart; oi < offsetEnd; oi++) {
+                                jint uniqueIdx = this->vertexLookup[oi] - 1;
+                                if (uniqueIdx == -1) {
                                     break;
                                 }
-                                screenX = (cx << 9) / cz;
-                                screenY = (temp << 9) / cz;
-                                int offsetStart = this.vertexOffsets[ci];
-                                int offsetEnd = this.vertexOffsets[ci + 1];
-                                for (int oi = offsetStart; oi < offsetEnd; oi++) {
-                                    int uniqueIdx = this.vertexLookup[oi] - 1;
-                                    if (uniqueIdx == -1) {
-                                        break;
-                                    }
-                                    pickVertexScreenX[uniqueIdx] = screenX;
-                                    pickVertexScreenY[uniqueIdx] = screenY;
-                                }
-                                ci++;
+                                GlModel::pickVertexScreenX[uniqueIdx] = screenX;
+                                GlModel::pickVertexScreenY[uniqueIdx] = screenY;
                             }
+                            ci++;
                         }
+                        processRoofCheck_break1:;
                     }
                 }
             }
         }
-        GL2 gl = GlRenderer.gl;
-        gl.glPushMatrix();
-        gl.glTranslatef((float) sceneX, (float) sceneY, (float) sceneZ);
-        gl.glRotatef((float) yaw * 0.17578125F, 0.0F, 1.0F, 0.0F);
-        this.ensureBuffersAndDraw();
-        gl.glRotatef((float) -yaw * 0.17578125F, 0.0F, 1.0F, 0.0F);
-        gl.glTranslatef((float) -sceneX, (float) -sceneY, (float) -sceneZ);
-        gl.glPopMatrix();
     }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glPushMatrix();
+    gl->glTranslatef((jfloat)sceneX, (jfloat)sceneY, (jfloat)sceneZ);
+    gl->glRotatef((jfloat)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    this->ensureBuffersAndDraw();
+    gl->glRotatef((jfloat)(-yaw) * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    gl->glTranslatef((jfloat)(-sceneX), (jfloat)(-sceneY), (jfloat)(-sceneZ));
+    gl->glPopMatrix();
 }
 
 // client!td.m ()V
@@ -1239,28 +1234,23 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, j
 
 // client!td.a (IIIIIIIJ)V
 void GlModel::setCamera(jint yaw, jint roll, jint pitch, jint offsetX, jint offsetY, jint offsetZ, jlong key) {
-    RT4_NOT_PORTED("GlModel.setCamera(int, int, int, int, int, int, long)");
-    /* Java:
-    {
-        if (this.uniqueVertexCount == 0) {
-            return;
-        }
-        GL2 gl = GlRenderer.gl;
-        gl.glPushMatrix();
-        if (pitch != 0) {
-            gl.glRotatef((float) pitch * 0.17578125F, 1.0F, 0.0F, 0.0F);
-        }
-        gl.glTranslatef((float) offsetX, (float) offsetY, (float) offsetZ);
-        if (yaw != 0) {
-            gl.glRotatef((float) yaw * 0.17578125F, 0.0F, 1.0F, 0.0F);
-        }
-        if (roll != 0) {
-            gl.glRotatef((float) -roll * 0.17578125F, 0.0F, 0.0F, 1.0F);
-        }
-        this.ensureBuffersAndDraw();
-        gl.glPopMatrix();
+    if (this->uniqueVertexCount == 0) {
+        return;
     }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glPushMatrix();
+    if (pitch != 0) {
+        gl->glRotatef((jfloat)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
+    }
+    gl->glTranslatef((jfloat)offsetX, (jfloat)offsetY, (jfloat)offsetZ);
+    if (yaw != 0) {
+        gl->glRotatef((jfloat)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    }
+    if (roll != 0) {
+        gl->glRotatef((jfloat)(-roll) * 0.17578125f, 0.0f, 0.0f, 1.0f);
+    }
+    this->ensureBuffersAndDraw();
+    gl->glPopMatrix();
 }
 
 // client!td.a (Lclient!gb;IJIIIIFF)S
@@ -3140,123 +3130,118 @@ jint GlModel::getMinX() {
 
 // client!td.w ()V
 void GlModel::ensureBuffersAndDraw() {
-    RT4_NOT_PORTED("GlModel.ensureBuffersAndDraw()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        if (this.triangleCount == 0) {
-            return;
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if (this->triangleCount == 0) {
+        return;
+    }
+    if (this->updateFlags != 0) {
+        this->packInterleavedVertexData(true, !this->vertexBuffer->valid && (this->updateFlags & 0x1) != 0, !this->colorBuffer->valid && (this->updateFlags & 0x2) != 0, this->normalsBuffer != nullptr && !this->normalsBuffer->valid && (this->updateFlags & 0x4) != 0, false);
+    }
+    this->packInterleavedVertexData(false, !this->vertexBuffer->valid, !this->colorBuffer->valid, this->normalsBuffer != nullptr && !this->normalsBuffer->valid, !this->texCoordBuffer->valid);
+    if (!this->indexBuffer->valid) {
+        this->buildIndexBuffer();
+    }
+    if (this->deferredReleaseFlags != 0) {
+        if ((this->deferredReleaseFlags & 0x1) != 0) {
+            this->vertexX = nullptr;
+            this->vertexY = nullptr;
+            this->vertexZ = nullptr;
+            this->vertexLookup = nullptr;
+            this->vertexOffsets = nullptr;
         }
-        if (this.updateFlags != 0) {
-            this.packInterleavedVertexData(true, !this.vertexBuffer.valid && (this.updateFlags & 0x1) != 0, !this.colorBuffer.valid && (this.updateFlags & 0x2) != 0, this.normalsBuffer != null && !this.normalsBuffer.valid && (this.updateFlags & 0x4) != 0, false);
+        if ((this->deferredReleaseFlags & 0x2) != 0) {
+            this->triangleColors = nullptr;
+            this->triangleAlpha = nullptr;
         }
-        this.packInterleavedVertexData(false, !this.vertexBuffer.valid, !this.colorBuffer.valid, this.normalsBuffer != null && !this.normalsBuffer.valid, !this.texCoordBuffer.valid);
-        if (!this.indexBuffer.valid) {
-            this.buildIndexBuffer();
+        if ((this->deferredReleaseFlags & 0x4) != 0) {
+            this->normalX = nullptr;
+            this->normalY = nullptr;
+            this->normalZ = nullptr;
+            this->normalMagnitude = nullptr;
         }
-        if (this.deferredReleaseFlags != 0) {
-            if ((this.deferredReleaseFlags & 0x1) != 0) {
-                this.vertexX = null;
-                this.vertexY = null;
-                this.vertexZ = null;
-                this.vertexLookup = null;
-                this.vertexOffsets = null;
-            }
-            if ((this.deferredReleaseFlags & 0x2) != 0) {
-                this.triangleColors = null;
-                this.triangleAlpha = null;
-            }
-            if ((this.deferredReleaseFlags & 0x4) != 0) {
-                this.normalX = null;
-                this.normalY = null;
-                this.normalZ = null;
-                this.normalMagnitude = null;
-            }
-            if ((this.deferredReleaseFlags & 0x8) != 0) {
-                this.vertexS = null;
-                this.vertexT = null;
-            }
-            if ((this.deferredReleaseFlags & 0x10) != 0) {
-                this.triangleVertexA = null;
-                this.triangleVertexB = null;
-                this.triangleVertexC = null;
-            }
-            this.deferredReleaseFlags = 0;
+        if ((this->deferredReleaseFlags & 0x8) != 0) {
+            this->vertexS = nullptr;
+            this->vertexT = nullptr;
         }
-        GlVertexBufferObject lastVbo = null;
-        if (this.vertexBuffer.vbo != null) {
-            this.vertexBuffer.vbo.bindArray();
-            lastVbo = this.vertexBuffer.vbo;
-            gl.glVertexPointer(3, GL2.GL_FLOAT, this.vertexBuffer.stride, this.vertexBuffer.pointer);
+        if ((this->deferredReleaseFlags & 0x10) != 0) {
+            this->triangleVertexA = nullptr;
+            this->triangleVertexB = nullptr;
+            this->triangleVertexC = nullptr;
         }
-        if (this.colorBuffer.vbo != null) {
-            if (lastVbo != this.colorBuffer.vbo) {
-                this.colorBuffer.vbo.bindArray();
-                lastVbo = this.colorBuffer.vbo;
-            }
-            gl.glColorPointer(4, GL2.GL_UNSIGNED_BYTE, this.colorBuffer.stride, this.colorBuffer.pointer);
+        this->deferredReleaseFlags = (jbyte)0;
+    }
+    jvm::Ref<GlVertexBufferObject> lastVbo = nullptr;
+    if (this->vertexBuffer->vbo != nullptr) {
+        this->vertexBuffer->vbo->bindArray();
+        lastVbo = this->vertexBuffer->vbo;
+        gl->glVertexPointer(3, 5126, this->vertexBuffer->stride, (jlong)this->vertexBuffer->pointer);
+    }
+    if (this->colorBuffer->vbo != nullptr) {
+        if (lastVbo != this->colorBuffer->vbo) {
+            this->colorBuffer->vbo->bindArray();
+            lastVbo = this->colorBuffer->vbo;
         }
-        if (Preferences.highDetailLighting && this.normalsBuffer.vbo != null) {
-            if (lastVbo != this.normalsBuffer.vbo) {
-                this.normalsBuffer.vbo.bindArray();
-                lastVbo = this.normalsBuffer.vbo;
-            }
-            gl.glNormalPointer(GL2.GL_FLOAT, this.normalsBuffer.stride, this.normalsBuffer.pointer);
+        gl->glColorPointer(4, 5121, this->colorBuffer->stride, (jlong)this->colorBuffer->pointer);
+    }
+    if (Preferences::highDetailLighting && this->normalsBuffer->vbo != nullptr) {
+        if (lastVbo != this->normalsBuffer->vbo) {
+            this->normalsBuffer->vbo->bindArray();
+            lastVbo = this->normalsBuffer->vbo;
         }
-        if (this.texCoordBuffer.vbo != null) {
-            if (lastVbo != this.texCoordBuffer.vbo) {
-                this.texCoordBuffer.vbo.bindArray();
-                lastVbo = this.texCoordBuffer.vbo;
-            }
-            gl.glTexCoordPointer(2, GL2.GL_FLOAT, this.texCoordBuffer.stride, this.texCoordBuffer.pointer);
+        gl->glNormalPointer(5126, this->normalsBuffer->stride, (jlong)this->normalsBuffer->pointer);
+    }
+    if (this->texCoordBuffer->vbo != nullptr) {
+        if (lastVbo != this->texCoordBuffer->vbo) {
+            this->texCoordBuffer->vbo->bindArray();
+            lastVbo = this->texCoordBuffer->vbo;
         }
-        if (this.indexBuffer.vbo != null) {
-            this.indexBuffer.vbo.bindElementArray();
+        gl->glTexCoordPointer(2, 5126, this->texCoordBuffer->stride, (jlong)this->texCoordBuffer->pointer);
+    }
+    if (this->indexBuffer->vbo != nullptr) {
+        this->indexBuffer->vbo->bindElementArray();
+    }
+    if ((this->vertexBuffer->vbo == nullptr) || (this->colorBuffer->vbo == nullptr) || (Preferences::highDetailLighting && this->normalsBuffer->vbo == nullptr) || (this->texCoordBuffer->vbo == nullptr)) {
+        if (GlRenderer::arbVboSupported) {
+            gl->glBindBuffer(34962, 0);
         }
-        if (this.vertexBuffer.vbo == null || this.colorBuffer.vbo == null || Preferences.highDetailLighting && this.normalsBuffer.vbo == null || this.texCoordBuffer.vbo == null) {
-            if (GlRenderer.arbVboSupported) {
-                gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, 0);
-            }
-            if (this.vertexBuffer.vbo == null) {
-                this.vertexBuffer.buffer.position(this.vertexBuffer.pointer);
-                gl.glVertexPointer(3, GL2.GL_FLOAT, this.vertexBuffer.stride, this.vertexBuffer.buffer);
-            }
-            if (this.colorBuffer.vbo == null) {
-                this.colorBuffer.buffer.position(this.colorBuffer.pointer);
-                gl.glColorPointer(4, GL2.GL_UNSIGNED_BYTE, this.colorBuffer.stride, this.colorBuffer.buffer);
-            }
-            if (Preferences.highDetailLighting && this.normalsBuffer.vbo == null) {
-                this.normalsBuffer.buffer.position(this.normalsBuffer.pointer);
-                gl.glNormalPointer(GL2.GL_FLOAT, this.normalsBuffer.stride, this.normalsBuffer.buffer);
-            }
-            if (this.texCoordBuffer.vbo == null) {
-                this.texCoordBuffer.buffer.position(this.texCoordBuffer.pointer);
-                gl.glTexCoordPointer(2, GL2.GL_FLOAT, this.texCoordBuffer.stride, this.texCoordBuffer.buffer);
-            }
+        if (this->vertexBuffer->vbo == nullptr) {
+            this->vertexBuffer->buffer->position(this->vertexBuffer->pointer);
+            gl->glVertexPointer(3, 5126, this->vertexBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexBuffer->buffer));
         }
-        if (this.indexBuffer.vbo == null && GlRenderer.arbVboSupported) {
-            gl.glBindBuffer(GL2.GL_ELEMENT_ARRAY_BUFFER, 0);
+        if (this->colorBuffer->vbo == nullptr) {
+            this->colorBuffer->buffer->position(this->colorBuffer->pointer);
+            gl->glColorPointer(4, 5121, this->colorBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->colorBuffer->buffer));
         }
-        int groupCount = this.textureGroupOffsets.length - 1;
-        for (int i = 0; i < groupCount; i++) {
-            int startOffset = this.textureGroupOffsets[i];
-            int endOffset = this.textureGroupOffsets[i + 1];
-            short texture = this.triangleTextures[startOffset];
-            if (texture == -1) {
-                GlRenderer.setTextureId(-1);
-                MaterialManager.setMaterial(0, 0);
-            } else {
-                Rasteriser.textureProvider.bindTexture(texture & 0xFFFF);
-            }
-            if (this.indexBuffer.vbo == null) {
-                this.indexBuffer.buffer.position(startOffset * 12);
-                gl.glDrawElements(GL2.GL_TRIANGLES, (endOffset - startOffset) * 3, GL2.GL_UNSIGNED_INT, this.indexBuffer.buffer);
-            } else {
-                gl.glDrawElements(GL2.GL_TRIANGLES, (endOffset - startOffset) * 3, GL2.GL_UNSIGNED_INT, startOffset * 12L);
-            }
+        if (Preferences::highDetailLighting && this->normalsBuffer->vbo == nullptr) {
+            this->normalsBuffer->buffer->position(this->normalsBuffer->pointer);
+            gl->glNormalPointer(5126, this->normalsBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->normalsBuffer->buffer));
+        }
+        if (this->texCoordBuffer->vbo == nullptr) {
+            this->texCoordBuffer->buffer->position(this->texCoordBuffer->pointer);
+            gl->glTexCoordPointer(2, 5126, this->texCoordBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->texCoordBuffer->buffer));
         }
     }
-    */
+    if (this->indexBuffer->vbo == nullptr && GlRenderer::arbVboSupported) {
+        gl->glBindBuffer(34963, 0);
+    }
+    jint groupCount = this->textureGroupOffsets.length() - 1;
+    for (jint i = 0; i < groupCount; i++) {
+        jint startOffset = this->textureGroupOffsets[i];
+        jint endOffset = this->textureGroupOffsets[i + 1];
+        jshort texture = this->triangleTextures[startOffset];
+        if (texture == -1) {
+            GlRenderer::setTextureId(-1);
+            MaterialManager::setMaterial(0, 0);
+        } else {
+            Rasteriser::textureProvider->bindTexture(texture & 0xFFFF);
+        }
+        if (this->indexBuffer->vbo == nullptr) {
+            this->indexBuffer->buffer->position(startOffset * 12);
+            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, jvm::Ref<jext::java_nio_Buffer>(this->indexBuffer->buffer));
+        } else {
+            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, startOffset * INT64_C(12));
+        }
+    }
 }
 
 // client!td.f ()V

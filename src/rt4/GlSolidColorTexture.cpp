@@ -18,43 +18,34 @@ using jvm::jnew;
 
 // client!sd.<init> (I)V
 GlSolidColorTexture::GlSolidColorTexture(jint hsl) {
-    RT4_NOT_PORTED("GlSolidColorTexture.<init>(int)");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        int[] temp = new int[1];
-        gl.glGenTextures(1, temp, 0);
-        this.textureId = temp[0];
-        this.contextId = GlCleaner.contextId;
-        GlRenderer.setTextureId(this.textureId);
-        int rgb = Rasteriser.palette[hsl];
-        byte[] bytes = new byte[]{(byte) (rgb >> 16), (byte) (rgb >> 8), (byte) rgb, -1};
-        ByteBuffer buffer = ByteBuffer.wrap(bytes);
-        gl.glTexImage2D(GL2.GL_TEXTURE_2D, 0, GL2.GL_RGBA, 1, 1, 0, GL2.GL_RGBA, GL2.GL_UNSIGNED_BYTE, buffer);
-        gl.glTexParameteri(GL2.GL_TEXTURE_2D, GL2.GL_TEXTURE_MIN_FILTER, GL2.GL_LINEAR);
-        gl.glTexParameteri(GL2.GL_TEXTURE_2D, GL2.GL_TEXTURE_MAG_FILTER, GL2.GL_LINEAR);
-        GlCleaner.onCardTexture += buffer.limit() - this.textureSize;
-        this.textureSize = buffer.limit();
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jvm::JArray<jint> temp = jvm::JArray<jint>(1);
+    gl->glGenTextures(1, temp, 0);
+    this->textureId = temp[0];
+    this->contextId = GlCleaner::contextId;
+    GlRenderer::setTextureId(this->textureId);
+    jint rgb = Rasteriser::palette[hsl];
+    jvm::JArray<jbyte> bytes = jvm::JArray<jbyte>{(jbyte)(rgb >> 16), (jbyte)(rgb >> 8), (jbyte)rgb, (jbyte)-1};
+    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(bytes);
+    gl->glTexImage2D(3553, 0, 6408, 1, 1, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
+    gl->glTexParameteri(3553, 10241, 9729);
+    gl->glTexParameteri(3553, 10240, 9729);
+    GlCleaner::onCardTexture += buffer->limit() - this->textureSize;
+    this->textureSize = buffer->limit();
 }
 
 GlSolidColorTexture::~GlSolidColorTexture() {
+    GlSolidColorTexture::finalize();   // Java ran finalize() when the object became unreachable
 }
 
 // client!sd.finalize ()V
 void GlSolidColorTexture::finalize() {
-    RT4_NOT_PORTED("GlSolidColorTexture.finalize()");
-    /* Java:
-    {
-        if (this.textureId != -1) {
-            GlCleaner.deleteTexture(this.textureId, this.textureSize, this.contextId);
-            this.textureId = -1;
-            this.textureSize = 0;
-        }
-        super.finalize();
+    if (this->textureId != -1) {
+        GlCleaner::deleteTexture(this->textureId, this->textureSize, this->contextId);
+        this->textureId = -1;
+        this->textureSize = 0;
     }
-    */
+    (void)0;
 }
 
 // client!sd.g (B)V

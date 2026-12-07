@@ -23,26 +23,21 @@ ParticleSystem::~ParticleSystem() {
 
 // client!ga.a ()V
 void ParticleSystem::load() {
-    RT4_NOT_PORTED("ParticleSystem.load()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        if (gl.isExtensionAvailable("GL_ARB_point_parameters")) {
-            float[] coefficients = new float[]{1.0F, 0.0F, 5.0E-4F};
-            gl.glPointParameterfv(GL2.GL_POINT_DISTANCE_ATTENUATION, coefficients, 0);
-            FloatBuffer buffer = FloatBuffer.allocate(1);
-            gl.glGetFloatv(GL2.GL_POINT_SIZE_MAX, buffer);
-            float pointSizeMax = buffer.get(0);
-            if (pointSizeMax > 1024.0F) {
-                pointSizeMax = 1024.0F;
-            }
-            gl.glPointParameterf(GL2.GL_POINT_SIZE_MIN, 1.0F);
-            gl.glPointParameterf(GL2.GL_POINT_SIZE_MAX, pointSizeMax);
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if (gl->isExtensionAvailable(jvm::String("GL_ARB_point_parameters"))) {
+        jvm::JArray<jfloat> coefficients = jvm::JArray<jfloat>{1.0f, 0.0f, 5.0E-4f};
+        gl->glPointParameterfv(33065, coefficients, 0);
+        jvm::Ref<jext::java_nio_FloatBuffer> buffer = jext::java_nio_FloatBuffer::allocate(1);
+        gl->glGetFloatv(33063, buffer);
+        jfloat pointSizeMax = buffer->get(0);
+        if (pointSizeMax > 1024.0f) {
+            pointSizeMax = 1024.0f;
         }
-        if (gl.isExtensionAvailable("GL_ARB_point_sprite")) {
-        }
+        gl->glPointParameterf(33062, 1.0f);
+        gl->glPointParameterf(33063, pointSizeMax);
     }
-    */
+    if (gl->isExtensionAvailable(jvm::String("GL_ARB_point_sprite"))) {
+    }
 }
 
 // client!ga.b ()V

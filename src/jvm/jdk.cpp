@@ -1,5 +1,7 @@
 #include "jvm/jdk.h"
 
+#include <cstring>
+
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
@@ -389,8 +391,35 @@ jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::nativeOrder() {
     return *reinterpret_cast<const uint8_t*>(&probe) == 1 ? littleEndian() : bigEndian();
 }
 
+void java_nio_Buffer::setPosition(jint p) {
+    if (p < 0 || p > limit_) throw jvm::IllegalArgumentException("Buffer.position");
+    position_ = p;
+}
+
+void java_nio_Buffer::setLimit(jint l) {
+    if (l < 0 || l > capacity_) throw jvm::IllegalArgumentException("Buffer.limit");
+    limit_ = l;
+    if (position_ > limit_) position_ = limit_;
+}
+
+jint java_nio_Buffer::checkIndex(jint i) const {
+    if (i < 0 || i >= limit_) throw jvm::IndexOutOfBoundsException("Buffer.get");
+    return i;
+}
+
+namespace {
+
+uint32_t load32(const char* p, bool swap) {
+    uint32_t v;
+    std::memcpy(&v, p, 4);
+    if (swap) v = (v >> 24) | ((v >> 8) & 0xFF00) | ((v << 8) & 0xFF0000) | (v << 24);
+    return v;
+}
+
+} // namespace
+
 java_nio_ByteBuffer::java_nio_ByteBuffer(const jvm::JArray<jbyte>& array)
-    : array_(array), capacity_(array.length()), limit_(array.length()), position_(0),
+    : java_nio_Buffer(array.toObject(), reinterpret_cast<char*>(array.data()), 1, array.length()),
       order_(java_nio_ByteOrder::bigEndian()) {}
 
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::allocateDirect(jint capacity) {
@@ -412,15 +441,12 @@ jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<jbyte>
 }
 
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::position(jint newPosition) {
-    if (newPosition < 0 || newPosition > limit_) throw jvm::IllegalArgumentException("ByteBuffer.position");
-    position_ = newPosition;
+    setPosition(newPosition);
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::limit(jint newLimit) {
-    if (newLimit < 0 || newLimit > capacity_) throw jvm::IllegalArgumentException("ByteBuffer.limit");
-    limit_ = newLimit;
-    if (position_ > limit_) position_ = limit_;
+    setLimit(newLimit);
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
@@ -444,25 +470,69 @@ jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::rewind() {
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const jvm::JArray<jbyte>& src, jint offset, jint length) {
     if (offset < 0 || length < 0 || offset > src.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.put");
     if (length > limit_ - position_) throw jvm::BufferOverflowException("ByteBuffer.put");
-    jvm::arraycopy(src, offset, array_, position_, length);
+    if (length > 0) std::memcpy(base_ + position_, src.data() + offset, (size_t)length);
     position_ += length;
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(jbyte b) {
     if (position_ >= limit_) throw jvm::BufferOverflowException("ByteBuffer.put");
-    array_[position_++] = b;
+    base_[position_++] = (char)b;
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
 jbyte java_nio_ByteBuffer::get(jint index) const {
-    if (index < 0 || index >= limit_) throw jvm::IndexOutOfBoundsException("ByteBuffer.get");
-    return array_[index];
+    return (jbyte)base_[checkIndex(index)];
 }
 
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::order(const jvm::Ref<java_nio_ByteOrder>& bo) {
     order_ = bo;
     return jvm::Ref<java_nio_ByteBuffer>(this);
+}
+
+jvm::Ref<java_nio_IntBuffer> java_nio_ByteBuffer::asIntBuffer() {
+    return jvm::jnew<java_nio_IntBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
+}
+
+jvm::Ref<java_nio_FloatBuffer> java_nio_ByteBuffer::asFloatBuffer() {
+    return jvm::jnew<java_nio_FloatBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
+}
+
+jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::wrap(const jvm::JArray<jint>& array) {
+    array.length();   // NullPointerException for a null array
+    return jvm::jnew<java_nio_IntBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), array.length(), false);
+}
+
+jint java_nio_IntBuffer::get(jint index) const {
+    return (jint)load32(base_ + (size_t)checkIndex(index) * 4, swap_);
+}
+
+jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::get(const jvm::JArray<jint>& dst, jint offset, jint length) {
+    if (offset < 0 || length < 0 || offset > dst.length() - length) throw jvm::IndexOutOfBoundsException("IntBuffer.get");
+    if (length > remaining()) throw jvm::BufferUnderflowException("IntBuffer.get");
+    for (jint i = 0; i < length; i++) dst[offset + i] = (jint)load32(base_ + (size_t)(position_ + i) * 4, swap_);
+    position_ += length;
+    return jvm::Ref<java_nio_IntBuffer>(this);
+}
+
+jvm::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::allocate(jint capacity) {
+    if (capacity < 0) throw jvm::IllegalArgumentException("FloatBuffer capacity < 0");
+    jvm::JArray<jfloat> array(capacity);
+    return jvm::jnew<java_nio_FloatBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), capacity, false);
+}
+
+jfloat java_nio_FloatBuffer::get(jint index) const {
+    uint32_t bits = load32(base_ + (size_t)checkIndex(index) * 4, swap_);
+    jfloat f;
+    std::memcpy(&f, &bits, 4);
+    return f;
+}
+
+jvm::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::asReadOnlyBuffer() const {
+    jvm::Ref<java_nio_FloatBuffer> b = jvm::jnew<java_nio_FloatBuffer>(storage_, base_, capacity_, swap_);
+    b->limit_ = limit_;
+    b->position_ = position_;
+    return b;
 }
 
 } // namespace jext

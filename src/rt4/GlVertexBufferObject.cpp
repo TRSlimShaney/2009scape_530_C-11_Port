@@ -19,103 +19,69 @@ GlVertexBufferObject::GlVertexBufferObject() : GlVertexBufferObject(false) {
 
 // client!vi.<init> (Z)V
 GlVertexBufferObject::GlVertexBufferObject(jboolean stream) {
-    RT4_NOT_PORTED("GlVertexBufferObject.<init>(boolean)");
-    /* Java:
-    {
-        this.id = -1;
-        this.size = 0;
-        GL2 gl = GlRenderer.gl;
-        int[] temp = new int[1];
-        gl.glGenBuffers(1, temp, 0);
-        this.stream = stream;
-        this.id = temp[0];
-        this.contextId = GlCleaner.contextId;
-    }
-    */
+    this->id = -1;
+    this->size = 0;
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jvm::JArray<jint> temp = jvm::JArray<jint>(1);
+    gl->glGenBuffers(1, temp, 0);
+    this->stream = stream;
+    this->id = temp[0];
+    this->contextId = GlCleaner::contextId;
 }
 
 GlVertexBufferObject::~GlVertexBufferObject() {
+    GlVertexBufferObject::finalize();   // Java ran finalize() when the object became unreachable
 }
 
 // client!vi.a (Ljava/nio/ByteBuffer;)V
 void GlVertexBufferObject::updateArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer) {
-    RT4_NOT_PORTED("GlVertexBufferObject.updateArrayBuffer(ByteBuffer)");
-    /* Java:
-    {
-        if (buffer.limit() <= this.size) {
-            GL2 gl = GlRenderer.gl;
-            gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, this.id);
-            gl.glBufferSubData(GL2.GL_ARRAY_BUFFER, 0, buffer.limit(), buffer);
-        } else {
-            this.setArrayBuffer(buffer);
-        }
+    if (buffer->limit() <= this->size) {
+        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        gl->glBindBuffer(34962, this->id);
+        gl->glBufferSubData(34962, (jlong)0, (jlong)buffer->limit(), jvm::Ref<jext::java_nio_Buffer>(buffer));
+    } else {
+        this->setArrayBuffer(buffer);
     }
-    */
 }
 
 // client!vi.finalize ()V
 void GlVertexBufferObject::finalize() {
-    RT4_NOT_PORTED("GlVertexBufferObject.finalize()");
-    /* Java:
-    {
-        if (this.id != -1) {
-            GlCleaner.deleteBuffer(this.id, this.size, this.contextId);
-            this.id = -1;
-            this.size = 0;
-        }
-        super.finalize();
+    if (this->id != -1) {
+        GlCleaner::deleteBuffer(this->id, this->size, this->contextId);
+        this->id = -1;
+        this->size = 0;
     }
-    */
+    (void)0;
 }
 
 // client!vi.a ()V
 void GlVertexBufferObject::bindArray() {
-    RT4_NOT_PORTED("GlVertexBufferObject.bindArray()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, this.id);
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glBindBuffer(34962, this->id);
 }
 
 // client!vi.b (Ljava/nio/ByteBuffer;)V
 void GlVertexBufferObject::setElementArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer) {
-    RT4_NOT_PORTED("GlVertexBufferObject.setElementArrayBuffer(ByteBuffer)");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glBindBuffer(GL2.GL_ELEMENT_ARRAY_BUFFER, this.id);
-        gl.glBufferData(GL2.GL_ELEMENT_ARRAY_BUFFER, buffer.limit(), buffer, this.stream ? GL2.GL_STREAM_DRAW : GL2.GL_STATIC_DRAW);
-        GlCleaner.onCardGeometry += buffer.limit() - this.size;
-        this.size = buffer.limit();
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glBindBuffer(34963, this->id);
+    gl->glBufferData(34963, (jlong)buffer->limit(), jvm::Ref<jext::java_nio_Buffer>(buffer), this->stream ? 35040 : 35044);
+    GlCleaner::onCardGeometry += buffer->limit() - this->size;
+    this->size = buffer->limit();
 }
 
 // client!vi.b ()V
 void GlVertexBufferObject::bindElementArray() {
-    RT4_NOT_PORTED("GlVertexBufferObject.bindElementArray()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glBindBuffer(GL2.GL_ELEMENT_ARRAY_BUFFER, this.id);
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glBindBuffer(34963, this->id);
 }
 
 // client!vi.c (Ljava/nio/ByteBuffer;)V
 void GlVertexBufferObject::setArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer) {
-    RT4_NOT_PORTED("GlVertexBufferObject.setArrayBuffer(ByteBuffer)");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, this.id);
-        gl.glBufferData(GL2.GL_ARRAY_BUFFER, buffer.limit(), buffer, this.stream ? GL2.GL_STREAM_DRAW : GL2.GL_STATIC_DRAW);
-        GlCleaner.onCardGeometry += buffer.limit() - this.size;
-        this.size = buffer.limit();
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glBindBuffer(34962, this->id);
+    gl->glBufferData(34962, (jlong)buffer->limit(), jvm::Ref<jext::java_nio_Buffer>(buffer), this->stream ? 35040 : 35044);
+    GlCleaner::onCardGeometry += buffer->limit() - this->size;
+    this->size = buffer->limit();
 }
 
 

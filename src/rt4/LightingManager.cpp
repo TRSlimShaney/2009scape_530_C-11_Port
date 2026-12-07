@@ -1,5 +1,6 @@
 // rt4/LightingManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LightingManager.h"
+#include "rt4/LightMesh.h"
 
 #include "rt4/FogManager.h"
 #include "rt4/GlRenderer.h"
@@ -303,17 +304,12 @@ void LightingManager::buildLightGrid() {
 
 // client!jf.a (I)V
 void LightingManager::disableLight(jint i) {
-    RT4_NOT_PORTED("LightingManager.disableLight(int)");
-    /* Java:
-    {
-        if (enabledLights[i]) {
-            enabledLights[i] = false;
-            int light = i + 16384 + 4;
-            GL2 gl = GlRenderer.gl;
-            gl.glDisable(light);
-        }
+    if (LightingManager::enabledLights[i]) {
+        LightingManager::enabledLights[i] = false;
+        jint light = i + 16384 + 4;
+        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        gl->glDisable(light);
     }
-    */
 }
 
 // client!jf.a (IIIII)V
@@ -361,23 +357,18 @@ void LightingManager::destroy() {
 
 // client!jf.e ()V
 void LightingManager::initGlLightParameters() {
-    RT4_NOT_PORTED("LightingManager.initGlLightParameters()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        int i;
-        for (i = 0; i < 4; i++) {
-            int glLightId = i + 16388;
-            gl.glLightfv(glLightId, GL2.GL_AMBIENT, new float[]{0.0F, 0.0F, 0.0F, 1.0F}, 0);
-            gl.glLightf(glLightId, GL2.GL_LINEAR_ATTENUATION, 0.0F);
-            gl.glLightf(glLightId, GL2.GL_CONSTANT_ATTENUATION, 0.0F);
-        }
-        for (i = 0; i < 4; i++) {
-            activeLightIndices[i] = -1;
-            disableLight(i);
-        }
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jint i = 0;
+    for (i = 0; i < 4; i++) {
+        jint glLightId = i + 16388;
+        gl->glLightfv(glLightId, 4608, jvm::JArray<jfloat>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glLightf(glLightId, 4616, 0.0f);
+        gl->glLightf(glLightId, 4615, 0.0f);
     }
-    */
+    for (i = 0; i < 4; i++) {
+        LightingManager::activeLightIndices[i] = -1;
+        LightingManager::disableLight(i);
+    }
 }
 
 // client!jf.f ()V
@@ -392,96 +383,88 @@ void LightingManager::allocateLightArrays() {
 
 // client!jf.a (II[[[Lclient!bj;)V
 void LightingManager::renderLightMeshes(jint plane, jint cycle, jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > tiles) {
-    RT4_NOT_PORTED("LightingManager.renderLightMeshes(int, int, Tile[][][])");
-    /* Java:
-    {
-        if (!Preferences.highDetailLighting) {
-            return;
-        }
-        GL2 gl = GlRenderer.gl;
-        MaterialManager.setMaterial(0, 0);
-        GlRenderer.setTextureCombineRgbMode(0);
-        GlRenderer.resetTextureMatrix();
-        GlRenderer.setTextureId(GlRenderer.defaultTextureId);
-        gl.glDepthMask(false);
-        GlRenderer.setLightingEnabled(false);
-        gl.glBlendFunc(GL2.GL_DST_COLOR, GL2.GL_ONE);
-        gl.glFogfv(GL2.GL_FOG_COLOR, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, 0);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC0_RGB, GL2.GL_CONSTANT);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_OPERAND0_RGB, GL2.GL_SRC_ALPHA);
-        nextLight:
-        for (int i = 0; i < lightCount; i++) {
-            Light light = lights[i];
-            int effectiveLevel = light.level;
-            if (light.onBridge) {
+    if (!Preferences::highDetailLighting) {
+        return;
+    }
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    MaterialManager::setMaterial(0, 0);
+    GlRenderer::setTextureCombineRgbMode(0);
+    GlRenderer::resetTextureMatrix();
+    GlRenderer::setTextureId(GlRenderer::defaultTextureId);
+    gl->glDepthMask(false);
+    GlRenderer::setLightingEnabled(false);
+    gl->glBlendFunc(774, 1);
+    gl->glFogfv(2918, jvm::JArray<jfloat>{0.0f, 0.0f, 0.0f, 0.0f}, 0);
+    gl->glTexEnvi(8960, 34176, 34166);
+    gl->glTexEnvi(8960, 34192, 770);
+    for (jint i = 0; i < LightingManager::lightCount; i++) {
+        {
+            jvm::Ref<Light> light = LightingManager::lights[i];
+            jint effectiveLevel = light->level;
+            if (light->onBridge) {
                 effectiveLevel--;
             }
-            if (light.mesh != null) {
-                int profileOffset = 0;
-                int startRow = (light.y >> 7) - light.radius;
-                int endRow = (light.y >> 7) + light.radius;
-                if (endRow >= visibleMaxY) {
-                    endRow = visibleMaxY - 1;
+            if (light->mesh != nullptr) {
+                jint profileOffset = 0;
+                jint startRow = (light->y >> 7) - light->radius;
+                jint endRow = (light->y >> 7) + light->radius;
+                if (endRow >= LightingManager::visibleMaxY) {
+                    endRow = LightingManager::visibleMaxY - 1;
                 }
-                if (startRow < visibleMinY) {
-                    profileOffset = visibleMinY - startRow;
-                    startRow = visibleMinY;
+                if (startRow < LightingManager::visibleMinY) {
+                    profileOffset = LightingManager::visibleMinY - startRow;
+                    startRow = LightingManager::visibleMinY;
                 }
-                for (int row = startRow; row <= endRow; row++) {
-                    short span = light.spanProfile[profileOffset++];
-                    int startCol = (light.x >> 7) + (span >> 8) - light.radius;
-                    int endCol = startCol + (span & 0xFF) - 1;
-                    if (startCol < visibleMinX) {
-                        startCol = visibleMinX;
+                for (jint row = startRow; row <= endRow; row++) {
+                    jshort span = light->spanProfile[profileOffset++];
+                    jint startCol = (light->x >> 7) + (span >> 8) - light->radius;
+                    jint endCol = startCol + (span & 0xFF) - 1;
+                    if (startCol < LightingManager::visibleMinX) {
+                        startCol = LightingManager::visibleMinX;
                     }
-                    if (endCol >= visibleMaxX) {
-                        endCol = visibleMaxX - 1;
+                    if (endCol >= LightingManager::visibleMaxX) {
+                        endCol = LightingManager::visibleMaxX - 1;
                     }
-                    for (int col = startCol; col <= endCol; col++) {
-                        Tile tile = null;
+                    for (jint col = startCol; col <= endCol; col++) {
+                        jvm::Ref<Tile> tile = nullptr;
                         if (effectiveLevel >= 0) {
                             tile = tiles[effectiveLevel][col][row];
                         }
-                        if (effectiveLevel < 0 || tile != null && tile.visible) {
-                            GlRenderer.setDepthLayer(201.5F - (float) light.level * 50.0F - 1.5F);
-                            gl.glTexEnvfv(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_COLOR, new float[]{0.0F, 0.0F, 0.0F, light.alpha}, 0);
-                            light.mesh.draw();
-                            continue nextLight;
+                        if ((effectiveLevel < 0) || (tile != nullptr && tile->visible)) {
+                            GlRenderer::setDepthLayer(201.5f - (jfloat)light->level * 50.0f - 1.5f);
+                            gl->glTexEnvfv(8960, 8705, jvm::JArray<jfloat>{0.0f, 0.0f, 0.0f, light->alpha}, 0);
+                            light->mesh->draw();
+                            goto nextLight_continue1;
                         }
                     }
                 }
             }
         }
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC0_RGB, GL2.GL_TEXTURE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_OPERAND0_RGB, GL2.GL_SRC_COLOR);
-        gl.glBlendFunc(GL2.GL_SRC_ALPHA, GL2.GL_ONE_MINUS_SRC_ALPHA);
-        gl.glDepthMask(true);
-        gl.glFogfv(GL2.GL_FOG_COLOR, FogManager.fogColor, 0);
-        gl.glEnableClientState(GL2.GL_TEXTURE_COORD_ARRAY);
-        GlRenderer.restoreLighting();
+        nextLight_continue1:;
     }
-    */
+    gl->glTexEnvi(8960, 34176, 5890);
+    gl->glTexEnvi(8960, 34192, 768);
+    gl->glBlendFunc(770, 771);
+    gl->glDepthMask(true);
+    gl->glFogfv(2918, FogManager::fogColor, 0);
+    gl->glEnableClientState(32888);
+    GlRenderer::restoreLighting();
 }
 
 // client!jf.a (ILclient!gi;III)V
 void LightingManager::enableGlLight(jint slot, jvm::Ref<Light> light, jint cameraX, jint cameraY, jint cameraZ) {
-    RT4_NOT_PORTED("LightingManager.enableGlLight(int, Light, int, int, int)");
-    /* Java:
-    {
-        int glLightId = slot + 16384 + 4;
-        GL2 gl = GlRenderer.gl;
-        if (!enabledLights[slot]) {
-            gl.glEnable(glLightId);
-            enabledLights[slot] = true;
-        }
-        gl.glLightf(glLightId, GL2.GL_QUADRATIC_ATTENUATION, light.quadraticAttenuation);
-        gl.glLightfv(glLightId, GL2.GL_DIFFUSE, light.diffuse, 0);
-        lightPositionTemp[0] = light.x - cameraX;
-        lightPositionTemp[1] = light.z - cameraY;
-        lightPositionTemp[2] = light.y - cameraZ;
-        gl.glLightfv(glLightId, GL2.GL_POSITION, lightPositionTemp, 0);
+    jint glLightId = slot + 16384 + 4;
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if (!LightingManager::enabledLights[slot]) {
+        gl->glEnable(glLightId);
+        LightingManager::enabledLights[slot] = true;
     }
-    */
+    gl->glLightf(glLightId, 4617, light->quadraticAttenuation);
+    gl->glLightfv(glLightId, 4609, light->diffuse, 0);
+    LightingManager::lightPositionTemp[0] = (jfloat)(light->x - cameraX);
+    LightingManager::lightPositionTemp[1] = (jfloat)(light->z - cameraY);
+    LightingManager::lightPositionTemp[2] = (jfloat)(light->y - cameraZ);
+    gl->glLightfv(glLightId, 4611, LightingManager::lightPositionTemp, 0);
 }
 
 // client!jf.g ()V

@@ -113,23 +113,50 @@ public:
     static jvm::Ref<java_nio_ByteOrder> nativeOrder();
 };
 
-// java.nio.ByteBuffer, heap-backed. allocateDirect and allocate are the same here: "direct" only
-// mattered to Java because JOGL needs a stable address, which address() gives. wrap() shares the
+// java.nio.Buffer: capacity, limit and position, and the address JOGL hands to GL for the buffer
+// (the element at position()). Storage is heap-backed and kept alive by the buffer; views
+// (asIntBuffer, asFloatBuffer) share their ByteBuffer's storage, as in Java.
+class java_nio_Buffer : public virtual jvm::JObject {
+public:
+    jint capacity() const { return capacity_; }
+    jint position() const { return position_; }
+    jint limit() const { return limit_; }
+    jint remaining() const { return limit_ - position_; }
+    jboolean hasRemaining() const { return position_ < limit_; }
+
+    // For the GL layer: where JOGL would point GL (the element at position()).
+    void* glAddress() const { return base_ + (size_t)position_ * (size_t)elemSize_; }
+
+protected:
+    java_nio_Buffer(const jvm::Ref<jvm::JObject>& storage, char* base, jint elemSize, jint capacity)
+        : storage_(storage), base_(base), elemSize_(elemSize), capacity_(capacity), limit_(capacity), position_(0) {}
+    void setPosition(jint p);
+    void setLimit(jint l);
+    jint checkIndex(jint i) const;   // IndexOutOfBoundsException unless 0 <= i < limit
+
+    jvm::Ref<jvm::JObject> storage_;   // the array the buffer reads and writes
+    char* base_;                       // element 0
+    jint elemSize_;
+    jint capacity_, limit_, position_;
+};
+
+class java_nio_IntBuffer;
+class java_nio_FloatBuffer;
+
+// java.nio.ByteBuffer. allocateDirect and allocate are the same here: "direct" only mattered to
+// Java because JOGL needs a stable address, which every buffer here has. wrap() shares the
 // array's storage, as Java does. Only the methods the client calls are implemented.
-class java_nio_ByteBuffer : public virtual jvm::JObject {
+class java_nio_ByteBuffer : public java_nio_Buffer {
 public:
     static jvm::Ref<java_nio_ByteBuffer> allocateDirect(jint capacity);
     static jvm::Ref<java_nio_ByteBuffer> allocate(jint capacity) { return allocateDirect(capacity); }
     static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<jbyte>& array);
     static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<jbyte>& array, jint offset, jint length);
 
-    jint capacity() const { return capacity_; }
-    jint position() const { return position_; }
+    using java_nio_Buffer::position;
+    using java_nio_Buffer::limit;
     jvm::Ref<java_nio_ByteBuffer> position(jint newPosition);
-    jint limit() const { return limit_; }
     jvm::Ref<java_nio_ByteBuffer> limit(jint newLimit);
-    jint remaining() const { return limit_ - position_; }
-    jboolean hasRemaining() const { return position_ < limit_; }
     jvm::Ref<java_nio_ByteBuffer> flip();
     jvm::Ref<java_nio_ByteBuffer> clear();
     jvm::Ref<java_nio_ByteBuffer> rewind();
@@ -139,16 +166,49 @@ public:
     jbyte get(jint index) const;
     jvm::Ref<java_nio_ByteOrder> order() const { return order_; }
     jvm::Ref<java_nio_ByteBuffer> order(const jvm::Ref<java_nio_ByteOrder>& bo);
+    // Views of the bytes from position() to limit(), in this buffer's byte order.
+    jvm::Ref<java_nio_IntBuffer> asIntBuffer();
+    jvm::Ref<java_nio_FloatBuffer> asFloatBuffer();
 
-    // For the GL layer (Java passed the buffer to JOGL): the first byte of the backing storage.
-    jbyte* address() const { return array_.data(); }
+    // The first byte of the backing storage.
+    jbyte* address() const { return reinterpret_cast<jbyte*>(base_); }
 
     explicit java_nio_ByteBuffer(const jvm::JArray<jbyte>& array);   // use allocateDirect/wrap
 
 private:
-    jvm::JArray<jbyte> array_;
-    jint capacity_, limit_, position_;
     jvm::Ref<java_nio_ByteOrder> order_;
+};
+
+// java.nio.IntBuffer / FloatBuffer: an array-backed buffer (wrap, allocate) or a view of a
+// ByteBuffer. A view reads in its ByteBuffer's order; Java's views do the same.
+class java_nio_IntBuffer : public java_nio_Buffer {
+public:
+    static jvm::Ref<java_nio_IntBuffer> wrap(const jvm::JArray<jint>& array);
+    java_nio_IntBuffer(const jvm::Ref<jvm::JObject>& storage, char* base, jint capacity, bool swap)
+        : java_nio_Buffer(storage, base, 4, capacity), swap_(swap) {}
+    using java_nio_Buffer::position;
+    jvm::Ref<java_nio_IntBuffer> position(jint newPosition) { setPosition(newPosition); return jvm::Ref<java_nio_IntBuffer>(this); }
+    jvm::Ref<java_nio_IntBuffer> rewind() { position_ = 0; return jvm::Ref<java_nio_IntBuffer>(this); }
+    jint get(jint index) const;
+    jvm::Ref<java_nio_IntBuffer> get(const jvm::JArray<jint>& dst, jint offset, jint length);
+private:
+    bool swap_;
+};
+
+class java_nio_FloatBuffer : public java_nio_Buffer {
+public:
+    static jvm::Ref<java_nio_FloatBuffer> allocate(jint capacity);
+    java_nio_FloatBuffer(const jvm::Ref<jvm::JObject>& storage, char* base, jint capacity, bool swap)
+        : java_nio_Buffer(storage, base, 4, capacity), swap_(swap) {}
+    using java_nio_Buffer::position;
+    jvm::Ref<java_nio_FloatBuffer> position(jint newPosition) { setPosition(newPosition); return jvm::Ref<java_nio_FloatBuffer>(this); }
+    jvm::Ref<java_nio_FloatBuffer> rewind() { position_ = 0; return jvm::Ref<java_nio_FloatBuffer>(this); }
+    jfloat get(jint index) const;
+    // A read-only view sharing this buffer's content, with its own position (writes are not
+    // implemented at all, so it is this buffer's twin).
+    jvm::Ref<java_nio_FloatBuffer> asReadOnlyBuffer() const;
+private:
+    bool swap_;
 };
 
 } // namespace jext

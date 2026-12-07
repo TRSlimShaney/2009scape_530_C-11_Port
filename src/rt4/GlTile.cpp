@@ -155,148 +155,143 @@ void GlTile::uploadVertexData() {
 
 // client!hg.a ([[[Lclient!bj;FZ)V
 void GlTile::renderTiles(jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > tiles, jfloat depthLayer, jboolean depthOnly) {
-    RT4_NOT_PORTED("GlTile.renderTiles(Tile[][][], float, boolean)");
-    /* Java:
-    {
-        if (opaqueIndexBuffer == null || opaqueIndexBuffer.data.length < this.opaqueIndexCount * 4) {
-            opaqueIndexBuffer = new Buffer(this.opaqueIndexCount * 4);
-        } else {
-            opaqueIndexBuffer.offset = 0;
-        }
-        if (blendIndexBuffer == null || blendIndexBuffer.data.length < this.blendIndexCount * 4) {
-            blendIndexBuffer = new Buffer(this.blendIndexCount * 4);
-        } else {
-            blendIndexBuffer.offset = 0;
-        }
-        int f;
-        Tile tile;
-        Buffer targetBuffer;
-        int[] vertexIndices;
-        int[] blendIndices;
-        int j;
-        int v;
-        if (GlRenderer.bigEndian) {
-            for (f = 0; f < this.faceCount; f++) {
-                tile = tiles[this.facePlane[f]][this.faceTileX[f]][this.faceTileY[f]];
-                if (tile != null && tile.visible) {
-                    vertexIndices = this.faceVertexIndices[f];
-                    if (this.blend) {
-                        blendIndices = this.faceBlendIndices[f];
-                        if (blendIndices != null) {
-                            for (j = 0; j < blendIndices.length; j++) {
-                                blendIndexBuffer.p4(blendIndices[j]);
-                            }
-                        }
-                        targetBuffer = this.faceBlend[f] ? blendIndexBuffer : opaqueIndexBuffer;
-                    } else {
-                        targetBuffer = opaqueIndexBuffer;
-                    }
-                    for (v = 1; v < vertexIndices.length - 1; v++) {
-                        targetBuffer.p4(vertexIndices[0]);
-                        targetBuffer.p4(vertexIndices[v]);
-                        targetBuffer.p4(vertexIndices[v + 1]);
-                    }
-                }
-            }
-        } else {
-            for (f = 0; f < this.faceCount; f++) {
-                tile = tiles[this.facePlane[f]][this.faceTileX[f]][this.faceTileY[f]];
-                if (tile != null && tile.visible) {
-                    vertexIndices = this.faceVertexIndices[f];
-                    if (this.blend) {
-                        blendIndices = this.faceBlendIndices[f];
-                        if (blendIndices != null) {
-                            for (j = 0; j < blendIndices.length; j++) {
-                                blendIndexBuffer.ip4(blendIndices[j]);
-                            }
-                        }
-                        targetBuffer = this.faceBlend[f] ? blendIndexBuffer : opaqueIndexBuffer;
-                    } else {
-                        targetBuffer = opaqueIndexBuffer;
-                    }
-                    for (v = 1; v < vertexIndices.length - 1; v++) {
-                        targetBuffer.ip4(vertexIndices[0]);
-                        targetBuffer.ip4(vertexIndices[v]);
-                        targetBuffer.ip4(vertexIndices[v + 1]);
-                    }
-                }
-            }
-        }
-        if (opaqueIndexBuffer.offset == 0 && blendIndexBuffer.offset == 0) {
-            return;
-        }
-        GL2 gl = GlRenderer.gl;
-        if (this.texture == -1 || depthOnly) {
-            GlRenderer.setTextureId(-1);
-            MaterialManager.setMaterial(0, 0);
-        } else {
-            Rasteriser.textureProvider.bindTexture(this.texture);
-        }
-        int stride = this.underwater ? 40 : 36;
-        if (this.vertexVbo == null) {
-            if (GlRenderer.arbVboSupported) {
-                gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, 0);
-            }
-            this.vertexByteBuffer.position(0);
-            gl.glVertexPointer(3, GL2.GL_FLOAT, stride, this.vertexByteBuffer);
-            this.vertexByteBuffer.position(12);
-            gl.glColorPointer(4, GL2.GL_UNSIGNED_BYTE, stride, this.vertexByteBuffer);
-            if (Preferences.highDetailLighting) {
-                this.vertexByteBuffer.position(16);
-                gl.glNormalPointer(GL2.GL_FLOAT, stride, this.vertexByteBuffer);
-            }
-            this.vertexByteBuffer.position(28);
-            gl.glTexCoordPointer(2, GL2.GL_FLOAT, stride, this.vertexByteBuffer);
-            if (this.underwater) {
-                gl.glClientActiveTexture(UnderwaterMaterialRenderer.getSecondaryTextureUnit());
-                this.vertexByteBuffer.position(36);
-                gl.glTexCoordPointer(1, GL2.GL_FLOAT, stride, this.vertexByteBuffer);
-                gl.glClientActiveTexture(GL2.GL_TEXTURE0);
-            }
-        } else {
-            this.vertexVbo.bindArray();
-            gl.glVertexPointer(3, GL2.GL_FLOAT, stride, 0L);
-            gl.glColorPointer(4, GL2.GL_UNSIGNED_BYTE, stride, 12L);
-            if (Preferences.highDetailLighting) {
-                gl.glNormalPointer(GL2.GL_FLOAT, stride, 16L);
-            }
-            gl.glTexCoordPointer(2, GL2.GL_FLOAT, stride, 28L);
-            if (this.underwater) {
-                gl.glClientActiveTexture(UnderwaterMaterialRenderer.getSecondaryTextureUnit());
-                gl.glTexCoordPointer(1, GL2.GL_FLOAT, stride, 36L);
-                gl.glClientActiveTexture(GL2.GL_TEXTURE0);
-            }
-        }
-        if (GlRenderer.arbVboSupported) {
-            gl.glBindBuffer(GL2.GL_ELEMENT_ARRAY_BUFFER, 0);
-        }
-        if (opaqueIndexBuffer.offset != 0) {
-            if (opaqueByteBuffer == null || opaqueByteBuffer.capacity() < opaqueIndexBuffer.offset) {
-                opaqueByteBuffer = ByteBuffer.allocateDirect(opaqueIndexBuffer.offset).order(ByteOrder.nativeOrder());
-            } else {
-                opaqueByteBuffer.clear();
-            }
-            opaqueByteBuffer.put(opaqueIndexBuffer.data, 0, opaqueIndexBuffer.offset);
-            opaqueByteBuffer.flip();
-            GlRenderer.setDepthLayer(depthLayer);
-            gl.glDrawElements(GL2.GL_TRIANGLES, opaqueIndexBuffer.offset / 4, GL2.GL_UNSIGNED_INT, opaqueByteBuffer);
-        }
-        if (blendIndexBuffer.offset == 0) {
-            return;
-        }
-        if (blendByteBuffer == null || blendByteBuffer.capacity() < blendIndexBuffer.offset) {
-            blendByteBuffer = ByteBuffer.allocateDirect(blendIndexBuffer.offset).order(ByteOrder.nativeOrder());
-        } else {
-            blendByteBuffer.clear();
-        }
-        blendByteBuffer.put(blendIndexBuffer.data, 0, blendIndexBuffer.offset);
-        blendByteBuffer.flip();
-        GlRenderer.setDepthLayer(depthLayer - 100.0F);
-        GlRenderer.disableDepthMask();
-        gl.glDrawElements(GL2.GL_TRIANGLES, blendIndexBuffer.offset / 4, GL2.GL_UNSIGNED_INT, blendByteBuffer);
-        GlRenderer.enableDepthMask();
+    if ((GlTile::opaqueIndexBuffer == nullptr) || (GlTile::opaqueIndexBuffer->data.length() < this->opaqueIndexCount * 4)) {
+        GlTile::opaqueIndexBuffer = jvm::jnew<Buffer>(this->opaqueIndexCount * 4);
+    } else {
+        GlTile::opaqueIndexBuffer->offset = 0;
     }
-    */
+    if ((GlTile::blendIndexBuffer == nullptr) || (GlTile::blendIndexBuffer->data.length() < this->blendIndexCount * 4)) {
+        GlTile::blendIndexBuffer = jvm::jnew<Buffer>(this->blendIndexCount * 4);
+    } else {
+        GlTile::blendIndexBuffer->offset = 0;
+    }
+    jint f = 0;
+    jvm::Ref<Tile> tile;
+    jvm::Ref<Buffer> targetBuffer;
+    jvm::JArray<jint> vertexIndices;
+    jvm::JArray<jint> blendIndices;
+    jint j = 0;
+    jint v = 0;
+    if (GlRenderer::bigEndian) {
+        for (f = 0; f < this->faceCount; f++) {
+            tile = tiles[this->facePlane[f]][this->faceTileX[f]][this->faceTileY[f]];
+            if (tile != nullptr && tile->visible) {
+                vertexIndices = this->faceVertexIndices[f];
+                if (this->blend) {
+                    blendIndices = this->faceBlendIndices[f];
+                    if (blendIndices != nullptr) {
+                        for (j = 0; j < blendIndices.length(); j++) {
+                            GlTile::blendIndexBuffer->p4(blendIndices[j]);
+                        }
+                    }
+                    targetBuffer = this->faceBlend[f] ? GlTile::blendIndexBuffer : GlTile::opaqueIndexBuffer;
+                } else {
+                    targetBuffer = GlTile::opaqueIndexBuffer;
+                }
+                for (v = 1; v < vertexIndices.length() - 1; v++) {
+                    targetBuffer->p4(vertexIndices[0]);
+                    targetBuffer->p4(vertexIndices[v]);
+                    targetBuffer->p4(vertexIndices[v + 1]);
+                }
+            }
+        }
+    } else {
+        for (f = 0; f < this->faceCount; f++) {
+            tile = tiles[this->facePlane[f]][this->faceTileX[f]][this->faceTileY[f]];
+            if (tile != nullptr && tile->visible) {
+                vertexIndices = this->faceVertexIndices[f];
+                if (this->blend) {
+                    blendIndices = this->faceBlendIndices[f];
+                    if (blendIndices != nullptr) {
+                        for (j = 0; j < blendIndices.length(); j++) {
+                            GlTile::blendIndexBuffer->ip4(blendIndices[j]);
+                        }
+                    }
+                    targetBuffer = this->faceBlend[f] ? GlTile::blendIndexBuffer : GlTile::opaqueIndexBuffer;
+                } else {
+                    targetBuffer = GlTile::opaqueIndexBuffer;
+                }
+                for (v = 1; v < vertexIndices.length() - 1; v++) {
+                    targetBuffer->ip4(vertexIndices[0]);
+                    targetBuffer->ip4(vertexIndices[v]);
+                    targetBuffer->ip4(vertexIndices[v + 1]);
+                }
+            }
+        }
+    }
+    if (GlTile::opaqueIndexBuffer->offset == 0 && GlTile::blendIndexBuffer->offset == 0) {
+        return;
+    }
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if ((this->texture == -1) || depthOnly) {
+        GlRenderer::setTextureId(-1);
+        MaterialManager::setMaterial(0, 0);
+    } else {
+        Rasteriser::textureProvider->bindTexture(this->texture);
+    }
+    jint stride = this->underwater ? 40 : 36;
+    if (this->vertexVbo == nullptr) {
+        if (GlRenderer::arbVboSupported) {
+            gl->glBindBuffer(34962, 0);
+        }
+        this->vertexByteBuffer->position(0);
+        gl->glVertexPointer(3, 5126, stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexByteBuffer));
+        this->vertexByteBuffer->position(12);
+        gl->glColorPointer(4, 5121, stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexByteBuffer));
+        if (Preferences::highDetailLighting) {
+            this->vertexByteBuffer->position(16);
+            gl->glNormalPointer(5126, stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexByteBuffer));
+        }
+        this->vertexByteBuffer->position(28);
+        gl->glTexCoordPointer(2, 5126, stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexByteBuffer));
+        if (this->underwater) {
+            gl->glClientActiveTexture(UnderwaterMaterialRenderer::getSecondaryTextureUnit());
+            this->vertexByteBuffer->position(36);
+            gl->glTexCoordPointer(1, 5126, stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexByteBuffer));
+            gl->glClientActiveTexture(33984);
+        }
+    } else {
+        this->vertexVbo->bindArray();
+        gl->glVertexPointer(3, 5126, stride, INT64_C(0));
+        gl->glColorPointer(4, 5121, stride, INT64_C(12));
+        if (Preferences::highDetailLighting) {
+            gl->glNormalPointer(5126, stride, INT64_C(16));
+        }
+        gl->glTexCoordPointer(2, 5126, stride, INT64_C(28));
+        if (this->underwater) {
+            gl->glClientActiveTexture(UnderwaterMaterialRenderer::getSecondaryTextureUnit());
+            gl->glTexCoordPointer(1, 5126, stride, INT64_C(36));
+            gl->glClientActiveTexture(33984);
+        }
+    }
+    if (GlRenderer::arbVboSupported) {
+        gl->glBindBuffer(34963, 0);
+    }
+    if (GlTile::opaqueIndexBuffer->offset != 0) {
+        if ((GlTile::opaqueByteBuffer == nullptr) || (GlTile::opaqueByteBuffer->capacity() < GlTile::opaqueIndexBuffer->offset)) {
+            GlTile::opaqueByteBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(GlTile::opaqueIndexBuffer->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        } else {
+            GlTile::opaqueByteBuffer->clear();
+        }
+        GlTile::opaqueByteBuffer->put(GlTile::opaqueIndexBuffer->data, 0, GlTile::opaqueIndexBuffer->offset);
+        GlTile::opaqueByteBuffer->flip();
+        GlRenderer::setDepthLayer(depthLayer);
+        gl->glDrawElements(4, GlTile::opaqueIndexBuffer->offset / 4, 5125, jvm::Ref<jext::java_nio_Buffer>(GlTile::opaqueByteBuffer));
+    }
+    if (GlTile::blendIndexBuffer->offset == 0) {
+        return;
+    }
+    if ((GlTile::blendByteBuffer == nullptr) || (GlTile::blendByteBuffer->capacity() < GlTile::blendIndexBuffer->offset)) {
+        GlTile::blendByteBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq2 = jext::java_nio_ByteBuffer::allocateDirect(GlTile::blendIndexBuffer->offset); return seq2->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+    } else {
+        GlTile::blendByteBuffer->clear();
+    }
+    GlTile::blendByteBuffer->put(GlTile::blendIndexBuffer->data, 0, GlTile::blendIndexBuffer->offset);
+    GlTile::blendByteBuffer->flip();
+    GlRenderer::setDepthLayer(depthLayer - 100.0f);
+    GlRenderer::disableDepthMask();
+    gl->glDrawElements(4, GlTile::blendIndexBuffer->offset / 4, 5125, jvm::Ref<jext::java_nio_Buffer>(GlTile::blendByteBuffer));
+    GlRenderer::enableDepthMask();
 }
 
 // client!hg.a (III[I[IZ)I

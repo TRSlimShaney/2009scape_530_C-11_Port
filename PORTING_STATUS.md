@@ -36,7 +36,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ChangeLocRequest | yes | 8/8 | yes |  |  |
 | CharUtils | yes | 8/8 | yes |  |  |
 | Chat | yes | 6/6 | yes |  |  |
-| Cheat | yes | 5/6 | yes |  |  |
+| Cheat | yes | 6/6 | yes |  |  |
 | ClanChat | yes | 5/5 | yes |  |  |
 | ClanMember | yes | 2/2 | yes |  |  |
 | ClientProt | yes | 8/8 | yes |  |  |
@@ -46,11 +46,11 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ColorImageCache | yes | 6/6 | yes |  |  |
 | ColorImageCacheEntry | yes | 2/2 | yes |  |  |
 | ColorUtils | yes | 12/12 | yes |  |  |
-| Component | yes | 17/18 | yes |  |  |
+| Component | yes | 18/18 | yes |  |  |
 | ComponentPointer | yes | 2/2 | yes |  |  |
 | CreateManager | yes | 6/6 | yes |  |  |
 | Cross | yes | 2/2 | yes |  |  |
-| Cs1ScriptRunner | yes | 16/17 | yes |  |  |
+| Cs1ScriptRunner | yes | 17/17 | yes |  |  |
 | CursorManager | yes | 1/5 | yes |  |  |
 | CursorType | yes | 5/5 | yes |  |  |
 | CursorTypeList | yes | 8/8 | yes |  |  |
@@ -58,7 +58,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | DeadClass | yes | 3/3 | yes |  |  |
 | DelayedStateChange | yes | 36/36 | yes |  |  |
 | DirectByteArray | yes | 4/4 | yes | yes |  |
-| DisplayMode | yes | 7/9 | yes |  |  |
+| DisplayMode | yes | 9/9 | yes |  |  |
 | Entity | yes | 5/5 | yes |  |  |
 | EnumStringEntry | yes | 2/2 | yes |  |  |
 | EnumType | yes | 11/11 | yes |  |  |
@@ -72,7 +72,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | FloTypeList | yes | 8/8 | yes |  |  |
 | FluType | yes | 5/5 | yes |  |  |
 | FluTypeList | yes | 8/8 | yes |  |  |
-| FogManager | yes | 13/18 | yes |  |  |
+| FogManager | yes | 18/18 | yes |  |  |
 | Font | yes | 31/31 | yes |  |  |
 | FontMetricsList | yes | 4/4 | yes |  |  |
 | Fonts | yes | 6/6 | yes |  |  |
@@ -83,21 +83,21 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | FullScreenManager | yes | 1/6 | yes |  |  |
 | GameCanvas | yes | 4/4 | yes |  |  |
 | GameShell | yes | 43/43 | yes |  |  |
-| GlAlphaSprite | yes | 3/4 | yes |  |  |
+| GlAlphaSprite | yes | 4/4 | yes |  |  |
 | GlBoundingBox | yes | 2/2 | yes |  |  |
 | GlBuffer | yes | 2/2 | yes |  |  |
-| GlCleaner | yes | 8/9 | yes |  |  |
-| GlFont | yes | 4/9 | yes |  |  |
-| GlIndexedSprite | yes | 2/8 | yes |  |  |
-| GlModel | yes | 56/61 | yes |  |  |
+| GlCleaner | yes | 9/9 | yes |  |  |
+| GlFont | yes | 9/9 | yes |  |  |
+| GlIndexedSprite | yes | 8/8 | yes |  |  |
+| GlModel | yes | 61/61 | yes |  |  |
 | GlModelRecoloring | yes | 2/2 | yes |  |  |
-| GlRaster | yes | 2/15 | yes |  |  |
-| GlRenderer | yes | 16/45 | yes |  |  |
-| GlSolidColorTexture | yes | 2/4 | yes |  |  |
-| GlSprite | yes | 3/19 | yes |  |  |
-| GlTexture | yes | 6/8 | yes |  |  |
-| GlTile | yes | 6/8 | yes |  |  |
-| GlVertexBufferObject | yes | 2/9 | yes |  |  |
+| GlRaster | yes | 15/15 | yes |  |  |
+| GlRenderer | yes | 40/45 | yes |  |  |
+| GlSolidColorTexture | yes | 4/4 | yes |  |  |
+| GlSprite | yes | 19/19 | yes |  |  |
+| GlTexture | yes | 8/8 | yes |  |  |
+| GlTile | yes | 8/8 | yes |  |  |
+| GlVertexBufferObject | yes | 9/9 | yes |  |  |
 | GlobalConfig | yes | 3/3 | yes |  |  |
 | GlobalJsonConfig | yes | 3/3 | yes |  |  |
 | GoSubFrame | yes | 2/2 | yes |  |  |
@@ -118,8 +118,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | IntHashTable | yes | 3/3 | yes | yes |  |
 | IntNode | yes | 3/3 | yes |  |  |
 | IntUtils | yes | 9/9 | yes |  |  |
-| InterfaceList | yes | 40/41 | yes |  |  |
-| Inv | yes | 14/15 | yes |  |  |
+| InterfaceList | yes | 41/41 | yes |  |  |
+| Inv | yes | 15/15 | yes |  |  |
 | InvType | yes | 4/4 | yes |  |  |
 | InvTypeList | yes | 5/5 | yes |  |  |
 | IsaacRandom | yes | 5/5 | yes | yes |  |
@@ -142,12 +142,12 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Keyboard | yes | 17/17 | yes |  |  |
 | LangUtils | yes | 4/4 | yes |  |  |
 | Light | yes | 8/8 | yes |  |  |
-| LightMesh | yes | 5/7 | yes |  |  |
+| LightMesh | yes | 7/7 | yes |  |  |
 | LightType | yes | 4/4 | yes |  |  |
 | LightTypeList | yes | 8/8 | yes |  |  |
-| LightingManager | yes | 16/20 | yes |  |  |
+| LightingManager | yes | 20/20 | yes |  |  |
 | LinkedList | yes | 10/10 | yes | yes |  |
-| LiquidMaterialRenderer | yes | 4/10 | yes |  |  |
+| LiquidMaterialRenderer | yes | 10/10 | yes |  |  |
 | LoadingBar | yes | 3/3 | yes |  |  |
 | LoadingBarAwt | yes | 4/4 | yes |  |  |
 | Loc | yes | 12/12 | yes |  |  |
@@ -164,7 +164,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MapElementList | yes | 7/7 | yes |  |  |
 | MapList | yes | 8/8 | yes |  |  |
 | MapMarker | yes | 2/2 | yes |  |  |
-| MaterialManager | yes | 10/14 | yes |  |  |
+| MaterialManager | yes | 14/14 | yes |  |  |
 | MaterialRenderer | yes | 1/1 | yes |  |  |
 | MathUtils | yes | 4/4 | yes |  |  |
 | MidiDecoder | yes | 19/19 | yes | sound530 |  |
@@ -176,7 +176,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MidiTrackState | yes | 2/2 | yes | sound530 |  |
 | MillisTimer | yes | 5/5 | yes |  |  |
 | MiniMap | yes | 12/12 | yes |  |  |
-| MiniMenu | yes | 25/26 | yes |  |  |
+| MiniMenu | yes | 26/26 | yes |  |  |
 | MixerListener | yes | 2/2 | yes |  |  |
 | MixerPcmStream | yes | 15/15 | yes |  |  |
 | Model | yes | 11/11 | yes |  |  |
@@ -184,7 +184,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MonochromeImageCacheEntry | yes | 2/2 | yes |  |  |
 | MonotonicClock | yes | 3/3 | yes |  |  |
 | Mouse | yes | 18/18 | yes |  |  |
-| MouseRecorder | yes | 2/3 | yes |  |  |
+| MouseRecorder | yes | 3/3 | yes |  |  |
 | MouseWheel | yes | 3/3 | yes |  |  |
 | MsiType | yes | 5/5 | yes |  |  |
 | MsiTypeList | yes | 8/8 | yes |  |  |
@@ -206,7 +206,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ParamType | yes | 5/5 | yes |  |  |
 | ParamTypeList | yes | 5/5 | yes |  |  |
 | ParticleNode | yes | 2/2 | yes |  |  |
-| ParticleSystem | yes | 5/6 | yes |  |  |
+| ParticleSystem | yes | 6/6 | yes |  |  |
 | PathFinder | yes | 8/8 | yes |  |  |
 | PathingEntity | yes | 14/14 | yes |  |  |
 | PcmResampler | yes | 6/6 | yes |  |  |
@@ -223,7 +223,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | PrivilegedRequest | yes | 2/2 | yes |  |  |
 | ProjAnim | yes | 8/8 | yes |  |  |
 | ProjAnimNode | yes | 2/2 | yes |  |  |
-| Protocol | yes | 29/30 | yes |  |  |
+| Protocol | yes | 30/30 | yes |  |  |
 | QuickChatCatType | yes | 8/8 | yes |  |  |
 | QuickChatCatTypeList | yes | 5/5 | yes |  |  |
 | QuickChatCommandDecoder | yes | 1/1 | yes |  |  |
@@ -238,9 +238,9 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | ReflectionCheck | yes | 4/7 | yes |  |  |
 | RidgedNoiseGenerator | yes | 6/6 | yes |  |  |
 | RidgedNoiseTexture | yes | 4/4 | yes |  |  |
-| SceneGraph | yes | 78/81 | yes |  |  |
+| SceneGraph | yes | 81/81 | yes |  |  |
 | Scenery | yes | 2/2 | yes |  |  |
-| ScriptRunner | yes | 35/38 | yes |  |  |
+| ScriptRunner | yes | 36/38 | yes |  |  |
 | SecondaryHashTable | yes | 2/2 | yes |  |  |
 | SecondaryLinkedList | yes | 9/9 | yes | yes |  |
 | SecondaryNode | yes | 3/3 | yes | yes |  |
@@ -248,8 +248,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SeqTypeList | yes | 11/11 | yes |  |  |
 | ServerActiveProperties | yes | 13/13 | yes |  |  |
 | ServerProt | yes | 2/2 | yes |  |  |
-| Shadow | yes | 2/6 | yes |  |  |
-| ShadowManager | yes | 18/19 | yes |  |  |
+| Shadow | yes | 6/6 | yes |  |  |
+| ShadowManager | yes | 19/19 | yes |  |  |
 | ShadowModelList | yes | 7/7 | yes |  |  |
 | ShapedTile | yes | 3/3 | yes |  |  |
 | SignLink | yes | 26/26 | yes |  |  |
@@ -269,7 +269,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SoundBank | yes | 6/6 | yes | sound530 |  |
 | SoundPcmStream | yes | 49/49 | yes |  |  |
 | SoundPlayer | yes | 7/7 | yes |  |  |
-| SpecularMaterialRenderer | yes | 2/8 | yes |  |  |
+| SpecularMaterialRenderer | yes | 8/8 | yes |  |  |
 | SpotAnim | yes | 7/7 | yes |  |  |
 | SpotAnimNode | yes | 2/2 | yes |  |  |
 | SpotAnimType | yes | 5/5 | yes |  |  |
@@ -342,7 +342,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | TitleScreen | yes | 8/8 | yes |  |  |
 | TracingException | yes | 8/8 | yes |  |  |
 | TriangleNormal | yes | 2/2 | yes |  |  |
-| UnderwaterMaterialRenderer | yes | 3/11 | yes |  |  |
+| UnderwaterMaterialRenderer | yes | 11/11 | yes |  |  |
 | UnlitMaterialRenderer | yes | 6/6 | yes |  |  |
 | VarbitType | yes | 4/4 | yes |  |  |
 | VarbitTypeList | yes | 10/10 | yes |  |  |
@@ -358,8 +358,8 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | VorbisSound | yes | 12/12 | yes | sound530 |  |
 | Wall | yes | 2/2 | yes |  |  |
 | WallDecor | yes | 2/2 | yes |  |  |
-| WaterMaterialRenderer | yes | 6/11 | yes |  |  |
-| WaterfallMaterialRenderer | yes | 3/7 | yes |  |  |
+| WaterMaterialRenderer | yes | 11/11 | yes |  |  |
+| WaterfallMaterialRenderer | yes | 7/7 | yes |  |  |
 | WordPack | yes | 5/5 | yes |  |  |
 | World | yes | 3/3 | yes |  |  |
 | WorldInfo | yes | 2/2 | yes |  |  |
@@ -407,6 +407,22 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   that went out of scope nulled the note's fields instead of dropping a reference. That was the
   login-music `NullPointerException` and the `MidiDecoder` index -1 that followed. They are now
   `jvmRetainRef`/`jvmReleaseRef`/`jvmUnretainRef`/`jvmRefCount`.
+- JOGL binding (PORTING_PLAN.md 4.7): `src/platform/jgl.{h,cpp}` define `jext::com_jogamp_opengl_GL2`
+  with the 105 GL2 methods the client calls, keeping JOGL's Java signatures (array+offset -> pointer,
+  `java.nio` buffer -> address of its position, `long` -> pointer-sized offset); entry points come
+  from `SDL_GL_GetProcAddress`. Generated by `tools/jogl/gen_jogl.py` from `tools/jogl/gl2-methods.txt`
+  (bytecode descriptors) and `gl2-constants.txt` (values read from the JOGL jar), which also writes
+  the JOGL block of `jdk-api.txt`; `tools/jogl/extract.sh` rebuilds the inputs. `java.nio.Buffer`,
+  `IntBuffer` and `FloatBuffer` exist in `jvm/jdk.h`. This translated ~130 HD bodies and the main
+  scene draw (`SceneGraph.setShapedTile`, misnamed by the deob), which SD needs as well.
+  Java finalizers of the Gl* resource classes run from their destructors.
+- **Next (HD):** context bring-up is still hand-port work: `GlRenderer.init`, `swapBuffers`, `quit`,
+  `createAndDestroyContext`, `checkContext` (JOGL GLProfile/GLDrawable/GLContext/JAWTWindow). The
+  plan is an SDL GL context on the game window, current on the game thread, with the SDL_Renderer
+  SD presenter stepping aside while HD is on. Nothing in HD has run yet.
+- **Next (SD):** an SD scene oracle (render a fixed map region with `SceneGraph`/`Rasteriser` in Java
+  and C++, compare pixels) to exercise `setShapedTile` and the software model renderer, since a live
+  world needs a game server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

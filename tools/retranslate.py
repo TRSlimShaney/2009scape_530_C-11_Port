@@ -5,7 +5,8 @@
 Runs tools/java2cpp into a temporary tree (translating everything) and, for each function of
 src/rt4/<Class>.cpp whose body is still RT4_NOT_PORTED, copies the freshly translated body when
 the translator managed it. Hand-written bodies are never touched. Includes the new bodies need are
-added to the file's include list.
+added to the file's include list. The always-generated files (src/rt4/gen, the java2cpp report and
+renames.tsv) are replaced with the fresh ones.
 """
 import os
 import re
@@ -41,6 +42,13 @@ def main():
                os.path.join("java_src", "rt4-client-master", "signlink", "src", "main", "java", "rt4"),
                tmp, "--force", "--translate-all"]
         subprocess.run(cmd, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        # java2cpp always rewrites these; they follow the API table and provided.txt
+        for rel in (os.path.join("rt4", "gen", "JavaExternals.h"), os.path.join("rt4", "gen", "StaticInit.cpp")):
+            shutil.copyfile(os.path.join(tmp, rel), os.path.join(ROOT, "src", rel))
+        for name in ("report.md", "renames.tsv"):
+            src = os.path.join(tmp, "report", name)
+            if os.path.exists(src):
+                shutil.copyfile(src, os.path.join(ROOT, "tools", "java2cpp", name))
         classes = args
         if args == ["--all"]:
             classes = [f[:-4] for f in os.listdir(os.path.join(ROOT, "src", "rt4")) if f.endswith(".cpp")]

@@ -152,27 +152,22 @@ void LightMesh::allocate() {
 
 // client!fj.c ()V
 void LightMesh::draw() {
-    RT4_NOT_PORTED("LightMesh.draw()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        if (GlRenderer.arbVboSupported) {
-            this.vertexVbo.bindArray();
-            gl.glInterleavedArrays(GL2.GL_C4UB_V3F, 16, 0L);
-            GlRenderer.normalArrayEnabled = false;
-            this.indexVbo.bindElementArray();
-            gl.glDrawElements(GL2.GL_TRIANGLES, this.indexCount, GL2.GL_UNSIGNED_INT, 0L);
-            return;
-        }
-        if (GlRenderer.arbVboSupported) {
-            gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, 0);
-            gl.glBindBuffer(GL2.GL_ELEMENT_ARRAY_BUFFER, 0);
-        }
-        gl.glInterleavedArrays(GL2.GL_C4UB_V3F, 16, this.vertexBuffer);
-        GlRenderer.normalArrayEnabled = false;
-        gl.glDrawElements(GL2.GL_TRIANGLES, this.indexCount, GL2.GL_UNSIGNED_INT, this.indexBuffer);
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if (GlRenderer::arbVboSupported) {
+        this->vertexVbo->bindArray();
+        gl->glInterleavedArrays(10787, 16, INT64_C(0));
+        GlRenderer::normalArrayEnabled = false;
+        this->indexVbo->bindElementArray();
+        gl->glDrawElements(4, this->indexCount, 5125, INT64_C(0));
+        return;
     }
-    */
+    if (GlRenderer::arbVboSupported) {
+        gl->glBindBuffer(34962, 0);
+        gl->glBindBuffer(34963, 0);
+    }
+    gl->glInterleavedArrays(10787, 16, jvm::Ref<jext::java_nio_Buffer>(this->vertexBuffer));
+    GlRenderer::normalArrayEnabled = false;
+    gl->glDrawElements(4, this->indexCount, 5125, jvm::Ref<jext::java_nio_Buffer>(this->indexBuffer));
 }
 
 // client!fj.a ([I)V

@@ -56,160 +56,135 @@ void WaterMaterialRenderer::setUnderwaterColor(jint color) {
 
 // client!pd.d ()V
 void WaterMaterialRenderer::createAlphaTexture() {
-    RT4_NOT_PORTED("WaterMaterialRenderer.createAlphaTexture()");
-    /* Java:
-    {
-        byte[] alphaData = new byte[]{0, -1};
-        GL2 gl = GlRenderer.gl;
-        int[] texIds = new int[1];
-        gl.glGenTextures(1, texIds, 0);
-        gl.glBindTexture(GL2.GL_TEXTURE_1D, texIds[0]);
-        gl.glTexImage1D(GL2.GL_TEXTURE_1D, 0, GL2.GL_ALPHA, 2, 0, GL2.GL_ALPHA, GL2.GL_UNSIGNED_BYTE, ByteBuffer.wrap(alphaData));
-        gl.glTexParameteri(GL2.GL_TEXTURE_1D, GL2.GL_TEXTURE_MIN_FILTER, GL2.GL_LINEAR);
-        gl.glTexParameteri(GL2.GL_TEXTURE_1D, GL2.GL_TEXTURE_MAG_FILTER, GL2.GL_LINEAR);
-        gl.glTexParameteri(GL2.GL_TEXTURE_1D, GL2.GL_TEXTURE_WRAP_S, GL2.GL_CLAMP_TO_EDGE);
-        this.alphaTextureId = texIds[0];
-    }
-    */
+    jvm::JArray<jbyte> alphaData = jvm::JArray<jbyte>{(jbyte)0, (jbyte)-1};
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jvm::JArray<jint> texIds = jvm::JArray<jint>(1);
+    gl->glGenTextures(1, texIds, 0);
+    gl->glBindTexture(3552, texIds[0]);
+    gl->glTexImage1D(3552, 0, 6406, 2, 0, 6406, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(alphaData)));
+    gl->glTexParameteri(3552, 10241, 9729);
+    gl->glTexParameteri(3552, 10240, 9729);
+    gl->glTexParameteri(3552, 10242, 33071);
+    this->alphaTextureId = texIds[0];
 }
 
 // client!pd.f ()V
 void WaterMaterialRenderer::initDisplayLists() {
-    RT4_NOT_PORTED("WaterMaterialRenderer.initDisplayLists()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        this.displayListId = gl.glGenLists(2);
-        gl.glNewList(this.displayListId, GL2.GL_COMPILE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_OPERAND0_RGB, GL2.GL_SRC_COLOR);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC1_RGB, GL2.GL_CONSTANT);
-        gl.glTexEnvf(GL2.GL_TEXTURE_ENV, GL2.GL_RGB_SCALE, 2.0F);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2GL3.GL_SRC1_ALPHA, GL2.GL_CONSTANT);
-        gl.glTexGeni(GL2.GL_S, GL2.GL_TEXTURE_GEN_MODE, GL2.GL_OBJECT_LINEAR);
-        gl.glTexGeni(GL2.GL_T, GL2.GL_TEXTURE_GEN_MODE, GL2.GL_OBJECT_LINEAR);
-        gl.glTexGenfv(GL2.GL_S, GL2.GL_OBJECT_PLANE, new float[]{9.765625E-4F, 0.0F, 0.0F, 0.0F}, 0);
-        gl.glTexGenfv(GL2.GL_T, GL2.GL_OBJECT_PLANE, new float[]{0.0F, 0.0F, 9.765625E-4F, 0.0F}, 0);
-        gl.glEnable(GL2.GL_TEXTURE_GEN_S);
-        gl.glEnable(GL2.GL_TEXTURE_GEN_T);
-        if (MaterialManager.allows3DTextureMapping) {
-            gl.glBindTexture(GL2.GL_TEXTURE_3D, MaterialManager.texture3D);
-            gl.glTexGeni(GL2.GL_R, GL2.GL_TEXTURE_GEN_MODE, GL2.GL_OBJECT_LINEAR);
-            gl.glTexGeni(GL2.GL_Q, GL2.GL_TEXTURE_GEN_MODE, GL2.GL_OBJECT_LINEAR);
-            gl.glTexGenfv(GL2.GL_Q, GL2.GL_OBJECT_PLANE, new float[]{0.0F, 0.0F, 0.0F, 1.0F}, 0);
-            gl.glEnable(GL2.GL_TEXTURE_GEN_R);
-            gl.glEnable(GL2.GL_TEXTURE_GEN_Q);
-            gl.glEnable(GL2.GL_TEXTURE_3D);
-        }
-        gl.glActiveTexture(GL2.GL_TEXTURE1);
-        gl.glEnable(GL2.GL_TEXTURE_1D);
-        gl.glBindTexture(GL2.GL_TEXTURE_1D, this.alphaTextureId);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_COMBINE_RGB, GL2.GL_INTERPOLATE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC0_RGB, GL2.GL_CONSTANT);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC2_RGB, GL2.GL_TEXTURE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_COMBINE_ALPHA, GL2.GL_INTERPOLATE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC0_ALPHA, GL2.GL_CONSTANT);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC2_ALPHA, GL2.GL_TEXTURE);
-        gl.glEnable(GL2.GL_TEXTURE_GEN_S);
-        gl.glTexGeni(GL2.GL_S, GL2.GL_TEXTURE_GEN_MODE, GL2.GL_EYE_LINEAR);
-        gl.glPushMatrix();
-        gl.glLoadIdentity();
-        gl.glEndList();
-        gl.glNewList(this.displayListId + 1, GL2.GL_COMPILE);
-        gl.glActiveTexture(GL2.GL_TEXTURE1);
-        gl.glDisable(GL2.GL_TEXTURE_1D);
-        gl.glDisable(GL2.GL_TEXTURE_GEN_S);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_COMBINE_RGB, GL2.GL_MODULATE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC0_RGB, GL2.GL_TEXTURE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC2_RGB, GL2.GL_CONSTANT);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_COMBINE_ALPHA, GL2.GL_MODULATE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC0_ALPHA, GL2.GL_TEXTURE);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC2_ALPHA, GL2.GL_CONSTANT);
-        gl.glActiveTexture(GL2.GL_TEXTURE0);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_OPERAND0_RGB, GL2.GL_SRC_COLOR);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_SRC1_RGB, GL2.GL_PREVIOUS);
-        gl.glTexEnvf(GL2.GL_TEXTURE_ENV, GL2.GL_RGB_SCALE, 1.0F);
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2GL3.GL_SRC1_ALPHA, GL2.GL_PREVIOUS);
-        gl.glDisable(GL2.GL_TEXTURE_GEN_S);
-        gl.glDisable(GL2.GL_TEXTURE_GEN_T);
-        if (MaterialManager.allows3DTextureMapping) {
-            gl.glDisable(GL2.GL_TEXTURE_GEN_R);
-            gl.glDisable(GL2.GL_TEXTURE_GEN_Q);
-            gl.glDisable(GL2.GL_TEXTURE_3D);
-        }
-        gl.glEndList();
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    this->displayListId = gl->glGenLists(2);
+    gl->glNewList(this->displayListId, 4864);
+    gl->glTexEnvi(8960, 34192, 768);
+    gl->glTexEnvi(8960, 34177, 34166);
+    gl->glTexEnvf(8960, 34163, 2.0f);
+    gl->glTexEnvi(8960, 34185, 34166);
+    gl->glTexGeni(8192, 9472, 9217);
+    gl->glTexGeni(8193, 9472, 9217);
+    gl->glTexGenfv(8192, 9473, jvm::JArray<jfloat>{9.765625E-4f, 0.0f, 0.0f, 0.0f}, 0);
+    gl->glTexGenfv(8193, 9473, jvm::JArray<jfloat>{0.0f, 0.0f, 9.765625E-4f, 0.0f}, 0);
+    gl->glEnable(3168);
+    gl->glEnable(3169);
+    if (MaterialManager::allows3DTextureMapping) {
+        gl->glBindTexture(32879, MaterialManager::texture3D);
+        gl->glTexGeni(8194, 9472, 9217);
+        gl->glTexGeni(8195, 9472, 9217);
+        gl->glTexGenfv(8195, 9473, jvm::JArray<jfloat>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glEnable(3170);
+        gl->glEnable(3171);
+        gl->glEnable(32879);
     }
-    */
+    gl->glActiveTexture(33985);
+    gl->glEnable(3552);
+    gl->glBindTexture(3552, this->alphaTextureId);
+    gl->glTexEnvi(8960, 34161, 34165);
+    gl->glTexEnvi(8960, 34176, 34166);
+    gl->glTexEnvi(8960, 34178, 5890);
+    gl->glTexEnvi(8960, 34162, 34165);
+    gl->glTexEnvi(8960, 34184, 34166);
+    gl->glTexEnvi(8960, 34186, 5890);
+    gl->glEnable(3168);
+    gl->glTexGeni(8192, 9472, 9216);
+    gl->glPushMatrix();
+    gl->glLoadIdentity();
+    gl->glEndList();
+    gl->glNewList(this->displayListId + 1, 4864);
+    gl->glActiveTexture(33985);
+    gl->glDisable(3552);
+    gl->glDisable(3168);
+    gl->glTexEnvi(8960, 34161, 8448);
+    gl->glTexEnvi(8960, 34176, 5890);
+    gl->glTexEnvi(8960, 34178, 34166);
+    gl->glTexEnvi(8960, 34162, 8448);
+    gl->glTexEnvi(8960, 34184, 5890);
+    gl->glTexEnvi(8960, 34186, 34166);
+    gl->glActiveTexture(33984);
+    gl->glTexEnvi(8960, 34192, 768);
+    gl->glTexEnvi(8960, 34177, 34168);
+    gl->glTexEnvf(8960, 34163, 1.0f);
+    gl->glTexEnvi(8960, 34185, 34168);
+    gl->glDisable(3168);
+    gl->glDisable(3169);
+    if (MaterialManager::allows3DTextureMapping) {
+        gl->glDisable(3170);
+        gl->glDisable(3171);
+        gl->glDisable(32879);
+    }
+    gl->glEndList();
 }
 
 // client!pd.a ()V
 void WaterMaterialRenderer::unbind() {
-    RT4_NOT_PORTED("WaterMaterialRenderer.unbind()");
-    /* Java:
-    {
-        GlRenderer.gl.glCallList(this.displayListId + 1);
-    }
-    */
+    GlRenderer::gl->glCallList(this->displayListId + 1);
 }
 
 // client!pd.a (I)V
 void WaterMaterialRenderer::setArgument(jint flags) {
-    RT4_NOT_PORTED("WaterMaterialRenderer.setArgument(int)");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glActiveTexture(GL2.GL_TEXTURE1);
-        gl.glTexEnvfv(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_COLOR, waterColor, 0);
-        gl.glActiveTexture(GL2.GL_TEXTURE0);
-        if ((flags & 0x1) == 1) {
-            if (!MaterialManager.allows3DTextureMapping) {
-                GlRenderer.setTextureId(MaterialManager.noise2DTextures[GlRenderer.animationClock * 64 / 100 % 64]);
-            } else if (this.lastAnimationClock != GlRenderer.animationClock) {
-                this.texGenParams[0] = 0.0F;
-                this.texGenParams[1] = 0.0F;
-                this.texGenParams[2] = 0.0F;
-                this.texGenParams[3] = (float) GlRenderer.animationClock * 0.005F;
-                gl.glTexGenfv(GL2.GL_R, GL2.GL_OBJECT_PLANE, this.texGenParams, 0);
-                this.lastAnimationClock = GlRenderer.animationClock;
-            }
-        } else if (MaterialManager.allows3DTextureMapping) {
-            this.texGenParams[0] = 0.0F;
-            this.texGenParams[1] = 0.0F;
-            this.texGenParams[2] = 0.0F;
-            this.texGenParams[3] = 0.0F;
-            gl.glTexGenfv(GL2.GL_R, GL2.GL_OBJECT_PLANE, this.texGenParams, 0);
-        } else {
-            GlRenderer.setTextureId(MaterialManager.noise2DTextures[0]);
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glActiveTexture(33985);
+    gl->glTexEnvfv(8960, 8705, WaterMaterialRenderer::waterColor, 0);
+    gl->glActiveTexture(33984);
+    if ((flags & 0x1) == 1) {
+        if (!MaterialManager::allows3DTextureMapping) {
+            GlRenderer::setTextureId(MaterialManager::noise2DTextures[GlRenderer::animationClock * 64 / 100 % 64]);
+        } else if (this->lastAnimationClock != GlRenderer::animationClock) {
+            this->texGenParams[0] = 0.0f;
+            this->texGenParams[1] = 0.0f;
+            this->texGenParams[2] = 0.0f;
+            this->texGenParams[3] = (jfloat)GlRenderer::animationClock * 0.005f;
+            gl->glTexGenfv(8194, 9473, this->texGenParams, 0);
+            this->lastAnimationClock = GlRenderer::animationClock;
         }
+    } else if (MaterialManager::allows3DTextureMapping) {
+        this->texGenParams[0] = 0.0f;
+        this->texGenParams[1] = 0.0f;
+        this->texGenParams[2] = 0.0f;
+        this->texGenParams[3] = 0.0f;
+        gl->glTexGenfv(8194, 9473, this->texGenParams, 0);
+    } else {
+        GlRenderer::setTextureId(MaterialManager::noise2DTextures[0]);
     }
-    */
 }
 
 // client!pd.b ()V
 void WaterMaterialRenderer::bind() {
-    RT4_NOT_PORTED("WaterMaterialRenderer.bind()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        GlRenderer.setTextureCombineRgbMode(2);
-        GlRenderer.setTextureCombineAlphaMode(2);
-        GlRenderer.resetTextureMatrix();
-        gl.glCallList(this.displayListId);
-        float nearDist = 2662.4001F;
-        nearDist += (float) (MaterialManager.cameraPitch - 128) * 0.5F;
-        float max = (float) GlobalConfig.VIEW_DISTANCE - GlobalConfig.VIEW_FADE_DISTANCE;
-        if (nearDist >= max) {
-            nearDist = max - 1.0f;
-        }
-        this.texGenParams[0] = 0.0F;
-        this.texGenParams[1] = 0.0F;
-        this.texGenParams[2] = 1.0F / (nearDist - max);
-        this.texGenParams[3] = nearDist / (nearDist - max);
-        gl.glTexGenfv(GL2.GL_S, GL2.GL_EYE_PLANE, this.texGenParams, 0);
-        gl.glPopMatrix();
-        gl.glActiveTexture(GL2.GL_TEXTURE0);
-        gl.glTexEnvfv(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_COLOR, waterSpecularColor, 0);
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    GlRenderer::setTextureCombineRgbMode(2);
+    GlRenderer::setTextureCombineAlphaMode(2);
+    GlRenderer::resetTextureMatrix();
+    gl->glCallList(this->displayListId);
+    jfloat nearDist = 2662.4001f;
+    nearDist += (jfloat)(MaterialManager::cameraPitch - 128) * 0.5f;
+    jfloat max_ = (jfloat)GlobalConfig::VIEW_DISTANCE - GlobalConfig::VIEW_FADE_DISTANCE;
+    if (nearDist >= max_) {
+        nearDist = max_ - 1.0f;
     }
-    */
+    this->texGenParams[0] = 0.0f;
+    this->texGenParams[1] = 0.0f;
+    this->texGenParams[2] = 1.0f / (nearDist - max_);
+    this->texGenParams[3] = nearDist / (nearDist - max_);
+    gl->glTexGenfv(8192, 9474, this->texGenParams, 0);
+    gl->glPopMatrix();
+    gl->glActiveTexture(33984);
+    gl->glTexEnvfv(8960, 8705, WaterMaterialRenderer::waterSpecularColor, 0);
 }
 
 // client!pd.c ()I

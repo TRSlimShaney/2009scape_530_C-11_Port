@@ -29,42 +29,37 @@ GlAlphaSprite::~GlAlphaSprite() {
 
 // client!el.a ([I)V
 void GlAlphaSprite::uploadPixels(jvm::JArray<jint> pixels) {
-    RT4_NOT_PORTED("GlAlphaSprite.uploadPixels(int[])");
-    /* Java:
-    {
-        this.powerOfTwoWidth = IntUtils.clp2(this.width);
-        this.powerOfTwoHeight = IntUtils.clp2(this.height);
-        byte[] rgba = new byte[this.powerOfTwoWidth * this.powerOfTwoHeight * 4];
-        int destIdx = 0;
-        int srcIdx = 0;
-        int rowPad = (this.powerOfTwoWidth - this.width) * 4;
-        for (int y = 0; y < this.height; y++) {
-            for (int x = 0; x < this.width; x++) {
-                int pixel = pixels[srcIdx++];
-                if (pixel == 0) {
-                    destIdx += 4;
-                } else {
-                    rgba[destIdx++] = (byte) (pixel >> 16);
-                    rgba[destIdx++] = (byte) (pixel >> 8);
-                    rgba[destIdx++] = (byte) pixel;
-                    rgba[destIdx++] = (byte) (pixel >> 24);
-                }
+    this->powerOfTwoWidth = IntUtils::clp2(this->width);
+    this->powerOfTwoHeight = IntUtils::clp2(this->height);
+    jvm::JArray<jbyte> rgba = jvm::JArray<jbyte>(this->powerOfTwoWidth * this->powerOfTwoHeight * 4);
+    jint destIdx = 0;
+    jint srcIdx = 0;
+    jint rowPad = (this->powerOfTwoWidth - this->width) * 4;
+    for (jint y = 0; y < this->height; y++) {
+        for (jint x = 0; x < this->width; x++) {
+            jint pixel = pixels[srcIdx++];
+            if (pixel == 0) {
+                destIdx += 4;
+            } else {
+                rgba[destIdx++] = (jbyte)(pixel >> 16);
+                rgba[destIdx++] = (jbyte)(pixel >> 8);
+                rgba[destIdx++] = (jbyte)pixel;
+                rgba[destIdx++] = (jbyte)(pixel >> 24);
             }
-            destIdx += rowPad;
         }
-        ByteBuffer buf = ByteBuffer.wrap(rgba);
-        GL2 gl = GlRenderer.gl;
-        if (this.textureId == -1) {
-            int[] texId = new int[1];
-            gl.glGenTextures(1, texId, 0);
-            this.textureId = texId[0];
-        }
-        GlRenderer.setTextureId(this.textureId);
-        gl.glTexImage2D(GL2.GL_TEXTURE_2D, 0, GL2.GL_RGBA, this.powerOfTwoWidth, this.powerOfTwoHeight, 0, GL2.GL_RGBA, GL2.GL_UNSIGNED_BYTE, buf);
-        GlCleaner.onCard2d += buf.limit() - this.textureDataSize;
-        this.textureDataSize = buf.limit();
+        destIdx += rowPad;
     }
-    */
+    jvm::Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if (this->textureId == -1) {
+        jvm::JArray<jint> texId = jvm::JArray<jint>(1);
+        gl->glGenTextures(1, texId, 0);
+        this->textureId = texId[0];
+    }
+    GlRenderer::setTextureId(this->textureId);
+    gl->glTexImage2D(3553, 0, 6408, this->powerOfTwoWidth, this->powerOfTwoHeight, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(buf));
+    GlCleaner::onCard2d += buf->limit() - this->textureDataSize;
+    this->textureDataSize = buf->limit();
 }
 
 

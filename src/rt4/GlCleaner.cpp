@@ -79,66 +79,61 @@ void GlCleaner::deleteBuffer(jint id, jint size, jint context) {
 
 // client!fa.c ()V
 void GlCleaner::process() {
-    // synchronized: JSYNCHRONIZED(classMonitor);
-    RT4_NOT_PORTED("GlCleaner.process()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        int count = 0;
-        while (true) {
-            IntNode node = (IntNode) pendingBufferDeletes.removeHead();
-            if (node == null) {
-                if (count > 0) {
-                    gl.glDeleteBuffers(count, deleteIdBatch, 0);
-                    count = 0;
-                }
-                while (true) {
-                    node = (IntNode) pendingTexture2dDeletes.removeHead();
-                    if (node == null) {
-                        while (true) {
-                            node = (IntNode) pendingTextureDeletes.removeHead();
-                            if (node == null) {
-                                if (count > 0) {
-                                    gl.glDeleteTextures(count, deleteIdBatch, 0);
-                                }
-                                while (true) {
-                                    node = (IntNode) pendingListDeletes.removeHead();
-                                    if (node == null) {
-                                        if (onCardGeometry + onCard2d + onCardTexture > 100663296 && MonotonicClock.currentTimeMillis() > lastGcTime + 60000L) {
-                                            System.gc();
-                                            lastGcTime = MonotonicClock.currentTimeMillis();
-                                        }
-                                        return;
-                                    }
-                                    int listId = (int) node.key;
-                                    gl.glDeleteLists(listId, 1);
-                                }
-                            }
-                            deleteIdBatch[count++] = (int) node.key;
-                            onCardTexture -= node.value;
-                            if (count == 1000) {
-                                gl.glDeleteTextures(count, deleteIdBatch, 0);
-                                count = 0;
-                            }
-                        }
-                    }
-                    deleteIdBatch[count++] = (int) node.key;
-                    onCard2d -= node.value;
-                    if (count == 1000) {
-                        gl.glDeleteTextures(count, deleteIdBatch, 0);
-                        count = 0;
-                    }
-                }
-            }
-            deleteIdBatch[count++] = (int) node.key;
-            onCardGeometry -= node.value;
-            if (count == 1000) {
-                gl.glDeleteBuffers(count, deleteIdBatch, 0);
+    JSYNCHRONIZED(classMonitor);
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jint count = 0;
+    while (true) {
+        jvm::Ref<IntNode> node = jvm::jcast<IntNode>(GlCleaner::pendingBufferDeletes->removeHead());
+        if (node == nullptr) {
+            if (count > 0) {
+                gl->glDeleteBuffers(count, GlCleaner::deleteIdBatch, 0);
                 count = 0;
             }
+            while (true) {
+                node = jvm::jcast<IntNode>(GlCleaner::pendingTexture2dDeletes->removeHead());
+                if (node == nullptr) {
+                    while (true) {
+                        node = jvm::jcast<IntNode>(GlCleaner::pendingTextureDeletes->removeHead());
+                        if (node == nullptr) {
+                            if (count > 0) {
+                                gl->glDeleteTextures(count, GlCleaner::deleteIdBatch, 0);
+                            }
+                            while (true) {
+                                node = jvm::jcast<IntNode>(GlCleaner::pendingListDeletes->removeHead());
+                                if (node == nullptr) {
+                                    if (GlCleaner::onCardGeometry + GlCleaner::onCard2d + GlCleaner::onCardTexture > 100663296 && MonotonicClock::currentTimeMillis() > GlCleaner::lastGcTime + INT64_C(60000)) {
+                                        (void)0;
+                                        GlCleaner::lastGcTime = MonotonicClock::currentTimeMillis();
+                                    }
+                                    return;
+                                }
+                                jint listId = (jint)node->key;
+                                gl->glDeleteLists(listId, 1);
+                            }
+                        }
+                        GlCleaner::deleteIdBatch[count++] = (jint)node->key;
+                        GlCleaner::onCardTexture -= node->value;
+                        if (count == 1000) {
+                            gl->glDeleteTextures(count, GlCleaner::deleteIdBatch, 0);
+                            count = 0;
+                        }
+                    }
+                }
+                GlCleaner::deleteIdBatch[count++] = (jint)node->key;
+                GlCleaner::onCard2d -= node->value;
+                if (count == 1000) {
+                    gl->glDeleteTextures(count, GlCleaner::deleteIdBatch, 0);
+                    count = 0;
+                }
+            }
+        }
+        GlCleaner::deleteIdBatch[count++] = (jint)node->key;
+        GlCleaner::onCardGeometry -= node->value;
+        if (count == 1000) {
+            gl->glDeleteBuffers(count, GlCleaner::deleteIdBatch, 0);
+            count = 0;
         }
     }
-    */
 }
 
 // client!fa.c (III)V

@@ -69,6 +69,7 @@ RT4_DECLARE_EXCEPTION(EOFException, IOException)
 RT4_DECLARE_EXCEPTION(InterruptedException, Exception)
 RT4_DECLARE_EXCEPTION(DataFormatException, Exception)
 RT4_DECLARE_EXCEPTION(BufferOverflowException, RuntimeException)
+RT4_DECLARE_EXCEPTION(BufferUnderflowException, RuntimeException)
 
 // Thrown by every generated stub that has not been hand-ported yet.
 RT4_DECLARE_EXCEPTION(NotPorted, Error)

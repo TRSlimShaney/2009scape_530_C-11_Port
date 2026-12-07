@@ -37,3 +37,7 @@ java.awt.Font
 java.awt.FontMetrics
 java.nio.ByteBuffer
 java.nio.ByteOrder
+java.nio.Buffer
+java.nio.IntBuffer
+java.nio.FloatBuffer
+com.jogamp.opengl.GL2

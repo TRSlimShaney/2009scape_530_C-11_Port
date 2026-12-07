@@ -2929,57 +2929,53 @@ void SceneGraph::setPlainTile(jint camX, jint camZ, jint camY, jint pitch, jint 
 
 // client!uc.a (III[[[BIBII)V
 void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > occlusionData, jint occlusionLevel, jbyte occlusionFlag, jint entityMinX, jint entityMinY) {
-    RT4_NOT_PORTED("SceneGraph.setShapedTile(int, int, int, byte[][][], int, byte, int, int)");
-    /* Java:
-    {
-        drawCycle++;
-        visibleTileCount = 0;
-        int minX = entityMinX - 16;
-        int maxX = entityMinX + 16;
-        int minY = entityMinY - 16;
-        int maxY = entityMinY + 16;
-        int x;
-        int y;
-        int farX;
-        for (int lvl = startLevel; lvl < levels; lvl++) {
-            Tile[][] levelTiles = tiles[lvl];
-            for (x = LightingManager.visibleMinX; x < LightingManager.visibleMaxX; x++) {
-                for (y = LightingManager.visibleMinY; y < LightingManager.visibleMaxY; y++) {
-                    Tile tile = levelTiles[x][y];
-                    if (tile != null) {
-                        if (visibleTiles[x + visibility - cameraTileX][y + visibility - cameraTileY] && (occlusionData == null || lvl < occlusionLevel || occlusionData[lvl][x][y] != occlusionFlag)) {
-                            tile.visible = true;
-                            tile.checkedBelowLevel = true;
-                            tile.hasUpdated = tile.sceneryLen > 0;
-                            visibleTileCount++;
-                        } else {
-                            tile.visible = false;
-                            tile.checkedBelowLevel = false;
-                            tile.sceneryDrawFlags = 0;
-                            if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
-                                if (tile.wall != null) {
-                                    Wall wall = tile.wall;
-                                    wall.primary.updateModel(0, lvl, wall.zFine, wall.xFine, wall.yFine);
-                                    if (wall.secondary != null) {
-                                        wall.secondary.updateModel(0, lvl, wall.zFine, wall.xFine, wall.yFine);
-                                    }
+    SceneGraph::drawCycle++;
+    SceneGraph::visibleTileCount = 0;
+    jint minX = entityMinX - 16;
+    jint maxX = entityMinX + 16;
+    jint minY = entityMinY - 16;
+    jint maxY = entityMinY + 16;
+    jint x = 0;
+    jint y = 0;
+    jint farX = 0;
+    for (jint lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
+        jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles = SceneGraph::tiles[lvl];
+        for (x = LightingManager::visibleMinX; x < LightingManager::visibleMaxX; x++) {
+            for (y = LightingManager::visibleMinY; y < LightingManager::visibleMaxY; y++) {
+                jvm::Ref<Tile> tile = levelTiles[x][y];
+                if (tile != nullptr) {
+                    if (SceneGraph::visibleTiles[x + SceneGraph::visibility - SceneGraph::cameraTileX][y + SceneGraph::visibility - SceneGraph::cameraTileY] && ((occlusionData == nullptr) || (lvl < occlusionLevel) || (occlusionData[lvl][x][y] != occlusionFlag))) {
+                        tile->visible = true;
+                        tile->checkedBelowLevel = true;
+                        tile->hasUpdated = tile->sceneryLen > 0;
+                        SceneGraph::visibleTileCount++;
+                    } else {
+                        tile->visible = false;
+                        tile->checkedBelowLevel = false;
+                        tile->sceneryDrawFlags = 0;
+                        if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+                            if (tile->wall != nullptr) {
+                                jvm::Ref<Wall> wall = tile->wall;
+                                wall->primary->updateModel(0, lvl, wall->zFine, wall->xFine, wall->yFine);
+                                if (wall->secondary != nullptr) {
+                                    wall->secondary->updateModel(0, lvl, wall->zFine, wall->xFine, wall->yFine);
                                 }
-                                if (tile.wallDecor != null) {
-                                    WallDecor wallDecor = tile.wallDecor;
-                                    wallDecor.primary.updateModel(wallDecor.zFine, lvl, wallDecor.orientation, wallDecor.xFine, wallDecor.yFine);
-                                    if (wallDecor.secondary != null) {
-                                        wallDecor.secondary.updateModel(wallDecor.zFine, lvl, wallDecor.orientation, wallDecor.xFine, wallDecor.yFine);
-                                    }
+                            }
+                            if (tile->wallDecor != nullptr) {
+                                jvm::Ref<WallDecor> wallDecor = tile->wallDecor;
+                                wallDecor->primary->updateModel(wallDecor->zFine, lvl, wallDecor->orientation, wallDecor->xFine, wallDecor->yFine);
+                                if (wallDecor->secondary != nullptr) {
+                                    wallDecor->secondary->updateModel(wallDecor->zFine, lvl, wallDecor->orientation, wallDecor->xFine, wallDecor->yFine);
                                 }
-                                if (tile.groundDecor != null) {
-                                    GroundDecor groundDecor = tile.groundDecor;
-                                    groundDecor.entity.updateModel(0, lvl, groundDecor.zFine, groundDecor.xFine, groundDecor.yFine);
-                                }
-                                if (tile.scenery != null) {
-                                    for (farX = 0; farX < tile.sceneryLen; farX++) {
-                                        Scenery s = tile.scenery[farX];
-                                        s.entity.updateModel(s.orientation, lvl, s.zFine, s.xFine, s.yFine);
-                                    }
+                            }
+                            if (tile->groundDecor != nullptr) {
+                                jvm::Ref<GroundDecor> groundDecor = tile->groundDecor;
+                                groundDecor->entity->updateModel(0, lvl, groundDecor->zFine, groundDecor->xFine, groundDecor->yFine);
+                            }
+                            if (tile->scenery != nullptr) {
+                                for (farX = 0; farX < tile->sceneryLen; farX++) {
+                                    jvm::Ref<Scenery> s = tile->scenery[farX];
+                                    s->entity->updateModel(s->orientation, lvl, s->zFine, s->xFine, s->yFine);
                                 }
                             }
                         }
@@ -2987,157 +2983,156 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
                 }
             }
         }
-        boolean isUnderwater = tileHeights == underwaterTileHeights;
-        if (GlRenderer.enabled) {
-            GL2 gl = GlRenderer.gl;
-            gl.glPushMatrix();
-            gl.glTranslatef((float) -camX, (float) -camZ, (float) -camY);
-            if (isUnderwater) {
-                UnderwaterMaterialRenderer.applyFogFade();
-                MaterialManager.setMaterial(-1, 3);
-                MaterialManager.renderingUnderwater = true;
-                UnderwaterMaterialRenderer.enableSecondaryTexCoordArray();
-                lastUnderwaterColor = -1;
-                lastUnderwaterFogRange = -1;
-                for (x = 0; x < underwaterHdTiles[0].length; x++) {
-                    GlTile hdTile = underwaterHdTiles[0][x];
-                    float depth = 251.5F - (hdTile.blend ? 1.0F : 0.5F);
-                    if (hdTile.underwaterColor != lastUnderwaterColor) {
-                        lastUnderwaterColor = hdTile.underwaterColor;
-                        WaterMaterialRenderer.setUnderwaterColor(hdTile.underwaterColor);
-                        FogManager.setFogColor(WaterMaterialRenderer.getWaterFogColor());
-                    }
-                    hdTile.renderTiles(tiles, depth, false);
-                }
-                UnderwaterMaterialRenderer.disableSecondaryTexCoordArray();
-            } else {
-                x = startLevel;
-                while (true) {
-                    if (x >= levels) {
-                        LightingManager.renderLightMeshes(cameraTileX, cameraTileY, tiles);
-                        break;
-                    }
-                    for (y = 0; y < underwaterHdTiles[x].length; y++) {
-                        GlTile hdTile = underwaterHdTiles[x][y];
-                        float depth = 201.5F - (float) x * 50.0F - (hdTile.blend ? 1.0F : 0.5F);
-                        if (hdTile.texture != -1 && Rasteriser.textureProvider.getMaterialType(hdTile.texture) == MaterialManager.WATER && Preferences.highWaterDetail) {
-                            WaterMaterialRenderer.setUnderwaterColor(hdTile.underwaterColor);
-                        }
-                        hdTile.renderTiles(tiles, depth, false);
-                    }
-                    if (x == 0 && Preferences.sceneryShadowsType > 0) {
-                        GlRenderer.setDepthLayer(101.5F);
-                        ShadowManager.renderShadowMapGL(cameraTileX, cameraTileY, visibility, camZ, visibleTiles, tileHeights[0]);
-                    }
-                    x++;
-                }
-            }
-            gl.glPopMatrix();
-        }
-        int nearY;
-        int farY;
-        Tile tile;
-        int lvl;
-        Tile[][] levelTiles;
-        int nearX;
-        int dy;
-        for (lvl = startLevel; lvl < levels; lvl++) {
-            levelTiles = tiles[lvl];
-            for (y = -visibility; y <= 0; y++) {
-                nearX = cameraTileX + y;
-                farX = cameraTileX - y;
-                if (nearX >= LightingManager.visibleMinX || farX < LightingManager.visibleMaxX) {
-                    for (dy = -visibility; dy <= 0; dy++) {
-                        nearY = cameraTileY + dy;
-                        farY = cameraTileY - dy;
-                        if (nearX >= LightingManager.visibleMinX) {
-                            if (nearY >= LightingManager.visibleMinY) {
-                                tile = levelTiles[nearX][nearY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, true);
-                                }
-                            }
-                            if (farY < LightingManager.visibleMaxY) {
-                                tile = levelTiles[nearX][farY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, true);
-                                }
-                            }
-                        }
-                        if (farX < LightingManager.visibleMaxX) {
-                            if (nearY >= LightingManager.visibleMinY) {
-                                tile = levelTiles[farX][nearY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, true);
-                                }
-                            }
-                            if (farY < LightingManager.visibleMaxY) {
-                                tile = levelTiles[farX][farY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, true);
-                                }
-                            }
-                        }
-                        if (visibleTileCount == 0) {
-                            if (!isUnderwater) {
-                                MiniMenu.walkPending = false;
-                            }
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-        for (lvl = startLevel; lvl < levels; lvl++) {
-            levelTiles = tiles[lvl];
-            for (y = -visibility; y <= 0; y++) {
-                nearX = cameraTileX + y;
-                farX = cameraTileX - y;
-                if (nearX >= LightingManager.visibleMinX || farX < LightingManager.visibleMaxX) {
-                    for (dy = -visibility; dy <= 0; dy++) {
-                        nearY = cameraTileY + dy;
-                        farY = cameraTileY - dy;
-                        if (nearX >= LightingManager.visibleMinX) {
-                            if (nearY >= LightingManager.visibleMinY) {
-                                tile = levelTiles[nearX][nearY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, false);
-                                }
-                            }
-                            if (farY < LightingManager.visibleMaxY) {
-                                tile = levelTiles[nearX][farY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, false);
-                                }
-                            }
-                        }
-                        if (farX < LightingManager.visibleMaxX) {
-                            if (nearY >= LightingManager.visibleMinY) {
-                                tile = levelTiles[farX][nearY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, false);
-                                }
-                            }
-                            if (farY < LightingManager.visibleMaxY) {
-                                tile = levelTiles[farX][farY];
-                                if (tile != null && tile.visible) {
-                                    renderTile(tile, false);
-                                }
-                            }
-                        }
-                        if (visibleTileCount == 0) {
-                            if (!isUnderwater) {
-                                MiniMenu.walkPending = false;
-                            }
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-        MiniMenu.walkPending = false;
     }
-    */
+    jboolean isUnderwater = SceneGraph::tileHeights == SceneGraph::underwaterTileHeights;
+    if (GlRenderer::enabled) {
+        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        gl->glPushMatrix();
+        gl->glTranslatef((jfloat)(-camX), (jfloat)(-camZ), (jfloat)(-camY));
+        if (isUnderwater) {
+            UnderwaterMaterialRenderer::applyFogFade();
+            MaterialManager::setMaterial(-1, 3);
+            MaterialManager::renderingUnderwater = true;
+            UnderwaterMaterialRenderer::enableSecondaryTexCoordArray();
+            SceneGraph::lastUnderwaterColor = -1;
+            SceneGraph::lastUnderwaterFogRange = -1;
+            for (x = 0; x < SceneGraph::underwaterHdTiles[0].length(); x++) {
+                jvm::Ref<GlTile> hdTile = SceneGraph::underwaterHdTiles[0][x];
+                jfloat depth = 251.5f - (hdTile->blend ? 1.0f : 0.5f);
+                if (hdTile->underwaterColor != SceneGraph::lastUnderwaterColor) {
+                    SceneGraph::lastUnderwaterColor = hdTile->underwaterColor;
+                    WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
+                    FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
+                }
+                hdTile->renderTiles(SceneGraph::tiles, depth, false);
+            }
+            UnderwaterMaterialRenderer::disableSecondaryTexCoordArray();
+        } else {
+            x = SceneGraph::startLevel;
+            while (true) {
+                if (x >= SceneGraph::levels) {
+                    LightingManager::renderLightMeshes(SceneGraph::cameraTileX, SceneGraph::cameraTileY, SceneGraph::tiles);
+                    break;
+                }
+                for (y = 0; y < SceneGraph::underwaterHdTiles[x].length(); y++) {
+                    jvm::Ref<GlTile> hdTile = SceneGraph::underwaterHdTiles[x][y];
+                    jfloat depth = 201.5f - (jfloat)x * 50.0f - (hdTile->blend ? 1.0f : 0.5f);
+                    if (hdTile->texture != -1 && Rasteriser::textureProvider->getMaterialType(hdTile->texture) == MaterialManager::WATER && Preferences::highWaterDetail) {
+                        WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
+                    }
+                    hdTile->renderTiles(SceneGraph::tiles, depth, false);
+                }
+                if (x == 0 && Preferences::sceneryShadowsType > 0) {
+                    GlRenderer::setDepthLayer(101.5f);
+                    ShadowManager::renderShadowMapGL(SceneGraph::cameraTileX, SceneGraph::cameraTileY, SceneGraph::visibility, camZ, SceneGraph::visibleTiles, SceneGraph::tileHeights[0]);
+                }
+                x++;
+            }
+        }
+        gl->glPopMatrix();
+    }
+    jint nearY = 0;
+    jint farY = 0;
+    jvm::Ref<Tile> tile;
+    jint lvl = 0;
+    jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles;
+    jint nearX = 0;
+    jint dy = 0;
+    for (lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
+        levelTiles = SceneGraph::tiles[lvl];
+        for (y = -SceneGraph::visibility; y <= 0; y++) {
+            nearX = SceneGraph::cameraTileX + y;
+            farX = SceneGraph::cameraTileX - y;
+            if ((nearX >= LightingManager::visibleMinX) || (farX < LightingManager::visibleMaxX)) {
+                for (dy = -SceneGraph::visibility; dy <= 0; dy++) {
+                    nearY = SceneGraph::cameraTileY + dy;
+                    farY = SceneGraph::cameraTileY - dy;
+                    if (nearX >= LightingManager::visibleMinX) {
+                        if (nearY >= LightingManager::visibleMinY) {
+                            tile = levelTiles[nearX][nearY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, true);
+                            }
+                        }
+                        if (farY < LightingManager::visibleMaxY) {
+                            tile = levelTiles[nearX][farY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, true);
+                            }
+                        }
+                    }
+                    if (farX < LightingManager::visibleMaxX) {
+                        if (nearY >= LightingManager::visibleMinY) {
+                            tile = levelTiles[farX][nearY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, true);
+                            }
+                        }
+                        if (farY < LightingManager::visibleMaxY) {
+                            tile = levelTiles[farX][farY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, true);
+                            }
+                        }
+                    }
+                    if (SceneGraph::visibleTileCount == 0) {
+                        if (!isUnderwater) {
+                            MiniMenu::walkPending = false;
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    for (lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
+        levelTiles = SceneGraph::tiles[lvl];
+        for (y = -SceneGraph::visibility; y <= 0; y++) {
+            nearX = SceneGraph::cameraTileX + y;
+            farX = SceneGraph::cameraTileX - y;
+            if ((nearX >= LightingManager::visibleMinX) || (farX < LightingManager::visibleMaxX)) {
+                for (dy = -SceneGraph::visibility; dy <= 0; dy++) {
+                    nearY = SceneGraph::cameraTileY + dy;
+                    farY = SceneGraph::cameraTileY - dy;
+                    if (nearX >= LightingManager::visibleMinX) {
+                        if (nearY >= LightingManager::visibleMinY) {
+                            tile = levelTiles[nearX][nearY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, false);
+                            }
+                        }
+                        if (farY < LightingManager::visibleMaxY) {
+                            tile = levelTiles[nearX][farY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, false);
+                            }
+                        }
+                    }
+                    if (farX < LightingManager::visibleMaxX) {
+                        if (nearY >= LightingManager::visibleMinY) {
+                            tile = levelTiles[farX][nearY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, false);
+                            }
+                        }
+                        if (farY < LightingManager::visibleMaxY) {
+                            tile = levelTiles[farX][farY];
+                            if (tile != nullptr && tile->visible) {
+                                SceneGraph::renderTile(tile, false);
+                            }
+                        }
+                    }
+                    if (SceneGraph::visibleTileCount == 0) {
+                        if (!isUnderwater) {
+                            MiniMenu::walkPending = false;
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    MiniMenu::walkPending = false;
 }
 
 // client!lg.a (I)V
@@ -3515,231 +3510,226 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
 
 // client!pi.a ([[[B[[B[[B[[I[[F[[I[[B[[B[[FI[[F[[I[[I[[II)[Lclient!hg;
 jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > renderFlags3D, jvm::JArray<jvm::JArray<jbyte> > overlayShapes, jvm::JArray<jvm::JArray<jbyte> > underlays, jvm::JArray<jvm::JArray<jint> > tileColors, jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm::JArray<jvm::JArray<jint> > waterColors, jvm::JArray<jvm::JArray<jbyte> > overlays, jvm::JArray<jvm::JArray<jbyte> > shapes, jvm::JArray<jvm::JArray<jfloat> > normalsY, jint level, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jvm::JArray<jvm::JArray<jint> > colorsNE, jvm::JArray<jvm::JArray<jint> > colorsSE, jvm::JArray<jvm::JArray<jint> > waterTileColors) {
-    RT4_NOT_PORTED("SceneGraph.buildGlPlainTiles(byte[][][], byte[][], byte[][], int[][], float[][], int[][], byte[][], byte[][], float[][], int, float[][], int[][], int[][], int[][])");
-    /* Java:
-    {
-        int[][] textureKeys = new int[105][105];
-        int tx;
-        for (int x = 1; x <= 103; x++) {
-            for (tx = 1; tx <= 103; tx++) {
-                byte underlayId = underlays[x][tx];
-                if (underlayId == 0) {
-                    underlayId = underlays[x - 1][tx];
-                }
-                if (underlayId == 0) {
-                    underlayId = underlays[x][tx - 1];
-                }
-                if (underlayId == 0) {
-                    underlayId = underlays[x - 1][tx - 1];
-                }
-                if (underlayId != 0) {
-                    FluType fluType = FluTypeList.get((underlayId & 0xFF) - 1);
-                    textureKeys[x][tx] = (fluType.texture + 1 << 16) + fluType.textureScale;
-                }
+    jvm::JArray<jvm::JArray<jint> > textureKeys = jvm::newArray2D<jint>(105, 105);
+    jint tx = 0;
+    for (jint x = 1; x <= 103; x++) {
+        for (tx = 1; tx <= 103; tx++) {
+            jbyte underlayId = underlays[x][tx];
+            if (underlayId == 0) {
+                underlayId = underlays[x - 1][tx];
+            }
+            if (underlayId == 0) {
+                underlayId = underlays[x][tx - 1];
+            }
+            if (underlayId == 0) {
+                underlayId = underlays[x - 1][tx - 1];
+            }
+            if (underlayId != 0) {
+                jvm::Ref<FluType> fluType = FluTypeList::get((underlayId & 0xFF) - 1);
+                textureKeys[x][tx] = ((fluType->texture + 1) << 16) + fluType->textureScale;
             }
         }
-        HashTable tileTable = new HashTable(128);
-        int renderLevel;
-        int waterColor;
-        int texKeyNE;
-        int ty;
-        for (tx = 1; tx <= 102; tx++) {
-            for (ty = 1; ty <= 102; ty++) {
-                if (underlays[tx][ty] != 0) {
-                    int[] shapeVerts;
-                    if (overlays[tx][ty] == 0) {
-                        shapeVerts = UNDERLAY_SHAPE_VERTICES[0];
-                    } else {
-                        shapeVerts = OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
-                        if (shapeVerts.length == 0) {
-                            continue;
-                        }
-                    }
-                    renderLevel = 0;
-                    waterColor = textureKeys[tx][ty];
-                    texKeyNE = textureKeys[tx + 1][ty];
-                    if (waterColors != null) {
-                        renderLevel = waterColors[tx][ty] & 0xFFFFFF;
-                    }
-                    long hashNE = (long) renderLevel | (long) texKeyNE << 32;
-                    int texKeyNW = textureKeys[tx][ty + 1];
-                    int texKeySE = textureKeys[tx + 1][ty + 1];
-                    long hashNW = (long) texKeyNW << 32 | (long) renderLevel;
-                    int vertCount = shapeVerts.length / 2;
-                    long hashSW = (long) renderLevel | (long) waterColor << 32;
-                    GlTile glTile = (GlTile) tileTable.get(hashSW);
-                    if (glTile == null) {
-                        glTile = new GlTile((waterColor >> 16) - 1, (float) (waterColor & 0xFFFF), false, waterTileColors != null, renderLevel);
-                        tileTable.put(glTile, hashSW);
-                    }
-                    glTile.faceCapacity++;
-                    glTile.vertexCapacity += vertCount;
-                    if (hashNE != hashSW) {
-                        glTile = (GlTile) tileTable.get(hashNE);
-                        if (glTile == null) {
-                            glTile = new GlTile((texKeyNE >> 16) - 1, (float) (texKeyNE & 0xFFFF), false, waterTileColors != null, renderLevel);
-                            tileTable.put(glTile, hashNE);
-                        }
-                        glTile.faceCapacity++;
-                        glTile.vertexCapacity += vertCount;
-                    }
-                    long hashSE = (long) texKeySE << 32 | (long) renderLevel;
-                    if (hashSE != hashSW && hashSE != hashNE) {
-                        glTile = (GlTile) tileTable.get(hashSE);
-                        if (glTile == null) {
-                            glTile = new GlTile((texKeySE >> 16) - 1, (float) (texKeySE & 0xFFFF), false, waterTileColors != null, renderLevel);
-                            tileTable.put(glTile, hashSE);
-                        }
-                        glTile.vertexCapacity += vertCount;
-                        glTile.faceCapacity++;
-                    }
-                    if (hashNW != hashSW && hashNE != hashNW && hashNW != hashSE) {
-                        glTile = (GlTile) tileTable.get(hashNW);
-                        if (glTile == null) {
-                            glTile = new GlTile((texKeyNW >> 16) - 1, (float) (texKeyNW & 0xFFFF), false, waterTileColors != null, renderLevel);
-                            tileTable.put(glTile, hashNW);
-                        }
-                        glTile.faceCapacity++;
-                        glTile.vertexCapacity += vertCount;
-                    }
-                }
-            }
-        }
-        GlTile iter;
-        for (iter = (GlTile) tileTable.head(); iter != null; iter = (GlTile) tileTable.next()) {
-            iter.allocateBuffers();
-        }
-        for (tx = 1; tx <= 102; tx++) {
-            for (ty = 1; ty <= 102; ty++) {
-                byte underlay = underlays[tx][ty];
-                if (underlay != 0) {
-                    if ((renderFlags3D[level][tx][ty] & 0x8) != 0) {
-                        renderLevel = 0;
-                    } else if ((renderFlags3D[1][tx][ty] & 0x2) == 2 && level > 0) {
-                        renderLevel = level - 1;
-                    } else {
-                        renderLevel = level;
-                    }
-                    waterColor = 0;
-                    boolean[] triFlags = null;
-                    texKeyNE = 128;
-                    if (waterColors != null) {
-                        texKeyNE = waterColors[tx][ty] >>> 24 << 3;
-                        waterColor = waterColors[tx][ty] & 0xFFFFFF;
-                    }
-                    int keySW;
-                    int keySE;
-                    int[] verts;
-                    byte rotation;
-                    int keyNE;
-                    int keyNW;
-                    if (overlays[tx][ty] == 0) {
-                        keySW = underlay == underlays[tx - 1][ty - 1] ? 1 : -1;
-                        verts = UNDERLAY_SHAPE_VERTICES[0];
-                        keyNE = underlay == underlays[tx + 1][ty - 1] ? 1 : -1;
-                        if (underlays[tx][ty - 1] == underlay) {
-                            keyNE++;
-                            keySW++;
-                        } else {
-                            keySW--;
-                            keyNE--;
-                        }
-                        keySE = underlay == underlays[tx + 1][ty + 1] ? 1 : -1;
-                        if (underlay == underlays[tx + 1][ty]) {
-                            keySE++;
-                            keyNE++;
-                        } else {
-                            keyNE--;
-                            keySE--;
-                        }
-                        keyNW = underlay == underlays[tx - 1][ty + 1] ? 1 : -1;
-                        if (underlays[tx][ty + 1] == underlay) {
-                            keyNW++;
-                            keySE++;
-                        } else {
-                            keySE--;
-                            keyNW--;
-                        }
-                        if (underlays[tx - 1][ty] == underlay) {
-                            keyNW++;
-                            keySW++;
-                        } else {
-                            keyNW--;
-                            keySW--;
-                        }
-                        int diffSWNE = keySW - keySE;
-                        int diffNESW = keyNE - keyNW;
-                        if (diffNESW < 0) {
-                            diffNESW = -diffNESW;
-                        }
-                        if (diffSWNE < 0) {
-                            diffSWNE = -diffSWNE;
-                        }
-                        rotation = (byte) (diffNESW <= diffSWNE ? 0 : 1);
-                        shapes[tx][ty] = rotation;
-                    } else {
-                        verts = OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
-                        triFlags = OVERLAY_TRIANGLE_FLAGS[overlayShapes[tx][ty]];
-                        rotation = shapes[tx][ty];
-                        if (verts.length == 0) {
-                            continue;
-                        }
-                    }
-                    keySW = textureKeys[tx][ty];
-                    keyNE = textureKeys[tx + 1][ty];
-                    keySE = textureKeys[tx + 1][ty + 1];
-                    long tilHashSW = (long) keySW << 32 | (long) waterColor;
-                    long tilHashNE = (long) keyNE << 32 | (long) waterColor;
-                    long tilHashSE = (long) keySE << 32 | (long) waterColor;
-                    int colorSW = colorsNE[tx][ty];
-                    keyNW = textureKeys[tx][ty + 1];
-                    int colorNE = colorsNE[tx + 1][ty + 1];
-                    int colorSE = colorsNE[tx + 1][ty];
-                    long tilHashNW = (long) waterColor | (long) keyNW << 32;
-                    int colorNW = colorsNE[tx][ty + 1];
-                    int lightSW = tileColors[tx][ty];
-                    int lightSE = tileColors[tx + 1][ty];
-                    int lightNE = tileColors[tx + 1][ty + 1];
-                    int lightNW = tileColors[tx][ty + 1];
-                    int texNE = (keyNE >> 16) - 1;
-                    int texSW = (keySW >> 16) - 1;
-                    int texSE = (keySE >> 16) - 1;
-                    GlTile target = (GlTile) tileTable.get(tilHashSW);
-                    addGlTileVertices(waterTileColors, keySW <= keySW, getTexturedColor(texSW, colorSW, lightSW), target, verts, ty, renderLevel, tx, keySW <= keySE, normalsY, keyNW >= keySW, normalsX, texKeyNE, getTexturedColor(texSW, colorNW, lightNW), getTexturedColor(texSW, colorNE, lightNE), keySW <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texSW, colorSE, lightSE), triFlags);
-                    int texNW = (keyNW >> 16) - 1;
-                    if (tilHashNE != tilHashSW) {
-                        target = (GlTile) tileTable.get(tilHashNE);
-                        addGlTileVertices(waterTileColors, keyNE <= keySW, getTexturedColor(texNE, colorSW, lightSW), target, verts, ty, renderLevel, tx, keySE >= keyNE, normalsY, keyNE <= keyNW, normalsX, texKeyNE, getTexturedColor(texNE, colorNW, lightNW), getTexturedColor(texNE, colorNE, lightNE), keyNE <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texNE, colorSE, lightSE), triFlags);
-                    }
-                    if (tilHashSE != tilHashSW && tilHashSE != tilHashNE) {
-                        target = (GlTile) tileTable.get(tilHashSE);
-                        addGlTileVertices(waterTileColors, keySW >= keySE, getTexturedColor(texSE, colorSW, lightSW), target, verts, ty, renderLevel, tx, keySE <= keySE, normalsY, keySE <= keyNW, normalsX, texKeyNE, getTexturedColor(texSE, colorNW, lightNW), getTexturedColor(texSE, colorNE, lightNE), keyNE >= keySE, colorsSE, normalsZ, rotation, getTexturedColor(texSE, colorSE, lightSE), triFlags);
-                    }
-                    if (tilHashNW != tilHashSW && tilHashNW != tilHashNE && tilHashNW != tilHashSE) {
-                        target = (GlTile) tileTable.get(tilHashNW);
-                        addGlTileVertices(waterTileColors, keyNW <= keySW, getTexturedColor(texNW, colorSW, lightSW), target, verts, ty, renderLevel, tx, keyNW <= keySE, normalsY, keyNW >= keyNW, normalsX, texKeyNE, getTexturedColor(texNW, colorNW, lightNW), getTexturedColor(texNW, colorNE, lightNE), keyNE >= keyNW, colorsSE, normalsZ, rotation, getTexturedColor(texNW, colorSE, lightSE), triFlags);
-                    }
-                }
-            }
-        }
-        for (iter = (GlTile) tileTable.head(); iter != null; iter = (GlTile) tileTable.next()) {
-            if (iter.vertexCount == 0) {
-                iter.unlink();
-            } else {
-                iter.uploadVertexData();
-            }
-        }
-        tx = tileTable.size();
-        GlTile[] result = new GlTile[tx];
-        tileTable.toArray(result);
-        long[] keys = new long[tx];
-        for (renderLevel = 0; renderLevel < tx; renderLevel++) {
-            keys[renderLevel] = result[renderLevel].key;
-        }
-        ArrayUtils.sort(keys, result);
-        return result;
     }
-    */
+    jvm::Ref<HashTable> tileTable = jvm::jnew<HashTable>(128);
+    jint renderLevel = 0;
+    jint waterColor = 0;
+    jint texKeyNE = 0;
+    jint ty = 0;
+    for (tx = 1; tx <= 102; tx++) {
+        for (ty = 1; ty <= 102; ty++) {
+            if (underlays[tx][ty] != 0) {
+                jvm::JArray<jint> shapeVerts;
+                if (overlays[tx][ty] == 0) {
+                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                } else {
+                    shapeVerts = SceneGraph::OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
+                    if (shapeVerts.length() == 0) {
+                        continue;
+                    }
+                }
+                renderLevel = 0;
+                waterColor = textureKeys[tx][ty];
+                texKeyNE = textureKeys[tx + 1][ty];
+                if (waterColors != nullptr) {
+                    renderLevel = waterColors[tx][ty] & 0xFFFFFF;
+                }
+                jlong hashNE = (jlong)renderLevel | ((jlong)texKeyNE << 32);
+                jint texKeyNW = textureKeys[tx][ty + 1];
+                jint texKeySE = textureKeys[tx + 1][ty + 1];
+                jlong hashNW = ((jlong)texKeyNW << 32) | (jlong)renderLevel;
+                jint vertCount = shapeVerts.length() / 2;
+                jlong hashSW = (jlong)renderLevel | ((jlong)waterColor << 32);
+                jvm::Ref<GlTile> glTile = jvm::jcast<GlTile>(tileTable->get(hashSW));
+                if (glTile == nullptr) {
+                    glTile = jvm::jnew<GlTile>((waterColor >> 16) - 1, (jfloat)(waterColor & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                    tileTable->put(glTile, hashSW);
+                }
+                glTile->faceCapacity++;
+                glTile->vertexCapacity += vertCount;
+                if (hashNE != hashSW) {
+                    glTile = jvm::jcast<GlTile>(tileTable->get(hashNE));
+                    if (glTile == nullptr) {
+                        glTile = jvm::jnew<GlTile>((texKeyNE >> 16) - 1, (jfloat)(texKeyNE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                        tileTable->put(glTile, hashNE);
+                    }
+                    glTile->faceCapacity++;
+                    glTile->vertexCapacity += vertCount;
+                }
+                jlong hashSE = ((jlong)texKeySE << 32) | (jlong)renderLevel;
+                if (hashSE != hashSW && hashSE != hashNE) {
+                    glTile = jvm::jcast<GlTile>(tileTable->get(hashSE));
+                    if (glTile == nullptr) {
+                        glTile = jvm::jnew<GlTile>((texKeySE >> 16) - 1, (jfloat)(texKeySE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                        tileTable->put(glTile, hashSE);
+                    }
+                    glTile->vertexCapacity += vertCount;
+                    glTile->faceCapacity++;
+                }
+                if (hashNW != hashSW && hashNE != hashNW && hashNW != hashSE) {
+                    glTile = jvm::jcast<GlTile>(tileTable->get(hashNW));
+                    if (glTile == nullptr) {
+                        glTile = jvm::jnew<GlTile>((texKeyNW >> 16) - 1, (jfloat)(texKeyNW & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                        tileTable->put(glTile, hashNW);
+                    }
+                    glTile->faceCapacity++;
+                    glTile->vertexCapacity += vertCount;
+                }
+            }
+        }
+    }
+    jvm::Ref<GlTile> iter;
+    for (iter = jvm::jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jvm::jcast<GlTile>(tileTable->next())) {
+        iter->allocateBuffers();
+    }
+    for (tx = 1; tx <= 102; tx++) {
+        for (ty = 1; ty <= 102; ty++) {
+            jbyte underlay = underlays[tx][ty];
+            if (underlay != 0) {
+                if ((renderFlags3D[level][tx][ty] & 0x8) != 0) {
+                    renderLevel = 0;
+                } else if ((renderFlags3D[1][tx][ty] & 0x2) == 2 && level > 0) {
+                    renderLevel = level - 1;
+                } else {
+                    renderLevel = level;
+                }
+                waterColor = 0;
+                jvm::JArray<jboolean> triFlags = nullptr;
+                texKeyNE = 128;
+                if (waterColors != nullptr) {
+                    texKeyNE = (jvm::iushr(waterColors[tx][ty], 24)) << 3;
+                    waterColor = waterColors[tx][ty] & 0xFFFFFF;
+                }
+                jint keySW = 0;
+                jint keySE = 0;
+                jvm::JArray<jint> verts;
+                jbyte rotation = 0;
+                jint keyNE = 0;
+                jint keyNW = 0;
+                if (overlays[tx][ty] == 0) {
+                    keySW = underlay == underlays[tx - 1][ty - 1] ? 1 : -1;
+                    verts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                    keyNE = underlay == underlays[tx + 1][ty - 1] ? 1 : -1;
+                    if (underlays[tx][ty - 1] == underlay) {
+                        keyNE++;
+                        keySW++;
+                    } else {
+                        keySW--;
+                        keyNE--;
+                    }
+                    keySE = underlay == underlays[tx + 1][ty + 1] ? 1 : -1;
+                    if (underlay == underlays[tx + 1][ty]) {
+                        keySE++;
+                        keyNE++;
+                    } else {
+                        keyNE--;
+                        keySE--;
+                    }
+                    keyNW = underlay == underlays[tx - 1][ty + 1] ? 1 : -1;
+                    if (underlays[tx][ty + 1] == underlay) {
+                        keyNW++;
+                        keySE++;
+                    } else {
+                        keySE--;
+                        keyNW--;
+                    }
+                    if (underlays[tx - 1][ty] == underlay) {
+                        keyNW++;
+                        keySW++;
+                    } else {
+                        keyNW--;
+                        keySW--;
+                    }
+                    jint diffSWNE = keySW - keySE;
+                    jint diffNESW = keyNE - keyNW;
+                    if (diffNESW < 0) {
+                        diffNESW = -diffNESW;
+                    }
+                    if (diffSWNE < 0) {
+                        diffSWNE = -diffSWNE;
+                    }
+                    rotation = (jbyte)(diffNESW <= diffSWNE ? 0 : 1);
+                    shapes[tx][ty] = rotation;
+                } else {
+                    verts = SceneGraph::OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
+                    triFlags = SceneGraph::OVERLAY_TRIANGLE_FLAGS[overlayShapes[tx][ty]];
+                    rotation = shapes[tx][ty];
+                    if (verts.length() == 0) {
+                        continue;
+                    }
+                }
+                keySW = textureKeys[tx][ty];
+                keyNE = textureKeys[tx + 1][ty];
+                keySE = textureKeys[tx + 1][ty + 1];
+                jlong tilHashSW = ((jlong)keySW << 32) | (jlong)waterColor;
+                jlong tilHashNE = ((jlong)keyNE << 32) | (jlong)waterColor;
+                jlong tilHashSE = ((jlong)keySE << 32) | (jlong)waterColor;
+                jint colorSW = colorsNE[tx][ty];
+                keyNW = textureKeys[tx][ty + 1];
+                jint colorNE = colorsNE[tx + 1][ty + 1];
+                jint colorSE = colorsNE[tx + 1][ty];
+                jlong tilHashNW = (jlong)waterColor | ((jlong)keyNW << 32);
+                jint colorNW = colorsNE[tx][ty + 1];
+                jint lightSW = tileColors[tx][ty];
+                jint lightSE = tileColors[tx + 1][ty];
+                jint lightNE = tileColors[tx + 1][ty + 1];
+                jint lightNW = tileColors[tx][ty + 1];
+                jint texNE = (keyNE >> 16) - 1;
+                jint texSW = (keySW >> 16) - 1;
+                jint texSE = (keySE >> 16) - 1;
+                jvm::Ref<GlTile> target = jvm::jcast<GlTile>(tileTable->get(tilHashSW));
+                [&]() { jboolean seq1 = keySW <= keySW; jint seq2 = SceneGraph::getTexturedColor(texSW, colorSW, lightSW); jboolean seq3 = keySW <= keySE; jboolean seq4 = keyNW >= keySW; jint seq5 = SceneGraph::getTexturedColor(texSW, colorNW, lightNW); jint seq6 = SceneGraph::getTexturedColor(texSW, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq1, seq2, target, verts, ty, renderLevel, tx, seq3, normalsY, seq4, normalsX, texKeyNE, seq5, seq6, keySW <= keyNE, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texSW, colorSE, lightSE), triFlags); }();
+                jint texNW = (keyNW >> 16) - 1;
+                if (tilHashNE != tilHashSW) {
+                    target = jvm::jcast<GlTile>(tileTable->get(tilHashNE));
+                    [&]() { jboolean seq7 = keyNE <= keySW; jint seq8 = SceneGraph::getTexturedColor(texNE, colorSW, lightSW); jboolean seq9 = keySE >= keyNE; jboolean seq10 = keyNE <= keyNW; jint seq11 = SceneGraph::getTexturedColor(texNE, colorNW, lightNW); jint seq12 = SceneGraph::getTexturedColor(texNE, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq7, seq8, target, verts, ty, renderLevel, tx, seq9, normalsY, seq10, normalsX, texKeyNE, seq11, seq12, keyNE <= keyNE, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texNE, colorSE, lightSE), triFlags); }();
+                }
+                if (tilHashSE != tilHashSW && tilHashSE != tilHashNE) {
+                    target = jvm::jcast<GlTile>(tileTable->get(tilHashSE));
+                    [&]() { jboolean seq13 = keySW >= keySE; jint seq14 = SceneGraph::getTexturedColor(texSE, colorSW, lightSW); jboolean seq15 = keySE <= keySE; jboolean seq16 = keySE <= keyNW; jint seq17 = SceneGraph::getTexturedColor(texSE, colorNW, lightNW); jint seq18 = SceneGraph::getTexturedColor(texSE, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq13, seq14, target, verts, ty, renderLevel, tx, seq15, normalsY, seq16, normalsX, texKeyNE, seq17, seq18, keyNE >= keySE, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texSE, colorSE, lightSE), triFlags); }();
+                }
+                if (tilHashNW != tilHashSW && tilHashNW != tilHashNE && tilHashNW != tilHashSE) {
+                    target = jvm::jcast<GlTile>(tileTable->get(tilHashNW));
+                    [&]() { jboolean seq19 = keyNW <= keySW; jint seq20 = SceneGraph::getTexturedColor(texNW, colorSW, lightSW); jboolean seq21 = keyNW <= keySE; jboolean seq22 = keyNW >= keyNW; jint seq23 = SceneGraph::getTexturedColor(texNW, colorNW, lightNW); jint seq24 = SceneGraph::getTexturedColor(texNW, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq19, seq20, target, verts, ty, renderLevel, tx, seq21, normalsY, seq22, normalsX, texKeyNE, seq23, seq24, keyNE >= keyNW, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texNW, colorSE, lightSE), triFlags); }();
+                }
+            }
+        }
+    }
+    for (iter = jvm::jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jvm::jcast<GlTile>(tileTable->next())) {
+        if (iter->vertexCount == 0) {
+            iter->unlink();
+        } else {
+            iter->uploadVertexData();
+        }
+    }
+    tx = tileTable->size();
+    jvm::JArray<jvm::Ref<GlTile> > result = jvm::JArray<jvm::Ref<GlTile> >(tx);
+    tileTable->toArray(jvm::CovariantArray<GlTile, Node>(result));
+    jvm::JArray<jlong> keys = jvm::JArray<jlong>(tx);
+    for (renderLevel = 0; renderLevel < tx; renderLevel++) {
+        keys[renderLevel] = result[renderLevel]->key;
+    }
+    ArrayUtils::sort(keys, jvm::CovariantArray<GlTile>(result));
+    return result;
 }
 
 // client!ec.a ([[IZILclient!hg;[IIIIZ[[FZI[[FIIIZ[[I[[FBI[Z)V
@@ -4255,513 +4245,508 @@ void SceneGraph::drawShapedTile(jvm::Ref<ShapedTile> tile, jint sinPitch, jint c
 
 // client!a.a ([[F[[F[[II[[F[[B[[II[[B[[B[[B[[[B)[Lclient!hg;
 jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jvm::JArray<jvm::JArray<jint> > heights, jint level, jvm::JArray<jvm::JArray<jfloat> > normalsY, jvm::JArray<jvm::JArray<jbyte> > rotations, jvm::JArray<jvm::JArray<jint> > tileColors, jvm::JArray<jvm::JArray<jbyte> > shapes, jvm::JArray<jvm::JArray<jbyte> > underlays, jvm::JArray<jvm::JArray<jbyte> > overlays, jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > renderFlags3D) {
-    RT4_NOT_PORTED("SceneGraph.buildGlShapedTiles(float[][], float[][], int[][], int, float[][], byte[][], int[][], byte[][], byte[][], byte[][], byte[][][])");
-    /* Java:
-    {
-        HashTable tileTable = new HashTable(128);
-        int x;
-        int y;
-        int underlayId;
-        int overlayId;
-        int edgeS;
-        int idx;
-        int overlayN;
-        int overlayW;
-        int overlayS;
-        int overlayE;
-        int overlayNW;
-        int overlaySW;
-        int overlaySE;
-        int overlayNE;
-        byte neighborShape;
-        int edgeLookup2;
-        int k;
-        int neighborCount;
-        int edgeW;
-        int j;
-        int n;
-        boolean[] blendMaskN;
-        boolean[] blendMaskS;
-        boolean[] blendMaskW;
-        for (x = 1; x <= 102; x++) {
-            for (y = 1; y <= 102; y++) {
-                underlayId = underlays[x][y] & 0xFF;
-                overlayId = overlays[x][y] & 0xFF;
-                if (overlayId != 0) {
-                    FloType floType = FloTypeList.get(overlayId - 1);
-                    if (floType.baseColor == -1) {
-                        continue;
-                    }
-                    GlTile glTile = getOrCreateGlTile(tileTable, floType);
-                    byte shape = shapes[x][y];
-                    int[] shapeVerts = UNDERLAY_SHAPE_VERTICES[shape];
-                    glTile.vertexCapacity += shapeVerts.length / 2;
-                    glTile.faceCapacity++;
-                    if (floType.blendTexture && underlayId != 0) {
-                        glTile.vertexCapacity += SHAPE_BLEND_VERTEX_COUNT[shape];
+    jvm::Ref<HashTable> tileTable = jvm::jnew<HashTable>(128);
+    jint x = 0;
+    jint y = 0;
+    jint underlayId = 0;
+    jint overlayId = 0;
+    jint edgeS = 0;
+    jint idx = 0;
+    jint overlayN = 0;
+    jint overlayW = 0;
+    jint overlayS = 0;
+    jint overlayE = 0;
+    jint overlayNW = 0;
+    jint overlaySW = 0;
+    jint overlaySE = 0;
+    jint overlayNE = 0;
+    jbyte neighborShape = 0;
+    jint edgeLookup2 = 0;
+    jint k = 0;
+    jint neighborCount = 0;
+    jint edgeW = 0;
+    jint j = 0;
+    jint n = 0;
+    jvm::JArray<jboolean> blendMaskN;
+    jvm::JArray<jboolean> blendMaskS;
+    jvm::JArray<jboolean> blendMaskW;
+    for (x = 1; x <= 102; x++) {
+        for (y = 1; y <= 102; y++) {
+            underlayId = underlays[x][y] & 0xFF;
+            overlayId = overlays[x][y] & 0xFF;
+            if (overlayId != 0) {
+                jvm::Ref<FloType> floType = FloTypeList::get(overlayId - 1);
+                if (floType->baseColor == -1) {
+                    continue;
+                }
+                jvm::Ref<GlTile> glTile = SceneGraph::getOrCreateGlTile(tileTable, floType);
+                jbyte shape = shapes[x][y];
+                jvm::JArray<jint> shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[shape];
+                glTile->vertexCapacity += shapeVerts.length() / 2;
+                glTile->faceCapacity++;
+                if (floType->blendTexture && underlayId != 0) {
+                    glTile->vertexCapacity += SceneGraph::SHAPE_BLEND_VERTEX_COUNT[shape];
+                }
+            }
+            if (((underlays[x][y] & 0xFF) != 0) || (overlayId != 0 && shapes[x][y] == 0)) {
+                neighborCount = 0;
+                jint edgeN = 0;
+                edgeS = 0;
+                edgeW = 0;
+                overlayN = overlays[x][y + 1] & 0xFF;
+                overlayS = overlays[x][y - 1] & 0xFF;
+                overlayW = overlays[x - 1][y] & 0xFF;
+                jvm::JArray<jint> neighborIds = jvm::JArray<jint>(8);
+                idx = 0;
+                overlayNW = overlays[x - 1][y + 1] & 0xFF;
+                overlayE = overlays[x + 1][y] & 0xFF;
+                overlaySE = overlays[x + 1][y - 1] & 0xFF;
+                overlaySW = overlays[x - 1][y - 1] & 0xFF;
+                overlayNE = overlays[x + 1][y + 1] & 0xFF;
+                jvm::Ref<FloType> neighborFlo;
+                jbyte neighborRot = 0;
+                jint edgeLookup1 = 0;
+                if (overlayNW != 0 && overlayId != overlayNW) {
+                    neighborFlo = FloTypeList::get(overlayNW - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        neighborRot = rotations[x - 1][y + 1];
+                        neighborShape = shapes[x - 1][y + 1];
+                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 2) & 0x3)];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[((neighborRot + 3) & 0x3) + neighborShape * 4];
+                        if (!SceneGraph::tileEdgeMasks[edgeLookup2][1] || !SceneGraph::tileEdgeMasks[edgeLookup1][0]) {
+                            for (k = 0; k < 8; k++) {
+                                if (k == 0) {
+                                    neighborCount++;
+                                    neighborIds[0] = overlayNW;
+                                    break;
+                                }
+                                if (overlayNW == neighborIds[k]) {
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
-                if ((underlays[x][y] & 0xFF) != 0 || overlayId != 0 && shapes[x][y] == 0) {
-                    neighborCount = 0;
-                    int edgeN = 0;
-                    edgeS = 0;
-                    edgeW = 0;
-                    overlayN = overlays[x][y + 1] & 0xFF;
-                    overlayS = overlays[x][y - 1] & 0xFF;
-                    overlayW = overlays[x - 1][y] & 0xFF;
-                    int[] neighborIds = new int[8];
-                    idx = 0;
-                    overlayNW = overlays[x - 1][y + 1] & 0xFF;
-                    overlayE = overlays[x + 1][y] & 0xFF;
-                    overlaySE = overlays[x + 1][y - 1] & 0xFF;
-                    overlaySW = overlays[x - 1][y - 1] & 0xFF;
-                    overlayNE = overlays[x + 1][y + 1] & 0xFF;
-                    FloType neighborFlo;
-                    byte neighborRot;
-                    int edgeLookup1;
-                    if (overlayNW != 0 && overlayId != overlayNW) {
-                        neighborFlo = FloTypeList.get(overlayNW - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            neighborRot = rotations[x - 1][y + 1];
-                            neighborShape = shapes[x - 1][y + 1];
-                            edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + (neighborRot + 2 & 0x3)];
-                            edgeLookup2 = overlayEdgeLookup[(neighborRot + 3 & 0x3) + neighborShape * 4];
-                            if (!tileEdgeMasks[edgeLookup2][1] || !tileEdgeMasks[edgeLookup1][0]) {
-                                for (k = 0; k < 8; k++) {
-                                    if (k == 0) {
-                                        neighborCount++;
-                                        neighborIds[0] = overlayNW;
-                                        break;
-                                    }
-                                    if (overlayNW == neighborIds[k]) {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (overlaySW != 0 && overlaySW != overlayId) {
-                        neighborFlo = FloTypeList.get(overlaySW - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            neighborRot = rotations[x - 1][y - 1];
-                            neighborShape = shapes[x - 1][y - 1];
-                            edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
-                            edgeLookup2 = overlayEdgeLookup[(neighborRot + 3 & 0x3) + neighborShape * 4];
-                            if (!tileEdgeMasks[edgeLookup1][1] || !tileEdgeMasks[edgeLookup2][0]) {
-                                for (k = 0; k < 8; k++) {
-                                    if (neighborCount == k) {
-                                        neighborIds[neighborCount++] = overlaySW;
-                                        break;
-                                    }
-                                    if (neighborIds[k] == overlaySW) {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (overlaySE != 0 && overlayId != overlaySE) {
-                        neighborFlo = FloTypeList.get(overlaySE - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            neighborRot = rotations[x + 1][y - 1];
-                            neighborShape = shapes[x + 1][y - 1];
-                            edgeLookup2 = overlayEdgeLookup[neighborShape * 4 + (neighborRot + 1 & 0x3)];
-                            edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
-                            if (!tileEdgeMasks[edgeLookup2][1] || !tileEdgeMasks[edgeLookup1][0]) {
-                                for (k = 0; k < 8; k++) {
-                                    if (neighborCount == k) {
-                                        neighborIds[neighborCount++] = overlaySE;
-                                        break;
-                                    }
-                                    if (overlaySE == neighborIds[k]) {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (overlayNE != 0 && overlayNE != overlayId) {
-                        neighborFlo = FloTypeList.get(overlayNE - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            neighborRot = rotations[x + 1][y + 1];
-                            neighborShape = shapes[x + 1][y + 1];
-                            edgeLookup2 = overlayEdgeLookup[neighborShape * 4 + (neighborRot + 1 & 0x3)];
-                            edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + (neighborRot + 2 & 0x3)];
-                            if (!tileEdgeMasks[edgeLookup1][1] || !tileEdgeMasks[edgeLookup2][0]) {
-                                for (k = 0; k < 8; k++) {
-                                    if (neighborCount == k) {
-                                        neighborIds[neighborCount++] = overlayNE;
-                                        break;
-                                    }
-                                    if (overlayNE == neighborIds[k]) {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (overlayN != 0 && overlayId != overlayN) {
-                        neighborFlo = FloTypeList.get(overlayN - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            edgeN = overlayEdgeLookup[shapes[x][y + 1] * 4 + (rotations[x][y + 1] + 2 & 0x3)];
-                            for (j = 0; j < 8; j++) {
-                                if (neighborCount == j) {
-                                    neighborIds[neighborCount++] = overlayN;
+                if (overlaySW != 0 && overlaySW != overlayId) {
+                    neighborFlo = FloTypeList::get(overlaySW - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        neighborRot = rotations[x - 1][y - 1];
+                        neighborShape = shapes[x - 1][y - 1];
+                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[((neighborRot + 3) & 0x3) + neighborShape * 4];
+                        if (!SceneGraph::tileEdgeMasks[edgeLookup1][1] || !SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                            for (k = 0; k < 8; k++) {
+                                if (neighborCount == k) {
+                                    neighborIds[neighborCount++] = overlaySW;
                                     break;
                                 }
-                                if (neighborIds[j] == overlayN) {
+                                if (neighborIds[k] == overlaySW) {
                                     break;
                                 }
                             }
                         }
                     }
-                    if (overlayW != 0 && overlayId != overlayW) {
-                        neighborFlo = FloTypeList.get(overlayW - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            edgeW = overlayEdgeLookup[(rotations[x - 1][y] + 3 & 0x3) + shapes[x - 1][y] * 4];
-                            for (j = 0; j < 8; j++) {
-                                if (neighborCount == j) {
-                                    neighborIds[neighborCount++] = overlayW;
+                }
+                if (overlaySE != 0 && overlayId != overlaySE) {
+                    neighborFlo = FloTypeList::get(overlaySE - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        neighborRot = rotations[x + 1][y - 1];
+                        neighborShape = shapes[x + 1][y - 1];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 1) & 0x3)];
+                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
+                        if (!SceneGraph::tileEdgeMasks[edgeLookup2][1] || !SceneGraph::tileEdgeMasks[edgeLookup1][0]) {
+                            for (k = 0; k < 8; k++) {
+                                if (neighborCount == k) {
+                                    neighborIds[neighborCount++] = overlaySE;
                                     break;
                                 }
-                                if (overlayW == neighborIds[j]) {
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (overlayS != 0 && overlayId != overlayS) {
-                        neighborFlo = FloTypeList.get(overlayS - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            edgeS = overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
-                            for (j = 0; j < 8; j++) {
-                                if (j == neighborCount) {
-                                    neighborIds[neighborCount++] = overlayS;
-                                    break;
-                                }
-                                if (overlayS == neighborIds[j]) {
+                                if (overlaySE == neighborIds[k]) {
                                     break;
                                 }
                             }
                         }
                     }
-                    if (overlayE != 0 && overlayId != overlayE) {
-                        neighborFlo = FloTypeList.get(overlayE - 1);
-                        if (neighborFlo.blendTexture && neighborFlo.baseColor != -1) {
-                            idx = overlayEdgeLookup[(rotations[x + 1][y] + 1 & 0x3) + shapes[x + 1][y] * 4];
-                            for (j = 0; j < 8; j++) {
-                                if (neighborCount == j) {
-                                    neighborIds[neighborCount++] = overlayE;
+                }
+                if (overlayNE != 0 && overlayNE != overlayId) {
+                    neighborFlo = FloTypeList::get(overlayNE - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        neighborRot = rotations[x + 1][y + 1];
+                        neighborShape = shapes[x + 1][y + 1];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 1) & 0x3)];
+                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 2) & 0x3)];
+                        if (!SceneGraph::tileEdgeMasks[edgeLookup1][1] || !SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                            for (k = 0; k < 8; k++) {
+                                if (neighborCount == k) {
+                                    neighborIds[neighborCount++] = overlayNE;
                                     break;
                                 }
-                                if (neighborIds[j] == overlayE) {
+                                if (overlayNE == neighborIds[k]) {
                                     break;
                                 }
                             }
                         }
                     }
-                    for (n = 0; n < neighborCount; n++) {
-                        j = neighborIds[n];
-                        blendMaskN = tileEdgeMasks[overlayW == j ? edgeW : 0];
-                        blendMaskS = tileEdgeMasks[j == overlayS ? edgeS : 0];
-                        boolean[] edgeMask = tileEdgeMasks[overlayN == j ? edgeN : 0];
-                        blendMaskW = tileEdgeMasks[overlayE == j ? idx : 0];
-                        FloType neighborFlo2 = FloTypeList.get(j - 1);
-                        GlTile neighborTile = getOrCreateGlTile(tileTable, neighborFlo2);
-                        neighborTile.vertexCapacity += 5;
-                        neighborTile.vertexCapacity += edgeMask.length - 2;
-                        neighborTile.vertexCapacity += blendMaskN.length - 2;
-                        neighborTile.vertexCapacity += blendMaskS.length - 2;
-                        neighborTile.vertexCapacity += blendMaskW.length - 2;
-                        neighborTile.faceCapacity++;
+                }
+                if (overlayN != 0 && overlayId != overlayN) {
+                    neighborFlo = FloTypeList::get(overlayN - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        edgeN = SceneGraph::overlayEdgeLookup[shapes[x][y + 1] * 4 + ((rotations[x][y + 1] + 2) & 0x3)];
+                        for (j = 0; j < 8; j++) {
+                            if (neighborCount == j) {
+                                neighborIds[neighborCount++] = overlayN;
+                                break;
+                            }
+                            if (neighborIds[j] == overlayN) {
+                                break;
+                            }
+                        }
                     }
+                }
+                if (overlayW != 0 && overlayId != overlayW) {
+                    neighborFlo = FloTypeList::get(overlayW - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        edgeW = SceneGraph::overlayEdgeLookup[((rotations[x - 1][y] + 3) & 0x3) + shapes[x - 1][y] * 4];
+                        for (j = 0; j < 8; j++) {
+                            if (neighborCount == j) {
+                                neighborIds[neighborCount++] = overlayW;
+                                break;
+                            }
+                            if (overlayW == neighborIds[j]) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (overlayS != 0 && overlayId != overlayS) {
+                    neighborFlo = FloTypeList::get(overlayS - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        edgeS = SceneGraph::overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
+                        for (j = 0; j < 8; j++) {
+                            if (j == neighborCount) {
+                                neighborIds[neighborCount++] = overlayS;
+                                break;
+                            }
+                            if (overlayS == neighborIds[j]) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (overlayE != 0 && overlayId != overlayE) {
+                    neighborFlo = FloTypeList::get(overlayE - 1);
+                    if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
+                        idx = SceneGraph::overlayEdgeLookup[((rotations[x + 1][y] + 1) & 0x3) + shapes[x + 1][y] * 4];
+                        for (j = 0; j < 8; j++) {
+                            if (neighborCount == j) {
+                                neighborIds[neighborCount++] = overlayE;
+                                break;
+                            }
+                            if (neighborIds[j] == overlayE) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                for (n = 0; n < neighborCount; n++) {
+                    j = neighborIds[n];
+                    blendMaskN = SceneGraph::tileEdgeMasks[overlayW == j ? edgeW : 0];
+                    blendMaskS = SceneGraph::tileEdgeMasks[j == overlayS ? edgeS : 0];
+                    jvm::JArray<jboolean> edgeMask = SceneGraph::tileEdgeMasks[overlayN == j ? edgeN : 0];
+                    blendMaskW = SceneGraph::tileEdgeMasks[overlayE == j ? idx : 0];
+                    jvm::Ref<FloType> neighborFlo2 = FloTypeList::get(j - 1);
+                    jvm::Ref<GlTile> neighborTile = SceneGraph::getOrCreateGlTile(tileTable, neighborFlo2);
+                    neighborTile->vertexCapacity += 5;
+                    neighborTile->vertexCapacity += edgeMask.length() - 2;
+                    neighborTile->vertexCapacity += blendMaskN.length() - 2;
+                    neighborTile->vertexCapacity += blendMaskS.length() - 2;
+                    neighborTile->vertexCapacity += blendMaskW.length() - 2;
+                    neighborTile->faceCapacity++;
                 }
             }
         }
-        GlTile iter;
-        for (iter = (GlTile) tileTable.head(); iter != null; iter = (GlTile) tileTable.next()) {
-            iter.allocateBuffers();
-        }
-        for (x = 1; x <= 102; x++) {
-            for (y = 1; y <= 102; y++) {
-                overlayId = underlays[x][y] & 0xFF;
-                neighborCount = overlays[x][y] & 0xFF;
-                if ((renderFlags3D[level][x][y] & 0x8) != 0) {
-                    underlayId = 0;
-                } else if ((renderFlags3D[1][x][y] & 0x2) == 2 && level > 0) {
-                    underlayId = level - 1;
-                } else {
-                    underlayId = level;
-                }
-                if (neighborCount != 0) {
-                    FloType floType2 = FloTypeList.get(neighborCount - 1);
-                    if (floType2.baseColor == -1) {
-                        continue;
-                    }
-                    GlTile glTile2 = getOrCreateGlTile(tileTable, floType2);
-                    byte shape2 = shapes[x][y];
-                    byte rotation2 = rotations[x][y];
-                    idx = getTexturedColor(floType2.texture, floType2.baseColor, tileColors[x][y]);
-                    overlayN = getTexturedColor(floType2.texture, floType2.baseColor, tileColors[x + 1][y]);
-                    overlayW = getTexturedColor(floType2.texture, floType2.baseColor, tileColors[x + 1][y + 1]);
-                    overlayS = getTexturedColor(floType2.texture, floType2.baseColor, tileColors[x][y + 1]);
-                    addGlPlainTile(idx, heights, normalsZ, x, normalsX, overlayN, rotation2, underlayId, overlayW, overlayId != 0 && floType2.blendTexture, shape2, y, normalsY, overlayS, glTile2);
-                }
-                if ((underlays[x][y] & 0xFF) != 0 || neighborCount != 0 && shapes[x][y] == 0) {
-                    int[] blendIds = new int[8];
-                    edgeW = 0;
-                    int blendCount = 0;
-                    edgeS = 0;
-                    idx = 0;
-                    overlayW = overlays[x][y + 1] & 0xFF;
-                    overlayN = 0;
-                    overlayS = overlays[x - 1][y] & 0xFF;
-                    overlayNW = overlays[x + 1][y] & 0xFF;
-                    overlayE = overlays[x][y - 1] & 0xFF;
-                    overlaySW = overlays[x - 1][y + 1] & 0xFF;
-                    overlaySE = overlays[x - 1][y - 1] & 0xFF;
-                    overlayNE = overlays[x + 1][y - 1] & 0xFF;
-                    n = overlays[x + 1][y + 1] & 0xFF;
-                    byte blendShape;
-                    FloType blendFlo;
-                    int blendEdge;
-                    if (overlaySW == 0 || overlaySW == neighborCount) {
-                        overlaySW = 0;
-                    } else {
-                        blendFlo = FloTypeList.get(overlaySW - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            neighborShape = rotations[x - 1][y + 1];
-                            blendShape = shapes[x - 1][y + 1];
-                            edgeLookup2 = overlayEdgeLookup[blendShape * 4 + (neighborShape + 2 & 0x3)];
-                            k = overlayEdgeLookup[blendShape * 4 + (neighborShape + 3 & 0x3)];
-                            if (tileEdgeMasks[k][1] && tileEdgeMasks[edgeLookup2][0]) {
-                                overlaySW = 0;
-                            } else {
-                                for (blendEdge = 0; blendEdge < 8; blendEdge++) {
-                                    if (blendEdge == 0) {
-                                        blendCount++;
-                                        blendIds[0] = overlaySW;
-                                        break;
-                                    }
-                                    if (blendIds[blendEdge] == overlaySW) {
-                                        break;
-                                    }
-                                }
-                            }
-                        } else {
-                            overlaySW = 0;
-                        }
-                    }
-                    if (overlaySE == 0 || neighborCount == overlaySE) {
-                        overlaySE = 0;
-                    } else {
-                        blendFlo = FloTypeList.get(overlaySE - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            neighborShape = rotations[x - 1][y - 1];
-                            blendShape = shapes[x - 1][y - 1];
-                            edgeLookup2 = overlayEdgeLookup[(neighborShape & 0x3) + blendShape * 4];
-                            k = overlayEdgeLookup[(neighborShape + 3 & 0x3) + blendShape * 4];
-                            if (tileEdgeMasks[edgeLookup2][1] && tileEdgeMasks[k][0]) {
-                                overlaySE = 0;
-                            } else {
-                                for (blendEdge = 0; blendEdge < 8; blendEdge++) {
-                                    if (blendEdge == blendCount) {
-                                        blendIds[blendCount++] = overlaySE;
-                                        break;
-                                    }
-                                    if (overlaySE == blendIds[blendEdge]) {
-                                        break;
-                                    }
-                                }
-                            }
-                        } else {
-                            overlaySE = 0;
-                        }
-                    }
-                    if (overlayNE == 0 || overlayNE == neighborCount) {
-                        overlayNE = 0;
-                    } else {
-                        blendFlo = FloTypeList.get(overlayNE - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            neighborShape = rotations[x + 1][y - 1];
-                            blendShape = shapes[x + 1][y - 1];
-                            k = overlayEdgeLookup[(neighborShape + 1 & 0x3) + blendShape * 4];
-                            edgeLookup2 = overlayEdgeLookup[blendShape * 4 + (neighborShape & 0x3)];
-                            if (tileEdgeMasks[k][1] && tileEdgeMasks[edgeLookup2][0]) {
-                                overlayNE = 0;
-                            } else {
-                                for (blendEdge = 0; blendEdge < 8; blendEdge++) {
-                                    if (blendEdge == blendCount) {
-                                        blendIds[blendCount++] = overlayNE;
-                                        break;
-                                    }
-                                    if (blendIds[blendEdge] == overlayNE) {
-                                        break;
-                                    }
-                                }
-                            }
-                        } else {
-                            overlayNE = 0;
-                        }
-                    }
-                    if (n == 0 || neighborCount == n) {
-                        n = 0;
-                    } else {
-                        blendFlo = FloTypeList.get(n - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            blendShape = shapes[x + 1][y + 1];
-                            neighborShape = rotations[x + 1][y + 1];
-                            edgeLookup2 = overlayEdgeLookup[(neighborShape + 2 & 0x3) + blendShape * 4];
-                            k = overlayEdgeLookup[(neighborShape + 1 & 0x3) + blendShape * 4];
-                            if (tileEdgeMasks[edgeLookup2][1] && tileEdgeMasks[k][0]) {
-                                n = 0;
-                            } else {
-                                for (blendEdge = 0; blendEdge < 8; blendEdge++) {
-                                    if (blendEdge == blendCount) {
-                                        blendIds[blendCount++] = n;
-                                        break;
-                                    }
-                                    if (blendIds[blendEdge] == n) {
-                                        break;
-                                    }
-                                }
-                            }
-                        } else {
-                            n = 0;
-                        }
-                    }
-                    int m;
-                    if (overlayW != 0 && overlayW != neighborCount) {
-                        blendFlo = FloTypeList.get(overlayW - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            edgeW = overlayEdgeLookup[shapes[x][y + 1] * 4 + (rotations[x][y + 1] + 2 & 0x3)];
-                            for (m = 0; m < 8; m++) {
-                                if (m == blendCount) {
-                                    blendIds[blendCount++] = overlayW;
-                                    break;
-                                }
-                                if (blendIds[m] == overlayW) {
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (overlayS != 0 && neighborCount != overlayS) {
-                        blendFlo = FloTypeList.get(overlayS - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            edgeS = overlayEdgeLookup[(rotations[x - 1][y] + 3 & 0x3) + shapes[x - 1][y] * 4];
-                            for (m = 0; m < 8; m++) {
-                                if (blendCount == m) {
-                                    blendIds[blendCount++] = overlayS;
-                                    break;
-                                }
-                                if (overlayS == blendIds[m]) {
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (overlayE != 0 && overlayE != neighborCount) {
-                        blendFlo = FloTypeList.get(overlayE - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            idx = overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
-                            for (m = 0; m < 8; m++) {
-                                if (blendCount == m) {
-                                    blendIds[blendCount++] = overlayE;
-                                    break;
-                                }
-                                if (overlayE == blendIds[m]) {
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (overlayNW != 0 && overlayNW != neighborCount) {
-                        blendFlo = FloTypeList.get(overlayNW - 1);
-                        if (blendFlo.blendTexture && blendFlo.baseColor != -1) {
-                            overlayN = overlayEdgeLookup[shapes[x + 1][y] * 4 + (rotations[x + 1][y] + 1 & 0x3)];
-                            for (m = 0; m < 8; m++) {
-                                if (m == blendCount) {
-                                    blendIds[blendCount++] = overlayNW;
-                                    break;
-                                }
-                                if (blendIds[m] == overlayNW) {
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    for (j = 0; j < blendCount; j++) {
-                        m = blendIds[j];
-                        blendMaskN = tileEdgeMasks[m == overlayW ? edgeW : 0];
-                        blendMaskS = tileEdgeMasks[overlayS == m ? edgeS : 0];
-                        blendMaskW = tileEdgeMasks[m == overlayE ? idx : 0];
-                        boolean[] blendMaskE = tileEdgeMasks[m == overlayNW ? overlayN : 0];
-                        FloType blendFloType = FloTypeList.get(m - 1);
-                        GlTile blendTile = getOrCreateGlTile(tileTable, blendFloType);
-                        int blendColorSW = getTexturedColor(blendFloType.texture, blendFloType.baseColor, tileColors[x][y]) << 8 | 0xFF;
-                        int blendColorSE = getTexturedColor(blendFloType.texture, blendFloType.baseColor, tileColors[x + 1][y]) << 8 | 0xFF;
-                        int blendColorNE = getTexturedColor(blendFloType.texture, blendFloType.baseColor, tileColors[x + 1][y + 1]) << 8 | 0xFF;
-                        int blendColorNW = getTexturedColor(blendFloType.texture, blendFloType.baseColor, tileColors[x][y + 1]) << 8 | 0xFF;
-                        boolean excludeSW = m != overlaySE && blendMaskW[0] && blendMaskS[1];
-                        boolean excludeNE = m != n && blendMaskN[0] && blendMaskE[1];
-                        boolean excludeNW = overlaySW != m && blendMaskS[0] && blendMaskN[1];
-                        int totalVerts1 = blendMaskN.length + 6 - 2;
-                        boolean excludeSE = m != overlayNE && blendMaskE[0] && blendMaskW[1];
-                        int totalVerts2 = totalVerts1 + blendMaskS.length - 2;
-                        int totalVerts3 = totalVerts2 + blendMaskW.length - 2;
-                        int totalVerts = totalVerts3 + blendMaskE.length - 2;
-                        int centerVtx = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, true, blendTile, normalsZ, y, 64, normalsX, 64);
-                        int[] fanIndices = new int[totalVerts];
-                        byte pos = 0;
-                        int vtxNW = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, excludeNW, blendTile, normalsZ, y, 0, normalsX, 128);
-                        int vtxNE = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, excludeNE, blendTile, normalsZ, y, 128, normalsX, 128);
-                        int vtxSW = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, excludeSW, blendTile, normalsZ, y, 0, normalsX, 0);
-                        int vtxSE = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, excludeSE, blendTile, normalsZ, y, 128, normalsX, 0);
-                        int fanIdx = pos + 1;
-                        fanIndices[0] = centerVtx;
-                        int fanPos = fanIdx + 1;
-                        fanIndices[1] = vtxNE;
-                        if (blendMaskN.length > 2) {
-                            fanPos++;
-                            fanIndices[2] = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, blendMaskN[2], blendTile, normalsZ, y, 64, normalsX, 128);
-                        }
-                        fanIndices[fanPos++] = vtxNW;
-                        if (blendMaskS.length > 2) {
-                            fanIndices[fanPos++] = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, blendMaskS[2], blendTile, normalsZ, y, 0, normalsX, 64);
-                        }
-                        fanIndices[fanPos++] = vtxSW;
-                        if (blendMaskW.length > 2) {
-                            fanIndices[fanPos++] = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, blendMaskW[2], blendTile, normalsZ, y, 64, normalsX, 0);
-                        }
-                        fanIndices[fanPos++] = vtxSE;
-                        if (blendMaskE.length > 2) {
-                            fanIndices[fanPos++] = computeGlTileVertex(blendColorNW, 0.0F, blendColorSW, blendColorSE, null, heights, x, normalsY, blendColorNE, 0, blendMaskE[2], blendTile, normalsZ, y, 128, normalsX, 64);
-                        }
-                        fanIndices[fanPos++] = vtxNE;
-                        blendTile.addFace(underlayId, x, y, fanIndices, null, true);
-                    }
-                }
-            }
-        }
-        for (iter = (GlTile) tileTable.head(); iter != null; iter = (GlTile) tileTable.next()) {
-            if (iter.vertexCount == 0) {
-                iter.unlink();
-            } else {
-                iter.uploadVertexData();
-            }
-        }
-        x = tileTable.size();
-        GlTile[] result = new GlTile[x];
-        long[] keys = new long[x];
-        tileTable.toArray(result);
-        for (overlayId = 0; overlayId < x; overlayId++) {
-            keys[overlayId] = result[overlayId].key;
-        }
-        ArrayUtils.sort(keys, result);
-        return result;
     }
-    */
+    jvm::Ref<GlTile> iter;
+    for (iter = jvm::jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jvm::jcast<GlTile>(tileTable->next())) {
+        iter->allocateBuffers();
+    }
+    for (x = 1; x <= 102; x++) {
+        for (y = 1; y <= 102; y++) {
+            overlayId = underlays[x][y] & 0xFF;
+            neighborCount = overlays[x][y] & 0xFF;
+            if ((renderFlags3D[level][x][y] & 0x8) != 0) {
+                underlayId = 0;
+            } else if ((renderFlags3D[1][x][y] & 0x2) == 2 && level > 0) {
+                underlayId = level - 1;
+            } else {
+                underlayId = level;
+            }
+            if (neighborCount != 0) {
+                jvm::Ref<FloType> floType2 = FloTypeList::get(neighborCount - 1);
+                if (floType2->baseColor == -1) {
+                    continue;
+                }
+                jvm::Ref<GlTile> glTile2 = SceneGraph::getOrCreateGlTile(tileTable, floType2);
+                jbyte shape2 = shapes[x][y];
+                jbyte rotation2 = rotations[x][y];
+                idx = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x][y]);
+                overlayN = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x + 1][y]);
+                overlayW = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x + 1][y + 1]);
+                overlayS = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x][y + 1]);
+                SceneGraph::addGlPlainTile(idx, heights, normalsZ, x, normalsX, overlayN, rotation2, underlayId, overlayW, overlayId != 0 && floType2->blendTexture, shape2, y, normalsY, overlayS, glTile2);
+            }
+            if (((underlays[x][y] & 0xFF) != 0) || (neighborCount != 0 && shapes[x][y] == 0)) {
+                jvm::JArray<jint> blendIds = jvm::JArray<jint>(8);
+                edgeW = 0;
+                jint blendCount = 0;
+                edgeS = 0;
+                idx = 0;
+                overlayW = overlays[x][y + 1] & 0xFF;
+                overlayN = 0;
+                overlayS = overlays[x - 1][y] & 0xFF;
+                overlayNW = overlays[x + 1][y] & 0xFF;
+                overlayE = overlays[x][y - 1] & 0xFF;
+                overlaySW = overlays[x - 1][y + 1] & 0xFF;
+                overlaySE = overlays[x - 1][y - 1] & 0xFF;
+                overlayNE = overlays[x + 1][y - 1] & 0xFF;
+                n = overlays[x + 1][y + 1] & 0xFF;
+                jbyte blendShape = 0;
+                jvm::Ref<FloType> blendFlo;
+                jint blendEdge = 0;
+                if ((overlaySW == 0) || (overlaySW == neighborCount)) {
+                    overlaySW = 0;
+                } else {
+                    blendFlo = FloTypeList::get(overlaySW - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        neighborShape = rotations[x - 1][y + 1];
+                        blendShape = shapes[x - 1][y + 1];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[blendShape * 4 + ((neighborShape + 2) & 0x3)];
+                        k = SceneGraph::overlayEdgeLookup[blendShape * 4 + ((neighborShape + 3) & 0x3)];
+                        if (SceneGraph::tileEdgeMasks[k][1] && SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                            overlaySW = 0;
+                        } else {
+                            for (blendEdge = 0; blendEdge < 8; blendEdge++) {
+                                if (blendEdge == 0) {
+                                    blendCount++;
+                                    blendIds[0] = overlaySW;
+                                    break;
+                                }
+                                if (blendIds[blendEdge] == overlaySW) {
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        overlaySW = 0;
+                    }
+                }
+                if ((overlaySE == 0) || (neighborCount == overlaySE)) {
+                    overlaySE = 0;
+                } else {
+                    blendFlo = FloTypeList::get(overlaySE - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        neighborShape = rotations[x - 1][y - 1];
+                        blendShape = shapes[x - 1][y - 1];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[(neighborShape & 0x3) + blendShape * 4];
+                        k = SceneGraph::overlayEdgeLookup[((neighborShape + 3) & 0x3) + blendShape * 4];
+                        if (SceneGraph::tileEdgeMasks[edgeLookup2][1] && SceneGraph::tileEdgeMasks[k][0]) {
+                            overlaySE = 0;
+                        } else {
+                            for (blendEdge = 0; blendEdge < 8; blendEdge++) {
+                                if (blendEdge == blendCount) {
+                                    blendIds[blendCount++] = overlaySE;
+                                    break;
+                                }
+                                if (overlaySE == blendIds[blendEdge]) {
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        overlaySE = 0;
+                    }
+                }
+                if ((overlayNE == 0) || (overlayNE == neighborCount)) {
+                    overlayNE = 0;
+                } else {
+                    blendFlo = FloTypeList::get(overlayNE - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        neighborShape = rotations[x + 1][y - 1];
+                        blendShape = shapes[x + 1][y - 1];
+                        k = SceneGraph::overlayEdgeLookup[((neighborShape + 1) & 0x3) + blendShape * 4];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[blendShape * 4 + (neighborShape & 0x3)];
+                        if (SceneGraph::tileEdgeMasks[k][1] && SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                            overlayNE = 0;
+                        } else {
+                            for (blendEdge = 0; blendEdge < 8; blendEdge++) {
+                                if (blendEdge == blendCount) {
+                                    blendIds[blendCount++] = overlayNE;
+                                    break;
+                                }
+                                if (blendIds[blendEdge] == overlayNE) {
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        overlayNE = 0;
+                    }
+                }
+                if ((n == 0) || (neighborCount == n)) {
+                    n = 0;
+                } else {
+                    blendFlo = FloTypeList::get(n - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        blendShape = shapes[x + 1][y + 1];
+                        neighborShape = rotations[x + 1][y + 1];
+                        edgeLookup2 = SceneGraph::overlayEdgeLookup[((neighborShape + 2) & 0x3) + blendShape * 4];
+                        k = SceneGraph::overlayEdgeLookup[((neighborShape + 1) & 0x3) + blendShape * 4];
+                        if (SceneGraph::tileEdgeMasks[edgeLookup2][1] && SceneGraph::tileEdgeMasks[k][0]) {
+                            n = 0;
+                        } else {
+                            for (blendEdge = 0; blendEdge < 8; blendEdge++) {
+                                if (blendEdge == blendCount) {
+                                    blendIds[blendCount++] = n;
+                                    break;
+                                }
+                                if (blendIds[blendEdge] == n) {
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        n = 0;
+                    }
+                }
+                jint m = 0;
+                if (overlayW != 0 && overlayW != neighborCount) {
+                    blendFlo = FloTypeList::get(overlayW - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        edgeW = SceneGraph::overlayEdgeLookup[shapes[x][y + 1] * 4 + ((rotations[x][y + 1] + 2) & 0x3)];
+                        for (m = 0; m < 8; m++) {
+                            if (m == blendCount) {
+                                blendIds[blendCount++] = overlayW;
+                                break;
+                            }
+                            if (blendIds[m] == overlayW) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (overlayS != 0 && neighborCount != overlayS) {
+                    blendFlo = FloTypeList::get(overlayS - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        edgeS = SceneGraph::overlayEdgeLookup[((rotations[x - 1][y] + 3) & 0x3) + shapes[x - 1][y] * 4];
+                        for (m = 0; m < 8; m++) {
+                            if (blendCount == m) {
+                                blendIds[blendCount++] = overlayS;
+                                break;
+                            }
+                            if (overlayS == blendIds[m]) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (overlayE != 0 && overlayE != neighborCount) {
+                    blendFlo = FloTypeList::get(overlayE - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        idx = SceneGraph::overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
+                        for (m = 0; m < 8; m++) {
+                            if (blendCount == m) {
+                                blendIds[blendCount++] = overlayE;
+                                break;
+                            }
+                            if (overlayE == blendIds[m]) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (overlayNW != 0 && overlayNW != neighborCount) {
+                    blendFlo = FloTypeList::get(overlayNW - 1);
+                    if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
+                        overlayN = SceneGraph::overlayEdgeLookup[shapes[x + 1][y] * 4 + ((rotations[x + 1][y] + 1) & 0x3)];
+                        for (m = 0; m < 8; m++) {
+                            if (m == blendCount) {
+                                blendIds[blendCount++] = overlayNW;
+                                break;
+                            }
+                            if (blendIds[m] == overlayNW) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                for (j = 0; j < blendCount; j++) {
+                    m = blendIds[j];
+                    blendMaskN = SceneGraph::tileEdgeMasks[m == overlayW ? edgeW : 0];
+                    blendMaskS = SceneGraph::tileEdgeMasks[overlayS == m ? edgeS : 0];
+                    blendMaskW = SceneGraph::tileEdgeMasks[m == overlayE ? idx : 0];
+                    jvm::JArray<jboolean> blendMaskE = SceneGraph::tileEdgeMasks[m == overlayNW ? overlayN : 0];
+                    jvm::Ref<FloType> blendFloType = FloTypeList::get(m - 1);
+                    jvm::Ref<GlTile> blendTile = SceneGraph::getOrCreateGlTile(tileTable, blendFloType);
+                    jint blendColorSW = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x][y]) << 8) | 0xFF;
+                    jint blendColorSE = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x + 1][y]) << 8) | 0xFF;
+                    jint blendColorNE = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x + 1][y + 1]) << 8) | 0xFF;
+                    jint blendColorNW = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x][y + 1]) << 8) | 0xFF;
+                    jboolean excludeSW = m != overlaySE && blendMaskW[0] && blendMaskS[1];
+                    jboolean excludeNE = m != n && blendMaskN[0] && blendMaskE[1];
+                    jboolean excludeNW = overlaySW != m && blendMaskS[0] && blendMaskN[1];
+                    jint totalVerts1 = blendMaskN.length() + 6 - 2;
+                    jboolean excludeSE = m != overlayNE && blendMaskE[0] && blendMaskW[1];
+                    jint totalVerts2 = totalVerts1 + blendMaskS.length() - 2;
+                    jint totalVerts3 = totalVerts2 + blendMaskW.length() - 2;
+                    jint totalVerts = totalVerts3 + blendMaskE.length() - 2;
+                    jint centerVtx = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, true, blendTile, normalsZ, y, 64, normalsX, 64);
+                    jvm::JArray<jint> fanIndices = jvm::JArray<jint>(totalVerts);
+                    jbyte pos = (jbyte)0;
+                    jint vtxNW = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeNW, blendTile, normalsZ, y, 0, normalsX, 128);
+                    jint vtxNE = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeNE, blendTile, normalsZ, y, 128, normalsX, 128);
+                    jint vtxSW = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeSW, blendTile, normalsZ, y, 0, normalsX, 0);
+                    jint vtxSE = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeSE, blendTile, normalsZ, y, 128, normalsX, 0);
+                    jint fanIdx = pos + 1;
+                    fanIndices[0] = centerVtx;
+                    jint fanPos = fanIdx + 1;
+                    fanIndices[1] = vtxNE;
+                    if (blendMaskN.length() > 2) {
+                        fanPos++;
+                        fanIndices[2] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskN[2], blendTile, normalsZ, y, 64, normalsX, 128);
+                    }
+                    fanIndices[fanPos++] = vtxNW;
+                    if (blendMaskS.length() > 2) {
+                        [&]() -> jint { jint seq1 = fanPos++; return fanIndices[seq1] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskS[2], blendTile, normalsZ, y, 0, normalsX, 64); }();
+                    }
+                    fanIndices[fanPos++] = vtxSW;
+                    if (blendMaskW.length() > 2) {
+                        [&]() -> jint { jint seq2 = fanPos++; return fanIndices[seq2] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskW[2], blendTile, normalsZ, y, 64, normalsX, 0); }();
+                    }
+                    fanIndices[fanPos++] = vtxSE;
+                    if (blendMaskE.length() > 2) {
+                        [&]() -> jint { jint seq3 = fanPos++; return fanIndices[seq3] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskE[2], blendTile, normalsZ, y, 128, normalsX, 64); }();
+                    }
+                    fanIndices[fanPos++] = vtxNE;
+                    blendTile->addFace(underlayId, x, y, fanIndices, nullptr, true);
+                }
+            }
+        }
+    }
+    for (iter = jvm::jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jvm::jcast<GlTile>(tileTable->next())) {
+        if (iter->vertexCount == 0) {
+            iter->unlink();
+        } else {
+            iter->uploadVertexData();
+        }
+    }
+    x = tileTable->size();
+    jvm::JArray<jvm::Ref<GlTile> > result = jvm::JArray<jvm::Ref<GlTile> >(x);
+    jvm::JArray<jlong> keys = jvm::JArray<jlong>(x);
+    tileTable->toArray(jvm::CovariantArray<GlTile, Node>(result));
+    for (overlayId = 0; overlayId < x; overlayId++) {
+        keys[overlayId] = result[overlayId]->key;
+    }
+    ArrayUtils::sort(keys, jvm::CovariantArray<GlTile>(result));
+    return result;
 }
 
 // client!tk.a (Lclient!sc;ZLclient!wl;)Lclient!hg;

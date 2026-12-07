@@ -61,14 +61,9 @@ FogManager::~FogManager() {
 
 // client!mk.a ()V
 void FogManager::applyLightPosition() {
-    RT4_NOT_PORTED("FogManager.applyLightPosition()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glLightfv(GL2.GL_LIGHT0, GL2.GL_POSITION, light0Position, 0);
-        gl.glLightfv(GL2.GL_LIGHT1, GL2.GL_POSITION, light1Position, 0);
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glLightfv(16384, 4611, FogManager::light0Position, 0);
+    gl->glLightfv(16385, 4611, FogManager::light1Position, 0);
 }
 
 // client!mk.b ()F
@@ -78,57 +73,47 @@ jfloat FogManager::getLight0Diffuse() {
 
 // client!mk.a (IFFF)V
 void FogManager::setLightParams(jint color, jfloat ambientMod, jfloat l0Diffuse, jfloat l1Diffuse) {
-    RT4_NOT_PORTED("FogManager.setLightParams(int, float, float, float)");
-    /* Java:
-    {
-        if (lightColor == color && lightModelAmbient == ambientMod && light0Diffuse == l0Diffuse && light1Diffuse == l1Diffuse) {
-            return;
-        }
-        lightColor = color;
-        lightModelAmbient = ambientMod;
-        light0Diffuse = l0Diffuse;
-        light1Diffuse = l1Diffuse;
-        GL2 gl = GlRenderer.gl;
-        float red = (float) (color >> 16 & 0xFF) / 255.0F;
-        float green = (float) (color >> 8 & 0xFF) / 255.0F;
-        float blue = (float) (color & 0xFF) / 255.0F;
-        float[] lightModelAmbientParams = new float[]{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0F};
-        gl.glLightModelfv(GL2.GL_LIGHT_MODEL_AMBIENT, lightModelAmbientParams, 0);
-        float[] light0Params = new float[]{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0F};
-        gl.glLightfv(GL2.GL_LIGHT0, GL2.GL_DIFFUSE, light0Params, 0);
-        float[] light1Params = new float[]{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0F};
-        gl.glLightfv(GL2.GL_LIGHT1, GL2.GL_DIFFUSE, light1Params, 0);
+    if (FogManager::lightColor == color && FogManager::lightModelAmbient == ambientMod && FogManager::light0Diffuse == l0Diffuse && FogManager::light1Diffuse == l1Diffuse) {
+        return;
     }
-    */
+    FogManager::lightColor = color;
+    FogManager::lightModelAmbient = ambientMod;
+    FogManager::light0Diffuse = l0Diffuse;
+    FogManager::light1Diffuse = l1Diffuse;
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jfloat red = (jfloat)((color >> 16) & 0xFF) / 255.0f;
+    jfloat green = (jfloat)((color >> 8) & 0xFF) / 255.0f;
+    jfloat blue = (jfloat)(color & 0xFF) / 255.0f;
+    jvm::JArray<jfloat> lightModelAmbientParams = jvm::JArray<jfloat>{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0f};
+    gl->glLightModelfv(2899, lightModelAmbientParams, 0);
+    jvm::JArray<jfloat> light0Params = jvm::JArray<jfloat>{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0f};
+    gl->glLightfv(16384, 4609, light0Params, 0);
+    jvm::JArray<jfloat> light1Params = jvm::JArray<jfloat>{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0f};
+    gl->glLightfv(16385, 4609, light1Params, 0);
 }
 
 // client!mk.a (II)V
 void FogManager::setFogParams(jint color, jint offset) {
-    RT4_NOT_PORTED("FogManager.setFogParams(int, int)");
-    /* Java:
-    {
-        if (fogColorRGB == color && fogOffset == offset) {
-            return;
-        }
-        fogColorRGB = color;
-        fogOffset = offset;
-        GL2 gl = GlRenderer.gl;
-        fogColor[0] = (float) (color >> 16 & 0xFF) / 255.0F;
-        fogColor[1] = (float) (color >> 8 & 0xFF) / 255.0F;
-        fogColor[2] = (float) (color & 0xFF) / 255.0F;
-        gl.glFogi(GL2.GL_FOG_MODE, GL2.GL_LINEAR);
-        gl.glFogf(GL2.GL_FOG_DENSITY, 0.95F);
-        gl.glHint(GL2.GL_FOG_HINT, GL2.GL_FASTEST);
-        int fogEnd = GlobalConfig.VIEW_DISTANCE;
-        int fogStart = fogEnd - (int) (GlobalConfig.VIEW_FADE_DISTANCE * 2.0f) - offset;
-        if (fogStart < 50) {
-            fogStart = 50;
-        }
-        gl.glFogf(GL2.GL_FOG_START, (float) fogStart);
-        gl.glFogf(GL2.GL_FOG_END, (float) fogEnd - GlobalConfig.VIEW_FADE_DISTANCE);
-        gl.glFogfv(GL2.GL_FOG_COLOR, fogColor, 0);
+    if (FogManager::fogColorRGB == color && FogManager::fogOffset == offset) {
+        return;
     }
-    */
+    FogManager::fogColorRGB = color;
+    FogManager::fogOffset = offset;
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    FogManager::fogColor[0] = (jfloat)((color >> 16) & 0xFF) / 255.0f;
+    FogManager::fogColor[1] = (jfloat)((color >> 8) & 0xFF) / 255.0f;
+    FogManager::fogColor[2] = (jfloat)(color & 0xFF) / 255.0f;
+    gl->glFogi(2917, 9729);
+    gl->glFogf(2914, 0.95f);
+    gl->glHint(3156, 4353);
+    jint fogEnd = GlobalConfig::VIEW_DISTANCE;
+    jint fogStart = fogEnd - jvm::f2i((GlobalConfig::VIEW_FADE_DISTANCE * 2.0f)) - offset;
+    if (fogStart < 50) {
+        fogStart = 50;
+    }
+    gl->glFogf(2915, (jfloat)fogStart);
+    gl->glFogf(2916, (jfloat)fogEnd - GlobalConfig::VIEW_FADE_DISTANCE);
+    gl->glFogfv(2918, FogManager::fogColor, 0);
 }
 
 // client!mk.a (FFF)V
@@ -153,37 +138,27 @@ jint FogManager::getLightColor() {
 
 // client!mk.e ()V
 void FogManager::setup() {
-    RT4_NOT_PORTED("FogManager.setup()");
-    /* Java:
-    {
-        GL2 gl = GlRenderer.gl;
-        gl.glColorMaterial(GL2.GL_FRONT, GL2.GL_AMBIENT_AND_DIFFUSE);
-        gl.glEnable(GL2.GL_COLOR_MATERIAL);
-        float[] light0Params = new float[]{0.0F, 0.0F, 0.0F, 1.0F};
-        gl.glLightfv(GL2.GL_LIGHT0, GL2.GL_AMBIENT, light0Params, 0);
-        gl.glEnable(GL2.GL_LIGHT0);
-        float[] light1Params = new float[]{0.0F, 0.0F, 0.0F, 1.0F};
-        gl.glLightfv(GL2.GL_LIGHT1, GL2.GL_AMBIENT, light1Params, 0);
-        gl.glEnable(GL2.GL_LIGHT1);
-        lightColor = -1;
-        fogColorRGB = -1;
-        initDefaults();
-    }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glColorMaterial(1028, 5634);
+    gl->glEnable(2903);
+    jvm::JArray<jfloat> light0Params = jvm::JArray<jfloat>{0.0f, 0.0f, 0.0f, 1.0f};
+    gl->glLightfv(16384, 4608, light0Params, 0);
+    gl->glEnable(16384);
+    jvm::JArray<jfloat> light1Params = jvm::JArray<jfloat>{0.0f, 0.0f, 0.0f, 1.0f};
+    gl->glLightfv(16385, 4608, light1Params, 0);
+    gl->glEnable(16385);
+    FogManager::lightColor = -1;
+    FogManager::fogColorRGB = -1;
+    FogManager::initDefaults();
 }
 
 // client!mk.a ([F)V
 void FogManager::setFogColor(jvm::JArray<jfloat> params) {
-    RT4_NOT_PORTED("FogManager.setFogColor(float[])");
-    /* Java:
-    {
-        if (params == null) {
-            params = fogColor;
-        }
-        GL2 gl = GlRenderer.gl;
-        gl.glFogfv(GL2.GL_FOG_COLOR, params, 0);
+    if (params == nullptr) {
+        params = FogManager::fogColor;
     }
-    */
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    gl->glFogfv(2918, params, 0);
 }
 
 // client!mk.f ()V

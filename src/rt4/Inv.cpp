@@ -189,97 +189,80 @@ jvm::Ref<Sprite> Inv::getObjectSprite(jint selected, jint id, jboolean drawText,
 
 // client!na.a (IBZIZIIZ)Lclient!qf;
 jvm::Ref<Sprite> Inv::renderObjectSprite(jint shadow, jboolean linked, jint id, jboolean drawText, jint state, jint stack, jboolean cert) {
-    RT4_NOT_PORTED("Inv.renderObjectSprite(int, boolean, int, boolean, int, int, boolean)");
-    /* Java:
-    {
-        ObjType objType = ObjTypeList.get(id);
-        if (stack > 1 && objType.countobj != null) {
-            int stackId = -1;
-            for (int i = 0; i < 10; i++) {
-                if (stack >= objType.countco[i] && objType.countco[i] != 0) {
-                    stackId = objType.countobj[i];
-                }
-            }
-            if (stackId != -1) {
-                objType = ObjTypeList.get(stackId);
+    jvm::Ref<ObjType> objType = ObjTypeList::get(id);
+    if (stack > 1 && objType->countobj != nullptr) {
+        jint stackId = -1;
+        for (jint i = 0; i < 10; i++) {
+            if (stack >= objType->countco[i] && objType->countco[i] != 0) {
+                stackId = objType->countobj[i];
             }
         }
-
-        SoftwareModel model = objType.getInvModel();
-        if (model == null) {
-            return null;
+        if (stackId != -1) {
+            objType = ObjTypeList::get(stackId);
         }
-
-        SoftwareSprite linkedSprite = null;
-        if (objType.certtemplate != -1) {
-            linkedSprite = (SoftwareSprite) renderObjectSprite(0, true, objType.certlink, false, 1, 10, true);
-            if (linkedSprite == null) {
-                return null;
-            }
-        } else if (objType.lentTemplate != -1) {
-            linkedSprite = (SoftwareSprite) renderObjectSprite(shadow, true, objType.lentLink, false, state, stack, false);
-            if (linkedSprite == null) {
-                return null;
-            }
-        }
-
-        int[] pixels = SoftwareRaster.pixels;
-        int width = SoftwareRaster.width;
-        int height = SoftwareRaster.height;
-        int[] clip = new int[4];
-        SoftwareRaster.saveClip(clip);
-
-        final int canvasWidth = 36;
-        final int canvasHeight = 32;
-
-        SoftwareSprite canvas = new SoftwareSprite(canvasWidth, canvasHeight);
-        SoftwareRaster.setSize(canvas.pixels, canvasWidth, canvasHeight);
-        Rasteriser.prepare();
-        Rasteriser.setBounds(16, 16); // canvasWidth / 2, canvasHeight / 2);
-        Rasteriser.jagged = false;
-
-        int zoom = objType.zoom2d; // / 4;
-        if (cert) {
-            zoom = (int) ((double) zoom * 1.5D);
-        } else if (state == 2) {
-            zoom = (int) ((double) zoom * 1.04D);
-        }
-
-        int pitchcos = MathUtils.cos[objType.xAngle2D] * zoom >> 16;
-        int pitchsin = MathUtils.sin[objType.xAngle2D] * zoom >> 16;
-        model.setCamera(objType.yAngle2D, objType.zAngle2D, objType.xAngle2D, objType.xOffset2D, pitchsin + objType.yOffset2D - model.getMinY() / 2, objType.yOffset2D + pitchcos, -1L);
-
-        if (state >= 1) {
-            canvas.drawOutline(1);
-            if (state >= 2) {
-                canvas.drawOutline(16777215);
-            }
-            SoftwareRaster.setSize(canvas.pixels, canvasWidth, canvasHeight);
-        }
-
-        if (shadow != 0) {
-            canvas.drawShadow(shadow);
-        }
-
-        if (objType.certtemplate != -1) {
-            linkedSprite.render(0, 0);
-        } else if (objType.lentTemplate != -1) {
-            SoftwareRaster.setSize(linkedSprite.pixels, canvasWidth, canvasHeight);
-            canvas.render(0, 0);
-            canvas = linkedSprite;
-        }
-
-        if (drawText && (objType.stackable == 1 || stack != 1) && stack != -1) {
-            ObjTypeList.font.renderLeft(formatObjAmount(stack), 0, 9, 16776960, 1);
-        }
-
-        SoftwareRaster.setSize(pixels, width, height);
-        SoftwareRaster.restoreClip(clip);
-        Rasteriser.prepare();
-        Rasteriser.jagged = true;
-        return GlRenderer.enabled && !linked ? new GlSprite(canvas) : canvas;
     }
-    */
+    jvm::Ref<SoftwareModel> model = objType->getInvModel();
+    if (model == nullptr) {
+        return nullptr;
+    }
+    jvm::Ref<SoftwareSprite> linkedSprite = nullptr;
+    if (objType->certtemplate != -1) {
+        linkedSprite = jvm::jcast<SoftwareSprite>(Inv::renderObjectSprite(0, true, objType->certlink, false, 1, 10, true));
+        if (linkedSprite == nullptr) {
+            return nullptr;
+        }
+    } else if (objType->lentTemplate != -1) {
+        linkedSprite = jvm::jcast<SoftwareSprite>(Inv::renderObjectSprite(shadow, true, objType->lentLink, false, state, stack, false));
+        if (linkedSprite == nullptr) {
+            return nullptr;
+        }
+    }
+    jvm::JArray<jint> pixels = SoftwareRaster::pixels;
+    jint width = SoftwareRaster::width;
+    jint height = SoftwareRaster::height;
+    jvm::JArray<jint> clip = jvm::JArray<jint>(4);
+    SoftwareRaster::saveClip(clip);
+    jint canvasWidth = 36;
+    jint canvasHeight = 32;
+    jvm::Ref<SoftwareSprite> canvas = jvm::jnew<SoftwareSprite>(canvasWidth, canvasHeight);
+    SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
+    Rasteriser::prepare();
+    Rasteriser::setBounds(16, 16);
+    Rasteriser::jagged = false;
+    jint zoom = objType->zoom2d;
+    if (cert) {
+        zoom = jvm::d2i(((jdouble)zoom * 1.5));
+    } else if (state == 2) {
+        zoom = jvm::d2i(((jdouble)zoom * 1.04));
+    }
+    jint pitchcos = (MathUtils::cos[objType->xAngle2D] * zoom) >> 16;
+    jint pitchsin = (MathUtils::sin[objType->xAngle2D] * zoom) >> 16;
+    model->setCamera(objType->yAngle2D, objType->zAngle2D, objType->xAngle2D, objType->xOffset2D, pitchsin + objType->yOffset2D - model->getMinY() / 2, objType->yOffset2D + pitchcos, INT64_C(-1));
+    if (state >= 1) {
+        canvas->drawOutline(1);
+        if (state >= 2) {
+            canvas->drawOutline(16777215);
+        }
+        SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
+    }
+    if (shadow != 0) {
+        canvas->drawShadow(shadow);
+    }
+    if (objType->certtemplate != -1) {
+        linkedSprite->render(0, 0);
+    } else if (objType->lentTemplate != -1) {
+        SoftwareRaster::setSize(linkedSprite->pixels, canvasWidth, canvasHeight);
+        canvas->render(0, 0);
+        canvas = linkedSprite;
+    }
+    if (drawText && ((objType->stackable == 1) || (stack != 1)) && stack != -1) {
+        ObjTypeList::font->renderLeft(Inv::formatObjAmount(stack), 0, 9, 16776960, 1);
+    }
+    SoftwareRaster::setSize(pixels, width, height);
+    SoftwareRaster::restoreClip(clip);
+    Rasteriser::prepare();
+    Rasteriser::jagged = true;
+    return GlRenderer::enabled && !linked ? jvm::Ref<Sprite>(jvm::jnew<GlSprite>(canvas)) : jvm::Ref<Sprite>(canvas);
 }
 
 // client!eb.b (II)Lclient!na;
