@@ -176,7 +176,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MidiTrackState | yes | 2/2 | yes | sound530 |  |
 | MillisTimer | yes | 5/5 | yes |  |  |
 | MiniMap | yes | 12/12 | yes |  |  |
-| MiniMenu | yes | 23/26 | yes |  |  |
+| MiniMenu | yes | 25/26 | yes |  |  |
 | MixerListener | yes | 2/2 | yes |  |  |
 | MixerPcmStream | yes | 15/15 | yes |  |  |
 | Model | yes | 11/11 | yes |  |  |

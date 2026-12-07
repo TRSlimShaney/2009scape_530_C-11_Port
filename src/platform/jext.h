@@ -28,6 +28,12 @@ public:
     virtual void run() = 0;
 };
 
+// plugin.api.API.miniMenuCustomActions: no plugins are loaded (Phase 9), so its ten entries stay null.
+inline jvm::JArray<jvm::Ref<java_lang_Runnable> >& pluginMiniMenuCustomActions() {
+    static jvm::JArray<jvm::Ref<java_lang_Runnable> > actions(10);
+    return actions;
+}
+
 // java.lang.Thread for the threads the client starts (game loop, signlink, JS5 cache, audio, ...).
 // A started thread keeps itself (and its Runnable) alive until run() returns.
 class java_lang_Thread : public virtual jvm::JObject {

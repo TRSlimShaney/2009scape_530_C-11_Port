@@ -357,23 +357,18 @@ void MiniMenu::addComponentEntries(jint mouseY, jint mouseX, jvm::Ref<Component>
 
 // client!hj.a (IJBLclient!na;ISLclient!na;I)V
 void MiniMenu::add(jint cursor, jlong key, jvm::Ref<JagString> opName, jint intArg1, jshort action, jvm::Ref<JagString> op, jint intArg2) {
-    RT4_NOT_PORTED("MiniMenu.add(int, long, JagString, int, short, JagString, int)");
-    /* Java:
-    {
-        if (Cs1ScriptRunner.isMenuOpen || size >= 500) {
-            return;
-        }
-        ops[size] = op;
-        opBases[size] = opName;
-        cursors[size] = cursor == -1 ? defaultCursorId : cursor;
-        actions[size] = action;
-        keys[size] = key;
-        intArgs1[size] = intArg1;
-        intArgs2[size] = intArg2;
-        PluginRepository.DrawMiniMenu(new MiniMenuEntry(size));
-        size++;
+    if (Cs1ScriptRunner::isMenuOpen || (MiniMenu::size >= 500)) {
+        return;
     }
-    */
+    MiniMenu::ops[MiniMenu::size] = op;
+    MiniMenu::opBases[MiniMenu::size] = opName;
+    MiniMenu::cursors[MiniMenu::size] = cursor == -1 ? MiniMenu::defaultCursorId : cursor;
+    MiniMenu::actions[MiniMenu::size] = action;
+    MiniMenu::keys[MiniMenu::size] = key;
+    MiniMenu::intArgs1[MiniMenu::size] = intArg1;
+    MiniMenu::intArgs2[MiniMenu::size] = intArg2;
+    (void)0;
+    MiniMenu::size++;
 }
 
 // client!wl.b (I)V
@@ -437,723 +432,718 @@ jvm::Ref<JagString> MiniMenu::getOp(jint i) {
 
 // client!i.p (II)V
 void MiniMenu::doAction(jint actionIndex) {
-    RT4_NOT_PORTED("MiniMenu.doAction(int)");
-    /* Java:
-    {
-        if (actionIndex < 0) {
-            return;
-        }
-        int menuArg1 = intArgs1[actionIndex];
-        int menuArg2 = intArgs2[actionIndex];
-        int actionCode = actions[actionIndex];
-        if (actionCode >= 2000) {
-            actionCode -= 2000;
-        }
-        long key = keys[actionIndex];
-        int keyInt = (int) keys[actionIndex];
-        Player player;
-        if (actionCode == PLAYER_FOLLOW_ACTION) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.type = 2;
-                Cross.milliseconds = 0;
-                Cross.x = Mouse.clickX;
-                Cross.y = Mouse.clickY;
-                Protocol.outboundBuffer.p1isaac(71);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        if (actionCode == LOC_ACTION_4) {
-            PathFinder.findPathToLoc(key, menuArg2, menuArg1);
-            Protocol.outboundBuffer.p1isaac(247);
-            Protocol.outboundBuffer.ip2(Camera.originY + menuArg2);
-            Protocol.outboundBuffer.ip2add(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.p2(Integer.MAX_VALUE & (int) (key >>> 32));
-        }
-        if (actionCode == OBJ_OBJ_ACTION) {
-            Protocol.outboundBuffer.p1isaac(27);
-            Protocol.outboundBuffer.p2(selectedObjSlot);
-            Protocol.outboundBuffer.ip4(menuArg2);
-            Protocol.outboundBuffer.ip2(menuArg1);
-            Protocol.outboundBuffer.ip4(MiniMap.selectedComponentId);
-            Protocol.outboundBuffer.ip2add(selectedObjId);
-            Protocol.outboundBuffer.ip2add(keyInt);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        Npc npc;
-        if (actionCode == NPC_ACTION_4) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.x = Mouse.clickX;
-                Cross.type = 2;
-                Cross.milliseconds = 0;
-                Cross.y = Mouse.clickY;
-                Protocol.outboundBuffer.p1isaac(30);
-                Protocol.outboundBuffer.p2(keyInt);
-            }
-        }
-        if (actionCode == NPC_ACTION_1) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.x = Mouse.clickX;
-                Cross.milliseconds = 0;
-                Cross.type = 2;
-                Cross.y = Mouse.clickY;
-                Protocol.outboundBuffer.p1isaac(78);
-                Protocol.outboundBuffer.ip2(keyInt);
-            }
-        }
-        if (actionCode == UNKNOWN_44) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.x = Mouse.clickX;
-                Cross.type = 2;
-                Cross.y = Mouse.clickY;
-                Cross.milliseconds = 0;
-                Protocol.outboundBuffer.p1isaac(133);
-                Protocol.outboundBuffer.ip2(keyInt);
-            }
-        }
-        if (actionCode == OBJ_ACTION_5) {
-            Protocol.outboundBuffer.p1isaac(135);
-            Protocol.outboundBuffer.p2add(keyInt);
-            Protocol.outboundBuffer.p2add(menuArg1);
-            Protocol.outboundBuffer.mp4(menuArg2);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == LOC_ACTION_1) {
-            PathFinder.findPathToLoc(key, menuArg2, menuArg1);
-            Protocol.outboundBuffer.p1isaac(254);
-            Protocol.outboundBuffer.ip2(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.p2add((int) (key >>> 32) & Integer.MAX_VALUE);
-            Protocol.outboundBuffer.p2(menuArg2 + Camera.originY);
-        }
-        if (actionCode == COMPONENT_ACTION_CLOSE) {
-            ClientProt.closeWidget();
-        }
-        if (actionCode == COMPONENT_NPC_ACTION) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.x = Mouse.clickX;
-                Cross.type = 2;
-                Cross.milliseconds = 0;
-                Cross.y = Mouse.clickY;
-                Protocol.outboundBuffer.p1isaac(239);
-                Protocol.outboundBuffer.ip4(targetInterfaceId);
-                Protocol.outboundBuffer.p2add(targetChildId);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        boolean pathFound;
-        if (actionCode == OBJSTACK_ACTION_1) {
-            if (client.game == 1) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            } else {
-                pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                if (!pathFound) {
-                    PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                }
-            }
-            Cross.x = Mouse.clickX;
-            Cross.milliseconds = 0;
-            Cross.type = 2;
-            Cross.y = Mouse.clickY;
-            Protocol.outboundBuffer.p1isaac(66);
-            Protocol.outboundBuffer.ip2(Camera.originX + menuArg1);
-            Protocol.outboundBuffer.p2(keyInt);
-            Protocol.outboundBuffer.ip2add(menuArg2 + Camera.originY);
-        }
-        if (actionCode == LOC_ACTION_5) {
-            PathFinder.findPathToLoc(key, menuArg2, menuArg1);
-            Protocol.outboundBuffer.p1isaac(170);
-            Protocol.outboundBuffer.ip2add(Integer.MAX_VALUE & (int) (key >>> 32));
-            Protocol.outboundBuffer.ip2add(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.ip2add(menuArg2 + Camera.originY);
-        }
-        if (actionCode == OBJ_EXAMINE) {
-            Cross.type = 2;
-            Cross.x = Mouse.clickX;
-            Cross.y = Mouse.clickY;
-            Cross.milliseconds = 0;
-            Protocol.outboundBuffer.p1isaac(92);
-            Protocol.outboundBuffer.ip2add(keyInt);
-        }
-        Component component;
-        if (actionCode == OBJ_EXAMINE_IN_COMPONENT) {
-            component = InterfaceList.getComponent(menuArg2);
-            if (component == null || component.objCounts[menuArg1] < 100000) {
-                Protocol.outboundBuffer.p1isaac(92);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            } else {
-                Chat.add(JagString.EMPTY, 0, JagString.concatenate(new JagString[]{JagString.parseInt(component.objCounts[menuArg1]), QUANTITY_SEPARATOR, ObjTypeList.get(keyInt).name}));
-            }
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == WALK_HERE) {
-            if (keyInt == 0) {
-                if (API.IsRoofVisibilityActive()) {
-                    API.ClearDestinationRoofTarget();
-                }
-                setWalkDestination(Player.plane, menuArg1, menuArg2);
-            } else if (keyInt == 1) {
-                if (LoginManager.staffModLevel > 0 && Keyboard.pressedKeys[Keyboard.KEY_CTRL] && Keyboard.pressedKeys[Keyboard.KEY_SHIFT]) {
-                    Cheat.teleport(Camera.originX + menuArg1, Camera.originY + menuArg2, Player.plane);
-                } else if (PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, true, 0, menuArg1, 0, 0, 1, menuArg2, PlayerList.self.movementQueueX[0])) {
-                    if (API.IsRoofVisibilityActive()) {
-                        API.SetDestinationRoofTarget(menuArg1, menuArg2);
-                    }
-                    Protocol.outboundBuffer.p1(InterfaceList.clickOffsetX);
-                    Protocol.outboundBuffer.p1(clickOffsetY);
-                    Protocol.outboundBuffer.p2((int) Camera.yawTarget);
-                    Protocol.outboundBuffer.p1(57);
-                    Protocol.outboundBuffer.p1(MiniMap.compassAngleOffset);
-                    Protocol.outboundBuffer.p1(MiniMap.zoomOffset);
-                    Protocol.outboundBuffer.p1(89);
-                    Protocol.outboundBuffer.p2(PlayerList.self.xFine);
-                    Protocol.outboundBuffer.p2(PlayerList.self.yFine);
-                    Protocol.outboundBuffer.p1(PathFinder.approximateDestination);
-                    Protocol.outboundBuffer.p1(63);
-                }
-            }
-        }
-        if (actionCode == NPC_EXAMINE) {
-            Cross.milliseconds = 0;
-            Cross.type = 2;
-            Cross.y = Mouse.clickY;
-            Cross.x = Mouse.clickX;
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                NpcType npcType = npc.type;
-                if (npcType.multiNpcs != null) {
-                    npcType = npcType.getMultiNpc();
-                }
-                if (npcType != null) {
-                    Protocol.outboundBuffer.p1isaac(72);
-                    Protocol.outboundBuffer.p2(npcType.id);
-                }
-            }
-        }
-        if (actionCode == OBJ_ACTION_1) {
-            Protocol.outboundBuffer.p1isaac(156);
-            Protocol.outboundBuffer.ip2add(menuArg1);
-            Protocol.outboundBuffer.p2add(keyInt);
-            Protocol.outboundBuffer.ip4(menuArg2);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == COMPONENT_OBJ_ACTION) {
-            Protocol.outboundBuffer.p1isaac(253);
-            Protocol.outboundBuffer.ip4(targetInterfaceId);
-            Protocol.outboundBuffer.ip2add(menuArg1);
-            Protocol.outboundBuffer.ip4(menuArg2);
-            Protocol.outboundBuffer.p2add(keyInt);
-            Protocol.outboundBuffer.ip2(targetChildId);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == UNKNOWN_10) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.type = 2;
-                Cross.y = Mouse.clickY;
-                Cross.x = Mouse.clickX;
-                Cross.milliseconds = 0;
-                Protocol.outboundBuffer.p1isaac(4);
-                Protocol.outboundBuffer.ip2(keyInt);
-            }
-        }
-        if (actionCode == UNKNOWN_41 && Cs1ScriptRunner.pleaseWaitComponent == null) {
-            sendComponentClickPacket(menuArg1, menuArg2);
-            Cs1ScriptRunner.pleaseWaitComponent = InterfaceList.getComponent(menuArg2, menuArg1);
-            InterfaceList.redraw(Cs1ScriptRunner.pleaseWaitComponent);
-        }
-        if (actionCode == LOC_ACTION_3) {
-            PathFinder.findPathToLoc(key, menuArg2, menuArg1);
-            Protocol.outboundBuffer.p1isaac(84);
-            Protocol.outboundBuffer.ip2add(Integer.MAX_VALUE & (int) (key >>> 32));
-            Protocol.outboundBuffer.ip2add(Camera.originY + menuArg2);
-            Protocol.outboundBuffer.ip2(menuArg1 + Camera.originX);
-        }
-        if (actionCode == OBJ_OPERATE_ACTION) {
-            Protocol.outboundBuffer.p1isaac(206);
-            Protocol.outboundBuffer.p2add(keyInt);
-            Protocol.outboundBuffer.ip2(menuArg1);
-            Protocol.outboundBuffer.ip4(menuArg2);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == OBJ_LOC_ACTION && PathFinder.findPathToLoc(key, menuArg2, menuArg1)) {
-            Protocol.outboundBuffer.p1isaac(134);
-            Protocol.outboundBuffer.p2add(Camera.originX + menuArg1);
-            Protocol.outboundBuffer.p2(selectedObjId);
-            Protocol.outboundBuffer.ip2(menuArg2 + Camera.originY);
-            Protocol.outboundBuffer.p2(selectedObjSlot);
-            Protocol.outboundBuffer.mp4(MiniMap.selectedComponentId);
-            Protocol.outboundBuffer.p2add((int) (key >>> 32) & Integer.MAX_VALUE);
-        }
-        if (actionCode == PLAYER_REQ_ASSIST_ACTION) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.milliseconds = 0;
-                Cross.type = 2;
-                Cross.y = Mouse.clickY;
-                Cross.x = Mouse.clickX;
-                Protocol.outboundBuffer.p1isaac(114);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        if (actionCode == UNKNOWN_9 || actionCode == UNKNOWN_1003) {
-            ClientProt.sendButtonClick(opBases[actionIndex], menuArg1, keyInt, menuArg2);
-        }
-        if (actionCode == OBJ_EQUIP_ACTION) {
-            Protocol.outboundBuffer.p1isaac(55);
-            Protocol.outboundBuffer.ip2(keyInt);
-            Protocol.outboundBuffer.p2add(menuArg1);
-            Protocol.outboundBuffer.imp4(menuArg2);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == UNKNOWN_21) {
-            if (client.game == 1) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            } else {
-                pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                if (!pathFound) {
-                    PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                }
-            }
-            Cross.type = 2;
-            Cross.x = Mouse.clickX;
-            Cross.milliseconds = 0;
-            Cross.y = Mouse.clickY;
-            Protocol.outboundBuffer.p1isaac(228);
-            Protocol.outboundBuffer.p2(keyInt);
-            Protocol.outboundBuffer.ip2(Camera.originX + menuArg1);
-            Protocol.outboundBuffer.ip2add(Camera.originY + menuArg2);
-        }
-        if (actionCode == NPC_ACTION_3) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.type = 2;
-                Cross.milliseconds = 0;
-                Cross.y = Mouse.clickY;
-                Cross.x = Mouse.clickX;
-                Protocol.outboundBuffer.p1isaac(148);
-                Protocol.outboundBuffer.p2add(keyInt);
-            }
-        }
-        if (actionCode == UNKNOWN_32) {
-            component = InterfaceList.getComponent(menuArg2, menuArg1);
-            if (component != null) {
-                cancelTargeting();
-                ServerActiveProperties serverProps = InterfaceList.getServerActiveProperties(component);
-                startTargeting(menuArg2, menuArg1, serverProps.getTargetMask(), serverProps.targetParam, component.targetCursor, component.defaultTargetCursor);
-                itemTargetMode = 0;
-                targetVerb = MiniMap.getTargetVerb(component);
-                if (targetVerb == null) {
-                    targetVerb = NULL_TEXT;
-                }
-                if (component.if3) {
-                    targetOpBase = JagString.concatenate(new JagString[]{component.optionBase, COLOR_WHITE});
-                } else {
-                    targetOpBase = JagString.concatenate(new JagString[]{COLOR_GREEN, component.optionSuffix, COLOR_WHITE});
-                }
-            }
-            return;
-        }
-        if (actionCode == PLAYER_ACTION_TRADE) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.y = Mouse.clickY;
-                Cross.milliseconds = 0;
-                Cross.type = 2;
-                Cross.x = Mouse.clickX;
-                Protocol.outboundBuffer.p1isaac(180);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        if (actionCode == OBJ_ACTION_4) {
-            Protocol.outboundBuffer.p1isaac(161);
-            Protocol.outboundBuffer.ip4(menuArg2);
-            Protocol.outboundBuffer.ip2add(keyInt);
-            Protocol.outboundBuffer.ip2add(menuArg1);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == COMPONENT_PLAYER_ACTION) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.milliseconds = 0;
-                Cross.type = 2;
-                Cross.x = Mouse.clickX;
-                Cross.y = Mouse.clickY;
-                Protocol.outboundBuffer.p1isaac(195);
-                Protocol.outboundBuffer.p2add(targetChildId);
-                Protocol.outboundBuffer.ip4(targetInterfaceId);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        if (actionCode == PLAYER_ACTION_BLOCK) {
-            if (client.game == 1) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            } else {
-                pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                if (!pathFound) {
-                    PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                }
-            }
-            Cross.x = Mouse.clickX;
-            Cross.type = 2;
-            Cross.y = Mouse.clickY;
-            Cross.milliseconds = 0;
-            Protocol.outboundBuffer.p1isaac(109);
-            Protocol.outboundBuffer.ip2(menuArg2 + Camera.originY);
-            Protocol.outboundBuffer.p2(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.ip2add(keyInt);
-        }
-        if (actionCode == OBJ_IN_COMPONENT_ACTION_1) {
-            Protocol.outboundBuffer.p1isaac(81);
-            Protocol.outboundBuffer.p2add(menuArg1);
-            Protocol.outboundBuffer.p2(keyInt);
-            Protocol.outboundBuffer.imp4(menuArg2);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == NPC_ACTION_5) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.y = Mouse.clickY;
-                Cross.type = 2;
-                Cross.x = Mouse.clickX;
-                Cross.milliseconds = 0;
-                Protocol.outboundBuffer.p1isaac(218);
-                Protocol.outboundBuffer.ip2(keyInt);
-            }
-        }
-        int varpIndex;
-        if (actionCode == LOGOUT_ACTION) {
-            Protocol.outboundBuffer.p1isaac(10);
-            Protocol.outboundBuffer.p4(menuArg2);
-            component = InterfaceList.getComponent(menuArg2);
-            if (component.cs1Scripts != null && component.cs1Scripts[0][0] == 5) {
-                varpIndex = component.cs1Scripts[0][1];
-                if (VarpDomain.activeVarps[varpIndex] != component.cs1ComparisonOperands[0]) {
-                    VarpDomain.activeVarps[varpIndex] = component.cs1ComparisonOperands[0];
-                    VarpDomain.refreshMagicVarp(varpIndex);
-                }
-            }
-        }
-        if (actionCode == OBJ_NPC_ACTION) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.type = 2;
-                Cross.milliseconds = 0;
-                Cross.y = Mouse.clickY;
-                Cross.x = Mouse.clickX;
-                Protocol.outboundBuffer.p1isaac(115);
-                Protocol.outboundBuffer.mp4(MiniMap.selectedComponentId);
-                Protocol.outboundBuffer.ip2(selectedObjSlot);
-                Protocol.outboundBuffer.ip2(keyInt);
-                Protocol.outboundBuffer.ip2add(selectedObjId);
-            }
-        }
-        if (actionCode == LOGOUT_ACTION_2) {
-            Protocol.outboundBuffer.p1isaac(10);
-            Protocol.outboundBuffer.p4(menuArg2);
-            component = InterfaceList.getComponent(menuArg2);
-            if (component.cs1Scripts != null && component.cs1Scripts[0][0] == 5) {
-                varpIndex = component.cs1Scripts[0][1];
-                VarpDomain.activeVarps[varpIndex] = 1 - VarpDomain.activeVarps[varpIndex];
-                VarpDomain.refreshMagicVarp(varpIndex);
-            }
-        }
-        if (actionCode == OBJ_OBJSTACK_ACTION) {
-            pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            }
-            Cross.x = Mouse.clickX;
-            Cross.milliseconds = 0;
-            Cross.y = Mouse.clickY;
-            Cross.type = 2;
-            Protocol.outboundBuffer.p1isaac(101);
-            Protocol.outboundBuffer.ip2add(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.ip2(selectedObjSlot);
-            Protocol.outboundBuffer.ip2(selectedObjId);
-            Protocol.outboundBuffer.ip2(keyInt);
-            Protocol.outboundBuffer.ip2add(Camera.originY + menuArg2);
-            Protocol.outboundBuffer.mp4(MiniMap.selectedComponentId);
-        }
-        if (actionCode == LOC_ACTION_EXAMINE) {
-            Cross.milliseconds = 0;
-            Cross.x = Mouse.clickX;
-            Cross.type = 2;
-            Cross.y = Mouse.clickY;
-            Protocol.outboundBuffer.p1isaac(94);
-            Protocol.outboundBuffer.ip2add(keyInt);
-        }
-        if (actionCode == UNKNOWN_11) {
-            if (keyInt == 0) {
-                minimapWalkState = 1;
-                setWalkDestination(Player.plane, menuArg1, menuArg2);
-            } else if (keyInt == 1) {
-                Protocol.outboundBuffer.p1isaac(131);
-                Protocol.outboundBuffer.mp4(targetInterfaceId);
-                Protocol.outboundBuffer.p2add(Camera.originX + menuArg1);
-                Protocol.outboundBuffer.ip2add(targetChildId);
-                Protocol.outboundBuffer.p2add(menuArg2 + Camera.originY);
-            }
-        }
-        if (actionCode == UNKNOWN_8) {
-            component = InterfaceList.getComponent(menuArg2);
-            boolean shouldSend = true;
-            if (component.clientCode > 0) {
-                shouldSend = handleSpecialButtonAction(component);
-            }
-            if (shouldSend) {
-                Protocol.outboundBuffer.p1isaac(10);
-                Protocol.outboundBuffer.p4(menuArg2);
-            }
-        }
-        if (actionCode == OBJ_PLAYER_ACTION) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.milliseconds = 0;
-                Cross.y = Mouse.clickY;
-                Cross.type = 2;
-                Cross.x = Mouse.clickX;
-                Protocol.outboundBuffer.p1isaac(248);
-                Protocol.outboundBuffer.ip2add(keyInt);
-                Protocol.outboundBuffer.p2(selectedObjId);
-                Protocol.outboundBuffer.p2(selectedObjSlot);
-                Protocol.outboundBuffer.mp4(MiniMap.selectedComponentId);
-            }
-        }
-        if (actionCode == UNKNOWN_7) {
-            Protocol.outboundBuffer.p1isaac(85);
-            Protocol.outboundBuffer.imp4(menuArg2);
-            Protocol.outboundBuffer.p2(menuArg1);
-            Protocol.outboundBuffer.p2add(keyInt);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == UNKNOWN_24) {
-            if (client.game == 1) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            } else {
-                pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                if (!pathFound) {
-                    PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                }
-            }
-            Cross.type = 2;
-            Cross.y = Mouse.clickY;
-            Cross.x = Mouse.clickX;
-            Cross.milliseconds = 0;
-            Protocol.outboundBuffer.p1isaac(48);
-            Protocol.outboundBuffer.p2add(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.ip2add(keyInt);
-            Protocol.outboundBuffer.ip2(Camera.originY + menuArg2);
-        }
-        if (actionCode == COMPONENT_LOC_ACTION && PathFinder.findPathToLoc(key, menuArg2, menuArg1)) {
-            Protocol.outboundBuffer.p1isaac(233);
-            Protocol.outboundBuffer.ip2add(menuArg2 + Camera.originY);
-            Protocol.outboundBuffer.p2add(Camera.originX + menuArg1);
-            Protocol.outboundBuffer.ip2add(targetChildId);
-            Protocol.outboundBuffer.imp4(targetInterfaceId);
-            Protocol.outboundBuffer.p2add((int) (key >>> 32) & Integer.MAX_VALUE);
-        }
-        if (actionCode == UNKNOWN_13) {
-            Protocol.outboundBuffer.p1isaac(6);
-            Protocol.outboundBuffer.p4(menuArg2);
-            Protocol.outboundBuffer.p2add(menuArg1);
-            Protocol.outboundBuffer.ip2(keyInt);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == PLAYER_ACTION_5) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.type = 2;
-                Cross.y = Mouse.clickY;
-                Cross.x = Mouse.clickX;
-                Cross.milliseconds = 0;
-                Protocol.outboundBuffer.p1isaac(175);
-                Protocol.outboundBuffer.p2add(keyInt);
-            }
-        }
-        if (actionCode == UNKNOWN_22) {
-            cancelTargeting();
-            component = InterfaceList.getComponent(menuArg2);
-            MiniMap.selectedComponentId = menuArg2;
-            selectedObjSlot = menuArg1;
-            itemTargetMode = 1;
-            selectedObjId = keyInt;
-            InterfaceList.redraw(component);
-            selectedObjText = JagString.concatenate(new JagString[]{COLOR_ITEM_ORANGE, ObjTypeList.get(keyInt).name, COLOR_WHITE});
-            if (selectedObjText == null) {
-                selectedObjText = NULL;
-            }
-            return;
-        }
-        if (actionCode == LOC_ACTION_2) {
-            PathFinder.findPathToLoc(key, menuArg2, menuArg1);
-            Protocol.outboundBuffer.p1isaac(194);
-            Protocol.outboundBuffer.ip2add(menuArg2 + Camera.originY);
-            Protocol.outboundBuffer.ip2(Camera.originX + menuArg1);
-            Protocol.outboundBuffer.p2((int) (key >>> 32) & Integer.MAX_VALUE);
-        }
-        if (actionCode == UNKNOWN_48) {
-            Protocol.outboundBuffer.p1isaac(154);
-            Protocol.outboundBuffer.ip2(menuArg1);
-            Protocol.outboundBuffer.imp4(menuArg2);
-            Protocol.outboundBuffer.ip2add(keyInt);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == PLAYER_ACTION_1) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.milliseconds = 0;
-                Cross.x = Mouse.clickX;
-                Cross.y = Mouse.clickY;
-                Cross.type = 2;
-                Protocol.outboundBuffer.p1isaac(68);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        if (actionCode == OBJ_IN_COMPONENT_ACTION_4) {
-            Protocol.outboundBuffer.p1isaac(153);
-            Protocol.outboundBuffer.ip4(menuArg2);
-            Protocol.outboundBuffer.ip2(menuArg1);
-            Protocol.outboundBuffer.ip2(keyInt);
-            itemInteractionTick = 0;
-            pressedInventoryComponent = InterfaceList.getComponent(menuArg2);
-            pressedSlotIndex = menuArg1;
-        }
-        if (actionCode == COMPONENT_OBJSTACK_ACTION) {
-            pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            if (!pathFound) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            }
-            Cross.y = Mouse.clickY;
-            Cross.x = Mouse.clickX;
-            Cross.type = 2;
-            Cross.milliseconds = 0;
-            Protocol.outboundBuffer.p1isaac(73);
-            Protocol.outboundBuffer.imp4(targetInterfaceId);
-            Protocol.outboundBuffer.p2(Camera.originY + menuArg2);
-            Protocol.outboundBuffer.ip2add(keyInt);
-            Protocol.outboundBuffer.ip2add(menuArg1 + Camera.originX);
-            Protocol.outboundBuffer.ip2(targetChildId);
-        }
-        if (actionCode == UNKNOWN_12) {
-            Protocol.outboundBuffer.p1isaac(82);
-            Protocol.outboundBuffer.p2(targetChildId);
-            Protocol.outboundBuffer.imp4(menuArg2);
-            Protocol.outboundBuffer.p4(targetInterfaceId);
-            Protocol.outboundBuffer.ip2add(menuArg1);
-        }
-        if (actionCode == UNKNOWN_36) {
-            if (keyInt == 0) {
-                Protocol.viewportWalkState = 1;
-                setWalkDestination(Player.plane, menuArg1, menuArg2);
-            } else if (LoginManager.staffModLevel > 0 && Keyboard.pressedKeys[Keyboard.KEY_CTRL] && Keyboard.pressedKeys[Keyboard.KEY_SHIFT]) {
-                Cheat.teleport(menuArg1 + Camera.originX, Camera.originY - -menuArg2, Player.plane);
-            } else {
-                Protocol.outboundBuffer.p1isaac(179);
-                Protocol.outboundBuffer.p2(menuArg2 + Camera.originY);
-                Protocol.outboundBuffer.p2(menuArg1 + Camera.originX);
-            }
-        }
-        if (actionCode == UNKNOWN_6) {
-            player = PlayerList.players[keyInt];
-            if (player != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, player.movementQueueX[0], 1, 0, 2, player.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.y = Mouse.clickY;
-                Cross.milliseconds = 0;
-                Cross.type = 2;
-                Cross.x = Mouse.clickX;
-                Protocol.outboundBuffer.p1isaac(106);
-                Protocol.outboundBuffer.p2(keyInt);
-            }
-        }
-        if (actionCode == OBJSTACK_ACTION_2) {
-            if (client.game == 1) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-            } else {
-                pathFound = PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                if (!pathFound) {
-                    PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList.self.movementQueueX[0]);
-                }
-            }
-            Cross.y = Mouse.clickY;
-            Cross.milliseconds = 0;
-            Cross.x = Mouse.clickX;
-            Cross.type = 2;
-            Protocol.outboundBuffer.p1isaac(33);
-            Protocol.outboundBuffer.p2(keyInt);
-            Protocol.outboundBuffer.p2(Camera.originX + menuArg1);
-            Protocol.outboundBuffer.ip2(Camera.originY + menuArg2);
-        }
-        if (actionCode == NPC_ACTION_2) {
-            npc = NpcList.npcs[keyInt];
-            if (npc != null) {
-                PathFinder.findPath(PlayerList.self.movementQueueY[0], 0, 1, false, 0, npc.movementQueueX[0], 1, 0, 2, npc.movementQueueY[0], PlayerList.self.movementQueueX[0]);
-                Cross.x = Mouse.clickX;
-                Cross.milliseconds = 0;
-                Cross.y = Mouse.clickY;
-                Cross.type = 2;
-                Protocol.outboundBuffer.p1isaac(3);
-                Protocol.outboundBuffer.ip2add(keyInt);
-            }
-        }
-        if (actionCode >= 7990 && actionCode <= 7999) {
-            int index = actionCode - 7990;
-            API.miniMenuCustomActions[index].run();
-        }
-        if (itemTargetMode != 0) {
-            itemTargetMode = 0;
-            InterfaceList.redraw(InterfaceList.getComponent(MiniMap.selectedComponentId));
-        }
-        if (isTargeting) {
-            cancelTargeting();
-        }
-        if (pressedInventoryComponent != null && itemInteractionTick == 0) {
-            InterfaceList.redraw(pressedInventoryComponent);
+    if (actionIndex < 0) {
+        return;
+    }
+    jint menuArg1 = MiniMenu::intArgs1[actionIndex];
+    jint menuArg2 = MiniMenu::intArgs2[actionIndex];
+    jint actionCode = (jint)MiniMenu::actions[actionIndex];
+    if (actionCode >= 2000) {
+        actionCode -= 2000;
+    }
+    jlong key = MiniMenu::keys[actionIndex];
+    jint keyInt = (jint)MiniMenu::keys[actionIndex];
+    jvm::Ref<Player> player;
+    if (actionCode == MiniMenu::PLAYER_FOLLOW_ACTION) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::type = 2;
+            Cross::milliseconds = 0;
+            Cross::x = Mouse::clickX;
+            Cross::y = Mouse::clickY;
+            Protocol::outboundBuffer->p1isaac(71);
+            Protocol::outboundBuffer->ip2add(keyInt);
         }
     }
-    */
+    if (actionCode == MiniMenu::LOC_ACTION_4) {
+        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        Protocol::outboundBuffer->p1isaac(247);
+        Protocol::outboundBuffer->ip2(Camera::originY + menuArg2);
+        Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->p2(2147483647 & (jint)(jvm::lushr(key, 32)));
+    }
+    if (actionCode == MiniMenu::OBJ_OBJ_ACTION) {
+        Protocol::outboundBuffer->p1isaac(27);
+        Protocol::outboundBuffer->p2(MiniMenu::selectedObjSlot);
+        Protocol::outboundBuffer->ip4(menuArg2);
+        Protocol::outboundBuffer->ip2(menuArg1);
+        Protocol::outboundBuffer->ip4(MiniMap::selectedComponentId);
+        Protocol::outboundBuffer->ip2add(MiniMenu::selectedObjId);
+        Protocol::outboundBuffer->ip2add(keyInt);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    jvm::Ref<Npc> npc;
+    if (actionCode == MiniMenu::NPC_ACTION_4) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::x = Mouse::clickX;
+            Cross::type = 2;
+            Cross::milliseconds = 0;
+            Cross::y = Mouse::clickY;
+            Protocol::outboundBuffer->p1isaac(30);
+            Protocol::outboundBuffer->p2(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::NPC_ACTION_1) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::x = Mouse::clickX;
+            Cross::milliseconds = 0;
+            Cross::type = 2;
+            Cross::y = Mouse::clickY;
+            Protocol::outboundBuffer->p1isaac(78);
+            Protocol::outboundBuffer->ip2(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_44) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::x = Mouse::clickX;
+            Cross::type = 2;
+            Cross::y = Mouse::clickY;
+            Cross::milliseconds = 0;
+            Protocol::outboundBuffer->p1isaac(133);
+            Protocol::outboundBuffer->ip2(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_ACTION_5) {
+        Protocol::outboundBuffer->p1isaac(135);
+        Protocol::outboundBuffer->p2add(keyInt);
+        Protocol::outboundBuffer->p2add(menuArg1);
+        Protocol::outboundBuffer->mp4(menuArg2);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::LOC_ACTION_1) {
+        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        Protocol::outboundBuffer->p1isaac(254);
+        Protocol::outboundBuffer->ip2(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->p2add((jint)(jvm::lushr(key, 32)) & 2147483647);
+        Protocol::outboundBuffer->p2(menuArg2 + Camera::originY);
+    }
+    if (actionCode == MiniMenu::COMPONENT_ACTION_CLOSE) {
+        ClientProt::closeWidget();
+    }
+    if (actionCode == MiniMenu::COMPONENT_NPC_ACTION) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::x = Mouse::clickX;
+            Cross::type = 2;
+            Cross::milliseconds = 0;
+            Cross::y = Mouse::clickY;
+            Protocol::outboundBuffer->p1isaac(239);
+            Protocol::outboundBuffer->ip4(MiniMenu::targetInterfaceId);
+            Protocol::outboundBuffer->p2add(MiniMenu::targetChildId);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        }
+    }
+    jboolean pathFound = false;
+    if (actionCode == MiniMenu::OBJSTACK_ACTION_1) {
+        if (client::game == 1) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        } else {
+            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            if (!pathFound) {
+                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            }
+        }
+        Cross::x = Mouse::clickX;
+        Cross::milliseconds = 0;
+        Cross::type = 2;
+        Cross::y = Mouse::clickY;
+        Protocol::outboundBuffer->p1isaac(66);
+        Protocol::outboundBuffer->ip2(Camera::originX + menuArg1);
+        Protocol::outboundBuffer->p2(keyInt);
+        Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
+    }
+    if (actionCode == MiniMenu::LOC_ACTION_5) {
+        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        Protocol::outboundBuffer->p1isaac(170);
+        Protocol::outboundBuffer->ip2add(2147483647 & (jint)(jvm::lushr(key, 32)));
+        Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
+    }
+    if (actionCode == MiniMenu::OBJ_EXAMINE) {
+        Cross::type = 2;
+        Cross::x = Mouse::clickX;
+        Cross::y = Mouse::clickY;
+        Cross::milliseconds = 0;
+        Protocol::outboundBuffer->p1isaac(92);
+        Protocol::outboundBuffer->ip2add(keyInt);
+    }
+    jvm::Ref<Component> component;
+    if (actionCode == MiniMenu::OBJ_EXAMINE_IN_COMPONENT) {
+        component = InterfaceList::getComponent(menuArg2);
+        if ((component == nullptr) || (component->objCounts[menuArg1] < 100000)) {
+            Protocol::outboundBuffer->p1isaac(92);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        } else {
+            Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{JagString::parseInt(component->objCounts[menuArg1]), MiniMenu::QUANTITY_SEPARATOR, ObjTypeList::get(keyInt)->name}));
+        }
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::WALK_HERE) {
+        if (keyInt == 0) {
+            if (false) {
+                (void)0;
+            }
+            MiniMenu::setWalkDestination(Player::plane, menuArg1, menuArg2);
+        } else if (keyInt == 1) {
+            if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
+                Cheat::teleport(Camera::originX + menuArg1, Camera::originY + menuArg2, Player::plane);
+            } else if (PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, menuArg1, 0, 0, 1, menuArg2, PlayerList::self->movementQueueX[0])) {
+                if (false) {
+                    (void)0;
+                }
+                Protocol::outboundBuffer->p1(InterfaceList::clickOffsetX);
+                Protocol::outboundBuffer->p1(MiniMenu::clickOffsetY);
+                Protocol::outboundBuffer->p2(jvm::d2i(Camera::yawTarget));
+                Protocol::outboundBuffer->p1(57);
+                Protocol::outboundBuffer->p1(MiniMap::compassAngleOffset);
+                Protocol::outboundBuffer->p1(MiniMap::zoomOffset);
+                Protocol::outboundBuffer->p1(89);
+                Protocol::outboundBuffer->p2(PlayerList::self->xFine);
+                Protocol::outboundBuffer->p2(PlayerList::self->yFine);
+                Protocol::outboundBuffer->p1(PathFinder::approximateDestination);
+                Protocol::outboundBuffer->p1(63);
+            }
+        }
+    }
+    if (actionCode == MiniMenu::NPC_EXAMINE) {
+        Cross::milliseconds = 0;
+        Cross::type = 2;
+        Cross::y = Mouse::clickY;
+        Cross::x = Mouse::clickX;
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            jvm::Ref<NpcType> npcType = npc->type;
+            if (npcType->multiNpcs != nullptr) {
+                npcType = npcType->getMultiNpc();
+            }
+            if (npcType != nullptr) {
+                Protocol::outboundBuffer->p1isaac(72);
+                Protocol::outboundBuffer->p2(npcType->id);
+            }
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_ACTION_1) {
+        Protocol::outboundBuffer->p1isaac(156);
+        Protocol::outboundBuffer->ip2add(menuArg1);
+        Protocol::outboundBuffer->p2add(keyInt);
+        Protocol::outboundBuffer->ip4(menuArg2);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::COMPONENT_OBJ_ACTION) {
+        Protocol::outboundBuffer->p1isaac(253);
+        Protocol::outboundBuffer->ip4(MiniMenu::targetInterfaceId);
+        Protocol::outboundBuffer->ip2add(menuArg1);
+        Protocol::outboundBuffer->ip4(menuArg2);
+        Protocol::outboundBuffer->p2add(keyInt);
+        Protocol::outboundBuffer->ip2(MiniMenu::targetChildId);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::UNKNOWN_10) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::type = 2;
+            Cross::y = Mouse::clickY;
+            Cross::x = Mouse::clickX;
+            Cross::milliseconds = 0;
+            Protocol::outboundBuffer->p1isaac(4);
+            Protocol::outboundBuffer->ip2(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_41 && Cs1ScriptRunner::pleaseWaitComponent == nullptr) {
+        MiniMenu::sendComponentClickPacket(menuArg1, menuArg2);
+        Cs1ScriptRunner::pleaseWaitComponent = InterfaceList::getComponent(menuArg2, menuArg1);
+        InterfaceList::redraw(Cs1ScriptRunner::pleaseWaitComponent);
+    }
+    if (actionCode == MiniMenu::LOC_ACTION_3) {
+        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        Protocol::outboundBuffer->p1isaac(84);
+        Protocol::outboundBuffer->ip2add(2147483647 & (jint)(jvm::lushr(key, 32)));
+        Protocol::outboundBuffer->ip2add(Camera::originY + menuArg2);
+        Protocol::outboundBuffer->ip2(menuArg1 + Camera::originX);
+    }
+    if (actionCode == MiniMenu::OBJ_OPERATE_ACTION) {
+        Protocol::outboundBuffer->p1isaac(206);
+        Protocol::outboundBuffer->p2add(keyInt);
+        Protocol::outboundBuffer->ip2(menuArg1);
+        Protocol::outboundBuffer->ip4(menuArg2);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::OBJ_LOC_ACTION && PathFinder::findPathToLoc(key, menuArg2, menuArg1)) {
+        Protocol::outboundBuffer->p1isaac(134);
+        Protocol::outboundBuffer->p2add(Camera::originX + menuArg1);
+        Protocol::outboundBuffer->p2(MiniMenu::selectedObjId);
+        Protocol::outboundBuffer->ip2(menuArg2 + Camera::originY);
+        Protocol::outboundBuffer->p2(MiniMenu::selectedObjSlot);
+        Protocol::outboundBuffer->mp4(MiniMap::selectedComponentId);
+        Protocol::outboundBuffer->p2add((jint)(jvm::lushr(key, 32)) & 2147483647);
+    }
+    if (actionCode == MiniMenu::PLAYER_REQ_ASSIST_ACTION) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::milliseconds = 0;
+            Cross::type = 2;
+            Cross::y = Mouse::clickY;
+            Cross::x = Mouse::clickX;
+            Protocol::outboundBuffer->p1isaac(114);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        }
+    }
+    if ((actionCode == MiniMenu::UNKNOWN_9) || (actionCode == MiniMenu::UNKNOWN_1003)) {
+        ClientProt::sendButtonClick(MiniMenu::opBases[actionIndex], menuArg1, keyInt, menuArg2);
+    }
+    if (actionCode == MiniMenu::OBJ_EQUIP_ACTION) {
+        Protocol::outboundBuffer->p1isaac(55);
+        Protocol::outboundBuffer->ip2(keyInt);
+        Protocol::outboundBuffer->p2add(menuArg1);
+        Protocol::outboundBuffer->imp4(menuArg2);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::UNKNOWN_21) {
+        if (client::game == 1) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        } else {
+            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            if (!pathFound) {
+                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            }
+        }
+        Cross::type = 2;
+        Cross::x = Mouse::clickX;
+        Cross::milliseconds = 0;
+        Cross::y = Mouse::clickY;
+        Protocol::outboundBuffer->p1isaac(228);
+        Protocol::outboundBuffer->p2(keyInt);
+        Protocol::outboundBuffer->ip2(Camera::originX + menuArg1);
+        Protocol::outboundBuffer->ip2add(Camera::originY + menuArg2);
+    }
+    if (actionCode == MiniMenu::NPC_ACTION_3) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::type = 2;
+            Cross::milliseconds = 0;
+            Cross::y = Mouse::clickY;
+            Cross::x = Mouse::clickX;
+            Protocol::outboundBuffer->p1isaac(148);
+            Protocol::outboundBuffer->p2add(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_32) {
+        component = InterfaceList::getComponent(menuArg2, menuArg1);
+        if (component != nullptr) {
+            MiniMenu::cancelTargeting();
+            jvm::Ref<ServerActiveProperties> serverProps = InterfaceList::getServerActiveProperties(component);
+            MiniMenu::startTargeting(menuArg2, menuArg1, serverProps->getTargetMask(), serverProps->targetParam, component->targetCursor, component->defaultTargetCursor);
+            MiniMenu::itemTargetMode = 0;
+            MiniMenu::targetVerb = MiniMap::getTargetVerb(component);
+            if (MiniMenu::targetVerb == nullptr) {
+                MiniMenu::targetVerb = MiniMenu::NULL_TEXT;
+            }
+            if (component->if3) {
+                MiniMenu::targetOpBase = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{component->optionBase, MiniMenu::COLOR_WHITE});
+            } else {
+                MiniMenu::targetOpBase = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MiniMenu::COLOR_GREEN, component->optionSuffix, MiniMenu::COLOR_WHITE});
+            }
+        }
+        return;
+    }
+    if (actionCode == MiniMenu::PLAYER_ACTION_TRADE) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::y = Mouse::clickY;
+            Cross::milliseconds = 0;
+            Cross::type = 2;
+            Cross::x = Mouse::clickX;
+            Protocol::outboundBuffer->p1isaac(180);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_ACTION_4) {
+        Protocol::outboundBuffer->p1isaac(161);
+        Protocol::outboundBuffer->ip4(menuArg2);
+        Protocol::outboundBuffer->ip2add(keyInt);
+        Protocol::outboundBuffer->ip2add(menuArg1);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::COMPONENT_PLAYER_ACTION) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::milliseconds = 0;
+            Cross::type = 2;
+            Cross::x = Mouse::clickX;
+            Cross::y = Mouse::clickY;
+            Protocol::outboundBuffer->p1isaac(195);
+            Protocol::outboundBuffer->p2add(MiniMenu::targetChildId);
+            Protocol::outboundBuffer->ip4(MiniMenu::targetInterfaceId);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::PLAYER_ACTION_BLOCK) {
+        if (client::game == 1) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        } else {
+            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            if (!pathFound) {
+                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            }
+        }
+        Cross::x = Mouse::clickX;
+        Cross::type = 2;
+        Cross::y = Mouse::clickY;
+        Cross::milliseconds = 0;
+        Protocol::outboundBuffer->p1isaac(109);
+        Protocol::outboundBuffer->ip2(menuArg2 + Camera::originY);
+        Protocol::outboundBuffer->p2(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->ip2add(keyInt);
+    }
+    if (actionCode == MiniMenu::OBJ_IN_COMPONENT_ACTION_1) {
+        Protocol::outboundBuffer->p1isaac(81);
+        Protocol::outboundBuffer->p2add(menuArg1);
+        Protocol::outboundBuffer->p2(keyInt);
+        Protocol::outboundBuffer->imp4(menuArg2);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::NPC_ACTION_5) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::y = Mouse::clickY;
+            Cross::type = 2;
+            Cross::x = Mouse::clickX;
+            Cross::milliseconds = 0;
+            Protocol::outboundBuffer->p1isaac(218);
+            Protocol::outboundBuffer->ip2(keyInt);
+        }
+    }
+    jint varpIndex = 0;
+    if (actionCode == MiniMenu::LOGOUT_ACTION) {
+        Protocol::outboundBuffer->p1isaac(10);
+        Protocol::outboundBuffer->p4(menuArg2);
+        component = InterfaceList::getComponent(menuArg2);
+        if (component->cs1Scripts != nullptr && component->cs1Scripts[0][0] == 5) {
+            varpIndex = component->cs1Scripts[0][1];
+            if (VarpDomain::activeVarps[varpIndex] != component->cs1ComparisonOperands[0]) {
+                VarpDomain::activeVarps[varpIndex] = component->cs1ComparisonOperands[0];
+                VarpDomain::refreshMagicVarp(varpIndex);
+            }
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_NPC_ACTION) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::type = 2;
+            Cross::milliseconds = 0;
+            Cross::y = Mouse::clickY;
+            Cross::x = Mouse::clickX;
+            Protocol::outboundBuffer->p1isaac(115);
+            Protocol::outboundBuffer->mp4(MiniMap::selectedComponentId);
+            Protocol::outboundBuffer->ip2(MiniMenu::selectedObjSlot);
+            Protocol::outboundBuffer->ip2(keyInt);
+            Protocol::outboundBuffer->ip2add(MiniMenu::selectedObjId);
+        }
+    }
+    if (actionCode == MiniMenu::LOGOUT_ACTION_2) {
+        Protocol::outboundBuffer->p1isaac(10);
+        Protocol::outboundBuffer->p4(menuArg2);
+        component = InterfaceList::getComponent(menuArg2);
+        if (component->cs1Scripts != nullptr && component->cs1Scripts[0][0] == 5) {
+            varpIndex = component->cs1Scripts[0][1];
+            VarpDomain::activeVarps[varpIndex] = 1 - VarpDomain::activeVarps[varpIndex];
+            VarpDomain::refreshMagicVarp(varpIndex);
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_OBJSTACK_ACTION) {
+        pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        if (!pathFound) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        }
+        Cross::x = Mouse::clickX;
+        Cross::milliseconds = 0;
+        Cross::y = Mouse::clickY;
+        Cross::type = 2;
+        Protocol::outboundBuffer->p1isaac(101);
+        Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->ip2(MiniMenu::selectedObjSlot);
+        Protocol::outboundBuffer->ip2(MiniMenu::selectedObjId);
+        Protocol::outboundBuffer->ip2(keyInt);
+        Protocol::outboundBuffer->ip2add(Camera::originY + menuArg2);
+        Protocol::outboundBuffer->mp4(MiniMap::selectedComponentId);
+    }
+    if (actionCode == MiniMenu::LOC_ACTION_EXAMINE) {
+        Cross::milliseconds = 0;
+        Cross::x = Mouse::clickX;
+        Cross::type = 2;
+        Cross::y = Mouse::clickY;
+        Protocol::outboundBuffer->p1isaac(94);
+        Protocol::outboundBuffer->ip2add(keyInt);
+    }
+    if (actionCode == MiniMenu::UNKNOWN_11) {
+        if (keyInt == 0) {
+            MiniMenu::minimapWalkState = 1;
+            MiniMenu::setWalkDestination(Player::plane, menuArg1, menuArg2);
+        } else if (keyInt == 1) {
+            Protocol::outboundBuffer->p1isaac(131);
+            Protocol::outboundBuffer->mp4(MiniMenu::targetInterfaceId);
+            Protocol::outboundBuffer->p2add(Camera::originX + menuArg1);
+            Protocol::outboundBuffer->ip2add(MiniMenu::targetChildId);
+            Protocol::outboundBuffer->p2add(menuArg2 + Camera::originY);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_8) {
+        component = InterfaceList::getComponent(menuArg2);
+        jboolean shouldSend = true;
+        if (component->clientCode > 0) {
+            shouldSend = MiniMenu::handleSpecialButtonAction(component);
+        }
+        if (shouldSend) {
+            Protocol::outboundBuffer->p1isaac(10);
+            Protocol::outboundBuffer->p4(menuArg2);
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_PLAYER_ACTION) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::milliseconds = 0;
+            Cross::y = Mouse::clickY;
+            Cross::type = 2;
+            Cross::x = Mouse::clickX;
+            Protocol::outboundBuffer->p1isaac(248);
+            Protocol::outboundBuffer->ip2add(keyInt);
+            Protocol::outboundBuffer->p2(MiniMenu::selectedObjId);
+            Protocol::outboundBuffer->p2(MiniMenu::selectedObjSlot);
+            Protocol::outboundBuffer->mp4(MiniMap::selectedComponentId);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_7) {
+        Protocol::outboundBuffer->p1isaac(85);
+        Protocol::outboundBuffer->imp4(menuArg2);
+        Protocol::outboundBuffer->p2(menuArg1);
+        Protocol::outboundBuffer->p2add(keyInt);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::UNKNOWN_24) {
+        if (client::game == 1) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        } else {
+            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            if (!pathFound) {
+                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            }
+        }
+        Cross::type = 2;
+        Cross::y = Mouse::clickY;
+        Cross::x = Mouse::clickX;
+        Cross::milliseconds = 0;
+        Protocol::outboundBuffer->p1isaac(48);
+        Protocol::outboundBuffer->p2add(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->ip2add(keyInt);
+        Protocol::outboundBuffer->ip2(Camera::originY + menuArg2);
+    }
+    if (actionCode == MiniMenu::COMPONENT_LOC_ACTION && PathFinder::findPathToLoc(key, menuArg2, menuArg1)) {
+        Protocol::outboundBuffer->p1isaac(233);
+        Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
+        Protocol::outboundBuffer->p2add(Camera::originX + menuArg1);
+        Protocol::outboundBuffer->ip2add(MiniMenu::targetChildId);
+        Protocol::outboundBuffer->imp4(MiniMenu::targetInterfaceId);
+        Protocol::outboundBuffer->p2add((jint)(jvm::lushr(key, 32)) & 2147483647);
+    }
+    if (actionCode == MiniMenu::UNKNOWN_13) {
+        Protocol::outboundBuffer->p1isaac(6);
+        Protocol::outboundBuffer->p4(menuArg2);
+        Protocol::outboundBuffer->p2add(menuArg1);
+        Protocol::outboundBuffer->ip2(keyInt);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::PLAYER_ACTION_5) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::type = 2;
+            Cross::y = Mouse::clickY;
+            Cross::x = Mouse::clickX;
+            Cross::milliseconds = 0;
+            Protocol::outboundBuffer->p1isaac(175);
+            Protocol::outboundBuffer->p2add(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_22) {
+        MiniMenu::cancelTargeting();
+        component = InterfaceList::getComponent(menuArg2);
+        MiniMap::selectedComponentId = menuArg2;
+        MiniMenu::selectedObjSlot = menuArg1;
+        MiniMenu::itemTargetMode = 1;
+        MiniMenu::selectedObjId = keyInt;
+        InterfaceList::redraw(component);
+        MiniMenu::selectedObjText = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MiniMenu::COLOR_ITEM_ORANGE, ObjTypeList::get(keyInt)->name, MiniMenu::COLOR_WHITE});
+        if (MiniMenu::selectedObjText == nullptr) {
+            MiniMenu::selectedObjText = MiniMenu::NULL_;
+        }
+        return;
+    }
+    if (actionCode == MiniMenu::LOC_ACTION_2) {
+        PathFinder::findPathToLoc(key, menuArg2, menuArg1);
+        Protocol::outboundBuffer->p1isaac(194);
+        Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
+        Protocol::outboundBuffer->ip2(Camera::originX + menuArg1);
+        Protocol::outboundBuffer->p2((jint)(jvm::lushr(key, 32)) & 2147483647);
+    }
+    if (actionCode == MiniMenu::UNKNOWN_48) {
+        Protocol::outboundBuffer->p1isaac(154);
+        Protocol::outboundBuffer->ip2(menuArg1);
+        Protocol::outboundBuffer->imp4(menuArg2);
+        Protocol::outboundBuffer->ip2add(keyInt);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::PLAYER_ACTION_1) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::milliseconds = 0;
+            Cross::x = Mouse::clickX;
+            Cross::y = Mouse::clickY;
+            Cross::type = 2;
+            Protocol::outboundBuffer->p1isaac(68);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::OBJ_IN_COMPONENT_ACTION_4) {
+        Protocol::outboundBuffer->p1isaac(153);
+        Protocol::outboundBuffer->ip4(menuArg2);
+        Protocol::outboundBuffer->ip2(menuArg1);
+        Protocol::outboundBuffer->ip2(keyInt);
+        MiniMenu::itemInteractionTick = 0;
+        MiniMenu::pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
+        MiniMenu::pressedSlotIndex = menuArg1;
+    }
+    if (actionCode == MiniMenu::COMPONENT_OBJSTACK_ACTION) {
+        pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        if (!pathFound) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        }
+        Cross::y = Mouse::clickY;
+        Cross::x = Mouse::clickX;
+        Cross::type = 2;
+        Cross::milliseconds = 0;
+        Protocol::outboundBuffer->p1isaac(73);
+        Protocol::outboundBuffer->imp4(MiniMenu::targetInterfaceId);
+        Protocol::outboundBuffer->p2(Camera::originY + menuArg2);
+        Protocol::outboundBuffer->ip2add(keyInt);
+        Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
+        Protocol::outboundBuffer->ip2(MiniMenu::targetChildId);
+    }
+    if (actionCode == MiniMenu::UNKNOWN_12) {
+        Protocol::outboundBuffer->p1isaac(82);
+        Protocol::outboundBuffer->p2(MiniMenu::targetChildId);
+        Protocol::outboundBuffer->imp4(menuArg2);
+        Protocol::outboundBuffer->p4(MiniMenu::targetInterfaceId);
+        Protocol::outboundBuffer->ip2add(menuArg1);
+    }
+    if (actionCode == MiniMenu::UNKNOWN_36) {
+        if (keyInt == 0) {
+            Protocol::viewportWalkState = 1;
+            MiniMenu::setWalkDestination(Player::plane, menuArg1, menuArg2);
+        } else if (LoginManager::staffModLevel > 0 && Keyboard::pressedKeys[Keyboard::KEY_CTRL] && Keyboard::pressedKeys[Keyboard::KEY_SHIFT]) {
+            Cheat::teleport(menuArg1 + Camera::originX, Camera::originY - -menuArg2, Player::plane);
+        } else {
+            Protocol::outboundBuffer->p1isaac(179);
+            Protocol::outboundBuffer->p2(menuArg2 + Camera::originY);
+            Protocol::outboundBuffer->p2(menuArg1 + Camera::originX);
+        }
+    }
+    if (actionCode == MiniMenu::UNKNOWN_6) {
+        player = PlayerList::players[keyInt];
+        if (player != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::y = Mouse::clickY;
+            Cross::milliseconds = 0;
+            Cross::type = 2;
+            Cross::x = Mouse::clickX;
+            Protocol::outboundBuffer->p1isaac(106);
+            Protocol::outboundBuffer->p2(keyInt);
+        }
+    }
+    if (actionCode == MiniMenu::OBJSTACK_ACTION_2) {
+        if (client::game == 1) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+        } else {
+            pathFound = PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, false, 0, menuArg1, 0, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            if (!pathFound) {
+                PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, menuArg1, 1, 0, 2, menuArg2, PlayerList::self->movementQueueX[0]);
+            }
+        }
+        Cross::y = Mouse::clickY;
+        Cross::milliseconds = 0;
+        Cross::x = Mouse::clickX;
+        Cross::type = 2;
+        Protocol::outboundBuffer->p1isaac(33);
+        Protocol::outboundBuffer->p2(keyInt);
+        Protocol::outboundBuffer->p2(Camera::originX + menuArg1);
+        Protocol::outboundBuffer->ip2(Camera::originY + menuArg2);
+    }
+    if (actionCode == MiniMenu::NPC_ACTION_2) {
+        npc = NpcList::npcs[keyInt];
+        if (npc != nullptr) {
+            PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, npc->movementQueueX[0], 1, 0, 2, npc->movementQueueY[0], PlayerList::self->movementQueueX[0]);
+            Cross::x = Mouse::clickX;
+            Cross::milliseconds = 0;
+            Cross::y = Mouse::clickY;
+            Cross::type = 2;
+            Protocol::outboundBuffer->p1isaac(3);
+            Protocol::outboundBuffer->ip2add(keyInt);
+        }
+    }
+    if (actionCode >= 7990 && actionCode <= 7999) {
+        jint index = actionCode - 7990;
+        jext::pluginMiniMenuCustomActions()[index]->run();
+    }
+    if (MiniMenu::itemTargetMode != 0) {
+        MiniMenu::itemTargetMode = 0;
+        InterfaceList::redraw(InterfaceList::getComponent(MiniMap::selectedComponentId));
+    }
+    if (MiniMenu::isTargeting) {
+        MiniMenu::cancelTargeting();
+    }
+    if (MiniMenu::pressedInventoryComponent != nullptr && MiniMenu::itemInteractionTick == 0) {
+        InterfaceList::redraw(MiniMenu::pressedInventoryComponent);
+    }
 }
 
 // client!jj.a (IBI)Lclient!na;

@@ -276,7 +276,8 @@ static plugin.PluginRepository ComponentDraw(int, rt4.Component, int, int) void 
 static plugin.PluginRepository OnVarpUpdate(int, int) void = (void)0
 static plugin.PluginRepository OnXPUpdate(int, int) void = (void)0
 static plugin.PluginRepository OnLogout() void = (void)0
-static plugin.PluginRepository DrawMiniMenu(rt4.MiniMenuEntry) void = (void)0
+static plugin.PluginRepository DrawMiniMenu(plugin.api.MiniMenuEntry) void = (void)0
+new    plugin.api.MiniMenuEntry (int) = jvm::Ref<jext::plugin_api_MiniMenuEntry>()
 static plugin.PluginRepository OnMiniMenuCreate() void = (void)0
 static plugin.PluginRepository OnLogin() void = (void)0
 static plugin.PluginRepository OnKillingBlowNPC(int, int, int) void = (void)0
@@ -296,6 +297,7 @@ static plugin.api.API AddRoofVisibilityGroupTile(int, int, int, int) void = (voi
 static plugin.api.API SetDestinationRoofTarget(int, int) void = (void)0
 static plugin.api.API ClearDestinationRoofTarget() void = (void)0
 sfield plugin.api.API TILE_FLAG_UNDER_ROOF int = 4
+sfield plugin.api.API miniMenuCustomActions java.lang.Runnable[] = jext::pluginMiniMenuCustomActions()
 
 # ---- java.io streams (jvm/jdk.h), java.net.Socket (platform/Net.h)
 method java.io.InputStream read() int
