@@ -1,4 +1,6 @@
 // Base of every heap object the port shares by reference (replacing the GC).
+// The refcount methods have names the Java client never uses: a Java method called
+// release() (MidiNote, MidiDecoder) would otherwise hide them, and Ref would call it instead.
 // See PORTING_PLAN.md section 4.3.
 #ifndef RT4_JVM_JOBJECT_H
 #define RT4_JVM_JOBJECT_H
@@ -29,10 +31,10 @@ public:
         return *m;
     }
 
-    void retain() const { refs_.fetch_add(1, std::memory_order_relaxed); }
-    void release() const { if (refs_.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this; }
-    void unretain() const { refs_.fetch_sub(1, std::memory_order_acq_rel); }   // drop without deleting (CtorGuard)
-    int32_t refCount() const { return refs_.load(std::memory_order_relaxed); }
+    void jvmRetainRef() const { refs_.fetch_add(1, std::memory_order_relaxed); }
+    void jvmReleaseRef() const { if (refs_.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this; }
+    void jvmUnretainRef() const { refs_.fetch_sub(1, std::memory_order_acq_rel); }   // drop without deleting (CtorGuard)
+    int32_t jvmRefCount() const { return refs_.load(std::memory_order_relaxed); }
 
 private:
     mutable std::atomic<int32_t> refs_;
@@ -47,12 +49,12 @@ public:
     JSharedObject& operator=(const JSharedObject&) { return *this; }
     virtual ~JSharedObject() {}
 
-    void retain() const { refs_.fetch_add(1, std::memory_order_relaxed); }
-    void release() const {
+    void jvmRetainRef() const { refs_.fetch_add(1, std::memory_order_relaxed); }
+    void jvmReleaseRef() const {
         if (refs_.fetch_sub(1, std::memory_order_acq_rel) == 1) delete this;
     }
-    void unretain() const { refs_.fetch_sub(1, std::memory_order_acq_rel); }
-    int32_t refCount() const { return refs_.load(std::memory_order_relaxed); }
+    void jvmUnretainRef() const { refs_.fetch_sub(1, std::memory_order_acq_rel); }
+    int32_t jvmRefCount() const { return refs_.load(std::memory_order_relaxed); }
 
 private:
     mutable std::atomic<int32_t> refs_;
@@ -63,9 +65,9 @@ private:
 // goes away. The guard's reference is dropped without deleting when the constructor ends.
 class CtorGuard {
 public:
-    explicit CtorGuard(const JObject* p) : o_(p), s_(0) { o_->retain(); }
-    explicit CtorGuard(const JSharedObject* p) : o_(0), s_(p) { s_->retain(); }
-    ~CtorGuard() { if (o_) o_->unretain(); else s_->unretain(); }
+    explicit CtorGuard(const JObject* p) : o_(p), s_(0) { o_->jvmRetainRef(); }
+    explicit CtorGuard(const JSharedObject* p) : o_(0), s_(p) { s_->jvmRetainRef(); }
+    ~CtorGuard() { if (o_) o_->jvmUnretainRef(); else s_->jvmUnretainRef(); }
 private:
     CtorGuard(const CtorGuard&);
     CtorGuard& operator=(const CtorGuard&);

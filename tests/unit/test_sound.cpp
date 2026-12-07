@@ -1,6 +1,6 @@
 // Sound decoding against the Java client (tools/java-oracle/SoundOracle.java): every Vorbis sound
 // (archive 14) and synthesised sound (archive 4) of the cache, as PCM, then every MIDI instrument
-// (archive 15) as MidiInstrument decodes it.
+// (archive 15) as MidiInstrument decodes it, then every song (archive 6) rendered by MidiPcmStream.
 //
 //   test_sound <cache dir> <golden sound530.txt>
 #include <cstdio>
@@ -16,7 +16,12 @@
 #include "rt4/Js5.h"
 #include "rt4/Js5Index.h"
 #include "rt4/Js5ResourceProvider.h"
+#include "rt4/AudioChannel.h"
+#include "rt4/JagString.h"
 #include "rt4/MidiInstrument.h"
+#include "rt4/MidiPcmStream.h"
+#include "rt4/Song.h"
+#include "rt4/SoundBank.h"
 #include "rt4/MidiTrackState.h"
 #include "rt4/PcmSound.h"
 #include "rt4/SynthSound.h"
@@ -140,6 +145,40 @@ std::string instrument(const Ref<MidiInstrument>& m) {
 
 std::string threw(const jvm::Throwable& t) { return std::string("threw ") + t.getClassName(); }
 
+const int SONG_SECONDS = 2, SONG_SECONDS_TITLE = 30, SONG_STEP = 1;
+
+std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<Js5>& vorbis, const Ref<Js5>& synth, jint group, int seconds) {
+    std::string b;
+    try {
+        Ref<Song> song = Song::create(songs, group, 0);
+        if (song == nullptr) return "null";
+        Ref<MidiPcmStream> stream = jnew<MidiPcmStream>();
+        stream->init();
+        Ref<SoundBank> bank = jnew<SoundBank>(synth, vorbis);
+        int tries = 0;
+        while (!stream->isSongReady(song, instruments, bank)) {
+            if (++tries > 100) return "notready";
+        }
+        stream->releaseInstruments();
+        stream->setVolume(255);
+        stream->playSong(false, song);
+        JArray<jint> buf(256);
+        int chunks = AudioChannel::sampleRate / 256;
+        for (int s = 0; s < seconds; s++) {
+            uint64_t h = 0xcbf29ce484222325ULL;
+            for (int c = 0; c < chunks; c++) {
+                for (int i = 0; i < 256; i++) buf[i] = 0;
+                stream->read(buf, 0, 256);
+                for (int i = 0; i < 256; i++) h = fnv(fnv(fnv(fnv(h, buf[i] >> 24), buf[i] >> 16), buf[i] >> 8), buf[i]);
+            }
+            b += (s == 0 ? "" : " ") + std::to_string((long long)(int64_t)h);
+        }
+    } catch (const jvm::Throwable& t) {
+        b += " " + threw(t);
+    }
+    return b;
+}
+
 } // namespace
 
 namespace rt4 { void clinitAll(); }
@@ -206,6 +245,15 @@ int main(int argc, char** argv) {
                 }
                 lines.push_back("instrument " + std::to_string(g) + "." + std::to_string(f) + " " + r);
             }
+        }
+        AudioChannel::init(false);
+        Ref<Js5> songs = js5(6);
+        songs->fetchAll();
+        jint title = songs->getGroupId(JagString::parse("scape main"));
+        lines.push_back("song title " + std::to_string(title) + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));
+        for (jint g = 0; g < songs->capacity(); g += SONG_STEP) {
+            if (songs->getFileIds(g) == nullptr) continue;
+            lines.push_back("song " + std::to_string(g) + " " + song(songs, instruments, vorbis, synth, g, SONG_SECONDS));
         }
     } catch (const jvm::Throwable& t) {
         std::printf("FATAL: %s\n", t.what());

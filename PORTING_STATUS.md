@@ -167,13 +167,13 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MaterialManager | yes | 10/14 | yes |  |  |
 | MaterialRenderer | yes | 1/1 | yes |  |  |
 | MathUtils | yes | 4/4 | yes |  |  |
-| MidiDecoder | yes | 19/19 | yes |  |  |
-| MidiInstrument | yes | 6/6 | yes |  |  |
-| MidiNote | yes | 3/3 | yes |  |  |
-| MidiNoteStream | yes | 9/9 | yes |  |  |
-| MidiPcmStream | yes | 41/41 | yes |  |  |
+| MidiDecoder | yes | 19/19 | yes | sound530 |  |
+| MidiInstrument | yes | 6/6 | yes | sound530 |  |
+| MidiNote | yes | 3/3 | yes | sound530 |  |
+| MidiNoteStream | yes | 9/9 | yes | sound530 |  |
+| MidiPcmStream | yes | 41/41 | yes | sound530 |  |
 | MidiPlayer | yes | 11/11 | yes |  |  |
-| MidiTrackState | yes | 2/2 | yes |  |  |
+| MidiTrackState | yes | 2/2 | yes | sound530 |  |
 | MillisTimer | yes | 5/5 | yes |  |  |
 | MiniMap | yes | 12/12 | yes |  |  |
 | MiniMenu | yes | 23/26 | yes |  |  |
@@ -264,9 +264,9 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | SoftwareModel | yes | 41/41 | yes |  |  |
 | SoftwareRaster | yes | 26/26 | yes |  |  |
 | SoftwareSprite | yes | 31/31 | yes |  |  |
-| Song | yes | 5/5 | yes |  |  |
+| Song | yes | 5/5 | yes | sound530 |  |
 | Sound | yes | 2/2 | yes |  |  |
-| SoundBank | yes | 6/6 | yes |  |  |
+| SoundBank | yes | 6/6 | yes | sound530 |  |
 | SoundPcmStream | yes | 49/49 | yes |  |  |
 | SoundPlayer | yes | 7/7 | yes |  |  |
 | SpecularMaterialRenderer | yes | 2/8 | yes |  |  |
@@ -400,16 +400,15 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   `T[]` passed as `Object[]` (`jvm::CovariantArray`, which writes changed elements back after the
   call). That un-stubbed `ScriptRunner.run`, `Protocol.readPacketInternal` and
   `Component.decodeEventHandler`.
-- **Open bug (next):** the login music fails on the audio thread. A `NullPointerException` in
-  `MidiPcmStream.calculateVolume`, called from the lambda in `noteOn`, finds the new note's
-  `trackState`, `instrument` and `sound` all null though `noteOn` had just set them (they were
-  non-null when assigned, and `calculatePitch` read them a moment earlier); `noteKey` and
-  `channel` are intact. That looks like `MidiNote.release()` running on the note, or the note being
-  freed, between the two calls: check threads and refcounts. Afterwards `MidiDecoder` indexes its
-  buffer at -1 every tick (`ArrayIndexOutOfBoundsException: -1`), probably fallout from the first
-  exception leaving the sequencer half-updated. `MidiInstrument` decoding itself matches Java: the
-  sound530 golden now includes all 148 instruments (regenerate it with
-  `tools/java-oracle/sound-golden.sh`).
+- The title screen renders in SD (logo, flames, menu scroll, fonts); the title music runs on the audio thread without exceptions.
+  `-Drt4.screenshot=<png> -Drt4.screenshotAfter=<ms> -Drt4.exitAfter=<ms>` capture it headlessly.
+- Fixed: the refcount methods of `JObject`/`JSharedObject` were named `retain`/`release`, so
+  `MidiNote.release()` and `MidiDecoder.release()` (Java methods) hid them, and every `Ref<MidiNote>`
+  that went out of scope nulled the note's fields instead of dropping a reference. That was the
+  login-music `NullPointerException` and the `MidiDecoder` index -1 that followed. They are now
+  `jvmRetainRef`/`jvmReleaseRef`/`jvmUnretainRef`/`jvmRefCount`.
+- `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
+  the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
   failure was a java2cpp bug: constructors wrote allocation-style field initializers (which include
   static calls such as `VorbisSound.readBits(16)`) before the other initializers, so `VorbisResidue`

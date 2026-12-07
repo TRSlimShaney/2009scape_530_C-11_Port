@@ -1,6 +1,8 @@
 // Phase 6 oracle (used early to check the port's sound decoders): every Vorbis sound (archive 14)
 // and every synthesised sound (archive 4) of the cache decoded to PCM by the Java client, then every
-// MIDI instrument (archive 15) as decoded by MidiInstrument. Arrays are printed as a length and an
+// MIDI instrument (archive 15) as decoded by MidiInstrument, then songs (archive 6) rendered by
+// MidiPcmStream: the title song for SONG_SECONDS_TITLE seconds and every other song for SONG_SECONDS,
+// mono at 22050 Hz, read 256 samples at a time as AudioChannel does. Arrays are printed as a length and an
 // FNV-1a hash. tests/unit/test_sound.cpp does the same with the
 // C++ port.
 //
@@ -138,6 +140,41 @@ public class SoundOracle {
         return b.toString();
     }
 
+    static final int SONG_SECONDS = 2, SONG_SECONDS_TITLE = 30, SONG_STEP = 1;
+
+    // Renders one song; prints the hash of every second of output so a divergence can be located.
+    static String song(Js5 songs, Js5 instruments, Js5 vorbis, Js5 synth, int group, int seconds) {
+        StringBuilder b = new StringBuilder();
+        try {
+            Song song = Song.create(songs, group, 0);
+            if (song == null) return "null";
+            MidiPcmStream stream = new MidiPcmStream();
+            stream.init();
+            SoundBank bank = new SoundBank(synth, vorbis);
+            int tries = 0;
+            while (!stream.isSongReady(song, instruments, bank)) {
+                if (++tries > 100) return "notready";
+            }
+            stream.releaseInstruments();
+            stream.setVolume(255);
+            stream.playSong(false, song);
+            int[] buf = new int[256];
+            int chunks = AudioChannel.sampleRate / 256;
+            for (int s = 0; s < seconds; s++) {
+                long h = FNV0;
+                for (int c = 0; c < chunks; c++) {
+                    java.util.Arrays.fill(buf, 0);
+                    stream.read(buf, 0, 256);
+                    for (int v : buf) h = fnv(fnv(fnv(fnv(h, v >> 24), v >> 16), v >> 8), v);
+                }
+                b.append(s == 0 ? "" : " ").append(h);
+            }
+        } catch (Throwable t) {
+            b.append(" threw ").append(t.getClass().getSimpleName());
+        }
+        return b.toString();
+    }
+
     public static void main(String[] args) throws Exception {
         dir = args[0];
         dat = new BufferedFile(new FileOnDisk(new File(dir, "main_file_cache.dat2"), "r", -1L), 5200, 0);
@@ -192,6 +229,15 @@ public class SoundOracle {
                     }
                     out.println("instrument " + g + "." + f + " " + r);
                 }
+            }
+            AudioChannel.init(false);
+            Js5 songs = js5(6);
+            songs.fetchAll();
+            int title = songs.getGroupId(JagString.parse("scape main"));
+            out.println("song title " + title + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));
+            for (int g = 0; g < songs.capacity(); g += SONG_STEP) {
+                if (songs.getFileIds(g) == null) continue;
+                out.println("song " + g + " " + song(songs, instruments, vorbis, synth, g, SONG_SECONDS));
             }
         }
     }

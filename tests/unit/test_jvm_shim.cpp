@@ -119,7 +119,7 @@ static void selfChecks() {
     {
         Ref<Counted> a = jnew<Counted>();
         Ref<Counted> b = a;
-        CHECK(Counted::live == 1 && a->refCount() == 2);
+        CHECK(Counted::live == 1 && a->jvmRefCount() == 2);
         a = nullptr;
         CHECK(Counted::live == 1);
     }

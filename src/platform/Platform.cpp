@@ -763,7 +763,7 @@ void java_lang_Thread::start() {
     started_ = true;
     impl_ = new Impl();
     alive_ = true;
-    retain();  // the running thread holds a reference to its Thread
+    jvmRetainRef();  // the running thread holds a reference to its Thread
     std::thread t([this]() {
         try {
             if (target_) target_->run();
@@ -777,7 +777,7 @@ void java_lang_Thread::start() {
             alive_ = false;
         }
         impl_->cv.notify_all();
-        release();
+        jvmReleaseRef();
     });
     t.detach();
 }

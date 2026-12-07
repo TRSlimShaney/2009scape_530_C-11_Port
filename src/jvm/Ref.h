@@ -16,11 +16,11 @@ class Ref {
 public:
     constexpr Ref() : p_(0) {}
     constexpr Ref(std::nullptr_t) : p_(0) {}
-    Ref(T* p) : p_(p) { if (p_) p_->retain(); }
-    Ref(const Ref& o) : p_(o.p_) { if (p_) p_->retain(); }
+    Ref(T* p) : p_(p) { if (p_) p_->jvmRetainRef(); }
+    Ref(const Ref& o) : p_(o.p_) { if (p_) p_->jvmRetainRef(); }
     Ref(Ref&& o) : p_(o.p_) { o.p_ = 0; }
-    template <typename U> Ref(const Ref<U>& o) : p_(o.get()) { if (p_) p_->retain(); }
-    ~Ref() { if (p_) p_->release(); }
+    template <typename U> Ref(const Ref<U>& o) : p_(o.get()) { if (p_) p_->jvmRetainRef(); }
+    ~Ref() { if (p_) p_->jvmReleaseRef(); }
 
     Ref& operator=(const Ref& o) { Ref(o).swap(*this); return *this; }
     Ref& operator=(Ref&& o) { Ref(std::move(o)).swap(*this); return *this; }
