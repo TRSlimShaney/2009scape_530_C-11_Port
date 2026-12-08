@@ -1,7 +1,7 @@
 // SD scene oracle: loads map regions (Lumbridge, also with the low-detail preferences, and Port
 // Sarim) the way LoginManager.rebuildMap does for SD (readStaticTerrain, readStaticLocs, SceneGraph.buildScene), then renders a set of
 // camera views with the software renderer (SceneGraph.setPlainTile, the draw renderGameScene
-// does, with NPCs posed on an idle frame added through addNpcsToScene) and prints a hash of the
+// does, with NPCs and players posed on an animation frame added as renderGameScene adds them) and prints a hash of the
 // scene state and of each frame's pixels.
 // tests/unit/test_scene.cpp does the same with the C++ port.
 //
@@ -143,6 +143,71 @@ public class SceneOracle {
             {50, 15, 13, 0, 4},
     };
 
+    // Players, given an appearance block as the server sends it and decoded by Player.decodeAppearance:
+    // slot (2047 = self), local tile x, y, direction, female, identikit variant, npc id (-1: none),
+    // action seq (-1: none), frame
+    static final int[][] PLAYERS = {
+            {2047, 21, 16, 0, 0, 0, -1, -1, 0},
+            {1, 20, 16, 2, 1, 1, -1, -1, 3},
+            {2, 22, 15, 4, 0, 2, -1, 422, 2},
+            {3, 22, 19, 6, 0, 0, 41, -1, 1},
+            {4, 21, 12, 1, 1, 0, -1, -1, 5},
+    };
+    // worn objects per player: equipment slot, object id, ...
+    static final int[][] PLAYER_ITEMS = {
+            {}, {}, {0, 1163, 3, 4587, 4, 1127, 5, 1201, 7, 1079}, {}, {1, 1007, 2, 1725, 3, 1205},
+    };
+    static final int PLAYER_BAS = 1426;
+
+    // the variant-th selectable identikit of a feature
+    static int identikit(int feature, int variant) {
+        for (int id = 0; id < IdkTypeList.count; id++) {
+            IdkType t = IdkTypeList.get(id);
+            if (t != null && t.feature == feature && !t.disable && variant-- == 0) return id;
+        }
+        return -1;
+    }
+
+    static Buffer appearance(int[] spec, int[] items) {
+        boolean female = spec[4] == 1;
+        Buffer b = new Buffer(100);
+        b.p1(female ? 1 : 0);
+        b.p1(255);  // no skull
+        b.p1(255);  // no prayer icon
+        if (spec[6] != -1) {
+            b.p2(65535);
+            b.p2(spec[6]);
+            b.p1(0);
+        } else {
+            for (int slot = 0; slot < 12; slot++) {
+                int obj = -1;
+                for (int i = 0; i < items.length; i += 2) if (items[i] == slot) obj = items[i + 1];
+                if (obj != -1) {
+                    int index = 0;
+                    while (Equipment.objIds[index] != obj) index++;
+                    b.p2(32768 + index);
+                    continue;
+                }
+                int kit = -1;
+                for (int k = 0; k < 7; k++) {
+                    if (PlayerAppearance.BASE_PART_MAP[k] == slot) {
+                        kit = identikit((female ? PlayerAppearance.FEMALE_FEATURES : PlayerAppearance.MALE_FEATURES)[k], spec[5]);
+                    }
+                }
+                if (kit == -1) b.p1(0);
+                else b.p2(256 + kit);
+            }
+        }
+        for (int i = 0; i < 5; i++) b.p1((spec[5] * 3 + i) % 4);
+        b.p2(PLAYER_BAS);
+        b.p8(5000000L + spec[0]);
+        b.p1(3);  // combat level
+        b.p1(3);  // with summoning
+        b.p1(255);  // no combat range
+        b.p1(0);  // no area sound
+        return b;
+    }
+
     static PrintWriter out;
 
     static long hash3(int[][][] a) {
@@ -181,6 +246,13 @@ public class SceneOracle {
         VarbitTypeList.init(a[22]);
         VarpTypeList.init(a[2]);
         LightTypeList.init(a[2]);
+        IdkTypeList.init(a[7], a[2]);
+        Equipment.init();
+        // client.init, game 0
+        PlayerAppearance.destinationBodyColors = PlayerAppearance.GAME0_DESTINATION_BODY_COLORS;
+        PlayerAppearance.sourceSkinColors = PlayerAppearance.GAME0_SOURCE_SKIN_COLORS;
+        PlayerAppearance.destinationSkinColors = PlayerAppearance.GAME0_DESTINATION_SKIN_COLORS;
+        PlayerAppearance.sourceBodyColors = PlayerAppearance.GAME0_SOURCE_BODY_COLORS;
         for (int i = 0; i < 4; i++) PathFinder.collisionMaps[i] = new CollisionMap(104, 104);
         int[] pixels = new int[W * H];
         SoftwareRaster.setSize(pixels, W, H);
@@ -280,6 +352,47 @@ public class SceneOracle {
                         + " frames=" + frames + " at=" + npc.xFine + "," + npc.yFine);
             }
 
+            for (int i = 0; i < PlayerList.size; i++) PlayerList.players[PlayerList.ids[i]] = null;
+            PlayerList.size = 0;
+            for (int n = 0; n < PLAYERS.length; n++) {
+                int[] spec = PLAYERS[n];
+                Player player = new Player();
+                PlayerList.players[spec[0]] = player;
+                if (spec[0] == 2047) PlayerList.self = player;
+                else PlayerList.ids[PlayerList.size++] = spec[0];
+                player.lastSeenLoop = client.loop;
+                player.teleport(player.getSize(), spec[1], spec[2], true);
+                player.decodeAppearance(appearance(spec, PLAYER_ITEMS[n]));
+                player.targetAngle = player.currentAngle = PathingEntity.ANGLES[spec[3]];
+                int idle = player.getBasType().idleAnimationId;
+                int frames = 0;
+                if (idle != -1) {
+                    SeqType seq = SeqTypeList.get(idle);
+                    frames = seq.frames == null ? 0 : seq.frames.length;
+                    if (frames > 0) {
+                        player.movementSeqId = idle;
+                        player.movementSeqFrame = spec[8] % frames;
+                        player.movementSeqNextFrame = (spec[8] + 1) % frames;
+                        player.movementSeqDelayClock = 1;
+                    }
+                }
+                int actionFrames = 0;
+                if (spec[7] != -1) {
+                    SeqType seq = SeqTypeList.get(spec[7]);
+                    actionFrames = seq.frames == null ? 0 : seq.frames.length;
+                    if (actionFrames > 0) {
+                        player.seqId = spec[7];
+                        player.seqFrame = spec[8] % actionFrames;
+                        player.seqNextFrame = (spec[8] + 1) % actionFrames;
+                        player.seqDelay = 0;
+                        player.seqDelayClock = 1;
+                    }
+                }
+                out.println("player " + spec[0] + " " + player.username + " size=" + player.getSize() + " bas=" + player.basTypeId
+                        + " idle=" + idle + " frames=" + frames + " action=" + spec[7] + " frames=" + actionFrames
+                        + " hash=" + player.appearance.getAppearanceHash() + " at=" + player.xFine + "," + player.yFine);
+            }
+
             for (int v = 0; v < VIEWS.length; v++) {
                 int[] view = VIEWS[v];
                 int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
@@ -289,7 +402,9 @@ public class SceneOracle {
                 SoftwareRaster.fillRect(0, 0, W, H, 0);
                 // ScriptRunner.renderGameScene: entities are added to the scene for one frame
                 ScriptRunner.clearTileEntityCounts();
+                ScriptRunner.addPlayersToScene(true);
                 ScriptRunner.addNpcsToScene(true);
+                ScriptRunner.addPlayersToScene(false);
                 ScriptRunner.addNpcsToScene(false);
                 SceneGraph.setPlainTile(camX, camZ, camY, view[3], view[4], null, ScriptRunner.roofGroupMaxHeight, ScriptRunner.roofGroupMinX,
                         ScriptRunner.roofGroupMaxX, ScriptRunner.roofGroupMaxZ, ScriptRunner.roofGroupMinZ, 1, (byte) 1, camX >> 7, camY >> 7);

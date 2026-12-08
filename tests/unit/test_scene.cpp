@@ -32,6 +32,12 @@
 #include "rt4/NpcList.h"
 #include "rt4/NpcType.h"
 #include "rt4/NpcTypeList.h"
+#include "rt4/Equipment.h"
+#include "rt4/IdkType.h"
+#include "rt4/IdkTypeList.h"
+#include "rt4/Player.h"
+#include "rt4/PlayerAppearance.h"
+#include "rt4/PlayerList.h"
 #include "rt4/BasType.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/SeqType.h"
@@ -155,6 +161,70 @@ const jint NPCS[][5] = {
     {50, 15, 13, 0, 4},
 };
 
+// SceneOracle.PLAYERS: slot (2047 = self), local tile x, y, direction, female, identikit variant,
+// npc id (-1: none), action seq (-1: none), frame
+const jint PLAYERS[][9] = {
+    {2047, 21, 16, 0, 0, 0, -1, -1, 0},
+    {1, 20, 16, 2, 1, 1, -1, -1, 3},
+    {2, 22, 15, 4, 0, 2, -1, 422, 2},
+    {3, 22, 19, 6, 0, 0, 41, -1, 1},
+    {4, 21, 12, 1, 1, 0, -1, -1, 5},
+};
+// SceneOracle.PLAYER_ITEMS: equipment slot, object id, ...
+const std::vector<jint> PLAYER_ITEMS[] = {
+    {}, {}, {0, 1163, 3, 4587, 4, 1127, 5, 1201, 7, 1079}, {}, {1, 1007, 2, 1725, 3, 1205},
+};
+const jint PLAYER_BAS = 1426;
+
+jint identikit(jint feature, jint variant) {
+    for (jint id = 0; id < IdkTypeList::count; id++) {
+        Ref<IdkType> t = IdkTypeList::get(id);
+        if (t != nullptr && t->feature == feature && !t->disable && variant-- == 0) return id;
+    }
+    return -1;
+}
+
+Ref<Buffer> appearance(const jint* spec, const std::vector<jint>& items) {
+    bool female = spec[4] == 1;
+    Ref<Buffer> b = jnew<Buffer>(100);
+    b->p1(female ? 1 : 0);
+    b->p1(255);
+    b->p1(255);
+    if (spec[6] != -1) {
+        b->p2(65535);
+        b->p2(spec[6]);
+        b->p1(0);
+    } else {
+        for (jint slot = 0; slot < 12; slot++) {
+            jint obj = -1;
+            for (size_t i = 0; i < items.size(); i += 2)
+                if (items[i] == slot) obj = items[i + 1];
+            if (obj != -1) {
+                jint index = 0;
+                while (Equipment::objIds[index] != obj) index++;
+                b->p2(32768 + index);
+                continue;
+            }
+            jint kit = -1;
+            for (jint k = 0; k < 7; k++) {
+                if (PlayerAppearance::BASE_PART_MAP[k] == slot) {
+                    kit = identikit((female ? PlayerAppearance::FEMALE_FEATURES : PlayerAppearance::MALE_FEATURES)[k], spec[5]);
+                }
+            }
+            if (kit == -1) b->p1(0);
+            else b->p2(256 + kit);
+        }
+    }
+    for (jint i = 0; i < 5; i++) b->p1((spec[5] * 3 + i) % 4);
+    b->p2(PLAYER_BAS);
+    b->p8(5000000LL + spec[0]);
+    b->p1(3);
+    b->p1(3);
+    b->p1(255);
+    b->p1(0);
+    return b;
+}
+
 std::ifstream golden;
 int lineNo = 0, failures = 0;
 
@@ -212,6 +282,12 @@ int run(int argc, char** argv) {
     VarbitTypeList::init(a[22]);
     VarpTypeList::init(a[2]);
     LightTypeList::init(a[2]);
+    IdkTypeList::init(a[7], a[2]);
+    Equipment::init();
+    PlayerAppearance::destinationBodyColors = PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
+    PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
+    PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
+    PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
     for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
     JArray<jint> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
@@ -318,6 +394,49 @@ int run(int argc, char** argv) {
                   + " frames=" + std::to_string(frames) + " at=" + std::to_string(npc->xFine) + "," + std::to_string(npc->yFine));
         }
 
+        for (jint i = 0; i < PlayerList::size; i++) PlayerList::players[PlayerList::ids[i]] = nullptr;
+        PlayerList::size = 0;
+        for (jint n = 0; n < (jint)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
+            const jint* spec = PLAYERS[n];
+            Ref<Player> player = jnew<Player>();
+            PlayerList::players[spec[0]] = player;
+            if (spec[0] == 2047) PlayerList::self = player;
+            else PlayerList::ids[PlayerList::size++] = spec[0];
+            player->lastSeenLoop = client::loop;
+            player->teleport(player->getSize(), spec[1], spec[2], true);
+            player->decodeAppearance(appearance(spec, PLAYER_ITEMS[n]));
+            player->targetAngle = player->currentAngle = PathingEntity::ANGLES[spec[3]];
+            jint idle = player->getBasType()->idleAnimationId;
+            jint frames = 0;
+            if (idle != -1) {
+                Ref<SeqType> seq = SeqTypeList::get(idle);
+                frames = seq->frames == nullptr ? 0 : seq->frames.length();
+                if (frames > 0) {
+                    player->movementSeqId = idle;
+                    player->movementSeqFrame = spec[8] % frames;
+                    player->movementSeqNextFrame = (spec[8] + 1) % frames;
+                    player->movementSeqDelayClock = 1;
+                }
+            }
+            jint actionFrames = 0;
+            if (spec[7] != -1) {
+                Ref<SeqType> seq = SeqTypeList::get(spec[7]);
+                actionFrames = seq->frames == nullptr ? 0 : seq->frames.length();
+                if (actionFrames > 0) {
+                    player->seqId = spec[7];
+                    player->seqFrame = spec[8] % actionFrames;
+                    player->seqNextFrame = (spec[8] + 1) % actionFrames;
+                    player->seqDelay = 0;
+                    player->seqDelayClock = 1;
+                }
+            }
+            check("player " + std::to_string(spec[0]) + " " + (player->username == nullptr ? std::string("null") : player->username->toString())
+                  + " size=" + std::to_string(player->getSize()) + " bas=" + std::to_string(player->basTypeId) + " idle=" + std::to_string(idle)
+                  + " frames=" + std::to_string(frames) + " action=" + std::to_string(spec[7]) + " frames=" + std::to_string(actionFrames)
+                  + " hash=" + std::to_string(player->appearance->getAppearanceHash()) + " at=" + std::to_string(player->xFine) + ","
+                  + std::to_string(player->yFine));
+        }
+
         for (jint v = 0; v < (jint)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const jint* view = VIEWS[v];
             jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
@@ -326,7 +445,9 @@ int run(int argc, char** argv) {
             Rasteriser::prepare();
             SoftwareRaster::fillRect(0, 0, W, H, 0);
             ScriptRunner::clearTileEntityCounts();
+            ScriptRunner::addPlayersToScene(true);
             ScriptRunner::addNpcsToScene(true);
+            ScriptRunner::addPlayersToScene(false);
             ScriptRunner::addNpcsToScene(false);
             SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
                                      ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
