@@ -513,8 +513,24 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
     opaque in HD. `GlSprite` now has `Deferred` constructors that only set the fields, and
     `GlAlphaSprite` calls `upload()` from its own constructor. A scan of the Java source for other
     constructors that call a method a subclass overrides found no other case.
-- **Next:** sub-interfaces opened inside the game frame (the tabs and chatbox the server opens with
-  IF_OPENSUB), overhead text, hitmarks and health bars in the game scene, and the mini menu.
+- The game screen oracle now fills the frames as a logged-in client has them. The 22 sub-interfaces
+  the server opens with IF_OPENSUB go in through `Protocol.openTopLevelInterface`: the chatbox (752,
+  with the chat 137 in 752:9), the chat settings bar (751), private messages (754), the four orbs and
+  the 15 tabs. The slots came from the frames' layer geometry, because no server source is at hand.
+  The inventory is filled as UPDATE_INV_FULL fills it (item icons rendered from models), and chat
+  lines are added with `Chat.add`. Each view runs `client.mainUpdate`'s component triggers
+  (`processSubInterface`, then the high, medium and low hook queues), which is how the chat's
+  on-message script writes the lines. Players and NPCs carry overhead chat (every colour and
+  effect), hitmarks and health bars. SD and HD match Java in the release build.
+  - Open: in the Debug build, game530-hd fails about half the time, always on the same frame
+    (lumbridge-low view 3, the first resizable frame of the low-detail pass), always with the same
+    wrong image. Some faces of the black dragon come out in the flat fog colour. It depends on speed:
+    tracing to stderr makes the release build fail too, and buffered tracing makes Debug fail every
+    time. With buffered tracing, the texture binds and every VBO upload (contents hashed) are identical
+    in a passing release run and a failing Debug run. So the CPU side matches, and the suspect is GPU
+    state or client-side array memory. Not yet checked: models drawn from client arrays (no VBO).
+    A scratchpad script for that trace, `trmodel.py`, was written but not run.
+- **Next:** find the cause of the Debug HD flake above; then the mini menu.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

@@ -89,7 +89,12 @@
 #include "rt4/SpotAnimTypeList.h"
 #include "rt4/VarbitTypeList.h"
 #include "rt4/VarpTypeList.h"
+#include "rt4/Chat.h"
+#include "rt4/Component.h"
 #include "rt4/Cs1ScriptRunner.h"
+#include "rt4/Inv.h"
+#include "rt4/ComponentPointer.h"
+#include "rt4/HookRequest.h"
 #include "rt4/CursorTypeList.h"
 #include "rt4/EnumTypeList.h"
 #include "rt4/FrameBuffer.h"
@@ -181,6 +186,84 @@ jint W = 512, H = 334;
 bool game = false;
 
 // --game: top-level interface, camera yaw target, pitch target (SceneOracle.GAME_VIEWS)
+// SceneOracle.GAME_SUBS, FIXED_SLOTS, RESIZABLE_SLOTS, CHAT, CHAT_SLOT
+const jint GAME_SUBS[] = {752, 751, 754, 748, 749, 750, 747, 92, 320, 274, 149, 387, 271, 192, 662, 550, 551, 589, 261, 464, 187, 34};
+const jint FIXED_SLOTS[] = {76, 14, 9, 70, 71, 72, 73, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97};
+const jint RESIZABLE_SLOTS[] = {70, 23, 71, 13, 14, 15, 16, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107};
+const jint CHAT = 137, CHAT_SLOT = 9;
+
+// SceneOracle.INVENTORY, CHAT_LINES
+const jint INVENTORY[] = {1351, 1, 590, 1, 303, 1, 315, 3, 1925, 1, 1931, 1, 2309, 1, 1265, 1, 1205, 1, 1277, 1,
+                          1171, 1, 841, 1, 882, 25, 556, 25, 558, 15, 995, 25, 995, 120000, 995, 12345678, 4151, 1, 1038, 1};
+struct ChatLine { const char* name; jint type; const char* text; };
+const ChatLine CHAT_LINES[] = {
+    {"", 0, "Welcome to RuneScape."},
+    {"Player 1", 2, "Hello world"},
+    {"", 0, "You can't reach that."},
+    {"Player 4", 2, "Selling bronze axes"},
+};
+
+// SceneOracle.OVERHEADS, OVERHEAD_TEXT
+const jint OVERHEADS[][7] = {
+    {-2048, 0, 0, 150, 0, 0, 200},
+    {-2, 1, 1, 150, 1, 12, 128},
+    {-3, 9, 2, 100, 2, 5, -1},
+    {-5, 10, 3, 80, -1, 0, 0},
+    {0, 6, 4, 120, 1, 3, 30},
+    {1, 11, 5, 60, -1, 0, 255},
+    {4, 7, 0, 150, 0, 0, -1},
+    {5, 8, 1, 40, 1, 99, 90},
+};
+const char* const OVERHEAD_TEXT[] = {"Hello world", "Wave!", "Second wave", "Shaking", "Moo", "Sliding along", "Red flash", "Glowing"};
+
+void setOverheads() {
+    for (jint i = 0; i < (jint)(sizeof OVERHEADS / sizeof OVERHEADS[0]); i++) {
+        const jint* spec = OVERHEADS[i];
+        Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
+        e->chatMessage = JagString::parse(OVERHEAD_TEXT[i]);
+        e->chatColor = spec[1];
+        e->chatEffect = spec[2];
+        e->chatLoops = spec[3];
+        if (spec[4] != -1) e->addHit(spec[4], client::loop, spec[5]);
+        if (spec[6] != -1) {
+            e->hitpointsBarVisibleUntil = client::loop + 300;
+            e->hitpointsBar = spec[6];
+        }
+    }
+}
+
+// SceneOracle.runHookRequests
+void runHookRequests() {
+    Ref<LinkedList> lists[] = {InterfaceList::highPriorityRequests, InterfaceList::mediumPriorityRequests, InterfaceList::lowPriorityRequests};
+    for (const Ref<LinkedList>& list : lists) {
+        for (Ref<HookRequest> request = jvm::jcast<HookRequest>(list->removeHead()); request != nullptr; request = jvm::jcast<HookRequest>(list->removeHead())) {
+            Ref<Component> source = request->source;
+            if (source->createdComponentId >= 0) {
+                Ref<Component> parent = InterfaceList::getComponent(source->overlayer);
+                if (parent == nullptr || parent->createdComponents == nullptr || parent->createdComponents.length() <= source->createdComponentId
+                    || source != parent->createdComponents[source->createdComponentId]) continue;
+            }
+            ScriptRunner::run(request);
+        }
+    }
+}
+
+void fillInventory() {
+    Ref<Component> component = InterfaceList::getComponent(149 << 16);
+    for (jint i = 0; i < component->objTypes.length(); i++) {
+        component->objTypes[i] = 0;
+        component->objCounts[i] = 0;
+    }
+    Inv::clearContainer(93);
+    for (jint slot = 0; slot < (jint)(sizeof INVENTORY / sizeof INVENTORY[0]) / 2; slot++) {
+        component->objTypes[slot] = INVENTORY[slot * 2] + 1;
+        component->objCounts[slot] = INVENTORY[slot * 2 + 1];
+        Inv::updateContainer(INVENTORY[slot * 2], slot, INVENTORY[slot * 2 + 1], 93);
+    }
+    InterfaceList::redraw(component);
+    InterfaceList::redrawActiveInterfaces();
+}
+
 const jint GAME_VIEWS[][3] = {
     {548, 0, 128},
     {548, 1024, 383},
@@ -453,6 +536,9 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     Camera::cameraX = PlayerList::self->xFine;
     Camera::cameraY = PlayerList::self->yFine;
     ScriptRunner::loadingScene = false;
+    setOverheads();
+    Chat::size = 0;
+    for (const ChatLine& line : CHAT_LINES) Chat::add(JagString::parse(line.name), line.type, JagString::parse(line.text));
     ScriptRunner::interfaceMouseX = -1;
     ScriptRunner::interfaceMouseY = -1;
     jint iface = -1;
@@ -470,11 +556,18 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
                 InterfaceList::layoutTopLevel(false);
                 ScriptRunner::forceRedrawAllRectangles();
                 InterfaceList::runOnLoadScripts(iface);
+                const jint* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
+                for (jint i = 0; i < (jint)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) Protocol::openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
+                Protocol::openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
+                fillInventory();
             }
             client::loop += 3;
             Protocol::sceneDelta = 3;
             Camera::yawTarget = view[1];
             Camera::pitchTarget = view[2];
+            InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
+            InterfaceList::transmitTimer++;
+            runHookRequests();
             InterfaceList::updateAnimations(iface);
             ScriptRunner::forceRedrawAllRectangles();
             for (jint i = 0; i < InterfaceList::rectangles; i++) {

@@ -126,6 +126,91 @@ public class SceneOracle {
     static boolean game;
 
     // --game: top-level interface, camera yaw target, pitch target
+    // Sub-interfaces opened into each frame as the server's IF_OPENSUB opens them
+    // (Protocol.openTopLevelInterface): interface, frame component. Chatbox, chat settings, private
+    // messages, the four orbs, then the 15 tabs (combat, skills, quests, inventory, equipment, prayer,
+    // magic, summoning, friends, ignores, clan chat, options, emotes, music, notes); the chat itself
+    // goes into the chatbox.
+    static final int[] GAME_SUBS = {752, 751, 754, 748, 749, 750, 747, 92, 320, 274, 149, 387, 271, 192, 662, 550, 551, 589, 261, 464, 187, 34};
+    static final int[] FIXED_SLOTS = {76, 14, 9, 70, 71, 72, 73, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97};
+    static final int[] RESIZABLE_SLOTS = {70, 23, 71, 13, 14, 15, 16, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107};
+    static final int CHAT = 137, CHAT_SLOT = 9;
+
+    // The inventory (inv 93, shown by interface 149's one component) as UPDATE_INV_FULL fills it:
+    // object id, count, ...
+    static final int[] INVENTORY = {1351, 1, 590, 1, 303, 1, 315, 3, 1925, 1, 1931, 1, 2309, 1, 1265, 1, 1205, 1, 1277, 1,
+            1171, 1, 841, 1, 882, 25, 556, 25, 558, 15, 995, 25, 995, 120000, 995, 12345678, 4151, 1, 1038, 1};
+    // Chat messages as MESSAGE_GAME and public chat add them: sender (empty: none), type, text
+    static final String[][] CHAT_LINES = {
+            {"", "0", "Welcome to RuneScape."},
+            {"Player 1", "2", "Hello world"},
+            {"", "0", "You can't reach that."},
+            {"Player 4", "2", "Selling bronze axes"},
+    };
+
+    // Overhead chat, hitmarks and health bars as the server's update blocks set them: entity (NPC
+    // index, or -(player slot + 1)), chat colour, effect, loops left, hit type (-1: none), damage,
+    // health bar (-1: none); the text is OVERHEAD_TEXT
+    static final int[][] OVERHEADS = {
+            {-2048, 0, 0, 150, 0, 0, 200},
+            {-2, 1, 1, 150, 1, 12, 128},
+            {-3, 9, 2, 100, 2, 5, -1},
+            {-5, 10, 3, 80, -1, 0, 0},
+            {0, 6, 4, 120, 1, 3, 30},
+            {1, 11, 5, 60, -1, 0, 255},
+            {4, 7, 0, 150, 0, 0, -1},
+            {5, 8, 1, 40, 1, 99, 90},
+    };
+    static final String[] OVERHEAD_TEXT = {"Hello world", "Wave!", "Second wave", "Shaking", "Moo", "Sliding along", "Red flash", "Glowing"};
+
+    static void setOverheads() {
+        for (int i = 0; i < OVERHEADS.length; i++) {
+            int[] spec = OVERHEADS[i];
+            PathingEntity e = spec[0] >= 0 ? NpcList.npcs[spec[0]] : PlayerList.players[-spec[0] - 1];
+            e.chatMessage = JagString.parse(OVERHEAD_TEXT[i]);
+            e.chatColor = spec[1];
+            e.chatEffect = spec[2];
+            e.chatLoops = spec[3];
+            if (spec[4] != -1) e.addHit(spec[4], client.loop, spec[5]);
+            if (spec[6] != -1) {
+                e.hitpointsBarVisibleUntil = client.loop + 300;
+                e.hitpointsBar = spec[6];
+            }
+        }
+    }
+
+    // client.mainUpdate's hook loop: the high, then medium, then low priority requests, skipping those
+    // whose created component has gone
+    static void runHookRequests() {
+        for (rt4.LinkedList list : new rt4.LinkedList[]{InterfaceList.highPriorityRequests, InterfaceList.mediumPriorityRequests, InterfaceList.lowPriorityRequests}) {
+            for (HookRequest request = (HookRequest) list.removeHead(); request != null; request = (HookRequest) list.removeHead()) {
+                Component source = request.source;
+                if (source.createdComponentId >= 0) {
+                    Component parent = InterfaceList.getComponent(source.overlayer);
+                    if (parent == null || parent.createdComponents == null || parent.createdComponents.length <= source.createdComponentId
+                            || source != parent.createdComponents[source.createdComponentId]) continue;
+                }
+                ScriptRunner.run(request);
+            }
+        }
+    }
+
+    static void fillInventory() {
+        Component component = InterfaceList.getComponent(149 << 16);
+        for (int i = 0; i < component.objTypes.length; i++) {
+            component.objTypes[i] = 0;
+            component.objCounts[i] = 0;
+        }
+        Inv.clearContainer(93);
+        for (int slot = 0; slot < INVENTORY.length / 2; slot++) {
+            component.objTypes[slot] = INVENTORY[slot * 2] + 1;
+            component.objCounts[slot] = INVENTORY[slot * 2 + 1];
+            Inv.updateContainer(INVENTORY[slot * 2], slot, INVENTORY[slot * 2 + 1], 93);
+        }
+        InterfaceList.redraw(component);
+        InterfaceList.redrawActiveInterfaces();
+    }
+
     static final int[][] GAME_VIEWS = {
             {548, 0, 128},
             {548, 1024, 383},
@@ -350,6 +435,9 @@ public class SceneOracle {
         Camera.cameraX = PlayerList.self.xFine;
         Camera.cameraY = PlayerList.self.yFine;
         ScriptRunner.loadingScene = false;
+        setOverheads();
+        Chat.size = 0;
+        for (String[] line : CHAT_LINES) Chat.add(JagString.parse(line[0]), Integer.parseInt(line[1]), JagString.parse(line[2]));
         ScriptRunner.interfaceMouseX = -1;
         ScriptRunner.interfaceMouseY = -1;
         int iface = -1;
@@ -368,11 +456,19 @@ public class SceneOracle {
                     InterfaceList.layoutTopLevel(false);
                     ScriptRunner.forceRedrawAllRectangles();
                     InterfaceList.runOnLoadScripts(iface);
+                    int[] slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
+                    for (int i = 0; i < GAME_SUBS.length; i++) Protocol.openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
+                    Protocol.openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
+                    fillInventory();
                 }
                 client.loop += 3;
                 Protocol.sceneDelta = 3;
                 Camera.yawTarget = view[1];
                 Camera.pitchTarget = view[2];
+                // client.mainUpdate: component triggers (the chat's on-message script among them)
+                InterfaceList.processSubInterface(0, 0, 0, GameShell.canvasWidth, iface, 0, GameShell.canvasHeight);
+                InterfaceList.transmitTimer++;
+                runHookRequests();
                 InterfaceList.updateAnimations(iface);
                 ScriptRunner.forceRedrawAllRectangles();
                 for (int i = 0; i < InterfaceList.rectangles; i++) {
