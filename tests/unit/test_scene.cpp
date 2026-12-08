@@ -5,7 +5,8 @@
 //   test_scene <cache dir> <golden.txt> [--hd] [--game] [<image dir>]
 //
 // --game draws the scene through the game frame interfaces (548, 746) with the minimap and compass,
-// as the client's in-game loop does (goldens game530.txt, game530-hd.txt).
+// as the client's in-game loop does (goldens game530.txt, game530-hd.txt), then the mini menu at
+// probe points (entries, tooltip, the open menu in both styles).
 // --hd draws with GlRenderer into an offscreen framebuffer instead (golden scene530-hd.txt, which
 // only holds for the GL driver that wrote it).
 //
@@ -33,7 +34,10 @@
 #include "rt4/Js5ResourceProvider.h"
 #include "rt4/LightTypeList.h"
 #include "rt4/LocTypeList.h"
+#include "rt4/LocalizedText.h"
 #include "rt4/LoginManager.h"
+#include "rt4/MiniMenu.h"
+#include "rt4/Mouse.h"
 #include "rt4/Npc.h"
 #include "rt4/NpcList.h"
 #include "rt4/NpcType.h"
@@ -271,6 +275,30 @@ const jint GAME_VIEWS[][3] = {
     {746, 300, 300},
     {746, 1700, 200},
 };
+
+// Mini menu probes: frame interface, yaw target, pitch target, mouse x, y, styled menu (1: drawB)
+const jint MENU_PROBES[][6] = {
+    {548, 600, 256, 178, 205, 0},
+    {548, 600, 256, 390, 250, 1},
+    {548, 600, 256, 380, 85, 0},
+    {548, 600, 256, 395, 105, 1},
+    {548, 600, 256, 580, 235, 0},
+    {548, 600, 256, 610, 370, 1},
+    {548, 600, 256, 740, 480, 0},
+    {746, 300, 300, 440, 250, 1},
+    {746, 300, 300, 382, 128, 0},
+    {746, 1700, 200, 265, 90, 1},
+    {746, 1700, 200, 232, 215, 0},
+};
+
+// Player options as the server's SET_PLAYER_OPTION sets them: slot (1-8), top (0: secondary), text
+struct PlayerOption { jint slot; jint top; const char* text; };
+const PlayerOption PLAYER_OPTIONS[] = {{1, 1, "Attack"}, {3, 1, "Follow"}, {4, 1, "Trade with"}, {6, 0, "Req Assist"}};
+
+// The styled menu as script op 5424 sets it (no script in the 530 cache uses it): fill colour,
+// fill transparency, highlight colour, highlight transparency, header fill/edge, bottom fill, side
+// fill, bottom edge sprites, text colour, highlighted text colour
+const jint STYLED_MENU[] = {0x5D5447, 64, 0xFFFFFF, 200, 23, 34, 802, 1012, 414, 0xFFFFFF, 0xFFFF00};
 
 // the frame buffer the minimap's drawing hands the raster back to
 class OracleFrameBuffer : public FrameBuffer {
@@ -525,6 +553,68 @@ void writePpm(const std::string& path, const JArray<jint>& px) {
     std::fclose(f);
 }
 
+// SceneOracle.setUpFrame: InterfaceList.resetToLoginScreen's set-up, with the frame and the
+// sub-interfaces the server opens
+void setUpFrame(jint iface) {
+    jvm::seedMathRandom(iface);
+    InterfaceList::topLevelInterface = -1;
+    InterfaceList::openInterfaces = jnew<HashTable>(8);
+    InterfaceList::reset();
+    InterfaceList::topLevelInterface = iface;
+    InterfaceList::layoutTopLevel(false);
+    ScriptRunner::forceRedrawAllRectangles();
+    InterfaceList::runOnLoadScripts(iface);
+    const jint* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
+    for (jint i = 0; i < (jint)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) Protocol::openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
+    Protocol::openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
+    fillInventory();
+}
+
+// SceneOracle.drawFrame: one client cycle of the game screen (client.mainUpdate's component
+// triggers, then LoginManager's in-game draw up to the menu)
+void drawFrame(jint iface, jint yaw, jint pitch, bool hd) {
+    client::loop += 3;
+    Protocol::sceneDelta = 3;
+    Camera::yawTarget = yaw;
+    Camera::pitchTarget = pitch;
+    InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
+    InterfaceList::transmitTimer++;
+    runHookRequests();
+    InterfaceList::updateAnimations(iface);
+    ScriptRunner::forceRedrawAllRectangles();
+    for (jint i = 0; i < InterfaceList::rectangles; i++) {
+        if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
+        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
+        InterfaceList::rectangleDirty[i] = false;
+    }
+    for (jint i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
+    LoginManager::tooltipComponent = nullptr;
+    Cs1ScriptRunner::gameSceneTooltipX = -1;
+    InterfaceList::viewportX = -1;
+    InterfaceList::mouseOverInventoryInterface = nullptr;
+    if (hd) {
+        GlRaster::clear();
+        ScriptRunner::glSceneNeedsRender = true;
+    } else {
+        SoftwareRaster::clear();
+    }
+    InterfaceList::currentRenderLoop = client::loop;
+    InterfaceList::rectangles = 0;
+    Cs1ScriptRunner::renderTopLevelInterface();
+    if (hd) GlRaster::resetClipRegion();
+    else SoftwareRaster::resetClip();
+}
+
+// Java's "" + s for a JagString
+std::string jstr(const Ref<JagString>& s) { return s == nullptr ? std::string("null") : std::string(s->toString()); }
+
+uint64_t hashPixels(bool hd, JArray<jint>& pixels) {
+    if (hd) readPixels(pixels);
+    uint64_t h = FNV0;
+    for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+    return h;
+}
+
 // SceneOracle.runGame
 void runGame(const std::string& name, bool hd, const std::string& images, JArray<jint>& pixels) {
     jvm::seedMathRandom(531LL);
@@ -539,6 +629,23 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     setOverheads();
     Chat::size = 0;
     for (const ChatLine& line : CHAT_LINES) Chat::add(JagString::parse(line.name), line.type, JagString::parse(line.text));
+    MiniMenu::walkText = LocalizedText::WALKHERE;  // client's login reset
+    for (const PlayerOption& option : PLAYER_OPTIONS) {
+        Player::options[option.slot - 1] = JagString::parse(option.text);
+        Player::cursors[option.slot - 1] = -1;
+        Player::secondaryOptions[option.slot - 1] = option.top == 0;
+    }
+    LoginManager::menuFillColor = STYLED_MENU[0];
+    LoginManager::menuFillTransparency = STYLED_MENU[1];
+    LoginManager::menuHighlightColor = STYLED_MENU[2];
+    LoginManager::menuHighlightTransparency = STYLED_MENU[3];
+    LoginManager::menuHeaderFillSpriteId = STYLED_MENU[4];
+    LoginManager::menuHeaderEdgeSpriteId = STYLED_MENU[5];
+    LoginManager::menuBottomFillSpriteId = STYLED_MENU[6];
+    LoginManager::menuSideFillSpriteId = STYLED_MENU[7];
+    LoginManager::menuBottomEdgeSpriteId = STYLED_MENU[8];
+    LoginManager::menuTextColor = STYLED_MENU[9];
+    LoginManager::menuHighlightTextColor = STYLED_MENU[10];
     ScriptRunner::interfaceMouseX = -1;
     ScriptRunner::interfaceMouseY = -1;
     jint iface = -1;
@@ -548,56 +655,85 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
         try {
             if (view[0] != iface) {
                 iface = view[0];
-                jvm::seedMathRandom(iface);
-                InterfaceList::topLevelInterface = -1;
-                InterfaceList::openInterfaces = jnew<HashTable>(8);
-                InterfaceList::reset();
-                InterfaceList::topLevelInterface = iface;
-                InterfaceList::layoutTopLevel(false);
-                ScriptRunner::forceRedrawAllRectangles();
-                InterfaceList::runOnLoadScripts(iface);
-                const jint* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
-                for (jint i = 0; i < (jint)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) Protocol::openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
-                Protocol::openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
-                fillInventory();
+                setUpFrame(iface);
             }
-            client::loop += 3;
-            Protocol::sceneDelta = 3;
-            Camera::yawTarget = view[1];
-            Camera::pitchTarget = view[2];
-            InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
-            InterfaceList::transmitTimer++;
-            runHookRequests();
-            InterfaceList::updateAnimations(iface);
-            ScriptRunner::forceRedrawAllRectangles();
-            for (jint i = 0; i < InterfaceList::rectangles; i++) {
-                if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
-                InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
-                InterfaceList::rectangleDirty[i] = false;
-            }
-            for (jint i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
-            InterfaceList::viewportX = -1;
-            if (hd) {
-                GlRaster::clear();
-                ScriptRunner::glSceneNeedsRender = true;
-            } else {
-                SoftwareRaster::clear();
-            }
-            InterfaceList::currentRenderLoop = client::loop;
-            InterfaceList::rectangles = 0;
-            Cs1ScriptRunner::renderTopLevelInterface();
-            if (hd) GlRaster::resetClipRegion();
-            else SoftwareRaster::resetClip();
+            drawFrame(iface, view[1], view[2], hd);
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
         }
-        if (hd) readPixels(pixels);
-        uint64_t h = FNV0;
-        for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+        uint64_t h = hashPixels(hd, pixels);
         check("game " + std::to_string(v) + " interface=" + std::to_string(view[0]) + " yaw=" + std::to_string(view[1])
               + " pitch=" + std::to_string(view[2]) + " " + result + " cam=" + std::to_string(Camera::renderX) + ","
               + std::to_string(Camera::renderY) + "," + std::to_string(Camera::renderZ) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "game-" + name + "-" + std::to_string(v) + ".ppm", pixels);
+    }
+    // The mini menu: the mouse at each probe point, the entries that picking and the components
+    // add (with the tooltip drawn), then the menu opened as a click opens it and drawn
+    for (jint p = 0; p < (jint)(sizeof MENU_PROBES / sizeof MENU_PROBES[0]); p++) {
+        const jint* probe = MENU_PROBES[p];
+        std::string result = "ok";
+        try {
+            if (probe[0] != iface) {
+                iface = probe[0];
+                setUpFrame(iface);
+            }
+            Cs1ScriptRunner::isMenuOpen = false;
+            InterfaceList::useStyledMenu = probe[5] != 0;
+            // LoginManager.processInterface
+            ScriptRunner::interfaceMouseX = probe[3];
+            ScriptRunner::interfaceMouseY = probe[4];
+            MiniMenu::size = 1;
+            MiniMenu::ops[0] = LocalizedText::CANCEL;
+            MiniMenu::opBases[0] = JagString::EMPTY;
+            MiniMenu::actions[0] = 1005;
+            MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
+            drawFrame(iface, probe[1], probe[2], hd);
+            MiniMenu::sort();
+            if (LoginManager::tooltipComponent != nullptr) {
+                MiniMenu::renderTooltip(LoginManager::tooltipComponent, Cs1ScriptRunner::tooltipRenderY, Cs1ScriptRunner::tooltipRenderX);
+            } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
+                MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
+            }
+        } catch (const jvm::Throwable& t) {
+            result = t.getClassName();
+        }
+        uint64_t h = hashPixels(hd, pixels);
+        check("menu " + std::to_string(p) + " interface=" + std::to_string(probe[0]) + " mouse=" + std::to_string(probe[3]) + ","
+              + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(MiniMenu::pickResultCount) + " size="
+              + std::to_string(MiniMenu::size) + " pixels=" + std::to_string((long long)h));
+        if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + ".ppm", pixels);
+        for (jint i = 0; i < MiniMenu::size; i++) {
+            check("  " + std::to_string(i) + " " + jstr(MiniMenu::getOp(i)) + " action=" + std::to_string(MiniMenu::actions[i])
+                  + " cursor=" + std::to_string(MiniMenu::cursors[i]) + " key=" + std::to_string((long long)MiniMenu::keys[i]) + " args="
+                  + std::to_string(MiniMenu::intArgs1[i]) + "," + std::to_string(MiniMenu::intArgs2[i]));
+        }
+        result = "ok";
+        try {
+            // a click where the mouse is (ScriptRunner.layoutMiniMenu opens the menu)
+            Mouse::clickX = probe[3];
+            Mouse::clickY = probe[4];
+            MiniMenu::clickProcessingState = 0;
+            ScriptRunner::layoutMiniMenu();
+            // the mouse moved onto the top entry, which the menu highlights
+            Mouse::lastMouseX = InterfaceList::menuX + 10;
+            Mouse::lastMouseY = InterfaceList::menuY + 31;
+            drawFrame(iface, probe[1], probe[2], hd);
+            MiniMenu::sort();
+            if (Cs1ScriptRunner::isMenuOpen) {
+                if (InterfaceList::useStyledMenu) MiniMenu::drawB();
+                else MiniMenu::drawA();
+            }
+        } catch (const jvm::Throwable& t) {
+            result = t.getClassName();
+        }
+        h = hashPixels(hd, pixels);
+        check("menu " + std::to_string(p) + " open=" + (Cs1ScriptRunner::isMenuOpen ? "true" : "false") + " styled="
+              + (InterfaceList::useStyledMenu ? "true" : "false") + " " + result + " at=" + std::to_string(InterfaceList::menuX) + ","
+              + std::to_string(InterfaceList::menuY) + " " + std::to_string(InterfaceList::menuWidth) + "x"
+              + std::to_string(InterfaceList::menuHeight) + " pixels=" + std::to_string((long long)h));
+        if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + "-open.ppm", pixels);
+        Cs1ScriptRunner::isMenuOpen = false;
+        InterfaceList::useStyledMenu = false;
     }
 }
 

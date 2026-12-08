@@ -15,6 +15,8 @@
 // --game draws the scene the way the client does in game instead: through a game frame interface
 // (548 fixed, 746 resizable) whose viewport component calls ScriptRunner.renderGameScene, with the
 // minimap built as SceneGraph.checkPlaneChange builds it and the compass, at 765x503.
+// After the views it puts the mouse on probe points: the mini menu entries that picking and the
+// components add, the hover tooltip, and the menu opened by a click (plain and styled) are checked.
 // With an image directory it also writes each view as [hd-]<pass>-view<N>.ppm. Math.random() is reseeded
 // (through its java.util.Random) right before the scene is built, after every rt4 class has been
 // initialised, so both clients draw the same random numbers from there on.
@@ -219,6 +221,29 @@ public class SceneOracle {
             {746, 1700, 200},
     };
 
+    // Mini menu probes: frame interface, yaw target, pitch target, mouse x, y, styled menu (1: drawB)
+    static final int[][] MENU_PROBES = {
+            {548, 600, 256, 178, 205, 0},
+            {548, 600, 256, 390, 250, 1},
+            {548, 600, 256, 380, 85, 0},
+            {548, 600, 256, 395, 105, 1},
+            {548, 600, 256, 580, 235, 0},
+            {548, 600, 256, 610, 370, 1},
+            {548, 600, 256, 740, 480, 0},
+            {746, 300, 300, 440, 250, 1},
+            {746, 300, 300, 382, 128, 0},
+            {746, 1700, 200, 265, 90, 1},
+            {746, 1700, 200, 232, 215, 0},
+    };
+
+    // Player options as the server's SET_PLAYER_OPTION sets them: slot (1-8), top (0: secondary), text
+    static final Object[][] PLAYER_OPTIONS = {{1, 1, "Attack"}, {3, 1, "Follow"}, {4, 1, "Trade with"}, {6, 0, "Req Assist"}};
+
+    // The styled menu as script op 5424 sets it (no script in the 530 cache uses it): fill colour,
+    // fill transparency, highlight colour, highlight transparency, header fill/edge, bottom fill, side
+    // fill, bottom edge sprites, text colour, highlighted text colour
+    static final int[] STYLED_MENU = {0x5D5447, 64, 0xFFFFFF, 200, 23, 34, 802, 1012, 414, 0xFFFFFF, 0xFFFF00};
+
     // local tile x, y, height above the ground, pitch, yaw
     static final int[][] VIEWS = {
             {21, 16, 1200, 383, 0},
@@ -422,8 +447,66 @@ public class SceneOracle {
         return h;
     }
 
-    // The game screen: the frame interface drawn as the client's game loop draws it (LoginManager's
-    // in-game draw without the menu, tooltip and cursor), the camera following the local player
+    // InterfaceList.resetToLoginScreen's set-up, with the frame and the sub-interfaces the server opens
+    static void setUpFrame(int iface) throws Exception {
+        seedMathRandom(iface);
+        InterfaceList.topLevelInterface = -1;
+        InterfaceList.openInterfaces = new HashTable(8);
+        InterfaceList.reset();
+        InterfaceList.topLevelInterface = iface;
+        InterfaceList.layoutTopLevel(false);
+        ScriptRunner.forceRedrawAllRectangles();
+        InterfaceList.runOnLoadScripts(iface);
+        int[] slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
+        for (int i = 0; i < GAME_SUBS.length; i++) Protocol.openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
+        Protocol.openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
+        fillInventory();
+    }
+
+    // One client cycle of the game screen: client.mainUpdate's component triggers (the chat's
+    // on-message script among them), then LoginManager's in-game draw up to the menu
+    static void drawFrame(int iface, int yaw, int pitch, boolean hd) {
+        client.loop += 3;
+        Protocol.sceneDelta = 3;
+        Camera.yawTarget = yaw;
+        Camera.pitchTarget = pitch;
+        InterfaceList.processSubInterface(0, 0, 0, GameShell.canvasWidth, iface, 0, GameShell.canvasHeight);
+        InterfaceList.transmitTimer++;
+        runHookRequests();
+        InterfaceList.updateAnimations(iface);
+        ScriptRunner.forceRedrawAllRectangles();
+        for (int i = 0; i < InterfaceList.rectangles; i++) {
+            if (InterfaceList.rectangleDirty[i]) InterfaceList.rectangleRedraw[i] = true;
+            InterfaceList.rectangleDirtySnapshot[i] = InterfaceList.rectangleDirty[i];
+            InterfaceList.rectangleDirty[i] = false;
+        }
+        for (int i = 0; i < 100; i++) InterfaceList.rectangleRedraw[i] = true;
+        LoginManager.tooltipComponent = null;
+        Cs1ScriptRunner.gameSceneTooltipX = -1;
+        InterfaceList.viewportX = -1;
+        InterfaceList.mouseOverInventoryInterface = null;
+        if (hd) {
+            GlRaster.clear();
+            ScriptRunner.glSceneNeedsRender = true;
+        } else {
+            SoftwareRaster.clear();
+        }
+        InterfaceList.currentRenderLoop = client.loop;
+        InterfaceList.rectangles = 0;
+        Cs1ScriptRunner.renderTopLevelInterface();
+        if (hd) GlRaster.resetClipRegion();
+        else SoftwareRaster.resetClip();
+    }
+
+    static long hashPixels(boolean hd, int[] pixels) {
+        if (hd) readPixels(pixels);
+        long h = FNV0;
+        for (int p : pixels) h = fnv(h, p);
+        return h;
+    }
+
+    // The game screen: the frame interface drawn as the client's game loop draws it, the camera
+    // following the local player; then the mini menu at each probe point
     static void runGame(String name, boolean hd, File images, int[] pixels) throws Exception {
         // SceneGraph.checkPlaneChange: the minimap of the plane, then the roofs
         seedMathRandom(531L);
@@ -438,6 +521,24 @@ public class SceneOracle {
         setOverheads();
         Chat.size = 0;
         for (String[] line : CHAT_LINES) Chat.add(JagString.parse(line[0]), Integer.parseInt(line[1]), JagString.parse(line[2]));
+        MiniMenu.walkText = LocalizedText.WALKHERE; // client's login reset
+        for (Object[] option : PLAYER_OPTIONS) {
+            int slot = (Integer) option[0];
+            Player.options[slot - 1] = JagString.parse((String) option[2]);
+            Player.cursors[slot - 1] = -1;
+            Player.secondaryOptions[slot - 1] = (Integer) option[1] == 0;
+        }
+        LoginManager.menuFillColor = STYLED_MENU[0];
+        LoginManager.menuFillTransparency = STYLED_MENU[1];
+        LoginManager.menuHighlightColor = STYLED_MENU[2];
+        LoginManager.menuHighlightTransparency = STYLED_MENU[3];
+        LoginManager.menuHeaderFillSpriteId = STYLED_MENU[4];
+        LoginManager.menuHeaderEdgeSpriteId = STYLED_MENU[5];
+        LoginManager.menuBottomFillSpriteId = STYLED_MENU[6];
+        LoginManager.menuSideFillSpriteId = STYLED_MENU[7];
+        LoginManager.menuBottomEdgeSpriteId = STYLED_MENU[8];
+        LoginManager.menuTextColor = STYLED_MENU[9];
+        LoginManager.menuHighlightTextColor = STYLED_MENU[10];
         ScriptRunner.interfaceMouseX = -1;
         ScriptRunner.interfaceMouseY = -1;
         int iface = -1;
@@ -446,58 +547,82 @@ public class SceneOracle {
             String result = "ok";
             try {
                 if (view[0] != iface) {
-                    // InterfaceList.resetToLoginScreen's set-up, with the frame
                     iface = view[0];
-                    seedMathRandom(iface);
-                    InterfaceList.topLevelInterface = -1;
-                    InterfaceList.openInterfaces = new HashTable(8);
-                    InterfaceList.reset();
-                    InterfaceList.topLevelInterface = iface;
-                    InterfaceList.layoutTopLevel(false);
-                    ScriptRunner.forceRedrawAllRectangles();
-                    InterfaceList.runOnLoadScripts(iface);
-                    int[] slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
-                    for (int i = 0; i < GAME_SUBS.length; i++) Protocol.openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
-                    Protocol.openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
-                    fillInventory();
+                    setUpFrame(iface);
                 }
-                client.loop += 3;
-                Protocol.sceneDelta = 3;
-                Camera.yawTarget = view[1];
-                Camera.pitchTarget = view[2];
-                // client.mainUpdate: component triggers (the chat's on-message script among them)
-                InterfaceList.processSubInterface(0, 0, 0, GameShell.canvasWidth, iface, 0, GameShell.canvasHeight);
-                InterfaceList.transmitTimer++;
-                runHookRequests();
-                InterfaceList.updateAnimations(iface);
-                ScriptRunner.forceRedrawAllRectangles();
-                for (int i = 0; i < InterfaceList.rectangles; i++) {
-                    if (InterfaceList.rectangleDirty[i]) InterfaceList.rectangleRedraw[i] = true;
-                    InterfaceList.rectangleDirtySnapshot[i] = InterfaceList.rectangleDirty[i];
-                    InterfaceList.rectangleDirty[i] = false;
-                }
-                for (int i = 0; i < 100; i++) InterfaceList.rectangleRedraw[i] = true;
-                InterfaceList.viewportX = -1;
-                if (hd) {
-                    GlRaster.clear();
-                    ScriptRunner.glSceneNeedsRender = true;
-                } else {
-                    SoftwareRaster.clear();
-                }
-                InterfaceList.currentRenderLoop = client.loop;
-                InterfaceList.rectangles = 0;
-                Cs1ScriptRunner.renderTopLevelInterface();
-                if (hd) GlRaster.resetClipRegion();
-                else SoftwareRaster.resetClip();
+                drawFrame(iface, view[1], view[2], hd);
             } catch (Throwable t) {
                 result = t.getClass().getSimpleName();
             }
-            if (hd) readPixels(pixels);
-            long h = FNV0;
-            for (int p : pixels) h = fnv(h, p);
+            long h = hashPixels(hd, pixels);
             out.println("game " + v + " interface=" + view[0] + " yaw=" + view[1] + " pitch=" + view[2] + " " + result
                     + " cam=" + Camera.renderX + "," + Camera.renderY + "," + Camera.renderZ + " pixels=" + h);
             if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "game-" + name + "-" + v + ".ppm"), pixels);
+        }
+        // The mini menu: the mouse at each probe point, the entries that picking and the components
+        // add (with the tooltip drawn), then the menu opened as a click opens it and drawn
+        for (int p = 0; p < MENU_PROBES.length; p++) {
+            int[] probe = MENU_PROBES[p];
+            String result = "ok";
+            try {
+                if (probe[0] != iface) {
+                    iface = probe[0];
+                    setUpFrame(iface);
+                }
+                Cs1ScriptRunner.isMenuOpen = false;
+                InterfaceList.useStyledMenu = probe[5] != 0;
+                // LoginManager.processInterface
+                ScriptRunner.interfaceMouseX = probe[3];
+                ScriptRunner.interfaceMouseY = probe[4];
+                MiniMenu.size = 1;
+                MiniMenu.ops[0] = LocalizedText.CANCEL;
+                MiniMenu.opBases[0] = JagString.EMPTY;
+                MiniMenu.actions[0] = 1005;
+                MiniMenu.cursors[0] = MiniMenu.defaultCursorId;
+                drawFrame(iface, probe[1], probe[2], hd);
+                MiniMenu.sort();
+                if (LoginManager.tooltipComponent != null) {
+                    MiniMenu.renderTooltip(LoginManager.tooltipComponent, Cs1ScriptRunner.tooltipRenderY, Cs1ScriptRunner.tooltipRenderX);
+                } else if (Cs1ScriptRunner.gameSceneTooltipX != -1) {
+                    MiniMenu.renderTooltip(null, InterfaceList.viewportX, Cs1ScriptRunner.gameSceneTooltipX);
+                }
+            } catch (Throwable t) {
+                result = t.getClass().getSimpleName();
+            }
+            long h = hashPixels(hd, pixels);
+            out.println("menu " + p + " interface=" + probe[0] + " mouse=" + probe[3] + "," + probe[4] + " " + result + " picked="
+                    + MiniMenu.pickResultCount + " size=" + MiniMenu.size + " pixels=" + h);
+            if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "menu-" + name + "-" + p + ".ppm"), pixels);
+            for (int i = 0; i < MiniMenu.size; i++) {
+                out.println("  " + i + " " + MiniMenu.getOp(i) + " action=" + MiniMenu.actions[i] + " cursor=" + MiniMenu.cursors[i]
+                        + " key=" + MiniMenu.keys[i] + " args=" + MiniMenu.intArgs1[i] + "," + MiniMenu.intArgs2[i]);
+            }
+            result = "ok";
+            try {
+                // a click where the mouse is (ScriptRunner.layoutMiniMenu opens the menu)
+                Mouse.clickX = probe[3];
+                Mouse.clickY = probe[4];
+                MiniMenu.clickProcessingState = 0;
+                ScriptRunner.layoutMiniMenu();
+                // the mouse moved onto the top entry, which the menu highlights
+                Mouse.lastMouseX = InterfaceList.menuX + 10;
+                Mouse.lastMouseY = InterfaceList.menuY + 31;
+                drawFrame(iface, probe[1], probe[2], hd);
+                MiniMenu.sort();
+                if (Cs1ScriptRunner.isMenuOpen) {
+                    if (InterfaceList.useStyledMenu) MiniMenu.drawB();
+                    else MiniMenu.drawA();
+                }
+            } catch (Throwable t) {
+                result = t.getClass().getSimpleName();
+            }
+            h = hashPixels(hd, pixels);
+            out.println("menu " + p + " open=" + Cs1ScriptRunner.isMenuOpen + " styled=" + InterfaceList.useStyledMenu + " " + result
+                    + " at=" + InterfaceList.menuX + "," + InterfaceList.menuY + " " + InterfaceList.menuWidth + "x" + InterfaceList.menuHeight
+                    + " pixels=" + h);
+            if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "menu-" + name + "-" + p + "-open.ppm"), pixels);
+            Cs1ScriptRunner.isMenuOpen = false;
+            InterfaceList.useStyledMenu = false;
         }
     }
 

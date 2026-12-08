@@ -176,7 +176,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | MidiTrackState | yes | 2/2 | yes | sound530 |  |
 | MillisTimer | yes | 5/5 | yes |  |  |
 | MiniMap | yes | 12/12 | yes |  |  |
-| MiniMenu | yes | 26/26 | yes |  |  |
+| MiniMenu | yes | 26/26 | yes | yes |  |
 | MixerListener | yes | 2/2 | yes |  |  |
 | MixerPcmStream | yes | 15/15 | yes |  |  |
 | Model | yes | 11/11 | yes |  |  |
@@ -532,7 +532,23 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
     (`glBufferData` with the same size and no data) before the sub-data call. The buffer then holds
     exactly what Java's holds. `GlVertexBufferObject` is Hand-ported for that one call. Java
     issues the same calls, so the Java client could hit the same driver race.
-- **Next:** the mini menu.
+- Mini menu oracle (game530, game530-hd): after the five game views, `runGame` puts the mouse on 11
+  probe points in both frames and does what `LoginManager.processInterface` and the in-game draw
+  do: reset the menu to Cancel, draw the frame (the scene's picking and `addEntries`, and
+  `addComponentEntries` for the tabs and the inventory, fill it), `sort`, and draw the hover tooltip.
+  Then a click at the same point opens the menu through `ScriptRunner.layoutMiniMenu`, the mouse
+  moves onto the top entry, and the frame is drawn again with `drawA` (plain) or `drawB` (styled).
+  Every entry is checked (op text, action, cursor, key, arguments), as are the menu geometry and both
+  images. The probes hit players (the server's options set as SET_PLAYER_OPTION sets them: Attack,
+  Follow, Trade with, and Req Assist as a lower-priority option), NPCs with combat-level colours
+  (King Black Dragon's Attack deprioritised), a door's loc ops, inventory items, a tab button, and a
+  menu clamped to the screen edge. `walkText` is set as the client's login reset sets it. No script in
+  the 530 cache calls op 5424, so the test sets the styled menu's colours and sprites (23, 34, 802,
+  1012, 414) as that op would. SD and HD match Java on all 334 lines, in Release and Debug.
+- **Next:** run `MiniMenu.doAction` on the probed entries and compare the outgoing packets
+  (`Protocol.outboundBuffer`) with Java's; then a protocol oracle that feeds synthesized server packets
+  (player and NPC info, IF_OPENSUB, UPDATE_INV, map rebuild) through `Protocol.readPacket` in both
+  clients.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
