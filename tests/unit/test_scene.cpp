@@ -28,7 +28,14 @@
 #include "rt4/LightTypeList.h"
 #include "rt4/LocTypeList.h"
 #include "rt4/LoginManager.h"
+#include "rt4/Npc.h"
+#include "rt4/NpcList.h"
+#include "rt4/NpcType.h"
 #include "rt4/NpcTypeList.h"
+#include "rt4/BasType.h"
+#include "rt4/PathingEntity.h"
+#include "rt4/SeqType.h"
+#include "rt4/client.h"
 #include "rt4/ObjTypeList.h"
 #include "rt4/PathFinder.h"
 #include "rt4/Preferences.h"
@@ -129,6 +136,23 @@ const jint VIEWS[][5] = {
     {50, 50, 900, 300, 300},
     {80, 70, 900, 300, 1700},
     {21, 16, 400, 128, 900},
+    {21, 22, 600, 230, 1024},
+    {21, 9, 600, 230, 0},
+    {21, 14, 2400, 383, 0},
+    {29, 6, 900, 256, 0},
+};
+
+// SceneOracle.NPCS: type id, local tile x, y, direction (PathingEntity.ANGLES index), idle frame
+const jint NPCS[][5] = {
+    {0, 19, 15, 0, 0},
+    {1, 21, 14, 2, 1},
+    {4, 23, 15, 4, 2},
+    {41, 20, 18, 6, 3},
+    {81, 24, 18, 1, 0},
+    {278, 18, 18, 3, 5},
+    {741, 22, 17, 5, 2},
+    {53, 27, 14, 7, 1},
+    {50, 15, 13, 0, 4},
 };
 
 std::ifstream golden;
@@ -195,6 +219,7 @@ int run(int argc, char** argv) {
     jboolean textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
     jboolean decor = Preferences::showGroundDecorations;
     jint shadows = Preferences::sceneryShadowsType;
+    jboolean characterShadows = Preferences::characterShadowsOn;
     for (const Pass& pass : PASSES) {
         std::string name = pass.name;
         jint zoneX = pass.zoneX, zoneY = pass.zoneY;
@@ -203,6 +228,7 @@ int run(int argc, char** argv) {
         Preferences::manyGroundTextures = low ? false : groundTextures;
         Preferences::showGroundDecorations = low ? false : decor;
         Preferences::sceneryShadowsType = low ? 0 : shadows;
+        Preferences::characterShadowsOn = !low && characterShadows;
         check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false"));
 
         Rasteriser::unpackTextures(jnew<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures));
@@ -261,6 +287,37 @@ int run(int argc, char** argv) {
               + " jitter=" + std::to_string(SceneGraph::hueJitter) + "," + std::to_string(SceneGraph::lightnessJitter)
               + " rng=" + std::to_string((long long)jvm::doubleToRawLongBits(jvm::mathRandom())));
 
+        for (jint i = 0; i < NpcList::size; i++) NpcList::npcs[NpcList::ids[i]] = nullptr;
+        NpcList::size = 0;
+        for (jint n = 0; n < (jint)(sizeof NPCS / sizeof NPCS[0]); n++) {
+            const jint* spec = NPCS[n];
+            Ref<Npc> npc = jnew<Npc>();
+            NpcList::npcs[n] = npc;
+            NpcList::ids[NpcList::size++] = n;
+            npc->lastSeenLoop = client::loop;
+            npc->setNpcType(NpcTypeList::get(spec[0]));
+            npc->setSize(npc->type->size);
+            npc->targetAngle = npc->currentAngle = PathingEntity::ANGLES[spec[3]];
+            npc->turnSpeed = npc->type->rotationspeed;
+            npc->basTypeId = npc->type->bastypeid;
+            npc->teleport(npc->getSize(), spec[1], spec[2], true);
+            jint idle = npc->getBasType()->idleAnimationId;
+            jint frames = 0;
+            if (idle != -1) {
+                Ref<SeqType> seq = SeqTypeList::get(idle);
+                frames = seq->frames == nullptr ? 0 : seq->frames.length();
+                if (frames > 0) {
+                    npc->movementSeqId = idle;
+                    npc->movementSeqFrame = spec[4] % frames;
+                    npc->movementSeqNextFrame = (spec[4] + 1) % frames;
+                    npc->movementSeqDelayClock = 1;
+                }
+            }
+            check("npc " + std::to_string(spec[0]) + " " + (npc->type->name == nullptr ? std::string("null") : npc->type->name->toString())
+                  + " size=" + std::to_string(npc->type->size) + " bas=" + std::to_string(npc->basTypeId) + " idle=" + std::to_string(idle)
+                  + " frames=" + std::to_string(frames) + " at=" + std::to_string(npc->xFine) + "," + std::to_string(npc->yFine));
+        }
+
         for (jint v = 0; v < (jint)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const jint* view = VIEWS[v];
             jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
@@ -268,6 +325,9 @@ int run(int argc, char** argv) {
             SoftwareRaster::setClip(0, 0, W, H);
             Rasteriser::prepare();
             SoftwareRaster::fillRect(0, 0, W, H, 0);
+            ScriptRunner::clearTileEntityCounts();
+            ScriptRunner::addNpcsToScene(true);
+            ScriptRunner::addNpcsToScene(false);
             SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
                                      ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
                                      1, (jbyte)1, camX >> 7, camY >> 7);

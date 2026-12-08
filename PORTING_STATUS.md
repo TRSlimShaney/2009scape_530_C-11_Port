@@ -450,16 +450,19 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 - In fixed HD (mode 1) the login screen's HD button shows no tick: that is the cache's script 71,
   which ticks it only when `getDisplayMode` (op 5306) is >= 2, so Java does the same.
 - SD scene oracle: `test_scene` (scene530, golden from `tools/java-oracle/scene-golden.sh`) matches
-  `SceneOracle` on 45 lines. Three passes (Lumbridge, Lumbridge with low-detail preferences, Port
+  `SceneOracle` on 84 lines. Three passes (Lumbridge, Lumbridge with low-detail preferences, Port
   Sarim) each load 2x2 regions as `LoginManager.rebuildMap` does for SD (`readStaticTerrain`,
   `readStaticLocs`, `buildScene`), hash heights, render flags, overlays, underlays and collision, then
-  draw 8 camera views with `SceneGraph.setPlainTile` at 512x334; every pixel matches (also in the
+  spawn 9 NPCs (people, chicken, cow, red dragon, King Black Dragon; sizes 1-5) as
+  `decodeNpcFiles` does, posed on an idle-animation frame, and draw 12 camera views (NPCs added
+  each frame through `addNpcsToScene`) with `SceneGraph.setPlainTile` at 512x334. The low pass also
+  turns character shadows off. Every pixel matches (also in the
   checked Debug build). Determinism: Java initialises every rt4 class first, and both clients reseed
   `Math.random` (530) before `Rasteriser.setBrightness`, which adds a random jitter, and again before
   the scene build. Regions whose loc file is XTEA-encrypted (51_51, 47_49, 47_50) load as empty in both
   (the "T3" report is expected). With an image directory argument both write `<pass>-view<N>.ppm`.
-- **Next (SD):** NPC/player/projectile models in the scene (needs entity setup without a server),
-  or an HD pixel oracle.
+- **Next (SD):** players in the scene (`PlayerAppearance` without a server), projectiles and spot
+  anims, or an HD pixel oracle.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

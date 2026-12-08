@@ -1,7 +1,8 @@
 // SD scene oracle: loads map regions (Lumbridge, also with the low-detail preferences, and Port
 // Sarim) the way LoginManager.rebuildMap does for SD (readStaticTerrain, readStaticLocs, SceneGraph.buildScene), then renders a set of
 // camera views with the software renderer (SceneGraph.setPlainTile, the draw renderGameScene
-// does) and prints a hash of the scene state and of each frame's pixels.
+// does, with NPCs posed on an idle frame added through addNpcsToScene) and prints a hash of the
+// scene state and of each frame's pixels.
 // tests/unit/test_scene.cpp does the same with the C++ port.
 //
 //   java --add-opens java.base/java.lang=ALL-UNNAMED -cp build-oracle/classes:<jogl jars> \
@@ -122,6 +123,24 @@ public class SceneOracle {
             {50, 50, 900, 300, 300},
             {80, 70, 900, 300, 1700},
             {21, 16, 400, 128, 900},
+            {21, 22, 600, 230, 1024},
+            {21, 9, 600, 230, 0},
+            {21, 14, 2400, 383, 0},
+            {29, 6, 900, 256, 0},
+    };
+
+    // NPCs spawned in every pass (as LoginManager.decodeNpcFiles does), posed on their idle animation:
+    // type id, local tile x, y, direction (PathingEntity.ANGLES index), idle frame
+    static final int[][] NPCS = {
+            {0, 19, 15, 0, 0},
+            {1, 21, 14, 2, 1},
+            {4, 23, 15, 4, 2},
+            {41, 20, 18, 6, 3},
+            {81, 24, 18, 1, 0},
+            {278, 18, 18, 3, 5},
+            {741, 22, 17, 5, 2},
+            {53, 27, 14, 7, 1},
+            {50, 15, 13, 0, 4},
     };
 
     static PrintWriter out;
@@ -169,6 +188,7 @@ public class SceneOracle {
         boolean textures = Preferences.highDetailTextures, groundTextures = Preferences.manyGroundTextures;
         boolean decor = Preferences.showGroundDecorations;
         int shadows = Preferences.sceneryShadowsType;
+        boolean characterShadows = Preferences.characterShadowsOn;
         for (Object[] pass : PASSES) {
             String name = (String) pass[0];
             int zoneX = (Integer) pass[1], zoneY = (Integer) pass[2];
@@ -177,6 +197,7 @@ public class SceneOracle {
             Preferences.manyGroundTextures = low ? false : groundTextures;
             Preferences.showGroundDecorations = low ? false : decor;
             Preferences.sceneryShadowsType = low ? 0 : shadows;
+            Preferences.characterShadowsOn = !low && characterShadows;
             out.println("pass " + name + " zone=" + zoneX + "," + zoneY + " low=" + low);
 
             // client.mainLoad: textures and brightness (setBrightness adds a random jitter)
@@ -229,6 +250,36 @@ public class SceneOracle {
                     + " jitter=" + SceneGraph.hueJitter + "," + SceneGraph.lightnessJitter
                     + " rng=" + Double.doubleToRawLongBits(Math.random()));
 
+            for (int i = 0; i < NpcList.size; i++) NpcList.npcs[NpcList.ids[i]] = null;
+            NpcList.size = 0;
+            for (int n = 0; n < NPCS.length; n++) {
+                int[] spec = NPCS[n];
+                Npc npc = new Npc();
+                NpcList.npcs[n] = npc;
+                NpcList.ids[NpcList.size++] = n;
+                npc.lastSeenLoop = client.loop;
+                npc.setNpcType(NpcTypeList.get(spec[0]));
+                npc.setSize(npc.type.size);
+                npc.targetAngle = npc.currentAngle = PathingEntity.ANGLES[spec[3]];
+                npc.turnSpeed = npc.type.rotationspeed;
+                npc.basTypeId = npc.type.bastypeid;
+                npc.teleport(npc.getSize(), spec[1], spec[2], true);
+                int idle = npc.getBasType().idleAnimationId;
+                int frames = 0;
+                if (idle != -1) {
+                    SeqType seq = SeqTypeList.get(idle);
+                    frames = seq.frames == null ? 0 : seq.frames.length;
+                    if (frames > 0) {
+                        npc.movementSeqId = idle;
+                        npc.movementSeqFrame = spec[4] % frames;
+                        npc.movementSeqNextFrame = (spec[4] + 1) % frames;
+                        npc.movementSeqDelayClock = 1;
+                    }
+                }
+                out.println("npc " + spec[0] + " " + npc.type.name + " size=" + npc.type.size + " bas=" + npc.basTypeId + " idle=" + idle
+                        + " frames=" + frames + " at=" + npc.xFine + "," + npc.yFine);
+            }
+
             for (int v = 0; v < VIEWS.length; v++) {
                 int[] view = VIEWS[v];
                 int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
@@ -236,6 +287,10 @@ public class SceneOracle {
                 SoftwareRaster.setClip(0, 0, W, H);
                 Rasteriser.prepare();
                 SoftwareRaster.fillRect(0, 0, W, H, 0);
+                // ScriptRunner.renderGameScene: entities are added to the scene for one frame
+                ScriptRunner.clearTileEntityCounts();
+                ScriptRunner.addNpcsToScene(true);
+                ScriptRunner.addNpcsToScene(false);
                 SceneGraph.setPlainTile(camX, camZ, camY, view[3], view[4], null, ScriptRunner.roofGroupMaxHeight, ScriptRunner.roofGroupMinX,
                         ScriptRunner.roofGroupMaxX, ScriptRunner.roofGroupMaxZ, ScriptRunner.roofGroupMinZ, 1, (byte) 1, camX >> 7, camY >> 7);
                 long h = FNV0;
