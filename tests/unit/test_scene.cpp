@@ -1,0 +1,300 @@
+// SD scenes against tools/java-oracle/SceneOracle.java: loads map regions (Lumbridge, also with the
+// low-detail preferences, and Port Sarim) the way LoginManager.rebuildMap does for SD, builds the scene and renders camera views with the software
+// renderer. Mirrors that program line for line.
+//
+//   test_scene <cache dir> <golden.txt> [<image dir>]
+//
+// With an image directory, writes every view as <pass>-view<N>.ppm (compare with the oracle's).
+#include <cstdio>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include "jvm/jvm.h"
+#include "rt4/BasTypeList.h"
+#include "rt4/Buffer.h"
+#include "rt4/BufferedFile.h"
+#include "rt4/Cache.h"
+#include "rt4/Camera.h"
+#include "rt4/CollisionMap.h"
+#include "rt4/FileOnDisk.h"
+#include "rt4/FloTypeList.h"
+#include "rt4/FluTypeList.h"
+#include "rt4/JagString.h"
+#include "rt4/Js5.h"
+#include "rt4/Js5GlTextureProvider.h"
+#include "rt4/Js5Index.h"
+#include "rt4/Js5ResourceProvider.h"
+#include "rt4/LightTypeList.h"
+#include "rt4/LocTypeList.h"
+#include "rt4/LoginManager.h"
+#include "rt4/NpcTypeList.h"
+#include "rt4/ObjTypeList.h"
+#include "rt4/PathFinder.h"
+#include "rt4/Preferences.h"
+#include "rt4/Rasteriser.h"
+#include "rt4/SceneGraph.h"
+#include "rt4/ScriptRunner.h"
+#include "rt4/SeqTypeList.h"
+#include "rt4/SoftwareFont.h"
+#include "rt4/SoftwareRaster.h"
+#include "rt4/SpotAnimTypeList.h"
+#include "rt4/VarbitTypeList.h"
+#include "rt4/VarpTypeList.h"
+
+namespace rt4 { void clinitAll(); }
+
+using namespace rt4;
+using jvm::JArray;
+using jvm::Ref;
+using jvm::jnew;
+
+namespace {
+
+class DiskProvider : public Js5ResourceProvider {
+public:
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+
+    Ref<Js5Index> fetchIndex() override {
+        if (index != nullptr) return index;
+        JArray<jbyte> data = master->read(archive);
+        if (data == nullptr) return nullptr;
+        index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
+        return index;
+    }
+    void prefetchGroup(jint) override {}
+    jint getPercentageComplete(jint) override { return 0; }
+    JArray<jbyte> fetchGroup(jint group) override {
+        JArray<jbyte> data = cache->read(group);
+        if (data == nullptr || data.length() <= 2) return nullptr;
+        if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
+        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
+        return data;
+    }
+
+    Ref<Cache> master, cache;
+    jint archive;
+    Ref<Js5Index> index;
+};
+
+Ref<BufferedFile> dat;
+Ref<Cache> master;
+std::string dir;
+
+Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+    return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
+}
+
+Ref<Js5> js5(jint archive) {
+    Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
+    return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
+}
+
+const uint64_t FNV0 = 0xcbf29ce484222325ULL;
+
+uint64_t fnv(uint64_t h, int64_t v) {
+    for (int i = 0; i < 8; i++) {
+        h ^= ((uint64_t)v >> (8 * i)) & 0xFF;
+        h *= 0x100000001b3ULL;
+    }
+    return h;
+}
+
+template <typename T>
+std::string hash3(const JArray<JArray<JArray<T> > >& a) {
+    uint64_t h = FNV0;
+    for (jint i = 0; i < a.length(); i++)
+        for (jint j = 0; j < a[i].length(); j++)
+            for (jint k = 0; k < a[i][j].length(); k++) h = fnv(h, a[i][j][k]);
+    return std::to_string((long long)h);
+}
+
+// SceneOracle.PASSES: name, central zone, low-detail preferences
+struct Pass { const char* name; jint zoneX, zoneY; bool low; };
+const Pass PASSES[] = {
+    {"lumbridge", 406, 406, false},
+    {"lumbridge-low", 406, 406, true},
+    {"port-sarim", 374, 398, false},
+};
+const jint W = 512, H = 334;
+
+// local tile x, y, height above the ground, pitch, yaw (SceneOracle.VIEWS)
+const jint VIEWS[][5] = {
+    {21, 16, 1200, 383, 0},
+    {21, 4, 700, 256, 1024},
+    {21, 30, 700, 256, 0},
+    {8, 16, 600, 200, 1536},
+    {36, 16, 600, 200, 512},
+    {50, 50, 900, 300, 300},
+    {80, 70, 900, 300, 1700},
+    {21, 16, 400, 128, 900},
+};
+
+std::ifstream golden;
+int lineNo = 0, failures = 0;
+
+void check(const std::string& line) {
+    std::string want;
+    lineNo++;
+    if (!std::getline(golden, want)) want = "<end of golden file>";
+    if (!want.empty() && want.back() == '\r') want.pop_back();
+    if (line != want) {
+        failures++;
+        std::printf("line %d differs\n  java: %s\n  c++:  %s\n", lineNo, want.c_str(), line.c_str());
+    }
+}
+
+void writePpm(const std::string& path, const JArray<jint>& px) {
+    std::FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) return;
+    std::fprintf(f, "P6\n%d %d\n255\n", W, H);
+    std::vector<unsigned char> rgb((size_t)W * H * 3);
+    for (jint i = 0; i < W * H; i++) {
+        rgb[(size_t)i * 3] = (unsigned char)(px[i] >> 16);
+        rgb[(size_t)i * 3 + 1] = (unsigned char)(px[i] >> 8);
+        rgb[(size_t)i * 3 + 2] = (unsigned char)px[i];
+    }
+    std::fwrite(rgb.data(), 1, rgb.size(), f);
+    std::fclose(f);
+}
+
+int run(int argc, char** argv) {
+    if (argc < 3) {
+        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [<image dir>]\n", argv[0]);
+        return 2;
+    }
+    dir = argv[1];
+    golden.open(argv[2], std::ios::binary);
+    if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
+    std::string images = argc > 3 ? argv[3] : "";
+
+    rt4::clinitAll();
+
+    dat = open(dir + "/main_file_cache.dat2", 5200);
+    Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
+    master = jnew<Cache>(255, dat, idx255, 500000);
+    Ref<Js5> a[28];
+    for (jint i : {0, 1, 2, 5, 7, 8, 9, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
+
+    FloTypeList::init(a[2]);
+    FluTypeList::init(a[2]);
+    LocTypeList::init(a[16], a[7]);
+    NpcTypeList::init(a[7], a[18]);
+    ObjTypeList::init(a[19], nullptr, a[7]);
+    SeqTypeList::init(a[1], a[20], a[0]);
+    BasTypeList::init(a[2]);
+    SpotAnimTypeList::init(a[7], a[21]);
+    VarbitTypeList::init(a[22]);
+    VarpTypeList::init(a[2]);
+    LightTypeList::init(a[2]);
+    for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
+    JArray<jint> pixels(W * H);
+    SoftwareRaster::setSize(pixels, W, H);
+
+    jboolean textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
+    jboolean decor = Preferences::showGroundDecorations;
+    jint shadows = Preferences::sceneryShadowsType;
+    for (const Pass& pass : PASSES) {
+        std::string name = pass.name;
+        jint zoneX = pass.zoneX, zoneY = pass.zoneY;
+        bool low = pass.low;
+        Preferences::highDetailTextures = low ? false : textures;
+        Preferences::manyGroundTextures = low ? false : groundTextures;
+        Preferences::showGroundDecorations = low ? false : decor;
+        Preferences::sceneryShadowsType = low ? 0 : shadows;
+        check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false"));
+
+        Rasteriser::unpackTextures(jnew<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures));
+        jvm::seedMathRandom(530LL);
+        Rasteriser::setBrightness(0.8f);
+
+        SceneGraph::centralZoneX = zoneX;
+        SceneGraph::centralZoneY = zoneY;
+        SceneGraph::centralPlane = 0;
+        Camera::originX = (zoneX - 6) * 8;
+        Camera::originY = zoneY * 8 - 48;
+        JArray<jint> zeroKey(4);
+        LoginManager::regionBitPacked = JArray<jint>(4);
+        LoginManager::mapFilesBuffer = JArray<JArray<jbyte> >(4);
+        LoginManager::locationMapFilesBuffer = JArray<JArray<jbyte> >(4);
+        jint r = 0;
+        for (jint rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
+            for (jint ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
+                LoginManager::regionBitPacked[r] = (rx << 8) + ry;
+                jint m = a[5]->getGroupId(JagString::parse("m" + std::to_string(rx) + "_" + std::to_string(ry)));
+                jint l = a[5]->getGroupId(JagString::parse("l" + std::to_string(rx) + "_" + std::to_string(ry)));
+                LoginManager::mapFilesBuffer[r] = m == -1 ? JArray<jbyte>() : a[5]->fetchFile(m, 0);
+                LoginManager::locationMapFilesBuffer[r] = l == -1 ? JArray<jbyte>() : a[5]->fetchFile(l, zeroKey, 0);
+                JArray<jbyte> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
+                check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
+                      + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));
+                r++;
+            }
+        }
+
+        SceneGraph::hueJitter = 0;
+        SceneGraph::lightnessJitter = 0;
+        jvm::seedMathRandom(530LL);
+        SceneGraph::init(25, false);
+        for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
+        for (jint i = 0; i < 4; i++)
+            for (jint x = 0; x < 104; x++)
+                for (jint y = 0; y < 104; y++) SceneGraph::renderFlags[i][x][y] = 0;
+        SceneGraph::load(false);
+        LoginManager::readStaticTerrain(false);
+        LoginManager::readStaticLocs(false);
+        check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
+              + " overlays=" + hash3(SceneGraph::tileOverlays) + " underlays=" + hash3(SceneGraph::tileUnderlays));
+        SceneGraph::buildScene(PathFinder::collisionMaps, false);
+        SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
+        SceneGraph::unload();
+        uint64_t col = FNV0;
+        for (jint i = 0; i < 4; i++) {
+            const JArray<JArray<jint> >& f = PathFinder::collisionMaps[i]->flags;
+            for (jint x = 0; x < f.length(); x++)
+                for (jint y = 0; y < f[x].length(); y++) col = fnv(col, f[x][y]);
+        }
+        check("built firstVisibleLevel=" + std::to_string(SceneGraph::firstVisibleLevel) + " heights=" + hash3(SceneGraph::surfaceTileHeights)
+              + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::sceneryLen)
+              + " occluders=" + std::to_string(SceneGraph::occluderCount)
+              + " jitter=" + std::to_string(SceneGraph::hueJitter) + "," + std::to_string(SceneGraph::lightnessJitter)
+              + " rng=" + std::to_string((long long)jvm::doubleToRawLongBits(jvm::mathRandom())));
+
+        for (jint v = 0; v < (jint)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
+            const jint* view = VIEWS[v];
+            jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
+            jint camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
+            SoftwareRaster::setClip(0, 0, W, H);
+            Rasteriser::prepare();
+            SoftwareRaster::fillRect(0, 0, W, H, 0);
+            SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
+                                     ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
+                                     1, (jbyte)1, camX >> 7, camY >> 7);
+            uint64_t h = FNV0;
+            for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+            check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)
+                  + " pitch=" + std::to_string(view[3]) + " yaw=" + std::to_string(view[4]) + " pixels=" + std::to_string((long long)h));
+            if (!images.empty()) writePpm(images + "/" + name + "-view" + std::to_string(v) + ".ppm", pixels);
+        }
+    }
+
+    std::string extra;
+    if (std::getline(golden, extra) && !extra.empty()) {
+        failures++;
+        std::printf("golden file has more lines than the test produced\n");
+    }
+    std::printf("%d lines, %d differ\n", lineNo, failures);
+    return failures == 0 ? 0 : 1;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    try {
+        return run(argc, argv);
+    } catch (const jvm::Throwable& t) {
+        std::printf("FATAL: %s\n", t.what());
+        return 1;
+    }
+}

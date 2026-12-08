@@ -126,3 +126,11 @@ target_link_libraries(test_sound PRIVATE rt4_game)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/sound530.txt)
   add_test(NAME sound530 COMMAND test_sound ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/sound530.txt)
 endif()
+
+# Phase 3/7: an SD scene (Lumbridge, regions 50-51 x 50-51) built and drawn by the software renderer
+# against the Java client (local only; golden from tools/java-oracle/scene-golden.sh).
+add_executable(test_scene tests/unit/test_scene.cpp)
+target_link_libraries(test_scene PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/scene530.txt)
+  add_test(NAME scene530 COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/scene530.txt)
+endif()

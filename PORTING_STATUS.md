@@ -381,7 +381,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   noise generators, `Js5GlTextureProvider`/`GlTexture` pixel path), fonts and `SoftwareRaster` text drawing are
   translated. `test_assets` matches `AssetOracle` on all 45,472 models, 2,724 framesets, 1,709 sprite groups (both
   decoders), 680 textures at both detail levels and 48 font renderings (53,029 lines). `SoftwareModel` and
-  `Rasteriser` compile but their 3D rendering has no oracle yet (Phase 3).
+  `Rasteriser` 3D rendering is covered by `test_scene` (SD scene oracle).
 
 
 ## Phase 3 state (where to pick up)
@@ -449,9 +449,17 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 - **Open (HD):** no HD pixel oracle yet; HD in game needs a game server.
 - In fixed HD (mode 1) the login screen's HD button shows no tick: that is the cache's script 71,
   which ticks it only when `getDisplayMode` (op 5306) is >= 2, so Java does the same.
-- **Next (SD):** an SD scene oracle (render a fixed map region with `SceneGraph`/`Rasteriser` in Java
-  and C++, compare pixels) to exercise `setShapedTile` and the software model renderer, since a live
-  world needs a game server.
+- SD scene oracle: `test_scene` (scene530, golden from `tools/java-oracle/scene-golden.sh`) matches
+  `SceneOracle` on 45 lines. Three passes (Lumbridge, Lumbridge with low-detail preferences, Port
+  Sarim) each load 2x2 regions as `LoginManager.rebuildMap` does for SD (`readStaticTerrain`,
+  `readStaticLocs`, `buildScene`), hash heights, render flags, overlays, underlays and collision, then
+  draw 8 camera views with `SceneGraph.setPlainTile` at 512x334; every pixel matches (also in the
+  checked Debug build). Determinism: Java initialises every rt4 class first, and both clients reseed
+  `Math.random` (530) before `Rasteriser.setBrightness`, which adds a random jitter, and again before
+  the scene build. Regions whose loc file is XTEA-encrypted (51_51, 47_49, 47_50) load as empty in both
+  (the "T3" report is expected). With an image directory argument both write `<pass>-view<N>.ppm`.
+- **Next (SD):** NPC/player/projectile models in the scene (needs entity setup without a server),
+  or an HD pixel oracle.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
