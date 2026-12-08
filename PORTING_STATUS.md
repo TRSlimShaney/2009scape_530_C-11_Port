@@ -478,8 +478,16 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   and clear the config caches between passes (as `rebuildMap`'s `client.unload` does); the test exits
   through `std::_Exit` like the client, since static destructors would run GL finalizers after
   `GlCleaner`'s lists are gone.
-- **Next:** HD interface drawing (`GlRaster`, `GlSprite`, `GlFont`) against Java, or particles
-  (`ParticleSystem` is loaded but no scene element emits yet).
+- 2D drawing oracle: `test_ui` (ui530 and ui530-hd, goldens from `tools/java-oracle/ui-golden.sh`)
+  matches `UiOracle` on 258 frames in each mode: raster primitives (filled and outlined rects with and
+  without alpha, lines of every slope, thick lines, clipping), every `Sprite` operation (plain, alpha,
+  resized, flipped, rotated/zoomed, edge clipping) on 13 sprites from `Sprites.load`, indexed sprites
+  (scrollbars, name icons) and the three fonts with tags (colour, underline, strike, shadow, images)
+  in every alignment and effect (wave, wave2, shake, interface text boxes, paragraphs, clipped). SD
+  draws with `SoftwareRaster`/`SoftwareSprite`/`SoftwareFont`, HD with `GlRaster`/`GlSprite`/
+  `GlFont` into an offscreen framebuffer as in the scene oracle.
+- **Next:** particles (`ParticleSystem` is loaded but nothing in the scenes emits yet), or interface
+  components (`Component` layouts and CS1/CS2 drawing) against Java.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
