@@ -36,6 +36,10 @@ struct WindowState {
     bool resizable = true;
     // A realized GLDrawable owns the window's pixels: the presenter (renderer, texture) is shut down.
     std::atomic<bool> gl{false};
+    // Multisample count of the window's pixel format (fixed when the SDL window is created), and
+    // the count last asked for (the driver may give fewer).
+    int samples = 0;
+    int requestedSamples = 0;
     // -Drt4.screenshot while GL owns the window: the next GLDrawable.swapBuffers writes this PNG.
     std::mutex captureLock;
     std::string capturePath;
@@ -100,7 +104,9 @@ void destroyRenderer(WindowState* ws) {
 // The pixel format of a window is fixed when it is created (Windows), so every window is made a GL
 // window up front with the attributes of JOGL's default GLCapabilities: RGBA8, double buffered, a
 // depth buffer.
-void setGlAttributes() {
+void setGlAttributes(int samples) {
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples > 0 ? 1 : 0);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
@@ -111,9 +117,9 @@ void setGlAttributes() {
 
 void ensureWindow(WindowState* ws) {
     if (ws->window) return;
-    setGlAttributes();
     Uint32 flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | (ws->resizable ? SDL_WINDOW_RESIZABLE : 0);
     int w = ws->width > 0 ? ws->width : 765, h = ws->height > 0 ? ws->height : 503;
+    setGlAttributes(ws->samples);
     ws->window = SDL_CreateWindow(ws->title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
     if (!ws->window) {
         std::fprintf(stderr, "platform: no OpenGL window (%s); HD will be unavailable\n", SDL_GetError());
@@ -131,6 +137,43 @@ void ensureWindow(WindowState* ws) {
     ws->height = h;
     ws->pixels.assign((size_t)w * h, 0);
     ws->dirty = true;
+}
+
+// Multisampling is part of the pixel format, so a different sample count needs a new SDL window
+// (Java gets one the same way: the client replaces the canvas). Keeps title, place, size, flags.
+// Steps the count down when the driver has no such format; returns the count the window got.
+int recreateWindow(WindowState* ws, int samples) {
+    ws->requestedSamples = samples;
+    if (!ws->window) {
+        ws->samples = samples;
+        ensureWindow(ws);
+        return ws->samples;
+    }
+    int x, y, w, h;
+    SDL_GetWindowPosition(ws->window, &x, &y);
+    SDL_GetWindowSize(ws->window, &w, &h);
+    Uint32 keep = SDL_GetWindowFlags(ws->window) & (SDL_WINDOW_RESIZABLE | SDL_WINDOW_BORDERLESS | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_SHOWN | SDL_WINDOW_HIDDEN);
+    SDL_Window* fresh = nullptr;
+    int got = samples;
+    for (;;) {
+        setGlAttributes(got);
+        fresh = SDL_CreateWindow(ws->title.c_str(), x, y, w, h, keep | SDL_WINDOW_OPENGL);
+        if (fresh || got == 0) break;
+        got = got > 2 ? got / 2 : 0;
+    }
+    if (!fresh) {
+        std::fprintf(stderr, "platform: could not recreate the window: %s\n", SDL_GetError());
+        return ws->samples;
+    }
+    if (got != samples) std::fprintf(stderr, "platform: no %d-sample pixel format; using %d\n", samples, got);
+    destroyRenderer(ws);
+    SDL_Window* old = ws->window;
+    ws->window = fresh;
+    ws->samples = got;
+    SDL_SetWindowData(fresh, "rt4", ws);
+    SDL_DestroyWindow(old);
+    if (keep & SDL_WINDOW_SHOWN) SDL_RaiseWindow(fresh);
+    return got;
 }
 
 void presentWindow(WindowState* ws) {
@@ -308,9 +351,11 @@ jext::java_awt_Component* focusOwner(jext::java_awt_Window* w) {
     return kids.empty() ? static_cast<jext::java_awt_Component*>(w) : kids[0].get();
 }
 
+// Held by reference, as AWT keeps an event's source alive: the client replaces its canvas (and
+// drops the old one) while the pointer is over it or a button is down.
 struct MouseTrack {
-    jext::java_awt_Component* over = nullptr;  // component the pointer is in (for enter/exit)
-    jext::java_awt_Component* pressedOn = nullptr;  // drag/release target while buttons are held
+    jvm::Ref<jext::java_awt_Component> over;  // component the pointer is in (for enter/exit)
+    jvm::Ref<jext::java_awt_Component> pressedOn;  // drag/release target while buttons are held
     int pressX = 0, pressY = 0;
     bool moved = false;
 };
@@ -319,7 +364,7 @@ MouseTrack g_mouse;
 void mouseMotion(WindowState* ws, int wx, int wy) {
     int x = wx, y = wy;
     jext::java_awt_Component* c = hit(ws->owner, x, y);
-    if (c != g_mouse.over) {
+    if (c != g_mouse.over.get()) {
         if (g_mouse.over) {
             g_mouse.over->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx() | buttonsEx(g_buttons), -1, -1, 0, false));
         }
@@ -328,7 +373,7 @@ void mouseMotion(WindowState* ws, int wx, int wy) {
     }
     if (g_buttons != 0 && g_mouse.pressedOn) {
         // drags go to the component the press started on, in its coordinates
-        jext::java_awt_Component* t = g_mouse.pressedOn;
+        jext::java_awt_Component* t = g_mouse.pressedOn.get();
         int dx = wx, dy = wy;
         for (jext::java_awt_Component* p = t; p && p != ws->owner; p = p->getParent().get()) { dx -= p->getX(); dy -= p->getY(); }
         g_mouse.moved = true;
@@ -443,7 +488,7 @@ void handleEvent(const SDL_Event& e) {
             int x = e.button.x, y = e.button.y;
             bool down = e.type == SDL_MOUSEBUTTONDOWN;
             Uint32 bit = SDL_BUTTON(e.button.button);
-            jext::java_awt_Component* c;
+            jvm::Ref<jext::java_awt_Component> c;
             if (down) {
                 c = hit(ws->owner, x, y);
                 if (g_buttons == 0) {
@@ -454,8 +499,8 @@ void handleEvent(const SDL_Event& e) {
                 }
                 g_buttons |= bit;
             } else {
-                c = g_mouse.pressedOn ? g_mouse.pressedOn : hit(ws->owner, x, y);
-                for (jext::java_awt_Component* p = c; p && p != ws->owner; p = p->getParent().get()) { x -= p->getX(); y -= p->getY(); }
+                c = g_mouse.pressedOn ? g_mouse.pressedOn : jvm::Ref<jext::java_awt_Component>(hit(ws->owner, x, y));
+                for (jext::java_awt_Component* p = c.get(); p && p != ws->owner; p = p->getParent().get()) { x -= p->getX(); y -= p->getY(); }
                 g_buttons &= ~bit;
             }
             // AWT: modifiersEx holds the buttons down *after* the event, getModifiers the button that changed
@@ -1222,19 +1267,16 @@ void com_jogamp_opengl_GLDrawable::setRealized(jboolean realized) {
     platform::WindowState* ws = ws_;
     if (realized) {
         bool ok = false;
-        platform::callOnPlatform([ws, &ok]() {
+        jint samples = samples_;
+        platform::callOnPlatform([ws, samples, &ok]() {
             platform::ensureWindow(ws);
+            if (ws->window && samples >= 0 && ws->requestedSamples != samples) platform::recreateWindow(ws, samples);
             if (!ws->window || !(SDL_GetWindowFlags(ws->window) & SDL_WINDOW_OPENGL)) return;
             platform::destroyRenderer(ws);
             ws->gl = true;
             ok = true;
         });
         if (!ok) throw jvm::RuntimeException("GLException: the window has no OpenGL pixel format");
-        if (samples_ > 0) {
-            static bool warned = false;
-            if (!warned) std::fprintf(stderr, "platform: anti-aliasing (%d samples) is not supported yet; rendering without it\n", samples_);
-            warned = true;
-        }
     } else {
         platform::callOnPlatform([ws]() {
             ws->gl = false;
@@ -1328,9 +1370,33 @@ jint com_jogamp_opengl_GLContext::makeCurrent() {
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
             SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
-            ctx = SDL_GL_CreateContext(ws->window);
-            if (!ctx) std::fprintf(stderr, "platform: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
-            else SDL_GL_MakeCurrent(ws->window, nullptr);
+            for (;;) {
+                ctx = SDL_GL_CreateContext(ws->window);
+                if (!ctx) {
+                    std::fprintf(stderr, "platform: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
+                    return;
+                }
+                if (ws->samples == 0) break;
+                // A window can be created with a sample count the driver has no pixel format for;
+                // the format is then not multisampled at all. Step down as JOGL's chooser would.
+                int buffers = 0, got = 0;
+                SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &buffers);
+                SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &got);
+                if (buffers && got > 0) {
+                    std::printf("platform: GL context with %d samples\n", got);
+                    std::fflush(stdout);
+                    break;
+                }
+                SDL_GL_MakeCurrent(ws->window, nullptr);
+                SDL_GL_DeleteContext(ctx);
+                ctx = nullptr;
+                int requested = ws->requestedSamples;
+                int fewer = ws->samples > 2 ? ws->samples / 2 : 0;
+                std::fprintf(stderr, "platform: no %d-sample pixel format; trying %d\n", ws->samples, fewer);
+                platform::recreateWindow(ws, fewer);
+                ws->requestedSamples = requested;  // what the client asked for, so it is not retried
+            }
+            SDL_GL_MakeCurrent(ws->window, nullptr);
         });
         if (!ctx) return CONTEXT_NOT_CURRENT;
         native_ = ctx;

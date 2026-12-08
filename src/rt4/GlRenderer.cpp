@@ -289,12 +289,14 @@ void GlRenderer::draw() {
 // client!tf.a (Ljava/awt/Canvas;)V
 void GlRenderer::createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas) {
     // JOGL: GLProfile.getDefault(), GLCapabilities, AWTGraphicsConfiguration, NewtFactoryAWT and the
-    // drawable factory collapse into GLDrawable::create (platform/jogl.h).
+    // drawable factory collapse into GLDrawable::create (platform/jogl.h). Java asks for the default
+    // capabilities; -1 keeps the window's pixel format instead, since a different sample count
+    // would mean recreating the window only to make this throwaway context.
     try {
         if (!canvas->isDisplayable()) {
             return;
         }
-        jvm::Ref<jext::com_jogamp_opengl_GLDrawable> glDrawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, 0);
+        jvm::Ref<jext::com_jogamp_opengl_GLDrawable> glDrawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, -1);
         glDrawable->setRealized(true);
         jvm::Ref<jext::com_jogamp_opengl_GLContext> glContext = glDrawable->createContext(nullptr);
         glContext->makeCurrent();

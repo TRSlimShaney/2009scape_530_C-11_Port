@@ -23,8 +23,9 @@ class com_jogamp_opengl_GLDrawable : public virtual jvm::JObject {
 public:
     // Stands in for GLProfile/GLCapabilities/AWTGraphicsConfiguration/NewtFactoryAWT/
     // GLDrawableFactory.createGLDrawable: a drawable for the window that contains canvas.
-    // numSamples is GLCapabilities.setNumSamples (0: no multisampling). Throws when the canvas is
-    // not in a window.
+    // numSamples is GLCapabilities.setNumSamples (0: no multisampling; a window made for another
+    // count is recreated). -1 keeps the window's current format. Throws when the canvas is not in
+    // a window.
     static jvm::Ref<com_jogamp_opengl_GLDrawable> create(const jvm::Ref<java_awt_Canvas>& canvas, jint numSamples);
     virtual ~com_jogamp_opengl_GLDrawable();
 

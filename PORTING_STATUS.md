@@ -435,10 +435,20 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 - java2cpp now emits `Class::finalize()` in the destructor of every class that declares `finalize()`
   (the Gl* resource classes, BufferedSocket, Loc, Npc, Player); it was hand-inserted before and a
   `--refresh` would have dropped it.
-- **Open (HD):** anti-aliasing (`Preferences.antiAliasingMode`) is ignored: multisampling is part of
-  the pixel format, chosen when the window is created, so it needs the window recreated (prints a
-  note once). In fixed HD (mode 1) the login screen's HD button shows no tick, in resizable HD it
-  does; not yet compared with Java. No HD pixel oracle yet; HD in game needs a game server.
+- Anti-aliasing: multisampling is part of the pixel format, which is fixed when the SDL window is
+  created, so a GLDrawable asking for a different sample count recreates the window (title, place,
+  size and flags kept; Java replaces the canvas the same way). The client asks for 8 or 16 samples
+  (`antiAliasingMode * 2 * 4`); a window can be created with a count the driver has no format for and
+  come out not multisampled at all, so context creation checks and steps down (16 -> 8 here).
+  `createAndDestroyContext` keeps the window's format (`GLDrawable::create(canvas, -1)`).
+- Fixed: the platform's mouse tracker held raw pointers to the component under the pointer and the
+  one pressed on; when the client replaced its canvas, the next click went to freed memory. They are
+  `Ref`s now.
+- Debugging: `RT4_TRACE=terminate` / `RT4_TRACE=crash` print the native stack for an uncaught C++
+  exception or a crash (Windows).
+- **Open (HD):** no HD pixel oracle yet; HD in game needs a game server.
+- In fixed HD (mode 1) the login screen's HD button shows no tick: that is the cache's script 71,
+  which ticks it only when `getDisplayMode` (op 5306) is >= 2, so Java does the same.
 - **Next (SD):** an SD scene oracle (render a fixed map region with `SceneGraph`/`Rasteriser` in Java
   and C++, compare pixels) to exercise `setShapedTile` and the software model renderer, since a live
   world needs a game server.

@@ -6,11 +6,19 @@
 // -D options set the Java system properties the client reads (clientFps, clientHomeOverride, ...).
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <exception>
 #include <string>
 #include <vector>
 #include "jvm/jvm.h"
 #include "platform/Platform.h"
 #include "rt4/client.h"
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 namespace rt4 { void clinitAll(); }
 
@@ -25,6 +33,20 @@ int main(int argc, char** argv) {
             rest.push_back(argv[i]);
         }
     }
+    // With RT4_TRACE=terminate or RT4_TRACE=crash (or *), an uncaught C++ exception or a crash
+    // prints the native stack first.
+    std::set_terminate([]() {
+        jvm::Throwable::traceThrowable("std::terminate");
+        std::abort();
+    });
+#if defined(_WIN32)
+    SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* info) -> LONG {
+        char what[64];
+        std::snprintf(what, sizeof what, "crash: exception 0x%08lx", (unsigned long)info->ExceptionRecord->ExceptionCode);
+        jvm::Throwable::traceThrowable(what);
+        return EXCEPTION_CONTINUE_SEARCH;
+    });
+#endif
     if (!platform::init()) return 1;
     try {
         rt4::clinitAll();
