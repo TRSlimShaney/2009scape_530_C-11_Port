@@ -498,8 +498,23 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   sprites, fonts, textures) and fills `client.js5ArchiveN`. The login screen's script 1172 throws
   inside `getDisplayModes` (no `SignLink`); both clients report it and carry on identically. The
   game frames (548, 746) are left out because their viewport component draws the game scene.
-- **Next:** the in-game screen (a game frame with the scene, minimap and compass, combining the
-  scene and interface oracles).
+- In-game screen oracle: `SceneOracle --game` and `test_scene --game` (game530 and game530-hd,
+  goldens from `tools/java-oracle/scene-golden.sh`) build each scene pass as before, then draw it as
+  the client's game loop does: the minimap rendered as `SceneGraph.checkPlaneChange` renders it, the
+  roofs mode, and the fixed (548) and resizable (746) game frames as the top-level interface. Their
+  viewport component runs `ScriptRunner.renderGameScene` with the camera following the local player
+  (`Camera.cameraType` 1, five yaw and pitch targets), and the minimap and compass components are
+  drawn too. All 105 SD lines and 117 HD lines match. A software `FrameBuffer` stands in for the
+  AWT one so that `MiniMap.renderMap` can hand the raster back. `Sprites.load` tints the map
+  sprites by a `Math.random()` amount, so this mode seeds it before loading sprites.
+  - Fixed: `GlAlphaSprite` textures were uploaded without their alpha channel. Java's `GlSprite`
+    constructor calls `uploadPixels` virtually and so reaches `GlAlphaSprite`'s override, but a C++
+    base constructor runs `GlSprite::uploadPixels`. This made the resizable frame's side panel
+    opaque in HD. `GlSprite` now has `Deferred` constructors that only set the fields, and
+    `GlAlphaSprite` calls `upload()` from its own constructor. A scan of the Java source for other
+    constructors that call a method a subclass overrides found no other case.
+- **Next:** sub-interfaces opened inside the game frame (the tabs and chatbox the server opens with
+  IF_OPENSUB), overhead text, hitmarks and health bars in the game scene, and the mini menu.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

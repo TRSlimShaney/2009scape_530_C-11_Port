@@ -7,11 +7,14 @@
 // tests/unit/test_scene.cpp does the same with the C++ port.
 //
 //   java --add-opens java.base/java.lang=ALL-UNNAMED -cp build-oracle/classes:<jogl jars> \
-//       tools/java-oracle/SceneOracle.java <cache dir> <out.txt> [--hd] [<image dir>]
+//       tools/java-oracle/SceneOracle.java <cache dir> <out.txt> [--hd] [--game] [<image dir>]
 //
 // --hd renders with GlRenderer instead, into an offscreen OpenGL framebuffer, after the HD steps of
 // GlRenderer.init, DisplayMode.setWindowMode and rebuildMap; its pixels depend on the GL driver, so
 // that golden is only valid on the machine (and driver) that wrote it.
+// --game draws the scene the way the client does in game instead: through a game frame interface
+// (548 fixed, 746 resizable) whose viewport component calls ScriptRunner.renderGameScene, with the
+// minimap built as SceneGraph.checkPlaneChange builds it and the compass, at 765x503.
 // With an image directory it also writes each view as [hd-]<pass>-view<N>.ppm. Math.random() is reseeded
 // (through its java.util.Random) right before the scene is built, after every rt4 class has been
 // initialised, so both clients draw the same random numbers from there on.
@@ -119,7 +122,17 @@ public class SceneOracle {
             {"lumbridge-low", 406, 406, true},
             {"port-sarim", 374, 398, false},
     };
-    static final int W = 512, H = 334;
+    static int W = 512, H = 334;
+    static boolean game;
+
+    // --game: top-level interface, camera yaw target, pitch target
+    static final int[][] GAME_VIEWS = {
+            {548, 0, 128},
+            {548, 1024, 383},
+            {548, 600, 256},
+            {746, 300, 300},
+            {746, 1700, 200},
+    };
 
     // local tile x, y, height above the ground, pitch, yaw
     static final int[][] VIEWS = {
@@ -324,6 +337,74 @@ public class SceneOracle {
         return h;
     }
 
+    // The game screen: the frame interface drawn as the client's game loop draws it (LoginManager's
+    // in-game draw without the menu, tooltip and cursor), the camera following the local player
+    static void runGame(String name, boolean hd, File images, int[] pixels) throws Exception {
+        // SceneGraph.checkPlaneChange: the minimap of the plane, then the roofs
+        seedMathRandom(531L);
+        boolean minimap = MiniMap.renderMap(Player.plane);
+        if (minimap) LightingManager.minimapRenderedPlane = Player.plane;
+        ScriptRunner.updateRoofRemovalMode();
+        out.println("minimap " + minimap + " locs=" + MiniMap.locs);
+        Camera.cameraType = 1;
+        Camera.cameraX = PlayerList.self.xFine;
+        Camera.cameraY = PlayerList.self.yFine;
+        ScriptRunner.loadingScene = false;
+        ScriptRunner.interfaceMouseX = -1;
+        ScriptRunner.interfaceMouseY = -1;
+        int iface = -1;
+        for (int v = 0; v < GAME_VIEWS.length; v++) {
+            int[] view = GAME_VIEWS[v];
+            String result = "ok";
+            try {
+                if (view[0] != iface) {
+                    // InterfaceList.resetToLoginScreen's set-up, with the frame
+                    iface = view[0];
+                    seedMathRandom(iface);
+                    InterfaceList.topLevelInterface = -1;
+                    InterfaceList.openInterfaces = new HashTable(8);
+                    InterfaceList.reset();
+                    InterfaceList.topLevelInterface = iface;
+                    InterfaceList.layoutTopLevel(false);
+                    ScriptRunner.forceRedrawAllRectangles();
+                    InterfaceList.runOnLoadScripts(iface);
+                }
+                client.loop += 3;
+                Protocol.sceneDelta = 3;
+                Camera.yawTarget = view[1];
+                Camera.pitchTarget = view[2];
+                InterfaceList.updateAnimations(iface);
+                ScriptRunner.forceRedrawAllRectangles();
+                for (int i = 0; i < InterfaceList.rectangles; i++) {
+                    if (InterfaceList.rectangleDirty[i]) InterfaceList.rectangleRedraw[i] = true;
+                    InterfaceList.rectangleDirtySnapshot[i] = InterfaceList.rectangleDirty[i];
+                    InterfaceList.rectangleDirty[i] = false;
+                }
+                for (int i = 0; i < 100; i++) InterfaceList.rectangleRedraw[i] = true;
+                InterfaceList.viewportX = -1;
+                if (hd) {
+                    GlRaster.clear();
+                    ScriptRunner.glSceneNeedsRender = true;
+                } else {
+                    SoftwareRaster.clear();
+                }
+                InterfaceList.currentRenderLoop = client.loop;
+                InterfaceList.rectangles = 0;
+                Cs1ScriptRunner.renderTopLevelInterface();
+                if (hd) GlRaster.resetClipRegion();
+                else SoftwareRaster.resetClip();
+            } catch (Throwable t) {
+                result = t.getClass().getSimpleName();
+            }
+            if (hd) readPixels(pixels);
+            long h = FNV0;
+            for (int p : pixels) h = fnv(h, p);
+            out.println("game " + v + " interface=" + view[0] + " yaw=" + view[1] + " pitch=" + view[2] + " " + result
+                    + " cam=" + Camera.renderX + "," + Camera.renderY + "," + Camera.renderZ + " pixels=" + h);
+            if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "game-" + name + "-" + v + ".ppm"), pixels);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         File dir = new File(args[0]);
         out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(args[1]), StandardCharsets.UTF_8)));
@@ -331,6 +412,7 @@ public class SceneOracle {
         File images = null;
         for (int i = 2; i < args.length; i++) {
             if (args[i].equals("--hd")) hd = true;
+            else if (args[i].equals("--game")) game = true;
             else images = new File(args[i]);
         }
         initAllClasses(new File("build-oracle/classes"));  // run from the repository root
@@ -338,10 +420,26 @@ public class SceneOracle {
         dat = new BufferedFile(new FileOnDisk(new File(dir, "main_file_cache.dat2"), "r", -1L), 5200, 0);
         BufferedFile idx255 = new BufferedFile(new FileOnDisk(new File(dir, "main_file_cache.idx255"), "r", -1L), 6000, 0);
         master = new Cache(255, dat, idx255, 500000);
-        Js5[] a = new Js5[28];
-        for (int i : new int[]{0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(dir, i);
+        Js5[] a = new Js5[29];
+        if (game) {
+            for (int i = 0; i <= 28; i++) a[i] = js5(dir, i);
+            client.js5Archive0 = a[0]; client.js5Archive1 = a[1]; client.js5Archive2 = a[2]; client.js5Archive3 = a[3];
+            client.js5Archive4 = a[4]; client.js5Archive5 = a[5]; client.js5Archive6 = a[6]; client.js5Archive7 = a[7];
+            client.js5Archive8 = a[8]; client.js5Archive9 = a[9]; client.js5Archive10 = a[10]; client.js5Archive11 = a[11];
+            client.js5Archive12 = a[12]; client.js5Archive13 = a[13]; client.js5Archive14 = a[14]; client.js5Archive15 = a[15];
+            client.js5Archive16 = a[16]; client.js5Archive17 = a[17]; client.js5Archive18 = a[18]; client.js5Archive19 = a[19];
+            client.js5Archive20 = a[20]; client.js5Archive21 = a[21]; client.js5Archive22 = a[22]; client.js5Archive23 = a[23];
+            client.js5Archive24 = a[24]; client.js5Archive25 = a[25]; client.js5Archive26 = a[26]; client.js5Archive27 = a[27];
+            W = 765;
+            H = 503;
+            GameShell.canvasWidth = W;
+            GameShell.canvasHeight = H;
+        } else {
+            for (int i : new int[]{0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(dir, i);
+        }
 
         // client.mainLoad: config lists, collision maps
+        if (!game) {
         FloTypeList.init(a[2]);
         FluTypeList.init(a[2]);
         LocTypeList.init(a[16], a[7]);
@@ -355,6 +453,7 @@ public class SceneOracle {
         LightTypeList.init(a[2]);
         IdkTypeList.init(a[7], a[2]);
         Equipment.init();
+        }
         // client.init, game 0
         PlayerAppearance.destinationBodyColors = PlayerAppearance.GAME0_DESTINATION_BODY_COLORS;
         PlayerAppearance.sourceSkinColors = PlayerAppearance.GAME0_SOURCE_SKIN_COLORS;
@@ -363,7 +462,45 @@ public class SceneOracle {
         for (int i = 0; i < 4; i++) PathFinder.collisionMaps[i] = new CollisionMap(104, 104);
         int[] pixels = new int[W * H];
         SoftwareRaster.setSize(pixels, W, H);
+        // Sprites.load tints the map sprites by a random amount
+        if (game) seedMathRandom(529L);
         if (hd) initGl(a[8], a[13]);
+        if (game) {
+            // the frame buffer the minimap's drawing hands the raster back to
+            int[] frame = pixels;  // (inside the class, pixels names FrameBuffer's own field)
+            SoftwareRaster.frameBuffer = new FrameBuffer() {
+                { this.pixels = frame; this.width = W; this.height = H; }
+                @Override public void draw(java.awt.Graphics g) { }
+                @Override public void drawAt(int x, int y, int w, java.awt.Graphics g, int h) { }
+                @Override public void init(int w, int h, java.awt.Component c) { }
+            };
+            if (!hd) {
+                Sprites.init(a[8]);
+                Fonts.load(a[13], a[8]);
+                Sprites.load(a[8]);
+            }
+            // client.mainLoad, every list
+            ParamTypeList.init(a[2]);
+            FloTypeList.init(a[2]);
+            FluTypeList.init(a[2]);
+            IdkTypeList.init(a[7], a[2]);
+            LocTypeList.init(a[16], a[7]);
+            NpcTypeList.init(a[7], a[18]);
+            ObjTypeList.init(a[19], Fonts.p11FullSoftware, a[7]);
+            StructTypeList.init(a[2]);
+            SeqTypeList.init(a[1], a[20], a[0]);
+            BasTypeList.init(a[2]);
+            SpotAnimTypeList.init(a[7], a[21]);
+            VarbitTypeList.init(a[22]);
+            VarpTypeList.init(a[2]);
+            InterfaceList.init(a[13], a[8], a[3], a[7]);
+            InvTypeList.init(a[2]);
+            EnumTypeList.init(a[17]);
+            LightTypeList.init(a[2]);
+            CursorTypeList.init(a[2], a[8]);
+            MsiTypeList.init(a[2], a[8]);
+            Equipment.init();
+        }
 
         boolean textures = Preferences.highDetailTextures, groundTextures = Preferences.manyGroundTextures;
         boolean decor = Preferences.showGroundDecorations;
@@ -576,6 +713,10 @@ public class SceneOracle {
                 out.println("entity spotanim " + spec[1] + " frames=" + frames);
             }
 
+            if (game) {
+                runGame(name, hd, images, pixels);
+                continue;
+            }
             for (int v = 0; v < VIEWS.length; v++) {
                 int[] view = VIEWS[v];
                 int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;

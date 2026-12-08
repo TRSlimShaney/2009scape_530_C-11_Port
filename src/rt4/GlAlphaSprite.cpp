@@ -1,4 +1,4 @@
-// rt4/GlAlphaSprite.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/GlAlphaSprite.java -> C++11. Hand-ported.
 #include "rt4/GlAlphaSprite.h"
 
 #include "rt4/GlCleaner.h"
@@ -17,11 +17,15 @@ using jvm::jnew;
 // ---- GlAlphaSprite ---------------------------------------------------------
 
 // client!el.<init> (IIIIII[I)V
-GlAlphaSprite::GlAlphaSprite(jint width, jint height, jint offsetX, jint offsetY, jint innerWidth, jint innerHeight, jvm::JArray<jint> pixels) : GlSprite(width, height, offsetX, offsetY, innerWidth, innerHeight, pixels) {
+// (GlSprite's constructor uploads through this class's uploadPixels in Java: see GlSprite::Deferred)
+GlAlphaSprite::GlAlphaSprite(jint width, jint height, jint offsetX, jint offsetY, jint innerWidth, jint innerHeight, jvm::JArray<jint> pixels)
+    : GlSprite(Deferred(), width, height, offsetX, offsetY, innerWidth, innerHeight, pixels) {
+    this->upload();
 }
 
 // client!el.<init> (Lclient!mm;)V
-GlAlphaSprite::GlAlphaSprite(jvm::Ref<SoftwareSprite> sprite) : GlSprite(sprite) {
+GlAlphaSprite::GlAlphaSprite(jvm::Ref<SoftwareSprite> sprite) : GlSprite(Deferred(), sprite) {
+    this->upload();
 }
 
 GlAlphaSprite::~GlAlphaSprite() {

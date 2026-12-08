@@ -1,4 +1,4 @@
-// rt4/GlSprite.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/GlSprite.java -> C++11. Hand-ported.
 #include "rt4/GlSprite.h"
 
 #include <cmath>
@@ -21,7 +21,17 @@ using jvm::jnew;
 // ---- GlSprite --------------------------------------------------------------
 
 // client!cf.<init> (IIIIII[I)V
-GlSprite::GlSprite(jint innerWidth, jint innerHeight, jint xOffset, jint yOffset, jint width, jint height, jvm::JArray<jint> pixels) {
+GlSprite::GlSprite(jint innerWidth, jint innerHeight, jint xOffset, jint yOffset, jint width, jint height, jvm::JArray<jint> pixels)
+    : GlSprite(Deferred(), innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
+    this->upload();
+}
+
+// client!cf.<init> (Lclient!mm;)V
+GlSprite::GlSprite(jvm::Ref<SoftwareSprite> src) : GlSprite(Deferred(), src) {
+    this->upload();
+}
+
+GlSprite::GlSprite(Deferred, jint innerWidth, jint innerHeight, jint xOffset, jint yOffset, jint width, jint height, jvm::JArray<jint> pixels) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -29,12 +39,9 @@ GlSprite::GlSprite(jint innerWidth, jint innerHeight, jint xOffset, jint yOffset
     this->width = width;
     this->height = height;
     this->pixels = pixels;
-    this->uploadPixels(pixels);
-    this->compileDisplayList();
 }
 
-// client!cf.<init> (Lclient!mm;)V
-GlSprite::GlSprite(jvm::Ref<SoftwareSprite> src) {
+GlSprite::GlSprite(Deferred, jvm::Ref<SoftwareSprite> src) {
     this->innerWidth = src->innerWidth;
     this->innerHeight = src->innerHeight;
     this->xOffset = src->xOffset;
@@ -42,7 +49,10 @@ GlSprite::GlSprite(jvm::Ref<SoftwareSprite> src) {
     this->width = src->width;
     this->height = src->height;
     this->pixels = src->pixels;
-    this->uploadPixels(src->pixels);
+}
+
+void GlSprite::upload() {
+    this->uploadPixels(this->pixels);
     this->compileDisplayList();
 }
 

@@ -139,6 +139,13 @@ endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/scene530-hd.txt)
   add_test(NAME scene530-hd COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/scene530-hd.txt --hd)
 endif()
+# The scene through the game frame interfaces: viewport, minimap, compass (SceneOracle --game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/game530.txt)
+  add_test(NAME game530 COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/game530.txt --game)
+endif()
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/game530-hd.txt)
+  add_test(NAME game530-hd COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/game530-hd.txt --hd --game)
+endif()
 
 # Phase 4/7: 2D drawing (raster primitives, sprites, fonts) by the software raster and by GlRaster/
 # GlSprite/GlFont against the Java client (local only; goldens from tools/java-oracle/ui-golden.sh;

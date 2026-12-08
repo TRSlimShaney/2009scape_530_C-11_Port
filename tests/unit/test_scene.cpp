@@ -2,8 +2,10 @@
 // low-detail preferences, and Port Sarim) the way LoginManager.rebuildMap does for SD, builds the scene and renders camera views with the software
 // renderer. Mirrors that program line for line.
 //
-//   test_scene <cache dir> <golden.txt> [--hd] [<image dir>]
+//   test_scene <cache dir> <golden.txt> [--hd] [--game] [<image dir>]
 //
+// --game draws the scene through the game frame interfaces (548, 746) with the minimap and compass,
+// as the client's in-game loop does (goldens game530.txt, game530-hd.txt).
 // --hd draws with GlRenderer into an offscreen framebuffer instead (golden scene530-hd.txt, which
 // only holds for the GL driver that wrote it).
 //
@@ -87,6 +89,18 @@
 #include "rt4/SpotAnimTypeList.h"
 #include "rt4/VarbitTypeList.h"
 #include "rt4/VarpTypeList.h"
+#include "rt4/Cs1ScriptRunner.h"
+#include "rt4/CursorTypeList.h"
+#include "rt4/EnumTypeList.h"
+#include "rt4/FrameBuffer.h"
+#include "rt4/GameShell.h"
+#include "rt4/HashTable.h"
+#include "rt4/InterfaceList.h"
+#include "rt4/InvTypeList.h"
+#include "rt4/MiniMap.h"
+#include "rt4/MsiTypeList.h"
+#include "rt4/ParamTypeList.h"
+#include "rt4/StructTypeList.h"
 
 namespace rt4 { void clinitAll(); }
 
@@ -163,7 +177,30 @@ const Pass PASSES[] = {
     {"lumbridge-low", 406, 406, true},
     {"port-sarim", 374, 398, false},
 };
-const jint W = 512, H = 334;
+jint W = 512, H = 334;
+bool game = false;
+
+// --game: top-level interface, camera yaw target, pitch target (SceneOracle.GAME_VIEWS)
+const jint GAME_VIEWS[][3] = {
+    {548, 0, 128},
+    {548, 1024, 383},
+    {548, 600, 256},
+    {746, 300, 300},
+    {746, 1700, 200},
+};
+
+// the frame buffer the minimap's drawing hands the raster back to
+class OracleFrameBuffer : public FrameBuffer {
+public:
+    OracleFrameBuffer(const JArray<jint>& frame, jint width, jint height) {
+        this->pixels = frame;
+        this->width = width;
+        this->height = height;
+    }
+    void draw(Ref<jext::java_awt_Graphics>) override {}
+    void drawAt(jint, jint, jint, Ref<jext::java_awt_Graphics>, jint) override {}
+    void init(jint, jint, Ref<jext::java_awt_Component>) override {}
+};
 
 // local tile x, y, height above the ground, pitch, yaw (SceneOracle.VIEWS)
 const jint VIEWS[][5] = {
@@ -405,9 +442,75 @@ void writePpm(const std::string& path, const JArray<jint>& px) {
     std::fclose(f);
 }
 
+// SceneOracle.runGame
+void runGame(const std::string& name, bool hd, const std::string& images, JArray<jint>& pixels) {
+    jvm::seedMathRandom(531LL);
+    jboolean minimap = MiniMap::renderMap(Player::plane);
+    if (minimap) LightingManager::minimapRenderedPlane = Player::plane;
+    ScriptRunner::updateRoofRemovalMode();
+    check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMap::locs));
+    Camera::cameraType = 1;
+    Camera::cameraX = PlayerList::self->xFine;
+    Camera::cameraY = PlayerList::self->yFine;
+    ScriptRunner::loadingScene = false;
+    ScriptRunner::interfaceMouseX = -1;
+    ScriptRunner::interfaceMouseY = -1;
+    jint iface = -1;
+    for (jint v = 0; v < (jint)(sizeof GAME_VIEWS / sizeof GAME_VIEWS[0]); v++) {
+        const jint* view = GAME_VIEWS[v];
+        std::string result = "ok";
+        try {
+            if (view[0] != iface) {
+                iface = view[0];
+                jvm::seedMathRandom(iface);
+                InterfaceList::topLevelInterface = -1;
+                InterfaceList::openInterfaces = jnew<HashTable>(8);
+                InterfaceList::reset();
+                InterfaceList::topLevelInterface = iface;
+                InterfaceList::layoutTopLevel(false);
+                ScriptRunner::forceRedrawAllRectangles();
+                InterfaceList::runOnLoadScripts(iface);
+            }
+            client::loop += 3;
+            Protocol::sceneDelta = 3;
+            Camera::yawTarget = view[1];
+            Camera::pitchTarget = view[2];
+            InterfaceList::updateAnimations(iface);
+            ScriptRunner::forceRedrawAllRectangles();
+            for (jint i = 0; i < InterfaceList::rectangles; i++) {
+                if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
+                InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
+                InterfaceList::rectangleDirty[i] = false;
+            }
+            for (jint i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
+            InterfaceList::viewportX = -1;
+            if (hd) {
+                GlRaster::clear();
+                ScriptRunner::glSceneNeedsRender = true;
+            } else {
+                SoftwareRaster::clear();
+            }
+            InterfaceList::currentRenderLoop = client::loop;
+            InterfaceList::rectangles = 0;
+            Cs1ScriptRunner::renderTopLevelInterface();
+            if (hd) GlRaster::resetClipRegion();
+            else SoftwareRaster::resetClip();
+        } catch (const jvm::Throwable& t) {
+            result = t.getClassName();
+        }
+        if (hd) readPixels(pixels);
+        uint64_t h = FNV0;
+        for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+        check("game " + std::to_string(v) + " interface=" + std::to_string(view[0]) + " yaw=" + std::to_string(view[1])
+              + " pitch=" + std::to_string(view[2]) + " " + result + " cam=" + std::to_string(Camera::renderX) + ","
+              + std::to_string(Camera::renderY) + "," + std::to_string(Camera::renderZ) + " pixels=" + std::to_string((long long)h));
+        if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "game-" + name + "-" + std::to_string(v) + ".ppm", pixels);
+    }
+}
+
 int run(int argc, char** argv) {
     if (argc < 3) {
-        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [<image dir>]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [<image dir>]\n", argv[0]);
         return 2;
     }
     dir = argv[1];
@@ -417,6 +520,7 @@ int run(int argc, char** argv) {
     std::string images;
     for (int i = 3; i < argc; i++) {
         if (std::string(argv[i]) == "--hd") hd = true;
+        else if (std::string(argv[i]) == "--game") game = true;
         else images = argv[i];
     }
 
@@ -425,9 +529,25 @@ int run(int argc, char** argv) {
     dat = open(dir + "/main_file_cache.dat2", 5200);
     Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
     master = jnew<Cache>(255, dat, idx255, 500000);
-    Ref<Js5> a[28];
-    for (jint i : {0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
+    Ref<Js5> a[29];
+    if (game) {
+        for (jint i = 0; i <= 28; i++) a[i] = js5(i);
+        client::js5Archive0 = a[0]; client::js5Archive1 = a[1]; client::js5Archive2 = a[2]; client::js5Archive3 = a[3];
+        client::js5Archive4 = a[4]; client::js5Archive5 = a[5]; client::js5Archive6 = a[6]; client::js5Archive7 = a[7];
+        client::js5Archive8 = a[8]; client::js5Archive9 = a[9]; client::js5Archive10 = a[10]; client::js5Archive11 = a[11];
+        client::js5Archive12 = a[12]; client::js5Archive13 = a[13]; client::js5Archive14 = a[14]; client::js5Archive15 = a[15];
+        client::js5Archive16 = a[16]; client::js5Archive17 = a[17]; client::js5Archive18 = a[18]; client::js5Archive19 = a[19];
+        client::js5Archive20 = a[20]; client::js5Archive21 = a[21]; client::js5Archive22 = a[22]; client::js5Archive23 = a[23];
+        client::js5Archive24 = a[24]; client::js5Archive25 = a[25]; client::js5Archive26 = a[26]; client::js5Archive27 = a[27];
+        W = 765;
+        H = 503;
+        GameShell::canvasWidth = W;
+        GameShell::canvasHeight = H;
+    } else {
+        for (jint i : {0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
+    }
 
+    if (!game) {
     FloTypeList::init(a[2]);
     FluTypeList::init(a[2]);
     LocTypeList::init(a[16], a[7]);
@@ -441,6 +561,7 @@ int run(int argc, char** argv) {
     LightTypeList::init(a[2]);
     IdkTypeList::init(a[7], a[2]);
     Equipment::init();
+    }
     PlayerAppearance::destinationBodyColors = PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
     PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
     PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
@@ -448,7 +569,36 @@ int run(int argc, char** argv) {
     for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
     JArray<jint> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
+    if (game) jvm::seedMathRandom(529LL);
     if (hd) initGl(a[8], a[13]);
+    if (game) {
+        SoftwareRaster::frameBuffer = jnew<OracleFrameBuffer>(pixels, W, H);
+        if (!hd) {
+            Sprites::init(a[8]);
+            Fonts::load(a[13], a[8]);
+            Sprites::load(a[8]);
+        }
+        ParamTypeList::init(a[2]);
+        FloTypeList::init(a[2]);
+        FluTypeList::init(a[2]);
+        IdkTypeList::init(a[7], a[2]);
+        LocTypeList::init(a[16], a[7]);
+        NpcTypeList::init(a[7], a[18]);
+        ObjTypeList::init(a[19], Fonts::p11FullSoftware, a[7]);
+        StructTypeList::init(a[2]);
+        SeqTypeList::init(a[1], a[20], a[0]);
+        BasTypeList::init(a[2]);
+        SpotAnimTypeList::init(a[7], a[21]);
+        VarbitTypeList::init(a[22]);
+        VarpTypeList::init(a[2]);
+        InterfaceList::init(a[13], a[8], a[3], a[7]);
+        InvTypeList::init(a[2]);
+        EnumTypeList::init(a[17]);
+        LightTypeList::init(a[2]);
+        CursorTypeList::init(a[2], a[8]);
+        MsiTypeList::init(a[2], a[8]);
+        Equipment::init();
+    }
 
     jboolean textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
     jboolean decor = Preferences::showGroundDecorations;
@@ -671,6 +821,10 @@ int run(int argc, char** argv) {
             check("entity spotanim " + std::to_string(spec[1]) + " frames=" + std::to_string(frames));
         }
 
+        if (game) {
+            runGame(name, hd, images, pixels);
+            continue;
+        }
         for (jint v = 0; v < (jint)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const jint* view = VIEWS[v];
             jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
