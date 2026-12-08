@@ -151,3 +151,15 @@ endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/ui530-hd.txt)
   add_test(NAME ui530-hd COMMAND test_ui ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/ui530-hd.txt --hd)
 endif()
+
+# Interfaces drawn as the top-level interface (layout, CS2 on-load scripts, animations, component
+# drawing) in SD and HD against the Java client (local only; goldens from
+# tools/java-oracle/interfaces-golden.sh; the HD one only holds for the GL driver that wrote it).
+add_executable(test_interfaces tests/unit/test_interfaces.cpp)
+target_link_libraries(test_interfaces PRIVATE rt4_game SDL2::SDL2)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530.txt)
+  add_test(NAME interfaces530 COMMAND test_interfaces ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530.txt)
+endif()
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530-hd.txt)
+  add_test(NAME interfaces530-hd COMMAND test_interfaces ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530-hd.txt --hd)
+endif()

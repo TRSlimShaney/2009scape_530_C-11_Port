@@ -486,8 +486,20 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   in every alignment and effect (wave, wave2, shake, interface text boxes, paragraphs, clipped). SD
   draws with `SoftwareRaster`/`SoftwareSprite`/`SoftwareFont`, HD with `GlRaster`/`GlSprite`/
   `GlFont` into an offscreen framebuffer as in the scene oracle.
-- **Next:** particles (`ParticleSystem` is loaded but nothing in the scenes emits yet), or interface
-  components (`Component` layouts and CS1/CS2 drawing) against Java.
+- Particles: nothing to port. The Java client stubs them: `RawModel` skips the emitter and effector
+  data when decoding, and `ParticleSystem.update()` is empty (`load()` only sets GL point
+  parameters).
+- Interface oracle: `test_interfaces` (interfaces530 and interfaces530-hd, goldens from
+  `tools/java-oracle/interfaces-golden.sh`) matches `InterfaceOracle` on 40 lines in each mode. The
+  login screen and interfaces 149, 320, 387, 192, 271, 261, 464, 182 and 137 are each set up as the
+  top-level interface the way `resetToLoginScreen` does (layout, on-load CS2 scripts), then drawn
+  with `renderTopLevelInterface` on the first frame and after 25 and 50 cycles of
+  `updateAnimations`. The setup mirrors `mainLoad` (every config list, `InterfaceList.init`,
+  sprites, fonts, textures) and fills `client.js5ArchiveN`. The login screen's script 1172 throws
+  inside `getDisplayModes` (no `SignLink`); both clients report it and carry on identically. The
+  game frames (548, 746) are left out because their viewport component draws the game scene.
+- **Next:** the in-game screen (a game frame with the scene, minimap and compass, combining the
+  scene and interface oracles).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
