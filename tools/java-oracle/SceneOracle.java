@@ -539,6 +539,9 @@ public class SceneOracle {
         LoginManager.menuBottomEdgeSpriteId = STYLED_MENU[8];
         LoginManager.menuTextColor = STYLED_MENU[9];
         LoginManager.menuHighlightTextColor = STYLED_MENU[10];
+        // the outbound cipher as login keys it, with a fixed seed
+        Protocol.outboundBuffer.setKey(new int[]{11, 22, 33, 44});
+        Protocol.outboundBuffer.offset = 0;
         ScriptRunner.interfaceMouseX = -1;
         ScriptRunner.interfaceMouseY = -1;
         int iface = -1;
@@ -623,6 +626,22 @@ public class SceneOracle {
             if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "menu-" + name + "-" + p + "-open.ppm"), pixels);
             Cs1ScriptRunner.isMenuOpen = false;
             InterfaceList.useStyledMenu = false;
+            // every entry chosen in turn (MiniMenu.doAction), top first: the packets it sends
+            for (int i = MiniMenu.size - 1; i >= 1; i--) {
+                result = "ok";
+                try {
+                    MiniMenu.doAction(i);
+                } catch (Throwable t) {
+                    result = t.getClass().getSimpleName();
+                }
+                StringBuilder bytes = new StringBuilder();
+                for (int b = 0; b < Protocol.outboundBuffer.offset; b++) bytes.append(String.format("%02x", Protocol.outboundBuffer.data[b] & 0xFF));
+                Protocol.outboundBuffer.offset = 0;
+                out.println("  do " + i + " " + result + " sent=" + bytes + " cross=" + Cross.type + "," + Cross.x + "," + Cross.y
+                        + " target=" + MiniMenu.itemTargetMode + "," + MiniMenu.isTargeting);
+            }
+            MiniMenu.itemTargetMode = 0;
+            MiniMenu.isTargeting = false;
         }
     }
 

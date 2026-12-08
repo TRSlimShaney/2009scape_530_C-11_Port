@@ -545,10 +545,16 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   menu clamped to the screen edge. `walkText` is set as the client's login reset sets it. No script in
   the 530 cache calls op 5424, so the test sets the styled menu's colours and sprites (23, 34, 802,
   1012, 414) as that op would. SD and HD match Java on all 334 lines, in Release and Debug.
-- **Next:** run `MiniMenu.doAction` on the probed entries and compare the outgoing packets
-  (`Protocol.outboundBuffer`) with Java's; then a protocol oracle that feeds synthesized server packets
-  (player and NPC info, IF_OPENSUB, UPDATE_INV, map rebuild) through `Protocol.readPacket` in both
-  clients.
+- Menu actions: after each probe's open menu, every entry is chosen in turn (`MiniMenu.doAction`, top
+  entry first), and the bytes it writes to `Protocol.outboundBuffer` are checked, with the click
+  cross and the item-use and targeting state. That covers walking (`PathFinder` and the walk
+  packet), NPC, player, loc and object ops, examine, Use (item-use mode), and a tab button's
+  IF_BUTTON. State carries over from one action to the next in both clients; item-use and targeting
+  are reset after each probe. The outbound cipher is keyed with a fixed seed. This fork turns ISAAC
+  off (`GlobalConfig.USE_ISAAC`), so the opcodes go out in plain text. 248 actions match in SD
+  (464 lines) and HD (452 lines).
+- **Next:** a protocol oracle that feeds synthesized server packets (player and NPC info,
+  IF_OPENSUB, UPDATE_INV, map rebuild) through `Protocol.readPacket` in both clients.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

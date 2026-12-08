@@ -37,6 +37,8 @@
 #include "rt4/LocalizedText.h"
 #include "rt4/LoginManager.h"
 #include "rt4/MiniMenu.h"
+#include "rt4/Cross.h"
+#include "rt4/Packet.h"
 #include "rt4/Mouse.h"
 #include "rt4/Npc.h"
 #include "rt4/NpcList.h"
@@ -646,6 +648,9 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     LoginManager::menuBottomEdgeSpriteId = STYLED_MENU[8];
     LoginManager::menuTextColor = STYLED_MENU[9];
     LoginManager::menuHighlightTextColor = STYLED_MENU[10];
+    // the outbound cipher as login keys it, with a fixed seed
+    Protocol::outboundBuffer->setKey(JArray<jint>{11, 22, 33, 44});
+    Protocol::outboundBuffer->offset = 0;
     ScriptRunner::interfaceMouseX = -1;
     ScriptRunner::interfaceMouseY = -1;
     jint iface = -1;
@@ -734,6 +739,27 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + "-open.ppm", pixels);
         Cs1ScriptRunner::isMenuOpen = false;
         InterfaceList::useStyledMenu = false;
+        // every entry chosen in turn (MiniMenu.doAction), top first: the packets it sends
+        for (jint i = MiniMenu::size - 1; i >= 1; i--) {
+            result = "ok";
+            try {
+                MiniMenu::doAction(i);
+            } catch (const jvm::Throwable& t) {
+                result = t.getClassName();
+            }
+            std::string bytes;
+            for (jint b = 0; b < Protocol::outboundBuffer->offset; b++) {
+                char hex[3];
+                std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer->data[b] & 0xFF);
+                bytes += hex;
+            }
+            Protocol::outboundBuffer->offset = 0;
+            check("  do " + std::to_string(i) + " " + result + " sent=" + bytes + " cross=" + std::to_string(Cross::type) + ","
+                  + std::to_string(Cross::x) + "," + std::to_string(Cross::y) + " target=" + std::to_string(MiniMenu::itemTargetMode) + ","
+                  + (MiniMenu::isTargeting ? "true" : "false"));
+        }
+        MiniMenu::itemTargetMode = 0;
+        MiniMenu::isTargeting = false;
     }
 }
 
