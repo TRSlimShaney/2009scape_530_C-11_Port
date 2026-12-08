@@ -38,6 +38,13 @@
 #include "rt4/Player.h"
 #include "rt4/PlayerAppearance.h"
 #include "rt4/PlayerList.h"
+#include "rt4/ProjAnim.h"
+#include "rt4/ProjAnimNode.h"
+#include "rt4/Protocol.h"
+#include "rt4/SpotAnim.h"
+#include "rt4/SpotAnimNode.h"
+#include "rt4/SpotAnimType.h"
+#include "rt4/LinkedList.h"
 #include "rt4/BasType.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/SeqType.h"
@@ -223,6 +230,31 @@ Ref<Buffer> appearance(const jint* spec, const std::vector<jint>& items) {
     b->p1(255);
     b->p1(0);
     return b;
+}
+
+// SceneOracle.PROJECTILES: spot anim, source tile x, y, target tile x, y, target, source height,
+// target height, start delay, end delay, elevation pitch, arc
+const jint PROJECTILES[][12] = {
+    {91, 21, 16, 21, 12, 0, 172, 124, 0, 60, 16, 64},
+    {18, 20, 16, 24, 14, 0, 160, 120, 0, 45, 10, 32},
+    {124, 23, 17, 20, 13, 2, 140, 100, 3, 50, 20, 16},
+    {99, 18, 15, 22, 15, -3, 120, 120, 0, 40, -1, 0},
+};
+// SceneOracle.TILE_SPOTANIMS: spot anim, tile x, y, height, delay
+const jint TILE_SPOTANIMS[][5] = {
+    {86, 20, 14, 0, 0},
+    {76, 23, 13, 20, 3},
+};
+// SceneOracle.ENTITY_SPOTANIMS: NPC index (or -(player slot + 1)), spot anim, frame, height
+const jint ENTITY_SPOTANIMS[][4] = {
+    {1, 92, 1, 0},
+    {-3, 1, 2, 30},
+};
+
+jint seqFrames(jint seqId) {
+    if (seqId == -1) return 0;
+    Ref<SeqType> seq = SeqTypeList::get(seqId);
+    return seq->frames == nullptr ? 0 : seq->frames.length();
 }
 
 std::ifstream golden;
@@ -437,6 +469,37 @@ int run(int argc, char** argv) {
                   + std::to_string(player->yFine));
         }
 
+        client::loop = 0;
+        SceneGraph::projectiles->clear();
+        SceneGraph::spotanims->clear();
+        for (const auto& spec : PROJECTILES) {
+            jint srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
+            Ref<ProjAnim> proj = jnew<ProjAnim>(spec[0], Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - spec[6],
+                                                client::loop + spec[8], spec[9] + client::loop, spec[10], spec[11], spec[5], spec[7]);
+            proj->setTarget(dstY, client::loop + spec[8], -spec[7] + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
+            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
+            check("projectile " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
+                  + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
+        }
+        for (const auto& spec : TILE_SPOTANIMS) {
+            jint x = spec[1] * 128 + 64, y = spec[2] * 128 + 64;
+            Ref<SpotAnim> spotAnim = jnew<SpotAnim>(spec[0], Player::plane, x, y, SceneGraph::getTileHeight(Player::plane, x, y) - spec[3], spec[4], client::loop);
+            SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
+            check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
+                  + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
+        }
+        for (const auto& spec : ENTITY_SPOTANIMS) {
+            Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
+            jint frames = seqFrames(SpotAnimTypeList::get(spec[1])->seqId);
+            e->spotAnimId = spec[1];
+            e->spotAnimStart = client::loop;
+            e->spotAnimFrame = frames == 0 ? 0 : spec[2] % frames;
+            e->spotAnimNextFrame = frames == 0 ? -1 : (spec[2] + 1) % frames;
+            e->spotAnimDelayClock = 1;
+            e->spotAnimY = spec[3];
+            check("entity spotanim " + std::to_string(spec[1]) + " frames=" + std::to_string(frames));
+        }
+
         for (jint v = 0; v < (jint)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
             const jint* view = VIEWS[v];
             jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
@@ -449,6 +512,10 @@ int run(int argc, char** argv) {
             ScriptRunner::addNpcsToScene(true);
             ScriptRunner::addPlayersToScene(false);
             ScriptRunner::addNpcsToScene(false);
+            client::loop += 3;
+            Protocol::sceneDelta = 3;
+            ScriptRunner::updateSceneProjectiles();
+            ScriptRunner::updateSceneSpotAnims();
             SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
                                      ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
                                      1, (jbyte)1, camX >> 7, camY >> 7);

@@ -1,7 +1,8 @@
 // SD scene oracle: loads map regions (Lumbridge, also with the low-detail preferences, and Port
 // Sarim) the way LoginManager.rebuildMap does for SD (readStaticTerrain, readStaticLocs, SceneGraph.buildScene), then renders a set of
 // camera views with the software renderer (SceneGraph.setPlainTile, the draw renderGameScene
-// does, with NPCs and players posed on an animation frame added as renderGameScene adds them) and prints a hash of the
+// does, with NPCs and players posed on an animation frame, projectiles and spot anims added as
+// renderGameScene adds them, three client cycles apart) and prints a hash of the
 // scene state and of each frame's pixels.
 // tests/unit/test_scene.cpp does the same with the C++ port.
 //
@@ -208,6 +209,32 @@ public class SceneOracle {
         return b;
     }
 
+    // Projectiles, created as Protocol's PROJANIM packets do: spot anim, source tile x, y, target tile
+    // x, y, target (>0: NPC index + 1, <0: -(player slot + 1)), source height, target height, start
+    // delay, end delay, elevation pitch (-1: straight), arc
+    static final int[][] PROJECTILES = {
+            {91, 21, 16, 21, 12, 0, 172, 124, 0, 60, 16, 64},
+            {18, 20, 16, 24, 14, 0, 160, 120, 0, 45, 10, 32},
+            {124, 23, 17, 20, 13, 2, 140, 100, 3, 50, 20, 16},
+            {99, 18, 15, 22, 15, -3, 120, 120, 0, 40, -1, 0},
+    };
+    // Spot anims on tiles (SPOTANIM_SPECIFIC): spot anim, tile x, y, height, delay
+    static final int[][] TILE_SPOTANIMS = {
+            {86, 20, 14, 0, 0},
+            {76, 23, 13, 20, 3},
+    };
+    // Spot anims on entities: NPC index (or -(player slot + 1)), spot anim, frame, height
+    static final int[][] ENTITY_SPOTANIMS = {
+            {1, 92, 1, 0},
+            {-3, 1, 2, 30},
+    };
+
+    static int seqFrames(int seqId) {
+        if (seqId == -1) return 0;
+        SeqType seq = SeqTypeList.get(seqId);
+        return seq.frames == null ? 0 : seq.frames.length;
+    }
+
     static PrintWriter out;
 
     static long hash3(int[][][] a) {
@@ -393,6 +420,38 @@ public class SceneOracle {
                         + " hash=" + player.appearance.getAppearanceHash() + " at=" + player.xFine + "," + player.yFine);
             }
 
+            // Protocol: projectiles and spot anims; time starts at loop 0
+            client.loop = 0;
+            SceneGraph.projectiles.clear();
+            SceneGraph.spotanims.clear();
+            for (int[] spec : PROJECTILES) {
+                int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
+                ProjAnim proj = new ProjAnim(spec[0], Player.plane, srcX, srcY, SceneGraph.getTileHeight(Player.plane, srcX, srcY) - spec[6],
+                        client.loop + spec[8], spec[9] + client.loop, spec[10], spec[11], spec[5], spec[7]);
+                proj.setTarget(dstY, client.loop + spec[8], -spec[7] + SceneGraph.getTileHeight(Player.plane, dstX, dstY), dstX);
+                SceneGraph.projectiles.addTail(new ProjAnimNode(proj));
+                out.println("projectile " + spec[0] + " seq=" + SpotAnimTypeList.get(spec[0]).seqId
+                        + " frames=" + seqFrames(SpotAnimTypeList.get(spec[0]).seqId));
+            }
+            for (int[] spec : TILE_SPOTANIMS) {
+                int x = spec[1] * 128 + 64, y = spec[2] * 128 + 64;
+                SpotAnim spotAnim = new SpotAnim(spec[0], Player.plane, x, y, SceneGraph.getTileHeight(Player.plane, x, y) - spec[3], spec[4], client.loop);
+                SceneGraph.spotanims.addTail(new SpotAnimNode(spotAnim));
+                out.println("spotanim " + spec[0] + " seq=" + SpotAnimTypeList.get(spec[0]).seqId
+                        + " frames=" + seqFrames(SpotAnimTypeList.get(spec[0]).seqId));
+            }
+            for (int[] spec : ENTITY_SPOTANIMS) {
+                PathingEntity e = spec[0] >= 0 ? NpcList.npcs[spec[0]] : PlayerList.players[-spec[0] - 1];
+                int frames = seqFrames(SpotAnimTypeList.get(spec[1]).seqId);
+                e.spotAnimId = spec[1];
+                e.spotAnimStart = client.loop;
+                e.spotAnimFrame = frames == 0 ? 0 : spec[2] % frames;
+                e.spotAnimNextFrame = frames == 0 ? -1 : (spec[2] + 1) % frames;
+                e.spotAnimDelayClock = 1;
+                e.spotAnimY = spec[3];
+                out.println("entity spotanim " + spec[1] + " frames=" + frames);
+            }
+
             for (int v = 0; v < VIEWS.length; v++) {
                 int[] view = VIEWS[v];
                 int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
@@ -406,6 +465,10 @@ public class SceneOracle {
                 ScriptRunner.addNpcsToScene(true);
                 ScriptRunner.addPlayersToScene(false);
                 ScriptRunner.addNpcsToScene(false);
+                client.loop += 3;
+                Protocol.sceneDelta = 3;
+                ScriptRunner.updateSceneProjectiles();
+                ScriptRunner.updateSceneSpotAnims();
                 SceneGraph.setPlainTile(camX, camZ, camY, view[3], view[4], null, ScriptRunner.roofGroupMaxHeight, ScriptRunner.roofGroupMinX,
                         ScriptRunner.roofGroupMaxX, ScriptRunner.roofGroupMaxZ, ScriptRunner.roofGroupMinZ, 1, (byte) 1, camX >> 7, camY >> 7);
                 long h = FNV0;

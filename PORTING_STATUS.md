@@ -450,20 +450,24 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 - In fixed HD (mode 1) the login screen's HD button shows no tick: that is the cache's script 71,
   which ticks it only when `getDisplayMode` (op 5306) is >= 2, so Java does the same.
 - SD scene oracle: `test_scene` (scene530, golden from `tools/java-oracle/scene-golden.sh`) matches
-  `SceneOracle` on 99 lines. Three passes (Lumbridge, Lumbridge with low-detail preferences, Port
+  `SceneOracle` on 123 lines. Three passes (Lumbridge, Lumbridge with low-detail preferences, Port
   Sarim) each load 2x2 regions as `LoginManager.rebuildMap` does for SD (`readStaticTerrain`,
   `readStaticLocs`, `buildScene`), hash heights, render flags, overlays, underlays and collision, then
   spawn 9 NPCs (people, chicken, cow, red dragon, King Black Dragon; sizes 1-5) as
   `decodeNpcFiles` does, posed on an idle-animation frame, and 5 players whose appearance blocks
   (default identikits of both genders, worn equipment, an NPC transform, an attack animation) go
-  through `Player.decodeAppearance`, then draw 12 camera views (entities added each frame as
-  `renderGameScene` adds them) with `SceneGraph.setPlainTile` at 512x334. The low pass also
+  through `Player.decodeAppearance`, plus 4 projectiles (straight and arced, aimed at tiles, an NPC
+  and a player), 2 tile spot anims and 2 entity spot anims created as the protocol does, then draw
+  12 camera views three client cycles apart (entities added and projectiles/spot anims advanced
+  each frame as `renderGameScene` does) with `SceneGraph.setPlainTile` at 512x334. The low pass also
   turns character shadows off. Every pixel matches (also in the
   checked Debug build). Determinism: Java initialises every rt4 class first, and both clients reseed
   `Math.random` (530) before `Rasteriser.setBrightness`, which adds a random jitter, and again before
   the scene build. Regions whose loc file is XTEA-encrypted (51_51, 47_49, 47_50) load as empty in both
   (the "T3" report is expected). With an image directory argument both write `<pass>-view<N>.ppm`.
-- **Next (SD):** projectiles and spot anims in the scene, or an HD pixel oracle.
+- **Next:** an HD pixel oracle (the same scene drawn by `GlRenderer`; needs an offscreen GL context
+  on both sides, and GL output can differ by driver, so compare against the port's own earlier run
+  or with a tolerance).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
