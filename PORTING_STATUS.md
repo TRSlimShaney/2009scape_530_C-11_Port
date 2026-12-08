@@ -446,7 +446,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   `Ref`s now.
 - Debugging: `RT4_TRACE=terminate` / `RT4_TRACE=crash` print the native stack for an uncaught C++
   exception or a crash (Windows).
-- **Open (HD):** no HD pixel oracle yet; HD in game needs a game server.
+- **Open (HD):** HD in game needs a game server (the scene itself is covered by scene530-hd).
 - In fixed HD (mode 1) the login screen's HD button shows no tick: that is the cache's script 71,
   which ticks it only when `getDisplayMode` (op 5306) is >= 2, so Java does the same.
 - SD scene oracle: `test_scene` (scene530, golden from `tools/java-oracle/scene-golden.sh`) matches
@@ -465,9 +465,21 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   `Math.random` (530) before `Rasteriser.setBrightness`, which adds a random jitter, and again before
   the scene build. Regions whose loc file is XTEA-encrypted (51_51, 47_49, 47_50) load as empty in both
   (the "T3" report is expected). With an image directory argument both write `<pass>-view<N>.ppm`.
-- **Next:** an HD pixel oracle (the same scene drawn by `GlRenderer`; needs an offscreen GL context
-  on both sides, and GL output can differ by driver, so compare against the port's own earlier run
-  or with a tolerance).
+- HD scene oracle: `test_scene --hd` (scene530-hd) draws the same three passes with `GlRenderer` and
+  matches `SceneOracle --hd` on all 135 lines, every pixel. Java renders into a JOGL offscreen (FBO)
+  drawable, C++ into an FBO on a hidden SDL window; both then run `GlRenderer.init`'s setup
+  (`checkContext`, `initDefaultTexture`, `initGlState`), the HD parts of `DisplayMode.setWindowMode`
+  and `client` loading (depth-sort mode, `ShadowManager`, `ParticleSystem`, sprites and fonts,
+  light grid, noise textures), `rebuildMap`'s HD steps (atmosphere, light grid, underwater maps,
+  shadow meshes) and `renderGameScene`'s GL branch (viewport, perspective, fog, lights, material
+  camera), then read the frame back. The low pass also turns HD lighting and water detail off. The
+  golden only holds for the GL driver that wrote it: rerun `scene-golden.sh` after a driver change.
+- Both scene modes now also call `clearSceneScenery` and `resetAnimatedTextures` after each frame
+  and clear the config caches between passes (as `rebuildMap`'s `client.unload` does); the test exits
+  through `std::_Exit` like the client, since static destructors would run GL finalizers after
+  `GlCleaner`'s lists are gone.
+- **Next:** HD interface drawing (`GlRaster`, `GlSprite`, `GlFont`) against Java, or particles
+  (`ParticleSystem` is loaded but no scene element emits yet).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

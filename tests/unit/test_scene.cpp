@@ -2,10 +2,14 @@
 // low-detail preferences, and Port Sarim) the way LoginManager.rebuildMap does for SD, builds the scene and renders camera views with the software
 // renderer. Mirrors that program line for line.
 //
-//   test_scene <cache dir> <golden.txt> [<image dir>]
+//   test_scene <cache dir> <golden.txt> [--hd] [<image dir>]
 //
-// With an image directory, writes every view as <pass>-view<N>.ppm (compare with the oracle's).
+// --hd draws with GlRenderer into an offscreen framebuffer instead (golden scene530-hd.txt, which
+// only holds for the GL driver that wrote it).
+//
+// With an image directory, writes every view as [hd-]<pass>-view<N>.ppm (compare with the oracle's).
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -45,6 +49,28 @@
 #include "rt4/SpotAnimNode.h"
 #include "rt4/SpotAnimType.h"
 #include "rt4/LinkedList.h"
+#include "rt4/Fonts.h"
+#include "rt4/FogManager.h"
+#include "rt4/GlobalConfig.h"
+#include "rt4/GlRaster.h"
+#include "rt4/GlRenderer.h"
+#include "rt4/LightingManager.h"
+#include "rt4/MaterialManager.h"
+#include "rt4/ParticleSystem.h"
+#include "rt4/Shadow.h"
+#include "rt4/ShadowManager.h"
+#include "rt4/ShadowModelList.h"
+#include "rt4/SoftwareIndexedSprite.h"
+#include "rt4/SoftwareModel.h"
+#include "rt4/Sprites.h"
+#include "platform/jogl.h"
+
+// after the port's headers: SDL_opengl.h brings in windows.h, whose macros (VK_TAB, MOUSE_MOVED, ...)
+// would clash with jext.h's names
+#define SDL_MAIN_HANDLED
+#define NOMINMAX
+#include <SDL.h>
+#include <SDL_opengl.h>
 #include "rt4/BasType.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/SeqType.h"
@@ -251,6 +277,100 @@ const jint ENTITY_SPOTANIMS[][4] = {
     {-3, 1, 2, 30},
 };
 
+// SceneOracle.initGl: GlRenderer.init without a canvas. A hidden window supplies the context (the
+// same attributes the platform layer asks for); the frame is drawn into a framebuffer object of the
+// frame size, as JOGL's offscreen drawable does for the oracle.
+void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw jvm::RuntimeException(std::string("SDL_Init: ") + SDL_GetError());
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    SDL_Window* window = SDL_CreateWindow("test_scene", 0, 0, W, H, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    if (!window) throw jvm::RuntimeException(std::string("SDL_CreateWindow: ") + SDL_GetError());
+    SDL_GLContext context = SDL_GL_CreateContext(window);
+    if (!context || SDL_GL_MakeCurrent(window, context) != 0) throw jvm::RuntimeException(std::string("GL context: ") + SDL_GetError());
+
+    auto genFramebuffers = (PFNGLGENFRAMEBUFFERSPROC)SDL_GL_GetProcAddress("glGenFramebuffers");
+    auto bindFramebuffer = (PFNGLBINDFRAMEBUFFERPROC)SDL_GL_GetProcAddress("glBindFramebuffer");
+    auto genRenderbuffers = (PFNGLGENRENDERBUFFERSPROC)SDL_GL_GetProcAddress("glGenRenderbuffers");
+    auto bindRenderbuffer = (PFNGLBINDRENDERBUFFERPROC)SDL_GL_GetProcAddress("glBindRenderbuffer");
+    auto renderbufferStorage = (PFNGLRENDERBUFFERSTORAGEPROC)SDL_GL_GetProcAddress("glRenderbufferStorage");
+    auto framebufferRenderbuffer = (PFNGLFRAMEBUFFERRENDERBUFFERPROC)SDL_GL_GetProcAddress("glFramebufferRenderbuffer");
+    auto checkFramebufferStatus = (PFNGLCHECKFRAMEBUFFERSTATUSPROC)SDL_GL_GetProcAddress("glCheckFramebufferStatus");
+    if (!genFramebuffers || !bindFramebuffer || !genRenderbuffers || !bindRenderbuffer || !renderbufferStorage || !framebufferRenderbuffer
+        || !checkFramebufferStatus) {
+        throw jvm::RuntimeException("no framebuffer objects");
+    }
+    GLuint fbo, color, depth;
+    genFramebuffers(1, &fbo);
+    bindFramebuffer(GL_FRAMEBUFFER, fbo);
+    genRenderbuffers(1, &color);
+    bindRenderbuffer(GL_RENDERBUFFER, color);
+    renderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, W, H);
+    framebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color);
+    genRenderbuffers(1, &depth);
+    bindRenderbuffer(GL_RENDERBUFFER, depth);
+    renderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, W, H);
+    framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    if (checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
+
+    GlRenderer::gl = jnew<jext::com_jogamp_opengl_GL2>();
+    GlRenderer::gl->load();
+    GlRenderer::gl->glLineWidth(1.0f);
+    GlRenderer::enabled = true;
+    GlRenderer::canvasWidth = W;
+    GlRenderer::canvasHeight = H;
+    jint result = GlRenderer::checkContext();
+    if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
+    GlRenderer::initDefaultTexture();
+    GlRenderer::initGlState();
+    GlRenderer::gl->glClear(GL_COLOR_BUFFER_BIT);
+    SoftwareModel::enableDepthSortMode();
+    ShadowManager::init();
+    ParticleSystem::load();
+    Sprites::init(a8);
+    Fonts::load(a13, a8);
+    Sprites::load(a8);
+    LightingManager::initLightGrid();
+    MaterialManager::initNoiseTextures();
+}
+
+void readPixels(JArray<jint>& pixels) {
+    typedef void(APIENTRY * Finish)();
+    typedef void(APIENTRY * ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
+    static Finish finish = (Finish)SDL_GL_GetProcAddress("glFinish");
+    static ReadPixels readPixels = (ReadPixels)SDL_GL_GetProcAddress("glReadPixels");
+    finish();
+    std::vector<uint32_t> buf((size_t)W * H);
+    readPixels(0, 0, W, H, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, buf.data());
+    for (jint y = 0; y < H; y++)
+        for (jint x = 0; x < W; x++) pixels[y * W + x] = (jint)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
+}
+
+// SceneOracle.clearCaches
+void clearCaches() {
+    FloTypeList::clear();
+    FluTypeList::clear();
+    IdkTypeList::clear();
+    LocTypeList::clear();
+    NpcTypeList::clear();
+    ObjTypeList::clear();
+    SeqTypeList::clear();
+    SpotAnimTypeList::clear();
+    VarbitTypeList::clear();
+    VarpTypeList::clear();
+    BasTypeList::clear();
+    LightTypeList::clear();
+    PlayerAppearance::clear();
+    ShadowModelList::clear();
+}
+
 jint seqFrames(jint seqId) {
     if (seqId == -1) return 0;
     Ref<SeqType> seq = SeqTypeList::get(seqId);
@@ -293,7 +413,12 @@ int run(int argc, char** argv) {
     dir = argv[1];
     golden.open(argv[2], std::ios::binary);
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
-    std::string images = argc > 3 ? argv[3] : "";
+    bool hd = false;
+    std::string images;
+    for (int i = 3; i < argc; i++) {
+        if (std::string(argv[i]) == "--hd") hd = true;
+        else images = argv[i];
+    }
 
     rt4::clinitAll();
 
@@ -301,7 +426,7 @@ int run(int argc, char** argv) {
     Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
     master = jnew<Cache>(255, dat, idx255, 500000);
     Ref<Js5> a[28];
-    for (jint i : {0, 1, 2, 5, 7, 8, 9, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
+    for (jint i : {0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
 
     FloTypeList::init(a[2]);
     FluTypeList::init(a[2]);
@@ -323,10 +448,12 @@ int run(int argc, char** argv) {
     for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
     JArray<jint> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
+    if (hd) initGl(a[8], a[13]);
 
     jboolean textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
     jboolean decor = Preferences::showGroundDecorations;
     jint shadows = Preferences::sceneryShadowsType;
+    jboolean lighting = Preferences::highDetailLighting, water = Preferences::highWaterDetail;
     jboolean characterShadows = Preferences::characterShadowsOn;
     for (const Pass& pass : PASSES) {
         std::string name = pass.name;
@@ -337,11 +464,16 @@ int run(int argc, char** argv) {
         Preferences::showGroundDecorations = low ? false : decor;
         Preferences::sceneryShadowsType = low ? 0 : shadows;
         Preferences::characterShadowsOn = !low && characterShadows;
-        check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false"));
+        Preferences::highDetailLighting = !low && lighting;
+        Preferences::highWaterDetail = !low && water;
+        check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false") + (hd ? " hd" : ""));
 
-        Rasteriser::unpackTextures(jnew<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures));
+        clearCaches();
+        Ref<Js5GlTextureProvider> textureProvider = jnew<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+        Rasteriser::unpackTextures(textureProvider);
+        if (hd) textureProvider->setCapacity(200);
         jvm::seedMathRandom(530LL);
-        Rasteriser::setBrightness(0.8f);
+        Rasteriser::setBrightness(hd && Preferences::highDetailLighting ? 0.7f : 0.8f);
 
         SceneGraph::centralZoneX = zoneX;
         SceneGraph::centralZoneY = zoneY;
@@ -352,6 +484,8 @@ int run(int argc, char** argv) {
         LoginManager::regionBitPacked = JArray<jint>(4);
         LoginManager::mapFilesBuffer = JArray<JArray<jbyte> >(4);
         LoginManager::locationMapFilesBuffer = JArray<JArray<jbyte> >(4);
+        LoginManager::underWaterMapFilesBuffer = JArray<JArray<jbyte> >(4);
+        LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<jbyte> >(4);
         jint r = 0;
         for (jint rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
             for (jint ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
@@ -363,26 +497,63 @@ int run(int argc, char** argv) {
                 JArray<jbyte> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
                 check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
                       + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));
+                if (hd) {
+                    jint um = a[5]->getGroupId(JagString::parse("um" + std::to_string(rx) + "_" + std::to_string(ry)));
+                    jint ul = a[5]->getGroupId(JagString::parse("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
+                    LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? JArray<jbyte>() : a[5]->fetchFile(um, 0);
+                    LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? JArray<jbyte>() : a[5]->fetchFile(ul, 0);
+                    JArray<jbyte> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];
+                    check("underwater " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(umd == nullptr ? -1 : umd.length())
+                          + " l=" + std::to_string(uld == nullptr ? -1 : uld.length()));
+                }
                 r++;
             }
         }
 
         SceneGraph::hueJitter = 0;
         SceneGraph::lightnessJitter = 0;
+        bool underwater = false;
+        if (hd && Preferences::highWaterDetail) {
+            for (jint i = 0; i < 4; i++) {
+                if (LoginManager::underWaterLocationsMapFilesBuffer[i] != nullptr || LoginManager::underWaterMapFilesBuffer[i] != nullptr) underwater = true;
+            }
+        }
         jvm::seedMathRandom(530LL);
-        SceneGraph::init(25, false);
+        SceneGraph::init(hd ? GlobalConfig::TILE_DISTANCE : 25, underwater);
         for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
         for (jint i = 0; i < 4; i++)
             for (jint x = 0; x < 104; x++)
                 for (jint y = 0; y < 104; y++) SceneGraph::renderFlags[i][x][y] = 0;
+        if (hd) {
+            ShadowManager::shadowMapImage->clear();
+            for (jint i = 0; i < 13; i++)
+                for (jint j = 0; j < 13; j++) ShadowManager::shadows[i][j]->outputToSprite = true;
+            LightingManager::clearLightGrid();
+            FogManager::setDefaultChunksAtmosphere();
+        }
         SceneGraph::load(false);
         LoginManager::readStaticTerrain(false);
+        if (hd) FogManager::setLightPosition(PLAYERS[0][2] >> 3, PLAYERS[0][1] >> 3);
         LoginManager::readStaticLocs(false);
         check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
               + " overlays=" + hash3(SceneGraph::tileOverlays) + " underlays=" + hash3(SceneGraph::tileUnderlays));
         SceneGraph::buildScene(PathFinder::collisionMaps, false);
+        if (hd) LightingManager::buildLightGrid();
         SceneGraph::setBaseLevel(SceneGraph::allLevelsAreVisible() ? 0 : SceneGraph::firstVisibleLevel);
         SceneGraph::unload();
+        if (underwater) {
+            SceneGraph::setUnderwater(true);
+            SceneGraph::load(true);
+            LoginManager::readStaticTerrain(true);
+            LoginManager::readStaticLocs(true);
+            SceneGraph::buildScene(PathFinder::collisionMaps, true);
+            SceneGraph::unload();
+            SceneGraph::setUnderwater(false);
+        }
+        if (hd) {
+            for (jint x = 0; x < 13; x++)
+                for (jint y = 0; y < 13; y++) ShadowManager::shadows[x][y]->buildShadowMesh(SceneGraph::tileHeights[0], x * 8, y * 8);
+        }
         uint64_t col = FNV0;
         for (jint i = 0; i < 4; i++) {
             const JArray<JArray<jint> >& f = PathFinder::collisionMaps[i]->flags;
@@ -504,9 +675,6 @@ int run(int argc, char** argv) {
             const jint* view = VIEWS[v];
             jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
             jint camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
-            SoftwareRaster::setClip(0, 0, W, H);
-            Rasteriser::prepare();
-            SoftwareRaster::fillRect(0, 0, W, H, 0);
             ScriptRunner::clearTileEntityCounts();
             ScriptRunner::addPlayersToScene(true);
             ScriptRunner::addNpcsToScene(true);
@@ -516,14 +684,44 @@ int run(int argc, char** argv) {
             Protocol::sceneDelta = 3;
             ScriptRunner::updateSceneProjectiles();
             ScriptRunner::updateSceneSpotAnims();
-            SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
-                                     ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
-                                     1, (jbyte)1, camX >> 7, camY >> 7);
+            if (hd) {
+                ScriptRunner::calculateViewportBounds(W, 0, H, 0, true);
+                jint left = ScriptRunner::viewportLeft, top = ScriptRunner::viewportTop;
+                jint width = ScriptRunner::viewportWidth, height = ScriptRunner::viewportHeight;
+                GlRaster::setClip(left, top, left + width, top + height);
+                GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (jfloat)view[3] * 0.17578125f,
+                                                 (jfloat)view[4] * 0.17578125f, ScriptRunner::viewportZoom, ScriptRunner::viewportZoom);
+                GlRenderer::restoreLighting();
+                GlRenderer::setDepthTestEnabled(true);
+                GlRenderer::setFogEnabled(true);
+                jint fog = FogManager::updateAtmosphere(Protocol::sceneDelta, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness,
+                                                        PlayerList::self->movementQueueX[0] >> 3);
+                LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
+                GlRenderer::clearColorAndDepthBuffers(fog);
+                MaterialManager::setCameraTransform(view[3], camY, camZ, camX, view[4]);
+                GlRenderer::animationClock = client::loop;
+                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
+                                         ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
+                                         1, (jbyte)1, camX >> 7, camY >> 7);
+                LightingManager::resetActiveLights();
+                MaterialManager::setCameraTransform(0, 0, 0, 0, 0);
+                ScriptRunner::clearSceneScenery();
+                readPixels(pixels);
+            } else {
+                SoftwareRaster::setClip(0, 0, W, H);
+                Rasteriser::prepare();
+                SoftwareRaster::fillRect(0, 0, W, H, 0);
+                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
+                                         ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
+                                         1, (jbyte)1, camX >> 7, camY >> 7);
+                ScriptRunner::clearSceneScenery();
+            }
+            textureProvider->resetAnimatedTextures(Protocol::sceneDelta);
             uint64_t h = FNV0;
             for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)
                   + " pitch=" + std::to_string(view[3]) + " yaw=" + std::to_string(view[4]) + " pixels=" + std::to_string((long long)h));
-            if (!images.empty()) writePpm(images + "/" + name + "-view" + std::to_string(v) + ".ppm", pixels);
+            if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + name + "-view" + std::to_string(v) + ".ppm", pixels);
         }
     }
 
@@ -539,10 +737,15 @@ int run(int argc, char** argv) {
 } // namespace
 
 int main(int argc, char** argv) {
+    int code;
     try {
-        return run(argc, argv);
+        code = run(argc, argv);
     } catch (const jvm::Throwable& t) {
         std::printf("FATAL: %s\n", t.what());
-        return 1;
+        code = 1;
     }
+    // Leave as the client does (platform::exit): a JVM runs no static destructors, and the GL caches'
+    // finalizers would otherwise run after the lists they report to are gone
+    std::fflush(stdout);
+    std::_Exit(code);
 }

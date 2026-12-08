@@ -7,15 +7,22 @@
 // tests/unit/test_scene.cpp does the same with the C++ port.
 //
 //   java --add-opens java.base/java.lang=ALL-UNNAMED -cp build-oracle/classes:<jogl jars> \
-//       tools/java-oracle/SceneOracle.java <cache dir> <out.txt> [<image dir>]
+//       tools/java-oracle/SceneOracle.java <cache dir> <out.txt> [--hd] [<image dir>]
 //
-// With an image directory it also writes each view as <pass>-view<N>.ppm. Math.random() is reseeded
+// --hd renders with GlRenderer instead, into an offscreen OpenGL framebuffer, after the HD steps of
+// GlRenderer.init, DisplayMode.setWindowMode and rebuildMap; its pixels depend on the GL driver, so
+// that golden is only valid on the machine (and driver) that wrote it.
+// With an image directory it also writes each view as [hd-]<pass>-view<N>.ppm. Math.random() is reseeded
 // (through its java.util.Random) right before the scene is built, after every rt4 class has been
 // initialised, so both clients draw the same random numbers from there on.
 import rt4.*;
 
+import com.jogamp.opengl.*;
+
 import java.io.*;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.CRC32;
@@ -229,6 +236,74 @@ public class SceneOracle {
             {-3, 1, 2, 30},
     };
 
+    static Object invokeGlRenderer(String name) throws Exception {
+        Method m = GlRenderer.class.getDeclaredMethod(name);
+        m.setAccessible(true);
+        return m.invoke(null);
+    }
+
+    // GlRenderer.init without a canvas: an offscreen (FBO) drawable of the frame size. The client never
+    // binds a framebuffer itself, so everything it draws lands there.
+    static void initGl(Js5 a8, Js5 a13) throws Exception {
+        GLProfile profile = GLProfile.get(GLProfile.GL3bc);
+        GLCapabilities caps = new GLCapabilities(profile);
+        caps.setOnscreen(false);
+        caps.setFBO(true);
+        caps.setAlphaBits(8);
+        caps.setDepthBits(24);
+        GLOffscreenAutoDrawable drawable = GLDrawableFactory.getFactory(profile).createOffscreenAutoDrawable(null, caps, null, W, H);
+        drawable.display();
+        if (drawable.getContext().makeCurrent() == GLContext.CONTEXT_NOT_CURRENT) throw new IllegalStateException("no GL context");
+        GlRenderer.gl = GLContext.getCurrentGL().getGL2();
+        GlRenderer.gl.glLineWidth(1.0F);
+        GlRenderer.enabled = true;
+        GlRenderer.canvasWidth = W;
+        GlRenderer.canvasHeight = H;
+        int result = (Integer) invokeGlRenderer("checkContext");
+        if (result != 0) throw new IllegalStateException("checkContext " + result);
+        invokeGlRenderer("initDefaultTexture");
+        invokeGlRenderer("initGlState");
+        GlRenderer.gl.glClear(GL2.GL_COLOR_BUFFER_BIT);
+        // DisplayMode.setWindowMode, first switch to HD
+        SoftwareModel.enableDepthSortMode();
+        // client.load / mainLoad, HD parts
+        ShadowManager.init();
+        ParticleSystem.load();
+        Sprites.init(a8);
+        Fonts.load(a13, a8);
+        Sprites.load(a8);
+        LightingManager.initLightGrid();
+        MaterialManager.initNoiseTextures();
+    }
+
+    // The frame as the software raster holds it (rows top-down, 0xRRGGBB)
+    static void readPixels(int[] pixels) {
+        GL2 gl = GlRenderer.gl;
+        gl.glFinish();
+        IntBuffer buf = IntBuffer.allocate(W * H);
+        gl.glReadPixels(0, 0, W, H, GL2.GL_BGRA, GL2.GL_UNSIGNED_INT_8_8_8_8_REV, buf);
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) pixels[y * W + x] = buf.get((H - 1 - y) * W + x) & 0xFFFFFF;
+    }
+
+    // client.unload's cache clearing (as rebuildMap does), without the archives this program has not
+    // opened: models built under one pass's preferences must not leak into the next
+    static void clearCaches() {
+        FloTypeList.clear();
+        FluTypeList.clear();
+        IdkTypeList.clear();
+        LocTypeList.clear();
+        NpcTypeList.clear();
+        ObjTypeList.clear();
+        SeqTypeList.clear();
+        SpotAnimTypeList.clear();
+        VarbitTypeList.clear();
+        VarpTypeList.clear();
+        BasTypeList.clear();
+        LightTypeList.clear();
+        PlayerAppearance.clear();
+        ShadowModelList.clear();
+    }
+
     static int seqFrames(int seqId) {
         if (seqId == -1) return 0;
         SeqType seq = SeqTypeList.get(seqId);
@@ -252,14 +327,19 @@ public class SceneOracle {
     public static void main(String[] args) throws Exception {
         File dir = new File(args[0]);
         out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(args[1]), StandardCharsets.UTF_8)));
-        File images = args.length > 2 ? new File(args[2]) : null;
+        boolean hd = false;
+        File images = null;
+        for (int i = 2; i < args.length; i++) {
+            if (args[i].equals("--hd")) hd = true;
+            else images = new File(args[i]);
+        }
         initAllClasses(new File("build-oracle/classes"));  // run from the repository root
 
         dat = new BufferedFile(new FileOnDisk(new File(dir, "main_file_cache.dat2"), "r", -1L), 5200, 0);
         BufferedFile idx255 = new BufferedFile(new FileOnDisk(new File(dir, "main_file_cache.idx255"), "r", -1L), 6000, 0);
         master = new Cache(255, dat, idx255, 500000);
         Js5[] a = new Js5[28];
-        for (int i : new int[]{0, 1, 2, 5, 7, 8, 9, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(dir, i);
+        for (int i : new int[]{0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(dir, i);
 
         // client.mainLoad: config lists, collision maps
         FloTypeList.init(a[2]);
@@ -283,10 +363,12 @@ public class SceneOracle {
         for (int i = 0; i < 4; i++) PathFinder.collisionMaps[i] = new CollisionMap(104, 104);
         int[] pixels = new int[W * H];
         SoftwareRaster.setSize(pixels, W, H);
+        if (hd) initGl(a[8], a[13]);
 
         boolean textures = Preferences.highDetailTextures, groundTextures = Preferences.manyGroundTextures;
         boolean decor = Preferences.showGroundDecorations;
         int shadows = Preferences.sceneryShadowsType;
+        boolean lighting = Preferences.highDetailLighting, water = Preferences.highWaterDetail;
         boolean characterShadows = Preferences.characterShadowsOn;
         for (Object[] pass : PASSES) {
             String name = (String) pass[0];
@@ -297,12 +379,17 @@ public class SceneOracle {
             Preferences.showGroundDecorations = low ? false : decor;
             Preferences.sceneryShadowsType = low ? 0 : shadows;
             Preferences.characterShadowsOn = !low && characterShadows;
-            out.println("pass " + name + " zone=" + zoneX + "," + zoneY + " low=" + low);
+            Preferences.highDetailLighting = !low && lighting;
+            Preferences.highWaterDetail = !low && water;
+            out.println("pass " + name + " zone=" + zoneX + "," + zoneY + " low=" + low + (hd ? " hd" : ""));
 
             // client.mainLoad: textures and brightness (setBrightness adds a random jitter)
-            Rasteriser.unpackTextures(new Js5GlTextureProvider(a[9], a[26], a[8], 20, !Preferences.highDetailTextures));
+            clearCaches();
+            Js5GlTextureProvider textureProvider = new Js5GlTextureProvider(a[9], a[26], a[8], 20, !Preferences.highDetailTextures);
+            Rasteriser.unpackTextures(textureProvider);
+            if (hd) textureProvider.setCapacity(200);
             seedMathRandom(530L);
-            Rasteriser.setBrightness(0.8F);
+            Rasteriser.setBrightness(hd && Preferences.highDetailLighting ? 0.7F : 0.8F);
 
             // LoginManager.setupLoadingScreenRegion / loadRegion / rebuildMap, SD only, no NPCs
             SceneGraph.centralZoneX = zoneX;
@@ -314,6 +401,8 @@ public class SceneOracle {
             LoginManager.regionBitPacked = new int[4];
             LoginManager.mapFilesBuffer = new byte[4][];
             LoginManager.locationMapFilesBuffer = new byte[4][];
+            LoginManager.underWaterMapFilesBuffer = new byte[4][];
+            LoginManager.underWaterLocationsMapFilesBuffer = new byte[4][];
             int r = 0;
             for (int rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
                 for (int ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
@@ -324,24 +413,59 @@ public class SceneOracle {
                     LoginManager.locationMapFilesBuffer[r] = l == -1 ? null : a[5].fetchFile(l, zeroKey, 0);
                     byte[] md = LoginManager.mapFilesBuffer[r], ld = LoginManager.locationMapFilesBuffer[r];
                     out.println("region " + rx + "_" + ry + " m=" + (md == null ? -1 : md.length) + " l=" + (ld == null ? -1 : ld.length));
+                    if (hd) {
+                        int um = a[5].getGroupId(JagString.parse("um" + rx + "_" + ry));
+                        int ul = a[5].getGroupId(JagString.parse("ul" + rx + "_" + ry));
+                        LoginManager.underWaterMapFilesBuffer[r] = um == -1 ? null : a[5].fetchFile(um, 0);
+                        LoginManager.underWaterLocationsMapFilesBuffer[r] = ul == -1 ? null : a[5].fetchFile(ul, 0);
+                        byte[] umd = LoginManager.underWaterMapFilesBuffer[r], uld = LoginManager.underWaterLocationsMapFilesBuffer[r];
+                        out.println("underwater " + rx + "_" + ry + " m=" + (umd == null ? -1 : umd.length) + " l=" + (uld == null ? -1 : uld.length));
+                    }
                     r++;
                 }
             }
 
             SceneGraph.hueJitter = 0;
             SceneGraph.lightnessJitter = 0;
+            boolean underwater = false;
+            if (hd && Preferences.highWaterDetail) {
+                for (int i = 0; i < 4; i++) {
+                    if (LoginManager.underWaterLocationsMapFilesBuffer[i] != null || LoginManager.underWaterMapFilesBuffer[i] != null) underwater = true;
+                }
+            }
             seedMathRandom(530L);
-            SceneGraph.init(25, false);
+            SceneGraph.init(hd ? GlobalConfig.TILE_DISTANCE : 25, underwater);
             for (int i = 0; i < 4; i++) PathFinder.collisionMaps[i].clear();
             for (int i = 0; i < 4; i++) for (int x = 0; x < 104; x++) for (int y = 0; y < 104; y++) SceneGraph.renderFlags[i][x][y] = 0;
+            if (hd) {
+                ShadowManager.shadowMapImage.clear();
+                for (int i = 0; i < 13; i++) for (int j = 0; j < 13; j++) ShadowManager.shadows[i][j].outputToSprite = true;
+                LightingManager.clearLightGrid();
+                FogManager.setDefaultChunksAtmosphere();
+            }
             SceneGraph.load(false);
             LoginManager.readStaticTerrain(false);
+            // the light follows the local player, which stands on PLAYERS[0]
+            if (hd) FogManager.setLightPosition(PLAYERS[0][2] >> 3, PLAYERS[0][1] >> 3);
             LoginManager.readStaticLocs(false);
             out.println("loaded heights=" + hash3(SceneGraph.surfaceTileHeights) + " flags=" + hash3(SceneGraph.renderFlags)
                     + " overlays=" + hash3(SceneGraph.tileOverlays) + " underlays=" + hash3(SceneGraph.tileUnderlays));
             SceneGraph.buildScene(PathFinder.collisionMaps, false);
+            if (hd) LightingManager.buildLightGrid();
             SceneGraph.setBaseLevel(SceneGraph.allLevelsAreVisible() ? 0 : SceneGraph.firstVisibleLevel);
             SceneGraph.unload();
+            if (underwater) {
+                SceneGraph.setUnderwater(true);
+                SceneGraph.load(true);
+                LoginManager.readStaticTerrain(true);
+                LoginManager.readStaticLocs(true);
+                SceneGraph.buildScene(PathFinder.collisionMaps, true);
+                SceneGraph.unload();
+                SceneGraph.setUnderwater(false);
+            }
+            if (hd) {
+                for (int x = 0; x < 13; x++) for (int y = 0; y < 13; y++) ShadowManager.shadows[x][y].buildShadowMesh(SceneGraph.tileHeights[0], x * 8, y * 8);
+            }
             long col = FNV0;
             for (CollisionMap cm : PathFinder.collisionMaps) for (int[] row : cm.flags) for (int v : row) col = fnv(col, v);
             out.println("built firstVisibleLevel=" + SceneGraph.firstVisibleLevel + " heights=" + hash3(SceneGraph.surfaceTileHeights)
@@ -456,9 +580,6 @@ public class SceneOracle {
                 int[] view = VIEWS[v];
                 int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
                 int camZ = SceneGraph.getTileHeight(0, camX, camY) - view[2];
-                SoftwareRaster.setClip(0, 0, W, H);
-                Rasteriser.prepare();
-                SoftwareRaster.fillRect(0, 0, W, H, 0);
                 // ScriptRunner.renderGameScene: entities are added to the scene for one frame
                 ScriptRunner.clearTileEntityCounts();
                 ScriptRunner.addPlayersToScene(true);
@@ -469,12 +590,41 @@ public class SceneOracle {
                 Protocol.sceneDelta = 3;
                 ScriptRunner.updateSceneProjectiles();
                 ScriptRunner.updateSceneSpotAnims();
-                SceneGraph.setPlainTile(camX, camZ, camY, view[3], view[4], null, ScriptRunner.roofGroupMaxHeight, ScriptRunner.roofGroupMinX,
-                        ScriptRunner.roofGroupMaxX, ScriptRunner.roofGroupMaxZ, ScriptRunner.roofGroupMinZ, 1, (byte) 1, camX >> 7, camY >> 7);
+                if (hd) {
+                    ScriptRunner.calculateViewportBounds(W, 0, H, 0, true);
+                    int left = ScriptRunner.viewportLeft, top = ScriptRunner.viewportTop;
+                    int width = ScriptRunner.viewportWidth, height = ScriptRunner.viewportHeight;
+                    GlRaster.setClip(left, top, left + width, top + height);
+                    GlRenderer.setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float) view[3] * 0.17578125F,
+                            (float) view[4] * 0.17578125F, ScriptRunner.viewportZoom, ScriptRunner.viewportZoom);
+                    GlRenderer.restoreLighting();
+                    GlRenderer.setDepthTestEnabled(true);
+                    GlRenderer.setFogEnabled(true);
+                    int fog = FogManager.updateAtmosphere(Protocol.sceneDelta, PlayerList.self.movementQueueY[0] >> 3, Preferences.brightness,
+                            PlayerList.self.movementQueueX[0] >> 3);
+                    LightingManager.updateAllLightAnimations(client.loop, !Preferences.flickeringEffectsOn);
+                    GlRenderer.clearColorAndDepthBuffers(fog);
+                    MaterialManager.setCameraTransform(view[3], camY, camZ, camX, view[4]);
+                    GlRenderer.animationClock = client.loop;
+                    SceneGraph.setPlainTile(camX, camZ, camY, view[3], view[4], null, ScriptRunner.roofGroupMaxHeight, ScriptRunner.roofGroupMinX,
+                            ScriptRunner.roofGroupMaxX, ScriptRunner.roofGroupMaxZ, ScriptRunner.roofGroupMinZ, 1, (byte) 1, camX >> 7, camY >> 7);
+                    LightingManager.resetActiveLights();
+                    MaterialManager.setCameraTransform(0, 0, 0, 0, 0);
+                    ScriptRunner.clearSceneScenery();
+                    readPixels(pixels);
+                } else {
+                    SoftwareRaster.setClip(0, 0, W, H);
+                    Rasteriser.prepare();
+                    SoftwareRaster.fillRect(0, 0, W, H, 0);
+                    SceneGraph.setPlainTile(camX, camZ, camY, view[3], view[4], null, ScriptRunner.roofGroupMaxHeight, ScriptRunner.roofGroupMinX,
+                            ScriptRunner.roofGroupMaxX, ScriptRunner.roofGroupMaxZ, ScriptRunner.roofGroupMinZ, 1, (byte) 1, camX >> 7, camY >> 7);
+                    ScriptRunner.clearSceneScenery();
+                }
+                textureProvider.resetAnimatedTextures(Protocol.sceneDelta);
                 long h = FNV0;
                 for (int p : pixels) h = fnv(h, p);
                 out.println("view " + v + " cam=" + camX + "," + camY + "," + camZ + " pitch=" + view[3] + " yaw=" + view[4] + " pixels=" + h);
-                if (images != null) writePpm(new File(images, name + "-view" + v + ".ppm"), pixels);
+                if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + name + "-view" + v + ".ppm"), pixels);
             }
         }
         out.close();

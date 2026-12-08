@@ -130,7 +130,12 @@ endif()
 # Phase 3/7: an SD scene (Lumbridge, regions 50-51 x 50-51) built and drawn by the software renderer
 # against the Java client (local only; golden from tools/java-oracle/scene-golden.sh).
 add_executable(test_scene tests/unit/test_scene.cpp)
-target_link_libraries(test_scene PRIVATE rt4_game)
+target_link_libraries(test_scene PRIVATE rt4_game SDL2::SDL2)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/scene530.txt)
   add_test(NAME scene530 COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/scene530.txt)
+endif()
+# The same scene drawn by GlRenderer into an offscreen framebuffer. Its golden only holds for the GL
+# driver that wrote it: regenerate it after a driver change.
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/scene530-hd.txt)
+  add_test(NAME scene530-hd COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/scene530-hd.txt --hd)
 endif()
