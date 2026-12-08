@@ -1,4 +1,4 @@
-// rt4/GlVertexBufferObject.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/GlVertexBufferObject.java -> C++11. Hand-ported.
 #include "rt4/GlVertexBufferObject.h"
 
 #include "rt4/GlCleaner.h"
@@ -38,6 +38,12 @@ void GlVertexBufferObject::updateArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer>
     if (buffer->limit() <= this->size) {
         jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glBindBuffer(34962, this->id);
+        // Not in Java: orphan the store (same size, no data) before rewriting it. Every animated
+        // model is drawn through one stream VBO that is rewritten for each model. Without the
+        // orphan, the NVIDIA driver here sometimes let the rewrite reach a draw still in flight
+        // (game530-hd: some black dragon faces came out in the fog colour, depending on timing).
+        // The new store holds exactly what Java's buffer holds after the sub-data call.
+        gl->glBufferData(34962, (jlong)this->size, nullptr, this->stream ? 35040 : 35044);
         gl->glBufferSubData(34962, (jlong)0, (jlong)buffer->limit(), jvm::Ref<jext::java_nio_Buffer>(buffer));
     } else {
         this->setArrayBuffer(buffer);

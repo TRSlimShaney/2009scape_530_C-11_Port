@@ -97,7 +97,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | GlSprite | yes | 19/19 | yes |  |  |
 | GlTexture | yes | 8/8 | yes |  |  |
 | GlTile | yes | 8/8 | yes |  |  |
-| GlVertexBufferObject | yes | 9/9 | yes |  |  |
+| GlVertexBufferObject | yes | 9/9 | yes | yes |  |
 | GlobalConfig | yes | 3/3 | yes |  |  |
 | GlobalJsonConfig | yes | 3/3 | yes |  |  |
 | GoSubFrame | yes | 2/2 | yes |  |  |
@@ -521,16 +521,18 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   lines are added with `Chat.add`. Each view runs `client.mainUpdate`'s component triggers
   (`processSubInterface`, then the high, medium and low hook queues), which is how the chat's
   on-message script writes the lines. Players and NPCs carry overhead chat (every colour and
-  effect), hitmarks and health bars. SD and HD match Java in the release build.
-  - Open: in the Debug build, game530-hd fails about half the time, always on the same frame
-    (lumbridge-low view 3, the first resizable frame of the low-detail pass), always with the same
-    wrong image. Some faces of the black dragon come out in the flat fog colour. It depends on speed:
-    tracing to stderr makes the release build fail too, and buffered tracing makes Debug fail every
-    time. With buffered tracing, the texture binds and every VBO upload (contents hashed) are identical
-    in a passing release run and a failing Debug run. So the CPU side matches, and the suspect is GPU
-    state or client-side array memory. Not yet checked: models drawn from client arrays (no VBO).
-    A scratchpad script for that trace, `trmodel.py`, was written but not run.
-- **Next:** find the cause of the Debug HD flake above; then the mini menu.
+  effect), hitmarks and health bars. SD and HD match Java in both builds.
+  - Fixed: in the Debug build, game530-hd used to fail on most runs on lumbridge-low view 3, with
+    some faces of the black dragon in the flat fog colour (0xC8C0A8). Every animated model is drawn
+    through one stream VBO (here 871) that `GlVertexBufferObject.updateArrayBuffer` rewrites with
+    `glBufferSubData` for each model. A `glFinish` before those rewrites, or after the dragon's
+    draw alone, made the failure go away. So a rewrite was reaching the dragon's draw while that
+    draw was still in flight. The GL spec forbids that, and the driver did it anyway, depending on
+    timing. No draw in the scene uses client-side arrays. `updateArrayBuffer` now orphans the store
+    (`glBufferData` with the same size and no data) before the sub-data call. The buffer then holds
+    exactly what Java's holds. `GlVertexBufferObject` is Hand-ported for that one call. Java
+    issues the same calls, so the Java client could hit the same driver race.
+- **Next:** the mini menu.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
