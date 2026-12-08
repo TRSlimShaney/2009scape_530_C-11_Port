@@ -1,4 +1,4 @@
-// rt4/ReflectionCheck.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/ReflectionCheck.java -> C++11. Hand-ported.
 #include "rt4/ReflectionCheck.h"
 
 #include "rt4/Buffer.h"
@@ -28,6 +28,9 @@ ReflectionCheck::~ReflectionCheck() {
 
 // client!t.a (Lclient!i;II)V
 void ReflectionCheck::loop(jvm::Ref<Packet> out) {
+    // Protocol.loop calls this every cycle. Checks are queued only by push, which needs Java
+    // reflection and is not ported, so the queue stays empty and there is nothing to answer.
+    if (queue->head() == nullptr) return;
     RT4_NOT_PORTED("ReflectionCheck.loop(Packet)");
     /* Java:
     {

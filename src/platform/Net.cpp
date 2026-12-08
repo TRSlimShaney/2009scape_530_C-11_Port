@@ -103,20 +103,30 @@ jvm::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, jint
     return jvm::Ref<java_net_Socket>(s);
 }
 
+jvm::Ref<java_net_Socket> java_net_Socket::fromStreams(jvm::Ref<java_io_InputStream> in, jvm::Ref<java_io_OutputStream> out) {
+    java_net_Socket* s = new java_net_Socket();
+    s->in_ = in;
+    s->out_ = out;
+    return jvm::Ref<java_net_Socket>(s);
+}
+
 java_net_Socket::~java_net_Socket() { close(); }
 
 void java_net_Socket::setSoTimeout(jint millis) { timeoutMs_ = millis; }
 
 void java_net_Socket::setTcpNoDelay(jboolean on) {
+    if (fd_ == -1) return;
     int v = on ? 1 : 0;
     setsockopt((decltype(socket(0, 0, 0)))fd_, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&v), sizeof(v));
 }
 
 jvm::Ref<java_io_InputStream> java_net_Socket::getInputStream() {
+    if (in_ != nullptr) return in_;
     return jvm::Ref<java_io_InputStream>(new SocketInputStream(jvm::Ref<java_net_Socket>(this)));
 }
 
 jvm::Ref<java_io_OutputStream> java_net_Socket::getOutputStream() {
+    if (out_ != nullptr) return out_;
     return jvm::Ref<java_io_OutputStream>(new SocketOutputStream(jvm::Ref<java_net_Socket>(this)));
 }
 

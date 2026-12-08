@@ -17,6 +17,8 @@
 // minimap built as SceneGraph.checkPlaneChange builds it and the compass, at 765x503.
 // After the views it puts the mouse on probe points: the mini menu entries that picking and the
 // components add, the hover tooltip, and the menu opened by a click (plain and styled) are checked.
+// Then, in the Lumbridge pass, the server packets of tests/data/protocol530.txt (written by
+// protocol-stream.py) arrive over an in-memory socket and Protocol.loop reads them, cycle by cycle.
 // With an image directory it also writes each view as [hd-]<pass>-view<N>.ppm. Math.random() is reseeded
 // (through its java.util.Random) right before the scene is built, after every rt4 class has been
 // initialised, so both clients draw the same random numbers from there on.
@@ -29,6 +31,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.lang.reflect.Constructor;
 import java.util.*;
 import java.util.zip.CRC32;
 
@@ -84,6 +88,7 @@ public class SceneOracle {
     }
 
     static final long FNV0 = 0xcbf29ce484222325L;
+    static File cacheDir;
 
     static long fnv(long h, long v) {
         for (int i = 0; i < 8; i++) {
@@ -466,6 +471,11 @@ public class SceneOracle {
     // One client cycle of the game screen: client.mainUpdate's component triggers (the chat's
     // on-message script among them), then LoginManager's in-game draw up to the menu
     static void drawFrame(int iface, int yaw, int pitch, boolean hd) {
+        updateFrame(iface, yaw, pitch);
+        renderFrame(hd);
+    }
+
+    static void updateFrame(int iface, int yaw, int pitch) {
         client.loop += 3;
         Protocol.sceneDelta = 3;
         Camera.yawTarget = yaw;
@@ -473,7 +483,11 @@ public class SceneOracle {
         InterfaceList.processSubInterface(0, 0, 0, GameShell.canvasWidth, iface, 0, GameShell.canvasHeight);
         InterfaceList.transmitTimer++;
         runHookRequests();
-        InterfaceList.updateAnimations(iface);
+    }
+
+    // LoginManager.processInterface's draw, up to the menu
+    static void renderFrame(boolean hd) {
+        InterfaceList.updateAnimations(InterfaceList.topLevelInterface);
         ScriptRunner.forceRedrawAllRectangles();
         for (int i = 0; i < InterfaceList.rectangles; i++) {
             if (InterfaceList.rectangleDirty[i]) InterfaceList.rectangleRedraw[i] = true;
@@ -496,6 +510,220 @@ public class SceneOracle {
         Cs1ScriptRunner.renderTopLevelInterface();
         if (hd) GlRaster.resetClipRegion();
         else SoftwareRaster.resetClip();
+    }
+
+    // ---- Protocol: server packets read by Protocol.loop over an in-memory socket ----
+
+    // the bytes the server has sent so far; reads take what has arrived
+    static final class ServerStream extends InputStream {
+        byte[] data = new byte[0];
+        int pos = 0;
+
+        void append(byte[] b) {
+            byte[] n = Arrays.copyOf(data, data.length + b.length);
+            System.arraycopy(b, 0, n, data.length, b.length);
+            data = n;
+        }
+
+        @Override public int read() { return pos < data.length ? data[pos++] & 0xFF : -1; }
+
+        @Override public int read(byte[] b, int off, int len) {
+            if (pos >= data.length) return -1;
+            int n = Math.min(len, data.length - pos);
+            System.arraycopy(data, pos, b, off, n);
+            pos += n;
+            return n;
+        }
+
+        @Override public int available() { return data.length - pos; }
+    }
+
+    // a socket whose input is a ServerStream (BufferedSocket only takes its streams)
+    static final class StreamSocket extends java.net.Socket {
+        final ServerStream in;
+        StreamSocket(ServerStream in) { this.in = in; }
+        @Override public InputStream getInputStream() { return in; }
+        @Override public OutputStream getOutputStream() { return new ByteArrayOutputStream(); }
+        @Override public void setSoTimeout(int timeout) { }
+        @Override public void setTcpNoDelay(boolean on) { }
+    }
+
+    static Field socketField(String name) throws Exception {
+        Field f = BufferedSocket.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
+    }
+
+    static long strHash(JagString s) {
+        if (s == null) return -1L;
+        long h = FNV0;
+        for (int i = 0; i < s.length(); i++) h = fnv(h, s.charAt(i));
+        return h;
+    }
+
+    static String str(JagString s) { return s == null ? "null" : s.toString(); }
+
+    static int count(rt4.LinkedList list) {
+        int n = 0;
+        for (Node node = list.head(); node != null; node = list.next()) n++;
+        return n;
+    }
+
+    static String inv(int id) {
+        StringBuilder b = new StringBuilder();
+        for (int slot = 0; slot < 28; slot++) {
+            int type = Inv.getItemType(id, slot);
+            if (type != -1) b.append(" ").append(slot).append(":").append(type).append("x").append(Inv.getItemCount(id, slot));
+        }
+        return b.toString();
+    }
+
+    static void printProtocolState() {
+        long varp = FNV0, varc = FNV0, varcstr = FNV0, stats = FNV0;
+        for (int v : VarpDomain.varp) varp = fnv(varp, v);
+        for (int v : VarcDomain.varcs) varc = fnv(varc, v);
+        for (JagString v : VarcDomain.varcstrs) varcstr = fnv(varcstr, strHash(v));
+        for (int i = 0; i < 25; i++) {
+            stats = fnv(stats, PlayerSkillXpTable.experience[i]);
+            stats = fnv(stats, PlayerSkillXpTable.boostedLevels[i]);
+            stats = fnv(stats, PlayerSkillXpTable.baseLevels[i]);
+        }
+        out.println("  vars varp=" + varp + " varc=" + varc + " varcstr=" + varcstr + " stats=" + stats + " run=" + Player.runEnergy
+                + " weight=" + Player.weight + " reboot=" + Player.rebootTimer + " verify=" + Protocol.verifyId);
+        StringBuilder chat = new StringBuilder("  chat size=" + Chat.size + " filters=" + Chat.publicFilter + "," + Chat.privateFilter + "," + Chat.tradeFilter);
+        for (int i = 0; i < 3; i++) chat.append(" [").append(Chat.types[i]).append("|").append(str(Chat.names[i])).append("|").append(str(Chat.messages[i])).append("]");
+        out.println(chat);
+        out.println("  inv 93" + inv(93) + " 94" + inv(94));
+        StringBuilder ui = new StringBuilder("  ui top=" + InterfaceList.topLevelInterface + " walk=" + str(MiniMenu.walkText) + " opt2=" + str(Player.options[1])
+                + " minimap=" + MiniMap.state);
+        MapMarker marker = MiniMap.hintMapMarkers[0];
+        ui.append(" hint=").append(marker == null ? "none" : marker.type + "," + marker.actorTargetId + "," + marker.arrowSpriteId + "," + marker.playerModelId);
+        for (int k = 1; k <= 5; k++) {
+            Component c = InterfaceList.getComponent(241 << 16 | k);
+            ui.append(" 241:").append(k).append("=").append(c.hidden).append(",").append(c.modelType).append(":").append(c.modelId).append(",").append(c.modelSeqId)
+                    .append(",").append(c.x).append(",").append(c.y).append(",").append(Integer.toHexString(c.color)).append(",").append(c.modelZoom).append(",").append(str(c.text));
+        }
+        out.println(ui);
+        out.println("  camera type=" + Camera.cameraType + " yaw=" + (int) Camera.yawTarget + " pitch=" + (int) Camera.pitchTarget + " shake="
+                + Camera.customCameraActive[1] + "," + Camera.cameraJitter[1]);
+        StringBuilder social = new StringBuilder("  social state=" + FriendsList.state + " friends=" + FriendsList.size);
+        for (int i = 0; i < FriendsList.size; i++) social.append(" ").append(str(FriendsList.usernames[i])).append("/").append(FriendsList.worlds[i]).append("/").append(FriendsList.ranks[i]).append("/").append(FriendsList.sameGame[i]);
+        social.append(" ignores=").append(IgnoreList.size);
+        for (int i = 0; i < IgnoreList.size; i++) social.append(" ").append(str(IgnoreList.usernames[i]));
+        social.append(" clan=").append(str(ClanChat.name)).append("/").append(str(ClanChat.owner)).append("/").append(ClanChat.size);
+        for (int i = 0; i < ClanChat.size; i++) social.append(" ").append(str(ClanChat.members[i].username)).append("/").append(ClanChat.members[i].world).append("/").append(ClanChat.members[i].rank);
+        social.append(" ge0=").append(StockMarketManager.offers[0] != null);
+        out.println(social);
+        StringBuilder world = new StringBuilder("  world proj=" + count(SceneGraph.projectiles) + " spot=" + count(SceneGraph.spotanims) + " locreq=" + count(ChangeLocRequest.queue));
+        for (int x = 16; x < 24; x++) {
+            for (int y = 16; y < 24; y++) {
+                rt4.LinkedList stack = SceneGraph.objStacks[Player.plane][x][y];
+                if (stack == null) continue;
+                world.append(" obj@").append(x).append(",").append(y);
+                for (Node node = stack.head(); node != null; node = stack.next()) world.append(":").append(((ObjStackNode) node).value.type).append("x").append(((ObjStackNode) node).value.amount);
+            }
+        }
+        world.append(" npc1=").append(NpcList.npcs[1].seqId).append(" npc2=").append(NpcList.npcs[2].spotAnimId).append(" p1=").append(PlayerList.players[1].spotAnimId)
+                .append(" self=").append(PlayerList.self.movementQueueX[0]).append(",").append(PlayerList.self.movementQueueY[0]).append(",").append(Player.plane);
+        out.println(world);
+    }
+
+    // The server's packets from tests/data/protocol530.txt (tools/java-oracle/protocol-stream.py), one cycle
+    // at a time: each cycle's packets arrive, Protocol.loop reads and applies them (and sends the
+    // client's own packets), then the screen is drawn
+    static void runProtocol(boolean hd, File images, int[] pixels) throws Exception {
+        File streamFile = new File(cacheDir.getAbsoluteFile().getParentFile().getParentFile(), "tests/data/protocol530.txt");
+        List<String> lines = Files.readAllLines(streamFile.toPath(), StandardCharsets.ISO_8859_1);
+        setUpFrame(548);
+        ServerStream stream = new ServerStream();
+        Protocol.socket = new BufferedSocket(new StreamSocket(stream), null);
+        // a writer thread that never runs: BufferedSocket.write only queues the bytes
+        Constructor<PrivilegedRequest> request = PrivilegedRequest.class.getDeclaredConstructor();
+        request.setAccessible(true);
+        PrivilegedRequest writer = request.newInstance();
+        socketField("thread").set(Protocol.socket, writer);
+        Field ring = socketField("buffer"), readPointer = socketField("readPointer"), writePointer = socketField("writePointer");
+        Field leapMillis = MonotonicClock.class.getDeclaredField("leapMillis");
+        leapMillis.setAccessible(true);
+        Protocol.inboundBuffer.setKey(new int[]{61, 72, 83, 94});
+        Protocol.inboundBuffer.offset = 0;
+        Protocol.opcode = -1;
+        Protocol.outboundBuffer.offset = 0;
+        MouseRecorder.instance = new MouseRecorder();
+        // the sound effects mixer as client.mainLoad sets it up, without an audio device
+        AudioChannel.sampleRate = 22050;
+        client.soundStream = new MixerPcmStream();
+        client.resampler = new PcmResampler(GlobalConfig.AUDIO_SAMPLE_RATE, AudioChannel.sampleRate);
+        client.gameState = 30;
+        int c = -1;
+        String label = null;
+        ByteArrayOutputStream pending = new ByteArrayOutputStream();
+        for (int li = 0; li <= lines.size(); li++) {
+            String line = li < lines.size() ? lines.get(li) : "cycle";
+            if (line.startsWith("#")) continue;
+            String[] parts = line.split(" ");
+            if (parts[0].equals("packet")) {
+                int opcode = Integer.parseInt(parts[1]);
+                byte[] payload = parts.length > 2 ? hex(parts[2]) : new byte[0];
+                int length = Protocol.PACKET_LENGTHS[opcode];
+                pending.write(opcode);
+                if (length == -1) pending.write(payload.length);
+                else if (length == -2) {
+                    pending.write(payload.length >> 8);
+                    pending.write(payload.length);
+                } else if (length != payload.length) out.println("  packet " + opcode + " has " + payload.length + " bytes, the client reads " + length);
+                pending.write(payload);
+                continue;
+            }
+            if (c >= 0) {
+                // the cycle so far is complete: deliver it, run Protocol.loop and draw
+                stream.append(pending.toByteArray());
+                int before = stream.available();
+                String result = "ok";
+                // a second passes between cycles, whatever the clients' speed: the 500 ms that
+                // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
+                leapMillis.setLong(null, leapMillis.getLong(null) + 1000L);
+                try {
+                    client.loop++;
+                    Protocol.loop();
+                } catch (Throwable t) {
+                    result = t.getClass().getSimpleName();
+                }
+                int read = before - stream.available();
+                StringBuilder sent = new StringBuilder();
+                byte[] buf = (byte[]) ring.get(Protocol.socket);
+                int rp = readPointer.getInt(Protocol.socket), wp = writePointer.getInt(Protocol.socket);
+                if (buf != null) for (; rp != wp; rp = (rp + 1) % 5000) sent.append(String.format("%02x", buf[rp] & 0xFF));
+                readPointer.setInt(Protocol.socket, wp);
+                try {
+                    renderFrame(hd);
+                } catch (Throwable t) {
+                    result += "/" + t.getClass().getSimpleName();
+                }
+                long h = hashPixels(hd, pixels);
+                // one cycle (20 ms) of the mixed sound effects
+                int[] samples = new int[441];
+                client.soundStream.read(samples, 0, samples.length);
+                long audio = FNV0;
+                for (int v : samples) audio = fnv(audio, v);
+                out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio
+                        + " pixels=" + h);
+                printProtocolState();
+                if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
+            }
+            c++;
+            label = parts.length > 1 ? parts[1] : "end";
+            pending.reset();
+        }
+        writer.status = 2;  // failed, so closing the socket does not wait for it
+        Protocol.socket = null;
+        client.gameState = 10;
+    }
+
+    static byte[] hex(String s) {
+        byte[] b = new byte[s.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
+        return b;
     }
 
     static long hashPixels(boolean hd, int[] pixels) {
@@ -643,10 +871,12 @@ public class SceneOracle {
             MiniMenu.itemTargetMode = 0;
             MiniMenu.isTargeting = false;
         }
+        if (name.equals("lumbridge")) runProtocol(hd, images, pixels);
     }
 
     public static void main(String[] args) throws Exception {
         File dir = new File(args[0]);
+        cacheDir = dir;
         out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(new FileOutputStream(args[1]), StandardCharsets.UTF_8)));
         boolean hd = false;
         File images = null;

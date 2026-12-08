@@ -25,7 +25,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Buffer | yes | 66/66 | yes | yes |  |
 | BufferedFile | yes | 11/11 | yes | yes |  |
 | BufferedImageFrameBuffer | yes | 5/5 | yes |  |  |
-| BufferedSocket | yes | 11/11 | yes |  |  |
+| BufferedSocket | yes | 11/11 | yes | yes |  |
 | ByteArray | yes | 5/5 | yes | yes |  |
 | ByteArrayNode | yes | 2/2 | yes |  |  |
 | ByteArrayNodeSecondary | yes | 2/2 | yes |  |  |
@@ -56,7 +56,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | CursorTypeList | yes | 8/8 | yes |  |  |
 | DateUtil | yes | 4/4 | yes |  |  |
 | DeadClass | yes | 3/3 | yes |  |  |
-| DelayedStateChange | yes | 36/36 | yes |  |  |
+| DelayedStateChange | yes | 36/36 | yes | yes |  |
 | DirectByteArray | yes | 4/4 | yes | yes |  |
 | DisplayMode | yes | 9/9 | yes |  |  |
 | Entity | yes | 5/5 | yes |  |  |
@@ -223,7 +223,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | PrivilegedRequest | yes | 2/2 | yes |  |  |
 | ProjAnim | yes | 8/8 | yes |  |  |
 | ProjAnimNode | yes | 2/2 | yes |  |  |
-| Protocol | yes | 30/30 | yes |  |  |
+| Protocol | yes | 30/30 | yes | partly |  |
 | QuickChatCatType | yes | 8/8 | yes |  |  |
 | QuickChatCatTypeList | yes | 5/5 | yes |  |  |
 | QuickChatCommandDecoder | yes | 1/1 | yes |  |  |
@@ -235,7 +235,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | RawModel | yes | 42/42 | yes |  |  |
 | ReferenceNode | yes | 2/2 | yes |  |  |
 | ReferenceNodeFactory | yes | 4/4 | yes |  |  |
-| ReflectionCheck | yes | 4/7 | yes |  |  |
+| ReflectionCheck | yes | 4/7 | yes | loop (empty queue) |  |
 | RidgedNoiseGenerator | yes | 6/6 | yes |  |  |
 | RidgedNoiseTexture | yes | 4/4 | yes |  |  |
 | SceneGraph | yes | 81/81 | yes |  |  |
@@ -268,7 +268,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | Sound | yes | 2/2 | yes |  |  |
 | SoundBank | yes | 6/6 | yes | sound530 |  |
 | SoundPcmStream | yes | 49/49 | yes |  |  |
-| SoundPlayer | yes | 7/7 | yes |  |  |
+| SoundPlayer | yes | 7/7 | yes | yes |  |
 | SpecularMaterialRenderer | yes | 8/8 | yes |  |  |
 | SpotAnim | yes | 7/7 | yes |  |  |
 | SpotAnimNode | yes | 2/2 | yes |  |  |
@@ -553,8 +553,35 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   are reset after each probe. The outbound cipher is keyed with a fixed seed. This fork turns ISAAC
   off (`GlobalConfig.USE_ISAAC`), so the opcodes go out in plain text. 248 actions match in SD
   (464 lines) and HD (452 lines).
-- **Next:** a protocol oracle that feeds synthesized server packets (player and NPC info,
-  IF_OPENSUB, UPDATE_INV, map rebuild) through `Protocol.readPacket` in both clients.
+- Protocol oracle (game530, game530-hd, Lumbridge pass, after the menu probes):
+  `tools/java-oracle/protocol-stream.py` writes `tests/data/protocol530.txt`, 10 cycles of server
+  packets (61 packets). Both oracles frame each packet with its opcode and size (from
+  `Protocol.PACKET_LENGTHS`; a fixed-size mismatch is reported). They feed the bytes to a
+  `BufferedSocket` over an in-memory socket: Java subclasses `Socket`, and C++ uses the new
+  `java_net_Socket::fromStreams`. Each cycle runs `Protocol.loop` and draws the frame. It checks
+  the bytes read and left over, what the client sent (the preferences packet and the IF verify
+  packets; `BufferedSocket`'s writer thread is a dummy request that never runs, so the oracle
+  takes the bytes from its ring), the mixed sound effects (the mixer and resampler set up as
+  `client.mainLoad` does), the pixels, and a state digest: varps, varcs, stats, run energy,
+  weight, reboot timer, chat, inventories 93 and 94, the top-level interface, walk text, player
+  options, minimap state, hint arrow, interface 241's components, camera, friends, ignores,
+  clan, GE offers, projectiles, spot anims, loc changes, object stacks, NPC and player
+  animations, and the local player's tile. The packets covered are varps, varbits, varcs, game
+  messages (with a trade request), stats, run energy and weight, chat filters, IF_SETTEXT1/2/3,
+  an NPC chat dialogue opened in the chatbox with heads, animations, colour, hide, position,
+  angle and rotation, partial and full inventory updates, interface settings, SET_INTERACTION,
+  walk text, DELETE_INVENTORY, an enclosed zone update (object add/count, loc add/delete,
+  projectile, spot anim), NPC animation, entity spot anims, hint arrow, camera shake, angle and
+  reset, minimap state, reboot timer, GE offers, friends, ignores, clan join and update,
+  RESET_ANIMS, FORCE_VARP_REFRESH, IF_CLOSESUB, zone-follows plus OBJ_DEL, a local teleport, and
+  IF_OPENSUB to the resizable frame. `DelayedStateChange` holds a CLIENT_SETVARC back for
+  500 ms of `MonotonicClock` time, so the oracles add a second to `MonotonicClock.leapMillis`
+  before each cycle. Without that, how many cycles the delay spans depends on each client's
+  speed. `ReflectionCheck.loop` is Hand-ported for its empty-queue case. Its `push` needs Java
+  reflection and is not ported, so the queue is always empty. SD (556 lines) and HD (540
+  lines) match Java in Release and Debug.
+- **Next:** protocol oracle slice 2: PLAYER_INFO and NPC_INFO (movement, appearance and
+  update masks), then REBUILD_NORMAL and the map reload it starts.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

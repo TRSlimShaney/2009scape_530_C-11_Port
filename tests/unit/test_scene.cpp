@@ -6,7 +6,8 @@
 //
 // --game draws the scene through the game frame interfaces (548, 746) with the minimap and compass,
 // as the client's in-game loop does (goldens game530.txt, game530-hd.txt), then the mini menu at
-// probe points (entries, tooltip, the open menu in both styles).
+// probe points (entries, tooltip, the open menu in both styles, each entry's action), then the
+// server packets of tests/data/protocol530.txt read by Protocol.loop over an in-memory socket.
 // --hd draws with GlRenderer into an offscreen framebuffer instead (golden scene530-hd.txt, which
 // only holds for the GL driver that wrote it).
 //
@@ -112,6 +113,28 @@
 #include "rt4/MsiTypeList.h"
 #include "rt4/ParamTypeList.h"
 #include "rt4/StructTypeList.h"
+#include "rt4/AudioChannel.h"
+#include "rt4/BufferedSocket.h"
+#include "rt4/ChangeLocRequest.h"
+#include "rt4/ClanChat.h"
+#include "rt4/ClanMember.h"
+#include "rt4/FriendsList.h"
+#include "rt4/IgnoreList.h"
+#include "rt4/Inv.h"
+#include "rt4/MapMarker.h"
+#include "rt4/MixerPcmStream.h"
+#include "rt4/MonotonicClock.h"
+#include "rt4/MouseRecorder.h"
+#include "rt4/ObjStack.h"
+#include "rt4/ObjStackNode.h"
+#include "rt4/PcmResampler.h"
+#include "rt4/PlayerSkillXpTable.h"
+#include "rt4/PrivilegedRequest.h"
+#include "rt4/SignLink.h"
+#include "rt4/StockMarketManager.h"
+#include "rt4/VarcDomain.h"
+#include "rt4/VarpDomain.h"
+#include "platform/Net.h"
 
 namespace rt4 { void clinitAll(); }
 
@@ -574,7 +597,15 @@ void setUpFrame(jint iface) {
 
 // SceneOracle.drawFrame: one client cycle of the game screen (client.mainUpdate's component
 // triggers, then LoginManager's in-game draw up to the menu)
+void updateFrame(jint iface, jint yaw, jint pitch);
+void renderFrame(bool hd);
+
 void drawFrame(jint iface, jint yaw, jint pitch, bool hd) {
+    updateFrame(iface, yaw, pitch);
+    renderFrame(hd);
+}
+
+void updateFrame(jint iface, jint yaw, jint pitch) {
     client::loop += 3;
     Protocol::sceneDelta = 3;
     Camera::yawTarget = yaw;
@@ -582,7 +613,11 @@ void drawFrame(jint iface, jint yaw, jint pitch, bool hd) {
     InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
     InterfaceList::transmitTimer++;
     runHookRequests();
-    InterfaceList::updateAnimations(iface);
+}
+
+// LoginManager.processInterface's draw, up to the menu
+void renderFrame(bool hd) {
+    InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
     ScriptRunner::forceRedrawAllRectangles();
     for (jint i = 0; i < InterfaceList::rectangles; i++) {
         if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
@@ -615,6 +650,232 @@ uint64_t hashPixels(bool hd, JArray<jint>& pixels) {
     uint64_t h = FNV0;
     for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
     return h;
+}
+
+// ---- Protocol: server packets read by Protocol.loop over an in-memory socket ----
+
+// the bytes the server has sent so far; reads take what has arrived
+struct ServerStream : public jext::java_io_InputStream {
+    std::vector<jbyte> data;
+    size_t pos = 0;
+
+    void append(const std::vector<jbyte>& b) { data.insert(data.end(), b.begin(), b.end()); }
+
+    jint read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
+
+    jint read(const JArray<jbyte>& b, jint off, jint len) override {
+        if (pos >= data.size()) return -1;
+        jint n = (jint)std::min((size_t)len, data.size() - pos);
+        for (jint i = 0; i < n; i++) b[off + i] = data[pos + i];
+        pos += n;
+        return n;
+    }
+
+    jint available() override { return (jint)(data.size() - pos); }
+};
+
+struct NullOutput : public jext::java_io_OutputStream {
+    void write(jint) override {}
+};
+
+int64_t strHash(const Ref<JagString>& s) {
+    if (s == nullptr) return -1LL;
+    uint64_t h = FNV0;
+    for (jint i = 0; i < s->length(); i++) h = fnv(h, s->charAt(i));
+    return (int64_t)h;
+}
+
+jint countList(const Ref<LinkedList>& list) {
+    jint n = 0;
+    for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
+    return n;
+}
+
+std::string inv(jint id) {
+    std::string b;
+    for (jint slot = 0; slot < 28; slot++) {
+        jint type = Inv::getItemType(id, slot);
+        if (type != -1) b += " " + std::to_string(slot) + ":" + std::to_string(type) + "x" + std::to_string(Inv::getItemCount(id, slot));
+    }
+    return b;
+}
+
+std::string sll(uint64_t h) { return std::to_string((long long)h); }
+std::string sbool(bool b) { return b ? "true" : "false"; }
+
+void printProtocolState() {
+    uint64_t varp = FNV0, varc = FNV0, varcstr = FNV0, stats = FNV0;
+    for (jint i = 0; i < VarpDomain::varp.length(); i++) varp = fnv(varp, VarpDomain::varp[i]);
+    for (jint i = 0; i < VarcDomain::varcs.length(); i++) varc = fnv(varc, VarcDomain::varcs[i]);
+    for (jint i = 0; i < VarcDomain::varcstrs.length(); i++) varcstr = fnv(varcstr, strHash(VarcDomain::varcstrs[i]));
+    for (jint i = 0; i < 25; i++) {
+        stats = fnv(stats, PlayerSkillXpTable::experience[i]);
+        stats = fnv(stats, PlayerSkillXpTable::boostedLevels[i]);
+        stats = fnv(stats, PlayerSkillXpTable::baseLevels[i]);
+    }
+    check("  vars varp=" + sll(varp) + " varc=" + sll(varc) + " varcstr=" + sll(varcstr) + " stats=" + sll(stats) + " run=" + std::to_string(Player::runEnergy)
+          + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(Protocol::verifyId));
+    std::string chat = "  chat size=" + std::to_string(Chat::size) + " filters=" + std::to_string(Chat::publicFilter) + "," + std::to_string(Chat::privateFilter)
+                       + "," + std::to_string(Chat::tradeFilter);
+    for (jint i = 0; i < 3; i++) chat += " [" + std::to_string(Chat::types[i]) + "|" + jstr(Chat::names[i]) + "|" + jstr(Chat::messages[i]) + "]";
+    check(chat);
+    check("  inv 93" + inv(93) + " 94" + inv(94));
+    std::string ui = "  ui top=" + std::to_string(InterfaceList::topLevelInterface) + " walk=" + jstr(MiniMenu::walkText) + " opt2=" + jstr(Player::options[1])
+                     + " minimap=" + std::to_string(MiniMap::state);
+    Ref<MapMarker> marker = MiniMap::hintMapMarkers[0];
+    ui += " hint=" + (marker == nullptr ? std::string("none") : std::to_string(marker->type) + "," + std::to_string(marker->actorTargetId) + ","
+                                                                    + std::to_string(marker->arrowSpriteId) + "," + std::to_string(marker->playerModelId));
+    for (jint k = 1; k <= 5; k++) {
+        Ref<Component> c = InterfaceList::getComponent(241 << 16 | k);
+        char color[16];
+        std::snprintf(color, sizeof color, "%x", (unsigned)c->color);
+        ui += " 241:" + std::to_string(k) + "=" + sbool(c->hidden) + "," + std::to_string(c->modelType) + ":" + std::to_string(c->modelId) + ","
+              + std::to_string(c->modelSeqId) + "," + std::to_string(c->x) + "," + std::to_string(c->y) + "," + color + "," + std::to_string(c->modelZoom)
+              + "," + jstr(c->text);
+    }
+    check(ui);
+    check("  camera type=" + std::to_string(Camera::cameraType) + " yaw=" + std::to_string((jint)Camera::yawTarget) + " pitch="
+          + std::to_string((jint)Camera::pitchTarget) + " shake=" + sbool(Camera::customCameraActive[1]) + "," + std::to_string(Camera::cameraJitter[1]));
+    std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::size);
+    for (jint i = 0; i < FriendsList::size; i++)
+        social += " " + jstr(FriendsList::usernames[i]) + "/" + std::to_string(FriendsList::worlds[i]) + "/" + std::to_string(FriendsList::ranks[i]) + "/"
+                  + sbool(FriendsList::sameGame[i]);
+    social += " ignores=" + std::to_string(IgnoreList::size);
+    for (jint i = 0; i < IgnoreList::size; i++) social += " " + jstr(IgnoreList::usernames[i]);
+    social += " clan=" + jstr(ClanChat::name) + "/" + jstr(ClanChat::owner) + "/" + std::to_string(ClanChat::size);
+    for (jint i = 0; i < ClanChat::size; i++)
+        social += " " + jstr(ClanChat::members[i]->username) + "/" + std::to_string(ClanChat::members[i]->world) + "/" + std::to_string((jint)ClanChat::members[i]->rank);
+    social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
+    check(social);
+    std::string world = "  world proj=" + std::to_string(countList(SceneGraph::projectiles)) + " spot=" + std::to_string(countList(SceneGraph::spotanims))
+                        + " locreq=" + std::to_string(countList(ChangeLocRequest::queue));
+    for (jint x = 16; x < 24; x++) {
+        for (jint y = 16; y < 24; y++) {
+            Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
+            if (stack == nullptr) continue;
+            world += " obj@" + std::to_string(x) + "," + std::to_string(y);
+            for (Ref<ObjStackNode> node = jvm::jcast<ObjStackNode>(stack->head()); node != nullptr; node = jvm::jcast<ObjStackNode>(stack->next()))
+                world += ":" + std::to_string(node->value->type) + "x" + std::to_string(node->value->amount);
+        }
+    }
+    world += " npc1=" + std::to_string(NpcList::npcs[1]->seqId) + " npc2=" + std::to_string(NpcList::npcs[2]->spotAnimId) + " p1="
+             + std::to_string(PlayerList::players[1]->spotAnimId) + " self=" + std::to_string(PlayerList::self->movementQueueX[0]) + ","
+             + std::to_string(PlayerList::self->movementQueueY[0]) + "," + std::to_string(Player::plane);
+    check(world);
+}
+
+std::vector<jbyte> hexBytes(const std::string& s) {
+    std::vector<jbyte> b(s.size() / 2);
+    for (size_t i = 0; i < b.size(); i++) b[i] = (jbyte)std::stoi(s.substr(i * 2, 2), nullptr, 16);
+    return b;
+}
+
+// SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
+// (tools/java-oracle/protocol-stream.py), one cycle at a time: each cycle's packets arrive,
+// Protocol.loop reads and applies them (and sends the client's own packets), then the screen is drawn
+void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
+    std::vector<std::string> lines;
+    {
+        std::ifstream in(dir + "/../../tests/data/protocol530.txt");
+        if (!in) throw std::runtime_error("tests/data/protocol530.txt not found next to " + dir);
+        std::string line;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            lines.push_back(line);
+        }
+    }
+    setUpFrame(548);
+    Ref<ServerStream> stream = jnew<ServerStream>();
+    Protocol::socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
+    // a writer thread that never runs: BufferedSocket.write only queues the bytes
+    Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
+    Protocol::socket->thread = writer;
+    Protocol::inboundBuffer->setKey(JArray<jint>{61, 72, 83, 94});
+    Protocol::inboundBuffer->offset = 0;
+    Protocol::opcode = -1;
+    Protocol::outboundBuffer->offset = 0;
+    MouseRecorder::instance = jnew<MouseRecorder>();
+    // the sound effects mixer as client.mainLoad sets it up, without an audio device
+    AudioChannel::sampleRate = 22050;
+    client::soundStream = jnew<MixerPcmStream>();
+    client::resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
+    client::gameState = 30;
+    int c = -1;
+    std::string label;
+    std::vector<jbyte> pending;
+    for (size_t li = 0; li <= lines.size(); li++) {
+        std::string line = li < lines.size() ? lines[li] : "cycle";
+        if (!line.empty() && line[0] == '#') continue;
+        std::vector<std::string> parts;
+        for (size_t start = 0;;) {
+            size_t sp = line.find(' ', start);
+            parts.push_back(line.substr(start, sp - start));
+            if (sp == std::string::npos) break;
+            start = sp + 1;
+        }
+        if (parts[0] == "packet") {
+            jint opcode = std::stoi(parts[1]);
+            std::vector<jbyte> payload = parts.size() > 2 ? hexBytes(parts[2]) : std::vector<jbyte>();
+            jint length = Protocol::PACKET_LENGTHS[opcode];
+            jint n = (jint)payload.size();
+            pending.push_back((jbyte)opcode);
+            if (length == -1) pending.push_back((jbyte)n);
+            else if (length == -2) {
+                pending.push_back((jbyte)(n >> 8));
+                pending.push_back((jbyte)n);
+            } else if (length != n) check("  packet " + std::to_string(opcode) + " has " + std::to_string(n) + " bytes, the client reads " + std::to_string(length));
+            pending.insert(pending.end(), payload.begin(), payload.end());
+            continue;
+        }
+        if (c >= 0) {
+            // the cycle so far is complete: deliver it, run Protocol.loop and draw
+            stream->append(pending);
+            jint before = stream->available();
+            std::string result = "ok";
+            // a second passes between cycles, whatever the clients' speed: the 500 ms that
+            // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
+            MonotonicClock::leapMillis += 1000;
+            try {
+                client::loop++;
+                Protocol::loop();
+            } catch (const jvm::Throwable& t) {
+                result = t.getClassName();
+            }
+            jint read = before - stream->available();
+            std::string sent;
+            JArray<jbyte> buf = Protocol::socket->buffer;
+            jint rp = Protocol::socket->readPointer, wp = Protocol::socket->writePointer;
+            if (buf != nullptr) {
+                for (; rp != wp; rp = (rp + 1) % 5000) {
+                    char hex[3];
+                    std::snprintf(hex, sizeof hex, "%02x", buf[rp] & 0xFF);
+                    sent += hex;
+                }
+            }
+            Protocol::socket->readPointer = wp;
+            try {
+                renderFrame(hd);
+            } catch (const jvm::Throwable& t) {
+                result += "/" + std::string(t.getClassName());
+            }
+            uint64_t h = hashPixels(hd, pixels);
+            // one cycle (20 ms) of the mixed sound effects
+            JArray<jint> samples(441);
+            client::soundStream->read(samples, 0, samples.length());
+            uint64_t audio = FNV0;
+            for (jint i = 0; i < samples.length(); i++) audio = fnv(audio, samples[i]);
+            check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
+                  + " sent=" + sent + " audio=" + sll(audio) + " pixels=" + sll(h));
+            printProtocolState();
+            if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
+        }
+        c++;
+        label = parts.size() > 1 ? parts[1] : "end";
+        pending.clear();
+    }
+    writer->status = 2;  // failed, so closing the socket does not wait for it
+    Protocol::socket = nullptr;
+    client::gameState = 10;
 }
 
 // SceneOracle.runGame
@@ -761,6 +1022,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
         MiniMenu::itemTargetMode = 0;
         MiniMenu::isTargeting = false;
     }
+    if (name == "lumbridge") runProtocol(hd, images, pixels);
 }
 
 int run(int argc, char** argv) {

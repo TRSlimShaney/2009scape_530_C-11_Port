@@ -13,6 +13,9 @@ class java_net_Socket : public virtual jvm::JObject {
 public:
     // new Socket(InetAddress.getByName(host), port): resolves and connects, or throws IOException.
     static jvm::Ref<java_net_Socket> connect(const jvm::String& host, jint port);
+    // A socket that is not connected anywhere and reads and writes the given streams. Java code can
+    // subclass Socket to do this; the oracle tests use it to feed the client a server's packets.
+    static jvm::Ref<java_net_Socket> fromStreams(jvm::Ref<java_io_InputStream> in, jvm::Ref<java_io_OutputStream> out);
     virtual ~java_net_Socket();
 
     void setSoTimeout(jint millis);
@@ -31,6 +34,8 @@ private:
     intptr_t fd_;
     jint timeoutMs_;
     std::atomic<bool> closed_;
+    jvm::Ref<java_io_InputStream> in_;     // fromStreams only
+    jvm::Ref<java_io_OutputStream> out_;
 };
 
 } // namespace jext
