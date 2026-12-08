@@ -5,7 +5,7 @@
 #define RT4_GEN_JAVAEXTERNALS_H
 
 #include "jvm/jvm.h"
-#include "platform/jext.h"  // provided: com.jogamp.opengl.GL2, java.applet.Applet, java.awt.Canvas, java.awt.Color, java.awt.Component, java.awt.Container, java.awt.Dimension, java.awt.Font, java.awt.FontMetrics, java.awt.Frame, java.awt.Graphics, java.awt.Insets, java.awt.Point, java.awt.Rectangle, java.awt.Window, java.awt.event.FocusEvent, java.awt.event.FocusListener, java.awt.event.KeyEvent, java.awt.event.KeyListener, java.awt.event.MouseEvent, java.awt.event.MouseListener, java.awt.event.MouseMotionListener, java.awt.event.MouseWheelEvent, java.awt.event.MouseWheelListener, java.awt.event.WindowEvent, java.awt.event.WindowListener, java.io.InputStream, java.io.OutputStream, java.lang.Runnable, java.lang.Thread, java.math.BigInteger, java.net.Socket, java.nio.Buffer, java.nio.ByteBuffer, java.nio.ByteOrder, java.nio.FloatBuffer, java.nio.IntBuffer, java.util.Calendar, java.util.Date, java.util.GregorianCalendar, java.util.TimeZone, java.util.zip.CRC32
+#include "platform/jext.h"  // provided: com.jogamp.opengl.GL2, com.jogamp.opengl.GLContext, com.jogamp.opengl.GLDrawable, java.applet.Applet, java.awt.Canvas, java.awt.Color, java.awt.Component, java.awt.Container, java.awt.Dimension, java.awt.Font, java.awt.FontMetrics, java.awt.Frame, java.awt.Graphics, java.awt.Insets, java.awt.Point, java.awt.Rectangle, java.awt.Window, java.awt.event.FocusEvent, java.awt.event.FocusListener, java.awt.event.KeyEvent, java.awt.event.KeyListener, java.awt.event.MouseEvent, java.awt.event.MouseListener, java.awt.event.MouseMotionListener, java.awt.event.MouseWheelEvent, java.awt.event.MouseWheelListener, java.awt.event.WindowEvent, java.awt.event.WindowListener, java.io.InputStream, java.io.OutputStream, java.lang.Runnable, java.lang.Thread, java.math.BigInteger, java.net.Socket, java.nio.Buffer, java.nio.ByteBuffer, java.nio.ByteOrder, java.nio.FloatBuffer, java.nio.IntBuffer, java.util.Calendar, java.util.Date, java.util.GregorianCalendar, java.util.TimeZone, java.util.zip.CRC32
 
 namespace jext {
 
@@ -14,8 +14,6 @@ class com_jogamp_nativewindow_awt_AWTGraphicsConfiguration : public virtual jvm:
 class com_jogamp_nativewindow_awt_JAWTWindow : public virtual jvm::JObject {};  // com.jogamp.nativewindow.awt.JAWTWindow
 class com_jogamp_opengl_GL2GL3 : public virtual jvm::JObject {};  // com.jogamp.opengl.GL2GL3
 class com_jogamp_opengl_GLCapabilities : public virtual jvm::JObject {};  // com.jogamp.opengl.GLCapabilities
-class com_jogamp_opengl_GLContext : public virtual jvm::JObject {};  // com.jogamp.opengl.GLContext
-class com_jogamp_opengl_GLDrawable : public virtual jvm::JObject {};  // com.jogamp.opengl.GLDrawable
 class com_jogamp_opengl_GLDrawableFactory : public virtual jvm::JObject {};  // com.jogamp.opengl.GLDrawableFactory
 class com_jogamp_opengl_GLProfile : public virtual jvm::JObject {};  // com.jogamp.opengl.GLProfile
 class java_applet_AppletContext : public virtual jvm::JObject {};  // java.applet.AppletContext

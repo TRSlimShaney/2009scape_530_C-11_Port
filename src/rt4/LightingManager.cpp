@@ -1,10 +1,10 @@
 // rt4/LightingManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LightingManager.h"
-#include "rt4/LightMesh.h"
 
 #include "rt4/FogManager.h"
 #include "rt4/GlRenderer.h"
 #include "rt4/Light.h"
+#include "rt4/LightMesh.h"
 #include "rt4/MaterialManager.h"
 #include "rt4/Preferences.h"
 #include "rt4/Tile.h"

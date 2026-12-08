@@ -17,6 +17,7 @@
 #include "jvm/jdk.h"
 #include "platform/Net.h"
 #include "platform/jgl.h"
+#include "platform/jogl.h"
 
 namespace platform { struct WindowState; }
 

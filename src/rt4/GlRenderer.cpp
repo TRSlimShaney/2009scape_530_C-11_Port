@@ -1,7 +1,8 @@
-// rt4/GlRenderer.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/GlRenderer.java -> C++11. Hand-ported.
 #include "rt4/GlRenderer.h"
 
 #include <cmath>
+#include <vector>
 
 #include "rt4/FogManager.h"
 #include "rt4/GameShell.h"
@@ -147,16 +148,11 @@ void GlRenderer::setDepthBias(jfloat distance, jfloat bias) {
 
 // client!tf.d ()V
 void GlRenderer::swapBuffers() {
-    RT4_NOT_PORTED("GlRenderer.swapBuffers()");
-    /* Java:
-    {
-        try {
-            drawable.swapBuffers();
-            readPixels();
-        } catch (Exception ex) {
-        }
+    try {
+        GlRenderer::drawable->swapBuffers();
+        GlRenderer::readPixels();
+    } catch (const jvm::Exception&) {
     }
-    */
 }
 
 void GlRenderer::initializePixelBuffer(jint width, jint height) {
@@ -292,31 +288,21 @@ void GlRenderer::draw() {
 
 // client!tf.a (Ljava/awt/Canvas;)V
 void GlRenderer::createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas) {
-    RT4_NOT_PORTED("GlRenderer.createAndDestroyContext(Canvas)");
-    /* Java:
-    {
-        try {
-            if (!canvas.isDisplayable()) {
-                return;
-            }
-            GLProfile profile = GLProfile.getDefault();
-
-            GLCapabilities glCaps = new GLCapabilities(profile);
-            AWTGraphicsConfiguration config = AWTGraphicsConfiguration.create(canvas.getGraphicsConfiguration(), glCaps, glCaps);
-            JAWTWindow jawtWindow = NewtFactoryAWT.getNativeWindow(canvas, config);
-            GLDrawableFactory glDrawableFactory = GLDrawableFactory.getFactory(profile);
-            GLDrawable glDrawable = glDrawableFactory.createGLDrawable(jawtWindow);
-
-            glDrawable.setRealized(true);
-            GLContext glContext = glDrawable.createContext(null);
-            glContext.makeCurrent();
-            glContext.release();
-            glContext.destroy();
-            glDrawable.setRealized(false);
-        } catch (Throwable ex) {
+    // JOGL: GLProfile.getDefault(), GLCapabilities, AWTGraphicsConfiguration, NewtFactoryAWT and the
+    // drawable factory collapse into GLDrawable::create (platform/jogl.h).
+    try {
+        if (!canvas->isDisplayable()) {
+            return;
         }
+        jvm::Ref<jext::com_jogamp_opengl_GLDrawable> glDrawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, 0);
+        glDrawable->setRealized(true);
+        jvm::Ref<jext::com_jogamp_opengl_GLContext> glContext = glDrawable->createContext(nullptr);
+        glContext->makeCurrent();
+        glContext->release();
+        glContext->destroy();
+        glDrawable->setRealized(false);
+    } catch (const jvm::Throwable&) {
     }
-    */
 }
 
 // client!tf.i ()V
@@ -364,90 +350,100 @@ jfloat GlRenderer::getDepthBias() {
 
 // client!tf.m ()I
 jint GlRenderer::checkContext() {
-    RT4_NOT_PORTED("GlRenderer.checkContext()");
-    /* Java:
+    jint result = 0;
+    GlRenderer::vendor = GlRenderer::gl->glGetString(7936);
+    GlRenderer::renderer = GlRenderer::gl->glGetString(7937);
+    jvm::String vendor = jvm::toLowerCase(GlRenderer::vendor);
+    if (vendor.find("microsoft") != jvm::String::npos) {
+        result = 1;
+    }
+    if (vendor.find("brian paul") != jvm::String::npos || vendor.find("mesa") != jvm::String::npos) {
+        result |= 0x1;
+    }
+    jvm::String version = GlRenderer::gl->glGetString(7938);
+    // version.split("[. ]"): Java drops trailing empty strings
+    std::vector<jvm::String> versionParts;
     {
-        int result = 0;
-        vendor = gl.glGetString(GL2.GL_VENDOR);
-        renderer = gl.glGetString(GL2.GL_RENDERER);
-        String vendor = GlRenderer.vendor.toLowerCase();
-        if (vendor.contains("microsoft")) {
-            result = 1;
-        }
-        if (vendor.contains("brian paul") || vendor.contains("mesa")) {
-            result |= 0x1;
-        }
-        String version = gl.glGetString(GL2.GL_VERSION);
-        String[] versionParts = version.split("[. ]");
-        if (versionParts.length >= 2) {
-            try {
-                int major = Integer.parseInt(versionParts[0]);
-                int minor = Integer.parseInt(versionParts[1]);
-                GlRenderer.version = major * 10 + minor;
-            } catch (NumberFormatException ex) {
-                result |= 0x4;
+        jvm::String part;
+        for (size_t i = 0; i <= version.size(); i++) {
+            if (i == version.size() || version[i] == '.' || version[i] == ' ') {
+                versionParts.push_back(part);
+                part.clear();
+            } else {
+                part += version[i];
             }
-        } else {
+        }
+        while (!versionParts.empty() && versionParts.back().empty()) {
+            versionParts.pop_back();
+        }
+    }
+    if (versionParts.size() >= 2) {
+        try {
+            jint major = jvm::parseInt(versionParts[0]);
+            jint minor = jvm::parseInt(versionParts[1]);
+            GlRenderer::version = major * 10 + minor;
+        } catch (const jvm::NumberFormatException&) {
             result |= 0x4;
         }
-        if (GlRenderer.version < 12) {
-            result |= 0x2;
-        }
-        if (!gl.isExtensionAvailable("GL_ARB_multitexture")) {
-            result |= 0x8;
-        }
-        if (!gl.isExtensionAvailable("GL_ARB_texture_env_combine")) {
-            result |= 0x20;
-        }
-        int[] data = new int[1];
-        gl.glGetIntegerv(GL2.GL_MAX_TEXTURE_UNITS, data, 0);
-        maxTextureUnits = data[0];
-        gl.glGetIntegerv(GL2.GL_MAX_TEXTURE_COORDS, data, 0);
-        maxTextureCoords = data[0];
-        gl.glGetIntegerv(GL2.GL_MAX_TEXTURE_IMAGE_UNITS, data, 0);
-        maxTextureImageUnits = data[0];
-        if (maxTextureUnits < 2 || maxTextureCoords < 2 || maxTextureImageUnits < 2) {
-            result |= 0x10;
-        }
-        if (result != 0) {
-            return result;
-        }
-        bigEndian = ByteOrder.nativeOrder() == ByteOrder.BIG_ENDIAN;
-        arbVboSupported = gl.isExtensionAvailable("GL_ARB_vertex_buffer_object");
-        arbMultisampleSupported = gl.isExtensionAvailable("GL_ARB_multisample");
-        arbTextureCubeMapSupported = gl.isExtensionAvailable("GL_ARB_texture_cube_map");
-        arbVertexProgramSupported = gl.isExtensionAvailable("GL_ARB_vertex_program");
-        extTexture3dSupported = gl.isExtensionAvailable("GL_EXT_texture3D");
-        JagString renderer = toJagString(GlRenderer.renderer).toLowerCase();
-        if (renderer.indexOf(RADEON) != -1) {
-            int v = 0;
-            JagString[] rendererParts = renderer.replaceSlashWithSpace().split(32);
-            for (int i = 0; i < rendererParts.length; i++) {
-                JagString part = rendererParts[i];
-                if (part.length() >= 4 && part.substring(4, 0).isInt()) {
-                    v = part.substring(4, 0).parseInt();
-                    break;
-                }
-            }
-            if (v >= 7000 && v <= 7999) {
-                arbVboSupported = false;
-            }
-            if (v >= 7000 && v <= 9250) {
-                extTexture3dSupported = false;
-            }
-            GlModel.arbVboSupported = arbVboSupported;
-        }
-        if (arbVboSupported) {
-            try {
-                int[] temp = new int[1];
-                gl.glGenBuffers(1, temp, 0);
-            } catch (Throwable ex) {
-                return -4;
-            }
-        }
-        return 0;
+    } else {
+        result |= 0x4;
     }
-    */
+    if (GlRenderer::version < 12) {
+        result |= 0x2;
+    }
+    if (!GlRenderer::gl->isExtensionAvailable("GL_ARB_multitexture")) {
+        result |= 0x8;
+    }
+    if (!GlRenderer::gl->isExtensionAvailable("GL_ARB_texture_env_combine")) {
+        result |= 0x20;
+    }
+    jvm::JArray<jint> data(1);
+    GlRenderer::gl->glGetIntegerv(34018, data, 0);
+    GlRenderer::maxTextureUnits = data[0];
+    GlRenderer::gl->glGetIntegerv(34929, data, 0);
+    GlRenderer::maxTextureCoords = data[0];
+    GlRenderer::gl->glGetIntegerv(34930, data, 0);
+    GlRenderer::maxTextureImageUnits = data[0];
+    if (GlRenderer::maxTextureUnits < 2 || GlRenderer::maxTextureCoords < 2 || GlRenderer::maxTextureImageUnits < 2) {
+        result |= 0x10;
+    }
+    if (result != 0) {
+        return result;
+    }
+    GlRenderer::bigEndian = jext::java_nio_ByteOrder::nativeOrder().get() == jext::java_nio_ByteOrder::bigEndian().get();
+    GlRenderer::arbVboSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_vertex_buffer_object");
+    GlRenderer::arbMultisampleSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_multisample");
+    GlRenderer::arbTextureCubeMapSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_texture_cube_map");
+    GlRenderer::arbVertexProgramSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_vertex_program");
+    GlRenderer::extTexture3dSupported = GlRenderer::gl->isExtensionAvailable("GL_EXT_texture3D");
+    jvm::Ref<JagString> renderer = GlRenderer::toJagString(GlRenderer::renderer)->toLowerCase();
+    if (renderer->indexOf(GlRenderer::RADEON) != -1) {
+        jint v = 0;
+        jvm::JArray<jvm::Ref<JagString> > rendererParts = renderer->replaceSlashWithSpace()->split(32);
+        for (jint i = 0; i < rendererParts.length(); i++) {
+            jvm::Ref<JagString> part = rendererParts[i];
+            if (part->length() >= 4 && part->substring(4, 0)->isInt()) {
+                v = part->substring(4, 0)->parseInt();
+                break;
+            }
+        }
+        if (v >= 7000 && v <= 7999) {
+            GlRenderer::arbVboSupported = false;
+        }
+        if (v >= 7000 && v <= 9250) {
+            GlRenderer::extTexture3dSupported = false;
+        }
+        GlModel::arbVboSupported = GlRenderer::arbVboSupported;
+    }
+    if (GlRenderer::arbVboSupported) {
+        try {
+            jvm::JArray<jint> temp(1);
+            GlRenderer::gl->glGenBuffers(1, temp, 0);
+        } catch (const jvm::Throwable&) {
+            return -4;
+        }
+    }
+    return 0;
 }
 
 // client!tf.n ()V
@@ -457,50 +453,40 @@ void GlRenderer::clearDepthBuffer() {
 
 // client!tf.o ()V
 void GlRenderer::quit() {
-    RT4_NOT_PORTED("GlRenderer.quit()");
-    /* Java:
-    {
-        if (gl != null) {
-            try {
-                MaterialManager.quit(); // MaterialManager
-            } catch (Throwable ex) {
-            }
+    if (GlRenderer::gl != nullptr) {
+        try {
+            MaterialManager::quit();
+        } catch (const jvm::Throwable&) {
         }
-
-        if (window != null) {
-            if (!window.getLock().isLocked()) {
-                window.lockSurface();
-            }
-
-            if (context != null) {
-                GlCleaner.clear(); // GlCleaner
-                try {
-                    if (GLContext.getCurrent() == context) {
-                        context.release();
-                    }
-                } catch (Throwable ex) {
-                }
-                try {
-                    context.destroy();
-                } catch (Throwable ex) {
-                }
-            }
-        }
-
-        if (drawable != null) {
-            try {
-                drawable.setRealized(false);
-            } catch (Throwable ex) {
-            }
-        }
-        window = null;
-        gl = null;
-        context = null;
-        drawable = null;
-        LightingManager.destroy(); // LightingManager
-        enabled = false;
     }
-    */
+    // JAWTWindow.lockSurface/unlockSurface have nothing to lock here.
+    if (GlRenderer::window != nullptr) {
+        if (GlRenderer::context != nullptr) {
+            GlCleaner::clear();
+            try {
+                if (jext::com_jogamp_opengl_GLContext::getCurrent() == GlRenderer::context.get()) {
+                    GlRenderer::context->release();
+                }
+            } catch (const jvm::Throwable&) {
+            }
+            try {
+                GlRenderer::context->destroy();
+            } catch (const jvm::Throwable&) {
+            }
+        }
+    }
+    if (GlRenderer::drawable != nullptr) {
+        try {
+            GlRenderer::drawable->setRealized(false);
+        } catch (const jvm::Throwable&) {
+        }
+    }
+    GlRenderer::window = nullptr;
+    GlRenderer::gl = nullptr;
+    GlRenderer::context = nullptr;
+    GlRenderer::drawable = nullptr;
+    LightingManager::destroy();
+    GlRenderer::enabled = false;
 }
 
 // client!tf.a (FFF)V
@@ -646,84 +632,64 @@ jfloat GlRenderer::getProjectionDistance() {
 
 // client!tf.a (Ljava/awt/Canvas;I)I
 jint GlRenderer::init(jvm::Ref<jext::java_awt_Canvas> canvas, jint numSamples) {
-    RT4_NOT_PORTED("GlRenderer.init(Canvas, int)");
-    /* Java:
-    {
-        try {
-            if (!canvas.isDisplayable()) {
-                return -1;
-            }
-            GLProfile profile = GLProfile.get(GLProfile.GL3bc);
-            GLCapabilities capabilities = new GLCapabilities(profile);
-            if (numSamples > 0) {
-                capabilities.setSampleBuffers(true);
-                capabilities.setNumSamples(numSamples * 4);
-            }
-            GLDrawableFactory factory = GLDrawableFactory.getFactory(profile);
-            AWTGraphicsConfiguration config = AWTGraphicsConfiguration.create(canvas.getGraphicsConfiguration(), capabilities, capabilities);
-            window = NewtFactoryAWT.getNativeWindow(canvas, config);
-            if (!window.getLock().isLocked()) {
-                window.lockSurface();
-            }
-            try {
-                drawable = factory.createGLDrawable(window);
-                drawable.setRealized(true);
-            } finally {
-                window.unlockSurface();
-            }
-            int swapBuffersAttempts = 0;
-            int result;
-            while (true) {
-                context = drawable.createContext(null);
-                try {
-                    result = context.makeCurrent();
-                    if (result != 0) {
-                        break;
-                    }
-                } catch (Exception ex) {
-                }
-                if (swapBuffersAttempts++ > 5) {
-                    return -2;
-                }
-                ThreadUtils.sleep(1000L);
-            }
-            if (window.getLock().isLocked()) {
-                window.unlockSurface();
-            }
-            gl = GLContext.getCurrentGL().getGL2();
-            gl.glLineWidth((float) GameShell.canvasScale);
-            enabled = true;
-            canvasWidth = canvas.getSize().width;
-            canvasHeight = canvas.getSize().height;
-            result = checkContext();
-            if (result != 0) {
-                quit();
-                return result;
-            }
-            initDefaultTexture();
-            initGlState();
-            gl.glClear(GL2.GL_COLOR_BUFFER_BIT);
-            swapBuffersAttempts = 0;
-            while (true) {
-                try {
-                    drawable.swapBuffers();
-                    break;
-                } catch (Exception ex) {
-                    if (swapBuffersAttempts++ > 5) {
-                        quit();
-                        return -3;
-                    }
-                    ThreadUtils.sleep(100L);
-                }
-            }
-            gl.glClear(GL2.GL_COLOR_BUFFER_BIT);
-            return 0;
-        } catch (Throwable ex) {
-            quit();
-            return -5;
+    // JOGL's GLProfile(GL3bc)/GLCapabilities/AWTGraphicsConfiguration/NewtFactoryAWT/drawable factory
+    // chain is GLDrawable::create (platform/jogl.h); the JAWTWindow has no surface lock to take, so
+    // window is only a marker that a drawable exists.
+    try {
+        if (!canvas->isDisplayable()) {
+            return -1;
         }
+        GlRenderer::window = jnew<jext::com_jogamp_nativewindow_awt_JAWTWindow>();
+        GlRenderer::drawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, numSamples > 0 ? numSamples * 4 : 0);
+        GlRenderer::drawable->setRealized(true);
+        jint swapBuffersAttempts = 0;
+        jint result;
+        while (true) {
+            GlRenderer::context = GlRenderer::drawable->createContext(nullptr);
+            try {
+                result = GlRenderer::context->makeCurrent();
+                if (result != 0) {
+                    break;
+                }
+            } catch (const jvm::Exception&) {
+            }
+            if (swapBuffersAttempts++ > 5) {
+                return -2;
+            }
+            ThreadUtils::sleep(1000LL);
+        }
+        GlRenderer::gl = jext::com_jogamp_opengl_GLContext::getCurrentGL();
+        GlRenderer::gl->glLineWidth((jfloat)GameShell::canvasScale);
+        GlRenderer::enabled = true;
+        GlRenderer::canvasWidth = canvas->getSize()->width;
+        GlRenderer::canvasHeight = canvas->getSize()->height;
+        result = GlRenderer::checkContext();
+        if (result != 0) {
+            GlRenderer::quit();
+            return result;
+        }
+        GlRenderer::initDefaultTexture();
+        GlRenderer::initGlState();
+        GlRenderer::gl->glClear(16384);
+        swapBuffersAttempts = 0;
+        while (true) {
+            try {
+                GlRenderer::drawable->swapBuffers();
+                break;
+            } catch (const jvm::Exception&) {
+                if (swapBuffersAttempts++ > 5) {
+                    GlRenderer::quit();
+                    return -3;
+                }
+                ThreadUtils::sleep(100LL);
+            }
+        }
+        GlRenderer::gl->glClear(16384);
+        return 0;
+    } catch (const jvm::Throwable&) {
+        GlRenderer::quit();
+        return -5;
     }
-    */
 }
 
 // client!tf.a (II)V

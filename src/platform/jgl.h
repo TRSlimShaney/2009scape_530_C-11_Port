@@ -6,6 +6,7 @@
 #ifndef RT4_PLATFORM_JGL_H
 #define RT4_PLATFORM_JGL_H
 
+#include <functional>
 #include "jvm/jvm.h"
 #include "jvm/jdk.h"
 
@@ -16,6 +17,9 @@ public:
     com_jogamp_opengl_GL2();
     // Resolves every entry point through the GL context current on this thread.
     void load();
+    // The canvas's lower-left corner in the window's GL coordinates, added to the window
+    // coordinates of glViewport, glScissor, glReadPixels and glCopyPixels (unset: 0, 0).
+    std::function<void(int32_t&, int32_t&)> origin;
 
     void glActiveTexture(jint a0);
     void glAlphaFunc(jint a0, jfloat a1);

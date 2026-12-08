@@ -1,7 +1,5 @@
 // rt4/UnderwaterMaterialRenderer.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/UnderwaterMaterialRenderer.h"
-#include "rt4/TextureProvider.h"
-#include "rt4/Tile.h"
 
 #include "rt4/ColorUtils.h"
 #include "rt4/GlRenderer.h"
@@ -11,6 +9,8 @@
 #include "rt4/MaterialRenderer.h"
 #include "rt4/Rasteriser.h"
 #include "rt4/SceneGraph.h"
+#include "rt4/TextureProvider.h"
+#include "rt4/Tile.h"
 #include "rt4/WaterMaterialRenderer.h"
 #include "rt4/gen/JavaExternals.h"
 

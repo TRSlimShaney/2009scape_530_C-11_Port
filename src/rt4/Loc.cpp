@@ -95,6 +95,7 @@ Loc::Loc(jint locId, jint shape, jint orientation, jint level, jint tileX, jint 
 }
 
 Loc::~Loc() {
+    Loc::finalize();   // Java ran finalize() when the object became unreachable
 }
 
 // client!al.a (Lclient!pb;BIIIIIII)V

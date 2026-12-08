@@ -28,6 +28,7 @@ BufferedSocket::BufferedSocket(jvm::Ref<jext::java_net_Socket> socket, jvm::Ref<
 }
 
 BufferedSocket::~BufferedSocket() {
+    BufferedSocket::finalize();   // Java ran finalize() when the object became unreachable
 }
 
 // client!ma.run ()V

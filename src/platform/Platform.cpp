@@ -34,6 +34,11 @@ struct WindowState {
     bool dirty = false;
     std::string title = "Jagex";
     bool resizable = true;
+    // A realized GLDrawable owns the window's pixels: the presenter (renderer, texture) is shut down.
+    std::atomic<bool> gl{false};
+    // -Drt4.screenshot while GL owns the window: the next GLDrawable.swapBuffers writes this PNG.
+    std::mutex captureLock;
+    std::string capturePath;
 };
 
 namespace {
@@ -71,18 +76,56 @@ void callOnPlatform(const std::function<void()>& fn) {
     cv.wait(l, [&] { return done; });
 }
 
+// The SD presenter. It prefers SDL's OpenGL driver, so that the window's only kind of context is GL
+// when the HD renderer takes the window over (jogl.h).
+void createRenderer(WindowState* ws) {
+    int gl = -1;
+    for (int i = 0, n = SDL_GetNumRenderDrivers(); i < n; ++i) {
+        SDL_RendererInfo info;
+        if (SDL_GetRenderDriverInfo(i, &info) == 0 && std::strcmp(info.name, "opengl") == 0) gl = i;
+    }
+    ws->renderer = SDL_CreateRenderer(ws->window, gl, SDL_RENDERER_ACCELERATED);
+    if (!ws->renderer && gl >= 0) ws->renderer = SDL_CreateRenderer(ws->window, -1, SDL_RENDERER_ACCELERATED);
+    if (!ws->renderer) ws->renderer = SDL_CreateRenderer(ws->window, -1, SDL_RENDERER_SOFTWARE);
+}
+
+void destroyRenderer(WindowState* ws) {
+    if (ws->texture) SDL_DestroyTexture(ws->texture);
+    if (ws->renderer) SDL_DestroyRenderer(ws->renderer);
+    ws->texture = nullptr;
+    ws->renderer = nullptr;
+    ws->texW = ws->texH = 0;
+}
+
+// The pixel format of a window is fixed when it is created (Windows), so every window is made a GL
+// window up front with the attributes of JOGL's default GLCapabilities: RGBA8, double buffered, a
+// depth buffer.
+void setGlAttributes() {
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+}
+
 void ensureWindow(WindowState* ws) {
     if (ws->window) return;
-    Uint32 flags = SDL_WINDOW_HIDDEN | (ws->resizable ? SDL_WINDOW_RESIZABLE : 0);
+    setGlAttributes();
+    Uint32 flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | (ws->resizable ? SDL_WINDOW_RESIZABLE : 0);
     int w = ws->width > 0 ? ws->width : 765, h = ws->height > 0 ? ws->height : 503;
     ws->window = SDL_CreateWindow(ws->title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
+    if (!ws->window) {
+        std::fprintf(stderr, "platform: no OpenGL window (%s); HD will be unavailable\n", SDL_GetError());
+        flags &= ~(Uint32)SDL_WINDOW_OPENGL;
+        ws->window = SDL_CreateWindow(ws->title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
+    }
     if (!ws->window) {
         std::fprintf(stderr, "platform: SDL_CreateWindow failed: %s\n", SDL_GetError());
         return;
     }
     SDL_SetWindowData(ws->window, "rt4", ws);
-    ws->renderer = SDL_CreateRenderer(ws->window, -1, SDL_RENDERER_ACCELERATED);
-    if (!ws->renderer) ws->renderer = SDL_CreateRenderer(ws->window, -1, SDL_RENDERER_SOFTWARE);
+    createRenderer(ws);
     std::lock_guard<std::mutex> l(ws->lock);
     ws->width = w;
     ws->height = h;
@@ -91,7 +134,9 @@ void ensureWindow(WindowState* ws) {
 }
 
 void presentWindow(WindowState* ws) {
-    if (!ws->window || !ws->renderer) return;
+    if (!ws->window || ws->gl) return;
+    if (!ws->renderer) createRenderer(ws);
+    if (!ws->renderer) return;
     {
         std::lock_guard<std::mutex> l(ws->lock);
         if (!ws->dirty) return;
@@ -497,7 +542,61 @@ bool writePng(const char* path, const uint32_t* px, int w, int h) {
     return true;
 }
 
+// -Drt4.click=x,y@ms[;x,y@ms...]: left clicks at window coordinates, ms after the event loop starts.
+struct TestClick { int x, y; Uint32 at; bool done; };
+
+void testClicks(Uint32 elapsed) {
+    static bool parsed = false;
+    static std::vector<TestClick> clicks;
+    if (!parsed) {
+        parsed = true;
+        std::string spec;
+        if (jvm::getProperty("rt4.click", spec)) {
+            size_t pos = 0;
+            while (pos < spec.size()) {
+                size_t end = spec.find(';', pos);
+                if (end == std::string::npos) end = spec.size();
+                TestClick c = {0, 0, 0, false};
+                if (std::sscanf(spec.substr(pos, end - pos).c_str(), "%d,%d@%u", &c.x, &c.y, &c.at) == 3) clicks.push_back(c);
+                pos = end + 1;
+            }
+        }
+    }
+    for (size_t i = 0; i < clicks.size(); ++i) {
+        TestClick& c = clicks[i];
+        if (c.done || elapsed < c.at) continue;
+        c.done = true;
+        Uint32 id = 0;
+        {
+            std::lock_guard<std::mutex> l(g_windowsLock);
+            if (!g_windows.empty() && g_windows[0]->window) id = SDL_GetWindowID(g_windows[0]->window);
+        }
+        if (!id) continue;
+        SDL_Event e;
+        std::memset(&e, 0, sizeof(e));
+        e.type = SDL_MOUSEMOTION;
+        e.motion.windowID = id;
+        e.motion.x = c.x;
+        e.motion.y = c.y;
+        handleEvent(e);
+        for (int down = 1; down >= 0; --down) {
+            std::memset(&e, 0, sizeof(e));
+            e.type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+            e.button.windowID = id;
+            e.button.button = SDL_BUTTON_LEFT;
+            e.button.state = down ? SDL_PRESSED : SDL_RELEASED;
+            e.button.clicks = 1;
+            e.button.x = c.x;
+            e.button.y = c.y;
+            handleEvent(e);
+        }
+        std::printf("platform: click %d,%d\n", c.x, c.y);
+        std::fflush(stdout);
+    }
+}
+
 void testHooks(Uint32 elapsed) {
+    testClicks(elapsed);
     static bool shot = false;
     std::string path, after, exitAfter;
     if (!shot && jvm::getProperty("rt4.screenshot", path)) {
@@ -507,6 +606,11 @@ void testHooks(Uint32 elapsed) {
             std::lock_guard<std::mutex> l(g_windowsLock);
             if (!g_windows.empty()) {
                 WindowState* ws = g_windows[0];
+                if (ws->gl) {
+                    std::lock_guard<std::mutex> cl(ws->captureLock);
+                    ws->capturePath = path;
+                    return;
+                }
                 std::lock_guard<std::mutex> wl(ws->lock);
                 if (!ws->pixels.empty()) writePng(path.c_str(), ws->pixels.data(), ws->width, ws->height);
                 std::printf("platform: screenshot %s (%dx%d)\n", path.c_str(), ws->width, ws->height);
@@ -895,8 +999,7 @@ java_awt_Window::~java_awt_Window() {
         platform::g_windows.erase(std::remove(platform::g_windows.begin(), platform::g_windows.end(), ws), platform::g_windows.end());
     }
     platform::post([ws]() {
-        if (ws->texture) SDL_DestroyTexture(ws->texture);
-        if (ws->renderer) SDL_DestroyRenderer(ws->renderer);
+        platform::destroyRenderer(ws);
         if (ws->window) SDL_DestroyWindow(ws->window);
         delete ws;
     });
@@ -1090,5 +1193,181 @@ jint java_awt_FontMetrics::charWidth(jint c) const {
 }
 jint java_awt_FontMetrics::getAscent() const { return platform::textAscent(font_->name, font_->style, font_->size); }
 jint java_awt_FontMetrics::getDescent() const { return platform::textDescent(font_->name, font_->style, font_->size); }
+
+// com.jogamp.opengl.GLDrawable / GLContext (platform/jogl.h)
+
+#if defined(_WIN32) && !defined(_WIN64)
+#define JGL_SDL_APIENTRY __stdcall
+#else
+#define JGL_SDL_APIENTRY
+#endif
+
+jvm::Ref<com_jogamp_opengl_GLDrawable> com_jogamp_opengl_GLDrawable::create(const jvm::Ref<java_awt_Canvas>& canvas, jint numSamples) {
+    java_awt_Window* w = nullptr;
+    int ox, oy;
+    if (!canvas || !originOf(canvas.get(), w, ox, oy)) throw jvm::RuntimeException("GLException: the canvas is not in a window");
+    jvm::Ref<com_jogamp_opengl_GLDrawable> d = jvm::jnew<com_jogamp_opengl_GLDrawable>();
+    d->canvas_ = canvas;
+    d->ws_ = w->state();
+    d->samples_ = numSamples;
+    return d;
+}
+
+com_jogamp_opengl_GLDrawable::~com_jogamp_opengl_GLDrawable() {
+    if (realized_) setRealized(false);
+}
+
+void com_jogamp_opengl_GLDrawable::setRealized(jboolean realized) {
+    if (realized == realized_) return;
+    platform::WindowState* ws = ws_;
+    if (realized) {
+        bool ok = false;
+        platform::callOnPlatform([ws, &ok]() {
+            platform::ensureWindow(ws);
+            if (!ws->window || !(SDL_GetWindowFlags(ws->window) & SDL_WINDOW_OPENGL)) return;
+            platform::destroyRenderer(ws);
+            ws->gl = true;
+            ok = true;
+        });
+        if (!ok) throw jvm::RuntimeException("GLException: the window has no OpenGL pixel format");
+        if (samples_ > 0) {
+            static bool warned = false;
+            if (!warned) std::fprintf(stderr, "platform: anti-aliasing (%d samples) is not supported yet; rendering without it\n", samples_);
+            warned = true;
+        }
+    } else {
+        platform::callOnPlatform([ws]() {
+            ws->gl = false;
+            std::lock_guard<std::mutex> l(ws->lock);
+            ws->dirty = true;
+        });
+    }
+    realized_ = realized;
+}
+
+jvm::Ref<com_jogamp_opengl_GLContext> com_jogamp_opengl_GLDrawable::createContext(std::nullptr_t) {
+    return jvm::jnew<com_jogamp_opengl_GLContext>(jvm::Ref<com_jogamp_opengl_GLDrawable>(this));
+}
+
+void com_jogamp_opengl_GLDrawable::swapBuffers() {
+    if (!realized_ || !ws_->window) throw jvm::RuntimeException("GLException: drawable not realized");
+    std::string capture;
+    {
+        std::lock_guard<std::mutex> cl(ws_->captureLock);
+        capture.swap(ws_->capturePath);
+    }
+    if (!capture.empty()) {
+        // the whole window's back buffer, bottom-up, as 0x00RRGGBB rows top-down
+        int w = 0, h = 0;
+        SDL_GL_GetDrawableSize(ws_->window, &w, &h);
+        typedef void (JGL_SDL_APIENTRY* ReadPixels)(int32_t, int32_t, int32_t, int32_t, uint32_t, uint32_t, void*);
+        typedef void (JGL_SDL_APIENTRY* ReadBuffer)(uint32_t);
+        typedef void (JGL_SDL_APIENTRY* PixelStorei)(uint32_t, int32_t);
+        ReadPixels readPixels = (ReadPixels)SDL_GL_GetProcAddress("glReadPixels");
+        ReadBuffer readBuffer = (ReadBuffer)SDL_GL_GetProcAddress("glReadBuffer");
+        PixelStorei pixelStorei = (PixelStorei)SDL_GL_GetProcAddress("glPixelStorei");
+        if (readPixels && readBuffer && pixelStorei && w > 0 && h > 0) {
+            std::vector<uint32_t> px((size_t)w * h), rows((size_t)w * h);
+            readBuffer(0x0405);       // GL_BACK
+            pixelStorei(0x0D05, 4);   // GL_PACK_ALIGNMENT
+            readPixels(0, 0, w, h, 0x80E1, 0x8367, px.data());  // GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV
+            for (int y = 0; y < h; ++y) {
+                for (int x = 0; x < w; ++x) rows[(size_t)y * w + x] = px[(size_t)(h - 1 - y) * w + x] & 0xFFFFFF;
+            }
+            platform::writePng(capture.c_str(), rows.data(), w, h);
+            std::printf("platform: screenshot %s (%dx%d, GL)\n", capture.c_str(), w, h);
+            std::fflush(stdout);
+        }
+    }
+    SDL_GL_SwapWindow(ws_->window);
+}
+
+// GL's window coordinates start at the bottom left; the canvas sits at its AWT location in the window.
+void com_jogamp_opengl_GLDrawable::canvasOrigin(int32_t& x, int32_t& y) const {
+    java_awt_Window* w = nullptr;
+    int ox = 0, oy = 0;
+    x = y = 0;
+    if (!originOf(canvas_.get(), w, ox, oy)) return;
+    int winH;
+    {
+        std::lock_guard<std::mutex> l(ws_->lock);
+        winH = ws_->height;
+    }
+    x = ox;
+    y = winH - (oy + canvas_->getHeight());
+}
+
+namespace {
+thread_local com_jogamp_opengl_GLContext* t_currentContext = nullptr;
+}
+
+constexpr jint com_jogamp_opengl_GLContext::CONTEXT_NOT_CURRENT;
+constexpr jint com_jogamp_opengl_GLContext::CONTEXT_CURRENT;
+constexpr jint com_jogamp_opengl_GLContext::CONTEXT_CURRENT_NEW;
+
+com_jogamp_opengl_GLContext::com_jogamp_opengl_GLContext(const jvm::Ref<com_jogamp_opengl_GLDrawable>& drawable)
+    : drawable_(drawable), native_(nullptr) {}
+
+com_jogamp_opengl_GLContext::~com_jogamp_opengl_GLContext() {
+    destroy();
+}
+
+jint com_jogamp_opengl_GLContext::makeCurrent() {
+    platform::WindowState* ws = drawable_->state();
+    if (!drawable_->isRealized() || !ws->window) return CONTEXT_NOT_CURRENT;
+    jint result = CONTEXT_CURRENT;
+    if (!native_) {
+        // Created on the platform thread (SDL's GL attributes are global state), then released there
+        // so the calling thread can take it.
+        SDL_GLContext ctx = nullptr;
+        platform::callOnPlatform([ws, &ctx]() {
+            // A compatibility context: SDL then asks for a legacy context, which drivers give at
+            // their highest compatibility-profile version (what JOGL's GL3bc/GL2 profile gets).
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, 0);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
+            SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
+            ctx = SDL_GL_CreateContext(ws->window);
+            if (!ctx) std::fprintf(stderr, "platform: SDL_GL_CreateContext failed: %s\n", SDL_GetError());
+            else SDL_GL_MakeCurrent(ws->window, nullptr);
+        });
+        if (!ctx) return CONTEXT_NOT_CURRENT;
+        native_ = ctx;
+        result = CONTEXT_CURRENT_NEW;
+    }
+    if (SDL_GL_MakeCurrent(ws->window, static_cast<SDL_GLContext>(native_)) != 0) {
+        std::fprintf(stderr, "platform: SDL_GL_MakeCurrent failed: %s\n", SDL_GetError());
+        return CONTEXT_NOT_CURRENT;
+    }
+    t_currentContext = this;
+    if (!gl_) {
+        gl_ = jvm::jnew<com_jogamp_opengl_GL2>();
+        gl_->load();
+        com_jogamp_opengl_GLDrawable* d = drawable_.get();
+        gl_->origin = [d](int32_t& x, int32_t& y) { d->canvasOrigin(x, y); };
+    }
+    return result;
+}
+
+void com_jogamp_opengl_GLContext::release() {
+    if (t_currentContext != this) throw jvm::RuntimeException("GLException: context not current on this thread");
+    SDL_GL_MakeCurrent(drawable_->state()->window, nullptr);
+    t_currentContext = nullptr;
+}
+
+void com_jogamp_opengl_GLContext::destroy() {
+    if (!native_) return;
+    if (t_currentContext == this) release();
+    SDL_GL_DeleteContext(static_cast<SDL_GLContext>(native_));
+    native_ = nullptr;
+    if (gl_) gl_->origin = nullptr;
+}
+
+com_jogamp_opengl_GLContext* com_jogamp_opengl_GLContext::getCurrent() { return t_currentContext; }
+
+jvm::Ref<com_jogamp_opengl_GL2> com_jogamp_opengl_GLContext::getCurrentGL() {
+    return t_currentContext ? t_currentContext->gl_ : jvm::Ref<com_jogamp_opengl_GL2>();
+}
 
 } // namespace jext

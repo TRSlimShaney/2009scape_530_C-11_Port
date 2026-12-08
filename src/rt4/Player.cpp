@@ -84,6 +84,7 @@ Player::Player() {
 }
 
 Player::~Player() {
+    Player::finalize();   // Java ran finalize() when the object became unreachable
 }
 
 // client!pa.a (IIILclient!e;)V

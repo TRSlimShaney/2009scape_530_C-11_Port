@@ -3653,7 +3653,15 @@ public class Java2Cpp {
                 b.append(" {\n    (void)u;\n}\n\n");
             }
         }
-        b.append(q).append("::~").append(t.simpleName).append("() {\n}\n\n");
+        // A class that declares finalize() runs it from its destructor: the last Ref dropping is
+        // when Java's collector would have found the object unreachable.
+        boolean finalizes = false;
+        for (MethodInfo m : t.methods) {
+            if (m.javaName.equals("finalize") && m.paramTypes.isEmpty() && !m.isStatic && !m.isAbstract) finalizes = true;
+        }
+        b.append(q).append("::~").append(t.simpleName).append("() {\n");
+        if (finalizes) b.append("    ").append(t.simpleName).append("::finalize();   // Java ran finalize() when the object became unreachable\n");
+        b.append("}\n\n");
 
         for (MethodInfo m : t.methods) {
             if (m.isAbstract) continue;

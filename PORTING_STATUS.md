@@ -92,7 +92,7 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
 | GlModel | yes | 61/61 | yes |  |  |
 | GlModelRecoloring | yes | 2/2 | yes |  |  |
 | GlRaster | yes | 15/15 | yes |  |  |
-| GlRenderer | yes | 40/45 | yes |  |  |
+| GlRenderer | yes | 45/45 | yes |  |  |
 | GlSolidColorTexture | yes | 4/4 | yes |  |  |
 | GlSprite | yes | 19/19 | yes |  |  |
 | GlTexture | yes | 8/8 | yes |  |  |
@@ -416,10 +416,29 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   `IntBuffer` and `FloatBuffer` exist in `jvm/jdk.h`. This translated ~130 HD bodies and the main
   scene draw (`SceneGraph.setShapedTile`, misnamed by the deob), which SD needs as well.
   Java finalizers of the Gl* resource classes run from their destructors.
-- **Next (HD):** context bring-up is still hand-port work: `GlRenderer.init`, `swapBuffers`, `quit`,
-  `createAndDestroyContext`, `checkContext` (JOGL GLProfile/GLDrawable/GLContext/JAWTWindow). The
-  plan is an SDL GL context on the game window, current on the game thread, with the SDL_Renderer
-  SD presenter stepping aside while HD is on. Nothing in HD has run yet.
+- HD runs. `GlRenderer.init/swapBuffers/quit/checkContext/createAndDestroyContext` are hand-ported
+  (GlRenderer is now Hand-ported) over `src/platform/jogl.h`: `GLDrawable`/`GLContext` on an SDL GL
+  context. Every SDL window is created with `SDL_WINDOW_OPENGL` (RGBA8, depth 24, double buffered)
+  because Windows fixes the pixel format at creation; the SD presenter is an SDL_Renderer on the
+  `opengl` driver, shut down while a drawable is realized and recreated after. The context is created
+  on the platform thread, released there and made current on the game thread. SDL has no child
+  windows, so the drawable is the whole window and the generated GL2 moves the window coordinates of
+  `glViewport`/`glScissor`/`glReadPixels`/`glCopyPixels` by the canvas's origin (`GL2::origin`).
+  Verified on the login screen: start in fixed HD (mode 1) and resizable HD (mode 2), switch SD -> HD
+  and HD -> SD from the SD/HD buttons (including the "keep this setting?" auto-revert).
+- To start in HD, write the preferences file with `favoriteWorlds` (the startup window mode, misnamed
+  by the deob) = 1 or 2 and `safeMode` = 0; the client sets `safeMode` on every start, so rewrite it
+  before each run. The file is `<clientHomeOverride>/jagex_runescape_preferences.dat` (Preferences.encode,
+  version 11: byte 28 is favoriteWorlds, byte 29 safeMode).
+- Test hooks: `-Drt4.screenshot` reads the GL back buffer at the next swap when GL owns the window;
+  `-Drt4.click=x,y@ms[;x,y@ms...]` injects left clicks at window coordinates.
+- java2cpp now emits `Class::finalize()` in the destructor of every class that declares `finalize()`
+  (the Gl* resource classes, BufferedSocket, Loc, Npc, Player); it was hand-inserted before and a
+  `--refresh` would have dropped it.
+- **Open (HD):** anti-aliasing (`Preferences.antiAliasingMode`) is ignored: multisampling is part of
+  the pixel format, chosen when the window is created, so it needs the window recreated (prints a
+  note once). In fixed HD (mode 1) the login screen's HD button shows no tick, in resizable HD it
+  does; not yet compared with Java. No HD pixel oracle yet; HD in game needs a game server.
 - **Next (SD):** an SD scene oracle (render a fixed map region with `SceneGraph`/`Rasteriser` in Java
   and C++, compare pixels) to exercise `setShapedTile` and the software model renderer, since a live
   world needs a game server.

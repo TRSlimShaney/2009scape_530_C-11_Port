@@ -243,7 +243,9 @@ void com_jogamp_opengl_GL2::glColorPointer(jint a0, jint a1, jint a2, const jvm:
 
 void com_jogamp_opengl_GL2::glCopyPixels(jint a0, jint a1, jint a2, jint a3, jint a4) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t);
-    ((F)entry(20))(a0, a1, a2, a3, a4);
+    int32_t ox = 0, oy = 0;
+    if (origin) origin(ox, oy);
+    ((F)entry(20))(a0 + ox, a1 + oy, a2, a3, a4);
 }
 
 void com_jogamp_opengl_GL2::glCullFace(jint a0) {
@@ -534,7 +536,9 @@ void com_jogamp_opengl_GL2::glReadBuffer(jint a0) {
 
 void com_jogamp_opengl_GL2::glReadPixels(jint a0, jint a1, jint a2, jint a3, jint a4, jint a5, const jvm::Ref<java_nio_Buffer>& a6) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, const void*);
-    ((F)entry(73))(a0, a1, a2, a3, a4, a5, (a6 ? a6->glAddress() : nullptr));
+    int32_t ox = 0, oy = 0;
+    if (origin) origin(ox, oy);
+    ((F)entry(73))(a0 + ox, a1 + oy, a2, a3, a4, a5, (a6 ? a6->glAddress() : nullptr));
 }
 
 void com_jogamp_opengl_GL2::glRotatef(jfloat a0, jfloat a1, jfloat a2, jfloat a3) {
@@ -549,7 +553,9 @@ void com_jogamp_opengl_GL2::glScalef(jfloat a0, jfloat a1, jfloat a2) {
 
 void com_jogamp_opengl_GL2::glScissor(jint a0, jint a1, jint a2, jint a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t);
-    ((F)entry(76))(a0, a1, a2, a3);
+    int32_t ox = 0, oy = 0;
+    if (origin) origin(ox, oy);
+    ((F)entry(76))(a0 + ox, a1 + oy, a2, a3);
 }
 
 void com_jogamp_opengl_GL2::glShadeModel(jint a0) {
@@ -649,7 +655,9 @@ void com_jogamp_opengl_GL2::glVertexPointer(jint a0, jint a1, jint a2, const jvm
 
 void com_jogamp_opengl_GL2::glViewport(jint a0, jint a1, jint a2, jint a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t);
-    ((F)entry(94))(a0, a1, a2, a3);
+    int32_t ox = 0, oy = 0;
+    if (origin) origin(ox, oy);
+    ((F)entry(94))(a0 + ox, a1 + oy, a2, a3);
 }
 
 } // namespace jext

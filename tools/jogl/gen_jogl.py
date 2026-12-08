@@ -33,6 +33,9 @@ RET = {"V": ("void", "void"), "I": ("int", "jint"), "Z": ("boolean", "jboolean")
        "Ljava/lang/String;": ("String", "jvm::String")}
 # C type of each GL argument, by descriptor
 CTYPE = {"I": "int32_t", "F": "float", "D": "double", "J": "intptr_t", "B": "uint8_t", "Z": "uint8_t"}
+# Calls whose first two arguments are window coordinates. JOGL draws into the canvas's own native
+# window; here the context belongs to the whole SDL window, so these move by the canvas's origin.
+WINDOW_XY = ("glViewport", "glScissor", "glReadPixels", "glCopyPixels")
 
 
 def parse(desc):
@@ -92,9 +95,14 @@ def gen_method(name, desc, index):
     java_params = ", ".join(JAVA[a][0] for a, _ in params)
     decl = "    %s %s(%s);" % (cret, name, cpp_params)
     fptr_ret = {"void": "void", "jint": "uint32_t", "jvm::String": "const unsigned char*"}[cret]
+    pre = ""
+    if name in WINDOW_XY:
+        pre = "int32_t ox = 0, oy = 0;\n    if (origin) origin(ox, oy);\n    "
+        cargs[0] = "a0 + ox"
+        cargs[1] = "a1 + oy"
     call = "((F)entry(%d))(%s)" % (index, ", ".join(cargs))
     if cret == "void":
-        body = "%s;" % call
+        body = pre + "%s;" % call
     elif cret == "jint":
         body = "return (jint)%s;" % call
     else:
@@ -146,6 +154,7 @@ def main():
 #ifndef RT4_PLATFORM_JGL_H
 #define RT4_PLATFORM_JGL_H
 
+#include <functional>
 #include "jvm/jvm.h"
 #include "jvm/jdk.h"
 
@@ -156,6 +165,9 @@ public:
     com_jogamp_opengl_GL2();
     // Resolves every entry point through the GL context current on this thread.
     void load();
+    // The canvas's lower-left corner in the window's GL coordinates, added to the window
+    // coordinates of glViewport, glScissor, glReadPixels and glCopyPixels (unset: 0, 0).
+    std::function<void(int32_t&, int32_t&)> origin;
 
 %s
 

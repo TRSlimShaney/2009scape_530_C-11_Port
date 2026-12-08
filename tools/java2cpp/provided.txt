@@ -41,3 +41,5 @@ java.nio.Buffer
 java.nio.IntBuffer
 java.nio.FloatBuffer
 com.jogamp.opengl.GL2
+com.jogamp.opengl.GLDrawable
+com.jogamp.opengl.GLContext

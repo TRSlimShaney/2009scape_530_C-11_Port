@@ -1,5 +1,6 @@
 // rt4/GlSprite.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/GlSprite.h"
+
 #include <cmath>
 
 #include "rt4/GlCleaner.h"

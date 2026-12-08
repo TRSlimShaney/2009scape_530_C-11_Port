@@ -30,6 +30,7 @@ Npc::Npc() {
 }
 
 Npc::~Npc() {
+    Npc::finalize();   // Java ran finalize() when the object became unreachable
 }
 
 // client!ij.a (Lclient!km;I)I
