@@ -53,6 +53,7 @@
 #include "rt4/PlayerList.h"
 #include "rt4/ProjAnim.h"
 #include "rt4/ProjAnimNode.h"
+#include "rt4/SlotAnimation.h"
 #include "rt4/Protocol.h"
 #include "rt4/SpotAnim.h"
 #include "rt4/SpotAnimNode.h"
@@ -703,6 +704,22 @@ std::string inv(jint id) {
 std::string sll(uint64_t h) { return std::to_string((long long)h); }
 std::string sbool(bool b) { return b ? "true" : "false"; }
 
+// tile, position, queue, angle, animations, facing, last hit, health bar, chat, forced move, slot anims
+std::string entity(const Ref<PathingEntity>& e) {
+    std::string b = std::to_string(e->movementQueueX[0]) + "," + std::to_string(e->movementQueueY[0]) + "," + std::to_string(e->xFine) + ","
+                    + std::to_string(e->yFine) + ",q" + std::to_string(e->movementQueueSize) + ",a" + std::to_string(e->currentAngle) + "/"
+                    + std::to_string(e->targetAngle) + ",s" + std::to_string(e->seqId) + "/" + std::to_string(e->movementSeqId) + "/"
+                    + std::to_string(e->spotAnimId) + ",f" + std::to_string(e->faceEntity) + "/" + std::to_string(e->faceX) + "/"
+                    + std::to_string(e->faceY) + ",h" + std::to_string(e->hitDamages[0]) + "/" + std::to_string(e->hitTypes[0]) + "/"
+                    + std::to_string(e->hitpointsBar) + ",c" + jstr(e->chatMessage) + ",m" + std::to_string(e->forceMoveDestX) + "/"
+                    + std::to_string(e->forceMoveCyclesToDest);
+    jint slots = 0;
+    if (e->slotAnimations != nullptr)
+        for (jint i = 0; i < e->slotAnimations.length(); i++)
+            if (e->slotAnimations[i] != nullptr) slots += e->slotAnimations[i]->seqId + 1;
+    return b + ",sl" + std::to_string(slots);
+}
+
 void printProtocolState() {
     uint64_t varp = FNV0, varc = FNV0, varcstr = FNV0, stats = FNV0;
     for (jint i = 0; i < VarpDomain::varp.length(); i++) varp = fnv(varp, VarpDomain::varp[i]);
@@ -762,6 +779,20 @@ void printProtocolState() {
              + std::to_string(PlayerList::players[1]->spotAnimId) + " self=" + std::to_string(PlayerList::self->movementQueueX[0]) + ","
              + std::to_string(PlayerList::self->movementQueueY[0]) + "," + std::to_string(Player::plane);
     check(world);
+    std::string players = "  players size=" + std::to_string(PlayerList::size);
+    for (jint i = -1; i < PlayerList::size; i++) {
+        jint id = i < 0 ? 2047 : PlayerList::ids[i];
+        Ref<Player> p = i < 0 ? PlayerList::self : PlayerList::players[id];
+        players += " " + std::to_string(id) + ":" + jstr(p->username) + "," + std::to_string(p->appearance == nullptr ? 0 : p->appearance->getAppearanceHash())
+                   + "," + entity(p);
+    }
+    check(players);
+    std::string npcs = "  npcs size=" + std::to_string(NpcList::size);
+    for (jint i = 0; i < NpcList::size; i++) {
+        Ref<Npc> n = NpcList::npcs[NpcList::ids[i]];
+        npcs += " " + std::to_string(NpcList::ids[i]) + ":" + std::to_string(n->type->id) + "," + entity(n);
+    }
+    check(npcs);
 }
 
 std::vector<jbyte> hexBytes(const std::string& s) {

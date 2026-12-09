@@ -45,6 +45,51 @@ def base37(name):
 
 def comp(iface, child): return iface << 16 | child
 
+
+class Bits:
+    """The client's bit access (Buffer.gBits): most significant bit first."""
+    def __init__(self):
+        self.bits = []
+
+    def put(self, n, v):
+        self.bits += [(v >> (n - 1 - i)) & 1 for i in range(n)]
+
+    def signed5(self, v):
+        self.put(5, v & 0x1F)
+
+    def end(self, terminator_bits, terminator, rest):
+        # the reader takes another entity while at least this many bits are left (Buffer.availableBits);
+        # end with the terminator id only when it would otherwise read past the last entity
+        need = 11 if terminator_bits == 11 else 27
+        pad = (-len(self.bits)) % 8
+        if pad + 8 * len(rest) >= need:
+            self.put(terminator_bits, terminator)
+        self.bits += [0] * ((-len(self.bits)) % 8)
+        return bytes(int(''.join(map(str, self.bits[i:i + 8])), 2) for i in range(0, len(self.bits), 8)) + rest
+
+
+def ext_flags(flags, more):
+    # one byte, or two when the flags need the high byte (the `more` bit says a second byte follows)
+    if flags > 0xFF:
+        return p1((flags & 0xFF) | more) + p1(flags >> 8)
+    return p1(flags)
+
+
+# male identikit per body slot (PlayerAppearance.BASE_PART_MAP of MALE_FEATURES 0-6): hair, jaw,
+# torso, arms, hands, legs, feet; the other slots are empty
+MALE_KITS = {8: 0, 11: 10, 4: 18, 6: 26, 9: 33, 7: 36, 10: 42}
+
+
+def appearance(name, npc=-1, female=0, colors=(0, 0, 0, 0, 0)):
+    b = p1(female) + p1(255) + p1(255)  # flags, no skull, no prayer icon
+    if npc != -1:
+        b += p2(65535) + p2(npc) + p1(0)
+    else:
+        for slot in range(12):
+            b += p2(256 + MALE_KITS[slot]) if slot in MALE_KITS else p1(0)
+    b += bytes(colors) + p2(1426) + p8(base37(name)) + p1(3) + p1(3) + p1(255) + p1(0)
+    return p1add(len(b)) + b
+
 # ---- server opcodes (ServerProt) ----
 VARP_SMALL, VARP_LARGE, VARBIT_SMALL, VARBIT_LARGE = 60, 226, 37, 84
 CLIENT_SETVARC_SMALL, CLIENT_SETVARC_LARGE, IF_SETTEXT2, IF_SETTEXT3 = 65, 69, 48, 123
@@ -57,6 +102,7 @@ UPDATE_ZONE_PARTIAL_ENCLOSED, UPDATE_ZONE_PARTIAL_FOLLOWS = 230, 26
 OBJ_ADD, OBJ_DEL, OBJ_COUNT, LOC_ADD, LOC_DEL, MAP_PROJANIM_2, SPOTANIM_SPECIFIC = 135, 240, 14, 179, 195, 16, 17
 NPC_ANIM_SPECIFIC, SPOTANIM_ENTITY, HINT_ARROW, CAM_SHAKE, CAM_FORCEANGLE, CAM_RESET = 102, 56, 217, 27, 187, 24
 SET_MINIMAP_STATE, UPDATE_REBOOT_TIMER, GRAND_EXCHANGE_OFFERS = 192, 85, 116
+PLAYER_INFO, NPC_INFO = 225, 32
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
 
@@ -176,6 +222,59 @@ cycle("idle")
 
 cycle("resizable")
 packet(IF_OPENSUB, ip2add(746) + p1add(0) + ip2add(tracknum()))
+
+# PLAYER_INFO: the local player, then the players in the list (1, 2, 3, 4 as the scene set them up),
+# then players added, then each flagged player's extended info in that order
+cycle("players")
+b = Bits()
+b.put(1, 1); b.put(2, 1); b.put(3, 1); b.put(1, 1)          # self walks, has extended info
+b.put(8, 4)
+b.put(1, 0)                                                   # 1: no change
+b.put(1, 1); b.put(2, 1); b.put(3, 4); b.put(1, 0)            # 2: walks
+b.put(1, 1); b.put(2, 2); b.put(1, 1); b.put(3, 6); b.put(3, 6); b.put(1, 1)  # 3: runs, extended
+b.put(1, 1); b.put(2, 3)                                      # 4: removed
+b.put(11, 5); b.put(1, 1); b.signed5(-2); b.put(3, 2); b.put(1, 1); b.signed5(1)   # 5 added
+b.put(11, 6); b.put(1, 1); b.signed5(2); b.put(3, 0); b.put(1, 1); b.signed5(-1)   # 6 added
+ext = (ext_flags(0x28, 0x10) + p2(866) + p1(0) + pjstr("~Hello from the port")      # self: anim, chat
+       + ext_flags(0x201, 0x10) + psmarts(7) + p1add(1) + p1sub(128) + psmarts(3) + p1sub(1)  # 3: two hits
+       + ext_flags(0x06, 0x10) + appearance("newbie") + p2add(32768 + 2047)          # 5: appearance, face self
+       + ext_flags(0x44, 0x10) + appearance("chickenman", npc=41) + p2(3300) + ip2add(3200))  # 6: as an NPC
+packet(PLAYER_INFO, b.end(11, 2047, ext))
+
+cycle("players2")
+b = Bits()
+b.put(1, 1); b.put(2, 0)                                      # self: extended info only
+b.put(8, 5)
+b.put(1, 1); b.put(2, 0)                                      # 1: extended info only
+b.put(1, 0); b.put(1, 0)                                      # 2, 3
+b.put(1, 1); b.put(2, 1); b.put(3, 7); b.put(1, 0)            # 5: walks
+b.put(1, 0)                                                   # 6
+ext = (ext_flags(0x900, 0x10) + p1neg(1) + ip2(422) + p1add(0) + p2(1) + ip2(1) + mp4(80 << 16 | 0)  # self: slot anim, spot anim
+       + ext_flags(0x400, 0x10) + p1neg(20) + p1(16) + p1add(20) + p1(18) + ip2(0) + ip2(30) + p1neg(0))  # 1: forced move
+packet(PLAYER_INFO, b.end(11, 2047, ext))
+
+# NPC_INFO: the NPCs in the list (0-8 as the scene set them up), then NPCs added, then extended info
+cycle("npcs")
+b = Bits()
+b.put(8, 9)
+b.put(1, 0)                                                   # 0
+b.put(1, 1); b.put(2, 1); b.put(3, 3); b.put(1, 0)            # 1: walks
+b.put(1, 1); b.put(2, 2); b.put(1, 1); b.put(3, 2); b.put(3, 2); b.put(1, 1)  # 2: runs, extended
+b.put(1, 1); b.put(2, 0)                                      # 3: extended only
+b.put(1, 1); b.put(2, 3)                                      # 4: removed
+for _ in range(4): b.put(1, 0)                                # 5-8
+b.put(15, 20); b.put(1, 1); b.put(3, 3); b.put(1, 1); b.signed5(-1); b.put(14, 1); b.signed5(2)  # 20 added
+ext = (ext_flags(0x50, 0x8) + p1(7) + p1neg(1) + p1sub(200) + p2(422) + p1(0)                    # 2: hit, anim
+       + ext_flags(0xA4, 0x8) + p2add(32768 + 2047) + p2add(1) + ip4(60 << 16 | 2) + pjstr("Cluck!")  # 3: face, spot anim, chat
+       + ext_flags(0x301, 0x8) + ip2(2) + p1neg(1) + ip2(422) + p1sub(0) + p2(1) + p2add(3300) + p2(3210))  # 20: type, slots, face
+packet(NPC_INFO, b.end(15, 32767, ext))
+b = Bits()
+b.put(1, 1); b.put(2, 3); b.put(7, 20); b.put(1, 1); b.put(2, 0); b.put(1, 0); b.put(7, 22)  # self teleports
+b.put(8, 5)
+for _ in range(5): b.put(1, 0)
+packet(PLAYER_INFO, b.end(11, 2047, b''))
+
+cycle("walking")
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)

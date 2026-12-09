@@ -578,6 +578,20 @@ public class SceneOracle {
         return b.toString();
     }
 
+    // tile, position, queue, angle, animations, facing, last hit, health bar, chat, forced move, slot anims
+    static String entity(PathingEntity e) {
+        StringBuilder b = new StringBuilder();
+        b.append(e.movementQueueX[0]).append(",").append(e.movementQueueY[0]).append(",").append(e.xFine).append(",").append(e.yFine)
+                .append(",q").append(e.movementQueueSize).append(",a").append(e.currentAngle).append("/").append(e.targetAngle)
+                .append(",s").append(e.seqId).append("/").append(e.movementSeqId).append("/").append(e.spotAnimId)
+                .append(",f").append(e.faceEntity).append("/").append(e.faceX).append("/").append(e.faceY)
+                .append(",h").append(e.hitDamages[0]).append("/").append(e.hitTypes[0]).append("/").append(e.hitpointsBar)
+                .append(",c").append(str(e.chatMessage)).append(",m").append(e.forceMoveDestX).append("/").append(e.forceMoveCyclesToDest);
+        int slots = 0;
+        if (e.slotAnimations != null) for (SlotAnimation a : e.slotAnimations) if (a != null) slots += a.seqId + 1;
+        return b.append(",sl").append(slots).toString();
+    }
+
     static void printProtocolState() {
         long varp = FNV0, varc = FNV0, varcstr = FNV0, stats = FNV0;
         for (int v : VarpDomain.varp) varp = fnv(varp, v);
@@ -626,6 +640,20 @@ public class SceneOracle {
         world.append(" npc1=").append(NpcList.npcs[1].seqId).append(" npc2=").append(NpcList.npcs[2].spotAnimId).append(" p1=").append(PlayerList.players[1].spotAnimId)
                 .append(" self=").append(PlayerList.self.movementQueueX[0]).append(",").append(PlayerList.self.movementQueueY[0]).append(",").append(Player.plane);
         out.println(world);
+        StringBuilder players = new StringBuilder("  players size=" + PlayerList.size);
+        for (int i = -1; i < PlayerList.size; i++) {
+            int id = i < 0 ? 2047 : PlayerList.ids[i];
+            Player p = i < 0 ? PlayerList.self : PlayerList.players[id];
+            players.append(" ").append(id).append(":").append(str(p.username)).append(",").append(p.appearance == null ? 0 : p.appearance.getAppearanceHash())
+                    .append(",").append(entity(p));
+        }
+        out.println(players);
+        StringBuilder npcs = new StringBuilder("  npcs size=" + NpcList.size);
+        for (int i = 0; i < NpcList.size; i++) {
+            Npc n = NpcList.npcs[NpcList.ids[i]];
+            npcs.append(" ").append(NpcList.ids[i]).append(":").append(n.type.id).append(",").append(entity(n));
+        }
+        out.println(npcs);
     }
 
     // The server's packets from tests/data/protocol530.txt (tools/java-oracle/protocol-stream.py), one cycle

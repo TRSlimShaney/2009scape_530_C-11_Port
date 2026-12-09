@@ -578,10 +578,23 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   500 ms of `MonotonicClock` time, so the oracles add a second to `MonotonicClock.leapMillis`
   before each cycle. Without that, how many cycles the delay spans depends on each client's
   speed. `ReflectionCheck.loop` is Hand-ported for its empty-queue case. Its `push` needs Java
-  reflection and is not ported, so the queue is always empty. SD (556 lines) and HD (540
-  lines) match Java in Release and Debug.
-- **Next:** protocol oracle slice 2: PLAYER_INFO and NPC_INFO (movement, appearance and
-  update masks), then REBUILD_NORMAL and the map reload it starts.
+  reflection and is not ported, so the queue is always empty.
+- Protocol oracle slice 2 (cycles 10-13): PLAYER_INFO and NPC_INFO, bit-packed by the
+  generator's `Bits` writer. They cover the local player walking, updating only extended info,
+  and teleporting (type 3, 7-bit coordinates). Listed players and NPCs stay put, walk, run, get
+  only extended info, or are removed. Players and an NPC are added relative to the local
+  player, with the terminator id written only when the reader would otherwise read on. Player
+  masks covered: animation, forced chat ("~" goes to the chatbox), two hits with the health
+  bar, appearance (identikit and an NPC form), face entity, face tile, slot animations, spot
+  anim and forced movement. NPC masks covered: hit, animation, face entity, spot anim (0x80;
+  Java's plugin hook does nothing in the oracle), chat, type change, slot animations and face
+  tile. A last empty cycle lets the movement play out. Each cycle adds a line per player and
+  per NPC: tile, fine position, queue size, angles, animations, facing, last hit, health bar,
+  chat, forced move and slot animations. Public chat (0x80, Huffman) is not covered yet. SD
+  (576 lines) and HD (580 lines) match Java in Release and Debug.
+- **Next:** protocol oracle slice 3: REBUILD_NORMAL. `loadRegion` moves the entities and sets
+  game state 25; the main loop then fetches the map files and calls `rebuildMap`. After that,
+  public chat (WordPack Huffman) and REBUILD_REGION.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
