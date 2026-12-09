@@ -605,7 +605,8 @@ public class SceneOracle {
         out.println("  vars varp=" + varp + " varc=" + varc + " varcstr=" + varcstr + " stats=" + stats + " run=" + Player.runEnergy
                 + " weight=" + Player.weight + " reboot=" + Player.rebootTimer + " verify=" + Protocol.verifyId);
         StringBuilder chat = new StringBuilder("  chat size=" + Chat.size + " filters=" + Chat.publicFilter + "," + Chat.privateFilter + "," + Chat.tradeFilter);
-        for (int i = 0; i < 3; i++) chat.append(" [").append(Chat.types[i]).append("|").append(str(Chat.names[i])).append("|").append(str(Chat.messages[i])).append("]");
+        for (int i = 0; i < 6; i++)
+            chat.append(" [").append(Chat.types[i]).append("|").append(str(Chat.names[i])).append("|").append(str(Chat.clans[i])).append("|").append(str(Chat.messages[i])).append("]");
         out.println(chat);
         out.println("  inv 93" + inv(93) + " 94" + inv(94));
         StringBuilder ui = new StringBuilder("  ui top=" + InterfaceList.topLevelInterface + " walk=" + str(MiniMenu.walkText) + " opt2=" + str(Player.options[1])

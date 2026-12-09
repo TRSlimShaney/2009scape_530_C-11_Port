@@ -191,6 +191,7 @@ OBJ_ADD, OBJ_DEL, OBJ_COUNT, LOC_ADD, LOC_DEL, MAP_PROJANIM_2, SPOTANIM_SPECIFIC
 NPC_ANIM_SPECIFIC, SPOTANIM_ENTITY, HINT_ARROW, CAM_SHAKE, CAM_FORCEANGLE, CAM_RESET = 102, 56, 217, 27, 187, 24
 SET_MINIMAP_STATE, UPDATE_REBOOT_TIMER, GRAND_EXCHANGE_OFFERS = 192, 85, 116
 PLAYER_INFO, NPC_INFO, REBUILD_NORMAL = 225, 32, 162
+MESSAGE_PRIVATE, MESSAGE_PRIVATE_ECHO, MESSAGE_CLANCHANNEL = 0, 71, 54
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
 
@@ -401,6 +402,21 @@ for _ in range(4): b.put(1, 0)
 b.put(1, 1); b.put(2, 0)                                      # 6
 ext = ext_flags(0x80, 0x10) + public_chat("buy gold now")
 packet(PLAYER_INFO, b.end(11, 2047, ext))
+
+
+def message_id(n): return p2(n >> 24) + p3(n & 0xFFFFFF)  # top (g2) and bottom (g3) of the id
+
+
+# private and clan messages, Huffman coded straight after the header (not reversed). A message id
+# seen in the last 100 is dropped; so is a sender on the ignore list unless their rights are above 1
+cycle("messages")
+packet(MESSAGE_PRIVATE, p8(base37("bob")) + message_id(1) + p1(0) + huffman("are you there?"))
+packet(MESSAGE_PRIVATE, p8(base37("bob")) + message_id(1) + p1(0) + huffman("are you there?"))
+packet(MESSAGE_PRIVATE, p8(base37("spammer")) + message_id(2) + p1(0) + huffman("cheap gold"))
+packet(MESSAGE_PRIVATE, p8(base37("spammer")) + message_id(3) + p1(2) + huffman("this is staff"))
+packet(MESSAGE_PRIVATE_ECHO, p8(base37("alice")) + huffman("see you at the bank"))
+packet(MESSAGE_CLANCHANNEL, p8(base37("zed")) + p1(0) + p8(base37("lumbridge")) + message_id(1 << 30 | 4) + p1(1)
+       + huffman("clan meeting at noon"))
 
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)

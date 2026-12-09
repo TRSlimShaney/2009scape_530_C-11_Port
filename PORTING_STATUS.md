@@ -612,11 +612,15 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   does. Covered: the local player, a coloured message with an effect, an admin's message
   (crown icon), and a player renamed (appearance) to someone on the ignore list, whose next
   message is dropped. The decoded text goes through `encodeMessage` (sentence case) and
-  `Font.escape` into the chatbox and the overhead text. SD (626 lines) and HD (630 lines)
+  `Font.escape` into the chatbox and the overhead text. Cycle 19 sends private and clan
+  messages, Huffman coded straight after the header (not reversed). It covers a private
+  message, the same message id again (dropped: seen in the last 100), one from an ignored
+  name (dropped), an admin's message from that name (kept, since rights above 1 skip the
+  ignore list), an echo of a message sent, and a moderator's clan-channel message. The chat
+  digest now shows the last six entries with their clan. SD (636 lines) and HD (640 lines)
   match Java in Release and Debug.
 - **Next:** quick chat (mask 0x80 with bit 0x8000; needs the quick chat archives),
-  REBUILD_REGION (dynamic regions), and the packets left out so far: private and clan chat
-  (also Huffman), the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
+  REBUILD_REGION (dynamic regions), and the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
   SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.

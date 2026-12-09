@@ -737,7 +737,8 @@ void printProtocolState() {
           + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(Protocol::verifyId));
     std::string chat = "  chat size=" + std::to_string(Chat::size) + " filters=" + std::to_string(Chat::publicFilter) + "," + std::to_string(Chat::privateFilter)
                        + "," + std::to_string(Chat::tradeFilter);
-    for (jint i = 0; i < 3; i++) chat += " [" + std::to_string(Chat::types[i]) + "|" + jstr(Chat::names[i]) + "|" + jstr(Chat::messages[i]) + "]";
+    for (jint i = 0; i < 6; i++)
+        chat += " [" + std::to_string(Chat::types[i]) + "|" + jstr(Chat::names[i]) + "|" + jstr(Chat::clans[i]) + "|" + jstr(Chat::messages[i]) + "]";
     check(chat);
     check("  inv 93" + inv(93) + " 94" + inv(94));
     std::string ui = "  ui top=" + std::to_string(InterfaceList::topLevelInterface) + " walk=" + jstr(MiniMenu::walkText) + " opt2=" + jstr(Player::options[1])
