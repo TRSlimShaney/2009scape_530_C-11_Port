@@ -695,7 +695,11 @@ reaches the goldens only if the oracle digests it.
   point through `Protocol.processDefaultAction`, with the menu closed. The top entry goes through
   `MiniMenu.processClick`, and an inventory object is picked up for a drag
   (`clickedInventoryComponent`). The "click" line prints the sent bytes and the click, drag and
-  target state. SD (912 lines) and HD (924 lines) match Java in Release and Debug.
+  target state. After the fixed frame's probes, three more cover spells: the Magic tab (its
+  click shows the spellbook), Wind Strike (action 32, `MiniMenu.startTargeting`, kept selected
+  through a new "keep" probe column), then the first scene point again. That point now offers
+  "Cast Wind Strike ->" the woman and the player, which send the spell-on-NPC and
+  spell-on-player packets. SD (974 lines) and HD (964 lines) match Java in Release and Debug.
 - **Next:** the SignLink-backed packets (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING) need
   `GameShell.signLink` and a C++ stand-in for each request. Steps 1-2 of the login need the same
   stand-in, and so do the replies that retry (23, the second-port fallback; 15, reconnect). A song that resumes

@@ -312,19 +312,26 @@ const jint GAME_VIEWS[][3] = {
     {746, 1700, 200},
 };
 
-// Mini menu probes: frame interface, yaw target, pitch target, mouse x, y, styled menu (1: drawB)
-const jint MENU_PROBES[][6] = {
-    {548, 600, 256, 178, 205, 0},
-    {548, 600, 256, 390, 250, 1},
-    {548, 600, 256, 380, 85, 0},
-    {548, 600, 256, 395, 105, 1},
-    {548, 600, 256, 580, 235, 0},
-    {548, 600, 256, 610, 370, 1},
-    {548, 600, 256, 740, 480, 0},
-    {746, 300, 300, 440, 250, 1},
-    {746, 300, 300, 382, 128, 0},
-    {746, 1700, 200, 265, 90, 1},
-    {746, 1700, 200, 232, 215, 0},
+// Mini menu probes: frame interface, yaw target, pitch target, mouse x, y, styled menu (1: drawB),
+// keep (1: the spell or item the click selects stays selected for the next probe). After the
+// fixed frame's probes: the Magic tab (its click shows the spellbook), Wind Strike (a spell cast
+// on something: MiniMenu.startTargeting), then the first scene point again, with the spell's
+// entries
+const jint MENU_PROBES[][7] = {
+    {548, 600, 256, 178, 205, 0, 0},
+    {548, 600, 256, 390, 250, 1, 0},
+    {548, 600, 256, 380, 85, 0, 0},
+    {548, 600, 256, 395, 105, 1, 0},
+    {548, 600, 256, 580, 235, 0, 0},
+    {548, 600, 256, 610, 370, 1, 0},
+    {548, 600, 256, 740, 480, 0, 0},
+    {548, 600, 256, 742, 185, 0, 0},
+    {548, 600, 256, 595, 228, 0, 1},
+    {548, 600, 256, 178, 205, 0, 0},
+    {746, 300, 300, 440, 250, 1, 0},
+    {746, 300, 300, 382, 128, 0, 0},
+    {746, 1700, 200, 265, 90, 1, 0},
+    {746, 1700, 200, 232, 215, 0, 0},
 };
 
 // Player options as the server's SET_PLAYER_OPTION sets them: slot (1-8), top (0: secondary), text
@@ -1169,8 +1176,10 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
         MiniMenu::clickProcessingState = 0;
         Cs1ScriptRunner::isMenuOpen = false;
         InterfaceList::clickedInventoryComponent = nullptr;
-        MiniMenu::itemTargetMode = 0;
-        MiniMenu::isTargeting = false;
+        if (probe[6] == 0) {
+            MiniMenu::itemTargetMode = 0;
+            MiniMenu::isTargeting = false;
+        }
     }
     if (name == "lumbridge") runProtocol(hd, images, pixels);
 }
