@@ -90,6 +90,18 @@ cycle shift-click
 mouse 178 205 1 1 2
 cycle shift-done
 mouse 178 205 0 0 0
+cycle cheat0
+type 3a3a747765656e0a
+cycle cheat1
+type 3a3a747765656e0a
+cycle cheat2
+type 3a3a7368696674636c69636b0a
+cycle cheat3
+type 3a3a7368696674636c69636b0a
+cycle cheat4
+type 3a3a71615f6f705f746573740a
+cycle cheat5
+type 3a3a6e6f636c69700a
 cycle resizable
 packet 145 6a02809800
 cycle players

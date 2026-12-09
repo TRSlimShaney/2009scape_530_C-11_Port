@@ -231,6 +231,12 @@ def mouse(x, y, pressed=0, click=0, keys=0):
     cycles[-1][1].append(('mouse', '%d %d %d %d %d' % (x, y, pressed, click, keys)))
 
 
+def type_text(text):
+    """Keys typed at the start of this cycle: each character as Keyboard.keyTyped queues it, a
+    newline as Keyboard.keyPressed queues Enter."""
+    cycles[-1][1].append(('type', text.encode('latin-1')))
+
+
 def tracknum():
     track[0] += 1
     return track[0]
@@ -355,6 +361,15 @@ cycle("shift-click")
 mouse(178, 205, 1, 1, keys=SHIFT)
 cycle("shift-done")
 mouse(178, 205)
+
+# Cheat commands typed into the chat: Protocol.loop hands the keys to the chatbox's key hooks;
+# on Enter its script sends "::" lines to Cheat.execute (op 5008), which acts on the ones it
+# knows and sends each to the server (opcode 44). ::tween and ::shiftclick are toggles, typed
+# twice to put them back; ::qa_op_test (the menus list hidden ops) has no way back, so the oracles
+# clear it when the protocol phase ends.
+for i, command in enumerate(["::tween", "::tween", "::shiftclick", "::shiftclick", "::qa_op_test", "::noclip"]):
+    cycle("cheat%d" % i)
+    type_text(command + "\n")
 
 cycle("resizable")
 packet(IF_OPENSUB, ip2add(746) + p1add(0) + ip2add(tracknum()))
@@ -612,6 +627,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('login %s\n' % payload)
             elif opcode == 'mouse':
                 f.write('mouse %s\n' % payload)
+            elif opcode == 'type':
+                f.write('type %s\n' % payload.hex())
             else:
                 f.write('packet %d %s\n' % (opcode, payload.hex()))
 print('wrote', os.path.normpath(out), sum(len(p) for _, p in cycles), 'packets')

@@ -25,6 +25,7 @@
 #include "rt4/BufferedFile.h"
 #include "rt4/Cache.h"
 #include "rt4/Camera.h"
+#include "rt4/Cheat.h"
 #include "rt4/CollisionMap.h"
 #include "rt4/FileOnDisk.h"
 #include "rt4/FloTypeList.h"
@@ -231,7 +232,7 @@ bool game = false;
 const jint GAME_SUBS[] = {752, 751, 754, 748, 749, 750, 747, 92, 320, 274, 149, 387, 271, 192, 662, 550, 551, 589, 261, 464, 187, 34};
 const jint FIXED_SLOTS[] = {76, 14, 9, 70, 71, 72, 73, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97};
 const jint RESIZABLE_SLOTS[] = {70, 23, 71, 13, 14, 15, 16, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107};
-const jint CHAT = 137, CHAT_SLOT = 9;
+const jint CHAT = 137, CHAT_SLOT = 8;  // 752:8, the layer that fits the chat (see SceneOracle)
 
 // SceneOracle.INVENTORY, CHAT_LINES
 const jint INVENTORY[] = {1351, 1, 590, 1, 303, 1, 315, 3, 1925, 1, 1931, 1, 2309, 1, 1265, 1, 1205, 1, 1277, 1,
@@ -894,12 +895,16 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
     // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
     client::js5NetQueue = jnew<Js5NetQueue>();
+    // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
+    // chatbox's key script takes typing only while varc 130 is -1
+    for (jint i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
     MusicPlayer::titleSong = client::js5Archive6->getGroupId(client::TITLE_SONG);
     client::gameState = 30;
     int c = -1;
     std::string label;
     std::vector<std::string> loginAs;
     std::vector<jint> mouseAt;
+    std::vector<jbyte> typed;
     std::vector<jbyte> pending;
     for (size_t li = 0; li <= lines.size(); li++) {
         std::string line = li < lines.size() ? lines[li] : "cycle";
@@ -934,6 +939,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             loginAs = parts;
             continue;
         }
+        if (parts[0] == "type") {
+            typed = hexBytes(parts[1]);
+            continue;
+        }
         if (parts[0] == "mouse") {
             mouseAt = {std::stoi(parts[1]), std::stoi(parts[2]), std::stoi(parts[3]), std::stoi(parts[4]), std::stoi(parts[5])};
             continue;
@@ -954,6 +963,17 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     socket = login(stream, loginAs[1], loginAs[2]);
                     loginAs.clear();
                 }
+                if (!typed.empty()) {
+                    // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
+                    for (jbyte b : typed) {
+                        Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = b == '\n' ? Keyboard::KEY_ENTER : -1;
+                        Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = b == '\n' ? -1 : b & 0xFF;
+                        Keyboard::typedQueueWriterIndex = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
+                    }
+                    typed.clear();
+                }
+                // client.mainLoop: the keys typed since the last cycle become readable
+                Keyboard::loop();
                 if (!mouseAt.empty()) {
                     // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
                     // menu is built); the click time is the cycle's second
@@ -1029,7 +1049,9 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                                               + std::to_string(InterfaceList::clickedInventoryComponentCycle) + "," + sbool(InterfaceList::draggingClickedInventoryObject))
                   + " over=" + std::to_string(InterfaceList::mouseOverInventoryInterface == nullptr ? -1 : InterfaceList::mouseOverInventoryInterface->id) + ":"
                   + std::to_string(InterfaceList::mouseOverInventoryObjectIndex) + " objs="
-                  + (inv == nullptr || inv->objTypes == nullptr ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5])));
+                  + (inv == nullptr || inv->objTypes == nullptr ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5]))
+                  + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
+                  + std::to_string(PathFinder::collisionMaps[0]->flags[50][50]));
             printProtocolState();
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }
@@ -1039,6 +1061,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     }
     Protocol::socket = nullptr;
     client::gameState = 10;
+    Cheat::qaOpTest = false;  // typed in the cheat cycles; no command turns it off
 }
 
 // SceneOracle.runGame

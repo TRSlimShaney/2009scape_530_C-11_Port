@@ -713,6 +713,23 @@ reaches the goldens only if the oracle digests it.
   `Cheat.execute`'s first call, `PluginRepository.ProcessCommand`, is not in the port. With no
   plugins loaded it does nothing in Java either. SD (1195 lines) and HD (1207 lines) match Java in Release
   and Debug.
+- Protocol oracle: typing (cycles 20-25). A `type` directive queues characters as
+  `Keyboard.keyTyped` does, and Enter as `Keyboard.keyPressed` does. Each cycle now runs
+  `Keyboard.loop()` first, as `client.mainLoop` does. `Protocol.loop` hands the keys to the chat
+  input's key hook (137:51, script 73). On Enter that script sends `::` lines to `Cheat.execute`
+  (op 5008), which sends each command to the server (opcode 44). The cycles type `::tween` and
+  `::shiftclick` twice each (they are toggles), then `::qa_op_test` and `::noclip`. The oracles
+  clear `qaOpTest` when the protocol phase ends, because no command turns it off. The "drag" line
+  adds the tweening, shift-click and qa flags, and one collision flag.
+  - Two fixes in the oracles' setup made typing possible. The protocol phase now starts with
+    every varc at -1, as the login's session reset leaves them; script 73 takes typing only while
+    varc 130 is -1.
+  - The chat (137) was opened into 752:9, a 479x96 dialogue layer, so its input line at y=113
+    was clipped away and never processed. It now goes into 752:8, the 507x130 layer that fits it.
+    Every frame with the chatbox changed: it has a scrollbar and the "Name: *" input line, and
+    an examined count shows as a chat line rather than a "Click here to continue" box.
+
+  SD (1267 lines) and HD (1279 lines) match Java in Release and Debug.
 - Menu clicks: after each mini menu probe's `doAction` lines comes a left click at the probe
   point through `Protocol.processDefaultAction`, with the menu closed. The top entry goes through
   `MiniMenu.processClick`, and an inventory object is picked up for a drag

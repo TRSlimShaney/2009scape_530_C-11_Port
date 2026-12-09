@@ -137,11 +137,12 @@ public class SceneOracle {
     // (Protocol.openTopLevelInterface): interface, frame component. Chatbox, chat settings, private
     // messages, the four orbs, then the 15 tabs (combat, skills, quests, inventory, equipment, prayer,
     // magic, summoning, friends, ignores, clan chat, options, emotes, music, notes); the chat itself
-    // goes into the chatbox.
+    // goes into the chatbox: 752:8, the 507x130 layer that fits it (752:9 is a 479x96 dialogue
+    // layer, where the chat's input line at y=113 fell outside the clip and never took keys)
     static final int[] GAME_SUBS = {752, 751, 754, 748, 749, 750, 747, 92, 320, 274, 149, 387, 271, 192, 662, 550, 551, 589, 261, 464, 187, 34};
     static final int[] FIXED_SLOTS = {76, 14, 9, 70, 71, 72, 73, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97};
     static final int[] RESIZABLE_SLOTS = {70, 23, 71, 13, 14, 15, 16, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107};
-    static final int CHAT = 137, CHAT_SLOT = 9;
+    static final int CHAT = 137, CHAT_SLOT = 8;
 
     // The inventory (inv 93, shown by interface 149's one component) as UPDATE_INV_FULL fills it:
     // object id, count, ...
@@ -710,12 +711,16 @@ public class SceneOracle {
         // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
         // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
         client.js5NetQueue = new Js5NetQueue();
+        // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
+        // chatbox's key script takes typing only while varc 130 is -1
+        for (int i = 0; i < VarcDomain.varcs.length; i++) VarcDomain.varcs[i] = -1;
         MusicPlayer.titleSong = client.js5Archive6.getGroupId(client.TITLE_SONG);
         client.gameState = 30;
         int c = -1;
         String label = null;
         String[] loginAs = null;
         int[] mouseAt = null;
+        byte[] typed = null;
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         for (int li = 0; li <= lines.size(); li++) {
             String line = li < lines.size() ? lines.get(li) : "cycle";
@@ -742,6 +747,10 @@ public class SceneOracle {
                 loginAs = parts;
                 continue;
             }
+            if (parts[0].equals("type")) {
+                typed = hex(parts[1]);
+                continue;
+            }
             if (parts[0].equals("mouse")) {
                 mouseAt = new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Integer.parseInt(parts[5])};
                 continue;
@@ -762,6 +771,17 @@ public class SceneOracle {
                         socket = login(stream, loginAs[1], loginAs[2]);
                         loginAs = null;
                     }
+                    if (typed != null) {
+                        // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
+                        for (byte b : typed) {
+                            Keyboard.typedCodeQueue[Keyboard.typedQueueWriterIndex] = b == '\n' ? Keyboard.KEY_ENTER : -1;
+                            Keyboard.typedCharQueue[Keyboard.typedQueueWriterIndex] = b == '\n' ? -1 : b & 0xFF;
+                            Keyboard.typedQueueWriterIndex = Keyboard.typedQueueWriterIndex + 1 & 0x7F;
+                        }
+                        typed = null;
+                    }
+                    // client.mainLoop: the keys typed since the last cycle become readable
+                    Keyboard.loop();
                     if (mouseAt != null) {
                         // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
                         // menu is built); the click time is the cycle's second
@@ -825,7 +845,8 @@ public class SceneOracle {
                 Component inv = InterfaceList.getComponent(149 << 16);
                 out.println("  drag " + (dragged == null ? "-" : dragged.id + ":" + MiniMenu.clickedInventoryIndex + "," + InterfaceList.clickedInventoryComponentCycle
                         + "," + InterfaceList.draggingClickedInventoryObject) + " over=" + (InterfaceList.mouseOverInventoryInterface == null ? -1 : InterfaceList.mouseOverInventoryInterface.id)
-                        + ":" + InterfaceList.mouseOverInventoryObjectIndex + " objs=" + (inv == null || inv.objTypes == null ? "-" : inv.objTypes[0] + "," + inv.objTypes[5]));
+                        + ":" + InterfaceList.mouseOverInventoryObjectIndex + " objs=" + (inv == null || inv.objTypes == null ? "-" : inv.objTypes[0] + "," + inv.objTypes[5])
+                        + " cheat=" + SeqType.applyTweening + "," + Cheat.shiftClick + "," + Cheat.qaOpTest + "," + PathFinder.collisionMaps[0].flags[50][50]);
                 printProtocolState();
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
             }
@@ -835,6 +856,7 @@ public class SceneOracle {
         }
         Protocol.socket = null;
         client.gameState = 10;
+        Cheat.qaOpTest = false;  // typed in the cheat cycles; no command turns it off
     }
 
     // A login (LoginManager.startLogin, then steps 1 and 2 of LoginManager.loop): the client opens the
