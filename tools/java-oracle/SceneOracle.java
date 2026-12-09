@@ -1063,7 +1063,127 @@ public class SceneOracle {
                 MiniMenu.isTargeting = false;
             }
         }
-        if (name.equals("lumbridge")) runProtocol(hd, images, pixels);
+        if (name.equals("lumbridge")) {
+            runProtocol(hd, images, pixels);
+            runWorldMap(hd, images, pixels);
+        }
+    }
+
+    // ---- The world map (interface 755): the map loads in steps as the client draws it, then is
+    // dragged, zoomed and panned ----
+
+    // A component's position on screen: its own plus its layers', less their scroll
+    static int[] screenPosition(Component c) {
+        int x = 0, y = 0;
+        for (; c != null; c = c.overlayer == -1 ? null : InterfaceList.getComponent(c.overlayer)) {
+            x += c.x;
+            y += c.y;
+            if (c.overlayer != -1) {
+                Component parent = InterfaceList.getComponent(c.overlayer);
+                x -= parent.scrollX;
+                y -= parent.scrollY;
+            }
+        }
+        return new int[]{x, y};
+    }
+
+    @SuppressWarnings({"deprecation", "removal"})
+    static void setStaticInt(Class<?> owner, String name, int value) throws Exception {
+        Field theUnsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        theUnsafe.setAccessible(true);
+        sun.misc.Unsafe unsafe = (sun.misc.Unsafe) theUnsafe.get(null);
+        Field f = owner.getDeclaredField(name);
+        unsafe.putInt(unsafe.staticFieldBase(f), unsafe.staticFieldOffset(f), value);
+    }
+
+    static int countNodes(rt4.LinkedList list) {
+        int n = 0;
+        for (Node node = list.head(); node != null; node = list.next()) n++;
+        return n;
+    }
+
+    static Component worldMapComponent(int clientCode) {
+        for (Component c : InterfaceList.components[WORLD_MAP]) if (c != null && c.clientCode == clientCode) return c;
+        return null;
+    }
+
+    static final int WORLD_MAP = 755;
+
+    // One cycle: the mouse, the components (dragging the map or clicking the overview), Protocol.loop's
+    // zoom and scroll, then the draw
+    static void worldMapFrame(String label, int mouseX, int mouseY, int pressed, int click, boolean hd, File images, int[] pixels) throws IOException {
+        String result = "ok";
+        try {
+            Mouse.lastMouseX = ScriptRunner.interfaceMouseX = mouseX;
+            Mouse.lastMouseY = ScriptRunner.interfaceMouseY = mouseY;
+            Mouse.pressedButton = pressed;
+            Mouse.clickButton = click;
+            Mouse.clickX = mouseX;
+            Mouse.clickY = mouseY;
+            updateFrame(WORLD_MAP, 0, 0);
+            if (WorldMap.component != null) WorldMap.updateZoomAndScroll();
+            renderFrame(hd);
+        } catch (Throwable t) {
+            result = t.getClass().getSimpleName();
+        }
+        Mouse.clickButton = 0;  // a click lasts one cycle
+        long h = hashPixels(hd, pixels);
+        out.println("worldmap " + label + " " + result + " load=" + WorldMap.loadPercentage + " zoom=" + (int) (WorldMap.zoom * 1000.0F) + "," + (int) (WorldMap.targetZoom * 1000.0F)
+                + " view=" + WorldMap.viewX + "," + WorldMap.viewY + " pan=" + WorldMap.panTargetX + "," + WorldMap.panTargetY
+                + " viewport=" + Cs1ScriptRunner.worldMapViewportX + "," + Cs1ScriptRunner.worldMapViewportY + "," + WorldMap.viewportWidth + "x" + WorldMap.viewportHeight
+                + " drag=" + InterfaceList.worldMapDragState + " pulse=" + WorldMap.highlightPulseCount + "," + Cs1ScriptRunner.mapHighlightPulseCounter + " pixels=" + h);
+        if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "worldmap-" + label + ".ppm"), pixels);
+    }
+
+    static void runWorldMap(boolean hd, File images, int[] pixels) throws Exception {
+        seedMathRandom(WORLD_MAP);
+        // WorldMap's static initializer tints the map by two random amounts, drawn in Java before any
+        // seed (initAllClasses): draw them again as it does, from the seeded random, and store them
+        // (the fields are final: only Unsafe writes them)
+        setStaticInt(WorldMap.class, "randomLightOffset", (int) (Math.random() * 33.0D) - 16);
+        setStaticInt(WorldMap.class, "randomHueOffset", (int) (Math.random() * 17.0D) - 8);
+        // (then WorldMap.load starts the view near the player, give or take 5)
+        // let go of the keys the protocol's last cycles held: a ctrl-click on the map is a staff teleport
+        Keyboard.pressedKeys[Keyboard.KEY_CTRL] = false;
+        Keyboard.pressedKeys[Keyboard.KEY_SHIFT] = false;
+        InterfaceList.topLevelInterface = -1;
+        InterfaceList.openInterfaces = new HashTable(8);
+        InterfaceList.reset();
+        InterfaceList.topLevelInterface = WORLD_MAP;
+        InterfaceList.layoutTopLevel(false);
+        ScriptRunner.forceRedrawAllRectangles();
+        InterfaceList.runOnLoadScripts(WORLD_MAP);
+        // client.mainLoad's map list, and the script op (5205) that picks the surface map
+        MapList.init(Sprites.mapfunctions, client.js5Archive23);
+        WorldMap.switchMap(JagString.parse("main"));
+        rt4.Map map = WorldMap.currentMap;
+        out.println("worldmap maps=" + countNodes(MapList.maps) + " main=" + map.name + " zoom=" + map.defaultZoom + " display=" + map.displayMinX + "," + map.displayMaxX + "," + map.displayMinZ + "," + map.displayMaxZ + " origin=" + map.originX + "," + map.originY);
+        Component view = worldMapComponent(1400);
+        int[] v = screenPosition(view);
+        int cx = v[0] + view.width / 2, cy = v[1] + view.height / 2;
+        // the loading bar, a step a frame, up to the labels
+        for (int f = 0; f < 10 && WorldMap.loadPercentage < 70; f++) worldMapFrame("load" + f, 0, 0, 0, 0, hd, images, pixels);
+        // the fonts (70 to 100) are drawn by AWT in Java and by a TrueType face in C++, so they cannot
+        // match: the oracles skip them, and with no font WorldMap.renderMapLabels draws no labels
+        WorldMap.loadPercentage = 100;
+        out.println("worldmap loaded origin=" + WorldMap.originX + "," + WorldMap.originY + " size=" + WorldMap.width + "x" + WorldMap.length
+                + " labels=" + WorldMap.labels.count + " elements=" + countNodes(WorldMap.mapElements) + " colors=" + FloTypeList.capacity);
+        worldMapFrame("map", 0, 0, 0, 0, hd, images, pixels);
+        // a drag: clicked at the centre, moved 60 left and 40 up, moved on, let go
+        worldMapFrame("press", cx, cy, 1, 1, hd, images, pixels);
+        worldMapFrame("drag", cx - 60, cy - 40, 1, 0, hd, images, pixels);
+        worldMapFrame("drag2", cx - 100, cy + 30, 1, 0, hd, images, pixels);
+        worldMapFrame("release", cx - 100, cy + 30, 0, 0, hd, images, pixels);
+        // the zoom buttons' script ops: zoom to 100% over a few frames
+        WorldMap.setTargetZoom(100);
+        for (int f = 0; f < 4; f++) worldMapFrame("zoom" + f, 0, 0, 0, 0, hd, images, pixels);
+        // pan to Lumbridge castle, and pulse the map icons of one function
+        WorldMap.panToCoords(3222, 3218);
+        WorldMap.highlightMapElement(1);
+        for (int f = 0; f < 6; f++) worldMapFrame("pan" + f, 0, 0, 0, 0, hd, images, pixels);
+        Mouse.pressedButton = 0;
+        Mouse.lastMouseX = Mouse.lastMouseY = ScriptRunner.interfaceMouseX = ScriptRunner.interfaceMouseY = 0;
+        WorldMap.clear(false);
     }
 
     public static void main(String[] args) throws Exception {

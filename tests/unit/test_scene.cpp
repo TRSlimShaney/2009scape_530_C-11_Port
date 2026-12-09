@@ -114,6 +114,11 @@
 #include "rt4/InterfaceList.h"
 #include "rt4/InvTypeList.h"
 #include "rt4/MiniMap.h"
+#include "rt4/Node.h"
+#include "rt4/MapElementList.h"
+#include "rt4/WorldMap.h"
+#include "rt4/MapList.h"
+#include "rt4/Map.h"
 #include "rt4/MsiTypeList.h"
 #include "rt4/ParamTypeList.h"
 #include "rt4/StructTypeList.h"
@@ -1064,6 +1069,118 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     Cheat::qaOpTest = false;  // typed in the cheat cycles; no command turns it off
 }
 
+// ---- SceneOracle's world map (interface 755): the map loads in steps as the client draws it, then
+// is dragged, zoomed and panned ----
+
+const jint WORLD_MAP = 755;
+
+// A component's position on screen: its own plus its layers', less their scroll
+void screenPosition(Ref<Component> c, jint& x, jint& y) {
+    x = 0;
+    y = 0;
+    for (; c != nullptr; c = c->overlayer == -1 ? nullptr : InterfaceList::getComponent(c->overlayer)) {
+        x += c->x;
+        y += c->y;
+        if (c->overlayer != -1) {
+            Ref<Component> parent = InterfaceList::getComponent(c->overlayer);
+            x -= parent->scrollX;
+            y -= parent->scrollY;
+        }
+    }
+}
+
+Ref<Component> worldMapComponent(jint clientCode) {
+    for (const Ref<Component>& c : InterfaceList::components[WORLD_MAP]) if (c != nullptr && c->clientCode == clientCode) return c;
+    return nullptr;
+}
+
+jint countNodes(const Ref<LinkedList>& list) {
+    jint n = 0;
+    for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
+    return n;
+}
+
+// One cycle: the mouse, the components (dragging the map), Protocol.loop's zoom and scroll, then the draw
+void worldMapFrame(const std::string& label, jint mouseX, jint mouseY, jint pressed, jint click, bool hd, const std::string& images, JArray<jint>& pixels) {
+    std::string result = "ok";
+    try {
+        Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseX;
+        Mouse::lastMouseY = ScriptRunner::interfaceMouseY = mouseY;
+        Mouse::pressedButton = pressed;
+        Mouse::clickButton = click;
+        Mouse::clickX = mouseX;
+        Mouse::clickY = mouseY;
+        updateFrame(WORLD_MAP, 0, 0);
+        if (WorldMap::component != nullptr) WorldMap::updateZoomAndScroll();
+        renderFrame(hd);
+    } catch (const jvm::Throwable& t) {
+        result = t.getClassName();
+    }
+    Mouse::clickButton = 0;  // a click lasts one cycle
+    jlong h = hashPixels(hd, pixels);
+    check("worldmap " + label + " " + result + " load=" + std::to_string(WorldMap::loadPercentage) + " zoom=" + std::to_string((jint)(WorldMap::zoom * 1000.0F)) + ","
+          + std::to_string((jint)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
+          + " pan=" + std::to_string(WorldMap::panTargetX) + "," + std::to_string(WorldMap::panTargetY) + " viewport=" + std::to_string(Cs1ScriptRunner::worldMapViewportX) + ","
+          + std::to_string(Cs1ScriptRunner::worldMapViewportY) + "," + std::to_string(WorldMap::viewportWidth) + "x" + std::to_string(WorldMap::viewportHeight)
+          + " drag=" + std::to_string(InterfaceList::worldMapDragState) + " pulse=" + std::to_string(WorldMap::highlightPulseCount) + ","
+          + std::to_string(Cs1ScriptRunner::mapHighlightPulseCounter) + " pixels=" + std::to_string(h));
+    if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-" + label + ".ppm", pixels);
+}
+
+void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
+    jvm::seedMathRandom(WORLD_MAP);
+    // WorldMap's static initializer tints the map by two random amounts, drawn before any seed
+    // (clinitAll): draw them again as it does, from the seeded random (SceneOracle stores them too)
+    WorldMap::randomLightOffset = jvm::d2i(jvm::mathRandom() * 33.0) - 16;
+    WorldMap::randomHueOffset = jvm::d2i(jvm::mathRandom() * 17.0) - 8;
+    // (then WorldMap.load starts the view near the player, give or take 5)
+    // let go of the keys the protocol's last cycles held: a ctrl-click on the map is a staff teleport
+    Keyboard::pressedKeys[Keyboard::KEY_CTRL] = false;
+    Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = false;
+    InterfaceList::topLevelInterface = -1;
+    InterfaceList::openInterfaces = jnew<HashTable>(8);
+    InterfaceList::reset();
+    InterfaceList::topLevelInterface = WORLD_MAP;
+    InterfaceList::layoutTopLevel(false);
+    ScriptRunner::forceRedrawAllRectangles();
+    InterfaceList::runOnLoadScripts(WORLD_MAP);
+    // client.mainLoad's map list, and the script op (5205) that picks the surface map
+    MapList::init(Sprites::mapfunctions, client::js5Archive23);
+    WorldMap::switchMap(JagString::parse("main"));
+    Ref<rt4::Map> map = WorldMap::currentMap;
+    check("worldmap maps=" + std::to_string(countNodes(MapList::maps)) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
+          + std::to_string(map->displayMinX) + "," + std::to_string(map->displayMaxX) + "," + std::to_string(map->displayMinZ) + "," + std::to_string(map->displayMaxZ)
+          + " origin=" + std::to_string(map->originX) + "," + std::to_string(map->originY));
+    Ref<Component> view = worldMapComponent(1400);
+    jint vx, vy;
+    screenPosition(view, vx, vy);
+    jint cx = vx + view->width / 2, cy = vy + view->height / 2;
+    // the loading bar, a step a frame, up to the labels
+    for (jint f = 0; f < 10 && WorldMap::loadPercentage < 70; f++) worldMapFrame("load" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    // the fonts (70 to 100) are drawn by AWT in Java and by a TrueType face in C++, so they cannot
+    // match: the oracles skip them, and with no font WorldMap.renderMapLabels draws no labels
+    WorldMap::loadPercentage = 100;
+    check("worldmap loaded origin=" + std::to_string(WorldMap::originX) + "," + std::to_string(WorldMap::originY) + " size=" + std::to_string(WorldMap::width) + "x"
+          + std::to_string(WorldMap::length) + " labels=" + std::to_string(WorldMap::labels->count) + " elements=" + std::to_string(countNodes(WorldMap::mapElements))
+          + " colors=" + std::to_string(FloTypeList::capacity));
+    worldMapFrame("map", 0, 0, 0, 0, hd, images, pixels);
+    // a drag: clicked at the centre, moved 60 left and 40 up, moved on, let go
+    worldMapFrame("press", cx, cy, 1, 1, hd, images, pixels);
+    worldMapFrame("drag", cx - 60, cy - 40, 1, 0, hd, images, pixels);
+    worldMapFrame("drag2", cx - 100, cy + 30, 1, 0, hd, images, pixels);
+    worldMapFrame("release", cx - 100, cy + 30, 0, 0, hd, images, pixels);
+    // the zoom buttons' script ops: zoom to 100% over a few frames
+    WorldMap::setTargetZoom(100);
+    for (jint f = 0; f < 4; f++) worldMapFrame("zoom" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    // pan to Lumbridge castle, and pulse the map icons of one function
+    WorldMap::panToCoords(3222, 3218);
+    WorldMap::highlightMapElement(1);
+    for (jint f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    Mouse::pressedButton = 0;
+    Mouse::lastMouseX = Mouse::lastMouseY = ScriptRunner::interfaceMouseX = ScriptRunner::interfaceMouseY = 0;
+    WorldMap::clear(false);
+}
+
 // SceneOracle.runGame
 void runGame(const std::string& name, bool hd, const std::string& images, JArray<jint>& pixels) {
     jvm::seedMathRandom(531LL);
@@ -1239,7 +1356,10 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
             MiniMenu::isTargeting = false;
         }
     }
-    if (name == "lumbridge") runProtocol(hd, images, pixels);
+    if (name == "lumbridge") {
+        runProtocol(hd, images, pixels);
+        runWorldMap(hd, images, pixels);
+    }
 }
 
 int run(int argc, char** argv) {

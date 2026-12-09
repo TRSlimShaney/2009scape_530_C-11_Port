@@ -713,6 +713,24 @@ reaches the goldens only if the oracle digests it.
   `Cheat.execute`'s first call, `PluginRepository.ProcessCommand`, is not in the port. With no
   plugins loaded it does nothing in Java either. SD (1195 lines) and HD (1207 lines) match Java in Release
   and Debug.
+- World map oracle: after the protocol cycles, the Lumbridge pass opens the world map (755).
+  It runs `MapList.init` as `client.mainLoad` does, then script op 5205's
+  `WorldMap.switchMap("main")`. The map then loads a step a frame as `WorldMap.render` draws its
+  loading bar: underlay, overlays, locs and labels. The font steps (70 to 100) are skipped by setting
+  the load to 100: Java draws `WorldMapFont` glyphs with AWT and the port with a TrueType face, so
+  they cannot match, and with no font `renderMapLabels` draws no label text. The finished map (tiles
+  and icons) is then dragged by a click and two moves, zoomed to 100% and panned to Lumbridge castle
+  with a pulsing icon highlight. A "worldmap" line per frame holds the load, zoom (in thousandths,
+  since the port's float printing differs from `Float.toString`), view, pan, viewport, drag state,
+  pulse and the pixel hash.
+  - WorldMap's static initializer tints the map by two `Math.random` amounts, drawn before any
+    seed. Both oracles draw them again from the seeded random and store them; Java needs
+    `sun.misc.Unsafe` for that, because the fields are final.
+  - Ctrl and Shift, still held from the protocol's minimap teleport, are let go first: a ctrl-click
+    on the map is a staff teleport.
+  - The overview (1401) is hidden on this screen, so it is not drawn.
+
+  SD (1290 lines) and HD (1302 lines) match Java in Release and Debug.
 - Protocol oracle: typing (cycles 20-25). A `type` directive queues characters as
   `Keyboard.keyTyped` does, and Enter as `Keyboard.keyPressed` does. Each cycle now runs
   `Keyboard.loop()` first, as `client.mainLoop` does. `Protocol.loop` hands the keys to the chat
