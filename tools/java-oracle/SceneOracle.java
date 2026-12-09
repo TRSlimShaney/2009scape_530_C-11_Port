@@ -684,6 +684,8 @@ public class SceneOracle {
         client.resampler = new PcmResampler(GlobalConfig.AUDIO_SAMPLE_RATE, AudioChannel.sampleRate);
         // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
         GameShell.canvas = new java.awt.Canvas();
+        // client.mainLoad's chat codec (public chat is Huffman coded)
+        WordPack.init(new HuffmanCodec(client.js5Archive10.fetchFile(JagString.EMPTY, client.HUFFMAN_GROUP)));
         // GameShell.run's frame timer, which rebuildMap resets
         GameShell.timer = rt4.Timer.create();
         client.gameState = 30;

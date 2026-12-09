@@ -1,6 +1,6 @@
 """Writes tests/data/protocol530.txt: the server packet stream the protocol oracle feeds to both clients.
 
-    python tools/java-oracle/protocol-stream.py
+    python tools/java-oracle/protocol-stream.py [<cache dir>]   (default testdata/cache530)
 
 Each `cycle` line starts a client cycle (Protocol.loop); each `packet <opcode> <hex payload>` line is one
 server packet without its framing (the oracles add the opcode byte and, for variable-length packets,
@@ -9,6 +9,14 @@ Protocol.readPacketInternal and readZonePacket. Local tiles refer to the Lumbrid
 SceneOracle (the local player stands on local tile 21,16; NPC slots 0-8; player slots 1-4).
 """
 import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from js5server import Cache, decompress  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'testdata', 'cache530')
 
 # ---- encoders: the inverse of the client's Buffer reads ----
 
@@ -44,6 +52,86 @@ def base37(name):
 
 
 def comp(iface, child): return iface << 16 | child
+
+
+def name_hash(name):
+    # JagString.getHash of the lower-cased name, as Js5.getGroupId looks it up
+    h = 0
+    for c in name.lower().encode('latin-1'):
+        h = (h * 31 + c) & 0xFFFFFFFF
+    return h - (1 << 32) if h >= 1 << 31 else h
+
+
+def named_group(cache, archive, name):
+    """The single file of a named group (Js5.fetchFile(group, "")), from the disk cache."""
+    d = decompress(cache.read(255, archive))
+    protocol, p = d[0], 1
+    if protocol >= 6:
+        p += 4
+    flags = d[p]
+    p += 1
+    count = struct.unpack('>H', d[p:p + 2])[0]
+    p += 2
+    ids, last = [], 0
+    for _ in range(count):
+        last += struct.unpack('>H', d[p:p + 2])[0]
+        p += 2
+        ids.append(last)
+    assert flags & 1, 'archive %d has no names' % archive
+    hashes = struct.unpack('>%di' % count, d[p:p + 4 * count])
+    group = ids[hashes.index(name_hash(name))]
+    return decompress(cache.read(archive, group))
+
+
+def huffman_codes(lengths):
+    # HuffmanCodec's constructor: each symbol's codeword, left-aligned in 32 bits
+    nxt, codes = [0] * 33, [0] * len(lengths)
+    for sym, n in enumerate(lengths):
+        if n == 0:
+            continue
+        bit = (1 << (32 - n)) & 0xFFFFFFFF
+        cw = nxt[n]
+        codes[sym] = cw
+        if cw & bit == 0:
+            for i in range(n - 1, 0, -1):
+                parent = nxt[i]
+                if cw != parent:
+                    break
+                mask = (1 << (32 - i)) & 0xFFFFFFFF
+                if parent & mask:
+                    nxt[i] = nxt[i - 1]
+                    break
+                nxt[i] = mask | parent
+            ncw = cw | bit
+        else:
+            ncw = nxt[n - 1]
+        nxt[n] = ncw
+        for i in range(n + 1, 33):
+            if cw == nxt[i]:
+                nxt[i] = ncw
+    return codes
+
+
+HUFFMAN = named_group(Cache(CACHE), 10, 'huffman')
+CODES = huffman_codes(HUFFMAN)
+
+
+def huffman(text):
+    """WordPack.encode: the length as a smart, then each byte's codeword, most significant bit first."""
+    data = text.encode('latin-1')
+    bits = []
+    for c in data:
+        n = HUFFMAN[c]
+        bits += [(CODES[c] >> (31 - i)) & 1 for i in range(n)]
+    bits += [0] * ((-len(bits)) % 8)
+    return psmarts(len(data)) + bytes(int(''.join(map(str, bits[i:i + 8])), 2) for i in range(0, len(bits), 8))
+
+
+def public_chat(text, colour=0, effect=0, rights=0):
+    # player mask 0x80: colour and effect, the sender's rights (0 none, 1 mod, 2 admin), the message
+    msg = huffman(text)
+    # the client copies the message with Buffer.igdata, last byte first
+    return ip2(colour << 8 | effect) + p1(rights) + p1(len(msg)) + msg[::-1]
 
 
 class Bits:
@@ -287,7 +375,34 @@ cycle("rebuilt")
 
 cycle("settled")
 
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tests', 'data', 'protocol530.txt')
+# public chat (player mask 0x80, Huffman coded with the cache's table): the local player, player 1
+# in colour with an effect, player 2 as an admin; player 6 takes the name of someone on the ignore
+# list, so its message in the next cycle is dropped
+cycle("chat")
+b = Bits()
+b.put(1, 1); b.put(2, 0)
+b.put(8, 5)
+b.put(1, 1); b.put(2, 0)                                      # 1
+b.put(1, 1); b.put(2, 0)                                      # 2
+b.put(1, 0)                                                   # 3
+b.put(1, 0)                                                   # 5
+b.put(1, 1); b.put(2, 0)                                      # 6
+ext = (ext_flags(0x80, 0x10) + public_chat("hello from the port. how are you?")
+       + ext_flags(0x80, 0x10) + public_chat("wave2: shake!", colour=3, effect=2)
+       + ext_flags(0x80, 0x10) + public_chat("Server restart soon", rights=2)
+       + ext_flags(0x04, 0x10) + appearance("bot42", npc=41))
+packet(PLAYER_INFO, b.end(11, 2047, ext))
+
+cycle("ignored")
+b = Bits()
+b.put(1, 0)
+b.put(8, 5)
+for _ in range(4): b.put(1, 0)
+b.put(1, 1); b.put(2, 0)                                      # 6
+ext = ext_flags(0x80, 0x10) + public_chat("buy gold now")
+packet(PLAYER_INFO, b.end(11, 2047, ext))
+
+out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, 'w', newline='\n') as f:
     f.write('# Generated by tools/java-oracle/protocol-stream.py; do not edit.\n')

@@ -604,9 +604,20 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   `GameShell.timer` (`rebuildMap` resets it). The frame after the rebuild shows the same part
   of Lumbridge, drawn from the new origin. SD (606 lines) and HD (610 lines) match Java in
   Release and Debug.
-- **Next:** public chat (player mask 0x80, WordPack Huffman), REBUILD_REGION (dynamic
-  regions), and the packets left out so far: private and clan chat, the SignLink-backed ones
-  (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
+- Protocol oracle slice 4 (cycles 17-18): public chat (player mask 0x80). The generator reads
+  the Huffman table (archive 10, group "huffman") from the disk cache through
+  `tools/js5server.py`'s reader, assigns codewords as `HuffmanCodec`'s constructor does, and
+  writes each message as `WordPack.encode` would, with the bytes reversed: the client copies
+  them with `Buffer.igdata`, last byte first. The oracles set up `WordPack` as `client.mainLoad`
+  does. Covered: the local player, a coloured message with an effect, an admin's message
+  (crown icon), and a player renamed (appearance) to someone on the ignore list, whose next
+  message is dropped. The decoded text goes through `encodeMessage` (sentence case) and
+  `Font.escape` into the chatbox and the overhead text. SD (626 lines) and HD (630 lines)
+  match Java in Release and Debug.
+- **Next:** quick chat (mask 0x80 with bit 0x8000; needs the quick chat archives),
+  REBUILD_REGION (dynamic regions), and the packets left out so far: private and clan chat
+  (also Huffman), the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
+  SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

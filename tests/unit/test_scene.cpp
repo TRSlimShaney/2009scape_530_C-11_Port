@@ -133,6 +133,8 @@
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/SignLink.h"
 #include "rt4/StockMarketManager.h"
+#include "rt4/HuffmanCodec.h"
+#include "rt4/WordPack.h"
 #include "rt4/Timer.h"
 #include "rt4/VarcDomain.h"
 #include "rt4/VarpDomain.h"
@@ -833,6 +835,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     client::resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
     // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
     GameShell::canvas = jnew<jext::java_awt_Canvas>();
+    // client.mainLoad's chat codec (public chat is Huffman coded)
+    WordPack::init(jnew<HuffmanCodec>(client::js5Archive10->fetchFile(JagString::EMPTY, client::HUFFMAN_GROUP)));
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer = Timer::create();
     client::gameState = 30;
