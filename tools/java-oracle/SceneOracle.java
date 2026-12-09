@@ -787,7 +787,8 @@ public class SceneOracle {
                 out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio + " music=" + music
                         + " pixels=" + h);
                 out.println("  login state=" + client.gameState + " step=" + LoginManager.step + " reply=" + LoginManager.reply + " staff=" + LoginManager.staffModLevel
-                        + " self=" + PlayerList.selfId + " member=" + LoginManager.playerMember + "," + LoginManager.mapMembers + " name=" + Player.name37);
+                        + " self=" + PlayerList.selfId + " member=" + LoginManager.playerMember + "," + LoginManager.mapMembers + " name=" + Player.name37
+                        + " hop=" + LoginManager.hopTime + " disallow=" + LoginManager.disallowResult);
                 printProtocolState();
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
             }

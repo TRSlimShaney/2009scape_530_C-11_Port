@@ -116,6 +116,15 @@ cycle jingle2
 cycle logout
 packet 86 
 cycle login-screen
+cycle login-invalid
+login Bx02q wrong
+raw 00111111111111111103
+cycle login-hop
+login Bx02q hunter2
+raw 0022222222222222221502
+cycle login-disallowed
+login Bx02q hunter2
+raw 0033333333333333331d05
 cycle login
 login Bx02q hunter2
 raw 000123456789abcdef

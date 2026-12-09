@@ -652,7 +652,10 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   up their own world, but they keep what the protocol phase left: chat, inventories, the
   reboot timer, and the state after logout. Their frames show it, and both clients agree. SD
   (766 lines) and HD (770 lines) match Java in Release and Debug.
-- Protocol oracle slice 8 (cycles 33-37): logging back in. The client logs in again through
+- Protocol oracle slice 8 (cycles 33-40): logging back in. First come three refused logins:
+  invalid credentials (3), a world hop (21, with the wait the client keeps in `hopTime`) and a
+  disallowed login (29, with `disallowResult`). Each stays on the login screen and closes its
+  socket. The client logs in again through
   `LoginManager.loop`. The oracles run `startLogin` and do steps 1-2 themselves, because the
   client opens its socket through the SignLink and the oracles have none. They connect a new
   `BufferedSocket` to the same server stream, send 14 and the name hash, and read response 0.
@@ -670,11 +673,11 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   `client.mainLoop` does. The interfaces are drawn only once one is open, as in
   `client.mainRedraw`. The map is built, the server opens frame 548, and PLAYER_INFO teleports
   the player in with an appearance. A "login" digest line (game state, step, reply, account
-  fields) follows each cycle line. SD (846 lines) and HD (858 lines) match Java in Release and
+  fields) follows each cycle line. SD (879 lines) and HD (891 lines) match Java in Release and
   Debug.
 - **Next:** the SignLink-backed packets (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING) need
   `GameShell.signLink` and a C++ stand-in for each request. Steps 1-2 of the login need the same
-  stand-in, and so do the other login replies (world full, hop, disallowed). A song that resumes
+  stand-in, and so do the replies that retry (23, the second-port fallback; 15, reconnect). A song that resumes
   after a jingle ends would need many more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.

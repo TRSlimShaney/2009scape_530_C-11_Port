@@ -985,7 +985,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                   + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
             check("  login state=" + std::to_string(client::gameState) + " step=" + std::to_string(LoginManager::step) + " reply=" + std::to_string(LoginManager::reply)
                   + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(PlayerList::selfId) + " member=" + sbool(LoginManager::playerMember)
-                  + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37));
+                  + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37)
+                  + " hop=" + std::to_string(LoginManager::hopTime) + " disallow=" + std::to_string(LoginManager::disallowResult));
             printProtocolState();
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }

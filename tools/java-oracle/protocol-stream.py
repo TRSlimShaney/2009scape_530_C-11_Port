@@ -517,6 +517,21 @@ cycle("login-screen")
 # step 9 the first packet, REBUILD_NORMAL, which LoginManager.loop reads itself (no ISAAC in this
 # build: the opcode is plain). The map is built in the next cycle, then PLAYER_INFO teleports the
 # player in.
+# Three refused logins first (each stays on the login screen, step 0, and closes its socket):
+# invalid credentials (3), a hop away from this world (21, then the wait in units of a minute
+# less 3) and a disallowed login (29, then the reason)
+cycle("login-invalid")
+login("Bx02q", "wrong")
+raw(p1(0) + p8(0x1111111111111111) + p1(3))
+
+cycle("login-hop")
+login("Bx02q", "hunter2")
+raw(p1(0) + p8(0x2222222222222222) + p1(21) + p1(2))
+
+cycle("login-disallowed")
+login("Bx02q", "hunter2")
+raw(p1(0) + p8(0x3333333333333333) + p1(29) + p1(5))
+
 cycle("login")
 login("Bx02q", "hunter2")
 raw(p1(0) + p8(0x0123456789ABCDEF))
