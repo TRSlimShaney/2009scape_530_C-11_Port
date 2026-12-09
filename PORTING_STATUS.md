@@ -617,10 +617,14 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   message, the same message id again (dropped: seen in the last 100), one from an ignored
   name (dropped), an admin's message from that name (kept, since rights above 1 skip the
   ignore list), an echo of a message sent, and a moderator's clan-channel message. The chat
-  digest now shows the last six entries with their clan. SD (636 lines) and HD (640 lines)
-  match Java in Release and Debug.
-- **Next:** quick chat (mask 0x80 with bit 0x8000; needs the quick chat archives),
-  REBUILD_REGION (dynamic regions), and the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
+  digest now shows the last six entries with their clan. Cycle 20 is quick chat, with the
+  oracles initialising `QuickChatPhraseTypeList` (archives 24 and 25) as `client.mainLoad`
+  does. It covers public quick chat (mask 0x80 with bit 0x8000) of a plain phrase and one with
+  a level value, a private quick chat with an enum value ("Ape Atoll"), an admin's, and an echo.
+  A malformed PLAYER_INFO (a length that does not match) makes Java's oracle hang in the
+  client's error path, so a wrong packet shows up as a timeout, not a diff. SD (646 lines) and
+  HD (650 lines) match Java in Release and Debug.
+- **Next:** REBUILD_REGION (dynamic regions), and the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
   SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.

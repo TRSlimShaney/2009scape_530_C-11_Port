@@ -687,6 +687,7 @@ public class SceneOracle {
         GameShell.canvas = new java.awt.Canvas();
         // client.mainLoad's chat codec (public chat is Huffman coded)
         WordPack.init(new HuffmanCodec(client.js5Archive10.fetchFile(JagString.EMPTY, client.HUFFMAN_GROUP)));
+        QuickChatPhraseTypeList.init(client.js5Archive25, client.js5Archive24, new Js5QuickChatCommandDecoder());
         // GameShell.run's frame timer, which rebuildMap resets
         GameShell.timer = rt4.Timer.create();
         client.gameState = 30;

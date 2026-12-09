@@ -135,6 +135,8 @@
 #include "rt4/StockMarketManager.h"
 #include "rt4/HuffmanCodec.h"
 #include "rt4/WordPack.h"
+#include "rt4/Js5QuickChatCommandDecoder.h"
+#include "rt4/QuickChatPhraseTypeList.h"
 #include "rt4/Timer.h"
 #include "rt4/VarcDomain.h"
 #include "rt4/VarpDomain.h"
@@ -838,6 +840,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     GameShell::canvas = jnew<jext::java_awt_Canvas>();
     // client.mainLoad's chat codec (public chat is Huffman coded)
     WordPack::init(jnew<HuffmanCodec>(client::js5Archive10->fetchFile(JagString::EMPTY, client::HUFFMAN_GROUP)));
+    QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, jnew<Js5QuickChatCommandDecoder>());
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer = Timer::create();
     client::gameState = 30;

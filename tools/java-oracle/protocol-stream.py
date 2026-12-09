@@ -192,6 +192,7 @@ NPC_ANIM_SPECIFIC, SPOTANIM_ENTITY, HINT_ARROW, CAM_SHAKE, CAM_FORCEANGLE, CAM_R
 SET_MINIMAP_STATE, UPDATE_REBOOT_TIMER, GRAND_EXCHANGE_OFFERS = 192, 85, 116
 PLAYER_INFO, NPC_INFO, REBUILD_NORMAL = 225, 32, 162
 MESSAGE_PRIVATE, MESSAGE_PRIVATE_ECHO, MESSAGE_CLANCHANNEL = 0, 71, 54
+MESSAGE_QUICKCHAT_PRIVATE, MESSAGE_QUICKCHAT_PRIVATE_ECHO = 247, 141
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
 
@@ -417,6 +418,24 @@ packet(MESSAGE_PRIVATE, p8(base37("spammer")) + message_id(3) + p1(2) + huffman(
 packet(MESSAGE_PRIVATE_ECHO, p8(base37("alice")) + huffman("see you at the bank"))
 packet(MESSAGE_CLANCHANNEL, p8(base37("zed")) + p1(0) + p8(base37("lumbridge")) + message_id(1 << 30 | 4) + p1(1)
        + huffman("clan meeting at noon"))
+
+# quick chat: a phrase id, then each dynamic value in its command's size
+# (QuickChatPhraseType.DYNAMIC_COMMAND_DECODE_BYTES). Phrases of the 530 cache: 3 "Race you!";
+# 8 "My Attack level is <level>." (command 4, one byte); 2 "Let's go to Agility course: <enum>?"
+# (command 0, two bytes). In public chat (mask 0x80) bit 0x8000 of the colour word marks it.
+cycle("quickchat")
+b = Bits()
+b.put(1, 1); b.put(2, 0)
+b.put(8, 5)
+b.put(1, 1); b.put(2, 0)                                      # 1
+for _ in range(4): b.put(1, 0)
+qc = p2(8) + p1(42)
+ext = (ext_flags(0x80, 0x10) + ip2(0x8000) + p1(0) + p1(2) + p2(3)[::-1]
+       + ext_flags(0x80, 0x10) + ip2(0x8000) + p1(0) + p1(len(qc)) + qc[::-1])
+packet(PLAYER_INFO, b.end(11, 2047, ext))
+packet(MESSAGE_QUICKCHAT_PRIVATE, p8(base37("bob")) + message_id(5) + p1(0) + p2(2) + p2(1))
+packet(MESSAGE_QUICKCHAT_PRIVATE, p8(base37("bob")) + message_id(6) + p1(2) + p2(8) + p1(99))
+packet(MESSAGE_QUICKCHAT_PRIVATE_ECHO, p8(base37("alice")) + p2(3))
 
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
