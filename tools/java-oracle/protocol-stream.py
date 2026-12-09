@@ -102,7 +102,7 @@ UPDATE_ZONE_PARTIAL_ENCLOSED, UPDATE_ZONE_PARTIAL_FOLLOWS = 230, 26
 OBJ_ADD, OBJ_DEL, OBJ_COUNT, LOC_ADD, LOC_DEL, MAP_PROJANIM_2, SPOTANIM_SPECIFIC = 135, 240, 14, 179, 195, 16, 17
 NPC_ANIM_SPECIFIC, SPOTANIM_ENTITY, HINT_ARROW, CAM_SHAKE, CAM_FORCEANGLE, CAM_RESET = 102, 56, 217, 27, 187, 24
 SET_MINIMAP_STATE, UPDATE_REBOOT_TIMER, GRAND_EXCHANGE_OFFERS = 192, 85, 116
-PLAYER_INFO, NPC_INFO = 225, 32
+PLAYER_INFO, NPC_INFO, REBUILD_NORMAL = 225, 32, 162
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
 
@@ -275,6 +275,17 @@ for _ in range(5): b.put(1, 0)
 packet(PLAYER_INFO, b.end(11, 2047, b''))
 
 cycle("walking")
+
+# REBUILD_NORMAL: the map moves two zones west (16 tiles); the local player keeps its world tile.
+# LoginManager.loadRegion shifts every entity and sets game state 25; the next cycle's
+# LoginManager.rebuildMap loads the 3x2 regions around zone 404,406 (no XTEA keys in this cache)
+cycle("rebuild")
+regions = len(range((404 - 6) // 8, (404 + 6) // 8 + 1)) * len(range((406 - 6) // 8, (406 + 6) // 8 + 1))
+packet(REBUILD_NORMAL, p2add(22 + 16) + bytes(16 * regions) + p1sub(0) + p2(404) + p2add(406) + p2add(20))
+
+cycle("rebuilt")
+
+cycle("settled")
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)

@@ -133,6 +133,7 @@
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/SignLink.h"
 #include "rt4/StockMarketManager.h"
+#include "rt4/Timer.h"
 #include "rt4/VarcDomain.h"
 #include "rt4/VarpDomain.h"
 #include "platform/Net.h"
@@ -830,6 +831,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     AudioChannel::sampleRate = 22050;
     client::soundStream = jnew<MixerPcmStream>();
     client::resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
+    // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
+    GameShell::canvas = jnew<jext::java_awt_Canvas>();
+    // GameShell.run's frame timer, which rebuildMap resets
+    GameShell::timer = Timer::create();
     client::gameState = 30;
     int c = -1;
     std::string label;
@@ -867,8 +872,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
             MonotonicClock::leapMillis += 1000;
             try {
+                // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
-                Protocol::loop();
+                if (client::gameState == 25) LoginManager::rebuildMap();
+                if (client::gameState == 30) Protocol::loop();
             } catch (const jvm::Throwable& t) {
                 result = t.getClassName();
             }

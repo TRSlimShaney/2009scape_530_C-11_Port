@@ -682,6 +682,10 @@ public class SceneOracle {
         AudioChannel.sampleRate = 22050;
         client.soundStream = new MixerPcmStream();
         client.resampler = new PcmResampler(GlobalConfig.AUDIO_SAMPLE_RATE, AudioChannel.sampleRate);
+        // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
+        GameShell.canvas = new java.awt.Canvas();
+        // GameShell.run's frame timer, which rebuildMap resets
+        GameShell.timer = rt4.Timer.create();
         client.gameState = 30;
         int c = -1;
         String label = null;
@@ -712,8 +716,10 @@ public class SceneOracle {
                 // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
                 leapMillis.setLong(null, leapMillis.getLong(null) + 1000L);
                 try {
+                    // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
-                    Protocol.loop();
+                    if (client.gameState == 25) LoginManager.rebuildMap();
+                    if (client.gameState == 30) Protocol.loop();
                 } catch (Throwable t) {
                     result = t.getClass().getSimpleName();
                 }

@@ -592,9 +592,21 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   per NPC: tile, fine position, queue size, angles, animations, facing, last hit, health bar,
   chat, forced move and slot animations. Public chat (0x80, Huffman) is not covered yet. SD
   (576 lines) and HD (580 lines) match Java in Release and Debug.
-- **Next:** protocol oracle slice 3: REBUILD_NORMAL. `loadRegion` moves the entities and sets
-  game state 25; the main loop then fetches the map files and calls `rebuildMap`. After that,
-  public chat (WordPack Huffman) and REBUILD_REGION.
+- Protocol oracle slice 3 (cycles 14-16): REBUILD_NORMAL moves the map two zones west (to zone
+  404,406, a 3x2 block of regions without XTEA keys), and the local player keeps its world
+  tile. `LoginManager.loadRegion` shifts every player, NPC, object stack and loc change, and
+  sets game state 25. As `client.mainLoop` does, the oracles call `LoginManager.rebuildMap()`
+  while the state is 25 and `Protocol.loop()` once it is 30. That runs the real
+  `rebuildMap`, SD and HD (underwater maps, shadows, light grid, fog): fetching the region files,
+  `client.unload`, terrain and locs, `buildScene`, ground objects, the pings, and the
+  map-loaded packet (110). The oracles now give the client a `GameShell.canvas` that is never
+  shown (`Fonts.drawTextOnScreen` draws the loading message through it) and a
+  `GameShell.timer` (`rebuildMap` resets it). The frame after the rebuild shows the same part
+  of Lumbridge, drawn from the new origin. SD (606 lines) and HD (610 lines) match Java in
+  Release and Debug.
+- **Next:** public chat (player mask 0x80, WordPack Huffman), REBUILD_REGION (dynamic
+  regions), and the packets left out so far: private and clan chat, the SignLink-backed ones
+  (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
