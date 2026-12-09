@@ -68,6 +68,22 @@ packet 26 f010
 packet 240 2f0547
 packet 13 698112
 cycle idle
+cycle drag-hover
+mouse 580 235 0 0
+cycle drag-press
+mouse 580 235 1 1
+cycle drag-move0
+mouse 622 271 1 0
+cycle drag-move1
+mouse 622 271 1 0
+cycle drag-move2
+mouse 622 271 1 0
+cycle drag-move3
+mouse 622 271 1 0
+cycle drag-move4
+mouse 622 271 1 0
+cycle drag-release
+mouse 622 271 0 0
 cycle resizable
 packet 145 6a02809800
 cycle players

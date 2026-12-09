@@ -221,6 +221,12 @@ def login(user, password):
     cycles[-1][1].append(('login', user + ' ' + password))
 
 
+def mouse(x, y, pressed=0, click=0):
+    """Where the mouse is from the start of this cycle; pressed: the left button is held; click:
+    it went down this cycle (Protocol.loop sends the click and runs processDefaultAction)."""
+    cycles[-1][1].append(('mouse', '%d %d %d %d' % (x, y, pressed, click)))
+
+
 def tracknum():
     track[0] += 1
     return track[0]
@@ -322,6 +328,20 @@ packet(OBJ_DEL, p1sub(5 << 4 | 1) + p2(1351))
 packet(TELEPORT_LOCAL_PLAYER, p1sub(23) + p1add(0 << 1 | 1) + p1(18))
 
 cycle("idle")
+
+# An inventory drag (no packets from the server): the mouse over slot 0 (the menu is built at the
+# mouse when the frame is drawn), pressed there (Protocol.loop: the click event, then
+# processDefaultAction picks the object up), moved to slot 5 and held for five cycles, then
+# released: Protocol.loop swaps the objects in the component and sends the move (opcode 231)
+cycle("drag-hover")
+mouse(580, 235)
+cycle("drag-press")
+mouse(580, 235, 1, 1)
+for i in range(5):
+    cycle("drag-move%d" % i)
+    mouse(622, 271, 1)
+cycle("drag-release")
+mouse(622, 271)
 
 cycle("resizable")
 packet(IF_OPENSUB, ip2add(746) + p1add(0) + ip2add(tracknum()))
@@ -566,6 +586,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('raw %s\n' % payload.hex())
             elif opcode == 'login':
                 f.write('login %s\n' % payload)
+            elif opcode == 'mouse':
+                f.write('mouse %s\n' % payload)
             else:
                 f.write('packet %d %s\n' % (opcode, payload.hex()))
 print('wrote', os.path.normpath(out), sum(len(p) for _, p in cycles), 'packets')

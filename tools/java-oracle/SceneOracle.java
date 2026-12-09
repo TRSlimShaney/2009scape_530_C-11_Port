@@ -715,6 +715,7 @@ public class SceneOracle {
         int c = -1;
         String label = null;
         String[] loginAs = null;
+        int[] mouseAt = null;
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         for (int li = 0; li <= lines.size(); li++) {
             String line = li < lines.size() ? lines.get(li) : "cycle";
@@ -741,6 +742,10 @@ public class SceneOracle {
                 loginAs = parts;
                 continue;
             }
+            if (parts[0].equals("mouse")) {
+                mouseAt = new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4])};
+                continue;
+            }
             if (c >= 0) {
                 // the cycle so far is complete: deliver it, run Protocol.loop and draw
                 stream.append(pending.toByteArray());
@@ -757,6 +762,20 @@ public class SceneOracle {
                         socket = login(stream, loginAs[1], loginAs[2]);
                         loginAs = null;
                     }
+                    if (mouseAt != null) {
+                        // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
+                        // menu is built); the click time is the cycle's second
+                        Mouse.lastMouseX = ScriptRunner.interfaceMouseX = mouseAt[0];
+                        Mouse.lastMouseY = ScriptRunner.interfaceMouseY = mouseAt[1];
+                        Mouse.pressedButton = mouseAt[2];
+                        if (mouseAt[3] != 0) {
+                            Mouse.clickButton = 1;
+                            Mouse.clickX = mouseAt[0];
+                            Mouse.clickY = mouseAt[1];
+                            Mouse.clickTime = 1000L * c;
+                        }
+                        mouseAt = null;
+                    }
                     if (client.gameState == 25) LoginManager.rebuildMap();
                     // client.mainLoop on the login screen (its mainUpdate and the account creation
                     // and auto-login steps are left out: they only run the login screen's interface)
@@ -769,6 +788,7 @@ public class SceneOracle {
                 } catch (Throwable t) {
                     result = t.getClass().getSimpleName();
                 }
+                Mouse.clickButton = 0;  // a click lasts one cycle
                 int read = before - stream.available();
                 StringBuilder sent = new StringBuilder();
                 byte[] buf = (byte[]) ring.get(socket);
@@ -796,6 +816,14 @@ public class SceneOracle {
                 out.println("  login state=" + client.gameState + " step=" + LoginManager.step + " reply=" + LoginManager.reply + " staff=" + LoginManager.staffModLevel
                         + " self=" + PlayerList.selfId + " member=" + LoginManager.playerMember + "," + LoginManager.mapMembers + " name=" + Player.name37
                         + " hop=" + LoginManager.hopTime + " disallow=" + LoginManager.disallowResult);
+                // the drag: the component and the slot under the mouse (MiniMenu.clickedInventoryIndex;
+                // the slot picked up is InterfaceList.mouseOverInventoryObjectIndex, the deob swapped
+                // the names), then the first and sixth objects of the inventory component (149:0)
+                Component dragged = InterfaceList.clickedInventoryComponent;
+                Component inv = InterfaceList.getComponent(149 << 16);
+                out.println("  drag " + (dragged == null ? "-" : dragged.id + ":" + MiniMenu.clickedInventoryIndex + "," + InterfaceList.clickedInventoryComponentCycle
+                        + "," + InterfaceList.draggingClickedInventoryObject) + " over=" + (InterfaceList.mouseOverInventoryInterface == null ? -1 : InterfaceList.mouseOverInventoryInterface.id)
+                        + ":" + InterfaceList.mouseOverInventoryObjectIndex + " objs=" + (inv == null || inv.objTypes == null ? "-" : inv.objTypes[0] + "," + inv.objTypes[5]));
                 printProtocolState();
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
             }

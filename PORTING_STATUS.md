@@ -691,6 +691,17 @@ reaches the goldens only if the oracle digests it.
   the player in with an appearance. A "login" digest line (game state, step, reply, account
   fields) follows each cycle line. SD (879 lines) and HD (891 lines) match Java in Release and
   Debug.
+- Protocol oracle: an inventory drag (cycles 9-16, before the switch to the resizable frame).
+  A new stream directive, `mouse x y pressed click`, sets the mouse for a cycle. The frame's
+  menu is built at that point, and a click goes through `Protocol.loop`, which sends the click
+  event (opcode 75) and calls `processDefaultAction`. Here the mouse hovers over slot 0, presses
+  (the object is picked up), moves to slot 5 and holds for five cycles, then releases.
+  `Protocol.loop` swaps the objects in the component and sends the move (opcode 231). A "drag"
+  digest line follows each cycle: the dragged component, the slot under the mouse, the cycle
+  count, and slots 0 and 5 of inventory component 149:0. The deob swapped two names:
+  `MiniMenu.clickedInventoryIndex` is the slot under the mouse, and
+  `InterfaceList.mouseOverInventoryObjectIndex` is the slot picked up. SD (1111 lines) and HD (1095 lines)
+  match Java in Release and Debug.
 - Menu clicks: after each mini menu probe's `doAction` lines comes a left click at the probe
   point through `Protocol.processDefaultAction`, with the menu closed. The top entry goes through
   `MiniMenu.processClick`, and an inventory object is picked up for a drag

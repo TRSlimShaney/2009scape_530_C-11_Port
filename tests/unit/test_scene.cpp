@@ -898,6 +898,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     int c = -1;
     std::string label;
     std::vector<std::string> loginAs;
+    std::vector<jint> mouseAt;
     std::vector<jbyte> pending;
     for (size_t li = 0; li <= lines.size(); li++) {
         std::string line = li < lines.size() ? lines[li] : "cycle";
@@ -932,6 +933,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             loginAs = parts;
             continue;
         }
+        if (parts[0] == "mouse") {
+            mouseAt = {std::stoi(parts[1]), std::stoi(parts[2]), std::stoi(parts[3]), std::stoi(parts[4])};
+            continue;
+        }
         if (c >= 0) {
             // the cycle so far is complete: deliver it, run Protocol.loop and draw
             stream->append(pending);
@@ -948,6 +953,20 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     socket = login(stream, loginAs[1], loginAs[2]);
                     loginAs.clear();
                 }
+                if (!mouseAt.empty()) {
+                    // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
+                    // menu is built); the click time is the cycle's second
+                    Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseAt[0];
+                    Mouse::lastMouseY = ScriptRunner::interfaceMouseY = mouseAt[1];
+                    Mouse::pressedButton = mouseAt[2];
+                    if (mouseAt[3] != 0) {
+                        Mouse::clickButton = 1;
+                        Mouse::clickX = mouseAt[0];
+                        Mouse::clickY = mouseAt[1];
+                        Mouse::clickTime = 1000LL * c;
+                    }
+                    mouseAt.clear();
+                }
                 if (client::gameState == 25) LoginManager::rebuildMap();
                 // client.mainLoop on the login screen (its mainUpdate and the account creation
                 // and auto-login steps are left out: they only run the login screen's interface)
@@ -960,6 +979,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             } catch (const jvm::Throwable& t) {
                 result = t.getClassName();
             }
+            Mouse::clickButton = 0;  // a click lasts one cycle
             jint read = before - stream->available();
             std::string sent;
             JArray<jbyte> buf = socket->buffer;
@@ -995,6 +1015,18 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                   + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(PlayerList::selfId) + " member=" + sbool(LoginManager::playerMember)
                   + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37)
                   + " hop=" + std::to_string(LoginManager::hopTime) + " disallow=" + std::to_string(LoginManager::disallowResult));
+            // the drag: the component and the slot under the mouse (MiniMenu.clickedInventoryIndex;
+            // the slot picked up is InterfaceList.mouseOverInventoryObjectIndex, the deob swapped
+            // the names), then the first and sixth objects of the inventory component (149:0)
+            Ref<Component> dragged = InterfaceList::clickedInventoryComponent;
+            Ref<Component> inv = InterfaceList::getComponent(149 << 16);
+            check("  drag "
+                  + (dragged == nullptr ? std::string("-")
+                                        : std::to_string(dragged->id) + ":" + std::to_string(MiniMenu::clickedInventoryIndex) + ","
+                                              + std::to_string(InterfaceList::clickedInventoryComponentCycle) + "," + sbool(InterfaceList::draggingClickedInventoryObject))
+                  + " over=" + std::to_string(InterfaceList::mouseOverInventoryInterface == nullptr ? -1 : InterfaceList::mouseOverInventoryInterface->id) + ":"
+                  + std::to_string(InterfaceList::mouseOverInventoryObjectIndex) + " objs="
+                  + (inv == nullptr || inv->objTypes == nullptr ? std::string("-") : std::to_string(inv->objTypes[0]) + "," + std::to_string(inv->objTypes[5])));
             printProtocolState();
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }
