@@ -1142,6 +1142,35 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
         }
         MiniMenu::itemTargetMode = 0;
         MiniMenu::isTargeting = false;
+        // a left click at the probe point (Protocol.processDefaultAction, menu closed): the top
+        // entry through MiniMenu.processClick, or an inventory object picked up to drag
+        result = "ok";
+        try {
+            Mouse::clickButton = 1;
+            Mouse::clickX = probe[3];
+            Mouse::clickY = probe[4];
+            Protocol::processDefaultAction();
+        } catch (const jvm::Throwable& t) {
+            result = t.getClassName();
+        }
+        std::string bytes;
+        for (jint b = 0; b < Protocol::outboundBuffer->offset; b++) {
+            char hex[3];
+            std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer->data[b] & 0xFF);
+            bytes += hex;
+        }
+        Protocol::outboundBuffer->offset = 0;
+        check("  click " + result + " sent=" + bytes + " state=" + std::to_string(MiniMenu::clickProcessingState) + " open="
+              + sbool(Cs1ScriptRunner::isMenuOpen) + " drag="
+              + std::to_string(InterfaceList::clickedInventoryComponent == nullptr ? -1 : InterfaceList::clickedInventoryComponent->id) + ","
+              + std::to_string(InterfaceList::mouseOverInventoryObjectIndex) + " target=" + std::to_string(MiniMenu::itemTargetMode) + ","
+              + sbool(MiniMenu::isTargeting));
+        Mouse::clickButton = 0;
+        MiniMenu::clickProcessingState = 0;
+        Cs1ScriptRunner::isMenuOpen = false;
+        InterfaceList::clickedInventoryComponent = nullptr;
+        MiniMenu::itemTargetMode = 0;
+        MiniMenu::isTargeting = false;
     }
     if (name == "lumbridge") runProtocol(hd, images, pixels);
 }

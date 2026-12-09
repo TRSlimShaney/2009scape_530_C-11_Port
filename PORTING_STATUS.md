@@ -691,6 +691,11 @@ reaches the goldens only if the oracle digests it.
   the player in with an appearance. A "login" digest line (game state, step, reply, account
   fields) follows each cycle line. SD (879 lines) and HD (891 lines) match Java in Release and
   Debug.
+- Menu clicks: after each mini menu probe's `doAction` lines comes a left click at the probe
+  point through `Protocol.processDefaultAction`, with the menu closed. The top entry goes through
+  `MiniMenu.processClick`, and an inventory object is picked up for a drag
+  (`clickedInventoryComponent`). The "click" line prints the sent bytes and the click, drag and
+  target state. SD (912 lines) and HD (924 lines) match Java in Release and Debug.
 - **Next:** the SignLink-backed packets (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING) need
   `GameShell.signLink` and a C++ stand-in for each request. Steps 1-2 of the login need the same
   stand-in, and so do the replies that retry (23, the second-port fallback; 15, reconnect). A song that resumes

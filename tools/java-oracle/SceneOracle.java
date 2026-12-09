@@ -978,6 +978,29 @@ public class SceneOracle {
             }
             MiniMenu.itemTargetMode = 0;
             MiniMenu.isTargeting = false;
+            // a left click at the probe point (Protocol.processDefaultAction, menu closed): the top
+            // entry through MiniMenu.processClick, or an inventory object picked up to drag
+            result = "ok";
+            try {
+                Mouse.clickButton = 1;
+                Mouse.clickX = probe[3];
+                Mouse.clickY = probe[4];
+                Protocol.processDefaultAction();
+            } catch (Throwable t) {
+                result = t.getClass().getSimpleName();
+            }
+            StringBuilder bytes = new StringBuilder();
+            for (int b = 0; b < Protocol.outboundBuffer.offset; b++) bytes.append(String.format("%02x", Protocol.outboundBuffer.data[b] & 0xFF));
+            Protocol.outboundBuffer.offset = 0;
+            out.println("  click " + result + " sent=" + bytes + " state=" + MiniMenu.clickProcessingState + " open=" + Cs1ScriptRunner.isMenuOpen
+                    + " drag=" + (InterfaceList.clickedInventoryComponent == null ? -1 : InterfaceList.clickedInventoryComponent.id) + ","
+                    + InterfaceList.mouseOverInventoryObjectIndex + " target=" + MiniMenu.itemTargetMode + "," + MiniMenu.isTargeting);
+            Mouse.clickButton = 0;
+            MiniMenu.clickProcessingState = 0;
+            Cs1ScriptRunner.isMenuOpen = false;
+            InterfaceList.clickedInventoryComponent = null;
+            MiniMenu.itemTargetMode = 0;
+            MiniMenu.isTargeting = false;
         }
         if (name.equals("lumbridge")) runProtocol(hd, images, pixels);
     }
