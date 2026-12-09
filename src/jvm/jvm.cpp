@@ -174,6 +174,8 @@ void printStackTrace(const Throwable& t) {
 
 namespace jvm {
 
+void (*beforeQuickExit)() = nullptr;
+
 void Throwable::traceThrowable(const std::string& what) {
     static const char* filter = std::getenv("RT4_TRACE");
     if (!filter || !*filter) return;

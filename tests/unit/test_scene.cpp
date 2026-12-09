@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 
+#include "jvm/QuickExit.h"
 #include "jvm/jvm.h"
 #include "rt4/BasTypeList.h"
 #include "rt4/Buffer.h"
@@ -1538,5 +1539,6 @@ int main(int argc, char** argv) {
     // Leave as the client does (platform::exit): a JVM runs no static destructors, and the GL caches'
     // finalizers would otherwise run after the lists they report to are gone
     std::fflush(stdout);
+    jvm::runBeforeQuickExit();
     std::_Exit(code);
 }

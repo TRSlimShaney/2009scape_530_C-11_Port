@@ -86,6 +86,17 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(rt4_game PRIVATE -Wno-unused-parameter -Wno-unused-private-field -Wno-bitwise-instead-of-logical -Wno-unused-variable -Wno-unused-but-set-variable -Werror=unsequenced)
 endif()
 
+option(RT4_FUNC_COVERAGE "Record the game functions each test runs (src/jvm/FuncCoverage.cpp, tools/func-coverage.py)" OFF)
+if(RT4_FUNC_COVERAGE)
+  add_library(rt4_funccov STATIC src/jvm/FuncCoverage.cpp)
+  target_include_directories(rt4_funccov PRIVATE src)
+  if(WIN32)
+    target_link_libraries(rt4_funccov PUBLIC dbghelp)
+  endif()
+  target_compile_options(rt4_game PRIVATE -finstrument-functions)
+  target_link_libraries(rt4_game PUBLIC rt4_funccov)
+endif()
+
 add_executable(rt4 src/main.cpp)
 target_link_libraries(rt4 PRIVATE rt4_game)
 

@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "jvm/QuickExit.h"
 #include "jvm/jvm.h"
 #include "rt4/Buffer.h"
 #include "rt4/BufferedFile.h"
@@ -398,5 +399,6 @@ int main(int argc, char** argv) {
     }
     // Leave as the client does (platform::exit): a JVM runs no static destructors
     std::fflush(stdout);
+    jvm::runBeforeQuickExit();
     std::_Exit(code);
 }

@@ -1,4 +1,5 @@
 // SDL2 implementation of the platform layer and of the AWT subset in platform/jext.h.
+#include "jvm/QuickExit.h"
 #include "platform/Platform.h"
 
 #include <SDL.h>
@@ -732,6 +733,7 @@ int runEventLoop() {
 }
 
 void exit(int code) {
+    jvm::runBeforeQuickExit();
     std::fflush(stdout);
     std::fflush(stderr);
     std::_Exit(code);
