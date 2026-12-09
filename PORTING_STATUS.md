@@ -631,8 +631,19 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   zone moves 8 tiles, so the entities stay inside the 104x104 area. `rebuildMap` then runs
   `readDynamicTerrain` and `readDynamicLocs` (rotation, clearing empty chunks) in SD and HD. SD
   (676 lines) and HD (680 lines) match Java in Release and Debug.
+- Protocol oracle slice 6 (cycles 24-30): sounds and music. SYNTH_SOUND and an area sound (zone
+  packet SOUND_AREA next to the local player) go through `SoundPlayer` into the sound mixer.
+  MIDI_SONG (archive 6) and MIDI_JINGLE (archive 11) go through `MusicPlayer` and `MidiPlayer`
+  into a `MidiPcmStream`, which the oracles set up as `client.mainLoad` does. Each cycle runs
+  `MidiPlayer.loop()` before the packets, as `client.mainLoop` does, and then
+  `MidiPlayer.tryStartLoadedSong()`, which `client.mainRedraw` calls. Each call resolves a few
+  more instruments: the song needs 39 calls, and the client redraws many times a tick. So the
+  oracles call it until the song starts, at most 100 times, as `test_sound` does. The cycle
+  line adds a hash of 441 samples (20 ms) of the music stream. SD (746 lines) and HD (750
+  lines) match Java in Release and Debug.
 - **Next:** the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
-  SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
+  SET_SETTINGS_STRING) and LOGOUT. A song that resumes after a jingle ends would need many
+  more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

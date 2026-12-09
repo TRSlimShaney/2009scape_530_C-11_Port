@@ -683,6 +683,10 @@ public class SceneOracle {
         AudioChannel.sampleRate = 22050;
         client.soundStream = new MixerPcmStream();
         client.resampler = new PcmResampler(GlobalConfig.AUDIO_SAMPLE_RATE, AudioChannel.sampleRate);
+        // and the music player (MidiPlayer over a MidiPcmStream)
+        client.musicStream = new MidiPcmStream();
+        client.musicStream.init();
+        MidiPlayer.init(client.musicStream, client.js5Archive15, client.js5Archive14, client.js5Archive4);
         // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
         GameShell.canvas = new java.awt.Canvas();
         // client.mainLoad's chat codec (public chat is Huffman coded)
@@ -722,8 +726,13 @@ public class SceneOracle {
                 try {
                     // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
+                    MidiPlayer.loop();
                     if (client.gameState == 25) LoginManager.rebuildMap();
                     if (client.gameState == 30) Protocol.loop();
+                    // client.mainRedraw starts a song once its instruments are in; each call resolves
+                    // a few more of them, and the client redraws many times a tick, so call it until
+                    // the song starts (at most 100 times, as test_sound does)
+                    for (int k = 0; k < 100 && MidiPlayer.state == 2; k++) if (MidiPlayer.tryStartLoadedSong()) break;
                 } catch (Throwable t) {
                     result = t.getClass().getSimpleName();
                 }
@@ -744,7 +753,10 @@ public class SceneOracle {
                 client.soundStream.read(samples, 0, samples.length);
                 long audio = FNV0;
                 for (int v : samples) audio = fnv(audio, v);
-                out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio
+                client.musicStream.read(samples = new int[441], 0, samples.length);
+                long music = FNV0;
+                for (int v : samples) music = fnv(music, v);
+                out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio + " music=" + music
                         + " pixels=" + h);
                 printProtocolState();
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);

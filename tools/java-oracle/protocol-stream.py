@@ -194,6 +194,7 @@ SET_MINIMAP_STATE, UPDATE_REBOOT_TIMER, GRAND_EXCHANGE_OFFERS = 192, 85, 116
 PLAYER_INFO, NPC_INFO, REBUILD_NORMAL, REBUILD_REGION = 225, 32, 162, 214
 MESSAGE_PRIVATE, MESSAGE_PRIVATE_ECHO, MESSAGE_CLANCHANNEL = 0, 71, 54
 MESSAGE_QUICKCHAT_PRIVATE, MESSAGE_QUICKCHAT_PRIVATE_ECHO = 247, 141
+SYNTH_SOUND, SOUND_AREA, MIDI_SONG, MIDI_JINGLE = 172, 97, 4, 208
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
 
@@ -475,6 +476,21 @@ packet(REBUILD_REGION, ip2add(30) + ip2add(405) + p1sub(0) + ip2add(20) + bits +
 cycle("instanced")
 
 cycle("instance-settled")
+
+# sounds: a sound effect (SoundPlayer.play) and an area sound next to the local player (local tile
+# 30,20 = chunk 24,16 + 6,4); a song (archive 6), then a jingle (archive 11) that interrupts it and
+# lets SoundPlayer.loop bring the song back when it ends
+cycle("sounds")
+packet(SYNTH_SOUND, p2(2) + p1(255) + p2(0))
+packet(UPDATE_ZONE_PARTIAL_ENCLOSED, p1add(16) + p1sub(24) + p1(SOUND_AREA) + p1(6 << 4 | 4) + p2(4) + p1(3 << 4 | 1) + p1(0))
+packet(MIDI_SONG, ip2add(1))
+
+for i in range(3):
+    cycle("song%d" % i)
+packet(MIDI_JINGLE, ip3(0) + ip2(0))
+
+for i in range(3):
+    cycle("jingle%d" % i)
 
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)

@@ -124,6 +124,8 @@
 #include "rt4/Inv.h"
 #include "rt4/MapMarker.h"
 #include "rt4/MixerPcmStream.h"
+#include "rt4/MidiPcmStream.h"
+#include "rt4/MidiPlayer.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/MouseRecorder.h"
 #include "rt4/ObjStack.h"
@@ -836,6 +838,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     AudioChannel::sampleRate = 22050;
     client::soundStream = jnew<MixerPcmStream>();
     client::resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
+    // and the music player (MidiPlayer over a MidiPcmStream)
+    client::musicStream = jnew<MidiPcmStream>();
+    client::musicStream->init();
+    MidiPlayer::init(client::musicStream, client::js5Archive15, client::js5Archive14, client::js5Archive4);
     // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
     GameShell::canvas = jnew<jext::java_awt_Canvas>();
     // client.mainLoad's chat codec (public chat is Huffman coded)
@@ -882,8 +888,13 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             try {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
+                MidiPlayer::loop();
                 if (client::gameState == 25) LoginManager::rebuildMap();
                 if (client::gameState == 30) Protocol::loop();
+                // client.mainRedraw starts a song once its instruments are in; each call resolves
+                // a few more of them, and the client redraws many times a tick, so call it until
+                // the song starts (at most 100 times, as test_sound does)
+                for (jint k = 0; k < 100 && MidiPlayer::state == 2; k++) if (MidiPlayer::tryStartLoadedSong()) break;
             } catch (const jvm::Throwable& t) {
                 result = t.getClassName();
             }
@@ -910,8 +921,12 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             client::soundStream->read(samples, 0, samples.length());
             uint64_t audio = FNV0;
             for (jint i = 0; i < samples.length(); i++) audio = fnv(audio, samples[i]);
+            samples = JArray<jint>(441);
+            client::musicStream->read(samples, 0, samples.length());
+            uint64_t music = FNV0;
+            for (jint i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
             check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
-                  + " sent=" + sent + " audio=" + sll(audio) + " pixels=" + sll(h));
+                  + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
             printProtocolState();
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }
