@@ -638,7 +638,10 @@ public class SceneOracle {
                 for (Node node = stack.head(); node != null; node = stack.next()) world.append(":").append(((ObjStackNode) node).value.type).append("x").append(((ObjStackNode) node).value.amount);
             }
         }
-        world.append(" npc1=").append(NpcList.npcs[1].seqId).append(" npc2=").append(NpcList.npcs[2].spotAnimId).append(" p1=").append(PlayerList.players[1].spotAnimId)
+        // (after LOGOUT every slot is empty)
+        world.append(" npc1=").append(NpcList.npcs[1] == null ? "-" : "" + NpcList.npcs[1].seqId).append(" npc2=")
+                .append(NpcList.npcs[2] == null ? "-" : "" + NpcList.npcs[2].spotAnimId).append(" p1=")
+                .append(PlayerList.players[1] == null ? "-" : "" + PlayerList.players[1].spotAnimId)
                 .append(" self=").append(PlayerList.self.movementQueueX[0]).append(",").append(PlayerList.self.movementQueueY[0]).append(",").append(Player.plane);
         out.println(world);
         StringBuilder players = new StringBuilder("  players size=" + PlayerList.size);
@@ -665,12 +668,15 @@ public class SceneOracle {
         List<String> lines = Files.readAllLines(streamFile.toPath(), StandardCharsets.ISO_8859_1);
         setUpFrame(548);
         ServerStream stream = new ServerStream();
-        Protocol.socket = new BufferedSocket(new StreamSocket(stream), null);
+        // (kept here too: LOGOUT closes the socket and drops Protocol.socket)
+        BufferedSocket socket = new BufferedSocket(new StreamSocket(stream), null);
+        Protocol.socket = socket;
         // a writer thread that never runs: BufferedSocket.write only queues the bytes
         Constructor<PrivilegedRequest> request = PrivilegedRequest.class.getDeclaredConstructor();
         request.setAccessible(true);
         PrivilegedRequest writer = request.newInstance();
-        socketField("thread").set(Protocol.socket, writer);
+        writer.status = 2;  // failed, so closing the socket (LOGOUT, the end of the run) does not wait for it
+        socketField("thread").set(socket, writer);
         Field ring = socketField("buffer"), readPointer = socketField("readPointer"), writePointer = socketField("writePointer");
         Field leapMillis = MonotonicClock.class.getDeclaredField("leapMillis");
         leapMillis.setAccessible(true);
@@ -694,6 +700,10 @@ public class SceneOracle {
         QuickChatPhraseTypeList.init(client.js5Archive25, client.js5Archive24, new Js5QuickChatCommandDecoder());
         // GameShell.run's frame timer, which rebuildMap resets
         GameShell.timer = rt4.Timer.create();
+        // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
+        // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
+        client.js5NetQueue = new Js5NetQueue();
+        MusicPlayer.titleSong = client.js5Archive6.getGroupId(client.TITLE_SONG);
         client.gameState = 30;
         int c = -1;
         String label = null;
@@ -738,10 +748,10 @@ public class SceneOracle {
                 }
                 int read = before - stream.available();
                 StringBuilder sent = new StringBuilder();
-                byte[] buf = (byte[]) ring.get(Protocol.socket);
-                int rp = readPointer.getInt(Protocol.socket), wp = writePointer.getInt(Protocol.socket);
+                byte[] buf = (byte[]) ring.get(socket);
+                int rp = readPointer.getInt(socket), wp = writePointer.getInt(socket);
                 if (buf != null) for (; rp != wp; rp = (rp + 1) % 5000) sent.append(String.format("%02x", buf[rp] & 0xFF));
-                readPointer.setInt(Protocol.socket, wp);
+                readPointer.setInt(socket, wp);
                 try {
                     renderFrame(hd);
                 } catch (Throwable t) {
@@ -765,7 +775,6 @@ public class SceneOracle {
             label = parts.length > 1 ? parts[1] : "end";
             pending.reset();
         }
-        writer.status = 2;  // failed, so closing the socket does not wait for it
         Protocol.socket = null;
         client.gameState = 10;
     }

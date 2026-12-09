@@ -195,6 +195,7 @@ PLAYER_INFO, NPC_INFO, REBUILD_NORMAL, REBUILD_REGION = 225, 32, 162, 214
 MESSAGE_PRIVATE, MESSAGE_PRIVATE_ECHO, MESSAGE_CLANCHANNEL = 0, 71, 54
 MESSAGE_QUICKCHAT_PRIVATE, MESSAGE_QUICKCHAT_PRIVATE_ECHO = 247, 141
 SYNTH_SOUND, SOUND_AREA, MIDI_SONG, MIDI_JINGLE = 172, 97, 4, 208
+LOGOUT = 86
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
 
@@ -491,6 +492,13 @@ packet(MIDI_JINGLE, ip3(0) + ip2(0))
 
 for i in range(3):
     cycle("jingle%d" % i)
+
+# LOGOUT: LoginManager.processLogout closes the socket, clears the scene, every player and NPC,
+# the caches and the varps, and puts the login screen up (game state 10); the next cycle draws it
+cycle("logout")
+packet(LOGOUT, b'')
+
+cycle("login-screen")
 
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)

@@ -113,3 +113,6 @@ packet 208 0000000000
 cycle jingle0
 cycle jingle1
 cycle jingle2
+cycle logout
+packet 86 
+cycle login-screen

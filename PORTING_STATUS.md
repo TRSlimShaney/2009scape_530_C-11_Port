@@ -641,9 +641,20 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   oracles call it until the song starts, at most 100 times, as `test_sound` does. The cycle
   line adds a hash of 441 samples (20 ms) of the music stream. SD (746 lines) and HD (750
   lines) match Java in Release and Debug.
-- **Next:** the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
-  SET_SETTINGS_STRING) and LOGOUT. A song that resumes after a jingle ends would need many
-  more cycles.
+- Protocol oracle slice 7 (cycles 31-32): LOGOUT. `LoginManager.processLogout` closes the
+  socket and clears the scene, every player and NPC, the caches and the varps, then calls
+  `resetToLoginScreen`. That sets game state 10 and plays the title song. The oracles now
+  mark the placeholder writer request as failed from the start, so `BufferedSocket.close` does
+  not wait for it. They keep their own reference to the socket, since LOGOUT drops
+  `Protocol.socket`, and give the client a `Js5NetQueue` with no connection, plus
+  `MusicPlayer.titleSong`, as `client.mainLoad` sets them. The digest prints "-" for empty NPC
+  and player slots. The scene passes after the protocol phase (lumbridge-low, port-sarim) set
+  up their own world, but they keep what the protocol phase left: chat, inventories, the
+  reboot timer, and the state after logout. Their frames show it, and both clients agree. SD
+  (766 lines) and HD (770 lines) match Java in Release and Debug.
+- **Next:** the SignLink-backed packets (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING) need
+  `GameShell.signLink` and a C++ stand-in for each request. A song that resumes after a jingle
+  ends would need many more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

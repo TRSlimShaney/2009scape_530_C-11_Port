@@ -126,6 +126,8 @@
 #include "rt4/MixerPcmStream.h"
 #include "rt4/MidiPcmStream.h"
 #include "rt4/MidiPlayer.h"
+#include "rt4/MusicPlayer.h"
+#include "rt4/Js5NetQueue.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/MouseRecorder.h"
 #include "rt4/ObjStack.h"
@@ -783,8 +785,10 @@ void printProtocolState() {
                 world += ":" + std::to_string(node->value->type) + "x" + std::to_string(node->value->amount);
         }
     }
-    world += " npc1=" + std::to_string(NpcList::npcs[1]->seqId) + " npc2=" + std::to_string(NpcList::npcs[2]->spotAnimId) + " p1="
-             + std::to_string(PlayerList::players[1]->spotAnimId) + " self=" + std::to_string(PlayerList::self->movementQueueX[0]) + ","
+    // (after LOGOUT every slot is empty)
+    world += " npc1=" + (NpcList::npcs[1] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[1]->seqId)) + " npc2="
+             + (NpcList::npcs[2] == nullptr ? std::string("-") : std::to_string(NpcList::npcs[2]->spotAnimId)) + " p1="
+             + (PlayerList::players[1] == nullptr ? std::string("-") : std::to_string(PlayerList::players[1]->spotAnimId)) + " self=" + std::to_string(PlayerList::self->movementQueueX[0]) + ","
              + std::to_string(PlayerList::self->movementQueueY[0]) + "," + std::to_string(Player::plane);
     check(world);
     std::string players = "  players size=" + std::to_string(PlayerList::size);
@@ -825,10 +829,13 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     }
     setUpFrame(548);
     Ref<ServerStream> stream = jnew<ServerStream>();
-    Protocol::socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
+    // (kept here too: LOGOUT closes the socket and drops Protocol.socket)
+    Ref<BufferedSocket> socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
+    Protocol::socket = socket;
     // a writer thread that never runs: BufferedSocket.write only queues the bytes
     Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
-    Protocol::socket->thread = writer;
+    writer->status = 2;  // failed, so closing the socket (LOGOUT, the end of the run) does not wait for it
+    socket->thread = writer;
     Protocol::inboundBuffer->setKey(JArray<jint>{61, 72, 83, 94});
     Protocol::inboundBuffer->offset = 0;
     Protocol::opcode = -1;
@@ -849,6 +856,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, jnew<Js5QuickChatCommandDecoder>());
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer = Timer::create();
+    // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
+    // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
+    client::js5NetQueue = jnew<Js5NetQueue>();
+    MusicPlayer::titleSong = client::js5Archive6->getGroupId(client::TITLE_SONG);
     client::gameState = 30;
     int c = -1;
     std::string label;
@@ -900,8 +911,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             }
             jint read = before - stream->available();
             std::string sent;
-            JArray<jbyte> buf = Protocol::socket->buffer;
-            jint rp = Protocol::socket->readPointer, wp = Protocol::socket->writePointer;
+            JArray<jbyte> buf = socket->buffer;
+            jint rp = socket->readPointer, wp = socket->writePointer;
             if (buf != nullptr) {
                 for (; rp != wp; rp = (rp + 1) % 5000) {
                     char hex[3];
@@ -909,7 +920,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     sent += hex;
                 }
             }
-            Protocol::socket->readPointer = wp;
+            socket->readPointer = wp;
             try {
                 renderFrame(hd);
             } catch (const jvm::Throwable& t) {
@@ -934,7 +945,6 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
         label = parts.size() > 1 ? parts[1] : "end";
         pending.clear();
     }
-    writer->status = 2;  // failed, so closing the socket does not wait for it
     Protocol::socket = nullptr;
     client::gameState = 10;
 }
