@@ -743,7 +743,7 @@ public class SceneOracle {
                 continue;
             }
             if (parts[0].equals("mouse")) {
-                mouseAt = new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4])};
+                mouseAt = new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Integer.parseInt(parts[5])};
                 continue;
             }
             if (c >= 0) {
@@ -768,6 +768,8 @@ public class SceneOracle {
                         Mouse.lastMouseX = ScriptRunner.interfaceMouseX = mouseAt[0];
                         Mouse.lastMouseY = ScriptRunner.interfaceMouseY = mouseAt[1];
                         Mouse.pressedButton = mouseAt[2];
+                        Keyboard.pressedKeys[Keyboard.KEY_CTRL] = (mouseAt[4] & 1) != 0;
+                        Keyboard.pressedKeys[Keyboard.KEY_SHIFT] = (mouseAt[4] & 2) != 0;
                         if (mouseAt[3] != 0) {
                             Mouse.clickButton = 1;
                             Mouse.clickX = mouseAt[0];

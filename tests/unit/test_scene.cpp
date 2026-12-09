@@ -37,6 +37,7 @@
 #include "rt4/LightTypeList.h"
 #include "rt4/LocTypeList.h"
 #include "rt4/LocalizedText.h"
+#include "rt4/Keyboard.h"
 #include "rt4/LoginManager.h"
 #include "rt4/MiniMenu.h"
 #include "rt4/Cross.h"
@@ -934,7 +935,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             continue;
         }
         if (parts[0] == "mouse") {
-            mouseAt = {std::stoi(parts[1]), std::stoi(parts[2]), std::stoi(parts[3]), std::stoi(parts[4])};
+            mouseAt = {std::stoi(parts[1]), std::stoi(parts[2]), std::stoi(parts[3]), std::stoi(parts[4]), std::stoi(parts[5])};
             continue;
         }
         if (c >= 0) {
@@ -959,6 +960,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseAt[0];
                     Mouse::lastMouseY = ScriptRunner::interfaceMouseY = mouseAt[1];
                     Mouse::pressedButton = mouseAt[2];
+                    Keyboard::pressedKeys[Keyboard::KEY_CTRL] = (mouseAt[4] & 1) != 0;
+                    Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = (mouseAt[4] & 2) != 0;
                     if (mouseAt[3] != 0) {
                         Mouse::clickButton = 1;
                         Mouse::clickX = mouseAt[0];

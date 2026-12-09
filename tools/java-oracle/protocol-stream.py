@@ -221,10 +221,14 @@ def login(user, password):
     cycles[-1][1].append(('login', user + ' ' + password))
 
 
-def mouse(x, y, pressed=0, click=0):
+CTRL, SHIFT = 1, 2
+
+
+def mouse(x, y, pressed=0, click=0, keys=0):
     """Where the mouse is from the start of this cycle; pressed: the left button is held; click:
-    it went down this cycle (Protocol.loop sends the click and runs processDefaultAction)."""
-    cycles[-1][1].append(('mouse', '%d %d %d %d' % (x, y, pressed, click)))
+    it went down this cycle (Protocol.loop sends the click and runs processDefaultAction); keys:
+    CTRL and SHIFT held (until the next mouse line)."""
+    cycles[-1][1].append(('mouse', '%d %d %d %d %d' % (x, y, pressed, click, keys)))
 
 
 def tracknum():
@@ -342,6 +346,15 @@ for i in range(5):
     mouse(622, 271, 1)
 cycle("drag-release")
 mouse(622, 271)
+
+# A shift-click on the scene (Cheat.shiftClick, on by default): MiniMenu.processClick takes the
+# second entry instead of the top one
+cycle("shift-hover")
+mouse(178, 205, keys=SHIFT)
+cycle("shift-click")
+mouse(178, 205, 1, 1, keys=SHIFT)
+cycle("shift-done")
+mouse(178, 205)
 
 cycle("resizable")
 packet(IF_OPENSUB, ip2add(746) + p1add(0) + ip2add(tracknum()))
@@ -574,6 +587,17 @@ b.put(8, 0)
 packet(PLAYER_INFO, b.end(11, 2047, ext_flags(0x04, 0x10) + appearance("Bx02q")))
 
 cycle("logged-in2")
+
+# The account logged in as staff (level 2): a ctrl+shift click on the minimap teleports
+# (Cheat.teleport, then Cheat.execute sends the ::tele command)
+cycle("tele-hover")
+mouse(640, 90, keys=CTRL | SHIFT)
+cycle("tele-click")
+mouse(640, 90, 1, 1, keys=CTRL | SHIFT)
+cycle("tele-walk")  # the minimap acts on the click a cycle later (Protocol.loop's minimap walk)
+mouse(640, 90, keys=CTRL | SHIFT)
+cycle("tele-done")
+mouse(640, 90)
 
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)

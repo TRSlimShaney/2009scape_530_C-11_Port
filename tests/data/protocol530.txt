@@ -69,21 +69,27 @@ packet 240 2f0547
 packet 13 698112
 cycle idle
 cycle drag-hover
-mouse 580 235 0 0
+mouse 580 235 0 0 0
 cycle drag-press
-mouse 580 235 1 1
+mouse 580 235 1 1 0
 cycle drag-move0
-mouse 622 271 1 0
+mouse 622 271 1 0 0
 cycle drag-move1
-mouse 622 271 1 0
+mouse 622 271 1 0 0
 cycle drag-move2
-mouse 622 271 1 0
+mouse 622 271 1 0 0
 cycle drag-move3
-mouse 622 271 1 0
+mouse 622 271 1 0 0
 cycle drag-move4
-mouse 622 271 1 0
+mouse 622 271 1 0 0
 cycle drag-release
-mouse 622 271 0 0
+mouse 622 271 0 0 0
+cycle shift-hover
+mouse 178 205 0 0 2
+cycle shift-click
+mouse 178 205 1 1 2
+cycle shift-done
+mouse 178 205 0 0 0
 cycle resizable
 packet 145 6a02809800
 cycle players
@@ -151,3 +157,11 @@ packet 145 a402809900
 cycle logged-in
 packet 225 eb257007ff04a900ffff00000000011200011a012401000121012a010a0000000000059200000000004c533f0303ff00
 cycle logged-in2
+cycle tele-hover
+mouse 640 90 0 0 3
+cycle tele-click
+mouse 640 90 1 1 3
+cycle tele-walk
+mouse 640 90 0 0 3
+cycle tele-done
+mouse 640 90 0 0 0

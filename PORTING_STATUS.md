@@ -702,6 +702,17 @@ reaches the goldens only if the oracle digests it.
   `MiniMenu.clickedInventoryIndex` is the slot under the mouse, and
   `InterfaceList.mouseOverInventoryObjectIndex` is the slot picked up. SD (1111 lines) and HD (1095 lines)
   match Java in Release and Debug.
+- Protocol oracle: keys. The `mouse` directive also holds ctrl and shift (a fifth field, bits 1
+  and 2) until the next `mouse` line.
+  - Cycles 17-19: a shift-click on the scene. `MiniMenu.processClick` takes the second entry,
+    as `Cheat.shiftClick` (on by default) does.
+  - Cycles 52-55: after the re-login as staff level 2, a ctrl+shift click on the minimap. The
+    minimap acts on the click a cycle later, so the keys stay down one more cycle. `Cheat.teleport`
+    then sends the `::tele` command through `Cheat.execute`.
+
+  `Cheat.execute`'s first call, `PluginRepository.ProcessCommand`, is not in the port. With no
+  plugins loaded it does nothing in Java either. SD (1195 lines) and HD (1207 lines) match Java in Release
+  and Debug.
 - Menu clicks: after each mini menu probe's `doAction` lines comes a left click at the probe
   point through `Protocol.processDefaultAction`, with the menu closed. The top entry goes through
   `MiniMenu.processClick`, and an inventory object is picked up for a drag
