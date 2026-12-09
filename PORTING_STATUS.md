@@ -624,7 +624,14 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   A malformed PLAYER_INFO (a length that does not match) makes Java's oracle hang in the
   client's error path, so a wrong packet shows up as a timeout, not a diff. SD (646 lines) and
   HD (650 lines) match Java in Release and Debug.
-- **Next:** REBUILD_REGION (dynamic regions), and the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
+- Protocol oracle slice 5 (cycles 21-23): REBUILD_REGION, a dynamic map. It covers 13x13
+  chunks per level, bit-packed as level, chunk x, chunk y and rotation, with one XTEA key
+  block per source region. Level 0 copies the static map's chunks, with a 3x3 block rotated
+  every way and an empty top row; level 1 takes the castle's upper floor in two columns. The
+  zone moves 8 tiles, so the entities stay inside the 104x104 area. `rebuildMap` then runs
+  `readDynamicTerrain` and `readDynamicLocs` (rotation, clearing empty chunks) in SD and HD. SD
+  (676 lines) and HD (680 lines) match Java in Release and Debug.
+- **Next:** the packets left out so far: the SignLink-backed ones (LAST_LOGIN_INFO, URL_OPEN,
   SET_SETTINGS_STRING), MIDI and synth sounds, and LOGOUT.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.

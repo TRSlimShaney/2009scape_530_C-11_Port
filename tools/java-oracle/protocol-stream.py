@@ -191,7 +191,7 @@ UPDATE_ZONE_PARTIAL_ENCLOSED, UPDATE_ZONE_PARTIAL_FOLLOWS = 230, 26
 OBJ_ADD, OBJ_DEL, OBJ_COUNT, LOC_ADD, LOC_DEL, MAP_PROJANIM_2, SPOTANIM_SPECIFIC = 135, 240, 14, 179, 195, 16, 17
 NPC_ANIM_SPECIFIC, SPOTANIM_ENTITY, HINT_ARROW, CAM_SHAKE, CAM_FORCEANGLE, CAM_RESET = 102, 56, 217, 27, 187, 24
 SET_MINIMAP_STATE, UPDATE_REBOOT_TIMER, GRAND_EXCHANGE_OFFERS = 192, 85, 116
-PLAYER_INFO, NPC_INFO, REBUILD_NORMAL = 225, 32, 162
+PLAYER_INFO, NPC_INFO, REBUILD_NORMAL, REBUILD_REGION = 225, 32, 162, 214
 MESSAGE_PRIVATE, MESSAGE_PRIVATE_ECHO, MESSAGE_CLANCHANNEL = 0, 71, 54
 MESSAGE_QUICKCHAT_PRIVATE, MESSAGE_QUICKCHAT_PRIVATE_ECHO = 247, 141
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
@@ -437,6 +437,44 @@ packet(PLAYER_INFO, b.end(11, 2047, ext))
 packet(MESSAGE_QUICKCHAT_PRIVATE, p8(base37("bob")) + message_id(5) + p1(0) + p2(2) + p2(1))
 packet(MESSAGE_QUICKCHAT_PRIVATE, p8(base37("bob")) + message_id(6) + p1(2) + p2(8) + p1(99))
 packet(MESSAGE_QUICKCHAT_PRIVATE_ECHO, p8(base37("alice")) + p2(3))
+
+# REBUILD_REGION: a dynamic map (an instance) of 13x13 chunks per level, each copied from a source
+# chunk (level, chunk x, chunk y, rotation) or left empty. The zone moves one east-west step
+# (405,406: 8 tiles), so the entities stay inside the 104x104 area; the local player keeps its tile.
+# Level 0 copies the chunks the static map had, with a rotated 3x3 block and an empty top row;
+# level 1 takes the castle's upper floor in two columns.
+def build_area():
+    chunks = {}
+    for x in range(13):
+        for y in range(12):
+            rot = (x + y) % 4 if 7 <= x <= 9 and 2 <= y <= 4 else 0
+            chunks[0, x, y] = (0, 399 + x, 400 + y, rot)
+    for x in (1, 2):
+        for y in range(4):
+            chunks[1, x, y] = (1, 399 + x, 400 + y, 0)
+    return chunks
+
+
+cycle("instance")
+area = build_area()
+b = Bits()
+for level in range(4):
+    for x in range(13):
+        for y in range(13):
+            c = area.get((level, x, y))
+            if c is None:
+                b.put(1, 0)
+            else:
+                b.put(1, 1)
+                b.put(26, c[0] << 24 | c[1] << 14 | c[2] << 3 | c[3] << 1)
+b.bits += [0] * ((-len(b.bits)) % 8)
+bits = bytes(int(''.join(map(str, b.bits[i:i + 8])), 2) for i in range(0, len(b.bits), 8))
+regions = {(c[1] // 8, c[2] // 8) for c in area.values()}
+packet(REBUILD_REGION, ip2add(30) + ip2add(405) + p1sub(0) + ip2add(20) + bits + bytes(16 * len(regions)) + p2(406))
+
+cycle("instanced")
+
+cycle("instance-settled")
 
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
