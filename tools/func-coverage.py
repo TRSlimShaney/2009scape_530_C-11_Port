@@ -8,16 +8,23 @@ Build with -DRT4_FUNC_COVERAGE=ON (src/jvm/FuncCoverage.cpp), then:
   3. python tools/func-coverage.py <all.txt> <suite.txt> [--update PORTING_STATUS.md] [--missing Class]
 
 Functions are counted by name (overloads count once); the class is the name after "rt4::".
+Compiler-made names (static field destructors, lambdas, C++ destructors) are left out.
 Totals come from every file's "all" lines, runs from every file's "hit" lines. --update writes
-"N/M fn" into the empty Tested cells of PORTING_STATUS.md for classes with at least one function
-run (cells that already hold a note are left alone). --missing lists the functions of a class
-that no test ran.
+"N/M fn" into the Tested cells of PORTING_STATUS.md that are empty or hold an earlier "N/M fn",
+for classes with at least one function run (cells with a note are left alone). --missing lists
+the functions of a class that no test ran.
 """
 import collections
+import re
 import sys
 
 
 def cls(name):
+    """The class of a port function, or None for names the compiler made up: the destructors of
+    static fields ("`dynamic atexit destructor for ..."), lambda bodies (part of the function that
+    holds them) and C++ destructors (Java has none; finalize() is a function of its own)."""
+    if '`' in name or '<lambda' in name or '::~' in name:
+        return None
     parts = name.split('::')
     return parts[1] if len(parts) > 2 else None
 
@@ -63,7 +70,8 @@ def main():
             if len(cells) < 8 or not line.startswith('| '):
                 continue
             c = cells[1].strip()
-            if c in total and ran[c] and not cells[5].strip():
+            old = cells[5].strip()
+            if c in total and ran[c] and (not old or re.fullmatch(r'\d+/\d+ fn', old)):
                 cells[5] = ' %d/%d fn ' % (ran[c], total[c])
                 lines[i] = '|'.join(cells)
                 changed += 1
