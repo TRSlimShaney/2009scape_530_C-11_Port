@@ -211,6 +211,16 @@ def packet(opcode, payload):
     cycles[-1][1].append((opcode, payload))
 
 
+def raw(data):
+    """Bytes the server sends outside a packet (the login handshake)."""
+    cycles[-1][1].append(('raw', data))
+
+
+def login(user, password):
+    """The player logs in at the start of this cycle (the oracles run LoginManager steps 1-2)."""
+    cycles[-1][1].append(('login', user + ' ' + password))
+
+
 def tracknum():
     track[0] += 1
     return track[0]
@@ -500,6 +510,36 @@ packet(LOGOUT, b'')
 
 cycle("login-screen")
 
+# The login handshake (LoginManager.loop), back in as Bx02q. The oracles do steps 1-2 themselves
+# (the client opens the socket through the SignLink): send 14 and the name hash, read the response
+# 0. Step 3 reads the server key and sends the login block, RSA-encrypted with the client's own keys
+# (Math.random, seeded by the oracles); step 4 reads reply 2, step 8 the 14-byte account block and
+# step 9 the first packet, REBUILD_NORMAL, which LoginManager.loop reads itself (no ISAAC in this
+# build: the opcode is plain). The map is built in the next cycle, then PLAYER_INFO teleports the
+# player in.
+cycle("login")
+login("Bx02q", "hunter2")
+raw(p1(0) + p8(0x0123456789ABCDEF))
+
+cycle("login-reply")
+regions = len(range((406 - 6) // 8, (406 + 6) // 8 + 1)) ** 2
+rebuild = p2add(46) + bytes(16 * regions) + p1sub(0) + p2(406) + p2add(406) + p2add(44)
+# staff level 2, no black marks, not underage, no consents, no map quick chat, no mouse recorder,
+# player index 7, member, members map
+raw(p1(2) + bytes([2, 0, 0, 0, 0, 0, 0]) + p2(7) + bytes([1, 1]) + p1(REBUILD_NORMAL) + p2(len(rebuild)) + rebuild)
+
+cycle("login-built")
+# the server opens the game frame (resetGameSessionState closed every interface)
+packet(IF_OPENSUB, ip2add(548) + p1add(0) + ip2add(tracknum()))
+
+cycle("logged-in")
+b = Bits()
+b.put(1, 1); b.put(2, 3); b.put(7, 44); b.put(1, 1); b.put(2, 0); b.put(1, 1); b.put(7, 46)  # teleport, appearance
+b.put(8, 0)
+packet(PLAYER_INFO, b.end(11, 2047, ext_flags(0x04, 0x10) + appearance("Bx02q")))
+
+cycle("logged-in2")
+
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, 'w', newline='\n') as f:
@@ -507,5 +547,10 @@ with open(out, 'w', newline='\n') as f:
     for label, packets in cycles:
         f.write('cycle %s\n' % label)
         for opcode, payload in packets:
-            f.write('packet %d %s\n' % (opcode, payload.hex()))
+            if opcode == 'raw':
+                f.write('raw %s\n' % payload.hex())
+            elif opcode == 'login':
+                f.write('login %s\n' % payload)
+            else:
+                f.write('packet %d %s\n' % (opcode, payload.hex()))
 print('wrote', os.path.normpath(out), sum(len(p) for _, p in cycles), 'packets')

@@ -813,6 +813,32 @@ std::vector<jbyte> hexBytes(const std::string& s) {
     return b;
 }
 
+// A login (LoginManager.startLogin, then steps 1 and 2 of LoginManager.loop): the client opens the
+// socket through the SignLink, which the oracles do not have, so they connect it to the same
+// server stream themselves, with the same placeholder writer as the first socket
+Ref<BufferedSocket> login(const Ref<ServerStream>& stream, const std::string& user, const std::string& password) {
+    jvm::seedMathRandom(532LL);  // the login keys and resetGameSessionState's camera drift
+    client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
+    Player::worldId = 1;
+    client::settings = JagString::parse("oracle");  // the applet's "settings" parameter
+    LoginManager::startLogin(JagString::parse(user), JagString::parse(password), 0);
+    Ref<BufferedSocket> socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
+    Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
+    writer->status = 2;
+    socket->thread = writer;
+    Protocol::socket = socket;
+    // step 2
+    jlong encodedName = Player::name37 = Player::usernameInput->encode37();
+    Protocol::outboundBuffer->offset = 0;
+    Protocol::outboundBuffer->p1(14);
+    Protocol::outboundBuffer->p1((jint)(encodedName >> 16 & 0x1FLL));
+    socket->write(Protocol::outboundBuffer->data, 2);
+    jint response = socket->read();
+    LoginManager::step = response == 0 ? 3 : 0;
+    LoginManager::reply = response == 0 ? LoginManager::reply : response;
+    return socket;
+}
+
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
 // (tools/java-oracle/protocol-stream.py), one cycle at a time: each cycle's packets arrive,
 // Protocol.loop reads and applies them (and sends the client's own packets), then the screen is drawn
@@ -863,6 +889,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     client::gameState = 30;
     int c = -1;
     std::string label;
+    std::vector<std::string> loginAs;
     std::vector<jbyte> pending;
     for (size_t li = 0; li <= lines.size(); li++) {
         std::string line = li < lines.size() ? lines[li] : "cycle";
@@ -888,6 +915,15 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             pending.insert(pending.end(), payload.begin(), payload.end());
             continue;
         }
+        if (parts[0] == "raw") {
+            std::vector<jbyte> data = hexBytes(parts[1]);
+            pending.insert(pending.end(), data.begin(), data.end());
+            continue;
+        }
+        if (parts[0] == "login") {
+            loginAs = parts;
+            continue;
+        }
         if (c >= 0) {
             // the cycle so far is complete: deliver it, run Protocol.loop and draw
             stream->append(pending);
@@ -900,7 +936,14 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
                 MidiPlayer::loop();
+                if (!loginAs.empty()) {
+                    socket = login(stream, loginAs[1], loginAs[2]);
+                    loginAs.clear();
+                }
                 if (client::gameState == 25) LoginManager::rebuildMap();
+                // client.mainLoop on the login screen (its mainUpdate and the account creation
+                // and auto-login steps are left out: they only run the login screen's interface)
+                if (client::gameState == 10) LoginManager::loop();
                 if (client::gameState == 30) Protocol::loop();
                 // client.mainRedraw starts a song once its instruments are in; each call resolves
                 // a few more of them, and the client redraws many times a tick, so call it until
@@ -922,7 +965,9 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             }
             socket->readPointer = wp;
             try {
-                renderFrame(hd);
+                // (client.mainRedraw draws the interfaces only when one is open: none is
+                // between a login and the server's first IF_OPENTOP)
+                if (InterfaceList::topLevelInterface != -1) renderFrame(hd);
             } catch (const jvm::Throwable& t) {
                 result += "/" + std::string(t.getClassName());
             }
@@ -938,6 +983,9 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             for (jint i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
             check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
                   + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
+            check("  login state=" + std::to_string(client::gameState) + " step=" + std::to_string(LoginManager::step) + " reply=" + std::to_string(LoginManager::reply)
+                  + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(PlayerList::selfId) + " member=" + sbool(LoginManager::playerMember)
+                  + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37));
             printProtocolState();
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }

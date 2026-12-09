@@ -652,9 +652,30 @@ Columns: skeleton generated, bodies (translated / total callables at generation)
   up their own world, but they keep what the protocol phase left: chat, inventories, the
   reboot timer, and the state after logout. Their frames show it, and both clients agree. SD
   (766 lines) and HD (770 lines) match Java in Release and Debug.
+- Protocol oracle slice 8 (cycles 33-37): logging back in. The client logs in again through
+  `LoginManager.loop`. The oracles run `startLogin` and do steps 1-2 themselves, because the
+  client opens its socket through the SignLink and the oracles have none. They connect a new
+  `BufferedSocket` to the same server stream, send 14 and the name hash, and read response 0.
+  The client then runs these steps itself:
+  - step 3 reads the server key and sends the login block, whose RSA block uses
+    `BigInteger.modPow`;
+  - steps 4 and 8 read reply 2 and the 14-byte account block (staff level, player index,
+    members);
+  - step 9 reads the first packet, REBUILD_NORMAL. ISAAC is off in this build, so its opcode
+    is plain.
+
+  The client's keys come from `Math.random`, which the oracles seed, so the sent bytes are
+  compared whole. They set the applet's `settings` parameter and `advertSuppressed`, so step 8
+  does not call the browser. On the login screen each cycle calls `LoginManager.loop`, as
+  `client.mainLoop` does. The interfaces are drawn only once one is open, as in
+  `client.mainRedraw`. The map is built, the server opens frame 548, and PLAYER_INFO teleports
+  the player in with an appearance. A "login" digest line (game state, step, reply, account
+  fields) follows each cycle line. SD (846 lines) and HD (858 lines) match Java in Release and
+  Debug.
 - **Next:** the SignLink-backed packets (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING) need
-  `GameShell.signLink` and a C++ stand-in for each request. A song that resumes after a jingle
-  ends would need many more cycles.
+  `GameShell.signLink` and a C++ stand-in for each request. Steps 1-2 of the login need the same
+  stand-in, and so do the other login replies (world full, hop, disallowed). A song that resumes
+  after a jingle ends would need many more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

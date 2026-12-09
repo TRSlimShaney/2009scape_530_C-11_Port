@@ -707,6 +707,7 @@ public class SceneOracle {
         client.gameState = 30;
         int c = -1;
         String label = null;
+        String[] loginAs = null;
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         for (int li = 0; li <= lines.size(); li++) {
             String line = li < lines.size() ? lines.get(li) : "cycle";
@@ -725,6 +726,14 @@ public class SceneOracle {
                 pending.write(payload);
                 continue;
             }
+            if (parts[0].equals("raw")) {
+                pending.write(hex(parts[1]));
+                continue;
+            }
+            if (parts[0].equals("login")) {
+                loginAs = parts;
+                continue;
+            }
             if (c >= 0) {
                 // the cycle so far is complete: deliver it, run Protocol.loop and draw
                 stream.append(pending.toByteArray());
@@ -737,7 +746,14 @@ public class SceneOracle {
                     // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
                     MidiPlayer.loop();
+                    if (loginAs != null) {
+                        socket = login(stream, loginAs[1], loginAs[2]);
+                        loginAs = null;
+                    }
                     if (client.gameState == 25) LoginManager.rebuildMap();
+                    // client.mainLoop on the login screen (its mainUpdate and the account creation
+                    // and auto-login steps are left out: they only run the login screen's interface)
+                    if (client.gameState == 10) LoginManager.loop();
                     if (client.gameState == 30) Protocol.loop();
                     // client.mainRedraw starts a song once its instruments are in; each call resolves
                     // a few more of them, and the client redraws many times a tick, so call it until
@@ -753,7 +769,9 @@ public class SceneOracle {
                 if (buf != null) for (; rp != wp; rp = (rp + 1) % 5000) sent.append(String.format("%02x", buf[rp] & 0xFF));
                 readPointer.setInt(socket, wp);
                 try {
-                    renderFrame(hd);
+                    // (client.mainRedraw draws the interfaces only when one is open: none is
+                    // between a login and the server's first IF_OPENTOP)
+                    if (InterfaceList.topLevelInterface != -1) renderFrame(hd);
                 } catch (Throwable t) {
                     result += "/" + t.getClass().getSimpleName();
                 }
@@ -768,6 +786,8 @@ public class SceneOracle {
                 for (int v : samples) music = fnv(music, v);
                 out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio + " music=" + music
                         + " pixels=" + h);
+                out.println("  login state=" + client.gameState + " step=" + LoginManager.step + " reply=" + LoginManager.reply + " staff=" + LoginManager.staffModLevel
+                        + " self=" + PlayerList.selfId + " member=" + LoginManager.playerMember + "," + LoginManager.mapMembers + " name=" + Player.name37);
                 printProtocolState();
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
             }
@@ -777,6 +797,34 @@ public class SceneOracle {
         }
         Protocol.socket = null;
         client.gameState = 10;
+    }
+
+    // A login (LoginManager.startLogin, then steps 1 and 2 of LoginManager.loop): the client opens the
+    // socket through the SignLink, which the oracles do not have, so they connect it to the same
+    // server stream themselves, with the same placeholder writer as the first socket
+    static BufferedSocket login(ServerStream stream, String user, String password) throws Exception {
+        seedMathRandom(532L);  // the login keys and resetGameSessionState's camera drift
+        client.advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
+        Player.worldId = 1;
+        client.settings = JagString.parse("oracle");  // the applet's "settings" parameter
+        LoginManager.startLogin(JagString.parse(user), JagString.parse(password), 0);
+        BufferedSocket socket = new BufferedSocket(new StreamSocket(stream), null);
+        Constructor<PrivilegedRequest> request = PrivilegedRequest.class.getDeclaredConstructor();
+        request.setAccessible(true);
+        PrivilegedRequest writer = request.newInstance();
+        writer.status = 2;
+        socketField("thread").set(socket, writer);
+        Protocol.socket = socket;
+        // step 2
+        long encodedName = Player.name37 = Player.usernameInput.encode37();
+        Protocol.outboundBuffer.offset = 0;
+        Protocol.outboundBuffer.p1(14);
+        Protocol.outboundBuffer.p1((int) (encodedName >> 16 & 0x1FL));
+        socket.write(Protocol.outboundBuffer.data, 2);
+        int response = socket.read();
+        LoginManager.step = response == 0 ? 3 : 0;
+        LoginManager.reply = response == 0 ? LoginManager.reply : response;
+        return socket;
     }
 
     static byte[] hex(String s) {
