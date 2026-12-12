@@ -219,3 +219,23 @@ cycle hop-login
 raw 020200000000000000070101a2004900ae00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800196011600ac
 cycle hop-built
 packet 145 a402809a00
+cycle logout3
+packet 86 
+cycle login-screen3
+cycle timeout
+login Bx02q hunter2
+raw 00
+cycle timeout-socket
+stall 2000
+cycle timeout-other-port
+raw 00
+stall 2000
+cycle timeout-done
+cycle hop-timeout
+login Bx02q hunter2 hop
+cycle hop-timeout-request
+stall 1500
+cycle hop-timeout-other-port
+raw 65
+stall 1500
+cycle hop-timeout-done

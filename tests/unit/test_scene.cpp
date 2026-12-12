@@ -847,6 +847,14 @@ void login(const std::string& user, const std::string& password, bool hop) {
     client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
     Player::worldId = hop ? -1 : 1;
     client::settings = JagString::parse("oracle");  // the applet's "settings" parameter
+    // the game ports as client.init sets them for a live world (the stand-in ignores the port;
+    // a login that times out switches to the other)
+    client::defaultPort = 43594;
+    client::alternatePort = 443;
+    client::port = client::defaultPort;
+    client::worldListDefaultPort = 43594;
+    client::worldListAlternatePort = 443;
+    client::worldListPort = client::worldListDefaultPort;
     LoginManager::startLogin(JagString::parse(user), JagString::parse(password), 0);
 }
 
@@ -967,6 +975,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     std::vector<jbyte> pending;
     bool installSignLink = false;
     bool drop = false;
+    jint stall = 0;
     bool fetchWorlds = false;
     jint fetched = 0;
     Ref<SignLink> signLink;
@@ -1016,6 +1025,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
         }
         if (parts[0] == "drop") {
             drop = true;
+            continue;
+        }
+        if (parts[0] == "stall") {
+            stall = std::stoi(parts[1]);
             continue;
         }
         if (parts[0] == "signlink") {
@@ -1097,6 +1110,11 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     if (fetchWorlds) fetched = WorldList::fetch();
                     LoginManager::loopAuto();
                     LoginManager::loop();
+                    // (stall: as many more cycles of the main loop with nothing new)
+                    for (jint k = 0; k < stall; k++) {
+                        LoginManager::loopAuto();
+                        LoginManager::loop();
+                    }
                 }
                 if (client::gameState == 30) Protocol::loop();
                 else if (client::gameState == 40) {
@@ -1155,6 +1173,12 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             for (jint i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
             check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
                   + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
+            if (stall > 0) {
+                check("  stall " + std::to_string(stall) + " loops=" + std::to_string(LoginManager::loops) + " errors=" + std::to_string(LoginManager::errors)
+                      + " port=" + std::to_string(client::port) + " hop=" + std::to_string(LoginManager::hopLoops) + "," + std::to_string(LoginManager::hopErrors) + ","
+                      + std::to_string(client::worldListPort));
+                stall = 0;
+            }
             check("  login state=" + std::to_string(client::gameState) + " step=" + std::to_string(LoginManager::step) + " reply=" + std::to_string(LoginManager::reply)
                   + " staff=" + std::to_string(LoginManager::staffModLevel) + " self=" + std::to_string(PlayerList::selfId) + " member=" + sbool(LoginManager::playerMember)
                   + "," + sbool(LoginManager::mapMembers) + " name=" + std::to_string(Player::name37)

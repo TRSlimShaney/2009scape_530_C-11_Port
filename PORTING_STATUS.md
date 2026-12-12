@@ -851,9 +851,19 @@ reaches the goldens only if the oracle digests it.
   The test hooks (`-Drt4.click`, `-Drt4.screenshot`) use the full-screen window when there is one.
   A saved startup mode of 3 (`favoriteWorlds`, byte 28) is not a way into full screen: startup asks for
   -1x-1, no mode matches, and the fallback calls `setWindowMode` again with the same mode, as in Java.
-- **Next:** the login timeouts (2000 loops without an answer switch to the other port, then
-  reply -5) would need a way to skip loops. A song that resumes after a jingle ends would need
-  many more cycles. The remaining stubs are the
+- The login timeouts are in the protocol stream. A `stall N` directive runs the login screen's
+  `loopAuto`/`loop` N more times in a cycle with nothing new, and prints `loops`, `errors`, the
+  game port and the hop's `hopLoops`/`hopErrors`/world list port. The oracles' `login` sets the
+  ports a live world has (43594, alternate 443); the stand-in ignores them.
+  - Login: the server sends the handshake's first byte and never the key. After 2000 loops the
+    client closes the socket and goes to port 443; after 2000 more the reply is -5. Step 2 reads
+    that first byte blocking, with no loop count, so a server that sends nothing at all hangs
+    the client there (in Java too).
+  - Hop: the first 1500 loops wait for the SignLink's socket and the world list port goes to 443;
+    on the second socket the server answers 101 and never the world, and after 1500 loops the
+    reply is -5.
+- **Next:** a song that resumes after a jingle ends would need many more cycles. The remaining
+  stubs are the
   applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
   glyphs and `client.saveScreenshot` (plugin API).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

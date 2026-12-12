@@ -806,6 +806,7 @@ public class SceneOracle {
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         boolean installSignLink = false;
         boolean drop = false;
+        int stall = 0;
         boolean fetchWorlds = false;
         int fetched = 0;
         SignLink signLink = null;
@@ -847,6 +848,10 @@ public class SceneOracle {
             }
             if (parts[0].equals("drop")) {
                 drop = true;
+                continue;
+            }
+            if (parts[0].equals("stall")) {
+                stall = Integer.parseInt(parts[1]);
                 continue;
             }
             if (parts[0].equals("signlink")) {
@@ -935,6 +940,11 @@ public class SceneOracle {
                         if (fetchWorlds) fetched = WorldList.fetch();
                         LoginManager.loopAuto();
                         LoginManager.loop();
+                        // (stall: as many more cycles of the main loop with nothing new)
+                        for (int k = 0; k < stall; k++) {
+                            LoginManager.loopAuto();
+                            LoginManager.loop();
+                        }
                     }
                     if (client.gameState == 30) Protocol.loop();
                     else if (client.gameState == 40) {
@@ -987,6 +997,10 @@ public class SceneOracle {
                 for (int v : samples) music = fnv(music, v);
                 out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio + " music=" + music
                         + " pixels=" + h);
+                if (stall > 0) {
+                    out.println("  stall " + stall + " loops=" + LoginManager.loops + " errors=" + LoginManager.errors + " port=" + client.port + " hop=" + LoginManager.hopLoops + "," + LoginManager.hopErrors + "," + client.worldListPort);
+                    stall = 0;
+                }
                 out.println("  login state=" + client.gameState + " step=" + LoginManager.step + " reply=" + LoginManager.reply + " staff=" + LoginManager.staffModLevel
                         + " self=" + PlayerList.selfId + " member=" + LoginManager.playerMember + "," + LoginManager.mapMembers + " name=" + Player.name37
                         + " hop=" + LoginManager.hopTime + " disallow=" + LoginManager.disallowResult);
@@ -1046,6 +1060,14 @@ public class SceneOracle {
         client.advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
         Player.worldId = hop ? -1 : 1;
         client.settings = JagString.parse("oracle");  // the applet's "settings" parameter
+        // the game ports as client.init sets them for a live world (the stand-in ignores the port;
+        // a login that times out switches to the other)
+        client.defaultPort = 43594;
+        client.alternatePort = 443;
+        client.port = client.defaultPort;
+        client.worldListDefaultPort = 43594;
+        client.worldListAlternatePort = 443;
+        client.worldListPort = client.worldListDefaultPort;
         LoginManager.startLogin(JagString.parse(user), JagString.parse(password), 0);
     }
 

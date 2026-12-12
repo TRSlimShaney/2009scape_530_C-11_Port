@@ -260,6 +260,12 @@ def drop():
     cycles[-1][1].append(('drop', ''))
 
 
+def stall(loops):
+    """The login screen's loops run this many more times in this cycle with nothing new from the
+    server or the SignLink (the client's main loop polls them every 20 ms)."""
+    cycles[-1][1].append(('stall', str(loops)))
+
+
 def tracknum():
     track[0] += 1
     return track[0]
@@ -718,6 +724,36 @@ raw(p1(2) + bytes([2, 0, 0, 0, 0, 0, 0]) + p2(7) + bytes([1, 1]) + p1(REBUILD_NO
 cycle("hop-built")
 packet(IF_OPENSUB, ip2add(548) + p1add(0) + ip2add(tracknum()))
 
+# A server that stops answering: LoginManager.loop gives up on a socket after 2000 loops with no
+# answer, closes it and tries the other port (once); the second time the reply is -5 (no
+# response from the server). The server sends the handshake's first byte (step 2 reads it
+# blocking, with no loop count) and never the key, so step 3 waits.
+cycle("logout3")
+packet(LOGOUT, b'')
+cycle("login-screen3")
+cycle("timeout")
+login("Bx02q", "hunter2")
+raw(p1(0))
+cycle("timeout-socket")
+stall(2000)
+cycle("timeout-other-port")
+raw(p1(0))
+stall(2000)
+cycle("timeout-done")
+
+# The same for the world list server a hop asks (LoginManager.loopAuto): 1500 loops, the other
+# port, then -5. startLogin throws (the hop block overflows, see "hop"), so loopAuto asks for the
+# socket in the next cycle, and the first 1500 loops wait for the SignLink's answer. On the other
+# port the server answers 101 (read blocking) and never the world, so step 3 waits.
+cycle("hop-timeout")
+login("Bx02q", "hunter2", hop=True)
+cycle("hop-timeout-request")
+stall(1500)
+cycle("hop-timeout-other-port")
+raw(p1(101))
+stall(1500)
+cycle("hop-timeout-done")
+
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, 'w', newline='\n') as f:
@@ -735,6 +771,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('worldlist\n')
             elif opcode == 'drop':
                 f.write('drop\n')
+            elif opcode == 'stall':
+                f.write('stall %s\n' % payload)
             elif opcode == 'signlink':
                 f.write('signlink\n')
             elif opcode == 'type':
