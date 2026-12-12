@@ -838,11 +838,17 @@ reaches the goldens only if the oracle digests it.
   `test_platform` runs both managers on SDL's dummy video driver, a display in memory, so no real
   monitor changes mode. It covers the mode list, entering full screen (the frame takes the mode's
   size), exiting (the resolution check), the cursor requests, and the NullPointerException Java
-  throws for no component. Its one mode means no mode switch is exercised, and full screen on a
-  real monitor is still unverified, as are the custom cursors in game (the "cursors" option).
+  throws for no component. Its one mode means no mode switch is exercised.
+  Verified on a real 2560x1440 monitor: Graphics Options on the login screen, "High detail
+  (fullscreen)" at the desktop's own size, runs script op 5300, then SignLink requests 5 and 6, and the
+  client gets its full-screen frame. Not yet tried: leaving full screen from the game (request 7), a
+  size other than the desktop's, and the custom cursors in game (the "cursors" option).
+  `-Drt4.screenshot` captures the first window only, so it cannot show full screen.
+  A saved startup mode of 3 (`favoriteWorlds`, byte 28) is not a way into full screen: startup asks for
+  -1x-1, no mode matches, and the fallback calls `setWindowMode` again with the same mode, as in Java.
 - **Next:** the login timeouts (2000 loops without an answer switch to the other port, then
   reply -5) would need a way to skip loops. A song that resumes after a jingle ends would need
-  many more cycles. Full screen needs a try on a real monitor. The remaining stubs are the
+  many more cycles. Leaving full screen needs a try on a real monitor. The remaining stubs are the
   applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
   glyphs and `client.saveScreenshot` (plugin API).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
