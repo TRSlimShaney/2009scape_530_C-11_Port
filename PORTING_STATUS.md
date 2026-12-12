@@ -671,10 +671,9 @@ reaches the goldens only if the oracle digests it.
   invalid credentials (3), a world hop (21, with the wait the client keeps in `hopTime`) and a
   disallowed login (29, with `disallowResult`). Each stays on the login screen and closes its
   socket. The client logs in again through
-  `LoginManager.loop`. The oracles run `startLogin` and do steps 1-2 themselves, because the
-  client opens its socket through the SignLink and the oracles have none. They connect a new
-  `BufferedSocket` to the same server stream, send 14 and the name hash, and read response 0.
-  The client then runs these steps itself:
+  `LoginManager.loop`. The oracles run `startLogin`. At first they also did steps 1-2, which
+  open the socket through the SignLink; the client now does those too (see the SignLink login
+  note below). The later steps:
   - step 3 reads the server key and sends the login block, whose RSA block uses
     `BigInteger.modPow`;
   - steps 4 and 8 read reply 2 and the 14-byte account block (staff level, player index,
@@ -756,7 +755,7 @@ reaches the goldens only if the oracle digests it.
   through a new "keep" probe column), then the first scene point again. That point now offers
   "Cast Wind Strike ->" the woman and the player, which send the spell-on-NPC and
   spell-on-player packets. SD (974 lines) and HD (964 lines) match Java in Release and Debug.
-- Protocol oracle: the SignLink (cycles 62-65). A `signlink` stream directive makes
+- Protocol oracle: the SignLink (cycles 68-71). A `signlink` stream directive makes
   `GameShell.signLink` a stand-in from that cycle on. The stand-in has no thread and no files:
   Java's comes from `Unsafe.allocateInstance`, the port's from a new no-argument `SignLink()`.
   Before each cycle, the test answers the requests queued in the last one: reverse DNS with
@@ -778,9 +777,19 @@ reaches the goldens only if the oracle digests it.
   carries a non-null result, as Java's does (it held the error text aside before). Request 15
   reads `intArg2`, as Java does (nothing sends it). A "signlink" digest line follows each cycle
   from the directive on. SD (1342 lines) and HD (1354 lines) match Java in Release and Debug.
-- **Next:** steps 1-2 of the login open the socket through the SignLink. The stand-in could
-  answer request 1 with the server stream, and so could the replies that retry (23, the second-port fallback; 15, reconnect). A song that resumes
-  after a jingle ends would need many more cycles.
+- Protocol oracle: the login through the SignLink (cycles 49-61). The stand-in SignLink now goes
+  in at the login screen, and the client runs every login step itself. Step 1 asks the SignLink
+  for a socket. The stand-in answers in the next cycle with a socket on the server stream, so
+  each login takes one more cycle. Each oracle runs a helper thread, the stand-in's "own" thread.
+  It refuses each writer-thread request (2) as soon as it is queued, because `BufferedSocket.close`
+  waits for that answer. A refused login closes its socket in the same cycle it wrote. The
+  writer request holds its `BufferedSocket`, so the oracles print the bytes of every socket the
+  client made. After the three refused logins comes reply 23 (try again): the client closes the
+  socket, goes back to step 1 once, and the second handshake gets through. The oracles no
+  longer do steps 1-2 themselves. SD (1437 lines) and HD (1445 lines) match Java in Release and
+  Debug.
+- **Next:** reply 15 (reconnect after a lost connection, game state 40) and the timeouts that
+  switch ports. A song that resumes after a jingle ends would need many more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

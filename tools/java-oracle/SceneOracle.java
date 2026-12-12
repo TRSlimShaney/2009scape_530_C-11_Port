@@ -679,15 +679,45 @@ public class SceneOracle {
         return (SignLink) ((sun.misc.Unsafe) theUnsafe.get(null)).allocateInstance(SignLink.class);
     }
 
+    // Every socket the client has made, in order, so each cycle prints what they sent. A socket's
+    // writer thread request (2) holds the socket.
+    static final List<BufferedSocket> sockets = new ArrayList<>();
+
+    static Field queueField(String name) throws Exception {
+        Field f = SignLink.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
+    }
+
+    // The stand-in SignLink's own thread refuses each writer thread request (2) as soon as it is
+    // queued, as BufferedSocket.close waits for the answer. The caller holds the SignLink's lock.
+    static void refuseThreads(SignLink signLink) throws Exception {
+        Field head = queueField("requestQueueHead"), tail = queueField("requestQueueTail");
+        PrivilegedRequest prev = null;
+        for (PrivilegedRequest r = (PrivilegedRequest) head.get(signLink); r != null; r = r.next) {
+            if (r.type != 2) {
+                prev = r;
+                continue;
+            }
+            if (prev == null) head.set(signLink, r.next);
+            else prev.next = r.next;
+            if (tail.get(signLink) == r) tail.set(signLink, prev);
+            sockets.add((BufferedSocket) r.objectArg);
+            r.status = 2;
+        }
+    }
+
+    static volatile boolean stopRefuser;
+
     // The stand-in SignLink (the stream's "signlink" directive) answers the requests queued since the
-    // last cycle, as its thread would: reverse DNS "oracle.example"; a URL opened, or failed when it
-    // ends in "fail" (the result is the exception); anything else refused (status 2)
-    static String answerRequests(SignLink signLink) throws Exception {
-        Field head = SignLink.class.getDeclaredField("requestQueueHead"), tail = SignLink.class.getDeclaredField("requestQueueTail");
-        head.setAccessible(true);
-        tail.setAccessible(true);
+    // last cycle, as its thread would: a socket on the server stream; reverse DNS "oracle.example"; a
+    // URL opened, or failed when it ends in "fail" (the result is the exception); anything else
+    // refused (status 2)
+    static String answerRequests(SignLink signLink, ServerStream stream) throws Exception {
+        Field head = queueField("requestQueueHead"), tail = queueField("requestQueueTail");
         PrivilegedRequest r;
         synchronized (signLink) {
+            refuseThreads(signLink);
             r = (PrivilegedRequest) head.get(signLink);
             head.set(signLink, null);
             tail.set(signLink, null);
@@ -697,7 +727,10 @@ public class SceneOracle {
             Object o = r.objectArg;
             String arg = o instanceof String ? (String) o : o instanceof Object[] && ((Object[]) o)[1] instanceof String ? (String) ((Object[]) o)[1] : "-";
             b.append(" ").append(r.type).append(":").append(r.intArg1).append(":").append(r.intArg2).append(":").append(arg);
-            if (r.type == 3) {
+            if (r.type == 1) {
+                r.result = new StreamSocket(stream);
+                r.status = 1;
+            } else if (r.type == 3) {
                 r.result = "oracle.example";
                 r.status = 1;
             } else if (r.type == 16) {
@@ -718,6 +751,8 @@ public class SceneOracle {
         // (kept here too: LOGOUT closes the socket and drops Protocol.socket)
         BufferedSocket socket = new BufferedSocket(new StreamSocket(stream), null);
         Protocol.socket = socket;
+        sockets.clear();
+        sockets.add(socket);
         // a writer thread that never runs: BufferedSocket.write only queues the bytes
         Constructor<PrivilegedRequest> request = PrivilegedRequest.class.getDeclaredConstructor();
         request.setAccessible(true);
@@ -763,6 +798,7 @@ public class SceneOracle {
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         boolean installSignLink = false;
         SignLink signLink = null;
+        Thread refuser = null;
         String answered = null;
         String osName = SignLink.osName;
         for (int li = 0; li <= lines.size(); li++) {
@@ -815,14 +851,30 @@ public class SceneOracle {
                     GameShell.signLink = signLink = newSignLink();
                     SignLink.osName = "windows";
                     installSignLink = false;
+                    stopRefuser = false;
+                    SignLink sl = signLink;
+                    refuser = new Thread(() -> {
+                        synchronized (sl) {
+                            try {
+                                while (!stopRefuser) {
+                                    refuseThreads(sl);
+                                    sl.wait();
+                                }
+                            } catch (Exception e) {
+                                throw new RuntimeException(e);
+                            }
+                        }
+                    });
+                    refuser.setDaemon(true);
+                    refuser.start();
                 }
-                if (signLink != null) answered = answerRequests(signLink);
+                if (signLink != null) answered = answerRequests(signLink, stream);
                 try {
                     // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
                     MidiPlayer.loop();
                     if (loginAs != null) {
-                        socket = login(stream, loginAs[1], loginAs[2]);
+                        login(loginAs[1], loginAs[2]);
                         loginAs = null;
                     }
                     if (typed != null) {
@@ -867,10 +919,20 @@ public class SceneOracle {
                 Mouse.clickButton = 0;  // a click lasts one cycle
                 int read = before - stream.available();
                 StringBuilder sent = new StringBuilder();
-                byte[] buf = (byte[]) ring.get(socket);
-                int rp = readPointer.getInt(socket), wp = writePointer.getInt(socket);
-                if (buf != null) for (; rp != wp; rp = (rp + 1) % 5000) sent.append(String.format("%02x", buf[rp] & 0xFF));
-                readPointer.setInt(socket, wp);
+                List<BufferedSocket> all;
+                if (signLink != null) {
+                    synchronized (signLink) {
+                        all = new ArrayList<>(sockets);
+                    }
+                } else {
+                    all = new ArrayList<>(sockets);
+                }
+                for (BufferedSocket sk : all) {
+                    byte[] buf = (byte[]) ring.get(sk);
+                    int rp = readPointer.getInt(sk), wp = writePointer.getInt(sk);
+                    if (buf != null) for (; rp != wp; rp = (rp + 1) % 5000) sent.append(String.format("%02x", buf[rp] & 0xFF));
+                    readPointer.setInt(sk, wp);
+                }
                 try {
                     // (client.mainRedraw draws the interfaces only when one is open: none is
                     // between a login and the server's first IF_OPENTOP)
@@ -915,38 +977,28 @@ public class SceneOracle {
             pending.reset();
         }
         Protocol.socket = null;
+        if (signLink != null) {
+            synchronized (signLink) {
+                stopRefuser = true;
+                signLink.notifyAll();
+            }
+            refuser.join();
+        }
+        sockets.clear();
         GameShell.signLink = null;
         SignLink.osName = osName;
         client.gameState = 10;
         Cheat.qaOpTest = false;  // typed in the cheat cycles; no command turns it off
     }
 
-    // A login (LoginManager.startLogin, then steps 1 and 2 of LoginManager.loop): the client opens the
-    // socket through the SignLink, which the oracles do not have, so they connect it to the same
-    // server stream themselves, with the same placeholder writer as the first socket
-    static BufferedSocket login(ServerStream stream, String user, String password) throws Exception {
+    // A login: LoginManager.startLogin with what the applet would have set. LoginManager.loop then
+    // opens the socket through the stand-in SignLink, which answers in the next cycle.
+    static void login(String user, String password) throws Exception {
         seedMathRandom(532L);  // the login keys and resetGameSessionState's camera drift
         client.advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
         Player.worldId = 1;
         client.settings = JagString.parse("oracle");  // the applet's "settings" parameter
         LoginManager.startLogin(JagString.parse(user), JagString.parse(password), 0);
-        BufferedSocket socket = new BufferedSocket(new StreamSocket(stream), null);
-        Constructor<PrivilegedRequest> request = PrivilegedRequest.class.getDeclaredConstructor();
-        request.setAccessible(true);
-        PrivilegedRequest writer = request.newInstance();
-        writer.status = 2;
-        socketField("thread").set(socket, writer);
-        Protocol.socket = socket;
-        // step 2
-        long encodedName = Player.name37 = Player.usernameInput.encode37();
-        Protocol.outboundBuffer.offset = 0;
-        Protocol.outboundBuffer.p1(14);
-        Protocol.outboundBuffer.p1((int) (encodedName >> 16 & 0x1FL));
-        socket.write(Protocol.outboundBuffer.data, 2);
-        int response = socket.read();
-        LoginManager.step = response == 0 ? 3 : 0;
-        LoginManager.reply = response == 0 ? LoginManager.reply : response;
-        return socket;
     }
 
     static byte[] hex(String s) {

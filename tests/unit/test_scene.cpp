@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "jvm/QuickExit.h"
@@ -829,39 +830,48 @@ std::vector<jbyte> hexBytes(const std::string& s) {
     return b;
 }
 
-// A login (LoginManager.startLogin, then steps 1 and 2 of LoginManager.loop): the client opens the
-// socket through the SignLink, which the oracles do not have, so they connect it to the same
-// server stream themselves, with the same placeholder writer as the first socket
-Ref<BufferedSocket> login(const Ref<ServerStream>& stream, const std::string& user, const std::string& password) {
+// A login: LoginManager.startLogin with what the applet would have set. LoginManager.loop then
+// opens the socket through the stand-in SignLink, which answers in the next cycle.
+void login(const std::string& user, const std::string& password) {
     jvm::seedMathRandom(532LL);  // the login keys and resetGameSessionState's camera drift
     client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
     Player::worldId = 1;
     client::settings = JagString::parse("oracle");  // the applet's "settings" parameter
     LoginManager::startLogin(JagString::parse(user), JagString::parse(password), 0);
-    Ref<BufferedSocket> socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
-    Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
-    writer->status = 2;
-    socket->thread = writer;
-    Protocol::socket = socket;
-    // step 2
-    jlong encodedName = Player::name37 = Player::usernameInput->encode37();
-    Protocol::outboundBuffer->offset = 0;
-    Protocol::outboundBuffer->p1(14);
-    Protocol::outboundBuffer->p1((jint)(encodedName >> 16 & 0x1FLL));
-    socket->write(Protocol::outboundBuffer->data, 2);
-    jint response = socket->read();
-    LoginManager::step = response == 0 ? 3 : 0;
-    LoginManager::reply = response == 0 ? LoginManager::reply : response;
-    return socket;
 }
 
+// Every socket the client has made, in order, so each cycle prints what they sent. A socket's
+// writer thread request (2) holds the socket.
+std::vector<Ref<BufferedSocket> > sockets;
+
+// The stand-in SignLink's own thread refuses each writer thread request (2) as soon as it is
+// queued, as BufferedSocket.close waits for the answer. The caller holds the SignLink's monitor.
+void refuseThreads(const Ref<SignLink>& signLink) {
+    Ref<PrivilegedRequest> prev;
+    for (Ref<PrivilegedRequest> r = signLink->requestQueueHead; r != nullptr; r = r->next) {
+        if (r->type != 2) {
+            prev = r;
+            continue;
+        }
+        if (prev == nullptr) signLink->requestQueueHead = r->next;
+        else prev->next = r->next;
+        if (signLink->requestQueueTail == r) signLink->requestQueueTail = prev;
+        sockets.push_back(jvm::jcast<BufferedSocket>(r->objectArg));
+        r->status = 2;
+    }
+}
+
+volatile bool stopRefuser = false;
+
 // The stand-in SignLink (the stream's "signlink" directive) answers the requests queued since the
-// last cycle, as its thread would: reverse DNS "oracle.example"; a URL opened, or failed when it
-// ends in "fail" (Java's result is the exception); anything else refused (status 2)
-std::string answerRequests(const Ref<SignLink>& signLink) {
+// last cycle, as its thread would: a socket on the server stream; reverse DNS "oracle.example"; a
+// URL opened, or failed when it ends in "fail" (Java's result is the exception); anything else
+// refused (status 2)
+std::string answerRequests(const Ref<SignLink>& signLink, const Ref<ServerStream>& stream) {
     Ref<PrivilegedRequest> r;
     {
         JSYNCHRONIZED(signLink->monitor);
+        refuseThreads(signLink);
         r = signLink->requestQueueHead;
         signLink->requestQueueHead = nullptr;
         signLink->requestQueueTail = nullptr;
@@ -870,7 +880,10 @@ std::string answerRequests(const Ref<SignLink>& signLink) {
     for (; r != nullptr; r = r->next) {
         std::string arg = r->stringArg.empty() ? std::string("-") : std::string(r->stringArg);
         b += " " + std::to_string(r->type) + ":" + std::to_string(r->intArg1) + ":" + std::to_string(r->intArg2) + ":" + arg;
-        if (r->type == 3) {
+        if (r->type == 1) {
+            r->result = Ref<jvm::JObject>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()));
+            r->status = 1;
+        } else if (r->type == 3) {
             r->result = Ref<jvm::JObject>(jvm::boxString("oracle.example"));
             r->status = 1;
         } else if (r->type == 16) {
@@ -903,6 +916,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     // (kept here too: LOGOUT closes the socket and drops Protocol.socket)
     Ref<BufferedSocket> socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
     Protocol::socket = socket;
+    sockets.assign(1, socket);
     // a writer thread that never runs: BufferedSocket.write only queues the bytes
     Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
     writer->status = 2;  // failed, so closing the socket (LOGOUT, the end of the run) does not wait for it
@@ -943,6 +957,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     std::vector<jbyte> pending;
     bool installSignLink = false;
     Ref<SignLink> signLink;
+    std::thread refuser;
     std::string answered;
     jvm::String osName = SignLink::osName;
     for (size_t li = 0; li <= lines.size(); li++) {
@@ -1003,14 +1018,23 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 GameShell::signLink = signLink = jnew<SignLink>();
                 SignLink::osName = "windows";
                 installSignLink = false;
+                stopRefuser = false;
+                Ref<SignLink> sl = signLink;
+                refuser = std::thread([sl] {
+                    JSYNCHRONIZED(sl->monitor);
+                    while (!stopRefuser) {
+                        refuseThreads(sl);
+                        sl->monitor.wait();
+                    }
+                });
             }
-            if (signLink != nullptr) answered = answerRequests(signLink);
+            if (signLink != nullptr) answered = answerRequests(signLink, stream);
             try {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
                 MidiPlayer::loop();
                 if (!loginAs.empty()) {
-                    socket = login(stream, loginAs[1], loginAs[2]);
+                    login(loginAs[1], loginAs[2]);
                     loginAs.clear();
                 }
                 if (!typed.empty()) {
@@ -1055,16 +1079,25 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             Mouse::clickButton = 0;  // a click lasts one cycle
             jint read = before - stream->available();
             std::string sent;
-            JArray<jbyte> buf = socket->buffer;
-            jint rp = socket->readPointer, wp = socket->writePointer;
-            if (buf != nullptr) {
-                for (; rp != wp; rp = (rp + 1) % 5000) {
-                    char hex[3];
-                    std::snprintf(hex, sizeof hex, "%02x", buf[rp] & 0xFF);
-                    sent += hex;
-                }
+            std::vector<Ref<BufferedSocket> > all;
+            if (signLink != nullptr) {
+                JSYNCHRONIZED(signLink->monitor);
+                all = sockets;
+            } else {
+                all = sockets;
             }
-            socket->readPointer = wp;
+            for (const Ref<BufferedSocket>& sk : all) {
+                JArray<jbyte> buf = sk->buffer;
+                jint rp = sk->readPointer, wp = sk->writePointer;
+                if (buf != nullptr) {
+                    for (; rp != wp; rp = (rp + 1) % 5000) {
+                        char hex[3];
+                        std::snprintf(hex, sizeof hex, "%02x", buf[rp] & 0xFF);
+                        sent += hex;
+                    }
+                }
+                sk->readPointer = wp;
+            }
             try {
                 // (client.mainRedraw draws the interfaces only when one is open: none is
                 // between a login and the server's first IF_OPENTOP)
@@ -1121,6 +1154,15 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
         pending.clear();
     }
     Protocol::socket = nullptr;
+    if (signLink != nullptr) {
+        {
+            JSYNCHRONIZED(signLink->monitor);
+            stopRefuser = true;
+            signLink->monitor.notifyAll();
+        }
+        refuser.join();
+    }
+    sockets.clear();
     GameShell::signLink = nullptr;
     SignLink::osName = osName;
     client::gameState = 10;

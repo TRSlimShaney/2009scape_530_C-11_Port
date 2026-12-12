@@ -566,32 +566,35 @@ cycle("logout")
 packet(LOGOUT, b'')
 
 cycle("login-screen")
+signlink()
 
-# The login handshake (LoginManager.loop), back in as Bx02q. The oracles do steps 1-2 themselves
-# (the client opens the socket through the SignLink): send 14 and the name hash, read the response
-# 0. Step 3 reads the server key and sends the login block, RSA-encrypted with the client's own keys
-# (Math.random, seeded by the oracles); step 4 reads reply 2, step 8 the 14-byte account block and
-# step 9 the first packet, REBUILD_NORMAL, which LoginManager.loop reads itself (no ISAAC in this
-# build: the opcode is plain). The map is built in the next cycle, then PLAYER_INFO teleports the
-# player in.
-# Three refused logins first (each stays on the login screen, step 0, and closes its socket):
-# invalid credentials (3), a hop away from this world (21, then the wait in units of a minute
-# less 3) and a disallowed login (29, then the reason)
-cycle("login-invalid")
-login("Bx02q", "wrong")
-raw(p1(0) + p8(0x1111111111111111) + p1(3))
+# The login handshake (LoginManager.loop), back in as Bx02q. The oracles run startLogin; step 1 asks
+# the SignLink for a socket, which the stand-in answers in the next cycle with one on the server
+# stream. Step 2 then sends 14 and the name hash and reads the response 0. Step 3 reads the server
+# key and sends the login block, RSA-encrypted with the client's own keys (Math.random, seeded by
+# the oracles); step 4 reads the reply, step 8 the 14-byte account block and step 9 the first
+# packet, REBUILD_NORMAL, which LoginManager.loop reads itself (no ISAAC in this build: the opcode
+# is plain). The map is built in the next cycle, then PLAYER_INFO teleports the player in.
+# Three refused logins first (each goes back to step 0 and closes its socket): invalid
+# credentials (3), a hop away from this world (21, then the wait in units of a minute less 3) and
+# a disallowed login (29, then the reason)
+for name, password, key, reply in [("invalid", "wrong", 0x1111111111111111, p1(3)),
+                                  ("hop", "hunter2", 0x2222222222222222, p1(21) + p1(2)),
+                                  ("disallowed", "hunter2", 0x3333333333333333, p1(29) + p1(5))]:
+    cycle("login-" + name)
+    login("Bx02q", password)
+    raw(p1(0) + p8(key) + reply)
+    cycle("login-%s-socket" % name)
 
-cycle("login-hop")
-login("Bx02q", "hunter2")
-raw(p1(0) + p8(0x2222222222222222) + p1(21) + p1(2))
-
-cycle("login-disallowed")
-login("Bx02q", "hunter2")
-raw(p1(0) + p8(0x3333333333333333) + p1(29) + p1(5))
-
+# Reply 23 (try again): the client closes the socket and starts over at step 1 (once), and the
+# second handshake gets through to the reply
 cycle("login")
 login("Bx02q", "hunter2")
+raw(p1(0) + p8(0x4444444444444444) + p1(23))
+cycle("login-socket")
+cycle("login-retry")
 raw(p1(0) + p8(0x0123456789ABCDEF))
+cycle("login-retry-socket")
 
 cycle("login-reply")
 regions = len(range((406 - 6) // 8, (406 + 6) // 8 + 1)) ** 2
@@ -639,7 +642,6 @@ reflect = (p1(7) + p4(0x1234ABCD)
            + p1(4) + pjstr("java.lang.Thread") + pjstr("sleep") + p1(1) + pjstr("nope.Missing")
            + p1(9))
 cycle("signlink")
-signlink()
 packet(LAST_LOGIN_INFO, imp4(0x7F000001))
 packet(SET_SETTINGS_STRING, pjstr("oracle-settings"))
 packet(URL_OPEN, b"http://example.com/news")

@@ -150,18 +150,26 @@ cycle jingle2
 cycle logout
 packet 86 
 cycle login-screen
+signlink
 cycle login-invalid
 login Bx02q wrong
 raw 00111111111111111103
+cycle login-invalid-socket
 cycle login-hop
 login Bx02q hunter2
 raw 0022222222222222221502
+cycle login-hop-socket
 cycle login-disallowed
 login Bx02q hunter2
 raw 0033333333333333331d05
+cycle login-disallowed-socket
 cycle login
 login Bx02q hunter2
+raw 00444444444444444417
+cycle login-socket
+cycle login-retry
 raw 000123456789abcdef
+cycle login-retry-socket
 cycle login-reply
 raw 020200000000000000070101a2004900ae00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800196011600ac
 cycle login-built
@@ -178,7 +186,6 @@ mouse 640 90 0 0 3
 cycle tele-done
 mouse 640 90 0 0 0
 cycle signlink
-signlink
 packet 164 00017f00
 packet 142 6f7261636c652d73657474696e677300
 packet 42 687474703a2f2f6578616d706c652e636f6d2f6e657773
