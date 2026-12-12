@@ -841,14 +841,19 @@ reaches the goldens only if the oracle digests it.
   throws for no component. Its one mode means no mode switch is exercised.
   Verified on a real 2560x1440 monitor: Graphics Options on the login screen, "High detail
   (fullscreen)" at the desktop's own size, runs script op 5300, then SignLink requests 5 and 6, and the
-  client gets its full-screen frame. Not yet tried: leaving full screen from the game (request 7), a
-  size other than the desktop's, and the custom cursors in game (the "cursors" option).
-  `-Drt4.screenshot` captures the first window only, so it cannot show full screen.
+  client gets its full-screen frame. It draws the HD login scene at 2560x1440 with the "keep this
+  setting?" dialog. Answering No leaves full screen (request 7, the resolution check passes) and goes
+  back to the SD window. That crashed at first: a component's parent was a raw pointer, and
+  `GameShell.addCanvas` removes the canvas from the full-screen frame after the client has dropped
+  it. A component now holds a counted reference to its parent while it is in it, as Java's does
+  (checked in `test_platform`). Not yet tried: a size other than the desktop's, and the custom
+  cursors in game (the "cursors" option).
+  The test hooks (`-Drt4.click`, `-Drt4.screenshot`) use the full-screen window when there is one.
   A saved startup mode of 3 (`favoriteWorlds`, byte 28) is not a way into full screen: startup asks for
   -1x-1, no mode matches, and the fallback calls `setWindowMode` again with the same mode, as in Java.
 - **Next:** the login timeouts (2000 loops without an answer switch to the other port, then
   reply -5) would need a way to skip loops. A song that resumes after a jingle ends would need
-  many more cycles. Leaving full screen needs a try on a real monitor. The remaining stubs are the
+  many more cycles. The remaining stubs are the
   applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
   glyphs and `client.saveScreenshot` (plugin API).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

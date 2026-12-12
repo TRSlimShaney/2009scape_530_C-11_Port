@@ -68,6 +68,21 @@ int run() {
         frame->setVisible(false);
     }
 
+    // Leaving full screen: the client drops its full-screen frame, then GameShell.addCanvas removes
+    // the canvas from the canvas's parent, which must still be that frame (Java's reference keeps
+    // it alive)
+    {
+        Ref<jext::java_awt_Canvas> child = jnew<jext::java_awt_Canvas>();
+        {
+            Ref<jext::java_awt_Frame> dropped = jnew<jext::java_awt_Frame>();
+            dropped->add(child);
+        }
+        Ref<jext::java_awt_Container> parent = child->getParent();
+        expect(parent != nullptr, "a component keeps its parent alive");
+        if (parent != nullptr) parent->remove(child);
+        expect(child->getParent() == nullptr, "removing it lets the parent go");
+    }
+
     // CursorManager: request 17 (a sprite cursor, then the default), and 15 (hide the pointer
     // over a component, then let it go)
     Ref<rt4::CursorManager> cursors = jnew<rt4::CursorManager>();

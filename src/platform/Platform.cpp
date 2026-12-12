@@ -55,6 +55,7 @@ std::deque<std::function<void()> > g_posted;
 std::atomic<bool> g_wakePending(false);
 std::mutex g_windowsLock;
 std::vector<WindowState*> g_windows;
+WindowState* g_fullScreen = nullptr;  // (platform thread) the window GraphicsDevice made full screen
 
 void wake() {
     if (g_wakeEvent == (Uint32)-1) return;
@@ -588,6 +589,13 @@ bool writePng(const char* path, const uint32_t* px, int w, int h) {
     return true;
 }
 
+// The window the test hooks use: the full-screen one if there is one, else the first. Call with
+// g_windowsLock held.
+WindowState* testWindow() {
+    if (g_fullScreen && g_fullScreen->window) return g_fullScreen;
+    return g_windows.empty() ? nullptr : g_windows[0];
+}
+
 // -Drt4.click=x,y@ms[;x,y@ms...]: left clicks at window coordinates, ms after the event loop starts.
 struct TestClick { int x, y; Uint32 at; bool done; };
 
@@ -615,7 +623,8 @@ void testClicks(Uint32 elapsed) {
         Uint32 id = 0;
         {
             std::lock_guard<std::mutex> l(g_windowsLock);
-            if (!g_windows.empty() && g_windows[0]->window) id = SDL_GetWindowID(g_windows[0]->window);
+            WindowState* ws = testWindow();
+            if (ws && ws->window) id = SDL_GetWindowID(ws->window);
         }
         if (!id) continue;
         SDL_Event e;
@@ -650,8 +659,7 @@ void testHooks(Uint32 elapsed) {
         if (elapsed >= at) {
             shot = true;
             std::lock_guard<std::mutex> l(g_windowsLock);
-            if (!g_windows.empty()) {
-                WindowState* ws = g_windows[0];
+            if (WindowState* ws = testWindow()) {
                 if (ws->gl) {
                     std::lock_guard<std::mutex> cl(ws->captureLock);
                     ws->capturePath = path;
@@ -810,7 +818,6 @@ bool getEnv(const std::string& key, std::string& out) { return jvm::getEnv(key, 
 // ---- full screen (java.awt.GraphicsDevice) --------------------------------------------------
 
 namespace {
-WindowState* g_fullScreen = nullptr;
 
 DisplayModeInfo toInfo(const SDL_DisplayMode& m) {
     return DisplayModeInfo{m.w, m.h, (int)SDL_BYTESPERPIXEL(m.format) * 8, m.refresh_rate};
@@ -1123,6 +1130,7 @@ void java_awt_Container::add(jvm::Ref<java_awt_Component> c) {
         children_.push_back(c);
     }
     c->parent_ = this;
+    c->parentRef_ = jvm::Ref<jvm::JObject>(static_cast<jvm::JObject*>(this));
 }
 
 void java_awt_Container::remove(jvm::Ref<java_awt_Component> c) {
@@ -1132,7 +1140,10 @@ void java_awt_Container::remove(jvm::Ref<java_awt_Component> c) {
         for (size_t i = 0; i < children_.size(); ++i)
             if (children_[i] == c) { children_.erase(children_.begin() + i); break; }
     }
-    if (c->parent_ == this) c->parent_ = nullptr;
+    if (c->parent_ == this) {
+        c->parent_ = nullptr;
+        c->parentRef_ = nullptr;
+    }
 }
 
 // java.awt.Window / Frame

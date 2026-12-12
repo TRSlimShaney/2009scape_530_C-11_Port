@@ -383,6 +383,9 @@ protected:
     jint x_, y_, width_, height_;
     std::atomic<bool> visible_;
     java_awt_Container* parent_;
+    // Keeps the parent alive while this is in it, as Java's reference does: GameShell.addCanvas
+    // removes the canvas from a full-screen frame the client has already let go of.
+    jvm::Ref<jvm::JObject> parentRef_;
     std::vector<jvm::Ref<java_awt_event_KeyListener> > keyListeners_;
     std::vector<jvm::Ref<java_awt_event_MouseListener> > mouseListeners_;
     std::vector<jvm::Ref<java_awt_event_MouseMotionListener> > motionListeners_;
