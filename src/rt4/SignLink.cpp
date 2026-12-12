@@ -86,6 +86,11 @@ SignLink::SignLink(jvm::Ref<jext::java_applet_Applet> applet, jint cacheId, jvm:
     this->thread->start();
 }
 
+// The oracle tests' SignLink: no request thread, no files, no managers. Requests queue up and
+// the test answers them (the Java oracle makes its own with Unsafe.allocateInstance).
+SignLink::SignLink() {
+}
+
 SignLink::~SignLink() {
 }
 
@@ -314,7 +319,7 @@ void SignLink::run() {
                 jint y = request->intArg2;
                 this->cursorManager->setPosition(y, x);
             } else if (type == 15) {
-                jboolean reset = request->intArg1 != 0;
+                jboolean reset = request->intArg2 != 0;
                 Ref<jext::java_awt_Component> component = jvm::jcast<jext::java_awt_Component>(request->objectArg);
                 this->cursorManager->setComponent(component, reset);
             } else if (type == 17) {
@@ -338,8 +343,9 @@ void SignLink::run() {
                     platform::openBrowser(url);
                     request->result = nullptr;
                 } catch (const jvm::Exception& ex) {
-                    request->result = nullptr;
-                    request->stringResult = ex.what();
+                    // Java: the exception itself; the client only tests it for null (Protocol.loop
+                    // then hands the URL to ScriptRunner.openUrl)
+                    request->result = Ref<jvm::JObject>(jvm::boxString(ex.what()));
                 }
             } else {
                 throw jvm::Exception();

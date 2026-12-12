@@ -238,12 +238,12 @@ reaches the goldens only if the oracle digests it.
 | RawModel | yes | 42/42 | yes | 28/36 fn |  |
 | ReferenceNode | yes | 2/2 | yes | 1/1 fn |  |
 | ReferenceNodeFactory | yes | 4/4 | yes | 3/3 fn |  |
-| ReflectionCheck | yes | 4/7 | yes | loop (empty queue) |  |
+| ReflectionCheck | yes | 7/7 | yes | yes |  |
 | RidgedNoiseGenerator | yes | 6/6 | yes | 4/5 fn |  |
 | RidgedNoiseTexture | yes | 4/4 | yes | 3/3 fn |  |
 | SceneGraph | yes | 81/81 | yes | 67/78 fn |  |
 | Scenery | yes | 2/2 | yes | 1/1 fn |  |
-| ScriptRunner | yes | 36/38 | yes | 23/34 fn |  |
+| ScriptRunner | yes | 37/38 | yes | 23/34 fn |  |
 | SecondaryHashTable | yes | 2/2 | yes | 1/1 fn |  |
 | SecondaryLinkedList | yes | 9/9 | yes | yes |  |
 | SecondaryNode | yes | 3/3 | yes | yes |  |
@@ -593,8 +593,7 @@ reaches the goldens only if the oracle digests it.
   IF_OPENSUB to the resizable frame. `DelayedStateChange` holds a CLIENT_SETVARC back for
   500 ms of `MonotonicClock` time, so the oracles add a second to `MonotonicClock.leapMillis`
   before each cycle. Without that, how many cycles the delay spans depends on each client's
-  speed. `ReflectionCheck.loop` is Hand-ported for its empty-queue case. Its `push` needs Java
-  reflection and is not ported, so the queue is always empty.
+  speed. (`ReflectionCheck` is covered by the SignLink cycles below.)
 - Protocol oracle slice 2 (cycles 10-13): PLAYER_INFO and NPC_INFO, bit-packed by the
   generator's `Bits` writer. They cover the local player walking, updating only extended info,
   and teleporting (type 3, 7-bit coordinates). Listed players and NPCs stay put, walk, run, get
@@ -757,9 +756,30 @@ reaches the goldens only if the oracle digests it.
   through a new "keep" probe column), then the first scene point again. That point now offers
   "Cast Wind Strike ->" the woman and the player, which send the spell-on-NPC and
   spell-on-player packets. SD (974 lines) and HD (964 lines) match Java in Release and Debug.
-- **Next:** the SignLink-backed packets (LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING) need
-  `GameShell.signLink` and a C++ stand-in for each request. Steps 1-2 of the login need the same
-  stand-in, and so do the replies that retry (23, the second-port fallback; 15, reconnect). A song that resumes
+- Protocol oracle: the SignLink (cycles 62-65). A `signlink` stream directive makes
+  `GameShell.signLink` a stand-in from that cycle on. The stand-in has no thread and no files:
+  Java's comes from `Unsafe.allocateInstance`, the port's from a new no-argument `SignLink()`.
+  Before each cycle, the test answers the requests queued in the last one: reverse DNS with
+  "oracle.example", a URL opened (or failed, for one ending in "fail"), and anything else
+  refused (status 2). `SignLink.osName` is "windows", so URL_OPEN asks the SignLink to open the
+  URL. The four packets are:
+  - LAST_LOGIN_INFO (`Player.lastLogAddress`);
+  - SET_SETTINGS_STRING (with no applet, only `client.settings` changes);
+  - URL_OPEN, twice: once opened, once failed. A failure goes to `ScriptRunner.openUrl`, now
+    ported. In the application it does nothing, since there is no applet context or page;
+  - a reflection check with seven entries.
+
+  `ReflectionCheck` is now ported. `classForName` throws ClassNotFoundException for every name
+  except the primitives and the JDK's packages. The deob does the same for the obfuscated names a
+  server asks for ("client"): code -1. The JDK's classes are found, and the SignLink then refuses
+  to reflect on them: -5 for a field, -6 for a method. An entry of an unknown type fails when
+  answered (-19). The answer (packet 163) is compared byte for byte. Names in `rt4.*` are the one
+  case where Java answers for real and the port cannot. The port's failed openUrl request now
+  carries a non-null result, as Java's does (it held the error text aside before). Request 15
+  reads `intArg2`, as Java does (nothing sends it). A "signlink" digest line follows each cycle
+  from the directive on. SD (1342 lines) and HD (1354 lines) match Java in Release and Debug.
+- **Next:** steps 1-2 of the login open the socket through the SignLink. The stand-in could
+  answer request 1 with the server stream, and so could the replies that retry (23, the second-port fallback; 15, reconnect). A song that resumes
   after a jingle ends would need many more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.

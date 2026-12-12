@@ -19,7 +19,7 @@ class PrivilegedRequest;
 // The privileged-request thread of the applet's signed jar. Requests are queued by the game and run
 // here: sockets, threads, cache files, full screen, cursor. Java's reflective requests
 // (getDeclaredMethod/Field, used by ReflectionCheck) cannot be answered by native code and fail
-// with status 2, as they do in Java for a class the server asks about that does not exist.
+// with status 2, as Java's do for the JDK's classes (see ReflectionCheck.classForName).
 class SignLink : public jext::java_lang_Runnable {  // Java class
 public:
     static jvm::String javaVersion;  // signlink!ll.o Ljava/lang/String;
@@ -56,6 +56,7 @@ public:
     jvm::Monitor monitor;  // synchronized (this)
 
     SignLink(jvm::Ref<jext::java_applet_Applet> applet, jint cacheId, jvm::String cacheSubDir, jint archiveCount);  // signlink!ll.<init> (Ljava/applet/Applet;ILjava/lang/String;I)V
+    SignLink();  // for the oracle tests: no thread, no files
     virtual ~SignLink();
 
     static jvm::Ref<FileOnDisk> openPreferencesInternal(jvm::String cacheSubDir);  // signlink!ll.a (ZLjava/lang/String;)Lsignlink!qm;

@@ -198,6 +198,7 @@ SYNTH_SOUND, SOUND_AREA, MIDI_SONG, MIDI_JINGLE = 172, 97, 4, 208
 LOGOUT = 86
 UPDATE_FRIENDLIST, FRIENDLIST_LOADED, UPDATE_IGNORELIST, JOIN_CLAN_CHAT, UPDATE_CLAN = 62, 197, 126, 55, 196
 RESET_ANIMS, FORCE_VARP_REFRESH, TELEPORT_LOCAL_PLAYER = 131, 128, 13
+LAST_LOGIN_INFO, URL_OPEN, SET_SETTINGS_STRING, REFLECTION_CHEAT_CHECK = 164, 42, 142, 114
 
 cycles = []
 track = [0]
@@ -235,6 +236,14 @@ def type_text(text):
     """Keys typed at the start of this cycle: each character as Keyboard.keyTyped queues it, a
     newline as Keyboard.keyPressed queues Enter."""
     cycles[-1][1].append(('type', text.encode('latin-1')))
+
+
+def signlink():
+    """From this cycle on, GameShell.signLink is the oracles' stand-in: no thread, and each request
+    queued in a cycle is answered at the start of the next (reverse DNS: "oracle.example"; opening
+    a URL: done, or failed when the URL ends in "fail"; anything else, reflection included:
+    refused, status 2)."""
+    cycles[-1][1].append(('signlink', ''))
 
 
 def tracknum():
@@ -614,6 +623,36 @@ mouse(640, 90, keys=CTRL | SHIFT)
 cycle("tele-done")
 mouse(640, 90)
 
+# The SignLink's packets. LAST_LOGIN_INFO asks it for the reverse DNS of the address the player
+# last logged in from; SET_SETTINGS_STRING keeps the settings (there is no applet to set the cookie
+# in); URL_OPEN asks it to open a URL in the browser (on Windows, with no applet frame); and a
+# reflection check asks for fields and methods by class and name. The deob finds no class by an
+# obfuscated name ("client": -1, ClassNotFoundException, also for an argument's class), and its
+# SignLink will not reflect on the JDK's classes (field -5, method -6); an entry of a type the
+# client does not know gets no request and fails when answered (-19, a NullPointerException).
+reflect = (p1(7) + p4(0x1234ABCD)
+           + p1(0) + pjstr("client") + pjstr("a")
+           + p1(1) + pjstr("java.lang.Integer") + pjstr("MAX_VALUE") + p4(5)
+           + p1(2) + pjstr("java.lang.String") + pjstr("value")
+           + p1(3) + pjstr("java.lang.Runtime") + pjstr("exit") + p1(1) + pjstr("I") + p4(4) + p4(0)
+           + p1(4) + pjstr("client") + pjstr("b") + p1(1) + pjstr("I")
+           + p1(4) + pjstr("java.lang.Thread") + pjstr("sleep") + p1(1) + pjstr("nope.Missing")
+           + p1(9))
+cycle("signlink")
+signlink()
+packet(LAST_LOGIN_INFO, imp4(0x7F000001))
+packet(SET_SETTINGS_STRING, pjstr("oracle-settings"))
+packet(URL_OPEN, b"http://example.com/news")
+packet(REFLECTION_CHEAT_CHECK, reflect)
+# the requests are answered: Protocol.loop sees the URL opened, and ReflectionCheck.loop sends the
+# answer (packet 163)
+cycle("signlink-answered")
+# a URL that fails to open: Protocol.loop hands it to ScriptRunner.openUrl, which (with no applet)
+# does nothing
+cycle("signlink-url")
+packet(URL_OPEN, b"https://example.com/fail")
+cycle("signlink-failed")
+
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, 'w', newline='\n') as f:
@@ -627,6 +666,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('login %s\n' % payload)
             elif opcode == 'mouse':
                 f.write('mouse %s\n' % payload)
+            elif opcode == 'signlink':
+                f.write('signlink\n')
             elif opcode == 'type':
                 f.write('type %s\n' % payload.hex())
             else:

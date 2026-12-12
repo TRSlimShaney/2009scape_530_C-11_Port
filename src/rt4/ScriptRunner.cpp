@@ -1311,29 +1311,12 @@ jboolean ScriptRunner::floodFillRoofVisibilityGroup(jboolean fillAll, jint start
 
 // client!nf.a (Lclient!na;BZ)V
 void ScriptRunner::openUrl(jvm::Ref<JagString> targetUrl, jboolean newWindow) {
-    RT4_NOT_PORTED("ScriptRunner.openUrl(JagString, boolean)");
-    /* Java:
-    {
-        if (!newWindow) {
-            try {
-                GameShell.instance.getAppletContext().showDocument(targetUrl.toRelativeUrl(GameShell.instance.getCodeBase()), "_top");
-            } catch (Exception ex) {
-            }
-            return;
-        }
-        if (GlRenderer.enabled && GameShell.openWindowJavaScript) {
-            try {
-                BrowserControl.call(GameShell.signLink.applet, "openjs", new Object[]{targetUrl.toRelativeUrl(GameShell.instance.getCodeBase()).toString()});
-                return;
-            } catch (Throwable ex) {
-            }
-        }
-        try {
-            GameShell.instance.getAppletContext().showDocument(targetUrl.toRelativeUrl(GameShell.instance.getCodeBase()), "_blank");
-        } catch (Exception ex) {
-        }
-    }
-    */
+    // Java hands the URL to the page hosting the applet: AppletContext.showDocument (target "_top",
+    // or "_blank" for a new window), or with GL and openWindowJavaScript first the page's "openjs"
+    // function through BrowserControl. Every attempt catches its exceptions, and the application
+    // has neither: GameShell.getAppletContext is null when the client has its own frame, and
+    // BrowserControl has no page to call. Nothing happens, as in the Java application; there the
+    // URL is opened by the SignLink's openUrl request (Protocol's URL_OPEN, script op 5421).
 }
 
 // client!og.a (BIILclient!fe;III)V

@@ -671,6 +671,45 @@ public class SceneOracle {
     // The server's packets from tests/data/protocol530.txt (tools/java-oracle/protocol-stream.py), one cycle
     // at a time: each cycle's packets arrive, Protocol.loop reads and applies them (and sends the
     // client's own packets), then the screen is drawn
+    // A SignLink with no thread and no files (its constructor opens the cache and starts the thread)
+    @SuppressWarnings({"deprecation", "removal"})
+    static SignLink newSignLink() throws Exception {
+        Field theUnsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        theUnsafe.setAccessible(true);
+        return (SignLink) ((sun.misc.Unsafe) theUnsafe.get(null)).allocateInstance(SignLink.class);
+    }
+
+    // The stand-in SignLink (the stream's "signlink" directive) answers the requests queued since the
+    // last cycle, as its thread would: reverse DNS "oracle.example"; a URL opened, or failed when it
+    // ends in "fail" (the result is the exception); anything else refused (status 2)
+    static String answerRequests(SignLink signLink) throws Exception {
+        Field head = SignLink.class.getDeclaredField("requestQueueHead"), tail = SignLink.class.getDeclaredField("requestQueueTail");
+        head.setAccessible(true);
+        tail.setAccessible(true);
+        PrivilegedRequest r;
+        synchronized (signLink) {
+            r = (PrivilegedRequest) head.get(signLink);
+            head.set(signLink, null);
+            tail.set(signLink, null);
+        }
+        StringBuilder b = new StringBuilder();
+        for (; r != null; r = r.next) {
+            Object o = r.objectArg;
+            String arg = o instanceof String ? (String) o : o instanceof Object[] && ((Object[]) o)[1] instanceof String ? (String) ((Object[]) o)[1] : "-";
+            b.append(" ").append(r.type).append(":").append(r.intArg1).append(":").append(r.intArg2).append(":").append(arg);
+            if (r.type == 3) {
+                r.result = "oracle.example";
+                r.status = 1;
+            } else if (r.type == 16) {
+                r.result = arg.endsWith("fail") ? new Exception() : null;
+                r.status = 1;
+            } else {
+                r.status = 2;
+            }
+        }
+        return b.length() == 0 ? " none" : b.toString();
+    }
+
     static void runProtocol(boolean hd, File images, int[] pixels) throws Exception {
         File streamFile = new File(cacheDir.getAbsoluteFile().getParentFile().getParentFile(), "tests/data/protocol530.txt");
         List<String> lines = Files.readAllLines(streamFile.toPath(), StandardCharsets.ISO_8859_1);
@@ -722,6 +761,10 @@ public class SceneOracle {
         int[] mouseAt = null;
         byte[] typed = null;
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
+        boolean installSignLink = false;
+        SignLink signLink = null;
+        String answered = null;
+        String osName = SignLink.osName;
         for (int li = 0; li <= lines.size(); li++) {
             String line = li < lines.size() ? lines.get(li) : "cycle";
             if (line.startsWith("#")) continue;
@@ -751,6 +794,10 @@ public class SceneOracle {
                 typed = hex(parts[1]);
                 continue;
             }
+            if (parts[0].equals("signlink")) {
+                installSignLink = true;
+                continue;
+            }
             if (parts[0].equals("mouse")) {
                 mouseAt = new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Integer.parseInt(parts[5])};
                 continue;
@@ -763,6 +810,13 @@ public class SceneOracle {
                 // a second passes between cycles, whatever the clients' speed: the 500 ms that
                 // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
                 leapMillis.setLong(null, leapMillis.getLong(null) + 1000L);
+                if (installSignLink) {
+                    // (URL_OPEN asks the SignLink to open the URL only on Windows)
+                    GameShell.signLink = signLink = newSignLink();
+                    SignLink.osName = "windows";
+                    installSignLink = false;
+                }
+                if (signLink != null) answered = answerRequests(signLink);
                 try {
                     // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
@@ -848,6 +902,12 @@ public class SceneOracle {
                         + ":" + InterfaceList.mouseOverInventoryObjectIndex + " objs=" + (inv == null || inv.objTypes == null ? "-" : inv.objTypes[0] + "," + inv.objTypes[5])
                         + " cheat=" + SeqType.applyTweening + "," + Cheat.shiftClick + "," + Cheat.qaOpTest + "," + PathFinder.collisionMaps[0].flags[50][50]);
                 printProtocolState();
+                if (signLink != null) {
+                    PrivilegedRequest lastLog = Player.lastLogAddress, openUrl = Protocol.openUrlRequest;
+                    out.println("  signlink answered=" + answered + " lastlog=" + (lastLog == null ? "-" : lastLog.intArg2 + "/" + lastLog.status + "/" + lastLog.result)
+                            + " settings=" + str(client.settings) + " url=" + str(ScriptRunner.url) + " newtab=" + Protocol.newTab + " openurl="
+                            + (openUrl == null ? "-" : openUrl.type + "/" + openUrl.status) + " checks=" + count(ReflectionCheck.queue));
+                }
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
             }
             c++;
@@ -855,6 +915,8 @@ public class SceneOracle {
             pending.reset();
         }
         Protocol.socket = null;
+        GameShell.signLink = null;
+        SignLink.osName = osName;
         client.gameState = 10;
         Cheat.qaOpTest = false;  // typed in the cheat cycles; no command turns it off
     }

@@ -143,6 +143,7 @@
 #include "rt4/PcmResampler.h"
 #include "rt4/PlayerSkillXpTable.h"
 #include "rt4/PrivilegedRequest.h"
+#include "rt4/ReflectionCheck.h"
 #include "rt4/SignLink.h"
 #include "rt4/StockMarketManager.h"
 #include "rt4/HuffmanCodec.h"
@@ -854,6 +855,35 @@ Ref<BufferedSocket> login(const Ref<ServerStream>& stream, const std::string& us
     return socket;
 }
 
+// The stand-in SignLink (the stream's "signlink" directive) answers the requests queued since the
+// last cycle, as its thread would: reverse DNS "oracle.example"; a URL opened, or failed when it
+// ends in "fail" (Java's result is the exception); anything else refused (status 2)
+std::string answerRequests(const Ref<SignLink>& signLink) {
+    Ref<PrivilegedRequest> r;
+    {
+        JSYNCHRONIZED(signLink->monitor);
+        r = signLink->requestQueueHead;
+        signLink->requestQueueHead = nullptr;
+        signLink->requestQueueTail = nullptr;
+    }
+    std::string b;
+    for (; r != nullptr; r = r->next) {
+        std::string arg = r->stringArg.empty() ? std::string("-") : std::string(r->stringArg);
+        b += " " + std::to_string(r->type) + ":" + std::to_string(r->intArg1) + ":" + std::to_string(r->intArg2) + ":" + arg;
+        if (r->type == 3) {
+            r->result = Ref<jvm::JObject>(jvm::boxString("oracle.example"));
+            r->status = 1;
+        } else if (r->type == 16) {
+            bool fail = arg.size() >= 4 && arg.compare(arg.size() - 4, 4, "fail") == 0;
+            r->result = fail ? Ref<jvm::JObject>(jvm::boxString("failed")) : Ref<jvm::JObject>();
+            r->status = 1;
+        } else {
+            r->status = 2;
+        }
+    }
+    return b.empty() ? std::string(" none") : b;
+}
+
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
 // (tools/java-oracle/protocol-stream.py), one cycle at a time: each cycle's packets arrive,
 // Protocol.loop reads and applies them (and sends the client's own packets), then the screen is drawn
@@ -911,6 +941,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     std::vector<jint> mouseAt;
     std::vector<jbyte> typed;
     std::vector<jbyte> pending;
+    bool installSignLink = false;
+    Ref<SignLink> signLink;
+    std::string answered;
+    jvm::String osName = SignLink::osName;
     for (size_t li = 0; li <= lines.size(); li++) {
         std::string line = li < lines.size() ? lines[li] : "cycle";
         if (!line.empty() && line[0] == '#') continue;
@@ -948,6 +982,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             typed = hexBytes(parts[1]);
             continue;
         }
+        if (parts[0] == "signlink") {
+            installSignLink = true;
+            continue;
+        }
         if (parts[0] == "mouse") {
             mouseAt = {std::stoi(parts[1]), std::stoi(parts[2]), std::stoi(parts[3]), std::stoi(parts[4]), std::stoi(parts[5])};
             continue;
@@ -960,6 +998,13 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             // a second passes between cycles, whatever the clients' speed: the 500 ms that
             // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
             MonotonicClock::leapMillis += 1000;
+            if (installSignLink) {
+                // (URL_OPEN asks the SignLink to open the URL only on Windows)
+                GameShell::signLink = signLink = jnew<SignLink>();
+                SignLink::osName = "windows";
+                installSignLink = false;
+            }
+            if (signLink != nullptr) answered = answerRequests(signLink);
             try {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
@@ -1058,6 +1103,17 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                   + " cheat=" + sbool(SeqType::applyTweening) + "," + sbool(Cheat::shiftClick) + "," + sbool(Cheat::qaOpTest) + ","
                   + std::to_string(PathFinder::collisionMaps[0]->flags[50][50]));
             printProtocolState();
+            if (signLink != nullptr) {
+                Ref<PrivilegedRequest> lastLog = Player::lastLogAddress;
+                Ref<PrivilegedRequest> openUrl = Protocol::openUrlRequest;
+                check("  signlink answered=" + answered + " lastlog="
+                      + (lastLog == nullptr ? std::string("-")
+                                            : std::to_string(lastLog->intArg2) + "/" + std::to_string(lastLog->status) + "/"
+                                                  + (lastLog->result == nullptr ? std::string("null") : std::string(jvm::jcast<jvm::JStringBox>(lastLog->result)->value)))
+                      + " settings=" + jstr(client::settings) + " url=" + jstr(ScriptRunner::url) + " newtab=" + sbool(Protocol::newTab) + " openurl="
+                      + (openUrl == nullptr ? std::string("-") : std::to_string(openUrl->type) + "/" + std::to_string(openUrl->status))
+                      + " checks=" + std::to_string(countList(ReflectionCheck::queue)));
+            }
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }
         c++;
@@ -1065,6 +1121,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
         pending.clear();
     }
     Protocol::socket = nullptr;
+    GameShell::signLink = nullptr;
+    SignLink::osName = osName;
     client::gameState = 10;
     Cheat::qaOpTest = false;  // typed in the cheat cycles; no command turns it off
 }
