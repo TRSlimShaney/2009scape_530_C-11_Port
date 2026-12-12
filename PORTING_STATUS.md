@@ -54,7 +54,7 @@ reaches the goldens only if the oracle digests it.
 | CreateManager | yes | 6/6 | yes |  |  |
 | Cross | yes | 2/2 | yes |  |  |
 | Cs1ScriptRunner | yes | 17/17 | yes | 8/16 fn |  |
-| CursorManager | yes | 1/5 | yes |  |  |
+| CursorManager | yes | 5/5 | yes | test_platform |  |
 | CursorType | yes | 5/5 | yes |  |  |
 | CursorTypeList | yes | 8/8 | yes | 3/7 fn |  |
 | DateUtil | yes | 4/4 | yes | 1/3 fn |  |
@@ -83,7 +83,7 @@ reaches the goldens only if the oracle digests it.
 | FractalNoiseTexture | yes | 4/4 | yes | 3/3 fn |  |
 | FrameBuffer | yes | 4/4 | yes | 2/3 fn |  |
 | FriendsList | yes | 8/8 | yes | 2/7 fn |  |
-| FullScreenManager | yes | 1/6 | yes |  |  |
+| FullScreenManager | yes | 6/6 | yes | test_platform |  |
 | GameCanvas | yes | 4/4 | yes |  |  |
 | GameShell | yes | 43/43 | yes | 2/42 fn |  |
 | GlAlphaSprite | yes | 4/4 | yes | 2/2 fn |  |
@@ -821,10 +821,29 @@ reaches the goldens only if the oracle digests it.
     reaches that call whenever adverts are not suppressed.
 
   SD (1596 lines) and HD (1590 lines) match Java in Release and Debug.
+- `CursorManager` and `FullScreenManager` are ported on SDL. Both constructors threw NotPorted
+  before, so the SignLink had neither: full screen was offered as unsupported, and cursor
+  requests failed. The platform layer gains:
+  - `Component::setCursor`: a custom ARGB cursor through `SDL_CreateColorCursor`, or null for the
+    default. SDL has one cursor for all its windows, and the client has one window.
+  - `platform::mouseMoveGlobal`, for Robot's `mouseMove`.
+  - The display functions behind GraphicsDevice: the first display's modes, its current mode,
+    `setFullScreenWindow` and `setDisplayMode`. A mode's bit depth is bytes x 8, so 32 as AWT
+    reports on Windows; SDL's own 24 for XRGB would mislead the client. After each change the
+    frame takes the window's size, because `DisplayMode.setWindowMode` lays the canvas out by it
+    right after.
+  - `FullScreenManager.exit` leaves full screen and then checks the mode is the previous one: SDL
+    restores the desktop mode itself.
+
+  `test_platform` runs both managers on SDL's dummy video driver, a display in memory, so no real
+  monitor changes mode. It covers the mode list, entering full screen (the frame takes the mode's
+  size), exiting (the resolution check), the cursor requests, and the NullPointerException Java
+  throws for no component. Its one mode means no mode switch is exercised, and full screen on a
+  real monitor is still unverified, as are the custom cursors in game (the "cursors" option).
 - **Next:** the login timeouts (2000 loops without an answer switch to the other port, then
   reply -5) would need a way to skip loops. A song that resumes after a jingle ends would need
-  many more cycles. The remaining stubs are the cursor and full screen managers (Phase 3
-  platform work), the applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
+  many more cycles. Full screen needs a try on a real monitor. The remaining stubs are the
+  applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
   glyphs and `client.saveScreenshot` (plugin API).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.

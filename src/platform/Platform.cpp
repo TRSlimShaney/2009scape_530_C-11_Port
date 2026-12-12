@@ -807,6 +807,111 @@ bool getProperty(const std::string& key, std::string& out) { return jvm::getProp
 void setProperty(const std::string& key, const std::string& value) { jvm::setProperty(key, value); }
 bool getEnv(const std::string& key, std::string& out) { return jvm::getEnv(key, out); }
 
+// ---- full screen (java.awt.GraphicsDevice) --------------------------------------------------
+
+namespace {
+WindowState* g_fullScreen = nullptr;
+
+DisplayModeInfo toInfo(const SDL_DisplayMode& m) {
+    return DisplayModeInfo{m.w, m.h, (int)SDL_BYTESPERPIXEL(m.format) * 8, m.refresh_rate};
+}
+
+// After a full-screen change: the window's size, as AWT reports it to the client
+void syncSize(WindowState* ws) {
+    int w = 0, h = 0;
+    SDL_GetWindowSize(ws->window, &w, &h);
+    if (w <= 0) return;
+    {
+        std::lock_guard<std::mutex> l(ws->lock);
+        if (ws->width != w || ws->height != h || ws->pixels.empty()) {
+            ws->width = w;
+            ws->height = h;
+            ws->pixels.assign((size_t)w * h, 0);
+            ws->dirty = true;
+        }
+    }
+    if (ws->owner) ws->owner->resized(w, h);
+}
+} // namespace
+
+bool hasDisplay() {
+    bool ok = false;
+    callOnPlatform([&ok]() { ok = SDL_GetNumVideoDisplays() > 0; });
+    return ok;
+}
+
+std::vector<DisplayModeInfo> displayModes() {
+    std::vector<DisplayModeInfo> modes;
+    callOnPlatform([&modes]() {
+        int n = SDL_GetNumDisplayModes(0);
+        for (int i = 0; i < n; i++) {
+            SDL_DisplayMode m;
+            if (SDL_GetDisplayMode(0, i, &m) == 0) modes.push_back(toInfo(m));
+        }
+    });
+    return modes;
+}
+
+bool currentDisplayMode(DisplayModeInfo& out) {
+    bool ok = false;
+    callOnPlatform([&ok, &out]() {
+        SDL_DisplayMode m;
+        if (SDL_GetCurrentDisplayMode(0, &m) == 0) {
+            out = toInfo(m);
+            ok = true;
+        }
+    });
+    return ok;
+}
+
+void setFullScreenWindow(jext::java_awt_Window* window) {
+    WindowState* ws = window ? window->state() : nullptr;
+    callOnPlatform([ws]() {
+        if (g_fullScreen && g_fullScreen != ws && g_fullScreen->window) {
+            SDL_SetWindowFullscreen(g_fullScreen->window, 0);
+            syncSize(g_fullScreen);
+        }
+        g_fullScreen = ws;
+        if (!ws) return;
+        ensureWindow(ws);
+        if (!ws->window) return;
+        SDL_SetWindowFullscreen(ws->window, SDL_WINDOW_FULLSCREEN);
+        SDL_ShowWindow(ws->window);
+        SDL_RaiseWindow(ws->window);
+        syncSize(ws);
+    });
+}
+
+void setDisplayMode(const DisplayModeInfo& mode) {
+    const char* error = nullptr;  // (thrown here: the platform thread must not throw)
+    callOnPlatform([mode, &error]() {
+        WindowState* ws = g_fullScreen;
+        if (!ws || !ws->window) {
+            error = "no full-screen window";
+            return;
+        }
+        SDL_DisplayMode want{};
+        want.w = mode.width;
+        want.h = mode.height;
+        want.refresh_rate = mode.refreshRate;
+        SDL_DisplayMode got;
+        if (!SDL_GetClosestDisplayMode(0, &want, &got)) {
+            error = "Invalid display mode";
+            return;
+        }
+        SDL_SetWindowDisplayMode(ws->window, &got);
+        // (a window already full screen takes the new mode when it goes full screen again)
+        SDL_SetWindowFullscreen(ws->window, 0);
+        SDL_SetWindowFullscreen(ws->window, SDL_WINDOW_FULLSCREEN);
+        syncSize(ws);
+    });
+    if (error) throw jvm::IllegalArgumentException(error);
+}
+
+void mouseMoveGlobal(int x, int y) {
+    post([x, y]() { SDL_WarpMouseGlobal(x, y); });
+}
+
 } // namespace platform
 
 // ---- jext implementations ----------------------------------------------------------------------
@@ -1123,6 +1228,37 @@ void java_awt_Frame::setResizable(jboolean resizable) {
 void java_awt_Frame::setUndecorated(jboolean undecorated) {
     platform::WindowState* ws = state_;
     platform::post([ws, undecorated]() { if (ws->window) SDL_SetWindowBordered(ws->window, undecorated ? SDL_FALSE : SDL_TRUE); });
+}
+
+// Component.setCursor. SDL keeps the cursor it is given, so the custom one is freed only once
+// another has replaced it (on the platform thread).
+namespace {
+SDL_Cursor* g_customCursor = nullptr;
+
+void replaceCursor(SDL_Cursor* cursor) {
+    SDL_SetCursor(cursor ? cursor : SDL_GetDefaultCursor());
+    if (g_customCursor) SDL_FreeCursor(g_customCursor);
+    g_customCursor = cursor;
+}
+} // namespace
+
+void java_awt_Component::setCursor(const jvm::JArray<jint>& argb, jint width, jint height, jint hotX, jint hotY) {
+    if (width <= 0 || height <= 0) throw jvm::IllegalArgumentException("Width (" + jvm::str(width) + ") and height (" + jvm::str(height) + ") cannot be <= 0");
+    std::vector<uint32_t> pixels((size_t)width * height);
+    for (size_t i = 0; i < pixels.size(); i++) pixels[i] = (uint32_t)argb[(jint)i];
+    // (AWT moves a hot spot outside the image to its edge)
+    int hx = std::max(0, std::min((int)hotX, (int)width - 1)), hy = std::max(0, std::min((int)hotY, (int)height - 1));
+    platform::post([pixels, width, height, hx, hy]() mutable {
+        SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels.data(), width, height, 32, width * 4, SDL_PIXELFORMAT_ARGB8888);
+        if (!surface) return;
+        SDL_Cursor* cursor = SDL_CreateColorCursor(surface, hx, hy);
+        SDL_FreeSurface(surface);
+        if (cursor) replaceCursor(cursor);
+    });
+}
+
+void java_awt_Component::setCursor(std::nullptr_t) {
+    platform::post([]() { replaceCursor(nullptr); });
 }
 
 // java.awt.Graphics

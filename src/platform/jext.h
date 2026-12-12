@@ -335,6 +335,11 @@ public:
     void setIgnoreRepaint(jboolean) {}
     void setFocusTraversalKeysEnabled(jboolean) {}
     void setBackground(jint) {}
+    // Component.setCursor(Toolkit.createCustomCursor(image, hotSpot, null)) for a TYPE_INT_ARGB
+    // image of width x height, or setCursor(null) for the default cursor. SDL has one cursor for
+    // all its windows, and the client has one window, so it is set for the whole application.
+    void setCursor(const jvm::JArray<jint>& argb, jint width, jint height, jint hotX, jint hotY);
+    void setCursor(std::nullptr_t);
 
     // paint/update are called on the platform thread when the window needs repainting.
     virtual void paint(jvm::Ref<java_awt_Graphics> graphics) {}

@@ -6,7 +6,10 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 #include "jvm/jtypes.h"
+
+namespace jext { class java_awt_Window; }
 
 namespace platform {
 
@@ -24,8 +27,23 @@ bool onPlatformThread();
 // System.exit(code): flushes stdio and terminates the process.
 [[noreturn]] void exit(int code);
 
+// java.awt.Robot.mouseMove: moves the pointer to (x, y) on the screen.
+void mouseMoveGlobal(int x, int y);
+
 // Display information for DisplayMode/FullScreenManager and the FPS target.
 jint displayRefreshRate();
+
+// java.awt.GraphicsDevice for the first display (FullScreenManager). A display mode is width,
+// height, bit depth and refresh rate; the bit depth is AWT's (32 for 4-byte pixels).
+struct DisplayModeInfo { int width, height, bitDepth, refreshRate; };
+bool hasDisplay();
+std::vector<DisplayModeInfo> displayModes();
+// The mode the display is in now (with a full-screen window, the window's mode).
+bool currentDisplayMode(DisplayModeInfo& out);
+// GraphicsDevice.setFullScreenWindow: window takes the whole display (null: none does).
+void setFullScreenWindow(jext::java_awt_Window* window);
+// GraphicsDevice.setDisplayMode, for the full-screen window: the closest mode SDL has.
+void setDisplayMode(const DisplayModeInfo& mode);
 
 // An audio output line (javax.sound.sampled.SourceDataLine): signed 16-bit little-endian PCM.
 // open returns 0 when no device can be opened. write blocks while the line holds bufferFrames.

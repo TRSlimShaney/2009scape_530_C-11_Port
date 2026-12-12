@@ -1,6 +1,9 @@
-// rt4/FullScreenManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/FullScreenManager.java -> C++11. Hand-ported.
 #include "rt4/FullScreenManager.h"
 
+#include <cstdlib>
+#include <vector>
+#include "platform/Platform.h"
 #include "rt4/gen/JavaExternals.h"
 
 namespace rt4 {
@@ -9,28 +12,28 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
+namespace {
+// java.awt.DisplayMode
+class Mode : public jext::java_awt_DisplayMode {
+public:
+    explicit Mode(const platform::DisplayModeInfo& info) : info(info) {}
+    platform::DisplayModeInfo info;
+    bool equals(const platform::DisplayModeInfo& o) const {
+        return info.width == o.width && info.height == o.height && info.bitDepth == o.bitDepth && info.refreshRate == o.refreshRate;
+    }
+};
+}
+
 // ---- FullScreenManager -----------------------------------------------------
 
 // signlink!e.<init> ()V
 FullScreenManager::FullScreenManager() {
-    RT4_NOT_PORTED("FullScreenManager.<init>()");
-    /* Java:
-    {
-        GraphicsEnvironment env = GraphicsEnvironment.getLocalGraphicsEnvironment();
-        this.device = env.getDefaultScreenDevice();
-        if (!this.device.isFullScreenSupported()) {
-            GraphicsDevice[] devices = env.getScreenDevices();
-            for (int i = 0; i < devices.length; i++) {
-                GraphicsDevice d = devices[i];
-                if (d != null && d.isFullScreenSupported()) {
-                    this.device = d;
-                    return;
-                }
-            }
-            throw new Exception();
-        }
+    // Java: the default screen device, or the first that supports full screen; none: throw.
+    // SDL puts a window full screen on any display, and the port uses the first.
+    if (!platform::hasDisplay()) {
+        throw jvm::Exception();
     }
-    */
+    this->device = jnew<jext::java_awt_GraphicsDevice>();
 }
 
 FullScreenManager::~FullScreenManager() {
@@ -38,102 +41,68 @@ FullScreenManager::~FullScreenManager() {
 
 // signlink!e.a (Ljava/awt/Frame;B)V
 void FullScreenManager::setFullScreenWindow(jvm::Ref<jext::java_awt_Frame> frame) {
-    RT4_NOT_PORTED("FullScreenManager.setFullScreenWindow(Frame)");
-    /* Java:
-    {
-        boolean wasValid = false;
-        try {
-            Field valid = Class.forName("sun.awt.Win32GraphicsDevice").getDeclaredField("valid");
-            valid.setAccessible(true);
-            boolean v = (Boolean) valid.get(this.device);
-            if (v) {
-                valid.set(this.device, Boolean.FALSE);
-                wasValid = true;
-            }
-        } catch (Throwable ex) {
-        }
-        try {
-            this.device.setFullScreenWindow(frame);
-        } finally {
-            if (wasValid) {
-                try {
-                    Field valid = Class.forName("sun.awt.Win32GraphicsDevice").getDeclaredField("valid");
-                    valid.set(this.device, Boolean.TRUE);
-                } catch (Throwable ex) {
-                }
-            }
-        }
-    }
-    */
+    // Java also clears Win32GraphicsDevice.valid around the call (an AWT workaround, through
+    // reflection); SDL needs none.
+    platform::setFullScreenWindow(frame.get());
 }
 
 // signlink!e.a (IIIILjava/awt/Frame;I)V
 void FullScreenManager::enter(jint refreshRate, jint bitDepth, jint height, jvm::Ref<jext::java_awt_Frame> frame, jint width) {
-    RT4_NOT_PORTED("FullScreenManager.enter(int, int, int, Frame, int)");
-    /* Java:
-    {
-        this.previousDisplayMode = this.device.getDisplayMode();
-        if (this.previousDisplayMode == null) {
-            throw new NullPointerException();
-        }
-        frame.setUndecorated(true);
-        frame.enableInputMethods(false);
-        this.setFullScreenWindow(frame);
-        if (refreshRate == 0) {
-            int previousRefreshRate = this.previousDisplayMode.getRefreshRate();
-            DisplayMode[] displayModes = this.device.getDisplayModes();
-            boolean foundMode = false;
-            for (int i = 0; i < displayModes.length; i++) {
-                if (displayModes[i].getWidth() == width && displayModes[i].getHeight() == height && bitDepth == displayModes[i].getBitDepth()) {
-                    int r = displayModes[i].getRefreshRate();
-                    if (!foundMode || Math.abs(r - previousRefreshRate) < Math.abs(refreshRate - previousRefreshRate)) {
-                        foundMode = true;
-                        refreshRate = r;
-                    }
+    platform::DisplayModeInfo current;
+    if (!platform::currentDisplayMode(current)) {
+        throw jvm::NullPointerException();
+    }
+    Ref<Mode> previous = jnew<Mode>(current);
+    this->previousDisplayMode = previous;
+    frame->setUndecorated(true);
+    // Java: frame.enableInputMethods(false) (no input methods here)
+    this->setFullScreenWindow(frame);
+    if (refreshRate == 0) {
+        jint previousRefreshRate = previous->info.refreshRate;
+        std::vector<platform::DisplayModeInfo> displayModes = platform::displayModes();
+        jboolean foundMode = false;
+        for (size_t i = 0; i < displayModes.size(); i++) {
+            if (displayModes[i].width == width && displayModes[i].height == height && bitDepth == displayModes[i].bitDepth) {
+                jint r = displayModes[i].refreshRate;
+                if (!foundMode || std::abs(r - previousRefreshRate) < std::abs(refreshRate - previousRefreshRate)) {
+                    foundMode = true;
+                    refreshRate = r;
                 }
             }
-            if (!foundMode) {
-                refreshRate = previousRefreshRate;
-            }
         }
-        this.device.setDisplayMode(new DisplayMode(width, height, bitDepth, refreshRate));
+        if (!foundMode) {
+            refreshRate = previousRefreshRate;
+        }
     }
-    */
+    platform::setDisplayMode(platform::DisplayModeInfo{width, height, bitDepth, refreshRate});
 }
 
 // signlink!e.a (Z)[I
 jvm::JArray<jint> FullScreenManager::getDisplayModes() {
-    RT4_NOT_PORTED("FullScreenManager.getDisplayModes()");
-    /* Java:
-    {
-        DisplayMode[] displayModes = this.device.getDisplayModes();
-        int[] result = new int[displayModes.length << 2];
-        for (int i = 0; i < displayModes.length; i++) {
-            result[i << 2] = displayModes[i].getWidth();
-            result[(i << 2) + 1] = displayModes[i].getHeight();
-            result[(i << 2) + 2] = displayModes[i].getBitDepth();
-            result[(i << 2) + 3] = displayModes[i].getRefreshRate();
-        }
-        return result;
+    std::vector<platform::DisplayModeInfo> displayModes = platform::displayModes();
+    JArray<jint> result = JArray<jint>((jint)displayModes.size() << 2);
+    for (jint i = 0; i < (jint)displayModes.size(); i++) {
+        result[i << 2] = displayModes[i].width;
+        result[(i << 2) + 1] = displayModes[i].height;
+        result[(i << 2) + 2] = displayModes[i].bitDepth;
+        result[(i << 2) + 3] = displayModes[i].refreshRate;
     }
-    */
+    return result;
 }
 
 // signlink!e.a (I)V
 void FullScreenManager::exit() {
-    RT4_NOT_PORTED("FullScreenManager.exit()");
-    /* Java:
-    {
-        if (this.previousDisplayMode != null) {
-            this.device.setDisplayMode(this.previousDisplayMode);
-            if (!this.device.getDisplayMode().equals(this.previousDisplayMode)) {
-                throw new RuntimeException("Did not return to correct resolution!");
-            }
-            this.previousDisplayMode = null;
+    // Java sets the previous mode back before leaving full screen. SDL gives the display back its
+    // desktop mode when the window leaves full screen, so the check follows that.
+    Ref<Mode> previous = jvm::jcast<Mode>(this->previousDisplayMode);
+    this->setFullScreenWindow(nullptr);
+    if (previous != nullptr) {
+        platform::DisplayModeInfo now;
+        if (!platform::currentDisplayMode(now) || !previous->equals(now)) {
+            throw jvm::RuntimeException("Did not return to correct resolution!");
         }
-        this.setFullScreenWindow(null);
+        this->previousDisplayMode = nullptr;
     }
-    */
 }
 
 

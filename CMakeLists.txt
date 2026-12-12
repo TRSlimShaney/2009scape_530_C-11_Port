@@ -100,6 +100,12 @@ endif()
 add_executable(rt4 src/main.cpp)
 target_link_libraries(rt4 PRIVATE rt4_game)
 
+# The platform side of full screen and custom cursors, on SDL's dummy video driver (no real display
+# changes mode).
+add_executable(test_platform tests/unit/test_platform.cpp)
+target_link_libraries(test_platform PRIVATE rt4_game SDL2::SDL2)
+add_test(NAME platform COMMAND test_platform)
+
 add_executable(test_phase1 tests/unit/test_phase1.cpp)
 target_link_libraries(test_phase1 PRIVATE rt4_game)
 add_test(NAME phase1 COMMAND test_phase1 ${CMAKE_SOURCE_DIR}/tests/golden/phase1.txt)
