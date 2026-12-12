@@ -862,8 +862,13 @@ reaches the goldens only if the oracle digests it.
   - Hop: the first 1500 loops wait for the SignLink's socket and the world list port goes to 443;
     on the second socket the server answers 101 and never the world, and after 1500 loops the
     reply is -5.
-- **Next:** a song that resumes after a jingle ends would need many more cycles. The remaining
-  stubs are the
+- A song resumes after a jingle. A `listen N` directive mixes N more 20 ms chunks of the sound
+  effects and music before a cycle (time passing on the audio thread). It prints the music's hash,
+  then the player before and after the cycle's `Protocol.loop`. Jingle 0 is 40-60 s long, so
+  `jingle-end` listens for 60 s. The jingle has ended (`playing=false`), and `SoundPlayer.loop`
+  plays song 1 again (`jingle=false`, state 1). The next three cycles' music hashes equal
+  `song0`-`song2`'s: the song starts over from its beginning.
+- **Next:** the remaining stubs are the
   applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
   glyphs and `client.saveScreenshot` (plugin API).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

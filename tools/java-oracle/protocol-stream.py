@@ -266,6 +266,12 @@ def stall(loops):
     cycles[-1][1].append(('stall', str(loops)))
 
 
+def listen(chunks):
+    """Before this cycle, this many more 20 ms chunks of the sound effects and the music are
+    mixed (time passing on the audio thread, as for a jingle to end)."""
+    cycles[-1][1].append(('listen', str(chunks)))
+
+
 def tracknum():
     track[0] += 1
     return track[0]
@@ -580,6 +586,12 @@ packet(MIDI_JINGLE, ip3(0) + ip2(0))
 for i in range(3):
     cycle("jingle%d" % i)
 
+# 60 s pass (jingle 0 is 40-60 s long): it ends, and SoundPlayer.loop (in Protocol.loop) plays the song again
+cycle("jingle-end")
+listen(3000)
+for i in range(3):
+    cycle("song-back%d" % i)
+
 # LOGOUT: LoginManager.processLogout closes the socket, clears the scene, every player and NPC,
 # the caches and the varps, and puts the login screen up (game state 10); the next cycle draws it
 cycle("logout")
@@ -773,6 +785,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('drop\n')
             elif opcode == 'stall':
                 f.write('stall %s\n' % payload)
+            elif opcode == 'listen':
+                f.write('listen %s\n' % payload)
             elif opcode == 'signlink':
                 f.write('signlink\n')
             elif opcode == 'type':

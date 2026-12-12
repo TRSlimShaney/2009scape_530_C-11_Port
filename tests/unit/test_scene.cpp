@@ -976,6 +976,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     bool installSignLink = false;
     bool drop = false;
     jint stall = 0;
+    jint listen = 0;
+    std::string listened;
     bool fetchWorlds = false;
     jint fetched = 0;
     Ref<SignLink> signLink;
@@ -1027,6 +1029,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             drop = true;
             continue;
         }
+        if (parts[0] == "listen") {
+            listen = std::stoi(parts[1]);
+            continue;
+        }
         if (parts[0] == "stall") {
             stall = std::stoi(parts[1]);
             continue;
@@ -1068,6 +1074,19 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             try {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
+                if (listen > 0) {
+                    // (listen: the audio thread mixes this much before the cycle)
+                    uint64_t heard = FNV0;
+                    for (jint k = 0; k < listen; k++) {
+                        JArray<jint> sound(441), chunk(441);
+                        client::soundStream->read(sound, 0, 441);
+                        client::musicStream->read(chunk, 0, 441);
+                        for (jint i = 0; i < chunk.length(); i++) heard = fnv(heard, chunk[i]);
+                    }
+                    listened = "  listen " + std::to_string(listen) + " music=" + sll(heard) + " playing=" + sbool(MidiPlayer::isPlaying()) + " state=" + std::to_string(MidiPlayer::state)
+                               + " jingle=" + sbool(MidiPlayer::jingle) + " song=" + std::to_string(MusicPlayer::groupId);
+                    listen = 0;
+                }
                 MidiPlayer::loop();
                 if (!loginAs.empty()) {
                     std::vector<std::string> as;
@@ -1173,6 +1192,11 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             for (jint i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
             check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
                   + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
+            if (!listened.empty()) {
+                // (then: after the cycle's Protocol.loop)
+                check(listened + " then playing=" + sbool(MidiPlayer::isPlaying()) + " state=" + std::to_string(MidiPlayer::state) + " jingle=" + sbool(MidiPlayer::jingle));
+                listened.clear();
+            }
             if (stall > 0) {
                 check("  stall " + std::to_string(stall) + " loops=" + std::to_string(LoginManager::loops) + " errors=" + std::to_string(LoginManager::errors)
                       + " port=" + std::to_string(client::port) + " hop=" + std::to_string(LoginManager::hopLoops) + "," + std::to_string(LoginManager::hopErrors) + ","

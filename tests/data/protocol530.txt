@@ -147,6 +147,11 @@ packet 208 0000000000
 cycle jingle0
 cycle jingle1
 cycle jingle2
+cycle jingle-end
+listen 3000
+cycle song-back0
+cycle song-back1
+cycle song-back2
 cycle logout
 packet 86 
 cycle login-screen

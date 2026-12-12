@@ -807,6 +807,8 @@ public class SceneOracle {
         boolean installSignLink = false;
         boolean drop = false;
         int stall = 0;
+        int listen = 0;
+        String listened = null;
         boolean fetchWorlds = false;
         int fetched = 0;
         SignLink signLink = null;
@@ -848,6 +850,10 @@ public class SceneOracle {
             }
             if (parts[0].equals("drop")) {
                 drop = true;
+                continue;
+            }
+            if (parts[0].equals("listen")) {
+                listen = Integer.parseInt(parts[1]);
                 continue;
             }
             if (parts[0].equals("stall")) {
@@ -898,6 +904,18 @@ public class SceneOracle {
                 try {
                     // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
+                    if (listen > 0) {
+                        // (listen: the audio thread mixes this much before the cycle)
+                        long heard = FNV0;
+                        int[] chunk = new int[441];
+                        for (int k = 0; k < listen; k++) {
+                            client.soundStream.read(new int[441], 0, 441);
+                            client.musicStream.read(chunk = new int[441], 0, 441);
+                            for (int v : chunk) heard = fnv(heard, v);
+                        }
+                        listened = "  listen " + listen + " music=" + heard + " playing=" + MidiPlayer.isPlaying() + " state=" + MidiPlayer.state + " jingle=" + MidiPlayer.jingle + " song=" + MusicPlayer.groupId;
+                        listen = 0;
+                    }
                     MidiPlayer.loop();
                     if (loginAs != null) {
                         String[] as = loginAs;
@@ -997,6 +1015,11 @@ public class SceneOracle {
                 for (int v : samples) music = fnv(music, v);
                 out.println("cycle " + c + " " + label + " " + result + " read=" + read + " left=" + stream.available() + " sent=" + sent + " audio=" + audio + " music=" + music
                         + " pixels=" + h);
+                if (listened != null) {
+                    // (then: after the cycle's Protocol.loop)
+                    out.println(listened + " then playing=" + MidiPlayer.isPlaying() + " state=" + MidiPlayer.state + " jingle=" + MidiPlayer.jingle);
+                    listened = null;
+                }
                 if (stall > 0) {
                     out.println("  stall " + stall + " loops=" + LoginManager.loops + " errors=" + LoginManager.errors + " port=" + client.port + " hop=" + LoginManager.hopLoops + "," + LoginManager.hopErrors + "," + client.worldListPort);
                     stall = 0;
