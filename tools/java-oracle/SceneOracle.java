@@ -543,7 +543,15 @@ public class SceneOracle {
             return n;
         }
 
-        @Override public int available() { return data.length - pos; }
+        boolean broken;  // the stream's "drop": the next available() throws, once
+
+        @Override public int available() throws IOException {
+            if (broken) {
+                broken = false;
+                throw new IOException("dropped");
+            }
+            return data.length - pos;
+        }
     }
 
     // a socket whose input is a ServerStream (BufferedSocket only takes its streams)
@@ -797,6 +805,7 @@ public class SceneOracle {
         byte[] typed = null;
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         boolean installSignLink = false;
+        boolean drop = false;
         SignLink signLink = null;
         Thread refuser = null;
         String answered = null;
@@ -828,6 +837,10 @@ public class SceneOracle {
             }
             if (parts[0].equals("type")) {
                 typed = hex(parts[1]);
+                continue;
+            }
+            if (parts[0].equals("drop")) {
+                drop = true;
                 continue;
             }
             if (parts[0].equals("signlink")) {
@@ -869,6 +882,8 @@ public class SceneOracle {
                     refuser.start();
                 }
                 if (signLink != null) answered = answerRequests(signLink, stream);
+                stream.broken = drop;
+                drop = false;
                 try {
                     // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                     client.loop++;
@@ -904,11 +919,20 @@ public class SceneOracle {
                         }
                         mouseAt = null;
                     }
-                    if (client.gameState == 25) LoginManager.rebuildMap();
+                    // (28: in HD the login screen's own map, after a logout)
+                    if (client.gameState == 25 || client.gameState == 28) LoginManager.rebuildMap();
                     // client.mainLoop on the login screen (its mainUpdate and the account creation
                     // and auto-login steps are left out: they only run the login screen's interface)
                     if (client.gameState == 10) LoginManager.loop();
                     if (client.gameState == 30) Protocol.loop();
+                    else if (client.gameState == 40) {
+                        // client.mainLoop while the connection is lost: log in again
+                        LoginManager.loop();
+                        if (LoginManager.reply != -3) {
+                            if (LoginManager.reply == 15) LoginManager.reconnect();
+                            else if (LoginManager.reply != 2) LoginManager.processLogout();
+                        }
+                    }
                     // client.mainRedraw starts a song once its instruments are in; each call resolves
                     // a few more of them, and the client redraws many times a tick, so call it until
                     // the song starts (at most 100 times, as test_sound does)

@@ -194,3 +194,10 @@ cycle signlink-answered
 cycle signlink-url
 packet 42 68747470733a2f2f6578616d706c652e636f6d2f6661696c
 cycle signlink-failed
+cycle drop
+drop
+cycle reconnect
+raw 0055555555555555550f
+cycle reconnect-socket
+cycle reconnected
+packet 70 436f6e6e656374696f6e20726573746f7265642e00

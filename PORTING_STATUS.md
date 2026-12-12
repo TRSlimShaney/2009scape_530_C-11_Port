@@ -786,10 +786,25 @@ reaches the goldens only if the oracle digests it.
   writer request holds its `BufferedSocket`, so the oracles print the bytes of every socket the
   client made. After the three refused logins comes reply 23 (try again): the client closes the
   socket, goes back to step 1 once, and the second handshake gets through. The oracles no
-  longer do steps 1-2 themselves. SD (1437 lines) and HD (1445 lines) match Java in Release and
-  Debug.
-- **Next:** reply 15 (reconnect after a lost connection, game state 40) and the timeouts that
-  switch ports. A song that resumes after a jingle ends would need many more cycles.
+  longer do steps 1-2 themselves. SD (1437 lines) and HD (1445 lines) matched Java in Release
+  and Debug. In HD, though, the logins never ran: see the reconnect note.
+- Protocol oracle: a lost connection and the reconnect (cycles 72-75). A new `drop` stream
+  directive makes the server stream's next `available()` throw an IOException, once.
+  `Protocol.readPacket` catches it, and `handleConnectionLost` keeps the socket aside and sets
+  game state 40. The oracles now run `client.mainLoop`'s state-40 branch: `LoginManager.loop`
+  logs in again over a new socket, with login type 18 (a reconnection), and reply 15 calls
+  `LoginManager.reconnect`. That goes back to game state 30 with the scene kept and closes the
+  old socket. A game message then arrives over the new socket.
+  - The oracles also missed a branch of `client.mainLoop`: it builds the map in game state 28
+    as well as 25. In HD a logout goes to 28, which loads the login screen's own map. The
+    oracles stayed in 28, so the HD logins of the slices above never ran; both clients agreed
+    on that, so it went unnoticed. HD now builds that map and logs in, retries and reconnects
+    as SD does.
+
+  SD (1489 lines) and HD (1493 lines) match Java in Release and Debug.
+- **Next:** the login timeouts (2000 loops without an answer switch to the other port, then
+  reply -5) would need a way to skip loops. A song that resumes after a jingle ends would need
+  many more cycles.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

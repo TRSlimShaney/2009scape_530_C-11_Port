@@ -685,6 +685,7 @@ uint64_t hashPixels(bool hd, JArray<jint>& pixels) {
 struct ServerStream : public jext::java_io_InputStream {
     std::vector<jbyte> data;
     size_t pos = 0;
+    bool broken = false;  // the stream's "drop": the next available() throws, once
 
     void append(const std::vector<jbyte>& b) { data.insert(data.end(), b.begin(), b.end()); }
 
@@ -698,7 +699,13 @@ struct ServerStream : public jext::java_io_InputStream {
         return n;
     }
 
-    jint available() override { return (jint)(data.size() - pos); }
+    jint available() override {
+        if (broken) {
+            broken = false;
+            throw jvm::IOException("dropped");
+        }
+        return (jint)(data.size() - pos);
+    }
 };
 
 struct NullOutput : public jext::java_io_OutputStream {
@@ -956,6 +963,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     std::vector<jbyte> typed;
     std::vector<jbyte> pending;
     bool installSignLink = false;
+    bool drop = false;
     Ref<SignLink> signLink;
     std::thread refuser;
     std::string answered;
@@ -997,6 +1005,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             typed = hexBytes(parts[1]);
             continue;
         }
+        if (parts[0] == "drop") {
+            drop = true;
+            continue;
+        }
         if (parts[0] == "signlink") {
             installSignLink = true;
             continue;
@@ -1029,6 +1041,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 });
             }
             if (signLink != nullptr) answered = answerRequests(signLink, stream);
+            stream->broken = drop;
+            drop = false;
             try {
                 // client.mainLoop: a map the server asked for (game state 25) is built before the packets are read
                 client::loop++;
@@ -1064,11 +1078,20 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     }
                     mouseAt.clear();
                 }
-                if (client::gameState == 25) LoginManager::rebuildMap();
+                // (28: in HD the login screen's own map, after a logout)
+                if (client::gameState == 25 || client::gameState == 28) LoginManager::rebuildMap();
                 // client.mainLoop on the login screen (its mainUpdate and the account creation
                 // and auto-login steps are left out: they only run the login screen's interface)
                 if (client::gameState == 10) LoginManager::loop();
                 if (client::gameState == 30) Protocol::loop();
+                else if (client::gameState == 40) {
+                    // client.mainLoop while the connection is lost: log in again
+                    LoginManager::loop();
+                    if (LoginManager::reply != -3) {
+                        if (LoginManager::reply == 15) LoginManager::reconnect();
+                        else if (LoginManager::reply != 2) LoginManager::processLogout();
+                    }
+                }
                 // client.mainRedraw starts a song once its instruments are in; each call resolves
                 // a few more of them, and the client redraws many times a tick, so call it until
                 // the song starts (at most 100 times, as test_sound does)

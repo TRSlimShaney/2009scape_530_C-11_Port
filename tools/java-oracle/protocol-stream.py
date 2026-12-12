@@ -246,6 +246,12 @@ def signlink():
     cycles[-1][1].append(('signlink', ''))
 
 
+def drop():
+    """The connection breaks in this cycle: the client's next read of the socket throws an
+    IOException (once)."""
+    cycles[-1][1].append(('drop', ''))
+
+
 def tracknum():
     track[0] += 1
     return track[0]
@@ -655,6 +661,19 @@ cycle("signlink-url")
 packet(URL_OPEN, b"https://example.com/fail")
 cycle("signlink-failed")
 
+# A lost connection: Protocol.readPacket catches the read's IOException and handleConnectionLost
+# keeps the socket aside and sets game state 40. client.mainLoop then runs LoginManager.loop, which
+# logs in again over a new socket (login type 18, a reconnection); reply 15 means the session is
+# still there, and LoginManager.reconnect goes back to game state 30 with the scene kept (and
+# closes the old socket). The server's packets then arrive over the new socket.
+cycle("drop")
+drop()
+cycle("reconnect")
+raw(p1(0) + p8(0x5555555555555555) + p1(15))
+cycle("reconnect-socket")
+cycle("reconnected")
+packet(MESSAGE_GAME, pjstr("Connection restored."))
+
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, 'w', newline='\n') as f:
@@ -668,6 +687,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('login %s\n' % payload)
             elif opcode == 'mouse':
                 f.write('mouse %s\n' % payload)
+            elif opcode == 'drop':
+                f.write('drop\n')
             elif opcode == 'signlink':
                 f.write('signlink\n')
             elif opcode == 'type':
