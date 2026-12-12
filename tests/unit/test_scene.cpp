@@ -41,6 +41,8 @@
 #include "rt4/LocalizedText.h"
 #include "rt4/Keyboard.h"
 #include "rt4/LoginManager.h"
+#include "rt4/World.h"
+#include "rt4/WorldList.h"
 #include "rt4/MiniMenu.h"
 #include "rt4/Cross.h"
 #include "rt4/Packet.h"
@@ -838,11 +840,12 @@ std::vector<jbyte> hexBytes(const std::string& s) {
 }
 
 // A login: LoginManager.startLogin with what the applet would have set. LoginManager.loop then
-// opens the socket through the stand-in SignLink, which answers in the next cycle.
-void login(const std::string& user, const std::string& password) {
+// opens the socket through the stand-in SignLink, which answers in the next cycle. With hop, no
+// world is chosen: LoginManager.loopAuto asks the world list server first.
+void login(const std::string& user, const std::string& password, bool hop) {
     jvm::seedMathRandom(532LL);  // the login keys and resetGameSessionState's camera drift
     client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
-    Player::worldId = 1;
+    Player::worldId = hop ? -1 : 1;
     client::settings = JagString::parse("oracle");  // the applet's "settings" parameter
     LoginManager::startLogin(JagString::parse(user), JagString::parse(password), 0);
 }
@@ -964,6 +967,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     std::vector<jbyte> pending;
     bool installSignLink = false;
     bool drop = false;
+    bool fetchWorlds = false;
+    jint fetched = 0;
     Ref<SignLink> signLink;
     std::thread refuser;
     std::string answered;
@@ -1003,6 +1008,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
         }
         if (parts[0] == "type") {
             typed = hexBytes(parts[1]);
+            continue;
+        }
+        if (parts[0] == "worldlist") {
+            fetchWorlds = true;
             continue;
         }
         if (parts[0] == "drop") {
@@ -1048,8 +1057,9 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 client::loop++;
                 MidiPlayer::loop();
                 if (!loginAs.empty()) {
-                    login(loginAs[1], loginAs[2]);
-                    loginAs.clear();
+                    std::vector<std::string> as;
+                    as.swap(loginAs);  // (once, even if startLogin throws)
+                    login(as[1], as[2], as.size() > 3 && as[3] == "hop");
                 }
                 if (!typed.empty()) {
                     // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
@@ -1082,7 +1092,12 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 if (client::gameState == 25 || client::gameState == 28) LoginManager::rebuildMap();
                 // client.mainLoop on the login screen (its mainUpdate and the account creation
                 // and auto-login steps are left out: they only run the login screen's interface)
-                if (client::gameState == 10) LoginManager::loop();
+                if (client::gameState == 10) {
+                    // the world switcher's script op, polled each cycle
+                    if (fetchWorlds) fetched = WorldList::fetch();
+                    LoginManager::loopAuto();
+                    LoginManager::loop();
+                }
                 if (client::gameState == 30) Protocol::loop();
                 else if (client::gameState == 40) {
                     // client.mainLoop while the connection is lost: log in again
@@ -1169,6 +1184,20 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                       + " settings=" + jstr(client::settings) + " url=" + jstr(ScriptRunner::url) + " newtab=" + sbool(Protocol::newTab) + " openurl="
                       + (openUrl == nullptr ? std::string("-") : std::to_string(openUrl->type) + "/" + std::to_string(openUrl->status))
                       + " checks=" + std::to_string(countList(ReflectionCheck::queue)));
+            }
+            if (fetchWorlds) {
+                std::string w = "  worldlist fetch=" + std::to_string(fetched) + " step=" + std::to_string(WorldList::step) + " loaded="
+                                + sbool(WorldList::loaded);
+                if (WorldList::loaded) {
+                    w += " ids=" + std::to_string(WorldList::minId) + "-" + std::to_string(WorldList::maxId) + " checksum=" + std::to_string(WorldList::checksum);
+                    for (jint i = 0; i < WorldList::sorted.length(); i++) {
+                        Ref<World> world = WorldList::sorted[i];
+                        w += " " + std::to_string(world->id) + ":" + jstr(world->hostname) + ":" + jstr(world->activity) + ":" + std::to_string(world->players)
+                             + ":" + std::to_string(world->flags);
+                    }
+                }
+                check(w);
+                fetchWorlds = false;
             }
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "protocol-" + std::to_string(c) + ".ppm", pixels);
         }

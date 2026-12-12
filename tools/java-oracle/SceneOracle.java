@@ -806,6 +806,8 @@ public class SceneOracle {
         ByteArrayOutputStream pending = new ByteArrayOutputStream();
         boolean installSignLink = false;
         boolean drop = false;
+        boolean fetchWorlds = false;
+        int fetched = 0;
         SignLink signLink = null;
         Thread refuser = null;
         String answered = null;
@@ -837,6 +839,10 @@ public class SceneOracle {
             }
             if (parts[0].equals("type")) {
                 typed = hex(parts[1]);
+                continue;
+            }
+            if (parts[0].equals("worldlist")) {
+                fetchWorlds = true;
                 continue;
             }
             if (parts[0].equals("drop")) {
@@ -889,8 +895,9 @@ public class SceneOracle {
                     client.loop++;
                     MidiPlayer.loop();
                     if (loginAs != null) {
-                        login(loginAs[1], loginAs[2]);
-                        loginAs = null;
+                        String[] as = loginAs;
+                        loginAs = null;  // (once, even if startLogin throws)
+                        login(as[1], as[2], as.length > 3 && as[3].equals("hop"));
                     }
                     if (typed != null) {
                         // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
@@ -923,7 +930,12 @@ public class SceneOracle {
                     if (client.gameState == 25 || client.gameState == 28) LoginManager.rebuildMap();
                     // client.mainLoop on the login screen (its mainUpdate and the account creation
                     // and auto-login steps are left out: they only run the login screen's interface)
-                    if (client.gameState == 10) LoginManager.loop();
+                    if (client.gameState == 10) {
+                        // the world switcher's script op, polled each cycle
+                        if (fetchWorlds) fetched = WorldList.fetch();
+                        LoginManager.loopAuto();
+                        LoginManager.loop();
+                    }
                     if (client.gameState == 30) Protocol.loop();
                     else if (client.gameState == 40) {
                         // client.mainLoop while the connection is lost: log in again
@@ -994,6 +1006,17 @@ public class SceneOracle {
                             + " settings=" + str(client.settings) + " url=" + str(ScriptRunner.url) + " newtab=" + Protocol.newTab + " openurl="
                             + (openUrl == null ? "-" : openUrl.type + "/" + openUrl.status) + " checks=" + count(ReflectionCheck.queue));
                 }
+                if (fetchWorlds) {
+                    StringBuilder w = new StringBuilder("  worldlist fetch=" + fetched + " step=" + WorldList.step + " loaded=" + WorldList.loaded);
+                    if (WorldList.loaded) {
+                        w.append(" ids=").append(WorldList.minId).append("-").append(WorldList.maxId).append(" checksum=").append(WorldList.checksum);
+                        for (World world : WorldList.sorted)
+                            w.append(" ").append(world.id).append(":").append(str(world.hostname)).append(":").append(str(world.activity)).append(":")
+                                    .append(world.players).append(":").append(world.flags);
+                    }
+                    out.println(w);
+                    fetchWorlds = false;
+                }
                 if (images != null) writePpm(new File(images, (hd ? "hd-" : "") + "protocol-" + c + ".ppm"), pixels);
             }
             c++;
@@ -1017,10 +1040,11 @@ public class SceneOracle {
 
     // A login: LoginManager.startLogin with what the applet would have set. LoginManager.loop then
     // opens the socket through the stand-in SignLink, which answers in the next cycle.
-    static void login(String user, String password) throws Exception {
+    // With hop, no world is chosen: LoginManager.loopAuto asks the world list server first.
+    static void login(String user, String password, boolean hop) throws Exception {
         seedMathRandom(532L);  // the login keys and resetGameSessionState's camera drift
         client.advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
-        Player.worldId = 1;
+        Player.worldId = hop ? -1 : 1;
         client.settings = JagString.parse("oracle");  // the applet's "settings" parameter
         LoginManager.startLogin(JagString.parse(user), JagString.parse(password), 0);
     }

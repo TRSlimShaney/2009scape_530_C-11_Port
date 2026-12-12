@@ -1393,18 +1393,10 @@ jboolean ScriptRunner::addAttachedEntityToScene(jint plane, jint xFine, jint yFi
 
 // client!vl.a (I)Z
 jboolean ScriptRunner::isShowingVideoAd() {
-    RT4_NOT_PORTED("ScriptRunner.isShowingVideoAd()");
-    /* Java:
-    {
-        if (client.objectTag) {
-            try {
-                return !((Boolean) SHOWING_VIDEO_AD.browserControlCall(GameShell.signLink.applet));
-            } catch (Throwable ex) {
-            }
-        }
-        return true;
-    }
-    */
+    // Java: with client.objectTag, !(Boolean) SHOWING_VIDEO_AD.browserControlCall(applet). This
+    // fork's BrowserControl.call returns null (it has no page to call), so unboxing it throws a
+    // NullPointerException, which is caught: the answer is always true.
+    return true;
 }
 
 // client!uh.f (I)V

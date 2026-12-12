@@ -217,9 +217,17 @@ def raw(data):
     cycles[-1][1].append(('raw', data))
 
 
-def login(user, password):
-    """The player logs in at the start of this cycle (the oracles run LoginManager steps 1-2)."""
-    cycles[-1][1].append(('login', user + ' ' + password))
+def login(user, password, hop=False):
+    """The player logs in at the start of this cycle (the oracles call LoginManager.startLogin).
+    hop: with no world chosen (Player.worldId -1), so the client first asks the world list server
+    which world to use."""
+    cycles[-1][1].append(('login', user + ' ' + password + (' hop' if hop else '')))
+
+
+def worldlist():
+    """The login screen's world switcher fetches the world list in this cycle (WorldList.fetch, as
+    its script op does each cycle)."""
+    cycles[-1][1].append(('worldlist', ''))
 
 
 CTRL, SHIFT = 1, 2
@@ -674,6 +682,42 @@ cycle("reconnect-socket")
 cycle("reconnected")
 packet(MESSAGE_GAME, pjstr("Connection restored."))
 
+# The world list and a world hop, from the login screen. WorldList.fetch opens a socket through the
+# SignLink, sends 255 and its checksum, reads 0, the length and the list: two worlds (1 and 2) in
+# one country, then their player counts. A login with no world chosen then asks the world list
+# server first (LoginManager.loopAuto): it sends the hop block, reads 101 and the world to use (2).
+# WorldList.hopWorld takes that world's hostname, and the login goes on there.
+def jstr2(text): return b'\0' + text.encode('latin-1') + b'\0'
+worlds = (p1(1) + p1(1)                                      # version, has worlds
+          + psmarts(1) + psmarts(0) + jstr2("Oracle")        # one country: flag, name
+          + psmarts(1) + psmarts(2) + psmarts(2)             # min id, max id, count
+          + psmarts(0) + p1(0) + p4(0) + jstr2("Trade") + jstr2("world1.oracle")
+          + psmarts(1) + p1(0) + p4(1) + jstr2("Members") + jstr2("world2.oracle")
+          + p4(0x0BADF00D)                                   # checksum
+          + psmarts(0) + p2(25) + psmarts(1) + p2(65535))    # players: 25 on world 1, world 2 offline
+cycle("logout2")
+packet(LOGOUT, b'')
+cycle("login-screen2")
+cycle("worldlist")
+worldlist()
+raw(p1(0) + p2(len(worlds)) + worlds)
+cycle("worldlist-socket")
+worldlist()
+# The hop block overflows: startLogin RSA-encrypts it into a 128-byte Buffer, and the 1024-bit key
+# makes 129 bytes, so it throws (in the Java client too). hopStep is already 1, so loopAuto goes on
+# in the next cycles and sends what is left in Protocol.outboundBuffer (the world list request);
+# the server's answer still takes the client to world 2, and the login there gets through.
+cycle("hop")
+login("Bx02q", "hunter2", hop=True)
+raw(p1(101) + p2(2))
+cycle("hop-request")
+raw(p1(0) + p8(0x6666666666666666))
+cycle("hop-answer")
+cycle("hop-login")
+raw(p1(2) + bytes([2, 0, 0, 0, 0, 0, 0]) + p2(7) + bytes([1, 1]) + p1(REBUILD_NORMAL) + p2(len(rebuild)) + rebuild)
+cycle("hop-built")
+packet(IF_OPENSUB, ip2add(548) + p1add(0) + ip2add(tracknum()))
+
 out = os.path.join(ROOT, 'tests', 'data', 'protocol530.txt')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, 'w', newline='\n') as f:
@@ -687,6 +731,8 @@ with open(out, 'w', newline='\n') as f:
                 f.write('login %s\n' % payload)
             elif opcode == 'mouse':
                 f.write('mouse %s\n' % payload)
+            elif opcode == 'worldlist':
+                f.write('worldlist\n')
             elif opcode == 'drop':
                 f.write('drop\n')
             elif opcode == 'signlink':

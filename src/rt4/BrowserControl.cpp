@@ -1,4 +1,5 @@
-// rt4/BrowserControl.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/BrowserControl.java -> C++11. Hand-ported (reviewed: this fork's BrowserControl calls no
+// JavaScript and returns null, and so does the port).
 #include "rt4/BrowserControl.h"
 
 #include "rt4/gen/JavaExternals.h"

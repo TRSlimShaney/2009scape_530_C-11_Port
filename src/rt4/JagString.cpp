@@ -1035,18 +1035,13 @@ jvm::Ref<JagString> JagString::compact() {
 
 // client!na.a (ILjava/applet/Applet;)Ljava/lang/Object;
 jvm::Ref<jvm::JObject> JagString::browserControlCall(jvm::Ref<jext::java_applet_Applet> applet) {
-    RT4_NOT_PORTED("JagString.browserControlCall(Applet)");
-    /* Java:
-    {
-        String str = new String(this.chars, 0, this.length);
-        Object result = BrowserControl.call(str, applet);
-        if (result instanceof String) {
-            byte[] bytes = ((String) result).getBytes();
-            result = decodeString(bytes, bytes.length, 0);
-        }
-        return result;
+    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+    jvm::Ref<jvm::JObject> result = BrowserControl::call(str, applet);
+    if (jvm::instanceOf<jvm::JStringBox>(result)) {
+        jvm::JArray<jbyte> bytes = jvm::getBytesLatin1(jvm::jcast<jvm::JStringBox>(result)->value);
+        result = Ref<jvm::JObject>(decodeString(bytes, bytes.length(), 0));
     }
-    */
+    return result;
 }
 
 // client!na.j (I)J

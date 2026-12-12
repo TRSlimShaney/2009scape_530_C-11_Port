@@ -285,41 +285,22 @@ jvm::Ref<World> WorldList::getFirstWorld() {
 
 // client!ob.a (IB)Z
 jboolean WorldList::hopWorld(jint worldId) {
-    RT4_NOT_PORTED("WorldList.hopWorld(int)");
-    /* Java:
-    {
-        World world = ScriptRunner.getWorld(worldId);
-        if (world == null) {
-            return false;
-        } else if (SignLink.clientMode == 1 || SignLink.clientMode == 2 || client.modeWhere == 2) {
-            byte[] hostnameBytes = world.hostname.toByteArray();
-            client.hostname = new String(hostnameBytes, 0, hostnameBytes.length);
-            Player.worldId = world.id;
-            if (client.modeWhere != 0) {
-                client.defaultPort = Player.worldId + 43594; // 40000;
-                client.port = client.defaultPort;
-                client.alternatePort = Player.worldId + 43594; // 50000;
-            }
-            return true;
-        } else {
-            JagString portStr = EMPTY_STRING;
-            if (client.modeWhere != 0) {
-                portStr = JagString.concatenate(new JagString[]{PORT_SEPARATOR, JagString.parseInt(world.id + 7000)});
-            }
-            JagString settingsStr = EMPTY_STRING;
-            if (client.settings != null) {
-                settingsStr = JagString.concatenate(new JagString[]{URL_PARAM_SETTINGS, client.settings});
-            }
-            JagString url = JagString.concatenate(new JagString[]{HTTP_PROTOCOL, world.hostname, portStr, URL_PARAM_LANGUAGE, JagString.parseInt(client.language), URL_PARAM_AFFILIATE, JagString.parseInt(client.affiliate), settingsStr, URL_PARAM_JAVA_FLAG, client.objectTag ? TRUE_STRING : FALSE_STRING, URL_PARAM_JAVASCRIPT, client.javaScript ? TRUE_STRING : FALSE_STRING, URL_PARAM_ADVERT, client.advertSuppressed ? TRUE_STRING : FALSE_STRING});
-            try {
-                client.instance.getAppletContext().showDocument(url.toUrl(), "_self");
-                return true;
-            } catch (Exception ex) {
-                return false;
-            }
-        }
+    jvm::Ref<World> world = ScriptRunner::getWorld(worldId);
+    if (world == nullptr) {
+        return false;
     }
-    */
+    // Java tests SignLink.clientMode == 1 || clientMode == 2 || client.modeWhere == 2 here.
+    // clientMode is the constant 1, so the client always takes this branch; the other one (an
+    // applet reloading its page at the world's URL through AppletContext.showDocument) never runs.
+    jvm::JArray<jbyte> hostnameBytes = world->hostname->toByteArray();
+    client::hostname = jvm::newStringLatin1(hostnameBytes, 0, hostnameBytes.length());
+    Player::worldId = world->id;
+    if (client::modeWhere != 0) {
+        client::defaultPort = Player::worldId + 43594;
+        client::port = client::defaultPort;
+        client::alternatePort = Player::worldId + 43594;
+    }
+    return true;
 }
 
 // client!na.a (Lclient!ba;Lclient!ba;IIIZZ)I

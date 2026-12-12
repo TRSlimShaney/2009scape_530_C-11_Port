@@ -24,7 +24,7 @@ reaches the goldens only if the oracle digests it.
 | Base37 | yes | 4/4 | yes | yes |  |
 | BrokenInputStream | yes | 3/3 | yes |  |  |
 | BrokenOutputStream | yes | 3/3 | yes |  |  |
-| BrowserControl | yes | 5/5 | yes |  |  |
+| BrowserControl | yes | 5/5 | yes |  | yes |
 | Buffer | yes | 66/66 | yes | yes |  |
 | BufferedFile | yes | 11/11 | yes | yes |  |
 | BufferedImageFrameBuffer | yes | 5/5 | yes |  |  |
@@ -126,7 +126,7 @@ reaches the goldens only if the oracle digests it.
 | InvType | yes | 4/4 | yes | 2/2 fn |  |
 | InvTypeList | yes | 5/5 | yes | 3/4 fn |  |
 | IsaacRandom | yes | 5/5 | yes | yes |  |
-| JagString | yes | 65/69 | yes | yes |  |
+| JagString | yes | 66/69 | yes | yes |  |
 | JavaAudioChannel | yes | 8/8 | yes |  |  |
 | JavaMouseWheel | yes | 6/6 | yes |  |  |
 | Js5 | yes | 32/32 | yes | yes |  |
@@ -243,7 +243,7 @@ reaches the goldens only if the oracle digests it.
 | RidgedNoiseTexture | yes | 4/4 | yes | 3/3 fn |  |
 | SceneGraph | yes | 81/81 | yes | 67/78 fn |  |
 | Scenery | yes | 2/2 | yes | 1/1 fn |  |
-| ScriptRunner | yes | 37/38 | yes | 23/34 fn |  |
+| ScriptRunner | yes | 38/38 | yes | 23/34 fn |  |
 | SecondaryHashTable | yes | 2/2 | yes | 1/1 fn |  |
 | SecondaryLinkedList | yes | 9/9 | yes | yes |  |
 | SecondaryNode | yes | 3/3 | yes | yes |  |
@@ -366,7 +366,7 @@ reaches the goldens only if the oracle digests it.
 | WordPack | yes | 5/5 | yes | 2/4 fn |  |
 | World | yes | 3/3 | yes |  |  |
 | WorldInfo | yes | 2/2 | yes |  |  |
-| WorldList | yes | 14/15 | yes | 1/14 fn |  |
+| WorldList | yes | 15/15 | yes | 1/14 fn |  |
 | WorldMap | yes | 38/38 | yes | 3/37 fn |  |
 | WorldMapFont | yes | 11/12 | yes | 1/11 fn |  |
 | client | yes | 29/30 | yes | 7/29 fn |  |
@@ -802,9 +802,30 @@ reaches the goldens only if the oracle digests it.
     as SD does.
 
   SD (1489 lines) and HD (1493 lines) match Java in Release and Debug.
+- Protocol oracle: the world list and a world hop (cycles 76-84), after a second logout. A new
+  `worldlist` directive calls `WorldList.fetch` in that cycle, as the world switcher's script op
+  does. It opens a socket through the SignLink, sends 255 and its checksum, and reads a list of two
+  worlds; a "worldlist" digest line shows the sorted worlds. On the login screen the oracles now
+  call `LoginManager.loopAuto` before `loop`, as `client.mainLoop` does. `login ... hop` logs in
+  with no world chosen (`Player.worldId` -1). The fork's hop is broken in Java too, and the port
+  keeps it: `startLogin` RSA-encrypts the hop block into a 128-byte `Buffer`, and with the 1024-bit
+  key that is 129 bytes, so it throws ArrayIndexOutOfBoundsException. `hopStep` is already 1, so
+  `loopAuto` carries on and sends what is left in `Protocol.outboundBuffer` (the world list
+  request). The server's answer (101, world 2) still goes to `WorldList.hopWorld`, now ported, and
+  the login goes on to `world2.oracle`. The oracles' login directive now runs `startLogin` once
+  even when it throws.
+  - Also ported: `JagString.browserControlCall` and `ScriptRunner.isShowingVideoAd`. This fork's
+    `BrowserControl` calls no JavaScript and returns null, so the first returns null and the
+    second is always true (Java unboxes the null, throws, and catches it). Before, step 8 of every
+    login threw NotPorted from `browserControlCall`, and a catch of Throwable hid it. A real login
+    reaches that call whenever adverts are not suppressed.
+
+  SD (1596 lines) and HD (1590 lines) match Java in Release and Debug.
 - **Next:** the login timeouts (2000 loops without an answer switch to the other port, then
   reply -5) would need a way to skip loops. A song that resumes after a jingle ends would need
-  many more cycles.
+  many more cycles. The remaining stubs are the cursor and full screen managers (Phase 3
+  platform work), the applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
+  glyphs and `client.saveScreenshot` (plugin API).
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis
