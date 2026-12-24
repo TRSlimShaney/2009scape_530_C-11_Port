@@ -650,26 +650,165 @@ void testClicks(Uint32 elapsed) {
     }
 }
 
+// Writes the test window's pixels to a PNG (from the next swapBuffers when GL owns them).
+void testScreenshot(const std::string& path) {
+    std::lock_guard<std::mutex> l(g_windowsLock);
+    WindowState* ws = testWindow();
+    if (!ws) return;
+    if (ws->gl) {
+        std::lock_guard<std::mutex> cl(ws->captureLock);
+        ws->capturePath = path;
+        return;
+    }
+    std::lock_guard<std::mutex> wl(ws->lock);
+    if (!ws->pixels.empty()) writePng(path.c_str(), ws->pixels.data(), ws->width, ws->height);
+    std::printf("platform: screenshot %s (%dx%d)\n", path.c_str(), ws->width, ws->height);
+    std::fflush(stdout);
+}
+
+// -Drt4.control=<file>: plays the commands appended to a file while the client runs, one a line, in
+// order. Each is given time to reach the game (a click needs the mouse there a cycle before).
+//   move x y | click x y [right] | drag x1 y1 x2 y2 | key <SDL key name> [ms] | text <words>
+//   wait <ms> | shot <file.png> | quit
+struct TestStep { Uint32 delay; std::function<void(Uint32 window)> run; };
+
+void queueCommand(const std::string& line, std::deque<TestStep>& steps) {
+    std::string::size_type space = line.find(' ');
+    std::string name = line.substr(0, space), rest = space == std::string::npos ? std::string() : line.substr(space + 1);
+    static Uint32 buttons = 0;  // held by the commands
+    auto motion = [&steps](int x, int y) {
+        steps.push_back(TestStep{0, [x, y](Uint32 id) {
+            SDL_Event e;
+            std::memset(&e, 0, sizeof(e));
+            e.type = SDL_MOUSEMOTION;
+            e.motion.windowID = id;
+            e.motion.state = buttons;
+            e.motion.x = x;
+            e.motion.y = y;
+            handleEvent(e);
+        }});
+    };
+    auto button = [&steps](int x, int y, Uint8 which, bool down) {
+        steps.push_back(TestStep{100, [x, y, which, down](Uint32 id) {
+            SDL_Event e;
+            std::memset(&e, 0, sizeof(e));
+            e.type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+            e.button.windowID = id;
+            e.button.button = which;
+            e.button.state = down ? SDL_PRESSED : SDL_RELEASED;
+            e.button.clicks = 1;
+            e.button.x = x;
+            e.button.y = y;
+            buttons = down ? buttons | SDL_BUTTON(which) : buttons & ~(Uint32)SDL_BUTTON(which);
+            handleEvent(e);
+        }});
+    };
+    auto key = [&steps](SDL_Keycode code, bool down, Uint32 delay) {
+        steps.push_back(TestStep{delay, [code, down](Uint32 id) {
+            SDL_Event e;
+            std::memset(&e, 0, sizeof(e));
+            e.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+            e.key.windowID = id;
+            e.key.keysym.sym = code;
+            handleEvent(e);
+        }});
+    };
+    int x = 0, y = 0, x2 = 0, y2 = 0;
+    if (name == "move" && std::sscanf(rest.c_str(), "%d %d", &x, &y) == 2) {
+        motion(x, y);
+    } else if (name == "click" && std::sscanf(rest.c_str(), "%d %d", &x, &y) == 2) {
+        Uint8 which = rest.find("right") != std::string::npos ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
+        motion(x, y);
+        button(x, y, which, true);
+        button(x, y, which, false);
+    } else if (name == "drag" && std::sscanf(rest.c_str(), "%d %d %d %d", &x, &y, &x2, &y2) == 4) {
+        motion(x, y);
+        button(x, y, SDL_BUTTON_LEFT, true);
+        steps.push_back(TestStep{200, [](Uint32) {}});
+        for (int i = 1; i <= 10; ++i) {
+            motion(x + (x2 - x) * i / 10, y + (y2 - y) * i / 10);
+            steps.push_back(TestStep{40, [](Uint32) {}});
+        }
+        button(x2, y2, SDL_BUTTON_LEFT, false);
+    } else if (name == "key") {
+        int ms = 60;
+        std::string::size_type last = rest.rfind(' ');
+        if (last != std::string::npos && std::sscanf(rest.c_str() + last, "%d", &ms) == 1) rest.resize(last);
+        SDL_Keycode code = SDL_GetKeyFromName(rest.c_str());
+        if (code == SDLK_UNKNOWN) std::printf("platform: unknown key %s\n", rest.c_str());
+        key(code, true, 20);
+        key(code, false, (Uint32)ms);
+    } else if (name == "text") {
+        for (char c : rest) {
+            steps.push_back(TestStep{40, [c](Uint32 id) {
+                SDL_Event e;
+                std::memset(&e, 0, sizeof(e));
+                e.type = SDL_TEXTINPUT;
+                e.text.windowID = id;
+                e.text.text[0] = c;
+                handleEvent(e);
+            }});
+        }
+    } else if (name == "wait") {
+        steps.push_back(TestStep{(Uint32)std::atoi(rest.c_str()), [](Uint32) {}});
+    } else if (name == "shot") {
+        steps.push_back(TestStep{60, [rest](Uint32) { testScreenshot(rest); }});
+    } else if (name == "quit") {
+        steps.push_back(TestStep{0, [](Uint32) { platform::exit(0); }});
+    } else {
+        std::printf("platform: bad command: %s\n", line.c_str());
+        std::fflush(stdout);
+    }
+}
+
+void testControl(Uint32 elapsed) {
+    static std::string file;
+    static bool enabled = jvm::getProperty("rt4.control", file);
+    if (!enabled) return;
+    static long offset = 0;
+    static Uint32 last = 0;  // when the previous step ran
+    static std::deque<TestStep> steps;
+    if (std::FILE* f = std::fopen(file.c_str(), "rb")) {
+        std::string text;
+        char buf[1024];
+        size_t n;
+        std::fseek(f, offset, SEEK_SET);
+        while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) text.append(buf, n);
+        std::fclose(f);
+        // whole lines only: the writer may be in the middle of the last one
+        for (std::string::size_type end; (end = text.find('\n')) != std::string::npos; text.erase(0, end + 1)) {
+            offset += (long)end + 1;
+            std::string line = text.substr(0, end);
+            if (!line.empty() && line[line.size() - 1] == '\r') line.resize(line.size() - 1);
+            if (steps.empty()) last = elapsed;
+            if (!line.empty()) queueCommand(line, steps);
+        }
+    }
+    while (!steps.empty() && elapsed - last >= steps.front().delay) {
+        Uint32 id = 0;
+        {
+            std::lock_guard<std::mutex> l(g_windowsLock);
+            WindowState* ws = testWindow();
+            if (ws && ws->window) id = SDL_GetWindowID(ws->window);
+        }
+        if (!id) return;
+        TestStep step = steps.front();
+        steps.pop_front();
+        last = elapsed;
+        step.run(id);
+    }
+}
+
 void testHooks(Uint32 elapsed) {
     testClicks(elapsed);
+    testControl(elapsed);
     static bool shot = false;
     std::string path, after, exitAfter;
     if (!shot && jvm::getProperty("rt4.screenshot", path)) {
         Uint32 at = jvm::getProperty("rt4.screenshotAfter", after) ? (Uint32)std::atoi(after.c_str()) : 5000;
         if (elapsed >= at) {
             shot = true;
-            std::lock_guard<std::mutex> l(g_windowsLock);
-            if (WindowState* ws = testWindow()) {
-                if (ws->gl) {
-                    std::lock_guard<std::mutex> cl(ws->captureLock);
-                    ws->capturePath = path;
-                    return;
-                }
-                std::lock_guard<std::mutex> wl(ws->lock);
-                if (!ws->pixels.empty()) writePng(path.c_str(), ws->pixels.data(), ws->width, ws->height);
-                std::printf("platform: screenshot %s (%dx%d)\n", path.c_str(), ws->width, ws->height);
-                std::fflush(stdout);
-            }
+            testScreenshot(path);
         }
     }
     if (jvm::getProperty("rt4.exitAfter", exitAfter) && elapsed >= (Uint32)std::atoi(exitAfter.c_str())) platform::exit(0);
