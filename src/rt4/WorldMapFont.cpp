@@ -1,6 +1,7 @@
-// rt4/WorldMapFont.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+// rt4/WorldMapFont.java -> C++11. Hand-ported (the rest translated by tools/java2cpp).
 #include "rt4/WorldMapFont.h"
 
+#include "platform/Text.h"
 #include "rt4/GameShell.h"
 #include "rt4/JagString.h"
 #include "rt4/SoftwareRaster.h"
@@ -14,7 +15,8 @@ using jvm::jnew;
 
 // ---- WorldMapFont ----------------------------------------------------------
 
-jvm::String WorldMapFont::ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"\302\243$%^&*()-_=+[{]};:'@#~,<.>/\077\\| \303\204\303\213\303\217\303\226\303\234\303\244\303\253\303\257\303\266\303\274\303\277\303\237\303\201\303\200\303\211\303\210\303\215\303\214\303\223\303\222\303\232\303\231\303\241\303\240\303\251\303\250\303\255\303\254\303\263\303\262\303\272\303\271\303\202\303\212\303\216\303\224\303\233\303\242\303\252\303\256\303\264\303\273\303\206\303\246";
+// One Latin-1 byte per char, not UTF-8: a glyph is found by its position in it
+jvm::String WorldMapFont::ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"\243$%^&*()-_=+[{]};:'@#~,<.>/\077\\| \304\313\317\326\334\344\353\357\366\374\377\337\301\300\311\310\315\314\323\322\332\331\341\340\351\350\355\354\363\362\372\371\302\312\316\324\333\342\352\356\364\373\306\346";
 jint WorldMapFont::ALPHABET_SIZE;
 jvm::JArray<jint> WorldMapFont::CHAR_INDEXES;
 
@@ -192,109 +194,101 @@ void WorldMapFont::renderStringCenter(jvm::Ref<JagString> text, jint x, jint y, 
 
 // client!fd.a (Ljava/awt/Font;Ljava/awt/FontMetrics;CIZ)V
 void WorldMapFont::preRenderGlyph(jvm::Ref<jext::java_awt_Font> font, jvm::Ref<jext::java_awt_FontMetrics> metrics, jchar ch, jint glyphIndex, jboolean doubleRender) {
-    RT4_NOT_PORTED("WorldMapFont.preRenderGlyph(Font, FontMetrics, char, int, boolean)");
-    /* Java:
-    {
-        int charWidth = metrics.charWidth(ch);
-        int advanceWidth = charWidth;
-        if (doubleRender) {
-            try {
-                if (ch == '/') {
-                    doubleRender = false;
-                }
-                if (ch == 'f' || ch == 't' || ch == 'w' || ch == 'v' || ch == 'k' || ch == 'x' || ch == 'y' || ch == 'A' || ch == 'V' || ch == 'W') {
-                    charWidth++;
-                }
-            } catch (Exception ignored) {
-            }
+    jint charWidth = metrics->charWidth(ch);
+    jint advanceWidth = charWidth;
+    if (doubleRender) {
+        if (ch == '/') {
+            doubleRender = false;
         }
-        int maxAscent = metrics.getMaxAscent();
-        int totalHeight = metrics.getMaxAscent() + metrics.getMaxDescent();
-        int lineHeight = metrics.getHeight();
-        Image img = GameShell.canvas.createImage(charWidth, totalHeight);
-        Graphics g = img.getGraphics();
-        g.setColor(Color.black);
-        g.fillRect(0, 0, charWidth, totalHeight);
-        g.setColor(Color.white);
-        g.setFont(font);
-        g.drawString(ch + "", 0, maxAscent);
-        if (doubleRender) {
-            g.drawString(ch + "", 1, maxAscent);
+        if (ch == 'f' || ch == 't' || ch == 'w' || ch == 'v' || ch == 'k' || ch == 'x' || ch == 'y' || ch == 'A' || ch == 'V' || ch == 'W') {
+            charWidth++;
         }
-        int[] pixels = new int[charWidth * totalHeight];
-        PixelGrabber grabber = new PixelGrabber(img, 0, 0, charWidth, totalHeight, pixels, 0, charWidth);
-        try {
-            grabber.grabPixels();
-        } catch (Exception ignored) {
-        }
-        img.flush();
-        int minX = 0;
-        int minY = 0;
-        int maxX = charWidth;
-        int maxY = totalHeight;
-        int row;
-        int col;
-        int pixel;
-        findMinY:
-        for (row = 0; row < totalHeight; row++) {
-            for (col = 0; col < charWidth; col++) {
-                pixel = pixels[col + row * charWidth];
-                if ((pixel & 0xFFFFFF) != 0) {
-                    minY = row;
-                    break findMinY;
+    }
+    jint maxAscent = metrics->getMaxAscent();
+    jint totalHeight = metrics->getMaxAscent() + metrics->getMaxDescent();
+    jint lineHeight = metrics->getHeight();
+    // Java draws the character in white on a black charWidth x totalHeight image and grabs its
+    // pixels; here the glyph's mask gives them (AWT's text is not antialiased: 0 or 255)
+    JArray<jint> pixels(charWidth * totalHeight);
+    std::vector<uint8_t> mask;
+    int maskWidth, maskHeight, baseline;
+    if (platform::renderText(font->name, font->style, font->size, jvm::newStringLatin1(JArray<jbyte>{jvm::i2b(ch)}), mask, maskWidth, maskHeight, baseline)) {
+        for (jint pass = 0; pass < (doubleRender ? 2 : 1); pass++) {
+            for (jint y = 0; y < maskHeight; y++) {
+                jint destY = y + maxAscent - baseline;
+                for (jint x = 0; x < maskWidth && x + pass < charWidth; x++) {
+                    if (destY >= 0 && destY < totalHeight && mask[y * maskWidth + x] >= 128) {
+                        pixels[destY * charWidth + x + pass] = 0xFFFFFF;
+                    }
                 }
-            }
-        }
-        findMinX:
-        for (row = 0; row < charWidth; row++) {
-            for (col = 0; col < totalHeight; col++) {
-                pixel = pixels[row + col * charWidth];
-                if ((pixel & 0xFFFFFF) != 0) {
-                    minX = row;
-                    break findMinX;
-                }
-            }
-        }
-        findMaxY:
-        for (row = totalHeight - 1; row >= 0; row--) {
-            for (col = 0; col < charWidth; col++) {
-                pixel = pixels[col + row * charWidth];
-                if ((pixel & 0xFFFFFF) != 0) {
-                    maxY = row + 1;
-                    break findMaxY;
-                }
-            }
-        }
-        findMaxX:
-        for (row = charWidth - 1; row >= 0; row--) {
-            for (col = 0; col < totalHeight; col++) {
-                pixel = pixels[row + col * charWidth];
-                if ((pixel & 0xFFFFFF) != 0) {
-                    maxX = row + 1;
-                    break findMaxX;
-                }
-            }
-        }
-        this.data[glyphIndex * 9] = (byte) (this.dataIndex / 16384);
-        this.data[glyphIndex * 9 + 1] = (byte) (this.dataIndex / 128 & 0x7F);
-        this.data[glyphIndex * 9 + 2] = (byte) (this.dataIndex & 0x7F);
-        this.data[glyphIndex * 9 + 3] = (byte) (maxX - minX);
-        this.data[glyphIndex * 9 + 4] = (byte) (maxY - minY);
-        this.data[glyphIndex * 9 + 5] = (byte) minX;
-        this.data[glyphIndex * 9 + 6] = (byte) (maxAscent - minY);
-        this.data[glyphIndex * 9 + 7] = (byte) advanceWidth;
-        this.data[glyphIndex * 9 + 8] = (byte) lineHeight;
-        for (row = minY; row < maxY; row++) {
-            for (col = minX; col < maxX; col++) {
-                pixel = pixels[col + row * charWidth] & 0xFF;
-                if (pixel > 30 && pixel < 230) {
-                    this.grayscale = true;
-                }
-                this.data[this.dataIndex++] = (byte) pixel;
             }
         }
     }
-    */
+    jint minX = 0;
+    jint minY = 0;
+    jint maxX = charWidth;
+    jint maxY = totalHeight;
+    jint row;
+    jint col;
+    jint pixel;
+    for (row = 0; row < totalHeight; row++) {
+        for (col = 0; col < charWidth; col++) {
+            pixel = pixels[col + row * charWidth];
+            if ((pixel & 0xFFFFFF) != 0) {
+                minY = row;
+                goto foundMinY;
+            }
+        }
+    }
+foundMinY:
+    for (row = 0; row < charWidth; row++) {
+        for (col = 0; col < totalHeight; col++) {
+            pixel = pixels[row + col * charWidth];
+            if ((pixel & 0xFFFFFF) != 0) {
+                minX = row;
+                goto foundMinX;
+            }
+        }
+    }
+foundMinX:
+    for (row = totalHeight - 1; row >= 0; row--) {
+        for (col = 0; col < charWidth; col++) {
+            pixel = pixels[col + row * charWidth];
+            if ((pixel & 0xFFFFFF) != 0) {
+                maxY = row + 1;
+                goto foundMaxY;
+            }
+        }
+    }
+foundMaxY:
+    for (row = charWidth - 1; row >= 0; row--) {
+        for (col = 0; col < totalHeight; col++) {
+            pixel = pixels[row + col * charWidth];
+            if ((pixel & 0xFFFFFF) != 0) {
+                maxX = row + 1;
+                goto foundMaxX;
+            }
+        }
+    }
+foundMaxX:
+    this->data[glyphIndex * 9] = jvm::i2b(this->dataIndex / 16384);
+    this->data[glyphIndex * 9 + 1] = jvm::i2b(this->dataIndex / 128 & 0x7F);
+    this->data[glyphIndex * 9 + 2] = jvm::i2b(this->dataIndex & 0x7F);
+    this->data[glyphIndex * 9 + 3] = jvm::i2b(maxX - minX);
+    this->data[glyphIndex * 9 + 4] = jvm::i2b(maxY - minY);
+    this->data[glyphIndex * 9 + 5] = jvm::i2b(minX);
+    this->data[glyphIndex * 9 + 6] = jvm::i2b(maxAscent - minY);
+    this->data[glyphIndex * 9 + 7] = jvm::i2b(advanceWidth);
+    this->data[glyphIndex * 9 + 8] = jvm::i2b(lineHeight);
+    for (row = minY; row < maxY; row++) {
+        for (col = minX; col < maxX; col++) {
+            pixel = pixels[col + row * charWidth] & 0xFF;
+            if (pixel > 30 && pixel < 230) {
+                this->grayscale = true;
+            }
+            this->data[this->dataIndex++] = jvm::i2b(pixel);
+        }
+    }
 }
 
 // client!fd.a (Lclient!na;)I

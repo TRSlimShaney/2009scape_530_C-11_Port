@@ -86,7 +86,7 @@ reaches the goldens only if the oracle digests it.
 | FullScreenManager | yes | 6/6 | yes | test_platform |  |
 | GameCanvas | yes | 4/4 | yes |  |  |
 | GameShell | yes | 43/43 | yes | 2/42 fn |  |
-| GlAlphaSprite | yes | 4/4 | yes | 2/2 fn |  |
+| GlAlphaSprite | yes | 3/3 | yes | 2/2 fn |  |
 | GlBoundingBox | yes | 2/2 | yes | 1/1 fn |  |
 | GlBuffer | yes | 2/2 | yes | 1/1 fn |  |
 | GlCleaner | yes | 9/9 | yes | 5/8 fn |  |
@@ -97,7 +97,7 @@ reaches the goldens only if the oracle digests it.
 | GlRaster | yes | 15/15 | yes | 12/14 fn |  |
 | GlRenderer | yes | 45/45 | yes | 36/44 fn |  |
 | GlSolidColorTexture | yes | 4/4 | yes |  |  |
-| GlSprite | yes | 19/19 | yes | 15/17 fn |  |
+| GlSprite | yes | 21/21 | yes | 15/17 fn |  |
 | GlTexture | yes | 8/8 | yes | 7/7 fn |  |
 | GlTile | yes | 8/8 | yes | 6/7 fn |  |
 | GlVertexBufferObject | yes | 9/9 | yes | yes |  |
@@ -116,7 +116,7 @@ reaches the goldens only if the oracle digests it.
 | IdkType | yes | 8/8 | yes | 4/6 fn |  |
 | IdkTypeList | yes | 8/8 | yes | 4/7 fn |  |
 | IgnoreList | yes | 6/6 | yes | 2/5 fn |  |
-| ImageProducerFrameBuffer | yes | 7/13 | yes |  |  |
+| ImageProducerFrameBuffer | yes | 13/13 | yes |  |  |
 | IndexedSprite | yes | 2/2 | yes | 1/1 fn |  |
 | IntHashTable | yes | 3/3 | yes | yes |  |
 | IntNode | yes | 3/3 | yes | 1/1 fn |  |
@@ -126,7 +126,7 @@ reaches the goldens only if the oracle digests it.
 | InvType | yes | 4/4 | yes | 2/2 fn |  |
 | InvTypeList | yes | 5/5 | yes | 3/4 fn |  |
 | IsaacRandom | yes | 5/5 | yes | yes |  |
-| JagString | yes | 66/69 | yes | yes |  |
+| JagString | yes | 67/67 | yes | yes |  |
 | JavaAudioChannel | yes | 8/8 | yes |  |  |
 | JavaMouseWheel | yes | 6/6 | yes |  |  |
 | Js5 | yes | 32/32 | yes | yes |  |
@@ -255,7 +255,7 @@ reaches the goldens only if the oracle digests it.
 | ShadowManager | yes | 19/19 | yes | 15/18 fn |  |
 | ShadowModelList | yes | 7/7 | yes | 3/6 fn |  |
 | ShapedTile | yes | 3/3 | yes | 2/2 fn |  |
-| SignLink | yes | 26/26 | yes | 1/24 fn |  |
+| SignLink | yes | 27/27 | yes | 1/24 fn |  |
 | SignLinkAudioChannel | yes | 8/8 | yes |  |  |
 | SlotAnimation | yes | 2/2 | yes | 1/1 fn |  |
 | SoftLruHashTable | yes | 9/9 | yes | 6/8 fn |  |
@@ -368,8 +368,8 @@ reaches the goldens only if the oracle digests it.
 | WorldInfo | yes | 2/2 | yes |  |  |
 | WorldList | yes | 15/15 | yes | 1/14 fn |  |
 | WorldMap | yes | 38/38 | yes | 3/37 fn |  |
-| WorldMapFont | yes | 11/12 | yes | 1/11 fn |  |
-| client | yes | 29/30 | yes | 7/29 fn |  |
+| WorldMapFont | yes | 12/12 | yes | test_mapfont |  |
+| client | yes | 29/29 | yes | 7/29 fn |  |
 
 ## Verification notes
 
@@ -716,7 +716,7 @@ reaches the goldens only if the oracle digests it.
   `WorldMap.switchMap("main")`. The map then loads a step a frame as `WorldMap.render` draws its
   loading bar: underlay, overlays, locs and labels. The font steps (70 to 100) are skipped by setting
   the load to 100: Java draws `WorldMapFont` glyphs with AWT and the port with a TrueType face, so
-  they cannot match, and with no font `renderMapLabels` draws no label text. The finished map (tiles
+  they do not match exactly, and with no font `renderMapLabels` draws no label text. The finished map (tiles
   and icons) is then dragged by a click and two moves, zoomed to 100% and panned to Lumbridge castle
   with a pulsing icon highlight. A "worldmap" line per frame holds the load, zoom (in thousandths,
   since the port's float printing differs from `Float.toString`), view, pan, viewport, drag state,
@@ -868,9 +868,30 @@ reaches the goldens only if the oracle digests it.
   `jingle-end` listens for 60 s. The jingle has ended (`playing=false`), and `SoundPlayer.loop`
   plays song 1 again (`jingle=false`, state 1). The next three cycles' music hashes equal
   `song0`-`song2`'s: the song starts over from its beginning.
-- **Next:** the remaining stubs are the
-  applet-only `JagString` URL and parameter helpers, `WorldMapFont`'s AWT
-  glyphs and `client.saveScreenshot` (plugin API).
+- World map fonts. `WorldMapFont.preRenderGlyph` was still a stub, so opening the world map in the
+  client threw NotPorted at 70% (the scene oracle skips those steps). Its alphabet was also held as
+  UTF-8 and indexed by byte, so every glyph after `"` and the whole `CHAR_INDEXES` table were wrong.
+  - Java draws the glyphs hinted and without antialiasing. stb_truetype has no hinting, so on
+    Windows `platform/Text.cpp` now takes one-bit glyphs and advances from GDI; elsewhere it still
+    uses stb_truetype.
+  - Helvetica is a composite font in Java on Windows, so its line metrics are the largest of
+    Arial's, Wingdings' and Symbol's, rounded as `FontDesignMetrics` does, with the leading.
+  - `test_mapfont` compares the eight fonts with `FontOracle.java` (`font-golden.sh`; the golden only
+    holds for the machine that wrote it). The line metrics and `CHAR_INDEXES` match. 965 of the 1112
+    glyphs are identical; the rest differ by at most 10 pixels, and 36 advances by one, because GDI
+    and Java's FreeType round differently. An exact match would need FreeType.
+  - `test_scene --game` also runs the font steps after the compared frames, and checks that the map
+    draws its labels.
+- The last stubs:
+  - The window has its icon (`tools/icon.py` writes `gen/Icon.h` from the Java client's
+    `saradomin.png`).
+  - `ImageProducerFrameBuffer`, the fallback when `BufferedImageFrameBuffer` fails, draws its pixel
+    array through `Graphics::drawPixels`. It has no test.
+  - `JagString.fromParameters` throws NullPointerException, as an Applet without a page does.
+  - Left out on purpose, with a note in the header: `JagString.toUrl` and `toRelativeUrl` (applet
+    page links) and `client.saveScreenshot` (plugin API). Nothing in the port calls them.
+- **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
+  desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
   the others for 2 s, mono 22050 Hz) and matches Java's PCM hash per second on all 668.
 - `test_sound` (sound530) passes: every Vorbis and synth sound matches the Java client. The Vorbis

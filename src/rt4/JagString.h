@@ -56,7 +56,8 @@ public:
     static jvm::Ref<JagString> allocate(jint capacity);  // client!gn.a (BI)Lclient!na;
     static jvm::Ref<JagString> parseLong(jlong value);  // client!md.a (JB)Lclient!na;
     static jvm::Ref<JagString> parseLongImpl(jlong value);  // client!ej.a (IZIJ)Lclient!na;
-    jvm::Ref<jext::java_net_URL> toUrl();  // client!na.a (Z)Ljava/net/URL;
+    // Not ported: toUrl (client!na.a (Z)) and toRelativeUrl (client!na.a (Ljava/net/URL;Z)). They build
+    // URLs for AppletContext.showDocument, which the application lacks (see ScriptRunner::openUrl).
     jboolean strEquals(jvm::Ref<JagString> other);  // client!na.a (BLclient!na;)Z
     jint parseHexString(jint radix);  // client!na.a (BI)I
     jboolean equalsIgnoreCase(jvm::Ref<JagString> other);  // client!na.a (ILclient!na;)Z
@@ -71,7 +72,6 @@ public:
     jvm::Ref<JagString> reverse();  // client!na.b (Z)Lclient!na;
     jvm::Ref<JagString> toTitleCase();  // client!na.a (B)Lclient!na;
     jint compare(jvm::Ref<JagString> other);  // client!na.b (BLclient!na;)I
-    jvm::Ref<jext::java_net_URL> toRelativeUrl(jvm::Ref<jext::java_net_URL> baseUrl);  // client!na.a (Ljava/net/URL;Z)Ljava/net/URL;
     jvm::Ref<JagString> concatChar(jint ch);  // client!na.a (ZI)Lclient!na;
     void print();  // client!na.c (Z)V
     jboolean endsWith(jvm::Ref<JagString> suffix);  // client!na.c (BLclient!na;)Z

@@ -10,9 +10,9 @@ its assets belong to Jagex.
 
 ## Status
 
-A work in progress. The client code is ported apart from a few leftover stubs. It is checked by
-running the same inputs through the Java client and comparing the results: cache and asset decoding,
-sound, interfaces, scenes in SD and HD, and the network protocol.
+A work in progress. The client code is ported. It is checked by running the same inputs through the
+Java client and comparing the results: cache and asset decoding, sound, interfaces, scenes in SD and
+HD, and the network protocol.
 
 - [PORTING_STATUS.md](PORTING_STATUS.md): progress per class, verification notes and known gaps
 - [PORTING_PLAN.md](PORTING_PLAN.md): the design and the translation rules

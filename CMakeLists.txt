@@ -67,7 +67,7 @@ target_include_directories(rt4_platform PRIVATE third_party/stb)
 target_link_libraries(rt4_platform PUBLIC rt4_jvm PRIVATE SDL2::SDL2 rt4_zlib)
 target_compile_definitions(rt4_platform PRIVATE SDL_MAIN_HANDLED)
 if(WIN32)
-  target_link_libraries(rt4_platform PRIVATE ws2_32 shell32)
+  target_link_libraries(rt4_platform PRIVATE ws2_32 shell32 gdi32)
 endif()
 
 # ---- tests -------------------------------------------------------------------
@@ -105,6 +105,14 @@ target_link_libraries(rt4 PRIVATE rt4_game)
 add_executable(test_platform tests/unit/test_platform.cpp)
 target_link_libraries(test_platform PRIVATE rt4_game SDL2::SDL2)
 add_test(NAME platform COMMAND test_platform)
+
+# The world map's fonts, drawn with the system's Arial (local only; golden from
+# tools/java-oracle/font-golden.sh, which only holds for the machine that wrote it).
+add_executable(test_mapfont tests/unit/test_mapfont.cpp)
+target_link_libraries(test_mapfont PRIVATE rt4_game)
+if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/mapfont.txt)
+  add_test(NAME mapfont COMMAND test_mapfont ${CMAKE_SOURCE_DIR}/testdata/golden/mapfont.txt)
+endif()
 
 add_executable(test_phase1 tests/unit/test_phase1.cpp)
 target_link_libraries(test_phase1 PRIVATE rt4_game)

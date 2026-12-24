@@ -13,9 +13,12 @@ namespace platform {
 int textWidth(const std::string& name, int style, int size, const std::string& s);
 int textAscent(const std::string& name, int style, int size);
 int textDescent(const std::string& name, int style, int size);
+int textLeading(const std::string& name, int style, int size);
 
 // Rasterises s with its baseline at y = baseline (in the mask) and its origin at x = 0: mask is
-// width * height coverage values (0..255); baseline is the row of the baseline.
+// width * height coverage values (0..255); baseline is the row of the baseline. On Windows the
+// glyphs are GDI's, hinted and without antialiasing, so the values are 0 and 255; a caller drawing
+// aliased text sets the pixels of 128 and up.
 bool renderText(const std::string& name, int style, int size, const std::string& s,
                 std::vector<uint8_t>& mask, int& width, int& height, int& baseline);
 

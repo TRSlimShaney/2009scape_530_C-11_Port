@@ -285,16 +285,6 @@ jvm::Ref<JagString> JagString::parseLongImpl(jlong value) {
     return result;
 }
 
-// client!na.a (Z)Ljava/net/URL;
-jvm::Ref<jext::java_net_URL> JagString::toUrl() {
-    RT4_NOT_PORTED("JagString.toUrl()");
-    /* Java:
-    {
-        return new URL(new String(this.chars, 0, this.length));
-    }
-    */
-}
-
 // client!na.a (BLclient!na;)Z
 jboolean JagString::strEquals(jvm::Ref<JagString> other) {
     if (other == nullptr) {
@@ -578,16 +568,6 @@ jint JagString::compare(jvm::Ref<JagString> other) {
     } else {
         return -1;
     }
-}
-
-// client!na.a (Ljava/net/URL;Z)Ljava/net/URL;
-jvm::Ref<jext::java_net_URL> JagString::toRelativeUrl(jvm::Ref<jext::java_net_URL> baseUrl) {
-    RT4_NOT_PORTED("JagString.toRelativeUrl(URL)");
-    /* Java:
-    {
-        return new URL(baseUrl, new String(this.chars, 0, this.length));
-    }
-    */
 }
 
 // client!na.a (ZI)Lclient!na;
@@ -995,14 +975,10 @@ jvm::Ref<JagString> JagString::append(jint ch) {
 
 // client!na.a (BLjava/applet/Applet;)Lclient!na;
 jvm::Ref<JagString> JagString::fromParameters(jvm::Ref<jext::java_applet_Applet> applet) {
-    RT4_NOT_PORTED("JagString.fromParameters(Applet)");
-    /* Java:
-    {
-        String key = new String(this.chars, 0, this.length);
-        String value = applet.getParameter(key);
-        return value == null ? null : of(value);
-    }
-    */
+    // Java: applet.getParameter(key), which asks the page's AppletStub. The application has no page,
+    // so there is no stub, and java.applet.Applet.getParameter throws this. (The one caller,
+    // Protocol.saveSettingsCookie, returns first: the SignLink has no applet.)
+    throw jvm::NullPointerException();
 }
 
 // client!na.d (Z)I

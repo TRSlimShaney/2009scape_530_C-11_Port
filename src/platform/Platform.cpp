@@ -1241,6 +1241,18 @@ void java_awt_Frame::setUndecorated(jboolean undecorated) {
     platform::post([ws, undecorated]() { if (ws->window) SDL_SetWindowBordered(ws->window, undecorated ? SDL_FALSE : SDL_TRUE); });
 }
 
+void java_awt_Frame::setIconImage(const jint* rgb, jint width, jint height) {
+    platform::WindowState* ws = state_;
+    std::vector<jint> pixels(rgb, rgb + (size_t)width * height);
+    platform::post([ws, pixels, width, height]() mutable {
+        if (!ws->window) return;
+        SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels.data(), width, height, 32, width * 4, SDL_PIXELFORMAT_RGB888);
+        if (!surface) return;
+        SDL_SetWindowIcon(ws->window, surface);  // SDL keeps its own copy
+        SDL_FreeSurface(surface);
+    });
+}
+
 // Component.setCursor. SDL keeps the cursor it is given, so the custom one is freed only once
 // another has replaced it (on the platform thread).
 namespace {
@@ -1387,6 +1399,7 @@ jint java_awt_FontMetrics::charWidth(jint c) const {
 }
 jint java_awt_FontMetrics::getAscent() const { return platform::textAscent(font_->name, font_->style, font_->size); }
 jint java_awt_FontMetrics::getDescent() const { return platform::textDescent(font_->name, font_->style, font_->size); }
+jint java_awt_FontMetrics::getLeading() const { return platform::textLeading(font_->name, font_->style, font_->size); }
 
 // com.jogamp.opengl.GLDrawable / GLContext (platform/jogl.h)
 

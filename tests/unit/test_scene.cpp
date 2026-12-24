@@ -1327,6 +1327,32 @@ void worldMapFrame(const std::string& label, jint mouseX, jint mouseY, jint pres
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-" + label + ".ppm", pixels);
 }
 
+// Not compared with Java (its glyphs differ by a few pixels; test_mapfont compares them): the
+// loading steps the oracles skip, 70 to 100, make the eight fonts, and the map then draws its labels.
+void runWorldMapFonts(bool hd, const std::string& images, JArray<jint>& pixels) {
+    WorldMap::highlightPulseCount = 0;  // so that only the labels change the picture
+    jlong plain = 0, labelled = 0;
+    std::string result = "ok";
+    try {
+        renderFrame(hd);
+        plain = hashPixels(hd, pixels);
+        WorldMap::loadPercentage = 70;
+        for (jint f = 0; f < 10 && WorldMap::loadPercentage < 100; f++) renderFrame(hd);
+        renderFrame(hd);
+        labelled = hashPixels(hd, pixels);
+    } catch (const jvm::Throwable& t) {
+        result = std::string(t.getClassName()) + " " + t.what();
+    }
+    bool fonts = WorldMap::font11 != nullptr && WorldMap::font12 != nullptr && WorldMap::font14 != nullptr && WorldMap::font17 != nullptr
+                 && WorldMap::font19 != nullptr && WorldMap::font22 != nullptr && WorldMap::font26 != nullptr && WorldMap::font30 != nullptr;
+    if (result != "ok" || !fonts || WorldMap::loadPercentage != 100 || plain == labelled) {
+        failures++;
+        std::printf("world map fonts: %s load=%d fonts=%d labels %s\n", result.c_str(), WorldMap::loadPercentage, fonts ? 1 : 0,
+                    plain == labelled ? "not drawn" : "drawn");
+    }
+    if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-labels.ppm", pixels);
+}
+
 void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
     jvm::seedMathRandom(WORLD_MAP);
     // WorldMap's static initializer tints the map by two random amounts, drawn before any seed
@@ -1376,6 +1402,7 @@ void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
     WorldMap::panToCoords(3222, 3218);
     WorldMap::highlightMapElement(1);
     for (jint f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    runWorldMapFonts(hd, images, pixels);
     Mouse::pressedButton = 0;
     Mouse::lastMouseX = Mouse::lastMouseY = ScriptRunner::interfaceMouseX = ScriptRunner::interfaceMouseY = 0;
     WorldMap::clear(false);

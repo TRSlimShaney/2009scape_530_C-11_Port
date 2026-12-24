@@ -4,6 +4,15 @@
 #include <cstdio>
 #include <map>
 #include <mutex>
+#include <utility>
+
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
@@ -92,12 +101,128 @@ std::vector<uint32_t> decodeUtf8(const std::string& s) {
 
 float scaleOf(Face* f, int size) { return stbtt_ScaleForMappingEmToPixels(&f->info, (float)size); }
 
-// AWT without fractional metrics: each glyph advance is rounded to whole pixels.
-int advance(Face* f, float scale, uint32_t cp) {
-    int adv, lsb;
+// One glyph: its box relative to the pen (y0 is the top row, negative above the baseline), its
+// coverage and its advance in whole pixels (AWT without fractional metrics).
+struct Glyph {
+    int advance = 0;
+    int x0 = 0, y0 = 0, w = 0, h = 0;
+    std::vector<uint8_t> coverage;
+};
+
+void stbGlyph(Face* f, int size, uint32_t cp, Glyph& out) {
+    float sc = scaleOf(f, size);
+    int adv, lsb, x1, y1;
     stbtt_GetCodepointHMetrics(&f->info, (int)cp, &adv, &lsb);
-    return (int)std::floor(adv * scale + 0.5f);
+    out.advance = (int)std::floor(adv * sc + 0.5f);
+    stbtt_GetCodepointBitmapBox(&f->info, (int)cp, sc, sc, &out.x0, &out.y0, &x1, &y1);
+    out.w = x1 - out.x0;
+    out.h = y1 - out.y0;
+    if (out.w <= 0 || out.h <= 0) {
+        out.w = out.h = 0;
+        return;
+    }
+    out.coverage.assign((size_t)out.w * out.h, 0);
+    stbtt_MakeCodepointBitmap(&f->info, out.coverage.data(), out.w, out.h, out.w, sc, sc, (int)cp);
 }
+
+#if defined(_WIN32)
+// Java draws aliased text with the font's TrueType hinting. stb_truetype has no hinting; GDI's
+// one-bit glyphs do.
+HDC gdiFont(int style, int size) {
+    static std::map<std::pair<int, int>, HDC> fonts;
+    std::pair<int, int> key(style & 3, size);
+    std::map<std::pair<int, int>, HDC>::iterator it = fonts.find(key);
+    if (it != fonts.end()) return it->second;
+    HDC dc = CreateCompatibleDC(nullptr);
+    HFONT font = CreateFontW(-size, 0, 0, 0, (style & 1) ? FW_BOLD : FW_NORMAL, (style & 2) ? TRUE : FALSE, FALSE, FALSE,
+                             DEFAULT_CHARSET, OUT_TT_ONLY_PRECIS, CLIP_DEFAULT_PRECIS, NONANTIALIASED_QUALITY, DEFAULT_PITCH, L"Arial");
+    wchar_t got[LF_FACESIZE] = {0};
+    bool ok = dc && font && SelectObject(dc, font) && GetTextFaceW(dc, LF_FACESIZE, got) > 0 && lstrcmpiW(got, L"Arial") == 0;
+    if (!ok) {
+        if (dc) DeleteDC(dc);
+        if (font) DeleteObject(font);
+        dc = nullptr;
+    }
+    fonts[key] = dc;
+    return dc;
+}
+
+bool gdiGlyph(int style, int size, uint32_t cp, Glyph& out) {
+    HDC dc = cp < 0x10000 ? gdiFont(style, size) : nullptr;
+    if (!dc) return false;
+    static const MAT2 identity = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    GLYPHMETRICS gm;
+    DWORD bytes = GetGlyphOutlineW(dc, (UINT)cp, GGO_BITMAP, &gm, 0, nullptr, &identity);
+    if (bytes == GDI_ERROR) return false;
+    out.advance = gm.gmCellIncX;
+    if (bytes == 0) return true;  // a blank glyph
+    std::vector<uint8_t> bits(bytes);
+    if (GetGlyphOutlineW(dc, (UINT)cp, GGO_BITMAP, &gm, bytes, bits.data(), &identity) == GDI_ERROR) return false;
+    out.x0 = gm.gmptGlyphOrigin.x;
+    out.y0 = -gm.gmptGlyphOrigin.y;
+    out.w = (int)gm.gmBlackBoxX;
+    out.h = (int)gm.gmBlackBoxY;
+    size_t stride = ((size_t)out.w + 31) / 32 * 4;
+    if (stride * out.h > bits.size()) return false;
+    out.coverage.assign((size_t)out.w * out.h, 0);
+    for (int y = 0; y < out.h; ++y)
+        for (int x = 0; x < out.w; ++x)
+            if (bits[y * stride + x / 8] & (0x80 >> (x % 8))) out.coverage[(size_t)y * out.w + x] = 255;
+    return true;
+}
+#endif
+
+const Glyph& glyphOf(Face* f, int style, int size, uint32_t cp) {
+    static std::map<std::pair<std::pair<int, int>, uint32_t>, Glyph> glyphs;
+    std::pair<std::pair<int, int>, uint32_t> key(std::pair<int, int>(style & 3, size), cp);
+    std::map<std::pair<std::pair<int, int>, uint32_t>, Glyph>::iterator it = glyphs.find(key);
+    if (it != glyphs.end()) return it->second;
+    Glyph& g = glyphs[key];
+#if defined(_WIN32)
+    if (gdiGlyph(style, size, cp, g)) return g;
+    g = Glyph();
+#endif
+    stbGlyph(f, size, cp, g);
+    return g;
+}
+
+struct LineMetrics { float ascent, descent, leading; };  // per em, all positive
+
+void mergeMetrics(const stbtt_fontinfo& info, LineMetrics& m) {
+    int a, d, g;
+    stbtt_GetFontVMetrics(&info, &a, &d, &g);
+    float em = stbtt_ScaleForMappingEmToPixels(&info, 1.0f);
+    m.ascent = std::fmax(m.ascent, a * em);
+    m.descent = std::fmax(m.descent, -d * em);
+    m.leading = std::fmax(m.leading, g * em);
+}
+
+// Helvetica is a composite font in Java on Windows: Arial, then Wingdings and Symbol for the
+// characters it lacks. Its line metrics are the largest of the three.
+const LineMetrics& metricsOf(Face* f, int style) {
+    static std::map<int, LineMetrics> all;
+    style &= 3;
+    std::map<int, LineMetrics>::iterator it = all.find(style);
+    if (it != all.end()) return it->second;
+    LineMetrics& m = all[style];
+    m.ascent = m.descent = m.leading = 0.0f;
+    mergeMetrics(f->info, m);
+#if defined(_WIN32)
+    static const char* const fallbacks[] = {"C:/Windows/Fonts/wingding.ttf", "C:/Windows/Fonts/symbol.ttf"};
+    for (const char* path : fallbacks) {
+        std::vector<unsigned char> data;
+        stbtt_fontinfo info;
+        if (readFile(path, data) && stbtt_InitFont(&info, data.data(), stbtt_GetFontOffsetForIndex(data.data(), 0))) mergeMetrics(info, m);
+    }
+#endif
+    return m;
+}
+
+// sun.font.FontDesignMetrics rounds up from .05
+int roundUp(float v) { return (int)(0.95f + v); }
+
+int ascentOf(Face* f, int style, int size) { return roundUp(metricsOf(f, style).ascent * size); }
+int descentOf(Face* f, int style, int size) { return roundUp(metricsOf(f, style).descent * size); }
 
 } // namespace
 
@@ -105,29 +230,30 @@ int textWidth(const std::string& name, int style, int size, const std::string& s
     std::lock_guard<std::mutex> l(g_lock);
     Face* f = face(style);
     if (!f->ok) return 0;
-    float sc = scaleOf(f, size);
     int w = 0;
     std::vector<uint32_t> cps = decodeUtf8(s);
-    for (size_t i = 0; i < cps.size(); ++i) w += advance(f, sc, cps[i]);
+    for (size_t i = 0; i < cps.size(); ++i) w += glyphOf(f, style, size, cps[i]).advance;
     return w;
 }
 
 int textAscent(const std::string& name, int style, int size) {
     std::lock_guard<std::mutex> l(g_lock);
     Face* f = face(style);
-    if (!f->ok) return 0;
-    int a, d, g;
-    stbtt_GetFontVMetrics(&f->info, &a, &d, &g);
-    return (int)std::ceil(a * scaleOf(f, size));
+    return f->ok ? ascentOf(f, style, size) : 0;
 }
 
 int textDescent(const std::string& name, int style, int size) {
     std::lock_guard<std::mutex> l(g_lock);
     Face* f = face(style);
+    return f->ok ? descentOf(f, style, size) : 0;
+}
+
+int textLeading(const std::string& name, int style, int size) {
+    std::lock_guard<std::mutex> l(g_lock);
+    Face* f = face(style);
     if (!f->ok) return 0;
-    int a, d, g;
-    stbtt_GetFontVMetrics(&f->info, &a, &d, &g);
-    return (int)std::ceil(-d * scaleOf(f, size));
+    const LineMetrics& m = metricsOf(f, style);
+    return roundUp(m.descent * size + m.leading * size) - descentOf(f, style, size);
 }
 
 bool renderText(const std::string& name, int style, int size, const std::string& s,
@@ -135,37 +261,27 @@ bool renderText(const std::string& name, int style, int size, const std::string&
     std::lock_guard<std::mutex> l(g_lock);
     Face* f = face(style);
     if (!f->ok) return false;
-    float sc = scaleOf(f, size);
-    int a, d, g;
-    stbtt_GetFontVMetrics(&f->info, &a, &d, &g);
-    baseline = (int)std::ceil(a * sc);
-    height = baseline + (int)std::ceil(-d * sc) + 1;
+    baseline = ascentOf(f, style, size);
+    height = baseline + descentOf(f, style, size) + 1;
     std::vector<uint32_t> cps = decodeUtf8(s);
-    width = 0;
-    for (size_t i = 0; i < cps.size(); ++i) width += advance(f, sc, cps[i]);
-    width += size;  // room for overhang of the last glyph
+    width = size;  // room for overhang of the last glyph
+    for (size_t i = 0; i < cps.size(); ++i) width += glyphOf(f, style, size, cps[i]).advance;
     mask.assign((size_t)width * height, 0);
     int pen = 0;
     for (size_t i = 0; i < cps.size(); ++i) {
-        int x0, y0, x1, y1;
-        stbtt_GetCodepointBitmapBox(&f->info, (int)cps[i], sc, sc, &x0, &y0, &x1, &y1);
-        int gw = x1 - x0, gh = y1 - y0;
-        if (gw > 0 && gh > 0) {
-            std::vector<uint8_t> glyph((size_t)gw * gh, 0);
-            stbtt_MakeCodepointBitmap(&f->info, glyph.data(), gw, gh, gw, sc, sc, (int)cps[i]);
-            for (int y = 0; y < gh; ++y) {
-                int my = baseline + y0 + y;
-                if (my < 0 || my >= height) continue;
-                for (int x = 0; x < gw; ++x) {
-                    int mx = pen + x0 + x;
-                    if (mx < 0 || mx >= width) continue;
-                    uint8_t v = glyph[(size_t)y * gw + x];
-                    uint8_t& m = mask[(size_t)my * width + mx];
-                    if (v > m) m = v;
-                }
+        const Glyph& g = glyphOf(f, style, size, cps[i]);
+        for (int y = 0; y < g.h; ++y) {
+            int my = baseline + g.y0 + y;
+            if (my < 0 || my >= height) continue;
+            for (int x = 0; x < g.w; ++x) {
+                int mx = pen + g.x0 + x;
+                if (mx < 0 || mx >= width) continue;
+                uint8_t v = g.coverage[(size_t)y * g.w + x];
+                uint8_t& m = mask[(size_t)my * width + mx];
+                if (v > m) m = v;
             }
         }
-        pen += advance(f, sc, cps[i]);
+        pen += g.advance;
     }
     return true;
 }

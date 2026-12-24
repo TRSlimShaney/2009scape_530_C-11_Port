@@ -23,6 +23,7 @@
 #include "rt4/ThreadUtils.h"
 #include "rt4/Timer.h"
 #include "rt4/TracingException.h"
+#include "rt4/gen/Icon.h"
 #include "rt4/gen/JavaExternals.h"
 
 namespace rt4 {
@@ -569,7 +570,7 @@ void GameShell::startApplication(jint cacheId, jvm::String cacheSubDir) {
         frame->setVisible(true);
         // frame.setBackground(Color.black): the window starts black
         frame->toFront();
-        // frame.setIconImage(saradomin.png): TODO(port) window icon
+        frame->setIconImage(ICON, ICON_WIDTH, ICON_HEIGHT);  // saradomin.png
         Ref<jext::java_awt_Insets> insets = frame->getInsets();
         frame->setSize(insets->left + frameWidth + insets->right, insets->top + frameHeight + insets->bottom);
         this->configureTargetFPS();

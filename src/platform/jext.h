@@ -122,9 +122,10 @@ public:
     jint charWidth(jint c) const;
     jint getAscent() const;
     jint getDescent() const;
-    jint getLeading() const { return 0; }
+    jint getLeading() const;
     jint getHeight() const { return getAscent() + getDescent() + getLeading(); }
     jint getMaxAscent() const { return getAscent(); }
+    jint getMaxDescent() const { return getDescent(); }
 private:
     jvm::Ref<java_awt_Font> font_;
 };
@@ -439,6 +440,8 @@ public:
     void setTitle(const jvm::String& title);
     void setResizable(jboolean resizable);
     void setUndecorated(jboolean undecorated);
+    // setIconImage for an opaque image of width x height pixels (0xRRGGBB)
+    void setIconImage(const jint* rgb, jint width, jint height);
 };
 
 class java_applet_Applet : public java_awt_Container {

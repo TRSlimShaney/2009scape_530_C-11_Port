@@ -139,7 +139,7 @@ public:
     static void unload();  // client!rj.f (B)V
     static void audioLoop();  // client!id.b (I)V
     static void writeUid(jvm::Ref<Buffer> buffer);  // client!la.a (Lclient!wa;Z)V
-    virtual void saveScreenshot(jvm::String filename, jvm::JArray<jvm::String> subfolders);
+    // Not ported: saveScreenshot. Only the plugin API calls it, and the port has no plugins.
     static void reloadResourcesOnDisplayModeChange();  // client!lb.a (Z)V
     static void resetGameSessionState();  // client!tk.a (Z)V
     static void reinitAudio();  // client!rc.d (I)V
