@@ -1,0 +1,96 @@
+# RT4 client: C++11 port
+
+A native C++11 port of the [2009scape](https://2009scape.org) game client (revision 530). It is
+translated from the Java client in [`java_src/rt4-client-master`](java_src/rt4-client-master), a fork
+of [Pazaz/RT4-Client](https://github.com/Pazaz/RT4-Client). The goal is to match the Java client's
+behaviour exactly: same protocol, same cache format, same output in SD and HD.
+
+This is an unofficial fan project. It is not affiliated with or endorsed by Jagex Ltd. RuneScape and
+its assets belong to Jagex.
+
+## Status
+
+A work in progress. The client code is ported apart from a few leftover stubs. It is checked by
+running the same inputs through the Java client and comparing the results: cache and asset decoding,
+sound, interfaces, scenes in SD and HD, and the network protocol.
+
+- [PORTING_STATUS.md](PORTING_STATUS.md): progress per class, verification notes and known gaps
+- [PORTING_PLAN.md](PORTING_PLAN.md): the design and the translation rules
+
+The Java client's plugins are not supported.
+
+## Building
+
+Development is done on Windows. The build has paths for Linux and macOS, but they are not regularly
+tested.
+
+You need Python 3, and on Windows a POSIX shell such as Git Bash for the SDL2 download script. CMake,
+Ninja and the compiler (clang, through zig) are installed from PyPI into `.venv`, where the toolchain
+file looks for them.
+
+Windows, in Git Bash:
+
+```sh
+python -m venv .venv
+.venv/Scripts/python -m pip install cmake ninja ziglang
+sh tools/fetch-sdl2.sh
+export PATH="$PWD/.venv/Scripts:$PATH"
+cmake -S . -B build-rel -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/zig-toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build build-rel
+```
+
+On Linux and macOS, install SDL2 from your package manager instead of running `fetch-sdl2.sh`.
+
+## Running
+
+```sh
+build-rel/rt4
+```
+
+The client reads an optional `config.json` from the working directory. **Without one it connects to
+2009scape's test server**, `test.2009scape.org`. To use a server of your own:
+
+```json
+{"ip_management": "127.0.0.1", "server_port": 43593, "world": 1, "wl_port": 43600}
+```
+
+The client connects to port `server_port` + `world`. Java system properties are passed as
+`-Dkey=value`; for example, `-DclientHomeOverride=<dir>/` sets where the client keeps its cache and
+preferences.
+
+`tools/js5server.py` serves a local copy of a revision 530 cache, enough to reach the login screen
+offline:
+
+```sh
+python tools/js5server.py <cache dir>
+```
+
+## Tests
+
+```sh
+ctest --test-dir build-rel --output-on-failure
+```
+
+A fresh clone runs the tests that need no game data. The rest compare against the Java client using a
+revision 530 cache in `testdata/cache530` and golden files written by the scripts in
+`tools/java-oracle`. The cache is not included in this repository.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/rt4` | The game, one C++ class per Java class |
+| `src/jvm` | The parts of the Java runtime the game relies on |
+| `src/platform` | Window, input, audio, sockets and OpenGL, on SDL2 |
+| `java_src` | The original Java client |
+| `tools/java2cpp` | The Java to C++ translator |
+| `tools/java-oracle` | Runs the Java client to produce the golden files |
+| `tests` | Tests and the golden files that contain no game data |
+| `third_party` | zlib and stb_truetype |
+
+## License
+
+The port is a derivative of the Java client and is licensed under the same terms, the
+[GNU Affero General Public License v3](LICENSE). Third-party code keeps its own license: see
+`third_party/zlib/LICENSE` and the notice in `third_party/stb/stb_truetype.h`. The license covers the
+code only and grants no rights to Jagex's trademarks or game assets.

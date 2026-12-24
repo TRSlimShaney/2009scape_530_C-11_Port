@@ -12,7 +12,7 @@ import os
 import struct
 import sys
 
-sys.dont_write_bytecode = True  # tools/__pycache__ is checked in
+sys.dont_write_bytecode = True  # leave no tools/__pycache__ behind
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from js5server import Cache, decompress  # noqa: E402
 
