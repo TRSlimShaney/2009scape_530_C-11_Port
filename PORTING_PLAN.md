@@ -14,7 +14,7 @@ Target: a native C++11 client that matches the Java client's behaviour exactly: 
 | `client/src/main/kotlin` | 1 | small | `RoofVisibilityHandler.kt` (plugin API) |
 | `signlink` | 7 | ~900 | Platform glue: files, cursor, fullscreen, audio source, clock |
 | `deob-annotations` | 4 | 40 | `@OriginalMember`/`@Pc` annotations (no runtime role) |
-| `playground`, `plugin-playground` | 4 | ~850 | Not shipped; skip |
+| `playground`, `plugin-playground` | 4 | ~850 | Not shipped; skip (`plugin-playground` is not in this repository) |
 
 The largest files are `ScriptRunner` (5,976 lines), `SceneGraph` (5,530), `Rasteriser` (3,777), `Protocol` (3,610), `GlModel` (3,576), `SoftwareModel`, `RawModel`, `WorldMap`, `MiniMenu`, `client`, `LoginManager`, and `SoundPcmStream`.
 

@@ -82,7 +82,7 @@ revision 530 cache in `testdata/cache530` and golden files written by the script
 | `src/rt4` | The game, one C++ class per Java class |
 | `src/jvm` | The parts of the Java runtime the game relies on |
 | `src/platform` | Window, input, audio, sockets and OpenGL, on SDL2 |
-| `java_src` | The original Java client |
+| `java_src` | The original Java client, without its sample plugins (`plugin-playground`) |
 | `tools/java2cpp` | The Java to C++ translator |
 | `tools/java-oracle` | Runs the Java client to produce the golden files |
 | `tests` | Tests and the golden files that contain no game data |
