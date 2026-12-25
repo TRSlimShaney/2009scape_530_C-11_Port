@@ -197,11 +197,12 @@ void GlTile::renderTiles(jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > 
         }
     } else {
         for (f = 0; f < this->faceCount; f++) {
-            tile = tiles[this->facePlane[f]][this->faceTileX[f]][this->faceTileY[f]];
+            jvm::Borrowed<Tile> tile = tiles[this->facePlane[f]][this->faceTileX[f]][this->faceTileY[f]];
             if (tile != nullptr && tile->visible) {
-                vertexIndices = this->faceVertexIndices[f];
+                jvm::Borrowed<Buffer> targetBuffer;
+                const jvm::JArray<jint>& vertexIndices = this->faceVertexIndices[f];
                 if (this->blend) {
-                    blendIndices = this->faceBlendIndices[f];
+                    const jvm::JArray<jint>& blendIndices = this->faceBlendIndices[f];
                     if (blendIndices != nullptr) {
                         for (j = 0; j < blendIndices.length(); j++) {
                             GlTile::blendIndexBuffer->ip4(blendIndices[j]);

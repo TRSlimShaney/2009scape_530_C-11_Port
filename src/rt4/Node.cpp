@@ -26,11 +26,12 @@ jboolean Node::isLinked() {
 void Node::unlink() {
     if (this->previousNode != nullptr) {
         // previousNode->nextNode is what keeps this node alive: hold it until we are done
-        Ref<Node> self(this);
-        this->previousNode->nextNode = this->nextNode;
-        this->nextNode->previousNode = this->previousNode;
+        Ref<Node> self;
+        Node* previous = this->previousNode;
+        self.swap(previous->nextNode);
+        previous->nextNode.swap(this->nextNode);
+        previous->nextNode->previousNode = previous;
         this->previousNode = nullptr;
-        this->nextNode = nullptr;
     }
 }
 

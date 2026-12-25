@@ -58,6 +58,32 @@ private:
     T* p_;
 };
 
+// A Ref that does not own: it costs no reference counting, which is atomic and shows in the renderer's
+// loops over the scene, and still throws NullPointerException on null. Only for objects that something
+// else keeps alive for as long as it is used.
+template <typename T>
+class Borrowed {
+public:
+    constexpr Borrowed() : p_(0) {}
+    constexpr Borrowed(std::nullptr_t) : p_(0) {}
+    Borrowed(const Ref<T>& r) : p_(r.get()) {}
+    explicit Borrowed(T* p) : p_(p) {}
+
+    T* get() const { return p_; }
+    T* operator->() const {
+#ifdef RT4_CHECKED
+        if (!p_) throwNullPointer();
+#endif
+        return p_;
+    }
+    template <typename U> operator Ref<U>() const { return Ref<U>(p_); }
+    bool operator==(std::nullptr_t) const { return p_ == 0; }
+    bool operator!=(std::nullptr_t) const { return p_ != 0; }
+
+private:
+    T* p_;
+};
+
 // Java has no stack objects: everything is `new`. jnew<T>(...) returns a Ref.
 template <typename T, typename... Args>
 Ref<T> jnew(Args&&... args) { return Ref<T>(new T(std::forward<Args>(args)...)); }

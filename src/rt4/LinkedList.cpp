@@ -56,10 +56,13 @@ void LinkedList::addTail(jvm::Ref<Node> node) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
-    node->nextNode = this->sentinel;
-    node->previousNode = this->sentinel->previousNode;
-    node->previousNode->nextNode = node;
-    node->nextNode->previousNode = node.get();
+    // as Java's four assignments, but handing the references over instead of counting copies
+    Node* added = node.get();
+    Node* last = this->sentinel->previousNode;
+    node.swap(last->nextNode);  // node is now the sentinel
+    added->nextNode.swap(node);
+    added->previousNode = last;
+    this->sentinel->previousNode = added;
 }
 
 // client!ih.a (ILclient!ab;)V

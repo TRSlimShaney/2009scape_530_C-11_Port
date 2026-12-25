@@ -162,6 +162,7 @@ public:
     static jboolean isAreaVisible(jint level, jint xMin, jint xMax, jint yMin, jint yMax, jint height);  // client!fm.a (IIIIII)Z
     static void setWallDecor(jint level, jint x, jint y, jint orientation, jvm::Ref<Entity> primary, jvm::Ref<Entity> secondary, jint flags, jint zFine, jint xOffset, jint yOffset, jlong key);  // client!hc.a (IIIILclient!th;Lclient!th;IIIIJ)V
     static jvm::Ref<ObjStackEntity> removeObjStack(jint level, jint x, jint y);  // client!pb.b (III)Lclient!jj;
+    static jboolean hasEntities(jvm::Borrowed<Tile> tile);
     static void renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior);  // client!ub.a (Lclient!bj;Z)V
     static jboolean isTileVisible(jint level, jint x, jint y, jint height);  // client!wh.a (IIII)Z
     static jboolean isWallVisible(jint level, jint x, jint y, jint wallFlags);  // client!vd.b (IIII)Z

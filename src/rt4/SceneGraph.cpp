@@ -347,7 +347,7 @@ void SceneGraph::unload() {
 // client!um.c (III)Z
 jboolean SceneGraph::isOccluded(jint x, jint z, jint y) {
     for (jint i = 0; i < SceneGraph::activeOccluderCount; i++) {
-        jvm::Ref<Occluder> occluder = SceneGraph::activeOccluders[i];
+        jvm::Borrowed<Occluder> occluder = SceneGraph::activeOccluders[i];
         jint delta = 0;
         jint boundMin1 = 0;
         jint boundMax1 = 0;
@@ -1611,22 +1611,33 @@ jvm::Ref<ObjStackEntity> SceneGraph::removeObjStack(jint level, jint x, jint y) 
     }
 }
 
+// The water of the last underwater tile, if renderTile did not set it up (not in Java)
+static jboolean skippedWater = false;
+static jint skippedWaterData = 0;
+
+// Whether renderTile has anything to draw on a tile besides the ground (not in Java)
+jboolean SceneGraph::hasEntities(jvm::Borrowed<Tile> tile) {
+    return tile->sceneryLen > 0 || tile->wall != nullptr || tile->wallDecor != nullptr || tile->groundDecor != nullptr || tile->objStack != nullptr || tile->linkedTile != nullptr;
+}
+
 // client!ub.a (Lclient!bj;Z)V
 void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
     SceneGraph::tileQueue->addTail(startTile);
+    // SceneGraph::tiles owns every tile below, and nothing changes it while the scene is drawn
+    jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles;
     while (true) {
-        jvm::Ref<Tile> tile;
+        jvm::Ref<Node> queued;
+        jvm::Borrowed<Tile> tile;
         jint tileX = 0;
         jint tileY = 0;
         jint drawLevel = 0;
         jint level = 0;
-        jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles;
         jint i = 0;
         jint bestIndex = 0;
         jint flags = 0;
         jint distY = 0;
         jint distMax = 0;
-        jvm::Ref<Tile> adjacentTile;
+        jvm::Borrowed<Tile> adjacentTile;
         jint k = 0;
         do {
             do {
@@ -1642,10 +1653,11 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                     jvm::Ref<Wall> var22;
                                     jboolean var24 = false;
                                     jvm::Ref<Scenery> var25;
-                                    jvm::Ref<Tile> var32;
+                                    jvm::Borrowed<Tile> var32;
                                     while (true) {
                                         do {
-                                            tile = jvm::jcast<Tile>(SceneGraph::tileQueue->removeHead());
+                                            queued = SceneGraph::tileQueue->removeHead();
+                                            tile = jvm::Borrowed<Tile>(static_cast<Tile*>(queued.get()));  // the queue only holds tiles
                                             if (tile == nullptr) {
                                                 return;
                                             }
@@ -1654,24 +1666,34 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         tileY = tile->y;
                                         drawLevel = tile->drawLevel;
                                         level = tile->level;
-                                        levelTiles = SceneGraph::tiles[drawLevel];
+                                        if (levelTiles != SceneGraph::tiles[drawLevel]) {
+                                            levelTiles = SceneGraph::tiles[drawLevel];
+                                        }
                                         jfloat depthLayer = 0.0f;
                                         if (GlRenderer::enabled) {
                                             if (SceneGraph::underwaterTileHeights == SceneGraph::tileHeights) {
                                                 var9 = SceneGraph::tileWaterData[tileX][tileY];
-                                                var10 = var9 & 0xFFFFFF;
-                                                if (var10 != SceneGraph::lastUnderwaterColor) {
-                                                    SceneGraph::lastUnderwaterColor = var10;
-                                                    WaterMaterialRenderer::setUnderwaterColor(var10);
-                                                    FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
+                                                // Java sets up the water for every tile. Most have nothing under it to
+                                                // draw, and skipping those halves the GL calls of a frame (70000 to 35000).
+                                                if (!SceneGraph::hasEntities(tile)) {
+                                                    skippedWater = true;
+                                                    skippedWaterData = var9;
+                                                } else {
+                                                    skippedWater = false;
+                                                    var10 = var9 & 0xFFFFFF;
+                                                    if (var10 != SceneGraph::lastUnderwaterColor) {
+                                                        SceneGraph::lastUnderwaterColor = var10;
+                                                        WaterMaterialRenderer::setUnderwaterColor(var10);
+                                                        FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
+                                                    }
+                                                    i = (jvm::iushr(var9, 24)) << 3;
+                                                    if (i != SceneGraph::lastUnderwaterFogRange) {
+                                                        SceneGraph::lastUnderwaterFogRange = i;
+                                                        MaterialManager::setUnderwaterFogRange(i);
+                                                    }
+                                                    bestIndex = (SceneGraph::surfaceTileHeights[0][tileX][tileY] + SceneGraph::surfaceTileHeights[0][tileX + 1][tileY] + SceneGraph::surfaceTileHeights[0][tileX][tileY + 1] + SceneGraph::surfaceTileHeights[0][tileX + 1][tileY + 1]) >> 2;
+                                                    MaterialManager::setMaterial(-bestIndex, 3);
                                                 }
-                                                i = (jvm::iushr(var9, 24)) << 3;
-                                                if (i != SceneGraph::lastUnderwaterFogRange) {
-                                                    SceneGraph::lastUnderwaterFogRange = i;
-                                                    MaterialManager::setUnderwaterFogRange(i);
-                                                }
-                                                bestIndex = (SceneGraph::surfaceTileHeights[0][tileX][tileY] + SceneGraph::surfaceTileHeights[0][tileX + 1][tileY] + SceneGraph::surfaceTileHeights[0][tileX][tileY + 1] + SceneGraph::surfaceTileHeights[0][tileX + 1][tileY + 1]) >> 2;
-                                                MaterialManager::setMaterial(-bestIndex, 3);
                                                 depthLayer = 201.5f;
                                                 GlRenderer::setDepthLayer(depthLayer);
                                             } else {
@@ -2053,7 +2075,7 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                             i = -50;
                                             bestIndex = -1;
                                             for (k = 0; k < var10; k++) {
-                                                jvm::Ref<Scenery> candidate = SceneGraph::sceneryBuffer[k];
+                                                jvm::Borrowed<Scenery> candidate = SceneGraph::sceneryBuffer[k];
                                                 if (candidate->drawCycle != SceneGraph::drawCycle) {
                                                     if (candidate->drawPriority > i) {
                                                         i = candidate->drawPriority;
@@ -2100,7 +2122,7 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                             }
                                             for (flags = selected->xMin; flags <= selected->xMax; flags++) {
                                                 for (distY = selected->yMin; distY <= selected->yMax; distY++) {
-                                                    jvm::Ref<Tile> neighborTile = levelTiles[flags][distY];
+                                                    jvm::Borrowed<Tile> neighborTile = levelTiles[flags][distY];
                                                     if (neighborTile->sceneryDrawFlags != 0) {
                                                         SceneGraph::tileQueue->addTail(neighborTile);
                                                     } else if (((flags != tileX) || (distY != tileY)) && neighborTile->checkedBelowLevel) {
@@ -2208,7 +2230,7 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                 }
             }
         }
-        jvm::Ref<Tile> nextTile;
+        jvm::Borrowed<Tile> nextTile;
         if (drawLevel < SceneGraph::levels - 1) {
             nextTile = SceneGraph::tiles[drawLevel + 1][tileX][tileY];
             if (nextTile != nullptr && nextTile->checkedBelowLevel) {
@@ -2920,6 +2942,11 @@ void SceneGraph::setPlainTile(jint camX, jint camZ, jint camY, jint pitch, jint 
             MaterialManager::renderingUnderwater = false;
             MaterialManager::setMaterial(0, 0);
             FogManager::setFogColor(nullptr);
+            if (skippedWater) {  // leave the colour and range Java would, for water drawn above
+                WaterMaterialRenderer::setUnderwaterColor(skippedWaterData & 0xFFFFFF);
+                MaterialManager::setUnderwaterFogRange((jvm::iushr(skippedWaterData, 24)) << 3);
+                skippedWater = false;
+            }
             LightingManager::resetActiveLights();
         }
         SceneGraph::setUnderwater(false);
@@ -2941,8 +2968,9 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
     for (jint lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
         jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles = SceneGraph::tiles[lvl];
         for (x = LightingManager::visibleMinX; x < LightingManager::visibleMaxX; x++) {
+            const jvm::JArray<jvm::Ref<Tile> >& column = levelTiles[x];
             for (y = LightingManager::visibleMinY; y < LightingManager::visibleMaxY; y++) {
-                jvm::Ref<Tile> tile = levelTiles[x][y];
+                jvm::Borrowed<Tile> tile = column[y];
                 if (tile != nullptr) {
                     if (SceneGraph::visibleTiles[x + SceneGraph::visibility - SceneGraph::cameraTileX][y + SceneGraph::visibility - SceneGraph::cameraTileY] && ((occlusionData == nullptr) || (lvl < occlusionLevel) || (occlusionData[lvl][x][y] != occlusionFlag))) {
                         tile->visible = true;
@@ -3033,7 +3061,7 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
     }
     jint nearY = 0;
     jint farY = 0;
-    jvm::Ref<Tile> tile;
+    jvm::Borrowed<Tile> tile;
     jint lvl = 0;
     jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles;
     jint nearX = 0;
