@@ -1391,7 +1391,7 @@ void SceneGraph::addGroundDecorEntity(int y, int x, int level, int layer, int tr
     int id = (int)ushr64(key, 32) & 2147483647;
     Ref<LocType> type = LocTypeList::get(id);
     if (type->hasAreaSound()) {
-        AreaSoundManager::remove(x, type, y, level);
+        AreaSoundManager::remove(type, level, x, y);
     }
     int angle = ((int)key >> 20) & 0x3;
     if (key == INT64_C(0)) {
@@ -2422,7 +2422,7 @@ void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, 
         bitset |= INT32_MIN;
     }
     if (loc->hasAreaSound()) {
-        AreaSoundManager::add(y, loc, orientation, nullptr, x, plane, nullptr);
+        AreaSoundManager::add(loc, orientation, plane, x, y);
     }
     bool castsShadow = loc->castshadow & !highmem;
     bitset |= (int64_t)locIndex << 32;

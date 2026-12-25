@@ -21,7 +21,6 @@ class Js5NetQueue;
 class MidiPcmStream;
 class MixerPcmStream;
 class MouseWheel;
-class PcmResampler;
 class PrivilegedRequest;
 
 class client : public GameShell {
@@ -93,7 +92,6 @@ public:
     static Ref<Cache> masterCache;
     static Ref<MidiPcmStream> musicStream;
     static Ref<MixerPcmStream> soundStream;
-    static Ref<PcmResampler> resampler;
     static int js5PrevErrors;
     static jvm::String worldListHostname;
     static int worldListAlternatePort;
@@ -121,7 +119,8 @@ public:
     static Ref<Js5> createJs5(bool discardPacked, bool prefetchAll, bool discardUnpacked, int archive);
     static void unloadSoft();
     static void unload();
-    static void audioLoop();
+    static void ignoreAudioGap();  // a pause of the game isn't the audio device's fault
+    static void openAudio();
     static void writeUid(Ref<Buffer> buffer);
     // Not ported: saveScreenshot. Only the plugin API calls it, and the port has no plugins.
     static void reloadResourcesOnDisplayModeChange();

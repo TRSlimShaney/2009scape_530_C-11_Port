@@ -1,30 +1,52 @@
 #ifndef RT4_PCMSTREAM_H
 #define RT4_PCMSTREAM_H
 
-#include "jvm/jvm.h"
-#include "core/Node.h"
+#include <mutex>
+#include <vector>
+
+#include "audio/PcmSound.h"
+#include "core/Array.h"
 
 namespace rt4 {
 
-class Sound;
-
-class PcmStream : public Node {  // Java abstract class
+// Held by the audio thread while it mixes, and by the game while it changes something that is
+// being played. It is one lock for all streams, as they are parts of each other.
+class AudioLock {
 public:
-    int effectivePriority{};
-    Ref<Sound> sound;
-    Ref<PcmStream> nextPriorityStream;
-    std::atomic<bool> active{true};
+    AudioLock() : lock_(mutex()) {}
 
-    PcmStream();
-    virtual ~PcmStream();
+private:
+    static std::recursive_mutex& mutex() {
+        static std::recursive_mutex instance;
+        return instance;
+    }
+    std::lock_guard<std::recursive_mutex> lock_;
+};
 
-    virtual int getActiveChannelCount() = 0;
-    void readIfActive(Array<int> buffer, int offset, int length);
-    virtual Ref<PcmStream> firstSubStream() = 0;
-    virtual int getEffectiveVolume();
-    virtual void read(Array<int> buffer, int offset, int length) = 0;
-    virtual Ref<PcmStream> nextSubStream() = 0;
-    virtual void skip(int length) = 0;
+// Something that can be heard. A frame is one moment of the output: one number in mono, two (left
+// and right) in stereo.
+class PcmStream : public Object {
+public:
+    Ref<PcmSound> sound;    // what it plays, if that is a single sound
+    int priority = 0;       // 0 to 255
+    bool active = true;     // whether it is heard, or only goes on in silence
+    bool finished = false;  // it has nothing more to play
+
+    // How many of the voices that can be heard at once it takes itself, without its parts.
+    virtual int getActiveChannelCount() { return 0; }
+    virtual int getEffectiveVolume() { return 255; }  // 0 to 255
+    // Adds the streams this one is made of to the list.
+    virtual void listParts(std::vector<PcmStream*>& parts) {}
+
+    // Adds the next frames to those already in the buffer. The offset counts frames too.
+    virtual void read(const Array<int>& buffer, int offset, int frames) = 0;
+    // Goes on as if the next frames had been read.
+    virtual void skip(int frames) = 0;
+
+    void readIfActive(const Array<int>& buffer, int offset, int frames) {
+        if (active) read(buffer, offset, frames);
+        else skip(frames);
+    }
 };
 
 } // namespace rt4

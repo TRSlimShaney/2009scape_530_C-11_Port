@@ -1,31 +1,27 @@
 #ifndef RT4_AREASOUNDMANAGER_H
 #define RT4_AREASOUNDMANAGER_H
 
-#include "jvm/jvm.h"
+#include "core/Object.h"
 
 namespace rt4 {
 
-class AreaSound;
-template <typename T> class HashTable;
-template <typename T> class LinkedList;
 class LocType;
 class Npc;
 class Player;
 
+// The sounds that locs, NPCs and players make all the time, louder the closer they are.
 class AreaSoundManager {
 public:
-    static Ref<HashTable<AreaSound>> playerSounds;
-    static Ref<LinkedList<AreaSound>> locSounds;
-    static Ref<LinkedList<AreaSound>> npcSounds;
+    static void add(const Ref<LocType>& loc, int rotation, int level, int x, int y);
+    static void add(const Ref<Npc>& npc, int level);
+    static void addOrUpdate(const Ref<Player>& player, int level);
+    static void remove(const Ref<LocType>& loc, int level, int x, int y);
+    static void remove(const Ref<Npc>& npc);
+    static void remove(const Ref<Player>& player);
+    static void clear(bool npcsAndPlayers);
 
-    static void remove(Ref<Player> player);
-    static void add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, int x, int level, Ref<Player> player);
-    static void remove(Ref<Npc> npc);
-    static void redraw(int loops, int x, int y, int level);
-    static void updateMulti();
-    static void remove(int x, Ref<LocType> locType, int y, int level);
-    static void clear(bool pathingEntities);
-    static void redraw(int x, Ref<AreaSound> areaSound, int level, int loops, int y);
+    static void updateMulti();  // after a variable has changed that decides what locs and NPCs look like
+    static void update(int cycles, int xFine, int yFine, int level);  // for this place of the listener
 };
 
 } // namespace rt4

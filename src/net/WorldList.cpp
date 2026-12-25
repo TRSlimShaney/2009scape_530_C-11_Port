@@ -1,6 +1,5 @@
 #include "net/WorldList.h"
 
-#include "audio/AudioChannel.h"
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/AbstractWorld.h"
@@ -74,19 +73,9 @@ int WorldList::fetch() {
             Protocol::outboundBuffer->p1(255);
             Protocol::outboundBuffer->p4(available);
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             response = Protocol::socket->read();
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             if (response != 0) {
                 return WorldList::close(response);
             }

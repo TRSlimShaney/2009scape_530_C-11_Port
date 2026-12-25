@@ -15,12 +15,12 @@
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
 #include "audio/AudioChannel.h"
+#include "config/GlobalConfig.h"
 #include "core/Text.h"
 #include "audio/MidiInstrument.h"
 #include "audio/MidiPcmStream.h"
 #include "audio/Song.h"
 #include "audio/SoundBank.h"
-#include "audio/MidiTrackState.h"
 #include "audio/PcmSound.h"
 #include "audio/SynthSound.h"
 #include "audio/VorbisSound.h"
@@ -52,36 +52,36 @@ uint64_t fnv(uint64_t h, int v) {
 
 std::string hashed(uint64_t h, int n) { return "#" + std::to_string(n) + ":" + std::to_string((long long)(int64_t)h); }
 
-std::string bytes(const Array<int8_t>& a) {
-    if (a == nullptr) return "null";
+// A null array of the Java client is an empty curve here.
+std::string bytes(const std::vector<int8_t>& a) {
+    if (a.empty()) return "null";
     uint64_t h = 0xcbf29ce484222325ULL;
-    for (int i = 0; i < a.length(); i++) h = fnv(h, a[i]);
-    return hashed(h, a.length());
+    for (int8_t v : a) h = fnv(h, v);
+    return hashed(h, (int)a.size());
 }
 
-std::string shorts(const Array<int16_t>& a) {
+// One value of every key, of so many bytes
+template <typename Get>
+std::string keys(const MidiInstrument& m, int size, Get get) {
     uint64_t h = 0xcbf29ce484222325ULL;
-    for (int i = 0; i < a.length(); i++) h = fnv(fnv(h, a[i] >> 8), a[i]);
-    return hashed(h, a.length());
+    for (const MidiInstrument::Key& key : m.keys) {
+        for (int shift = 8 * (size - 1); shift >= 0; shift -= 8) h = fnv(h, get(key) >> shift);
+    }
+    return hashed(h, 128);
 }
 
-std::string ints(const Array<int>& a) {
-    if (a == nullptr) return "null";
-    uint64_t h = 0xcbf29ce484222325ULL;
-    for (int i = 0; i < a.length(); i++) h = fnv(fnv(fnv(fnv(h, a[i] >> 24), a[i] >> 16), a[i] >> 8), a[i]);
-    return hashed(h, a.length());
-}
-
-std::string instrument(const Ref<MidiInstrument>& m) {
-    std::string b = "vm=" + std::to_string(m->volumeMultiplier) + " pan=" + bytes(m->notePan) + " excl=" + bytes(m->noteExclusiveGroup)
-        + " vol=" + bytes(m->noteVolume) + " pitch=" + shorts(m->notePitchOffset) + " lookup=" + ints(m->soundLookup) + " states=";
-    std::vector<MidiTrackState*> seen;
+std::string instrument(const MidiInstrument& m) {
+    typedef MidiInstrument::Key Key;
+    std::string b = "vm=" + std::to_string(m.volume) + " pan=" + keys(m, 1, [](const Key& k) { return (int)k.pan; })
+        + " excl=" + keys(m, 1, [](const Key& k) { return (int)k.exclusiveGroup; }) + " vol=" + keys(m, 1, [](const Key& k) { return (int)k.volume; })
+        + " pitch=" + keys(m, 2, [](const Key& k) { return (int)k.pitch; }) + " lookup=" + keys(m, 4, [](const Key& k) { return k.soundId; }) + " states=";
+    std::vector<const MidiEnvelope*> seen;
     std::string prev;
     int run = 0;
     for (int n = 0; n <= 128; n++) {
         std::string id;
         if (n < 128) {
-            MidiTrackState* st = m->trackStates[n].get();
+            const MidiEnvelope* st = m.keys[n].envelope;
             if (st == nullptr) id = "-";
             else {
                 size_t k = 0;
@@ -95,10 +95,10 @@ std::string instrument(const Ref<MidiInstrument>& m) {
         prev = id;
         run = 1;
     }
-    for (MidiTrackState* st : seen)
-        b += " {" + std::to_string(st->sustainRate) + "," + std::to_string(st->vibratoDepth) + "," + std::to_string(st->attackRate)
+    for (const MidiEnvelope* st : seen)
+        b += " {" + std::to_string(st->decayRate) + "," + std::to_string(st->vibratoDepth) + "," + std::to_string(st->attackRate)
             + "," + std::to_string(st->vibratoDelay) + "," + std::to_string(st->releaseRate) + "," + std::to_string(st->vibratoSpeed)
-            + "," + std::to_string(st->decayRate) + "," + bytes(st->attackEnvelope) + "," + bytes(st->releaseEnvelope) + "}";
+            + "," + std::to_string(st->decay) + "," + bytes(st->attack) + "," + bytes(st->release) + "}";
     return b;
 }
 
@@ -112,17 +112,15 @@ std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<J
         Ref<Song> song = Song::create(songs, group, 0);
         if (song == nullptr) return "null";
         Ref<MidiPcmStream> stream = makeRef<MidiPcmStream>();
-        stream->init();
         Ref<SoundBank> bank = makeRef<SoundBank>(synth, vorbis);
         int tries = 0;
-        while (!stream->isSongReady(song, instruments, bank)) {
+        while (!stream->loadInstruments(song, instruments, *bank)) {
             if (++tries > 100) return "notready";
         }
-        stream->releaseInstruments();
         stream->setVolume(255);
-        stream->playSong(false, song);
+        stream->playSong(song);
         Array<int> buf(256);
-        int chunks = AudioChannel::sampleRate / 256;
+        int chunks = GlobalConfig::AUDIO_SAMPLE_RATE / 256;
         for (int s = 0; s < seconds; s++) {
             uint64_t h = 0xcbf29ce484222325ULL;
             for (int c = 0; c < chunks; c++) {
@@ -171,7 +169,7 @@ int main(int argc, char** argv) {
                 std::string r;
                 try {
                     Ref<VorbisSound> v = VorbisSound::create(vorbis, g, f);
-                    r = v == nullptr ? "null" : pcm(v->toPcmSound(Array<int>()));
+                    r = v == nullptr ? "null" : pcm(v->toPcmSound());
                 } catch (const jvm::Throwable& t) {
                     r = threw(t);
                 }
@@ -189,7 +187,7 @@ int main(int argc, char** argv) {
                 std::string r;
                 try {
                     Ref<SynthSound> s = SynthSound::create(synth, g, f);
-                    r = s == nullptr ? "null" : pcm(s->toPcmSound()) + " startOffset=" + std::to_string(s->getStart());
+                    r = s == nullptr ? "null" : pcm(s->toPcmSound()) + " startOffset=" + std::to_string(s->takeDelay());
                 } catch (const jvm::Throwable& t) {
                     r = threw(t);
                 }
@@ -207,14 +205,14 @@ int main(int argc, char** argv) {
                 std::string r;
                 try {
                     Array<int8_t> data = instruments->fetchFile(g, f);
-                    r = data == nullptr ? "null" : instrument(makeRef<MidiInstrument>(data));
+                    r = data == nullptr ? "null" : instrument(MidiInstrument(data));
                 } catch (const jvm::Throwable& t) {
                     r = threw(t);
                 }
                 lines.push_back("instrument " + std::to_string(g) + "." + std::to_string(f) + " " + r);
             }
         }
-        AudioChannel::init(false);
+        AudioChannel::stereo = false;
         Ref<Js5> songs = js5(6);
         songs->fetchAll();
         int title = songs->getGroupId("scape main");

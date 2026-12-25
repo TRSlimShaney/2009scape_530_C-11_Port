@@ -1,383 +1,239 @@
 #include "audio/Song.h"
 
+#include <algorithm>
+#include <vector>
+
 #include "audio/MidiDecoder.h"
 #include "cache/Js5.h"
 #include "core/Buffer.h"
-#include "core/ByteArrayNode.h"
-#include "core/HashTable.h"
-#include "core/Node.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Song::Song(Ref<Buffer> in) {
-    in->offset = in->data.length() - 3;
-    int tracks = in->g1();
-    int division = in->g2();
-    int midiLen = tracks * 10 + 14;
-    in->offset = 0;
-    int tempoChanges = 0;
-    int controllerEvents = 0;
-    int noteOnEvents = 0;
-    int noteOffEvents = 0;
-    int pitchWheelEvents = 0;
-    int channelPressureEvents = 0;
-    int keyPressureEvents = 0;
-    int bankSelectEvents = 0;
-    int deltaTimePos = 0;
-    int status = 0;
-    int statusAndChannel = 0;
-    for (deltaTimePos = 0; deltaTimePos < tracks; deltaTimePos++) {
-        status = -1;
+namespace {
+
+// Events, as they are packed: the low four bits. For notes and controllers the four bits above tell
+// how the channel changes.
+enum Event { NOTE_ON, NOTE_OFF, CONTROLLER, PITCH_WHEEL, CHANNEL_PRESSURE, KEY_PRESSURE, PROGRAM, END_OF_TRACK, EVENTS, TEMPO = 23 };
+
+// The data bytes are kept apart by what they mean, in this order.
+enum Kind {
+    SWITCHES, KEY_PRESSURES, CHANNEL_PRESSURES, PITCH_WHEEL_HIGH, MODULATION_HIGH, VOLUME_HIGH, PAN_HIGH, KEYS, ON_VELOCITIES,
+    OTHER_CONTROLLERS, OFF_VELOCITIES, MODULATION_LOW, VOLUME_LOW, PAN_LOW, BANKS_AND_PROGRAMS, PITCH_WHEEL_LOW,
+    PARAMETER_HIGH, PARAMETER_LOW, REGISTERED_PARAMETER_HIGH, REGISTERED_PARAMETER_LOW, TEMPOS, KINDS
+};
+
+Kind kindOf(int controller) {
+    switch (controller) {
+    case 0:
+    case 32: return BANKS_AND_PROGRAMS;
+    case 1: return MODULATION_HIGH;
+    case 33: return MODULATION_LOW;
+    case 7: return VOLUME_HIGH;
+    case 39: return VOLUME_LOW;
+    case 10: return PAN_HIGH;
+    case 42: return PAN_LOW;
+    case 99: return PARAMETER_HIGH;
+    case 98: return PARAMETER_LOW;
+    case 101: return REGISTERED_PARAMETER_HIGH;
+    case 100: return REGISTERED_PARAMETER_LOW;
+    case 64:
+    case 65:
+    case 120:
+    case 121:
+    case 123: return SWITCHES;
+    default: return OTHER_CONTROLLERS;
+    }
+}
+
+class MidiWriter {
+public:
+    std::vector<int8_t> bytes;
+
+    void p1(int value) { bytes.push_back((int8_t)value); }
+    void p2(int value) {
+        p1(value >> 8);
+        p1(value);
+    }
+    void p4(int value) {
+        p2(value >> 16);
+        p2(value);
+    }
+    void pVarInt(int value) {
+        for (int shift = 28; shift > 0; shift -= 7) {
+            if (((uint32_t)value >> shift) != 0) p1(value >> shift | 0x80);
+        }
+        p1(value & 0x7F);
+    }
+    // Puts a number where four bytes were kept free.
+    void p4At(size_t position, int value) {
+        for (int i = 0; i < 4; i++) bytes[position + i] = (int8_t)(value >> (24 - 8 * i));
+    }
+};
+
+} // namespace
+
+Song::Song(Buffer& in) {
+    in.offset = in.data.length() - 3;
+    const int tracks = in.g1();
+    const int division = in.g2();
+
+    // The packed file starts with all the events, then come all the times, then the controllers' numbers.
+    in.offset = 0;
+    int counts[EVENTS] = {};
+    int tempos = 0, total = 0;
+    for (int track = 0; track < tracks; total++) {
+        const int event = in.g1();
+        if (event == TEMPO) {
+            tempos++;
+            continue;
+        }
+        const int type = event == END_OF_TRACK ? event : event & 0xF;
+        if (type > END_OF_TRACK || (type == END_OF_TRACK && event != END_OF_TRACK)) throw jvm::RuntimeException();
+        counts[type]++;
+        if (type == END_OF_TRACK) track++;
+    }
+    int eventPosition = 0;
+    const int timePosition = in.offset;
+    for (int i = 0; i < total; i++) in.gVarInt();
+    int controllerPosition = in.offset;
+
+    int sizes[KINDS] = {};
+    int controller = 0;
+    for (int i = 0; i < counts[CONTROLLER]; i++) {
+        controller = (controller + in.g1()) & 0x7F;
+        sizes[kindOf(controller)]++;
+    }
+    sizes[KEY_PRESSURES] = counts[KEY_PRESSURE];
+    sizes[CHANNEL_PRESSURES] = counts[CHANNEL_PRESSURE];
+    sizes[PITCH_WHEEL_HIGH] = sizes[PITCH_WHEEL_LOW] = counts[PITCH_WHEEL];
+    sizes[KEYS] = counts[NOTE_ON] + counts[NOTE_OFF] + counts[KEY_PRESSURE];
+    sizes[ON_VELOCITIES] = counts[NOTE_ON];
+    sizes[OFF_VELOCITIES] = counts[NOTE_OFF];
+    sizes[BANKS_AND_PROGRAMS] += counts[PROGRAM];
+    sizes[TEMPOS] = tempos * 3;
+    int positions[KINDS];
+    int position = in.offset;
+    for (int kind = 0; kind < KINDS; kind++) {
+        positions[kind] = position;
+        position += sizes[kind];
+    }
+    const auto next = [&](Kind kind) { return (int)in.data[positions[kind]++]; };
+
+    MidiWriter out;
+    out.p4(0x4D546864);  // "MThd"
+    out.p4(6);
+    out.p2(tracks > 1 ? 1 : 0);
+    out.p2(tracks);
+    out.p2(division);
+    in.offset = timePosition;
+    // Most values are packed as the difference to the last one of their kind.
+    int channel = 0, key = 0, onVelocity = 0, offVelocity = 0, pitchWheel = 0, channelPressure = 0, keyPressure = 0;
+    int values[128] = {};
+    controller = 0;
+    for (int track = 0; track < tracks; track++) {
+        out.p4(0x4D54726B);  // "MTrk"
+        out.p4(0);
+        const size_t start = out.bytes.size();
+        int previous = -1;
         while (true) {
-            statusAndChannel = in->g1();
-            if (statusAndChannel != status) {
-                midiLen++;
-            }
-            status = statusAndChannel & 0xF;
-            if (statusAndChannel == 7) {
+            out.pVarInt(in.gVarInt());
+            const int event = in.at(eventPosition++);
+            // An event of the same type and channel as the last one leaves out its status byte.
+            const bool withStatus = event != previous;
+            previous = event & 0xF;
+            const auto status = [&](int value) {
+                if (withStatus) out.p1(value);
+            };
+            if (event == END_OF_TRACK) {
+                status(0xFF);
+                out.p1(0x2F);
+                out.p1(0);
                 break;
             }
-            if (statusAndChannel == 23) {
-                tempoChanges++;
-            } else if (status == 0) {
-                noteOnEvents++;
-            } else if (status == 1) {
-                noteOffEvents++;
-            } else if (status == 2) {
-                controllerEvents++;
-            } else if (status == 3) {
-                pitchWheelEvents++;
-            } else if (status == 4) {
-                channelPressureEvents++;
-            } else if (status == 5) {
-                keyPressureEvents++;
-            } else if (status == 6) {
-                bankSelectEvents++;
-            } else {
-                throw jvm::RuntimeException();
+            if (event == TEMPO) {
+                status(0xFF);
+                out.p1(0x51);
+                out.p1(3);
+                for (int i = 0; i < 3; i++) out.p1(next(TEMPOS));
+                continue;
+            }
+            channel ^= event >> 4;
+            switch (event & 0xF) {
+            case NOTE_ON:
+                status(0x90 + channel);
+                out.p1((key += next(KEYS)) & 0x7F);
+                out.p1((onVelocity += next(ON_VELOCITIES)) & 0x7F);
+                break;
+            case NOTE_OFF:
+                status(0x80 + channel);
+                out.p1((key += next(KEYS)) & 0x7F);
+                out.p1((offVelocity += next(OFF_VELOCITIES)) & 0x7F);
+                break;
+            case CONTROLLER:
+                status(0xB0 + channel);
+                controller = (controller + in.at(controllerPosition++)) & 0x7F;
+                out.p1(controller);
+                out.p1((values[controller] += next(kindOf(controller))) & 0x7F);
+                break;
+            case PITCH_WHEEL:
+                status(0xE0 + channel);
+                pitchWheel += next(PITCH_WHEEL_LOW);
+                pitchWheel += next(PITCH_WHEEL_HIGH) * 128;
+                out.p1(pitchWheel & 0x7F);
+                out.p1((pitchWheel >> 7) & 0x7F);
+                break;
+            case CHANNEL_PRESSURE:
+                status(0xD0 + channel);
+                out.p1((channelPressure += next(CHANNEL_PRESSURES)) & 0x7F);
+                break;
+            case KEY_PRESSURE:
+                status(0xA0 + channel);
+                out.p1((key += next(KEYS)) & 0x7F);
+                out.p1((keyPressure += next(KEY_PRESSURES)) & 0x7F);
+                break;
+            case PROGRAM:
+                status(0xC0 + channel);
+                out.p1(next(BANKS_AND_PROGRAMS));
+                break;
             }
         }
+        out.p4At(start - 4, (int)(out.bytes.size() - start));
     }
-    midiLen += tempoChanges * 5;
-    midiLen += (noteOnEvents + noteOffEvents + controllerEvents + pitchWheelEvents + keyPressureEvents) * 2;
-    midiLen += channelPressureEvents + bankSelectEvents;
-    deltaTimePos = in->offset;
-    status = tracks + tempoChanges + controllerEvents + noteOnEvents + noteOffEvents + pitchWheelEvents + channelPressureEvents + keyPressureEvents + bankSelectEvents;
-    for (statusAndChannel = 0; statusAndChannel < status; statusAndChannel++) {
-        in->gVarInt();
-    }
-    midiLen += in->offset - deltaTimePos;
-    statusAndChannel = in->offset;
-    int modulationWheelMsbEvents = 0;
-    int modulationWheelLsbEvents = 0;
-    int channelVolumeMsbEvents = 0;
-    int channelVolumeLsbEvents = 0;
-    int panMsbEvents = 0;
-    int panLsbEvents = 0;
-    int nonRegisteredMsbEvents = 0;
-    int nonRegisteredLsbEvents = 0;
-    int registeredMsbEvents = 0;
-    int registeredLsbEvents = 0;
-    int otherKnownControllerEvents = 0;
-    int unknownControllerEvents = 0;
-    int controller = 0;
-    int i = 0;
-    for (i = 0; i < controllerEvents; i++) {
-        controller = (controller + in->g1()) & 0x7F;
-        if ((controller == 0) || (controller == 32)) {
-            bankSelectEvents++;
-        } else if (controller == 1) {
-            modulationWheelMsbEvents++;
-        } else if (controller == 33) {
-            modulationWheelLsbEvents++;
-        } else if (controller == 7) {
-            channelVolumeMsbEvents++;
-        } else if (controller == 39) {
-            channelVolumeLsbEvents++;
-        } else if (controller == 10) {
-            panMsbEvents++;
-        } else if (controller == 42) {
-            panLsbEvents++;
-        } else if (controller == 99) {
-            nonRegisteredMsbEvents++;
-        } else if (controller == 98) {
-            nonRegisteredLsbEvents++;
-        } else if (controller == 101) {
-            registeredMsbEvents++;
-        } else if (controller == 100) {
-            registeredLsbEvents++;
-        } else if ((controller == 64) || (controller == 65) || (controller == 120) || (controller == 121) || (controller == 123)) {
-            otherKnownControllerEvents++;
-        } else {
-            unknownControllerEvents++;
-        }
-    }
-    i = 0;
-    int otherKnownControllerPos = in->offset;
-    in->offset += otherKnownControllerEvents;
-    int keyPressurePos = in->offset;
-    in->offset += keyPressureEvents;
-    int channelPressurePos = in->offset;
-    in->offset += channelPressureEvents;
-    int pitchWheelMsbPos = in->offset;
-    in->offset += pitchWheelEvents;
-    int modulationWheelMsbPos = in->offset;
-    in->offset += modulationWheelMsbEvents;
-    int channelVolumeMsbPos = in->offset;
-    in->offset += channelVolumeMsbEvents;
-    int panMsbPos = in->offset;
-    in->offset += panMsbEvents;
-    int keyPos = in->offset;
-    in->offset += noteOnEvents + noteOffEvents + keyPressureEvents;
-    int onVelocityPos = in->offset;
-    in->offset += noteOnEvents;
-    int unknownControllerPos = in->offset;
-    in->offset += unknownControllerEvents;
-    int offVelocityPos = in->offset;
-    in->offset += noteOffEvents;
-    int modulationWheelLsbPos = in->offset;
-    in->offset += modulationWheelLsbEvents;
-    int channelVolumeLsbPos = in->offset;
-    in->offset += channelVolumeLsbEvents;
-    int panLsbPos = in->offset;
-    in->offset += panLsbEvents;
-    int bankSelectPos = in->offset;
-    in->offset += bankSelectEvents;
-    int pitchWheelLsbPos = in->offset;
-    in->offset += pitchWheelEvents;
-    int nonRegisteredMsbPos = in->offset;
-    in->offset += nonRegisteredMsbEvents;
-    int nonRegisteredLsbPos = in->offset;
-    in->offset += nonRegisteredLsbEvents;
-    int registeredMsbPos = in->offset;
-    in->offset += registeredMsbEvents;
-    int registeredLsbPos = in->offset;
-    in->offset += registeredLsbEvents;
-    int tempoPos = in->offset;
-    in->offset += tempoChanges * 3;
-    midiBytes = Array<int8_t>(midiLen);
-    Ref<Buffer> out = makeRef<Buffer>(midiBytes);
-    out->p4(1297377380);
-    out->p4(6);
-    out->p2(tracks > 1 ? 1 : 0);
-    out->p2(tracks);
-    out->p2(division);
-    in->offset = deltaTimePos;
-    int channel = 0;
-    int keyDelta = 0;
-    int onVelocityDelta = 0;
-    int offVelocityDelta = 0;
-    int pitchWheelDelta = 0;
-    int channelPressureDelta = 0;
-    int keyPressureDelta = 0;
-    Array<int> values = Array<int>(128);
-    controller = 0;
-    for (int t = 0; t < tracks; t++) {
-        {
-            out->p4(1297379947);
-            out->offset += 4;
-            int trackStart = out->offset;
-            int statusType = -1;
-            while (true) {
-                while (true) {
-                    int deltaTime = in->gVarInt();
-                    out->pVarInt(deltaTime);
-                    int eventByte = in->data[i++] & 0xFF;
-                    bool statusChanged = eventByte != statusType;
-                    statusType = eventByte & 0xF;
-                    if (eventByte == 7) {
-                        if (statusChanged) {
-                            out->p1(255);
-                        }
-                        out->p1(47);
-                        out->p1(0);
-                        out->psize4(out->offset - trackStart);
-                        goto track_continue1;
-                    }
-                    if (eventByte == 23) {
-                        if (statusChanged) {
-                            out->p1(255);
-                        }
-                        out->p1(81);
-                        out->p1(3);
-                        out->p1((int)in->data[tempoPos++]);
-                        out->p1((int)in->data[tempoPos++]);
-                        out->p1((int)in->data[tempoPos++]);
-                    } else {
-                        channel ^= eventByte >> 4;
-                        if (statusType == 0) {
-                            if (statusChanged) {
-                                out->p1(channel + 144);
-                            }
-                            keyDelta += in->data[keyPos++];
-                            onVelocityDelta += in->data[onVelocityPos++];
-                            out->p1(keyDelta & 0x7F);
-                            out->p1(onVelocityDelta & 0x7F);
-                        } else if (statusType == 1) {
-                            if (statusChanged) {
-                                out->p1(channel + 128);
-                            }
-                            keyDelta += in->data[keyPos++];
-                            offVelocityDelta += in->data[offVelocityPos++];
-                            out->p1(keyDelta & 0x7F);
-                            out->p1(offVelocityDelta & 0x7F);
-                        } else if (statusType == 2) {
-                            if (statusChanged) {
-                                out->p1(channel + 176);
-                            }
-                            controller = (controller + in->data[statusAndChannel++]) & 0x7F;
-                            out->p1(controller);
-                            int8_t valueDelta = 0;
-                            if ((controller == 0) || (controller == 32)) {
-                                valueDelta = in->data[bankSelectPos++];
-                            } else if (controller == 1) {
-                                valueDelta = in->data[modulationWheelMsbPos++];
-                            } else if (controller == 33) {
-                                valueDelta = in->data[modulationWheelLsbPos++];
-                            } else if (controller == 7) {
-                                valueDelta = in->data[channelVolumeMsbPos++];
-                            } else if (controller == 39) {
-                                valueDelta = in->data[channelVolumeLsbPos++];
-                            } else if (controller == 10) {
-                                valueDelta = in->data[panMsbPos++];
-                            } else if (controller == 42) {
-                                valueDelta = in->data[panLsbPos++];
-                            } else if (controller == 99) {
-                                valueDelta = in->data[nonRegisteredMsbPos++];
-                            } else if (controller == 98) {
-                                valueDelta = in->data[nonRegisteredLsbPos++];
-                            } else if (controller == 101) {
-                                valueDelta = in->data[registeredMsbPos++];
-                            } else if (controller == 100) {
-                                valueDelta = in->data[registeredLsbPos++];
-                            } else if ((controller == 64) || (controller == 65) || (controller == 120) || (controller == 121) || (controller == 123)) {
-                                valueDelta = in->data[otherKnownControllerPos++];
-                            } else {
-                                valueDelta = in->data[unknownControllerPos++];
-                            }
-                            int controllerValue = valueDelta + values[controller];
-                            values[controller] = controllerValue;
-                            out->p1(controllerValue & 0x7F);
-                        } else if (statusType == 3) {
-                            if (statusChanged) {
-                                out->p1(channel + 224);
-                            }
-                            pitchWheelDelta += in->data[pitchWheelLsbPos++];
-                            pitchWheelDelta += in->data[pitchWheelMsbPos++] << 7;
-                            out->p1(pitchWheelDelta & 0x7F);
-                            out->p1((pitchWheelDelta >> 7) & 0x7F);
-                        } else if (statusType == 4) {
-                            if (statusChanged) {
-                                out->p1(channel + 208);
-                            }
-                            channelPressureDelta += in->data[channelPressurePos++];
-                            out->p1(channelPressureDelta & 0x7F);
-                        } else if (statusType == 5) {
-                            if (statusChanged) {
-                                out->p1(channel + 160);
-                            }
-                            keyDelta += in->data[keyPos++];
-                            keyPressureDelta += in->data[keyPressurePos++];
-                            out->p1(keyDelta & 0x7F);
-                            out->p1(keyPressureDelta & 0x7F);
-                        } else if (statusType == 6) {
-                            if (statusChanged) {
-                                out->p1(channel + 192);
-                            }
-                            out->p1((int)in->data[bankSelectPos++]);
-                        } else {
-                            throw jvm::RuntimeException();
-                        }
-                    }
-                }
-            }
-        }
-        track_continue1:;
-    }
+    midiBytes = Array<int8_t>((int)out.bytes.size());
+    std::copy(out.bytes.begin(), out.bytes.end(), midiBytes.begin());
 }
 
-Song::~Song() = default;
-
-Ref<Song> Song::create(Ref<Js5> archive, int group, int file) {
-    Array<int8_t> bytes = archive->fetchFile(group, file);
-    return bytes == nullptr ? Ref<Song>() : makeRef<Song>(makeRef<Buffer>(bytes));
+Ref<Song> Song::create(const Ref<Js5>& archive, int group, int file) {
+    const Array<int8_t> bytes = archive->fetchFile(group, file);
+    if (bytes == nullptr) return nullptr;
+    Buffer packed(bytes);
+    return makeRef<Song>(packed);
 }
 
-void Song::releasePrograms() {
-    programs = nullptr;
-}
-
-void Song::createPrograms() {
-    if (this->programs != nullptr) {
-        return;
-    }
-    this->programs = makeRef<HashTable<ByteArrayNode>>(16);
-    Array<int> banks = Array<int>(16);
-    Array<int> programs = Array<int>(16);
+const std::map<int, std::array<bool, 128>>& Song::getPrograms() {
+    if (!programs_.empty()) return programs_;
+    int banks[16] = {}, programs[16] = {};
     banks[9] = programs[9] = 128;
-    Ref<MidiDecoder> song = makeRef<MidiDecoder>(midiBytes);
-    int trackCount = song->getTrackCount();
-    int track = 0;
-    for (track = 0; track < trackCount; track++) {
-        song->loadTrackPosition(track);
-        song->addDeltaTime(track);
-        song->saveTrackPosition(track);
-    }
-    do {
-        {
-            while (true) {
-                track = song->getNextTrack();
-                int time_ = song->times[track];
-                while (song->times[track] == time_) {
-                    song->loadTrackPosition(track);
-                    int event = song->getNextEvent(track);
-                    if (event == 1) {
-                        song->loadEndOfTrackPosition();
-                        song->saveTrackPosition(track);
-                        goto nextTrack_continue1;
-                    }
-                    int eventType = event & 0xF0;
-                    int controller = 0;
-                    int data1 = 0;
-                    int data2 = 0;
-                    if (eventType == 176) {
-                        controller = event & 0xF;
-                        data1 = (event >> 8) & 0x7F;
-                        data2 = (event >> 16) & 0x7F;
-                        if (data1 == 0) {
-                            banks[controller] = (banks[controller] & -2080769) + (data2 << 14);
-                        }
-                        if (data1 == 32) {
-                            banks[controller] = (banks[controller] & -16257) + (data2 << 7);
-                        }
-                    }
-                    if (eventType == 192) {
-                        controller = event & 0xF;
-                        data1 = (event >> 8) & 0x7F;
-                        programs[controller] = banks[controller] + data1;
-                    }
-                    if (eventType == 144) {
-                        controller = event & 0xF;
-                        data1 = (event >> 8) & 0x7F;
-                        data2 = (event >> 16) & 0x7F;
-                        if (data2 > 0) {
-                            int program = programs[controller];
-                            Ref<ByteArrayNode> node = this->programs->get((int64_t)program);
-                            if (node == nullptr) {
-                                node = makeRef<ByteArrayNode>(Array<int8_t>(128));
-                                this->programs->put(node, (int64_t)program);
-                            }
-                            node->value[data1] = (int8_t)1;
-                        }
-                    }
-                    song->addDeltaTime(track);
-                    song->saveTrackPosition(track);
-                }
+    MidiDecoder decoder;
+    decoder.open(midiBytes);
+    while (!decoder.allTracksEnded()) {
+        const int event = decoder.readEvent(decoder.getNextTrack());
+        const int channel = event & 0xF, first = (event >> 8) & 0x7F, second = (event >> 16) & 0x7F;
+        switch (event & 0xF0) {
+        case 0xB0:
+            if (first == 0) banks[channel] = (banks[channel] & ~0x1FC000) | second << 14;
+            if (first == 32) banks[channel] = (banks[channel] & ~0x3F80) | second << 7;
+            break;
+        case 0xC0: programs[channel] = banks[channel] + first; break;
+        case 0x90:
+            if (second > 0) {
+                const auto entry = programs_.emplace(programs[channel], std::array<bool, 128>()).first;
+                entry->second[first] = true;
             }
+            break;
         }
-        nextTrack_continue1:;
-    } while (!song->hasNextTrack());
+    }
+    return programs_;
 }
 
 } // namespace rt4

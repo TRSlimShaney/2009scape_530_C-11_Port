@@ -1,274 +1,176 @@
 #include "audio/SynthInstrument.h"
 
+#include <algorithm>
 #include <cmath>
 
-#include "audio/SynthEnvelope.h"
-#include "audio/SynthFilter.h"
-#include "config/GlobalConfig.h"
-#include "core/Arrays.h"
+#include "core/Arithmetic.h"
 #include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
+#include "core/Random.h"
 
 namespace rt4 {
 
-Array<int> SynthInstrument::samples;
-Array<int> SynthInstrument::oscillatorIntervalRanges = Array<int>(5);
-Array<int> SynthInstrument::oscillatorMinIntervals = Array<int>(5);
-Array<int> SynthInstrument::oscillatorTimes = Array<int>(5);
-Array<int> SynthInstrument::oscillatorStartSamples = Array<int>(5);
-Array<int> SynthInstrument::scaledOscillatorAmplitudes = Array<int>(5);
-Array<int> SynthInstrument::NOISE = Array<int>(32768);
-Array<int> SynthInstrument::SINE;
+namespace {
 
-SynthInstrument::SynthInstrument() {
-    harmonicVolume = Array<int>{0, 0, 0, 0, 0};
-    harmonicDelay = Array<int>{0, 0, 0, 0, 0};
-    harmonicSemitone = Array<int>{0, 0, 0, 0, 0};
-}
+const int PERIOD = 32768;  // of the waves
 
-SynthInstrument::~SynthInstrument() = default;
+struct Waves {
+    int sine[PERIOD];
+    int noise[PERIOD];
 
-int SynthInstrument::evaluateWaveform(int phase, int amplitude, int waveform) {
-    if (waveform == 1) {
-        return (phase & 0x7FFF) < 16384 ? amplitude : -amplitude;
-    } else if (waveform == 2) {
-        return (SINE[phase & 0x7FFF] * amplitude) >> 14;
-    } else if (waveform == 3) {
-        return (((phase & 0x7FFF) * amplitude) >> 14) - amplitude;
-    } else if (waveform == 4) {
-        return NOISE[(phase / 2607) & 0x7FFF] * amplitude;
-    } else {
-        return 0;
+    Waves() {
+        Random random(0);
+        for (int& value : noise) value = (random.nextInt() & 0x2) - 1;
+        for (int i = 0; i < PERIOD; i++) sine[i] = truncToInt(std::sin((double)i / 5215.1903) * 16384.0);
+    }
+};
+
+int waveAt(int form, int phase, int amplitude) {
+    static const Waves waves;
+    enum { SQUARE = 1, SINE, SAW, NOISE };
+    const int place = phase & (PERIOD - 1);
+    switch (form) {
+    case SQUARE: return place < PERIOD / 2 ? amplitude : -amplitude;
+    case SINE: return (waves.sine[place] * amplitude) >> 14;
+    case SAW: return ((place * amplitude) >> 14) - amplitude;
+    case NOISE: return waves.noise[(phase / 2607) & (PERIOD - 1)] * amplitude;
+    default: return 0;
     }
 }
 
-Array<int> SynthInstrument::getSamples(int sampleCount, int duration) {
-    fillSpan(samples, 0, sampleCount, 0);
-    if (duration < 10) {
-        return samples;
+// How far a wave moves with each sample: at the least, and what a full envelope adds to it.
+struct Step {
+    int least, range;
+
+    Step(const SynthEnvelope& envelope, double samplesPerMilli, double pitch = 1.0)
+        : least(truncToInt((double)envelope.low * 32.768 / samplesPerMilli)),
+          range(truncToInt((double)(envelope.high - envelope.low) * 32.768 * pitch / samplesPerMilli)) {}
+    int at(int level) const { return ((level * range) >> 16) + least; }
+};
+
+} // namespace
+
+void SynthInstrument::Modulation::decode(Buffer& data) {
+    present = data.g1() != 0;
+    if (!present) return;
+    data.offset--;
+    rate.decode(data);
+    depth.decode(data);
+}
+
+void SynthInstrument::Modulation::reset() {
+    rate.reset();
+    depth.reset();
+}
+
+SynthInstrument::SynthInstrument(Buffer& data) {
+    pitch_.decode(data);
+    volume_.decode(data);
+    vibrato_.decode(data);
+    tremolo_.decode(data);
+    gate_.decode(data);
+    while (harmonics_.size() < 10) {
+        const int volume = data.gsmarts();
+        if (volume == 0) break;
+        const int semitones = data.gsmart();
+        const int delay = data.gsmarts();
+        harmonics_.push_back(Harmonic{volume, semitones, delay});
     }
-    double sampleDuration = (double)sampleCount / ((double)duration + 0.0);
-    phaseEnvelope->reset();
-    amplitudeEnvelope->reset();
-    int phaseModRange = 0;
-    int phaseModMin = 0;
-    int phaseModPhase = 0;
-    if (phaseModulationEnvelope != nullptr) {
-        phaseModulationEnvelope->reset();
-        phaseModulationAmplitudeEnvelope->reset();
-        phaseModRange = truncToInt((double)(phaseModulationEnvelope->maxInterval - phaseModulationEnvelope->minInterval) * 32.768 / sampleDuration);
-        phaseModMin = truncToInt((double)phaseModulationEnvelope->minInterval * 32.768 / sampleDuration);
+    echoDelay_ = data.gsmarts();
+    echoVolume_ = data.gsmarts();
+    length = data.g2();
+    start = data.g2();
+    filter_.decode(data, filterEnvelope_);
+}
+
+std::vector<int> SynthInstrument::play(int sampleCount) {
+    std::vector<int> samples(sampleCount);
+    if (length < 10) return samples;
+    const double samplesPerMilli = (double)sampleCount / (double)length;
+    addTones(samples, samplesPerMilli);
+    if (gate_.present) applyGate(samples);
+    if (echoDelay_ > 0 && echoVolume_ > 0) {
+        const int delay = truncToInt((double)echoDelay_ * samplesPerMilli);
+        for (int i = delay; i < sampleCount; i++) samples[i] += samples[i - delay] * echoVolume_ / 100;
     }
-    int ampModRange = 0;
-    int ampModMin = 0;
-    int ampModPhase = 0;
-    if (amplitudeModulationEnvelope != nullptr) {
-        amplitudeModulationEnvelope->reset();
-        amplitudeModulationAmplitudeEnvelope->reset();
-        ampModRange = truncToInt((double)(amplitudeModulationEnvelope->maxInterval - amplitudeModulationEnvelope->minInterval) * 32.768 / sampleDuration);
-        ampModMin = truncToInt((double)amplitudeModulationEnvelope->minInterval * 32.768 / sampleDuration);
-    }
-    int i = 0;
-    for (i = 0; i < 5; i++) {
-        if (harmonicVolume[i] != 0) {
-            oscillatorTimes[i] = 0;
-            oscillatorStartSamples[i] = truncToInt((double)harmonicDelay[i] * sampleDuration);
-            scaledOscillatorAmplitudes[i] = (harmonicVolume[i] << 14) / 100;
-            oscillatorIntervalRanges[i] = truncToInt((double)(phaseEnvelope->maxInterval - phaseEnvelope->minInterval) * 32.768 * std::pow(1.0057929410678534, (double)harmonicSemitone[i]) / sampleDuration);
-            oscillatorMinIntervals[i] = truncToInt((double)phaseEnvelope->minInterval * 32.768 / sampleDuration);
-        }
-    }
-    int phaseLevel = 0;
-    int ampLevel = 0;
-    int modLevel = 0;
-    int modAmpLevel = 0;
-    for (i = 0; i < sampleCount; i++) {
-        phaseLevel = phaseEnvelope->nextLevel(sampleCount);
-        ampLevel = amplitudeEnvelope->nextLevel(sampleCount);
-        if (phaseModulationEnvelope != nullptr) {
-            modLevel = phaseModulationEnvelope->nextLevel(sampleCount);
-            modAmpLevel = phaseModulationAmplitudeEnvelope->nextLevel(sampleCount);
-            phaseLevel += evaluateWaveform(phaseModPhase, modAmpLevel, phaseModulationEnvelope->wavetable) >> 1;
-            phaseModPhase += ((modLevel * phaseModRange) >> 16) + phaseModMin;
-        }
-        if (amplitudeModulationEnvelope != nullptr) {
-            modLevel = amplitudeModulationEnvelope->nextLevel(sampleCount);
-            modAmpLevel = amplitudeModulationAmplitudeEnvelope->nextLevel(sampleCount);
-            ampLevel = (ampLevel * ((evaluateWaveform(ampModPhase, modAmpLevel, amplitudeModulationEnvelope->wavetable) >> 1) + 32768)) >> 15;
-            ampModPhase += ((modLevel * ampModRange) >> 16) + ampModMin;
-        }
-        for (modLevel = 0; modLevel < 5; modLevel++) {
-            if (harmonicVolume[modLevel] != 0) {
-                modAmpLevel = i + oscillatorStartSamples[modLevel];
-                if (modAmpLevel < sampleCount) {
-                    samples[modAmpLevel] += evaluateWaveform(oscillatorTimes[modLevel], (ampLevel * scaledOscillatorAmplitudes[modLevel]) >> 15, phaseEnvelope->wavetable);
-                    oscillatorTimes[modLevel] += ((phaseLevel * oscillatorIntervalRanges[modLevel]) >> 16) + oscillatorMinIntervals[modLevel];
-                }
-            }
-        }
-    }
-    int gateLevel = 0;
-    if (gateClosedPhaseEnvelope != nullptr) {
-        gateClosedPhaseEnvelope->reset();
-        gateOpenPhaseEnvelope->reset();
-        i = 0;
-        bool gateClosed = true;
-        for (modLevel = 0; modLevel < sampleCount; modLevel++) {
-            modAmpLevel = gateClosedPhaseEnvelope->nextLevel(sampleCount);
-            gateLevel = gateOpenPhaseEnvelope->nextLevel(sampleCount);
-            if (gateClosed) {
-                phaseLevel = gateClosedPhaseEnvelope->minInterval + (((gateClosedPhaseEnvelope->maxInterval - gateClosedPhaseEnvelope->minInterval) * modAmpLevel) >> 8);
-            } else {
-                phaseLevel = gateClosedPhaseEnvelope->minInterval + (((gateClosedPhaseEnvelope->maxInterval - gateClosedPhaseEnvelope->minInterval) * gateLevel) >> 8);
-            }
-            i += 256;
-            if (i >= phaseLevel) {
-                i = 0;
-                gateClosed = !gateClosed;
-            }
-            if (gateClosed) {
-                samples[modLevel] = 0;
-            }
-        }
-    }
-    if (reverbDelay > 0 && reverbVolume > 0) {
-        i = truncToInt((double)reverbDelay * sampleDuration);
-        for (phaseLevel = i; phaseLevel < sampleCount; phaseLevel++) {
-            samples[phaseLevel] += samples[phaseLevel - i] * reverbVolume / 100;
-        }
-    }
-    if ((filter->pairs[0] > 0) || (filter->pairs[1] > 0)) {
-        filterEnvelope->reset();
-        i = filterEnvelope->nextLevel(sampleCount + 1);
-        phaseLevel = filter->compute(0, (float)i / 65536.0f);
-        ampLevel = filter->compute(1, (float)i / 65536.0f);
-        if (sampleCount >= phaseLevel + ampLevel) {
-            modLevel = 0;
-            modAmpLevel = ampLevel;
-            if (ampLevel > sampleCount - phaseLevel) {
-                modAmpLevel = sampleCount - phaseLevel;
-            }
-            int j = 0;
-            while (modLevel < modAmpLevel) {
-                gateLevel = (int)(((int64_t)samples[modLevel + phaseLevel] * (int64_t)SynthFilter::inverseA0) >> 16);
-                for (j = 0; j < phaseLevel; j++) {
-                    gateLevel += (int)(((int64_t)samples[modLevel + phaseLevel - j - 1] * (int64_t)SynthFilter::coefficients[0][j]) >> 16);
-                }
-                for (j = 0; j < modLevel; j++) {
-                    gateLevel -= (int)(((int64_t)samples[modLevel - j - 1] * (int64_t)SynthFilter::coefficients[1][j]) >> 16);
-                }
-                samples[modLevel] = gateLevel;
-                i = filterEnvelope->nextLevel(sampleCount + 1);
-                modLevel++;
-            }
-            modAmpLevel = 128;
-            while (true) {
-                if (modAmpLevel > sampleCount - phaseLevel) {
-                    modAmpLevel = sampleCount - phaseLevel;
-                }
-                while (modLevel < modAmpLevel) {
-                    gateLevel = (int)(((int64_t)samples[modLevel + phaseLevel] * (int64_t)SynthFilter::inverseA0) >> 16);
-                    for (j = 0; j < phaseLevel; j++) {
-                        gateLevel += (int)(((int64_t)samples[modLevel + phaseLevel - j - 1] * (int64_t)SynthFilter::coefficients[0][j]) >> 16);
-                    }
-                    for (j = 0; j < ampLevel; j++) {
-                        gateLevel -= (int)(((int64_t)samples[modLevel - j - 1] * (int64_t)SynthFilter::coefficients[1][j]) >> 16);
-                    }
-                    samples[modLevel] = gateLevel;
-                    i = filterEnvelope->nextLevel(sampleCount + 1);
-                    modLevel++;
-                }
-                if (modLevel >= sampleCount - phaseLevel) {
-                    while (modLevel < sampleCount) {
-                        gateLevel = 0;
-                        for (j = modLevel + phaseLevel - sampleCount; j < phaseLevel; j++) {
-                            gateLevel += (int)(((int64_t)samples[modLevel + phaseLevel - j - 1] * (int64_t)SynthFilter::coefficients[0][j]) >> 16);
-                        }
-                        for (j = 0; j < ampLevel; j++) {
-                            gateLevel -= (int)(((int64_t)samples[modLevel - j - 1] * (int64_t)SynthFilter::coefficients[1][j]) >> 16);
-                        }
-                        samples[modLevel] = gateLevel;
-                        filterEnvelope->nextLevel(sampleCount + 1);
-                        modLevel++;
-                    }
-                    break;
-                }
-                phaseLevel = filter->compute(0, (float)i / 65536.0f);
-                ampLevel = filter->compute(1, (float)i / 65536.0f);
-                modAmpLevel += 128;
-            }
-        }
-    }
-    for (i = 0; i < sampleCount; i++) {
-        if (samples[i] < -32768) {
-            samples[i] = -32768;
-        }
-        if (samples[i] > 32767) {
-            samples[i] = 32767;
-        }
-    }
+    if (!filter_.isEmpty()) applyFilter(samples);
+    for (int& sample : samples) sample = std::max(-32768, std::min(sample, 32767));
     return samples;
 }
 
-void SynthInstrument::decode(Ref<Buffer> buffer) {
-    phaseEnvelope = makeRef<SynthEnvelope>();
-    phaseEnvelope->decode(buffer);
-    amplitudeEnvelope = makeRef<SynthEnvelope>();
-    amplitudeEnvelope->decode(buffer);
-    int check = buffer->g1();
-    if (check != 0) {
-        buffer->offset--;
-        phaseModulationEnvelope = makeRef<SynthEnvelope>();
-        phaseModulationEnvelope->decode(buffer);
-        phaseModulationAmplitudeEnvelope = makeRef<SynthEnvelope>();
-        phaseModulationAmplitudeEnvelope->decode(buffer);
+void SynthInstrument::addTones(std::vector<int>& samples, double samplesPerMilli) {
+    struct Oscillator {
+        int phase, delay, amplitude;
+        Step step;
+    };
+    std::vector<Oscillator> oscillators;
+    for (const Harmonic& harmonic : harmonics_) {
+        Step step(pitch_, samplesPerMilli, std::pow(1.0057929410678534, (double)harmonic.semitones));
+        oscillators.push_back(Oscillator{0, truncToInt((double)harmonic.delay * samplesPerMilli), (harmonic.volume << 14) / 100, step});
     }
-    check = buffer->g1();
-    if (check != 0) {
-        buffer->offset--;
-        amplitudeModulationEnvelope = makeRef<SynthEnvelope>();
-        amplitudeModulationEnvelope->decode(buffer);
-        amplitudeModulationAmplitudeEnvelope = makeRef<SynthEnvelope>();
-        amplitudeModulationAmplitudeEnvelope->decode(buffer);
-    }
-    check = buffer->g1();
-    if (check != 0) {
-        buffer->offset--;
-        gateClosedPhaseEnvelope = makeRef<SynthEnvelope>();
-        gateClosedPhaseEnvelope->decode(buffer);
-        gateOpenPhaseEnvelope = makeRef<SynthEnvelope>();
-        gateOpenPhaseEnvelope->decode(buffer);
-    }
-    for (int i = 0; i < 10; i++) {
-        int volume = buffer->gsmarts();
-        if (volume == 0) {
-            break;
+    const int count = (int)samples.size();
+    const Step vibratoStep(vibrato_.rate, samplesPerMilli), tremoloStep(tremolo_.rate, samplesPerMilli);
+    int vibratoPhase = 0, tremoloPhase = 0;
+    pitch_.reset();
+    volume_.reset();
+    vibrato_.reset();
+    tremolo_.reset();
+    for (int i = 0; i < count; i++) {
+        int pitch = pitch_.next(count);
+        int volume = volume_.next(count);
+        if (vibrato_.present) {
+            const int rate = vibrato_.rate.next(count), depth = vibrato_.depth.next(count);
+            pitch += waveAt(vibrato_.rate.form, vibratoPhase, depth) >> 1;
+            vibratoPhase += vibratoStep.at(rate);
         }
-        harmonicVolume[i] = volume;
-        harmonicSemitone[i] = buffer->gsmart();
-        harmonicDelay[i] = buffer->gsmarts();
+        if (tremolo_.present) {
+            const int rate = tremolo_.rate.next(count), depth = tremolo_.depth.next(count);
+            volume = (volume * ((waveAt(tremolo_.rate.form, tremoloPhase, depth) >> 1) + 32768)) >> 15;
+            tremoloPhase += tremoloStep.at(rate);
+        }
+        for (Oscillator& oscillator : oscillators) {
+            if (i + oscillator.delay >= count) continue;
+            samples[i + oscillator.delay] += waveAt(pitch_.form, oscillator.phase, (volume * oscillator.amplitude) >> 15);
+            oscillator.phase += oscillator.step.at(pitch);
+        }
     }
-    reverbDelay = buffer->gsmarts();
-    reverbVolume = buffer->gsmarts();
-    length = buffer->g2();
-    start = buffer->g2();
-    filter = makeRef<SynthFilter>();
-    filterEnvelope = makeRef<SynthEnvelope>();
-    filter->decode(buffer, filterEnvelope);
 }
 
-void SynthInstrument::clinit() {
-    samples = Array<int>(GlobalConfig::AUDIO_SAMPLE_RATE * 10);
-    {
-        Ref<Random> rand = makeRef<Random>((int64_t)INT64_C(0));
-        int i = 0;
-        for (i = 0; i < 32768; i++) {
-            SynthInstrument::NOISE[i] = (rand->nextInt() & 0x2) - 1;
+// Lets the sound through and holds it back in turns.
+void SynthInstrument::applyGate(std::vector<int>& samples) {
+    const int count = (int)samples.size();
+    const SynthEnvelope& range = gate_.rate;
+    gate_.reset();
+    bool closed = true;
+    int time = 0;
+    for (int& sample : samples) {
+        const int closedLevel = gate_.rate.next(count), openLevel = gate_.depth.next(count);
+        time += 256;
+        if (time >= range.low + (((range.high - range.low) * (closed ? closedLevel : openLevel)) >> 8)) {
+            time = 0;
+            closed = !closed;
         }
-        SINE = Array<int>(32768);
-        for (i = 0; i < 32768; i++) {
-            SINE[i] = truncToInt(std::sin((double)i / 5215.1903) * 16384.0);
-        }
+        if (closed) sample = 0;
+    }
+}
+
+void SynthInstrument::applyFilter(std::vector<int>& samples) {
+    const int BLOCK = 128;  // the filter changes this often
+    const int count = (int)samples.size();
+    filterEnvelope_.reset();
+    int level = filterEnvelope_.next(count + 1);
+    filter_.compute((float)level / 65536.0f);
+    // Each sample is made from the ones after it, not filtered yet, and the filtered ones before it.
+    const int ahead = filter_.count(0);
+    if (count < ahead + filter_.count(1)) return;
+    const auto product = [](int sample, int factor) { return (int)(((int64_t)sample * factor) >> 16); };
+    for (int i = 0; i < count; i++) {
+        // (the last samples keep the filter of the block before them)
+        if (i >= BLOCK && i % BLOCK == 0 && i < count - ahead) filter_.compute((float)level / 65536.0f);
+        int sum = i + ahead < count ? product(samples[i + ahead], filter_.gain()) : 0;
+        for (int j = std::max(0, i + ahead - count); j < ahead; j++) sum += product(samples[i + ahead - 1 - j], filter_.factor(0, j));
+        for (int j = 0; j < std::min(i, filter_.count(1)); j++) sum -= product(samples[i - 1 - j], filter_.factor(1, j));
+        samples[i] = sum;
+        level = filterEnvelope_.next(count + 1);
     }
 }
 

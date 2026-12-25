@@ -1,148 +1,96 @@
 #include "audio/MidiPlayer.h"
 
+#include <algorithm>
+
 #include "audio/MidiPcmStream.h"
 #include "audio/Song.h"
 #include "audio/SoundBank.h"
 #include "cache/Js5.h"
-#include "jvm/JavaExternals.h"
+#include "core/ErrorLog.h"
 
 namespace rt4 {
 
+MidiPlayer::State MidiPlayer::state = MidiPlayer::READY;
 bool MidiPlayer::jingle = false;
-Ref<SoundBank> MidiPlayer::soundBank;
-int MidiPlayer::state = 0;
-Ref<Js5> MidiPlayer::vorbisArchive;
-int MidiPlayer::volume;
-int MidiPlayer::songGroupId;
-int MidiPlayer::volumeFadeRate;
-bool MidiPlayer::songLoop;
-Ref<Js5> MidiPlayer::instrumentsArchive;
-Ref<Js5> MidiPlayer::synthArchive;
-Ref<Song> MidiPlayer::song;
-Ref<Js5> MidiPlayer::songArchive;
 Ref<MidiPcmStream> MidiPlayer::stream;
-int MidiPlayer::songFileId;
+Ref<Js5> MidiPlayer::instrumentArchive, MidiPlayer::vorbisArchive, MidiPlayer::synthArchive;
+Ref<SoundBank> MidiPlayer::sounds;
+Ref<Js5> MidiPlayer::songArchive;
+int MidiPlayer::songGroup;
+Ref<Song> MidiPlayer::song;
+int MidiPlayer::volume;
+int MidiPlayer::fadeStep;
 
-bool MidiPlayer::tryStartLoadedSong() {
-    try {
-        if (state == 2) {
-            if (song == nullptr) {
-                song = Song::create(songArchive, songGroupId, songFileId);
-                if (song == nullptr) {
-                    return false;
-                }
-            }
-            if (soundBank == nullptr) {
-                soundBank = makeRef<SoundBank>(synthArchive, vorbisArchive);
-            }
-            if (stream->isSongReady(song, instrumentsArchive, soundBank)) {
-                stream->releaseInstruments();
-                stream->setVolume(volume);
-                stream->playSong(songLoop, song);
-                state = 0;
-                song = nullptr;
-                soundBank = nullptr;
-                songArchive = nullptr;
-                return true;
-            }
-        }
-    } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
-        stream->reset();
-        songArchive = nullptr;
-        song = nullptr;
-        state = 0;
-        soundBank = nullptr;
-    }
-    return false;
+void MidiPlayer::init(const Ref<MidiPcmStream>& stream, const Ref<Js5>& instruments, const Ref<Js5>& vorbisSounds, const Ref<Js5>& synthSounds) {
+    MidiPlayer::stream = stream;
+    instrumentArchive = instruments;
+    vorbisArchive = vorbisSounds;
+    synthArchive = synthSounds;
 }
 
-void MidiPlayer::playFadeOut() {
-    volume = 0;
-    songFileId = -1;
-    state = 1;
-    volumeFadeRate = 2;
-    songLoop = false;
-    songArchive = nullptr;
-    songGroupId = -1;
-}
-
-void MidiPlayer::playFadeOut(int group, Ref<Js5> archive, int vol) {
+void MidiPlayer::change(const Ref<Js5>& archive, int group, int volume, int fadeStep) {
+    state = FADING;
     songArchive = archive;
-    songFileId = 0;
-    songGroupId = group;
-    songLoop = false;
-    state = 1;
-    volumeFadeRate = 2;
-    volume = vol;
+    songGroup = group;
+    MidiPlayer::volume = volume;
+    MidiPlayer::fadeStep = fadeStep;
 }
 
-bool MidiPlayer::init(Ref<MidiPcmStream> pcmStream, Ref<Js5> instruments, Ref<Js5> vorbis, Ref<Js5> synth) {
-    instrumentsArchive = instruments;
-    synthArchive = synth;
-    vorbisArchive = vorbis;
-    stream = pcmStream;
-    return true;
-}
-
-void MidiPlayer::loop() {
-    try {
-        if (state == 1) {
-            int volume = stream->getVolume();
-            if (volume > 0 && MidiPlayer::stream->isValid()) {
-                volume -= volumeFadeRate;
-                if (volume < 0) {
-                    volume = 0;
-                }
-                stream->setVolume(volume);
-                return;
-            }
-            stream->reset();
-            stream->clearInstruments();
-            song = nullptr;
-            soundBank = nullptr;
-            if (songArchive == nullptr) {
-                state = 0;
-            } else {
-                state = 2;
-            }
-        }
-    } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
-        stream->reset();
-        songArchive = nullptr;
-        song = nullptr;
-        state = 0;
-        soundBank = nullptr;
-    }
-}
-
-bool MidiPlayer::isPlaying() {
-    return (state != 0) || stream->isValid();
-}
-
-void MidiPlayer::playImmediate(Ref<Js5> archive, int group, int vol) {
-    songArchive = archive;
-    state = 1;
-    volume = vol;
-    songFileId = 0;
-    songGroupId = group;
-    songLoop = false;
-    volumeFadeRate = 10000;
-}
+void MidiPlayer::fadeOut() { change(nullptr, -1, 0, 2); }
+void MidiPlayer::fadeTo(const Ref<Js5>& archive, int group, int volume) { change(archive, group, volume, 2); }
+void MidiPlayer::cutTo(const Ref<Js5>& archive, int group, int volume) { change(archive, group, volume, 10000); }
 
 void MidiPlayer::stop() {
-    stream->reset();
-    state = 1;
+    stream->stop();
+    state = FADING;
     songArchive = nullptr;
 }
 
-void MidiPlayer::setVolume(int vol) {
-    if (state == 0) {
-        stream->setVolume(vol);
-    } else {
-        volume = vol;
+void MidiPlayer::setVolume(int volume) {
+    if (state == READY) stream->setVolume(volume);
+    else MidiPlayer::volume = volume;
+}
+
+bool MidiPlayer::isPlaying() { return state != READY || stream->isPlaying(); }
+
+void MidiPlayer::update() {
+    if (state != FADING) return;
+    const int volume = stream->getVolume();
+    if (volume > 0 && stream->isPlaying()) {
+        stream->setVolume(std::max(volume - fadeStep, 0));
+        return;
     }
+    stream->stop();
+    stream->clearInstruments();
+    song = nullptr;
+    sounds = nullptr;
+    state = songArchive == nullptr ? READY : LOADING;
+}
+
+bool MidiPlayer::startIfLoaded() {
+    if (state != LOADING) return false;
+    try {
+        if (song == nullptr) song = Song::create(songArchive, songGroup, 0);
+        if (song == nullptr) return false;
+        if (sounds == nullptr) sounds = makeRef<SoundBank>(synthArchive, vorbisArchive);
+        if (!stream->loadInstruments(song, instrumentArchive, *sounds)) return false;
+        stream->setVolume(volume);
+        stream->playSong(song);
+        finishLoading();
+        return true;
+    } catch (const std::exception& error) {
+        reportError(error);
+        stream->stop();
+        finishLoading();
+        return false;
+    }
+}
+
+void MidiPlayer::finishLoading() {
+    state = READY;
+    song = nullptr;
+    sounds = nullptr;
+    songArchive = nullptr;
 }
 
 } // namespace rt4

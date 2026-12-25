@@ -1,184 +1,100 @@
 #include "audio/MidiDecoder.h"
 
-#include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
+#include <algorithm>
 
 namespace rt4 {
 
-Array<int8_t> MidiDecoder::STATUS_LENGTHS = Array<int8_t>{
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1,
-    2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-MidiDecoder::MidiDecoder() {
-    buffer = makeRef<Buffer>(Array<int8_t>());
-}
-
-MidiDecoder::MidiDecoder(Array<int8_t> bytes) {
-    buffer = makeRef<Buffer>(Array<int8_t>());
-    init(bytes);
-}
-
-MidiDecoder::~MidiDecoder() = default;
-
-int64_t MidiDecoder::getTimeMillis(int time_) {
-    return startMillis + (int64_t)time_ * (int64_t)tempo;
-}
-
-bool MidiDecoder::hasNextTrack() {
-    int tracks = positions.length();
-    for (int i = 0; i < tracks; i++) {
-        if (positions[i] >= 0) {
-            return false;
-        }
+void MidiDecoder::open(const Array<int8_t>& file) {
+    const int TRACK_CHUNK = 0x4D54726B;  // "MTrk"
+    file_.data = file;
+    file_.offset = 10;
+    const size_t count = file_.g2();
+    division = file_.g2();
+    tempo_ = 500000;
+    tracks_.clear();
+    while (tracks_.size() < count) {
+        const int id = file_.g4();
+        const int length = file_.g4();
+        if (id == TRACK_CHUNK) tracks_.push_back(Track{file_.offset, 0, 0, 0});
+        file_.offset += length;
     }
-    return true;
+    rewind(0);
 }
 
-void MidiDecoder::setStartMillis(int64_t millis) {
-    startMillis = millis;
-    int tracks = positions.length();
-    for (int i = 0; i < tracks; i++) {
-        times[i] = 0;
-        statuses[i] = 0;
-        buffer->offset = startPositions[i];
-        addDeltaTime(i);
-        positions[i] = buffer->offset;
+void MidiDecoder::rewind(int64_t time) {
+    startTime_ = time;
+    for (Track& track : tracks_) {
+        file_.offset = track.start;
+        track.status = 0;
+        track.tick = file_.gVarInt();
+        track.position = file_.offset;
     }
 }
 
-bool MidiDecoder::isValid() {
-    return buffer->data != nullptr;
+int MidiDecoder::getNextTrack() const {
+    int next = -1;
+    for (size_t i = 0; i < tracks_.size(); i++) {
+        if (tracks_[i].position != ENDED && (next < 0 || tracks_[i].tick < tracks_[next].tick)) next = (int)i;
+    }
+    return next;
 }
 
-int MidiDecoder::getTrackCount() {
-    return positions.length();
+bool MidiDecoder::allTracksEnded() const {
+    return std::all_of(tracks_.begin(), tracks_.end(), [](const Track& track) { return track.position == ENDED; });
 }
 
-int MidiDecoder::getNextEvent(int track) {
-    return getNextEventInternal(track);
-}
-
-void MidiDecoder::loadTrackPosition(int track) {
-    buffer->offset = positions[track];
-}
-
-void MidiDecoder::addDeltaTime(int track) {
-    int deltaTime = buffer->gVarInt();
-    times[track] += deltaTime;
-}
-
-int MidiDecoder::getNextEvent(int track, int status) {
-    if (status != 255) {
-        int8_t len = STATUS_LENGTHS[status - 128];
-        int event = status;
-        if (len >= 1) {
-            event = status | (buffer->g1() << 8);
+int MidiDecoder::readEvent(int index) {
+    const int SYSTEM_EXCLUSIVE = 0xF0, ESCAPE = 0xF7;
+    Track& track = tracks_[index];
+    file_.offset = track.position;
+    if ((file_.at(file_.offset) & 0x80) != 0) track.status = file_.g1();
+    int event = 0;
+    if (track.status != SYSTEM_EXCLUSIVE && track.status != ESCAPE) {
+        event = readBody(track, track.status);
+    } else {
+        const int length = file_.gVarInt();
+        const int first = track.status == ESCAPE && length > 0 ? file_.at(file_.offset) : 0;
+        if ((first >= 0xF1 && first <= 0xF3) || first == 0xF6 || first == 0xF8 || (first >= 0xFA && first <= 0xFC) || first == 0xFE) {
+            file_.offset++;
+            track.status = first;
+            event = readBody(track, first);
+        } else {
+            file_.offset += length;
         }
-        if (len >= 2) {
-            event |= buffer->g1() << 16;
+    }
+    if (event == END_OF_TRACK) {
+        track.position = ENDED;
+    } else {
+        track.tick += file_.gVarInt();
+        track.position = file_.offset;
+    }
+    return event;
+}
+
+int MidiDecoder::readBody(Track& track, int status) {
+    if (status == 0xFF) {
+        // A meta event
+        const int type = file_.g1();
+        const int length = file_.gVarInt();
+        const int end = file_.offset + length;
+        int event = 3;
+        if (type == 0x2F) {
+            event = END_OF_TRACK;
+        } else if (type == 0x51) {
+            const int tempo = file_.g3();
+            startTime_ += (int64_t)track.tick * (tempo_ - tempo);
+            tempo_ = tempo;
+            event = 2;
         }
+        file_.offset = end;
         return event;
     }
-    int type = buffer->g1();
-    int skipBytes = buffer->gVarInt();
-    if (type == 47) {
-        buffer->offset += skipBytes;
-        return 1;
-    } else if (type == 81) {
-        int tempo = buffer->g3();
-        skipBytes -= 3;
-        int time_ = times[track];
-        startMillis += (int64_t)time_ * (int64_t)(this->tempo - tempo);
-        this->tempo = tempo;
-        buffer->offset += skipBytes;
-        return 2;
-    } else {
-        buffer->offset += skipBytes;
-        return 3;
-    }
-}
-
-int MidiDecoder::getNextEventInternal(int track) {
-    int8_t statusByte = buffer->data[buffer->offset];
-    int status = 0;
-    if (statusByte < 0) {
-        status = statusByte & 0xFF;
-        statuses[track] = status;
-        buffer->offset++;
-    } else {
-        status = statuses[track];
-    }
-    if (status != 240 && status != 247) {
-        return getNextEvent(track, status);
-    }
-    int len = buffer->gVarInt();
-    if (status == 247 && len > 0) {
-        int status2 = buffer->data[buffer->offset] & 0xFF;
-        if ((status2 >= 241 && status2 <= 243) || (status2 == 246) || (status2 == 248) || (status2 >= 250 && status2 <= 252) || (status2 == 254)) {
-            buffer->offset++;
-            statuses[track] = status2;
-            return getNextEvent(track, status2);
-        }
-    }
-    buffer->offset += len;
-    return 0;
-}
-
-void MidiDecoder::init(Array<int8_t> bytes) {
-    buffer->data = bytes;
-    buffer->offset = 10;
-    int tracks = buffer->g2();
-    division = buffer->g2();
-    tempo = 500000;
-    startPositions = Array<int>(tracks);
-    int i = 0;
-    while (i < tracks) {
-        int id = buffer->g4();
-        int len = buffer->g4();
-        if (id == 1297379947) {
-            startPositions[i] = buffer->offset;
-            i++;
-        }
-        buffer->offset += len;
-    }
-    startMillis = INT64_C(0);
-    positions = Array<int>(tracks);
-    for (i = 0; i < tracks; i++) {
-        positions[i] = startPositions[i];
-    }
-    times = Array<int>(tracks);
-    statuses = Array<int>(tracks);
-}
-
-void MidiDecoder::saveTrackPosition(int track) {
-    positions[track] = buffer->offset;
-}
-
-int MidiDecoder::getNextTrack() {
-    int tracks = positions.length();
-    int track = -1;
-    int minTime = 2147483647;
-    for (int i = 0; i < tracks; i++) {
-        if (positions[i] >= 0 && times[i] < minTime) {
-            track = i;
-            minTime = times[i];
-        }
-    }
-    return track;
-}
-
-void MidiDecoder::release() {
-    buffer->data = nullptr;
-    startPositions = nullptr;
-    positions = nullptr;
-    times = nullptr;
-    statuses = nullptr;
-}
-
-void MidiDecoder::loadEndOfTrackPosition() {
-    buffer->offset = -1;
+    const bool twoBytes = status < 0xC0 || (status >= 0xE0 && status < 0xF0) || status == 0xF2;
+    const bool oneByte = (status >= 0xC0 && status < 0xE0) || status == 0xF1 || status == 0xF3;
+    int event = status;
+    if (oneByte || twoBytes) event |= file_.g1() << 8;
+    if (twoBytes) event |= file_.g1() << 16;
+    return event;
 }
 
 } // namespace rt4

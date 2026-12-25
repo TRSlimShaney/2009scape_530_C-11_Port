@@ -261,7 +261,6 @@ bool MiniMap::renderMap(int plane) {
 }
 
 void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
-    client::audioLoop();
     if (GlRenderer::enabled) {
         GlRaster::setClip(x, y, x + component->width, y + component->height);
     } else {

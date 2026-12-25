@@ -1,10 +1,9 @@
 #include "audio/AreaSoundManager.h"
 
-#include "audio/AreaSound.h"
+#include <algorithm>
+#include <list>
+
 #include "audio/MixerPcmStream.h"
-#include "audio/PcmResampler.h"
-#include "audio/PcmSound.h"
-#include "audio/PcmStream.h"
 #include "audio/SoundPcmStream.h"
 #include "audio/SynthSound.h"
 #include "cache/Js5.h"
@@ -13,284 +12,234 @@
 #include "config/LocType.h"
 #include "config/NpcType.h"
 #include "config/Preferences.h"
-#include "core/HashTable.h"
-#include "core/Text.h"
-#include "core/LinkedList.h"
-#include "core/Node.h"
+#include "core/Arithmetic.h"
+#include "core/Random.h"
 #include "world/Npc.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<HashTable<AreaSound>> AreaSoundManager::playerSounds = makeRef<HashTable<AreaSound>>(16);
-Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds = makeRef<LinkedList<AreaSound>>();
-Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds = makeRef<LinkedList<AreaSound>>();
+namespace {
 
-void AreaSoundManager::remove(Ref<Player> player) {
-    Ref<AreaSound> areaSound = playerSounds->get(player->username.toBase37());
-    if (areaSound == nullptr) {
+// Removes a stream from what is heard.
+void stop(Ref<SoundPcmStream>& stream) {
+    if (stream != nullptr) client::soundStream->removeSubStream(stream);
+    stream = nullptr;
+}
+
+struct AreaSound {
+    // Where it comes from
+    int level = 0;
+    int minX = 0, minY = 0, maxX = 0, maxY = 0;  // fine
+    int radius = 0;                              // fine
+
+    int sound = 0;  // the one that is always heard; -1: none
+    Ref<SoundPcmStream> stream;
+
+    // Locs also have some that are heard from time to time, one of them at a time.
+    Array<int> extraSounds;
+    int minInterval = 0, maxInterval = 0;  // cycles
+    int cyclesToExtra = 0;
+    Ref<SoundPcmStream> extraStream;
+
+    void stopAll() {
+        stop(stream);
+        stop(extraStream);
+    }
+    void setSound(int id) {
+        if (id == sound) return;
+        sound = id;
+        stop(stream);
+    }
+    int nextInterval() const { return minInterval + truncToInt((double)(maxInterval - minInterval) * randomDouble()); }
+    void hear(int cycles, int xFine, int yFine, int atLevel);
+};
+
+struct LocSound : AreaSound {
+    Ref<LocType> loc;
+    bool isMulti = false;
+
+    // How it looks at the moment
+    void useType(const Ref<LocType>& type) {
+        setSound(type == nullptr ? -1 : type->bgsound);
+        extraSounds = type == nullptr ? nullptr : type->bgsounds;
+        radius = type == nullptr ? 0 : type->bgsoundrange * 128;
+        minInterval = type == nullptr ? 0 : type->bgsoundmin;
+        maxInterval = type == nullptr ? 0 : type->bgsoundmax;
+    }
+};
+
+template <typename Entity>
+struct EntitySound : AreaSound {
+    Ref<Entity> entity;
+    int gait = 0;  // as in gaitOf
+};
+
+struct NpcSound : EntitySound<Npc> {
+    bool isMulti = false;
+};
+
+typedef EntitySound<Player> PlayerSound;
+
+std::list<LocSound> locSounds;
+std::list<NpcSound> npcSounds;
+std::list<PlayerSound> playerSounds;
+
+Ref<SoundPcmStream> play(int id, int volume, int loops) {
+    const Ref<SynthSound> sound = SynthSound::create(client::js5Archive4, id, 0);
+    if (sound == nullptr) return nullptr;
+    const Ref<SoundPcmStream> stream = SoundPcmStream::create(sound->toPcmSound(), volume);
+    if (stream == nullptr) return nullptr;
+    stream->setLoops(loops);
+    client::soundStream->addSubStream(stream);
+    return stream;
+}
+
+void AreaSound::hear(int cycles, int xFine, int yFine, int atLevel) {
+    if (sound == -1 && extraSounds == nullptr) return;
+    int distance = std::max(0, std::max(xFine - maxX, minX - xFine)) + std::max(0, std::max(yFine - maxY, minY - yFine)) - 64;
+    if (radius == 0 || distance > radius || Preferences::ambientSoundsVolume == 0 || atLevel != level) {
+        stopAll();
         return;
     }
-    if (areaSound->primaryStream != nullptr) {
-        client::soundStream->removeSubStream(areaSound->primaryStream);
-        areaSound->primaryStream = nullptr;
-    }
-    areaSound->unlink();
-}
+    distance = std::max(distance, 0);
+    const int volume = (radius - distance) * Preferences::ambientSoundsVolume / radius;
+    if (stream != nullptr) stream->setVolume(volume);
+    else if (sound >= 0) stream = play(sound, volume, -1);
 
-void AreaSoundManager::add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, int x, int level, Ref<Player> player) {
-    Ref<AreaSound> sound = makeRef<AreaSound>();
-    sound->minYFine = y * 128;
-    sound->minXFine = x * 128;
-    sound->level = level;
-    if (loc != nullptr) {
-        sound->sounds = loc->bgsounds;
-        sound->radius = loc->bgsoundrange * 128;
-        sound->maxInterval = loc->bgsoundmax;
-        sound->locType = loc;
-        sound->sound = loc->bgsound;
-        sound->minInterval = loc->bgsoundmin;
-        int width = loc->width;
-        int length = loc->length;
-        if ((rotation == 1) || (rotation == 3)) {
-            width = loc->length;
-            length = loc->width;
-        }
-        sound->maxYFine = (length + y) * 128;
-        sound->maxXFine = (x + width) * 128;
-        if (loc->multiLocs != nullptr) {
-            sound->multiLocOrNpc = true;
-            sound->update();
-        }
-        if (sound->sounds != nullptr) {
-            sound->remainingLoops = sound->minInterval + truncToInt(randomDouble() * (double)(sound->maxInterval - sound->minInterval));
-        }
-        locSounds->addTail(sound);
-    } else if (npc != nullptr) {
-        sound->npc = npc;
-        Ref<NpcType> npcType = npc->type;
-        if (npcType->multiNpcs != nullptr) {
-            sound->multiLocOrNpc = true;
-            npcType = npcType->getMultiNpc();
-        }
-        if (npcType != nullptr) {
-            sound->maxYFine = (npcType->size + y) * 128;
-            sound->maxXFine = (npcType->size + x) * 128;
-            sound->sound = Npc::getSound(npc);
-            sound->radius = npcType->soundRadius * 128;
-        }
-        npcSounds->addTail(sound);
-    } else if (player != nullptr) {
-        sound->player = player;
-        sound->maxXFine = (player->getSize() + x) * 128;
-        sound->maxYFine = (player->getSize() + y) * 128;
-        sound->sound = Player::getSound(player);
-        sound->radius = player->soundRadius * 128;
-        playerSounds->put(sound, player->username.toBase37());
+    if (extraStream != nullptr) {
+        extraStream->setVolume(volume);
+        AudioLock lock;
+        if (extraStream->finished) extraStream = nullptr;
+    } else if (extraSounds != nullptr && (cyclesToExtra -= cycles) <= 0) {
+        extraStream = play(extraSounds[truncToInt((double)extraSounds.length() * randomDouble())], volume, 0);
+        if (extraStream != nullptr) cyclesToExtra = nextInterval();
     }
 }
 
-void AreaSoundManager::remove(Ref<Npc> npc) {
-    for (Ref<AreaSound> areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
-        if (npc == areaSound->npc) {
-            if (areaSound->primaryStream != nullptr) {
-                client::soundStream->removeSubStream(areaSound->primaryStream);
-                areaSound->primaryStream = nullptr;
-            }
-            areaSound->unlink();
-            return;
-        }
-    }
+int gaitOf(PathingEntity& entity) {
+    enum { STANDING, WALKING, RUNNING, SLOW };
+    const Ref<BasType> bas = entity.getBasType();
+    const int seq = entity.movementSeqId;
+    if (seq == bas->idleAnimationId) return STANDING;
+    if (seq == bas->runAnimationId || seq == bas->runFullTurnAnimationId || seq == bas->runCWTurnAnimationId || seq == bas->runCCWTurnAnimationId) return RUNNING;
+    if (seq == bas->slowWalkAnimationId || seq == bas->slowWalkFullTurnAnimationId || seq == bas->slowWalkCWTurnAnimationId || seq == bas->slowWalkCCWTurnAnimationId) return SLOW;
+    return WALKING;
 }
 
-void AreaSoundManager::redraw(int loops, int x, int y, int level) {
-    Ref<AreaSound> areaSound;
-    for (areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
-        redraw(x, areaSound, level, loops, y);
+// Follows the entity, and changes the sound with the way it walks.
+template <typename Entity>
+void follow(EntitySound<Entity>& sound) {
+    Entity& entity = *sound.entity;
+    const int gait = gaitOf(entity);
+    if (sound.gait != gait) sound.setSound(Entity::getSound(sound.entity));
+    sound.gait = gait;
+    sound.minX = entity.xFine;
+    sound.minY = entity.yFine;
+    sound.maxX = entity.xFine + entity.getSize() * 64;
+    sound.maxY = entity.yFine + entity.getSize() * 64;
+}
+
+template <typename Sound>
+void erase(std::list<Sound>& sounds, typename std::list<Sound>::iterator found) {
+    if (found == sounds.end()) return;
+    found->stopAll();
+    sounds.erase(found);
+}
+
+template <typename Sound>
+void eraseAll(std::list<Sound>& sounds) {
+    for (Sound& sound : sounds) sound.stopAll();
+    sounds.clear();
+}
+
+std::list<PlayerSound>::iterator find(const Ref<Player>& player) {
+    return std::find_if(playerSounds.begin(), playerSounds.end(), [&](const PlayerSound& sound) { return sound.entity->username == player->username; });
+}
+
+} // namespace
+
+void AreaSoundManager::add(const Ref<LocType>& loc, int rotation, int level, int x, int y) {
+    locSounds.emplace_back();
+    LocSound& sound = locSounds.back();
+    const bool turned = (rotation & 1) != 0;
+    sound.loc = loc;
+    sound.isMulti = loc->multiLocs != nullptr;
+    sound.level = level;
+    sound.minX = x * 128;
+    sound.minY = y * 128;
+    sound.maxX = (x + (turned ? loc->length : loc->width)) * 128;
+    sound.maxY = (y + (turned ? loc->width : loc->length)) * 128;
+    sound.useType(sound.isMulti ? loc->getMultiLoc() : loc);
+    if (sound.extraSounds != nullptr) sound.cyclesToExtra = sound.nextInterval();
+}
+
+void AreaSoundManager::add(const Ref<Npc>& npc, int level) {
+    npcSounds.emplace_back();
+    NpcSound& sound = npcSounds.back();
+    sound.entity = npc;
+    sound.level = level;
+    sound.isMulti = npc->type->multiNpcs != nullptr;
+    const Ref<NpcType> type = sound.isMulti ? npc->type->getMultiNpc() : npc->type;
+    if (type == nullptr) return;
+    sound.sound = Npc::getSound(npc);
+    sound.radius = type->soundRadius * 128;
+}
+
+void AreaSoundManager::addOrUpdate(const Ref<Player>& player, int level) {
+    auto found = find(player);
+    if (found == playerSounds.end()) {
+        found = playerSounds.emplace(playerSounds.end());
+        found->entity = player;
+        found->level = level;
     }
-    int8_t movementSpeed = 0;
-    Ref<BasType> basType;
-    int sound = 0;
-    for (areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
-        movementSpeed = (int8_t)1;
-        basType = areaSound->npc->getBasType();
-        if (basType->idleAnimationId == areaSound->npc->movementSeqId) {
-            movementSpeed = (int8_t)0;
-        } else if ((basType->runAnimationId == areaSound->npc->movementSeqId) || (basType->runFullTurnAnimationId == areaSound->npc->movementSeqId) || (basType->runCWTurnAnimationId == areaSound->npc->movementSeqId) || (basType->runCCWTurnAnimationId == areaSound->npc->movementSeqId)) {
-            movementSpeed = (int8_t)2;
-        } else if ((basType->slowWalkAnimationId == areaSound->npc->movementSeqId) || (basType->slowWalkFullTurnAnimationId == areaSound->npc->movementSeqId) || (areaSound->npc->movementSeqId == basType->slowWalkCWTurnAnimationId) || (basType->slowWalkCCWTurnAnimationId == areaSound->npc->movementSeqId)) {
-            movementSpeed = (int8_t)3;
-        }
-        if (areaSound->movementSpeed != movementSpeed) {
-            sound = Npc::getSound(areaSound->npc);
-            if (sound != areaSound->sound) {
-                if (areaSound->primaryStream != nullptr) {
-                    client::soundStream->removeSubStream(areaSound->primaryStream);
-                    areaSound->primaryStream = nullptr;
-                }
-                areaSound->sound = sound;
-            }
-            areaSound->movementSpeed = (int)movementSpeed;
-        }
-        areaSound->minXFine = areaSound->npc->xFine;
-        areaSound->maxXFine = areaSound->npc->xFine + areaSound->npc->getSize() * 64;
-        areaSound->minYFine = areaSound->npc->yFine;
-        areaSound->maxYFine = areaSound->npc->yFine + areaSound->npc->getSize() * 64;
-        redraw(x, areaSound, level, loops, y);
-    }
-    for (areaSound = playerSounds->head(); areaSound != nullptr; areaSound = playerSounds->next()) {
-        movementSpeed = (int8_t)1;
-        basType = areaSound->player->getBasType();
-        if (areaSound->player->movementSeqId == basType->idleAnimationId) {
-            movementSpeed = (int8_t)0;
-        } else if ((areaSound->player->movementSeqId == basType->runAnimationId) || (areaSound->player->movementSeqId == basType->runFullTurnAnimationId) || (areaSound->player->movementSeqId == basType->runCWTurnAnimationId) || (basType->runCCWTurnAnimationId == areaSound->player->movementSeqId)) {
-            movementSpeed = (int8_t)2;
-        } else if ((basType->slowWalkAnimationId == areaSound->player->movementSeqId) || (areaSound->player->movementSeqId == basType->slowWalkFullTurnAnimationId) || (areaSound->player->movementSeqId == basType->slowWalkCWTurnAnimationId) || (areaSound->player->movementSeqId == basType->slowWalkCCWTurnAnimationId)) {
-            movementSpeed = (int8_t)3;
-        }
-        if (areaSound->movementSpeed != movementSpeed) {
-            sound = Player::getSound(areaSound->player);
-            if (areaSound->sound != sound) {
-                if (areaSound->primaryStream != nullptr) {
-                    client::soundStream->removeSubStream(areaSound->primaryStream);
-                    areaSound->primaryStream = nullptr;
-                }
-                areaSound->sound = sound;
-            }
-            areaSound->movementSpeed = (int)movementSpeed;
-        }
-        areaSound->minXFine = areaSound->player->xFine;
-        areaSound->maxXFine = areaSound->player->xFine + areaSound->player->getSize() * 64;
-        areaSound->minYFine = areaSound->player->yFine;
-        areaSound->maxYFine = areaSound->player->yFine + areaSound->player->getSize() * 64;
-        redraw(x, areaSound, level, loops, y);
-    }
+    found->setSound(Player::getSound(player));
+    found->radius = player->soundRadius * 128;
+}
+
+void AreaSoundManager::remove(const Ref<LocType>& loc, int level, int x, int y) {
+    erase(locSounds, std::find_if(locSounds.begin(), locSounds.end(), [&](const LocSound& sound) {
+        return sound.level == level && sound.minX == x * 128 && sound.minY == y * 128 && sound.loc->id == loc->id;
+    }));
+}
+
+void AreaSoundManager::remove(const Ref<Npc>& npc) {
+    erase(npcSounds, std::find_if(npcSounds.begin(), npcSounds.end(), [&](const NpcSound& sound) { return sound.entity == npc; }));
+}
+
+void AreaSoundManager::remove(const Ref<Player>& player) { erase(playerSounds, find(player)); }
+
+void AreaSoundManager::clear(bool npcsAndPlayers) {
+    eraseAll(locSounds);
+    if (!npcsAndPlayers) return;
+    eraseAll(npcSounds);
+    eraseAll(playerSounds);
 }
 
 void AreaSoundManager::updateMulti() {
-    Ref<AreaSound> areaSound;
-    for (areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
-        if (areaSound->multiLocOrNpc) {
-            areaSound->update();
-        }
+    for (LocSound& sound : locSounds) {
+        if (sound.isMulti) sound.useType(sound.loc->getMultiLoc());
     }
-    for (areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
-        if (areaSound->multiLocOrNpc) {
-            areaSound->update();
-        }
-    }
-}
-
-void AreaSoundManager::remove(int x, Ref<LocType> locType, int y, int level) {
-    for (Ref<AreaSound> areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
-        if (level == areaSound->level && areaSound->minXFine == x * 128 && areaSound->minYFine == y * 128 && locType->id == areaSound->locType->id) {
-            if (areaSound->primaryStream != nullptr) {
-                client::soundStream->removeSubStream(areaSound->primaryStream);
-                areaSound->primaryStream = nullptr;
-            }
-            if (areaSound->secondaryStream != nullptr) {
-                client::soundStream->removeSubStream(areaSound->secondaryStream);
-                areaSound->secondaryStream = nullptr;
-            }
-            areaSound->unlink();
-            return;
-        }
+    for (NpcSound& sound : npcSounds) {
+        if (!sound.isMulti) continue;
+        const int id = Npc::getSound(sound.entity);
+        if (id == sound.sound) continue;
+        sound.setSound(id);
+        const Ref<NpcType> type = sound.entity->type->getMultiNpc();
+        sound.radius = type == nullptr ? 0 : type->soundRadius * 128;
     }
 }
 
-void AreaSoundManager::clear(bool pathingEntities) {
-    Ref<AreaSound> areaSound;
-    for (areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
-        if (areaSound->primaryStream != nullptr) {
-            client::soundStream->removeSubStream(areaSound->primaryStream);
-            areaSound->primaryStream = nullptr;
-        }
-        if (areaSound->secondaryStream != nullptr) {
-            client::soundStream->removeSubStream(areaSound->secondaryStream);
-            areaSound->secondaryStream = nullptr;
-        }
-        areaSound->unlink();
+void AreaSoundManager::update(int cycles, int xFine, int yFine, int level) {
+    for (LocSound& sound : locSounds) sound.hear(cycles, xFine, yFine, level);
+    for (NpcSound& sound : npcSounds) {
+        follow(sound);
+        sound.hear(cycles, xFine, yFine, level);
     }
-    if (!pathingEntities) {
-        return;
-    }
-    for (areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
-        if (areaSound->primaryStream != nullptr) {
-            client::soundStream->removeSubStream(areaSound->primaryStream);
-            areaSound->primaryStream = nullptr;
-        }
-        areaSound->unlink();
-    }
-    for (areaSound = playerSounds->head(); areaSound != nullptr; areaSound = playerSounds->next()) {
-        if (areaSound->primaryStream != nullptr) {
-            client::soundStream->removeSubStream(areaSound->primaryStream);
-            areaSound->primaryStream = nullptr;
-        }
-        areaSound->unlink();
-    }
-}
-
-void AreaSoundManager::redraw(int x, Ref<AreaSound> areaSound, int level, int loops, int y) {
-    if (areaSound->sound == -1 && areaSound->sounds == nullptr) {
-        return;
-    }
-    int distance = 0;
-    if (areaSound->maxXFine < x) {
-        distance = x - areaSound->maxXFine;
-    } else if (areaSound->minXFine > x) {
-        distance = areaSound->minXFine - x;
-    }
-    if (areaSound->maxYFine < y) {
-        distance += y - areaSound->maxYFine;
-    } else if (y < areaSound->minYFine) {
-        distance += areaSound->minYFine - y;
-    }
-    if ((areaSound->radius == 0) || (areaSound->radius < distance - 64) || (Preferences::ambientSoundsVolume == 0) || (level != areaSound->level)) {
-        if (areaSound->primaryStream != nullptr) {
-            client::soundStream->removeSubStream(areaSound->primaryStream);
-            areaSound->primaryStream = nullptr;
-        }
-        if (areaSound->secondaryStream != nullptr) {
-            client::soundStream->removeSubStream(areaSound->secondaryStream);
-            areaSound->secondaryStream = nullptr;
-        }
-        return;
-    }
-    distance -= 64;
-    if (distance < 0) {
-        distance = 0;
-    }
-    int volume = divide((areaSound->radius - distance) * Preferences::ambientSoundsVolume, areaSound->radius);
-    if (areaSound->primaryStream != nullptr) {
-        areaSound->primaryStream->setVolume(volume);
-    } else if (areaSound->sound >= 0) {
-        Ref<SynthSound> synthSound = SynthSound::create(client::js5Archive4, areaSound->sound, 0);
-        if (synthSound != nullptr) {
-            Ref<PcmSound> pcmSound = synthSound->toPcmSound()->resample(client::resampler);
-            Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
-            stream->setLoops(-1);
-            client::soundStream->addSubStream(stream);
-            areaSound->primaryStream = stream;
-        }
-    }
-    if (areaSound->secondaryStream != nullptr) {
-        areaSound->secondaryStream->setVolume(volume);
-        if (!areaSound->secondaryStream->isLinked()) {
-            areaSound->secondaryStream = nullptr;
-        }
-    } else if (areaSound->sounds != nullptr && (areaSound->remainingLoops -= loops) <= 0) {
-        int index = truncToInt((double)areaSound->sounds.length() * randomDouble());
-        Ref<SynthSound> synthSound = SynthSound::create(client::js5Archive4, areaSound->sounds[index], 0);
-        if (synthSound != nullptr) {
-            Ref<PcmSound> pcmSound = synthSound->toPcmSound()->resample(client::resampler);
-            Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
-            stream->setLoops(0);
-            client::soundStream->addSubStream(stream);
-            areaSound->remainingLoops = truncToInt((double)(areaSound->maxInterval - areaSound->minInterval) * randomDouble()) + areaSound->minInterval;
-            areaSound->secondaryStream = stream;
-        }
+    for (PlayerSound& sound : playerSounds) {
+        follow(sound);
+        sound.hear(cycles, xFine, yFine, level);
     }
 }
 

@@ -1,6 +1,5 @@
 #include "net/CreateManager.h"
 
-#include "audio/AudioChannel.h"
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/GlobalConfig.h"
@@ -61,19 +60,9 @@ void CreateManager::loop() {
             Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             response = Protocol::socket->read();
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             if (response != 21) {
                 reply = response;
                 step = 0;

@@ -1,39 +1,24 @@
 #ifndef RT4_MIXERPCMSTREAM_H
 #define RT4_MIXERPCMSTREAM_H
 
-#include "jvm/jvm.h"
 #include "audio/PcmStream.h"
 
 namespace rt4 {
 
-template <typename T> class LinkedList;
-class MixerListener;
-class Node;
-
+// Plays any number of streams at once, and lets go of those that have finished.
 class MixerPcmStream : public PcmStream {
 public:
-    Ref<LinkedList<PcmStream>> subStreams;
-    Ref<LinkedList<MixerListener>> listeners;
-    int samplePosition = 0;
-    int nextListenerTime = -1;
+    void addSubStream(const Ref<PcmStream>& stream);
+    void removeSubStream(const Ref<PcmStream>& stream);
 
-    MixerPcmStream();
-    virtual ~MixerPcmStream();
+    void listParts(std::vector<PcmStream*>& parts) override;
+    void read(const Array<int>& buffer, int offset, int frames) override;
+    void skip(int frames) override;
 
-    static void insertBefore(Ref<Node> node, Ref<Node> before);
-    void removeListener(Ref<MixerListener> listener);
-    void addSubStream(Ref<PcmStream> stream);  // synchronized
-    virtual void read(Array<int> buf, int offset, int len) override;  // ([III)V; synchronized
-    void advanceListeners();
-    virtual Ref<PcmStream> firstSubStream() override;
-    void skipSubStreams(int len);
-    void readSubStreams(Array<int> buf, int offset, int len);
-    void removeSubStream(Ref<PcmStream> stream);  // synchronized
-    virtual int getActiveChannelCount() override;
-    virtual void skip(int len) override;  // synchronized
-    virtual Ref<PcmStream> nextSubStream() override;
-    void insertListenerSorted(Ref<Node> cursor, Ref<MixerListener> listener);
-    jvm::Monitor monitor;       // synchronized methods
+private:
+    void dropFinished();
+
+    std::vector<Ref<PcmStream>> streams_;  // the last one added goes first
 };
 
 } // namespace rt4

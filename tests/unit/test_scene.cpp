@@ -91,7 +91,6 @@
 #include "audio/MidiPlayer.h"
 #include "audio/MixerPcmStream.h"
 #include "audio/MusicPlayer.h"
-#include "audio/PcmResampler.h"
 #include "cache/Js5NetQueue.h"
 #include "client/client.h"
 #include "client/GameShell.h"
@@ -905,12 +904,9 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     Protocol::outboundBuffer->offset = 0;
     MouseRecorder::instance = makeRef<MouseRecorder>();
     // the sound effects mixer as client.mainLoad sets it up, without an audio device
-    AudioChannel::sampleRate = 22050;
     client::soundStream = makeRef<MixerPcmStream>();
-    client::resampler = makeRef<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
     // and the music player (MidiPlayer over a MidiPcmStream)
     client::musicStream = makeRef<MidiPcmStream>();
-    client::musicStream->init();
     MidiPlayer::init(client::musicStream, client::js5Archive15, client::js5Archive14, client::js5Archive4);
     // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
     GameShell::canvas = makeRef<jext::java_awt_Canvas>();
@@ -1047,7 +1043,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                                + " jingle=" + sbool(MidiPlayer::jingle) + " song=" + std::to_string(MusicPlayer::groupId);
                     listen = 0;
                 }
-                MidiPlayer::loop();
+                MidiPlayer::update();
                 if (!loginAs.empty()) {
                     std::vector<std::string> as;
                     as.swap(loginAs);  // (once, even if startLogin throws)
@@ -1107,7 +1103,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 // client.mainRedraw starts a song once its instruments are in; each call resolves
                 // a few more of them, and the client redraws many times a tick, so call it until
                 // the song starts (at most 100 times, as test_sound does)
-                for (int k = 0; k < 100 && MidiPlayer::state == 2; k++) if (MidiPlayer::tryStartLoadedSong()) break;
+                for (int k = 0; k < 100 && MidiPlayer::state == MidiPlayer::LOADING; k++) if (MidiPlayer::startIfLoaded()) break;
             } catch (const jvm::Throwable& t) {
                 result = t.getClassName();
             }

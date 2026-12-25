@@ -1,58 +1,42 @@
 #include "audio/SynthEnvelope.h"
 
+#include "core/Arithmetic.h"
 #include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-SynthEnvelope::SynthEnvelope() {
-    times = Array<int>(2);
-    levels = Array<int>(2);
-    times[0] = 0;
-    times[1] = 65535;
-    levels[0] = 0;
-    levels[1] = 65535;
+void SynthEnvelope::decode(Buffer& data) {
+    form = data.g1();
+    low = data.g4();
+    high = data.g4();
+    decodePoints(data);
 }
 
-int SynthEnvelope::nextLevel(int duration) {
-    if (time_ >= nextTime) {
-        level = levels[phase++] << 15;
-        if (phase >= stages) {
-            phase = stages - 1;
-        }
-        nextTime = truncToInt((double)times[phase] / 65536.0 * (double)duration);
-        if (nextTime > time_) {
-            slope = divide((levels[phase] << 15) - level, nextTime - time_);
-        }
+void SynthEnvelope::decodePoints(Buffer& data) {
+    points_.resize(data.g1());
+    for (Point& point : points_) {
+        point.time = data.g2();
+        point.level = data.g2();
     }
-    level += slope;
-    time_++;
-    return (level - slope) >> 15;
 }
 
 void SynthEnvelope::reset() {
-    nextTime = 0;
-    phase = 0;
-    slope = 0;
-    level = 0;
-    time_ = 0;
+    point_ = 0;
+    sample_ = pointSample_ = 0;
+    level_ = slope_ = 0;
 }
 
-void SynthEnvelope::decodeStages(Ref<Buffer> buf) {
-    stages = buf->g1();
-    times = Array<int>(stages);
-    levels = Array<int>(stages);
-    for (int i = 0; i < stages; i++) {
-        times[i] = buf->g2();
-        levels[i] = buf->g2();
+int SynthEnvelope::next(int sampleCount) {
+    if (sample_ >= pointSample_) {
+        level_ = points_.at(point_).level << 15;
+        if (point_ + 1 < points_.size()) point_++;
+        pointSample_ = truncToInt((double)points_[point_].time / 65536.0 * (double)sampleCount);
+        if (pointSample_ > sample_) slope_ = ((points_[point_].level << 15) - level_) / (pointSample_ - sample_);
     }
-}
-
-void SynthEnvelope::decode(Ref<Buffer> buf) {
-    wavetable = buf->g1();
-    minInterval = buf->g4();
-    maxInterval = buf->g4();
-    decodeStages(buf);
+    const int level = level_;
+    level_ += slope_;
+    sample_++;
+    return level >> 15;
 }
 
 } // namespace rt4

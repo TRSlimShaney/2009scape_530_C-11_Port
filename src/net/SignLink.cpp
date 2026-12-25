@@ -2,7 +2,6 @@
 
 #include "platform/Net.h"
 #include "platform/Platform.h"
-#include "audio/AudioSource.h"
 #include "cache/FileOnDisk.h"
 #include "core/MonotonicClock.h"
 #include "net/PrivilegedRequest.h"
@@ -374,10 +373,6 @@ void SignLink::stop() {
         } catch (const jvm::Exception& ex) {
         }
     }
-}
-
-Ref<AudioSource> SignLink::getAudioSource() {
-    return audioSource;
 }
 
 Ref<PrivilegedRequest> SignLink::getDeclaredField(jvm::String name, Ref<jext::java_lang_Class> targetClass) {

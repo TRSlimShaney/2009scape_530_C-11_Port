@@ -3,111 +3,75 @@
 #include <cmath>
 
 #include "audio/SynthEnvelope.h"
+#include "core/Arithmetic.h"
 #include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<Array<int>> SynthFilter::coefficients = newArray2D<int>(2, 8);
-Array<Array<float>> SynthFilter::floatingCoefficients = newArray2D<float>(2, 8);
-float SynthFilter::floatingInverseA0;
-int SynthFilter::inverseA0;
+namespace {
 
-SynthFilter::SynthFilter() {
-    pairs = Array<int>(2);
-    gain = newArray3D<int>(2, 2, 4);
-    octaves = newArray3D<int>(2, 2, 4);
-    inverseGain = Array<int>(2);
-}
+float between(const int (&ends)[2], float progress) { return (float)ends[0] + (float)(ends[1] - ends[0]) * progress; }
 
-float SynthFilter::getOctavePhase(float pitch) {
-    float freq = (float)std::pow(2.0, (double)pitch) * 32.703197f;
-    return freq * 3.1415927f / 11025.0f;
-}
+} // namespace
 
-void SynthFilter::decode(Ref<Buffer> buf, Ref<SynthEnvelope> envelope) {
-    int pairByte = buf->g1();
-    pairs[0] = pairByte >> 4;
-    pairs[1] = pairByte & 0xF;
-    if (pairByte == 0) {
-        inverseGain[0] = inverseGain[1] = 0;
-        return;
-    }
-    inverseGain[0] = buf->g2();
-    inverseGain[1] = buf->g2();
-    int flags = buf->g1();
-    int channel = 0;
-    int pair = 0;
-    for (channel = 0; channel < 2; channel++) {
-        for (pair = 0; pair < pairs[channel]; pair++) {
-            octaves[channel][0][pair] = buf->g2();
-            gain[channel][0][pair] = buf->g2();
-        }
-    }
-    for (channel = 0; channel < 2; channel++) {
-        for (pair = 0; pair < pairs[channel]; pair++) {
-            if ((flags & shl(shl(0x1, channel * 4), pair)) == 0) {
-                octaves[channel][1][pair] = octaves[channel][0][pair];
-                gain[channel][1][pair] = gain[channel][0][pair];
-            } else {
-                octaves[channel][1][pair] = buf->g2();
-                gain[channel][1][pair] = buf->g2();
+void SynthFilter::decode(Buffer& data, SynthEnvelope& envelope) {
+    const int pairs = data.g1();
+    pairs_[0] = pairs >> 4;
+    pairs_[1] = pairs & 0xF;
+    if (pairs == 0) return;
+    gains_[0] = data.g2();
+    gains_[1] = data.g2();
+    const int moving = data.g1();  // a bit for each pair; the second side starts at bit 4
+    for (int end = 0; end < 2; end++) {
+        for (int side = 0; side < 2; side++) {
+            for (int pair = 0; pair < pairs_[side]; pair++) {
+                if (end == 0 || (moving & (1 << (side * 4 + pair))) != 0) {
+                    frequencies_[side][end][pair] = data.g2();
+                    radii_[side][end][pair] = data.g2();
+                } else {
+                    frequencies_[side][end][pair] = frequencies_[side][0][pair];
+                    radii_[side][end][pair] = radii_[side][0][pair];
+                }
             }
         }
     }
-    if ((flags != 0) || (inverseGain[1] != inverseGain[0])) {
-        envelope->decodeStages(buf);
-    }
+    if (moving != 0 || gains_[1] != gains_[0]) envelope.decodePoints(data);
 }
 
-int SynthFilter::compute(int channel, float t) {
-    float amplitude = 0;
-    if (channel == 0) {
-        amplitude = (float)inverseGain[0] + (float)(inverseGain[1] - inverseGain[0]) * t;
-        float db = amplitude * 0.0030517578f;
-        floatingInverseA0 = (float)std::pow(0.1, (double)(db / 20.0f));
-        inverseA0 = truncToInt(floatingInverseA0 * 65536.0f);
-    }
-    if (pairs[channel] == 0) {
-        return 0;
-    }
-    amplitude = getAmplitude(channel, 0, t);
-    floatingCoefficients[channel][0] = -2.0f * amplitude * (float)std::cos((double)getInterpolatedPhase(channel, 0, t));
-    floatingCoefficients[channel][1] = amplitude * amplitude;
-    int i = 0;
-    for (i = 1; i < pairs[channel]; i++) {
-        amplitude = getAmplitude(channel, i, t);
-        float coeff = -2.0f * amplitude * (float)std::cos((double)getInterpolatedPhase(channel, i, t));
-        float ampSq = amplitude * amplitude;
-        floatingCoefficients[channel][i * 2 + 1] = floatingCoefficients[channel][i * 2 - 1] * ampSq;
-        floatingCoefficients[channel][i * 2] = floatingCoefficients[channel][i * 2 - 1] * coeff + floatingCoefficients[channel][i * 2 - 2] * ampSq;
-        for (int j = i * 2 - 1; j >= 2; j--) {
-            floatingCoefficients[channel][j] += floatingCoefficients[channel][j - 1] * coeff + floatingCoefficients[channel][j - 2] * ampSq;
+float SynthFilter::radiusAt(int side, int pair, float progress) const {
+    const int ends[2] = {radii_[side][0][pair], radii_[side][1][pair]};
+    const float decibels = between(ends, progress) * 0.0015258789f;
+    return 1.0f - (float)std::pow(10.0, (double)(-decibels / 20.0f));
+}
+
+float SynthFilter::angleAt(int side, int pair, float progress) const {
+    const int ends[2] = {frequencies_[side][0][pair], frequencies_[side][1][pair]};
+    const float octave = between(ends, progress) * 1.2207031E-4f;
+    const float frequency = (float)std::pow(2.0, (double)octave) * 32.703197f;  // from C1 up
+    return frequency * 3.1415927f / 11025.0f;
+}
+
+void SynthFilter::compute(float progress) {
+    const float decibels = between(gains_, progress) * 0.0030517578f;
+    const float gain = (float)std::pow(0.1, (double)(decibels / 20.0f));
+    fixedGain_ = truncToInt(gain * 65536.0f);
+    for (int side = 0; side < 2; side++) {
+        // Multiplies the polynomials of all pairs: 1 + linear * x + square * x^2.
+        float product[2 * MAX_PAIRS + 1] = {1.0f};
+        for (int pair = 0; pair < pairs_[side]; pair++) {
+            const float radius = radiusAt(side, pair, progress);
+            const float linear = -2.0f * radius * (float)std::cos((double)angleAt(side, pair, progress));
+            const float square = radius * radius;
+            const int degree = 2 * pair + 2;
+            product[degree] = product[degree - 2] * square;
+            if (pair > 0) product[degree - 1] = product[degree - 2] * linear + product[degree - 3] * square;
+            for (int i = degree - 2; i >= 2; i--) product[i] += product[i - 1] * linear + product[i - 2] * square;
+            product[1] += linear;
         }
-        floatingCoefficients[channel][1] += floatingCoefficients[channel][0] * coeff + ampSq;
-        floatingCoefficients[channel][0] += coeff;
-    }
-    if (channel == 0) {
-        for (i = 0; i < pairs[0] * 2; i++) {
-            floatingCoefficients[0][i] *= floatingInverseA0;
+        for (int i = 0; i < count(side); i++) {
+            factors_[side][i] = truncToInt((side == 0 ? product[i + 1] * gain : product[i + 1]) * 65536.0f);
         }
     }
-    for (i = 0; i < pairs[channel] * 2; i++) {
-        coefficients[channel][i] = truncToInt(floatingCoefficients[channel][i] * 65536.0f);
-    }
-    return pairs[channel] * 2;
-}
-
-float SynthFilter::getAmplitude(int channel, int pair, float t) {
-    float interpolated = (float)gain[channel][0][pair] + t * (float)(gain[channel][1][pair] - gain[channel][0][pair]);
-    float db = interpolated * 0.0015258789f;
-    return 1.0f - (float)std::pow(10.0, (double)(-db / 20.0f));
-}
-
-float SynthFilter::getInterpolatedPhase(int channel, int pair, float t) {
-    float interpolated = (float)octaves[channel][0][pair] + t * (float)(octaves[channel][1][pair] - octaves[channel][0][pair]);
-    float octave = interpolated * 1.2207031E-4f;
-    return getOctavePhase(octave);
 }
 
 } // namespace rt4

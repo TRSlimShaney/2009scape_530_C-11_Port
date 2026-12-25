@@ -1,94 +1,59 @@
 #include "audio/SoundBank.h"
 
-#include "audio/PcmSound.h"
 #include "audio/SynthSound.h"
 #include "audio/VorbisSound.h"
 #include "cache/Js5.h"
-#include "core/HashTable.h"
-#include "core/Node.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-SoundBank::SoundBank(Ref<Js5> synthArchive, Ref<Js5> vorbisArchive) {
-    vorbisCache = makeRef<HashTable<VorbisSound>>(256);
-    cache = makeRef<HashTable<PcmSound>>(256);
-    this->synthArchive = synthArchive;
-    this->vorbisArchive = vorbisArchive;
-}
+namespace {
+
+// An archive has its sounds either all in one group, or each in a group of its own.
+struct Place {
+    int group, file;
+
+    Place(const Ref<Js5>& archive, int id) : group(id), file(0) {
+        if (archive->capacity() == 1) {
+            group = 0;
+            file = id;
+        } else if (archive->getGroupCapacity(id) != 1) {
+            throw jvm::RuntimeException();
+        }
+    }
+};
+
+} // namespace
+
+SoundBank::SoundBank(const Ref<Js5>& synthArchive, const Ref<Js5>& vorbisArchive) : synthArchive_(synthArchive), vorbisArchive_(vorbisArchive) {}
 
 SoundBank::~SoundBank() = default;
 
-Ref<PcmSound> SoundBank::getSynthSound(Array<int> samplingRates, int group, int file) {
-    int key1 = file ^ (ushr(group, 12) | ((group << 4) & 0xFFF3));
-    int key2 = key1 | (group << 16);
-    int64_t key = (int64_t)key2;
-    Ref<PcmSound> sound = cache->get(key);
-    if (sound != nullptr) {
-        return sound;
-    } else if ((samplingRates == nullptr) || (samplingRates[0] > 0)) {
-        Ref<SynthSound> synthSound = SynthSound::create(synthArchive, group, file);
-        if (synthSound == nullptr) {
-            return nullptr;
-        }
-        sound = synthSound->toPcmSound();
-        cache->put(sound, key);
-        if (samplingRates != nullptr) {
-            samplingRates[0] -= sound->samples.length();
-        }
-        return sound;
-    } else {
-        return nullptr;
-    }
+Ref<PcmSound> SoundBank::getSynthSound(int id, int& budget) {
+    const auto known = synthSounds_.find(id);
+    if (known != synthSounds_.end()) return known->second;
+    if (budget <= 0) return nullptr;
+    const Place place(synthArchive_, id);
+    const Ref<SynthSound> synth = SynthSound::create(synthArchive_, place.group, place.file);
+    if (synth == nullptr) return nullptr;
+    const Ref<PcmSound> sound = synth->toPcmSound();
+    budget -= sound->samples.length();
+    return synthSounds_[id] = sound;
 }
 
-Ref<PcmSound> SoundBank::getSynthSound(int id, Array<int> samplingRates) {
-    if (synthArchive->capacity() == 1) {
-        return getSynthSound(samplingRates, 0, id);
-    } else if (synthArchive->getGroupCapacity(id) == 1) {
-        return getSynthSound(samplingRates, id, 0);
-    } else {
-        throw jvm::RuntimeException();
+Ref<PcmSound> SoundBank::getVorbisSound(int id, int& budget) {
+    const auto known = vorbisSounds_.find(id);
+    if (known != vorbisSounds_.end()) return known->second;
+    if (budget <= 0) return nullptr;
+    Ref<VorbisSound>& vorbis = decoding_[id];
+    if (vorbis == nullptr) {
+        const Place place(vorbisArchive_, id);
+        vorbis = VorbisSound::create(vorbisArchive_, place.group, place.file);
+        if (vorbis == nullptr) return nullptr;
     }
-}
-
-Ref<PcmSound> SoundBank::getVorbisSound(int group, Array<int> samplingRates, int file) {
-    int key1 = file ^ (ushr(group, 12) | ((group << 4) & 0xFFF3));
-    int key2 = key1 | (group << 16);
-    int64_t key = (int64_t)key2 ^ INT64_C(4294967296);
-    Ref<PcmSound> sound = cache->get(key);
-    if (sound != nullptr) {
-        return sound;
-    } else if ((samplingRates == nullptr) || (samplingRates[0] > 0)) {
-        Ref<VorbisSound> vorbisSound = vorbisCache->get(key);
-        if (vorbisSound == nullptr) {
-            vorbisSound = VorbisSound::create(vorbisArchive, group, file);
-            if (vorbisSound == nullptr) {
-                return nullptr;
-            }
-            vorbisCache->put(vorbisSound, key);
-        }
-        sound = vorbisSound->toPcmSound(samplingRates);
-        if (sound == nullptr) {
-            return nullptr;
-        } else {
-            vorbisSound->unlink();
-            cache->put(sound, key);
-            return sound;
-        }
-    } else {
-        return nullptr;
-    }
-}
-
-Ref<PcmSound> SoundBank::getVorbisSound(int id, Array<int> samplingRates) {
-    if (vorbisArchive->capacity() == 1) {
-        return getVorbisSound(0, samplingRates, id);
-    } else if (vorbisArchive->getGroupCapacity(id) == 1) {
-        return getVorbisSound(id, samplingRates, 0);
-    } else {
-        throw jvm::RuntimeException();
-    }
+    const Ref<PcmSound> sound = vorbis->toPcmSound(&budget);
+    if (sound == nullptr) return nullptr;
+    decoding_.erase(id);
+    return vorbisSounds_[id] = sound;
 }
 
 } // namespace rt4

@@ -1,28 +1,30 @@
 #ifndef RT4_SYNTHSOUND_H
 #define RT4_SYNTHSOUND_H
 
-#include "jvm/jvm.h"
+#include <memory>
+#include <vector>
+
+#include "audio/PcmSound.h"
 
 namespace rt4 {
 
 class Buffer;
 class Js5;
-class PcmSound;
 class SynthInstrument;
 
+// A sound effect, made up of up to ten instruments that each play one tone.
 class SynthSound : public Object {
 public:
-    Array<Ref<SynthInstrument>> instruments;
-    int start{};
-    int end{};
+    explicit SynthSound(Buffer& data);
+    ~SynthSound();
+    static Ref<SynthSound> create(const Ref<Js5>& archive, int group, int file);  // null while it is being downloaded
 
-    explicit SynthSound(Ref<Buffer> buf);
-    virtual ~SynthSound();
+    Ref<PcmSound> toPcmSound() const;
+    int takeDelay();  // removes the silence from the start, and returns how many game ticks that were
 
-    static Ref<SynthSound> create(Ref<Js5> js5, int archive, int file);
-    Array<int8_t> getSamples();
-    Ref<PcmSound> toPcmSound();
-    int getStart();
+private:
+    std::vector<std::unique_ptr<SynthInstrument>> instruments_;
+    int loopStart_, loopEnd_;  // milliseconds
 };
 
 } // namespace rt4

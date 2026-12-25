@@ -1,150 +1,95 @@
 #include "audio/SoundPlayer.h"
 
-#include "audio/MidiPlayer.h"
+#include <algorithm>
+#include <cstdlib>
+#include <vector>
+
 #include "audio/MixerPcmStream.h"
-#include "audio/MusicPlayer.h"
-#include "audio/PcmResampler.h"
-#include "audio/PcmSound.h"
-#include "audio/PcmStream.h"
 #include "audio/SoundPcmStream.h"
 #include "audio/SynthSound.h"
 #include "cache/Js5.h"
 #include "client/client.h"
 #include "config/Preferences.h"
 #include "config/SeqType.h"
-#include "core/Buffer.h"
-#include "core/Packet.h"
-#include "net/ClientProt.h"
-#include "net/Protocol.h"
-#include "world/PathingEntity.h"
+#include "core/Arithmetic.h"
+#include "core/Random.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Array<int> SoundPlayer::ids = Array<int>(50);
-Array<int> SoundPlayer::loops = Array<int>(50);
-Array<int> SoundPlayer::delays = Array<int>(50);
-Array<Ref<SynthSound>> SoundPlayer::sounds = Array<Ref<SynthSound>>(50);
-Array<int> SoundPlayer::positions = Array<int>(50);
-int SoundPlayer::size = 0;
+namespace {
 
-void SoundPlayer::playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool self, int index) {
-    if ((size >= 50) || ((seqType->soundeffect == nullptr) || (index >= seqType->soundeffect.length()) || (seqType->soundeffect[index] == nullptr))) {
-        return;
+const size_t MAX_WAITING = 50;
+const int MAX_LATE = 10;  // cycles, while the sound is being downloaded
+
+struct Effect {
+    int id;
+    int loops;
+    int delay;  // cycles
+    int range;  // tiles; negative: it comes from no place
+    int tileX, tileY;
+    Ref<SynthSound> sound;
+
+    int volume() const {
+        if (range < 0) return Preferences::soundEffectVolume;
+        const int distance = std::abs(tileX * 128 + 64 - PlayerList::self->xFine) + std::abs(tileY * 128 + 64 - PlayerList::self->yFine) - 128;
+        const int rangeFine = range * 128;
+        if (distance > rangeFine) return 0;
+        if (distance <= 0) return Preferences::ambientSoundsVolume;
+        return Preferences::ambientSoundsVolume * (rangeFine - distance) / rangeFine;
     }
-    int sound = seqType->soundeffect[index][0];
-    int id = sound >> 8;
-    if (seqType->soundeffect[index].length() > 1) {
-        int alternativeIdIndex = truncToInt((double)seqType->soundeffect[index].length() * randomDouble());
-        if (alternativeIdIndex > 0) {
-            id = seqType->soundeffect[index][alternativeIdIndex];
+
+    // One cycle further. Returns whether it is done with.
+    bool advance() {
+        if (--delay < -MAX_LATE) return true;
+        if (sound == nullptr) {
+            sound = SynthSound::create(client::js5Archive4, id, 0);
+            if (sound == nullptr) return false;
+            delay += sound->takeDelay();
         }
-    }
-    int loops = (sound >> 5) & 0x7;
-    int minDistance = sound & 0x1F;
-    if (minDistance == 0) {
-        if (self) {
-            play(loops, id, 0);
+        if (delay >= 0) return false;
+        const int loudness = volume();
+        const Ref<SoundPcmStream> stream = loudness > 0 ? SoundPcmStream::create(sound->toPcmSound(), loudness) : nullptr;
+        if (stream != nullptr) {
+            stream->setLoops(loops - 1);
+            client::soundStream->addSubStream(stream);
         }
-    } else if (Preferences::ambientSoundsVolume != 0) {
-        ids[size] = id;
-        SoundPlayer::loops[size] = loops;
-        int y = (yFine - 64) / 128;
-        int x = (xFine - 64) / 128;
-        delays[size] = 0;
-        sounds[size] = nullptr;
-        positions[size] = minDistance + (x << 16) + (y << 8);
-        size++;
+        return true;
     }
-}
+};
+
+std::vector<Effect> waiting;
+
+} // namespace
 
 void SoundPlayer::play(int loops, int id, int delay) {
-    if ((Preferences::soundEffectVolume == 0) || (loops == 0) || (size >= 50) || (id == -1)) {
-        return;
-    }
-    ids[size] = id;
-    SoundPlayer::loops[size] = loops;
-    delays[size] = delay;
-    sounds[size] = nullptr;
-    positions[size] = 0;
-    size++;
+    if (Preferences::soundEffectVolume == 0 || loops == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
+    waiting.push_back(Effect{id, loops, delay, -1, 0, 0, nullptr});
 }
 
-void SoundPlayer::loop() {
-    for (int i = 0; i < size; i++) {
-        int prevDelay = delays[i]--;
-        if (delays[i] >= -10) {
-            Ref<SynthSound> sound = sounds[i];
-            if (sound == nullptr) {
-                sound = SynthSound::create(client::js5Archive4, ids[i], 0);
-                if (sound == nullptr) {
-                    continue;
-                }
-                delays[i] += sound->getStart();
-                sounds[i] = sound;
-            }
-            if (delays[i] < 0) {
-                int volume = 0;
-                if (positions[i] == 0) {
-                    volume = Preferences::soundEffectVolume;
-                } else {
-                    int minDistance = (positions[i] & 0xFF) * 128;
-                    int y = (positions[i] >> 8) & 0xFF;
-                    int x = (positions[i] >> 16) & 0xFF;
-                    int yFine = y * 128 + 64 - PlayerList::self->yFine;
-                    if (yFine < 0) {
-                        yFine = -yFine;
-                    }
-                    int xFine = x * 128 + 64 - PlayerList::self->xFine;
-                    if (xFine < 0) {
-                        xFine = -xFine;
-                    }
-                    int distance = xFine + yFine - 128;
-                    if (minDistance < distance) {
-                        delays[i] = -100;
-                        continue;
-                    }
-                    if (distance < 0) {
-                        distance = 0;
-                    }
-                    volume = divide(Preferences::ambientSoundsVolume * (minDistance - distance), minDistance);
-                }
-                if (volume > 0) {
-                    Ref<PcmSound> pcmSound = sound->toPcmSound()->resample(client::resampler);
-                    Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
-                    stream->setLoops(loops[i] - 1);
-                    client::soundStream->addSubStream(stream);
-                }
-                delays[i] = -100;
-            }
-        } else {
-            size--;
-            for (int j = i; j < size; j++) {
-                ids[j] = ids[j + 1];
-                sounds[j] = sounds[j + 1];
-                loops[j] = loops[j + 1];
-                delays[j] = delays[j + 1];
-                positions[j] = positions[j + 1];
-            }
-            i--;
-        }
-    }
-    if (MidiPlayer::jingle && !MidiPlayer::isPlaying()) {
-        if (Preferences::musicVolume != 0 && MusicPlayer::groupId != -1) {
-            MidiPlayer::playImmediate(client::js5Archive6, MusicPlayer::groupId, Preferences::musicVolume);
-        }
-        MidiPlayer::jingle = false;
-    } else if (Preferences::musicVolume != 0 && MusicPlayer::groupId != -1 && !MidiPlayer::isPlaying()) {
-        sendTrackEndPacket();
-    }
+void SoundPlayer::playAt(int tileX, int tileY, int range, int loops, int id, int delay) {
+    if (Preferences::ambientSoundsVolume == 0 || id == -1 || waiting.size() >= MAX_WAITING) return;
+    waiting.push_back(Effect{id, loops, delay, range, tileX, tileY, nullptr});
 }
 
-void SoundPlayer::sendTrackEndPacket() {
-    Protocol::outboundBuffer->p1isaac(ClientProt::SOUND_SONGEND);
-    Protocol::outboundBuffer->p4(MusicPlayer::groupId);
-    MusicPlayer::groupId = -1;
+void SoundPlayer::playSeqSound(int yFine, const Ref<SeqType>& seqType, int xFine, bool self, int frame) {
+    if (waiting.size() >= MAX_WAITING || seqType->soundeffect == nullptr || frame >= seqType->soundeffect.length()) return;
+    const Array<int>& effect = seqType->soundeffect[frame];
+    if (effect == nullptr) return;
+    // The first number has the range and the loops too; the others are sounds to choose from.
+    const int choice = effect.length() > 1 ? truncToInt((double)effect.length() * randomDouble()) : 0;
+    const int id = choice > 0 ? effect[choice] : effect[0] >> 8;
+    const int loops = (effect[0] >> 5) & 0x7;
+    const int range = effect[0] & 0x1F;
+    if (range != 0) playAt((xFine - 64) / 128, (yFine - 64) / 128, range, loops, id, 0);
+    else if (self) play(loops, id, 0);
+}
+
+void SoundPlayer::clear() { waiting.clear(); }
+
+void SoundPlayer::update() {
+    waiting.erase(std::remove_if(waiting.begin(), waiting.end(), [](Effect& effect) { return effect.advance(); }), waiting.end());
 }
 
 } // namespace rt4

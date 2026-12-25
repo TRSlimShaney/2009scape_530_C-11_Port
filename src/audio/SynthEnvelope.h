@@ -1,32 +1,36 @@
 #ifndef RT4_SYNTHENVELOPE_H
 #define RT4_SYNTHENVELOPE_H
 
-#include "jvm/jvm.h"
+#include <vector>
 
 namespace rt4 {
 
 class Buffer;
 
-class SynthEnvelope : public Object {
+// A level from 0 to 65535 that changes over the length of a sound, in a straight line from each
+// point to the next. The envelope also tells which kind of wave to play, and between which
+// frequencies (or for a gate, times) the level chooses.
+class SynthEnvelope {
 public:
-    int wavetable{};
-    int minInterval{};
-    int maxInterval{};
-    int phase{};
-    int level{};
-    int slope{};
-    int nextTime{};
-    int time_{};
-    int stages = 2;
-    Array<int> times;
-    Array<int> levels;
+    int form = 0;
+    int low = 0, high = 0;
 
-    SynthEnvelope();
+    void decode(Buffer& data);
+    void decodePoints(Buffer& data);
 
-    int nextLevel(int duration);
     void reset();
-    void decodeStages(Ref<Buffer> buf);
-    void decode(Ref<Buffer> buf);
+    int next(int sampleCount);  // the level for the next sample of so many
+
+private:
+    struct Point {
+        int time, level;
+    };
+    std::vector<Point> points_ = {{0, 0}, {65535, 65535}};
+    size_t point_ = 0;   // the one it goes to
+    int sample_ = 0;
+    int pointSample_ = 0;
+    int level_ = 0;  // here and in the slope times 32768
+    int slope_ = 0;
 };
 
 } // namespace rt4

@@ -2,7 +2,6 @@
 
 #include <cmath>
 
-#include "audio/AreaSound.h"
 #include "audio/AreaSoundManager.h"
 #include "audio/SoundPlayer.h"
 #include "client/client.h"
@@ -187,12 +186,7 @@ void Player::setTutorialIsland() {
 }
 
 void Player::updateAreaSound(Ref<Player> player) {
-    Ref<AreaSound> areaSound = AreaSoundManager::playerSounds->get(player->username.toBase37());
-    if (areaSound == nullptr) {
-        AreaSoundManager::add(player->movementQueueY[0], nullptr, 0, nullptr, player->movementQueueX[0], plane, player);
-    } else {
-        areaSound->update();
-    }
+    AreaSoundManager::addOrUpdate(player, plane);
 }
 
 void Player::invalidateGlModels() {

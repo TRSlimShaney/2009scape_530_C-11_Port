@@ -215,7 +215,6 @@ void ClientProt::sendWindowDetails() {
 }
 
 void ClientProt::ping(bool force) {
-    client::audioLoop();
     if (client::gameState != 30 && client::gameState != 25) {
         return;
     }
@@ -233,7 +232,6 @@ void ClientProt::ping(bool force) {
             LoginManager::pingFailed = true;
         }
     }
-    client::audioLoop();
 }
 
 } // namespace rt4

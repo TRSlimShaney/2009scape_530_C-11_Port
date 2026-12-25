@@ -397,13 +397,8 @@ void Protocol::readZonePacket() {
         int loops = packed & 0x7;
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
             int range = radius + 1;
-            if (PlayerList::self->movementQueueX[0] >= tileX - range && range + tileX >= PlayerList::self->movementQueueX[0] && PlayerList::self->movementQueueY[0] >= tileY - range && PlayerList::self->movementQueueY[0] <= range + tileY && Preferences::ambientSoundsVolume != 0 && loops > 0 && SoundPlayer::size < 50 && soundId != -1) {
-                SoundPlayer::ids[SoundPlayer::size] = soundId;
-                SoundPlayer::loops[SoundPlayer::size] = loops;
-                SoundPlayer::delays[SoundPlayer::size] = delay;
-                SoundPlayer::sounds[SoundPlayer::size] = nullptr;
-                SoundPlayer::positions[SoundPlayer::size] = radius + (tileX << 16) + (tileY << 8);
-                SoundPlayer::size++;
+            if (PlayerList::self->movementQueueX[0] >= tileX - range && range + tileX >= PlayerList::self->movementQueueX[0] && PlayerList::self->movementQueueY[0] >= tileY - range && PlayerList::self->movementQueueY[0] <= range + tileY && Preferences::ambientSoundsVolume != 0 && loops > 0) {
+                SoundPlayer::playAt(tileX, tileY, radius, loops, soundId, delay);
             }
         }
     } else if (opcode == ServerProt::OBJ_DEL) {
@@ -2347,7 +2342,7 @@ bool Protocol::readPacketInternal() {
         if (id == 65535) {
             id = -1;
         }
-        MusicPlayer::playJingle(volume, id);
+        MusicPlayer::playJingle(id);
         opcode = -1;
         return true;
     } else {
@@ -2550,7 +2545,8 @@ void Protocol::loop() {
     }
     ChangeLocRequest::loop();
     AttachLocRequest::loop();
-    SoundPlayer::loop();
+    SoundPlayer::update();
+    MusicPlayer::update();
     LoginManager::ticksSinceLastPacket++;
     if (LoginManager::ticksSinceLastPacket > 750) {
         handleConnectionLost();
@@ -2954,7 +2950,7 @@ void Protocol::npcCombat() {
             npc->setSize(npc->type->size);
             npc->basTypeId = npc->type->bastypeid;
             if (npc->type->hasAreaSound()) {
-                AreaSoundManager::add(npc->movementQueueY[0], nullptr, 0, npc, npc->movementQueueX[0], Player::plane, nullptr);
+                AreaSoundManager::add(npc, Player::plane);
             }
         }
         bool hasChatMessage = (flags & 0x20) != 0;
@@ -3117,7 +3113,7 @@ void Protocol::loadAreaNPCs() {
                 }
                 npc->teleport(npc->getSize(), PlayerList::self->movementQueueX[0] + dx, dy + PlayerList::self->movementQueueY[0], discardWalk == 1);
                 if (npc->type->hasAreaSound()) {
-                    AreaSoundManager::add(npc->movementQueueY[0], nullptr, 0, npc, npc->movementQueueX[0], Player::plane, nullptr);
+                    AreaSoundManager::add(npc, Player::plane);
                 }
                 continue;
             }

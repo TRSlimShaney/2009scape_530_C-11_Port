@@ -1,94 +1,63 @@
 #include "audio/SynthSound.h"
 
-#include "audio/PcmSound.h"
+#include <algorithm>
+
 #include "audio/SynthInstrument.h"
 #include "cache/Js5.h"
 #include "config/GlobalConfig.h"
 #include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-SynthSound::SynthSound(Ref<Buffer> buf) {
-    instruments = Array<Ref<SynthInstrument>>(10);
+namespace {
+
+int samplesIn(int millis) { return millis * GlobalConfig::AUDIO_SAMPLE_RATE / 1000; }
+
+} // namespace
+
+SynthSound::SynthSound(Buffer& data) {
     for (int i = 0; i < 10; i++) {
-        int type = buf->g1();
-        if (type != 0) {
-            buf->offset--;
-            instruments[i] = makeRef<SynthInstrument>();
-            instruments[i]->decode(buf);
-        }
+        if (data.g1() == 0) continue;
+        data.offset--;
+        instruments_.emplace_back(new SynthInstrument(data));
     }
-    start = buf->g2();
-    end = buf->g2();
+    loopStart_ = data.g2();
+    loopEnd_ = data.g2();
 }
 
 SynthSound::~SynthSound() = default;
 
-Ref<SynthSound> SynthSound::create(Ref<Js5> js5, int archive, int file) {
-    Array<int8_t> data = js5->fetchFile(archive, file);
-    return data == nullptr ? Ref<SynthSound>() : makeRef<SynthSound>(makeRef<Buffer>(data));
+Ref<SynthSound> SynthSound::create(const Ref<Js5>& archive, int group, int file) {
+    const Array<int8_t> bytes = archive->fetchFile(group, file);
+    if (bytes == nullptr) return nullptr;
+    Buffer data(bytes);
+    return makeRef<SynthSound>(data);
 }
 
-Array<int8_t> SynthSound::getSamples() {
-    int totalLen = 0;
-    int i = 0;
-    for (i = 0; i < 10; i++) {
-        if (instruments[i] != nullptr && instruments[i]->length + instruments[i]->start > totalLen) {
-            totalLen = instruments[i]->length + instruments[i]->start;
-        }
+Ref<PcmSound> SynthSound::toPcmSound() const {
+    int length = 0;
+    for (const auto& instrument : instruments_) length = std::max(length, instrument->start + instrument->length);
+    Array<int8_t> samples(samplesIn(length));
+    for (const auto& instrument : instruments_) {
+        const std::vector<int> played = instrument->play(samplesIn(instrument->length));
+        int8_t* const target = samples.data() + samplesIn(instrument->start);
+        for (size_t i = 0; i < played.size(); i++) target[i] = (int8_t)std::max(-128, std::min(target[i] + (played[i] >> 8), 127));
     }
-    if (totalLen == 0) {
-        return Array<int8_t>(0);
-    }
-    i = totalLen * GlobalConfig::AUDIO_SAMPLE_RATE / 1000;
-    Array<int8_t> output = Array<int8_t>(i);
-    for (int j = 0; j < 10; j++) {
-        if (instruments[j] != nullptr) {
-            int sampleLen = instruments[j]->length * GlobalConfig::AUDIO_SAMPLE_RATE / 1000;
-            int sampleStart = instruments[j]->start * GlobalConfig::AUDIO_SAMPLE_RATE / 1000;
-            Array<int> samples = instruments[j]->getSamples(sampleLen, instruments[j]->length);
-            for (int k = 0; k < sampleLen; k++) {
-                int mixed = output[k + sampleStart] + (samples[k] >> 8);
-                if (((mixed + 128) & -256) != 0) {
-                    mixed = (mixed >> 31) ^ 0x7F;
-                }
-                output[k + sampleStart] = (int8_t)mixed;
-            }
-        }
-    }
-    return output;
+    return makeRef<PcmSound>(GlobalConfig::AUDIO_SAMPLE_RATE, samples, samplesIn(loopStart_), samplesIn(loopEnd_));
 }
 
-Ref<PcmSound> SynthSound::toPcmSound() {
-    Array<int8_t> samples = getSamples();
-    return makeRef<PcmSound>(GlobalConfig::AUDIO_SAMPLE_RATE, samples, start * GlobalConfig::AUDIO_SAMPLE_RATE / 1000, end * GlobalConfig::AUDIO_SAMPLE_RATE / 1000);
-}
-
-int SynthSound::getStart() {
-    int minTick = 9999999;
-    int i = 0;
-    for (i = 0; i < 10; i++) {
-        if (instruments[i] != nullptr && instruments[i]->start / 20 < minTick) {
-            minTick = instruments[i]->start / 20;
-        }
+int SynthSound::takeDelay() {
+    const int MILLIS_PER_TICK = 20, NONE = 9999999;
+    int ticks = NONE;
+    for (const auto& instrument : instruments_) ticks = std::min(ticks, instrument->start / MILLIS_PER_TICK);
+    if (loopStart_ < loopEnd_) ticks = std::min(ticks, loopStart_ / MILLIS_PER_TICK);
+    if (ticks == NONE) return 0;
+    for (const auto& instrument : instruments_) instrument->start -= ticks * MILLIS_PER_TICK;
+    if (loopStart_ < loopEnd_) {
+        loopStart_ -= ticks * MILLIS_PER_TICK;
+        loopEnd_ -= ticks * MILLIS_PER_TICK;
     }
-    if (start < end && start / 20 < minTick) {
-        minTick = start / 20;
-    }
-    if ((minTick == 9999999) || (minTick == 0)) {
-        return 0;
-    }
-    for (i = 0; i < 10; i++) {
-        if (instruments[i] != nullptr) {
-            instruments[i]->start -= minTick * 20;
-        }
-    }
-    if (start < end) {
-        start -= minTick * 20;
-        end -= minTick * 20;
-    }
-    return minTick;
+    return ticks;
 }
 
 } // namespace rt4

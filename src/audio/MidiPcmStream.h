@@ -1,97 +1,146 @@
 #ifndef RT4_MIDIPCMSTREAM_H
 #define RT4_MIDIPCMSTREAM_H
 
-#include "jvm/jvm.h"
+#include <array>
+#include <map>
+
+#include "audio/MidiDecoder.h"
+#include "audio/MidiInstrument.h"
+#include "audio/MixerPcmStream.h"
 #include "audio/PcmStream.h"
+#include "audio/SoundPcmStream.h"
 
 namespace rt4 {
 
-class MidiInstrument;
-template <typename T> class HashTable;
 class Js5;
-class MidiDecoder;
-class MidiNote;
-class MidiNoteStream;
 class Song;
 class SoundBank;
 
+// Plays songs: reads the events of a MIDI file, and plays the notes with the instruments of the
+// game. Apart from the notes, everything is public that the game calls while the audio thread plays.
 class MidiPcmStream : public PcmStream {
 public:
-    bool loop{};
-    int64_t currentTimeMicros{};
-    int currentTick{};
-    int currentTrack{};
-    int64_t elapsedTimeMicros{};
-    Ref<Song> nextSong;
-    int crossfadeTick{};
-    bool crossfadeReset{};
-    Array<int> channelPan;
-    Array<int> defaultProgram;
-    Array<int> channelModulation;
-    Array<int> channelPitchBend;
-    int TEMPO_SCALE = 1000000;
-    Array<Array<Ref<MidiNote>>> exclusiveGroupNotes;
-    Array<int> channelProgram;
-    Array<int> channelRpnNrpn;
-    Array<int> channelDetuneRatio;
-    Array<int> channelVolume;
-    Array<int> channelExpression;
-    Array<int> channelFlags;
-    Array<int> channelVolumeScalar;
-    Array<int> channelDetuneValue;
-    Array<int> channelBankSelect;
-    Array<int> channelSampleOffset;
-    Array<Array<Ref<MidiNote>>> activeNotes;
-    int volume = 256;
-    Array<int> channelPitchBendRange;
-    Array<int> channelPortamentoTime;
-    Ref<MidiDecoder> midiDecoder;
-    Ref<MidiNoteStream> noteStream;  // initializer not ported
-    Ref<HashTable<MidiInstrument>> instrumentCache;
-
     MidiPcmStream();
-    virtual ~MidiPcmStream();
 
-    bool isSongReady(Ref<Song> song, Ref<Js5> js5, Ref<SoundBank> soundBank);  // synchronized
-    void releaseInstruments();  // synchronized
-    void resetPercussionChannel();
-    bool isValid();  // synchronized
-    void loadSong(bool looping, Ref<Song> song, bool reset);  // synchronized
-    void setPitchBend(int channel, int value);
-    virtual int getActiveChannelCount() override;  // synchronized
-    void setChannelPressure(int channel, int pressure);
-    void init();  // (BII)V; synchronized
-    void resetAllControllers(int channel);
-    void allSoundOff(int channel);
-    void setDetune(int channel, int value);
-    void initChannelVolumeScalars();  // (III)V; synchronized
-    void programChange(int program, int channel);
-    void clearInstruments();  // synchronized
-    void noteOn(int velocity, int channel, int key);
-    void dispatchMidiEvent(int event);
-    void allNotesOff(int channel);
-    void playSong(bool looping, Ref<Song> song);  // synchronized
-    virtual void read(Array<int> buffer, int offset, int length) override;  // ([III)V; synchronized
-    bool advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref<MidiNote> note, Array<int> buffer);
-    virtual Ref<PcmStream> firstSubStream() override;  // synchronized
-    void noteOff(int key, int velocity, int channel);
-    void advanceSequencer();
-    void setPolyphonicAftertouch(int pressure, int key, int channel);
-    int calculatePan(Ref<MidiNote> note);
-    virtual void skip(int length) override;  // synchronized
-    void releaseCustomHoldPedal(int channel);
-    int calculatePitch(Ref<MidiNote> note);
+    // Loads what the song's instruments need. Returns false as long as something is missing.
+    bool loadInstruments(const Ref<Song>& song, const Ref<Js5>& archive, SoundBank& sounds);
+    void clearInstruments();
+    void playSong(const Ref<Song>& song);
+    void stop();
+    bool isPlaying();
     int getVolume();
-    void stopAllNotes(bool forceSoundOff);
-    void applyLoopStartOffset(Ref<MidiNote> note, bool isPingPong);
-    void releaseOrphanedPortamentoNotes(int channel);
-    bool isNoteFinished(Ref<MidiNote> note);
-    void reset();  // synchronized
-    void setVolume(int vol);  // (II)V; synchronized
-    void stopPlayback(bool reset);  // (ZB)V; synchronized
-    int calculateVolume(Ref<MidiNote> note);
-    virtual Ref<PcmStream> nextSubStream() override;  // synchronized
-    jvm::Monitor monitor;       // synchronized methods
+    void setVolume(int volume);  // 0 to 256
+
+    void listParts(std::vector<PcmStream*>& parts) override { parts.push_back(&notes_); }
+    void read(const Array<int>& buffer, int offset, int frames) override { play(&buffer, offset, frames); }
+    void skip(int frames) override { play(nullptr, 0, frames); }
+
+private:
+    static const int PERCUSSION = 9;  // the channel of the drums
+
+    // Numbers of 14 bits come in two events with 7 bits each.
+    struct Channel {
+        int defaultProgram = 0;
+        int program = 0;  // the instrument
+        int bank = 0;
+        int volume = 0;
+        int expression = 0;
+        int pan = 0;
+        int modulation = 0;
+        int pitchBend = 0;
+        int pitchBendRange = 0;  // in 128ths of a semitone
+        int portamentoTime = 0;
+        int parameter = 0;     // the one that the next data entry sets; 16384 and up: a registered one
+        int sampleOffset = 0;  // where in its sound a note starts
+        int retriggerSpeed = 0;
+        int retriggerRate = 0;  // in 2^20ths of a second, times a second
+        bool sustained = false;    // the pedal: notes go on when their key goes up
+        bool portamento = false;   // a new note slides on from the one before it
+        bool retriggered = false;  // notes start over and over again
+    };
+
+    // Lives from the moment its key goes down until its sound has died away.
+    struct Note : public Object {
+        Ref<MidiInstrument> instrument;
+        const MidiInstrument::Key* sample = nullptr;
+        Ref<SoundPcmStream> stream;  // null: silent, but the key may still be down
+        int channel = 0;
+        int key = 0;
+        int gain = 0;
+        int basePitch = 0;   // in 256ths of a semitone
+        int slideFrom = 0;   // the pitch it slides from, compared to the base
+        int slideLeft = 0;   // 4096 at the start of the slide
+        int releaseTime = -1;  // 128 for each update since the key went up, at a rate of 0; negative: it is down
+        int releasePoint = 0;  // where on the curves it is
+        int attackTime = 0, attackPoint = 0;
+        int decayTime = 0;
+        int vibratoPhase = 0;
+        int updates = 0;
+        int framesToUpdate = 0;
+        int retriggerPhase = 0;
+        bool gone = false;
+
+        bool isHeld() const { return releaseTime < 0; }
+        void silence() {
+            stream = nullptr;
+            instrument = nullptr;
+            sample = nullptr;
+        }
+    };
+
+    // The notes, as a part of the song: their volumes are compared with each other to choose the
+    // ones that are heard.
+    class Notes : public PcmStream {
+    public:
+        explicit Notes(MidiPcmStream& song) : song_(song) {}
+        void listParts(std::vector<PcmStream*>& parts) override;
+        void read(const Array<int>& buffer, int offset, int frames) override { play(&buffer, offset, frames); }
+        void skip(int frames) override { play(nullptr, 0, frames); }
+        void play(const Array<int>* buffer, int offset, int frames);
+
+        std::vector<Ref<Note>> list;
+        MixerPcmStream fading;  // sounds of notes that are gone
+
+    private:
+        MidiPcmStream& song_;
+    };
+
+    void play(const Array<int>* buffer, int offset, int frames);
+    void advanceSequencer();
+    void handleEvent(int event);
+    void setController(int channel, int controller, int value);
+    void setProgram(int channel, int program);
+    void setRetriggerSpeed(Channel& channel, int speed);
+    void resetControllers(int channel);
+    void stopAllNotes();
+
+    void noteOn(int channel, int key, int velocity);
+    void noteOff(int channel, int key);
+    void releaseNotes(int channel);
+    void silenceNotes(int channel);
+    void releaseSlidNotes(int channel);
+    void stopRetriggering(int channel);
+
+    int pitchOf(const Note& note) const;
+    int volumeOf(const Note& note) const;
+    int panOf(const Note& note) const;
+    void startSound(Note& note, int rate, int volume, int pan);
+    void playNote(Note& note, const Array<int>* buffer, int offset, int frames, int endOffset);
+    bool updateNote(Note& note, const Array<int>* buffer, int offset, int frames);
+    void endNote(Note& note);
+
+    std::array<Channel, 16> channels_;
+    Ref<Note> heldNotes_[16][128];
+    Ref<Note> groupNotes_[16][128];  // the last note in each exclusive group
+    std::map<int, Ref<MidiInstrument>> instruments_;
+    Notes notes_;
+    int volume_ = 256;
+
+    MidiDecoder decoder_;
+    int track_ = 0;  // of the next event
+    int tick_ = 0;   // and its time
+    int64_t eventTime_ = 0;
+    int64_t time_ = 0;
 };
 
 } // namespace rt4

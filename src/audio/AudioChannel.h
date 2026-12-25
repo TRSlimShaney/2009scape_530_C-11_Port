@@ -1,59 +1,63 @@
 #ifndef RT4_AUDIOCHANNEL_H
 #define RT4_AUDIOCHANNEL_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include <cstdint>
+#include <mutex>
+#include <vector>
+
+#include "audio/PcmStream.h"
 
 namespace rt4 {
 
-class AudioThread;
-class PcmStream;
-class SignLink;
-
+// Plays a stream on an audio line of its own. A thread shared by all channels keeps a number of
+// frames mixed ahead; when the line is found to run dry in between, that number goes up.
 class AudioChannel : public Object {
 public:
-    static bool stereo;
-    static int threadPriority;
-    static Ref<AudioThread> thread;
-    static int sampleRate;
-    Ref<PcmStream> stream;
-    Array<int> samples;
-    int bufferAdjustment{};
-    int sampleRate2{};
-    int bufferCapacity{};
-    int maxActiveChannels = 32;
-    int64_t time_{};
-    Array<Ref<PcmStream>> priorityBucketHeads;
-    int consumedSamples = 0;
-    int64_t calculateConsumptionAt = INT64_C(0);
-    int priorityUpdateCountdown = 0;
-    bool skipConsumptionCheck = true;
-    Array<Ref<PcmStream>> priorityBucketTails;
-    int64_t closeUntil = INT64_C(0);
-    int prevConsumedSamples = 0;
-    int prevBufferSize = 0;
+    static bool stereo;  // for all channels; only changed while none is open
 
-    AudioChannel();
-    virtual ~AudioChannel();
+    // Without a working audio device, the channel stays silent and the stream isn't played.
+    static Ref<AudioChannel> open(int framesAhead, const Ref<PcmStream>& stream);
+    explicit AudioChannel(int framesAhead, const Ref<PcmStream>& stream);
+    ~AudioChannel();
 
-    static void init(bool stereo);
-    static Ref<AudioChannel> create(int bufferSize, Ref<SignLink> signLink, Ref<jext::java_awt_Component> component, int channelId);
-    static void setInactive(Ref<PcmStream> stream);
-    virtual void write();
-    virtual void open(int capacity);
-    virtual void close();
-    void read(Array<int> buf);
-    void loop();  // synchronized
-    void setStream(Ref<PcmStream> stream);  // synchronized
-    void insertStreamByPriority(Ref<PcmStream> stream, int priority);
-    virtual int getBufferSize();
-    void forceClose();  // synchronized
-    void pauseConsumptionCheck();
-    virtual void flush();
-    void skip();
-    void quit();  // synchronized
-    virtual void init(Ref<jext::java_awt_Component> component);
-    jvm::Monitor monitor;       // synchronized methods
+    void discardQueued();  // drops what is mixed but not heard yet
+    void ignoreGap();      // the game is busy: the line may run dry without it meaning anything
+    void quit();
+    void update();  // for the audio thread
+
+private:
+    static const int BLOCK = 256;  // frames mixed at a time
+    static const int MAX_CAPACITY = 16384;
+    static const int MAX_VOICES = 32;
+    static const int LEVELS = 8;  // of priority
+
+    bool openLine();
+    void closeLine();
+    bool fill(int64_t now);
+    void mixBlock();
+    void chooseVoices();
+    void enqueue(PcmStream* stream, int priority);
+
+    std::mutex mutex_;
+    const Ref<PcmStream> stream_;
+    intptr_t line_ = 0;
+    bool closed_ = false;
+    int64_t reopenAt_ = 0;  // while the line is closed for a moment
+    int64_t mixedAt_;
+
+    const int framesAhead_;
+    int extraFrames_ = 0;
+    int capacity_;                       // of the line
+    int queuedBefore_ = 0;               // frames, after the last update
+    int consumed_ = 0;                   // the most frames played between two updates in this period
+    int consumedBefore_ = 0;             // and in the one before
+    int64_t periodEnd_ = 0;
+    bool ignoreGap_ = true;
+
+    int framesToChoice_ = 0;
+    std::vector<PcmStream*> waiting_[LEVELS];
+    Array<int> mixed_;
+    std::vector<int16_t> output_;
 };
 
 } // namespace rt4

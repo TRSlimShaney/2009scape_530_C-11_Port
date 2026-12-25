@@ -3,7 +3,6 @@
 #include <cstdlib>
 
 #include "audio/AreaSoundManager.h"
-#include "audio/AudioChannel.h"
 #include "audio/MidiPlayer.h"
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
@@ -188,19 +187,9 @@ void LoginManager::loopAuto() {
             Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             response = Protocol::socket->read();
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             if (response != 101) {
                 reply = response;
                 hopStep = 0;
@@ -297,19 +286,9 @@ void LoginManager::loop() {
             int nameHash = (int)((encodedName >> 16) & INT64_C(31));
             Protocol::outboundBuffer->p1(nameHash);
             Protocol::socket->write(Protocol::outboundBuffer->data, 2);
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             int response = Protocol::socket->read();
-            if (client::musicChannel != nullptr) {
-                client::musicChannel->pauseConsumptionCheck();
-            }
-            if (client::soundChannel != nullptr) {
-                client::soundChannel->pauseConsumptionCheck();
-            }
+            client::ignoreAudioGap();
             if (response != 0) {
                 LoginManager::reply = response;
                 step = 0;
@@ -621,7 +600,7 @@ void LoginManager::processLogout() {
         PathFinder::collisionMaps[i]->clear();
     }
     WorldMap::clear(false);
-    MidiPlayer::playFadeOut();
+    MidiPlayer::fadeOut();
     MidiPlayer::jingle = false;
     MusicPlayer::groupId = -1;
     AreaSoundManager::clear(true);
@@ -773,7 +752,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
     } else {
         Camera::cameraType = 1;
     }
-    SoundPlayer::size = 0;
+    SoundPlayer::clear();
     if (mapFlagX != 0) {
         mapFlagY -= deltaY;
         mapFlagX -= deltaX;
@@ -833,7 +812,6 @@ void LoginManager::readStaticLocs(bool underwater) {
         if (locData != nullptr) {
             int baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
             int baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
-            client::audioLoop();
             SceneGraph::readLocs(baseX, underwater, locData, baseY, PathFinder::collisionMaps);
         }
     }
@@ -932,7 +910,6 @@ void LoginManager::rebuildMap() {
     if (loadingScreenState != 0) {
         Fonts::drawTextOnScreen(true, LocalizedText::LOADING + "<br>(100%)");
     }
-    client::audioLoop();
     client::unload();
     bool hasUnderWaterMap = false;
     int i = 0;
@@ -970,7 +947,6 @@ void LoginManager::rebuildMap() {
     if (GlRenderer::enabled) {
         FogManager::setDefaultChunksAtmosphere();
     }
-    client::audioLoop();
     ClientProt::ping(true);
     SceneGraph::load(false);
     if (!SceneGraph::dynamicMapRegion) {
@@ -1048,7 +1024,6 @@ void LoginManager::rebuildMap() {
         }
     }
     ScriptRunner::updateRoofRemovalMode();
-    client::audioLoop();
     ChangeLocRequest::flush();
     client::unload();
     glModelsInvalidated = false;
@@ -1079,7 +1054,6 @@ void LoginManager::rebuildMap() {
         }
     }
     WorldMap::restorePreviousMap();
-    client::audioLoop();
     GameShell::resetTimer();
 }
 
@@ -1152,7 +1126,6 @@ void LoginManager::readDynamicLocs(bool underwater) {
         locFiles = locationMapFilesBuffer;
     }
     for (int level = 0; level < levelCount; level++) {
-        client::audioLoop();
         for (int chunkX = 0; chunkX < 13; chunkX++) {
             for (int chunkY = 0; chunkY < 13; chunkY++) {
                 int chunkData = Protocol::buildAreaChunks[level][chunkX][chunkY];
@@ -1313,7 +1286,6 @@ void LoginManager::readDynamicTerrain(bool underwater) {
         levelCount = (int8_t)4;
     }
     for (int level = 0; level < levelCount; level++) {
-        client::audioLoop();
         for (int chunkX = 0; chunkX < 13; chunkX++) {
             for (int chunkY = 0; chunkY < 13; chunkY++) {
                 int chunkData = Protocol::buildAreaChunks[level][chunkX][chunkY];
@@ -1431,7 +1403,7 @@ void LoginManager::processInterface() {
             }
         }
     }
-    AreaSoundManager::redraw(Protocol::sceneDelta, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
+    AreaSoundManager::update(Protocol::sceneDelta, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);
     Protocol::sceneDelta = 0;
 }
 
@@ -1459,7 +1431,6 @@ void LoginManager::readStaticTerrain(bool underwater) {
         baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
         terrainData = terrainFiles[i];
         if (terrainData != nullptr) {
-            client::audioLoop();
             SceneGraph::readTerrain(PathFinder::collisionMaps, underwater, SceneGraph::centralZoneX * 8 - 48, baseY, baseX, (SceneGraph::centralZoneY - 6) * 8, terrainData);
         }
     }
@@ -1468,7 +1439,6 @@ void LoginManager::readStaticTerrain(bool underwater) {
         baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
         terrainData = terrainFiles[i];
         if (terrainData == nullptr && SceneGraph::centralZoneY < 800) {
-            client::audioLoop();
             for (int level = 0; level < levelCount; level++) {
                 SceneGraph::clearTerrainRegion(level, baseY, baseX, 64, 64);
             }

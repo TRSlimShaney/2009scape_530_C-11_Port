@@ -1,67 +1,41 @@
 #ifndef RT4_VORBISSOUND_H
 #define RT4_VORBISSOUND_H
 
-#include "jvm/jvm.h"
-#include "core/Node.h"
+#include <vector>
+
+#include "audio/PcmSound.h"
 
 namespace rt4 {
 
 class Js5;
-class PcmSound;
-class VorbisCodebook;
-class VorbisFloor;
-class VorbisMapping;
-class VorbisResidue;
 
-class VorbisSound : public Node {
+// A sound compressed with Vorbis: mono, and without the headers, which all sounds share.
+class VorbisSound : public Object {
 public:
-    static Array<float> trigB1;
-    static Array<float> trigC1;
-    static Array<int> bitReverse0;
-    static Array<Ref<VorbisResidue>> residues;
-    static Array<bool> modeBlockFlags;
-    static int blockSize1;
-    static Array<Ref<VorbisMapping>> mappings;
-    static Array<float> trigA1;
-    static Array<float> trigA0;
-    static int blockSize0;
-    static Array<float> vector;
-    static Array<Ref<VorbisCodebook>> codebooks;
-    static Array<Ref<VorbisFloor>> floors;
-    static Array<int> bitReverse1;
-    static Array<float> trigB0;
-    static Array<float> trigC0;
-    static Array<int> modeMappings;
-    static int position;
-    static int bitPosition;
-    static Array<int8_t> bytes;
-    static bool codebooksLoaded;
-    int prevN{};
-    int samplesLen{};
-    Array<float> prevVector;
-    bool pingPongLoop{};
-    int start{};
-    int end{};
-    int rate{};
-    Array<Array<int8_t>> packets;
-    bool prevNoResidue{};
-    int prevQuarter{};
-    Array<int8_t> samples;
-    int packetIndex{};
-    int sampleIndex{};
+    explicit VorbisSound(const Array<int8_t>& data);
+    static Ref<VorbisSound> create(const Ref<Js5>& archive, int group, int file);  // null while something is being downloaded
 
-    explicit VorbisSound(Array<int8_t> bytes);
+    // Decodes it, as far as the budget of samples lasts if there is one; the next call goes on from
+    // there. Returns null as long as it isn't done.
+    Ref<PcmSound> toPcmSound(int* budget = nullptr);
 
-    static float float32Unpack(int x);
-    static bool ensureCodebooksLoaded(Ref<Js5> js5);
-    static Ref<VorbisSound> create(Ref<Js5> js5, int archive, int file);
-    static int readBit();
-    static void setBytes(Array<int8_t> data);
-    static void decodeCodebooks(Array<int8_t> data);
-    static int readBits(int len);
-    Ref<PcmSound> toPcmSound(Array<int> budget);
-    void decode(Array<int8_t> data);
-    Array<float> decodePacket(int index);
+private:
+    // The second half of a decoded block, which overlaps with the block that follows.
+    struct Block {
+        std::vector<float> samples;  // all of it; empty if it is silent
+        int size = 0;
+        int windowEnd = 0;
+    };
+
+    std::vector<float> decodePacket(const Array<int8_t>& packet);
+
+    int rate_, start_, end_;
+    bool pingPongLoop_;
+    std::vector<Array<int8_t>> packets_;
+    size_t packetsDone_ = 0;
+    Array<int8_t> samples_;
+    int samplesDone_ = 0;
+    Block last_;
 };
 
 } // namespace rt4

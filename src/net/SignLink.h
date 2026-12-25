@@ -8,7 +8,6 @@
 
 namespace rt4 {
 
-class AudioSource;
 class CursorManager;
 class FileOnDisk;
 class FullScreenManager;
@@ -36,7 +35,6 @@ public:
     static std::map<jvm::String, Ref<jvm::File>>* fileCache;
     static std::mutex* fileCacheLock;
     static std::atomic<int64_t> breakConnectionsUntil;
-    Ref<AudioSource> audioSource;
     Ref<FileOnDisk> cacheData;
     Ref<PrivilegedRequest> requestQueueTail;
     bool stop_{};
@@ -73,7 +71,6 @@ public:
     void run();
     Ref<PrivilegedRequest> loadGlNatives(Ref<jext::java_lang_Class> targetClass);
     void stop();
-    Ref<AudioSource> getAudioSource();
     Ref<PrivilegedRequest> getDeclaredField(jvm::String name, Ref<jext::java_lang_Class> targetClass);
     Ref<PrivilegedRequest> getReverseDns(int ip);
     Ref<PrivilegedRequest> enterFullScreen(int bitDepth, int height, int width);

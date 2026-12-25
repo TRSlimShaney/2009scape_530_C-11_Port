@@ -1,788 +1,504 @@
 #include "audio/MidiPcmStream.h"
 
+#include <algorithm>
 #include <cmath>
 
-#include "audio/AudioChannel.h"
-#include "audio/MidiDecoder.h"
-#include "audio/MidiInstrument.h"
-#include "audio/MidiNote.h"
-#include "audio/MidiNoteStream.h"
-#include "audio/MidiTrackState.h"
-#include "audio/MixerPcmStream.h"
-#include "audio/PcmSound.h"
-#include "audio/PcmStream.h"
 #include "audio/Song.h"
 #include "audio/SoundBank.h"
-#include "audio/SoundPcmStream.h"
-#include "cache/Js5.h"
 #include "config/GlobalConfig.h"
-#include "core/ByteArrayNode.h"
-#include "core/HashTable.h"
-#include "core/LinkedList.h"
-#include "core/Node.h"
-#include "jvm/JavaExternals.h"
+#include "core/Arithmetic.h"
 
 namespace rt4 {
 
-MidiPcmStream::MidiPcmStream() {
-    ConstructionGuard ctorGuard_(this);  // `this` escapes during construction
-    channelPan = Array<int>(16);
-    defaultProgram = Array<int>(16);
-    channelModulation = Array<int>(16);
-    channelPitchBend = Array<int>(16);
-    exclusiveGroupNotes = newArray2D<Ref<MidiNote>>(16, 128);
-    channelProgram = Array<int>(16);
-    channelRpnNrpn = Array<int>(16);
-    channelDetuneRatio = Array<int>(16);
-    channelVolume = Array<int>(16);
-    channelExpression = Array<int>(16);
-    channelFlags = Array<int>(16);
-    channelVolumeScalar = Array<int>(16);
-    channelDetuneValue = Array<int>(16);
-    channelBankSelect = Array<int>(16);
-    channelSampleOffset = Array<int>(16);
-    activeNotes = newArray2D<Ref<MidiNote>>(16, 128);
-    channelPitchBendRange = Array<int>(16);
-    channelPortamentoTime = Array<int>(16);
-    midiDecoder = makeRef<MidiDecoder>();
-    noteStream = makeRef<MidiNoteStream>(Ref<MidiPcmStream>(this));
-    instrumentCache = makeRef<HashTable<MidiInstrument>>(128);
-    initChannelVolumeScalars();
-    stopAllNotes(true);
+namespace {
+
+const int SAMPLE_RATE = GlobalConfig::AUDIO_SAMPLE_RATE;
+const int FADE_FRAMES = SAMPLE_RATE / 100;  // also how often a note is updated
+const int CENTRE = 8192;                    // of numbers with 14 bits
+const int PITCH_BEND_RANGE = 16384;         // the only parameter that is known
+
+void setHigh(int& number, int value) { number = (number & ~0x3F80) | value << 7; }
+void setLow(int& number, int value) { number = (number & ~0x7F) | value; }
+
+// How much time passes with one update, where the rate says how much faster high notes go.
+int timeStep(int rate, double octaves) { return rate > 0 ? truncToInt(std::pow(2.0, octaves * (double)rate) * 128.0 + 0.5) : 128; }
+
+int placeOf(const std::vector<int8_t>& curve, int point) { return (curve[point] & 0xFF) << 8; }
+
+// Moves the point on to the last one that the time has passed. Returns whether it is the curve's last.
+bool followCurve(const std::vector<int8_t>& curve, int time, int& point) {
+    const int last = (int)curve.size() - 2;
+    while (point < last && time > placeOf(curve, point + 2)) point += 2;
+    return point == last;
 }
 
-MidiPcmStream::~MidiPcmStream() = default;
+int valueAt(const std::vector<int8_t>& curve, int time, int point) {
+    const int value = curve[point + 1];
+    if (point >= (int)curve.size() - 2) return value;
+    const int from = placeOf(curve, point), to = placeOf(curve, point + 2);
+    return value + divide((curve[point + 3] - value) * (time - from), to - from);
+}
 
-bool MidiPcmStream::isSongReady(Ref<Song> song, Ref<Js5> js5, Ref<SoundBank> soundBank) {
-    JSYNCHRONIZED(monitor);
-    song->createPrograms();
-    bool ready = true;
-    Array<int> sampleRates = Array<int>{GlobalConfig::AUDIO_SAMPLE_RATE};
-    for (Ref<ByteArrayNode> programNode = song->programs->head(); programNode != nullptr; programNode = song->programs->next()) {
-        int programId = (int)programNode->key;
-        Ref<MidiInstrument> instrument = instrumentCache->get((int64_t)programId);
-        if (instrument == nullptr) {
-            instrument = MidiInstrument::loadInstrument(js5, programId);
-            if (instrument == nullptr) {
-                ready = false;
-                continue;
-            }
-            instrumentCache->put(instrument, (int64_t)programId);
-        }
-        if (!instrument->resolveSounds(sampleRates, soundBank, programNode->value)) {
-            ready = false;
-        }
+} // namespace
+
+MidiPcmStream::MidiPcmStream() : notes_(*this) {
+    channels_[PERCUSSION].defaultProgram = 128;
+    stopAllNotes();
+}
+
+// ---- called by the game --------------------------------------------------------------------
+
+bool MidiPcmStream::loadInstruments(const Ref<Song>& song, const Ref<Js5>& archive, SoundBank& sounds) {
+    AudioLock lock;
+    bool complete = true;
+    int budget = SAMPLE_RATE;  // samples to decode in this call
+    for (const auto& program : song->getPrograms()) {
+        Ref<MidiInstrument>& instrument = instruments_[program.first];
+        if (instrument == nullptr) instrument = MidiInstrument::load(archive, program.first);
+        if (instrument == nullptr || !instrument->loadSounds(sounds, program.second, budget)) complete = false;
     }
-    if (ready) {
-        song->releasePrograms();
-    }
-    return ready;
-}
-
-void MidiPcmStream::releaseInstruments() {
-    JSYNCHRONIZED(monitor);
-    for (Ref<MidiInstrument> instrument = instrumentCache->head(); instrument != nullptr; instrument = instrumentCache->next()) {
-        instrument->freeSoundTable();
-    }
-}
-
-void MidiPcmStream::resetPercussionChannel() {
-    defaultProgram[9] = 128;
-    channelBankSelect[9] = 128;
-    programChange(128, 9);
-}
-
-bool MidiPcmStream::isValid() {
-    JSYNCHRONIZED(monitor);
-    return midiDecoder->isValid();
-}
-
-void MidiPcmStream::loadSong(bool looping, Ref<Song> song, bool reset) {
-    JSYNCHRONIZED(monitor);
-    stopPlayback(reset);
-    midiDecoder->init(song->midiBytes);
-    loop = looping;
-    elapsedTimeMicros = INT64_C(0);
-    int trackCount = midiDecoder->getTrackCount();
-    for (int i = 0; i < trackCount; i++) {
-        midiDecoder->loadTrackPosition(i);
-        midiDecoder->addDeltaTime(i);
-        midiDecoder->saveTrackPosition(i);
-    }
-    currentTrack = midiDecoder->getNextTrack();
-    currentTick = midiDecoder->times[currentTrack];
-    currentTimeMicros = midiDecoder->getTimeMillis(currentTick);
-}
-
-void MidiPcmStream::setPitchBend(int channel, int value) {
-    channelPitchBend[channel] = value;
-}
-
-int MidiPcmStream::getActiveChannelCount() {
-    JSYNCHRONIZED(monitor);
-    return 0;
-}
-
-void MidiPcmStream::setChannelPressure(int channel, int pressure) {
-}
-
-void MidiPcmStream::init() {
-    JSYNCHRONIZED(monitor);
-    resetPercussionChannel();
-}
-
-void MidiPcmStream::resetAllControllers(int channel) {
-    if (channel < 0) {
-        for (int i = 0; i < 16; i++) {
-            resetAllControllers(i);
-        }
-        return;
-    }
-    channelVolume[channel] = 12800;
-    channelPan[channel] = 8192;
-    channelExpression[channel] = 16383;
-    channelPitchBend[channel] = 8192;
-    channelModulation[channel] = 0;
-    channelPortamentoTime[channel] = 8192;
-    releaseOrphanedPortamentoNotes(channel);
-    releaseCustomHoldPedal(channel);
-    channelFlags[channel] = 0;
-    channelRpnNrpn[channel] = 32767;
-    channelPitchBendRange[channel] = 256;
-    channelSampleOffset[channel] = 0;
-    setDetune(channel, 8192);
-}
-
-void MidiPcmStream::allSoundOff(int channel) {
-    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
-        if ((channel < 0) || (note->channel == channel)) {
-            if (note->stream != nullptr) {
-                note->stream->fadeOutAndRelease(AudioChannel::sampleRate / 100);
-                if (note->stream->isTransitioning()) {
-                    noteStream->mixer->addSubStream(note->stream);
-                }
-                note->release();
-            }
-            if (note->releaseTimer < 0) {
-                activeNotes[note->channel][note->noteKey] = nullptr;
-            }
-            note->unlink();
-        }
-    }
-}
-
-void MidiPcmStream::setDetune(int channel, int value) {
-    channelDetuneValue[channel] = value;
-    channelDetuneRatio[channel] = truncToInt(std::pow(2.0, (double)value * 5.4931640625E-4) * 2097152.0 + 0.5);
-}
-
-void MidiPcmStream::initChannelVolumeScalars() {
-    JSYNCHRONIZED(monitor);
-    for (int i = 0; i < 16; i++) {
-        channelVolumeScalar[i] = 256;
-    }
-}
-
-void MidiPcmStream::programChange(int program, int channel) {
-    if (channelProgram[channel] != program) {
-        channelProgram[channel] = program;
-        for (int i = 0; i < 128; i++) {
-            exclusiveGroupNotes[channel][i] = nullptr;
-        }
-    }
+    return complete;
 }
 
 void MidiPcmStream::clearInstruments() {
-    JSYNCHRONIZED(monitor);
-    for (Ref<MidiInstrument> instrument = instrumentCache->head(); instrument != nullptr; instrument = instrumentCache->next()) {
-        instrument->unlink();
-    }
+    AudioLock lock;
+    instruments_.clear();
 }
 
-void MidiPcmStream::noteOn(int velocity, int channel, int key) {
-    noteOff(key, 64, channel);
-    if ((channelFlags[channel] & 0x2) != 0) {
-        for (Ref<MidiNote> portaNote = noteStream->notes->tail(); portaNote != nullptr; portaNote = noteStream->notes->prev()) {
-            if (channel == portaNote->channel && portaNote->releaseTimer < 0) {
-                activeNotes[channel][portaNote->noteKey] = nullptr;
-                activeNotes[channel][key] = portaNote;
-                int currentPitch = portaNote->basePitch + ((portaNote->pitchModifier * portaNote->pitchDelta) >> 12);
-                portaNote->pitchModifier = 4096;
-                portaNote->basePitch += (key - portaNote->noteKey) << 8;
-                portaNote->pitchDelta = currentPitch - portaNote->basePitch;
-                portaNote->noteKey = key;
-                return;
-            }
-        }
-    }
-    Ref<MidiInstrument> instrument = instrumentCache->get((int64_t)channelProgram[channel]);
-    if (instrument == nullptr) {
-        return;
-    }
-    Ref<PcmSound> sound = instrument->sounds[key];
-    if (sound == nullptr) {
-        return;
-    }
-    Ref<MidiNote> note = makeRef<MidiNote>();
-    note->sound = sound;
-    note->instrument = instrument;
-    note->channel = channel;
-    note->trackState = instrument->trackStates[key];
-    note->exclusiveGroup = (int)instrument->noteExclusiveGroup[key];
-    note->noteKey = key;
-    note->volumeGain = (instrument->noteVolume[key] * velocity * velocity * instrument->volumeMultiplier + 1024) >> 11;
-    note->pan = instrument->notePan[key] & 0xFF;
-    note->basePitch = (key << 8) - (instrument->notePitchOffset[key] & 0x7FFF);
-    note->releaseTimer = -1;
-    note->attackEnvelopePos = 0;
-    note->releaseEnvelopeIndex = 0;
-    note->sustainTimer = 0;
-    note->attackEnvelopeIndex = 0;
-    if (channelSampleOffset[channel] == 0) {
-        note->stream = SoundPcmStream::create(sound, calculatePitch(note), calculateVolume(note), calculatePan(note));
-    } else {
-        note->stream = SoundPcmStream::create(sound, calculatePitch(note), 0, calculatePan(note));
-        applyLoopStartOffset(note, instrument->notePitchOffset[key] < 0);
-    }
-    if (instrument->notePitchOffset[key] < 0) {
-        note->stream->setLoops(-1);
-    }
-    if (note->exclusiveGroup >= 0) {
-        Ref<MidiNote> prevNote = exclusiveGroupNotes[channel][note->exclusiveGroup];
-        if (prevNote != nullptr && prevNote->releaseTimer < 0) {
-            activeNotes[channel][prevNote->noteKey] = nullptr;
-            prevNote->releaseTimer = 0;
-        }
-        exclusiveGroupNotes[channel][note->exclusiveGroup] = note;
-    }
-    noteStream->notes->addTail(note);
-    activeNotes[channel][key] = note;
+void MidiPcmStream::playSong(const Ref<Song>& song) {
+    AudioLock lock;
+    stop();
+    decoder_.open(song->midiBytes);
+    if (!decoder_.isOpen()) return;
+    time_ = 0;
+    track_ = decoder_.getNextTrack();
+    tick_ = decoder_.getNextTick(track_);
+    eventTime_ = decoder_.getTime(tick_);
 }
 
-void MidiPcmStream::dispatchMidiEvent(int event) {
-    int status = event & 0xF0;
-    int channel = 0;
-    int data1 = 0;
-    int data2 = 0;
-    if (status == 128) {
-        channel = event & 0xF;
-        data2 = (event >> 16) & 0x7F;
-        data1 = (event >> 8) & 0x7F;
-        noteOff(data1, data2, channel);
-    } else if (status == 144) {
-        data1 = (event >> 8) & 0x7F;
-        channel = event & 0xF;
-        data2 = (event >> 16) & 0x7F;
-        if (data2 > 0) {
-            noteOn(data2, channel, data1);
-        } else {
-            noteOff(data1, 64, channel);
-        }
-    } else if (status == 160) {
-        channel = event & 0xF;
-        data1 = (event >> 8) & 0x7F;
-        data2 = (event >> 16) & 0x7F;
-        setPolyphonicAftertouch(data2, data1, channel);
-    } else if (status == 176) {
-        data1 = (event >> 8) & 0x7F;
-        channel = event & 0xF;
-        data2 = (event >> 16) & 0x7F;
-        if (data1 == 0) {
-            channelBankSelect[channel] = (data2 << 14) + (channelBankSelect[channel] & -2080769);
-        }
-        if (data1 == 32) {
-            channelBankSelect[channel] = (channelBankSelect[channel] & -16257) + (data2 << 7);
-        }
-        if (data1 == 1) {
-            channelModulation[channel] = (data2 << 7) + (channelModulation[channel] & -16257);
-        }
-        if (data1 == 33) {
-            channelModulation[channel] = (channelModulation[channel] & -128) + data2;
-        }
-        if (data1 == 5) {
-            channelPortamentoTime[channel] = (channelPortamentoTime[channel] & -16257) + (data2 << 7);
-        }
-        if (data1 == 37) {
-            channelPortamentoTime[channel] = data2 + (channelPortamentoTime[channel] & -128);
-        }
-        if (data1 == 7) {
-            channelVolume[channel] = (data2 << 7) + (channelVolume[channel] & -16257);
-        }
-        if (data1 == 39) {
-            channelVolume[channel] = (channelVolume[channel] & -128) + data2;
-        }
-        if (data1 == 10) {
-            channelPan[channel] = (channelPan[channel] & -16257) + (data2 << 7);
-        }
-        if (data1 == 42) {
-            channelPan[channel] = data2 + (channelPan[channel] & -128);
-        }
-        if (data1 == 11) {
-            channelExpression[channel] = (channelExpression[channel] & -16257) + (data2 << 7);
-        }
-        if (data1 == 43) {
-            channelExpression[channel] = data2 + (channelExpression[channel] & -128);
-        }
-        if (data1 == 64) {
-            if (data2 >= 64) {
-                channelFlags[channel] |= 0x1;
-            } else {
-                channelFlags[channel] &= -2;
-            }
-        }
-        if (data1 == 65) {
-            if (data2 < 64) {
-                releaseOrphanedPortamentoNotes(channel);
-                channelFlags[channel] &= -3;
-            } else {
-                channelFlags[channel] |= 0x2;
-            }
-        }
-        if (data1 == 99) {
-            channelRpnNrpn[channel] = (data2 << 7) + (channelRpnNrpn[channel] & 0x7F);
-        }
-        if (data1 == 98) {
-            channelRpnNrpn[channel] = (channelRpnNrpn[channel] & 0x3F80) + data2;
-        }
-        if (data1 == 101) {
-            channelRpnNrpn[channel] = (data2 << 7) + (channelRpnNrpn[channel] & 0x7F) + 16384;
-        }
-        if (data1 == 100) {
-            channelRpnNrpn[channel] = data2 + (channelRpnNrpn[channel] & 0x3F80) + 16384;
-        }
-        if (data1 == 120) {
-            allSoundOff(channel);
-        }
-        if (data1 == 121) {
-            resetAllControllers(channel);
-        }
-        if (data1 == 123) {
-            allNotesOff(channel);
-        }
-        int rpn = 0;
-        if (data1 == 6) {
-            rpn = channelRpnNrpn[channel];
-            if (rpn == 16384) {
-                channelPitchBendRange[channel] = (channelPitchBendRange[channel] & -16257) + (data2 << 7);
-            }
-        }
-        if (data1 == 38) {
-            rpn = channelRpnNrpn[channel];
-            if (rpn == 16384) {
-                channelPitchBendRange[channel] = (channelPitchBendRange[channel] & -128) + data2;
-            }
-        }
-        if (data1 == 16) {
-            channelSampleOffset[channel] = (channelSampleOffset[channel] & -16257) + (data2 << 7);
-        }
-        if (data1 == 48) {
-            channelSampleOffset[channel] = (channelSampleOffset[channel] & -128) + data2;
-        }
-        if (data1 == 81) {
-            if (data2 >= 64) {
-                channelFlags[channel] |= 0x4;
-            } else {
-                releaseCustomHoldPedal(channel);
-                channelFlags[channel] &= -5;
-            }
-        }
-        if (data1 == 17) {
-            setDetune(channel, (data2 << 7) + (channelDetuneValue[channel] & -16257));
-        }
-        if (data1 == 49) {
-            setDetune(channel, (channelDetuneValue[channel] & -128) + data2);
-        }
-    } else if (status == 192) {
-        data1 = (event >> 8) & 0x7F;
-        channel = event & 0xF;
-        programChange(channelBankSelect[channel] + data1, channel);
-    } else if (status == 208) {
-        channel = event & 0xF;
-        data1 = (event >> 8) & 0x7F;
-        setChannelPressure(channel, data1);
-    } else if (status == 224) {
-        channel = event & 0xF;
-        data1 = ((event >> 9) & 0x3F80) + ((event & 0x7FBE) >> 8);
-        setPitchBend(channel, data1);
-    } else {
-        status = event & 0xFF;
-        if (status == 255) {
-            stopAllNotes(true);
-        }
-    }
+void MidiPcmStream::stop() {
+    AudioLock lock;
+    decoder_.close();
+    stopAllNotes();
 }
 
-void MidiPcmStream::allNotesOff(int channel) {
-    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
-        if (((channel < 0) || (channel == note->channel)) && note->releaseTimer < 0) {
-            activeNotes[note->channel][note->noteKey] = nullptr;
-            note->releaseTimer = 0;
-        }
-    }
-}
-
-void MidiPcmStream::playSong(bool looping, Ref<Song> song) {
-    JSYNCHRONIZED(monitor);
-    loadSong(looping, song, true);
-}
-
-void MidiPcmStream::read(Array<int> buffer, int offset, int length) {
-    JSYNCHRONIZED(monitor);
-    if (midiDecoder->isValid()) {
-        int tickLength = divide(midiDecoder->division * TEMPO_SCALE, AudioChannel::sampleRate);
-        do {
-            int64_t endTime = elapsedTimeMicros + (int64_t)length * (int64_t)tickLength;
-            if (currentTimeMicros - endTime >= INT64_C(0)) {
-                elapsedTimeMicros = endTime;
-                break;
-            }
-            int samplesToAdvance = (int)divide64(currentTimeMicros + (int64_t)tickLength - elapsedTimeMicros - INT64_C(1), (int64_t)tickLength);
-            elapsedTimeMicros += (int64_t)tickLength * (int64_t)samplesToAdvance;
-            noteStream->read(buffer, offset, samplesToAdvance);
-            length -= samplesToAdvance;
-            offset += samplesToAdvance;
-            advanceSequencer();
-        } while (midiDecoder->isValid());
-    }
-    noteStream->read(buffer, offset, length);
-}
-
-bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref<MidiNote> note, Array<int> buffer) {
-    note->retriggerDelay = AudioChannel::sampleRate / 100;
-    if (note->releaseTimer >= 0 && ((note->stream == nullptr) || note->stream->isOutOfBounds())) {
-        note->release();
-        note->unlink();
-        if (note->exclusiveGroup > 0 && note == exclusiveGroupNotes[note->channel][note->exclusiveGroup]) {
-            exclusiveGroupNotes[note->channel][note->exclusiveGroup] = nullptr;
-        }
-        return true;
-    }
-    int portamento = note->pitchModifier;
-    if (portamento > 0) {
-        portamento -= truncToInt(std::pow(2.0, (double)channelPortamentoTime[note->channel] * 4.921259842519685E-4) * 16.0 + 0.5);
-        if (portamento < 0) {
-            portamento = 0;
-        }
-        note->pitchModifier = portamento;
-    }
-    note->stream->setRate(calculatePitch(note));
-    Ref<MidiTrackState> state = note->trackState;
-    note->vibratoPhase += state->vibratoSpeed;
-    note->tickCount++;
-    double pitchFactor = (double)(((note->noteKey - 60) << 8) + ((note->pitchModifier * note->pitchDelta) >> 12)) * 5.086263020833333E-6;
-    bool shouldRelease = false;
-    if (state->decayRate > 0) {
-        if (state->sustainRate > 0) {
-            note->sustainTimer += truncToInt(std::pow(2.0, pitchFactor * (double)state->sustainRate) * 128.0 + 0.5);
-        } else {
-            note->sustainTimer += 128;
-        }
-        if (note->sustainTimer * state->decayRate >= 819200) {
-            shouldRelease = true;
-        }
-    }
-    if (state->attackEnvelope != nullptr) {
-        if (state->attackRate <= 0) {
-            note->attackEnvelopePos += 128;
-        } else {
-            note->attackEnvelopePos += truncToInt(std::pow(2.0, (double)state->attackRate * pitchFactor) * 128.0 + 0.5);
-        }
-        while (note->attackEnvelopeIndex < state->attackEnvelope.length() - 2 && note->attackEnvelopePos > (state->attackEnvelope[note->attackEnvelopeIndex + 2] & 0xFF) << 8) {
-            note->attackEnvelopeIndex += 2;
-        }
-        if (state->attackEnvelope.length() - 2 == note->attackEnvelopeIndex && state->attackEnvelope[note->attackEnvelopeIndex + 1] == 0) {
-            shouldRelease = true;
-        }
-    }
-    if (note->releaseTimer >= 0 && state->releaseEnvelope != nullptr && (channelFlags[note->channel] & 0x1) == 0 && ((note->exclusiveGroup < 0) || (exclusiveGroupNotes[note->channel][note->exclusiveGroup] != note))) {
-        if (state->releaseRate > 0) {
-            note->releaseTimer += truncToInt(std::pow(2.0, (double)state->releaseRate * pitchFactor) * 128.0 + 0.5);
-        } else {
-            note->releaseTimer += 128;
-        }
-        while (state->releaseEnvelope.length() - 2 > note->releaseEnvelopeIndex && (state->releaseEnvelope[note->releaseEnvelopeIndex + 2] & 0xFF) << 8 < note->releaseTimer) {
-            note->releaseEnvelopeIndex += 2;
-        }
-        if (note->releaseEnvelopeIndex == state->releaseEnvelope.length() - 2) {
-            shouldRelease = true;
-        }
-    }
-    if (!shouldRelease) {
-        note->stream->fadeToVolumeAndPan(note->retriggerDelay, calculateVolume(note), calculatePan(note));
-        return false;
-    }
-    note->stream->fadeOutAndRelease(note->retriggerDelay);
-    if (buffer == nullptr) {
-        note->stream->skip(samplesToRead);
-    } else {
-        note->stream->read(buffer, bufferOffset, samplesToRead);
-    }
-    if (note->stream->isTransitioning()) {
-        noteStream->mixer->addSubStream(note->stream);
-    }
-    note->release();
-    if (note->releaseTimer >= 0) {
-        note->unlink();
-        if (note->exclusiveGroup > 0 && exclusiveGroupNotes[note->channel][note->exclusiveGroup] == note) {
-            exclusiveGroupNotes[note->channel][note->exclusiveGroup] = nullptr;
-        }
-    }
-    return true;
-}
-
-Ref<PcmStream> MidiPcmStream::firstSubStream() {
-    JSYNCHRONIZED(monitor);
-    return noteStream;
-}
-
-void MidiPcmStream::noteOff(int key, int velocity, int channel) {
-    Ref<MidiNote> note = activeNotes[channel][key];
-    if (note == nullptr) {
-        return;
-    }
-    activeNotes[channel][key] = nullptr;
-    if ((channelFlags[channel] & 0x2) == 0) {
-        note->releaseTimer = 0;
-        return;
-    }
-    for (Ref<MidiNote> other = noteStream->notes->head(); other != nullptr; other = noteStream->notes->next()) {
-        if (other->channel == note->channel && other->releaseTimer < 0 && other != note) {
-            note->releaseTimer = 0;
-            break;
-        }
-    }
-}
-
-void MidiPcmStream::advanceSequencer() {
-    int track = currentTrack;
-    int tick = currentTick;
-    int64_t timeMicros = currentTimeMicros;
-    if (nextSong != nullptr && tick == crossfadeTick) {
-        loadSong(loop, nextSong, crossfadeReset);
-        advanceSequencer();
-        return;
-    }
-    while (currentTick == tick) {
-        while (tick == midiDecoder->times[track]) {
-            midiDecoder->loadTrackPosition(track);
-            int event = midiDecoder->getNextEvent(track);
-            if (event == 1) {
-                midiDecoder->loadEndOfTrackPosition();
-                midiDecoder->saveTrackPosition(track);
-                if (midiDecoder->hasNextTrack()) {
-                    if (nextSong != nullptr) {
-                        playSong(loop, nextSong);
-                        advanceSequencer();
-                        return;
-                    }
-                    if (!loop || (tick == 0)) {
-                        stopAllNotes(true);
-                        midiDecoder->release();
-                        return;
-                    }
-                    midiDecoder->setStartMillis(timeMicros);
-                }
-                break;
-            }
-            if ((event & 0x80) != 0) {
-                dispatchMidiEvent(event);
-            }
-            midiDecoder->addDeltaTime(track);
-            midiDecoder->saveTrackPosition(track);
-        }
-        track = midiDecoder->getNextTrack();
-        tick = midiDecoder->times[track];
-        timeMicros = midiDecoder->getTimeMillis(tick);
-    }
-    currentTrack = track;
-    currentTimeMicros = timeMicros;
-    currentTick = tick;
-    if (nextSong != nullptr && tick > crossfadeTick) {
-        currentTrack = -1;
-        currentTick = crossfadeTick;
-        currentTimeMicros = midiDecoder->getTimeMillis(currentTick);
-    }
-}
-
-void MidiPcmStream::setPolyphonicAftertouch(int pressure, int key, int channel) {
-}
-
-int MidiPcmStream::calculatePan(Ref<MidiNote> note) {
-    int pan = channelPan[note->channel];
-    return pan < 8192 ? (note->pan * pan + 32) >> 6 : 16384 - (((128 - note->pan) * (-pan + 16384) + 32) >> 6);
-}
-
-void MidiPcmStream::skip(int length) {
-    JSYNCHRONIZED(monitor);
-    if (midiDecoder->isValid()) {
-        int tickLength = divide(midiDecoder->division * TEMPO_SCALE, AudioChannel::sampleRate);
-        do {
-            int64_t endTime = elapsedTimeMicros + (int64_t)length * (int64_t)tickLength;
-            if (currentTimeMicros - endTime >= INT64_C(0)) {
-                elapsedTimeMicros = endTime;
-                break;
-            }
-            int samplesToSkip = (int)divide64((int64_t)tickLength + currentTimeMicros - elapsedTimeMicros - INT64_C(1), (int64_t)tickLength);
-            length -= samplesToSkip;
-            elapsedTimeMicros += (int64_t)samplesToSkip * (int64_t)tickLength;
-            noteStream->skip(samplesToSkip);
-            advanceSequencer();
-        } while (midiDecoder->isValid());
-    }
-    noteStream->skip(length);
-}
-
-void MidiPcmStream::releaseCustomHoldPedal(int channel) {
-    if ((channelFlags[channel] & 0x4) == 0) {
-        return;
-    }
-    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
-        if (note->channel == channel) {
-            note->portamentoPos = 0;
-        }
-    }
-}
-
-int MidiPcmStream::calculatePitch(Ref<MidiNote> note) {
-    Ref<MidiTrackState> state = note->trackState;
-    int pitch = ((note->pitchDelta * note->pitchModifier) >> 12) + note->basePitch;
-    pitch += (channelPitchBendRange[note->channel] * (channelPitchBend[note->channel] - 8192)) >> 12;
-    int result = 0;
-    if (state->vibratoSpeed > 0 && ((state->vibratoDepth > 0) || (channelModulation[note->channel] > 0))) {
-        result = state->vibratoDepth << 2;
-        int delay = state->vibratoDelay << 1;
-        if (delay > note->tickCount) {
-            result = divide(note->tickCount * result, delay);
-        }
-        result += channelModulation[note->channel] >> 7;
-        double vibratoSin = std::sin((double)(note->vibratoPhase & 0x1FF) * 0.01227184630308513);
-        pitch += truncToInt((double)result * vibratoSin);
-    }
-    result = truncToInt((double)(note->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)AudioChannel::sampleRate + 0.5);
-    return result >= 1 ? result : 1;
+bool MidiPcmStream::isPlaying() {
+    AudioLock lock;
+    return decoder_.isOpen();
 }
 
 int MidiPcmStream::getVolume() {
+    AudioLock lock;
+    return volume_;
+}
+
+void MidiPcmStream::setVolume(int volume) {
+    AudioLock lock;
+    volume_ = volume;
+}
+
+// ---- events --------------------------------------------------------------------------------
+
+// Without a buffer, it goes on silently.
+void MidiPcmStream::play(const Array<int>* buffer, int offset, int frames) {
+    const int64_t frameTime = decoder_.division * 1000000 / SAMPLE_RATE;
+    while (decoder_.isOpen()) {
+        const int64_t endTime = time_ + frames * frameTime;
+        if (eventTime_ >= endTime) {
+            time_ = endTime;
+            break;
+        }
+        const int framesToEvent = (int)((eventTime_ - time_ + frameTime - 1) / frameTime);
+        time_ += framesToEvent * frameTime;
+        notes_.play(buffer, offset, framesToEvent);
+        offset += framesToEvent;
+        frames -= framesToEvent;
+        advanceSequencer();
+    }
+    notes_.play(buffer, offset, frames);
+}
+
+// Handles all events of this tick, and finds the next one.
+void MidiPcmStream::advanceSequencer() {
+    const int now = tick_;
+    while (tick_ == now) {
+        const int event = decoder_.readEvent(track_);
+        if (event >= 0x80) handleEvent(event);
+        if (event == MidiDecoder::END_OF_TRACK && decoder_.allTracksEnded()) {
+            stop();
+            return;
+        }
+        track_ = decoder_.getNextTrack();
+        tick_ = decoder_.getNextTick(track_);
+        eventTime_ = decoder_.getTime(tick_);
+    }
+}
+
+void MidiPcmStream::handleEvent(int event) {
+    const int channel = event & 0xF, first = (event >> 8) & 0x7F, second = (event >> 16) & 0x7F;
+    switch (event & 0xF0) {
+    case 0x80: noteOff(channel, first); break;
+    case 0x90:
+        if (second > 0) noteOn(channel, first, second);
+        else noteOff(channel, first);
+        break;
+    case 0xB0: setController(channel, first, second); break;
+    case 0xC0: setProgram(channel, channels_[channel].bank + first); break;
+    case 0xE0: channels_[channel].pitchBend = second << 7 | first; break;
+    // (the pressure on keys, 0xA0 and 0xD0, changes nothing, and neither do system messages)
+    }
+}
+
+void MidiPcmStream::setController(int index, int controller, int value) {
+    Channel& channel = channels_[index];
+    switch (controller) {
+    case 0: channel.bank = (channel.bank & ~0x1FC000) | value << 14; break;
+    case 32: setHigh(channel.bank, value); break;
+    case 1: setHigh(channel.modulation, value); break;
+    case 33: setLow(channel.modulation, value); break;
+    case 5: setHigh(channel.portamentoTime, value); break;
+    case 37: setLow(channel.portamentoTime, value); break;
+    case 7: setHigh(channel.volume, value); break;
+    case 39: setLow(channel.volume, value); break;
+    case 10: setHigh(channel.pan, value); break;
+    case 42: setLow(channel.pan, value); break;
+    case 11: setHigh(channel.expression, value); break;
+    case 43: setLow(channel.expression, value); break;
+    case 64: channel.sustained = value >= 64; break;
+    case 65:
+        if (value < 64) releaseSlidNotes(index);
+        channel.portamento = value >= 64;
+        break;
+    case 99: channel.parameter = value << 7 | (channel.parameter & 0x7F); break;
+    case 98: channel.parameter = (channel.parameter & 0x3F80) | value; break;
+    case 101: channel.parameter = PITCH_BEND_RANGE + (value << 7 | (channel.parameter & 0x7F)); break;
+    case 100: channel.parameter = PITCH_BEND_RANGE + ((channel.parameter & 0x3F80) | value); break;
+    case 6:
+        if (channel.parameter == PITCH_BEND_RANGE) setHigh(channel.pitchBendRange, value);
+        break;
+    case 38:
+        if (channel.parameter == PITCH_BEND_RANGE) setLow(channel.pitchBendRange, value);
+        break;
+    case 16: setHigh(channel.sampleOffset, value); break;
+    case 48: setLow(channel.sampleOffset, value); break;
+    case 81:
+        if (value < 64) stopRetriggering(index);
+        channel.retriggered = value >= 64;
+        break;
+    case 17: setRetriggerSpeed(channel, (channel.retriggerSpeed & ~0x3F80) | value << 7); break;
+    case 49: setRetriggerSpeed(channel, (channel.retriggerSpeed & ~0x7F) | value); break;
+    case 120: silenceNotes(index); break;
+    case 121: resetControllers(index); break;
+    case 123: releaseNotes(index); break;
+    }
+}
+
+void MidiPcmStream::setProgram(int channel, int program) {
+    if (channels_[channel].program == program) return;
+    channels_[channel].program = program;
+    for (Ref<Note>& note : groupNotes_[channel]) note = nullptr;
+}
+
+void MidiPcmStream::setRetriggerSpeed(Channel& channel, int speed) {
+    channel.retriggerSpeed = speed;
+    channel.retriggerRate = truncToInt(std::pow(2.0, (double)speed * 5.4931640625E-4) * 2097152.0 + 0.5);
+}
+
+void MidiPcmStream::resetControllers(int index) {
+    releaseSlidNotes(index);
+    stopRetriggering(index);
+    Channel& channel = channels_[index];
+    channel.volume = 100 << 7;
+    channel.pan = CENTRE;
+    channel.expression = 0x3FFF;
+    channel.pitchBend = CENTRE;
+    channel.modulation = 0;
+    channel.portamentoTime = CENTRE;
+    channel.sustained = channel.portamento = channel.retriggered = false;
+    channel.parameter = 0x7FFF;
+    channel.pitchBendRange = 2 << 7;
+    channel.sampleOffset = 0;
+    setRetriggerSpeed(channel, CENTRE);
+}
+
+void MidiPcmStream::stopAllNotes() {
+    for (int i = 0; i < 16; i++) {
+        silenceNotes(i);
+        resetControllers(i);
+        channels_[i].program = channels_[i].defaultProgram;
+        channels_[i].bank = channels_[i].defaultProgram & ~0x7F;
+    }
+}
+
+// ---- notes ---------------------------------------------------------------------------------
+
+void MidiPcmStream::noteOn(int channel, int key, int velocity) {
+    noteOff(channel, key);
+    if (channels_[channel].portamento) {
+        // The last note that is still held slides to the new key.
+        for (size_t i = notes_.list.size(); i-- > 0;) {
+            const Ref<Note> note = notes_.list[i];
+            if (note->channel != channel || !note->isHeld()) continue;
+            heldNotes_[channel][note->key] = nullptr;
+            heldNotes_[channel][key] = note;
+            const int pitch = note->basePitch + ((note->slideLeft * note->slideFrom) >> 12);
+            note->basePitch += (key - note->key) << 8;
+            note->slideFrom = pitch - note->basePitch;
+            note->slideLeft = 4096;
+            note->key = key;
+            return;
+        }
+    }
+    const auto instrument = instruments_.find(channels_[channel].program);
+    if (instrument == instruments_.end() || instrument->second == nullptr) return;
+    const MidiInstrument::Key& sample = instrument->second->keys[key];
+    if (sample.sound == nullptr) return;
+
+    const Ref<Note> note = makeRef<Note>();
+    note->instrument = instrument->second;
+    note->sample = &sample;
+    note->channel = channel;
+    note->key = key;
+    note->gain = (sample.volume * velocity * velocity * instrument->second->volume + 1024) >> 11;
+    note->basePitch = (key << 8) - (sample.pitch & 0x7FFF);
+    startSound(*note, pitchOf(*note), volumeOf(*note), panOf(*note));
+    if (sample.exclusiveGroup >= 0) {
+        Ref<Note>& previous = groupNotes_[channel][sample.exclusiveGroup];
+        if (previous != nullptr && previous->isHeld()) {
+            heldNotes_[channel][previous->key] = nullptr;
+            previous->releaseTime = 0;
+        }
+        previous = note;
+    }
+    notes_.list.push_back(note);
+    heldNotes_[channel][key] = note;
+}
+
+void MidiPcmStream::noteOff(int channel, int key) {
+    const Ref<Note> note = heldNotes_[channel][key];
+    if (note == nullptr) return;
+    heldNotes_[channel][key] = nullptr;
+    // With portamento, the last note goes on, for the next one to slide on from.
+    const bool release = !channels_[channel].portamento
+        || std::any_of(notes_.list.begin(), notes_.list.end(), [&](const Ref<Note>& other) { return other->channel == note->channel && other->isHeld() && other != note; });
+    if (release) note->releaseTime = 0;
+}
+
+void MidiPcmStream::releaseNotes(int channel) {
+    for (const Ref<Note>& note : notes_.list) {
+        if (note->channel != channel || !note->isHeld()) continue;
+        heldNotes_[channel][note->key] = nullptr;
+        note->releaseTime = 0;
+    }
+}
+
+void MidiPcmStream::silenceNotes(int channel) {
+    std::vector<Ref<Note>> others;
+    for (const Ref<Note>& note : notes_.list) {
+        if (note->channel != channel) {
+            others.push_back(note);
+            continue;
+        }
+        if (note->stream != nullptr) {
+            note->stream->fadeOutAndRelease(FADE_FRAMES);
+            if (note->stream->isTransitioning()) notes_.fading.addSubStream(note->stream);
+            note->silence();
+        }
+        if (note->isHeld()) heldNotes_[channel][note->key] = nullptr;
+    }
+    notes_.list.swap(others);
+}
+
+// Notes that only went on for the next one to slide on from
+void MidiPcmStream::releaseSlidNotes(int channel) {
+    if (!channels_[channel].portamento) return;
+    for (const Ref<Note>& note : notes_.list) {
+        if (note->channel == channel && note->isHeld() && heldNotes_[channel][note->key] == nullptr) note->releaseTime = 0;
+    }
+}
+
+void MidiPcmStream::stopRetriggering(int channel) {
+    if (!channels_[channel].retriggered) return;
+    for (const Ref<Note>& note : notes_.list) {
+        if (note->channel == channel) note->retriggerPhase = 0;
+    }
+}
+
+int MidiPcmStream::pitchOf(const Note& note) const {
+    const Channel& channel = channels_[note.channel];
+    const MidiEnvelope& envelope = *note.sample->envelope;
+    int pitch = note.basePitch + ((note.slideFrom * note.slideLeft) >> 12) + ((channel.pitchBendRange * (channel.pitchBend - CENTRE)) >> 12);
+    if (envelope.vibratoSpeed > 0 && (envelope.vibratoDepth > 0 || channel.modulation > 0)) {
+        int depth = envelope.vibratoDepth << 2;
+        const int delay = envelope.vibratoDelay << 1;
+        if (note.updates < delay) depth = note.updates * depth / delay;
+        depth += channel.modulation >> 7;
+        pitch += truncToInt((double)depth * std::sin((double)(note.vibratoPhase & 0x1FF) * 0.01227184630308513));
+    }
+    // As a rate for the stream; 3072 is an octave
+    return std::max(1, truncToInt((double)(note.sample->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)SAMPLE_RATE + 0.5));
+}
+
+int MidiPcmStream::volumeOf(const Note& note) const {
+    const Channel& channel = channels_[note.channel];
+    const MidiEnvelope& envelope = *note.sample->envelope;
+    int volume = (channel.volume * channel.expression + 4096) >> 13;
+    volume = (volume * volume + 16384) >> 15;
+    volume = (note.gain * volume + 16384) >> 15;
+    volume = (volume * volume_ + 128) >> 8;
+    if (envelope.decay > 0) volume = truncToInt(std::pow(0.5, (double)note.decayTime * 1.953125E-5 * (double)envelope.decay) * (double)volume + 0.5);
+    if (!envelope.attack.empty()) volume = (valueAt(envelope.attack, note.attackTime, note.attackPoint) * volume + 32) >> 6;
+    if (note.releaseTime > 0 && !envelope.release.empty()) volume = (valueAt(envelope.release, note.releaseTime, note.releasePoint) * volume + 32) >> 6;
     return volume;
 }
 
-void MidiPcmStream::stopAllNotes(bool forceSoundOff) {
-    if (forceSoundOff) {
-        allSoundOff(-1);
-    } else {
-        allNotesOff(-1);
-    }
-    resetAllControllers(-1);
-    int i = 0;
-    for (i = 0; i < 16; i++) {
-        channelProgram[i] = defaultProgram[i];
-    }
-    for (i = 0; i < 16; i++) {
-        channelBankSelect[i] = defaultProgram[i] & -128;
-    }
+int MidiPcmStream::panOf(const Note& note) const {
+    const int pan = channels_[note.channel].pan;
+    if (pan < CENTRE) return (note.sample->pan * pan + 32) >> 6;
+    return 16384 - (((128 - note.sample->pan) * (16384 - pan) + 32) >> 6);
 }
 
-void MidiPcmStream::applyLoopStartOffset(Ref<MidiNote> note, bool isPingPong) {
-    int sampleLen = note->sound->samples.length();
-    int offset = 0;
-    if (isPingPong && note->sound->pingPongLoop) {
-        int mirroredLen = sampleLen + sampleLen - note->sound->start;
-        sampleLen <<= 8;
-        offset = (int)(((int64_t)mirroredLen * (int64_t)channelSampleOffset[note->channel]) >> 6);
-        if (offset >= sampleLen) {
-            note->stream->reverseDirection();
-            offset = sampleLen + sampleLen - offset - 1;
+// Where in the sound it starts, is up to the channel; then it starts silently.
+void MidiPcmStream::startSound(Note& note, int rate, int volume, int pan) {
+    const PcmSound& sound = *note.sample->sound;
+    const int channelOffset = channels_[note.channel].sampleOffset;
+    note.stream = SoundPcmStream::create(note.sample->sound, rate, channelOffset == 0 ? volume : 0, pan);
+    if (channelOffset != 0) {
+        const int length = sound.samples.length();
+        int position;
+        if (note.sample->isLooped() && sound.pingPongLoop) {
+            // Also on the way back
+            position = (int)(((int64_t)(2 * length - sound.start) * channelOffset) >> 6);
+            if (position >= length << 8) {
+                note.stream->reverseDirection();
+                position = (length << 9) - position - 1;
+            }
+        } else {
+            position = (int)(((int64_t)length * channelOffset) >> 6);
         }
-    } else {
-        offset = (int)(((int64_t)sampleLen * (int64_t)channelSampleOffset[note->channel]) >> 6);
+        note.stream->setSamplePosition(position);
     }
-    note->stream->setSamplePosition(offset);
+    if (note.sample->isLooped()) note.stream->setLoops(-1);
 }
 
-void MidiPcmStream::releaseOrphanedPortamentoNotes(int channel) {
-    if ((channelFlags[channel] & 0x2) == 0) {
-        return;
-    }
-    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
-        if (channel == note->channel && activeNotes[channel][note->noteKey] == nullptr && note->releaseTimer < 0) {
-            note->releaseTimer = 0;
+// Plays the note for a number of frames, in which it may start over. endOffset is where the whole
+// part ends that is being played.
+void MidiPcmStream::playNote(Note& note, const Array<int>* buffer, int offset, int frames, int endOffset) {
+    const Channel& channel = channels_[note.channel];
+    if (channel.retriggered && note.isHeld()) {
+        const int WHOLE = 1 << 20;
+        const int step = channel.retriggerRate / SAMPLE_RATE;
+        const int framesToStart = divide(step + WHOLE - 1 - note.retriggerPhase, step);
+        if (buffer == nullptr) {
+            note.retriggerPhase = (step * frames + note.retriggerPhase) & (WHOLE - 1);
+            if (frames >= framesToStart) {
+                startSound(note, note.stream->getAbsoluteRate(), note.stream->getVolume(), note.stream->getPan());
+                frames = note.retriggerPhase / step;
+            }
+        } else {
+            for (int left = framesToStart; frames >= left; left = divide(step + WHOLE - 1 - note.retriggerPhase, step)) {
+                note.stream->read(*buffer, offset, left);
+                frames -= left;
+                offset += left;
+                note.retriggerPhase += step * left - WHOLE;
+                const Ref<SoundPcmStream> previous = note.stream;
+                const int fade = std::min(FADE_FRAMES, WHOLE / 4 / step);
+                startSound(note, previous->getAbsoluteRate(), previous->getVolume(), previous->getPan());
+                if (channel.sampleOffset != 0) note.stream->fadeToVolume(fade, previous->getVolume());
+                previous->fadeOutAndRelease(fade);
+                previous->read(*buffer, offset, endOffset - offset);
+                if (previous->isTransitioning()) notes_.fading.addSubStream(previous);
+            }
+            note.retriggerPhase += frames * step;
         }
     }
+    if (buffer == nullptr) note.stream->skip(frames);
+    else note.stream->read(*buffer, offset, frames);
 }
 
-bool MidiPcmStream::isNoteFinished(Ref<MidiNote> note) {
-    if (note->stream != nullptr) {
+// A hundred times a second. Returns true once the note is no longer played; then the frames that
+// are left have been played too.
+bool MidiPcmStream::updateNote(Note& note, const Array<int>* buffer, int offset, int frames) {
+    note.framesToUpdate = FADE_FRAMES;
+    if (!note.isHeld() && note.stream->isOutOfBounds()) {
+        endNote(note);
+        return true;
+    }
+    if (note.slideLeft > 0) {
+        note.slideLeft = std::max(0, note.slideLeft - truncToInt(std::pow(2.0, (double)channels_[note.channel].portamentoTime * 4.921259842519685E-4) * 16.0 + 0.5));
+    }
+    note.stream->setRate(pitchOf(note));
+
+    const MidiEnvelope& envelope = *note.sample->envelope;
+    note.vibratoPhase += envelope.vibratoSpeed;
+    note.updates++;
+    // Above middle C; the rates are in 64ths
+    const double octaves = (double)(((note.key - 60) << 8) + ((note.slideLeft * note.slideFrom) >> 12)) * 5.086263020833333E-6;
+    bool silent = false;
+    if (envelope.decay > 0) {
+        note.decayTime += timeStep(envelope.decayRate, octaves);
+        if (note.decayTime * envelope.decay >= 819200) silent = true;
+    }
+    if (!envelope.attack.empty()) {
+        note.attackTime += timeStep(envelope.attackRate, octaves);
+        if (followCurve(envelope.attack, note.attackTime, note.attackPoint) && envelope.attack.back() == 0) silent = true;
+    }
+    const int group = note.sample->exclusiveGroup;
+    const bool sustained = channels_[note.channel].sustained || (group >= 0 && groupNotes_[note.channel][group].get() == &note);
+    if (!note.isHeld() && !envelope.release.empty() && !sustained) {
+        note.releaseTime += timeStep(envelope.releaseRate, octaves);
+        if (followCurve(envelope.release, note.releaseTime, note.releasePoint)) silent = true;
+    }
+    if (!silent) {
+        note.stream->fadeToVolumeAndPan(note.framesToUpdate, volumeOf(note), panOf(note));
         return false;
     }
-    if (note->releaseTimer >= 0) {
-        note->unlink();
-        if (note->exclusiveGroup > 0 && exclusiveGroupNotes[note->channel][note->exclusiveGroup] == note) {
-            exclusiveGroupNotes[note->channel][note->exclusiveGroup] = nullptr;
-        }
-    }
+    note.stream->fadeOutAndRelease(note.framesToUpdate);
+    if (buffer == nullptr) note.stream->skip(frames);
+    else note.stream->read(*buffer, offset, frames);
+    if (note.stream->isTransitioning()) notes_.fading.addSubStream(note.stream);
+    endNote(note);
     return true;
 }
 
-void MidiPcmStream::reset() {
-    JSYNCHRONIZED(monitor);
-    stopPlayback(true);
-}
-
-void MidiPcmStream::setVolume(int vol) {
-    JSYNCHRONIZED(monitor);
-    volume = vol;
-}
-
-void MidiPcmStream::stopPlayback(bool reset) {
-    JSYNCHRONIZED(monitor);
-    midiDecoder->release();
-    nextSong = nullptr;
-    stopAllNotes(reset);
-}
-
-int MidiPcmStream::calculateVolume(Ref<MidiNote> note) {
-    if (channelVolumeScalar[note->channel] == 0) {
-        return 0;
-    }
-    Ref<MidiTrackState> state = note->trackState;
-    int vol = (channelVolume[note->channel] * channelExpression[note->channel] + 4096) >> 13;
-    int volSquared = (vol * vol + 16384) >> 15;
-    int gainVol = (note->volumeGain * volSquared + 16384) >> 15;
-    int masterVol = (gainVol * volume + 128) >> 8;
-    vol = (channelVolumeScalar[note->channel] * masterVol + 128) >> 8;
-    if (state->decayRate > 0) {
-        vol = truncToInt(std::pow(0.5, (double)note->sustainTimer * 1.953125E-5 * (double)state->decayRate) * (double)vol + 0.5);
-    }
-    int envPos = 0;
-    int envValue = 0;
-    int prevKeyframe = 0;
-    int nextKeyframe = 0;
-    if (state->attackEnvelope != nullptr) {
-        envPos = note->attackEnvelopePos;
-        envValue = (int)state->attackEnvelope[note->attackEnvelopeIndex + 1];
-        if (state->attackEnvelope.length() - 2 > note->attackEnvelopeIndex) {
-            nextKeyframe = (state->attackEnvelope[note->attackEnvelopeIndex + 2] & 0xFF) << 8;
-            prevKeyframe = (state->attackEnvelope[note->attackEnvelopeIndex] & 0xFF) << 8;
-            envValue += divide((state->attackEnvelope[note->attackEnvelopeIndex + 3] - envValue) * (envPos - prevKeyframe), nextKeyframe - prevKeyframe);
+// A note that is held stays in the list, for the sake of portamento.
+void MidiPcmStream::endNote(Note& note) {
+    if (!note.isHeld()) {
+        note.gone = true;
+        for (Ref<Note>& last : groupNotes_[note.channel]) {
+            if (last.get() == &note) last = nullptr;
         }
-        vol = (envValue * vol + 32) >> 6;
     }
-    if (note->releaseTimer > 0 && state->releaseEnvelope != nullptr) {
-        envPos = note->releaseTimer;
-        envValue = (int)state->releaseEnvelope[note->releaseEnvelopeIndex + 1];
-        if (state->releaseEnvelope.length() - 2 > note->releaseEnvelopeIndex) {
-            prevKeyframe = (state->releaseEnvelope[note->releaseEnvelopeIndex] & 0xFF) << 8;
-            nextKeyframe = (state->releaseEnvelope[note->releaseEnvelopeIndex + 2] & 0xFF) << 8;
-            envValue += divide((envPos - prevKeyframe) * (-envValue + state->releaseEnvelope[note->releaseEnvelopeIndex + 3]), nextKeyframe - prevKeyframe);
-        }
-        vol = (vol * envValue + 32) >> 6;
-    }
-    return vol;
+    note.silence();
 }
 
-Ref<PcmStream> MidiPcmStream::nextSubStream() {
-    JSYNCHRONIZED(monitor);
-    return nullptr;
+void MidiPcmStream::Notes::listParts(std::vector<PcmStream*>& parts) {
+    for (const Ref<Note>& note : list) {
+        if (note->stream != nullptr) parts.push_back(note->stream.get());
+    }
+}
+
+void MidiPcmStream::Notes::play(const Array<int>* buffer, int offset, int frames) {
+    if (buffer == nullptr) fading.skip(frames);
+    else fading.read(*buffer, offset, frames);
+    const int endOffset = offset + frames;
+    for (const Ref<Note>& ref : list) {
+        Note& note = *ref;
+        if (note.stream == nullptr) {
+            if (!note.isHeld()) song_.endNote(note);
+            continue;
+        }
+        int position = offset;
+        while (true) {
+            const int part = std::min(endOffset - position, note.framesToUpdate);
+            song_.playNote(note, buffer, position, part, endOffset);
+            const bool last = endOffset - position <= note.framesToUpdate;
+            note.framesToUpdate -= part;
+            position += part;
+            if (last || song_.updateNote(note, buffer, position, endOffset - position)) break;
+        }
+    }
+    list.erase(std::remove_if(list.begin(), list.end(), [](const Ref<Note>& note) { return note->gone; }), list.end());
 }
 
 } // namespace rt4

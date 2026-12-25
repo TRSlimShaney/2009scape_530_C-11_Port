@@ -8,7 +8,6 @@
 #include "audio/MidiPlayer.h"
 #include "audio/MixerPcmStream.h"
 #include "audio/MusicPlayer.h"
-#include "audio/PcmResampler.h"
 #include "audio/PcmStream.h"
 #include "audio/SoundPlayer.h"
 #include "cache/Cache.h"
@@ -217,7 +216,6 @@ int client::mainLoadState = 0;
 Ref<Cache> client::masterCache;
 Ref<MidiPcmStream> client::musicStream;
 Ref<MixerPcmStream> client::soundStream;
-Ref<PcmResampler> client::resampler;
 int client::js5PrevErrors = 0;
 jvm::String client::worldListHostname;
 int client::worldListAlternatePort;
@@ -402,13 +400,13 @@ void client::setGameState(int state) {
         if (enteringTitleScreen) {
             MusicPlayer::groupId = MusicPlayer::titleSong;
             if (Preferences::musicVolume == 0) {
-                MidiPlayer::playFadeOut();
+                MidiPlayer::fadeOut();
             } else {
-                MidiPlayer::playFadeOut(MusicPlayer::titleSong, js5Archive6, Preferences::musicVolume);
+                MidiPlayer::fadeTo(js5Archive6, MusicPlayer::titleSong, Preferences::musicVolume);
             }
             js5NetQueue->writeLoggedIn(false);
         } else {
-            MidiPlayer::playFadeOut();
+            MidiPlayer::fadeOut();
             js5NetQueue->writeLoggedIn(true);
         }
     }
@@ -497,13 +495,9 @@ void client::unload() {
     HitBarList::hitBars.clear();
 }
 
-void client::audioLoop() {
-    if (soundChannel != nullptr) {
-        soundChannel->loop();
-    }
-    if (musicChannel != nullptr) {
-        musicChannel->loop();
-    }
+void client::ignoreAudioGap() {
+    if (soundChannel != nullptr) soundChannel->ignoreGap();
+    if (musicChannel != nullptr) musicChannel->ignoreGap();
 }
 
 void client::writeUid(Ref<Buffer> buffer) {
@@ -604,7 +598,7 @@ void client::resetGameSessionState() {
     Camera::cameraOffsetY = truncToInt(randomDouble() * 110.0) - 55;
     MiniMenu::isTargeting = false;
     MiniMap::zoomOffset = truncToInt(randomDouble() * 30.0) - 20;
-    SoundPlayer::size = 0;
+    SoundPlayer::clear();
     LoginManager::mapFlagX = 0;
     MiniMap::compassAngleOffset = truncToInt(randomDouble() * 120.0) - 60;
     Chat::size = 0;
@@ -694,6 +688,12 @@ void client::resetGameSessionState() {
     ClientProt::sendWindowDetails();
 }
 
+void client::openAudio() {
+    AudioChannel::stereo = Preferences::stereo;
+    musicChannel = AudioChannel::open(GlobalConfig::AUDIO_SAMPLE_RATE, musicStream);  // (a second ahead)
+    soundChannel = AudioChannel::open(2048, soundStream);
+}
+
 void client::reinitAudio() {
     if (musicChannel != nullptr) {
         musicChannel->quit();
@@ -701,11 +701,7 @@ void client::reinitAudio() {
     if (soundChannel != nullptr) {
         soundChannel->quit();
     }
-    AudioChannel::init(Preferences::stereo);
-    musicChannel = AudioChannel::create(GlobalConfig::AUDIO_SAMPLE_RATE, GameShell::signLink, GameShell::canvas, 0);
-    musicChannel->setStream(musicStream);
-    soundChannel = AudioChannel::create(2048, GameShell::signLink, GameShell::canvas, 1);
-    soundChannel->setStream(soundStream);
+    openAudio();
 }
 
 void client::clearScene() {
@@ -723,9 +719,9 @@ void client::mainRedraw() {
     if (gameState == 1000) {
         return;
     }
-    bool songStarted = MidiPlayer::tryStartLoadedSong();
+    bool songStarted = MidiPlayer::startIfLoaded();
     if (songStarted && MidiPlayer::jingle && client::musicChannel != nullptr) {
-        musicChannel->forceClose();
+        musicChannel->discardQueued();
     }
     if (((gameState == 30) || (gameState == 10)) && (GameShell::replaceCanvas || (DisplayMode::canvasReplaceTime != INT64_C(0) && DisplayMode::canvasReplaceTime < MonotonicClock::currentTimeMillis()))) {
         DisplayMode::setWindowMode(GameShell::replaceCanvas, DisplayMode::getWindowMode(), Preferences::fullScreenWidth, Preferences::fullScreenHeight);
@@ -1307,16 +1303,10 @@ void client::mainLoad() {
             mainLoadPercentage = 20;
         }
     } else if (mainLoadState == 45) {
-        AudioChannel::init(Preferences::stereo);
         musicStream = makeRef<MidiPcmStream>();
-        musicStream->init();
-        musicChannel = AudioChannel::create(GlobalConfig::AUDIO_SAMPLE_RATE, GameShell::signLink, GameShell::canvas, 0);
-        musicChannel->setStream(musicStream);
-        MidiPlayer::init(musicStream, js5Archive15, js5Archive14, js5Archive4);
-        soundChannel = AudioChannel::create(2048, GameShell::signLink, GameShell::canvas, 1);
         soundStream = makeRef<MixerPcmStream>();
-        soundChannel->setStream(soundStream);
-        resampler = makeRef<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
+        openAudio();
+        MidiPlayer::init(musicStream, js5Archive15, js5Archive14, js5Archive4);
         MusicPlayer::titleSong = js5Archive6->getGroupId("scape main");
         mainLoadPercentage = 30;
         mainLoadState = 50;
@@ -1540,8 +1530,7 @@ void client::mainLoop() {
     if (js5MasterIndex != nullptr) {
         js5MasterIndex->processResourceProviders();
     }
-    MidiPlayer::loop();
-    audioLoop();
+    MidiPlayer::update();
     Keyboard::loop();
     Mouse::loop();
     if (GlRenderer::enabled) {

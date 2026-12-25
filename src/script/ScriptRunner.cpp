@@ -338,7 +338,6 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         int screenUpperY = Rasteriser::screenUpperY;
         RawModel::pickScreenY = divide((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
     }
-    client::audioLoop();
     int8_t roofCycle = getRoofRemovalMode() == 2 ? (int8_t)renderCycle : (int8_t)1;
     if (GlRenderer::enabled) {
         GlRenderer::restoreLighting();
@@ -359,14 +358,12 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         MaterialManager::setCameraTransform(0, 0, 0, 0, 0);
         // This port's own (off by default): the scene is done, what follows is drawn over it.
         GlRenderer::antiAliasViewport();
-        client::audioLoop();
         clearSceneScenery();
         drawOverheads(top, width, left, viewportZoom, height, viewportZoom);
         MiniMap::renderHeadHints(width, left, height, viewportZoom, viewportZoom, top);
     } else {
         SoftwareRaster::fillRect(left, top, width, height, 0);
         SceneGraph::setPlainTile(Camera::renderX, Camera::renderZ, Camera::renderY, Camera::cameraPitch, Camera::cameraYaw, roofVisibility, roofGroupMaxHeight, roofGroupMinX, roofGroupMaxX, roofGroupMaxZ, roofGroupMinZ, Player::plane + 1, roofCycle, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
-        client::audioLoop();
         clearSceneScenery();
         drawOverheads(top, width, left, 256, height, 256);
         MiniMap::renderHeadHints(width, left, height, 256, 256, top);
@@ -2814,7 +2811,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::playMusicEffect) {
                                         isp -= 2;
-                                        MusicPlayer::playJingle(intStack[isp + 1], intStack[isp]);
+                                        MusicPlayer::playJingle(intStack[isp]);
                                         continue;
                                     }
                                 } else if (opcode < 3400) {
@@ -4900,16 +4897,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             int1 = 255;
                                                         }
                                                         if (int1 != Preferences::musicVolume) {
-                                                            if (Preferences::musicVolume == 0 && MusicPlayer::groupId != -1) {
-                                                                MidiPlayer::playImmediate(client::js5Archive6, MusicPlayer::groupId, int1);
-                                                                MidiPlayer::jingle = false;
-                                                            } else if (int1 == 0) {
-                                                                MidiPlayer::stop();
-                                                                MidiPlayer::jingle = false;
-                                                            } else {
-                                                                MidiPlayer::setVolume(int1);
-                                                            }
-                                                            Preferences::musicVolume = int1;
+                                                            MusicPlayer::setVolume(int1);
                                                         }
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;
