@@ -1031,10 +1031,6 @@ int ScriptRunner::getBaseRoofMode() {
     }
 }
 
-bool ScriptRunner::canUseSelectiveRoofHiding() {
-    return getBaseRoofMode() == 2;
-}
-
 Ref<SecondaryLinkedList<Map>> ScriptRunner::findMapsAtCoordinate(int displayX, int displayY) {
     Ref<SecondaryLinkedList<Map>> result = makeRef<SecondaryLinkedList<Map>>();
     for (Ref<Map> map = MapList::maps->head(); map != nullptr; map = MapList::maps->next()) {
@@ -1082,10 +1078,6 @@ void ScriptRunner::buildAllRoofVisibilityGroups() {
 
 bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId) {
     return floodFillRoofVisibilityGroup(fillAll, startX, startY, tiles, groupId, Player::plane);
-}
-
-bool ScriptRunner::hideRoofAt(int sceneX, int sceneY, int group, int plane) {
-    return floodFillRoofVisibilityGroup(false, sceneX, sceneY, SceneGraph::tiles, group, plane);
 }
 
 bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId, int plane) {

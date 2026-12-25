@@ -160,7 +160,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         if (!start_GLRenderer) {
             SceneGraph::clear();
             SoftwareRaster::frameBuffer = nullptr;
-            SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasHeight, GameShell::canvasWidth, GameShell::canvas);
+            SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasWidth, GameShell::canvasHeight);
             SoftwareRaster::clear();
             if (client::gameState == 5) {
                 LoadingBar::render(true, Fonts::b12Full);
@@ -175,9 +175,9 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
             GameShell::paintFrameLetterbox();
             if (currentMode == 0) {
                 if (resizableSD) {
-                    SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameHeight, GameShell::frameWidth, GameShell::canvas);
+                    SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameWidth, GameShell::frameHeight);
                 } else {
-                    SoftwareRaster::frameBuffer = FrameBuffer::create(503, 765, GameShell::canvas);
+                    SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
                 }
             } else {
                 SoftwareRaster::frameBuffer = nullptr;
@@ -204,9 +204,9 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     } else if (newMode == 0 && currentMode > 0) {
         GameShell::thread->setPriority(1);
         if (resizableSD) {
-            SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameHeight, GameShell::frameWidth, GameShell::canvas);
+            SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameWidth, GameShell::frameHeight);
         } else {
-            SoftwareRaster::frameBuffer = FrameBuffer::create(503, 765, GameShell::canvas);
+            SoftwareRaster::frameBuffer = FrameBuffer::create(765, 503);
         }
         SoftwareModel::enableBucketSortMode();
         ParticleSystem::quit();

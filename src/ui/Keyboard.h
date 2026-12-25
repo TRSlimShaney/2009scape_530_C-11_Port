@@ -32,7 +32,6 @@ public:
     static int keyCode;
     static int keyChar;
 
-    static bool getKey(int key);
     static void stop(Ref<jext::java_awt_Component> component);
     static void loop();
     static bool nextKey();

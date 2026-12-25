@@ -64,12 +64,10 @@ public:
     Ref<PrivilegedRequest> enqueue(int type, int intArg1, Ref<Object> objectArg, int intArg2);
     Ref<PrivilegedRequest> enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2);
     Ref<PrivilegedRequest> exitFullScreen(Ref<jext::java_awt_Frame> frame);
-    Ref<PrivilegedRequest> openUrlStream(Ref<jext::java_net_URL> url);
     Ref<PrivilegedRequest> openSocket(jvm::String hostname, int port);
     Ref<PrivilegedRequest> unloadGlNatives(Ref<jext::java_lang_Class> targetClass);
     Ref<PrivilegedRequest> getDeclaredMethod(Ref<jext::java_lang_Class> targetClass, Array<Ref<jext::java_lang_Class>> parameterTypes, jvm::String name);
     void run();
-    Ref<PrivilegedRequest> loadGlNatives(Ref<jext::java_lang_Class> targetClass);
     void stop();
     Ref<PrivilegedRequest> getDeclaredField(jvm::String name, Ref<jext::java_lang_Class> targetClass);
     Ref<PrivilegedRequest> getReverseDns(int ip);

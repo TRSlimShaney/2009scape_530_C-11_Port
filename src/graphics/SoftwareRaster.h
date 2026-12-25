@@ -31,7 +31,6 @@ public:
     static void drawVerticalLine(int x, int y, int length, int color);
     static void setSize(Array<int> pixelData, int w, int h);
     static void clear();
-    static void clear(int color);
     static void drawHorizontalLineAlpha(int x, int y, int length, int color, int alpha);
     static void drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness);
     static void fillRect(int x, int y, int w, int h, int color);

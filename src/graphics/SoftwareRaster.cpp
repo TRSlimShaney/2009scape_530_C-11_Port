@@ -151,12 +151,6 @@ void SoftwareRaster::clear() {
     }
 }
 
-void SoftwareRaster::clear(int color) {
-    for (int i = 0; i < width * height; ++i) {
-        pixels[i] = color;
-    }
-}
-
 void SoftwareRaster::drawHorizontalLineAlpha(int x, int y, int length, int color, int alpha) {
     if ((y < clipTop) || (y >= clipBottom)) {
         return;

@@ -142,15 +142,6 @@ void GlRenderer::initializePixelBuffer(int width, int height) {
     pixelData = Array<int>(width * height);
 }
 
-void GlRenderer::readPixels() {
-    if ((pixelByteBuffer == nullptr) || (pixelIntBuffer->capacity() != canvasWidth * canvasHeight)) {
-        initializePixelBuffer(canvasWidth, canvasHeight);
-    }
-    gl->glReadPixels(0, 0, canvasWidth, canvasHeight, 32993, bigEndian ? 33639 : 5121, Ref<jext::java_nio_Buffer>(pixelByteBuffer));
-    pixelIntBuffer->rewind();
-    pixelIntBuffer->get(pixelData, 0, pixelData.length());
-}
-
 void GlRenderer::setFogEnabled(bool enabled) {
     if (enabled == fogEnabled) {
         return;

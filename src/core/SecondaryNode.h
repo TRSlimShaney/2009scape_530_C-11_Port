@@ -8,7 +8,6 @@ namespace rt4 {
 
 class SecondaryNode : public Node {
 public:
-    int64_t secondaryKey{};
     SecondaryNode* secondaryPrev = nullptr;  // raw, like Node::previousNode
     Ref<SecondaryNode> secondaryNext;
 

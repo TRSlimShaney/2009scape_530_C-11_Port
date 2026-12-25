@@ -804,7 +804,7 @@ void client::mainRedraw() {
                 graphics = GameShell::canvas->getGraphics();
                 for (h = 0; h < InterfaceList::rectangles; h++) {
                     if (InterfaceList::rectangleRedraw[h]) {
-                        SoftwareRaster::frameBuffer->drawAt(InterfaceList::rectangleWidth[h], InterfaceList::rectangleX[h], InterfaceList::rectangleHeight[h], graphics, InterfaceList::rectangleY[h]);
+                        SoftwareRaster::frameBuffer->drawPart(graphics, InterfaceList::rectangleX[h], InterfaceList::rectangleY[h], InterfaceList::rectangleWidth[h], InterfaceList::rectangleHeight[h]);
                         InterfaceList::rectangleRedraw[h] = false;
                     }
                 }

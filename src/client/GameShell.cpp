@@ -240,21 +240,12 @@ void GameShell::windowIconified(Ref<jext::java_awt_event_WindowEvent> event) {
 void GameShell::windowDeactivated(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
-Ref<jext::java_applet_AppletContext> GameShell::getAppletContext() {
-    // Applet only: the application (frame != null) has none.
-    return nullptr;
-}
-
 void GameShell::focusGained(Ref<jext::java_awt_event_FocusEvent> event) {
     focusIn = true;
     fullRedraw = true;
 }
 
 void GameShell::windowClosed(Ref<jext::java_awt_event_WindowEvent> event) {
-}
-
-bool GameShell::isHostnameValid() {
-    return true;
 }
 
 void GameShell::addCanvas() {
@@ -311,10 +302,6 @@ void GameShell::error(jvm::String error) {
     error_ = true;
     jvm::println("error_game_" + error);
     // Java then shows error_game_<error>.ws through the applet context; the application has none.
-}
-
-Ref<jext::java_net_URL> GameShell::getDocumentBase() {
-    return nullptr;
 }
 
 void GameShell::paint(Ref<jext::java_awt_Graphics> graphics) {
@@ -381,12 +368,6 @@ void GameShell::mainLoopWrapper() {
     mainLoop();
 }
 
-Ref<jext::java_awt_GraphicsDevice> GameShell::getCurrentDevice() {
-    // Java: the GraphicsDevice the frame is on. Only used for its display mode (configureTargetFPS)
-    // and HiDPI scale (mainRedrawWrapper), which the platform layer answers directly.
-    return nullptr;
-}
-
 void GameShell::mainRedrawWrapper() {
     PortMenu::frame();  // not in Java
     TextureDetail::frame();
@@ -417,10 +398,6 @@ void GameShell::mainRedrawWrapper() {
         }
     }
     mainRedraw();
-}
-
-Ref<jext::java_net_URL> GameShell::getCodeBase() {
-    return nullptr;
 }
 
 double GameShell::calcUpdateDelta(double value) {
@@ -487,7 +464,7 @@ void GameShell::run() {
         }
         getMaxMemory();
         addCanvas();
-        SoftwareRaster::frameBuffer = FrameBuffer::create(canvasHeight, canvasWidth, Ref<jext::java_awt_Component>(canvas));
+        SoftwareRaster::frameBuffer = FrameBuffer::create(canvasWidth, canvasHeight);
         mainInit();
         timer = makeRef<Timer>();
 
@@ -541,11 +518,6 @@ void GameShell::run() {
         error("crash");
     }
     shutdown(true);
-}
-
-jvm::String GameShell::getParameter(jvm::String name) {
-    // Applet parameters; the application has none (Java returns null).
-    return jvm::String();
 }
 
 void GameShell::stop() {

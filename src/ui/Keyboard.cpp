@@ -29,10 +29,6 @@ int Keyboard::prevTypedQueueWriterIndex = 0;
 int Keyboard::keyCode;
 int Keyboard::keyChar;
 
-bool Keyboard::getKey(int key) {
-    return pressedKeys[CODE_MAP[key]];
-}
-
 void Keyboard::stop(Ref<jext::java_awt_Component> component) {
     component->removeKeyListener(Ref<jext::java_awt_event_KeyListener>(instance));
     component->removeFocusListener(Ref<jext::java_awt_event_FocusListener>(instance));

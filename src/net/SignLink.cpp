@@ -212,10 +212,6 @@ Ref<PrivilegedRequest> SignLink::exitFullScreen(Ref<jext::java_awt_Frame> frame)
     return enqueue(7, 0, Ref<Object>(frame), 0);
 }
 
-Ref<PrivilegedRequest> SignLink::openUrlStream(Ref<jext::java_net_URL> url) {
-    return enqueue(4, 0, Ref<Object>(url), 0);
-}
-
 Ref<PrivilegedRequest> SignLink::openSocket(jvm::String hostname, int port) {
     jvm::println("openSocket(" + hostname + ":" + jvm::str(port) + ")");
     return enqueue(1, 0, hostname, port);
@@ -332,10 +328,6 @@ void SignLink::run() {
             request->status = 2;
         }
     }
-}
-
-Ref<PrivilegedRequest> SignLink::loadGlNatives(Ref<jext::java_lang_Class> targetClass) {
-    return enqueue(10, 0, Ref<Object>(targetClass), 0);
 }
 
 void SignLink::stop() {

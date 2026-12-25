@@ -1,4 +1,4 @@
-// JDK library classes the client uses that are not AWT: java.util.Calendar/Date/TimeZone, Runtime, plus the String/Integer/System helpers that the
+// JDK library classes the client uses that are not AWT: Runtime, plus the String/Integer/System helpers that the
 // translator maps through tools/java2cpp/jdk-api.txt. No platform (SDL) dependency.
 #ifndef RT4_JVM_JDK_H
 #define RT4_JVM_JDK_H
@@ -28,50 +28,6 @@ public:
     virtual void write(const rt4::Array<int8_t>& b, int off, int len);
     virtual void flush() {}
     virtual void close() {}
-};
-
-class java_util_TimeZone : public virtual rt4::Object {
-public:
-    static rt4::Ref<java_util_TimeZone> getTimeZone(const jvm::String& id);
-    static rt4::Ref<java_util_TimeZone> getDefault();
-    bool gmt = false;
-};
-
-class java_util_Date : public virtual rt4::Object {
-public:
-    java_util_Date() ;
-    explicit java_util_Date(int64_t millis) : millis_(millis) {}
-    int64_t getTime() const { return millis_; }
-private:
-    int64_t millis_;
-};
-
-// java.util.Calendar / GregorianCalendar (Gregorian rules, GMT or the local time zone).
-class java_util_Calendar : public virtual rt4::Object {
-public:
-    static constexpr int ERA = 0, YEAR = 1, MONTH = 2, DATE = 5, DAY_OF_MONTH = 5, DAY_OF_YEAR = 6, DAY_OF_WEEK = 7,
-        AM_PM = 9, HOUR = 10, HOUR_OF_DAY = 11, MINUTE = 12, SECOND = 13, MILLISECOND = 14;
-    static rt4::Ref<java_util_Calendar> getInstance();
-    static rt4::Ref<java_util_Calendar> getInstance(const rt4::Ref<java_util_TimeZone>& zone);
-    java_util_Calendar();
-    void setTime(const rt4::Ref<java_util_Date>& date);
-    rt4::Ref<java_util_Date> getTime();
-    int64_t getTimeInMillis();
-    void setTimeInMillis(int64_t millis);
-    int get(int field);
-    void set(int field, int value);
-    void set(int year, int month, int date);
-    void clear();
-protected:
-    void computeFields();
-    void computeTime();
-    bool gmt_;
-    int64_t millis_;
-    int fields_[17];
-    bool fieldsValid_, timeValid_;
-};
-
-class java_util_GregorianCalendar : public java_util_Calendar {
 };
 
 // java.nio.ByteOrder: two shared instances, compared by identity as in Java. The constants are

@@ -82,31 +82,25 @@ public:
     void windowClosing(Ref<jext::java_awt_event_WindowEvent> event);
     void windowIconified(Ref<jext::java_awt_event_WindowEvent> event);
     void windowDeactivated(Ref<jext::java_awt_event_WindowEvent> event);
-    Ref<jext::java_applet_AppletContext> getAppletContext();
     void focusGained(Ref<jext::java_awt_event_FocusEvent> event);
     void windowClosed(Ref<jext::java_awt_event_WindowEvent> event);
-    bool isHostnameValid();
     void addCanvas();  // synchronized
     void destroy();
     void update(Ref<jext::java_awt_Graphics> graphics);
     void error(jvm::String error);
     virtual void mainQuit() = 0;
     virtual void reset() = 0;
-    Ref<jext::java_net_URL> getDocumentBase();
     void paint(Ref<jext::java_awt_Graphics> graphics);  // synchronized
     void windowDeiconified(Ref<jext::java_awt_event_WindowEvent> event);
     void shutdown(bool clean);
     void windowActivated(Ref<jext::java_awt_event_WindowEvent> event);
     void mainLoopWrapper();
-    static Ref<jext::java_awt_GraphicsDevice> getCurrentDevice();
     void mainRedrawWrapper();
     virtual void mainRedraw() = 0;
-    Ref<jext::java_net_URL> getCodeBase();
     virtual double calcUpdateDelta(double value);
     virtual double calcRenderDelta(double value);
     virtual void mainInputLoop();
     void run();
-    jvm::String getParameter(jvm::String name);
     virtual void mainInit() = 0;
     void stop();
     virtual void init() = 0;

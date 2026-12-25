@@ -387,13 +387,11 @@ public:
     static void updateRoofRemovalMode();
     static int getRoofRemovalMode();
     static int getBaseRoofMode();
-    static bool canUseSelectiveRoofHiding();
     static Ref<SecondaryLinkedList<Map>> findMapsAtCoordinate(int displayX, int displayY);
     static void fillRoofVisibility(int8_t value);
     static void allocateRoofVisibilityGroupArrays(int size);
     static void buildAllRoofVisibilityGroups();
     static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId);
-    static bool hideRoofAt(int sceneX, int sceneY, int group, int plane);
     static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId, int plane);
     static void openUrl(Text targetUrl, bool newWindow);
     static void setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth);

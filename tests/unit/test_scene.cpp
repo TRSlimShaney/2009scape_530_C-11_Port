@@ -313,19 +313,6 @@ const PlayerOption PLAYER_OPTIONS[] = {{1, 1, "Attack"}, {3, 1, "Follow"}, {4, 1
 // fill, bottom edge sprites, text colour, highlighted text colour
 const int STYLED_MENU[] = {0x5D5447, 64, 0xFFFFFF, 200, 23, 34, 802, 1012, 414, 0xFFFFFF, 0xFFFF00};
 
-// the frame buffer the minimap's drawing hands the raster back to
-class OracleFrameBuffer : public FrameBuffer {
-public:
-    OracleFrameBuffer(const Array<int>& frame, int width, int height) {
-        this->pixels = frame;
-        this->width = width;
-        this->height = height;
-    }
-    void draw(Ref<jext::java_awt_Graphics>) override {}
-    void drawAt(int, int, int, Ref<jext::java_awt_Graphics>, int) override {}
-    void init(int, int, Ref<jext::java_awt_Component>) override {}
-};
-
 // local tile x, y, height above the ground, pitch, yaw (SceneOracle.VIEWS)
 const int VIEWS[][5] = {
     {21, 16, 1200, 383, 0},
@@ -1608,7 +1595,7 @@ int run(int argc, char** argv) {
     if (game) rt4::seedRandomDouble(529LL);
     if (hd) initGl(a[8], a[13]);
     if (game) {
-        SoftwareRaster::frameBuffer = makeRef<OracleFrameBuffer>(pixels, W, H);
+        SoftwareRaster::frameBuffer = makeRef<FrameBuffer>(pixels, W, H);
         if (!hd) {
             Sprites::init(a[8]);
             Fonts::load(a[13], a[8]);
