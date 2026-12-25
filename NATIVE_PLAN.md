@@ -1,0 +1,53 @@
+# Refactoring the client into native C++
+
+**Goal:** code that reads as if it had been written in C++, with no Java runtime layer (`src/jvm`), and a client that plays, looks and sounds the same as now. No new features along the way.
+
+## What is Java about it today
+- About 114,000 lines in `src/rt4`, one flat folder with one file pair per Java class. No unfinished stubs are left.
+- Every object is shared and reference counted (`jvm::Ref`, about 6,300 uses in 565 files). Each count is atomic, which already showed up in the drawing cost.
+- Every array is a shared heap object (`JArray`, about 5,800 uses); 2D arrays are arrays of those.
+- Text is the game's own `JagString` (about 3,400 uses). State is mostly global: roughly 2,100 non-constant static fields.
+- Null and bounds errors throw Java exceptions, and some code relies on catching them.
+
+## What it becomes
+- **Ownership:** plain values and `std::unique_ptr` by default, raw pointers for "looks at, doesn't own", and `std::shared_ptr` only where lifetime is truly shared (caches, audio).
+- **Arrays:** `std::vector` and `std::array`; map grids become one flat block with an `at(level, x, z)`.
+- **Text:** `std::string` holding the game's own character set, converted only at the edges (files, network, clipboard).
+- **Lists and tables:** standard containers, except where the game depends on iteration order; those keep a small container of our own.
+- **State:** a few objects (`World`, `Ui`, `Network`, `Renderer`, `Audio`) owned by one `Client` and passed in, instead of statics.
+- **Errors:** checks before use. Exceptions only at the edges, where bad cache or network data is rejected.
+- **Threads:** `std::thread`, mutexes and queues. The `SignLink` request system goes.
+- **Folders:** `core`, `cache`, `config`, `audio`, `graphics`, `world`, `net`, `ui`, `script`, `gamepad`, `platform`.
+
+## How: one area at a time, from the bottom up
+Changing one type everywhere at once would touch 565 files with nothing to test in between. Instead each area is converted fully, with small adapters where it meets code still in the old style. The client builds and runs after every commit.
+
+## Steps, each tested and committed separately
+1. **Safety net.** Record frame times, memory and load time. Add tests for what is thinly covered: `WorldMap` (3 of 37 functions run by tests), `client` (7 of 29), `Js5NetQueue` (3 of 14), and `Protocol`, by replaying recorded server traffic.
+2. **Clear out.** Remove code that only makes sense in Java (`BrowserControl`, `DeadClass`, `LoadingBarAwt`). Move files into folders, with no other change.
+3. **Core.** Text, byte buffers, containers, random numbers, and the adapters.
+4. **Cache and config.** Archives, downloads, and the item, NPC, object and other config types.
+5. **Audio.** Decoders, synth, MIDI and mixer. Fairly separate, and a good trial for the thread changes.
+6. **Graphics.** Models, textures, sprites, fonts, and both renderers. Speed is measured before and after.
+7. **World.** Scene, map loading, collision, path finding, players and NPCs.
+8. **Network and login.** `Protocol` (3,700 lines) becomes one handler per packet.
+9. **Interfaces and scripts.** `ScriptRunner` (6,100 lines) becomes a table of small instruction handlers; then menus, chat, world map, gamepad and F10 menu.
+10. **Finish.** Gather remaining statics into `Client`, delete `src/jvm`, the Java stand-ins in `src/platform` (`jext`) and the translator, rewrite the docs.
+
+## How I'll know nothing broke
+- The Java comparison files stay as they are. Test code may change to call the new code, but **an expected result is never regenerated to make a step pass**.
+- Both suites run before each commit. Steps 4 to 10 also get a live session on the server copy, never your real server.
+- Memory-error and leak checks after each area, if our compiler supports them on Windows; I'll find out in step 1.
+- A step that makes frames slower isn't finished.
+
+## Risks
+- **Lifetime bugs are the biggest one.** Reference counting hides who owns what, so objects used after they are freed can appear. Owners are written down per area before converting it.
+- **Integer overflow:** the game relies on Java's wrap-around in hashes, random numbers and drawing. The `-fwrapv` compiler flag stays, and exact-width integers stay where they matter.
+- **Losing the line-by-line match with Java:** later bugs get harder to compare against the original. I'd tag the last matching commit and keep `java_src` and the comparison tools. The `// client!xx` notes leave the code; the tag keeps them.
+- **It's a large job with little to see in the game.** It can stop after any step and still leave a working client, though stopping halfway leaves two styles side by side.
+
+## Decided
+- The code stays on C++11.
+
+## Question for you
+- **Try your controller first?** I suggest yes: gamepad fixes are easier before the code moves.
