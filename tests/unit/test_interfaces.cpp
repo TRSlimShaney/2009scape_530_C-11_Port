@@ -18,6 +18,8 @@
 #include "rt4/Buffer.h"
 #include "rt4/BufferedFile.h"
 #include "rt4/Cache.h"
+#include "rt4/ClientScript.h"
+#include "rt4/ClientScriptList.h"
 #include "rt4/Component.h"
 #include "rt4/Cs1ScriptRunner.h"
 #include "rt4/CursorTypeList.h"
@@ -53,6 +55,7 @@
 #include "rt4/Rasteriser.h"
 #include "rt4/ScriptRunner.h"
 #include "rt4/SeqTypeList.h"
+#include "rt4/SmaaMenu.h"
 #include "rt4/SoftwareFont.h"
 #include "rt4/SoftwareRaster.h"
 #include "rt4/SpotAnimTypeList.h"
@@ -256,6 +259,40 @@ void check(const std::string& line) {
     }
 }
 
+// The port's own SMAA control (SmaaMenu.cpp) finds the options screens and scripts it knows in this
+// cache, adds itself, and leaves the cache's components alone.
+void checkSmaaMenu() {
+    struct { jint interfaceId, files, added, label, refreshAll, refresh; } menus[] = {{742, 97, 4, 97, 1845, 1118}, {744, 434, 8, 435, 1174, 1359}};
+    auto expect = [](bool ok, const std::string& what) {
+        if (ok) return;
+        failures++;
+        std::printf("SMAA control: %s\n", what.c_str());
+    };
+    SmaaMenu::enabled = true;
+    InterfaceList::reset();
+    for (auto& m : menus) {
+        const std::string id = std::to_string(m.interfaceId);
+        expect(InterfaceList::load(m.interfaceId), id + " loads");
+        JArray<Ref<Component> > c = InterfaceList::components[m.interfaceId];
+        expect(c.length() == m.files + m.added, id + " has " + std::to_string(c.length()) + " components");
+        if (c.length() != m.files + m.added) continue;
+        for (jint i = 0; i < c.length(); i++) expect(c[i] != nullptr && c[i]->id == (m.interfaceId << 16) + i, id + ":" + std::to_string(i) + "'s id");
+        expect(c[m.label]->text->strEquals(JagString::parse(jvm::String("SMAA"))), id + "'s label");
+        Ref<ClientScript> s = SmaaMenu::script(m.refreshAll, ClientScriptList::decode(m.refreshAll));
+        jint original = 0, own = 0;
+        for (jint i = 0; i < s->opcodes.length(); i++) {
+            if (s->opcodes[i] != 40) continue;
+            if (s->intOperands[i] == m.refresh) original++;
+            if (s->intOperands[i] > 0xFFFFFF) {
+                own++;
+                expect(ClientScriptList::get(s->intOperands[i]) != nullptr, id + "'s refresh script");
+            }
+        }
+        expect(original == 0 && own == 1, id + "'s refresh calls the control's");
+    }
+    SmaaMenu::enabled = false;
+}
+
 int run(int argc, char** argv) {
     if (argc < 3) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [<image dir>]\n", argv[0]);
@@ -364,6 +401,7 @@ int run(int argc, char** argv) {
         failures++;
         std::printf("golden file has more lines than the test produced\n");
     }
+    checkSmaaMenu();
     std::printf("%d lines, %d differ\n", lineNo, failures);
     return failures == 0 ? 0 : 1;
 }

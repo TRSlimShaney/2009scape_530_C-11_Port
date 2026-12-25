@@ -11,6 +11,7 @@
 #include "rt4/LruHashTable.h"
 #include "rt4/Node.h"
 #include "rt4/SecondaryNode.h"
+#include "rt4/SmaaMenu.h"
 #include "rt4/client.h"
 #include "rt4/gen/JavaExternals.h"
 
@@ -36,11 +37,22 @@ jvm::Ref<ClientScript> ClientScriptList::get(jint id) {
     if (script != nullptr) {
         return script;
     }
+    script = SmaaMenu::script(id, ClientScriptList::decode(id));  // not in Java
+    if (script != nullptr) {
+        ClientScriptList::scripts->put(script, (jlong)id);
+    }
+    return script;
+}
+
+jvm::Ref<ClientScript> ClientScriptList::decode(jint id) {
+    if (id >= client::js5Archive12->capacity()) {
+        return nullptr;  // SmaaMenu's own
+    }
     jvm::JArray<jbyte> bytes = client::js5Archive12->fetchFile(id, 0);
     if (bytes == nullptr) {
         return nullptr;
     }
-    script = jvm::jnew<ClientScript>();
+    jvm::Ref<ClientScript> script = jvm::jnew<ClientScript>();
     jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(bytes);
     buffer->offset = buffer->data.length() - 2;
     jint trailerLen = buffer->g2();
@@ -82,7 +94,6 @@ jvm::Ref<ClientScript> ClientScriptList::get(jint id) {
         }
         script->opcodes[i++] = cases;
     }
-    ClientScriptList::scripts->put(script, (jlong)id);
     return script;
 }
 

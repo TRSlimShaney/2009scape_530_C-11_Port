@@ -17,6 +17,7 @@ public:
     virtual ~ClientScriptList();
 
     static jvm::Ref<ClientScript> get(jint id);  // client!hc.a (IB)Lclient!qc;
+    static jvm::Ref<ClientScript> decode(jint id);  // the part of get that reads the cache
 
     static void clinit();
 };

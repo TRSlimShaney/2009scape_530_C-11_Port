@@ -46,6 +46,7 @@
 #include "rt4/SeqTypeList.h"
 #include "rt4/ServerActiveProperties.h"
 #include "rt4/SignLink.h"
+#include "rt4/SmaaMenu.h"
 #include "rt4/SoftwareRaster.h"
 #include "rt4/SoftwareSprite.h"
 #include "rt4/Sprite.h"
@@ -189,6 +190,7 @@ jboolean InterfaceList::load(jint interfaceId) {
                 }
             }
         }
+        SmaaMenu::addComponents(interfaceId);  // not in Java
         InterfaceList::interfaceLoaded[interfaceId] = true;
         return true;
     } else {

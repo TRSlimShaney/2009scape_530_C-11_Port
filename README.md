@@ -61,9 +61,10 @@ preferences.
 ### Anti-aliasing
 
 High detail has the original client's multisampling (Graphics Options, Anti-aliasing) and, as an addition
-of this port, SMAA. SMAA is off by default. To turn it on, add `"smaa": "high"` to `config.json`, or type
-`::smaa high` in the chat box to change it until the client closes. The settings are `off`, `low`,
-`medium`, `high` and `ultra`. It smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
+of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under SMAA, or type
+`::smaa high` in the chat box; either way it is saved. The settings are `off`, `low`, `medium`, `high`
+and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
+smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
 `tools/js5server.py` serves a local copy of a revision 530 cache, enough to reach the login screen
 offline:

@@ -6,6 +6,7 @@
 #include "rt4/Js5.h"
 #include "rt4/LruHashTable.h"
 #include "rt4/SecondaryNode.h"
+#include "rt4/SmaaMenu.h"
 #include "rt4/gen/JavaExternals.h"
 
 namespace rt4 {
@@ -34,6 +35,11 @@ void EnumTypeList::init(jvm::Ref<Js5> js5) {
 jvm::Ref<EnumType> EnumTypeList::get(jint id) {
     jvm::Ref<EnumType> type = jvm::jcast<EnumType>(EnumTypeList::types->get((jlong)id));
     if (type != nullptr) {
+        return type;
+    }
+    type = SmaaMenu::names(id);  // not in Java
+    if (type != nullptr) {
+        EnumTypeList::types->put(type, (jlong)id);
         return type;
     }
     jvm::JArray<jbyte> data = EnumTypeList::archive->fetchFile(EnumTypeList::getGroupId(id), EnumTypeList::getFileId(id));

@@ -220,18 +220,18 @@ void image(int texture, GLint internal, jint width, jint height, GLenum format, 
     g.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
-// The context's programs, lookup textures and buffers for this preset and size. False, for good in
-// this context, when it can't have them.
-bool prepare(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, Smaa::Preset preset, jint width, jint height) {
+// Meets a new context. False, for good in this context, when it can't have the passes.
+bool prepare(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     if (s.gl != gl) {
         s = Objects();
         s.gl = gl;
         s.usable = loadEntries();
         if (!s.usable) std::fprintf(stderr, "platform: no SMAA: it needs OpenGL 3.3\n");
     }
-    return s.usable && preset != Smaa::OFF && width > 0 && height > 0;
+    return s.usable;
 }
 
+// The programs, lookup textures and buffers for this preset and size.
 bool build(Smaa::Preset preset, jint width, jint height) {
     if (s.built != preset && !buildPrograms(preset)) return false;
     if (!s.vertexArray) {
@@ -290,10 +290,12 @@ bool Smaa::parse(const std::string& name, Preset& preset) {
     return false;
 }
 
+bool Smaa::supported(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) { return prepare(gl); }
+
 const char* Smaa::name(Preset preset) { return kNames[preset]; }
 
 void Smaa::apply(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, jint x, jint y, jint width, jint height) {
-    if (preset_ == OFF || !prepare(gl, preset_, width, height)) return;
+    if (preset_ == OFF || width <= 0 || height <= 0 || !prepare(gl)) return;
     if (gl->origin) {
         int32_t ox = 0, oy = 0;
         gl->origin(ox, oy);

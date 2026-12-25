@@ -1,6 +1,7 @@
 // rt4/Preferences.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Preferences.h"
 
+#include "platform/Smaa.h"
 #include "rt4/Buffer.h"
 #include "rt4/FileOnDisk.h"
 #include "rt4/GameShell.h"
@@ -25,6 +26,7 @@ jboolean Preferences::removeRoofsSelectively = true;
 jboolean Preferences::stereo = true;
 jboolean Preferences::highWaterDetail = true;
 jint Preferences::windowMode = 0;
+jint Preferences::smaa = -1;
 jint Preferences::fullScreenHeight = 0;
 jboolean Preferences::showGroundDecorations = true;
 jboolean Preferences::flickeringEffectsOn = true;
@@ -271,11 +273,21 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
     if (version >= 11) {
         Preferences::cursorsEnabled = buffer->g1() != 0;
     }
+    // Not in Java, whose client ignores the extra byte. -Drt4.smaa goes over the saved setting.
+    if (version == 11 && buffer->offset < buffer->data.length()) {
+        jint preset = buffer->g1();
+        if (preset <= platform::Smaa::ULTRA) {
+            Preferences::smaa = preset;
+            if (jvm::getPropertyOrEmpty("rt4.smaa").empty()) {
+                platform::Smaa::setPreset((platform::Smaa::Preset)preset);
+            }
+        }
+    }
 }
 
 // client!dl.a (B)Lclient!wa;
 jvm::Ref<Buffer> Preferences::encode() {
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(34);
+    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(Preferences::smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(Preferences::brightness);
     buf->p1(Preferences::allLevelsVisible ? 1 : 0);
@@ -305,6 +317,9 @@ jvm::Ref<Buffer> Preferences::encode() {
     buf->p1(Preferences::buildArea);
     buf->p1(Preferences::hdr ? 1 : 0);
     buf->p1(Preferences::cursorsEnabled ? 1 : 0);
+    if (Preferences::smaa != -1) {
+        buf->p1(Preferences::smaa);
+    }
     return buf;
 }
 

@@ -41,6 +41,7 @@ public:
     static jint favoriteWorlds;  // client!rg.F I
     static jboolean sentToServer;  // client!bh.z Z
     static jint particles;  // client!ga.e I
+    static jint smaa;  // not in Java: platform::Smaa's preset, -1 until one is chosen
 
     Preferences();
     virtual ~Preferences();

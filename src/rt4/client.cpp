@@ -121,6 +121,7 @@
 #include "rt4/ShadowManager.h"
 #include "rt4/ShadowModelList.h"
 #include "rt4/SignLink.h"
+#include "rt4/SmaaMenu.h"
 #include "rt4/SoftLruHashTable.h"
 #include "rt4/SoftwareFont.h"
 #include "rt4/SoftwareRaster.h"
@@ -293,7 +294,8 @@ void client::main_(jvm::JArray<jvm::String> args) {
         if (smaa.empty() && GlobalJsonConfig::instance != nullptr) smaa = GlobalJsonConfig::instance->smaa;
         platform::Smaa::Preset smaaPreset = platform::Smaa::OFF;
         if (!smaa.empty() && !platform::Smaa::parse(smaa, smaaPreset)) jvm::eprintln("smaa: expected off, low, medium, high or ultra, not " + smaa);
-        platform::Smaa::setPreset(smaaPreset);
+        platform::Smaa::setPreset(smaaPreset);  // until Preferences.read finds a saved choice
+        SmaaMenu::enabled = true;
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
     }

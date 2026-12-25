@@ -106,6 +106,7 @@
 #include "rt4/SecondaryNode.h"
 #include "rt4/ServerActiveProperties.h"
 #include "rt4/SignLink.h"
+#include "rt4/SmaaMenu.h"
 #include "rt4/SoftLruHashTable.h"
 #include "rt4/SoftwareFont.h"
 #include "rt4/SoftwareRaster.h"
@@ -4912,6 +4913,12 @@ void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
                                                         Preferences::sentToServer = false;
                                                         continue;
                                                     }
+                                                    if (opcode == SmaaMenu::OP_SET) {  // not in Java
+                                                        isp--;
+                                                        int1 = ScriptRunner::intStack[isp];
+                                                        SmaaMenu::set((int1 < 0) || (int1 > 4) ? platform::Smaa::OFF : (platform::Smaa::Preset)int1);
+                                                        continue;
+                                                    }
                                                     if (opcode == 6016) {
                                                         isp--;
                                                         int1 = ScriptRunner::intStack[isp];
@@ -5078,6 +5085,14 @@ void ScriptRunner::run(jint maxCycles, jvm::Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 6115) {
                                                         ScriptRunner::intStack[isp++] = Preferences::fogEnabled ? 1 : 0;
+                                                        continue;
+                                                    }
+                                                    if (opcode == SmaaMenu::OP_GET) {  // not in Java
+                                                        ScriptRunner::intStack[isp++] = (jint)platform::Smaa::preset();
+                                                        continue;
+                                                    }
+                                                    if (opcode == SmaaMenu::OP_SUPPORTED) {  // not in Java
+                                                        ScriptRunner::intStack[isp++] = SmaaMenu::supported() ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6116) {

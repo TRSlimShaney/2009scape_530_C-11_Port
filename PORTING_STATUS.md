@@ -893,10 +893,17 @@ reaches the goldens only if the oracle digests it.
 - SMAA, which the Java client does not have (`platform/Smaa.cpp`, `third_party/smaa`), off by default so
   that HD still matches the goldens. `ScriptRunner.renderGameScene` calls
   `GlRenderer::antiAliasViewport` after the scene and before the overheads; the passes work on a copy of
-  the viewport and put the GL state back. Set by `"smaa"` in `config.json`, `-Drt4.smaa=<preset>` or
-  `::smaa <preset>` (not sent to the server). Models drawn in interfaces are not smoothed. It needs GLSL
+  the viewport and put the GL state back. Set in the graphics options or by `::smaa <preset>` (not sent
+  to the server), which save it as a 35th byte of the preferences file (Java's client ignores it);
+  `"smaa"` in `config.json` counts until then, and `-Drt4.smaa=<preset>` goes over both. Models drawn in interfaces are not smoothed. It needs GLSL
   3.30 in the compatibility context, so macOS's legacy 2.1 context will not have it. `test_smaa` checks
   it; `test_scene --hd --game --smaa <image dir>` writes pictures to compare.
+- The SMAA control in the graphics options (`SmaaMenu.cpp`). Interfaces 742 (in game) and 744 (login
+  screen) come from the server's cache, so the client copies their Anti-aliasing control as they load
+  and gives the copy its own versions of the scripts behind it: 1118/1359 fill it in, 1145/1213 take a
+  choice, 1146 closes 742's other lists. The calls are added to 1845/1174 as those load. If a cache's
+  interface or scripts differ from the ones expected, that screen is left alone. It is only on in the
+  client itself; `test_interfaces` turns it on after the goldens and checks it.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
   desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,
