@@ -19,7 +19,7 @@ void Packet::accessBits() {
 
 void Packet::gBytesIsaac(JArray<int8_t> dest, int len) {
     for (int i = 0; i < len; i++) {
-        dest[i] = (int8_t)([&]() -> int { int8_t seq1 = data[offset++]; return seq1 - isaac->getNextKey(); }());
+        dest[i] = (int8_t)(data[offset++] - isaac->getNextKey());
     }
 }
 
@@ -50,11 +50,11 @@ int Packet::availableBits(int byteLength) {
 }
 
 void Packet::p1isaac(int value) {
-    [&]() -> int8_t { JArray<int8_t> seq1 = data; int seq2 = offset++; return seq1[seq2] = (int8_t)(value + isaac->getNextKey()); }();
+    data[offset++] = (int8_t)(value + isaac->getNextKey());
 }
 
 int Packet::g1isaac() {
-    return ([&]() -> int { int8_t seq1 = data[offset++]; return seq1 - isaac->getNextKey(); }()) & 0xFF;
+    return (data[offset++] - isaac->getNextKey()) & 0xFF;
 }
 
 void Packet::accessBytes() {

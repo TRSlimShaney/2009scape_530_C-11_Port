@@ -125,7 +125,7 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
         shadowModel->resize((maxX - modelMinX) / 2, 128, (i - minZ) / 2);
         shadowModel->translate((modelMinX + maxX) / 2, 0, (minZ + i) / 2);
     } else {
-        shadowModel = [&]() -> Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frame); return shadowModel->copyForAnimation(seq1, !animFrameset->isColorTransformed(frame), true); }();
+        shadowModel = shadowModel->copyForAnimation(!animFrameset->isAlphaTransformed(frame), !animFrameset->isColorTransformed(frame), true);
         shadowModel->resize((maxX - modelMinX) / 2, 128, (i - minZ) / 2);
         shadowModel->translate((modelMinX + maxX) / 2, 0, (minZ + i) / 2);
         shadowModel->applyShadowAnimation(animFrameset, frame);

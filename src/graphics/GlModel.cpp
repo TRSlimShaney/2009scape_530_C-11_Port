@@ -1717,7 +1717,7 @@ void GlModel::createBones() {
         i = 0;
         while (i < vertexCount) {
             boneId = vertexBones[i] & 0xFF;
-            [&]() -> int { JArray<int> seq1 = boneVertices[boneId]; int seq2 = counts[boneId]++; return seq1[seq2] = i++; }();
+            boneVertices[boneId][counts[boneId]++] = i++;
         }
         vertexBones = nullptr;
     }
@@ -1741,7 +1741,7 @@ void GlModel::createBones() {
     i = 0;
     while (i < triangleCount) {
         boneId = triangleBones[i] & 0xFF;
-        [&]() -> int { JArray<int> seq3 = boneTriangles[boneId]; int seq4 = counts[boneId]++; return seq3[seq4] = i++; }();
+        boneTriangles[boneId][counts[boneId]++] = i++;
     }
     triangleBones = nullptr;
 }

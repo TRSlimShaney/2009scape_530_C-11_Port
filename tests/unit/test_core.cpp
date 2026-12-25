@@ -3,6 +3,7 @@
 #include <string>
 
 #include "core/IntNode.h"
+#include "core/LocalizedText.h"
 #include "core/ObjectCache.h"
 #include "jvm/jvm.h"
 
@@ -52,10 +53,20 @@ void objectCache() {
     expect(c.size() == 0 && c.get(4) == nullptr, "cleared");
 }
 
+void languages() {
+    LocalizedText::setLanguage(1);
+    expect(LocalizedText::CANCEL == "Abbrechen" && LocalizedText::CHATCOL2 == "gr\xfcn:" && LocalizedText::STABLE_CHATCOL2 == "green:", "German");
+    LocalizedText::setLanguage(2);
+    expect(LocalizedText::ATTACK == "Attaquer", "French");
+    LocalizedText::setLanguage(0);
+    expect(LocalizedText::CANCEL == "Cancel" && LocalizedText::ATTACK == "Attack", "English");
+}
+
 } // namespace
 
 int main() {
     objectCache();
+    languages();
     std::printf(failures ? "%d FAILED\n" : "PASS\n", failures);
     return failures ? 1 : 0;
 }

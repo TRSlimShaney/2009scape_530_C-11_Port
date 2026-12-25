@@ -125,7 +125,7 @@ void GlTile::uploadVertexData() {
         vertexVbo = jnew<GlVertexBufferObject>();
         vertexVbo->setArrayBuffer(wrapped);
     } else {
-        vertexByteBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(buf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        vertexByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(buf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
         vertexByteBuffer->put(buf->data, 0, buf->offset);
         vertexByteBuffer->flip();
     }
@@ -256,7 +256,7 @@ void GlTile::renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLay
     }
     if (opaqueIndexBuffer->offset != 0) {
         if ((opaqueByteBuffer == nullptr) || (opaqueByteBuffer->capacity() < opaqueIndexBuffer->offset)) {
-            opaqueByteBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(opaqueIndexBuffer->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+            opaqueByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(opaqueIndexBuffer->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
         } else {
             opaqueByteBuffer->clear();
         }
@@ -269,7 +269,7 @@ void GlTile::renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLay
         return;
     }
     if ((blendByteBuffer == nullptr) || (blendByteBuffer->capacity() < blendIndexBuffer->offset)) {
-        blendByteBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq2 = jext::java_nio_ByteBuffer::allocateDirect(blendIndexBuffer->offset); return seq2->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        blendByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(blendIndexBuffer->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
     } else {
         blendByteBuffer->clear();
     }

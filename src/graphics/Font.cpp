@@ -102,7 +102,7 @@ int Font::calculateKerning(JArray<JArray<int8_t>> leftGlyphs, JArray<JArray<int8
     int leftOff = top - leftTop;
     int rightOff = top - rightTop;
     for (int y = top; y < bottom; y++) {
-        int kern = [&]() -> int { int8_t seq1 = leftRow[leftOff++]; return seq1 + rightRow[rightOff++]; }();
+        int kern = leftRow[leftOff++] + rightRow[rightOff++];
         if (kern < minKern) {
             minKern = kern;
         }

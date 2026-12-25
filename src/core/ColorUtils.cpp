@@ -70,7 +70,7 @@ int ColorUtils::rgbToHsl(int rgb) {
 }
 
 JArray<float> ColorUtils::getRgbFloat(int color) {
-    float totalLight = [&]() -> float { float seq1 = FogManager::getLightingModelAmbient(); return seq1 + FogManager::getLight0Diffuse(); }();
+    float totalLight = FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse();
     int lightColor = FogManager::getLightColor();
     float scale = 0.58823526f;
     rgbaBuffer[3] = 1.0f;

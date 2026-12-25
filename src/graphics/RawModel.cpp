@@ -1206,7 +1206,7 @@ void RawModel::createBones() {
         i = 0;
         while (i < vertexCount) {
             bone = vertexBones[i];
-            [&]() -> int { JArray<int> seq1 = boneVertices[bone]; int seq2 = bonesLen[bone]++; return seq1[seq2] = i++; }();
+            boneVertices[bone][bonesLen[bone]++] = i++;
         }
         vertexBones = nullptr;
     }
@@ -1230,7 +1230,7 @@ void RawModel::createBones() {
     i = 0;
     while (i < triangleCount) {
         bone = triangleBones[i];
-        [&]() -> int { JArray<int> seq3 = boneTriangles[bone]; int seq4 = bonesLen[bone]++; return seq3[seq4] = i++; }();
+        boneTriangles[bone][bonesLen[bone]++] = i++;
     }
     triangleBones = nullptr;
 }

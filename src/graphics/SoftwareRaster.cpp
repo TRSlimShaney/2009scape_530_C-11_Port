@@ -415,7 +415,8 @@ void SoftwareRaster::fillCircle(int x, int y, int radius) {
     while (curY < y) {
         while ((innerDySq <= radiusSq) || (dySq <= radiusSq)) {
             dySq += halfWidth + halfWidth;
-            innerDySq += [&]() -> int { int seq1 = halfWidth++; return seq1 + halfWidth; }();
+            innerDySq += 2 * halfWidth + 1;
+            halfWidth++;
         }
         leftX = x + 1 - halfWidth;
         if (leftX < clipLeft) {
@@ -430,7 +431,8 @@ void SoftwareRaster::fillCircle(int x, int y, int radius) {
             pixels[offset++] = 16776960;
         }
         curY++;
-        dySq -= [&]() -> int { int seq2 = dy--; return seq2 + dy; }();
+        dySq -= 2 * dy - 1;
+        dy--;
         innerDySq -= dy + dy;
     }
     halfWidth = radius;
@@ -440,7 +442,8 @@ void SoftwareRaster::fillCircle(int x, int y, int radius) {
     innerDySq -= dy;
     while (curY < endY) {
         while (innerDySq > radiusSq && dySq > radiusSq) {
-            innerDySq -= [&]() -> int { int seq3 = halfWidth--; return seq3 + halfWidth; }();
+            innerDySq -= 2 * halfWidth - 1;
+            halfWidth--;
             dySq -= halfWidth + halfWidth;
         }
         leftX = x - halfWidth;
@@ -457,7 +460,8 @@ void SoftwareRaster::fillCircle(int x, int y, int radius) {
         }
         curY++;
         innerDySq += dy + dy;
-        dySq += [&]() -> int { int seq4 = dy++; return seq4 + dy; }();
+        dySq += 2 * dy + 1;
+        dy++;
     }
 }
 
@@ -501,7 +505,8 @@ void SoftwareRaster::fillCircleAlpha(int x, int y, int radius, int alpha) {
     while (curY < y) {
         while ((innerDySq <= radiusSq) || (dySq <= radiusSq)) {
             dySq += halfWidth + halfWidth;
-            innerDySq += [&]() -> int { int seq1 = halfWidth++; return seq1 + halfWidth; }();
+            innerDySq += 2 * halfWidth + 1;
+            halfWidth++;
         }
         leftX = x + 1 - halfWidth;
         if (leftX < clipLeft) {
@@ -520,7 +525,8 @@ void SoftwareRaster::fillCircleAlpha(int x, int y, int radius, int alpha) {
             pixels[offset++] = blended;
         }
         curY++;
-        dySq -= [&]() -> int { int seq2 = dy--; return seq2 + dy; }();
+        dySq -= 2 * dy - 1;
+        dy--;
         innerDySq -= dy + dy;
     }
     halfWidth = radius;
@@ -530,7 +536,8 @@ void SoftwareRaster::fillCircleAlpha(int x, int y, int radius, int alpha) {
     innerDySq -= dy;
     while (curY < endY) {
         while (innerDySq > radiusSq && dySq > radiusSq) {
-            innerDySq -= [&]() -> int { int seq3 = halfWidth--; return seq3 + halfWidth; }();
+            innerDySq -= 2 * halfWidth - 1;
+            halfWidth--;
             dySq -= halfWidth + halfWidth;
         }
         leftX = x - halfWidth;
@@ -551,7 +558,8 @@ void SoftwareRaster::fillCircleAlpha(int x, int y, int radius, int alpha) {
         }
         curY++;
         innerDySq += dy + dy;
-        dySq += [&]() -> int { int seq4 = dy++; return seq4 + dy; }();
+        dySq += 2 * dy + 1;
+        dy++;
     }
 }
 

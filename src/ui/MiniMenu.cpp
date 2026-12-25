@@ -1257,7 +1257,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                         otherPlayer = PlayerList::players[PlayerList::ids[k]];
                         otherFineX = otherPlayer->xFine - (otherPlayer->getSize() - 1) * 64;
                         otherFineY = otherPlayer->yFine + 64 - otherPlayer->getSize() * 64;
-                        if (otherPlayer != nullptr && otherPlayer != player && minFineX <= otherFineX && [&]() -> bool { int seq1 = otherPlayer->getSize(); return seq1 <= player->getSize() - ((otherFineX - minFineX) >> 7); }() && otherFineY >= j && [&]() -> bool { int seq2 = otherPlayer->getSize(); return seq2 <= player->getSize() - ((otherFineY - j) >> 7); }()) {
+                        if (otherPlayer != nullptr && otherPlayer != player && minFineX <= otherFineX && (otherPlayer->getSize() <= player->getSize() - ((otherFineX - minFineX) >> 7)) && otherFineY >= j && (otherPlayer->getSize() <= player->getSize() - ((otherFineY - j) >> 7))) {
                             addPlayerEntries(PlayerList::ids[k], y, otherPlayer, x);
                         }
                     }

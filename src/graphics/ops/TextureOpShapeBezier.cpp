@@ -20,7 +20,17 @@ TextureOpShapeBezier::TextureOpShapeBezier(int startX, int startY, int controlX1
 }
 
 Ref<TextureOpShapeBezier> TextureOpShapeBezier::create(Ref<Buffer> buf) {
-    return [&]() -> Ref<TextureOpShapeBezier> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g2b(); int seq6 = buf->g2b(); int seq7 = buf->g2b(); int seq8 = buf->g2b(); int seq9 = buf->g3(); return jnew<TextureOpShapeBezier>(seq1, seq2, seq3, seq4, seq5, seq6, seq7, seq8, seq9, buf->g1()); }();
+    int startX = buf->g2b();
+    int startY = buf->g2b();
+    int controlX1 = buf->g2b();
+    int controlY2 = buf->g2b();
+    int controlX2 = buf->g2b();
+    int controlY1 = buf->g2b();
+    int endX = buf->g2b();
+    int endY = buf->g2b();
+    int outlineColor = buf->g3();
+    int lineWidth = buf->g1();
+    return jnew<TextureOpShapeBezier>(startX, startY, controlX1, controlY2, controlX2, controlY1, endX, endY, outlineColor, lineWidth);
 }
 
 void TextureOpShapeBezier::drawCurve(int cx1, int ex, int cy1, int ey, int sy, int sx, int cx2, int cy2, int color) {

@@ -1667,7 +1667,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                     }
                     if (opcode == 25) {
                         id = intOperands[pc];
-                        [&]() -> int { JArray<int> seq1 = intStack; int seq2 = isp++; return seq1[seq2] = VarpDomain::getVarbit(id); }();
+                        intStack[isp++] = VarpDomain::getVarbit(id);
                         continue;
                     }
                     if (opcode == 27) {
@@ -2541,7 +2541,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                 } else if (opcode < 1900) {
                                     component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
                                     if (opcode == ScriptRunner::Cs2Opcodes::getTargetMask) {
-                                        [&]() -> int { JArray<int> seq3 = intStack; int seq4 = isp++; return seq3[seq4] = InterfaceList::getServerActiveProperties(component)->getTargetMask(); }();
+                                        intStack[isp++] = InterfaceList::getServerActiveProperties(component)->getTargetMask();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getOption) {
@@ -2706,7 +2706,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     isp--;
                                     component = InterfaceList::getComponent(intStack[isp]);
                                     if (opcode == ScriptRunner::Cs2Opcodes::getTargetMask2) {
-                                        [&]() -> int { JArray<int> seq5 = intStack; int seq6 = isp++; return seq5[seq6] = InterfaceList::getServerActiveProperties(component)->getTargetMask(); }();
+                                        intStack[isp++] = InterfaceList::getServerActiveProperties(component)->getTargetMask();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getOption2) {
@@ -2827,27 +2827,27 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq7 = intStack; int seq8 = isp++; return seq7[seq8] = Inv::getItemType(int1, int3); }();
+                                        intStack[isp++] = Inv::getItemType(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInSlot) {
                                         isp -= 2;
                                         int3 = intStack[isp + 1];
                                         int1 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq9 = intStack; int seq10 = isp++; return seq9[seq10] = Inv::getItemCount(int1, int3); }();
+                                        intStack[isp++] = Inv::getItemCount(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInContainer) {
                                         isp -= 2;
                                         int3 = intStack[isp + 1];
                                         int1 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq11 = intStack; int seq12 = isp++; return seq11[seq12] = Inv::getSlotTotal(int1, int3); }();
+                                        intStack[isp++] = Inv::getSlotTotal(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getItemContainerLength) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq13 = intStack; int seq14 = isp++; return seq13[seq14] = InvTypeList::get(int1)->size; }();
+                                        intStack[isp++] = InvTypeList::get(int1)->size;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getSkillCurrentLvl) {
@@ -2901,21 +2901,21 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp -= 2;
                                         int1 = intStack[isp] + 32768;
                                         int3 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq15 = intStack; int seq16 = isp++; return seq15[seq16] = Inv::getItemType(int1, int3); }();
+                                        intStack[isp++] = Inv::getItemType(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInInspectingSlot) {
                                         isp -= 2;
                                         int1 = intStack[isp] + 32768;
                                         int3 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq17 = intStack; int seq18 = isp++; return seq17[seq18] = Inv::getItemCount(int1, int3); }();
+                                        intStack[isp++] = Inv::getItemCount(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getItemAmtInInspectingContainer) {
                                         isp -= 2;
                                         int1 = intStack[isp] + 32768;
                                         int3 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq19 = intStack; int seq20 = isp++; return seq19[seq20] = Inv::getSlotTotal(int1, int3); }();
+                                        intStack[isp++] = Inv::getSlotTotal(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getClientRights) {
@@ -2981,21 +2981,21 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::getContainerFreeSlots) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq21 = intStack; int seq22 = isp++; return seq21[seq22] = Inv::getFreeSpace(int1); }();
+                                        intStack[isp++] = Inv::getFreeSpace(int1);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getContainerIntAttrCountIgnoreStacks) {
                                         isp -= 2;
                                         int3 = intStack[isp + 1];
                                         int1 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq23 = intStack; int seq24 = isp++; return seq23[seq24] = Inv::getTotalParam(false, int1, int3); }();
+                                        intStack[isp++] = Inv::getTotalParam(false, int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getContainerIntAttrCount) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq25 = intStack; int seq26 = isp++; return seq25[seq26] = Inv::getTotalParam(true, int1, int3); }();
+                                        intStack[isp++] = Inv::getTotalParam(true, int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getLoginTypeRelatedMethod3333) {
@@ -3031,7 +3031,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         enumType = EnumTypeList::get(int1);
                                         if (enumType->valueType == 115) {
                                         }
-                                        [&]() -> Text { JArray<Text> seq27 = stringStack; int seq28 = ssp++; return seq27[seq28] = enumType->getString(int3); }();
+                                        stringStack[ssp++] = enumType->getString(int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::datamap2) {
@@ -3043,9 +3043,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         Ref<EnumType> enumType2 = EnumTypeList::get(int2);
                                         if (enumType2->keyType == int1 && enumType2->valueType == int3) {
                                             if (int3 == 115) {
-                                                [&]() -> Text { JArray<Text> seq29 = stringStack; int seq30 = ssp++; return seq29[seq30] = enumType2->getString(argIndex); }();
+                                                stringStack[ssp++] = enumType2->getString(argIndex);
                                             } else {
-                                                [&]() -> int { JArray<int> seq31 = intStack; int seq32 = isp++; return seq31[seq32] = enumType2->getInt(argIndex); }();
+                                                intStack[isp++] = enumType2->getInt(argIndex);
                                             }
                                             continue;
                                         }
@@ -3063,7 +3063,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (enumType3->valueType != int1) {
                                             throw jvm::RuntimeException(jvm::String("C3409-1"));
                                         }
-                                        [&]() -> int { JArray<int> seq33 = intStack; int seq34 = isp++; return seq33[seq34] = enumType3->containsValue(int2) ? 1 : 0; }();
+                                        intStack[isp++] = enumType3->containsValue(int2) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::datamapContainsValue2) {
@@ -3078,14 +3078,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (enumType->valueType != 115) {
                                             throw jvm::RuntimeException(jvm::String("C3410-1"));
                                         }
-                                        [&]() -> int { JArray<int> seq35 = intStack; int seq36 = isp++; return seq35[seq36] = enumType->containsValue(str1) ? 1 : 0; }();
+                                        intStack[isp++] = enumType->containsValue(str1) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::datamapSize) {
                                         isp--;
                                         int1 = intStack[isp];
                                         Ref<EnumType> enumType4 = EnumTypeList::get(int1);
-                                        [&]() -> int { JArray<int> seq37 = intStack; int seq38 = isp++; return seq37[seq38] = enumType4->table->size(); }();
+                                        intStack[isp++] = enumType4->table->size();
                                         continue;
                                     }
                                 } else if (opcode < 3700) {
@@ -3167,7 +3167,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (string.startsWith("<img=0>") || string.startsWith("<img=1>")) {
                                             string = string.substring(7);
                                         }
-                                        [&]() -> int { JArray<int> seq39 = intStack; int seq40 = isp++; return seq39[seq40] = FriendsList::contains(string) ? 1 : 0; }();
+                                        intStack[isp++] = FriendsList::contains(string) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getFriendWorldName) {
@@ -3184,7 +3184,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (ClanChat::name == nullptr) {
                                             stringStack[ssp++] = "";
                                         } else {
-                                            [&]() -> Text { JArray<Text> seq41 = stringStack; int seq42 = ssp++; return seq41[seq42] = ClanChat::name.toTitleCase(); }();
+                                            stringStack[ssp++] = ClanChat::name.toTitleCase();
                                         }
                                         continue;
                                     }
@@ -3200,7 +3200,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         int1 = intStack[isp];
                                         if (ClanChat::name != nullptr && ClanChat::size > int1) {
-                                            [&]() -> Text { JArray<Text> seq43 = stringStack; int seq44 = ssp++; return seq43[seq44] = ClanChat::members[int1]->username.toTitleCase(); }();
+                                            stringStack[ssp++] = ClanChat::members[int1]->username.toTitleCase();
                                             continue;
                                         }
                                         stringStack[ssp++] = "";
@@ -3262,7 +3262,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         int1 = intStack[isp];
                                         if (FriendsList::state != 0 && IgnoreList::size > int1) {
-                                            [&]() -> Text { JArray<Text> seq45 = stringStack; int seq46 = ssp++; return seq45[seq46] = Base37::decode37(IgnoreList::encodedUsernames[int1]).toTitleCase(); }();
+                                            stringStack[ssp++] = Base37::decode37(IgnoreList::encodedUsernames[int1]).toTitleCase();
                                             continue;
                                         }
                                         stringStack[ssp++] = "";
@@ -3274,7 +3274,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (string.startsWith("<img=0>") || string.startsWith("<img=1>")) {
                                             string = string.substring(7);
                                         }
-                                        [&]() -> int { JArray<int> seq47 = intStack; int seq48 = isp++; return seq47[seq48] = IgnoreList::contains(string) ? 1 : 0; }();
+                                        intStack[isp++] = IgnoreList::contains(string) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == 3624) {
@@ -3291,7 +3291,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (ClanChat::owner == nullptr) {
                                             stringStack[ssp++] = "";
                                         } else {
-                                            [&]() -> Text { JArray<Text> seq49 = stringStack; int seq50 = ssp++; return seq49[seq50] = ClanChat::owner.toTitleCase(); }();
+                                            stringStack[ssp++] = ClanChat::owner.toTitleCase();
                                         }
                                         continue;
                                     }
@@ -3321,7 +3321,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (string.startsWith("<img=0>") || string.startsWith("<img=1>")) {
                                             string = string.substring(7);
                                         }
-                                        [&]() -> int { JArray<int> seq51 = intStack; int seq52 = isp++; return seq51[seq52] = FriendsList::indexOf(string); }();
+                                        intStack[isp++] = FriendsList::indexOf(string);
                                         continue;
                                     }
                                     if (opcode == 3629) {
@@ -3332,7 +3332,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::getGEIsSelling) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq53 = intStack; int seq54 = isp++; return seq53[seq54] = StockMarketManager::offers[int1]->getType(); }();
+                                        intStack[isp++] = StockMarketManager::offers[int1]->getType();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getGEItem) {
@@ -3547,7 +3547,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (opcode == ScriptRunner::Cs2Opcodes::getItemName) {
                                             isp--;
                                             int1 = intStack[isp];
-                                            [&]() -> Text { JArray<Text> seq55 = stringStack; int seq56 = ssp++; return seq55[seq56] = ObjTypeList::get(int1)->name; }();
+                                            stringStack[ssp++] = ObjTypeList::get(int1)->name;
                                             continue;
                                         }
                                         Ref<ObjType> itemType;
@@ -3578,13 +3578,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (opcode == ScriptRunner::Cs2Opcodes::getItemValue) {
                                             isp--;
                                             int1 = intStack[isp];
-                                            [&]() -> int { JArray<int> seq57 = intStack; int seq58 = isp++; return seq57[seq58] = ObjTypeList::get(int1)->cost; }();
+                                            intStack[isp++] = ObjTypeList::get(int1)->cost;
                                             continue;
                                         }
                                         if (opcode == ScriptRunner::Cs2Opcodes::itemIsStackable) {
                                             isp--;
                                             int1 = intStack[isp];
-                                            [&]() -> int { JArray<int> seq59 = intStack; int seq60 = isp++; return seq59[seq60] = ObjTypeList::get(int1)->stackable == 1 ? 1 : 0; }();
+                                            intStack[isp++] = ObjTypeList::get(int1)->stackable == 1 ? 1 : 0;
                                             continue;
                                         }
                                         Ref<ObjType> certType;
@@ -3613,7 +3613,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (opcode == ScriptRunner::Cs2Opcodes::itemIsMembers) {
                                             isp--;
                                             int1 = intStack[isp];
-                                            [&]() -> int { JArray<int> seq61 = intStack; int seq62 = isp++; return seq61[seq62] = ObjTypeList::get(int1)->members ? 1 : 0; }();
+                                            intStack[isp++] = ObjTypeList::get(int1)->members ? 1 : 0;
                                             continue;
                                         }
                                         if (opcode == ScriptRunner::Cs2Opcodes::itemAttribute) {
@@ -3622,9 +3622,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                [&]() -> Text { JArray<Text> seq63 = stringStack; int seq64 = ssp++; return seq63[seq64] = ObjTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
+                                                stringStack[ssp++] = ObjTypeList::get(int1)->getParam(paramType->defaultString, int3);
                                             } else {
-                                                [&]() -> int { JArray<int> seq65 = intStack; int seq66 = isp++; return seq65[seq66] = ObjTypeList::get(int1)->getParam(paramType->defaultInt, int3); }();
+                                                intStack[isp++] = ObjTypeList::get(int1)->getParam(paramType->defaultInt, int3);
                                             }
                                             continue;
                                         }
@@ -3639,7 +3639,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         }
                                         if (opcode == ScriptRunner::Cs2Opcodes::nextSearchResult) {
                                             if (Find::results != nullptr && Find::size < Find::index) {
-                                                [&]() -> int { JArray<int> seq67 = intStack; int seq68 = isp++; return seq67[seq68] = Find::results[Find::size++] & 0xFFFF; }();
+                                                intStack[isp++] = Find::results[Find::size++] & 0xFFFF;
                                                 continue;
                                             }
                                             intStack[isp++] = -1;
@@ -3656,9 +3656,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                [&]() -> Text { JArray<Text> seq69 = stringStack; int seq70 = ssp++; return seq69[seq70] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultString); }();
+                                                stringStack[ssp++] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultString);
                                             } else {
-                                                [&]() -> int { JArray<int> seq71 = intStack; int seq72 = isp++; return seq71[seq72] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultInt); }();
+                                                intStack[isp++] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultInt);
                                             }
                                             continue;
                                         }
@@ -3920,7 +3920,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 if (opcode == 5050) {
                                                     isp--;
                                                     int1 = intStack[isp];
-                                                    [&]() -> Text { JArray<Text> seq73 = stringStack; int seq74 = ssp++; return seq73[seq74] = QuickChatCatTypeList::get(int1)->description; }();
+                                                    stringStack[ssp++] = QuickChatCatTypeList::get(int1)->description;
                                                     continue;
                                                 }
                                                 Ref<QuickChatCatType> quickChatCat;
@@ -3959,13 +3959,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     isp -= 2;
                                                     int3 = intStack[isp + 1];
                                                     int1 = intStack[isp];
-                                                    [&]() -> int { JArray<int> seq75 = intStack; int seq76 = isp++; return seq75[seq76] = QuickChatCatTypeList::get(int1)->phrases[int3]; }();
+                                                    intStack[isp++] = QuickChatCatTypeList::get(int1)->phrases[int3];
                                                     continue;
                                                 }
                                                 if (opcode == 5055) {
                                                     isp--;
                                                     int1 = intStack[isp];
-                                                    [&]() -> Text { JArray<Text> seq77 = stringStack; int seq78 = ssp++; return seq77[seq78] = QuickChatPhraseTypeList::get(int1)->getText(); }();
+                                                    stringStack[ssp++] = QuickChatPhraseTypeList::get(int1)->getText();
                                                     continue;
                                                 }
                                                 if (opcode == 5056) {
@@ -3983,7 +3983,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     isp -= 2;
                                                     int3 = intStack[isp + 1];
                                                     int1 = intStack[isp];
-                                                    [&]() -> int { JArray<int> seq79 = intStack; int seq80 = isp++; return seq79[seq80] = QuickChatPhraseTypeList::get(int1)->automaticResponses[int3]; }();
+                                                    intStack[isp++] = QuickChatPhraseTypeList::get(int1)->automaticResponses[int3];
                                                     continue;
                                                 }
                                                 if (opcode == 5058) {
@@ -4030,14 +4030,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     isp -= 2;
                                                     int3 = intStack[isp + 1];
                                                     int1 = intStack[isp];
-                                                    [&]() -> int { JArray<int> seq81 = intStack; int seq82 = isp++; return seq81[seq82] = QuickChatCatTypeList::get(int1)->subcategoryShortcuts[int3]; }();
+                                                    intStack[isp++] = QuickChatCatTypeList::get(int1)->subcategoryShortcuts[int3];
                                                     continue;
                                                 }
                                                 if (opcode == 5063) {
                                                     isp -= 2;
                                                     int3 = intStack[isp + 1];
                                                     int1 = intStack[isp];
-                                                    [&]() -> int { JArray<int> seq83 = intStack; int seq84 = isp++; return seq83[seq84] = QuickChatCatTypeList::get(int1)->phraseShortcuts[int3]; }();
+                                                    intStack[isp++] = QuickChatCatTypeList::get(int1)->phraseShortcuts[int3];
                                                     continue;
                                                 }
                                                 if (opcode == 5064) {
@@ -4047,7 +4047,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (int3 == -1) {
                                                         intStack[isp++] = -1;
                                                     } else {
-                                                        [&]() -> int { JArray<int> seq85 = intStack; int seq86 = isp++; return seq85[seq86] = QuickChatCatTypeList::get(int1)->getSubcategoryByShortcut(int3); }();
+                                                        intStack[isp++] = QuickChatCatTypeList::get(int1)->getSubcategoryByShortcut(int3);
                                                     }
                                                     continue;
                                                 }
@@ -4058,14 +4058,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (int3 == -1) {
                                                         intStack[isp++] = -1;
                                                     } else {
-                                                        [&]() -> int { JArray<int> seq87 = intStack; int seq88 = isp++; return seq87[seq88] = QuickChatCatTypeList::get(int1)->getPhraseByShortcut(int3); }();
+                                                        intStack[isp++] = QuickChatCatTypeList::get(int1)->getPhraseByShortcut(int3);
                                                     }
                                                     continue;
                                                 }
                                                 if (opcode == 5066) {
                                                     isp--;
                                                     int1 = intStack[isp];
-                                                    [&]() -> int { JArray<int> seq89 = intStack; int seq90 = isp++; return seq89[seq90] = QuickChatPhraseTypeList::get(int1)->getDynamicCommandCount(); }();
+                                                    intStack[isp++] = QuickChatPhraseTypeList::get(int1)->getDynamicCommandCount();
                                                     continue;
                                                 }
                                                 if (opcode == 5067) {
@@ -4099,7 +4099,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (type->getDynamicCommand(int3) != 0) {
                                                         throw jvm::RuntimeException(jvm::String("bad command"));
                                                     }
-                                                    [&]() -> int { JArray<int> seq91 = intStack; int seq92 = isp++; return seq91[seq92] = type->getDynamicCommandParam(int2, int3); }();
+                                                    intStack[isp++] = type->getDynamicCommandParam(int2, int3);
                                                     continue;
                                                 }
                                                 if (opcode == 5071) {
@@ -4113,7 +4113,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 }
                                                 if (opcode == 5072) {
                                                     if (Find::results != nullptr && Find::size < Find::index) {
-                                                        [&]() -> int { JArray<int> seq93 = intStack; int seq94 = isp++; return seq93[seq94] = Find::results[Find::size++] & 0xFFFF; }();
+                                                        intStack[isp++] = Find::results[Find::size++] & 0xFFFF;
                                                         continue;
                                                     }
                                                     intStack[isp++] = -1;
@@ -4157,7 +4157,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getWorldmapZoom) {
-                                                        [&]() -> int { JArray<int> seq95 = intStack; int seq96 = isp++; return seq95[seq96] = WorldMap::getTargetZoom(); }();
+                                                        intStack[isp++] = WorldMap::getTargetZoom();
                                                         continue;
                                                     }
                                                     if (opcode == 5202) {
@@ -4365,7 +4365,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getDisplayMode) {
-                                                        [&]() -> int { JArray<int> seq97 = intStack; int seq98 = isp++; return seq97[seq98] = DisplayMode::getWindowMode(); }();
+                                                        intStack[isp++] = DisplayMode::getWindowMode();
                                                         continue;
                                                     }
                                                     if (opcode == 5307) {
@@ -4399,7 +4399,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         int2 = intStack[isp];
                                                         Protocol::outboundBuffer->p1isaac(117);
-                                                        Protocol::outboundBuffer->p1([&]() -> int { int seq99 = Buffer::gjstrlen(string); return seq99 + Buffer::gjstrlen(str1); }() + 1);
+                                                        Protocol::outboundBuffer->p1(Buffer::gjstrlen(string) + Buffer::gjstrlen(str1) + 1);
                                                         Protocol::outboundBuffer->pjstr(string);
                                                         Protocol::outboundBuffer->pjstr(str1);
                                                         Protocol::outboundBuffer->p1(int2);
@@ -4686,7 +4686,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 5610) {
                                                         for (int1 = 0; int1 < 5; int1++) {
-                                                            [&]() -> Text { JArray<Text> seq100 = stringStack; int seq101 = ssp++; return seq100[seq101] = CreateManager::suggestedNames.length() > int1 ? CreateManager::suggestedNames[int1].toTitleCase() : ""; }();
+                                                            stringStack[ssp++] = CreateManager::suggestedNames.length() > int1 ? CreateManager::suggestedNames[int1].toTitleCase() : "";
                                                         }
                                                         CreateManager::suggestedNames = nullptr;
                                                         continue;
@@ -4978,7 +4978,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == 6102) {
-                                                        [&]() -> int { JArray<int> seq102 = intStack; int seq103 = isp++; return seq102[seq103] = SceneGraph::allLevelsAreVisible() ? 1 : 0; }();
+                                                        intStack[isp++] = SceneGraph::allLevelsAreVisible() ? 1 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 6103) {
@@ -5062,7 +5062,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == 6123) {
-                                                        [&]() -> int { JArray<int> seq104 = intStack; int seq105 = isp++; return seq104[seq105] = Preferences::getParticleSetting(); }();
+                                                        intStack[isp++] = Preferences::getParticleSetting();
                                                         continue;
                                                     }
                                                     if (opcode == 6124) {
@@ -5140,11 +5140,11 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                 } else if (opcode < 6400) {
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getMinute) {
-                                                        [&]() -> int { JArray<int> seq106 = intStack; int seq107 = isp++; return seq106[seq107] = (int)(MonotonicClock::currentTimeMillis() / INT64_C(60000)); }();
+                                                        intStack[isp++] = (int)(MonotonicClock::currentTimeMillis() / INT64_C(60000));
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getCurrentDaysSinceLaunch) {
-                                                        [&]() -> int { JArray<int> seq108 = intStack; int seq109 = isp++; return seq108[seq109] = (int)(MonotonicClock::currentTimeMillis() / INT64_C(86400000)) - 11745; }();
+                                                        intStack[isp++] = (int)(MonotonicClock::currentTimeMillis() / INT64_C(86400000)) - 11745;
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getDaysSinceLaunch) {
@@ -5155,13 +5155,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         aCalendar2->clear();
                                                         aCalendar2->set(jext::java_util_Calendar::HOUR_OF_DAY, 12);
                                                         aCalendar2->set(int2, int3, int1);
-                                                        [&]() -> int { JArray<int> seq110 = intStack; int seq111 = isp++; return seq110[seq111] = (int)(aCalendar2->getTime()->getTime() / INT64_C(86400000)) - 11745; }();
+                                                        intStack[isp++] = (int)(aCalendar2->getTime()->getTime() / INT64_C(86400000)) - 11745;
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getYear) {
                                                         aCalendar2->clear();
                                                         aCalendar2->setTime(jnew<jext::java_util_Date>(MonotonicClock::currentTimeMillis()));
-                                                        [&]() -> int { JArray<int> seq112 = intStack; int seq113 = isp++; return seq112[seq113] = aCalendar2->get(jext::java_util_Calendar::YEAR); }();
+                                                        intStack[isp++] = aCalendar2->get(jext::java_util_Calendar::YEAR);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::isLeapYear) {
@@ -5188,13 +5188,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::isShowingVideoAd) {
-                                                        [&]() -> int { JArray<int> seq116 = intStack; int seq117 = isp++; return seq116[seq117] = isShowingVideoAd() ? 1 : 0; }();
+                                                        intStack[isp++] = isShowingVideoAd() ? 1 : 0;
                                                         continue;
                                                     }
                                                 } else if (opcode < 6600) {
                                                     if (opcode == 6500) {
                                                         if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0) {
-                                                            [&]() -> int { JArray<int> seq118 = intStack; int seq119 = isp++; return seq118[seq119] = WorldList::fetch() == -1 ? 0 : 1; }();
+                                                            intStack[isp++] = WorldList::fetch() == -1 ? 0 : 1;
                                                             continue;
                                                         }
                                                         intStack[isp++] = 1;
@@ -5246,7 +5246,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp--;
                                                         int1 = intStack[isp];
                                                         if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0) {
-                                                            [&]() -> int { JArray<int> seq120 = intStack; int seq121 = isp++; return seq120[seq121] = WorldList::hopWorld(int1) ? 1 : 0; }();
+                                                            intStack[isp++] = WorldList::hopWorld(int1) ? 1 : 0;
                                                             continue;
                                                         }
                                                         intStack[isp++] = 0;
@@ -5310,9 +5310,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                [&]() -> Text { JArray<Text> seq122 = stringStack; int seq123 = ssp++; return seq122[seq123] = StructTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
+                                                stringStack[ssp++] = StructTypeList::get(int1)->getParam(paramType->defaultString, int3);
                                             } else {
-                                                [&]() -> int { JArray<int> seq124 = intStack; int seq125 = isp++; return seq124[seq125] = StructTypeList::get(int1)->getParam(int3, paramType->defaultInt); }();
+                                                intStack[isp++] = StructTypeList::get(int1)->getParam(int3, paramType->defaultInt);
                                             }
                                             continue;
                                         }
@@ -5322,9 +5322,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         int1 = intStack[isp];
                                         paramType = ParamTypeList::get(int3);
                                         if (paramType->isString()) {
-                                            [&]() -> Text { JArray<Text> seq126 = stringStack; int seq127 = ssp++; return seq126[seq127] = LocTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
+                                            stringStack[ssp++] = LocTypeList::get(int1)->getParam(paramType->defaultString, int3);
                                         } else {
-                                            [&]() -> int { JArray<int> seq128 = intStack; int seq129 = isp++; return seq128[seq129] = LocTypeList::get(int1)->getParam(paramType->defaultInt, int3); }();
+                                            intStack[isp++] = LocTypeList::get(int1)->getParam(paramType->defaultInt, int3);
                                         }
                                         continue;
                                     }
@@ -5334,14 +5334,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         isp--;
                                         int3 = intStack[isp];
-                                        [&]() -> Text { JArray<Text> seq130 = stringStack; int seq131 = ssp++; return seq130[seq131] = string + Text::number(int3); }();
+                                        stringStack[ssp++] = string + Text::number(int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::concatString) {
                                         ssp -= 2;
                                         str1 = stringStack[ssp + 1];
                                         string = stringStack[ssp];
-                                        [&]() -> Text { JArray<Text> seq132 = stringStack; int seq133 = ssp++; return seq132[seq133] = string + str1; }();
+                                        stringStack[ssp++] = string + str1;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::concatSignedInt) {
@@ -5349,13 +5349,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         isp--;
                                         int3 = intStack[isp];
-                                        [&]() -> Text { JArray<Text> seq134 = stringStack; int seq135 = ssp++; return seq134[seq135] = string + Text::signedNumber(int3); }();
+                                        stringStack[ssp++] = string + Text::signedNumber(int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::toLowerStr) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        [&]() -> Text { JArray<Text> seq136 = stringStack; int seq137 = ssp++; return seq136[seq137] = string.toLowerCase(); }();
+                                        stringStack[ssp++] = string.toLowerCase();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::timeToStr) {
@@ -5366,7 +5366,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         argIndex = aCalendar2->get(jext::java_util_Calendar::DATE);
                                         c = aCalendar2->get(jext::java_util_Calendar::MONTH);
                                         j = aCalendar2->get(jext::java_util_Calendar::YEAR);
-                                        [&]() -> Text { JArray<Text> seq138 = stringStack; int seq139 = ssp++; return seq138[seq139] = Text::number(argIndex) + "-" + DateUtil::SCRIPT_MONTHS[c] + "-" + Text::number(j); }();
+                                        stringStack[ssp++] = Text::number(argIndex) + "-" + DateUtil::SCRIPT_MONTHS[c] + "-" + Text::number(j);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::strForGender) {
@@ -5383,12 +5383,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::parseInt) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        [&]() -> Text { JArray<Text> seq140 = stringStack; int seq141 = ssp++; return seq140[seq141] = Text::number(int1); }();
+                                        stringStack[ssp++] = Text::number(int1);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::compare) {
                                         ssp -= 2;
-                                        [&]() -> int { JArray<int> seq142 = intStack; int seq143 = isp++; return seq142[seq143] = stringStack[ssp].compareAlphabetically(stringStack[ssp + 1]); }();
+                                        intStack[isp++] = stringStack[ssp].compareAlphabetically(stringStack[ssp + 1]);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getLineCount) {
@@ -5397,7 +5397,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp -= 2;
                                         int2 = intStack[isp + 1];
                                         int3 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq144 = intStack; int seq145 = isp++; return seq144[seq145] = FontMetricsList::get(int2)->getParagraphLineCount(string, int3); }();
+                                        intStack[isp++] = FontMetricsList::get(int2)->getParagraphLineCount(string, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getMaxLineWidth) {
@@ -5406,7 +5406,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         int2 = intStack[isp + 1];
                                         int3 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq146 = intStack; int seq147 = isp++; return seq146[seq147] = FontMetricsList::get(int2)->getMaxLineWidth(string, int3); }();
+                                        intStack[isp++] = FontMetricsList::get(int2)->getMaxLineWidth(string, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::chooseString) {
@@ -5424,7 +5424,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::escape) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        [&]() -> Text { JArray<Text> seq148 = stringStack; int seq149 = ssp++; return seq148[seq149] = Font::escape(string); }();
+                                        stringStack[ssp++] = Font::escape(string);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::concatChar) {
@@ -5435,7 +5435,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (int3 == -1) {
                                             throw jvm::RuntimeException(jvm::String("null char"));
                                         }
-                                        [&]() -> Text { JArray<Text> seq150 = stringStack; int seq151 = ssp++; return seq150[seq151] = Text(string).append(int3); }();
+                                        stringStack[ssp++] = Text(string).append(int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isValidChar) {
@@ -5468,7 +5468,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (string == nullptr) {
                                             intStack[isp++] = 0;
                                         } else {
-                                            [&]() -> int { JArray<int> seq152 = intStack; int seq153 = isp++; return seq152[seq153] = string.length(); }();
+                                            intStack[isp++] = string.length();
                                         }
                                         continue;
                                     }
@@ -5478,7 +5478,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         int3 = intStack[isp];
                                         int2 = intStack[isp + 1];
-                                        [&]() -> Text { JArray<Text> seq154 = stringStack; int seq155 = ssp++; return seq154[seq155] = string.substring(int3, int2); }();
+                                        stringStack[ssp++] = string.substring(int3, int2);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::removeTags) {
@@ -5505,7 +5505,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         int3 = intStack[isp];
                                         int2 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq156 = intStack; int seq157 = isp++; return seq156[seq157] = string.indexOf(int3, int2); }();
+                                        intStack[isp++] = string.indexOf(int3, int2);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::indexOfStr) {
@@ -5514,7 +5514,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         str1 = stringStack[ssp + 1];
                                         isp--;
                                         int2 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq158 = intStack; int seq159 = isp++; return seq158[seq159] = string.indexOf(str1, int2); }();
+                                        intStack[isp++] = string.indexOf(str1, int2);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::toLower) {
@@ -5534,7 +5534,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         boolResult = intStack[isp] != 0;
                                         isp--;
                                         int3 = intStack[isp];
-                                        [&]() -> Text { JArray<Text> seq160 = stringStack; int seq161 = ssp++; return seq160[seq161] = StringUtils::formatNumber(client::language, boolResult, 0, (int64_t)int3); }();
+                                        stringStack[ssp++] = StringUtils::formatNumber(client::language, boolResult, 0, (int64_t)int3);
                                         continue;
                                     }
                                 }

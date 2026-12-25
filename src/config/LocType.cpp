@@ -547,7 +547,7 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
     }
     bool noVerticalTransform = resizey == 128 && yoff == 0;
     bool noTransform = rotation == 0 && resizex == 128 && resizez == 128 && xoff == 0 && zoff == 0 && !mirrored;
-    Ref<GlModel> copy = [&]() -> Ref<GlModel> { bool seq1 = recol_s == nullptr; bool seq2 = glModel->getAmbientIntensity() == ambientIntensity; return glModel->deepCopy(noTransform, noVerticalTransform, seq1, seq2, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, retex_s == nullptr); }();
+    Ref<GlModel> copy = glModel->deepCopy(noTransform, noVerticalTransform, recol_s == nullptr, glModel->getAmbientIntensity() == ambientIntensity, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, retex_s == nullptr);
     if (mirrored) {
         copy->mirrorZ();
     }

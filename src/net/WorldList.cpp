@@ -294,7 +294,7 @@ int WorldList::compareWorldField(Ref<World> a, int field, Ref<World> b, bool rev
         }
         return playersA - playersB;
     } else if (field == 2) {
-        return [&]() -> int { Text seq1 = a->getWorldInfo()->name; return seq1.compareAlphabetically(b->getWorldInfo()->name); }();
+        return a->getWorldInfo()->name.compareAlphabetically(b->getWorldInfo()->name);
     } else if (field == 3) {
         if (a->activity == "-") {
             if (b->activity == "-") {

@@ -47,10 +47,10 @@ Ref<ObjType> ObjTypeList::get(int id) {
     }
     obj->postDecode();
     if (obj->certtemplate != -1) {
-        [&]() { Ref<ObjType> seq1 = ObjTypeList::get(obj->certlink); obj->generateCertificate(seq1, ObjTypeList::get(obj->certtemplate)); }();
+        obj->generateCertificate(ObjTypeList::get(obj->certlink), ObjTypeList::get(obj->certtemplate));
     }
     if (obj->lentTemplate != -1) {
-        [&]() { Ref<ObjType> seq2 = ObjTypeList::get(obj->lentLink); obj->generateLent(seq2, ObjTypeList::get(obj->lentTemplate)); }();
+        obj->generateLent(ObjTypeList::get(obj->lentLink), ObjTypeList::get(obj->lentTemplate));
     }
     if (!allowMembers && obj->members) {
         obj->name = LocalizedText::MEMBERS_OBJECT;

@@ -59,7 +59,7 @@ void IgnoreList::add(int64_t encodedUsername) {
         return;
     }
     encodedUsernames[size] = encodedUsername;
-    [&]() -> Text { JArray<Text> seq1 = usernames; int seq2 = size++; return seq1[seq2] = Base37::decode37(encodedUsername); }();
+    usernames[size++] = Base37::decode37(encodedUsername);
     FriendsList::transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_ADD);
     Protocol::outboundBuffer->p8(encodedUsername);

@@ -191,7 +191,7 @@ void Js5NetQueue::drop() {
 }
 
 int Js5NetQueue::getPrefetchRequestCount() {
-    return [&]() -> int { int seq1 = pendingPrefetchRequests->size(); return seq1 + inFlightPrefetchRequests->size(); }();
+    return pendingPrefetchRequests->size() + inFlightPrefetchRequests->size();
 }
 
 void Js5NetQueue::writeLoggedIn(bool loggedIn) {
@@ -283,7 +283,7 @@ void Js5NetQueue::rekey() {
 }
 
 int Js5NetQueue::getUrgentRequestCount() {
-    return [&]() -> int { int seq1 = pendingUrgentRequests->size(); return seq1 + inFlightUrgentRequests->size(); }();
+    return pendingUrgentRequests->size() + inFlightUrgentRequests->size();
 }
 
 void Js5NetQueue::quit() {

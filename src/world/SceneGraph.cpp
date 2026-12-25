@@ -3662,19 +3662,19 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
                 int texSW = (keySW >> 16) - 1;
                 int texSE = (keySE >> 16) - 1;
                 Ref<GlTile> target = tileTable->get(tilHashSW);
-                [&]() { bool seq1 = keySW <= keySW; int seq2 = getTexturedColor(texSW, colorSW, lightSW); bool seq3 = keySW <= keySE; bool seq4 = keyNW >= keySW; int seq5 = getTexturedColor(texSW, colorNW, lightNW); int seq6 = getTexturedColor(texSW, colorNE, lightNE); addGlTileVertices(waterTileColors, seq1, seq2, target, verts, ty, renderLevel, tx, seq3, normalsY, seq4, normalsX, texKeyNE, seq5, seq6, keySW <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texSW, colorSE, lightSE), triFlags); }();
+                addGlTileVertices(waterTileColors, true, getTexturedColor(texSW, colorSW, lightSW), target, verts, ty, renderLevel, tx, keySW <= keySE, normalsY, keyNW >= keySW, normalsX, texKeyNE, getTexturedColor(texSW, colorNW, lightNW), getTexturedColor(texSW, colorNE, lightNE), keySW <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texSW, colorSE, lightSE), triFlags);
                 int texNW = (keyNW >> 16) - 1;
                 if (tilHashNE != tilHashSW) {
                     target = tileTable->get(tilHashNE);
-                    [&]() { bool seq7 = keyNE <= keySW; int seq8 = getTexturedColor(texNE, colorSW, lightSW); bool seq9 = keySE >= keyNE; bool seq10 = keyNE <= keyNW; int seq11 = getTexturedColor(texNE, colorNW, lightNW); int seq12 = getTexturedColor(texNE, colorNE, lightNE); addGlTileVertices(waterTileColors, seq7, seq8, target, verts, ty, renderLevel, tx, seq9, normalsY, seq10, normalsX, texKeyNE, seq11, seq12, keyNE <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texNE, colorSE, lightSE), triFlags); }();
+                    addGlTileVertices(waterTileColors, keyNE <= keySW, getTexturedColor(texNE, colorSW, lightSW), target, verts, ty, renderLevel, tx, keySE >= keyNE, normalsY, keyNE <= keyNW, normalsX, texKeyNE, getTexturedColor(texNE, colorNW, lightNW), getTexturedColor(texNE, colorNE, lightNE), true, colorsSE, normalsZ, rotation, getTexturedColor(texNE, colorSE, lightSE), triFlags);
                 }
                 if (tilHashSE != tilHashSW && tilHashSE != tilHashNE) {
                     target = tileTable->get(tilHashSE);
-                    [&]() { bool seq13 = keySW >= keySE; int seq14 = getTexturedColor(texSE, colorSW, lightSW); bool seq15 = keySE <= keySE; bool seq16 = keySE <= keyNW; int seq17 = getTexturedColor(texSE, colorNW, lightNW); int seq18 = getTexturedColor(texSE, colorNE, lightNE); addGlTileVertices(waterTileColors, seq13, seq14, target, verts, ty, renderLevel, tx, seq15, normalsY, seq16, normalsX, texKeyNE, seq17, seq18, keyNE >= keySE, colorsSE, normalsZ, rotation, getTexturedColor(texSE, colorSE, lightSE), triFlags); }();
+                    addGlTileVertices(waterTileColors, keySW >= keySE, getTexturedColor(texSE, colorSW, lightSW), target, verts, ty, renderLevel, tx, true, normalsY, keySE <= keyNW, normalsX, texKeyNE, getTexturedColor(texSE, colorNW, lightNW), getTexturedColor(texSE, colorNE, lightNE), keyNE >= keySE, colorsSE, normalsZ, rotation, getTexturedColor(texSE, colorSE, lightSE), triFlags);
                 }
                 if (tilHashNW != tilHashSW && tilHashNW != tilHashNE && tilHashNW != tilHashSE) {
                     target = tileTable->get(tilHashNW);
-                    [&]() { bool seq19 = keyNW <= keySW; int seq20 = getTexturedColor(texNW, colorSW, lightSW); bool seq21 = keyNW <= keySE; bool seq22 = keyNW >= keyNW; int seq23 = getTexturedColor(texNW, colorNW, lightNW); int seq24 = getTexturedColor(texNW, colorNE, lightNE); addGlTileVertices(waterTileColors, seq19, seq20, target, verts, ty, renderLevel, tx, seq21, normalsY, seq22, normalsX, texKeyNE, seq23, seq24, keyNE >= keyNW, colorsSE, normalsZ, rotation, getTexturedColor(texNW, colorSE, lightSE), triFlags); }();
+                    addGlTileVertices(waterTileColors, keyNW <= keySW, getTexturedColor(texNW, colorSW, lightSW), target, verts, ty, renderLevel, tx, keyNW <= keySE, normalsY, true, normalsX, texKeyNE, getTexturedColor(texNW, colorNW, lightNW), getTexturedColor(texNW, colorNE, lightNE), keyNE >= keyNW, colorsSE, normalsZ, rotation, getTexturedColor(texNW, colorSE, lightSE), triFlags);
                 }
             }
         }
@@ -3820,7 +3820,7 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
             MiniMenu::clickTileX = tileX;
             MiniMenu::clickTileY = tileY;
         }
-        if (false && [&]() -> bool { int seq1 = 0 + Rasteriser::centerX; return isRectVisible(seq1, 0 + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE); }()) {
+        if (false && isRectVisible(0 + Rasteriser::centerX, 0 + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE)) {
         }
         if (!GlRenderer::enabled && !glEnabled) {
             Rasteriser::testX = (screenXNE < 0) || (screenXNW < 0) || (screenXSE < 0) || (screenXNE > Rasteriser::width) || (screenXNW > Rasteriser::width) || (screenXSE > Rasteriser::width);
@@ -3845,7 +3845,7 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
         MiniMenu::clickTileX = tileX;
         MiniMenu::clickTileY = tileY;
     }
-    if (false && [&]() -> bool { int seq2 = 0 + Rasteriser::centerX; return isRectVisible(seq2, 0 + Rasteriser::centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW); }()) {
+    if (false && isRectVisible(0 + Rasteriser::centerX, 0 + Rasteriser::centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW)) {
     }
     if (GlRenderer::enabled || glEnabled) {
         return;
@@ -4173,7 +4173,7 @@ void SceneGraph::drawShapedTile(Ref<ShapedTile> tile, int sinPitch, int cosPitch
                 MiniMenu::clickTileX = tileX;
                 MiniMenu::clickTileY = tileY;
             }
-            if (false && [&]() -> bool { int seq1 = 0 + Rasteriser::centerX; return isRectVisible(seq1, 0 + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2); }()) {
+            if (false && isRectVisible(0 + Rasteriser::centerX, 0 + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2)) {
             }
             if (!GlRenderer::enabled && !glEnabled) {
                 Rasteriser::testX = (rotX < 0) || (sx1 < 0) || (sx2 < 0) || (rotX > Rasteriser::width) || (sx1 > Rasteriser::width) || (sx2 > Rasteriser::width);
@@ -4665,15 +4665,15 @@ JArray<Ref<GlTile>> SceneGraph::buildGlShapedTiles(JArray<JArray<float>> normals
                     }
                     fanIndices[fanPos++] = vtxNW;
                     if (blendMaskS.length() > 2) {
-                        [&]() -> int { int seq1 = fanPos++; return fanIndices[seq1] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskS[2], blendTile, normalsZ, y, 0, normalsX, 64); }();
+                        fanIndices[fanPos++] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskS[2], blendTile, normalsZ, y, 0, normalsX, 64);
                     }
                     fanIndices[fanPos++] = vtxSW;
                     if (blendMaskW.length() > 2) {
-                        [&]() -> int { int seq2 = fanPos++; return fanIndices[seq2] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskW[2], blendTile, normalsZ, y, 64, normalsX, 0); }();
+                        fanIndices[fanPos++] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskW[2], blendTile, normalsZ, y, 64, normalsX, 0);
                     }
                     fanIndices[fanPos++] = vtxSE;
                     if (blendMaskE.length() > 2) {
-                        [&]() -> int { int seq3 = fanPos++; return fanIndices[seq3] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskE[2], blendTile, normalsZ, y, 128, normalsX, 64); }();
+                        fanIndices[fanPos++] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskE[2], blendTile, normalsZ, y, 128, normalsX, 64);
                     }
                     fanIndices[fanPos++] = vtxNE;
                     blendTile->addFace(underlayId, x, y, fanIndices, nullptr, true);

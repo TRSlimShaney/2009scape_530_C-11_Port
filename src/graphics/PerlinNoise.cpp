@@ -6,7 +6,7 @@
 namespace rt4 {
 
 int PerlinNoise::getTileHeight(int x, int y) {
-    int height = [&]() -> int { int seq2 = [&]() -> int { int seq1 = interpolatedNoise(4, y + 45365, x - -91923); return seq1 + ((interpolatedNoise(2, y + 10294, x + 37821) - 128) >> 1); }(); return seq2 + ((interpolatedNoise(1, y, x) + -128) >> 2); }() - 128;
+    int height = ((interpolatedNoise(4, y + 45365, x - -91923) + ((interpolatedNoise(2, y + 10294, x + 37821) - 128) >> 1)) + ((interpolatedNoise(1, y, x) + -128) >> 2)) - 128;
     height = jvm::d2i(((double)height * 0.3)) + 35;
     if (height < 10) {
         height = 10;
@@ -31,8 +31,8 @@ int PerlinNoise::interpolatedNoise(int frequency, int x, int y) {
 }
 
 int PerlinNoise::smoothNoise(int x, int y) {
-    int corners = [&]() -> int { int seq3 = [&]() -> int { int seq2 = [&]() -> int { int seq1 = noise(x - 1, y + -1); return seq1 + noise(x + 1, y + -1); }(); return seq2 + noise(x + -1, y - -1); }(); return seq3 + noise(x + 1, y - -1); }();
-    int sides = [&]() -> int { int seq6 = [&]() -> int { int seq5 = [&]() -> int { int seq4 = noise(x - 1, y); return seq4 + noise(x + 1, y); }(); return seq5 + noise(x, y + -1); }(); return seq6 + noise(x, y + 1); }();
+    int corners = ((noise(x - 1, y + -1) + noise(x + 1, y + -1)) + noise(x + -1, y - -1)) + noise(x + 1, y - -1);
+    int sides = ((noise(x - 1, y) + noise(x + 1, y)) + noise(x, y + -1)) + noise(x, y + 1);
     int center = noise(x, y);
     return sides / 8 + corners / 16 + center / 4;
 }

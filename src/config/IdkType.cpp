@@ -17,7 +17,7 @@ Ref<RawModel> IdkType::getHeadModel() {
     JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(5);
     for (int i = 0; i < 5; i++) {
         if (head[i] != -1) {
-            [&]() -> Ref<RawModel> { int seq1 = modelCount++; return models[seq1] = RawModel::create(IdkTypeList::modelsArchive, head[i]); }();
+            models[modelCount++] = RawModel::create(IdkTypeList::modelsArchive, head[i]);
         }
     }
     Ref<RawModel> model = jnew<RawModel>(models, modelCount);

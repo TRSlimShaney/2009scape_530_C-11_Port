@@ -1273,7 +1273,7 @@ void InterfaceList::setCursor(int cursorId) {
         if (sprite == nullptr) {
             cursorId = -1;
         } else {
-            [&]() -> Ref<PrivilegedRequest> { Ref<SignLink> seq1 = GameShell::signLink; JArray<int> seq2 = sprite->toFullImage(); return seq1->setCursor(seq2, sprite->innerWidth, GameShell::canvas, jnew<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight); }();
+            GameShell::signLink->setCursor(sprite->toFullImage(), sprite->innerWidth, GameShell::canvas, jnew<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight);
             currentCursorId = cursorId;
         }
     }

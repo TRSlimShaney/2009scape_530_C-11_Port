@@ -61,7 +61,7 @@ void Cheat::execute(Text command) {
         client::unloadSoft();
         for (i = 0; i < 10; i++) {
         }
-        memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
         Chat::add(nullptr, 0, "mem=" + Text::number(memory) + " MB");
     }
     int j = 0;
@@ -69,13 +69,13 @@ void Cheat::execute(Text command) {
         client::unloadSoft();
         for (i = 0; i < 10; i++) {
         }
-        memory = (int)(([&]() -> int64_t { int64_t seq2 = jvm::runtimeTotalMemory(); return seq2 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
         Chat::add(nullptr, 0, "Memory before cleanup=" + Text::number(memory) + " MB");
         Player::invalidateGlModels();
         client::unloadSoft();
         for (j = 0; j < 10; j++) {
         }
-        memory = (int)(([&]() -> int64_t { int64_t seq3 = jvm::runtimeTotalMemory(); return seq3 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024));
         Chat::add(nullptr, 0, "Memory after cleanup=" + Text::number(memory) + " MB");
     }
     if (command.equalsIgnoreCase("::pcachesize")) {

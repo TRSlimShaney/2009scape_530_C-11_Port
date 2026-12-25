@@ -1019,7 +1019,7 @@ void client::mainUpdate() {
                             npc->movementQueueSpeed[0] = (int8_t)1;
                             npc->movementQueueX[0] = dx + (npc->xFine >> 7);
                             npc->movementQueueY[0] = dy + (npc->yFine >> 7);
-                            [&]() { Ref<CollisionMap> seq1 = PathFinder::collisionMaps[Player::plane]; int seq2 = npc->xFine >> 7; int seq3 = npc->getSize(); seq1->unflagScenery(seq2, seq3, false, 0, npc->getSize(), npc->yFine >> 7); }();
+                            (PathFinder::collisionMaps[Player::plane])->unflagScenery(npc->xFine >> 7, npc->getSize(), false, 0, npc->getSize(), npc->yFine >> 7);
                             if (npc->movementQueueX[0] >= 0 && npc->movementQueueX[0] <= 104 - npc->getSize() && npc->movementQueueY[0] >= 0 && npc->movementQueueY[0] <= 104 - npc->getSize() && PathFinder::collisionMaps[Player::plane]->isPathClear(npc->yFine >> 7, npc->movementQueueY[0], npc->movementQueueX[0], npc->xFine >> 7)) {
                                 if (npc->getSize() > 1) {
                                     for (int tileX = npc->movementQueueX[0]; npc->movementQueueX[0] + npc->getSize() > tileX; tileX++) {
@@ -1037,7 +1037,7 @@ void client::mainUpdate() {
                     NpcList::processMovement(npc);
                     NpcList::processFacing(npc);
                     NpcList::processAnimations(npc);
-                    [&]() { Ref<CollisionMap> seq4 = PathFinder::collisionMaps[Player::plane]; int seq5 = npc->xFine >> 7; int seq6 = npc->yFine >> 7; int seq7 = npc->getSize(); seq4->flagScenery(seq5, false, seq6, seq7, npc->getSize()); }();
+                    (PathFinder::collisionMaps[Player::plane])->flagScenery(npc->xFine >> 7, false, npc->yFine >> 7, npc->getSize(), npc->getSize());
                 }
             }
             nextNpc_continue1:;
@@ -1536,7 +1536,7 @@ void client::mainLoop() {
     loop++;
     if (loop % 1000 == 1) {
         Ref<jext::java_util_GregorianCalendar> gregorianCalendar = jnew<jext::java_util_GregorianCalendar>();
-        MiniMenu::gregorianDateSeed = [&]() -> int { int seq2 = [&]() -> int { int seq1 = gregorianCalendar->get(jext::java_util_Calendar::HOUR_OF_DAY) * 600; return seq1 + gregorianCalendar->get(jext::java_util_Calendar::MINUTE) * 10; }(); return seq2 + gregorianCalendar->get(jext::java_util_Calendar::SECOND) / 6; }();
+        MiniMenu::gregorianDateSeed = ((gregorianCalendar->get(jext::java_util_Calendar::HOUR_OF_DAY) * 600) + gregorianCalendar->get(jext::java_util_Calendar::MINUTE) * 10) + gregorianCalendar->get(jext::java_util_Calendar::SECOND) / 6;
         aRandom1->setSeed((int64_t)MiniMenu::gregorianDateSeed);
     }
     js5NetworkLoop();

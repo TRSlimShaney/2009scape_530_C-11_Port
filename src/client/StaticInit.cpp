@@ -138,7 +138,7 @@ void clinitAll() {
     LiquidMaterialRenderer::clinit();
     Loc::clinit();
     LocType::clinit();
-    LocalizedText::clinit();
+    LocalizedText::setLanguage(0);
     LoginManager::clinit();
     MapList::clinit();
     MathUtils::clinit();

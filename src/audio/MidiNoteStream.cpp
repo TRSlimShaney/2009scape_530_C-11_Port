@@ -51,9 +51,9 @@ void MidiNoteStream::skip(Ref<MidiNote> instrument, int len) {
         instrument->portamentoPos = (detuneStep * len + instrument->portamentoPos) & 0xFFFFF;
         if (len >= samplesUntilRetrigger) {
             if (parent->channelSampleOffset[instrument->channel] == 0) {
-                instrument->stream = [&]() -> Ref<SoundPcmStream> { Ref<PcmSound> seq1 = instrument->sound; int seq2 = instrument->stream->getAbsoluteRate(); int seq3 = instrument->stream->getVolume(); return SoundPcmStream::create(seq1, seq2, seq3, instrument->stream->getPan()); }();
+                instrument->stream = SoundPcmStream::create(instrument->sound, instrument->stream->getAbsoluteRate(), instrument->stream->getVolume(), instrument->stream->getPan());
             } else {
-                instrument->stream = [&]() -> Ref<SoundPcmStream> { Ref<PcmSound> seq4 = instrument->sound; int seq5 = instrument->stream->getAbsoluteRate(); return SoundPcmStream::create(seq4, seq5, 0, instrument->stream->getPan()); }();
+                instrument->stream = SoundPcmStream::create(instrument->sound, instrument->stream->getAbsoluteRate(), 0, instrument->stream->getPan());
                 parent->applyLoopStartOffset(instrument, instrument->instrument->notePitchOffset[instrument->noteKey] < 0);
             }
             if (instrument->instrument->notePitchOffset[instrument->noteKey] < 0) {
@@ -126,9 +126,9 @@ void MidiNoteStream::readNoteWithRetrigger(JArray<int> buf, Ref<MidiNote> note, 
             }
             note->portamentoPos += detuneStep * samplesUntilRetrigger - 1048576;
             if (parent->channelSampleOffset[note->channel] == 0) {
-                note->stream = [&]() -> Ref<SoundPcmStream> { Ref<PcmSound> seq1 = note->sound; int seq2 = prevStream->getAbsoluteRate(); int seq3 = prevStream->getVolume(); return SoundPcmStream::create(seq1, seq2, seq3, prevStream->getPan()); }();
+                note->stream = SoundPcmStream::create(note->sound, prevStream->getAbsoluteRate(), prevStream->getVolume(), prevStream->getPan());
             } else {
-                note->stream = [&]() -> Ref<SoundPcmStream> { Ref<PcmSound> seq4 = note->sound; int seq5 = prevStream->getAbsoluteRate(); return SoundPcmStream::create(seq4, seq5, 0, prevStream->getPan()); }();
+                note->stream = SoundPcmStream::create(note->sound, prevStream->getAbsoluteRate(), 0, prevStream->getPan());
                 parent->applyLoopStartOffset(note, note->instrument->notePitchOffset[note->noteKey] < 0);
                 note->stream->fadeToVolume(fadeLen, prevStream->getVolume());
             }

@@ -27,10 +27,21 @@ Map::Map(Text group, Text name, int originX, int originY, int backgroundColor, b
 Map::~Map() = default;
 
 Ref<Map> Map::create(Ref<Buffer> buffer) {
-    Ref<Map> map = [&]() -> Ref<Map> { Text seq1 = buffer->gjstr(); Text seq2 = buffer->gjstr(); int seq3 = buffer->g2(); int seq4 = buffer->g2(); int seq5 = buffer->g4(); bool seq6 = buffer->g1() == 1; return jnew<Map>(seq1, seq2, seq3, seq4, seq5, seq6, buffer->g1()); }();
+    Text group = buffer->gjstr();
+    Text name = buffer->gjstr();
+    int originX = buffer->g2();
+    int originY = buffer->g2();
+    int backgroundColor = buffer->g4();
+    bool valid = buffer->g1() == 1;
+    int defaultZoom = buffer->g1();
+    Ref<Map> map = jnew<Map>(group, name, originX, originY, backgroundColor, valid, defaultZoom);
     int len = buffer->g1();
     for (int i = 0; i < len; i++) {
-        map->chunks->addTail([&]() -> Ref<MapChunk> { int seq7 = buffer->g2(); int seq8 = buffer->g2(); int seq9 = buffer->g2(); return jnew<MapChunk>(seq7, seq8, seq9, buffer->g2()); }());
+        int minX = buffer->g2();
+        int maxX = buffer->g2();
+        int maxZ = buffer->g2();
+        int minZ = buffer->g2();
+        map->chunks->addTail(jnew<MapChunk>(minX, maxX, maxZ, minZ));
     }
     map->computeBounds();
     return map;

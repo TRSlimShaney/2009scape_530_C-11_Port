@@ -247,7 +247,7 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     Buffer::clinit();
-    LocalizedText::clinit();
+    LocalizedText::setLanguage(0);
     Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();

@@ -38,7 +38,7 @@ LiquidMaterialRenderer::LiquidMaterialRenderer() {
                 }
             }
         }
-        Ref<jext::java_nio_ByteBuffer> byteBuf = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(buf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        Ref<jext::java_nio_ByteBuffer> byteBuf = jext::java_nio_ByteBuffer::allocateDirect(buf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
         byteBuf->put(buf->data, 0, buf->offset);
         byteBuf->flip();
         noiseBuffer = byteBuf->asFloatBuffer()->asReadOnlyBuffer();

@@ -212,7 +212,8 @@ void LoginManager::loopAuto() {
             if (Protocol::socket->available() < 2) {
                 return;
             }
-            response = [&]() -> int { int seq1 = Protocol::socket->read() << 8; return (seq1) | Protocol::socket->read(); }();
+            response = Protocol::socket->read() << 8;
+            response |= Protocol::socket->read();
             WorldList::hopWorld(response);
             if (Player::worldId == -1) {
                 hopStep = 0;

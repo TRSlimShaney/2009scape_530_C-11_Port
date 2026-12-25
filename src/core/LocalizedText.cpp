@@ -1,97 +1,99 @@
 #include "core/LocalizedText.h"
 
-#include "core/Text.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/Exceptions.h"
 
 namespace rt4 {
 
-Text LocalizedText::ENG_ATTACK;
-Text LocalizedText::ENG_ATTEMPT_TO_REESTABLISH;
-Text LocalizedText::ENG_CANCEL;
-Text LocalizedText::ENG_CHATCOL0;
-Text LocalizedText::ENG_CHATCOL1;
-Text LocalizedText::ENG_CHATCOL2;
-Text LocalizedText::ENG_CHATCOL3;
-Text LocalizedText::ENG_CHATCOL4;
-Text LocalizedText::ENG_CHATCOL5;
-Text LocalizedText::ENG_CHATCOL6;
-Text LocalizedText::ENG_CHATCOL7;
-Text LocalizedText::ENG_CHATCOL8;
-Text LocalizedText::ENG_CHATCOL9;
-Text LocalizedText::ENG_CHATCOL10;
-Text LocalizedText::ENG_CHATCOL11;
-Text LocalizedText::ENG_CHATEFFECT1;
-Text LocalizedText::ENG_CHATEFFECT2;
-Text LocalizedText::ENG_CHATEFFECT3;
-Text LocalizedText::ENG_CHATEFFECT4;
-Text LocalizedText::ENG_CHATEFFECT5;
-Text LocalizedText::ENG_CHECKING_FOR_UPDATES;
-Text LocalizedText::ENG_CHOOSE_OPTION;
-Text LocalizedText::ENG_CLOSE;
-Text LocalizedText::ENG_CONLOST;
-Text LocalizedText::ENG_CONTINUE;
-Text LocalizedText::ENG_DROP;
-Text LocalizedText::ENG_EXAMINE;
-Text LocalizedText::ENG_FACEHERE;
-Text LocalizedText::ENG_FRIENDCANTADDSELF;
-Text LocalizedText::ENG_FRIENDLISTDUPE;
-Text LocalizedText::ENG_FRIENDLISTFULL;
-Text LocalizedText::ENG_FRIENDLOGIN;
-Text LocalizedText::ENG_FRIENDLOGOUT;
-Text LocalizedText::ENG_GAME0_LOADING;
-Text LocalizedText::ENG_HIDDEN;
-Text LocalizedText::ENG_IGNORECANTADDSELF;
-Text LocalizedText::ENG_IGNORELISTDUPE;
-Text LocalizedText::ENG_IGNORELISTFULL;
-Text LocalizedText::ENG_LENT_ITEM_RETURN;
-Text LocalizedText::ENG_LEVEL;
-Text LocalizedText::ENG_LOADING;
-Text LocalizedText::ENG_LOADINGDOTDOTDOT;
-Text LocalizedText::ENG_MAINLOAD0;
-Text LocalizedText::ENG_MAINLOAD0B;
-Text LocalizedText::ENG_MAINLOAD10B;
-Text LocalizedText::ENG_MAINLOAD30;
-Text LocalizedText::ENG_MAINLOAD30B;
-Text LocalizedText::ENG_MAINLOAD40B;
-Text LocalizedText::ENG_MAINLOAD45B;
-Text LocalizedText::ENG_MAINLOAD50;
-Text LocalizedText::ENG_MAINLOAD50B;
-Text LocalizedText::ENG_MAINLOAD60;
-Text LocalizedText::ENG_MAINLOAD60B;
-Text LocalizedText::ENG_MAINLOAD65B;
-Text LocalizedText::ENG_MAINLOAD70;
-Text LocalizedText::ENG_MAINLOAD70B;
-Text LocalizedText::ENG_MAINLOAD80;
-Text LocalizedText::ENG_MAINLOAD80B;
-Text LocalizedText::ENG_MAINLOAD90;
-Text LocalizedText::ENG_MAINLOAD90B;
-Text LocalizedText::ENG_MAINLOAD110B;
-Text LocalizedText::ENG_MAINLOAD120;
-Text LocalizedText::ENG_MAINLOAD120B;
-Text LocalizedText::ENG_MAINLOAD130;
-Text LocalizedText::ENG_MAINLOAD130B;
-Text LocalizedText::ENG_MAINLOAD135;
-Text LocalizedText::ENG_MAINLOAD135B;
-Text LocalizedText::ENG_MAINLOAD140;
-Text LocalizedText::ENG_MAINLOAD150B;
-Text LocalizedText::ENG_MEMBERS_OBJECT;
-Text LocalizedText::ENG_MILLION_SUFFIX;
-Text LocalizedText::ENG_MINISEPARATOR;
-Text LocalizedText::ENG_MOREOPTIONS;
-Text LocalizedText::ENG_OK;
-Text LocalizedText::ENG_PLEASEWAIT;
-Text LocalizedText::ENG_RATING;
-Text LocalizedText::ENG_REMOVEFRIEND;
-Text LocalizedText::ENG_REMOVEIGNORE;
-Text LocalizedText::ENG_REMOVESOCIAL;
-Text LocalizedText::ENG_SELECT;
-Text LocalizedText::ENG_SKILL;
-Text LocalizedText::ENG_TAKE;
-Text LocalizedText::ENG_THOUSAND_SUFFIX;
-Text LocalizedText::ENG_TRADEREQ;
-Text LocalizedText::ENG_UNABLETOFIND;
-Text LocalizedText::ENG_USE;
-Text LocalizedText::ENG_WALKHERE;
+Text LocalizedText::ATTACK;
+Text LocalizedText::ATTEMPT_TO_REESTABLISH;
+Text LocalizedText::CANCEL;
+Text LocalizedText::CHATCOL0;
+Text LocalizedText::CHATCOL1;
+Text LocalizedText::CHATCOL2;
+Text LocalizedText::CHATCOL3;
+Text LocalizedText::CHATCOL4;
+Text LocalizedText::CHATCOL5;
+Text LocalizedText::CHATCOL6;
+Text LocalizedText::CHATCOL7;
+Text LocalizedText::CHATCOL8;
+Text LocalizedText::CHATCOL9;
+Text LocalizedText::CHATCOL10;
+Text LocalizedText::CHATCOL11;
+Text LocalizedText::CHATEFFECT1;
+Text LocalizedText::CHATEFFECT2;
+Text LocalizedText::CHATEFFECT3;
+Text LocalizedText::CHATEFFECT4;
+Text LocalizedText::CHATEFFECT5;
+Text LocalizedText::CHECKING_FOR_UPDATES;
+Text LocalizedText::CHOOSE_OPTION;
+Text LocalizedText::CLOSE;
+Text LocalizedText::CONLOST;
+Text LocalizedText::CONTINUE;
+Text LocalizedText::DROP;
+Text LocalizedText::EXAMINE;
+Text LocalizedText::FACEHERE;
+Text LocalizedText::FRIENDCANTADDSELF;
+Text LocalizedText::FRIENDLISTDUPE;
+Text LocalizedText::FRIENDLISTFULL;
+Text LocalizedText::FRIENDLOGIN;
+Text LocalizedText::FRIENDLOGOUT;
+Text LocalizedText::GAME0_LOADING;
+Text LocalizedText::HIDDEN;
+Text LocalizedText::IGNORECANTADDSELF;
+Text LocalizedText::IGNORELISTDUPE;
+Text LocalizedText::IGNORELISTFULL;
+Text LocalizedText::LENT_ITEM_RETURN;
+Text LocalizedText::LEVEL;
+Text LocalizedText::LOADING;
+Text LocalizedText::LOADINGDOTDOTDOT;
+Text LocalizedText::MAINLOAD0;
+Text LocalizedText::MAINLOAD0B;
+Text LocalizedText::MAINLOAD10B;
+Text LocalizedText::MAINLOAD30;
+Text LocalizedText::MAINLOAD30B;
+Text LocalizedText::MAINLOAD40B;
+Text LocalizedText::MAINLOAD45B;
+Text LocalizedText::MAINLOAD50;
+Text LocalizedText::MAINLOAD50B;
+Text LocalizedText::MAINLOAD60;
+Text LocalizedText::MAINLOAD60B;
+Text LocalizedText::MAINLOAD65B;
+Text LocalizedText::MAINLOAD70;
+Text LocalizedText::MAINLOAD70B;
+Text LocalizedText::MAINLOAD80;
+Text LocalizedText::MAINLOAD80B;
+Text LocalizedText::MAINLOAD90;
+Text LocalizedText::MAINLOAD90B;
+Text LocalizedText::MAINLOAD110B;
+Text LocalizedText::MAINLOAD120;
+Text LocalizedText::MAINLOAD120B;
+Text LocalizedText::MAINLOAD130;
+Text LocalizedText::MAINLOAD130B;
+Text LocalizedText::MAINLOAD135;
+Text LocalizedText::MAINLOAD135B;
+Text LocalizedText::MAINLOAD140;
+Text LocalizedText::MAINLOAD150B;
+Text LocalizedText::MEMBERS_OBJECT;
+Text LocalizedText::MILLION;
+Text LocalizedText::MILLION_SHORT;
+Text LocalizedText::MINISEPARATOR;
+Text LocalizedText::MOREOPTIONS;
+Text LocalizedText::OK;
+Text LocalizedText::PLEASEWAIT;
+Text LocalizedText::RATING;
+Text LocalizedText::REMOVEFRIEND;
+Text LocalizedText::REMOVEIGNORE;
+Text LocalizedText::REMOVESOCIAL1;
+Text LocalizedText::REMOVESOCIAL2;
+Text LocalizedText::SELECT;
+Text LocalizedText::SKILL;
+Text LocalizedText::TAKE;
+Text LocalizedText::THOUSAND;
+Text LocalizedText::THOUSAND_SHORT;
+Text LocalizedText::TRADEREQ;
+Text LocalizedText::UNABLETOFIND;
+Text LocalizedText::USE;
+Text LocalizedText::WALKHERE;
 Text LocalizedText::STABLE_CHATCOL0;
 Text LocalizedText::STABLE_CHATCOL1;
 Text LocalizedText::STABLE_CHATCOL2;
@@ -109,839 +111,132 @@ Text LocalizedText::STABLE_CHATEFFECT2;
 Text LocalizedText::STABLE_CHATEFFECT3;
 Text LocalizedText::STABLE_CHATEFFECT4;
 Text LocalizedText::STABLE_CHATEFFECTC5;
-Text LocalizedText::MAINLOAD30;
-Text LocalizedText::CHATCOL1;
-Text LocalizedText::FACEHERE;
-Text LocalizedText::MAINLOAD80;
-Text LocalizedText::RATING;
-Text LocalizedText::MEMBERS_OBJECT;
-Text LocalizedText::TAKE;
-Text LocalizedText::MAINLOAD110B;
-Text LocalizedText::WALKHERE;
-Text LocalizedText::MINISEPARATOR;
-Text LocalizedText::UNABLETOFIND;
-Text LocalizedText::IGNORECANTADDSELF;
-Text LocalizedText::OK;
-Text LocalizedText::MAINLOAD150B;
-Text LocalizedText::REMOVEIGNORE;
-Text LocalizedText::CHATCOL7;
-Text LocalizedText::CHOOSE_OPTION;
-Text LocalizedText::CHATCOL10;
-Text LocalizedText::ATTEMPT_TO_REESTABLISH;
-Text LocalizedText::CONTINUE;
-Text LocalizedText::MAINLOAD80B;
-Text LocalizedText::MAINLOAD135;
-Text LocalizedText::USE;
-Text LocalizedText::MAINLOAD90;
-Text LocalizedText::CHATCOL4;
-Text LocalizedText::FRIENDLOGOUT;
-Text LocalizedText::LOADING;
-Text LocalizedText::CHATCOL2;
-Text LocalizedText::MAINLOAD130B;
-Text LocalizedText::IGNORELISTFULL;
-Text LocalizedText::CONLOST;
-Text LocalizedText::MAINLOAD10B;
-Text LocalizedText::CANCEL;
-Text LocalizedText::FRIENDLISTFULL;
-Text LocalizedText::CHATCOL8;
-Text LocalizedText::CHATCOL6;
-Text LocalizedText::MAINLOAD0;
-Text LocalizedText::CHATEFFECT3;
-Text LocalizedText::REMOVEFRIEND;
-Text LocalizedText::MAINLOAD50B;
-Text LocalizedText::MAINLOAD60;
-Text LocalizedText::MAINLOAD45B;
-Text LocalizedText::SELECT;
-Text LocalizedText::MAINLOAD120;
-Text LocalizedText::EXAMINE;
-Text LocalizedText::MAINLOAD90B;
-Text LocalizedText::FRIENDCANTADDSELF;
-Text LocalizedText::MAINLOAD120B;
-Text LocalizedText::IGNORELISTDUPE;
-Text LocalizedText::MAINLOAD50;
-Text LocalizedText::FRIENDLISTDUPE;
-Text LocalizedText::CHATEFFECT2;
-Text LocalizedText::MAINLOAD30B;
-Text LocalizedText::MAINLOAD0B;
-Text LocalizedText::REMOVESOCIAL1;
-Text LocalizedText::ATTACK;
-Text LocalizedText::MOREOPTIONS;
-Text LocalizedText::MAINLOAD70B;
-Text LocalizedText::REMOVESOCIAL2;
-Text LocalizedText::MILLION_SHORT;
-Text LocalizedText::MILLION;
-Text LocalizedText::CHATEFFECT5;
-Text LocalizedText::LEVEL;
-Text LocalizedText::SKILL;
-Text LocalizedText::CHATEFFECT4;
-Text LocalizedText::GAME0_LOADING;
-Text LocalizedText::TRADEREQ;
-Text LocalizedText::LOADINGDOTDOTDOT;
-Text LocalizedText::MAINLOAD65B;
-Text LocalizedText::CHATEFFECT1;
-Text LocalizedText::DROP;
-Text LocalizedText::CLOSE;
-Text LocalizedText::MAINLOAD140;
-Text LocalizedText::CHATCOL3;
-Text LocalizedText::THOUSAND_SHORT;
-Text LocalizedText::THOUSAND;
-Text LocalizedText::MAINLOAD135B;
-Text LocalizedText::LENT_ITEM_RETURN;
-Text LocalizedText::MAINLOAD60B;
-Text LocalizedText::FRIENDLOGIN;
-Text LocalizedText::CHECKING_FOR_UPDATES;
-Text LocalizedText::CHATCOL0;
-Text LocalizedText::MAINLOAD70;
-Text LocalizedText::PLEASEWAIT;
-Text LocalizedText::MAINLOAD130;
-Text LocalizedText::CHATCOL5;
-Text LocalizedText::MAINLOAD40B;
-Text LocalizedText::HIDDEN;
-Text LocalizedText::CHATCOL11;
-Text LocalizedText::CHATCOL9;
-Text LocalizedText::GER_MAINLOAD135;
-Text LocalizedText::GER_MAINLOAD80B;
-Text LocalizedText::GER_TRADEREQ;
-Text LocalizedText::GER_REMOVEFRIEND;
-Text LocalizedText::GER_MAINLOAD120B;
-Text LocalizedText::GER_CHATCOL6;
-Text LocalizedText::GER_REMOVESOCIAL;
-Text LocalizedText::GER_MAINLOAD70;
-Text LocalizedText::GER_CONLOST;
-Text LocalizedText::GER_CHATCOL4;
-Text LocalizedText::GER_CHATCOL1;
-Text LocalizedText::GER_CHECKING_FOR_UPDATES;
-Text LocalizedText::GER_MAINLOAD120;
-Text LocalizedText::GER_MAINLOAD90;
-Text LocalizedText::GER_LENT_ITEM_RETURN;
-Text LocalizedText::GER_MAINLOAD70B;
-Text LocalizedText::GER_CHATEFFECT2;
-Text LocalizedText::GER_MAINLOAD0;
-Text LocalizedText::GER_SELECT;
-Text LocalizedText::GER_CHATCOL0;
-Text LocalizedText::GER_MAINLOAD50;
-Text LocalizedText::GER_LEVEL;
-Text LocalizedText::GER_MEMBERS_OBJECT;
-Text LocalizedText::GER_TAKE;
-Text LocalizedText::GER_MAINLOAD110B;
-Text LocalizedText::GER_MAINLOAD80;
-Text LocalizedText::GER_MAINLOAD90B;
-Text LocalizedText::GER_HIDDEN;
-Text LocalizedText::GER_FRIENDLISTDUPE;
-Text LocalizedText::GER_MAINLOAD65B;
-Text LocalizedText::GER_CLOSE;
-Text LocalizedText::GER_FRIENDCANTADDSELF;
-Text LocalizedText::GER_CHATCOL11;
-Text LocalizedText::GER_FRIENDLOGIN;
-Text LocalizedText::GER_CHATCOL9;
-Text LocalizedText::GER_FRIENDLISTFULL;
-Text LocalizedText::GER_MAINLOAD50B;
-Text LocalizedText::GER_ATTEMPT_TO_REESTABLISH;
-Text LocalizedText::GER_MAINLOAD130;
-Text LocalizedText::GER_CHATCOL8;
-Text LocalizedText::GER_MAINLOAD30B;
-Text LocalizedText::GER_CHATCOL3;
-Text LocalizedText::GER_MAINLOAD150B;
-Text LocalizedText::GER_LOADING;
-Text LocalizedText::GER_MAINLOAD0B;
-Text LocalizedText::GER_FACEHERE;
-Text LocalizedText::GER_CHATCOL7;
-Text LocalizedText::GER_REMOVEIGNORE;
-Text LocalizedText::GER_LOADINGDOTDOTDOT;
-Text LocalizedText::GER_CHATEFFECT3;
-Text LocalizedText::GER_IGNORECANTADDSELF;
-Text LocalizedText::GER_CHATCOL5;
-Text LocalizedText::GER_RATING;
-Text LocalizedText::GER_ATTACK;
-Text LocalizedText::GER_MOREOPTIONS;
-Text LocalizedText::GER_IGNORELISTDUPE;
-Text LocalizedText::GER_MAINLOAD60B;
-Text LocalizedText::GER_CHATCOL2;
-Text LocalizedText::GER_CANCEL;
-Text LocalizedText::GER_GAME0_LOADING;
-Text LocalizedText::GER_MILLION_SUFFIX;
-Text LocalizedText::GER_PLEASEWAIT;
-Text LocalizedText::GER_DROP;
-Text LocalizedText::GER_MAINLOAD130B;
-Text LocalizedText::GER_MINISEPARATOR;
-Text LocalizedText::GER_CHATEFFECT1;
-Text LocalizedText::GER_CONTINUE;
-Text LocalizedText::GER_IGNORELISTFULL;
-Text LocalizedText::GER_MAINLOAD140;
-Text LocalizedText::GER_CHATEFFECT4;
-Text LocalizedText::GER_EXAMINE;
-Text LocalizedText::GER_MAINLOAD45B;
-Text LocalizedText::GER_MAINLOAD135B;
-Text LocalizedText::GER_MAINLOAD30;
-Text LocalizedText::GER_WALKHERE;
-Text LocalizedText::GER_CHOOSE_OPTION;
-Text LocalizedText::GER_USE;
-Text LocalizedText::GER_CHATEFFECT5;
-Text LocalizedText::GER_MAINLOAD60;
-Text LocalizedText::GER_CHATCOL10;
-Text LocalizedText::GER_UNABLETOFIND;
-Text LocalizedText::GER_FRIENDLOGOUT;
-Text LocalizedText::GER_THOUSAND_SUFFIX;
-Text LocalizedText::GER_MAINLOAD10B;
-Text LocalizedText::GER_OK;
-Text LocalizedText::GER_SKILL;
-Text LocalizedText::GER_MAINLOAD40B;
-Text LocalizedText::FR_THOUSAND_SUFFIX;
-Text LocalizedText::FR_CHATCOL1;
-Text LocalizedText::FR_GAME0_LOADING;
-Text LocalizedText::FR_MAINLOAD130B;
-Text LocalizedText::FR_RATING;
-Text LocalizedText::FR_CONLOST;
-Text LocalizedText::FR_CHATCOL0;
-Text LocalizedText::FR_MINISEPARATOR;
-Text LocalizedText::FR_CHECKING_FOR_UPDATES;
-Text LocalizedText::FR_CHATEFFECT2;
-Text LocalizedText::FR_CHATCOL2;
-Text LocalizedText::FR_USE;
-Text LocalizedText::FR_MEMBERS_OBJECT;
-Text LocalizedText::FR_REMOVESOCIAL;
-Text LocalizedText::FR_CHATCOL10;
-Text LocalizedText::FR_FRIENDLISTFULL;
-Text LocalizedText::FR_MAINLOAD60B;
-Text LocalizedText::FR_EXAMINE;
-Text LocalizedText::FR_WALKHERE;
-Text LocalizedText::FR_CHATCOL5;
-Text LocalizedText::FR_CHATCOL11;
-Text LocalizedText::FR_MAINLOAD65B;
-Text LocalizedText::FR_FRIENDCANTADDSELF;
-Text LocalizedText::FR_SKILL;
-Text LocalizedText::FR_IGNORECANTADDSELF;
-Text LocalizedText::FR_MAINLOAD110B;
-Text LocalizedText::FR_MAINLOAD130;
-Text LocalizedText::FR_LENT_ITEM_RETURN;
-Text LocalizedText::FR_CHATCOL7;
-Text LocalizedText::FR_MILLION_SUFFIX;
-Text LocalizedText::FR_FRIENDLOGOUT;
-Text LocalizedText::FR_CANCEL;
-Text LocalizedText::FR_CHATEFFECT4;
-Text LocalizedText::FR_MAINLOAD50B;
-Text LocalizedText::FR_MAINLOAD90B;
-Text LocalizedText::FR_MAINLOAD135B;
-Text LocalizedText::FR_MAINLOAD150B;
-Text LocalizedText::FR_MAINLOAD30B;
-Text LocalizedText::FR_MAINLOAD0B;
-Text LocalizedText::FR_CHATEFFECT1;
-Text LocalizedText::FR_CHATEFFECT3;
-Text LocalizedText::FR_FACEHERE;
-Text LocalizedText::FR_PLEASEWAIT;
-Text LocalizedText::FR_MAINLOAD135;
-Text LocalizedText::FR_MAINLOAD120B;
-Text LocalizedText::FR_CHOOSE_OPTION;
-Text LocalizedText::FR_MAINLOAD90;
-Text LocalizedText::FR_LOADING;
-Text LocalizedText::FR_CHATCOL8;
-Text LocalizedText::FR_HIDDEN;
-Text LocalizedText::FR_MAINLOAD50;
-Text LocalizedText::FR_MAINLOAD10B;
-Text LocalizedText::FR_CHATCOL4;
-Text LocalizedText::FR_IGNORELISTFULL;
-Text LocalizedText::FR_LOADINGDOTDOTDOT;
-Text LocalizedText::FR_CHATCOL6;
-Text LocalizedText::FR_TRADEREQ;
-Text LocalizedText::FR_FRIENDSLISTDUPE;
-Text LocalizedText::FR_SELECT;
-Text LocalizedText::FR_LEVEL;
-Text LocalizedText::FR_UNABLETOFIND;
-Text LocalizedText::FR_MAINLOAD140;
-Text LocalizedText::FR_MAINLOAD70B;
-Text LocalizedText::FR_CLOSE;
-Text LocalizedText::FR_MAINLOAD70;
-Text LocalizedText::FR_ATTEMPT_TO_REESTABLISH;
-Text LocalizedText::FR_CHATCOL9;
-Text LocalizedText::FR_MAINLOAD80;
-Text LocalizedText::FR_REMOVEIGNORE;
-Text LocalizedText::FR_MAINLOAD40B;
-Text LocalizedText::FR_MAINLOAD80B;
-Text LocalizedText::FR_DROP;
-Text LocalizedText::FR_OK;
-Text LocalizedText::FR_CHATEFFECT5;
-Text LocalizedText::FR_ATTACK;
-Text LocalizedText::FR_TAKE;
-Text LocalizedText::FR_REMOVEFRIEND;
-Text LocalizedText::FR_MAINLOAD45B;
-Text LocalizedText::FR_MAINLOAD0;
-Text LocalizedText::FR_CONTINUE;
-Text LocalizedText::FR_CHATCOL3;
-Text LocalizedText::FR_MAINLOAD30;
-Text LocalizedText::FR_MAINLOLAD120;
-Text LocalizedText::FR_MAINLOAD60;
-Text LocalizedText::FR_IGNORELISTDUPE;
-Text LocalizedText::FR_MOREOPTIONS;
-Text LocalizedText::FR_FRIENDLOGIN;
 
-void LocalizedText::switchToGerman() {
-    CHATEFFECT1 = GER_CHATEFFECT1;
-    MOREOPTIONS = GER_MOREOPTIONS;
-    REMOVESOCIAL1 = GER_REMOVESOCIAL;
-    MAINLOAD70B = GER_MAINLOAD70B;
-    MAINLOAD50B = GER_MAINLOAD50B;
-    REMOVEFRIEND = GER_REMOVEFRIEND;
-    TRADEREQ = GER_TRADEREQ;
-    CHATCOL8 = GER_CHATCOL8;
-    FRIENDLISTFULL = GER_FRIENDLISTFULL;
-    IGNORECANTADDSELF = GER_IGNORECANTADDSELF;
-    CHECKING_FOR_UPDATES = GER_CHECKING_FOR_UPDATES;
-    CHATCOL5 = GER_CHATCOL5;
-    DROP = GER_DROP;
-    FRIENDLOGIN = GER_FRIENDLOGIN;
-    RATING = GER_RATING;
-    THOUSAND_SHORT = GER_THOUSAND_SUFFIX;
-    MAINLOAD135 = GER_MAINLOAD135;
-    MINISEPARATOR = GER_MINISEPARATOR;
-    CHATCOL2 = GER_CHATCOL2;
-    CHATCOL9 = GER_CHATCOL9;
-    MAINLOAD110B = GER_MAINLOAD110B;
-    CHATCOL1 = GER_CHATCOL1;
-    OK = GER_OK;
-    GAME0_LOADING = GER_GAME0_LOADING;
-    CHATCOL4 = GER_CHATCOL4;
-    MAINLOAD10B = GER_MAINLOAD10B;
-    REMOVESOCIAL2 = GER_REMOVESOCIAL;
-    MAINLOAD50 = GER_MAINLOAD50;
-    CANCEL = GER_CANCEL;
-    CHATEFFECT3 = GER_CHATEFFECT3;
-    IGNORELISTFULL = GER_IGNORELISTFULL;
-    CONTINUE = GER_CONTINUE;
-    LOADING = GER_LOADING;
-    ATTACK = GER_ATTACK;
-    MAINLOAD80B = GER_MAINLOAD80B;
-    MAINLOAD90 = GER_MAINLOAD90;
-    CHATCOL3 = GER_CHATCOL3;
-    EXAMINE = GER_EXAMINE;
-    CONLOST = GER_CONLOST;
-    SKILL = GER_SKILL;
-    MEMBERS_OBJECT = GER_MEMBERS_OBJECT;
-    MAINLOAD135B = GER_MAINLOAD135B;
-    REMOVEIGNORE = GER_REMOVEIGNORE;
-    PLEASEWAIT = GER_PLEASEWAIT;
-    FRIENDLOGOUT = GER_FRIENDLOGOUT;
-    MAINLOAD140 = GER_MAINLOAD140;
-    THOUSAND = GER_THOUSAND_SUFFIX;
-    SELECT = GER_SELECT;
-    CHATCOL10 = GER_CHATCOL10;
-    TAKE = GER_TAKE;
-    UNABLETOFIND = GER_UNABLETOFIND;
-    MAINLOAD60 = GER_MAINLOAD60;
-    MAINLOAD30 = GER_MAINLOAD30;
-    WALKHERE = GER_WALKHERE;
-    FACEHERE = GER_FACEHERE;
-    MAINLOAD80 = GER_MAINLOAD80;
-    MILLION_SHORT = GER_MILLION_SUFFIX;
-    CHOOSE_OPTION = GER_CHOOSE_OPTION;
-    MAINLOAD150B = GER_MAINLOAD150B;
-    USE = GER_USE;
-    MAINLOAD0 = GER_MAINLOAD0;
-    ATTEMPT_TO_REESTABLISH = GER_ATTEMPT_TO_REESTABLISH;
-    MAINLOAD130B = GER_MAINLOAD130B;
-    CHATEFFECT5 = GER_CHATEFFECT5;
-    MAINLOAD40B = GER_MAINLOAD40B;
-    CHATCOL0 = GER_CHATCOL0;
-    CHATCOL7 = GER_CHATCOL7;
-    CHATCOL6 = GER_CHATCOL6;
-    LOADINGDOTDOTDOT = GER_LOADINGDOTDOTDOT;
-    MILLION = GER_MILLION_SUFFIX;
-    MAINLOAD70 = GER_MAINLOAD70;
-    MAINLOAD0B = GER_MAINLOAD0B;
-    MAINLOAD60B = GER_MAINLOAD60B;
-    CHATCOL11 = GER_CHATCOL11;
-    FRIENDCANTADDSELF = GER_FRIENDCANTADDSELF;
-    MAINLOAD120B = GER_MAINLOAD120B;
-    IGNORELISTDUPE = GER_IGNORELISTDUPE;
-    MAINLOAD30B = GER_MAINLOAD30B;
-    LENT_ITEM_RETURN = GER_LENT_ITEM_RETURN;
-    HIDDEN = GER_HIDDEN;
-    CHATEFFECT2 = GER_CHATEFFECT2;
-    MAINLOAD130 = GER_MAINLOAD130;
-    FRIENDLISTDUPE = GER_FRIENDLISTDUPE;
-    MAINLOAD65B = GER_MAINLOAD65B;
-    CLOSE = GER_CLOSE;
-    CHATEFFECT4 = GER_CHATEFFECT4;
-    MAINLOAD90B = GER_MAINLOAD90B;
-    MAINLOAD120 = GER_MAINLOAD120;
-    MAINLOAD45B = GER_MAINLOAD45B;
-    LEVEL = GER_LEVEL;
-}
+namespace {
 
-void LocalizedText::switchToFrench() {
-    MAINLOAD70B = FR_MAINLOAD70B;
-    MAINLOAD70 = FR_MAINLOAD70;
-    CHATCOL4 = FR_CHATCOL4;
-    CONTINUE = FR_CONTINUE;
-    SKILL = FR_SKILL;
-    EXAMINE = FR_EXAMINE;
-    MAINLOAD120 = FR_MAINLOLAD120;
-    CHATCOL10 = FR_CHATCOL10;
-    MILLION_SHORT = FR_MILLION_SUFFIX;
-    CHATCOL7 = FR_CHATCOL7;
-    CHATEFFECT2 = FR_CHATEFFECT2;
-    ATTACK = FR_ATTACK;
-    FRIENDLISTFULL = FR_FRIENDLISTFULL;
-    IGNORELISTDUPE = FR_IGNORELISTDUPE;
-    MAINLOAD135B = FR_MAINLOAD135B;
-    MAINLOAD110B = FR_MAINLOAD110B;
-    CHATCOL1 = FR_CHATCOL1;
-    CHATEFFECT1 = FR_CHATEFFECT1;
-    MAINLOAD30 = FR_MAINLOAD30;
-    FRIENDLISTDUPE = FR_FRIENDSLISTDUPE;
-    CHATEFFECT3 = FR_CHATEFFECT3;
-    MAINLOAD60 = FR_MAINLOAD60;
-    MOREOPTIONS = FR_MOREOPTIONS;
-    MAINLOAD65B = FR_MAINLOAD65B;
-    MAINLOAD150B = FR_MAINLOAD150B;
-    PLEASEWAIT = FR_PLEASEWAIT;
-    FACEHERE = FR_FACEHERE;
-    MILLION = FR_MILLION_SUFFIX;
-    FRIENDLOGIN = FR_FRIENDLOGIN;
-    CHATCOL3 = FR_CHATCOL3;
-    MAINLOAD50 = FR_MAINLOAD50;
-    CHATCOL8 = FR_CHATCOL8;
-    OK = FR_OK;
-    IGNORECANTADDSELF = FR_IGNORECANTADDSELF;
-    MAINLOAD90B = FR_MAINLOAD90B;
-    CHATCOL11 = FR_CHATCOL11;
-    MAINLOAD140 = FR_MAINLOAD140;
-    CHECKING_FOR_UPDATES = FR_CHECKING_FOR_UPDATES;
-    ATTEMPT_TO_REESTABLISH = FR_ATTEMPT_TO_REESTABLISH;
-    CHATEFFECT5 = FR_CHATEFFECT5;
-    MAINLOAD0 = FR_MAINLOAD0;
-    MAINLOAD45B = FR_MAINLOAD45B;
-    MAINLOAD0B = FR_MAINLOAD0B;
-    DROP = FR_DROP;
-    MINISEPARATOR = FR_MINISEPARATOR;
-    WALKHERE = FR_WALKHERE;
-    UNABLETOFIND = FR_UNABLETOFIND;
-    MAINLOAD60B = FR_MAINLOAD60B;
-    REMOVEFRIEND = FR_REMOVEFRIEND;
-    MAINLOAD80 = FR_MAINLOAD80;
-    MEMBERS_OBJECT = FR_MEMBERS_OBJECT;
-    MAINLOAD40B = FR_MAINLOAD40B;
-    MAINLOAD50B = FR_MAINLOAD50B;
-    TAKE = FR_TAKE;
-    RATING = FR_RATING;
-    LENT_ITEM_RETURN = FR_LENT_ITEM_RETURN;
-    CLOSE = FR_CLOSE;
-    TRADEREQ = FR_TRADEREQ;
-    CHATCOL0 = FR_CHATCOL0;
-    REMOVEIGNORE = FR_REMOVEIGNORE;
-    CHATCOL9 = FR_CHATCOL9;
-    CHOOSE_OPTION = FR_CHOOSE_OPTION;
-    LOADINGDOTDOTDOT = FR_LOADINGDOTDOTDOT;
-    CHATCOL5 = FR_CHATCOL5;
-    MAINLOAD80B = FR_MAINLOAD80B;
-    MAINLOAD130 = FR_MAINLOAD130;
-    FRIENDCANTADDSELF = FR_FRIENDCANTADDSELF;
-    REMOVESOCIAL1 = FR_REMOVESOCIAL;
-    CANCEL = FR_CANCEL;
-    MAINLOAD120B = FR_MAINLOAD120B;
-    MAINLOAD10B = FR_MAINLOAD10B;
-    THOUSAND = FR_THOUSAND_SUFFIX;
-    LEVEL = FR_LEVEL;
-    THOUSAND_SHORT = FR_THOUSAND_SUFFIX;
-    SELECT = FR_SELECT;
-    CONLOST = FR_CONLOST;
-    IGNORELISTFULL = FR_IGNORELISTFULL;
-    MAINLOAD130B = FR_MAINLOAD130B;
-    GAME0_LOADING = FR_GAME0_LOADING;
-    CHATCOL6 = FR_CHATCOL6;
-    REMOVESOCIAL2 = FR_REMOVESOCIAL;
-    CHATCOL2 = FR_CHATCOL2;
-    HIDDEN = FR_HIDDEN;
-    LOADING = FR_LOADING;
-    MAINLOAD30B = FR_MAINLOAD30B;
-    FRIENDLOGOUT = FR_FRIENDLOGOUT;
-    MAINLOAD90 = FR_MAINLOAD90;
-    USE = FR_USE;
-    CHATEFFECT4 = FR_CHATEFFECT4;
-    MAINLOAD135 = FR_MAINLOAD135;
-}
+struct Phrase {
+    Text* text;
+    const char *english, *german, *french;  // no translation: the same in every language
+};
+
+const Phrase PHRASES[] = {
+    {&LocalizedText::ATTACK, "Attack", "Angreifen", "Attaquer"},
+    {&LocalizedText::ATTEMPT_TO_REESTABLISH, "Please wait - attempting to reestablish.", "Bitte warten Sie - es wird versucht, die Verbindung wiederherzustellen.", "Veuillez patienter - tentative de r\xe9tablissement."},
+    {&LocalizedText::CANCEL, "Cancel", "Abbrechen", "Annuler"},
+    {&LocalizedText::CHATCOL0, "yellow:", "gelb:", "jaune:"},
+    {&LocalizedText::CHATCOL1, "red:", "rot:", "rouge:"},
+    {&LocalizedText::CHATCOL2, "green:", "gr\xfcn:", "vert:"},
+    {&LocalizedText::CHATCOL3, "cyan:", "blaugr\xfcn:", "cyan:"},
+    {&LocalizedText::CHATCOL4, "purple:", "lila:", "violet:"},
+    {&LocalizedText::CHATCOL5, "white:", "weiss:", "blanc:"},
+    {&LocalizedText::CHATCOL6, "flash1:", "blinken1:", "clignotant1:"},
+    {&LocalizedText::CHATCOL7, "flash2:", "blinken2:", "clignotant2:"},
+    {&LocalizedText::CHATCOL8, "flash3:", "blinken3:", "clignotant3:"},
+    {&LocalizedText::CHATCOL9, "glow1:", "leuchten1:", "brillant1:"},
+    {&LocalizedText::CHATCOL10, "glow2:", "leuchten2:", "brillant2:"},
+    {&LocalizedText::CHATCOL11, "glow3:", "leuchten3:", "brillant3:"},
+    {&LocalizedText::CHATEFFECT1, "wave:", "welle:", "ondulation:"},
+    {&LocalizedText::CHATEFFECT2, "wave2:", "welle2:", "ondulation2:"},
+    {&LocalizedText::CHATEFFECT3, "shake:", "sch\xfctteln:", "tremblement:"},
+    {&LocalizedText::CHATEFFECT4, "scroll:", "scrollen:", "d\xe9roulement:"},
+    {&LocalizedText::CHATEFFECT5, "slide:", "gleiten:", "glissement:"},
+    {&LocalizedText::CHECKING_FOR_UPDATES, "Checking for updates - ", "Suche nach Updates - ", "V\xe9rification des mises \xe0 jour - "},
+    {&LocalizedText::CHOOSE_OPTION, "Choose Option", "W\xe4hlen Sie eine Option", "Choisir une option"},
+    {&LocalizedText::CLOSE, "Close", "Schlie\xdf" "en", "Fermer"},
+    {&LocalizedText::CONLOST, "Connection lost.", "Verbindung abgebrochen.", "Connexion perdue."},
+    {&LocalizedText::CONTINUE, "Continue", "Weiter", "Continuer"},
+    {&LocalizedText::DROP, "Drop", "Fallen lassen", "Poser"},
+    {&LocalizedText::EXAMINE, "Examine", "Untersuchen", "Examiner"},
+    {&LocalizedText::FACEHERE, "Face here", "Hierhin drehen", "Regarder dans cette direction"},
+    {&LocalizedText::FRIENDCANTADDSELF, "You can't add yourself to your own friend list.", "Sie k\xf6nnen sich selbst nicht auf Ihre Freunde-Liste setzen!", "Vous ne pouvez pas ajouter votre nom \xe0 votre liste d'amis."},
+    {&LocalizedText::FRIENDLISTDUPE, " is already on your friend list.", " steht bereits auf Ihrer Freunde-Liste!", " est d\xe9j\xe0 dans votre liste d'amis."},
+    {&LocalizedText::FRIENDLISTFULL, "Your friend list is full. Max of 100 for free users, and 200 for members.", "Ihre Freunde-Liste ist voll! Maximale Eintr\xe4ge: Mitglieder 200/freie Spieler 100", "Votre liste d'amis est pleine (100 noms maximum pour la version gratuite et 200 pour les abonn\xe9s)."},
+    {&LocalizedText::FRIENDLOGIN, " has logged in.", " loggt sich ein.", " s'est connect\xe9."},
+    {&LocalizedText::FRIENDLOGOUT, " has logged out.", " loggt sich aus.", " s'est d\xe9" "connect\xe9."},
+    {&LocalizedText::GAME0_LOADING, "RuneScape is loading - please wait...", "RuneScape wird geladen - bitte warten...", "Chargement de RuneScape en cours - veuillez patienter..."},
+    {&LocalizedText::HIDDEN, "Hidden", "Versteckt", "Cach\xe9"},
+    {&LocalizedText::IGNORECANTADDSELF, "You can't add yourself to your own ignore list.", "Sie k\xf6nnen sich selbst nicht selbst auf Ihre Ignorieren-Liste setzen!", "Vous ne pouvez pas ajouter votre nom \xe0 votre liste noire."},
+    {&LocalizedText::IGNORELISTDUPE, " is already on your ignore list.", " steht bereits auf Ihrer Ignorieren-Liste!", " est d\xe9j\xe0 dans votre liste noire."},
+    {&LocalizedText::IGNORELISTFULL, "Your ignore list is full. Max of 100 users.", "Ihre Ignorieren-Liste ist voll, Sie k\xf6nnen nur 100 Spieler darauf eintragen.", "Votre liste noire est pleine (100 noms maximum)."},
+    {&LocalizedText::LENT_ITEM_RETURN, "Discard", "Ablegen", "Jeter"},
+    {&LocalizedText::LEVEL, "level: ", "Stufe: ", "niveau "},
+    {&LocalizedText::LOADING, "Loading - please wait.", "Ladevorgang - bitte warten Sie.", "Chargement en cours. Veuillez patienter."},
+    {&LocalizedText::LOADINGDOTDOTDOT, "Loading...", "Lade...", "Chargement en cours..."},
+    {&LocalizedText::MAINLOAD0, "Allocating memory", "Speicher wird zugewiesen.", "M\xe9moire en cours d'attribution"},
+    {&LocalizedText::MAINLOAD0B, "Allocated memory", "Zugewiesener Speicher.", "M\xe9moire attribu\xe9" "e"},
+    {&LocalizedText::MAINLOAD10B, "Created gameworld", "Spielwelt erstellt.", "Monde de jeu cr\xe9\xe9"},
+    {&LocalizedText::MAINLOAD30, "Connecting to update server", "Verbindung mit Update-Server...", "Connexion au serveur de mise \xe0 jour en cours"},
+    {&LocalizedText::MAINLOAD30B, "Connected to update server", "Verbindung zum Update-Server hergestellt.", "Connect\xe9 au serveur de mise \xe0 jour"},
+    {&LocalizedText::MAINLOAD40B, "Loaded update list", "Update-Liste geladen.", "Liste des mises \xe0 jour charg\xe9" "e"},
+    {&LocalizedText::MAINLOAD45B, "Prepared sound engine", "Musik-Engine vorbereitet.", "Moteur son pr\xe9par\xe9"},
+    {&LocalizedText::MAINLOAD50, "Loading fonts - ", "Lade Schrifts\xe4tze - ", "Chargement des polices - "},
+    {&LocalizedText::MAINLOAD50B, "Loaded fonts", "Schrifts\xe4tze geladen.", "Polices charg\xe9" "es"},
+    {&LocalizedText::MAINLOAD60, "Loading title screen - ", "Lade Titelbild - ", "Chargement de l'\xe9" "cran-titre - "},
+    {&LocalizedText::MAINLOAD60B, "Loaded title screen", "Titelbild geladen.", "\xc9" "cran-titre charg\xe9"},
+    {&LocalizedText::MAINLOAD65B, "Opened title screen", "Titelbild ge\xf6" "ffnet.", "\xc9" "cran-titre ouvert"},
+    {&LocalizedText::MAINLOAD70, "Loading config - ", "Lade Konfiguration - ", "Chargement des fichiers config - "},
+    {&LocalizedText::MAINLOAD70B, "Loaded config", "Konfig geladen.", "Fichiers config charg\xe9s"},
+    {&LocalizedText::MAINLOAD80, "Loading sprites - ", "Lade Sprites - ", "Chargement des sprites - "},
+    {&LocalizedText::MAINLOAD80B, "Loaded sprites", "Sprites geladen.", "Sprites charg\xe9s"},
+    {&LocalizedText::MAINLOAD90, "Loading textures - ", "Lade Texturen - ", "Chargement des textures - "},
+    {&LocalizedText::MAINLOAD90B, "Loaded textures", "Texturen geladen.", "Textures charg\xe9" "es"},
+    {&LocalizedText::MAINLOAD110B, "Loaded input handler", "Eingabeprozedur geladen.", "Gestionnaire de saisie charg\xe9"},
+    {&LocalizedText::MAINLOAD120, "Loading wordpack - ", "Lade Wordpack - ", "Chargement du module texte - "},
+    {&LocalizedText::MAINLOAD120B, "Loaded wordpack", "Wordpack geladen.", "Module texte charg\xe9"},
+    {&LocalizedText::MAINLOAD130, "Loading interfaces - ", "Lade Benutzeroberfl\xe4" "che - ", "Chargement des interfaces - "},
+    {&LocalizedText::MAINLOAD130B, "Loaded interfaces", "Benutzeroberfl\xe4" "che geladen.", "Interfaces charg\xe9" "es"},
+    {&LocalizedText::MAINLOAD135, "Loading world list data", "Lade Liste der Welten", "Chargement de la liste des serveurs"},
+    {&LocalizedText::MAINLOAD135B, "Loaded world list data", "Liste der Welten geladen", "Liste des serveurs charg\xe9" "e"},
+    {&LocalizedText::MAINLOAD140, "Starting 3d Library", "Starte 3D-Softwarebibliothek.", "D\xe9marrage de la librairie 3D"},
+    {&LocalizedText::MAINLOAD150B, "Started 3d Library", "3D-Softwarebibliothek gestartet.", "Librairie 3D d\xe9marr\xe9" "e"},
+    {&LocalizedText::MEMBERS_OBJECT, "Members object", "Gegenstand f\xfcr Mitglieder", "Objet d'abonn\xe9s"},
+    {&LocalizedText::MILLION, "M", nullptr, nullptr},
+    {&LocalizedText::MILLION_SHORT, "M", nullptr, nullptr},
+    {&LocalizedText::MINISEPARATOR, " ", ": ", " "},
+    {&LocalizedText::MOREOPTIONS, " more options", " weitere Optionen", " autres options"},
+    {&LocalizedText::OK, "Ok", "Okay", "OK"},
+    {&LocalizedText::PLEASEWAIT, "Please wait...", "Bitte warten Sie...", "Veuillez patienter..."},
+    {&LocalizedText::RATING, "rating: ", "Kampfstufe: ", "classement "},
+    {&LocalizedText::REMOVEFRIEND, " from your friend list first.", " zuerst von Ihrer Freunde-Liste!", " de votre liste d'amis."},
+    {&LocalizedText::REMOVEIGNORE, " from your ignore list first.", " zuerst von Ihrer Ignorieren-Liste!", " de votre liste noire."},
+    {&LocalizedText::REMOVESOCIAL1, "Please remove ", "Bitte entfernen Sie ", "Veuillez commencer par supprimer "},
+    {&LocalizedText::REMOVESOCIAL2, "Please remove ", "Bitte entfernen Sie ", "Veuillez commencer par supprimer "},
+    {&LocalizedText::SELECT, "Select", "Ausw\xe4hlen", "S\xe9lectionner"},
+    {&LocalizedText::SKILL, "skill: ", "Fertigkeit: ", "comp\xe9tence "},
+    {&LocalizedText::TAKE, "Take", "Nehmen", "Prendre"},
+    {&LocalizedText::THOUSAND, "K", "T", "K"},
+    {&LocalizedText::THOUSAND_SHORT, "K", "T", "K"},
+    {&LocalizedText::TRADEREQ, "wishes to trade with you.", "m\xf6" "chte mit Ihnen handeln.", "voudrait faire un \xe9" "change avec vous."},
+    {&LocalizedText::UNABLETOFIND, "Unable to find ", "Spieler kann nicht gefunden werden: ", "Impossible de trouver "},
+    {&LocalizedText::USE, "Use", "Benutzen", "Utiliser"},
+    {&LocalizedText::WALKHERE, "Walk here", "Hierhin gehen", "Atteindre"},
+    {&LocalizedText::STABLE_CHATCOL0, "yellow:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL1, "red:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL2, "green:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL3, "cyan:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL4, "purple:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL5, "white:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL6, "flash1:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL7, "flash2:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL8, "flash3:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL9, "glow1:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL10, "glow2:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATCOL11, "glow3:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATEFFECT1, "wave:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATEFFECT2, "wave2:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATEFFECT3, "shake:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATEFFECT4, "scroll:", nullptr, nullptr},
+    {&LocalizedText::STABLE_CHATEFFECTC5, "slide:", nullptr, nullptr},
+};
+
+} // namespace
 
 void LocalizedText::setLanguage(int languageId) {
-    if (languageId == 0) {
-        return;
+    if (languageId < 0 || languageId > 2) throw jvm::RuntimeException();
+    for (const Phrase& p : PHRASES) {
+        const char* translation = languageId == 1 ? p.german : languageId == 2 ? p.french : nullptr;
+        *p.text = translation != nullptr ? translation : p.english;
     }
-    if (languageId == 1) {
-        switchToGerman();
-    } else if (languageId == 2) {
-        switchToFrench();
-    } else {
-        throw jvm::RuntimeException();
-    }
-}
-
-void LocalizedText::clinit() {
-    ENG_ATTACK = "Attack";
-    ENG_ATTEMPT_TO_REESTABLISH = "Please wait - attempting to reestablish.";
-    ENG_CANCEL = "Cancel";
-    ENG_CHATCOL0 = "yellow:";
-    ENG_CHATCOL1 = "red:";
-    ENG_CHATCOL2 = "green:";
-    ENG_CHATCOL3 = "cyan:";
-    ENG_CHATCOL4 = "purple:";
-    ENG_CHATCOL5 = "white:";
-    ENG_CHATCOL6 = "flash1:";
-    ENG_CHATCOL7 = "flash2:";
-    ENG_CHATCOL8 = "flash3:";
-    ENG_CHATCOL9 = "glow1:";
-    ENG_CHATCOL10 = "glow2:";
-    ENG_CHATCOL11 = "glow3:";
-    ENG_CHATEFFECT1 = "wave:";
-    ENG_CHATEFFECT2 = "wave2:";
-    ENG_CHATEFFECT3 = "shake:";
-    ENG_CHATEFFECT4 = "scroll:";
-    ENG_CHATEFFECT5 = "slide:";
-    ENG_CHECKING_FOR_UPDATES = "Checking for updates - ";
-    ENG_CHOOSE_OPTION = "Choose Option";
-    ENG_CLOSE = "Close";
-    ENG_CONLOST = "Connection lost.";
-    ENG_CONTINUE = "Continue";
-    ENG_DROP = "Drop";
-    ENG_EXAMINE = "Examine";
-    ENG_FACEHERE = "Face here";
-    ENG_FRIENDCANTADDSELF = "You can't add yourself to your own friend list.";
-    ENG_FRIENDLISTDUPE = " is already on your friend list.";
-    ENG_FRIENDLISTFULL = "Your friend list is full. Max of 100 for free users, and 200 for members.";
-    ENG_FRIENDLOGIN = " has logged in.";
-    ENG_FRIENDLOGOUT = " has logged out.";
-    ENG_GAME0_LOADING = "RuneScape is loading - please wait...";
-    ENG_HIDDEN = "Hidden";
-    ENG_IGNORECANTADDSELF = "You can't add yourself to your own ignore list.";
-    ENG_IGNORELISTDUPE = " is already on your ignore list.";
-    ENG_IGNORELISTFULL = "Your ignore list is full. Max of 100 users.";
-    ENG_LENT_ITEM_RETURN = "Discard";
-    ENG_LEVEL = "level: ";
-    ENG_LOADING = "Loading - please wait.";
-    ENG_LOADINGDOTDOTDOT = "Loading...";
-    ENG_MAINLOAD0 = "Allocating memory";
-    ENG_MAINLOAD0B = "Allocated memory";
-    ENG_MAINLOAD10B = "Created gameworld";
-    ENG_MAINLOAD30 = "Connecting to update server";
-    ENG_MAINLOAD30B = "Connected to update server";
-    ENG_MAINLOAD40B = "Loaded update list";
-    ENG_MAINLOAD45B = "Prepared sound engine";
-    ENG_MAINLOAD50 = "Loading fonts - ";
-    ENG_MAINLOAD50B = "Loaded fonts";
-    ENG_MAINLOAD60 = "Loading title screen - ";
-    ENG_MAINLOAD60B = "Loaded title screen";
-    ENG_MAINLOAD65B = "Opened title screen";
-    ENG_MAINLOAD70 = "Loading config - ";
-    ENG_MAINLOAD70B = "Loaded config";
-    ENG_MAINLOAD80 = "Loading sprites - ";
-    ENG_MAINLOAD80B = "Loaded sprites";
-    ENG_MAINLOAD90 = "Loading textures - ";
-    ENG_MAINLOAD90B = "Loaded textures";
-    ENG_MAINLOAD110B = "Loaded input handler";
-    ENG_MAINLOAD120 = "Loading wordpack - ";
-    ENG_MAINLOAD120B = "Loaded wordpack";
-    ENG_MAINLOAD130 = "Loading interfaces - ";
-    ENG_MAINLOAD130B = "Loaded interfaces";
-    ENG_MAINLOAD135 = "Loading world list data";
-    ENG_MAINLOAD135B = "Loaded world list data";
-    ENG_MAINLOAD140 = "Starting 3d Library";
-    ENG_MAINLOAD150B = "Started 3d Library";
-    ENG_MEMBERS_OBJECT = "Members object";
-    ENG_MILLION_SUFFIX = "M";
-    ENG_MINISEPARATOR = " ";
-    ENG_MOREOPTIONS = " more options";
-    ENG_OK = "Ok";
-    ENG_PLEASEWAIT = "Please wait...";
-    ENG_RATING = "rating: ";
-    ENG_REMOVEFRIEND = " from your friend list first.";
-    ENG_REMOVEIGNORE = " from your ignore list first.";
-    ENG_REMOVESOCIAL = "Please remove ";
-    ENG_SELECT = "Select";
-    ENG_SKILL = "skill: ";
-    ENG_TAKE = "Take";
-    ENG_THOUSAND_SUFFIX = "K";
-    ENG_TRADEREQ = "wishes to trade with you.";
-    ENG_UNABLETOFIND = "Unable to find ";
-    ENG_USE = "Use";
-    ENG_WALKHERE = "Walk here";
-    STABLE_CHATCOL0 = LocalizedText::ENG_CHATCOL0;
-    STABLE_CHATCOL1 = LocalizedText::ENG_CHATCOL1;
-    STABLE_CHATCOL2 = LocalizedText::ENG_CHATCOL2;
-    STABLE_CHATCOL3 = LocalizedText::ENG_CHATCOL3;
-    STABLE_CHATCOL4 = LocalizedText::ENG_CHATCOL4;
-    STABLE_CHATCOL5 = LocalizedText::ENG_CHATCOL5;
-    STABLE_CHATCOL6 = LocalizedText::ENG_CHATCOL6;
-    STABLE_CHATCOL7 = LocalizedText::ENG_CHATCOL7;
-    STABLE_CHATCOL8 = LocalizedText::ENG_CHATCOL8;
-    STABLE_CHATCOL9 = LocalizedText::ENG_CHATCOL9;
-    STABLE_CHATCOL10 = LocalizedText::ENG_CHATCOL10;
-    STABLE_CHATCOL11 = LocalizedText::ENG_CHATCOL11;
-    STABLE_CHATEFFECT1 = LocalizedText::ENG_CHATEFFECT1;
-    STABLE_CHATEFFECT2 = LocalizedText::ENG_CHATEFFECT2;
-    STABLE_CHATEFFECT3 = LocalizedText::ENG_CHATEFFECT3;
-    STABLE_CHATEFFECT4 = LocalizedText::ENG_CHATEFFECT4;
-    STABLE_CHATEFFECTC5 = LocalizedText::ENG_CHATEFFECT5;
-    MAINLOAD30 = LocalizedText::ENG_MAINLOAD30;
-    CHATCOL1 = LocalizedText::ENG_CHATCOL1;
-    FACEHERE = LocalizedText::ENG_FACEHERE;
-    MAINLOAD80 = LocalizedText::ENG_MAINLOAD80;
-    RATING = LocalizedText::ENG_RATING;
-    MEMBERS_OBJECT = LocalizedText::ENG_MEMBERS_OBJECT;
-    TAKE = LocalizedText::ENG_TAKE;
-    MAINLOAD110B = LocalizedText::ENG_MAINLOAD110B;
-    WALKHERE = LocalizedText::ENG_WALKHERE;
-    MINISEPARATOR = LocalizedText::ENG_MINISEPARATOR;
-    UNABLETOFIND = LocalizedText::ENG_UNABLETOFIND;
-    IGNORECANTADDSELF = LocalizedText::ENG_IGNORECANTADDSELF;
-    OK = LocalizedText::ENG_OK;
-    MAINLOAD150B = LocalizedText::ENG_MAINLOAD150B;
-    REMOVEIGNORE = LocalizedText::ENG_REMOVEIGNORE;
-    CHATCOL7 = LocalizedText::ENG_CHATCOL7;
-    CHOOSE_OPTION = LocalizedText::ENG_CHOOSE_OPTION;
-    CHATCOL10 = LocalizedText::ENG_CHATCOL10;
-    ATTEMPT_TO_REESTABLISH = LocalizedText::ENG_ATTEMPT_TO_REESTABLISH;
-    CONTINUE = LocalizedText::ENG_CONTINUE;
-    MAINLOAD80B = LocalizedText::ENG_MAINLOAD80B;
-    MAINLOAD135 = LocalizedText::ENG_MAINLOAD135;
-    USE = LocalizedText::ENG_USE;
-    MAINLOAD90 = LocalizedText::ENG_MAINLOAD90;
-    CHATCOL4 = LocalizedText::ENG_CHATCOL4;
-    FRIENDLOGOUT = LocalizedText::ENG_FRIENDLOGOUT;
-    LOADING = LocalizedText::ENG_LOADING;
-    CHATCOL2 = LocalizedText::ENG_CHATCOL2;
-    MAINLOAD130B = LocalizedText::ENG_MAINLOAD130B;
-    IGNORELISTFULL = LocalizedText::ENG_IGNORELISTFULL;
-    CONLOST = LocalizedText::ENG_CONLOST;
-    MAINLOAD10B = LocalizedText::ENG_MAINLOAD10B;
-    CANCEL = LocalizedText::ENG_CANCEL;
-    FRIENDLISTFULL = LocalizedText::ENG_FRIENDLISTFULL;
-    CHATCOL8 = LocalizedText::ENG_CHATCOL8;
-    CHATCOL6 = LocalizedText::ENG_CHATCOL6;
-    MAINLOAD0 = LocalizedText::ENG_MAINLOAD0;
-    CHATEFFECT3 = LocalizedText::ENG_CHATEFFECT3;
-    REMOVEFRIEND = LocalizedText::ENG_REMOVEFRIEND;
-    MAINLOAD50B = LocalizedText::ENG_MAINLOAD50B;
-    MAINLOAD60 = LocalizedText::ENG_MAINLOAD60;
-    MAINLOAD45B = LocalizedText::ENG_MAINLOAD45B;
-    SELECT = LocalizedText::ENG_SELECT;
-    MAINLOAD120 = LocalizedText::ENG_MAINLOAD120;
-    EXAMINE = LocalizedText::ENG_EXAMINE;
-    MAINLOAD90B = LocalizedText::ENG_MAINLOAD90B;
-    FRIENDCANTADDSELF = LocalizedText::ENG_FRIENDCANTADDSELF;
-    MAINLOAD120B = LocalizedText::ENG_MAINLOAD120B;
-    IGNORELISTDUPE = LocalizedText::ENG_IGNORELISTDUPE;
-    MAINLOAD50 = LocalizedText::ENG_MAINLOAD50;
-    FRIENDLISTDUPE = LocalizedText::ENG_FRIENDLISTDUPE;
-    CHATEFFECT2 = LocalizedText::ENG_CHATEFFECT2;
-    MAINLOAD30B = LocalizedText::ENG_MAINLOAD30B;
-    MAINLOAD0B = LocalizedText::ENG_MAINLOAD0B;
-    REMOVESOCIAL1 = LocalizedText::ENG_REMOVESOCIAL;
-    ATTACK = LocalizedText::ENG_ATTACK;
-    MOREOPTIONS = LocalizedText::ENG_MOREOPTIONS;
-    MAINLOAD70B = LocalizedText::ENG_MAINLOAD70B;
-    REMOVESOCIAL2 = LocalizedText::ENG_REMOVESOCIAL;
-    MILLION_SHORT = LocalizedText::ENG_MILLION_SUFFIX;
-    MILLION = LocalizedText::ENG_MILLION_SUFFIX;
-    CHATEFFECT5 = LocalizedText::ENG_CHATEFFECT5;
-    LEVEL = LocalizedText::ENG_LEVEL;
-    SKILL = LocalizedText::ENG_SKILL;
-    CHATEFFECT4 = LocalizedText::ENG_CHATEFFECT4;
-    GAME0_LOADING = LocalizedText::ENG_GAME0_LOADING;
-    TRADEREQ = LocalizedText::ENG_TRADEREQ;
-    LOADINGDOTDOTDOT = LocalizedText::ENG_LOADINGDOTDOTDOT;
-    MAINLOAD65B = LocalizedText::ENG_MAINLOAD65B;
-    CHATEFFECT1 = LocalizedText::ENG_CHATEFFECT1;
-    DROP = LocalizedText::ENG_DROP;
-    CLOSE = LocalizedText::ENG_CLOSE;
-    MAINLOAD140 = LocalizedText::ENG_MAINLOAD140;
-    CHATCOL3 = LocalizedText::ENG_CHATCOL3;
-    THOUSAND_SHORT = LocalizedText::ENG_THOUSAND_SUFFIX;
-    THOUSAND = LocalizedText::ENG_THOUSAND_SUFFIX;
-    MAINLOAD135B = LocalizedText::ENG_MAINLOAD135B;
-    LENT_ITEM_RETURN = LocalizedText::ENG_LENT_ITEM_RETURN;
-    MAINLOAD60B = LocalizedText::ENG_MAINLOAD60B;
-    FRIENDLOGIN = LocalizedText::ENG_FRIENDLOGIN;
-    CHECKING_FOR_UPDATES = LocalizedText::ENG_CHECKING_FOR_UPDATES;
-    CHATCOL0 = LocalizedText::ENG_CHATCOL0;
-    MAINLOAD70 = LocalizedText::ENG_MAINLOAD70;
-    PLEASEWAIT = LocalizedText::ENG_PLEASEWAIT;
-    MAINLOAD130 = LocalizedText::ENG_MAINLOAD130;
-    CHATCOL5 = LocalizedText::ENG_CHATCOL5;
-    MAINLOAD40B = LocalizedText::ENG_MAINLOAD40B;
-    HIDDEN = LocalizedText::ENG_HIDDEN;
-    CHATCOL11 = LocalizedText::ENG_CHATCOL11;
-    CHATCOL9 = LocalizedText::ENG_CHATCOL9;
-    GER_MAINLOAD135 = "Lade Liste der Welten";
-    GER_MAINLOAD80B = "Sprites geladen.";
-    GER_TRADEREQ = "m\xf6" "chte mit Ihnen handeln.";
-    GER_REMOVEFRIEND = " zuerst von Ihrer Freunde-Liste!";
-    GER_MAINLOAD120B = "Wordpack geladen.";
-    GER_CHATCOL6 = "blinken1:";
-    GER_REMOVESOCIAL = "Bitte entfernen Sie ";
-    GER_MAINLOAD70 = "Lade Konfiguration - ";
-    GER_CONLOST = "Verbindung abgebrochen.";
-    GER_CHATCOL4 = "lila:";
-    GER_CHATCOL1 = "rot:";
-    GER_CHECKING_FOR_UPDATES = "Suche nach Updates - ";
-    GER_MAINLOAD120 = "Lade Wordpack - ";
-    GER_MAINLOAD90 = "Lade Texturen - ";
-    GER_LENT_ITEM_RETURN = "Ablegen";
-    GER_MAINLOAD70B = "Konfig geladen.";
-    GER_CHATEFFECT2 = "welle2:";
-    GER_MAINLOAD0 = "Speicher wird zugewiesen.";
-    GER_SELECT = "Ausw\xe4hlen";
-    GER_CHATCOL0 = "gelb:";
-    GER_MAINLOAD50 = "Lade Schrifts\xe4tze - ";
-    GER_LEVEL = "Stufe: ";
-    GER_MEMBERS_OBJECT = "Gegenstand f\xfcr Mitglieder";
-    GER_TAKE = "Nehmen";
-    GER_MAINLOAD110B = "Eingabeprozedur geladen.";
-    GER_MAINLOAD80 = "Lade Sprites - ";
-    GER_MAINLOAD90B = "Texturen geladen.";
-    GER_HIDDEN = "Versteckt";
-    GER_FRIENDLISTDUPE = " steht bereits auf Ihrer Freunde-Liste!";
-    GER_MAINLOAD65B = "Titelbild ge\xf6" "ffnet.";
-    GER_CLOSE = "Schlie\xdf" "en";
-    GER_FRIENDCANTADDSELF = "Sie k\xf6nnen sich selbst nicht auf Ihre Freunde-Liste setzen!";
-    GER_CHATCOL11 = "leuchten3:";
-    GER_FRIENDLOGIN = " loggt sich ein.";
-    GER_CHATCOL9 = "leuchten1:";
-    GER_FRIENDLISTFULL = "Ihre Freunde-Liste ist voll! Maximale Eintr\xe4ge: Mitglieder 200/freie Spieler 100";
-    GER_MAINLOAD50B = "Schrifts\xe4tze geladen.";
-    GER_ATTEMPT_TO_REESTABLISH = "Bitte warten Sie - es wird versucht, die Verbindung wiederherzustellen.";
-    GER_MAINLOAD130 = "Lade Benutzeroberfl\xe4" "che - ";
-    GER_CHATCOL8 = "blinken3:";
-    GER_MAINLOAD30B = "Verbindung zum Update-Server hergestellt.";
-    GER_CHATCOL3 = "blaugr\xfcn:";
-    GER_MAINLOAD150B = "3D-Softwarebibliothek gestartet.";
-    GER_LOADING = "Ladevorgang - bitte warten Sie.";
-    GER_MAINLOAD0B = "Zugewiesener Speicher.";
-    GER_FACEHERE = "Hierhin drehen";
-    GER_CHATCOL7 = "blinken2:";
-    GER_REMOVEIGNORE = " zuerst von Ihrer Ignorieren-Liste!";
-    GER_LOADINGDOTDOTDOT = "Lade...";
-    GER_CHATEFFECT3 = "sch\xfctteln:";
-    GER_IGNORECANTADDSELF = "Sie k\xf6nnen sich selbst nicht selbst auf Ihre Ignorieren-Liste setzen!";
-    GER_CHATCOL5 = "weiss:";
-    GER_RATING = "Kampfstufe: ";
-    GER_ATTACK = "Angreifen";
-    GER_MOREOPTIONS = " weitere Optionen";
-    GER_IGNORELISTDUPE = " steht bereits auf Ihrer Ignorieren-Liste!";
-    GER_MAINLOAD60B = "Titelbild geladen.";
-    GER_CHATCOL2 = "gr\xfcn:";
-    GER_CANCEL = "Abbrechen";
-    GER_GAME0_LOADING = "RuneScape wird geladen - bitte warten...";
-    GER_MILLION_SUFFIX = "M";
-    GER_PLEASEWAIT = "Bitte warten Sie...";
-    GER_DROP = "Fallen lassen";
-    GER_MAINLOAD130B = "Benutzeroberfl\xe4" "che geladen.";
-    GER_MINISEPARATOR = ": ";
-    GER_CHATEFFECT1 = "welle:";
-    GER_CONTINUE = "Weiter";
-    GER_IGNORELISTFULL = "Ihre Ignorieren-Liste ist voll, Sie k\xf6nnen nur 100 Spieler darauf eintragen.";
-    GER_MAINLOAD140 = "Starte 3D-Softwarebibliothek.";
-    GER_CHATEFFECT4 = "scrollen:";
-    GER_EXAMINE = "Untersuchen";
-    GER_MAINLOAD45B = "Musik-Engine vorbereitet.";
-    GER_MAINLOAD135B = "Liste der Welten geladen";
-    GER_MAINLOAD30 = "Verbindung mit Update-Server...";
-    GER_WALKHERE = "Hierhin gehen";
-    GER_CHOOSE_OPTION = "W\xe4hlen Sie eine Option";
-    GER_USE = "Benutzen";
-    GER_CHATEFFECT5 = "gleiten:";
-    GER_MAINLOAD60 = "Lade Titelbild - ";
-    GER_CHATCOL10 = "leuchten2:";
-    GER_UNABLETOFIND = "Spieler kann nicht gefunden werden: ";
-    GER_FRIENDLOGOUT = " loggt sich aus.";
-    GER_THOUSAND_SUFFIX = "T";
-    GER_MAINLOAD10B = "Spielwelt erstellt.";
-    GER_OK = "Okay";
-    GER_SKILL = "Fertigkeit: ";
-    GER_MAINLOAD40B = "Update-Liste geladen.";
-    FR_THOUSAND_SUFFIX = "K";
-    FR_CHATCOL1 = "rouge:";
-    FR_GAME0_LOADING = "Chargement de RuneScape en cours - veuillez patienter...";
-    FR_MAINLOAD130B = "Interfaces charg\xe9" "es";
-    FR_RATING = "classement ";
-    FR_CONLOST = "Connexion perdue.";
-    FR_CHATCOL0 = "jaune:";
-    FR_MINISEPARATOR = " ";
-    FR_CHECKING_FOR_UPDATES = "V\xe9rification des mises \xe0 jour - ";
-    FR_CHATEFFECT2 = "ondulation2:";
-    FR_CHATCOL2 = "vert:";
-    FR_USE = "Utiliser";
-    FR_MEMBERS_OBJECT = "Objet d'abonn\xe9s";
-    FR_REMOVESOCIAL = "Veuillez commencer par supprimer ";
-    FR_CHATCOL10 = "brillant2:";
-    FR_FRIENDLISTFULL = "Votre liste d'amis est pleine (100 noms maximum pour la version gratuite et 200 pour les abonn\xe9s).";
-    FR_MAINLOAD60B = "\xc9" "cran-titre charg\xe9";
-    FR_EXAMINE = "Examiner";
-    FR_WALKHERE = "Atteindre";
-    FR_CHATCOL5 = "blanc:";
-    FR_CHATCOL11 = "brillant3:";
-    FR_MAINLOAD65B = "\xc9" "cran-titre ouvert";
-    FR_FRIENDCANTADDSELF = "Vous ne pouvez pas ajouter votre nom \xe0 votre liste d'amis.";
-    FR_SKILL = "comp\xe9tence ";
-    FR_IGNORECANTADDSELF = "Vous ne pouvez pas ajouter votre nom \xe0 votre liste noire.";
-    FR_MAINLOAD110B = "Gestionnaire de saisie charg\xe9";
-    FR_MAINLOAD130 = "Chargement des interfaces - ";
-    FR_LENT_ITEM_RETURN = "Jeter";
-    FR_CHATCOL7 = "clignotant2:";
-    FR_MILLION_SUFFIX = "M";
-    FR_FRIENDLOGOUT = " s'est d\xe9" "connect\xe9.";
-    FR_CANCEL = "Annuler";
-    FR_CHATEFFECT4 = "d\xe9roulement:";
-    FR_MAINLOAD50B = "Polices charg\xe9" "es";
-    FR_MAINLOAD90B = "Textures charg\xe9" "es";
-    FR_MAINLOAD135B = "Liste des serveurs charg\xe9" "e";
-    FR_MAINLOAD150B = "Librairie 3D d\xe9marr\xe9" "e";
-    FR_MAINLOAD30B = "Connect\xe9 au serveur de mise \xe0 jour";
-    FR_MAINLOAD0B = "M\xe9moire attribu\xe9" "e";
-    FR_CHATEFFECT1 = "ondulation:";
-    FR_CHATEFFECT3 = "tremblement:";
-    FR_FACEHERE = "Regarder dans cette direction";
-    FR_PLEASEWAIT = "Veuillez patienter...";
-    FR_MAINLOAD135 = "Chargement de la liste des serveurs";
-    FR_MAINLOAD120B = "Module texte charg\xe9";
-    FR_CHOOSE_OPTION = "Choisir une option";
-    FR_MAINLOAD90 = "Chargement des textures - ";
-    FR_LOADING = "Chargement en cours. Veuillez patienter.";
-    FR_CHATCOL8 = "clignotant3:";
-    FR_HIDDEN = "Cach\xe9";
-    FR_MAINLOAD50 = "Chargement des polices - ";
-    FR_MAINLOAD10B = "Monde de jeu cr\xe9\xe9";
-    FR_CHATCOL4 = "violet:";
-    FR_IGNORELISTFULL = "Votre liste noire est pleine (100 noms maximum).";
-    FR_LOADINGDOTDOTDOT = "Chargement en cours...";
-    FR_CHATCOL6 = "clignotant1:";
-    FR_TRADEREQ = "voudrait faire un \xe9" "change avec vous.";
-    FR_FRIENDSLISTDUPE = " est d\xe9j\xe0 dans votre liste d'amis.";
-    FR_SELECT = "S\xe9lectionner";
-    FR_LEVEL = "niveau ";
-    FR_UNABLETOFIND = "Impossible de trouver ";
-    FR_MAINLOAD140 = "D\xe9marrage de la librairie 3D";
-    FR_MAINLOAD70B = "Fichiers config charg\xe9s";
-    FR_CLOSE = "Fermer";
-    FR_MAINLOAD70 = "Chargement des fichiers config - ";
-    FR_ATTEMPT_TO_REESTABLISH = "Veuillez patienter - tentative de r\xe9tablissement.";
-    FR_CHATCOL9 = "brillant1:";
-    FR_MAINLOAD80 = "Chargement des sprites - ";
-    FR_REMOVEIGNORE = " de votre liste noire.";
-    FR_MAINLOAD40B = "Liste des mises \xe0 jour charg\xe9" "e";
-    FR_MAINLOAD80B = "Sprites charg\xe9s";
-    FR_DROP = "Poser";
-    FR_OK = "OK";
-    FR_CHATEFFECT5 = "glissement:";
-    FR_ATTACK = "Attaquer";
-    FR_TAKE = "Prendre";
-    FR_REMOVEFRIEND = " de votre liste d'amis.";
-    FR_MAINLOAD45B = "Moteur son pr\xe9par\xe9";
-    FR_MAINLOAD0 = "M\xe9moire en cours d'attribution";
-    FR_CONTINUE = "Continuer";
-    FR_CHATCOL3 = "cyan:";
-    FR_MAINLOAD30 = "Connexion au serveur de mise \xe0 jour en cours";
-    FR_MAINLOLAD120 = "Chargement du module texte - ";
-    FR_MAINLOAD60 = "Chargement de l'\xe9" "cran-titre - ";
-    FR_IGNORELISTDUPE = " est d\xe9j\xe0 dans votre liste noire.";
-    FR_MOREOPTIONS = " autres options";
-    FR_FRIENDLOGIN = " s'est connect\xe9.";
 }
 
 } // namespace rt4

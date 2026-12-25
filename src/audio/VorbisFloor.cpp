@@ -62,7 +62,7 @@ VorbisFloor::VorbisFloor() {
     for (partition = 0; partition < partitionCount; partition++) {
         j = classList[partition];
         for (int dim = 0; dim < classDimensions[j]; dim++) {
-            [&]() -> int { JArray<int> seq1 = xList; int seq2 = classNum++; return seq1[seq2] = VorbisSound::readBits(i); }();
+            xList[classNum++] = VorbisSound::readBits(i);
         }
     }
     if ((currentXList == nullptr) || (currentXList.length() < classNum)) {
@@ -238,7 +238,7 @@ bool VorbisFloor::decodePacket() {
         for (int dim = 0; dim < classDim; dim++) {
             int bookNum = subclassBooks[classId][codeword & subclassMask];
             codeword = jvm::iushr(codeword, numSubclasses);
-            [&]() -> int { JArray<int> seq1 = y; int seq2 = offset++; return seq1[seq2] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0; }();
+            y[offset++] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0;
         }
     }
     return true;

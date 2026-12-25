@@ -137,7 +137,7 @@ void GlRenderer::swapBuffers() {
 }
 
 void GlRenderer::initializePixelBuffer(int width, int height) {
-    pixelByteBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+    pixelByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4)->order(jext::java_nio_ByteOrder::nativeOrder());
     pixelIntBuffer = pixelByteBuffer->asIntBuffer();
     pixelData = JArray<int>(width * height);
 }

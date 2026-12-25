@@ -239,7 +239,7 @@ void Flames::render(int x, int y) {
             }
         }
         for (col = 0; col < shift; col++) {
-            [&]() -> int { JArray<int> seq1 = imageFlames->pixels; int seq2 = destIndex++; return seq1[seq2] = SoftwareRaster::pixels[x + rasterOffset++]; }();
+            imageFlames->pixels[destIndex++] = SoftwareRaster::pixels[x + rasterOffset++];
         }
         rasterOffset += SoftwareRaster::width - 128;
     }

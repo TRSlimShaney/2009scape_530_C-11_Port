@@ -248,7 +248,7 @@ int run(int argc, char** argv) {
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     Cache::clinit();
-    LocalizedText::clinit();
+    LocalizedText::setLanguage(0);
     ColorUtils::clinit();
     MathUtils::clinit();
     RawModel::clinit();

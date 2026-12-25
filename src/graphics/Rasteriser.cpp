@@ -2740,7 +2740,8 @@ void Rasteriser::drawScanline(JArray<int> pixels, int offset, int color, int xA,
                     if (length < 0) {
                         return;
                     }
-                    [&]() -> int { int seq1 = offset++; return pixels[seq1] = pixels[offset]; }();
+                    pixels[offset] = pixels[offset + 1];
+                    offset++;
                 }
             }
             pixels[offset++] = color;

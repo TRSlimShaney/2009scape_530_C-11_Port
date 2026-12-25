@@ -239,9 +239,9 @@ void MidiPcmStream::noteOn(int velocity, int channel, int key) {
     note->sustainTimer = 0;
     note->attackEnvelopeIndex = 0;
     if (channelSampleOffset[channel] == 0) {
-        note->stream = [&]() -> Ref<SoundPcmStream> { int seq1 = calculatePitch(note); int seq2 = calculateVolume(note); return SoundPcmStream::create(sound, seq1, seq2, calculatePan(note)); }();
+        note->stream = SoundPcmStream::create(sound, calculatePitch(note), calculateVolume(note), calculatePan(note));
     } else {
-        note->stream = [&]() -> Ref<SoundPcmStream> { int seq3 = calculatePitch(note); return SoundPcmStream::create(sound, seq3, 0, calculatePan(note)); }();
+        note->stream = SoundPcmStream::create(sound, calculatePitch(note), 0, calculatePan(note));
         applyLoopStartOffset(note, instrument->notePitchOffset[key] < 0);
     }
     if (instrument->notePitchOffset[key] < 0) {
@@ -508,7 +508,7 @@ bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref
         }
     }
     if (!shouldRelease) {
-        [&]() { Ref<SoundPcmStream> seq1 = note->stream; int seq2 = note->retriggerDelay; int seq3 = calculateVolume(note); seq1->fadeToVolumeAndPan(seq2, seq3, calculatePan(note)); }();
+        note->stream->fadeToVolumeAndPan(note->retriggerDelay, calculateVolume(note), calculatePan(note));
         return false;
     }
     note->stream->fadeOutAndRelease(note->retriggerDelay);

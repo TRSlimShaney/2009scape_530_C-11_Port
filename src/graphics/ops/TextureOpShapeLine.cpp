@@ -95,7 +95,14 @@ void TextureOpShapeLine::fillSolidRectClipped(int color, int right, int top, int
 }
 
 Ref<TextureOpShapeLine> TextureOpShapeLine::create(Ref<Buffer> buf) {
-    return [&]() -> Ref<TextureOpShapeLine> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jnew<TextureOpShapeLine>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
+    int left = buf->g2b();
+    int top = buf->g2b();
+    int right = buf->g2b();
+    int bottom = buf->g2b();
+    int fillColor = buf->g3();
+    int outlineColor = buf->g3();
+    int lineWidth = buf->g1();
+    return jnew<TextureOpShapeLine>(left, top, right, bottom, fillColor, outlineColor, lineWidth);
 }
 
 void TextureOpShapeLine::fillCircle(int cx, int radius, int color, int cy) {

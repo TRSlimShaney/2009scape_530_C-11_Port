@@ -137,7 +137,7 @@ Ref<DelayedStateChange> DelayedStateChange::poll() {
         if (change == nullptr) {
             return nullptr;
         }
-        if ([&]() -> bool { int64_t seq1 = change->getTime(); return seq1 > MonotonicClock::currentTimeMillis(); }()) {
+        if (change->getTime() > MonotonicClock::currentTimeMillis()) {
             return nullptr;
         }
         change->unlink();

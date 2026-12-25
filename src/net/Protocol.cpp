@@ -691,7 +691,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
             int1 = -1;
         }
         int2 = inboundBuffer->mg4();
-        bool shouldApply = (int1 == -1) || (player->spotAnimId == -1) || ([&]() -> bool { int seq1 = SeqTypeList::get(SpotAnimTypeList::get(int1)->seqId)->priority; return seq1 >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority; }());
+        bool shouldApply = (int1 == -1) || (player->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(int1)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority);
         if (shouldApply) {
             player->spotAnimStart = (int2 & 0xFFFF) + client::loop;
             player->spotAnimDelayClock = 0;
@@ -999,7 +999,7 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Text detail = [&]() -> Text { int seq1 = message.length() - 9; return message.substring(message.indexOf(":") + 1, seq1); }();
+                Text detail = message.substring(message.indexOf(":") + 1, message.length() - 9);
                 Chat::add(name, 8, detail);
             }
         } else if (message.endsWith(":assistreq:")) {
@@ -1078,7 +1078,7 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Text detail = [&]() -> Text { int seq2 = message.length() - 9; return message.substring(message.indexOf(":") + 1, seq2); }();
+                Text detail = message.substring(message.indexOf(":") + 1, message.length() - 9);
                 Chat::add(name, 21, detail);
             }
         } else {
@@ -1151,11 +1151,11 @@ bool Protocol::readPacketInternal() {
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
             Text message = QuickChatPhraseTypeList::get(quickchatId)->decodeMessage(inboundBuffer);
             if ((rights == 2) || (rights == 3)) {
-                [&]() { Text seq3 = Base37::decode37(clan37).toTitleCase(); Chat::add(quickchatId, 20, message, seq3, "<img=1>" + Base37::decode37(name37).toTitleCase()); }();
+                Chat::add(quickchatId, 20, message, Base37::decode37(clan37).toTitleCase(), "<img=1>" + Base37::decode37(name37).toTitleCase());
             } else if (rights == 1) {
-                [&]() { Text seq4 = Base37::decode37(clan37).toTitleCase(); Chat::add(quickchatId, 20, message, seq4, "<img=0>" + Base37::decode37(name37).toTitleCase()); }();
+                Chat::add(quickchatId, 20, message, Base37::decode37(clan37).toTitleCase(), "<img=0>" + Base37::decode37(name37).toTitleCase());
             } else {
-                [&]() { Text seq5 = Base37::decode37(clan37).toTitleCase(); Chat::add(quickchatId, 20, message, seq5, Base37::decode37(name37).toTitleCase()); }();
+                Chat::add(quickchatId, 20, message, Base37::decode37(clan37).toTitleCase(), Base37::decode37(name37).toTitleCase());
             }
         }
         opcode = -1;
@@ -1371,7 +1371,7 @@ bool Protocol::readPacketInternal() {
                     if (gfxId == 65535) {
                         gfxId = -1;
                     }
-                    bool animated = (gfxId == -1) || (npc->spotAnimId == -1) || ([&]() -> bool { int seq6 = SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority; return seq6 >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority; }());
+                    bool animated = (gfxId == -1) || (npc->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority);
                     if (animated) {
                         npc->spotAnimDelayClock = 0;
                         npc->spotAnimId = gfxId;
@@ -1405,7 +1405,7 @@ bool Protocol::readPacketInternal() {
                     if (gfxId == 65535) {
                         gfxId = -1;
                     }
-                    bool animated = (gfxId == -1) || (player->spotAnimId == -1) || ([&]() -> bool { int seq7 = SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority; return seq7 >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority; }());
+                    bool animated = (gfxId == -1) || (player->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(gfxId)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(player->spotAnimId)->seqId)->priority);
                     if (animated) {
                         player->spotAnimStart = delay + client::loop;
                         player->spotAnimY = height;
@@ -2039,11 +2039,11 @@ bool Protocol::readPacketInternal() {
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
             Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
             if ((rights == 2) || (rights == 3)) {
-                [&]() { Text seq8 = "<img=1>" + Base37::decode37(name37).toTitleCase(); Chat::addClanChannelMessage(message, seq8, Base37::decode37(chat37).toTitleCase()); }();
+                Chat::addClanChannelMessage(message, "<img=1>" + Base37::decode37(name37).toTitleCase(), Base37::decode37(chat37).toTitleCase());
             } else if (rights == 1) {
-                [&]() { Text seq9 = "<img=0>" + Base37::decode37(name37).toTitleCase(); Chat::addClanChannelMessage(message, seq9, Base37::decode37(chat37).toTitleCase()); }();
+                Chat::addClanChannelMessage(message, "<img=0>" + Base37::decode37(name37).toTitleCase(), Base37::decode37(chat37).toTitleCase());
             } else {
-                [&]() { Text seq10 = Base37::decode37(name37).toTitleCase(); Chat::addClanChannelMessage(message, seq10, Base37::decode37(chat37).toTitleCase()); }();
+                Chat::addClanChannelMessage(message, Base37::decode37(name37).toTitleCase(), Base37::decode37(chat37).toTitleCase());
             }
         }
         opcode = -1;
@@ -3044,7 +3044,7 @@ void Protocol::npcCombat() {
                 val1 = -1;
             }
             val2 = inboundBuffer->ig4();
-            bool shouldApply = (val1 == -1) || (npc->spotAnimId == -1) || ([&]() -> bool { int seq1 = SeqTypeList::get(SpotAnimTypeList::get(val1)->seqId)->priority; return seq1 >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority; }());
+            bool shouldApply = (val1 == -1) || (npc->spotAnimId == -1) || (SeqTypeList::get(SpotAnimTypeList::get(val1)->seqId)->priority >= SeqTypeList::get(SpotAnimTypeList::get(npc->spotAnimId)->seqId)->priority);
             if (shouldApply) {
                 npc->spotAnimId = val1;
                 npc->spotAnimStart = (val2 & 0xFFFF) + client::loop;
@@ -3361,7 +3361,7 @@ void Protocol::animateNpc(int delay, int animationId, Ref<Npc> npc) {
         if (exactMove == 2) {
             npc->seqReplayCount = 0;
         }
-    } else if ((animationId == -1) || (npc->seqId == -1) || ([&]() -> bool { int seq1 = SeqTypeList::get(animationId)->priority; return seq1 >= SeqTypeList::get(npc->seqId)->priority; }())) {
+    } else if ((animationId == -1) || (npc->seqId == -1) || (SeqTypeList::get(animationId)->priority >= SeqTypeList::get(npc->seqId)->priority)) {
         npc->seqDelayClock = 0;
         npc->seqId = animationId;
         npc->seqNextFrame = 1;

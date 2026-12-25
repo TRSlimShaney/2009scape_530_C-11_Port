@@ -15,7 +15,13 @@ TextureOpShapeRect::TextureOpShapeRect(int startX, int startY, int endX, int end
 }
 
 Ref<TextureOpShapeRect> TextureOpShapeRect::create(Ref<Buffer> buf) {
-    return [&]() -> Ref<TextureOpShapeRect> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); return jnew<TextureOpShapeRect>(seq1, seq2, seq3, seq4, seq5, buf->g1()); }();
+    int startX = buf->g2b();
+    int startY = buf->g2b();
+    int endX = buf->g2b();
+    int endY = buf->g2b();
+    int outlineColor = buf->g3();
+    int lineWidth = buf->g1();
+    return jnew<TextureOpShapeRect>(startX, startY, endX, endY, outlineColor, lineWidth);
 }
 
 void TextureOpShapeRect::renderBorderedShape(int h, int w) {

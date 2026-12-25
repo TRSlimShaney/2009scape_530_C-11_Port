@@ -25,7 +25,8 @@ UnderwaterMaterialRenderer::UnderwaterMaterialRenderer() {
         JArray<int8_t> alphaData = JArray<int8_t>(8);
         int i = 0;
         while (i < 8) {
-            [&]() -> int8_t { int seq1 = i++; return alphaData[seq1] = (int8_t)(i * 159 / 8 + 96); }();
+            alphaData[i] = (int8_t)((i + 1) * 159 / 8 + 96);
+            i++;
         }
         Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glGenTextures(1, texIds, 0);

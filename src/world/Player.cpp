@@ -94,7 +94,7 @@ void Player::animate(int delay, int seqId, Ref<Player> player) {
         if (exactmove == 2) {
             player->seqReplayCount = 0;
         }
-    } else if ((seqId == -1) || (player->seqId == -1) || ([&]() -> bool { int seq1 = SeqTypeList::get(seqId)->priority; return seq1 >= SeqTypeList::get(player->seqId)->priority; }())) {
+    } else if ((seqId == -1) || (player->seqId == -1) || (SeqTypeList::get(seqId)->priority >= SeqTypeList::get(player->seqId)->priority)) {
         player->seqNextFrame = 1;
         player->seqFrame = 0;
         player->seqDelay = delay;

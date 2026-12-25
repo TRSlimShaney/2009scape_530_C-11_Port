@@ -51,9 +51,9 @@ Ref<Model> SeqType::animateLocSoftware(int frame, int nextFrame, Ref<Model> mode
     }
     Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = [&]() -> Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForLoc(seq1, !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms); }();
+        copy = model->copyForLoc(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms);
     } else {
-        copy = [&]() -> Ref<Model> { bool seq4 = [&]() -> bool { bool seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForLoc(seq4, [&]() -> bool { bool seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !hasModelTransforms); }();
+        copy = model->copyForLoc((!animFrameset->isAlphaTransformed(frameIdx)) & !nextAnimFrameset->isAlphaTransformed(nextFrame), (!animFrameset->isColorTransformed(frameIdx)) & !nextAnimFrameset->isColorTransformed(nextFrame), !hasModelTransforms);
     }
     if (GlRenderer::enabled && hasModelTransforms) {
         if (rotation == 1) {
@@ -162,9 +162,9 @@ Ref<Model> SeqType::animateLocGl(int nextFrame, int frame, int tweenDelta, int l
     }
     Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = [&]() -> Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForEntity(seq1, !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms); }();
+        copy = model->copyForEntity(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms);
     } else {
-        copy = [&]() -> Ref<Model> { bool seq4 = [&]() -> bool { bool seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForEntity(seq4, [&]() -> bool { bool seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !hasModelTransforms); }();
+        copy = model->copyForEntity((!animFrameset->isAlphaTransformed(frameIdx)) & !nextAnimFrameset->isAlphaTransformed(nextFrame), (!animFrameset->isColorTransformed(frameIdx)) & !nextAnimFrameset->isColorTransformed(nextFrame), !hasModelTransforms);
     }
     if (hasModelTransforms && GlRenderer::enabled) {
         if (rotation == 1) {
@@ -233,9 +233,9 @@ Ref<Model> SeqType::animateSpotAnim(int nextFrame, int tweenDelta, int frame, Re
     }
     Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = [&]() -> Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForAnimation(seq1, !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms); }();
+        copy = model->copyForAnimation(!animFrameset->isAlphaTransformed(frameIdx), !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms);
     } else {
-        copy = [&]() -> Ref<Model> { bool seq4 = [&]() -> bool { bool seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForAnimation(seq4, [&]() -> bool { bool seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !hasModelTransforms); }();
+        copy = model->copyForAnimation((!animFrameset->isAlphaTransformed(frameIdx)) & !nextAnimFrameset->isAlphaTransformed(nextFrame), (!animFrameset->isColorTransformed(frameIdx)) & !nextAnimFrameset->isColorTransformed(nextFrame), !hasModelTransforms);
     }
     copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
     return copy;

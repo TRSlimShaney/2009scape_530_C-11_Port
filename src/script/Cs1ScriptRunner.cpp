@@ -503,7 +503,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                             temp2 = componentY + 15;
                             Fonts::p12Full->renderRight("FPS: " + Text::number(jvm::d2i(GameShell::framesPerSecond)), temp1, temp2, 16776960, 0);
                             temp2 += 15;
-                            memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
+                            memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024) / INT64_C(1024));
                             color = 16776960;
                             if (memory > 128) {
                                 color = 16711680;

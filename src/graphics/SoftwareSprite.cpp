@@ -125,14 +125,14 @@ void SoftwareSprite::blitAllPixels(JArray<int> dst, JArray<int> src, int srcOff,
     for (int row = -h; row < 0; row++) {
         int end = dstOff + w - 3;
         while (dstOff < end) {
-            [&]() -> int { int seq1 = dstOff++; return dst[seq1] = src[srcOff++]; }();
-            [&]() -> int { int seq2 = dstOff++; return dst[seq2] = src[srcOff++]; }();
-            [&]() -> int { int seq3 = dstOff++; return dst[seq3] = src[srcOff++]; }();
-            [&]() -> int { int seq4 = dstOff++; return dst[seq4] = src[srcOff++]; }();
+            dst[dstOff++] = src[srcOff++];
+            dst[dstOff++] = src[srcOff++];
+            dst[dstOff++] = src[srcOff++];
+            dst[dstOff++] = src[srcOff++];
         }
         end += 3;
         while (dstOff < end) {
-            [&]() -> int { int seq5 = dstOff++; return dst[seq5] = src[srcOff++]; }();
+            dst[dstOff++] = src[srcOff++];
         }
         dstOff += dstStep;
         srcOff += srcStep;

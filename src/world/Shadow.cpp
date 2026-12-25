@@ -52,7 +52,7 @@ void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY
         vertexVbo = jnew<GlVertexBufferObject>();
         vertexVbo->setArrayBuffer(vtxData);
     } else {
-        vertexBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
         vertexBuffer->put(vtxBuf->data, 0, vtxBuf->offset);
         vertexBuffer->flip();
     }
@@ -81,7 +81,7 @@ void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY
         indexVbo = jnew<GlVertexBufferObject>();
         indexVbo->setElementArrayBuffer(idxData);
     } else {
-        indexBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq2 = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset); return seq2->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
         indexBuffer->put(idxBuf->data, 0, idxBuf->offset);
         indexBuffer->flip();
     }

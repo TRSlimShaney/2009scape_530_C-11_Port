@@ -20,7 +20,14 @@ TextureOpShapeEllipse::TextureOpShapeEllipse(int centerX, int centerY, int radiu
 }
 
 Ref<TextureOpShapeEllipse> TextureOpShapeEllipse::create(Ref<Buffer> buf) {
-    return [&]() -> Ref<TextureOpShapeEllipse> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jnew<TextureOpShapeEllipse>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
+    int centerX = buf->g2b();
+    int centerY = buf->g2b();
+    int radiusX = buf->g2b();
+    int radiusY = buf->g2b();
+    int fillColor = buf->g3();
+    int outlineColor = buf->g3();
+    int lineWidth = buf->g1();
+    return jnew<TextureOpShapeEllipse>(centerX, centerY, radiusX, radiusY, fillColor, outlineColor, lineWidth);
 }
 
 void TextureOpShapeEllipse::drawEllipseBordered(int borderWidth, int cx, int cy, int ry, int borderColor, int fillColor, int rx) {

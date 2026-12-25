@@ -20,7 +20,7 @@ WaterMaterialRenderer::WaterMaterialRenderer() {
 }
 
 JArray<float> WaterMaterialRenderer::getWaterFogColor() {
-    float ambient = [&]() -> float { float seq1 = FogManager::getLightingModelAmbient(); return seq1 + FogManager::getLight0Diffuse(); }();
+    float ambient = FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse();
     int lightColor = FogManager::getLightColor();
     float r = (float)((lightColor >> 16) & 0xFF) / 255.0f;
     ColorUtils::rgbaBuffer[3] = 1.0f;

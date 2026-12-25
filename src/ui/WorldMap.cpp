@@ -1620,7 +1620,7 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
         int debugY = dstY + dstW - 8;
         int debugX = dstX + dstH - 5;
         Fonts::p12Full->renderRight("FPS: " + Text::number(jvm::d2i(GameShell::framesPerSecond)), debugX, debugY, 16776960, -1);
-        int memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
+        int memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024) / INT64_C(1024));
         int color = 16776960;
         int nextLine = debugY - 15;
         if (memory > 95) {
