@@ -773,7 +773,7 @@ void testScreenshot(const std::string& path) {
 // -Drt4.control=<file>: plays the commands appended to a file while the client runs, one a line, in
 // order. Each is given time to reach the game (a click needs the mouse there a cycle before).
 //   move x y | click x y [right] | drag x1 y1 x2 y2 | key <SDL key name> [ms] | text <words>
-//   pad <button> [ms] | stick left|right <x> <y> <ms> (-1 to 1, up positive)
+//   pad <button> [ms] | hold <button> | release <button> | stick left|right <x> <y> <ms> (-1 to 1, up positive)
 //   wait <ms> | shot <file.png> | quit
 struct TestStep { Uint32 delay; std::function<void(Uint32 window)> run; };
 
@@ -862,6 +862,11 @@ void queueCommand(const std::string& line, std::deque<TestStep>& steps) {
             if (!Gamepad::press(rest, true)) std::printf("platform: unknown button %s\n", rest.c_str());
         }});
         steps.push_back(TestStep{(Uint32)ms, [rest](Uint32) { Gamepad::press(rest, false); }});
+    } else if (name == "hold" || name == "release") {
+        const bool down = name == "hold";
+        steps.push_back(TestStep{20, [rest, down](Uint32) {
+            if (!Gamepad::press(rest, down)) std::printf("platform: unknown button %s\n", rest.c_str());
+        }});
     } else if (name == "stick") {
         char side[8] = "";
         float sx = 0, sy = 0;

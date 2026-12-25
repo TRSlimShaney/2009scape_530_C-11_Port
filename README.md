@@ -105,7 +105,10 @@ switches it to the sky cursor and back: it then moves a marker over the ground, 
 camera follows that. A does what is at the marker, or walks there, and B brings it back to you. While you are busy, what
 you choose with it is queued, up to 8 things, and done in turn: hold A to do it now instead, hold B to take the
 last one back, and longer for all of them. `actionQueue=off` turns that off. Both are kept in
-`gamepad.txt` beside the preferences. The right stick turns and tilts the
+`gamepad.txt` beside the preferences. Y goes to your items and back. In those, and
+in dialogues, banks, shops and the login screen, the left stick or the D-pad moves from one thing to the next,
+A uses it, X lists its options, the right stick scrolls and B closes. Hold A on an item and move to carry it to
+another place. In the world, the right stick turns and tilts the
 camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
 the arrows, Enter and Esc do. The rest is planned in GAMEPAD_PLAN.md.
 

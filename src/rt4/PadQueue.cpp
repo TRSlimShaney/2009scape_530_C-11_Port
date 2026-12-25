@@ -91,7 +91,7 @@ bool PadQueue::Entry::rebase(jint toX, jint toY) {
     return true;
 }
 
-bool PadQueue::on() { return PadSettings::now().sky && PadSettings::now().queue && PadControls::inWorld(); }
+bool PadQueue::on() { return PadSettings::now().sky && PadSettings::now().queue && PadControls::playing(); }
 
 bool PadQueue::busy() { return on() && (s_isDoing || !s_waiting.empty() || acting()); }
 

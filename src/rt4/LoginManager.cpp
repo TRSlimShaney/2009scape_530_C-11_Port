@@ -46,6 +46,7 @@
 #include "rt4/NpcType.h"
 #include "rt4/NpcTypeList.h"
 #include "rt4/ObjTypeList.h"
+#include "rt4/PadFocus.h"
 #include "rt4/Packet.h"
 #include "rt4/PathFinder.h"
 #include "rt4/PathingEntity.h"
@@ -1455,6 +1456,7 @@ void LoginManager::processInterface() {
     } else if (Cs1ScriptRunner::gameSceneTooltipX != -1) {
         MiniMenu::renderTooltip(nullptr, InterfaceList::viewportX, Cs1ScriptRunner::gameSceneTooltipX);
     }
+    PadFocus::draw();  // not in Java
     i = Cs1ScriptRunner::isMenuOpen ? -1 : LoginManager::getActiveCursorId();
     if (i == -1) {
         i = ScriptRunner::scriptCursorId;

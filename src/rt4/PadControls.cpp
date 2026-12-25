@@ -20,6 +20,7 @@
 #include "rt4/MiniMenu.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/Mouse.h"
+#include "rt4/PadFocus.h"
 #include "rt4/PadQueue.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PadSky.h"
@@ -256,13 +257,6 @@ void point(jint x, jint y) {
     Mouse::currentMouseY = y;
 }
 
-void click(int button) {
-    Mouse::pendingClickX = Mouse::currentMouseX.load();
-    Mouse::pendingClickY = Mouse::currentMouseY.load();
-    Mouse::pendingClickTime = MonotonicClock::currentTimeMillis();
-    Mouse::pendingClickButton = button;
-}
-
 void moveOption(int way) {
     if (way == Overlay::UP) s_option--;
     if (way == Overlay::DOWN) s_option++;
@@ -270,17 +264,6 @@ void moveOption(int way) {
 }
 
 // Whether something was being used on the next target. It no longer is.
-bool cancelUse() {
-    if (MiniMenu::isTargeting) {
-        MiniMenu::cancelTargeting();
-        return true;
-    }
-    if (MiniMenu::itemTargetMode == 0) return false;
-    MiniMenu::itemTargetMode = 0;
-    InterfaceList::redraw(InterfaceList::getComponent(MiniMap::selectedComponentId));
-    return true;
-}
-
 // A or B, until it is let go or was held for long: which it does is known only then.
 Gamepad::Button s_waitingFor = Gamepad::BUTTONS;
 double s_heldFor = 0.0;
@@ -358,14 +341,14 @@ void optionsButton(Gamepad::Button button) {
     moveOption(taken(button));
     if (button == Gamepad::A) {
         PadQueue::Entry e;
-        const bool waits = PadQueue::on() && PadTargets::describe(s_option, e);
+        const bool waits = PadQueue::on() && !PadFocus::active() && PadTargets::describe(s_option, e);
         if (waits && PadQueue::busy()) {
             s_entry = e;
             waitFor(Gamepad::A);
             return;
         }
         PadControls::pointAtOption(s_option);
-        click(1);
+        PadControls::click(1);
         if (waits) PadQueue::begun(e);
     }
     if (button == Gamepad::B || button == Gamepad::X) closeOptions();
@@ -381,11 +364,12 @@ void worldButton(Gamepad::Button button) {
             s_option = 0;
             return;
         case Gamepad::B:
-            if (cancelUse()) return;
+            if (PadControls::cancelUse()) return;
             if (PadQueue::any()) waitFor(Gamepad::B);
             else PadSky::comeBack();
             return;
         case Gamepad::LS: PadSky::toggle(); return;
+        case Gamepad::Y: PadFocus::inventory(); return;
         case Gamepad::LB: PadTargets::next(-1); return;
         case Gamepad::RB: PadTargets::next(1); return;
         case Gamepad::RT: ClientProt::sendButtonClick(JagString::EMPTY, -1, 1, RUN_BUTTON); return;
@@ -400,7 +384,27 @@ void worldButton(Gamepad::Button button) {
 
 } // namespace
 
-bool PadControls::inWorld() { return Gamepad::inUse() && client::gameState == 30 && PlayerList::self != nullptr; }
+void PadControls::click(int button) {
+    Mouse::pendingClickX = Mouse::currentMouseX.load();
+    Mouse::pendingClickY = Mouse::currentMouseY.load();
+    Mouse::pendingClickTime = MonotonicClock::currentTimeMillis();
+    Mouse::pendingClickButton = button;
+}
+
+bool PadControls::cancelUse() {
+    if (MiniMenu::isTargeting) {
+        MiniMenu::cancelTargeting();
+        return true;
+    }
+    if (MiniMenu::itemTargetMode == 0) return false;
+    MiniMenu::itemTargetMode = 0;
+    InterfaceList::redraw(InterfaceList::getComponent(MiniMap::selectedComponentId));
+    return true;
+}
+
+bool PadControls::playing() { return Gamepad::inUse() && client::gameState == 30 && PlayerList::self != nullptr; }
+
+bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
 bool PadControls::walkTowards(jint x, jint y) {
     if (!PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, x, 0, 0, 0, y, PlayerList::self->movementQueueX[0])) return false;
@@ -465,6 +469,7 @@ void PadControls::frame(double seconds) {
         if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(button);
         else if (Cs1ScriptRunner::isMenuOpen) optionsButton(button);
+        else if (PadFocus::active()) PadFocus::button(button);
         else if (playing) worldButton(button);
     }
     holding(seconds);
@@ -476,7 +481,13 @@ void PadControls::frame(double seconds) {
         s_walking = false;
         moveOption(directionPressed(seconds));
         pointAtOption(s_option);
+    } else if (PadFocus::active()) {
+        s_walking = false;
+        s_option = 0;
+        PadFocus::frame(seconds, directionPressed(seconds));
     } else {
+        PadFocus::frame(seconds, -1);
+        s_option = 0;
         // one still held as the menu opens isn't meant for it
         s_direction = direction();
         s_repeatIn = REPEAT_AFTER;
@@ -487,10 +498,10 @@ void PadControls::frame(double seconds) {
         }
         // the pointer isn't over anything while it isn't used
         if (inWorld() && Mouse::instance != nullptr) point(-1, -1);
-        if (!inWorld()) PadTargets::forget();
+        if (!PadControls::playing()) PadTargets::forget();
     }
     PadQueue::frame(seconds);
-    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen);
+    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen && !PadFocus::active());
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
     if (used && Mouse::instance != nullptr) Mouse::setIdleLoops(0);  // or the server logs the player out

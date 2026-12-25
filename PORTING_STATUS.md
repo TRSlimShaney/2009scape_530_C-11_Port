@@ -931,7 +931,8 @@ reaches the goldens only if the oracle digests it.
 - Game controllers, which the Java client does not have (`platform/Gamepad.cpp` over SDL's game controllers,
   `PadControls.cpp` for what they do; `GAMEPAD_PLAN.md`). `GameShell::mainInputLoop` calls `PadControls::frame`
   before each frame. The camera's position is sent as for the arrow keys, and any use counts against the idle
-  logout. `-Drt4.control` has `pad <button> [ms]` and `stick left|right <x> <y> <ms>`.
+  logout. `-Drt4.control` has `pad <button> [ms]`,
+  `hold <button>`, `release <button>` and `stick left|right <x> <y> <ms>`.
 - The left stick sends ordinary ground clicks (`MOVE_GAMECLICK`) for a tile up to six steps ahead, found by
   `PadControls::aim` with PathFinder's own step checks but never leading round a wall. A closed door or gate in
   the way (a wall or scenery so named, with an Open option) is opened by its menu action, once a push.
@@ -946,6 +947,10 @@ reaches the goldens only if the oracle digests it.
   and `PadTargets::perform` finds both again when its turn comes. The server doesn't tell when an action is
   finished, so it is when the player hasn't moved, been animated or, in a fight, faced the other for 1.2 s. It
   waits while a window `closeWidget` would close is open.
+- Interfaces (`PadFocus.cpp`): `renderComponent` tells it of each component, and it keeps those for which
+  `MiniMenu::addComponentEntries` lists something or that have a click script, less what a later window covers.
+  One has the focus, and the pointer is held on it unseen, so hover, options, clicks and drags are the game's. It
+  enters by itself when a window (`ComponentPointer` type 0) opens. In SD, where it draws is marked dirty.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

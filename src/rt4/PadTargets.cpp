@@ -22,6 +22,7 @@
 #include "rt4/NpcList.h"
 #include "rt4/NpcType.h"
 #include "rt4/PadDraw.h"
+#include "rt4/PadFocus.h"
 #include "rt4/PadSky.h"
 #include "rt4/Player.h"
 #include "rt4/PlayerList.h"
@@ -294,6 +295,7 @@ void PadTargets::scene(jint left, jint top, jint width, jint height) {
     PadQueue::run();
     look();
     PadQueue::draw(left, top);
+    if (PadFocus::active()) return;
     const Target* t = choose();
     PadSky::draw(left, top, width, height, t != nullptr);
     if (!t) return;

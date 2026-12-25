@@ -34,6 +34,7 @@
 #include "rt4/Mouse.h"
 #include "rt4/MouseWheel.h"
 #include "rt4/Node.h"
+#include "rt4/PadFocus.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/Player.h"
 #include "rt4/PlayerList.h"
@@ -1166,6 +1167,7 @@ void InterfaceList::updateLoginScreen() {
     } else {
         SoftwareRaster::resetClip();
     }
+    PadFocus::draw();  // not in Java
     Protocol::sceneDelta = 0;
 }
 

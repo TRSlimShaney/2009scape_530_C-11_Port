@@ -425,7 +425,7 @@ void ScriptRunner::renderGameScene(jint height, jboolean minimapOnly, jint left,
         }
         Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
     }
-    if (!minimapOnly && !ScriptRunner::loadingScene && PadControls::inWorld()) {  // not in Java
+    if (!minimapOnly && !ScriptRunner::loadingScene && PadControls::playing()) {  // not in Java
         PadTargets::scene(left, top, width, height);
     } else if (!minimapOnly && !ScriptRunner::loadingScene && !Cs1ScriptRunner::isMenuOpen && left <= ScriptRunner::interfaceMouseX && width + left > ScriptRunner::interfaceMouseX && top <= ScriptRunner::interfaceMouseY && height + top > ScriptRunner::interfaceMouseY) {
         MiniMenu::addEntries(top, width, height, left, ScriptRunner::interfaceMouseY, ScriptRunner::interfaceMouseX);

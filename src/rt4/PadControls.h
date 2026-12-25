@@ -14,6 +14,10 @@ public:
     static void frame(double seconds);
     // Whether a controller is in use for the world, rather than the mouse, a menu or an interface.
     static bool inWorld();
+    static bool playing();  // in the world or in an interface over it
+    // As if a mouse button was clicked where the pointer is: 1 left, 2 right.
+    static void click(int button);
+    static bool cancelUse();  // of an item or a spell on something; false when there was none
 
     // Walks to a tile, or as near as one can. False when there is no way.
     static bool walkTowards(jint x, jint y);

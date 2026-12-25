@@ -107,6 +107,7 @@
 #include "rt4/PlayerAppearance.h"
 #include "rt4/PlayerList.h"
 #include "rt4/PlayerSkillXpTable.h"
+#include "rt4/PadFocus.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PortMenu.h"
 #include "rt4/ServerList.h"
@@ -1633,7 +1634,7 @@ void client::mainLoop() {
     }
     if (client::mouseWheel != nullptr) {
         jint wheelRotation = client::mouseWheel->getRotation();
-        MouseWheel::wheelRotation = wheelRotation;
+        MouseWheel::wheelRotation = wheelRotation + PadFocus::takeWheel();  // not in Java: the controller's
     }
     if (client::gameState == 0) {
         this->mainLoad();

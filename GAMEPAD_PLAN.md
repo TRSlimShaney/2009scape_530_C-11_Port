@@ -26,7 +26,7 @@ After The Sims, again in concept only: line up several things and your character
 - **When one is finished:** the server doesn't say, so the client judges by what it sees: your character has stopped walking and animating, and in a fight facing the enemy, for about two server steps (1.2 s), or the target is gone. So a fight lasts until the enemy is dead, and chopping until the tree falls or you stop.
 - **Before each one starts:** the target is looked up again and its list built anew. If it is gone or no longer has that action, the entry is skipped, with a short note.
 - **Pausing:** the queue waits while a dialogue, bank, shop or other window is open. It is cleared on death, teleport, a change of area or logout.
-- The queue lives in the client: the server gets one ordinary action at a time, never ahead of time. World actions come first; items and spells (eat, use on, cast on) join once interface focus is there.
+- The queue lives in the client: the server gets one ordinary action at a time, never ahead of time. World actions only: items and spells (eat, use on, cast on) always act at once.
 
 ## How each part works
 - **Walking:** aim a few tiles ahead, use the client's own pathfinder, and send ordinary walk clicks. Resend only when the direction changes or the path runs short. The server moves you a tile at a time (0.6 s a step), so it will steer like clicks do, not like a free-roaming game.
@@ -44,7 +44,7 @@ After The Sims, again in concept only: line up several things and your character
 3. *(Done)* Targets, main action, action list and prompts. *The game is playable outdoors from here.*
 4. *(Done)* Sky cursor mode: marker, following camera, settling on targets, return to character.
 5. *(Done)* Action queue for sky cursor mode: adding, showing, taking back, and going on when one is finished.
-6. Focus in interfaces: dialogue, inventory, tabs, bank, shops, login. Items and spells can be queued from here.
+6. *(Done)* Focus in interfaces: dialogue, inventory, tabs, bank, shops, login.
 7. On-screen keyboard, tab wheel, shortcuts, world map.
 8. Settings page, with the queue on or off, remapping, documentation, a full play-through on the server copy.
 

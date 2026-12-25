@@ -38,6 +38,7 @@
 #include "rt4/Node.h"
 #include "rt4/ObjType.h"
 #include "rt4/ObjTypeList.h"
+#include "rt4/PadFocus.h"
 #include "rt4/Packet.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/Player.h"
@@ -569,6 +570,9 @@ void Cs1ScriptRunner::renderComponent(jint clipLeft, jint parentY, jint parentX,
                             continue;
                         }
                     }
+                    // PadFocus is not in Java
+                    if (component->type == 0 && component->noClickThrough) PadFocus::cover(drawLeft, drawTop, drawRight, drawBottom);
+                    PadFocus::found(component, componentX, componentY, drawLeft, drawTop, drawRight, drawBottom);
                     if (!Cs1ScriptRunner::isMenuOpen) {
                         if (component->type == 0 && component->noClickThrough && ScriptRunner::interfaceMouseX >= drawLeft && ScriptRunner::interfaceMouseY >= drawTop && ScriptRunner::interfaceMouseX < drawRight && drawBottom > ScriptRunner::interfaceMouseY && !Cheat::qaOpTest) {
                             MiniMenu::size = 1;
@@ -606,7 +610,12 @@ void Cs1ScriptRunner::renderComponent(jint clipLeft, jint parentY, jint parentX,
                                 MiniMenu::actions[0] = (jshort)1005;
                                 MiniMenu::opBases[0] = JagString::EMPTY;
                             }
+                            if (openInterface->type == 0) {
+                                PadFocus::cover(drawLeft, drawTop, drawRight, drawBottom);
+                                PadFocus::window(true);
+                            }
                             Cs1ScriptRunner::renderInterface(openInterface->interfaceId, drawLeft, drawRight, componentX, rectangle, drawBottom, drawTop, componentY);
+                            if (openInterface->type == 0) PadFocus::window(false);
                         }
                         if (GlRenderer::enabled) {
                             GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
@@ -1139,11 +1148,13 @@ void Cs1ScriptRunner::renderInterface(jint interfaceId, jint clipLeft, jint clip
 // client!al.a (Z)V
 void Cs1ScriptRunner::renderTopLevelInterface() {
     Cs1ScriptRunner::deferredDragComponents = nullptr;
+    PadFocus::begin();
     Cs1ScriptRunner::renderInterface(InterfaceList::topLevelInterface, 0, GameShell::canvasWidth, 0, -1, GameShell::canvasHeight, 0, 0);
     if (Cs1ScriptRunner::deferredDragComponents != nullptr) {
         Cs1ScriptRunner::renderComponent(0, Cs1ScriptRunner::deferredDragRenderY, Cs1ScriptRunner::deferredDragRenderX, Cs1ScriptRunner::deferredDragComponents, GameShell::canvasWidth, -1412584499, 0, GameShell::canvasHeight, Cs1ScriptRunner::dragParentComponent->rectangle);
         Cs1ScriptRunner::deferredDragComponents = nullptr;
     }
+    PadFocus::end();
 }
 
 // client!mj.a (IILclient!be;IB)V

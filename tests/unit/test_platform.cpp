@@ -23,6 +23,7 @@
 #include "rt4/FullScreenManager.h"
 #include "rt4/GameShell.h"
 #include "rt4/PadControls.h"
+#include "rt4/PadFocus.h"
 #include "rt4/PadQueue.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PadSky.h"
@@ -320,6 +321,22 @@ void padQueue() {
     expect(!e.rebase(3264, 3192), "gone when off it");
 }
 
+// Where the focus goes from one place in an interface.
+void padFocus() {
+    using rt4::PadFocus;
+    using platform::Overlay;
+    std::vector<PadFocus::Rect> r;
+    for (int row = 0; row < 3; row++)  // an inventory
+        for (int column = 0; column < 4; column++) r.push_back(PadFocus::Rect{column * 42, row * 36, column * 42 + 32, row * 36 + 32});
+    r.push_back(PadFocus::Rect{300, 90, 340, 130});  // and a button well to the right
+    expect(PadFocus::nearest(r, r[5], Overlay::LEFT) == 4 && PadFocus::nearest(r, r[5], Overlay::RIGHT) == 6, "beside");
+    expect(PadFocus::nearest(r, r[5], Overlay::UP) == 1 && PadFocus::nearest(r, r[5], Overlay::DOWN) == 9, "above and below");
+    expect(PadFocus::nearest(r, r[4], Overlay::LEFT) == -1 && PadFocus::nearest(r, r[1], Overlay::UP) == -1, "nothing further");
+    expect(PadFocus::nearest(r, r[3], Overlay::RIGHT) == 12 && PadFocus::nearest(r, r[12], Overlay::LEFT) == 11, "across a gap, and back");
+    r.erase(r.begin() + 9);
+    expect(PadFocus::nearest(r, r[5], Overlay::DOWN) != -1, "past an empty place");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -474,6 +491,7 @@ int run() {
     padTargets();
     padSky();
     padQueue();
+    padFocus();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

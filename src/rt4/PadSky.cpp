@@ -37,7 +37,7 @@ double originY() { return Camera::originY * 128.0; }
 
 } // namespace
 
-bool PadSky::on() { return PadSettings::now().sky && PadControls::inWorld(); }
+bool PadSky::on() { return PadSettings::now().sky && PadControls::playing(); }
 
 bool PadSky::away() { return s_away && on(); }
 
