@@ -243,7 +243,6 @@ int run(int argc, char** argv) {
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
 
     step = "clinit";
-    Buffer::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     LocalizedText::setLanguage(0);

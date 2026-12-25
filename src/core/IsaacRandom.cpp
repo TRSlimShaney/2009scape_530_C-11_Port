@@ -1,179 +1,60 @@
 #include "core/IsaacRandom.h"
 
 #include "config/GlobalConfig.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-constexpr int IsaacRandom::GOLDEN_RATIO;
+namespace {
 
-IsaacRandom::IsaacRandom(JArray<int> seed) {
-    rsl = JArray<int>(256);
-    mem = JArray<int>(256);
-    for (int i = 0; i < seed.length(); i++) {
-        rsl[i] = seed[i];
-    }
-    init();
+void mix(uint32_t (&s)[8]) {
+    s[0] ^= s[1] << 11, s[3] += s[0], s[1] += s[2];
+    s[1] ^= s[2] >> 2, s[4] += s[1], s[2] += s[3];
+    s[2] ^= s[3] << 8, s[5] += s[2], s[3] += s[4];
+    s[3] ^= s[4] >> 16, s[6] += s[3], s[4] += s[5];
+    s[4] ^= s[5] << 10, s[7] += s[4], s[5] += s[6];
+    s[5] ^= s[6] >> 4, s[0] += s[5], s[6] += s[7];
+    s[6] ^= s[7] << 8, s[1] += s[6], s[7] += s[0];
+    s[7] ^= s[0] >> 9, s[2] += s[7], s[0] += s[1];
 }
 
-void IsaacRandom::init() {
-    using jvm::ishl;
-    using jvm::iushr;
-    int s0 = GOLDEN_RATIO;
-    int s1 = GOLDEN_RATIO;
-    int s2 = GOLDEN_RATIO;
-    int s3 = GOLDEN_RATIO;
-    int s4 = GOLDEN_RATIO;
-    int s5 = GOLDEN_RATIO;
-    int s6 = GOLDEN_RATIO;
-    int s7 = GOLDEN_RATIO;
-    int i;
-    for (i = 0; i < 4; i++) {
-        s7 ^= ishl(s6, 11);
-        s4 += s7;
-        s6 += s5;
-        s6 ^= iushr(s5, 2);
-        s5 += s4;
-        s5 ^= ishl(s4, 8);
-        s2 += s5;
-        s3 += s6;
-        s4 += s3;
-        s4 ^= iushr(s3, 16);
-        s3 += s2;
-        s1 += s4;
-        s3 ^= ishl(s2, 10);
-        s0 += s3;
-        s2 += s1;
-        s2 ^= iushr(s1, 4);
-        s1 += s0;
-        s1 ^= ishl(s0, 8);
-        s6 += s1;
-        s7 += s2;
-        s0 += s7;
-        s0 ^= iushr(s7, 9);
-        s5 += s0;
-        s7 += s6;
+} // namespace
+
+IsaacRandom::IsaacRandom(const JArray<int>& seed) {
+    for (int i = 0; i < 256; i++) results_[i] = i < seed.length() ? (uint32_t)seed[i] : 0;
+    uint32_t state[8];
+    for (uint32_t& s : state) s = 0x9E3779B9u;  // the golden ratio
+    for (int i = 0; i < 4; i++) mix(state);
+    for (const uint32_t* source : {results_, memory_}) {
+        for (int i = 0; i < 256; i += 8) {
+            for (int j = 0; j < 8; j++) state[j] += source[i + j];
+            mix(state);
+            for (int j = 0; j < 8; j++) memory_[i + j] = state[j];
+        }
     }
-    for (i = 0; i < 256; i += 8) {
-        s4 += rsl[i + 3];
-        s3 += rsl[i + 4];
-        s1 += rsl[i + 6];
-        s7 += rsl[i];
-        s5 += rsl[i + 2];
-        s2 += rsl[i + 5];
-        s0 += rsl[i + 7];
-        s6 += rsl[i + 1];
-        s7 ^= ishl(s6, 11);
-        s6 += s5;
-        s6 ^= iushr(s5, 2);
-        s4 += s7;
-        s5 += s4;
-        s5 ^= ishl(s4, 8);
-        s3 += s6;
-        s4 += s3;
-        s4 ^= iushr(s3, 16);
-        s2 += s5;
-        s3 += s2;
-        s3 ^= ishl(s2, 10);
-        s0 += s3;
-        s1 += s4;
-        s2 += s1;
-        s2 ^= iushr(s1, 4);
-        s1 += s0;
-        s1 ^= ishl(s0, 8);
-        s7 += s2;
-        s0 += s7;
-        s6 += s1;
-        s0 ^= iushr(s7, 9);
-        s7 += s6;
-        mem[i] = s7;
-        mem[i + 1] = s6;
-        s5 += s0;
-        mem[i + 2] = s5;
-        mem[i + 3] = s4;
-        mem[i + 4] = s3;
-        mem[i + 5] = s2;
-        mem[i + 6] = s1;
-        mem[i + 7] = s0;
-    }
-    for (i = 0; i < 256; i += 8) {
-        s1 += mem[i + 6];
-        s2 += mem[i + 5];
-        s3 += mem[i + 4];
-        s6 += mem[i + 1];
-        s5 += mem[i + 2];
-        s7 += mem[i];
-        s7 ^= ishl(s6, 11);
-        s4 += mem[i + 3];
-        s0 += mem[i + 7];
-        s4 += s7;
-        s6 += s5;
-        s6 ^= iushr(s5, 2);
-        s5 += s4;
-        s3 += s6;
-        s5 ^= ishl(s4, 8);
-        s2 += s5;
-        s4 += s3;
-        s4 ^= iushr(s3, 16);
-        s3 += s2;
-        s3 ^= ishl(s2, 10);
-        s1 += s4;
-        s2 += s1;
-        s2 ^= iushr(s1, 4);
-        s0 += s3;
-        s1 += s0;
-        s7 += s2;
-        s1 ^= ishl(s0, 8);
-        s6 += s1;
-        s0 += s7;
-        s0 ^= iushr(s7, 9);
-        s5 += s0;
-        s7 += s6;
-        mem[i] = s7;
-        mem[i + 1] = s6;
-        mem[i + 2] = s5;
-        mem[i + 3] = s4;
-        mem[i + 4] = s3;
-        mem[i + 5] = s2;
-        mem[i + 6] = s1;
-        mem[i + 7] = s0;
-    }
-    isaac();
-    count = 256;
+    refill();
 }
 
 int IsaacRandom::getNextKey() {
-    if (GlobalConfig::USE_ISAAC) {
-        if (count-- == 0) {
-            isaac();
-            count = 255;
-        }
-        return rsl[count];
-    } else {
-        return 0;
-    }
+    if (!GlobalConfig::USE_ISAAC) return 0;
+    if (left_ == 0) refill();
+    return (int)results_[--left_];
 }
 
-void IsaacRandom::isaac() {
-    b += ++c;
+void IsaacRandom::refill() {
+    b_ += ++c_;
     for (int i = 0; i < 256; i++) {
-        int x = mem[i];
-        if ((i & 0x2) == 0) {
-            if ((i & 0x1) == 0) {
-                a ^= jvm::ishl(a, 13);
-            } else {
-                a ^= jvm::iushr(a, 6);
-            }
-        } else if ((i & 0x1) == 0) {
-            a ^= jvm::ishl(a, 2);
-        } else {
-            a ^= jvm::iushr(a, 16);
+        const uint32_t x = memory_[i];
+        switch (i & 3) {
+            case 0: a_ ^= a_ << 13; break;
+            case 1: a_ ^= a_ >> 6; break;
+            case 2: a_ ^= a_ << 2; break;
+            case 3: a_ ^= a_ >> 16; break;
         }
-        a += mem[(i + 128) & 0xFF];
-        int y;
-        mem[i] = y = b + a + mem[(x >> 2) & 0xFF];
-        rsl[i] = b = x + mem[((y >> 8) >> 2) & 0xFF];
+        a_ += memory_[(i + 128) & 0xFF];
+        const uint32_t y = memory_[i] = memory_[(x >> 2) & 0xFF] + a_ + b_;
+        results_[i] = b_ = memory_[(y >> 10) & 0xFF] + x;
     }
+    left_ = 256;
 }
 
 } // namespace rt4

@@ -12,8 +12,8 @@ class Js5ResourceProvider;
 class Js5 : public jvm::JObject {
 public:
     static constexpr bool RAISE_EXCEPTIONS = false;
-    JArray<JArray<Ref<jvm::JObject>>> unpacked;
-    JArray<Ref<jvm::JObject>> packed;
+    JArray<JArray<JArray<int8_t>>> unpacked;
+    JArray<JArray<int8_t>> packed;
     Ref<Js5Index> index;
     Ref<Js5ResourceProvider> provider;
     bool discardPacked{};

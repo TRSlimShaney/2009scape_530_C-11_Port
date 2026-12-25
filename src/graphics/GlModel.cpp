@@ -2303,14 +2303,14 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
             for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
                 magnitude = normalMagnitude[bitsY];
                 if (magnitude == 0) {
-                    tempBuffer->gFloat((float)normalX[bitsY] * normalScaleZero);
-                    tempBuffer->gFloat((float)normalY[bitsY] * normalScaleZero);
-                    tempBuffer->gFloat((float)normalZ[bitsY] * normalScaleZero);
+                    tempBuffer->ipFloat((float)normalX[bitsY] * normalScaleZero);
+                    tempBuffer->ipFloat((float)normalY[bitsY] * normalScaleZero);
+                    tempBuffer->ipFloat((float)normalZ[bitsY] * normalScaleZero);
                 } else {
                     adjustedScale = normalScale / (float)magnitude;
-                    tempBuffer->gFloat((float)normalX[bitsY] * adjustedScale);
-                    tempBuffer->gFloat((float)normalY[bitsY] * adjustedScale);
-                    tempBuffer->gFloat((float)normalZ[bitsY] * adjustedScale);
+                    tempBuffer->ipFloat((float)normalX[bitsY] * adjustedScale);
+                    tempBuffer->ipFloat((float)normalY[bitsY] * adjustedScale);
+                    tempBuffer->ipFloat((float)normalZ[bitsY] * adjustedScale);
                 }
                 tempBuffer->offset += stride - 12;
             }
@@ -2326,8 +2326,8 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
             }
         } else {
             for (i = 0; i < uniqueVertexCount; i++) {
-                tempBuffer->gFloat(vertexS[i]);
-                tempBuffer->gFloat(vertexT[i]);
+                tempBuffer->ipFloat(vertexS[i]);
+                tempBuffer->ipFloat(vertexT[i]);
                 tempBuffer->offset += stride - 8;
             }
         }

@@ -91,7 +91,6 @@ int main(int argc, char** argv) {
     std::ifstream golden(argv[2], std::ios::binary);
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
 
-    Buffer::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
 

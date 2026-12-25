@@ -31,10 +31,10 @@ LiquidMaterialRenderer::LiquidMaterialRenderer() {
                     buf->pFloat(1.0f);
                     buf->pFloat(1.0f);
                 } else {
-                    buf->gFloat((float)rowX[col] / 4096.0f);
-                    buf->gFloat((float)rowY[col] / 4096.0f);
-                    buf->gFloat(1.0f);
-                    buf->gFloat(1.0f);
+                    buf->ipFloat((float)rowX[col] / 4096.0f);
+                    buf->ipFloat((float)rowY[col] / 4096.0f);
+                    buf->ipFloat(1.0f);
+                    buf->ipFloat(1.0f);
                 }
             }
         }

@@ -39,11 +39,11 @@ void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY
                 vtxBuf->pFloat((float)heightmap[x + tileX][y + tileY]);
                 vtxBuf->pFloat((float)(y * 128));
             } else {
-                vtxBuf->gFloat((float)x / 8.0f);
-                vtxBuf->gFloat((float)y / 8.0f);
-                vtxBuf->gFloat((float)(x * 128));
-                vtxBuf->gFloat((float)heightmap[x + tileX][y + tileY]);
-                vtxBuf->gFloat((float)(y * 128));
+                vtxBuf->ipFloat((float)x / 8.0f);
+                vtxBuf->ipFloat((float)y / 8.0f);
+                vtxBuf->ipFloat((float)(x * 128));
+                vtxBuf->ipFloat((float)heightmap[x + tileX][y + tileY]);
+                vtxBuf->ipFloat((float)(y * 128));
             }
         }
     }

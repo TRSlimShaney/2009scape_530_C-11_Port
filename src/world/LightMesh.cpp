@@ -93,9 +93,9 @@ void LightMesh::upload() {
             vtxBuf->p1((int)colorG[i]);
             vtxBuf->p1((int)colorB[i]);
             vtxBuf->p1(255);
-            vtxBuf->gFloat((float)vertexX[i]);
-            vtxBuf->gFloat((float)vertexY[i]);
-            vtxBuf->gFloat((float)vertexZ[i]);
+            vtxBuf->ipFloat((float)vertexX[i]);
+            vtxBuf->ipFloat((float)vertexY[i]);
+            vtxBuf->ipFloat((float)vertexZ[i]);
         }
         for (i = 0; i < indexCount; i++) {
             idxBuf->ip4(indices[i]);

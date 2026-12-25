@@ -1,501 +1,293 @@
 #include "core/Buffer.h"
 
-#include "core/Text.h"
-#include "core/Node.h"
-#include "jvm/JavaExternals.h"
+#include <cstring>
 
 namespace rt4 {
 
-JArray<JArray<int8_t>> Buffer::allocatedMin = JArray<JArray<int8_t>>(1000);
-JArray<JArray<int8_t>> Buffer::allocatedMid = JArray<JArray<int8_t>>(250);
-JArray<JArray<int8_t>> Buffer::allocatedMax = JArray<JArray<int8_t>>(50);
-JArray<int> Buffer::CRC32_TABLE;
-JArray<int64_t> Buffer::CRC64_TABLE;
-int Buffer::allocatedMinCount = 0;
-int Buffer::allocatedMidCount = 0;
-int Buffer::allocatedMaxCount = 0;
-jvm::Monitor Buffer::classMonitor;
+namespace {
 
-Buffer::Buffer(int size) {
-    data = allocate(size);
-    offset = 0;
-}
-
-Buffer::Buffer(JArray<int8_t> src) {
-    offset = 0;
-    data = src;
-}
-
-JArray<int8_t> Buffer::allocate(int length) {
-    JSYNCHRONIZED(classMonitor);
-    JArray<int8_t> data;
-    if (length == 100 && allocatedMinCount > 0) {
-        data = allocatedMin[--allocatedMinCount];
-        allocatedMin[allocatedMinCount] = nullptr;
-        return data;
-    } else if (length == 5000 && allocatedMidCount > 0) {
-        data = allocatedMid[--allocatedMidCount];
-        allocatedMid[allocatedMidCount] = nullptr;
-        return data;
-    } else if (length == 30000 && allocatedMaxCount > 0) {
-        data = allocatedMax[--allocatedMaxCount];
-        allocatedMax[allocatedMaxCount] = nullptr;
-        return data;
-    } else {
-        return JArray<int8_t>(length);
+struct Crc32Table {
+    Crc32Table() {
+        for (uint32_t i = 0; i < 256; i++) {
+            uint32_t c = i;
+            for (int bit = 0; bit < 8; bit++) c = (c & 1) != 0 ? (c >> 1) ^ 0xEDB88320u : c >> 1;
+            entries[i] = c;
+        }
     }
+    uint32_t entries[256];
+};
+
+int32_t bitsOf(float value) {
+    int32_t bits;
+    std::memcpy(&bits, &value, sizeof bits);
+    return bits;
 }
 
-int Buffer::crc32(int offset, int size, JArray<int8_t> src) {
-    int crc = -1;
-    for (int i = offset; i < size; i++) {
-        crc = jvm::iushr(crc, 8) ^ CRC32_TABLE[(crc ^ src[i]) & 0xFF];
-    }
-    return ~crc;
+} // namespace
+
+int Buffer::crc32(int from, int to, const JArray<int8_t>& bytes) {
+    static const Crc32Table table;
+    uint32_t crc = 0xFFFFFFFFu;
+    for (int i = from; i < to; i++) crc = (crc >> 8) ^ table.entries[(crc ^ (uint8_t)bytes[i]) & 0xFF];
+    return (int)~crc;
 }
 
-int Buffer::crc32(JArray<int8_t> src, int size) {
-    return crc32(0, size, src);
-}
-
-int Buffer::addcrc(int off) {
-    int checksum = crc32(off, offset, data);
+int Buffer::addcrc(int from) {
+    const int checksum = crc32(from, offset, data);
     p4(checksum);
     return checksum;
 }
 
-void Buffer::tinydec(JArray<int> key, int len) {
-    using jvm::ishl;
-    using jvm::iushr;
-    int start = offset;
+void Buffer::tinydec(const JArray<int>& key, int length) {
+    const int start = offset;
     offset = 5;
-    int blocks = (len - 5) / 8;
-    for (int i = 0; i < blocks; i++) {
-        int sum = (int)0xc6ef3720;
-        int v0 = g4();
-        int v1 = g4();
-        int rounds = 32;
-        while (rounds-- > 0) {
-            v1 -= (key[iushr(sum, 11) & 0x3] + sum) ^ (v0 + (iushr(v0, 5) ^ ishl(v0, 4)));
-            sum -= (int)0x9e3779b9;
-            v0 -= ((iushr(v1, 5) ^ ishl(v1, 4)) + v1) ^ (key[sum & 0x3] + sum);
+    const int blocks = (length - 5) / 8;
+    for (int block = 0; block < blocks; block++) {
+        uint32_t a = (uint32_t)g4(), b = (uint32_t)g4();
+        for (uint32_t sum = 0xC6EF3720u; sum != 0;) {
+            b -= ((uint32_t)key[(sum >> 11) & 3] + sum) ^ (a + ((a >> 5) ^ (a << 4)));
+            sum -= 0x9E3779B9u;
+            a -= (((b >> 5) ^ (b << 4)) + b) ^ ((uint32_t)key[sum & 3] + sum);
         }
         offset -= 8;
-        p4(v0);
-        p4(v1);
+        p4((int)a);
+        p4((int)b);
     }
     offset = start;
 }
 
-void Buffer::rsaenc(Ref<jext::java_math_BigInteger> exp, Ref<jext::java_math_BigInteger> mod) {
-    int len = offset;
+void Buffer::rsaenc(const Ref<jext::java_math_BigInteger>& exponent, const Ref<jext::java_math_BigInteger>& modulus) {
+    const int length = offset;
     offset = 0;
-    JArray<int8_t> plaintextBytes = JArray<int8_t>(len);
-    gdata(len, plaintextBytes);
-    Ref<jext::java_math_BigInteger> plaintext = jnew<jext::java_math_BigInteger>(plaintextBytes);
-    Ref<jext::java_math_BigInteger> ciphertext = plaintext->modPow(exp, mod);
-    JArray<int8_t> ciphertextBytes = ciphertext->toByteArray();
+    JArray<int8_t> plain(length);
+    gdata(length, plain);
+    const JArray<int8_t> encrypted = jnew<jext::java_math_BigInteger>(plain)->modPow(exponent, modulus)->toByteArray();
     offset = 0;
-    p1(ciphertextBytes.length());
-    pdata(ciphertextBytes, ciphertextBytes.length());
+    p1(encrypted.length());
+    pdata(encrypted, encrypted.length());
 }
 
-int Buffer::g1() {
-    return data[offset++] & 0xFF;
-}
-
-int Buffer::g1add() {
-    return (data[offset++] - 128) & 0xFF;
-}
-
-int Buffer::g1neg() {
-    return -data[offset++] & 0xFF;
-}
-
-int8_t Buffer::g1b() {
-    return data[offset++];
-}
-
-int Buffer::g1sub() {
-    return (128 - data[offset++]) & 0xFF;
-}
-
-int8_t Buffer::g1badd() {
-    return jvm::i2b(data[offset++] - 128);
-}
-
-int8_t Buffer::g1bneg() {
-    return jvm::i2b(-data[offset++]);
-}
-
-int8_t Buffer::g1bsub() {
-    return jvm::i2b(128 - data[offset++]);
-}
+int Buffer::g1() { return data[offset++] & 0xFF; }
+int Buffer::g1add() { return (data[offset++] - 128) & 0xFF; }
+int Buffer::g1neg() { return -data[offset++] & 0xFF; }
+int Buffer::g1sub() { return (128 - data[offset++]) & 0xFF; }
+int8_t Buffer::g1b() { return data[offset++]; }
+int8_t Buffer::g1badd() { return (int8_t)g1add(); }
+int8_t Buffer::g1bneg() { return (int8_t)g1neg(); }
+int8_t Buffer::g1bsub() { return (int8_t)g1sub(); }
 
 int Buffer::g2() {
     offset += 2;
-    return ((data[offset - 2] & 0xFF) << 8) + (data[offset - 1] & 0xFF);
+    return at(offset - 2) << 8 | at(offset - 1);
 }
 
 int Buffer::g2add() {
     offset += 2;
-    return ((data[offset - 2] & 0xFF) << 8) + ((data[offset - 1] - 128) & 0xFF);
-}
-
-int Buffer::g2b() {
-    offset += 2;
-    int value = ((data[offset - 2] & 0xFF) << 8) + (data[offset - 1] & 0xFF);
-    if (value > 32767) {
-        value -= 0x10000;
-    }
-    return value;
-}
-
-int Buffer::g2badd() {
-    offset += 2;
-    int value = ((data[offset - 2] & 0xFF) << 8) + ((data[offset - 1] - 128) & 0xFF);
-    if (value > 32767) {
-        value -= 0x10000;
-    }
-    return value;
+    return at(offset - 2) << 8 | ((data[offset - 1] - 128) & 0xFF);
 }
 
 int Buffer::ig2() {
     offset += 2;
-    return ((data[offset - 1] & 0xFF) << 8) + (data[offset - 2] & 0xFF);
-}
-
-int Buffer::ig2b() {
-    offset += 2;
-    int value = (data[offset - 2] & 0xFF) + ((data[offset - 1] & 0xFF) << 8);
-    if (value > 32767) {
-        value -= 0x10000;
-    }
-    return value;
+    return at(offset - 1) << 8 | at(offset - 2);
 }
 
 int Buffer::ig2add() {
     offset += 2;
-    return ((data[offset - 1] & 0xFF) << 8) + ((data[offset - 2] - 128) & 0xFF);
+    return at(offset - 1) << 8 | ((data[offset - 2] - 128) & 0xFF);
 }
 
-int Buffer::ig2badd() {
-    offset += 2;
-    int value = ((data[offset - 1] & 0xFF) << 8) + ((data[offset - 2] - 128) & 0xFF);
-    if (value > 32767) {
-        value -= 0x10000;
-    }
-    return value;
-}
+int Buffer::g2b() { return (int16_t)g2(); }
+int Buffer::g2badd() { return (int16_t)g2add(); }
+int Buffer::ig2b() { return (int16_t)ig2(); }
+int Buffer::ig2badd() { return (int16_t)ig2add(); }
 
 int Buffer::g3() {
     offset += 3;
-    return ((data[offset - 3] & 0xFF) << 16) + ((jvm::ishl(data[offset - 2], 8) & 0xFF00) + (data[offset - 1] & 0xFF));
+    return at(offset - 3) << 16 | at(offset - 2) << 8 | at(offset - 1);
 }
 
 int Buffer::ig3() {
     offset += 3;
-    return jvm::ishl(((data[offset - 1] & 0xFF) << 16) + (data[offset - 2] & 0xFF), 8) + (data[offset - 3] & 0xFF);
+    // (sic) the highest byte lands eight bits too far up in the original client as well
+    return (int)((uint32_t)at(offset - 1) << 24 | at(offset - 2) << 8 | at(offset - 3));
 }
 
 int Buffer::g4() {
     offset += 4;
-    return jvm::ishl(data[offset - 4] & 0xFF, 24) + ((data[offset - 3] & 0xFF) << 16) + ((data[offset - 2] & 0xFF) << 8) + (data[offset - 1] & 0xFF);
+    return (int)((uint32_t)at(offset - 4) << 24 | at(offset - 3) << 16 | at(offset - 2) << 8 | at(offset - 1));
 }
 
 int Buffer::ig4() {
     offset += 4;
-    return jvm::ishl(data[offset - 1] & 0xFF, 24) + ((data[offset - 2] & 0xFF) << 16) + ((data[offset - 3] & 0xFF) << 8) + (data[offset - 4] & 0xFF);
+    return (int)((uint32_t)at(offset - 1) << 24 | at(offset - 2) << 16 | at(offset - 3) << 8 | at(offset - 4));
 }
 
 int Buffer::mg4() {
     offset += 4;
-    return jvm::ishl(data[offset - 3] & 0xFF, 24) + ((data[offset - 4] & 0xFF) << 16) + ((data[offset - 1] & 0xFF) << 8) + (data[offset - 2] & 0xFF);
+    return (int)((uint32_t)at(offset - 3) << 24 | at(offset - 4) << 16 | at(offset - 1) << 8 | at(offset - 2));
 }
 
 int Buffer::img4() {
     offset += 4;
-    return jvm::ishl(data[offset - 2] & 0xFF, 24) + ((data[offset - 1] & 0xFF) << 16) + ((data[offset - 4] & 0xFF) << 8) + (data[offset - 3] & 0xFF);
-}
-
-void Buffer::gFloat(float value) {
-    // (sic) writes, despite the name
-    int valueInt = jvm::floatToRawIntBits(value);
-    data[offset++] = jvm::i2b(valueInt);
-    data[offset++] = jvm::i2b(valueInt >> 8);
-    data[offset++] = jvm::i2b(valueInt >> 16);
-    data[offset++] = jvm::i2b(valueInt >> 24);
+    return (int)((uint32_t)at(offset - 2) << 24 | at(offset - 1) << 16 | at(offset - 4) << 8 | at(offset - 3));
 }
 
 int64_t Buffer::g8() {
-    int64_t low = (int64_t)g4() & 0xFFFFFFFFLL;
-    int64_t high = (int64_t)g4() & 0xFFFFFFFFLL;
-    return high + jvm::lshl(low, 32);
+    const uint64_t high = (uint32_t)g4();
+    return (int64_t)(high << 32 | (uint32_t)g4());
 }
 
-int Buffer::gsmart() {
-    int value = data[offset] & 0xFF;
-    return value < 128 ? g1() - 64 : g2() - 0xc000;
-}
-
-int Buffer::gsmarts() {
-    int value = data[offset] & 0xFF;
-    return value >= 128 ? g2() - 0x8000 : g1();
-}
+int Buffer::gsmart() { return at(offset) < 128 ? g1() - 64 : g2() - 0xC000; }
+int Buffer::gsmarts() { return at(offset) < 128 ? g1() : g2() - 0x8000; }
 
 int Buffer::gVarSmart() {
-    int value = gsmarts();
-    int value2 = 0;
-    while (value == 32767) {
-        value = gsmarts();
-        value2 += 32767;
-    }
-    return value2 + value;
+    int total = 0;
+    int part;
+    while ((part = gsmarts()) == 32767) total += part;
+    return total + part;
 }
 
 int Buffer::gVarInt() {
-    int8_t b = data[offset++];
-    int value = 0;
-    while (b < 0) {
-        value = jvm::ishl((b & 0x7F) | value, 7);
-        b = data[offset++];
-    }
-    return b | value;
+    uint32_t value = 0;
+    int next;
+    while ((next = g1()) >= 128) value = (value | (next & 0x7F)) << 7;
+    return (int)(value | next);
 }
 
-int64_t Buffer::gVarLong(int len) {
-    int bytes = len - 1;
-    if (bytes < 0 || bytes > 7) {
-        throw jvm::IllegalArgumentException();
-    }
-    int64_t value = 0LL;
-    for (int shift = bytes * 8; shift >= 0; shift -= 8) {
-        value |= jvm::lshl((int64_t)data[offset++] & 0xFFLL, shift);
-    }
-    return value;
+int64_t Buffer::gVarLong(int bytes) {
+    if (bytes < 1 || bytes > 8) throw jvm::IllegalArgumentException();
+    uint64_t value = 0;
+    for (int i = 0; i < bytes; i++) value = value << 8 | (uint64_t)g1();
+    return (int64_t)value;
 }
 
-void Buffer::gdata(int len, JArray<int8_t> dest) {
-    for (int i = 0; i < len; i++) {
-        dest[i] = data[offset++];
-    }
+void Buffer::gdata(int length, const JArray<int8_t>& dest) {
+    for (int i = 0; i < length; i++) dest[i] = data[offset++];
 }
 
-void Buffer::igdata(int offset, JArray<int8_t> dest) {
-    for (int i = offset - 1; i >= 0; i--) {
-        dest[i] = data[this->offset++];
-    }
+void Buffer::igdata(int length, const JArray<int8_t>& dest) {
+    for (int i = length - 1; i >= 0; i--) dest[i] = data[offset++];
 }
 
 Text Buffer::gjstr() {
-    int start = offset;
+    const int start = offset;
     while (data[offset++] != 0) {
     }
     return Text::fromBytes(data, start, offset - start - 1);
 }
 
 Text Buffer::gjstr2() {
-    int8_t version = data[offset++];
-    if (version != 0) {
-        throw jvm::IllegalStateException("Bad version number in gjstr2");
-    }
-    int off = offset;
-    while (data[offset++] != 0) {
-    }
-    return Text::fromBytes(data, off, offset - off - 1);
+    if (g1() != 0) throw jvm::IllegalStateException("Bad version number in gjstr2");
+    return gjstr();
 }
 
 Text Buffer::fastgjstr() {
-    if (data[offset] == 0) {
-        offset++;
-        return nullptr;
-    } else {
-        return gjstr();
-    }
+    if (data[offset] != 0) return gjstr();
+    offset++;
+    return nullptr;
 }
 
-int Buffer::gjstrlen(Text str) {
-    return str.length() + 1;
-}
-
-void Buffer::p1(int value) {
-    data[offset++] = jvm::i2b(value);
-}
-
-void Buffer::p1add(int value) {
-    data[offset++] = jvm::i2b(value + 128);
-}
-
-void Buffer::p1sub(int value) {
-    data[offset++] = jvm::i2b(128 - value);
-}
-
-void Buffer::psize1(int length) {
-    data[offset - length - 1] = jvm::i2b(length);
-}
+void Buffer::p1(int value) { data[offset++] = (int8_t)value; }
+void Buffer::p1add(int value) { p1(value + 128); }
+void Buffer::p1sub(int value) { p1(128 - value); }
 
 void Buffer::p2(int value) {
-    data[offset++] = jvm::i2b(value >> 8);
-    data[offset++] = jvm::i2b(value);
+    p1(value >> 8);
+    p1(value);
 }
 
 void Buffer::p2add(int value) {
-    data[offset++] = jvm::i2b(value >> 8);
-    data[offset++] = jvm::i2b(value + 128);
+    p1(value >> 8);
+    p1(value + 128);
 }
 
 void Buffer::ip2(int value) {
-    data[offset++] = jvm::i2b(value);
-    data[offset++] = jvm::i2b(value >> 8);
+    p1(value);
+    p1(value >> 8);
 }
 
 void Buffer::ip2add(int value) {
-    data[offset++] = jvm::i2b(value + 128);
-    data[offset++] = jvm::i2b(value >> 8);
+    p1(value + 128);
+    p1(value >> 8);
 }
 
 void Buffer::p3(int value) {
-    data[offset++] = jvm::i2b(value >> 16);
-    data[offset++] = jvm::i2b(value >> 8);
-    data[offset++] = jvm::i2b(value);
+    p1(value >> 16);
+    p2(value);
 }
 
 void Buffer::p4(int value) {
-    data[offset++] = jvm::i2b(value >> 24);
-    data[offset++] = jvm::i2b(value >> 16);
-    data[offset++] = jvm::i2b(value >> 8);
-    data[offset++] = jvm::i2b(value);
+    p2(value >> 16);
+    p2(value);
 }
 
 void Buffer::ip4(int value) {
-    // Not in Java: all four bytes at once when they fit. The HD renderer writes its vertices with this.
-    if (offset >= 0 && offset <= data.length() - 4) {
-        int8_t* p = data.data() + offset;
-        p[0] = jvm::i2b(value);
-        p[1] = jvm::i2b(value >> 8);
-        p[2] = jvm::i2b(value >> 16);
-        p[3] = jvm::i2b(value >> 24);
-        offset += 4;
+    // All four bytes at once when they fit: the HD renderer writes its vertices with this.
+    if (offset < 0 || offset > data.length() - 4) {
+        ip2(value);
+        ip2(value >> 16);
         return;
     }
-    data[offset++] = jvm::i2b(value);
-    data[offset++] = jvm::i2b(value >> 8);
-    data[offset++] = jvm::i2b(value >> 16);
-    data[offset++] = jvm::i2b(value >> 24);
+    int8_t* p = data.data() + offset;
+    p[0] = (int8_t)value;
+    p[1] = (int8_t)(value >> 8);
+    p[2] = (int8_t)(value >> 16);
+    p[3] = (int8_t)(value >> 24);
+    offset += 4;
 }
 
 void Buffer::mp4(int value) {
-    data[offset++] = jvm::i2b(value >> 16);
-    data[offset++] = jvm::i2b(value >> 24);
-    data[offset++] = jvm::i2b(value);
-    data[offset++] = jvm::i2b(value >> 8);
+    ip2(value >> 16);
+    ip2(value);
 }
 
 void Buffer::imp4(int value) {
-    data[offset++] = jvm::i2b(value >> 8);
-    data[offset++] = jvm::i2b(value);
-    data[offset++] = jvm::i2b(value >> 24);
-    data[offset++] = jvm::i2b(value >> 16);
-}
-
-void Buffer::psize4(int len) {
-    data[offset - len - 4] = jvm::i2b(len >> 24);
-    data[offset - len - 3] = jvm::i2b(len >> 16);
-    data[offset - len - 2] = jvm::i2b(len >> 8);
-    data[offset - len - 1] = jvm::i2b(len);
-}
-
-void Buffer::pFloat(float value) {
-    int floatInt = jvm::floatToRawIntBits(value);
-    data[offset++] = jvm::i2b(floatInt >> 24);
-    data[offset++] = jvm::i2b(floatInt >> 16);
-    data[offset++] = jvm::i2b(floatInt >> 8);
-    data[offset++] = jvm::i2b(floatInt);
+    p2(value);
+    p2(value >> 16);
 }
 
 void Buffer::p8(int64_t value) {
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 56));
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 48));
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 40));
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 32));
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 24));
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 16));
-    data[offset++] = jvm::i2b(jvm::l2i(value >> 8));
-    data[offset++] = jvm::i2b(jvm::l2i(value));
+    p4((int)(value >> 32));
+    p4((int)value);
+}
+
+void Buffer::pFloat(float value) { p4(bitsOf(value)); }
+void Buffer::ipFloat(float value) { ip4(bitsOf(value)); }
+
+void Buffer::psmarts(int value) {
+    if (value >= 0 && value < 128) p1(value);
+    else if (value >= 0 && value < 0x8000) p2(value + 0x8000);
+    else throw jvm::IllegalArgumentException("psmarts out of range: " + std::to_string(value));
 }
 
 void Buffer::pVarInt(int value) {
-    if ((value & (int)0xffffff80) != 0) {
-        if ((value & (int)0xffffc000) != 0) {
-            if ((value & (int)0xFFE00000) != 0) {
-                if ((value & (int)0xF0000000) != 0) {
-                    p1(jvm::iushr(value, 28) | 0x80);
-                }
-                p1(jvm::iushr(value, 21) | 0x80);
-            }
-            p1(jvm::iushr(value, 14) | 0x80);
-        }
-        p1(jvm::iushr(value, 7) | 0x80);
+    for (int shift = 28; shift > 0; shift -= 7) {
+        if ((uint32_t)value >> shift != 0) p1((int)((uint32_t)value >> shift) | 0x80);
     }
     p1(value & 0x7F);
 }
 
-void Buffer::pVarLong(int size, int64_t value) {
-    int bytes = size - 1;
-    if (bytes < 0 || bytes > 7) {
-        throw jvm::IllegalArgumentException();
-    }
-    for (int shift = bytes * 8; shift >= 0; shift -= 8) {
-        data[offset++] = jvm::i2b(jvm::l2i(jvm::lshr(value, shift)));
-    }
+void Buffer::pVarLong(int bytes, int64_t value) {
+    if (bytes < 1 || bytes > 8) throw jvm::IllegalArgumentException();
+    for (int i = bytes - 1; i >= 0; i--) p1((int)(value >> (i * 8)));
 }
 
-void Buffer::pjstr(Text value) {
-    for (char c : value.bytes()) data[offset++] = (int8_t)c;
-    data[offset++] = 0;
+void Buffer::pdata(const JArray<int8_t>& src, int length) {
+    for (int i = 0; i < length; i++) data[offset++] = src[i];
 }
 
-void Buffer::pdata(JArray<int8_t> src, int len) {
-    for (int i = 0; i < len; i++) {
-        data[offset++] = src[i];
-    }
+void Buffer::pjstr(const Text& value) {
+    for (char c : value.bytes()) p1(c);
+    p1(0);
 }
 
-void Buffer::psmarts(int value) {
-    if (value >= 0 && value < 128) {
-        p1(value);
-    } else if (value >= 0 && value < 0x8000) {
-        p2(value + 0x8000);
-    } else {
-        throw jvm::IllegalArgumentException("psmarts out of range: " + jvm::toString(value));
-    }
-}
+void Buffer::psize1(int length) { data[offset - length - 1] = (int8_t)length; }
 
-void Buffer::clinit() {
-    CRC32_TABLE = JArray<int>(256);
-    CRC64_TABLE = JArray<int64_t>(256);
-    for (int i = 0; i < 256; i++) {
-        int temp = i;
-        for (int j = 0; j < 8; j++) {
-            if ((temp & 0x1) == 1) {
-                temp = jvm::iushr(temp, 1) ^ (int)0xEDB88320;
-            } else {
-                temp = jvm::iushr(temp, 1);
-            }
-        }
-        CRC32_TABLE[i] = temp;
-    }
-    for (int i = 0; i < 256; i++) {
-        int64_t temp = i;
-        for (int j = 0; j < 8; j++) {
-            if ((temp & 0x1LL) == 1LL) {
-                temp = jvm::lushr(temp, 1) ^ (int64_t)0xC96C5795D7870F42ULL;
-            } else {
-                temp = jvm::lushr(temp, 1);
-            }
-        }
-        CRC64_TABLE[i] = temp;
-    }
+void Buffer::psize4(int length) {
+    const int end = offset;
+    offset = end - length - 4;
+    p4(length);
+    offset = end;
 }
 
 } // namespace rt4

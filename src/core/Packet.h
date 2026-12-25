@@ -1,30 +1,32 @@
+// A buffer that can also be read bit by bit, with packet numbers disguised by a cipher.
 #ifndef RT4_PACKET_H
 #define RT4_PACKET_H
 
-#include "jvm/jvm.h"
+#include <memory>
+
 #include "core/Buffer.h"
+#include "core/IsaacRandom.h"
 
 namespace rt4 {
 
-class IsaacRandom;
-
 class Packet : public Buffer {
 public:
-    static JArray<int> BIT_MASKS;
-    Ref<IsaacRandom> isaac;
-    int bitOffset{};
+    explicit Packet(int size) : Buffer(size) {}
 
-    explicit Packet(int size);
-    virtual ~Packet();
-
-    void accessBits();
-    void gBytesIsaac(JArray<int8_t> dest, int len);
-    int gBits(int numBits);
-    void setKey(JArray<int> key);
-    int availableBits(int byteLength);
-    void p1isaac(int value);
+    void setKey(const JArray<int>& key) { cipher_.reset(new IsaacRandom(key)); }
     int g1isaac();
-    void accessBytes();
+    void p1isaac(int value);
+    void gBytesIsaac(const JArray<int8_t>& dest, int length);
+
+    // Reading bits: between accessBits() and accessBytes(), which goes on with the next whole byte.
+    void accessBits() { bitOffset_ = offset * 8; }
+    int gBits(int count);
+    int availableBits(int byteLength) const { return byteLength * 8 - bitOffset_; }
+    void accessBytes() { offset = (bitOffset_ + 7) / 8; }
+
+private:
+    std::unique_ptr<IsaacRandom> cipher_;
+    int bitOffset_ = 0;
 };
 
 } // namespace rt4

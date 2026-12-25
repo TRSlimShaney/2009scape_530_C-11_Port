@@ -118,7 +118,7 @@ static void buffers() {
     p("w3 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
     w->offset = 0;
     const float fv[] = {0.0f, -0.0f, 1.5f, -2.25f, jvm::intBitsToFloat(0x7fc00000), std::numeric_limits<float>::infinity(), 3.4028235E38f, 1.0E-40f};
-    for (float f : fv) { w->pFloat(f); w->gFloat(f); }
+    for (float f : fv) { w->pFloat(f); w->ipFloat(f); }
     p("w4 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
     w->offset = 0;
     const int sm[] = {0, 1, 127, 128, 255, 32767};
@@ -171,13 +171,13 @@ static void isaac() {
     GlobalConfig::USE_ISAAC = true;
     const int seeds[3][4] = {{0, 0, 0, 0}, {1, 2, 3, 4}, {-1, 0x7fffffff, INT32_MIN, 123456789}};
     for (int k = 0; k < 3; k++) {
-        Ref<IsaacRandom> r = jnew<IsaacRandom>(JArray<int>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]});
+        IsaacRandom r(JArray<int>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]});
         std::string s = "isaac";
-        for (int i = 0; i < 600; i++) s += " " + S(r->getNextKey());
+        for (int i = 0; i < 600; i++) s += " " + S(r.getNextKey());
         p(s);
     }
     GlobalConfig::USE_ISAAC = false;
-    p("isaac off " + S(jnew<IsaacRandom>(JArray<int>{1, 2, 3, 4})->getNextKey()));
+    p("isaac off " + S(IsaacRandom(JArray<int>{1, 2, 3, 4}).getNextKey()));
 }
 
 static const char* STRS[] = {"", "a", "Hello World", "  padded  ", "UPPER lower 123", "hello. world! is this? ok",
@@ -397,7 +397,6 @@ int main(int argc, char** argv) {
     }
 
     // The Phase 1 classes' static initializers (the rest of clinitAll is not ported yet).
-    Buffer::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
 

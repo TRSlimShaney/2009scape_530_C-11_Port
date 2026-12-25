@@ -1,66 +1,26 @@
 #include "core/Packet.h"
 
-#include "core/Buffer.h"
-#include "core/IsaacRandom.h"
-#include "jvm/JavaExternals.h"
-
 namespace rt4 {
 
-JArray<int> Packet::BIT_MASKS = JArray<int>{0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535, 131071, 262143, 524287,
-    1048575, 2097151, 4194303, 8388607, 16777215, 33554431, 67108863, 134217727, 268435455, 536870911, 1073741823,
-    2147483647, -1};
+int Packet::g1isaac() { return (g1() - cipher_->getNextKey()) & 0xFF; }
 
-Packet::Packet(int size) : Buffer(size) {
+void Packet::p1isaac(int value) { p1(value + cipher_->getNextKey()); }
+
+void Packet::gBytesIsaac(const JArray<int8_t>& dest, int length) {
+    for (int i = 0; i < length; i++) dest[i] = (int8_t)g1isaac();
 }
 
-Packet::~Packet() = default;
-
-void Packet::accessBits() {
-    bitOffset = offset * 8;
-}
-
-void Packet::gBytesIsaac(JArray<int8_t> dest, int len) {
-    for (int i = 0; i < len; i++) {
-        dest[i] = (int8_t)(data[offset++] - isaac->getNextKey());
+int Packet::gBits(int count) {
+    uint32_t value = 0;
+    while (count > 0) {
+        const int left = 8 - (bitOffset_ & 7);  // in this byte
+        const int taken = count < left ? count : left;
+        const uint32_t byte = (uint8_t)data[bitOffset_ >> 3];
+        value = value << taken | ((byte >> (left - taken)) & ((1u << taken) - 1));
+        bitOffset_ += taken;
+        count -= taken;
     }
-}
-
-int Packet::gBits(int numBits) {
-    int byteIndex = bitOffset >> 3;
-    int bitsRemaining = 8 - (bitOffset & 0x7);
-    int value = 0;
-    bitOffset += numBits;
-    while (bitsRemaining < numBits) {
-        value += jvm::ishl((BIT_MASKS[bitsRemaining] & data[byteIndex++]), (numBits - bitsRemaining));
-        numBits -= bitsRemaining;
-        bitsRemaining = 8;
-    }
-    if (bitsRemaining == numBits) {
-        value += data[byteIndex] & Packet::BIT_MASKS[bitsRemaining];
-    } else {
-        value += (jvm::ishr(data[byteIndex], (bitsRemaining - numBits))) & Packet::BIT_MASKS[numBits];
-    }
-    return value;
-}
-
-void Packet::setKey(JArray<int> key) {
-    isaac = jnew<IsaacRandom>(key);
-}
-
-int Packet::availableBits(int byteLength) {
-    return byteLength * 8 - bitOffset;
-}
-
-void Packet::p1isaac(int value) {
-    data[offset++] = (int8_t)(value + isaac->getNextKey());
-}
-
-int Packet::g1isaac() {
-    return (data[offset++] - isaac->getNextKey()) & 0xFF;
-}
-
-void Packet::accessBytes() {
-    offset = (bitOffset + 7) / 8;
+    return (int)value;
 }
 
 } // namespace rt4

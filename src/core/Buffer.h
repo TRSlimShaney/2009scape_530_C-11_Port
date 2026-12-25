@@ -1,40 +1,32 @@
+// Bytes with a position: files of the cache and packets are read from one and written to one.
+//
+// The names are the original client's. g gets and p puts; the number is the size in bytes; then
+//   i  in front: the lowest byte first (little endian)      m  in front: bytes in the order 2 1 4 3
+//   b  at the end: signed                                  add, neg, sub: disguised as x + 128, -x, 128 - x
+// A smart takes one byte or two, depending on the value. jstr is text that ends with a zero byte.
 #ifndef RT4_BUFFER_H
 #define RT4_BUFFER_H
 
-#include "core/Text.h"
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 #include "core/Node.h"
+#include "core/Text.h"
+#include "jvm/JavaExternals.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Buffer : public Node {
 public:
-    static JArray<JArray<int8_t>> allocatedMin;
-    static JArray<JArray<int8_t>> allocatedMid;
-    static JArray<JArray<int8_t>> allocatedMax;
-    static JArray<int> CRC32_TABLE;
-    static JArray<int64_t> CRC64_TABLE;
-    static int allocatedMinCount;
-    static int allocatedMidCount;
-    static int allocatedMaxCount;
+    explicit Buffer(int size) : data(size) {}
+    explicit Buffer(const JArray<int8_t>& bytes) : data(bytes) {}
+
     JArray<int8_t> data;
-    int offset{};
+    int offset = 0;
 
-    explicit Buffer(int size);
-    explicit Buffer(JArray<int8_t> src);
-
-    static JArray<int8_t> allocate(int length);  // (II)[B; synchronized
-    static int crc32(int offset, int size, JArray<int8_t> src);
-    static int crc32(JArray<int8_t> src, int size);
-    int addcrc(int off);
-    void tinydec(JArray<int> key, int len);
-    void rsaenc(Ref<jext::java_math_BigInteger> exp, Ref<jext::java_math_BigInteger> mod);
     int g1();
     int g1add();
     int g1neg();
-    int8_t g1b();
     int g1sub();
+    int8_t g1b();
     int8_t g1badd();
     int8_t g1bneg();
     int8_t g1bsub();
@@ -43,8 +35,8 @@ public:
     int g2b();
     int g2badd();
     int ig2();
-    int ig2b();
     int ig2add();
+    int ig2b();
     int ig2badd();
     int g3();
     int ig3();
@@ -52,23 +44,21 @@ public:
     int ig4();
     int mg4();
     int img4();
-    void gFloat(float value);
     int64_t g8();
-    int gsmart();
-    int gsmarts();
-    int gVarSmart();
-    int gVarInt();
-    int64_t gVarLong(int len);
-    void gdata(int len, JArray<int8_t> dest);
-    void igdata(int offset, JArray<int8_t> dest);
+    int gsmart();                 // -64 to 16383
+    int gsmarts();                // 0 to 32767
+    int gVarSmart();              // any size: smarts of 32767 mean there is more
+    int gVarInt();                // seven bits a byte
+    int64_t gVarLong(int bytes);  // 1 to 8 bytes
+    void gdata(int length, const JArray<int8_t>& dest);
+    void igdata(int length, const JArray<int8_t>& dest);  // last byte first
     Text gjstr();
-    Text gjstr2();
-    Text fastgjstr();
-    static int gjstrlen(Text str);
+    Text gjstr2();     // with a version byte in front, which must be zero
+    Text fastgjstr();  // a missing Text when it is empty
+
     void p1(int value);
     void p1add(int value);
     void p1sub(int value);
-    void psize1(int length);
     void p2(int value);
     void p2add(int value);
     void ip2(int value);
@@ -78,17 +68,27 @@ public:
     void ip4(int value);
     void mp4(int value);
     void imp4(int value);
-    void psize4(int len);
-    void pFloat(float value);
     void p8(int64_t value);
-    void pVarInt(int value);
-    void pVarLong(int size, int64_t value);
-    void pjstr(Text value);
-    void pdata(JArray<int8_t> src, int len);
+    void pFloat(float value);
+    void ipFloat(float value);
     void psmarts(int value);
+    void pVarInt(int value);
+    void pVarLong(int bytes, int64_t value);
+    void pdata(const JArray<int8_t>& src, int length);
+    void pjstr(const Text& value);
+    void psize1(int length);  // the size of the last length bytes, into the byte kept free in front of them
+    void psize4(int length);
 
-    static void clinit();
-    static jvm::Monitor classMonitor;  // static synchronized methods
+    int addcrc(int from);                             // puts the checksum of everything after from, and returns it
+    void tinydec(const JArray<int>& key, int length);  // undoes the XTEA encryption of map files
+    void rsaenc(const Ref<jext::java_math_BigInteger>& exponent, const Ref<jext::java_math_BigInteger>& modulus);
+
+    static int crc32(const JArray<int8_t>& bytes, int size) { return crc32(0, size, bytes); }
+    static int crc32(int from, int to, const JArray<int8_t>& bytes);
+    static int gjstrlen(const Text& text) { return text.length() + 1; }
+
+private:
+    int at(int index) const { return data[index] & 0xFF; }
 };
 
 } // namespace rt4

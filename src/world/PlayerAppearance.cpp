@@ -248,22 +248,33 @@ Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int 
     return model;
 }
 
+namespace {
+
+class Crc64 {
+public:
+    void add(int byte) {
+        value_ ^= (uint64_t)byte & 0xFF;
+        for (int bit = 0; bit < 8; bit++) value_ = (value_ & 1) != 0 ? (value_ >> 1) ^ 0xC96C5795D7870F42ull : value_ >> 1;
+    }
+    int64_t value() const { return (int64_t)value_; }
+
+private:
+    uint64_t value_ = ~(uint64_t)0;
+};
+
+} // namespace
+
 void PlayerAppearance::updateChecksum() {
-    int64_t previousChecksum = checksum;
-    checksum = INT64_C(-1);
-    JArray<int64_t> CRC64_TABLE = Buffer::CRC64_TABLE;
-    checksum = CRC64_TABLE[(int)(((int64_t)(basId >> 8) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
-    checksum = CRC64_TABLE[(int)((checksum ^ (int64_t)basId) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
+    const int64_t previousChecksum = checksum;
+    Crc64 crc;
+    crc.add(basId >> 8);
+    crc.add(basId);
     for (int body = 0; body < 12; body++) {
-        checksum = (jvm::lushr(checksum, 8)) ^ CRC64_TABLE[(int)((checksum ^ (int64_t)(identikit[body] >> 24)) & INT64_C(255))];
-        checksum = (jvm::lushr(checksum, 8)) ^ CRC64_TABLE[(int)((checksum ^ (int64_t)(identikit[body] >> 16)) & INT64_C(255))];
-        checksum = CRC64_TABLE[(int)(((int64_t)(identikit[body] >> 8) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
-        checksum = (jvm::lushr(checksum, 8)) ^ CRC64_TABLE[(int)((checksum ^ (int64_t)identikit[body]) & INT64_C(255))];
+        for (int shift = 24; shift >= 0; shift -= 8) crc.add(identikit[body] >> shift);
     }
-    for (int color = 0; color < 5; color++) {
-        checksum = CRC64_TABLE[(int)(((int64_t)colors[color] ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
-    }
-    checksum = CRC64_TABLE[(int)(((int64_t)(gender ? 1 : 0) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
+    for (int color = 0; color < 5; color++) crc.add(colors[color]);
+    crc.add(gender ? 1 : 0);
+    checksum = crc.value();
     if (previousChecksum != INT64_C(0) && checksum != previousChecksum) {
         bodyModels.remove(previousChecksum);
     }

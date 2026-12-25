@@ -43,7 +43,6 @@ namespace rt4 {
 
 void clinitAll() {
     BasType::clinit();
-    Buffer::clinit();
     Bzip2Decompressor::clinit();
     Cheat::clinit();
     ColorImageCache::clinit();

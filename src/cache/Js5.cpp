@@ -3,8 +3,8 @@
 #include "cache/Js5Compression.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
-#include "core/ByteArray.h"
 #include "core/IntHashTable.h"
 #include "core/Text.h"
 #include "jvm/JavaExternals.h"
@@ -107,8 +107,8 @@ bool Js5::isIndexReady() {
         if (index == nullptr) {
             return false;
         }
-        unpacked = JArray<JArray<Ref<jvm::JObject>>>(index->capacity);
-        packed = JArray<Ref<jvm::JObject>>(index->capacity);
+        unpacked = JArray<JArray<JArray<int8_t>>>(index->capacity);
+        packed = JArray<JArray<int8_t>>(index->capacity);
     }
     return true;
 }
@@ -165,7 +165,7 @@ JArray<int8_t> Js5::fetchFile(int group, JArray<int> key, int file) {
             }
         }
     }
-    JArray<int8_t> bytes = ByteArray::unwrap(unpacked[group][file], false);
+    JArray<int8_t> bytes = unpacked[group][file];
     if (discardUnpacked_) {
         unpacked[group][file] = nullptr;
         if (index->groupCapacities[group] == 1) {
@@ -229,10 +229,10 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
         JArray<int> fileIds = index->fileIds[group];
         int groupSize = index->groupSizes[group];
         if (this->unpacked[group] == nullptr) {
-            this->unpacked[group] = JArray<Ref<jvm::JObject>>(index->groupCapacities[group]);
+            this->unpacked[group] = JArray<JArray<int8_t>>(index->groupCapacities[group]);
         }
         bool valid = true;
-        JArray<Ref<jvm::JObject>> unpacked = this->unpacked[group];
+        JArray<JArray<int8_t>> unpacked = this->unpacked[group];
         for (int i = 0; i < groupSize; i++) {
             int fileId;
             if (fileIds == nullptr) {
@@ -250,9 +250,9 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
         }
         JArray<int8_t> compressed;
         if (key == nullptr || (key[0] == 0 && key[1] == 0 && key[2] == 0 && key[3] == 0)) {
-            compressed = ByteArray::unwrap(packed[group], false);
+            compressed = packed[group];
         } else {
-            compressed = ByteArray::unwrap(packed[group], true);
+            compressed = copyOf(packed[group]);
             Ref<Buffer> buffer = jnew<Buffer>(compressed);
             buffer->tinydec(key, buffer->data.length());
         }
@@ -310,11 +310,7 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
                 } else {
                     off = fileIds[j];
                 }
-                if (discardUnpacked_) {
-                    unpacked[off] = extracted[j].toObject();
-                } else {
-                    unpacked[off] = ByteArray::wrap(extracted[j]);
-                }
+                unpacked[off] = extracted[j];
             }
         } else {
             if (fileIds == nullptr) {
@@ -322,11 +318,7 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
             } else {
                 start = fileIds[0];
             }
-            if (discardUnpacked_) {
-                unpacked[start] = uncompressed.toObject();
-            } else {
-                unpacked[start] = ByteArray::wrap(uncompressed);
-            }
+            unpacked[start] = uncompressed;
         }
         return true;
     }
@@ -337,11 +329,7 @@ JArray<int8_t> Js5::fetchFile(int group, int file) {
 }
 
 void Js5::fetchGroup(int group) {
-    if (discardPacked) {
-        packed[group] = provider->fetchGroup(group).toObject();
-    } else {
-        packed[group] = ByteArray::wrap(provider->fetchGroup(group));
-    }
+    packed[group] = provider->fetchGroup(group);
 }
 
 bool Js5::isGroupNameValid(Text group) {
@@ -375,7 +363,7 @@ int Js5::getPercentageComplete() {
 
 void Js5::discardUnpacked() {
     if (unpacked != nullptr) {
-        jvm::fill(unpacked, JArray<Ref<jvm::JObject>>());
+        jvm::fill(unpacked, JArray<JArray<int8_t>>());
     }
 }
 
@@ -419,7 +407,7 @@ JArray<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
             }
         }
     }
-    return ByteArray::unwrap(unpacked[group][file], false);
+    return unpacked[group][file];
 }
 
 JArray<int> Js5::getFileIds(int group) {

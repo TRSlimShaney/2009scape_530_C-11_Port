@@ -1,25 +1,26 @@
+// ISAAC, the cipher that disguises the packet numbers: client and server draw the same numbers from it.
 #ifndef RT4_ISAACRANDOM_H
 #define RT4_ISAACRANDOM_H
+
+#include <cstdint>
 
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class IsaacRandom : public jvm::JObject {
+class IsaacRandom {
 public:
-    int c{};
-    int b{};
-    int count{};
-    JArray<int> rsl;
-    JArray<int> mem;
-    int a{};
-    static constexpr int GOLDEN_RATIO = -1640531527;
+    explicit IsaacRandom(const JArray<int>& seed);
 
-    explicit IsaacRandom(JArray<int> seed);
-
-    void init();
     int getNextKey();
-    void isaac();
+
+private:
+    void refill();
+
+    uint32_t results_[256];
+    uint32_t memory_[256];
+    uint32_t a_ = 0, b_ = 0, c_ = 0;
+    int left_ = 0;
 };
 
 } // namespace rt4

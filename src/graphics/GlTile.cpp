@@ -106,17 +106,17 @@ void GlTile::uploadVertexData() {
                 buf->pFloat(vertexUnderwaterCoord[i]);
             }
         } else {
-            buf->gFloat((float)vertexX[i]);
-            buf->gFloat((float)vertexY[i]);
-            buf->gFloat((float)vertexZ[i]);
+            buf->ipFloat((float)vertexX[i]);
+            buf->ipFloat((float)vertexY[i]);
+            buf->ipFloat((float)vertexZ[i]);
             buf->p4(vertexColor[i]);
-            buf->gFloat(vertexNormalX[i]);
-            buf->gFloat(vertexNormalY[i]);
-            buf->gFloat(vertexNormalZ[i]);
-            buf->gFloat((float)vertexX[i] / textureScale);
-            buf->gFloat((float)vertexZ[i] / textureScale);
+            buf->ipFloat(vertexNormalX[i]);
+            buf->ipFloat(vertexNormalY[i]);
+            buf->ipFloat(vertexNormalZ[i]);
+            buf->ipFloat((float)vertexX[i] / textureScale);
+            buf->ipFloat((float)vertexZ[i] / textureScale);
             if (underwater) {
-                buf->gFloat(vertexUnderwaterCoord[i]);
+                buf->ipFloat(vertexUnderwaterCoord[i]);
             }
         }
     }
