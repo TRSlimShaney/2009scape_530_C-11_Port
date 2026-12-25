@@ -1,0 +1,22 @@
+#ifndef RT4_VARBITTYPE_H
+#define RT4_VARBITTYPE_H
+
+#include "jvm/jvm.h"
+
+namespace rt4 {
+
+class Buffer;
+
+class VarbitType : public jvm::JObject {
+public:
+    int startBit{};
+    int endBit{};
+    int baseVar{};
+
+    void decode(Ref<Buffer> buffer);
+    void decode(Ref<Buffer> buffer, int opcode);
+};
+
+} // namespace rt4
+
+#endif

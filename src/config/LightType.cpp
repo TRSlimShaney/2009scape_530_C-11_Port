@@ -1,0 +1,30 @@
+#include "config/LightType.h"
+
+#include "core/Buffer.h"
+#include "jvm/JavaExternals.h"
+
+namespace rt4 {
+
+void LightType::decode(Ref<Buffer> buf, int id) {
+    while (true) {
+        int opcode = buf->g1();
+        if (opcode == 0) {
+            return;
+        }
+        decode(opcode, buf, id);
+    }
+}
+
+void LightType::decode(int opcode, Ref<Buffer> buf, int id) {
+    if (opcode == 1) {
+        flickerType = buf->g1();
+    } else if (opcode == 2) {
+        flickerSpeed = buf->g2();
+    } else if (opcode == 3) {
+        alphaMin = buf->g2();
+    } else if (opcode == 4) {
+        alphaMax = buf->g2b();
+    }
+}
+
+} // namespace rt4

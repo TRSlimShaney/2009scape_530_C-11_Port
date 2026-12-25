@@ -4,28 +4,29 @@
 //
 //   test_sound <cache dir> <golden sound530.txt>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
 
 #include "jvm/jvm.h"
-#include "rt4/Buffer.h"
-#include "rt4/BufferedFile.h"
-#include "rt4/Cache.h"
-#include "rt4/FileOnDisk.h"
-#include "rt4/Js5.h"
-#include "rt4/Js5Index.h"
-#include "rt4/Js5ResourceProvider.h"
-#include "rt4/AudioChannel.h"
-#include "rt4/JagString.h"
-#include "rt4/MidiInstrument.h"
-#include "rt4/MidiPcmStream.h"
-#include "rt4/Song.h"
-#include "rt4/SoundBank.h"
-#include "rt4/MidiTrackState.h"
-#include "rt4/PcmSound.h"
-#include "rt4/SynthSound.h"
-#include "rt4/VorbisSound.h"
+#include "core/Buffer.h"
+#include "cache/BufferedFile.h"
+#include "cache/Cache.h"
+#include "cache/FileOnDisk.h"
+#include "cache/Js5.h"
+#include "cache/Js5Index.h"
+#include "cache/Js5ResourceProvider.h"
+#include "audio/AudioChannel.h"
+#include "core/JagString.h"
+#include "audio/MidiInstrument.h"
+#include "audio/MidiPcmStream.h"
+#include "audio/Song.h"
+#include "audio/SoundBank.h"
+#include "audio/MidiTrackState.h"
+#include "audio/PcmSound.h"
+#include "audio/SynthSound.h"
+#include "audio/VorbisSound.h"
 
 using namespace rt4;
 using jvm::JArray;
@@ -189,7 +190,15 @@ int main(int argc, char** argv) {
         return 2;
     }
     dir = argv[1];
+    // "<part> <parts>": checks every parts-th line from the part-th on, so that ctest can run them side by side
+    size_t part = argc > 4 ? (size_t)std::atoi(argv[3]) : 0, parts = argc > 4 ? (size_t)std::atoi(argv[4]) : 1;
+    const std::string SKIPPED = "<skipped>";
     std::vector<std::string> lines;
+    auto skip = [&]() {
+        if (lines.size() % parts == part) return false;
+        lines.push_back(SKIPPED);
+        return true;
+    };
     try {
         rt4::clinitAll();
         dat = open(dir + "/main_file_cache.dat2", 5200);
@@ -202,6 +211,7 @@ int main(int argc, char** argv) {
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
                 if (g == 0 && f == 0) continue;
+                if (skip()) continue;
                 std::string r;
                 try {
                     Ref<VorbisSound> v = VorbisSound::create(vorbis, g, f);
@@ -219,6 +229,7 @@ int main(int argc, char** argv) {
             if (files == nullptr) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
+                if (skip()) continue;
                 std::string r;
                 try {
                     Ref<SynthSound> s = SynthSound::create(synth, g, f);
@@ -236,6 +247,7 @@ int main(int argc, char** argv) {
             if (files == nullptr) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
+                if (skip()) continue;
                 std::string r;
                 try {
                     JArray<int8_t> data = instruments->fetchFile(g, f);
@@ -249,10 +261,11 @@ int main(int argc, char** argv) {
         AudioChannel::init(false);
         Ref<Js5> songs = js5(6);
         songs->fetchAll();
-        int title = songs->getGroupId(JagString::parse("scape main"));
-        lines.push_back("song title " + std::to_string(title) + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));
+        int title = songs->getGroupId(JagString::text("scape main"));
+        if (!skip()) lines.push_back("song title " + std::to_string(title) + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));
         for (int g = 0; g < songs->capacity(); g += SONG_STEP) {
             if (songs->getFileIds(g) == nullptr) continue;
+            if (skip()) continue;
             lines.push_back("song " + std::to_string(g) + " " + song(songs, instruments, vorbis, synth, g, SONG_SECONDS));
         }
     } catch (const jvm::Throwable& t) {
@@ -261,11 +274,13 @@ int main(int argc, char** argv) {
     }
     std::ifstream golden(argv[2]);
     std::string want;
-    size_t i = 0, bad = 0;
+    size_t i = 0, bad = 0, skipped = 0;
     while (std::getline(golden, want)) {
         if (!want.empty() && want.back() == '\r') want.pop_back();
         std::string got = i < lines.size() ? lines[i] : "<missing>";
-        if (got != want) {
+        if (got == SKIPPED) {
+            ++skipped;
+        } else if (got != want) {
             if (++bad <= 10) std::printf("mismatch line %zu:\n  java: %s\n  c++:  %s\n", i + 1, want.c_str(), got.c_str());
         }
         ++i;
@@ -274,6 +289,6 @@ int main(int argc, char** argv) {
         std::printf("line count: java %zu, c++ %zu\n", i, lines.size());
         ++bad;
     }
-    std::printf("test_sound: %zu lines, %zu mismatches\n", i, bad);
+    std::printf("test_sound: %zu lines, %zu mismatches\n", i - skipped, bad);
     return bad == 0 ? 0 : 1;
 }

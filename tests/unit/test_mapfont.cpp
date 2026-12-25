@@ -15,7 +15,7 @@
 
 #include "jvm/QuickExit.h"
 #include "platform/jext.h"
-#include "rt4/WorldMapFont.h"
+#include "ui/WorldMapFont.h"
 
 using jvm::JArray;
 using jvm::Ref;

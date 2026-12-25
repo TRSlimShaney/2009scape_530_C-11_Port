@@ -1,0 +1,55 @@
+#include "config/MsiType.h"
+
+#include "cache/Js5.h"
+#include "config/MsiTypeList.h"
+#include "core/Buffer.h"
+#include "core/SoftLruHashTable.h"
+#include "graphics/IndexedSprite.h"
+#include "graphics/SoftwareIndexedSprite.h"
+#include "graphics/SpriteLoader.h"
+#include "jvm/JavaExternals.h"
+
+namespace rt4 {
+
+void MsiType::decode(Ref<Buffer> buf, int id) {
+    while (true) {
+        int opcode = buf->g1();
+        if (opcode == 0) {
+            return;
+        }
+        decodeOpcode(opcode, buf, id);
+    }
+}
+
+Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
+    Ref<SoftwareIndexedSprite> sprite = jcast<SoftwareIndexedSprite>(MsiTypeList::sprites->get((int64_t)((rotation << 16) | spriteId)));
+    if (sprite != nullptr) {
+        return sprite;
+    }
+    MsiTypeList::spritesArchive->isFileReady(spriteId);
+    sprite = SpriteLoader::loadSoftwareIndexedSprite(spriteId, MsiTypeList::spritesArchive);
+    if (sprite != nullptr) {
+        sprite->adjustPalette(MsiTypeList::redDelta, MsiTypeList::greenDelta, MsiTypeList::blueDelta);
+        sprite->innerWidth = sprite->width;
+        sprite->innerHeight = sprite->height;
+        for (int i = 0; i < rotation; i++) {
+            sprite->flipVertical();
+        }
+        MsiTypeList::sprites->put(sprite, (int64_t)((rotation << 16) | spriteId));
+    }
+    return sprite;
+}
+
+void MsiType::decodeOpcode(int opcode, Ref<Buffer> buf, int id) {
+    if (opcode == 1) {
+        spriteId = buf->g2();
+    } else if (opcode == 2) {
+        tintColor = buf->g3();
+    } else if (opcode == 3) {
+        stretchToTile = true;
+    } else if (opcode == 4) {
+        spriteId = -1;
+    }
+}
+
+} // namespace rt4

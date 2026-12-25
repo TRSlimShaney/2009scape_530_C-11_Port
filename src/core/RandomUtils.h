@@ -1,0 +1,17 @@
+#ifndef RT4_RANDOMUTILS_H
+#define RT4_RANDOMUTILS_H
+
+#include "jvm/jvm.h"
+#include "jvm/JavaExternals.h"
+
+namespace rt4 {
+
+class RandomUtils {
+public:
+    static int shuffle(int value, int range);
+    static int nextInt(int bound, Ref<jvm::JRandom> random_);
+};
+
+} // namespace rt4
+
+#endif

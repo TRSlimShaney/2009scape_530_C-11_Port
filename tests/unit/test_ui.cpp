@@ -15,23 +15,24 @@
 
 #include "jvm/QuickExit.h"
 #include "jvm/jvm.h"
-#include "rt4/Buffer.h"
-#include "rt4/BufferedFile.h"
-#include "rt4/Cache.h"
-#include "rt4/FileOnDisk.h"
-#include "rt4/Font.h"
-#include "rt4/Fonts.h"
-#include "rt4/GlRaster.h"
-#include "rt4/GlRenderer.h"
-#include "rt4/IndexedSprite.h"
-#include "rt4/JagString.h"
-#include "rt4/Js5.h"
-#include "rt4/Js5Index.h"
-#include "rt4/Js5ResourceProvider.h"
-#include "rt4/SoftwareFont.h"
-#include "rt4/SoftwareRaster.h"
-#include "rt4/Sprite.h"
-#include "rt4/Sprites.h"
+#include "cache/BufferedFile.h"
+#include "cache/Cache.h"
+#include "cache/FileOnDisk.h"
+#include "cache/Js5.h"
+#include "cache/Js5Index.h"
+#include "cache/Js5ResourceProvider.h"
+#include "core/Buffer.h"
+#include "core/JagString.h"
+#include "graphics/Font.h"
+#include "graphics/Fonts.h"
+#include "graphics/GlRaster.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/IndexedSprite.h"
+#include "graphics/SoftwareFont.h"
+#include "graphics/SoftwareRaster.h"
+#include "graphics/Sprite.h"
+#include "graphics/Sprites.h"
+#include "../support/JavaText.h"
 #include "platform/jogl.h"
 
 // after the port's headers: SDL_opengl.h brings in windows.h, whose macros clash with jext.h's names
@@ -260,7 +261,7 @@ void addIndexed(const std::string& name, Ref<IndexedSprite> s) {
 
 void addFont(const std::string& name, Ref<Font> f) {
     for (int t = 0; t < (int)(sizeof TEXTS / sizeof TEXTS[0]); t++) {
-        Ref<JagString> text = JagString::parse(TEXTS[t]);
+        Ref<JagString> text = javaText(TEXTS[t]);
         std::string n = name + "-t" + std::to_string(t);
         add(n + "-left", [f, text] { f->renderLeft(text, 3, 20, 0xffff00, 0); });
         add(n + "-center", [f, text] { f->renderCenter(text, 256, 40, 0x00ffff, -1); });

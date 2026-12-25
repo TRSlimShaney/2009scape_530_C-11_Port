@@ -1,0 +1,28 @@
+#ifndef RT4_TEXTUREOPLINESCATTER_H
+#define RT4_TEXTUREOPLINESCATTER_H
+
+#include "jvm/jvm.h"
+#include "graphics/ops/TextureOp.h"
+
+namespace rt4 {
+
+class Buffer;
+
+class TextureOpLineScatter : public TextureOp {
+public:
+    int baseAngle = 0;
+    int lineCount = 2000;
+    int lineLength = 16;
+    int angleSpread = 4096;
+    int seed = 0;
+
+    TextureOpLineScatter();
+
+    virtual void postDecode() override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+};
+
+} // namespace rt4
+
+#endif

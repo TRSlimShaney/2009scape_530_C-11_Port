@@ -1,0 +1,18 @@
+#ifndef RT4_TEXTUREOPHORIZONTALGRADIENT_H
+#define RT4_TEXTUREOPHORIZONTALGRADIENT_H
+
+#include "jvm/jvm.h"
+#include "graphics/ops/TextureOp.h"
+
+namespace rt4 {
+
+class TextureOpHorizontalGradient : public TextureOp {
+public:
+    TextureOpHorizontalGradient();
+
+    virtual JArray<int> getMonochromeOutput(int y) override;
+};
+
+} // namespace rt4
+
+#endif

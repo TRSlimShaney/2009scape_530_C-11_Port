@@ -162,11 +162,15 @@ Three more checks help when changing the code (the first and last need the local
 
 | Path | Contents |
 |---|---|
-| `src/rt4` | The game, one C++ class per Java class |
+| `src/client` | The main loop, start-up and window |
+| `src/cache`, `src/config` | The game's files and downloads; items, characters, objects and settings |
+| `src/graphics`, `src/audio` | Models, textures and the two renderers; music and sound effects |
+| `src/world`, `src/net` | The scene and everyone in it; login and the server's packets |
+| `src/ui`, `src/script`, `src/gamepad` | Interfaces, menus and maps; interface scripts; controller support |
+| `src/core` | Text, byte buffers, containers and small helpers |
 | `src/jvm` | The parts of the Java runtime the game relies on |
 | `src/platform` | Window, input, audio, sockets and OpenGL, on SDL2 |
 | `java_src` | The original Java client, without its sample plugins (`plugin-playground`) |
-| `tools/java2cpp` | The Java to C++ translator |
 | `tools/java-oracle` | Runs the Java client to produce the golden files |
 | `tests` | Tests and the golden files that contain no game data |
 | `third_party` | zlib, stb_truetype and SMAA |

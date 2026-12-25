@@ -1,0 +1,25 @@
+#ifndef RT4_TEXTUREOPBOXBLUR_H
+#define RT4_TEXTUREOPBOXBLUR_H
+
+#include "jvm/jvm.h"
+#include "graphics/ops/TextureOp.h"
+
+namespace rt4 {
+
+class Buffer;
+
+class TextureOpBoxBlur : public TextureOp {
+public:
+    int radiusX = 1;
+    int radiusY = 1;
+
+    TextureOpBoxBlur();
+
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
+};
+
+} // namespace rt4
+
+#endif

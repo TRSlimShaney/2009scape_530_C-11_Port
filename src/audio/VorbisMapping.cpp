@@ -1,0 +1,27 @@
+#include "audio/VorbisMapping.h"
+
+#include "audio/VorbisSound.h"
+#include "jvm/JavaExternals.h"
+
+namespace rt4 {
+
+VorbisMapping::VorbisMapping() {
+    VorbisSound::readBits(16);
+    submaps = VorbisSound::readBit() == 0 ? 1 : VorbisSound::readBits(4) + 1;
+    if (VorbisSound::readBit() != 0) {
+        VorbisSound::readBits(8);
+    }
+    VorbisSound::readBits(2);
+    if (submaps > 1) {
+        mux = VorbisSound::readBits(4);
+    }
+    submapFloor = JArray<int>(submaps);
+    submapResidue = JArray<int>(submaps);
+    for (int i = 0; i < submaps; i++) {
+        VorbisSound::readBits(8);
+        submapFloor[i] = VorbisSound::readBits(8);
+        submapResidue[i] = VorbisSound::readBits(8);
+    }
+}
+
+} // namespace rt4

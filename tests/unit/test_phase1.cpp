@@ -7,23 +7,24 @@
 #include <vector>
 
 #include "jvm/jvm.h"
-#include "rt4/Base37.h"
-#include "rt4/Buffer.h"
-#include "rt4/Bzip2Decompressor.h"
-#include "rt4/Cache.h"
-#include "rt4/ReferenceNodeFactory.h"
-#include "rt4/GlobalConfig.h"
-#include "rt4/HashTable.h"
-#include "rt4/HashTableIterator.h"
-#include "rt4/IntHashTable.h"
-#include "rt4/IsaacRandom.h"
-#include "rt4/JagString.h"
-#include "rt4/Js5Compression.h"
-#include "rt4/LinkedList.h"
-#include "rt4/LruHashTable.h"
-#include "rt4/Node.h"
-#include "rt4/SecondaryLinkedList.h"
-#include "rt4/SecondaryNode.h"
+#include "cache/Bzip2Decompressor.h"
+#include "cache/Cache.h"
+#include "cache/Js5Compression.h"
+#include "config/GlobalConfig.h"
+#include "core/Base37.h"
+#include "core/Buffer.h"
+#include "core/HashTable.h"
+#include "core/HashTableIterator.h"
+#include "core/IntHashTable.h"
+#include "core/IsaacRandom.h"
+#include "core/JagString.h"
+#include "core/LinkedList.h"
+#include "core/LruHashTable.h"
+#include "core/Node.h"
+#include "core/ReferenceNodeFactory.h"
+#include "core/SecondaryLinkedList.h"
+#include "core/SecondaryNode.h"
+#include "../support/JavaText.h"
 
 using namespace rt4;
 using jvm::JArray;
@@ -57,7 +58,7 @@ static std::string hexs(const std::string& b) {
 }
 static std::string js(const Ref<JagString>& s) { return s == nullptr ? "null" : hex(s->chars, 0, s->length_) + "/" + S(s->length_); }
 static std::string err(const jvm::Throwable& t) { return std::string("ERR ") + t.getClassName(); }
-static Ref<JagString> P(const char* s) { return JagString::parse(s); }
+static Ref<JagString> P(const char* s) { return javaText(s); }
 
 static JArray<int8_t> pattern(int n) {
     JArray<int8_t> b(n);

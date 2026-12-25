@@ -24,7 +24,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 
 ## Steps, each tested and committed separately
 1. **Safety net.** *(Done)* A fresh count found 2,002 of 2,880 functions run by tests, and the world map and `Protocol` already covered. New: a test of the download queue against a server in memory (`test_download`), a check that the real client starts and reaches the login screen (`tools/smoke.py`), a build that finds memory errors (`-DRT4_CHECKED_HEAP=ON`), and speed and memory measurements (`tools/measure.py`). The 11 texture operations no texture uses get a test before step 6 changes them.
-2. **Clear out.** Scripted tidying of all the code at once where it can be proved harmless: the compiled code must stay byte for byte the same (C++ type names, needless `this->` and `Class::`, notes of original names). Then remove code that only makes sense in Java (`BrowserControl`, `DeadClass`, `LoadingBarAwt`). Move files into folders, with no other change.
+2. **Clear out.** *(Done)* Scripted tidying of all the code at once where it can be proved harmless: the compiled code must stay byte for byte the same (C++ type names, needless `this->` and `Class::`, notes of original names). Code that only makes sense in Java is gone (`BrowserControl`, `DeadClass`, the web page parts, placeholder types, the translator), text in the code reads as text, and the files are in folders. `LoadingBarAwt` turned out to draw the first loading bar and stays.
 3. **Core.** Text, byte buffers, containers, random numbers, and the adapters.
 4. **Cache and config.** Archives, downloads, and the item, NPC, object and other config types.
 5. **Audio.** Decoders, synth, MIDI and mixer. Fairly separate, and a good trial for the thread changes.

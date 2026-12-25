@@ -1,0 +1,24 @@
+#ifndef RT4_JAVAMOUSEWHEEL_H
+#define RT4_JAVAMOUSEWHEEL_H
+
+#include "jvm/jvm.h"
+#include "jvm/JavaExternals.h"
+#include "ui/MouseWheel.h"
+
+namespace rt4 {
+
+class JavaMouseWheel : public MouseWheel, public jext::java_awt_event_MouseWheelListener {
+public:
+    int currentRotation = 0;
+    int previousRotation = 0;
+
+    virtual void stop(Ref<jext::java_awt_Component> component) override;
+    virtual int getRotation() override;  // synchronized
+    void mouseWheelMoved(Ref<jext::java_awt_event_MouseWheelEvent> event);  // synchronized
+    virtual void start(Ref<jext::java_awt_Component> component) override;
+    jvm::Monitor monitor;       // synchronized methods
+};
+
+} // namespace rt4
+
+#endif

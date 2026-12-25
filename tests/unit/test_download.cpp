@@ -7,12 +7,12 @@
 
 #include "jvm/QuickExit.h"
 #include "platform/jext.h"
-#include "rt4/Buffer.h"
-#include "rt4/BufferedSocket.h"
-#include "rt4/Js5NetQueue.h"
-#include "rt4/Js5NetRequest.h"
-#include "rt4/PrivilegedRequest.h"
-#include "rt4/SignLink.h"
+#include "cache/Js5NetQueue.h"
+#include "cache/Js5NetRequest.h"
+#include "core/Buffer.h"
+#include "net/BufferedSocket.h"
+#include "net/PrivilegedRequest.h"
+#include "net/SignLink.h"
 
 using jvm::JArray;
 using jvm::Ref;

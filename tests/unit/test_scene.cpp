@@ -22,65 +22,65 @@
 
 #include "jvm/QuickExit.h"
 #include "jvm/jvm.h"
-#include "rt4/BasTypeList.h"
-#include "rt4/Buffer.h"
-#include "rt4/BufferedFile.h"
-#include "rt4/Cache.h"
-#include "rt4/Camera.h"
-#include "rt4/Cheat.h"
-#include "rt4/CollisionMap.h"
-#include "rt4/FileOnDisk.h"
-#include "rt4/FloTypeList.h"
-#include "rt4/FluTypeList.h"
-#include "rt4/JagString.h"
-#include "rt4/Js5.h"
-#include "rt4/Js5GlTextureProvider.h"
-#include "rt4/Js5Index.h"
-#include "rt4/Js5ResourceProvider.h"
-#include "rt4/LightTypeList.h"
-#include "rt4/LocTypeList.h"
-#include "rt4/LocalizedText.h"
-#include "rt4/Keyboard.h"
-#include "rt4/LoginManager.h"
-#include "rt4/World.h"
-#include "rt4/WorldList.h"
-#include "rt4/MiniMenu.h"
-#include "rt4/Cross.h"
-#include "rt4/Packet.h"
-#include "rt4/Mouse.h"
-#include "rt4/Npc.h"
-#include "rt4/NpcList.h"
-#include "rt4/NpcType.h"
-#include "rt4/NpcTypeList.h"
-#include "rt4/Equipment.h"
-#include "rt4/IdkType.h"
-#include "rt4/IdkTypeList.h"
-#include "rt4/Player.h"
-#include "rt4/PlayerAppearance.h"
-#include "rt4/PlayerList.h"
-#include "rt4/ProjAnim.h"
-#include "rt4/ProjAnimNode.h"
-#include "rt4/SlotAnimation.h"
-#include "rt4/Protocol.h"
-#include "rt4/SpotAnim.h"
-#include "rt4/SpotAnimNode.h"
-#include "rt4/SpotAnimType.h"
-#include "rt4/LinkedList.h"
-#include "rt4/Fonts.h"
-#include "rt4/FogManager.h"
-#include "rt4/GlobalConfig.h"
-#include "rt4/GlRaster.h"
+#include "cache/BufferedFile.h"
+#include "cache/Cache.h"
+#include "cache/FileOnDisk.h"
+#include "cache/Js5.h"
+#include "cache/Js5Index.h"
+#include "cache/Js5ResourceProvider.h"
+#include "config/BasTypeList.h"
+#include "config/FloTypeList.h"
+#include "config/FluTypeList.h"
+#include "config/GlobalConfig.h"
+#include "config/IdkType.h"
+#include "config/IdkTypeList.h"
+#include "config/LightTypeList.h"
+#include "config/LocTypeList.h"
+#include "config/NpcType.h"
+#include "config/NpcTypeList.h"
+#include "config/SlotAnimation.h"
+#include "config/SpotAnimType.h"
+#include "core/Buffer.h"
+#include "core/JagString.h"
+#include "core/LinkedList.h"
+#include "core/LocalizedText.h"
+#include "core/Packet.h"
+#include "graphics/FogManager.h"
+#include "graphics/Fonts.h"
+#include "graphics/GlRaster.h"
+#include "graphics/Js5GlTextureProvider.h"
+#include "net/LoginManager.h"
+#include "net/Protocol.h"
+#include "net/World.h"
+#include "net/WorldList.h"
+#include "ui/Cheat.h"
+#include "ui/Cross.h"
+#include "ui/Keyboard.h"
+#include "ui/MiniMenu.h"
+#include "ui/Mouse.h"
+#include "world/Camera.h"
+#include "world/CollisionMap.h"
+#include "world/Equipment.h"
+#include "world/Npc.h"
+#include "world/NpcList.h"
+#include "world/Player.h"
+#include "world/PlayerAppearance.h"
+#include "world/PlayerList.h"
+#include "world/ProjAnim.h"
+#include "world/ProjAnimNode.h"
+#include "world/SpotAnim.h"
+#include "world/SpotAnimNode.h"
 #include "platform/Smaa.h"
-#include "rt4/GlRenderer.h"
-#include "rt4/LightingManager.h"
-#include "rt4/MaterialManager.h"
-#include "rt4/ParticleSystem.h"
-#include "rt4/Shadow.h"
-#include "rt4/ShadowManager.h"
-#include "rt4/ShadowModelList.h"
-#include "rt4/SoftwareIndexedSprite.h"
-#include "rt4/SoftwareModel.h"
-#include "rt4/Sprites.h"
+#include "graphics/GlRenderer.h"
+#include "graphics/MaterialManager.h"
+#include "graphics/SoftwareIndexedSprite.h"
+#include "graphics/SoftwareModel.h"
+#include "graphics/Sprites.h"
+#include "world/LightingManager.h"
+#include "world/ParticleSystem.h"
+#include "world/Shadow.h"
+#include "world/ShadowManager.h"
+#include "world/ShadowModelList.h"
 #include "platform/jogl.h"
 
 // after the port's headers: SDL_opengl.h brings in windows.h, whose macros (VK_TAB, MOUSE_MOVED, ...)
@@ -89,75 +89,76 @@
 #define NOMINMAX
 #include <SDL.h>
 #include <SDL_opengl.h>
-#include "rt4/BasType.h"
-#include "rt4/PathingEntity.h"
-#include "rt4/SeqType.h"
-#include "rt4/client.h"
-#include "rt4/ObjTypeList.h"
-#include "rt4/PathFinder.h"
-#include "rt4/Preferences.h"
-#include "rt4/Rasteriser.h"
-#include "rt4/SceneGraph.h"
-#include "rt4/ScriptRunner.h"
-#include "rt4/SeqTypeList.h"
-#include "rt4/SoftwareFont.h"
-#include "rt4/SoftwareRaster.h"
-#include "rt4/SpotAnimTypeList.h"
-#include "rt4/VarbitTypeList.h"
-#include "rt4/VarpTypeList.h"
-#include "rt4/Chat.h"
-#include "rt4/Component.h"
-#include "rt4/Cs1ScriptRunner.h"
-#include "rt4/Inv.h"
-#include "rt4/ComponentPointer.h"
-#include "rt4/HookRequest.h"
-#include "rt4/CursorTypeList.h"
-#include "rt4/EnumTypeList.h"
-#include "rt4/FrameBuffer.h"
-#include "rt4/GameShell.h"
-#include "rt4/HashTable.h"
-#include "rt4/InterfaceList.h"
-#include "rt4/InvTypeList.h"
-#include "rt4/MiniMap.h"
-#include "rt4/Node.h"
-#include "rt4/MapElementList.h"
-#include "rt4/WorldMap.h"
-#include "rt4/MapList.h"
-#include "rt4/Map.h"
-#include "rt4/MsiTypeList.h"
-#include "rt4/ParamTypeList.h"
-#include "rt4/StructTypeList.h"
-#include "rt4/AudioChannel.h"
-#include "rt4/BufferedSocket.h"
-#include "rt4/ChangeLocRequest.h"
-#include "rt4/ClanChat.h"
-#include "rt4/ClanMember.h"
-#include "rt4/FriendsList.h"
-#include "rt4/IgnoreList.h"
-#include "rt4/Inv.h"
-#include "rt4/MapMarker.h"
-#include "rt4/MixerPcmStream.h"
-#include "rt4/MidiPcmStream.h"
-#include "rt4/MidiPlayer.h"
-#include "rt4/MusicPlayer.h"
-#include "rt4/Js5NetQueue.h"
-#include "rt4/MonotonicClock.h"
-#include "rt4/MouseRecorder.h"
-#include "rt4/ObjStack.h"
-#include "rt4/ObjStackNode.h"
-#include "rt4/PcmResampler.h"
-#include "rt4/PlayerSkillXpTable.h"
-#include "rt4/PrivilegedRequest.h"
-#include "rt4/ReflectionCheck.h"
-#include "rt4/SignLink.h"
-#include "rt4/StockMarketManager.h"
-#include "rt4/HuffmanCodec.h"
-#include "rt4/WordPack.h"
-#include "rt4/Js5QuickChatCommandDecoder.h"
-#include "rt4/QuickChatPhraseTypeList.h"
-#include "rt4/Timer.h"
-#include "rt4/VarcDomain.h"
-#include "rt4/VarpDomain.h"
+#include "audio/AudioChannel.h"
+#include "audio/MidiPcmStream.h"
+#include "audio/MidiPlayer.h"
+#include "audio/MixerPcmStream.h"
+#include "audio/MusicPlayer.h"
+#include "audio/PcmResampler.h"
+#include "cache/Js5NetQueue.h"
+#include "client/client.h"
+#include "client/GameShell.h"
+#include "config/BasType.h"
+#include "config/CursorTypeList.h"
+#include "config/EnumTypeList.h"
+#include "config/Inv.h"
+#include "config/Inv.h"
+#include "config/InvTypeList.h"
+#include "config/Js5QuickChatCommandDecoder.h"
+#include "config/MapElementList.h"
+#include "config/MsiTypeList.h"
+#include "config/ObjTypeList.h"
+#include "config/ParamTypeList.h"
+#include "config/PlayerSkillXpTable.h"
+#include "config/Preferences.h"
+#include "config/QuickChatPhraseTypeList.h"
+#include "config/SeqType.h"
+#include "config/SeqTypeList.h"
+#include "config/SpotAnimTypeList.h"
+#include "config/StructTypeList.h"
+#include "config/VarbitTypeList.h"
+#include "config/VarcDomain.h"
+#include "config/VarpDomain.h"
+#include "config/VarpTypeList.h"
+#include "core/HashTable.h"
+#include "core/HuffmanCodec.h"
+#include "core/MonotonicClock.h"
+#include "core/Node.h"
+#include "core/Timer.h"
+#include "core/WordPack.h"
+#include "graphics/FrameBuffer.h"
+#include "graphics/Rasteriser.h"
+#include "graphics/SoftwareFont.h"
+#include "graphics/SoftwareRaster.h"
+#include "net/BufferedSocket.h"
+#include "net/PrivilegedRequest.h"
+#include "net/ReflectionCheck.h"
+#include "net/SignLink.h"
+#include "script/Cs1ScriptRunner.h"
+#include "script/HookRequest.h"
+#include "script/ScriptRunner.h"
+#include "ui/Chat.h"
+#include "ui/ClanChat.h"
+#include "ui/ClanMember.h"
+#include "ui/Component.h"
+#include "ui/ComponentPointer.h"
+#include "ui/FriendsList.h"
+#include "ui/IgnoreList.h"
+#include "ui/InterfaceList.h"
+#include "ui/Map.h"
+#include "ui/MapList.h"
+#include "ui/MapMarker.h"
+#include "ui/MiniMap.h"
+#include "ui/MouseRecorder.h"
+#include "ui/StockMarketManager.h"
+#include "ui/WorldMap.h"
+#include "world/ChangeLocRequest.h"
+#include "world/ObjStack.h"
+#include "world/ObjStackNode.h"
+#include "world/PathFinder.h"
+#include "world/PathingEntity.h"
+#include "world/SceneGraph.h"
+#include "../support/JavaText.h"
 #include "platform/Net.h"
 
 namespace rt4 { void clinitAll(); }
@@ -273,7 +274,7 @@ void setOverheads() {
     for (int i = 0; i < (int)(sizeof OVERHEADS / sizeof OVERHEADS[0]); i++) {
         const int* spec = OVERHEADS[i];
         Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
-        e->chatMessage = JagString::parse(OVERHEAD_TEXT[i]);
+        e->chatMessage = javaText(OVERHEAD_TEXT[i]);
         e->chatColor = spec[1];
         e->chatEffect = spec[2];
         e->chatLoops = spec[3];
@@ -848,7 +849,7 @@ void login(const std::string& user, const std::string& password, bool hop) {
     jvm::seedMathRandom(532LL);  // the login keys and resetGameSessionState's camera drift
     client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
     Player::worldId = hop ? -1 : 1;
-    client::settings = JagString::parse("oracle");  // the applet's "settings" parameter
+    client::settings = JagString::text("oracle");  // the applet's "settings" parameter
     // the game ports as client.init sets them for a live world (the stand-in ignores the port;
     // a login that times out switches to the other)
     client::defaultPort = 43594;
@@ -857,7 +858,7 @@ void login(const std::string& user, const std::string& password, bool hop) {
     client::worldListDefaultPort = 43594;
     client::worldListAlternatePort = 443;
     client::worldListPort = client::worldListDefaultPort;
-    LoginManager::startLogin(JagString::parse(user), JagString::parse(password), 0);
+    LoginManager::startLogin(javaText(user), javaText(password), 0);
 }
 
 // Every socket the client has made, in order, so each cycle prints what they sent. A socket's
@@ -1159,6 +1160,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
             std::vector<Ref<BufferedSocket> > all;
             if (signLink != nullptr) {
                 JSYNCHRONIZED(signLink->monitor);
+                refuseThreads(signLink);  // (a socket that wrote for the first time may still wait for the other thread)
                 all = sockets;
             } else {
                 all = sockets;
@@ -1374,7 +1376,7 @@ void runWorldMap(bool hd, const std::string& images, JArray<int>& pixels) {
     InterfaceList::runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
     MapList::init(Sprites::mapfunctions, client::js5Archive23);
-    WorldMap::switchMap(JagString::parse("main"));
+    WorldMap::switchMap(JagString::text("main"));
     Ref<rt4::Map> map = WorldMap::currentMap;
     check("worldmap maps=" + std::to_string(countNodes(MapList::maps)) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
           + std::to_string(map->displayMinX) + "," + std::to_string(map->displayMaxX) + "," + std::to_string(map->displayMinZ) + "," + std::to_string(map->displayMaxZ)
@@ -1423,10 +1425,10 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     ScriptRunner::loadingScene = false;
     setOverheads();
     Chat::size = 0;
-    for (const ChatLine& line : CHAT_LINES) Chat::add(JagString::parse(line.name), line.type, JagString::parse(line.text));
+    for (const ChatLine& line : CHAT_LINES) Chat::add(javaText(line.name), line.type, javaText(line.text));
     MiniMenu::walkText = LocalizedText::WALKHERE;  // client's login reset
     for (const PlayerOption& option : PLAYER_OPTIONS) {
-        Player::options[option.slot - 1] = JagString::parse(option.text);
+        Player::options[option.slot - 1] = javaText(option.text);
         Player::cursors[option.slot - 1] = -1;
         Player::secondaryOptions[option.slot - 1] = option.top == 0;
     }
@@ -1724,16 +1726,16 @@ int run(int argc, char** argv) {
         for (int rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
             for (int ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
                 LoginManager::regionBitPacked[r] = (rx << 8) + ry;
-                int m = a[5]->getGroupId(JagString::parse("m" + std::to_string(rx) + "_" + std::to_string(ry)));
-                int l = a[5]->getGroupId(JagString::parse("l" + std::to_string(rx) + "_" + std::to_string(ry)));
+                int m = a[5]->getGroupId(javaText("m" + std::to_string(rx) + "_" + std::to_string(ry)));
+                int l = a[5]->getGroupId(javaText("l" + std::to_string(rx) + "_" + std::to_string(ry)));
                 LoginManager::mapFilesBuffer[r] = m == -1 ? JArray<int8_t>() : a[5]->fetchFile(m, 0);
                 LoginManager::locationMapFilesBuffer[r] = l == -1 ? JArray<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
                 JArray<int8_t> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
                 check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
                       + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));
                 if (hd) {
-                    int um = a[5]->getGroupId(JagString::parse("um" + std::to_string(rx) + "_" + std::to_string(ry)));
-                    int ul = a[5]->getGroupId(JagString::parse("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
+                    int um = a[5]->getGroupId(javaText("um" + std::to_string(rx) + "_" + std::to_string(ry)));
+                    int ul = a[5]->getGroupId(javaText("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
                     LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? JArray<int8_t>() : a[5]->fetchFile(um, 0);
                     LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? JArray<int8_t>() : a[5]->fetchFile(ul, 0);
                     JArray<int8_t> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];

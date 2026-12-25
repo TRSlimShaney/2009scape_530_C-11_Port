@@ -1,0 +1,42 @@
+#include "world/ParticleSystem.h"
+
+#include "core/Buffer.h"
+#include "core/SecondaryHashTable.h"
+#include "graphics/GlRenderer.h"
+#include "world/ParticleNode.h"
+#include "jvm/JavaExternals.h"
+
+namespace rt4 {
+
+void ParticleSystem::load() {
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    if (gl->isExtensionAvailable(jvm::String("GL_ARB_point_parameters"))) {
+        JArray<float> coefficients = JArray<float>{1.0f, 0.0f, 5.0E-4f};
+        gl->glPointParameterfv(33065, coefficients, 0);
+        Ref<jext::java_nio_FloatBuffer> buffer = jext::java_nio_FloatBuffer::allocate(1);
+        gl->glGetFloatv(33063, buffer);
+        float pointSizeMax = buffer->get(0);
+        if (pointSizeMax > 1024.0f) {
+            pointSizeMax = 1024.0f;
+        }
+        gl->glPointParameterf(33062, 1.0f);
+        gl->glPointParameterf(33063, pointSizeMax);
+    }
+    if (gl->isExtensionAvailable(jvm::String("GL_ARB_point_sprite"))) {
+    }
+}
+
+void ParticleSystem::quit() {
+}
+
+void ParticleSystem::update() {
+}
+
+void ParticleSystem::clinit() {
+    {
+        jnew<SecondaryHashTable>(8);
+        jnew<Buffer>(131056);
+    }
+}
+
+} // namespace rt4

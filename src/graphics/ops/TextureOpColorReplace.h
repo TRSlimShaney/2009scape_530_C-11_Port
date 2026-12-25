@@ -1,0 +1,27 @@
+#ifndef RT4_TEXTUREOPCOLORREPLACE_H
+#define RT4_TEXTUREOPCOLORREPLACE_H
+
+#include "jvm/jvm.h"
+#include "graphics/ops/TextureOp.h"
+
+namespace rt4 {
+
+class Buffer;
+
+class TextureOpColorReplace : public TextureOp {
+public:
+    int greenMultiplier = 4096;
+    int blueMultiplier = 4096;
+    int redMultiplier = 4096;
+    int tolerance = 409;
+    JArray<int> targetColor;
+
+    TextureOpColorReplace();
+
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
+};
+
+} // namespace rt4
+
+#endif

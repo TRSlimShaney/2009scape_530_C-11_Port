@@ -1,0 +1,23 @@
+#ifndef RT4_TEXTUREOPDIAMOND_H
+#define RT4_TEXTUREOPDIAMOND_H
+
+#include "jvm/jvm.h"
+#include "graphics/ops/TextureOp.h"
+
+namespace rt4 {
+
+class Buffer;
+
+class TextureOpDiamond : public TextureOp {
+public:
+    int borderWidth = 585;
+
+    TextureOpDiamond();
+
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
+};
+
+} // namespace rt4
+
+#endif
