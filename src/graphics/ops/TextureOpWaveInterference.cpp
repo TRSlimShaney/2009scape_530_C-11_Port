@@ -29,8 +29,8 @@ void TextureOpWaveInterference::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpWaveInterference::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpWaveInterference::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int y = Texture::heightFractions[row] - 2048;
         for (int col = 0; col < Texture::width; col++) {
@@ -56,8 +56,8 @@ JArray<int> TextureOpWaveInterference::getMonochromeOutput(int row) {
 bool TextureOpWaveInterference::isInsideSecondaryWave(int x, int y) {
     int phase = (waveFrequency * (x + y)) >> 12;
     int cosVal = TextureOp::COSINE[((phase * 255) >> 12) & 0xFF];
-    int scaled = jvm::idiv((cosVal << 12), waveFrequency);
-    int divided = jvm::idiv((scaled << 12), waveDivisor);
+    int scaled = divide(cosVal << 12, waveFrequency);
+    int divided = divide(scaled << 12, waveDivisor);
     int bound = (divided * waveAmplitude) >> 12;
     return bound > y - x && -bound < y - x;
 }
@@ -69,8 +69,8 @@ void TextureOpWaveInterference::postDecode() {
 bool TextureOpWaveInterference::isInsidePrimaryWave(int x, int y) {
     int phase = ((y - x) * waveFrequency) >> 12;
     int cosVal = TextureOp::COSINE[((phase * 255) >> 12) & 0xFF];
-    int scaled = jvm::idiv((cosVal << 12), waveFrequency);
-    int divided = jvm::idiv((scaled << 12), waveDivisor);
+    int scaled = divide(cosVal << 12, waveFrequency);
+    int divided = divide(scaled << 12, waveDivisor);
     int bound = (divided * waveAmplitude) >> 12;
     return y + x < bound && -bound < y + x;
 }

@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class Node : public jvm::JObject {
+class Node : public Object {
 public:
     int64_t key{};
     Ref<Node> nextNode;  // owns the next node of the ring

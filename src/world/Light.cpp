@@ -10,10 +10,10 @@
 
 namespace rt4 {
 
-JArray<int> Light::NOISE;
+Array<int> Light::NOISE;
 
 Light::Light(Ref<Buffer> buf) {
-    diffuse = JArray<float>(4);
+    diffuse = Array<float>(4);
     if (NOISE == nullptr) {
         Light::init();
     }
@@ -26,7 +26,7 @@ Light::Light(Ref<Buffer> buf) {
     z = buf->g2();
     radius = buf->g1();
     computeAttenuation();
-    spanProfile = JArray<int16_t>(radius * 2 + 1);
+    spanProfile = Array<int16_t>(radius * 2 + 1);
     int i = 0;
     for (i = 0; i < spanProfile.length(); i++) {
         spanProfile[i] = (int16_t)buf->g2();
@@ -46,14 +46,14 @@ void Light::init() {
     NOISE = craeteNoise(0.4f);
 }
 
-JArray<int> Light::craeteNoise(float persistence) {
-    JArray<int> noise = JArray<int>(2048);
-    Ref<TextureOpPerlinNoise> perlin = jnew<TextureOpPerlinNoise>();
+Array<int> Light::craeteNoise(float persistence) {
+    Array<int> noise = Array<int>(2048);
+    Ref<TextureOpPerlinNoise> perlin = makeRef<TextureOpPerlinNoise>();
     perlin->frequencyX = 8;
     perlin->octaveCount = 4;
     perlin->seed = 35;
     perlin->frequencyY = 8;
-    perlin->persistence = jvm::f2i((persistence * 4096.0f));
+    perlin->persistence = truncToInt(persistence * 4096.0f);
     perlin->normalizeOutput = true;
     perlin->postDecode();
     Texture::setSize(1, 2048);

@@ -20,7 +20,7 @@ public:
         TILE = 4,  // the part repeats
     };
     // The part of the texture drawn, in texels: those beside it stay out of its edges.
-    static bool begin(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags);
+    static bool begin(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags);
     static void end();
 };
 

@@ -10,20 +10,20 @@
 
 namespace rt4 {
 
-MidiInstrument::MidiInstrument(JArray<int8_t> data) {
-    notePan = JArray<int8_t>(128);
-    soundLookup = JArray<int>(128);
-    noteVolume = JArray<int8_t>(128);
-    sounds = JArray<Ref<PcmSound>>(128);
-    notePitchOffset = JArray<int16_t>(128);
-    trackStates = JArray<Ref<MidiTrackState>>(128);
+MidiInstrument::MidiInstrument(Array<int8_t> data) {
+    notePan = Array<int8_t>(128);
+    soundLookup = Array<int>(128);
+    noteVolume = Array<int8_t>(128);
+    sounds = Array<Ref<PcmSound>>(128);
+    notePitchOffset = Array<int16_t>(128);
+    trackStates = Array<Ref<MidiTrackState>>(128);
     int runLength = 0;
-    noteExclusiveGroup = JArray<int8_t>(128);
-    Ref<Buffer> buffer = jnew<Buffer>(data);
+    noteExclusiveGroup = Array<int8_t>(128);
+    Ref<Buffer> buffer = makeRef<Buffer>(data);
     while (buffer->data[runLength + buffer->offset] != 0) {
         runLength++;
     }
-    JArray<int8_t> exclusiveGroupRuns = JArray<int8_t>(runLength);
+    Array<int8_t> exclusiveGroupRuns = Array<int8_t>(runLength);
     int i = 0;
     for (i = 0; i < runLength; i++) {
         exclusiveGroupRuns[i] = buffer->g1b();
@@ -35,7 +35,7 @@ MidiInstrument::MidiInstrument(JArray<int8_t> data) {
     int panRunLength = 0;
     for (panRunLength = 0; buffer->data[buffer->offset + panRunLength] != 0; panRunLength++) {
     }
-    JArray<int8_t> panRuns = JArray<int8_t>(panRunLength);
+    Array<int8_t> panRuns = Array<int8_t>(panRunLength);
     int j = 0;
     for (j = 0; j < panRunLength; j++) {
         panRuns[j] = buffer->g1b();
@@ -48,13 +48,13 @@ MidiInstrument::MidiInstrument(JArray<int8_t> data) {
     while (buffer->data[trackMapRunLength + buffer->offset] != 0) {
         trackMapRunLength++;
     }
-    JArray<int8_t> trackMapRuns = JArray<int8_t>(trackMapRunLength);
+    Array<int8_t> trackMapRuns = Array<int8_t>(trackMapRunLength);
     for (int k = 0; k < trackMapRunLength; k++) {
         trackMapRuns[k] = buffer->g1b();
     }
     buffer->offset++;
     trackMapRunLength++;
-    JArray<int8_t> trackMapping = JArray<int8_t>(trackMapRunLength);
+    Array<int8_t> trackMapping = Array<int8_t>(trackMapRunLength);
     int trackStateCount = 0;
     int n = 0;
     if (trackMapRunLength <= 1) {
@@ -76,27 +76,27 @@ MidiInstrument::MidiInstrument(JArray<int8_t> data) {
             trackMapping[n] = (int8_t)groupId;
         }
     }
-    JArray<Ref<MidiTrackState>> states = JArray<Ref<MidiTrackState>>(trackStateCount);
+    Array<Ref<MidiTrackState>> states = Array<Ref<MidiTrackState>>(trackStateCount);
     for (n = 0; n < states.length(); n++) {
-        Ref<MidiTrackState> state = states[n] = jnew<MidiTrackState>();
+        Ref<MidiTrackState> state = states[n] = makeRef<MidiTrackState>();
         int size = buffer->g1();
         if (size > 0) {
-            state->attackEnvelope = JArray<int8_t>(size * 2);
+            state->attackEnvelope = Array<int8_t>(size * 2);
         }
         size = buffer->g1();
         if (size > 0) {
-            state->releaseEnvelope = JArray<int8_t>(size * 2 + 2);
+            state->releaseEnvelope = Array<int8_t>(size * 2 + 2);
             state->releaseEnvelope[1] = (int8_t)64;
         }
     }
     n = buffer->g1();
-    JArray<int8_t> volumeModifiers = n > 0 ? JArray<int8_t>(n * 2) : JArray<int8_t>();
+    Array<int8_t> volumeModifiers = n > 0 ? Array<int8_t>(n * 2) : Array<int8_t>();
     n = buffer->g1();
-    JArray<int8_t> panModifiers = n > 0 ? JArray<int8_t>(n * 2) : JArray<int8_t>();
+    Array<int8_t> panModifiers = n > 0 ? Array<int8_t>(n * 2) : Array<int8_t>();
     int volumeRunLength = 0;
     for (volumeRunLength = 0; buffer->data[volumeRunLength + buffer->offset] != 0; volumeRunLength++) {
     }
-    JArray<int8_t> volumeRuns = JArray<int8_t>(volumeRunLength);
+    Array<int8_t> volumeRuns = Array<int8_t>(volumeRunLength);
     int accumulator = 0;
     for (accumulator = 0; accumulator < volumeRunLength; accumulator++) {
         volumeRuns[accumulator] = buffer->g1b();
@@ -371,20 +371,20 @@ MidiInstrument::MidiInstrument(JArray<int8_t> data) {
 MidiInstrument::~MidiInstrument() = default;
 
 int MidiInstrument::floorDiv(int numerator, int denominator) {
-    int sign = jvm::iushr(numerator, 31);
-    return jvm::idiv((numerator + sign), denominator) - sign;
+    int sign = ushr(numerator, 31);
+    return divide(numerator + sign, denominator) - sign;
 }
 
 Ref<MidiInstrument> MidiInstrument::loadInstrument(Ref<Js5> js5, int fileId) {
-    JArray<int8_t> data = js5->fetchFile(fileId);
-    return data == nullptr ? Ref<MidiInstrument>() : jnew<MidiInstrument>(data);
+    Array<int8_t> data = js5->fetchFile(fileId);
+    return data == nullptr ? Ref<MidiInstrument>() : makeRef<MidiInstrument>(data);
 }
 
 void MidiInstrument::freeSoundTable() {
     soundLookup = nullptr;
 }
 
-bool MidiInstrument::resolveSounds(JArray<int> pendingIds, Ref<SoundBank> soundBank, JArray<int8_t> filter) {
+bool MidiInstrument::resolveSounds(Array<int> pendingIds, Ref<SoundBank> soundBank, Array<int8_t> filter) {
     int lastSoundId = 0;
     Ref<PcmSound> sound = nullptr;
     bool allResolved = true;

@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Buffer;
 
-class Environment : public jvm::JObject {
+class Environment : public Object {
 public:
     int screenColorRgb{};
     float light1Diffuse{};

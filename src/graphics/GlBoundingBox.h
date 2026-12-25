@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class GlBoundingBox : public jvm::JObject {
+class GlBoundingBox : public Object {
 public:
     int16_t minY{};
     int16_t maxY{};

@@ -16,8 +16,8 @@
 
 namespace rt4 {
 
-JArray<int64_t> IgnoreList::encodedUsernames = JArray<int64_t>(100);
-JArray<Text> IgnoreList::usernames = JArray<Text>(100);
+Array<int64_t> IgnoreList::encodedUsernames = Array<int64_t>(100);
+Array<Text> IgnoreList::usernames = Array<Text>(100);
 int IgnoreList::size = 0;
 
 bool IgnoreList::contains(Text username) {

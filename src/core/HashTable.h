@@ -6,13 +6,13 @@
 
 namespace rt4 {
 
-class NodeTable : public jvm::JObject {
+class NodeTable : public Object {
 public:
     Ref<Node> getCursor;
     int64_t lastGetKey{};
     Ref<Node> iteratorCursor;
     int iteratorIndex = 0;
-    JArray<Ref<Node>> nodes;
+    Array<Ref<Node>> nodes;
     int bucketCount{};
 
     explicit NodeTable(int size);
@@ -24,7 +24,6 @@ public:
     void put(Ref<Node> node, int64_t key);
     Ref<Node> get(int64_t key);
     int size();
-    int toArray(JArray<Ref<Node>> dest);
     Ref<Node> nextWithKey();
     int getBucketCount();
 
@@ -45,6 +44,14 @@ public:
     Ref<T> nextWithKey() { return this->template as<T>(Base::nextWithKey()); }
     Ref<T> get(int64_t key) { return this->template as<T>(Base::get(key)); }
     void put(const Ref<T>& node, int64_t key) { Base::put(node, key); }
+
+    // All of them, in the table's order.
+    Array<Ref<T>> toArray() {
+        Array<Ref<T>> all(size());
+        int count = 0;
+        for (Ref<T> node = head(); node != nullptr; node = next()) all[count++] = node;
+        return all;
+    }
 };
 
 } // namespace rt4

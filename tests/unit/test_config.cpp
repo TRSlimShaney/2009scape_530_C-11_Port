@@ -70,9 +70,6 @@
 #include "graphics/SoftwareFont.h"
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
@@ -89,8 +86,8 @@ inline void fmt(std::string& s, int16_t v) { num(s, v); }
 inline void fmt(std::string& s, uint16_t v) { num(s, v); }
 inline void fmt(std::string& s, int v) { num(s, v); }
 inline void fmt(std::string& s, int64_t v) { num(s, v); }
-inline void fmt(std::string& s, float v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
-inline void fmt(std::string& s, double v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
+inline void fmt(std::string& s, float v) { s += 'f'; num(s, rt4::bitsOf(v)); }
+inline void fmt(std::string& s, double v) { s += 'd'; num(s, rt4::bitsOf(v)); }
 
 inline void fmt(std::string& s, const Text& j) {
     if (j == nullptr) { s += "null"; return; }
@@ -143,7 +140,7 @@ template <typename T>
 inline void fmt(std::string& s, const Ref<T>& r) { s += r == nullptr ? "null" : "obj"; }
 
 template <typename T>
-inline void fmt(std::string& s, const JArray<T>& a) {
+inline void fmt(std::string& s, const Array<T>& a) {
     if (a == nullptr) { s += "null"; return; }
     s += '[';
     for (int i = 0; i < a.length(); i++) {
@@ -252,7 +249,7 @@ int run(int argc, char** argv) {
     step = "init VarpTypeList"; VarpTypeList::init(a[2]);
     step = "init InvTypeList"; InvTypeList::init(a[2]);
     step = "init EnumTypeList"; EnumTypeList::init(a[17]);
-    step = "init QuickChatPhraseTypeList"; QuickChatPhraseTypeList::init(a[25], a[24], jnew<Js5QuickChatCommandDecoder>());
+    step = "init QuickChatPhraseTypeList"; QuickChatPhraseTypeList::init(a[25], a[24], makeRef<Js5QuickChatCommandDecoder>());
     step = "init QuickChatCatTypeList"; QuickChatCatTypeList::init(a[25], a[24]);
     step = "init LightTypeList"; LightTypeList::init(a[2]);
     step = "init CursorTypeList"; CursorTypeList::init(a[2], a[8]);

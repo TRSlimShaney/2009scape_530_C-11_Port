@@ -19,7 +19,7 @@ public:
 
     // GlTexture::bind's image and mipmaps for the bound, empty texture. The scale it has them at: 1
     // if it did nothing. rgba is then the texture's own image if that was made on the way.
-    static int create(GlTexture& texture, int size, const Ref<TextureProvider>& provider, const Ref<Js5>& sprites, JArray<int8_t>& rgba);
+    static int create(GlTexture& texture, int size, const Ref<TextureProvider>& provider, const Ref<Js5>& sprites, Array<int8_t>& rgba);
     // Whether a texture drawn as it was has its larger image now.
     static bool finished(const GlTexture& texture);
 

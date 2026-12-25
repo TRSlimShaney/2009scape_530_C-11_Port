@@ -11,19 +11,19 @@
 
 namespace rt4 {
 
-JArray<int> SynthInstrument::samples;
-JArray<int> SynthInstrument::oscillatorIntervalRanges = JArray<int>(5);
-JArray<int> SynthInstrument::oscillatorMinIntervals = JArray<int>(5);
-JArray<int> SynthInstrument::oscillatorTimes = JArray<int>(5);
-JArray<int> SynthInstrument::oscillatorStartSamples = JArray<int>(5);
-JArray<int> SynthInstrument::scaledOscillatorAmplitudes = JArray<int>(5);
-JArray<int> SynthInstrument::NOISE = JArray<int>(32768);
-JArray<int> SynthInstrument::SINE;
+Array<int> SynthInstrument::samples;
+Array<int> SynthInstrument::oscillatorIntervalRanges = Array<int>(5);
+Array<int> SynthInstrument::oscillatorMinIntervals = Array<int>(5);
+Array<int> SynthInstrument::oscillatorTimes = Array<int>(5);
+Array<int> SynthInstrument::oscillatorStartSamples = Array<int>(5);
+Array<int> SynthInstrument::scaledOscillatorAmplitudes = Array<int>(5);
+Array<int> SynthInstrument::NOISE = Array<int>(32768);
+Array<int> SynthInstrument::SINE;
 
 SynthInstrument::SynthInstrument() {
-    harmonicVolume = JArray<int>{0, 0, 0, 0, 0};
-    harmonicDelay = JArray<int>{0, 0, 0, 0, 0};
-    harmonicSemitone = JArray<int>{0, 0, 0, 0, 0};
+    harmonicVolume = Array<int>{0, 0, 0, 0, 0};
+    harmonicDelay = Array<int>{0, 0, 0, 0, 0};
+    harmonicSemitone = Array<int>{0, 0, 0, 0, 0};
 }
 
 SynthInstrument::~SynthInstrument() = default;
@@ -42,7 +42,7 @@ int SynthInstrument::evaluateWaveform(int phase, int amplitude, int waveform) {
     }
 }
 
-JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
+Array<int> SynthInstrument::getSamples(int sampleCount, int duration) {
     fillSpan(samples, 0, sampleCount, 0);
     if (duration < 10) {
         return samples;
@@ -56,8 +56,8 @@ JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
     if (phaseModulationEnvelope != nullptr) {
         phaseModulationEnvelope->reset();
         phaseModulationAmplitudeEnvelope->reset();
-        phaseModRange = jvm::d2i(((double)(phaseModulationEnvelope->maxInterval - phaseModulationEnvelope->minInterval) * 32.768 / sampleDuration));
-        phaseModMin = jvm::d2i(((double)phaseModulationEnvelope->minInterval * 32.768 / sampleDuration));
+        phaseModRange = truncToInt((double)(phaseModulationEnvelope->maxInterval - phaseModulationEnvelope->minInterval) * 32.768 / sampleDuration);
+        phaseModMin = truncToInt((double)phaseModulationEnvelope->minInterval * 32.768 / sampleDuration);
     }
     int ampModRange = 0;
     int ampModMin = 0;
@@ -65,17 +65,17 @@ JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
     if (amplitudeModulationEnvelope != nullptr) {
         amplitudeModulationEnvelope->reset();
         amplitudeModulationAmplitudeEnvelope->reset();
-        ampModRange = jvm::d2i(((double)(amplitudeModulationEnvelope->maxInterval - amplitudeModulationEnvelope->minInterval) * 32.768 / sampleDuration));
-        ampModMin = jvm::d2i(((double)amplitudeModulationEnvelope->minInterval * 32.768 / sampleDuration));
+        ampModRange = truncToInt((double)(amplitudeModulationEnvelope->maxInterval - amplitudeModulationEnvelope->minInterval) * 32.768 / sampleDuration);
+        ampModMin = truncToInt((double)amplitudeModulationEnvelope->minInterval * 32.768 / sampleDuration);
     }
     int i = 0;
     for (i = 0; i < 5; i++) {
         if (harmonicVolume[i] != 0) {
             oscillatorTimes[i] = 0;
-            oscillatorStartSamples[i] = jvm::d2i(((double)harmonicDelay[i] * sampleDuration));
+            oscillatorStartSamples[i] = truncToInt((double)harmonicDelay[i] * sampleDuration);
             scaledOscillatorAmplitudes[i] = (harmonicVolume[i] << 14) / 100;
-            oscillatorIntervalRanges[i] = jvm::d2i(((double)(phaseEnvelope->maxInterval - phaseEnvelope->minInterval) * 32.768 * std::pow(1.0057929410678534, (double)harmonicSemitone[i]) / sampleDuration));
-            oscillatorMinIntervals[i] = jvm::d2i(((double)phaseEnvelope->minInterval * 32.768 / sampleDuration));
+            oscillatorIntervalRanges[i] = truncToInt((double)(phaseEnvelope->maxInterval - phaseEnvelope->minInterval) * 32.768 * std::pow(1.0057929410678534, (double)harmonicSemitone[i]) / sampleDuration);
+            oscillatorMinIntervals[i] = truncToInt((double)phaseEnvelope->minInterval * 32.768 / sampleDuration);
         }
     }
     int phaseLevel = 0;
@@ -132,7 +132,7 @@ JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
         }
     }
     if (reverbDelay > 0 && reverbVolume > 0) {
-        i = jvm::d2i(((double)reverbDelay * sampleDuration));
+        i = truncToInt((double)reverbDelay * sampleDuration);
         for (phaseLevel = i; phaseLevel < sampleCount; phaseLevel++) {
             samples[phaseLevel] += samples[phaseLevel - i] * reverbVolume / 100;
         }
@@ -211,32 +211,32 @@ JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
 }
 
 void SynthInstrument::decode(Ref<Buffer> buffer) {
-    phaseEnvelope = jnew<SynthEnvelope>();
+    phaseEnvelope = makeRef<SynthEnvelope>();
     phaseEnvelope->decode(buffer);
-    amplitudeEnvelope = jnew<SynthEnvelope>();
+    amplitudeEnvelope = makeRef<SynthEnvelope>();
     amplitudeEnvelope->decode(buffer);
     int check = buffer->g1();
     if (check != 0) {
         buffer->offset--;
-        phaseModulationEnvelope = jnew<SynthEnvelope>();
+        phaseModulationEnvelope = makeRef<SynthEnvelope>();
         phaseModulationEnvelope->decode(buffer);
-        phaseModulationAmplitudeEnvelope = jnew<SynthEnvelope>();
+        phaseModulationAmplitudeEnvelope = makeRef<SynthEnvelope>();
         phaseModulationAmplitudeEnvelope->decode(buffer);
     }
     check = buffer->g1();
     if (check != 0) {
         buffer->offset--;
-        amplitudeModulationEnvelope = jnew<SynthEnvelope>();
+        amplitudeModulationEnvelope = makeRef<SynthEnvelope>();
         amplitudeModulationEnvelope->decode(buffer);
-        amplitudeModulationAmplitudeEnvelope = jnew<SynthEnvelope>();
+        amplitudeModulationAmplitudeEnvelope = makeRef<SynthEnvelope>();
         amplitudeModulationAmplitudeEnvelope->decode(buffer);
     }
     check = buffer->g1();
     if (check != 0) {
         buffer->offset--;
-        gateClosedPhaseEnvelope = jnew<SynthEnvelope>();
+        gateClosedPhaseEnvelope = makeRef<SynthEnvelope>();
         gateClosedPhaseEnvelope->decode(buffer);
-        gateOpenPhaseEnvelope = jnew<SynthEnvelope>();
+        gateOpenPhaseEnvelope = makeRef<SynthEnvelope>();
         gateOpenPhaseEnvelope->decode(buffer);
     }
     for (int i = 0; i < 10; i++) {
@@ -252,22 +252,22 @@ void SynthInstrument::decode(Ref<Buffer> buffer) {
     reverbVolume = buffer->gsmarts();
     length = buffer->g2();
     start = buffer->g2();
-    filter = jnew<SynthFilter>();
-    filterEnvelope = jnew<SynthEnvelope>();
+    filter = makeRef<SynthFilter>();
+    filterEnvelope = makeRef<SynthEnvelope>();
     filter->decode(buffer, filterEnvelope);
 }
 
 void SynthInstrument::clinit() {
-    samples = JArray<int>(GlobalConfig::AUDIO_SAMPLE_RATE * 10);
+    samples = Array<int>(GlobalConfig::AUDIO_SAMPLE_RATE * 10);
     {
-        Ref<jvm::JRandom> rand = jnew<jvm::JRandom>((int64_t)INT64_C(0));
+        Ref<Random> rand = makeRef<Random>((int64_t)INT64_C(0));
         int i = 0;
         for (i = 0; i < 32768; i++) {
             SynthInstrument::NOISE[i] = (rand->nextInt() & 0x2) - 1;
         }
-        SINE = JArray<int>(32768);
+        SINE = Array<int>(32768);
         for (i = 0; i < 32768; i++) {
-            SINE[i] = jvm::d2i((std::sin((double)i / 5215.1903) * 16384.0));
+            SINE[i] = truncToInt(std::sin((double)i / 5215.1903) * 16384.0);
         }
     }
 }

@@ -9,15 +9,15 @@
 
 namespace rt4 {
 
-JArray<int8_t> MonochromeImageCache::normalBrightnessLookup = JArray<int8_t>(32896);
-JArray<int> MonochromeImageCache::smoothstepLookup = JArray<int>(4096);
+Array<int8_t> MonochromeImageCache::normalBrightnessLookup = Array<int8_t>(32896);
+Array<int> MonochromeImageCache::smoothstepLookup = Array<int>(4096);
 Ref<MonochromeImageCacheEntry> MonochromeImageCache::entry;
 
 MonochromeImageCache::MonochromeImageCache(int capacity, int height, int width) {
-    recentlyUsed = jnew<LinkedList<MonochromeImageCacheEntry>>();
+    recentlyUsed = makeRef<LinkedList<MonochromeImageCacheEntry>>();
     this->height = height;
     this->capacity = capacity;
-    entries = JArray<Ref<MonochromeImageCacheEntry>>(this->height);
+    entries = Array<Ref<MonochromeImageCacheEntry>>(this->height);
     pixels = newArray3D<int>(this->capacity, 3, width);
 }
 
@@ -30,7 +30,7 @@ int MonochromeImageCache::smoothstep(int x) {
     return (cubed * factor) >> 12;
 }
 
-JArray<JArray<JArray<int>>> MonochromeImageCache::get() {
+Array<Array<Array<int>>> MonochromeImageCache::get() {
     if (height != capacity) {
         throw jvm::RuntimeException(jvm::String("Can only retrieve a full image cache"));
     }
@@ -53,7 +53,7 @@ void MonochromeImageCache::clear() {
     recentlyUsed = nullptr;
 }
 
-JArray<JArray<int>> MonochromeImageCache::get(int row) {
+Array<Array<int>> MonochromeImageCache::get(int row) {
     if (capacity == height) {
         invalid = entries[row] == nullptr;
         entries[row] = entry;
@@ -67,11 +67,11 @@ JArray<JArray<int>> MonochromeImageCache::get(int row) {
         if (cacheEntry == nullptr) {
             invalid = true;
             if (size < capacity) {
-                cacheEntry = jnew<MonochromeImageCacheEntry>(row, size);
+                cacheEntry = makeRef<MonochromeImageCacheEntry>(row, size);
                 size++;
             } else {
                 Ref<MonochromeImageCacheEntry> evicted = recentlyUsed->tail();
-                cacheEntry = jnew<MonochromeImageCacheEntry>(row, evicted->row);
+                cacheEntry = makeRef<MonochromeImageCacheEntry>(row, evicted->row);
                 entries[evicted->index] = nullptr;
                 evicted->unlink();
             }
@@ -85,12 +85,12 @@ JArray<JArray<int>> MonochromeImageCache::get(int row) {
 }
 
 void MonochromeImageCache::clinit() {
-    entry = jnew<MonochromeImageCacheEntry>(0, 0);
+    entry = makeRef<MonochromeImageCacheEntry>(0, 0);
     {
         int offset = 0;
         for (int i = 0; i < 256; i++) {
             for (int j = 0; j <= i; j++) {
-                MonochromeImageCache::normalBrightnessLookup[offset++] = (int8_t)jvm::d2i((255.0 / std::sqrt((double)((float)(j * j + i * i + 65535) / 65535.0f))));
+                MonochromeImageCache::normalBrightnessLookup[offset++] = (int8_t)truncToInt(255.0 / std::sqrt((double)((float)(j * j + i * i + 65535) / 65535.0f)));
             }
         }
         for (int i = 0; i < 4096; i++) {

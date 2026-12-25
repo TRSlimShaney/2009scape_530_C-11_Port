@@ -25,7 +25,7 @@ FullScreenManager::FullScreenManager() {
     if (!platform::hasDisplay()) {
         throw jvm::Exception();
     }
-    device = jnew<jext::java_awt_GraphicsDevice>();
+    device = makeRef<jext::java_awt_GraphicsDevice>();
 }
 
 FullScreenManager::~FullScreenManager() = default;
@@ -41,7 +41,7 @@ void FullScreenManager::enter(int refreshRate, int bitDepth, int height, Ref<jex
     if (!platform::currentDisplayMode(current)) {
         throw jvm::NullPointerException();
     }
-    Ref<Mode> previous = jnew<Mode>(current);
+    Ref<Mode> previous = makeRef<Mode>(current);
     previousDisplayMode = previous;
     frame->setUndecorated(true);
     // Java: frame.enableInputMethods(false) (no input methods here)
@@ -66,9 +66,9 @@ void FullScreenManager::enter(int refreshRate, int bitDepth, int height, Ref<jex
     platform::setDisplayMode(platform::DisplayModeInfo{width, height, bitDepth, refreshRate});
 }
 
-JArray<int> FullScreenManager::getDisplayModes() {
+Array<int> FullScreenManager::getDisplayModes() {
     std::vector<platform::DisplayModeInfo> displayModes = platform::displayModes();
-    JArray<int> result = JArray<int>((int)displayModes.size() << 2);
+    Array<int> result = Array<int>((int)displayModes.size() << 2);
     for (int i = 0; i < (int)displayModes.size(); i++) {
         result[i << 2] = displayModes[i].width;
         result[(i << 2) + 1] = displayModes[i].height;
@@ -81,7 +81,7 @@ JArray<int> FullScreenManager::getDisplayModes() {
 void FullScreenManager::exit() {
     // Java sets the previous mode back before leaving full screen. SDL gives the display back its
     // desktop mode when the window leaves full screen, so the check follows that.
-    Ref<Mode> previous = jcast<Mode>(previousDisplayMode);
+    Ref<Mode> previous = castRef<Mode>(previousDisplayMode);
     setFullScreenWindow(nullptr);
     if (previous != nullptr) {
         platform::DisplayModeInfo now;

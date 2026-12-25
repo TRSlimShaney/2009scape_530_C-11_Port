@@ -8,9 +8,9 @@ namespace rt4 {
 class Buffer;
 class LightMesh;
 
-class Light : public jvm::JObject {
+class Light : public Object {
 public:
-    static JArray<int> NOISE;
+    static Array<int> NOISE;
     bool extendsDown{};
     int alphaMax{};
     int flickerType{};
@@ -20,7 +20,7 @@ public:
     int x{};
     int level{};
     int animationPreset{};
-    JArray<int16_t> spanProfile;
+    Array<int16_t> spanProfile;
     float alpha{};
     int y{};
     int flickerSpeed{};
@@ -31,13 +31,13 @@ public:
     int animationPhase{};
     bool onBridge = false;
     bool matchesStaticLightOverride = false;
-    JArray<float> diffuse;
+    Array<float> diffuse;
 
     explicit Light(Ref<Buffer> buf);
     virtual ~Light();
 
     static void init();
-    static JArray<int> craeteNoise(float persistence);
+    static Array<int> craeteNoise(float persistence);
     void setFlickerParams(int type, int speed, int min_, int max_);
     void computeAttenuation();
     void updateAnimation(bool disableFlicker, int time_);

@@ -65,7 +65,7 @@ const char* const kFragment =
     "}\n";
 
 struct Program {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl;  // its context's
+    rt4::Ref<jext::com_jogamp_opengl_GL2> gl;  // its context's
     GLuint id = 0;
     GLint part = -1, flags = -1;
 } s;
@@ -118,7 +118,7 @@ void build() {
 
 } // namespace
 
-bool SharpTexture::begin(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags) {
+bool SharpTexture::begin(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags) {
     if (s.gl != gl) {
         s = Program();
         s.gl = gl;

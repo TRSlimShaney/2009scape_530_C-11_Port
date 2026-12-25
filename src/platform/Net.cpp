@@ -42,13 +42,13 @@ void ensureNet() {}
 
 class SocketInputStream : public jext::java_io_InputStream {
 public:
-    explicit SocketInputStream(jvm::Ref<jext::java_net_Socket> s) : s_(s) {}
+    explicit SocketInputStream(rt4::Ref<jext::java_net_Socket> s) : s_(s) {}
     int read() override {
         int8_t b;
         int n = s_->recvSome(&b, 1);
         return n <= 0 ? -1 : (b & 0xFF);
     }
-    int read(const jvm::JArray<int8_t>& b, int off, int len) override {
+    int read(const rt4::Array<int8_t>& b, int off, int len) override {
         if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
         if (len == 0) return 0;
         return s_->recvSome(b.data() + off, len);
@@ -56,30 +56,30 @@ public:
     int available() override { return s_->available(); }
     void close() override { s_->close(); }
 private:
-    jvm::Ref<jext::java_net_Socket> s_;
+    rt4::Ref<jext::java_net_Socket> s_;
 };
 
 class SocketOutputStream : public jext::java_io_OutputStream {
 public:
-    explicit SocketOutputStream(jvm::Ref<jext::java_net_Socket> s) : s_(s) {}
+    explicit SocketOutputStream(rt4::Ref<jext::java_net_Socket> s) : s_(s) {}
     void write(int b) override {
         int8_t c = (int8_t)b;
         s_->sendAll(&c, 1);
     }
-    void write(const jvm::JArray<int8_t>& b, int off, int len) override {
+    void write(const rt4::Array<int8_t>& b, int off, int len) override {
         if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
         s_->sendAll(b.data() + off, len);
     }
     void close() override { s_->close(); }
 private:
-    jvm::Ref<jext::java_net_Socket> s_;
+    rt4::Ref<jext::java_net_Socket> s_;
 };
 
 } // namespace
 
 namespace jext {
 
-jvm::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, int port) {
+rt4::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, int port) {
     ensureNet();
     struct addrinfo hints;
     std::memset(&hints, 0, sizeof(hints));
@@ -100,14 +100,14 @@ jvm::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, int 
     if (fd == RT4_INVALID) throw jvm::IOException("ConnectException: Connection refused");
     java_net_Socket* s = new java_net_Socket();
     s->fd_ = fd;
-    return jvm::Ref<java_net_Socket>(s);
+    return rt4::Ref<java_net_Socket>(s);
 }
 
-jvm::Ref<java_net_Socket> java_net_Socket::fromStreams(jvm::Ref<java_io_InputStream> in, jvm::Ref<java_io_OutputStream> out) {
+rt4::Ref<java_net_Socket> java_net_Socket::fromStreams(rt4::Ref<java_io_InputStream> in, rt4::Ref<java_io_OutputStream> out) {
     java_net_Socket* s = new java_net_Socket();
     s->in_ = in;
     s->out_ = out;
-    return jvm::Ref<java_net_Socket>(s);
+    return rt4::Ref<java_net_Socket>(s);
 }
 
 java_net_Socket::~java_net_Socket() { close(); }
@@ -120,14 +120,14 @@ void java_net_Socket::setTcpNoDelay(bool on) {
     setsockopt((decltype(socket(0, 0, 0)))fd_, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&v), sizeof(v));
 }
 
-jvm::Ref<java_io_InputStream> java_net_Socket::getInputStream() {
+rt4::Ref<java_io_InputStream> java_net_Socket::getInputStream() {
     if (in_ != nullptr) return in_;
-    return jvm::Ref<java_io_InputStream>(new SocketInputStream(jvm::Ref<java_net_Socket>(this)));
+    return rt4::Ref<java_io_InputStream>(new SocketInputStream(rt4::Ref<java_net_Socket>(this)));
 }
 
-jvm::Ref<java_io_OutputStream> java_net_Socket::getOutputStream() {
+rt4::Ref<java_io_OutputStream> java_net_Socket::getOutputStream() {
     if (out_ != nullptr) return out_;
-    return jvm::Ref<java_io_OutputStream>(new SocketOutputStream(jvm::Ref<java_net_Socket>(this)));
+    return rt4::Ref<java_io_OutputStream>(new SocketOutputStream(rt4::Ref<java_net_Socket>(this)));
 }
 
 void java_net_Socket::close() {

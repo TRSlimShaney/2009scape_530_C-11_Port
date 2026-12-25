@@ -15,12 +15,12 @@ public:
     int intArgs{};
     int intLocals{};
     int stringArgs{};
-    JArray<int> opcodes;
-    JArray<Ref<HashTable<IntNode>>> switchTables;
+    Array<int> opcodes;
+    Array<Ref<HashTable<IntNode>>> switchTables;
     Text name;
     int stringLocals{};
-    JArray<Text> stringOperands;
-    JArray<int> intOperands;
+    Array<Text> stringOperands;
+    Array<int> intOperands;
 
     ClientScript();
     virtual ~ClientScript();

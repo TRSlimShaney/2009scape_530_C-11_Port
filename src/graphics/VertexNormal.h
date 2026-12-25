@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class VertexNormal : public jvm::JObject {
+class VertexNormal : public Object {
 public:
     int y{};
     int magnitude{};

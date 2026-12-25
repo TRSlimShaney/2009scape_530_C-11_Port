@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Entity;
 
-class ObjStackEntity : public jvm::JObject {
+class ObjStackEntity : public Object {
 public:
     Ref<Entity> secondary;
     int zFine{};

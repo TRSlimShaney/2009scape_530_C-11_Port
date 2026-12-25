@@ -20,8 +20,8 @@
 
 namespace rt4 {
 
-JArray<Ref<Npc>> NpcList::npcs = JArray<Ref<Npc>>(32768);
-JArray<int> NpcList::ids = JArray<int>(32768);
+Array<Ref<Npc>> NpcList::npcs = Array<Ref<Npc>>(32768);
+Array<int> NpcList::ids = Array<int>(32768);
 int NpcList::size = 0;
 
 void NpcList::processAllNpcs() {
@@ -51,7 +51,7 @@ void NpcList::processEntity(int entitySize, Ref<PathingEntity> entity) {
         entity->yFine = entity->movementQueueY[0] * 128 + entity->getSize() * 64;
         entity->resetMovementQueue();
     }
-    if (static_cast<const jvm::JObject*>(entity.get()) == static_cast<const jvm::JObject*>(PlayerList::self.get()) && ((entity->xFine < 1536) || (entity->yFine < 1536) || (entity->xFine >= 11776) || (entity->yFine >= 11776))) {
+    if (static_cast<const Object*>(entity.get()) == static_cast<const Object*>(PlayerList::self.get()) && ((entity->xFine < 1536) || (entity->yFine < 1536) || (entity->xFine >= 11776) || (entity->yFine >= 11776))) {
         entity->spotAnimId = -1;
         entity->forceMoveCyclesToStart = 0;
         entity->forceMoveCyclesToDest = 0;
@@ -71,8 +71,8 @@ void NpcList::lerpToForceMoveStart(Ref<PathingEntity> entity) {
     if (entity->forceMoveDirection == 0) {
         entity->targetAngle = 1024;
     }
-    entity->xFine += jvm::idiv((startXFine - entity->xFine), toStartCyclesLeft);
-    entity->yFine += jvm::idiv((startYFine - entity->yFine), toStartCyclesLeft);
+    entity->xFine += divide(startXFine - entity->xFine, toStartCyclesLeft);
+    entity->yFine += divide(startYFine - entity->yFine, toStartCyclesLeft);
     if (entity->forceMoveDirection == 1) {
         entity->targetAngle = 1536;
     }
@@ -93,8 +93,8 @@ void NpcList::lerpToForceMoveDest(Ref<PathingEntity> entity) {
         int startYFine = entity->forceMoveStartY * 128 + entity->getSize() * 64;
         int destXFine = entity->forceMoveDestX * 128 + entity->getSize() * 64;
         int destYFine = entity->forceMoveDestY * 128 + entity->getSize() * 64;
-        entity->xFine = jvm::idiv((lerpCyclesRemaining * destXFine + startXFine * (cyclesDiff - lerpCyclesRemaining)), cyclesDiff);
-        entity->yFine = jvm::idiv((destYFine * lerpCyclesRemaining + startYFine * (cyclesDiff - lerpCyclesRemaining)), cyclesDiff);
+        entity->xFine = divide(lerpCyclesRemaining * destXFine + startXFine * (cyclesDiff - lerpCyclesRemaining), cyclesDiff);
+        entity->yFine = divide(destYFine * lerpCyclesRemaining + startYFine * (cyclesDiff - lerpCyclesRemaining), cyclesDiff);
     }
     entity->movementCatchupTicks = 0;
     if (entity->forceMoveDirection == 0) {
@@ -180,7 +180,7 @@ void NpcList::processMovement(Ref<PathingEntity> entity) {
     }
     entity->movementSeqId = walkAnimId;
     if (instanceOf<Npc>(entity)) {
-        rotateOnMove = (jcast<Npc>(entity))->type->rotationflag;
+        rotateOnMove = (castRef<Npc>(entity))->type->rotationflag;
     }
     if (rotateOnMove) {
         if (entity->currentAngle != entity->targetAngle && entity->faceEntity == -1 && entity->turnSpeed != 0) {
@@ -316,7 +316,7 @@ void NpcList::processFacing(Ref<PathingEntity> entity) {
             dy = entity->yFine - npc->yFine;
             dx = entity->xFine - npc->xFine;
             if ((dx != 0) || (dy != 0)) {
-                entity->targetAngle = jvm::d2i((std::atan2((double)dx, (double)dy) * 325.949)) & 0x7FF;
+                entity->targetAngle = truncToInt(std::atan2((double)dx, (double)dy) * 325.949) & 0x7FF;
             }
         }
     }
@@ -332,7 +332,7 @@ void NpcList::processFacing(Ref<PathingEntity> entity) {
             dy2 = entity->yFine - player->yFine;
             dy = entity->xFine - player->xFine;
             if ((dy != 0) || (dy2 != 0)) {
-                entity->targetAngle = jvm::d2i((std::atan2((double)dy, (double)dy2) * 325.949)) & 0x7FF;
+                entity->targetAngle = truncToInt(std::atan2((double)dy, (double)dy2) * 325.949) & 0x7FF;
             }
         }
     }
@@ -340,7 +340,7 @@ void NpcList::processFacing(Ref<PathingEntity> entity) {
         idx = entity->xFine - (entity->faceX - Camera::originX - Camera::originX) * 64;
         dx = entity->yFine - (entity->faceY - Camera::originY - Camera::originY) * 64;
         if ((idx != 0) || (dx != 0)) {
-            entity->targetAngle = jvm::d2i((std::atan2((double)idx, (double)dx) * 325.949)) & 0x7FF;
+            entity->targetAngle = truncToInt(std::atan2((double)idx, (double)dx) * 325.949) & 0x7FF;
         }
         entity->faceY = 0;
         entity->faceX = 0;
@@ -395,12 +395,12 @@ void NpcList::processFacing(Ref<PathingEntity> entity) {
             entity->yawDistanceTraveled = 0;
             entity->preciseTargetYaw = dx;
             dy = (dx - entity->preciseYaw) & 0xFFFF;
-            dy2 = jvm::idiv(entity->yawVelocity * entity->yawVelocity, (bas->yawAcceleration * 2));
+            dy2 = divide(entity->yawVelocity * entity->yawVelocity, bas->yawAcceleration * 2);
             int maxDecel = 0;
             if (entity->yawVelocity > 0 && dy >= dy2 && dy - dy2 < 32768) {
                 entity->yawDecelThreshold = dy / 2;
                 entity->yawAccelerating = true;
-                maxDecel = jvm::idiv(bas->yawMaxSpeed * bas->yawMaxSpeed, (bas->yawAcceleration * 2));
+                maxDecel = divide(bas->yawMaxSpeed * bas->yawMaxSpeed, bas->yawAcceleration * 2);
                 if (maxDecel > 32767) {
                     maxDecel = 32767;
                 }
@@ -410,7 +410,7 @@ void NpcList::processFacing(Ref<PathingEntity> entity) {
             } else if (entity->yawVelocity < 0 && dy2 <= 65536 - dy && 65536 - dy - dy2 < 32768) {
                 entity->yawDecelThreshold = (65536 - dy) / 2;
                 entity->yawAccelerating = true;
-                maxDecel = jvm::idiv(bas->yawMaxSpeed * bas->yawMaxSpeed, (bas->yawAcceleration * 2));
+                maxDecel = divide(bas->yawMaxSpeed * bas->yawMaxSpeed, bas->yawAcceleration * 2);
                 if (maxDecel > 32767) {
                     maxDecel = 32767;
                 }
@@ -427,7 +427,7 @@ void NpcList::processFacing(Ref<PathingEntity> entity) {
                 entity->preciseYaw = entity->preciseTargetYaw;
             } else {
                 entity->yawDistanceTraveled = 0;
-                dy2 = jvm::idiv(bas->yawMaxSpeed * bas->yawMaxSpeed, (bas->yawAcceleration * 2));
+                dy2 = divide(bas->yawMaxSpeed * bas->yawMaxSpeed, bas->yawAcceleration * 2);
                 entity->yawAccelerating = true;
                 if (dy2 > 32767) {
                     dy2 = 32767;
@@ -495,12 +495,12 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
                 entity->movementSeqDelayClock = 1;
                 entity->movementSeqFrame++;
                 entity->movementSeqNextFrame++;
-                SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const jvm::JObject*>(entity.get()) == static_cast<const jvm::JObject*>(PlayerList::self.get()), entity->movementSeqFrame);
+                SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const Object*>(entity.get()) == static_cast<const Object*>(PlayerList::self.get()), entity->movementSeqFrame);
             }
             if (entity->movementSeqFrame >= seq->frames.length()) {
                 entity->movementSeqFrame = 0;
                 entity->movementSeqDelayClock = 0;
-                SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const jvm::JObject*>(PlayerList::self.get()) == static_cast<const jvm::JObject*>(entity.get()), entity->movementSeqFrame);
+                SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(entity.get()), entity->movementSeqFrame);
             }
             entity->movementSeqNextFrame = entity->movementSeqFrame + 1;
             if (entity->movementSeqNextFrame >= seq->frames.length()) {
@@ -520,13 +520,13 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
             } else {
                 if (entity->spotAnimFrame < 0) {
                     entity->spotAnimFrame = 0;
-                    SoundPlayer::playSeqSound(entity->yFine, spotSeq, entity->xFine, static_cast<const jvm::JObject*>(PlayerList::self.get()) == static_cast<const jvm::JObject*>(entity.get()), 0);
+                    SoundPlayer::playSeqSound(entity->yFine, spotSeq, entity->xFine, static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(entity.get()), 0);
                 }
                 entity->spotAnimDelayClock++;
                 if (entity->spotAnimFrame < spotSeq->frames.length() && spotSeq->frameDelay[entity->spotAnimFrame] < entity->spotAnimDelayClock) {
                     entity->spotAnimFrame++;
                     entity->spotAnimDelayClock = 1;
-                    SoundPlayer::playSeqSound(entity->yFine, spotSeq, entity->xFine, static_cast<const jvm::JObject*>(PlayerList::self.get()) == static_cast<const jvm::JObject*>(entity.get()), entity->spotAnimFrame);
+                    SoundPlayer::playSeqSound(entity->yFine, spotSeq, entity->xFine, static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(entity.get()), entity->spotAnimFrame);
                 }
                 if (entity->spotAnimFrame >= spotSeq->frames.length()) {
                     entity->spotAnimId = -1;
@@ -554,7 +554,7 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
             if (entity->seqFrame < seq->frames.length() && entity->seqDelayClock > seq->frameDelay[entity->seqFrame]) {
                 entity->seqDelayClock = 1;
                 entity->seqFrame++;
-                SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const jvm::JObject*>(entity.get()) == static_cast<const jvm::JObject*>(PlayerList::self.get()), entity->seqFrame);
+                SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const Object*>(entity.get()) == static_cast<const Object*>(PlayerList::self.get()), entity->seqFrame);
             }
             if (seq->frames.length() <= entity->seqFrame) {
                 entity->seqFrame -= seq->replayoff;
@@ -562,7 +562,7 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
                 if (entity->seqReplayCount >= seq->replaycount) {
                     entity->seqId = -1;
                 } else if (entity->seqFrame >= 0 && seq->frames.length() > entity->seqFrame) {
-                    SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const jvm::JObject*>(PlayerList::self.get()) == static_cast<const jvm::JObject*>(entity.get()), entity->seqFrame);
+                    SoundPlayer::playSeqSound(entity->yFine, seq, entity->xFine, static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(entity.get()), entity->seqFrame);
                 } else {
                     entity->seqId = -1;
                 }
@@ -596,7 +596,7 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
                     if (slotAnim->currentFrame < slotSeq->frames.length() && slotAnim->delayClock > slotSeq->frameDelay[slotAnim->currentFrame]) {
                         slotAnim->currentFrame++;
                         slotAnim->delayClock = 1;
-                        SoundPlayer::playSeqSound(entity->yFine, slotSeq, entity->xFine, static_cast<const jvm::JObject*>(entity.get()) == static_cast<const jvm::JObject*>(PlayerList::self.get()), slotAnim->currentFrame);
+                        SoundPlayer::playSeqSound(entity->yFine, slotSeq, entity->xFine, static_cast<const Object*>(entity.get()) == static_cast<const Object*>(PlayerList::self.get()), slotAnim->currentFrame);
                     }
                     if (slotSeq->frames.length() <= slotAnim->currentFrame) {
                         slotAnim->replayCount++;
@@ -604,7 +604,7 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
                         if (slotSeq->replaycount <= slotAnim->replayCount) {
                             entity->slotAnimations[i] = nullptr;
                         } else if (slotAnim->currentFrame >= 0 && slotAnim->currentFrame < slotSeq->frames.length()) {
-                            SoundPlayer::playSeqSound(entity->yFine, slotSeq, entity->xFine, static_cast<const jvm::JObject*>(PlayerList::self.get()) == static_cast<const jvm::JObject*>(entity.get()), slotAnim->currentFrame);
+                            SoundPlayer::playSeqSound(entity->yFine, slotSeq, entity->xFine, static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(entity.get()), slotAnim->currentFrame);
                         } else {
                             entity->slotAnimations[i] = nullptr;
                         }

@@ -9,11 +9,11 @@ namespace rt4 {
 
 MapElementList::MapElementList(int count) {
     this->count = count;
-    names = JArray<Text>(this->count);
-    coordY = JArray<int16_t>(this->count);
-    colors = JArray<int>(this->count);
-    flags = JArray<int8_t>(this->count);
-    coordX = JArray<int16_t>(this->count);
+    names = Array<Text>(this->count);
+    coordY = Array<int16_t>(this->count);
+    colors = Array<int>(this->count);
+    flags = Array<int8_t>(this->count);
+    coordX = Array<int16_t>(this->count);
 }
 
 MapElementList::~MapElementList() = default;
@@ -21,12 +21,12 @@ MapElementList::~MapElementList() = default;
 Ref<MapElementList> MapElementList::create(Text name, Ref<Js5> archive) {
     int groupId = archive->getGroupId(name);
     if (groupId == -1) {
-        return jnew<MapElementList>(0);
+        return makeRef<MapElementList>(0);
     }
-    JArray<int> fileIds = archive->getFileIds(groupId);
-    Ref<MapElementList> list = jnew<MapElementList>(fileIds.length());
+    Array<int> fileIds = archive->getFileIds(groupId);
+    Ref<MapElementList> list = makeRef<MapElementList>(fileIds.length());
     for (int i = 0; i < list->count; i++) {
-        Ref<Buffer> buf = jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]));
+        Ref<Buffer> buf = makeRef<Buffer>(archive->fetchFile(groupId, fileIds[i]));
         list->names[i] = buf->gjstr();
         list->flags[i] = buf->g1b();
         list->coordX[i] = (int16_t)buf->g2();

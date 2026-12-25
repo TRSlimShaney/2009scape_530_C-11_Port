@@ -156,8 +156,8 @@ Song::Song(Ref<Buffer> in) {
     in->offset += registeredLsbEvents;
     int tempoPos = in->offset;
     in->offset += tempoChanges * 3;
-    midiBytes = JArray<int8_t>(midiLen);
-    Ref<Buffer> out = jnew<Buffer>(midiBytes);
+    midiBytes = Array<int8_t>(midiLen);
+    Ref<Buffer> out = makeRef<Buffer>(midiBytes);
     out->p4(1297377380);
     out->p4(6);
     out->p2(tracks > 1 ? 1 : 0);
@@ -171,7 +171,7 @@ Song::Song(Ref<Buffer> in) {
     int pitchWheelDelta = 0;
     int channelPressureDelta = 0;
     int keyPressureDelta = 0;
-    JArray<int> values = JArray<int>(128);
+    Array<int> values = Array<int>(128);
     controller = 0;
     for (int t = 0; t < tracks; t++) {
         {
@@ -300,8 +300,8 @@ Song::Song(Ref<Buffer> in) {
 Song::~Song() = default;
 
 Ref<Song> Song::create(Ref<Js5> archive, int group, int file) {
-    JArray<int8_t> bytes = archive->fetchFile(group, file);
-    return bytes == nullptr ? Ref<Song>() : jnew<Song>(jnew<Buffer>(bytes));
+    Array<int8_t> bytes = archive->fetchFile(group, file);
+    return bytes == nullptr ? Ref<Song>() : makeRef<Song>(makeRef<Buffer>(bytes));
 }
 
 void Song::releasePrograms() {
@@ -312,11 +312,11 @@ void Song::createPrograms() {
     if (this->programs != nullptr) {
         return;
     }
-    this->programs = jnew<HashTable<ByteArrayNode>>(16);
-    JArray<int> banks = JArray<int>(16);
-    JArray<int> programs = JArray<int>(16);
+    this->programs = makeRef<HashTable<ByteArrayNode>>(16);
+    Array<int> banks = Array<int>(16);
+    Array<int> programs = Array<int>(16);
     banks[9] = programs[9] = 128;
-    Ref<MidiDecoder> song = jnew<MidiDecoder>(midiBytes);
+    Ref<MidiDecoder> song = makeRef<MidiDecoder>(midiBytes);
     int trackCount = song->getTrackCount();
     int track = 0;
     for (track = 0; track < trackCount; track++) {
@@ -365,7 +365,7 @@ void Song::createPrograms() {
                             int program = programs[controller];
                             Ref<ByteArrayNode> node = this->programs->get((int64_t)program);
                             if (node == nullptr) {
-                                node = jnew<ByteArrayNode>(JArray<int8_t>(128));
+                                node = makeRef<ByteArrayNode>(Array<int8_t>(128));
                                 this->programs->put(node, (int64_t)program);
                             }
                             node->value[data1] = (int8_t)1;

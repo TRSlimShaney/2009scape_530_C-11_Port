@@ -16,7 +16,7 @@ public:
     static Text owner;
     static Text name;
     static int size;
-    static JArray<Ref<ClanMember>> members;
+    static Array<Ref<ClanMember>> members;
 
     static void leave();
     static void join(int64_t encodedUsername);

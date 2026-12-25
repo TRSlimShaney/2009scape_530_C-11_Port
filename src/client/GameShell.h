@@ -11,8 +11,8 @@ class Timer;
 
 class GameShell : public jext::java_applet_Applet, public jext::java_lang_Runnable, public jext::java_awt_event_FocusListener, public jext::java_awt_event_WindowListener {  // Java abstract class
 public:
-    static JArray<int64_t> logicTimes;
-    static JArray<int64_t> redrawTimes;
+    static Array<int64_t> logicTimes;
+    static Array<int64_t> redrawTimes;
     static Ref<SignLink> signLink;
     static Ref<jext::java_awt_Frame> frame;
     static std::atomic<bool> focusIn;
@@ -64,7 +64,7 @@ public:
     static int64_t updateDelta;
     static int64_t renderDelta;
     int64_t lastFpsUpdate = INT64_C(0);
-    JArray<double> lastFps;
+    Array<double> lastFps;
     int lastFpsIndex = 0;
 
     GameShell();
@@ -72,7 +72,7 @@ public:
 
     static void providesignlink(Ref<SignLink> signLink);
     static void getMaxMemory();
-    static void flush(Ref<SignLink> signLink, Ref<jvm::JObject> source);
+    static void flush(Ref<SignLink> signLink, Ref<Object> source);
     static void resetTimer();
     static void setFpsTarget(int fps);
     static void updateCanvasSize();

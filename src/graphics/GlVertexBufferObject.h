@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class GlVertexBufferObject : public jvm::JObject {
+class GlVertexBufferObject : public Object {
 public:
     int id{};
     int contextId{};

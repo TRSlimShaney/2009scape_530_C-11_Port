@@ -15,8 +15,8 @@ class Inv : public Node {
 public:
     static UpdateLog updates;
     static Ref<HashTable<Inv>> objectContainerCache;
-    JArray<int> objectIds;
-    JArray<int> objectStackSizes;
+    Array<int> objectIds;
+    Array<int> objectStackSizes;
 
     Inv();
 

@@ -10,7 +10,7 @@ class RidgedNoiseGenerator : public PerlinNoiseGenerator {
 public:
     int weight{};
     int signal_{};
-    JArray<int8_t> output;
+    Array<int8_t> output;
     int writePos{};
     int accumulator{};
     int decay{};

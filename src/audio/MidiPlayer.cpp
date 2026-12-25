@@ -33,7 +33,7 @@ bool MidiPlayer::tryStartLoadedSong() {
                 }
             }
             if (soundBank == nullptr) {
-                soundBank = jnew<SoundBank>(synthArchive, vorbisArchive);
+                soundBank = makeRef<SoundBank>(synthArchive, vorbisArchive);
             }
             if (stream->isSongReady(song, instrumentsArchive, soundBank)) {
                 stream->releaseInstruments();

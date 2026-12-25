@@ -7,7 +7,7 @@ namespace rt4 {
 
 class ParticleSystem;
 
-class Entity : public jvm::JObject {  // Java abstract class
+class Entity : public Object {  // Java abstract class
 public:
     Entity();
     virtual ~Entity();

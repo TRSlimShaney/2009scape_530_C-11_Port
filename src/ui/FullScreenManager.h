@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class FullScreenManager : public jvm::JObject {
+class FullScreenManager : public Object {
 public:
     Ref<jext::java_awt_DisplayMode> previousDisplayMode;
     Ref<jext::java_awt_GraphicsDevice> device;
@@ -16,7 +16,7 @@ public:
 
     void setFullScreenWindow(Ref<jext::java_awt_Frame> frame);
     void enter(int refreshRate, int bitDepth, int height, Ref<jext::java_awt_Frame> frame, int width);
-    JArray<int> getDisplayModes();
+    Array<int> getDisplayModes();
     void exit();
 };
 

@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class TriangleNormal : public jvm::JObject {
+class TriangleNormal : public Object {
 public:
     int z{};
     int x{};

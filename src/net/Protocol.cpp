@@ -109,9 +109,9 @@ namespace rt4 {
 Ref<Packet> Protocol::inboundBuffer;
 Ref<Buffer> Protocol::chatBuffer;
 Ref<Packet> Protocol::outboundBuffer;
-JArray<int> Protocol::removedIds = JArray<int>(1000);
-JArray<int> Protocol::extendedIds = JArray<int>(2048);
-JArray<int> Protocol::PACKET_LENGTHS = JArray<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
+Array<int> Protocol::removedIds = Array<int>(1000);
+Array<int> Protocol::extendedIds = Array<int>(2048);
+Array<int> Protocol::PACKET_LENGTHS = Array<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
     -2, 5, 0, 0, 8, 3, 6, 0, 0, 0, -1, 0, -1, 0, 0, 6, -2, 0, 12, 0, 0, 0, -1, -2, 10, 0, 0, 0, 3, 0, -1,
     0, 0, 5, 6, 0, 0, 8, -1, -1, 0, 8, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
     0, 5, 0, 0, 0, 0, 5, 0, 0, -2, 0, 0, 0, 0, 0, 12, 2, 0, -2, -2, 20, 0, 0, 10, 0, 15, 0, -1, 0, 8, -2,
@@ -119,8 +119,8 @@ JArray<int> Protocol::PACKET_LENGTHS = JArray<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 1
     -1, 0, -2, 0, 4, 14, 0, 0, 0, 24, 0, -2, 5, 0, 0, 0, 10, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2,
     1, 0, 0, 2, -1, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 10, 5, 0, 0, 0, 0, 0, -2, 0, 0, 9, 0, 0, 8, 0, 0, 0, 0,
     -2, 6, 0, 0, 0, -2, 0, 3, 0, 1, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 3, 0, 0};
-JArray<JArray<JArray<int>>> Protocol::buildAreaChunks = newArray3D<int>(4, 13, 13);
-JArray<int> Protocol::cameraShakePhase = JArray<int>(5);
+Array<Array<Array<int>>> Protocol::buildAreaChunks = newArray3D<int>(4, 13, 13);
+Array<int> Protocol::cameraShakePhase = Array<int>(5);
 Ref<BufferedSocket> Protocol::socket;
 Ref<PrivilegedRequest> Protocol::socketRequest;
 int Protocol::verifyId = 0;
@@ -168,13 +168,13 @@ void Protocol::readZonePacket() {
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int amount = inboundBuffer->g2add();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Ref<ObjStack> obj = jnew<ObjStack>();
+            Ref<ObjStack> obj = makeRef<ObjStack>();
             obj->amount = amount;
             obj->type = objId;
             if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList<ObjStackNode>>();
+                SceneGraph::objStacks[Player::plane][tileX][tileY] = makeRef<LinkedList<ObjStackNode>>();
             }
-            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jnew<ObjStackNode>(obj));
+            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(makeRef<ObjStackNode>(obj));
             spawnGroundObject(tileY, tileX);
         }
     } else if (opcode == ServerProt::MAP_PROJANIM_3) {
@@ -199,9 +199,9 @@ void Protocol::readZonePacket() {
             dstX = dstX * 64;
             srcY = srcY * 64;
             srcX = srcX * 64;
-            Ref<ProjAnim> proj = jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, client::loop + startDelay, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
+            Ref<ProjAnim> proj = makeRef<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, client::loop + startDelay, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
             proj->setTarget(dstY, client::loop + startDelay, -dstHeight + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
         }
     } else if (opcode == ServerProt::SPOTANIM_SPECIFIC) {
         int coords = inboundBuffer->g1();
@@ -213,8 +213,8 @@ void Protocol::readZonePacket() {
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
             tileX = tileX * 128 + 64;
             tileY = tileY * 128 + 64;
-            Ref<SpotAnim> spotAnim = jnew<SpotAnim>(spotAnimId, Player::plane, tileX, tileY, SceneGraph::getTileHeight(Player::plane, tileX, tileY) - height, delay, client::loop);
-            SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
+            Ref<SpotAnim> spotAnim = makeRef<SpotAnim>(spotAnimId, Player::plane, tileX, tileY, SceneGraph::getTileHeight(Player::plane, tileX, tileY) - height, delay, client::loop);
+            SceneGraph::spotanims->addTail(makeRef<SpotAnimNode>(spotAnim));
         }
     } else if (opcode == ServerProt::LOC_ADD) {
         int packed = inboundBuffer->g1add();
@@ -287,13 +287,13 @@ void Protocol::readZonePacket() {
         int amount = inboundBuffer->ig2();
         int objId = inboundBuffer->ig2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104 && PlayerList::selfId != ownerId) {
-            Ref<ObjStack> obj = jnew<ObjStack>();
+            Ref<ObjStack> obj = makeRef<ObjStack>();
             obj->amount = amount;
             obj->type = objId;
             if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList<ObjStackNode>>();
+                SceneGraph::objStacks[Player::plane][tileX][tileY] = makeRef<LinkedList<ObjStackNode>>();
             }
-            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jnew<ObjStackNode>(obj));
+            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(makeRef<ObjStackNode>(obj));
             spawnGroundObject(tileY, tileX);
         }
     } else if (opcode == ServerProt::MAP_PROJANIM_2) {
@@ -318,9 +318,9 @@ void Protocol::readZonePacket() {
             srcY = srcY * 128 + 64;
             srcX = srcX * 128 + 64;
             dstX = dstX * 128 + 64;
-            Ref<ProjAnim> proj = jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
+            Ref<ProjAnim> proj = makeRef<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
             proj->setTarget(dstY, client::loop + startDelay, SceneGraph::getTileHeight(Player::plane, dstX, dstY) - dstHeight, dstX);
-            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
         }
     } else if (opcode == ServerProt::MAP_PROJANIM) {
         int coords = inboundBuffer->g1();
@@ -380,9 +380,9 @@ void Protocol::readZonePacket() {
                     }
                 }
             }
-            Ref<ProjAnim> proj = jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, srcTargetId, dstHeight);
+            Ref<ProjAnim> proj = makeRef<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, srcTargetId, dstHeight);
             proj->setTarget(dstY, startDelay + client::loop, -dstHeight + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
         }
     } else if (opcode == ServerProt::SOUND_AREA) {
         int coords = inboundBuffer->g1();
@@ -454,17 +454,17 @@ void Protocol::readRebuildPacket(bool dynamic) {
         var4 = inboundBuffer->g2();
         var5 = inboundBuffer->g2add();
         var6 = inboundBuffer->g2add();
-        LoginManager::regionBitPacked = JArray<int>(var2);
-        LoginManager::mapFilesBuffer = JArray<JArray<int8_t>>(var2);
+        LoginManager::regionBitPacked = Array<int>(var2);
+        LoginManager::mapFilesBuffer = Array<Array<int8_t>>(var2);
         LoginManager::npcSpawnsFilesBuffer = nullptr;
-        LoginManager::underWaterMapFileIds = JArray<int>(var2);
-        LoginManager::locationMapFilesBuffer = JArray<JArray<int8_t>>(var2);
-        LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t>>(var2);
+        LoginManager::underWaterMapFileIds = Array<int>(var2);
+        LoginManager::locationMapFilesBuffer = Array<Array<int8_t>>(var2);
+        LoginManager::underWaterLocationsMapFilesBuffer = Array<Array<int8_t>>(var2);
         LoginManager::npcSpawnsFileIds = nullptr;
-        LoginManager::mapFileIds = JArray<int>(var2);
-        LoginManager::underWaterMapFilesBuffer = JArray<JArray<int8_t>>(var2);
-        LoginManager::locationsMapFileIds = JArray<int>(var2);
-        LoginManager::underWaterLocationsMapFileIds = JArray<int>(var2);
+        LoginManager::mapFileIds = Array<int>(var2);
+        LoginManager::underWaterMapFilesBuffer = Array<Array<int8_t>>(var2);
+        LoginManager::locationsMapFileIds = Array<int>(var2);
+        LoginManager::underWaterLocationsMapFileIds = Array<int>(var2);
         var2 = 0;
         bool isBlacklisted = ((var4 / 8 == 48) || (var4 / 8 == 49)) && var5 / 8 == 48;
         if (var4 / 8 == 48 && var5 / 8 == 148) {
@@ -519,17 +519,17 @@ void Protocol::readRebuildPacket(bool dynamic) {
         }
     }
     var6 = inboundBuffer->g2();
-    LoginManager::underWaterLocationsMapFileIds = JArray<int>(var5);
-    LoginManager::locationsMapFileIds = JArray<int>(var5);
-    LoginManager::mapFileIds = JArray<int>(var5);
-    LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t>>(var5);
+    LoginManager::underWaterLocationsMapFileIds = Array<int>(var5);
+    LoginManager::locationsMapFileIds = Array<int>(var5);
+    LoginManager::mapFileIds = Array<int>(var5);
+    LoginManager::underWaterLocationsMapFilesBuffer = Array<Array<int8_t>>(var5);
     LoginManager::npcSpawnsFileIds = nullptr;
-    LoginManager::underWaterMapFileIds = JArray<int>(var5);
-    LoginManager::locationMapFilesBuffer = JArray<JArray<int8_t>>(var5);
-    LoginManager::mapFilesBuffer = JArray<JArray<int8_t>>(var5);
-    LoginManager::regionBitPacked = JArray<int>(var5);
+    LoginManager::underWaterMapFileIds = Array<int>(var5);
+    LoginManager::locationMapFilesBuffer = Array<Array<int8_t>>(var5);
+    LoginManager::mapFilesBuffer = Array<Array<int8_t>>(var5);
+    LoginManager::regionBitPacked = Array<int>(var5);
     LoginManager::npcSpawnsFilesBuffer = nullptr;
-    LoginManager::underWaterMapFilesBuffer = JArray<JArray<int8_t>>(var5);
+    LoginManager::underWaterMapFilesBuffer = Array<Array<int8_t>>(var5);
     var5 = 0;
     for (k = 0; k < 4; k++) {
         for (var7 = 0; var7 < 13; var7++) {
@@ -635,8 +635,8 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
     }
     if ((flags & 0x4) != 0) {
         int1 = inboundBuffer->g1add();
-        JArray<int8_t> bytes = JArray<int8_t>(int1);
-        Ref<Buffer> buffer = jnew<Buffer>(bytes);
+        Array<int8_t> bytes = Array<int8_t>(int1);
+        Ref<Buffer> buffer = makeRef<Buffer>(bytes);
         inboundBuffer->gdata(int1, bytes);
         PlayerList::appearanceCache[id] = buffer;
         player->decodeAppearance(buffer);
@@ -678,9 +678,9 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
     }
     if ((flags & 0x800) != 0) {
         int1 = inboundBuffer->g1neg();
-        JArray<int> seqIds = JArray<int>(int1);
-        JArray<int> delays = JArray<int>(int1);
-        JArray<int> slotMasks = JArray<int>(int1);
+        Array<int> seqIds = Array<int>(int1);
+        Array<int> delays = Array<int>(int1);
+        Array<int> slotMasks = Array<int>(int1);
         for (int i = 0; i < int1; i++) {
             int seqId = inboundBuffer->ig2();
             if (seqId == 65535) {
@@ -868,7 +868,7 @@ void Protocol::readNewPlayerInfo() {
             if (playerId != 2047) {
                 bool isNew = false;
                 if (PlayerList::players[playerId] == nullptr) {
-                    PlayerList::players[playerId] = jnew<Player>();
+                    PlayerList::players[playerId] = makeRef<Player>();
                     isNew = true;
                     if (PlayerList::appearanceCache[playerId] != nullptr) {
                         PlayerList::players[playerId]->decodeAppearance(PlayerList::appearanceCache[playerId]);
@@ -974,7 +974,7 @@ bool Protocol::readPacketInternal() {
         }
         scriptArgs[0] = inboundBuffer->g4();
         setVerifyId(tracknum);
-        Ref<HookRequest> request = jnew<HookRequest>();
+        Ref<HookRequest> request = makeRef<HookRequest>();
         request->arguments = scriptArgs;
         ScriptRunner::run(request);
         PadKeys::script(scriptArgs[0].number);  // not in Java
@@ -1188,9 +1188,9 @@ bool Protocol::readPacketInternal() {
             return true;
         }
         ClanChat::size = clanSize;
-        JArray<Ref<ClanMember>> members = JArray<Ref<ClanMember>>(100);
+        Array<Ref<ClanMember>> members = Array<Ref<ClanMember>>(100);
         for (int i = 0; i < ClanChat::size; i++) {
-            members[i] = jnew<ClanMember>();
+            members[i] = makeRef<ClanMember>();
             members[i]->key = inboundBuffer->g8();
             members[i]->username = Base37::decode37(members[i]->key);
             members[i]->world = inboundBuffer->g2();
@@ -1353,12 +1353,12 @@ bool Protocol::readPacketInternal() {
             int64_t ptr = (int64_t)slot + ((int64_t)parent << 32);
             Ref<ServerActiveProperties> prev = InterfaceList::properties->get(ptr);
             if (prev != nullptr) {
-                properties = jnew<ServerActiveProperties>(prev->events, value);
+                properties = makeRef<ServerActiveProperties>(prev->events, value);
                 prev->unlink();
             } else if (slot == -1) {
-                properties = jnew<ServerActiveProperties>(InterfaceList::getComponent(parent)->properties->events, value);
+                properties = makeRef<ServerActiveProperties>(InterfaceList::getComponent(parent)->properties->events, value);
             } else {
-                properties = jnew<ServerActiveProperties>(0, value);
+                properties = makeRef<ServerActiveProperties>(0, value);
             }
             InterfaceList::properties->put(properties, ptr);
         }
@@ -1442,8 +1442,8 @@ bool Protocol::readPacketInternal() {
             if (posX >= 0 && posY >= 0 && posX < 104 && posY < 104) {
                 posY = posY * 128 + 64;
                 posX = posX * 128 + 64;
-                Ref<SpotAnim> spotAnim = jnew<SpotAnim>(gfxId, plane, posX, posY, SceneGraph::getTileHeight(plane, posX, posY) - height, delay, client::loop);
-                SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
+                Ref<SpotAnim> spotAnim = makeRef<SpotAnim>(gfxId, plane, posX, posY, SceneGraph::getTileHeight(plane, posX, posY) - height, delay, client::loop);
+                SceneGraph::spotanims->addTail(makeRef<SpotAnimNode>(spotAnim));
             }
         }
         opcode = -1;
@@ -1499,8 +1499,8 @@ bool Protocol::readPacketInternal() {
         Camera::yawTarget = (double)yaw;
         Camera::pitchTarget = (double)pitch;
         if (Camera::cameraType == 2) {
-            Camera::cameraPitch = jvm::d2i(Camera::pitchTarget);
-            Camera::cameraYaw = jvm::d2i(Camera::yawTarget);
+            Camera::cameraPitch = truncToInt(Camera::pitchTarget);
+            Camera::cameraYaw = truncToInt(Camera::yawTarget);
         }
         Camera::clampCameraAngle();
         opcode = -1;
@@ -1819,7 +1819,7 @@ bool Protocol::readPacketInternal() {
         if (GameShell::fullScreenFrame != nullptr) {
             DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
         }
-        JArray<int8_t> data = JArray<int8_t>(length);
+        Array<int8_t> data = Array<int8_t>(length);
         inboundBuffer->gBytesIsaac(data, length);
         Text url = Text::fromBytes(data, 0, length);
         if (GameShell::frame == nullptr && ((SignLink::clientMode == 3) || !jvm::startsWith(SignLink::osName, jvm::String("win")) || client::haveIe6)) {
@@ -1875,7 +1875,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::HINT_ARROW) {
         int flags = inboundBuffer->g1();
-        Ref<MapMarker> mapMarker = jnew<MapMarker>();
+        Ref<MapMarker> mapMarker = makeRef<MapMarker>();
         int slot = flags >> 6;
         mapMarker->type = flags & 0x3F;
         mapMarker->arrowSpriteId = inboundBuffer->g1();
@@ -2136,10 +2136,10 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::GRAND_EXCHANGE_OFFERS) {
         int offer = inboundBuffer->g1();
         if (inboundBuffer->g1() == 0) {
-            StockMarketManager::offers[offer] = jnew<StockMarketOffer>();
+            StockMarketManager::offers[offer] = makeRef<StockMarketOffer>();
         } else {
             inboundBuffer->offset--;
-            StockMarketManager::offers[offer] = jnew<StockMarketOffer>(Ref<Buffer>(inboundBuffer));
+            StockMarketManager::offers[offer] = makeRef<StockMarketOffer>(Ref<Buffer>(inboundBuffer));
         }
         opcode = -1;
         StockMarketManager::transmitAt = InterfaceList::transmitTimer;
@@ -2177,12 +2177,12 @@ bool Protocol::readPacketInternal() {
             Ref<ServerActiveProperties> properties = InterfaceList::properties->get(key);
             Ref<ServerActiveProperties> target;
             if (properties != nullptr) {
-                target = jnew<ServerActiveProperties>(accessMask, properties->targetParam);
+                target = makeRef<ServerActiveProperties>(accessMask, properties->targetParam);
                 properties->unlink();
             } else if (slot == -1) {
-                target = jnew<ServerActiveProperties>(accessMask, InterfaceList::getComponent(pointer)->properties->targetParam);
+                target = makeRef<ServerActiveProperties>(accessMask, InterfaceList::getComponent(pointer)->properties->targetParam);
             } else {
-                target = jnew<ServerActiveProperties>(accessMask, -1);
+                target = makeRef<ServerActiveProperties>(accessMask, -1);
             }
             InterfaceList::properties->put(target, key);
         }
@@ -2217,7 +2217,7 @@ bool Protocol::readPacketInternal() {
             }
         } else {
             Text worldName = inboundBuffer->gjstr();
-            Ref<ClanMember> member = jnew<ClanMember>();
+            Ref<ClanMember> member = makeRef<ClanMember>();
             member->key = name37;
             member->username = Base37::decode37(member->key);
             member->rank = rights;
@@ -2249,7 +2249,7 @@ bool Protocol::readPacketInternal() {
                 ClanChat::members[i + 1] = ClanChat::members[i];
             }
             if (ClanChat::size == 0) {
-                ClanChat::members = JArray<Ref<ClanMember>>(100);
+                ClanChat::members = Array<Ref<ClanMember>>(100);
             }
             ClanChat::members[n + 1] = member;
             if (Player::name37 == name37) {
@@ -2283,7 +2283,7 @@ bool Protocol::readPacketInternal() {
         } else {
             objType = ObjTypeList::get(itemId);
             component->modelXAngle = objType->xAngle2D;
-            component->modelZoom = jvm::idiv(objType->zoom2d * 100, slot);
+            component->modelZoom = divide(objType->zoom2d * 100, slot);
             component->modelType = 4;
             component->modelId = itemId;
             component->modelYAngle = objType->yAngle2D;
@@ -2401,7 +2401,7 @@ void Protocol::loop() {
         return;
     }
     ReflectionCheck::loop(outboundBuffer);
-    Ref<jvm::JObject> mouseRecorder = MouseRecorder::instance->lock;
+    Ref<Object> mouseRecorder = MouseRecorder::instance->lock;
     int offset = 0;
     int type = 0;
     int i = 0;
@@ -2410,7 +2410,7 @@ void Protocol::loop() {
     int dx = 0;
     int dy = 0;
     {
-        JSYNCHRONIZED(jvm::monitorOf(mouseRecorder));
+        JSYNCHRONIZED(mouseRecorder->javaMonitor());
         if (!MouseRecorder::enabled) {
             MouseRecorder::instance->samples = 0;
         } else if ((Mouse::clickButton != 0) || (MouseRecorder::instance->samples >= 40)) {
@@ -2532,8 +2532,8 @@ void Protocol::loop() {
         cameraSendCooldown = 20;
         cameraPositionChanged = false;
         outboundBuffer->p1isaac(ClientProt::EVENT_CAMERA_POSITION);
-        outboundBuffer->p2add(jvm::d2i(Camera::pitchTarget));
-        outboundBuffer->ip2(jvm::d2i(Camera::yawTarget));
+        outboundBuffer->p2add(truncToInt(Camera::pitchTarget));
+        outboundBuffer->ip2(truncToInt(Camera::yawTarget));
     }
     if (GameShell::focus && !prevFocus) {
         prevFocus = true;
@@ -2785,7 +2785,7 @@ void Protocol::loop() {
                                         cameraJitterTimer++;
                                         if (cameraJitterTimer > 500) {
                                             cameraJitterTimer = 0;
-                                            const int which = (int)(jvm::mathRandom() * 8.0);
+                                            const int which = (int)(randomDouble() * 8.0);
                                             if ((which & 0x4) == 4) {
                                                 Camera::yawDrift += yawDriftDelta;
                                             }
@@ -2798,7 +2798,7 @@ void Protocol::loop() {
                                         }
                                         if (MiniMap::jitterTimer > 500) {
                                             MiniMap::jitterTimer = 0;
-                                            const int which = (int)(jvm::mathRandom() * 8.0);
+                                            const int which = (int)(randomDouble() * 8.0);
                                             if ((which & 0x1) == 1) {
                                                 MiniMap::compassAngleOffset += MiniMap::angleJitterStep;
                                             }
@@ -2970,9 +2970,9 @@ void Protocol::npcCombat() {
         }
         if ((flags & 0x100) != 0) {
             val1 = inboundBuffer->g1neg();
-            JArray<int> seqIds = JArray<int>(val1);
-            JArray<int> delays = JArray<int>(val1);
-            JArray<int> slotMasks = JArray<int>(val1);
+            Array<int> seqIds = Array<int>(val1);
+            Array<int> delays = Array<int>(val1);
+            Array<int> slotMasks = Array<int>(val1);
             for (int i1 = 0; i1 < val1; i1++) {
                 int seqId = inboundBuffer->ig2();
                 if (seqId == 65535) {
@@ -3089,7 +3089,7 @@ void Protocol::loadAreaNPCs() {
                 bool isNew = false;
                 if (NpcList::npcs[npcIndex] == nullptr) {
                     isNew = true;
-                    NpcList::npcs[npcIndex] = jnew<Npc>();
+                    NpcList::npcs[npcIndex] = makeRef<Npc>();
                 }
                 Ref<Npc> npc = NpcList::npcs[npcIndex];
                 NpcList::ids[NpcList::size++] = npcIndex;
@@ -3174,7 +3174,7 @@ Text Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
         if (msgLen > 32767) {
             msgLen = 32767;
         }
-        JArray<int8_t> decoded = JArray<int8_t>(msgLen);
+        Array<int8_t> decoded = Array<int8_t>(msgLen);
         buffer->offset += WordPack::codec->decode(0, msgLen, decoded, buffer->data, buffer->offset);
         return Text::fromBytes(decoded, 0, msgLen);
     } catch (const jvm::Exception&) {
@@ -3182,7 +3182,7 @@ Text Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
     }
 }
 
-void Protocol::updateNpcSlotAnimations(JArray<int> seqIds, Ref<Npc> npc, JArray<int> delays, JArray<int> masks) {
+void Protocol::updateNpcSlotAnimations(Array<int> seqIds, Ref<Npc> npc, Array<int> delays, Array<int> masks) {
     for (int i = 0; i < masks.length(); i++) {
         int seqId = masks[i];
         int mask = seqIds[i];
@@ -3214,7 +3214,7 @@ void Protocol::updateNpcSlotAnimations(JArray<int> seqIds, Ref<Npc> npc, JArray<
                         }
                     }
                     if (slotAnim == nullptr) {
-                        slotAnim = npc->slotAnimations[slot] = jnew<SlotAnimation>();
+                        slotAnim = npc->slotAnimations[slot] = makeRef<SlotAnimation>();
                         slotAnim->nextFrame = 1;
                         slotAnim->delayClock = 0;
                         slotAnim->startDelay = delay;
@@ -3225,7 +3225,7 @@ void Protocol::updateNpcSlotAnimations(JArray<int> seqIds, Ref<Npc> npc, JArray<
                     }
                 }
             }
-            mask = jvm::iushr(mask, 0x1);
+            mask = ushr(mask, 0x1);
         }
     }
 }
@@ -3306,7 +3306,7 @@ void Protocol::spawnGroundObject(int tileX, int tileY) {
 }
 
 Ref<ComponentPointer> Protocol::openTopLevelInterface(int interfaceId, int parentComponentId, int type) {
-    Ref<ComponentPointer> ptr = jnew<ComponentPointer>();
+    Ref<ComponentPointer> ptr = makeRef<ComponentPointer>();
     ptr->type = type;
     ptr->interfaceId = interfaceId;
     InterfaceList::openInterfaces->put(ptr, (int64_t)parentComponentId);
@@ -3429,9 +3429,9 @@ void Protocol::processDefaultAction() {
 }
 
 void Protocol::clinit() {
-    inboundBuffer = jnew<Packet>(65536);
-    chatBuffer = jnew<Buffer>(JArray<int8_t>(5000));
-    outboundBuffer = jnew<Packet>(5000);
+    inboundBuffer = makeRef<Packet>(65536);
+    chatBuffer = makeRef<Buffer>(Array<int8_t>(5000));
+    outboundBuffer = makeRef<Packet>(5000);
 }
 
 } // namespace rt4

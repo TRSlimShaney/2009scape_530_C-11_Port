@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class NodeTableIterator : public jvm::JObject {
+class NodeTableIterator : public Object {
 public:
     Ref<Node> cursor;
     int bucketIndex = 0;

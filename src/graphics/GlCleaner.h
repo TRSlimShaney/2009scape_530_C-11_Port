@@ -19,7 +19,7 @@ public:
     static Ref<LinkedList<IntNode>> pendingTexture2dDeletes;
     static Ref<LinkedList<IntNode>> pendingTextureDeletes;
     static Ref<LinkedList<IntNode>> pendingListDeletes;
-    static JArray<int> deleteIdBatch;
+    static Array<int> deleteIdBatch;
 
     static void deleteTexture(int id, int size, int context);  // (III)V; synchronized
     static void deleteList(int id, int context);  // (II)V; synchronized

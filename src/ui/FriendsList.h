@@ -8,12 +8,12 @@ namespace rt4 {
 
 class FriendsList {
 public:
-    static JArray<int64_t> encodedUsernames;
-    static JArray<Text> worldNames;
-    static JArray<int> ranks;
-    static JArray<int> worlds;
-    static JArray<Text> usernames;
-    static JArray<bool> sameGame;
+    static Array<int64_t> encodedUsernames;
+    static Array<Text> worldNames;
+    static Array<int> ranks;
+    static Array<int> worlds;
+    static Array<Text> usernames;
+    static Array<bool> sameGame;
     static int transmitAt;
     static int state;
     static int size;

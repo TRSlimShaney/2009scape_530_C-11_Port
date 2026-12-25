@@ -11,21 +11,21 @@ class GlVertexBufferObject;
 template <typename T> class HashTable;
 class Light;
 
-class LightMesh : public jvm::JObject {
+class LightMesh : public Object {
 public:
     Ref<GlVertexBufferObject> vertexVbo;
-    JArray<int> indices;
-    JArray<int8_t> colorG;
-    JArray<int> vertexX;
+    Array<int> indices;
+    Array<int8_t> colorG;
+    Array<int> vertexX;
     Ref<GlVertexBufferObject> indexVbo;
     Ref<jext::java_nio_ByteBuffer> vertexBuffer;
-    JArray<int> vertexZ;
-    JArray<int> vertexY;
-    JArray<int8_t> colorB;
+    Array<int> vertexZ;
+    Array<int> vertexY;
+    Array<int8_t> colorB;
     int indexCapacity{};
     Ref<jext::java_nio_ByteBuffer> indexBuffer;
     int vertexCount{};
-    JArray<int8_t> colorR;
+    Array<int8_t> colorR;
     int indexCount{};
     Ref<HashTable<IntNode>> vertexCache;
     int vertexCapacity{};
@@ -37,7 +37,7 @@ public:
     void upload();
     void allocate();
     void draw();
-    void addFan(JArray<int> fan);
+    void addFan(Array<int> fan);
 };
 
 } // namespace rt4

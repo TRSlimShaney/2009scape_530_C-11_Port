@@ -11,20 +11,20 @@
 
 namespace rt4 {
 
-Ref<LinkedList<Map>> MapList::maps = jnew<LinkedList<Map>>();
+Ref<LinkedList<Map>> MapList::maps = makeRef<LinkedList<Map>>();
 Ref<Js5> MapList::archive;
-JArray<Ref<SoftwareSprite>> MapList::sprites;
-JArray<bool> MapList::visibility;
+Array<Ref<SoftwareSprite>> MapList::sprites;
+Array<bool> MapList::visibility;
 
-void MapList::init(JArray<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5) {
+void MapList::init(Array<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5) {
     archive = js5;
     sprites = mapSprites;
-    visibility = JArray<bool>(sprites.length());
+    visibility = Array<bool>(sprites.length());
     maps->clear();
     int groupId = archive->getGroupId("details");
-    JArray<int> fileIds = archive->getFileIds(groupId);
+    Array<int> fileIds = archive->getFileIds(groupId);
     for (int i = 0; i < fileIds.length(); i++) {
-        maps->addTail(Map::create(jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]))));
+        maps->addTail(Map::create(makeRef<Buffer>(archive->fetchFile(groupId, fileIds[i]))));
     }
 }
 

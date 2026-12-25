@@ -218,7 +218,7 @@ void presentOverlay(WindowState* ws) {
 bool scaled(WindowState* ws, Scaling::Box& canvas, Scaling::Box& shown) {
     const bool fill = ws->gl && Scaling::fillsWindow();
     if (!fill && (!Scaling::enabled() || ws->gl)) return false;
-    std::vector<jvm::Ref<jext::java_awt_Component> > kids = ws->owner->children();
+    std::vector<rt4::Ref<jext::java_awt_Component> > kids = ws->owner->children();
     if (kids.empty()) return false;
     canvas = Scaling::Box{kids[0]->getX(), kids[0]->getY(), kids[0]->getWidth(), kids[0]->getHeight()};
     int width, height;
@@ -432,7 +432,7 @@ jext::java_awt_Component* hit(jext::java_awt_Window* w, int& x, int& y) {
         jext::java_awt_Container* ct = dynamic_cast<jext::java_awt_Container*>(c);
         if (!ct) return c;
         jext::java_awt_Component* next = nullptr;
-        std::vector<jvm::Ref<jext::java_awt_Component> > kids = ct->children();
+        std::vector<rt4::Ref<jext::java_awt_Component> > kids = ct->children();
         for (size_t i = 0; i < kids.size(); ++i) {
             jext::java_awt_Component* k = kids[i].get();
             if (k->isVisible() && x >= k->getX() && y >= k->getY() && x < k->getX() + k->getWidth() && y < k->getY() + k->getHeight()) {
@@ -449,15 +449,15 @@ jext::java_awt_Component* hit(jext::java_awt_Window* w, int& x, int& y) {
 
 // The focus owner of a window: its first child (the canvas), or the window.
 jext::java_awt_Component* focusOwner(jext::java_awt_Window* w) {
-    std::vector<jvm::Ref<jext::java_awt_Component> > kids = w->children();
+    std::vector<rt4::Ref<jext::java_awt_Component> > kids = w->children();
     return kids.empty() ? static_cast<jext::java_awt_Component*>(w) : kids[0].get();
 }
 
 // Held by reference, as AWT keeps an event's source alive: the client replaces its canvas (and
 // drops the old one) while the pointer is over it or a button is down.
 struct MouseTrack {
-    jvm::Ref<jext::java_awt_Component> over;  // component the pointer is in (for enter/exit)
-    jvm::Ref<jext::java_awt_Component> pressedOn;  // drag/release target while buttons are held
+    rt4::Ref<jext::java_awt_Component> over;  // component the pointer is in (for enter/exit)
+    rt4::Ref<jext::java_awt_Component> pressedOn;  // drag/release target while buttons are held
     int pressX = 0, pressY = 0;
     bool moved = false;
 };
@@ -468,10 +468,10 @@ void mouseMotion(WindowState* ws, int wx, int wy) {
     jext::java_awt_Component* c = hit(ws->owner, x, y);
     if (c != g_mouse.over.get()) {
         if (g_mouse.over) {
-            g_mouse.over->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx() | buttonsEx(g_buttons), -1, -1, 0, false));
+            g_mouse.over->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx() | buttonsEx(g_buttons), -1, -1, 0, false));
         }
         g_mouse.over = c;
-        c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_ENTERED, keyMods(), keyModsEx() | buttonsEx(g_buttons), x, y, 0, false));
+        c->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_ENTERED, keyMods(), keyModsEx() | buttonsEx(g_buttons), x, y, 0, false));
     }
     if (g_buttons != 0 && g_mouse.pressedOn) {
         // drags go to the component the press started on, in its coordinates
@@ -483,9 +483,9 @@ void mouseMotion(WindowState* ws, int wx, int wy) {
         if (g_buttons & SDL_BUTTON_LMASK) mods |= java_awt_event_InputEvent::BUTTON1_MASK;
         if (g_buttons & SDL_BUTTON_MMASK) mods |= java_awt_event_InputEvent::BUTTON2_MASK;
         if (g_buttons & SDL_BUTTON_RMASK) mods |= java_awt_event_InputEvent::BUTTON3_MASK;
-        t->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_DRAGGED, mods, keyModsEx() | buttonsEx(g_buttons), dx, dy, 0, false));
+        t->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_DRAGGED, mods, keyModsEx() | buttonsEx(g_buttons), dx, dy, 0, false));
     } else {
-        c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_MOVED, keyMods(), keyModsEx(), x, y, 0, false));
+        c->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_MOVED, keyMods(), keyModsEx(), x, y, 0, false));
     }
 }
 
@@ -498,7 +498,7 @@ void handleEvent(const SDL_Event& e) {
             if (!ws) return;
             switch (e.window.event) {
                 case SDL_WINDOWEVENT_CLOSE:
-                    ws->owner->dispatchWindow(jvm::jnew<jext::java_awt_event_WindowEvent>(jext::java_awt_event_WindowEvent::WINDOW_CLOSING));
+                    ws->owner->dispatchWindow(rt4::makeRef<jext::java_awt_event_WindowEvent>(jext::java_awt_event_WindowEvent::WINDOW_CLOSING));
                     break;
                 case SDL_WINDOWEVENT_SIZE_CHANGED: {
                     int w = e.window.data1, h = e.window.data2;
@@ -517,19 +517,19 @@ void handleEvent(const SDL_Event& e) {
                         std::lock_guard<std::mutex> l(ws->lock);
                         ws->dirty = true;
                     }
-                    std::vector<jvm::Ref<jext::java_awt_Component> > kids = ws->owner->children();
+                    std::vector<rt4::Ref<jext::java_awt_Component> > kids = ws->owner->children();
                     for (size_t i = 0; i < kids.size(); ++i) kids[i]->paint(kids[i]->getGraphics());
                     break;
                 }
                 case SDL_WINDOWEVENT_FOCUS_GAINED:
-                    focusOwner(ws->owner)->dispatchFocus(jvm::jnew<jext::java_awt_event_FocusEvent>(jext::java_awt_event_FocusEvent::FOCUS_GAINED));
+                    focusOwner(ws->owner)->dispatchFocus(rt4::makeRef<jext::java_awt_event_FocusEvent>(jext::java_awt_event_FocusEvent::FOCUS_GAINED));
                     break;
                 case SDL_WINDOWEVENT_FOCUS_LOST:
-                    focusOwner(ws->owner)->dispatchFocus(jvm::jnew<jext::java_awt_event_FocusEvent>(jext::java_awt_event_FocusEvent::FOCUS_LOST));
+                    focusOwner(ws->owner)->dispatchFocus(rt4::makeRef<jext::java_awt_event_FocusEvent>(jext::java_awt_event_FocusEvent::FOCUS_LOST));
                     break;
                 case SDL_WINDOWEVENT_LEAVE:
                     if (g_mouse.over) {
-                        g_mouse.over->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx(), -1, -1, 0, false));
+                        g_mouse.over->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_EXITED, keyMods(), keyModsEx(), -1, -1, 0, false));
                         g_mouse.over = nullptr;
                     }
                     break;
@@ -546,9 +546,9 @@ void handleEvent(const SDL_Event& e) {
             int id = e.type == SDL_KEYDOWN ? java_awt_event_KeyEvent::KEY_PRESSED : java_awt_event_KeyEvent::KEY_RELEASED;
             uint16_t ch = cc != 0 ? cc : java_awt_event_KeyEvent::CHAR_UNDEFINED;
             if (vk != java_awt_event_KeyEvent::VK_UNDEFINED)
-                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(id, keyMods(), keyModsEx(), vk, ch));
+                c->dispatchKey(rt4::makeRef<java_awt_event_KeyEvent>(id, keyMods(), keyModsEx(), vk, ch));
             if (e.type == SDL_KEYDOWN && cc != 0)
-                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), java_awt_event_KeyEvent::VK_UNDEFINED, cc));
+                c->dispatchKey(rt4::makeRef<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), java_awt_event_KeyEvent::VK_UNDEFINED, cc));
             break;
         }
         case SDL_TEXTINPUT: {
@@ -571,10 +571,10 @@ void handleEvent(const SDL_Event& e) {
                 s += n;
                 if (cp >= 0x10000) {
                     cp -= 0x10000;
-                    c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (uint16_t)(0xD800 + (cp >> 10))));
+                    c->dispatchKey(rt4::makeRef<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (uint16_t)(0xD800 + (cp >> 10))));
                     cp = 0xDC00 + (cp & 0x3FF);
                 }
-                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (uint16_t)cp));
+                c->dispatchKey(rt4::makeRef<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (uint16_t)cp));
             }
             break;
         }
@@ -595,7 +595,7 @@ void handleEvent(const SDL_Event& e) {
             unscale(ws, x, y);
             bool down = e.type == SDL_MOUSEBUTTONDOWN;
             Uint32 bit = SDL_BUTTON(e.button.button);
-            jvm::Ref<jext::java_awt_Component> c;
+            rt4::Ref<jext::java_awt_Component> c;
             if (down) {
                 c = hit(ws->owner, x, y);
                 if (g_buttons == 0) {
@@ -606,7 +606,7 @@ void handleEvent(const SDL_Event& e) {
                 }
                 g_buttons |= bit;
             } else {
-                c = g_mouse.pressedOn ? g_mouse.pressedOn : jvm::Ref<jext::java_awt_Component>(hit(ws->owner, x, y));
+                c = g_mouse.pressedOn ? g_mouse.pressedOn : rt4::Ref<jext::java_awt_Component>(hit(ws->owner, x, y));
                 for (jext::java_awt_Component* p = c.get(); p && p != ws->owner; p = p->getParent().get()) { x -= p->getX(); y -= p->getY(); }
                 g_buttons &= ~bit;
             }
@@ -616,10 +616,10 @@ void handleEvent(const SDL_Event& e) {
             int jb = javaButton(e.button.button);
             // Windows: the popup trigger is the right button's release
             bool popup = !down && e.button.button == SDL_BUTTON_RIGHT;
-            c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(down ? java_awt_event_MouseEvent::MOUSE_PRESSED : java_awt_event_MouseEvent::MOUSE_RELEASED, mods, ex, x, y, jb, popup));
+            c->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(down ? java_awt_event_MouseEvent::MOUSE_PRESSED : java_awt_event_MouseEvent::MOUSE_RELEASED, mods, ex, x, y, jb, popup));
             if (!down) {
                 if (!g_mouse.moved || (x == g_mouse.pressX && y == g_mouse.pressY))
-                    c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_CLICKED, mods, ex, x, y, jb, false));
+                    c->dispatchMouse(rt4::makeRef<java_awt_event_MouseEvent>(java_awt_event_MouseEvent::MOUSE_CLICKED, mods, ex, x, y, jb, false));
                 if (g_buttons == 0) g_mouse.pressedOn = nullptr;
             }
             break;
@@ -634,7 +634,7 @@ void handleEvent(const SDL_Event& e) {
             int rot = e.wheel.y;
             if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) rot = -rot;
             if (rot != 0)
-                c->dispatchMouse(jvm::jnew<jext::java_awt_event_MouseWheelEvent>(keyMods(), keyModsEx() | buttonsEx(g_buttons), x, y, -rot));
+                c->dispatchMouse(rt4::makeRef<jext::java_awt_event_MouseWheelEvent>(keyMods(), keyModsEx() | buttonsEx(g_buttons), x, y, -rot));
             break;
         }
     }
@@ -1310,7 +1310,7 @@ void java_lang_Thread::start() {
     started_ = true;
     impl_ = new Impl();
     alive_ = true;
-    jvmRetainRef();  // the running thread holds a reference to its Thread
+    addReference();  // the running thread holds a reference to its Thread
     std::thread t([this]() {
         try {
             if (target_) target_->run();
@@ -1324,7 +1324,7 @@ void java_lang_Thread::start() {
             alive_ = false;
         }
         impl_->cv.notify_all();
-        jvmReleaseRef();
+        dropReference();
     });
     t.detach();
 }
@@ -1353,11 +1353,11 @@ void java_lang_Thread::sleep(int64_t millis) {
 // java.awt.Component
 
 void java_awt_Component::repaint() {
-    jvm::Ref<java_awt_Component> self(this);
+    rt4::Ref<java_awt_Component> self(this);
     platform::post([self]() { self->update(self->getGraphics()); });
 }
 
-jvm::Ref<java_awt_Container> java_awt_Component::getParent() const { return jvm::Ref<java_awt_Container>(parent_); }
+rt4::Ref<java_awt_Container> java_awt_Component::getParent() const { return rt4::Ref<java_awt_Container>(parent_); }
 
 java_awt_Window* java_awt_Component::windowOf() {
     for (java_awt_Component* c = this; c; c = c->parent_) {
@@ -1367,8 +1367,8 @@ java_awt_Window* java_awt_Component::windowOf() {
     return nullptr;
 }
 
-void java_awt_Component::dispatchKey(const jvm::Ref<java_awt_event_KeyEvent>& e) {
-    std::vector<jvm::Ref<java_awt_event_KeyListener> > ls = snapshot(keyListeners_);
+void java_awt_Component::dispatchKey(const rt4::Ref<java_awt_event_KeyEvent>& e) {
+    std::vector<rt4::Ref<java_awt_event_KeyListener> > ls = snapshot(keyListeners_);
     for (size_t i = 0; i < ls.size(); ++i) {
         switch (e->getID()) {
             case java_awt_event_KeyEvent::KEY_PRESSED: ls[i]->keyPressed(e); break;
@@ -1378,23 +1378,23 @@ void java_awt_Component::dispatchKey(const jvm::Ref<java_awt_event_KeyEvent>& e)
     }
 }
 
-void java_awt_Component::dispatchMouse(const jvm::Ref<java_awt_event_MouseEvent>& e) {
+void java_awt_Component::dispatchMouse(const rt4::Ref<java_awt_event_MouseEvent>& e) {
     int id = e->getID();
     if (id == java_awt_event_MouseEvent::MOUSE_WHEEL) {
-        jvm::Ref<java_awt_event_MouseWheelEvent> we = jvm::jcast<java_awt_event_MouseWheelEvent>(e);
-        std::vector<jvm::Ref<java_awt_event_MouseWheelListener> > ls = snapshot(wheelListeners_);
+        rt4::Ref<java_awt_event_MouseWheelEvent> we = rt4::castRef<java_awt_event_MouseWheelEvent>(e);
+        std::vector<rt4::Ref<java_awt_event_MouseWheelListener> > ls = snapshot(wheelListeners_);
         for (size_t i = 0; i < ls.size(); ++i) ls[i]->mouseWheelMoved(we);
         return;
     }
     if (id == java_awt_event_MouseEvent::MOUSE_MOVED || id == java_awt_event_MouseEvent::MOUSE_DRAGGED) {
-        std::vector<jvm::Ref<java_awt_event_MouseMotionListener> > ls = snapshot(motionListeners_);
+        std::vector<rt4::Ref<java_awt_event_MouseMotionListener> > ls = snapshot(motionListeners_);
         for (size_t i = 0; i < ls.size(); ++i) {
             if (id == java_awt_event_MouseEvent::MOUSE_MOVED) ls[i]->mouseMoved(e);
             else ls[i]->mouseDragged(e);
         }
         return;
     }
-    std::vector<jvm::Ref<java_awt_event_MouseListener> > ls = snapshot(mouseListeners_);
+    std::vector<rt4::Ref<java_awt_event_MouseListener> > ls = snapshot(mouseListeners_);
     for (size_t i = 0; i < ls.size(); ++i) {
         switch (id) {
             case java_awt_event_MouseEvent::MOUSE_PRESSED: ls[i]->mousePressed(e); break;
@@ -1406,8 +1406,8 @@ void java_awt_Component::dispatchMouse(const jvm::Ref<java_awt_event_MouseEvent>
     }
 }
 
-void java_awt_Component::dispatchFocus(const jvm::Ref<java_awt_event_FocusEvent>& e) {
-    std::vector<jvm::Ref<java_awt_event_FocusListener> > ls = snapshot(focusListeners_);
+void java_awt_Component::dispatchFocus(const rt4::Ref<java_awt_event_FocusEvent>& e) {
+    std::vector<rt4::Ref<java_awt_event_FocusListener> > ls = snapshot(focusListeners_);
     for (size_t i = 0; i < ls.size(); ++i) {
         if (e->getID() == java_awt_event_FocusEvent::FOCUS_GAINED) ls[i]->focusGained(e);
         else ls[i]->focusLost(e);
@@ -1416,17 +1416,17 @@ void java_awt_Component::dispatchFocus(const jvm::Ref<java_awt_event_FocusEvent>
 
 // java.awt.Container
 
-void java_awt_Container::add(jvm::Ref<java_awt_Component> c) {
+void java_awt_Container::add(rt4::Ref<java_awt_Component> c) {
     if (!c) return;
     {
         std::lock_guard<std::recursive_mutex> l(lock_);
         children_.push_back(c);
     }
     c->parent_ = this;
-    c->parentRef_ = jvm::Ref<jvm::JObject>(static_cast<jvm::JObject*>(this));
+    c->parentRef_ = rt4::Ref<rt4::Object>(static_cast<rt4::Object*>(this));
 }
 
-void java_awt_Container::remove(jvm::Ref<java_awt_Component> c) {
+void java_awt_Container::remove(rt4::Ref<java_awt_Component> c) {
     if (!c) return;
     {
         std::lock_guard<std::recursive_mutex> l(lock_);
@@ -1506,8 +1506,8 @@ void java_awt_Window::setLocationRelativeTo(std::nullptr_t) {
 
 void java_awt_Window::dispose() { setVisible(false); }
 
-void java_awt_Window::dispatchWindow(const jvm::Ref<java_awt_event_WindowEvent>& e) {
-    std::vector<jvm::Ref<java_awt_event_WindowListener> > ls = snapshot(windowListeners_);
+void java_awt_Window::dispatchWindow(const rt4::Ref<java_awt_event_WindowEvent>& e) {
+    std::vector<rt4::Ref<java_awt_event_WindowListener> > ls = snapshot(windowListeners_);
     for (size_t i = 0; i < ls.size(); ++i) {
         if (e->getID() == java_awt_event_WindowEvent::WINDOW_CLOSING) ls[i]->windowClosing(e);
     }
@@ -1558,7 +1558,7 @@ void replaceCursor(SDL_Cursor* cursor) {
 }
 } // namespace
 
-void java_awt_Component::setCursor(const jvm::JArray<int>& argb, int width, int height, int hotX, int hotY) {
+void java_awt_Component::setCursor(const rt4::Array<int>& argb, int width, int height, int hotX, int hotY) {
     if (width <= 0 || height <= 0) throw jvm::IllegalArgumentException("Width (" + jvm::str(width) + ") and height (" + jvm::str(height) + ") cannot be <= 0");
     std::vector<uint32_t> pixels((size_t)width * height);
     for (size_t i = 0; i < pixels.size(); i++) pixels[i] = (uint32_t)argb[(int)i];
@@ -1679,8 +1679,8 @@ void java_awt_Graphics::drawString(const jvm::String& str, int x, int y) {
 
 // java.awt.Color / FontMetrics
 
-jvm::Ref<java_awt_Color> java_awt_Color::black() { static jvm::Ref<java_awt_Color> c = jvm::jnew<java_awt_Color>(0, 0, 0); return c; }
-jvm::Ref<java_awt_Color> java_awt_Color::white() { static jvm::Ref<java_awt_Color> c = jvm::jnew<java_awt_Color>(255, 255, 255); return c; }
+rt4::Ref<java_awt_Color> java_awt_Color::black() { static rt4::Ref<java_awt_Color> c = rt4::makeRef<java_awt_Color>(0, 0, 0); return c; }
+rt4::Ref<java_awt_Color> java_awt_Color::white() { static rt4::Ref<java_awt_Color> c = rt4::makeRef<java_awt_Color>(255, 255, 255); return c; }
 
 int java_awt_FontMetrics::stringWidth(const jvm::String& s) const { return platform::textWidth(font_->name, font_->style, font_->size, s); }
 int java_awt_FontMetrics::charWidth(int c) const {
@@ -1702,11 +1702,11 @@ int java_awt_FontMetrics::getLeading() const { return platform::textLeading(font
 #define JGL_SDL_APIENTRY
 #endif
 
-jvm::Ref<com_jogamp_opengl_GLDrawable> com_jogamp_opengl_GLDrawable::create(const jvm::Ref<java_awt_Canvas>& canvas, int numSamples) {
+rt4::Ref<com_jogamp_opengl_GLDrawable> com_jogamp_opengl_GLDrawable::create(const rt4::Ref<java_awt_Canvas>& canvas, int numSamples) {
     java_awt_Window* w = nullptr;
     int ox, oy;
     if (!canvas || !originOf(canvas.get(), w, ox, oy)) throw jvm::RuntimeException("GLException: the canvas is not in a window");
-    jvm::Ref<com_jogamp_opengl_GLDrawable> d = jvm::jnew<com_jogamp_opengl_GLDrawable>();
+    rt4::Ref<com_jogamp_opengl_GLDrawable> d = rt4::makeRef<com_jogamp_opengl_GLDrawable>();
     d->canvas_ = canvas;
     d->ws_ = w->state();
     d->samples_ = numSamples;
@@ -1742,8 +1742,8 @@ void com_jogamp_opengl_GLDrawable::setRealized(bool realized) {
     realized_ = realized;
 }
 
-jvm::Ref<com_jogamp_opengl_GLContext> com_jogamp_opengl_GLDrawable::createContext(std::nullptr_t) {
-    return jvm::jnew<com_jogamp_opengl_GLContext>(jvm::Ref<com_jogamp_opengl_GLDrawable>(this));
+rt4::Ref<com_jogamp_opengl_GLContext> com_jogamp_opengl_GLDrawable::createContext(std::nullptr_t) {
+    return rt4::makeRef<com_jogamp_opengl_GLContext>(rt4::Ref<com_jogamp_opengl_GLDrawable>(this));
 }
 
 void com_jogamp_opengl_GLDrawable::swapBuffers() {
@@ -1808,7 +1808,7 @@ constexpr int com_jogamp_opengl_GLContext::CONTEXT_NOT_CURRENT;
 constexpr int com_jogamp_opengl_GLContext::CONTEXT_CURRENT;
 constexpr int com_jogamp_opengl_GLContext::CONTEXT_CURRENT_NEW;
 
-com_jogamp_opengl_GLContext::com_jogamp_opengl_GLContext(const jvm::Ref<com_jogamp_opengl_GLDrawable>& drawable)
+com_jogamp_opengl_GLContext::com_jogamp_opengl_GLContext(const rt4::Ref<com_jogamp_opengl_GLDrawable>& drawable)
     : drawable_(drawable), native_(nullptr) {}
 
 com_jogamp_opengl_GLContext::~com_jogamp_opengl_GLContext() {
@@ -1869,7 +1869,7 @@ int com_jogamp_opengl_GLContext::makeCurrent() {
     }
     t_currentContext = this;
     if (!gl_) {
-        gl_ = jvm::jnew<com_jogamp_opengl_GL2>();
+        gl_ = rt4::makeRef<com_jogamp_opengl_GL2>();
         gl_->load();
         com_jogamp_opengl_GLDrawable* d = drawable_.get();
         gl_->origin = [d](int32_t& x, int32_t& y) { d->canvasOrigin(x, y); };
@@ -1893,8 +1893,8 @@ void com_jogamp_opengl_GLContext::destroy() {
 
 com_jogamp_opengl_GLContext* com_jogamp_opengl_GLContext::getCurrent() { return t_currentContext; }
 
-jvm::Ref<com_jogamp_opengl_GL2> com_jogamp_opengl_GLContext::getCurrentGL() {
-    return t_currentContext ? t_currentContext->gl_ : jvm::Ref<com_jogamp_opengl_GL2>();
+rt4::Ref<com_jogamp_opengl_GL2> com_jogamp_opengl_GLContext::getCurrentGL() {
+    return t_currentContext ? t_currentContext->gl_ : rt4::Ref<com_jogamp_opengl_GL2>();
 }
 
 } // namespace jext

@@ -8,12 +8,12 @@ namespace rt4 {
 CursorManager::CursorManager() {
     // Java: robot = new Robot() (it throws where there is no screen to move the pointer on, and
     // SignLink then has no CursorManager). The port moves the pointer through the platform layer.
-    robot = jnew<jext::java_awt_Robot>();
+    robot = makeRef<jext::java_awt_Robot>();
 }
 
 CursorManager::~CursorManager() = default;
 
-void CursorManager::setCursor(Ref<jext::java_awt_Point> hotSpot, int width, Ref<jext::java_awt_Component> component, int height, JArray<int> pixels) {
+void CursorManager::setCursor(Ref<jext::java_awt_Point> hotSpot, int width, Ref<jext::java_awt_Component> component, int height, Array<int> pixels) {
     if (pixels == nullptr) {
         component->setCursor(nullptr);
     } else {
@@ -42,7 +42,7 @@ void CursorManager::setComponent(Ref<jext::java_awt_Component> component, bool r
     }
     if (component != nullptr) {
         // Java: a custom cursor of a blank 1x1 image, which hides the pointer over the component
-        component->setCursor(JArray<int>(1), 1, 1, 0, 0);
+        component->setCursor(Array<int>(1), 1, 1, 0, 0);
         this->component = component;
     }
 }

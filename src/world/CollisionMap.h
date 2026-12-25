@@ -5,13 +5,13 @@
 
 namespace rt4 {
 
-class CollisionMap : public jvm::JObject {
+class CollisionMap : public Object {
 public:
     int length{};
     int yOffset{};
     int xOffset{};
     int width{};
-    JArray<JArray<int>> flags;
+    Array<Array<int>> flags;
 
     CollisionMap(int width, int length);
 

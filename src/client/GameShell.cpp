@@ -32,8 +32,8 @@
 
 namespace rt4 {
 
-JArray<int64_t> GameShell::logicTimes = JArray<int64_t>(32);
-JArray<int64_t> GameShell::redrawTimes = JArray<int64_t>(32);
+Array<int64_t> GameShell::logicTimes = Array<int64_t>(32);
+Array<int64_t> GameShell::redrawTimes = Array<int64_t>(32);
 Ref<SignLink> GameShell::signLink;
 Ref<jext::java_awt_Frame> GameShell::frame;
 std::atomic<bool> GameShell::focusIn(true);
@@ -75,7 +75,7 @@ int64_t GameShell::updateDelta = INT64_C(0);
 int64_t GameShell::renderDelta = INT64_C(0);
 
 GameShell::GameShell() {
-    lastFps = JArray<double>(5);
+    lastFps = Array<double>(5);
 }
 
 GameShell::~GameShell() {
@@ -90,7 +90,7 @@ void GameShell::getMaxMemory() {
     maxMemory = (int)(jvm::runtimeMaxMemory() / INT64_C(1048576)) + 1;
 }
 
-void GameShell::flush(Ref<SignLink> signLink, Ref<jvm::JObject> source) {
+void GameShell::flush(Ref<SignLink> signLink, Ref<Object> source) {
     // Java waits for AWT's event queue to drain, then posts a dummy ActionEvent to it. The port has
     // no AWT event queue (signLink.eventQueue is null), which Java also handles by returning here.
     if (signLink->eventQueue == nullptr) {
@@ -112,7 +112,7 @@ void GameShell::resetTimer() {
 
 void GameShell::setFpsTarget(int fps) {
     VARIABLE_RENDER_RATE = 1000.0 / (double)fps;
-    VARIABLE_RENDER_RATE_NS = (int64_t)jvm::d2i((VARIABLE_RENDER_RATE * 1000000.0));
+    VARIABLE_RENDER_RATE_NS = (int64_t)truncToInt(VARIABLE_RENDER_RATE * 1000000.0);
 }
 
 double GameShell::hudScaleLimit(int width, int height) { return std::min(width / 765.0, height / 503.0); }
@@ -131,9 +131,9 @@ void GameShell::fitCanvas(int mode) {
 }
 
 // The edges are rounded, not the length, so that what meets on the canvas meets in the window.
-int GameShell::windowX(int x) { return hudScaled() ? (int)std::floor(x * canvasScaleX + 0.5) : jvm::d2i(x * canvasScale + subpixelX); }
+int GameShell::windowX(int x) { return hudScaled() ? (int)std::floor(x * canvasScaleX + 0.5) : truncToInt(x * canvasScale + subpixelX); }
 
-int GameShell::windowY(int y) { return hudScaled() ? (int)std::floor(y * canvasScaleY + 0.5) : jvm::d2i(y * canvasScale + subpixelY); }
+int GameShell::windowY(int y) { return hudScaled() ? (int)std::floor(y * canvasScaleY + 0.5) : truncToInt(y * canvasScale + subpixelY); }
 
 int GameShell::windowWidth(int x, int width) { return hudScaled() ? windowX(x + width) - windowX(x) : windowX(width); }
 
@@ -151,7 +151,7 @@ void GameShell::updateCanvasSize() {
     frameWidth = container->getSize()->width;
     frameHeight = container->getSize()->height;
     Ref<jext::java_awt_Insets> insets;
-    if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(frame.get())) {
+    if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(frame.get())) {
         insets = frame->getInsets();
         frameHeight -= insets->bottom + insets->top;
         frameWidth -= insets->right + insets->left;
@@ -172,7 +172,7 @@ void GameShell::updateCanvasSize() {
         GlRenderer::setCanvasSize(canvasWidth, canvasHeight);
     }
     canvas->setSize(canvasWidth, canvasHeight);
-    if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(frame.get())) {
+    if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(frame.get())) {
         insets = frame->getInsets();
         canvas->setLocation(insets->left + leftMargin, topMargin + insets->top);
     } else {
@@ -272,7 +272,7 @@ void GameShell::addCanvas() {
         container = frame;
     }
     container->setLayout(nullptr);
-    canvas = jnew<GameCanvas>(Ref<jext::java_awt_Component>(this));
+    canvas = makeRef<GameCanvas>(Ref<jext::java_awt_Component>(this));
     container->add(canvas);
     canvas->setSize(canvasWidth, canvasHeight);
     canvas->setVisible(true);
@@ -292,7 +292,7 @@ void GameShell::addCanvas() {
 }
 
 void GameShell::destroy() {
-    if (static_cast<const jvm::JObject*>(instance.get()) == static_cast<const jvm::JObject*>(this) && !shutdown_) {
+    if (static_cast<const Object*>(instance.get()) == static_cast<const Object*>(this) && !shutdown_) {
         killTime = MonotonicClock::currentTimeMillis();
         ThreadUtils::sleep(INT64_C(5000));
         signLink2 = nullptr;
@@ -319,7 +319,7 @@ Ref<jext::java_net_URL> GameShell::getDocumentBase() {
 
 void GameShell::paint(Ref<jext::java_awt_Graphics> graphics) {
     JSYNCHRONIZED(monitor);
-    if ((static_cast<const jvm::JObject*>(instance.get()) != static_cast<const jvm::JObject*>(this)) || shutdown_) {
+    if ((static_cast<const Object*>(instance.get()) != static_cast<const Object*>(this)) || shutdown_) {
         return;
     }
     fullRedraw = true;
@@ -511,12 +511,12 @@ void GameShell::run() {
 
             // Game update
             if (updateDelta >= FIXED_UPDATE_RATE_NS) {
-                logicCycles = timer->count(minimumDelay, jvm::d2i(FIXED_UPDATE_RATE));
+                logicCycles = timer->count(minimumDelay, truncToInt(FIXED_UPDATE_RATE));
                 for (int cycle = 0; cycle < logicCycles; ++cycle) {
                     mainLoopWrapper();
                 }
                 lastUpdateTime = currentTime;
-                flush(signLink, Ref<jvm::JObject>(canvas));
+                flush(signLink, Ref<Object>(canvas));
             }
 
             // Render update
@@ -549,7 +549,7 @@ jvm::String GameShell::getParameter(jvm::String name) {
 }
 
 void GameShell::stop() {
-    if (static_cast<const jvm::JObject*>(instance.get()) == static_cast<const jvm::JObject*>(this) && !shutdown_) {
+    if (static_cast<const Object*>(instance.get()) == static_cast<const Object*>(this) && !shutdown_) {
         killTime = MonotonicClock::currentTimeMillis() + INT64_C(4000);
     }
 }
@@ -564,7 +564,7 @@ void GameShell::startApplication(int cacheId, jvm::String cacheSubDir) {
         canvasHeight = frameHeight;
         topMargin = 0;
         instance = Ref<GameShell>(this);
-        frame = jnew<jext::java_awt_Frame>();
+        frame = makeRef<jext::java_awt_Frame>();
         frame->setTitle("Jagex");
         frame->setResizable(true);
         frame->addWindowListener(Ref<jext::java_awt_event_WindowListener>(this));
@@ -575,12 +575,12 @@ void GameShell::startApplication(int cacheId, jvm::String cacheSubDir) {
         Ref<jext::java_awt_Insets> insets = frame->getInsets();
         frame->setSize(insets->left + frameWidth + insets->right, insets->top + frameHeight + insets->bottom);
         configureTargetFPS();
-        signLink2 = signLink = jnew<SignLink>(Ref<jext::java_applet_Applet>(), cacheId, cacheSubDir, 28);
+        signLink2 = signLink = makeRef<SignLink>(Ref<jext::java_applet_Applet>(), cacheId, cacheSubDir, 28);
         Ref<PrivilegedRequest> request = signLink->startThread(1, Ref<jext::java_lang_Runnable>(this));
         while (request->status == 0) {
             ThreadUtils::sleep(INT64_C(10));
         }
-        thread = jcast<jext::java_lang_Thread>(request->result);
+        thread = castRef<jext::java_lang_Thread>(request->result);
     } catch (const jvm::Exception& ex) {
         TracingException::report(nullptr, ex);
     }
@@ -633,7 +633,7 @@ void GameShell::windowOpened(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
 void GameShell::start() {
-    if (static_cast<const jvm::JObject*>(instance.get()) == static_cast<const jvm::JObject*>(this) && !shutdown_) {
+    if (static_cast<const Object*>(instance.get()) == static_cast<const Object*>(this) && !shutdown_) {
         killTime = INT64_C(0);
     }
 }
@@ -644,7 +644,7 @@ void GameShell::startApplet(int cacheId) {
 }
 
 void GameShell::clinit() {
-    VARIABLE_RENDER_RATE_NS = jvm::d2l((VARIABLE_RENDER_RATE * 1000000.0));
+    VARIABLE_RENDER_RATE_NS = (int64_t)(VARIABLE_RENDER_RATE * 1000000.0);
 }
 
 } // namespace rt4

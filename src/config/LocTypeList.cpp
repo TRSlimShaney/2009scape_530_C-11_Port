@@ -10,7 +10,7 @@ namespace rt4 {
 template class ConfigList<LocTypeList, LocType>;
 
 ObjectCache<Ref<Entity>> LocTypeList::rawModelCache(500);
-ObjectCache<Ref<jvm::JObject>> LocTypeList::staticEntityCache(30);
+ObjectCache<Ref<Object>> LocTypeList::staticEntityCache(30);
 ObjectCache<Ref<Entity>> LocTypeList::animatedEntityCache(50);
 Ref<Js5> LocTypeList::modelsArchive;
 bool LocTypeList::allowMembers;

@@ -47,11 +47,11 @@ Ref<Model> SeqType::animateLocSoftware(int frame, int nextFrame, Ref<Model> mode
     }
     if (GlRenderer::enabled && hasModelTransforms) {
         if (rotation == 1) {
-            (jcast<GlModel>(copy))->rotateClockwiseAll();
+            (castRef<GlModel>(copy))->rotateClockwiseAll();
         } else if (rotation == 2) {
-            (jcast<GlModel>(copy))->rotate180All();
+            (castRef<GlModel>(copy))->rotate180All();
         } else if (rotation == 3) {
-            (jcast<GlModel>(copy))->rotateCounterClockwiseAll();
+            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
         }
     } else if (rotation == 1) {
         copy->rotateClockwise();
@@ -63,11 +63,11 @@ Ref<Model> SeqType::animateLocSoftware(int frame, int nextFrame, Ref<Model> mode
     copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
     if (GlRenderer::enabled && hasModelTransforms) {
         if (rotation == 1) {
-            (jcast<GlModel>(copy))->rotateCounterClockwiseAll();
+            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
         } else if (rotation == 2) {
-            (jcast<GlModel>(copy))->rotate180All();
+            (castRef<GlModel>(copy))->rotate180All();
         } else if (rotation == 3) {
-            (jcast<GlModel>(copy))->rotateClockwiseAll();
+            (castRef<GlModel>(copy))->rotateClockwiseAll();
         }
     } else if (rotation == 1) {
         copy->rotateCounterClockwise();
@@ -158,11 +158,11 @@ Ref<Model> SeqType::animateLocGl(int nextFrame, int frame, int tweenDelta, int l
     }
     if (hasModelTransforms && GlRenderer::enabled) {
         if (rotation == 1) {
-            (jcast<GlModel>(copy))->rotateClockwiseAll();
+            (castRef<GlModel>(copy))->rotateClockwiseAll();
         } else if (rotation == 2) {
-            (jcast<GlModel>(copy))->rotate180All();
+            (castRef<GlModel>(copy))->rotate180All();
         } else if (rotation == 3) {
-            (jcast<GlModel>(copy))->rotateCounterClockwiseAll();
+            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
         }
     } else if (rotation == 1) {
         copy->rotateClockwise();
@@ -174,11 +174,11 @@ Ref<Model> SeqType::animateLocGl(int nextFrame, int frame, int tweenDelta, int l
     copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
     if (hasModelTransforms && GlRenderer::enabled) {
         if (rotation == 1) {
-            (jcast<GlModel>(copy))->rotateCounterClockwiseAll();
+            (castRef<GlModel>(copy))->rotateCounterClockwiseAll();
         } else if (rotation == 2) {
-            (jcast<GlModel>(copy))->rotate180All();
+            (castRef<GlModel>(copy))->rotate180All();
         } else if (rotation == 3) {
-            (jcast<GlModel>(copy))->rotateClockwiseAll();
+            (castRef<GlModel>(copy))->rotateClockwiseAll();
         }
     } else if (rotation == 1) {
         copy->rotateCounterClockwise();
@@ -236,11 +236,11 @@ void SeqType::decodeField(int field, Buffer& buffer) {
     int i = 0;
     if (field == 1) {
         count = buffer.g2();
-        frameDelay = JArray<int>(count);
+        frameDelay = Array<int>(count);
         for (i = 0; i < count; i++) {
             frameDelay[i] = buffer.g2();
         }
-        frames = JArray<int>(count);
+        frames = Array<int>(count);
         for (i = 0; i < count; i++) {
             frames[i] = buffer.g2();
         }
@@ -250,7 +250,7 @@ void SeqType::decodeField(int field, Buffer& buffer) {
     } else if (field == 2) {
         replayoff = buffer.g2();
     } else if (field == 3) {
-        framegroup = JArray<bool>(256);
+        framegroup = Array<bool>(256);
         count = buffer.g1();
         for (i = 0; i < count; i++) {
             framegroup[buffer.g1()] = true;
@@ -273,7 +273,7 @@ void SeqType::decodeField(int field, Buffer& buffer) {
         exactmove = buffer.g1();
     } else if (field == 12) {
         count = buffer.g1();
-        frameset = JArray<int>(count);
+        frameset = Array<int>(count);
         for (i = 0; i < count; i++) {
             frameset[i] = buffer.g2();
         }
@@ -282,11 +282,11 @@ void SeqType::decodeField(int field, Buffer& buffer) {
         }
     } else if (field == 13) {
         count = buffer.g2();
-        soundeffect = JArray<JArray<int>>(count);
+        soundeffect = Array<Array<int>>(count);
         for (i = 0; i < count; i++) {
             int soundCount = buffer.g1();
             if (soundCount > 0) {
-                soundeffect[i] = JArray<int>(soundCount);
+                soundeffect[i] = Array<int>(soundCount);
                 soundeffect[i][0] = buffer.g3();
                 for (int j = 1; j < soundCount; j++) {
                     soundeffect[i][j] = buffer.g2();

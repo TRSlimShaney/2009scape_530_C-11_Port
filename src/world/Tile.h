@@ -32,8 +32,8 @@ public:
     int wallDrawFlags{};
     Ref<ObjStackEntity> objStack;
     int allInteriorFlags = 0;
-    JArray<Ref<Scenery>> scenery;
-    JArray<int> interiorFlags;
+    Array<Ref<Scenery>> scenery;
+    Array<int> interiorFlags;
     int y{};
     int drawLevel{};
     int level{};

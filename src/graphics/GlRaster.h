@@ -15,7 +15,7 @@ public:
     static void drawHorizontalLine(int x, int y, int length, int color);
     static void drawVerticalLine(int x, int y, int height, int color);
     static void resetClipRegion();
-    static void drawPixels(JArray<int> pixels, int x, int y, int width, int height);
+    static void drawPixels(Array<int> pixels, int x, int y, int width, int height);
     static void drawRect(int x, int y, int width, int height, int color);
     static void drawRectAlpha(int x, int y, int width, int height, int color, int alpha);
     static void drawThickLine(int x1, int y1, int x2, int y2, int color, int lineWidth);

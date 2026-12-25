@@ -21,7 +21,7 @@ public:
     TextureOpWaveInterference();
 
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
     bool isInsideSecondaryWave(int x, int y);
     virtual void postDecode() override;
     bool isInsidePrimaryWave(int x, int y);

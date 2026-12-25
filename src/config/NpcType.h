@@ -16,24 +16,24 @@ class SlotAnimation;
 
 class NpcType : public ConfigType {
 public:
-    static JArray<int> slotCurrentFrames;
-    static JArray<Ref<SeqType>> slotSeqTypes;
-    static JArray<Ref<AnimFrameset>> slotCurrentFramesets;
-    static JArray<int> slotFrameDelays;
-    static JArray<int> slotDelayClocks;
-    static JArray<Ref<AnimFrameset>> slotTweenFramesets;
-    static JArray<int> slotTweenFrames;
-    JArray<int16_t> retex_d;
-    JArray<int8_t> recol_p;
-    JArray<int16_t> recol_s;
-    JArray<int> headmodels;
-    JArray<int16_t> recol_d;
-    JArray<JArray<int>> modelTransformCache;
-    JArray<JArray<int>> modeloffsets;
-    JArray<int16_t> retex_s;
+    static Array<int> slotCurrentFrames;
+    static Array<Ref<SeqType>> slotSeqTypes;
+    static Array<Ref<AnimFrameset>> slotCurrentFramesets;
+    static Array<int> slotFrameDelays;
+    static Array<int> slotDelayClocks;
+    static Array<Ref<AnimFrameset>> slotTweenFramesets;
+    static Array<int> slotTweenFrames;
+    Array<int16_t> retex_d;
+    Array<int8_t> recol_p;
+    Array<int16_t> recol_s;
+    Array<int> headmodels;
+    Array<int16_t> recol_d;
+    Array<Array<int>> modelTransformCache;
+    Array<Array<int>> modeloffsets;
+    Array<int16_t> retex_s;
     ParamTable params;
-    JArray<int> modelIndices;
-    JArray<int> multiNpcs;
+    Array<int> modelIndices;
+    Array<int> multiNpcs;
     int idleSound = -1;
     bool interactive = true;
     int size = 1;
@@ -57,7 +57,7 @@ public:
     int ambient = 0;
     bool toprenderpriority = false;
     int rotationspeed = 32;
-    JArray<Text> ops;
+    Array<Text> ops;
     int walkSound = -1;
     int8_t shadowcolormodifier1 = (int8_t)(-96);
     int8_t spawndirection = (int8_t)7;
@@ -78,7 +78,7 @@ public:
     Ref<NpcType> getMultiNpc();
     bool isMultiNpcValid();
     bool hasAreaSound();
-    Ref<Model> getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType);
+    Ref<Model> getBodyModel(Array<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType);
     Ref<Model> getHeadModel(Ref<SeqType> seqType, int tweenFrame, int currentFrame, int delayClock);
 
 protected:

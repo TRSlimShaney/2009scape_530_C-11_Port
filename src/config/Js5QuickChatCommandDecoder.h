@@ -9,7 +9,7 @@ namespace rt4 {
 
 class Js5QuickChatCommandDecoder : public QuickChatCommandDecoder {
 public:
-    virtual Text decode(int command, JArray<int> params, int64_t value) override;
+    virtual Text decode(int command, Array<int> params, int64_t value) override;
 };
 
 } // namespace rt4

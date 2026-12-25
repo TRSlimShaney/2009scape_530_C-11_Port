@@ -8,7 +8,7 @@
 namespace rt4 {
 
 WaterfallMaterialRenderer::WaterfallMaterialRenderer() {
-    texGenParams = JArray<float>(4);
+    texGenParams = Array<float>(4);
     initDisplayLists();
 }
 
@@ -55,7 +55,7 @@ void WaterfallMaterialRenderer::setArgument(int flags) {
         texGenParams[2] = 0.0f;
         gl->glTexGenfv(8194, 9473, texGenParams, 0);
     } else {
-        int frameIndex = jvm::f2i(((float)GlRenderer::animationClock * animSpeed * 64.0f));
+        int frameIndex = truncToInt((float)GlRenderer::animationClock * animSpeed * 64.0f);
         gl->glBindTexture(3553, MaterialManager::waterfallTextures[frameIndex % 64]);
     }
     gl->glActiveTexture(33984);

@@ -12,12 +12,12 @@ class PcmSound : public Sound {
 public:
     bool pingPongLoop{};
     int rate{};
-    JArray<int8_t> samples;
+    Array<int8_t> samples;
     int start{};
     int end{};
 
-    PcmSound(int rate, JArray<int8_t> samples, int start, int end);
-    PcmSound(int rate, JArray<int8_t> samples, int start, int end, bool pingPongLoop);
+    PcmSound(int rate, Array<int8_t> samples, int start, int end);
+    PcmSound(int rate, Array<int8_t> samples, int start, int end, bool pingPongLoop);
 
     Ref<PcmSound> resample(Ref<PcmResampler> resampler);
 };

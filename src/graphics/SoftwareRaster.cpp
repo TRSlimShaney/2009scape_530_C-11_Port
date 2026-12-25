@@ -10,9 +10,9 @@ namespace rt4 {
 
 int SoftwareRaster::width;
 int SoftwareRaster::height;
-JArray<int> SoftwareRaster::lineMaskStarts;
-JArray<int> SoftwareRaster::lineMaskWidths;
-JArray<int> SoftwareRaster::pixels;
+Array<int> SoftwareRaster::lineMaskStarts;
+Array<int> SoftwareRaster::lineMaskWidths;
+Array<int> SoftwareRaster::pixels;
 int SoftwareRaster::clipLeft = 0;
 int SoftwareRaster::clipTop = 0;
 int SoftwareRaster::clipRight = 0;
@@ -66,7 +66,7 @@ void SoftwareRaster::drawDot(int x, int y) {
     }
 }
 
-void SoftwareRaster::setLineMasks(JArray<int> starts, JArray<int> widths) {
+void SoftwareRaster::setLineMasks(Array<int> starts, Array<int> widths) {
     if ((starts.length() != clipBottom - clipTop) || (widths.length() != clipBottom - clipTop)) {
         throw jvm::IllegalArgumentException();
     }
@@ -83,7 +83,7 @@ void SoftwareRaster::drawRectAlpha(int x, int y, int w, int h, int color, int al
     }
 }
 
-void SoftwareRaster::restoreClip(JArray<int> clip) {
+void SoftwareRaster::restoreClip(Array<int> clip) {
     clipLeft = clip[0];
     clipTop = clip[1];
     clipRight = clip[2];
@@ -125,7 +125,7 @@ void SoftwareRaster::drawVerticalLine(int x, int y, int length, int color) {
     }
 }
 
-void SoftwareRaster::setSize(JArray<int> pixelData, int w, int h) {
+void SoftwareRaster::setSize(Array<int> pixelData, int w, int h) {
     pixels = pixelData;
     width = w;
     height = h;
@@ -194,8 +194,8 @@ void SoftwareRaster::drawThickLine(int x1, int y1, int x2, int y2, int color, in
     if (steps == 0) {
         return;
     }
-    int xStep = jvm::idiv((dx << 16), steps);
-    int yStep = jvm::idiv((dy << 16), steps);
+    int xStep = divide(dx << 16, steps);
+    int yStep = divide(dy << 16, steps);
     if (yStep <= xStep) {
         xStep = -xStep;
     } else {
@@ -266,7 +266,7 @@ void SoftwareRaster::setClip(int left, int top, int right, int bottom) {
     clearLineMasks();
 }
 
-void SoftwareRaster::saveClip(JArray<int> clip) {
+void SoftwareRaster::saveClip(Array<int> clip) {
     clip[0] = clipLeft;
     clip[1] = clipTop;
     clip[2] = clipRight;
@@ -337,7 +337,7 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
             y1 <<= 16;
             y1 += 32768;
             int scaledDy = y2 << 16;
-            step = jvm::d2i(std::floor((double)scaledDy / (double)x2 + 0.5));
+            step = truncToInt(std::floor((double)scaledDy / (double)x2 + 0.5));
             x2 += x1;
             if (x1 < clipLeft) {
                 y1 += step * (clipLeft - x1);
@@ -358,7 +358,7 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
             x1 <<= 16;
             x1 += 32768;
             int scaledDx = x2 << 16;
-            step = jvm::d2i(std::floor((double)scaledDx / (double)y2 + 0.5));
+            step = truncToInt(std::floor((double)scaledDx / (double)y2 + 0.5));
             y2 += y1;
             if (y1 < clipTop) {
                 x1 += step * (clipTop - y1);
@@ -571,7 +571,7 @@ void SoftwareRaster::resetClip() {
     clearLineMasks();
 }
 
-void SoftwareRaster::clearMaskedRegion(int x, int y, JArray<int> starts, JArray<int> widths) {
+void SoftwareRaster::clearMaskedRegion(int x, int y, Array<int> starts, Array<int> widths) {
     int rowOffset = x + y * width;
     for (int i = 0; i < starts.length(); i++) {
         int offset = rowOffset + starts[i];

@@ -5,19 +5,19 @@
 
 namespace rt4 {
 
-class VorbisCodebook : public jvm::JObject {
+class VorbisCodebook : public Object {
 public:
-    JArray<int> entryTree;
+    Array<int> entryTree;
     int dimensions{};
     int entries{};
-    JArray<int> lengths;
-    JArray<int> multiplicands;
-    JArray<JArray<float>> valueVector;
+    Array<int> lengths;
+    Array<int> multiplicands;
+    Array<Array<float>> valueVector;
 
     VorbisCodebook();
 
     static int lookup1Values(int entries, int dimensions);
-    JArray<float> decodeVq();
+    Array<float> decodeVq();
     void createEntryTree();
     int decodeScalar();
 };

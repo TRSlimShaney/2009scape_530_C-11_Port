@@ -9,8 +9,8 @@ namespace rt4 {
 // The player's variables, as the server keeps them, and the varbits that are some bits of one.
 class VarpDomain {
 public:
-    static JArray<int> varp;         // what the server said last
-    static JArray<int> activeVarps;  // what the client goes by
+    static Array<int> varp;         // what the server said last
+    static Array<int> activeVarps;  // what the client goes by
     static UpdateLog updates;
     // Three that the client itself has a use for:
     static int chatEffectsDisabled;

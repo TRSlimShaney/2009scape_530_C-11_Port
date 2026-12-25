@@ -17,8 +17,8 @@ Ref<Js5> ObjTypeList::modelsArchive;
 Ref<SoftwareFont> ObjTypeList::font;
 int ObjTypeList::capacity;
 bool ObjTypeList::allowMembers;
-JArray<Text> ObjTypeList::defaultOps;
-JArray<Text> ObjTypeList::defaultIops;
+Array<Text> ObjTypeList::defaultOps;
+Array<Text> ObjTypeList::defaultIops;
 
 void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5) {
     allowMembers = true;
@@ -27,8 +27,8 @@ void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<
     font = softwareFont;
     const int lastGroup = archive->capacity() - 1;
     capacity = archive->getGroupCapacity(lastGroup) + (lastGroup << FILE_BITS);
-    defaultIops = JArray<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
-    defaultOps = JArray<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
+    defaultIops = Array<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
+    defaultOps = Array<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
 }
 
 Ref<ObjType> ObjTypeList::create(int id) {

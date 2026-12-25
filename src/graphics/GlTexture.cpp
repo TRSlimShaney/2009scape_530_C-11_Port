@@ -13,10 +13,10 @@
 
 namespace rt4 {
 
-JArray<int> GlTexture::scrollBuffer;
+Array<int> GlTexture::scrollBuffer;
 
 GlTexture::GlTexture(Ref<Buffer> buf) {
-    texture = jnew<Texture>(buf);
+    texture = makeRef<Texture>(buf);
     blurred = buf->g1() == 1;
     mirrored = buf->g1() == 1;
     wrapS = buf->g1() == 1;
@@ -42,7 +42,7 @@ GlTexture::~GlTexture() {
     GlTexture::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-JArray<int> GlTexture::getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail) {
+Array<int> GlTexture::getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail) {
     if ((animatedPixels == nullptr) || (animationProgress != progress)) {
         if (!texture->isReady(provider, archive)) {
             return nullptr;
@@ -51,10 +51,10 @@ JArray<int> GlTexture::getAnimatedPixels(Ref<TextureProvider> provider, float pr
         animatedPixels = texture->generateArgbPixels(size, mirrored, size, (double)progress, archive, provider, true);
         animationProgress = progress;
         if (blurred) {
-            JArray<int> redSums = JArray<int>(size);
-            JArray<int> blurredPixels = JArray<int>(size * size);
-            JArray<int> greenSums = JArray<int>(size);
-            JArray<int> blueSums = JArray<int>(size);
+            Array<int> redSums = Array<int>(size);
+            Array<int> blurredPixels = Array<int>(size * size);
+            Array<int> greenSums = Array<int>(size);
+            Array<int> blueSums = Array<int>(size);
             int leadPos = 0;
             int trailPos = leadPos = size;
             int totalPixels = size * size;
@@ -144,13 +144,13 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
             textureId = -1;
         }
         if (textureId == -1) {
-            JArray<int> temp = JArray<int>(1);
+            Array<int> temp = Array<int>(1);
             gl->glGenTextures(1, temp, 0);
             contextId = GlCleaner::contextId;
             textureId = temp[0];
             GlRenderer::setTextureId(textureId);
             // Not in Java: the texture detail setting, which makes the image larger
-            JArray<int8_t> rgba;
+            Array<int8_t> rgba;
             int scale = mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
             if (scale == 1 && rgba == nullptr) {
                 rgba = texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive);
@@ -215,7 +215,7 @@ bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDe
     return true;
 }
 
-JArray<int> GlTexture::getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive) {
+Array<int> GlTexture::getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive) {
     if (texture->isReady(provider, archive)) {
         int size = lowDetail ? 64 : 128;
         return texture->generateArgbPixels(size, mirrored, size, 1.0, archive, provider, false);
@@ -233,7 +233,7 @@ void GlTexture::scrollAnimation(int clock_) {
         return;
     }
     if ((scrollBuffer == nullptr) || (scrollBuffer.length() < animatedPixels.length())) {
-        scrollBuffer = JArray<int>(animatedPixels.length());
+        scrollBuffer = Array<int>(animatedPixels.length());
     }
     int scrollU = clock_ * scrollSpeedU;
     int size = animatedPixels.length() == 4096 ? 64 : 128;
@@ -249,7 +249,7 @@ void GlTexture::scrollAnimation(int clock_) {
             scrollBuffer[destIdx] = animatedPixels[srcIdx];
         }
     }
-    JArray<int> temp = animatedPixels;
+    Array<int> temp = animatedPixels;
     animatedPixels = scrollBuffer;
     scrollBuffer = temp;
 }

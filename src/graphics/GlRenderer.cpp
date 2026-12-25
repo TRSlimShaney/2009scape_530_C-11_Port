@@ -25,7 +25,7 @@ float GlRenderer::vFOV = 0.0f;
 float GlRenderer::hFOV = 0.0f;
 Ref<jext::java_nio_ByteBuffer> GlRenderer::pixelByteBuffer;
 Ref<jext::java_nio_IntBuffer> GlRenderer::pixelIntBuffer;
-JArray<int> GlRenderer::pixelData;
+Array<int> GlRenderer::pixelData;
 float GlRenderer::projectionZScale;
 int GlRenderer::maxTextureUnits;
 bool GlRenderer::bigEndian;
@@ -57,7 +57,7 @@ constexpr float GlRenderer::NEAR_PLANE_SCALE;
 int GlRenderer::textureId = -1;
 bool GlRenderer::depthTestEnabled = true;
 bool GlRenderer::enabled = false;
-JArray<float> GlRenderer::matrix = JArray<float>(16);
+Array<float> GlRenderer::matrix = Array<float>(16);
 bool GlRenderer::fogEnabled = true;
 Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
 int GlRenderer::leftMargin;
@@ -66,7 +66,7 @@ int GlRenderer::viewportWidth;
 int GlRenderer::viewportHeight;
 
 Text GlRenderer::toText(jvm::String str) {
-    JArray<int8_t> bytes;
+    Array<int8_t> bytes;
     bytes = jvm::getBytesLatin1(str);
     return Text::fromBytes(bytes, 0, bytes.length());
 }
@@ -139,7 +139,7 @@ void GlRenderer::swapBuffers() {
 void GlRenderer::initializePixelBuffer(int width, int height) {
     pixelByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4)->order(jext::java_nio_ByteOrder::nativeOrder());
     pixelIntBuffer = pixelByteBuffer->asIntBuffer();
-    pixelData = JArray<int>(width * height);
+    pixelData = Array<int>(width * height);
 }
 
 void GlRenderer::readPixels() {
@@ -242,7 +242,7 @@ void GlRenderer::setDepthLayer(float layer) {
 }
 
 void GlRenderer::draw() {
-    JArray<int> buffers = JArray<int>(2);
+    Array<int> buffers = Array<int>(2);
     gl->glGetIntegerv(3073, buffers, 0);
     gl->glGetIntegerv(3074, buffers, 1);
     gl->glDrawBuffer(1026);
@@ -367,7 +367,7 @@ int GlRenderer::checkContext() {
     if (!gl->isExtensionAvailable("GL_ARB_texture_env_combine")) {
         result |= 0x20;
     }
-    JArray<int> data(1);
+    Array<int> data(1);
     gl->glGetIntegerv(34018, data, 0);
     maxTextureUnits = data[0];
     gl->glGetIntegerv(34929, data, 0);
@@ -389,7 +389,7 @@ int GlRenderer::checkContext() {
     Text renderer = toText(GlRenderer::renderer).toLowerCase();
     if (renderer.indexOf("radeon") != -1) {
         int v = 0;
-        JArray<Text> rendererParts = renderer.replaceAll("/", " ").split(32);
+        Array<Text> rendererParts = renderer.replaceAll("/", " ").split(32);
         for (int i = 0; i < rendererParts.length(); i++) {
             Text part = rendererParts[i];
             if (part.length() >= 4 && part.substring(0, 4).isNumber()) {
@@ -407,7 +407,7 @@ int GlRenderer::checkContext() {
     }
     if (arbVboSupported) {
         try {
-            JArray<int> temp(1);
+            Array<int> temp(1);
             gl->glGenBuffers(1, temp, 0);
         } catch (const jvm::Throwable&) {
             return -4;
@@ -468,10 +468,10 @@ void GlRenderer::translateTextureMatrix(float x, float y, float z) {
 }
 
 void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitchRotation, float yawRotation, int scaleX, int scaleY) {
-    int screenLeft = jvm::idiv(((x - centerX) << 8), scaleX);
-    int screenRight = jvm::idiv(((x + width - centerX) << 8), scaleX);
-    int screenTop = jvm::idiv(((y - centerY) << 8), scaleY);
-    int screenBottom = jvm::idiv(((y + height - centerY) << 8), scaleY);
+    int screenLeft = divide((x - centerX) << 8, scaleX);
+    int screenRight = divide((x + width - centerX) << 8, scaleX);
+    int screenTop = divide((y - centerY) << 8, scaleY);
+    int screenBottom = divide((y + height - centerY) << 8, scaleY);
     gl->glMatrixMode(5889);
     gl->glLoadIdentity();
     setPerspectiveFrustum((float)screenLeft * NEAR_PLANE_SCALE, (float)screenRight * NEAR_PLANE_SCALE, (float)(-screenBottom) * NEAR_PLANE_SCALE, (float)(-screenTop) * NEAR_PLANE_SCALE, 50.0f, (float)GlobalConfig::VIEW_DISTANCE);
@@ -596,7 +596,7 @@ int GlRenderer::init(Ref<jext::java_awt_Canvas> canvas, int numSamples) {
         if (!canvas->isDisplayable()) {
             return -1;
         }
-        window = jnew<jext::com_jogamp_nativewindow_awt_JAWTWindow>();
+        window = makeRef<jext::com_jogamp_nativewindow_awt_JAWTWindow>();
         drawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, numSamples > 0 ? numSamples * 4 : 0);
         drawable->setRealized(true);
         int swapBuffersAttempts = 0;
@@ -719,11 +719,11 @@ void GlRenderer::setTextureCombineRgbMode(int mode) {
 }
 
 void GlRenderer::initDefaultTexture() {
-    JArray<int> texId = JArray<int>(1);
+    Array<int> texId = Array<int>(1);
     gl->glGenTextures(1, texId, 0);
     defaultTextureId = texId[0];
     gl->glBindTexture(3553, defaultTextureId);
-    gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(JArray<int>{-1})));
+    gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(Array<int>{-1})));
     LightingManager::allocateLightArrays();
     MaterialManager::init();
 }

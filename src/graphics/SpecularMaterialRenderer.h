@@ -9,7 +9,7 @@ namespace rt4 {
 class SpecularMaterialRenderer : public MaterialRenderer {
 public:
     int displayListBase = -1;
-    JArray<int> cubeMapTextureIds;
+    Array<int> cubeMapTextureIds;
     bool limitedTextureUnits = false;
 
     SpecularMaterialRenderer();

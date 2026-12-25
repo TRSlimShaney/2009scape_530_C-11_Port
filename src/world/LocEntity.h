@@ -8,7 +8,7 @@ namespace rt4 {
 class Entity;
 class SoftwareIndexedSprite;
 
-class LocEntity : public jvm::JObject {
+class LocEntity : public Object {
 public:
     Ref<SoftwareIndexedSprite> sprite;
     Ref<Entity> model;

@@ -10,7 +10,7 @@ namespace rt4 {
 
 class IsaacRandom {
 public:
-    explicit IsaacRandom(const JArray<int>& seed);
+    explicit IsaacRandom(const Array<int>& seed);
 
     int getNextKey();
 

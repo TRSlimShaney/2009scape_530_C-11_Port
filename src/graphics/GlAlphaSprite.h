@@ -10,10 +10,10 @@ class SoftwareSprite;
 
 class GlAlphaSprite : public GlSprite {
 public:
-    GlAlphaSprite(int width, int height, int offsetX, int offsetY, int innerWidth, int innerHeight, JArray<int> pixels);
+    GlAlphaSprite(int width, int height, int offsetX, int offsetY, int innerWidth, int innerHeight, Array<int> pixels);
     explicit GlAlphaSprite(Ref<SoftwareSprite> sprite);
 
-    virtual void uploadPixels(JArray<int> pixels) override;
+    virtual void uploadPixels(Array<int> pixels) override;
 };
 
 } // namespace rt4

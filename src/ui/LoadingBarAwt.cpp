@@ -15,7 +15,7 @@ void LoadingBarAwt::render(Ref<jext::java_awt_Color> color, bool redraw, Text te
     try {
         Ref<jext::java_awt_Graphics> g = GameShell::canvas->getGraphics();
         if (font == nullptr) {
-            font = jnew<jext::java_awt_Font>("Helvetica", 1, 13);
+            font = makeRef<jext::java_awt_Font>("Helvetica", 1, 13);
             fontMetrics = GameShell::canvas->getFontMetrics(font);
         }
         if (redraw) {
@@ -23,7 +23,7 @@ void LoadingBarAwt::render(Ref<jext::java_awt_Color> color, bool redraw, Text te
             g->fillRect(0, 0, GameShell::canvasWidth, GameShell::canvasHeight);
         }
         if (color == nullptr) {
-            color = jnew<jext::java_awt_Color>(140, 17, 17);
+            color = makeRef<jext::java_awt_Color>(140, 17, 17);
         }
         // Java draws the bar into a 304x34 offscreen image (canvas.createImage) and blits it; when
         // that fails it draws the same thing straight to the canvas, which is what the port does.

@@ -9,21 +9,21 @@
 namespace rt4 {
 
 LruNodeTable::LruNodeTable(int capacity) {
-    sentinel = jnew<SecondaryNode>();
-    queue = jnew<SecondaryNodeList>();
+    sentinel = makeRef<SecondaryNode>();
+    queue = makeRef<SecondaryNodeList>();
     int bucketCount = 1;
     available = capacity;
     while (capacity > bucketCount + bucketCount) {
         bucketCount += bucketCount;
     }
     this->capacity = capacity;
-    table = jnew<NodeTable>(bucketCount);
+    table = makeRef<NodeTable>(bucketCount);
 }
 
 LruNodeTable::~LruNodeTable() = default;
 
 Ref<SecondaryNode> LruNodeTable::get(int64_t key) {
-    Ref<SecondaryNode> node = jcast<SecondaryNode>(table->get(key));
+    Ref<SecondaryNode> node = castRef<SecondaryNode>(table->get(key));
     if (node != nullptr) {
         queue->addTail(node);
     }
@@ -58,7 +58,7 @@ Ref<Node> LruNodeTable::next() {
 void LruNodeTable::clear() {
     queue->clear();
     table->clear();
-    sentinel = jnew<SecondaryNode>();
+    sentinel = makeRef<SecondaryNode>();
     available = capacity;
 }
 

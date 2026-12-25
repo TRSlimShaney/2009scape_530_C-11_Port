@@ -12,13 +12,13 @@ namespace rt4 {
 TextureOpTexture::TextureOpTexture() : TextureOp(0, false) {
 }
 
-JArray<JArray<int>> TextureOpTexture::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpTexture::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid && loadTexture()) {
-        int srcRowOffset = (height == Texture::height ? row : jvm::idiv(height * row, Texture::height)) * width;
-        JArray<int> redChannel = output[0];
-        JArray<int> greenChannel = output[1];
-        JArray<int> blueChannel = output[2];
+        int srcRowOffset = (height == Texture::height ? row : divide(height * row, Texture::height)) * width;
+        Array<int> redChannel = output[0];
+        Array<int> greenChannel = output[1];
+        Array<int> blueChannel = output[2];
         int i = 0;
         int pixel = 0;
         if (Texture::width == width) {
@@ -30,7 +30,7 @@ JArray<JArray<int>> TextureOpTexture::getColorOutput(int row) {
             }
         } else {
             for (i = 0; i < Texture::width; i++) {
-                pixel = jvm::idiv(width * i, Texture::width);
+                pixel = divide(width * i, Texture::width);
                 int color = pixels[srcRowOffset + pixel];
                 blueChannel[i] = (color & 0xFF) << 4;
                 greenChannel[i] = (color >> 4) & 0xFF0;

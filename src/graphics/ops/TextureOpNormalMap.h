@@ -16,7 +16,7 @@ public:
     TextureOpNormalMap();
 
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

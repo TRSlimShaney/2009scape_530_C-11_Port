@@ -15,7 +15,7 @@ class Js5NetQueue;
 class Js5NetRequest;
 
 // The server's list of archives, with the checksum and version of each one's index.
-class Js5MasterIndex : public jvm::JObject {
+class Js5MasterIndex : public Object {
 public:
     Js5MasterIndex(const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue);
     ~Js5MasterIndex();

@@ -8,9 +8,9 @@ namespace rt4 {
 
 class ByteArrayNode : public Node {
 public:
-    JArray<int8_t> value;
+    Array<int8_t> value;
 
-    explicit ByteArrayNode(JArray<int8_t> value);
+    explicit ByteArrayNode(Array<int8_t> value);
 };
 
 } // namespace rt4

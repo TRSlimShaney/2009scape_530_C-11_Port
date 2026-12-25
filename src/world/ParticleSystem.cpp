@@ -10,7 +10,7 @@ namespace rt4 {
 void ParticleSystem::load() {
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (gl->isExtensionAvailable(jvm::String("GL_ARB_point_parameters"))) {
-        JArray<float> coefficients = JArray<float>{1.0f, 0.0f, 5.0E-4f};
+        Array<float> coefficients = Array<float>{1.0f, 0.0f, 5.0E-4f};
         gl->glPointParameterfv(33065, coefficients, 0);
         Ref<jext::java_nio_FloatBuffer> buffer = jext::java_nio_FloatBuffer::allocate(1);
         gl->glGetFloatv(33063, buffer);
@@ -33,7 +33,7 @@ void ParticleSystem::update() {
 
 void ParticleSystem::clinit() {
     {
-        jnew<Buffer>(131056);
+        makeRef<Buffer>(131056);
     }
 }
 

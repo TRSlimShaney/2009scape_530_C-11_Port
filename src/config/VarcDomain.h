@@ -9,8 +9,8 @@ namespace rt4 {
 
 class VarcDomain {
 public:
-    static JArray<int> varcs;
-    static JArray<Text> varcstrs;
+    static Array<int> varcs;
+    static Array<Text> varcstrs;
     static UpdateLog updates;        // of varcs
     static UpdateLog stringUpdates;  // of varcstrs
 };

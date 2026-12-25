@@ -16,7 +16,7 @@ class SoftwareModel;
 
 class ObjType : public ConfigType {
 public:
-    class Opcodes : public jvm::JObject {
+    class Opcodes : public Object {
     public:
         static constexpr int model = 1;
         static constexpr int name = 2;
@@ -63,15 +63,15 @@ public:
 
     };
 
-    JArray<int16_t> retex_d;
+    Array<int16_t> retex_d;
     int model{};
-    JArray<int16_t> retex_s;
-    JArray<int> countco;
-    JArray<int16_t> recol_d;
-    JArray<int16_t> recol_s;
-    JArray<int8_t> recol_p;
+    Array<int16_t> retex_s;
+    Array<int> countco;
+    Array<int16_t> recol_d;
+    Array<int16_t> recol_s;
+    Array<int8_t> recol_p;
     ParamTable params;
-    JArray<int> countobj;
+    Array<int> countobj;
     int cursor2 = -1;
     int womanwear3 = -1;
     int cost = 1;
@@ -109,11 +109,11 @@ public:
     int manhead = -1;
     int womanWearYOff = 0;
     int manwear = -1;
-    JArray<Text> ops;
+    Array<Text> ops;
     int resizeX = 128;
     int contrast = 0;
     int manWearYOff = 0;
-    JArray<Text> iops;
+    Array<Text> iops;
     int zoom2d = 2000;
     bool stockMarket = false;
 

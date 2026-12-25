@@ -8,7 +8,7 @@ namespace rt4 {
 
 class TextureOpTiledSprite : public TextureOpSprite {
 public:
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

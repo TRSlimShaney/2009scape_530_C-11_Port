@@ -5,6 +5,6 @@
 
 namespace rt4 {
 
-ObjectCache<JArray<Ref<Sprite>>> HitBarList::hitBars(4);
+ObjectCache<Array<Ref<Sprite>>> HitBarList::hitBars(4);
 
 } // namespace rt4

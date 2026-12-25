@@ -75,7 +75,7 @@ bool fits(Kind kind) {
     return (MiniMenu::targetMask & bit) != 0;
 }
 
-bool hasOption(const JArray<Text>& ops, const Text& which = nullptr) {
+bool hasOption(const Array<Text>& ops, const Text& which = nullptr) {
     if (ops == nullptr) return false;
     for (int i = 0; i < ops.length(); i++)
         if (ops[i] != nullptr && (which == nullptr || ops[i].equalsIgnoreCase(which))) return true;
@@ -116,7 +116,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
     if (key == 0 || (((int)key >> 29) & 3) != LOC) return;
     // scenery is on each of its tiles
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
-    Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
+    Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
     if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
     if (type == nullptr) return;
     static const Text CLOSE = "Close";

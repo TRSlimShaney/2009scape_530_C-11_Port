@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-JArray<int> TextureOpShapeEllipse::scratchBuffer;
+Array<int> TextureOpShapeEllipse::scratchBuffer;
 
 TextureOpShapeEllipse::TextureOpShapeEllipse(int centerX, int centerY, int radiusX, int radiusY, int fillColor, int outlineColor, int lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
     this->radiusY = radiusY;
@@ -27,7 +27,7 @@ Ref<TextureOpShapeEllipse> TextureOpShapeEllipse::create(Ref<Buffer> buf) {
     int fillColor = buf->g3();
     int outlineColor = buf->g3();
     int lineWidth = buf->g1();
-    return jnew<TextureOpShapeEllipse>(centerX, centerY, radiusX, radiusY, fillColor, outlineColor, lineWidth);
+    return makeRef<TextureOpShapeEllipse>(centerX, centerY, radiusX, radiusY, fillColor, outlineColor, lineWidth);
 }
 
 void TextureOpShapeEllipse::drawEllipseBordered(int borderWidth, int cx, int cy, int ry, int borderColor, int fillColor, int rx) {
@@ -72,7 +72,7 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(int fillColor, int cx, int c
     int innerInc2 = innerRySq4;
     int innerDec2 = (innerRy - 1) * innerRxSq4;
     int outerDec2 = (ry - 1) * rxSq4;
-    JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+    Array<int> centerRow = TextureOpShapeLine::canvas[cy];
     fillSpan(centerRow, cx - rx, -innerRx + cx, borderColor);
     fillSpan(centerRow, cx - innerRx, cx - -innerRx, fillColor);
     fillSpan(centerRow, cx + innerRx, rx + cx, borderColor);
@@ -161,7 +161,7 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
     int innerY = innerRadius;
     int innerErr = -innerRadius;
     int innerStep = -1;
-    JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+    Array<int> centerRow = TextureOpShapeLine::canvas[cy];
     int rightInnerEdge = cx + innerRadius;
     int outerStep = -1;
     int leftInnerEdge = cx - innerRadius;
@@ -179,8 +179,8 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
         x++;
         outerStep += 2;
         outerErr += outerStep;
-        JArray<int> rowA;
-        JArray<int> rowB;
+        Array<int> rowA;
+        Array<int> rowB;
         int innerXAtY = 0;
         int outerRight = 0;
         int outerLeft = 0;
@@ -250,7 +250,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
     int xLeft = 0;
     int xInner = 0;
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
-        JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+        Array<int> centerRow = TextureOpShapeLine::canvas[cy];
         yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
         xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
         xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - innerRadius, TextureOpShapeRasterizer::clipLeft);
@@ -273,7 +273,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
         x++;
         int innerRight = 0;
         int innerLeft = 0;
-        JArray<int> scanline;
+        Array<int> scanline;
         int yTop = 0;
         if (outerErr >= 0) {
             outerY--;
@@ -350,7 +350,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
 
 void TextureOpShapeEllipse::ensureScratchBufferCapacity(int capacity) {
     if ((scratchBuffer == nullptr) || (scratchBuffer.length() < capacity)) {
-        scratchBuffer = JArray<int>(capacity);
+        scratchBuffer = Array<int>(capacity);
     }
 }
 

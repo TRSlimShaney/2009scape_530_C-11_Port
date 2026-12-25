@@ -23,17 +23,17 @@
 
 namespace rt4 {
 
-JArray<int> NpcType::slotCurrentFrames = JArray<int>(14);
-JArray<Ref<SeqType>> NpcType::slotSeqTypes = JArray<Ref<SeqType>>(14);
-JArray<Ref<AnimFrameset>> NpcType::slotCurrentFramesets = JArray<Ref<AnimFrameset>>(14);
-JArray<int> NpcType::slotFrameDelays = JArray<int>(14);
-JArray<int> NpcType::slotDelayClocks = JArray<int>(14);
-JArray<Ref<AnimFrameset>> NpcType::slotTweenFramesets = JArray<Ref<AnimFrameset>>(14);
-JArray<int> NpcType::slotTweenFrames = JArray<int>(14);
+Array<int> NpcType::slotCurrentFrames = Array<int>(14);
+Array<Ref<SeqType>> NpcType::slotSeqTypes = Array<Ref<SeqType>>(14);
+Array<Ref<AnimFrameset>> NpcType::slotCurrentFramesets = Array<Ref<AnimFrameset>>(14);
+Array<int> NpcType::slotFrameDelays = Array<int>(14);
+Array<int> NpcType::slotDelayClocks = Array<int>(14);
+Array<Ref<AnimFrameset>> NpcType::slotTweenFramesets = Array<Ref<AnimFrameset>>(14);
+Array<int> NpcType::slotTweenFrames = Array<int>(14);
 
 NpcType::NpcType() {
     name = "null";
-    ops = JArray<Text>(5);
+    ops = Array<Text>(5);
 }
 
 NpcType::~NpcType() = default;
@@ -86,7 +86,7 @@ bool NpcType::hasAreaSound() {
     return false;
 }
 
-Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType) {
+Ref<Model> NpcType::getBodyModel(Array<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType) {
     if (multiNpcs != nullptr) {
         Ref<NpcType> multiNpc = getMultiNpc();
         return multiNpc == nullptr ? Ref<Model>() : multiNpc->getBodyModel(seqs, tweenFrame1, currentFrame1, tweenFrame2, delayClock2, currentFrame2, primarySeqType, delayClock1, secondarySeqType);
@@ -114,7 +114,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         if (hasSlotAnim) {
             return nullptr;
         }
-        JArray<Ref<RawModel>> rawModels = JArray<Ref<RawModel>>(modelIndices.length());
+        Array<Ref<RawModel>> rawModels = Array<Ref<RawModel>>(modelIndices.length());
         for (int j = 0; j < modelIndices.length(); j++) {
             if (modelIndices[j] != -1) {
                 rawModels[j] = RawModel::create(NpcTypeList::modelsArchive, modelIndices[j]);
@@ -137,10 +137,10 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
                     frameGroupId = basType->modelRotateTranslate[i][5];
                     frame = basType->modelRotateTranslate[i][0];
                     if (modelTransformCache == nullptr) {
-                        modelTransformCache = JArray<JArray<int>>(basType->modelRotateTranslate.length());
+                        modelTransformCache = Array<Array<int>>(basType->modelRotateTranslate.length());
                     }
                     if (modelTransformCache[i] == nullptr) {
-                        JArray<int> matrix = modelTransformCache[i] = JArray<int>(15);
+                        Array<int> matrix = modelTransformCache[i] = Array<int>(15);
                         if (rotateX == 0 && rotateY == 0 && frameGroupId == 0) {
                             matrix[13] = -tweenFrame;
                             matrix[14] = -translateZ;
@@ -185,7 +185,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         if (rawModels.length() == 1) {
             rawModel = rawModels[0];
         } else {
-            rawModel = jnew<RawModel>(rawModels, rawModels.length());
+            rawModel = makeRef<RawModel>(rawModels, rawModels.length());
         }
         if (recol_s != nullptr) {
             for (i = 0; i < recol_s.length(); i++) {
@@ -203,7 +203,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         }
         model = rawModel->createModel(ambient + 64, contrast + 850, -30, -50, -30);
         if (GlRenderer::enabled) {
-            (jcast<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
+            (castRef<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
         }
         NpcTypeList::models.put(model, (int64_t)id);
     }
@@ -221,7 +221,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
                 hasSlotAnim = true;
                 translateZ = seqs[frame]->currentFrame;
                 rotateY = slotSeqType->frames[translateZ];
-                slotCurrentFramesets[frame] = SeqTypeList::getAnimFrameset(jvm::iushr(rotateY, 16));
+                slotCurrentFramesets[frame] = SeqTypeList::getAnimFrameset(ushr(rotateY, 16));
                 rotateY &= 0xFFFF;
                 slotCurrentFrames[frame] = rotateY;
                 if (slotCurrentFramesets[frame] != nullptr) {
@@ -233,7 +233,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
                     slotFrameDelays[frame] = slotSeqType->frameDelay[translateZ];
                     slotDelayClocks[frame] = seqs[frame]->delayClock;
                     frameGroupId = slotSeqType->frames[rotateX];
-                    slotTweenFramesets[frame] = SeqTypeList::getAnimFrameset(jvm::iushr(frameGroupId, 16));
+                    slotTweenFramesets[frame] = SeqTypeList::getAnimFrameset(ushr(frameGroupId, 16));
                     frameGroupId &= 0xFFFF;
                     slotTweenFrames[frame] = frameGroupId;
                     if (slotTweenFramesets[frame] != nullptr) {
@@ -264,7 +264,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
     int primaryFrame = 0;
     if (secondarySeqType != nullptr) {
         frame = secondarySeqType->frames[currentFrame2];
-        frameGroupId = jvm::iushr(frame, 16);
+        frameGroupId = ushr(frame, 16);
         frame &= 0xFFFF;
         secondaryFrameset = SeqTypeList::getAnimFrameset(frameGroupId);
         if (secondaryFrameset != nullptr) {
@@ -275,12 +275,12 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         if (secondarySeqType->tweens() && tweenFrame2 != -1 && secondarySeqType->frames.length() > tweenFrame2) {
             translateZ = secondarySeqType->frameDelay[currentFrame2];
             tweenFrame = secondarySeqType->frames[tweenFrame2];
-            primaryFrame = jvm::iushr(tweenFrame, 16);
+            primaryFrame = ushr(tweenFrame, 16);
             tweenFrame &= 0xFFFF;
             if (frameGroupId == primaryFrame) {
                 secondaryTweenFrameset = secondaryFrameset;
             } else {
-                secondaryTweenFrameset = SeqTypeList::getAnimFrameset(jvm::iushr(tweenFrame, 16));
+                secondaryTweenFrameset = SeqTypeList::getAnimFrameset(ushr(tweenFrame, 16));
             }
             if (secondaryTweenFrameset != nullptr) {
                 hasColorTransform |= secondaryTweenFrameset->isColorTransformed(tweenFrame);
@@ -295,7 +295,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
     Ref<AnimFrameset> primaryTweenFrameset = nullptr;
     if (primarySeqType != nullptr) {
         frameGroupId = primarySeqType->frames[currentFrame1];
-        groupId = jvm::iushr(frameGroupId, 16);
+        groupId = ushr(frameGroupId, 16);
         frameGroupId &= 0xFFFF;
         primaryFrameset = SeqTypeList::getAnimFrameset(groupId);
         if (primaryFrameset != nullptr) {
@@ -306,12 +306,12 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         if (primarySeqType->tweens() && tweenFrame1 != -1 && tweenFrame1 < primarySeqType->frames.length()) {
             frameDelay = primarySeqType->frameDelay[currentFrame1];
             primaryFrame = primarySeqType->frames[tweenFrame1];
-            slot = jvm::iushr(primaryFrame, 16);
+            slot = ushr(primaryFrame, 16);
             primaryFrame &= 0xFFFF;
             if (slot == groupId) {
                 primaryTweenFrameset = primaryFrameset;
             } else {
-                primaryTweenFrameset = SeqTypeList::getAnimFrameset(jvm::iushr(primaryFrame, 16));
+                primaryTweenFrameset = SeqTypeList::getAnimFrameset(ushr(primaryFrame, 16));
             }
             if (primaryTweenFrameset != nullptr) {
                 hasColorTransform |= primaryTweenFrameset->isColorTransformed(primaryFrame);
@@ -363,7 +363,7 @@ Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int curre
             if (notReady) {
                 return nullptr;
             }
-            JArray<Ref<RawModel>> rawModels = JArray<Ref<RawModel>>(headmodels.length());
+            Array<Ref<RawModel>> rawModels = Array<Ref<RawModel>>(headmodels.length());
             for (int i = 0; i < headmodels.length(); i++) {
                 rawModels[i] = RawModel::create(NpcTypeList::modelsArchive, headmodels[i]);
             }
@@ -371,7 +371,7 @@ Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int curre
             if (rawModels.length() == 1) {
                 rawModel = rawModels[0];
             } else {
-                rawModel = jnew<RawModel>(rawModels, rawModels.length());
+                rawModel = makeRef<RawModel>(rawModels, rawModels.length());
             }
             int i = 0;
             if (recol_s != nullptr) {
@@ -403,7 +403,7 @@ void NpcType::decodeField(int field, Buffer& buffer) {
     int i = 0;
     if (field == 1) {
         count = buffer.g1();
-        modelIndices = JArray<int>(count);
+        modelIndices = Array<int>(count);
         for (i = 0; i < count; i++) {
             modelIndices[i] = buffer.g2();
             if (modelIndices[i] == 65535) {
@@ -421,29 +421,29 @@ void NpcType::decodeField(int field, Buffer& buffer) {
         }
     } else if (field == 40) {
         count = buffer.g1();
-        recol_d = JArray<int16_t>(count);
-        recol_s = JArray<int16_t>(count);
+        recol_d = Array<int16_t>(count);
+        recol_s = Array<int16_t>(count);
         for (i = 0; i < count; i++) {
             recol_s[i] = (int16_t)buffer.g2();
             recol_d[i] = (int16_t)buffer.g2();
         }
     } else if (field == 41) {
         count = buffer.g1();
-        retex_d = JArray<int16_t>(count);
-        retex_s = JArray<int16_t>(count);
+        retex_d = Array<int16_t>(count);
+        retex_s = Array<int16_t>(count);
         for (i = 0; i < count; i++) {
             retex_s[i] = (int16_t)buffer.g2();
             retex_d[i] = (int16_t)buffer.g2();
         }
     } else if (field == 42) {
         count = buffer.g1();
-        recol_p = JArray<int8_t>(count);
+        recol_p = Array<int8_t>(count);
         for (i = 0; i < count; i++) {
             recol_p[i] = buffer.g1b();
         }
     } else if (field == 60) {
         count = buffer.g1();
-        headmodels = JArray<int>(count);
+        headmodels = Array<int>(count);
         for (i = 0; i < count; i++) {
             headmodels[i] = buffer.g2();
         }
@@ -484,7 +484,7 @@ void NpcType::decodeField(int field, Buffer& buffer) {
                 }
             }
             i = buffer.g1();
-            multiNpcs = JArray<int>(i + 2);
+            multiNpcs = Array<int>(i + 2);
             for (j = 0; j <= i; j++) {
                 multiNpcs[j] = buffer.g2();
                 if (multiNpcs[j] == 65535) {
@@ -510,11 +510,11 @@ void NpcType::decodeField(int field, Buffer& buffer) {
         } else if (field == 119) {
             loginscreenproperties = buffer.g1b();
         } else if (field == 121) {
-            modeloffsets = JArray<JArray<int>>(modelIndices.length());
+            modeloffsets = Array<Array<int>>(modelIndices.length());
             count = buffer.g1();
             for (i = 0; i < count; i++) {
                 j = buffer.g1();
-                JArray<int> tempArray = modeloffsets[j] = JArray<int>(3);
+                Array<int> tempArray = modeloffsets[j] = Array<int>(3);
                 tempArray[0] = (int)buffer.g1b();
                 tempArray[1] = (int)buffer.g1b();
                 tempArray[2] = (int)buffer.g1b();

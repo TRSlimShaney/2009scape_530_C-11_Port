@@ -18,9 +18,9 @@ template <typename T> class SecondaryLinkedList;
 class Tile;
 class World;
 
-class ScriptRunner : public jvm::JObject {
+class ScriptRunner : public Object {
 public:
-    class Cs2Opcodes : public jvm::JObject {
+    class Cs2Opcodes : public Object {
     public:
         static constexpr int setPosition = 1000;
         static constexpr int setSize = 1001;
@@ -331,18 +331,18 @@ public:
 
     };
 
-    static JArray<Text> stringStack;
-    static JArray<int> intStack;
+    static Array<Text> stringStack;
+    static Array<int> intStack;
     static Ref<jext::java_util_Calendar> aCalendar2;  // initializer not ported
-    static JArray<Ref<GoSubFrame>> callStack;
-    static JArray<int> globalArrayLengths;
-    static JArray<JArray<int>> globalArrays;
-    static JArray<JArray<int>> tileEntityCounts;
+    static Array<Ref<GoSubFrame>> callStack;
+    static Array<int> globalArrayLengths;
+    static Array<Array<int>> globalArrays;
+    static Array<Array<int>> tileEntityCounts;
     static Ref<QuickChatPhrase> activePhrase;
     static Ref<Component> staticActiveComponent1;
     static Ref<Component> staticActiveComponent2;
-    static JArray<Text> stringLocals;
-    static JArray<int> intLocals;
+    static Array<Text> stringLocals;
+    static Array<int> intLocals;
     static int fp;
     static int16_t nearZoom;
     static int16_t farZoom;
@@ -359,14 +359,14 @@ public:
     static bool loadingScene;
     static int scriptCursorId;
     static bool neverRemoveRoofs;
-    static JArray<JArray<JArray<int8_t>>> roofVisibility;
+    static Array<Array<Array<int8_t>>> roofVisibility;
     static int16_t minViewDistance;
     static bool glSceneNeedsRender;
-    static JArray<int> roofGroupMinX;
-    static JArray<int> roofGroupMaxX;
-    static JArray<int> roofGroupMinZ;
-    static JArray<int> roofGroupMaxZ;
-    static JArray<int> roofGroupMaxHeight;
+    static Array<int> roofGroupMinX;
+    static Array<int> roofGroupMaxX;
+    static Array<int> roofGroupMinZ;
+    static Array<int> roofGroupMaxZ;
+    static Array<int> roofGroupMaxHeight;
     static Text url;
     static int screenY;
     static int16_t maxViewDistance;
@@ -393,9 +393,9 @@ public:
     static void fillRoofVisibility(int8_t value);
     static void allocateRoofVisibilityGroupArrays(int size);
     static void buildAllRoofVisibilityGroups();
-    static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, JArray<JArray<JArray<Ref<Tile>>>> tiles, int groupId);
+    static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId);
     static bool hideRoofAt(int sceneX, int sceneY, int group, int plane);
-    static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, JArray<JArray<JArray<Ref<Tile>>>> tiles, int groupId, int plane);
+    static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId, int plane);
     static void openUrl(Text targetUrl, bool newWindow);
     static void setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth);
     static void projectToScreen(int halfWidth, int zoomH, int yFine, int projHeight, int halfHeight, int xFine, int zoomV);

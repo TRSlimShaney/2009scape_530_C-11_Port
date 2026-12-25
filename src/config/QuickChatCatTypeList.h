@@ -14,7 +14,7 @@ public:
 private:
     friend class ConfigList;
     static constexpr int GROUP = 0;
-    static JArray<int8_t> fetch(int id);
+    static Array<int8_t> fetch(int id);
 
     static Ref<Js5> archive2;  // holds the numbers from 32768
 };

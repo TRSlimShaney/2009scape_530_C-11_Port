@@ -21,7 +21,7 @@ public:
         int id, size, scale, definitions, sprites;
     };
     struct Images {
-        jvm::JArray<int8_t> own, large;
+        rt4::Array<int8_t> own, large;
     };
     struct Job {
         Key key;
@@ -37,7 +37,7 @@ public:
     static bool load(const Key& key, Images& images);
     // Enlarges own, then writes the file. If the texture is being made already that job is returned.
     // soon: before the ones that aren't.
-    static std::shared_ptr<Job> make(const Key& key, const jvm::JArray<int8_t>& own, bool wrapS, bool wrapT, bool soon);
+    static std::shared_ptr<Job> make(const Key& key, const rt4::Array<int8_t>& own, bool wrapS, bool wrapT, bool soon);
     // Jobs not finished, files included.
     static int unfinished();
     static int threads();

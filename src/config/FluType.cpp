@@ -42,22 +42,22 @@ void FluType::rgbToHsl(int rgb) {
         }
     }
     if (lum > 0.5) {
-        chroma = jvm::d2i((sat * (1.0 - lum) * 512.0));
+        chroma = truncToInt(sat * (1.0 - lum) * 512.0);
     } else {
-        chroma = jvm::d2i((sat * lum * 512.0));
+        chroma = truncToInt(sat * lum * 512.0);
     }
     if (chroma < 1) {
         chroma = 1;
     }
-    saturation = jvm::d2i((sat * 256.0));
-    lightness = jvm::d2i((lum * 256.0));
+    saturation = truncToInt(sat * 256.0);
+    lightness = truncToInt(lum * 256.0);
     if (lightness < 0) {
         lightness = 0;
     } else if (lightness > 255) {
         lightness = 255;
     }
     hue /= 6.0;
-    weightedHue = jvm::d2i(((double)chroma * hue));
+    weightedHue = truncToInt((double)chroma * hue);
     if (saturation < 0) {
         saturation = 0;
     } else if (saturation > 255) {

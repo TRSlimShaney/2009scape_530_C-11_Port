@@ -2,7 +2,6 @@
 #include <cstdio>
 #include <mutex>
 #include "Exceptions.h"
-#include "JRandom.h"
 #include "JString.h"
 #include "JSystem.h"
 
@@ -16,36 +15,6 @@ int64_t currentTimeMillis() {
 int64_t nanoTime() {
     using namespace std::chrono;
     return (int64_t)duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
-}
-
-namespace {
-// Java's own seedUniquifier sequence, mixed with nanoTime.
-int64_t nextSeedUniquifier() {
-    static std::mutex m;
-    static int64_t uniquifier = 8682522807148012LL;
-    std::lock_guard<std::mutex> l(m);
-    uniquifier = lmul(uniquifier, 1181783497276652981LL);
-    return uniquifier;
-}
-
-std::mutex& mathRandomLock() { static std::mutex m; return m; }
-JRandom*& mathRandomGen() { static JRandom* r = 0; return r; }
-} // namespace
-
-JRandom::JRandom() { setSeed(nextSeedUniquifier() ^ nanoTime()); }
-
-double mathRandom() {
-    std::lock_guard<std::mutex> l(mathRandomLock());
-    JRandom*& r = mathRandomGen();
-    if (!r) r = new JRandom();
-    return r->nextDouble();
-}
-
-void seedMathRandom(int64_t seed) {
-    std::lock_guard<std::mutex> l(mathRandomLock());
-    JRandom*& r = mathRandomGen();
-    if (!r) r = new JRandom(seed);
-    else r->setSeed(seed);
 }
 
 std::string toString(int v) { return toString((int64_t)v, 10); }

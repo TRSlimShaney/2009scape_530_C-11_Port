@@ -11,10 +11,10 @@ namespace rt4 {
 TextureOpBinary::TextureOpBinary() : TextureOp(1, true) {
 }
 
-JArray<int> TextureOpBinary::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpBinary::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        JArray<int> childOutput = getChildMonochromeOutput(0, row);
+        Array<int> childOutput = getChildMonochromeOutput(0, row);
         for (int i = 0; i < Texture::width; i++) {
             int value = childOutput[i];
             output[i] = minValue <= value && value <= maxValue ? 4096 : 0;

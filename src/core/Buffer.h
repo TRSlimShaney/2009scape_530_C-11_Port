@@ -17,9 +17,9 @@ namespace rt4 {
 class Buffer : public Node {
 public:
     explicit Buffer(int size) : data(size) {}
-    explicit Buffer(const JArray<int8_t>& bytes) : data(bytes) {}
+    explicit Buffer(const Array<int8_t>& bytes) : data(bytes) {}
 
-    JArray<int8_t> data;
+    Array<int8_t> data;
     int offset = 0;
 
     int g1();
@@ -50,8 +50,8 @@ public:
     int gVarSmart();              // any size: smarts of 32767 mean there is more
     int gVarInt();                // seven bits a byte
     int64_t gVarLong(int bytes);  // 1 to 8 bytes
-    void gdata(int length, const JArray<int8_t>& dest);
-    void igdata(int length, const JArray<int8_t>& dest);  // last byte first
+    void gdata(int length, const Array<int8_t>& dest);
+    void igdata(int length, const Array<int8_t>& dest);  // last byte first
     Text gjstr();
     Text gjstr2();     // with a version byte in front, which must be zero
     Text fastgjstr();  // a missing Text when it is empty
@@ -74,17 +74,17 @@ public:
     void psmarts(int value);
     void pVarInt(int value);
     void pVarLong(int bytes, int64_t value);
-    void pdata(const JArray<int8_t>& src, int length);
+    void pdata(const Array<int8_t>& src, int length);
     void pjstr(const Text& value);
     void psize1(int length);  // the size of the last length bytes, into the byte kept free in front of them
     void psize4(int length);
 
     int addcrc(int from);                             // puts the checksum of everything after from, and returns it
-    void tinydec(const JArray<int>& key, int length);  // undoes the XTEA encryption of map files
+    void tinydec(const Array<int>& key, int length);  // undoes the XTEA encryption of map files
     void rsaenc(const Ref<jext::java_math_BigInteger>& exponent, const Ref<jext::java_math_BigInteger>& modulus);
 
-    static int crc32(const JArray<int8_t>& bytes, int size) { return crc32(0, size, bytes); }
-    static int crc32(int from, int to, const JArray<int8_t>& bytes);
+    static int crc32(const Array<int8_t>& bytes, int size) { return crc32(0, size, bytes); }
+    static int crc32(int from, int to, const Array<int8_t>& bytes);
     static int gjstrlen(const Text& text) { return text.length() + 1; }
 
 private:

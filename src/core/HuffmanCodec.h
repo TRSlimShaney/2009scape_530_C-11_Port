@@ -5,16 +5,16 @@
 
 namespace rt4 {
 
-class HuffmanCodec : public jvm::JObject {
+class HuffmanCodec : public Object {
 public:
-    JArray<int> symbolTree;
-    JArray<int> codewords;
-    JArray<int8_t> bits;
+    Array<int> symbolTree;
+    Array<int> codewords;
+    Array<int8_t> bits;
 
-    explicit HuffmanCodec(JArray<int8_t> bits);
+    explicit HuffmanCodec(Array<int8_t> bits);
 
-    int encode(int srcEnd, JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff);
-    int decode(int destOff, int count, JArray<int8_t> dest, JArray<int8_t> src, int srcOff);
+    int encode(int srcEnd, Array<int8_t> dest, Array<int8_t> src, int srcOff, int destOff);
+    int decode(int destOff, int count, Array<int8_t> dest, Array<int8_t> src, int srcOff);
 };
 
 } // namespace rt4

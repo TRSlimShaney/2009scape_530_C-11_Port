@@ -10,16 +10,16 @@
 
 namespace rt4 {
 
-JArray<float> WaterMaterialRenderer::waterColor = JArray<float>{0.073f, 0.169f, 0.24f, 1.0f};
-JArray<float> WaterMaterialRenderer::waterSpecularColor = JArray<float>{0.1f, 0.1f, 0.15f, 0.1f};
+Array<float> WaterMaterialRenderer::waterColor = Array<float>{0.073f, 0.169f, 0.24f, 1.0f};
+Array<float> WaterMaterialRenderer::waterSpecularColor = Array<float>{0.1f, 0.1f, 0.15f, 0.1f};
 
 WaterMaterialRenderer::WaterMaterialRenderer() {
-    texGenParams = JArray<float>(4);
+    texGenParams = Array<float>(4);
     createAlphaTexture();
     initDisplayLists();
 }
 
-JArray<float> WaterMaterialRenderer::getWaterFogColor() {
+Array<float> WaterMaterialRenderer::getWaterFogColor() {
     float ambient = FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse();
     int lightColor = FogManager::getLightColor();
     float r = (float)((lightColor >> 16) & 0xFF) / 255.0f;
@@ -42,9 +42,9 @@ void WaterMaterialRenderer::setUnderwaterColor(int color) {
 }
 
 void WaterMaterialRenderer::createAlphaTexture() {
-    JArray<int8_t> alphaData = JArray<int8_t>{0, (int8_t)-1};
+    Array<int8_t> alphaData = Array<int8_t>{0, (int8_t)-1};
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    JArray<int> texIds = JArray<int>(1);
+    Array<int> texIds = Array<int>(1);
     gl->glGenTextures(1, texIds, 0);
     gl->glBindTexture(3552, texIds[0]);
     gl->glTexImage1D(3552, 0, 6406, 2, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(alphaData)));
@@ -64,15 +64,15 @@ void WaterMaterialRenderer::initDisplayLists() {
     gl->glTexEnvi(8960, 34185, 34166);
     gl->glTexGeni(8192, 9472, 9217);
     gl->glTexGeni(8193, 9472, 9217);
-    gl->glTexGenfv(8192, 9473, JArray<float>{9.765625E-4f, 0.0f, 0.0f, 0.0f}, 0);
-    gl->glTexGenfv(8193, 9473, JArray<float>{0.0f, 0.0f, 9.765625E-4f, 0.0f}, 0);
+    gl->glTexGenfv(8192, 9473, Array<float>{9.765625E-4f, 0.0f, 0.0f, 0.0f}, 0);
+    gl->glTexGenfv(8193, 9473, Array<float>{0.0f, 0.0f, 9.765625E-4f, 0.0f}, 0);
     gl->glEnable(3168);
     gl->glEnable(3169);
     if (MaterialManager::allows3DTextureMapping) {
         gl->glBindTexture(32879, MaterialManager::texture3D);
         gl->glTexGeni(8194, 9472, 9217);
         gl->glTexGeni(8195, 9472, 9217);
-        gl->glTexGenfv(8195, 9473, JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glTexGenfv(8195, 9473, Array<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
         gl->glEnable(3170);
         gl->glEnable(3171);
         gl->glEnable(32879);

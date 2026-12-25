@@ -4,37 +4,15 @@
 
 #include <atomic>
 #include <limits>
+
+#include "core/Arithmetic.h"
+#include "core/Array.h"
+#include "core/Object.h"
+#include "core/Random.h"
 #include "Exceptions.h"
-#include "JArray.h"
 #include "JFile.h"
-#include "JObject.h"
-#include "JRandom.h"
 #include "JString.h"
 #include "JSystem.h"
 #include "Monitor.h"
-#include "Ref.h"
-#include "jmath.h"
-#include "jtypes.h"
-
-namespace jvm {
-
-// Tag for the "construct without running Java constructor code" constructors
-// that java2cpp adds to a base class when stubbed subclass constructors need
-// one. They leave every field zeroed. Remove each once the real chain is ported.
-struct Uninit {};
-
-} // namespace jvm
-
-// The game's code uses these all the time, so it gets them without the prefix.
-namespace rt4 {
-using jvm::Ref;
-using jvm::JArray;
-using jvm::Borrowed;
-using jvm::jnew;
-using jvm::jcast;
-using jvm::instanceOf;
-using jvm::newArray2D;
-using jvm::newArray3D;
-} // namespace rt4
 
 #endif

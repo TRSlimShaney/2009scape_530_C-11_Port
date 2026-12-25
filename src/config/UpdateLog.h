@@ -20,7 +20,7 @@ public:
 
     // Whether one of those ids (or any at all, if that is null) has changed since the reader last
     // looked, which is now.
-    bool read(int& reader, const JArray<int>& ids) const {
+    bool read(int& reader, const Array<int>& ids) const {
         const int first = reader;
         reader = count_;
         if (ids == nullptr || count_ - first > SIZE) return true;

@@ -15,10 +15,10 @@ class MapList {
 public:
     static Ref<LinkedList<Map>> maps;
     static Ref<Js5> archive;
-    static JArray<Ref<SoftwareSprite>> sprites;
-    static JArray<bool> visibility;
+    static Array<Ref<SoftwareSprite>> sprites;
+    static Array<bool> visibility;
 
-    static void init(JArray<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5);
+    static void init(Array<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5);
     static Ref<Map> get(Text name);
     static Ref<Map> getContainingSource(int displayX, int displayY);
     static bool isMapVisible(int index);

@@ -6,7 +6,7 @@
 namespace rt4 {
 
 void Occluder::add(int type, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
-    Ref<Occluder> occluder = jnew<Occluder>();
+    Ref<Occluder> occluder = makeRef<Occluder>();
     occluder->minTileX = minX / 128;
     occluder->maxTileX = maxX / 128;
     occluder->minTileY = minY / 128;

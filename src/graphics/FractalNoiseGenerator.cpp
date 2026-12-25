@@ -1,5 +1,7 @@
 #include "graphics/FractalNoiseGenerator.h"
 
+#include <cstdlib>
+
 #include <cmath>
 
 #include "graphics/PerlinNoiseGenerator.h"
@@ -8,9 +10,9 @@
 namespace rt4 {
 
 FractalNoiseGenerator::FractalNoiseGenerator(int seed, int width, int height, int octaves, int amplitude, float persistence) : PerlinNoiseGenerator(seed, width, height, octaves, amplitude) {
-    octaveWeights = JArray<int>(octaveCount);
+    octaveWeights = Array<int>(octaveCount);
     for (int i = 0; i < octaveCount; i++) {
-        octaveWeights[i] = (int)(int16_t)jvm::d2i((std::pow((double)persistence, (double)i) * 4096.0));
+        octaveWeights[i] = (int)(int16_t)truncToInt(std::pow((double)persistence, (double)i) * 4096.0);
     }
 }
 
@@ -28,7 +30,7 @@ void FractalNoiseGenerator::writeSample(int index, int8_t value) {
 }
 
 void FractalNoiseGenerator::finishSample() {
-    accumulator = jvm::iabs(accumulator);
+    accumulator = std::abs(accumulator);
     if (accumulator >= 4096) {
         accumulator = 4095;
     }

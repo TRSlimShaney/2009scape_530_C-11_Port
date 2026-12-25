@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class CursorManager : public jvm::JObject {
+class CursorManager : public Object {
 public:
     Ref<jext::java_awt_Component> component;
     Ref<jext::java_awt_Robot> robot;  // (the pointer moves through the platform layer)
@@ -14,7 +14,7 @@ public:
     CursorManager();
     virtual ~CursorManager();
 
-    void setCursor(Ref<jext::java_awt_Point> hotSpot, int width, Ref<jext::java_awt_Component> component, int height, JArray<int> pixels);
+    void setCursor(Ref<jext::java_awt_Point> hotSpot, int width, Ref<jext::java_awt_Component> component, int height, Array<int> pixels);
     void setPosition(int x, int y);
     void setComponent(Ref<jext::java_awt_Component> component, bool reset);
 };

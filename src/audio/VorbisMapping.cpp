@@ -15,8 +15,8 @@ VorbisMapping::VorbisMapping() {
     if (submaps > 1) {
         mux = VorbisSound::readBits(4);
     }
-    submapFloor = JArray<int>(submaps);
-    submapResidue = JArray<int>(submaps);
+    submapFloor = Array<int>(submaps);
+    submapResidue = Array<int>(submaps);
     for (int i = 0; i < submaps; i++) {
         VorbisSound::readBits(8);
         submapFloor[i] = VorbisSound::readBits(8);

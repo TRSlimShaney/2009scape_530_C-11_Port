@@ -36,20 +36,20 @@ void Js5CacheQueue::enqueue(const Ref<Js5CacheRequest>& request) {
 }
 
 Ref<Js5CacheRequest> Js5CacheQueue::read(const Ref<Cache>& cache, int group) {
-    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>(cache, group, false);
+    Ref<Js5CacheRequest> request = makeRef<Js5CacheRequest>(cache, group, false);
     enqueue(request);
     return request;
 }
 
-Ref<Js5CacheRequest> Js5CacheQueue::write(const Ref<Cache>& cache, int group, const JArray<int8_t>& data) {
-    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>(cache, group, true);
+Ref<Js5CacheRequest> Js5CacheQueue::write(const Ref<Cache>& cache, int group, const Array<int8_t>& data) {
+    Ref<Js5CacheRequest> request = makeRef<Js5CacheRequest>(cache, group, true);
     request->data = data;
     enqueue(request);
     return request;
 }
 
 Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(const Ref<Cache>& cache, int group) {
-    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>(cache, group, false);
+    Ref<Js5CacheRequest> request = makeRef<Js5CacheRequest>(cache, group, false);
     {
         // it may still be waiting to be written
         std::lock_guard<std::mutex> lock(mutex_);

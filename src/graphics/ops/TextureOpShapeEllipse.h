@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpShapeEllipse : public TextureOpShape {
 public:
-    static JArray<int> scratchBuffer;
+    static Array<int> scratchBuffer;
     int radiusY{};
     int centerX{};
     int centerY{};

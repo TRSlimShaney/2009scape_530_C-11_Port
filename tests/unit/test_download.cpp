@@ -14,9 +14,6 @@
 #include "net/PrivilegedRequest.h"
 #include "net/SignLink.h"
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 using namespace rt4;
 
 namespace {
@@ -35,7 +32,7 @@ struct ServerStream : public jext::java_io_InputStream {
     size_t pos = 0;
     void send(const Bytes& b) { data.insert(data.end(), b.begin(), b.end()); }
     int read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
-    int read(const JArray<int8_t>& b, int off, int len) override {
+    int read(const Array<int8_t>& b, int off, int len) override {
         if (pos >= data.size()) return -1;
         int n = (int)std::min((size_t)len, data.size() - pos);
         for (int i = 0; i < n; i++) b[off + i] = (int8_t)data[pos + i];
@@ -50,12 +47,12 @@ struct NullOutput : public jext::java_io_OutputStream {
 };
 
 struct Connection {
-    Ref<ServerStream> server = jnew<ServerStream>();
+    Ref<ServerStream> server = makeRef<ServerStream>();
     Ref<BufferedSocket> socket;
     Connection() {
-        socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(server, jnew<NullOutput>()), Ref<SignLink>());
+        socket = makeRef<BufferedSocket>(jext::java_net_Socket::fromStreams(server, makeRef<NullOutput>()), Ref<SignLink>());
         // a writer thread that never runs, so what is written stays in the socket's buffer
-        Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
+        Ref<PrivilegedRequest> writer = makeRef<PrivilegedRequest>();
         writer->status = 2;
         socket->thread = writer;
     }
@@ -83,7 +80,7 @@ Bytes answer(int archive, int group, bool prefetch, int type, int length) {
 
 bool holds(const Ref<Js5NetRequest>& r, int type, int length) {
     if (r->incomplete) return false;
-    JArray<int8_t> d = r->getData();
+    Array<int8_t> d = r->getData();
     int body = length + (type == 0 ? 0 : 4);
     if (d.length() != 5 + body + r->trailerLength || d[0] != (int8_t)type) return false;
     if (((d[1] & 0xFF) << 24 | (d[2] & 0xFF) << 16 | (d[3] & 0xFF) << 8 | (d[4] & 0xFF)) != length) return false;
@@ -94,7 +91,7 @@ bool holds(const Ref<Js5NetRequest>& r, int type, int length) {
 }
 
 void requests() {
-    Ref<Js5NetQueue> queue = jnew<Js5NetQueue>();
+    Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
     expect(queue->loop(), "with no connection and nothing asked for, all is well");
     Ref<Js5NetRequest> urgent = queue->read(8, 2, 0x1234, true);
     expect(!queue->loop(), "with no connection, a request waits");
@@ -131,7 +128,7 @@ void requests() {
 }
 
 void encrypted() {
-    Ref<Js5NetQueue> queue = jnew<Js5NetQueue>();
+    Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
     Connection first;
     queue->start(true, first.socket);
     queue->rekey();
@@ -151,7 +148,7 @@ void encrypted() {
 }
 
 void troubles() {
-    Ref<Js5NetQueue> queue = jnew<Js5NetQueue>();
+    Ref<Js5NetQueue> queue = makeRef<Js5NetQueue>();
     Ref<Js5NetRequest> r = queue->read(3, 0, 1, true);
     Ref<Js5NetRequest> p = queue->read(3, 0, 2, false);
     Connection c;

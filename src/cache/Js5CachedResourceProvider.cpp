@@ -19,7 +19,7 @@ const int INDEX_ARCHIVE = 255;
 const int VERSION = 2;  // bytes behind each group on disk
 const int MAX_DISK_REQUESTS = 250;
 
-bool isIntact(const JArray<int8_t>& data, int checksum) {
+bool isIntact(const Array<int8_t>& data, int checksum) {
     return data != nullptr && data.length() > VERSION && Buffer::crc32(data, data.length() - VERSION) == checksum;
 }
 
@@ -45,10 +45,10 @@ Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
     if (indexRequest_ == nullptr) requestIndex();
     if (indexRequest_ == nullptr || indexRequest_->incomplete) return nullptr;
 
-    const JArray<int8_t> data = indexRequest_->getData();
+    const Array<int8_t> data = indexRequest_->getData();
     const bool fromDisk = indexRequest_->isFromDisk();
     try {
-        if (data != nullptr) index_ = jnew<Js5Index>(data, expectedChecksum_);
+        if (data != nullptr) index_ = makeRef<Js5Index>(data, expectedChecksum_);
         if (fromDisk && index_ != nullptr && index_->version != expectedVersion_) index_ = nullptr;
     } catch (const jvm::RuntimeException&) {
         index_ = nullptr;
@@ -82,7 +82,7 @@ int Js5CachedResourceProvider::getTotalVerifiedGroups() const {
     return begun_.empty() ? 0 : begun_.front();
 }
 
-JArray<int8_t> Js5CachedResourceProvider::fetchGroup(int group) {
+Array<int8_t> Js5CachedResourceProvider::fetchGroup(int group) {
     const Ref<Js5Request> done = request(group, NOW);
     if (done == nullptr) return nullptr;
     requests_.erase(group);
@@ -133,7 +133,7 @@ Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
     }
     if (request->incomplete) return nullptr;
 
-    JArray<int8_t> data = request->getData();
+    Array<int8_t> data = request->getData();
     const int version = index_->groupVersions[group] & 0xFFFF;
     bool sound = isIntact(data, index_->groupChecksums[group]);
     if (request->isFromDisk()) {

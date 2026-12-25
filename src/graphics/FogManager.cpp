@@ -8,7 +8,7 @@
 
 namespace rt4 {
 
-JArray<JArray<Ref<Environment>>> FogManager::chunksAtmosphere;
+Array<Array<Ref<Environment>>> FogManager::chunksAtmosphere;
 int FogManager::lightX;
 int FogManager::lightZ;
 int FogManager::targetScreenColor;
@@ -35,13 +35,13 @@ int FogManager::currentLightZ;
 int FogManager::currentLightY;
 int FogManager::currentLightX;
 float FogManager::lightModelAmbient;
-JArray<float> FogManager::light0Position = JArray<float>(4);
+Array<float> FogManager::light0Position = Array<float>(4);
 int FogManager::lightColor = -1;
 int FogManager::defaulFogColorRgb = 13156520;
 float FogManager::light0Diffuse = -1.0f;
 float FogManager::light1Diffuse = -1.0f;
-JArray<float> FogManager::fogColor = JArray<float>(4);
-JArray<float> FogManager::light1Position = JArray<float>(4);
+Array<float> FogManager::fogColor = Array<float>(4);
+Array<float> FogManager::light1Position = Array<float>(4);
 int FogManager::defaultLightColorRgb = 16777215;
 int FogManager::fogOffset = -1;
 int FogManager::fogColorRGB = -1;
@@ -68,11 +68,11 @@ void FogManager::setLightParams(int color, float ambientMod, float l0Diffuse, fl
     float red = (float)((color >> 16) & 0xFF) / 255.0f;
     float green = (float)((color >> 8) & 0xFF) / 255.0f;
     float blue = (float)(color & 0xFF) / 255.0f;
-    JArray<float> lightModelAmbientParams = JArray<float>{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0f};
+    Array<float> lightModelAmbientParams = Array<float>{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0f};
     gl->glLightModelfv(2899, lightModelAmbientParams, 0);
-    JArray<float> light0Params = JArray<float>{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0f};
+    Array<float> light0Params = Array<float>{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0f};
     gl->glLightfv(16384, 4609, light0Params, 0);
-    JArray<float> light1Params = JArray<float>{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0f};
+    Array<float> light1Params = Array<float>{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0f};
     gl->glLightfv(16385, 4609, light1Params, 0);
 }
 
@@ -90,7 +90,7 @@ void FogManager::setFogParams(int color, int offset) {
     gl->glFogf(2914, 0.95f);
     gl->glHint(3156, 4353);
     int fogEnd = GlobalConfig::VIEW_DISTANCE;
-    int fogStart = fogEnd - jvm::f2i((GlobalConfig::VIEW_FADE_DISTANCE * 2.0f)) - offset;
+    int fogStart = fogEnd - truncToInt(GlobalConfig::VIEW_FADE_DISTANCE * 2.0f) - offset;
     if (fogStart < 50) {
         fogStart = 50;
     }
@@ -109,8 +109,8 @@ void FogManager::setLightPosition(float x, float y, float z) {
     light1Position[0] = -x;
     light1Position[1] = -y;
     light1Position[2] = -z;
-    lightX = jvm::f2i((x * 256.0f / y));
-    lightZ = jvm::f2i((z * 256.0f / y));
+    lightX = truncToInt(x * 256.0f / y);
+    lightZ = truncToInt(z * 256.0f / y);
 }
 
 int FogManager::getLightColor() {
@@ -121,10 +121,10 @@ void FogManager::setup() {
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glColorMaterial(1028, 5634);
     gl->glEnable(2903);
-    JArray<float> light0Params = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
+    Array<float> light0Params = Array<float>{0.0f, 0.0f, 0.0f, 1.0f};
     gl->glLightfv(16384, 4608, light0Params, 0);
     gl->glEnable(16384);
-    JArray<float> light1Params = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
+    Array<float> light1Params = Array<float>{0.0f, 0.0f, 0.0f, 1.0f};
     gl->glLightfv(16385, 4608, light1Params, 0);
     gl->glEnable(16385);
     lightColor = -1;
@@ -132,7 +132,7 @@ void FogManager::setup() {
     initDefaults();
 }
 
-void FogManager::setFogColor(JArray<float> params) {
+void FogManager::setFogColor(Array<float> params) {
     if (params == nullptr) {
         params = fogColor;
     }
@@ -222,7 +222,7 @@ void FogManager::setLightPosition(int chunkX, int chunkZ) {
 }
 
 void FogManager::setDefaultChunksAtmosphere() {
-    Ref<Environment> defaultEnv = jnew<Environment>();
+    Ref<Environment> defaultEnv = makeRef<Environment>();
     for (int x = 0; x < 13; x++) {
         for (int z = 0; z < 13; z++) {
             chunksAtmosphere[x][z] = defaultEnv;

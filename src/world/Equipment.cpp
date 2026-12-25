@@ -6,10 +6,10 @@
 
 namespace rt4 {
 
-JArray<int> Equipment::objIds;
+Array<int> Equipment::objIds;
 
 void Equipment::init() {
-    JArray<int> ids = JArray<int>(ObjTypeList::capacity);
+    Array<int> ids = Array<int>(ObjTypeList::capacity);
     int j = 0;
     int i = 0;
     for (i = 0; i < ObjTypeList::capacity; i++) {
@@ -18,7 +18,7 @@ void Equipment::init() {
             ids[j++] = i;
         }
     }
-    objIds = JArray<int>(j);
+    objIds = Array<int>(j);
     for (i = 0; i < j; i++) {
         objIds[i] = ids[i];
     }

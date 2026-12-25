@@ -5,18 +5,18 @@
 
 namespace rt4 {
 
-JArray<int8_t> MidiDecoder::STATUS_LENGTHS = JArray<int8_t>{
+Array<int8_t> MidiDecoder::STATUS_LENGTHS = Array<int8_t>{
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1,
     2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 MidiDecoder::MidiDecoder() {
-    buffer = jnew<Buffer>(JArray<int8_t>());
+    buffer = makeRef<Buffer>(Array<int8_t>());
 }
 
-MidiDecoder::MidiDecoder(JArray<int8_t> bytes) {
-    buffer = jnew<Buffer>(JArray<int8_t>());
+MidiDecoder::MidiDecoder(Array<int8_t> bytes) {
+    buffer = makeRef<Buffer>(Array<int8_t>());
     init(bytes);
 }
 
@@ -126,13 +126,13 @@ int MidiDecoder::getNextEventInternal(int track) {
     return 0;
 }
 
-void MidiDecoder::init(JArray<int8_t> bytes) {
+void MidiDecoder::init(Array<int8_t> bytes) {
     buffer->data = bytes;
     buffer->offset = 10;
     int tracks = buffer->g2();
     division = buffer->g2();
     tempo = 500000;
-    startPositions = JArray<int>(tracks);
+    startPositions = Array<int>(tracks);
     int i = 0;
     while (i < tracks) {
         int id = buffer->g4();
@@ -144,12 +144,12 @@ void MidiDecoder::init(JArray<int8_t> bytes) {
         buffer->offset += len;
     }
     startMillis = INT64_C(0);
-    positions = JArray<int>(tracks);
+    positions = Array<int>(tracks);
     for (i = 0; i < tracks; i++) {
         positions[i] = startPositions[i];
     }
-    times = JArray<int>(tracks);
-    statuses = JArray<int>(tracks);
+    times = Array<int>(tracks);
+    statuses = Array<int>(tracks);
 }
 
 void MidiDecoder::saveTrackPosition(int track) {

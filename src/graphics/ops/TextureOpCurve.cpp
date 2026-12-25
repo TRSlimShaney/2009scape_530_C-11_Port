@@ -9,15 +9,15 @@
 namespace rt4 {
 
 TextureOpCurve::TextureOpCurve() : TextureOp(1, true) {
-    lookupTable = JArray<int16_t>(257);
+    lookupTable = Array<int16_t>(257);
 }
 
 void TextureOpCurve::buildLookupTable() {
     int mode = interpolationMode;
     int markerIdx = 0;
     int value = 0;
-    JArray<int> prev;
-    JArray<int> cur;
+    Array<int> prev;
+    Array<int> cur;
     int t = 0;
     int weight = 0;
     int result = 0;
@@ -34,7 +34,7 @@ void TextureOpCurve::buildLookupTable() {
             weight = prev[1];
             int diff = result - t;
             nextVal = getMarker(markerIdx + 1)[1];
-            int frac = jvm::idiv(((value - prev[0]) << 12), (cur[0] - prev[0]));
+            int frac = divide((value - prev[0]) << 12, cur[0] - prev[0]);
             int a = nextVal + weight - result - t;
             int fracSq = (frac * frac) >> 12;
             int b = t - weight - a;
@@ -57,7 +57,7 @@ void TextureOpCurve::buildLookupTable() {
             }
             prev = markers[markerIdx - 1];
             cur = markers[markerIdx];
-            t = jvm::idiv(((value - prev[0]) << 12), (cur[0] - prev[0]));
+            t = divide((value - prev[0]) << 12, cur[0] - prev[0]);
             weight = (4096 - TextureOp::COSINE[(t >> 5) & 0xFF]) >> 1;
             result = 4096 - weight;
             nextVal = (weight * cur[1] + prev[1] * result) >> 12;
@@ -76,7 +76,7 @@ void TextureOpCurve::buildLookupTable() {
             }
             cur = markers[markerIdx];
             prev = markers[markerIdx - 1];
-            t = jvm::idiv(((value - prev[0]) << 12), (cur[0] - prev[0]));
+            t = divide((value - prev[0]) << 12, cur[0] - prev[0]);
             weight = 4096 - t;
             result = (cur[1] * t + weight * prev[1]) >> 12;
             if (result <= -32768) {
@@ -90,10 +90,10 @@ void TextureOpCurve::buildLookupTable() {
     }
 }
 
-JArray<int> TextureOpCurve::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpCurve::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        JArray<int> input = getChildMonochromeOutput(0, row);
+        Array<int> input = getChildMonochromeOutput(0, row);
         for (int i = 0; i < Texture::width; i++) {
             int idx = input[i] >> 4;
             if (idx < 0) {
@@ -110,7 +110,7 @@ JArray<int> TextureOpCurve::getMonochromeOutput(int row) {
 
 void TextureOpCurve::postDecode() {
     if (markers == nullptr) {
-        markers = JArray<JArray<int>>{JArray<int>{0, 0}, JArray<int>{4096, 4096}};
+        markers = Array<Array<int>>{Array<int>{0, 0}, Array<int>{4096, 4096}};
     }
     if (markers.length() < 2) {
         throw jvm::RuntimeException(jvm::String("Curve operation requires at least two markers"));
@@ -123,12 +123,12 @@ void TextureOpCurve::postDecode() {
 }
 
 void TextureOpCurve::initExtrapolationMarkers() {
-    JArray<int> first = markers[0];
-    JArray<int> second = markers[1];
-    JArray<int> secondLast = markers[markers.length() - 2];
-    JArray<int> last = markers[markers.length() - 1];
-    lastMarker = JArray<int>{first[0] + first[0] - second[0], -second[1] + first[1] + first[1]};
-    firstMarker = JArray<int>{secondLast[0] + secondLast[0] - last[0], -last[1] - -secondLast[1] + secondLast[1]};
+    Array<int> first = markers[0];
+    Array<int> second = markers[1];
+    Array<int> secondLast = markers[markers.length() - 2];
+    Array<int> last = markers[markers.length() - 1];
+    lastMarker = Array<int>{first[0] + first[0] - second[0], -second[1] + first[1] + first[1]};
+    firstMarker = Array<int>{secondLast[0] + secondLast[0] - last[0], -last[1] - -secondLast[1] + secondLast[1]};
 }
 
 void TextureOpCurve::decode(int opcode, Ref<Buffer> buf) {
@@ -143,7 +143,7 @@ void TextureOpCurve::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpCurve::getMarker(int index) {
+Array<int> TextureOpCurve::getMarker(int index) {
     if (index >= 0) {
         return index >= markers.length() ? firstMarker : markers[index];
     } else {

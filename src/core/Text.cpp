@@ -65,7 +65,7 @@ Text Text::number(int64_t value) { return Text(std::to_string((long long)value))
 
 Text Text::signedNumber(int value) { return Text((value < 0 ? "" : "+") + std::to_string(value)); }
 
-Text Text::fromBytes(const JArray<int8_t>& data, int from, int length) {
+Text Text::fromBytes(const Array<int8_t>& data, int from, int length) {
     std::string s;
     s.reserve((size_t)length);
     for (int i = from; i < from + length; i++) {
@@ -92,7 +92,7 @@ Text Text::join(std::initializer_list<Text> parts) {
     return result;
 }
 
-Text Text::join(const JArray<Text>& parts, int from, int count) {
+Text Text::join(const Array<Text>& parts, int from, int count) {
     Text result("");
     for (int i = 0; i < count; i++) result += parts[from + i];
     return result;
@@ -106,8 +106,8 @@ int Text::charAt(int index) const {
 
 jvm::String Text::toUtf8() const { return jvm::fromLatin1((const int8_t*)bytes().data(), length()); }
 
-JArray<int8_t> Text::toByteArray() const {
-    JArray<int8_t> result(length());
+Array<int8_t> Text::toByteArray() const {
+    Array<int8_t> result(length());
     for (int i = 0; i < result.length(); i++) result[i] = (int8_t)value_[(size_t)i];
     return result;
 }
@@ -201,10 +201,10 @@ Text Text::replaceAll(const Text& search, const Text& replacement) const {
     return Text(std::move(result));
 }
 
-JArray<Text> Text::split(char separator) const {
+Array<Text> Text::split(char separator) const {
     int count = 1;
     for (char c : bytes()) count += c == separator;
-    JArray<Text> parts(count);
+    Array<Text> parts(count);
     size_t from = 0;
     for (int i = 0; i < count; i++) {
         const size_t to = i == count - 1 ? value_.size() : value_.find(separator, from);

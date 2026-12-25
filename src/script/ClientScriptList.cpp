@@ -16,7 +16,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<ClientScript>> ClientScriptList::scripts = jnew<LruHashTable<ClientScript>>(128);
+Ref<LruHashTable<ClientScript>> ClientScriptList::scripts = makeRef<LruHashTable<ClientScript>>(128);
 
 Ref<ClientScript> ClientScriptList::get(int id) {
     Ref<ClientScript> script = scripts->get((int64_t)id);
@@ -34,12 +34,12 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     if (id >= client::js5Archive12->capacity()) {
         return nullptr;  // SmaaMenu's own
     }
-    JArray<int8_t> bytes = client::js5Archive12->fetchFile(id, 0);
+    Array<int8_t> bytes = client::js5Archive12->fetchFile(id, 0);
     if (bytes == nullptr) {
         return nullptr;
     }
-    Ref<ClientScript> script = jnew<ClientScript>();
-    Ref<Buffer> buffer = jnew<Buffer>(bytes);
+    Ref<ClientScript> script = makeRef<ClientScript>();
+    Ref<Buffer> buffer = makeRef<Buffer>(bytes);
     buffer->offset = buffer->data.length() - 2;
     int trailerLen = buffer->g2();
     int trailerPos = buffer->data.length() - trailerLen - 12 - 2;
@@ -51,24 +51,24 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     script->stringArgs = buffer->g2();
     int switches = buffer->g1();
     if (switches > 0) {
-        script->switchTables = JArray<Ref<HashTable<IntNode>>>(switches);
+        script->switchTables = Array<Ref<HashTable<IntNode>>>(switches);
         for (int i = 0; i < switches; i++) {
             int cases = buffer->g2();
-            Ref<HashTable<IntNode>> table = jnew<HashTable<IntNode>>(IntUtils::clp2(cases));
+            Ref<HashTable<IntNode>> table = makeRef<HashTable<IntNode>>(IntUtils::clp2(cases));
             script->switchTables[i] = table;
             while (cases-- > 0) {
                 int value = buffer->g4();
                 int offset = buffer->g4();
-                table->put(jnew<IntNode>(offset), (int64_t)value);
+                table->put(makeRef<IntNode>(offset), (int64_t)value);
             }
         }
     }
     buffer->offset = 0;
     script->name = buffer->fastgjstr();
-    script->opcodes = JArray<int>(instructions);
-    script->stringOperands = JArray<Text>(instructions);
+    script->opcodes = Array<int>(instructions);
+    script->stringOperands = Array<Text>(instructions);
     int i = 0;
-    script->intOperands = JArray<int>(instructions);
+    script->intOperands = Array<int>(instructions);
     while (trailerPos > buffer->offset) {
         int cases = buffer->g2();
         if (cases == 3) {

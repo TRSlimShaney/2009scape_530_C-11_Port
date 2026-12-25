@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class AbstractWorld : public jvm::JObject {  // Java abstract class
+class AbstractWorld : public Object {  // Java abstract class
 public:
     int country{};
     int players{};

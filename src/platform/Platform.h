@@ -7,7 +7,6 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include "jvm/jtypes.h"
 
 namespace jext { class java_awt_Window; }
 

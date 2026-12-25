@@ -15,7 +15,7 @@ public:
     static constexpr int SCROLLBAR_THUMB_HIGHLIGHT_COLOR = 7759444;
     static constexpr int SCROLLBAR_THUMB_SHADOW_COLOR = 3353893;
     static constexpr int TOOLTIP_DISPLAY_DELAY = 50;
-    static JArray<Ref<Component>> deferredDragComponents;
+    static Array<Ref<Component>> deferredDragComponents;
     static int deferredDragRenderY;
     static int deferredDragRenderX;
     static Ref<Component> dragParentComponent;
@@ -39,7 +39,7 @@ public:
     static int run(int scriptIndex, Ref<Component> component);
     static Text interpolate(Ref<Component> component, Text text);
     static bool isTrue(Ref<Component> component);
-    static void renderComponent(int clipLeft, int parentY, int parentX, JArray<Ref<Component>> components, int clipRight, int layer, int clipTop, int clipBottom, int parentRectangle);
+    static void renderComponent(int clipLeft, int parentY, int parentX, Array<Ref<Component>> components, int clipRight, int layer, int clipTop, int clipBottom, int parentRectangle);
     static void renderInterface(int interfaceId, int clipLeft, int clipRight, int parentX, int rectangle, int clipBottom, int clipTop, int parentY);
     static void renderTopLevelInterface();
     static void renderCompass(int x, int y, Ref<Component> component, int rectangle);

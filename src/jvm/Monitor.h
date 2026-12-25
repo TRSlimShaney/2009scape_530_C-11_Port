@@ -12,7 +12,7 @@
 #include <mutex>
 #include <thread>
 #include "Exceptions.h"
-#include "jtypes.h"
+#include <cstdint>
 
 namespace jvm {
 

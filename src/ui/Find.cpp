@@ -9,14 +9,14 @@
 
 namespace rt4 {
 
-JArray<int16_t> Find::results;
+Array<int16_t> Find::results;
 int Find::size;
 int Find::index;
 
 void Find::findQuickChatPhrases(bool useArchive2, Text query) {
     Text lowerQuery = query.toLowerCase();
     int count = 0;
-    JArray<int16_t> matches = JArray<int16_t>(16);
+    Array<int16_t> matches = Array<int16_t>(16);
     int startId = useArchive2 ? 32768 : 0;
     int endId = (useArchive2 ? QuickChatPhraseTypeList::archive2PhraseCount : QuickChatPhraseTypeList::archive1PhraseCount) + startId;
     for (int id = startId; id < endId; id++) {
@@ -28,7 +28,7 @@ void Find::findQuickChatPhrases(bool useArchive2, Text query) {
                 return;
             }
             if (count >= matches.length()) {
-                JArray<int16_t> expanded = JArray<int16_t>(matches.length() * 2);
+                Array<int16_t> expanded = Array<int16_t>(matches.length() * 2);
                 for (int i = 0; i < count; i++) {
                     expanded[i] = matches[i];
                 }
@@ -40,7 +40,7 @@ void Find::findQuickChatPhrases(bool useArchive2, Text query) {
     results = matches;
     index = count;
     size = 0;
-    JArray<Text> names = JArray<Text>(index);
+    Array<Text> names = Array<Text>(index);
     for (int i = 0; i < index; i++) {
         names[i] = QuickChatPhraseTypeList::get((int)matches[i])->getText();
     }
@@ -48,7 +48,7 @@ void Find::findQuickChatPhrases(bool useArchive2, Text query) {
 }
 
 void Find::search(bool stockMarketOnly, Text query) {
-    JArray<int16_t> matches = JArray<int16_t>(16);
+    Array<int16_t> matches = Array<int16_t>(16);
     Text lowerQuery = query.toLowerCase();
     int count = 0;
     for (int id = 0; id < ObjTypeList::capacity; id++) {
@@ -60,7 +60,7 @@ void Find::search(bool stockMarketOnly, Text query) {
                 return;
             }
             if (count >= matches.length()) {
-                JArray<int16_t> expanded = JArray<int16_t>(matches.length() * 2);
+                Array<int16_t> expanded = Array<int16_t>(matches.length() * 2);
                 for (int i = 0; i < count; i++) {
                     expanded[i] = matches[i];
                 }
@@ -72,18 +72,18 @@ void Find::search(bool stockMarketOnly, Text query) {
     results = matches;
     size = 0;
     index = count;
-    JArray<Text> names = JArray<Text>(index);
+    Array<Text> names = Array<Text>(index);
     for (int i = 0; i < index; i++) {
         names[i] = ObjTypeList::get((int)matches[i])->name;
     }
     sortResults(names, results);
 }
 
-void Find::sortResults(JArray<Text> names, JArray<int16_t> ids) {
+void Find::sortResults(Array<Text> names, Array<int16_t> ids) {
     quicksort(ids, names.length() - 1, names, 0);
 }
 
-void Find::quicksort(JArray<int16_t> ids, int right, JArray<Text> names, int left) {
+void Find::quicksort(Array<int16_t> ids, int right, Array<Text> names, int left) {
     if (right <= left) {
         return;
     }

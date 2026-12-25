@@ -13,19 +13,19 @@ class Player;
 class MiniMenu {
 public:
     static Text ARROW_ORANGE;
-    static JArray<Text> ops;
-    static JArray<Text> opBases;
-    static JArray<int16_t> actions;
-    static JArray<int> cursors;
-    static JArray<int64_t> keys;
-    static JArray<int> intArgs1;
-    static JArray<int> intArgs2;
+    static Array<Text> ops;
+    static Array<Text> opBases;
+    static Array<int16_t> actions;
+    static Array<int> cursors;
+    static Array<int64_t> keys;
+    static Array<int> intArgs1;
+    static Array<int> intArgs2;
     static Text COLOR_YELLOW;
     static constexpr bool DEBUG_OPS = false;
     static Text COLOR_ITEM_ORANGE;
     static Text COLOR_WHITE;
-    static JArray<int> tooltipBounds;
-    static JArray<int16_t> PLAYER_OPTION_ACTION_CODES;
+    static Array<int> tooltipBounds;
+    static Array<int16_t> PLAYER_OPTION_ACTION_CODES;
     static Text selectedObjText;
     static Text targetVerb;
     static int size;
@@ -126,7 +126,7 @@ public:
     static Text getCombatLevelColor(int otherLevel, int selfLevel);
     static void addEntries(int screenY, int width, int height, int screenX, int mouseY, int mouseX);
     static Text getTooltipText();
-    static JArray<Text> annotateOps(JArray<Text> ops);
+    static Array<Text> annotateOps(Array<Text> ops);
     static void addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int intArg2);
     static void addPlayerEntries(int playerIndex, int key, Ref<Player> other, int intArg2);
     static int getOpCursor(int opIndex, Ref<Component> component);

@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList<ChangeLocRequest>> ChangeLocRequest::queue = jnew<LinkedList<ChangeLocRequest>>();
+Ref<LinkedList<ChangeLocRequest>> ChangeLocRequest::queue = makeRef<LinkedList<ChangeLocRequest>>();
 
 void ChangeLocRequest::loop() {
     for (Ref<ChangeLocRequest> request = queue->head(); request != nullptr; request = queue->next()) {
@@ -45,7 +45,7 @@ void ChangeLocRequest::push(int level, int y, int newAngle, int x, int resetLoop
         }
     }
     if (loc == nullptr) {
-        loc = jnew<ChangeLocRequest>();
+        loc = makeRef<ChangeLocRequest>();
         loc->x = x;
         loc->y = y;
         loc->level = level;
@@ -78,7 +78,7 @@ void ChangeLocRequest::init(Ref<ChangeLocRequest> loc) {
         key = SceneGraph::getGroundDecorKey(loc->level, loc->x, loc->y);
     }
     if (key != INT64_C(0)) {
-        originalId = 2147483647 & (int)(jvm::lushr(key, 32));
+        originalId = 2147483647 & (int)ushr64(key, 32);
         originalAngle = ((int)key >> 20) & 0x3;
         originalShape = ((int)key >> 14) & 0x1F;
     }

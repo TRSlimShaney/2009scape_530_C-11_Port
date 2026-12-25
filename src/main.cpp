@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
     if (!platform::init()) return 1;
     try {
         rt4::clinitAll();
-        jvm::JArray<jvm::String> args((int)rest.size());
+        rt4::Array<jvm::String> args((int)rest.size());
         for (size_t i = 0; i < rest.size(); ++i) args[(int)i] = rest[i];
         rt4::client::main_(args);
     } catch (const jvm::NotPorted& e) {

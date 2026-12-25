@@ -50,23 +50,23 @@
 
 namespace rt4 {
 
-JArray<int> Texture::brightnessMap = JArray<int>(256);
+Array<int> Texture::brightnessMap = Array<int>(256);
 constexpr int Texture::spriteGroupId;
 double Texture::brightness = -1.0;
 Ref<TextureProvider> Texture::provider;
 int Texture::width;
 Ref<Js5> Texture::spritesArchive;
 int Texture::height;
-JArray<int> Texture::widthFractions;
+Array<int> Texture::widthFractions;
 int Texture::heightMask;
 int Texture::widthMask;
 int Texture::widthScale;
-JArray<int> Texture::heightFractions;
+Array<int> Texture::heightFractions;
 
 Texture::Texture(Ref<Buffer> buf) {
     int opCount = buf->g1();
-    operations = JArray<Ref<TextureOp>>(opCount);
-    JArray<JArray<int>> inputIndices = JArray<JArray<int>>(opCount);
+    operations = Array<Ref<TextureOp>>(opCount);
+    Array<Array<int>> inputIndices = Array<Array<int>>(opCount);
     int textureCount = 0;
     int spriteCount = 0;
     int i = 0;
@@ -82,14 +82,14 @@ Texture::Texture(Ref<Buffer> buf) {
             textureCount++;
         }
         inputCount = op->inputs.length();
-        inputIndices[i] = JArray<int>(inputCount);
+        inputIndices[i] = Array<int>(inputCount);
         for (j = 0; j < inputCount; j++) {
             inputIndices[i][j] = buf->g1();
         }
         operations[i] = op;
     }
-    requiredSpriteIds = JArray<int>(spriteCount);
-    requiredTextureIds = JArray<int>(textureCount);
+    requiredSpriteIds = Array<int>(spriteCount);
+    requiredTextureIds = Array<int>(textureCount);
     spriteCount = 0;
     textureCount = 0;
     for (i = 0; i < opCount; i++) {
@@ -120,7 +120,7 @@ void Texture::setBrightness(double value) {
         return;
     }
     for (int i = 0; i < 256; i++) {
-        int mapped = jvm::d2i((std::pow((double)i / 255.0, value) * 255.0));
+        int mapped = truncToInt(std::pow((double)i / 255.0, value) * 255.0);
         brightnessMap[i] = mapped > 255 ? 255 : mapped;
     }
     brightness = value;
@@ -142,85 +142,85 @@ Ref<TextureOp> Texture::decodeTextureOp(Ref<Buffer> buf) {
 
 Ref<TextureOp> Texture::create(int type) {
     if (type == 0) {
-        return jnew<TextureOpMonochromeFill>();
+        return makeRef<TextureOpMonochromeFill>();
     } else if (type == 1) {
-        return jnew<TextureOpColorFill>();
+        return makeRef<TextureOpColorFill>();
     } else if (type == 2) {
-        return jnew<TextureOpHorizontalGradient>();
+        return makeRef<TextureOpHorizontalGradient>();
     } else if (type == 3) {
-        return jnew<TextureOpVerticalGradient>();
+        return makeRef<TextureOpVerticalGradient>();
     } else if (type == 4) {
-        return jnew<TextureOpBrickwork>();
+        return makeRef<TextureOpBrickwork>();
     } else if (type == 5) {
-        return jnew<TextureOpBoxBlur>();
+        return makeRef<TextureOpBoxBlur>();
     } else if (type == 6) {
-        return jnew<TextureOpClamp>();
+        return makeRef<TextureOpClamp>();
     } else if (type == 7) {
-        return jnew<TextureOpCombine>();
+        return makeRef<TextureOpCombine>();
     } else if (type == 8) {
-        return jnew<TextureOpCurve>();
+        return makeRef<TextureOpCurve>();
     } else if (type == 9) {
-        return jnew<TextureOpFlip>();
+        return makeRef<TextureOpFlip>();
     } else if (type == 10) {
-        return jnew<TextureOpColorGradient>();
+        return makeRef<TextureOpColorGradient>();
     } else if (type == 11) {
-        return jnew<TextureOpColorMultiply>();
+        return makeRef<TextureOpColorMultiply>();
     } else if (type == 12) {
-        return jnew<TextureOpWaveform>();
+        return makeRef<TextureOpWaveform>();
     } else if (type == 13) {
-        return jnew<TextureOpNoise>();
+        return makeRef<TextureOpNoise>();
     } else if (type == 14) {
-        return jnew<TextureOpDiamond>();
+        return makeRef<TextureOpDiamond>();
     } else if (type == 15) {
-        return jnew<TextureOpVoronoi>();
+        return makeRef<TextureOpVoronoi>();
     } else if (type == 16) {
-        return jnew<TextureOpSquareGrid>();
+        return makeRef<TextureOpSquareGrid>();
     } else if (type == 17) {
-        return jnew<TextureOpHslAdjust>();
+        return makeRef<TextureOpHslAdjust>();
     } else if (type == 18) {
-        return jnew<TextureOpTiledSprite>();
+        return makeRef<TextureOpTiledSprite>();
     } else if (type == 19) {
-        return jnew<TextureOpPolarDistort>();
+        return makeRef<TextureOpPolarDistort>();
     } else if (type == 20) {
-        return jnew<TextureOpTile>();
+        return makeRef<TextureOpTile>();
     } else if (type == 21) {
-        return jnew<TextureOpInterpolate>();
+        return makeRef<TextureOpInterpolate>();
     } else if (type == 22) {
-        return jnew<TextureOpInvert>();
+        return makeRef<TextureOpInvert>();
     } else if (type == 23) {
-        return jnew<TextureOpKaleidoscope>();
+        return makeRef<TextureOpKaleidoscope>();
     } else if (type == 24) {
-        return jnew<TextureOpMonochrome>();
+        return makeRef<TextureOpMonochrome>();
     } else if (type == 25) {
-        return jnew<TextureOpColorReplace>();
+        return makeRef<TextureOpColorReplace>();
     } else if (type == 26) {
-        return jnew<TextureOpBinary>();
+        return makeRef<TextureOpBinary>();
     } else if (type == 27) {
-        return jnew<TextureOpStripes>();
+        return makeRef<TextureOpStripes>();
     } else if (type == 28) {
-        return jnew<TextureOpBarkPattern>();
+        return makeRef<TextureOpBarkPattern>();
     } else if (type == 29) {
-        return jnew<TextureOpShapeRasterizer>();
+        return makeRef<TextureOpShapeRasterizer>();
     } else if (type == 30) {
-        return jnew<TextureOpRange>();
+        return makeRef<TextureOpRange>();
     } else if (type == 31) {
-        return jnew<TextureOpMandelbrot>();
+        return makeRef<TextureOpMandelbrot>();
     } else if (type == 32) {
-        return jnew<TextureOpBumpMap>();
+        return makeRef<TextureOpBumpMap>();
     } else if (type == 33) {
-        return jnew<TextureOpNormalMap>();
+        return makeRef<TextureOpNormalMap>();
     } else if (type == 34) {
-        return jnew<TextureOpPerlinNoise>();
+        return makeRef<TextureOpPerlinNoise>();
     } else if (type == 35) {
-        return jnew<TextureOpEmboss>();
+        return makeRef<TextureOpEmboss>();
     } else if (type == 36) {
-        return jnew<TextureOpTexture>();
+        return makeRef<TextureOpTexture>();
     } else if (type == 37) {
-        return jnew<TextureOpWaveInterference>();
+        return makeRef<TextureOpWaveInterference>();
     } else if (type == 38) {
-        return jnew<TextureOpLineScatter>();
+        return makeRef<TextureOpLineScatter>();
     } else if (type == 39) {
-        return jnew<TextureOpSprite>();
+        return makeRef<TextureOpSprite>();
     } else {
         return nullptr;
     }
@@ -228,9 +228,9 @@ Ref<TextureOp> Texture::create(int type) {
 
 void Texture::setSize(int height, int newWidth) {
     if (width != newWidth) {
-        widthFractions = JArray<int>(newWidth);
+        widthFractions = Array<int>(newWidth);
         for (int x = 0; x < newWidth; x++) {
-            widthFractions[x] = jvm::idiv((x << 12), newWidth);
+            widthFractions[x] = divide(x << 12, newWidth);
         }
         widthScale = newWidth == 64 ? 2048 : 4096;
         widthMask = newWidth - 1;
@@ -242,16 +242,16 @@ void Texture::setSize(int height, int newWidth) {
     if (width == height) {
         heightFractions = widthFractions;
     } else {
-        heightFractions = JArray<int>(height);
+        heightFractions = Array<int>(height);
         for (int y = 0; y < height; y++) {
-            heightFractions[y] = jvm::idiv((y << 12), height);
+            heightFractions[y] = divide(y << 12, height);
         }
     }
     Texture::height = height;
     heightMask = height - 1;
 }
 
-JArray<int> Texture::generateArgbPixels(int texHeight, bool transpose, int texWidth, double brightnessValue, Ref<Js5> sprites, Ref<TextureProvider> texProvider, bool flipX) {
+Array<int> Texture::generateArgbPixels(int texHeight, bool transpose, int texWidth, double brightnessValue, Ref<Js5> sprites, Ref<TextureProvider> texProvider, bool flipX) {
     setBrightness(brightnessValue);
     provider = texProvider;
     spritesArchive = sprites;
@@ -260,7 +260,7 @@ JArray<int> Texture::generateArgbPixels(int texHeight, bool transpose, int texWi
     for (i = 0; i < operations.length(); i++) {
         operations[i]->allocateImageCache(texHeight, texWidth);
     }
-    JArray<int> pixels = JArray<int>(texHeight * texWidth);
+    Array<int> pixels = Array<int>(texHeight * texWidth);
     int xEnd = 0;
     int8_t xStep = 0;
     if (flipX) {
@@ -278,16 +278,16 @@ JArray<int> Texture::generateArgbPixels(int texHeight, bool transpose, int texWi
         if (transpose) {
             destOff = y;
         }
-        JArray<int> red;
-        JArray<int> green;
-        JArray<int> blue;
+        Array<int> red;
+        Array<int> green;
+        Array<int> blue;
         if (colorOp->monochrome) {
-            JArray<int> mono = colorOp->getMonochromeOutput(y);
+            Array<int> mono = colorOp->getMonochromeOutput(y);
             red = mono;
             green = mono;
             blue = mono;
         } else {
-            JArray<JArray<int>> colorOutput = colorOp->getColorOutput(y);
+            Array<Array<int>> colorOutput = colorOp->getColorOutput(y);
             red = colorOutput[0];
             blue = colorOutput[2];
             green = colorOutput[1];
@@ -329,8 +329,8 @@ JArray<int> Texture::generateArgbPixels(int texHeight, bool transpose, int texWi
     return pixels;
 }
 
-JArray<int8_t> Texture::generateRgbaBytes(int texHeight, int texWidth, bool transpose, Ref<TextureProvider> texProvider, double brightnessValue, Ref<Js5> sprites) {
-    JArray<int8_t> bytes = JArray<int8_t>(texWidth * 4 * texHeight);
+Array<int8_t> Texture::generateRgbaBytes(int texHeight, int texWidth, bool transpose, Ref<TextureProvider> texProvider, double brightnessValue, Ref<Js5> sprites) {
+    Array<int8_t> bytes = Array<int8_t>(texWidth * 4 * texHeight);
     setBrightness(brightnessValue);
     spritesArchive = sprites;
     provider = texProvider;
@@ -345,17 +345,17 @@ JArray<int8_t> Texture::generateRgbaBytes(int texHeight, int texWidth, bool tran
         if (transpose) {
             i = y << 2;
         }
-        JArray<int> red;
-        JArray<int> green;
-        JArray<int> blue;
-        JArray<int> alpha;
+        Array<int> red;
+        Array<int> green;
+        Array<int> blue;
+        Array<int> alpha;
         if (colorOp->monochrome) {
             alpha = colorOp->getMonochromeOutput(y);
             red = alpha;
             green = alpha;
             blue = alpha;
         } else {
-            JArray<JArray<int>> colorOutput = colorOp->getColorOutput(y);
+            Array<Array<int>> colorOutput = colorOp->getColorOutput(y);
             red = colorOutput[0];
             green = colorOutput[1];
             blue = colorOutput[2];

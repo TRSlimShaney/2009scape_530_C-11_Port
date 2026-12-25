@@ -8,9 +8,9 @@
 namespace rt4 {
 
 RidgedNoiseGenerator::RidgedNoiseGenerator(int seed, int octaves, int freqX, int freqY, int freqZ, float gain, float threshold, float decay) : PerlinNoiseGenerator(seed, octaves, freqX, freqY, freqZ) {
-    this->decay = jvm::f2i((decay * 4096.0f));
-    this->threshold = jvm::f2i((threshold * 4096.0f));
-    currentWeight = initialWeight = jvm::d2i((std::pow(0.5, (double)(-gain)) * 4096.0));
+    this->decay = truncToInt(decay * 4096.0f);
+    this->threshold = truncToInt(threshold * 4096.0f);
+    currentWeight = initialWeight = truncToInt(std::pow(0.5, (double)(-gain)) * 4096.0);
 }
 
 void RidgedNoiseGenerator::writeSample(int index, int8_t value) {

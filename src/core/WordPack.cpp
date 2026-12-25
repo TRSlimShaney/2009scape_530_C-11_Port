@@ -15,7 +15,7 @@ void WordPack::init(Ref<HuffmanCodec> huffmanCodec) {
 
 int WordPack::encode(Ref<Buffer> buffer, Text string) {
     int startOffset = buffer->offset;
-    JArray<int8_t> bytes = string.toByteArray();
+    Array<int8_t> bytes = string.toByteArray();
     buffer->psmarts(bytes.length());
     buffer->offset += codec->encode(bytes.length(), buffer->data, bytes, 0, buffer->offset);
     return buffer->offset - startOffset;

@@ -59,31 +59,31 @@
 
 namespace rt4 {
 
-Ref<LinkedList<HookRequest>> InterfaceList::lowPriorityRequests = jnew<LinkedList<HookRequest>>();
-JArray<bool> InterfaceList::rectangleRedraw = JArray<bool>(100);
-JArray<int> InterfaceList::keyChars = JArray<int>(128);
-JArray<int> InterfaceList::keyCodes = JArray<int>(128);
-Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = jnew<HashTable<ServerActiveProperties>>(512);
-JArray<int> InterfaceList::rectangleX = JArray<int>(100);
-JArray<int> InterfaceList::rectangleY = JArray<int>(100);
-JArray<int> InterfaceList::rectangleWidth = JArray<int>(100);
-JArray<int> InterfaceList::rectangleHeight = JArray<int>(100);
-JArray<bool> InterfaceList::rectangleDirty = JArray<bool>(100);
-Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests = jnew<LinkedList<HookRequest>>();
-Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests = jnew<LinkedList<HookRequest>>();
-JArray<bool> InterfaceList::rectangleDirtySnapshot = JArray<bool>(100);
+Ref<LinkedList<HookRequest>> InterfaceList::lowPriorityRequests = makeRef<LinkedList<HookRequest>>();
+Array<bool> InterfaceList::rectangleRedraw = Array<bool>(100);
+Array<int> InterfaceList::keyChars = Array<int>(128);
+Array<int> InterfaceList::keyCodes = Array<int>(128);
+Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = makeRef<HashTable<ServerActiveProperties>>(512);
+Array<int> InterfaceList::rectangleX = Array<int>(100);
+Array<int> InterfaceList::rectangleY = Array<int>(100);
+Array<int> InterfaceList::rectangleWidth = Array<int>(100);
+Array<int> InterfaceList::rectangleHeight = Array<int>(100);
+Array<bool> InterfaceList::rectangleDirty = Array<bool>(100);
+Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests = makeRef<LinkedList<HookRequest>>();
+Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests = makeRef<LinkedList<HookRequest>>();
+Array<bool> InterfaceList::rectangleDirtySnapshot = Array<bool>(100);
 int InterfaceList::rectangles = 0;
 int InterfaceList::topLevelInterface = -1;
 Ref<Js5> InterfaceList::spriteProvider;
 Ref<Js5> InterfaceList::fontProvider;
 Ref<Js5> InterfaceList::interfaceProvider;
 Ref<Js5> InterfaceList::modelProvider;
-JArray<JArray<Ref<Component>>> InterfaceList::components;
-JArray<bool> InterfaceList::interfaceLoaded;
+Array<Array<Ref<Component>>> InterfaceList::components;
+Array<bool> InterfaceList::interfaceLoaded;
 int InterfaceList::keyQueueSize = 0;
 int InterfaceList::transmitTimer = 1;
 int InterfaceList::miscTransmitAt = 0;
-Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
+Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
 Ref<Component> InterfaceList::gameViewportComponent;
 Ref<Component> InterfaceList::clickedInventoryComponent;
 Ref<Component> InterfaceList::mouseOverInventoryInterface;
@@ -119,8 +119,8 @@ void InterfaceList::init(Ref<Js5> fontProvider, Ref<Js5> spriteProvider, Ref<Js5
     InterfaceList::fontProvider = fontProvider;
     InterfaceList::interfaceProvider = interfaceProvider;
     InterfaceList::modelProvider = modelProvider;
-    components = JArray<JArray<Ref<Component>>>(interfaceProvider->capacity());
-    interfaceLoaded = JArray<bool>(interfaceProvider->capacity());
+    components = Array<Array<Ref<Component>>>(interfaceProvider->capacity());
+    interfaceLoaded = Array<bool>(interfaceProvider->capacity());
 }
 
 void InterfaceList::unload(int interfaceId) {
@@ -158,18 +158,18 @@ bool InterfaceList::load(int interfaceId) {
             return true;
         }
         if (components[interfaceId] == nullptr) {
-            components[interfaceId] = JArray<Ref<Component>>(fileCount);
+            components[interfaceId] = Array<Ref<Component>>(fileCount);
         }
         for (int i = 0; i < fileCount; i++) {
             if (components[interfaceId][i] == nullptr) {
-                JArray<int8_t> data = interfaceProvider->fetchFile(interfaceId, i);
+                Array<int8_t> data = interfaceProvider->fetchFile(interfaceId, i);
                 if (data != nullptr) {
-                    Ref<Component> component = components[interfaceId][i] = jnew<Component>();
+                    Ref<Component> component = components[interfaceId][i] = makeRef<Component>();
                     component->id = i + (interfaceId << 16);
                     if (data[0] == -1) {
-                        component->decodeIf3(jnew<Buffer>(data));
+                        component->decodeIf3(makeRef<Buffer>(data));
                     } else {
-                        component->decodeIf1(jnew<Buffer>(data));
+                        component->decodeIf1(makeRef<Buffer>(data));
                     }
                 }
             }
@@ -183,8 +183,8 @@ bool InterfaceList::load(int interfaceId) {
 }
 
 void InterfaceList::reset() {
-    components = JArray<JArray<Ref<Component>>>(interfaceProvider->capacity());
-    interfaceLoaded = JArray<bool>(interfaceProvider->capacity());
+    components = Array<Array<Ref<Component>>>(interfaceProvider->capacity());
+    interfaceLoaded = Array<bool>(interfaceProvider->capacity());
 }
 
 void InterfaceList::redrawActiveInterfaces() {
@@ -192,7 +192,7 @@ void InterfaceList::redrawActiveInterfaces() {
         int interfaceId = ptr->interfaceId;
         if (load(interfaceId)) {
             bool isIf3 = true;
-            JArray<Ref<Component>> comps = components[interfaceId];
+            Array<Ref<Component>> comps = components[interfaceId];
             int parentId = 0;
             for (parentId = 0; parentId < comps.length(); parentId++) {
                 if (comps[parentId] != nullptr) {
@@ -286,7 +286,7 @@ void InterfaceList::resetAnimations(int interfaceId) {
     if (!load(interfaceId)) {
         return;
     }
-    JArray<Ref<Component>> children = components[interfaceId];
+    Array<Ref<Component>> children = components[interfaceId];
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> child = children[i];
         if (child != nullptr) {
@@ -320,7 +320,7 @@ void InterfaceList::layoutComponent(Ref<Component> component, bool forceResize) 
     }
 }
 
-void InterfaceList::layoutComponents(int overlayerId, bool forceResize, int width, int height, JArray<Ref<Component>> children) {
+void InterfaceList::layoutComponents(int overlayerId, bool forceResize, int width, int height, Array<Ref<Component>> children) {
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> child = children[i];
         if (child != nullptr && child->overlayer == overlayerId) {
@@ -349,11 +349,11 @@ void InterfaceList::runOnLoadScripts(int interfaceId) {
     if ((interfaceId == -1) || !load(interfaceId)) {
         return;
     }
-    JArray<Ref<Component>> children = components[interfaceId];
+    Array<Ref<Component>> children = components[interfaceId];
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> child = children[i];
         if (child->onLoad != nullptr) {
-            Ref<HookRequest> hookRequest = jnew<HookRequest>();
+            Ref<HookRequest> hookRequest = makeRef<HookRequest>();
             hookRequest->arguments = child->onLoad;
             hookRequest->source = child;
             ScriptRunner::run(2000000, hookRequest);
@@ -487,10 +487,10 @@ void InterfaceList::calculateSize(int parentH, int parentW, Ref<Component> compo
         }
     }
     if (component->dynamicWidthValue == 4) {
-        component->width = jvm::idiv(component->aspectWidth * component->height, component->aspectHeight);
+        component->width = divide(component->aspectWidth * component->height, component->aspectHeight);
     }
     if (component->dynamicHeightValue == 4) {
-        component->height = jvm::idiv(component->aspectHeight * component->width, component->aspectWidth);
+        component->height = divide(component->aspectHeight * component->width, component->aspectWidth);
     }
     if (Cheat::qaOpTest && ((getServerActiveProperties(component)->events != 0) || (component->type == 0))) {
         if (component->height < 5 && component->width < 5) {
@@ -509,7 +509,7 @@ void InterfaceList::calculateSize(int parentH, int parentW, Ref<Component> compo
         gameViewportComponent = component;
     }
     if (triggerResize && component->onResize != nullptr && ((oldW != component->width) || (component->height != oldH))) {
-        Ref<HookRequest> hookRequest = jnew<HookRequest>();
+        Ref<HookRequest> hookRequest = makeRef<HookRequest>();
         hookRequest->arguments = component->onResize;
         hookRequest->source = component;
         lowPriorityRequests->addTail(hookRequest);
@@ -520,8 +520,8 @@ Ref<Component> InterfaceList::getParent(Ref<Component> component) {
     if (component->overlayer != -1) {
         return getComponent(component->overlayer);
     }
-    int interfaceId = jvm::iushr(component->id, 16);
-    Ref<HashTableIterator<ComponentPointer>> iter = jnew<HashTableIterator<ComponentPointer>>(openInterfaces);
+    int interfaceId = ushr(component->id, 16);
+    Ref<HashTableIterator<ComponentPointer>> iter = makeRef<HashTableIterator<ComponentPointer>>(openInterfaces);
     for (Ref<ComponentPointer> ptr = iter->first(); ptr != nullptr; ptr = iter->next()) {
         if (interfaceId == ptr->interfaceId) {
             return getComponent((int)ptr->key);
@@ -552,7 +552,7 @@ void InterfaceList::runScripts(int scriptId, int interfaceId) {
     }
 }
 
-void InterfaceList::runScriptsRecursive(JArray<Ref<Component>> children, int scriptId) {
+void InterfaceList::runScriptsRecursive(Array<Ref<Component>> children, int scriptId) {
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> child = children[i];
         if (child != nullptr) {
@@ -567,7 +567,7 @@ void InterfaceList::runScriptsRecursive(JArray<Ref<Component>> children, int scr
             }
             Ref<HookRequest> hookRequest;
             if (scriptId == 0 && child->onDialogAbort != nullptr) {
-                hookRequest = jnew<HookRequest>();
+                hookRequest = makeRef<HookRequest>();
                 hookRequest->arguments = child->onDialogAbort;
                 hookRequest->source = child;
                 ScriptRunner::run(hookRequest);
@@ -579,7 +579,7 @@ void InterfaceList::runScriptsRecursive(JArray<Ref<Component>> children, int scr
                         continue;
                     }
                 }
-                hookRequest = jnew<HookRequest>();
+                hookRequest = makeRef<HookRequest>();
                 hookRequest->arguments = child->onWidgetsOpenClose;
                 hookRequest->source = child;
                 ScriptRunner::run(hookRequest);
@@ -594,7 +594,7 @@ void InterfaceList::processSubInterface(int scrollY, int y, int scrollX, int h, 
     }
 }
 
-void InterfaceList::processComponents(JArray<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
+void InterfaceList::processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> component = children[i];
         if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(component)->events != 0) || (component == Cs1ScriptRunner::dragParentComponent) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
@@ -661,7 +661,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                                         ClientProt::sendButtonClick("", -1, j + 1, component->id);
                                         k = component->keyRepeatDelays[j];
                                         if (component->keyRepeatTimers == nullptr) {
-                                            component->keyRepeatTimers = JArray<int>(component->keyCodes.length());
+                                            component->keyRepeatTimers = Array<int>(component->keyCodes.length());
                                         }
                                         if (k == 0) {
                                             component->keyRepeatTimers[j] = 2147483647;
@@ -689,7 +689,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                     if (component->hasEventHandlers || (component->clientCode != 0)) {
                         Ref<HookRequest> request;
                         if (isHovered && MouseWheel::wheelRotation != 0 && component->onScroll != nullptr) {
-                            request = jnew<HookRequest>();
+                            request = makeRef<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseY = MouseWheel::wheelRotation;
@@ -719,8 +719,8 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                                 WorldMap::component = component;
                                 if (isClicked) {
                                     if (Keyboard::pressedKeys[Keyboard::KEY_CTRL] && LoginManager::staffModLevel > 0) {
-                                        j = jvm::d2i(((double)(Mouse::clickX - absX - component->width / 2) * 2.0 / (double)WorldMap::zoom));
-                                        skill = jvm::d2i(((double)(Mouse::clickY - absY - component->height / 2) * 2.0 / (double)WorldMap::zoom));
+                                        j = truncToInt((double)(Mouse::clickX - absX - component->width / 2) * 2.0 / (double)WorldMap::zoom);
+                                        skill = truncToInt((double)(Mouse::clickY - absY - component->height / 2) * 2.0 / (double)WorldMap::zoom);
                                         k = WorldMap::viewX + j;
                                         int mapY = WorldMap::viewY + skill;
                                         int tileX = k + WorldMap::originX;
@@ -741,8 +741,8 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                                         worldMapDragState = 2;
                                     }
                                     if (worldMapDragState == 2) {
-                                        WorldMap::setViewX(worldMapDragStartX + jvm::d2i(((double)(Cs1ScriptRunner::dragStartMouseX - Mouse::lastMouseX) * 2.0 / (double)WorldMap::targetZoom)));
-                                        WorldMap::setViewY(worldMapDragStartY + jvm::d2i(((double)(Cs1ScriptRunner::dragStartMouseY - Mouse::lastMouseY) * 2.0 / (double)WorldMap::targetZoom)));
+                                        WorldMap::setViewX(worldMapDragStartX + truncToInt((double)(Cs1ScriptRunner::dragStartMouseX - Mouse::lastMouseX) * 2.0 / (double)WorldMap::targetZoom));
+                                        WorldMap::setViewY(worldMapDragStartY + truncToInt((double)(Cs1ScriptRunner::dragStartMouseY - Mouse::lastMouseY) * 2.0 / (double)WorldMap::targetZoom));
                                     }
                                     continue;
                                 }
@@ -765,7 +765,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                         if (!component->dragging && isClicked) {
                             component->dragging = true;
                             if (component->onClickRepeat != nullptr) {
-                                request = jnew<HookRequest>();
+                                request = makeRef<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::clickX - absX;
@@ -775,7 +775,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                             }
                         }
                         if (component->dragging && isPressed && component->onDrag != nullptr) {
-                            request = jnew<HookRequest>();
+                            request = makeRef<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseX = Mouse::lastMouseX - absX;
@@ -786,7 +786,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                         if (component->dragging && !isPressed) {
                             component->dragging = false;
                             if (component->onRelease != nullptr) {
-                                request = jnew<HookRequest>();
+                                request = makeRef<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::lastMouseX - absX;
@@ -796,7 +796,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                             }
                         }
                         if (isPressed && component->onHold != nullptr) {
-                            request = jnew<HookRequest>();
+                            request = makeRef<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseX = Mouse::lastMouseX - absX;
@@ -807,7 +807,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                         if (!component->mouseOver && isHovered) {
                             component->mouseOver = true;
                             if (component->onMouseOver != nullptr) {
-                                request = jnew<HookRequest>();
+                                request = makeRef<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::lastMouseX - absX;
@@ -817,7 +817,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                             }
                         }
                         if (component->mouseOver && isHovered && component->onMouseRepeat != nullptr) {
-                            request = jnew<HookRequest>();
+                            request = makeRef<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseX = Mouse::lastMouseX - absX;
@@ -828,7 +828,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                         if (component->mouseOver && !isHovered) {
                             component->mouseOver = false;
                             if (component->onMouseLeave != nullptr) {
-                                request = jnew<HookRequest>();
+                                request = makeRef<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::lastMouseX - absX;
@@ -837,8 +837,8 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                                 mediumPriorityRequests->addTail(request);
                             }
                         }
-                        const auto enqueue = [&component](const Ref<LinkedList<HookRequest>>& requests, const JArray<ScriptValue>& arguments) {
-                            Ref<HookRequest> request = jnew<HookRequest>();
+                        const auto enqueue = [&component](const Ref<LinkedList<HookRequest>>& requests, const Array<ScriptValue>& arguments) {
+                            Ref<HookRequest> request = makeRef<HookRequest>();
                             request->source = component;
                             request->arguments = arguments;
                             requests->addTail(request);
@@ -867,7 +867,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                         component->lastTransmitTimer = transmitTimer;
                         if (component->onKey != nullptr) {
                             for (j = 0; j < keyQueueSize; j++) {
-                                Ref<HookRequest> keyRequest = jnew<HookRequest>();
+                                Ref<HookRequest> keyRequest = makeRef<HookRequest>();
                                 keyRequest->source = component;
                                 keyRequest->keyCode = keyCodes[j];
                                 keyRequest->keyChar = keyChars[j];
@@ -876,7 +876,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                             }
                         }
                         if (Camera::splineJustFinished && component->onMinimapUnlock != nullptr) {
-                            request = jnew<HookRequest>();
+                            request = makeRef<HookRequest>();
                             request->source = component;
                             request->arguments = component->onMinimapUnlock;
                             lowPriorityRequests->addTail(request);
@@ -934,7 +934,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
             closeInterface(true, ptr);
         }
         topLevelInterface = -1;
-        openInterfaces = jnew<HashTable<ComponentPointer>>(8);
+        openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
         InterfaceList::reset();
         topLevelInterface = LoginManager::loginScreenId;
         layoutTopLevel(false);
@@ -943,7 +943,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
     }
     MiniMenu::defaultCursorId = -1;
     setCursor(ScriptRunner::scriptCursorId);
-    PlayerList::self = jnew<Player>();
+    PlayerList::self = makeRef<Player>();
     PlayerList::self->yFine = 3000;
     PlayerList::self->xFine = 3000;
     if (!GlRenderer::enabled) {
@@ -1043,13 +1043,13 @@ void InterfaceList::handleScrollbar(int mouseY, int scrollbarH, Ref<Component> c
             component->scrollY += 4;
             redraw(component);
         } else if (mouseX >= barX - scrollbarDragMargin && mouseX < barX + scrollbarDragMargin + 16 && mouseY >= barY + 16 && scrollbarH + barY - 16 > mouseY) {
-            thumbSize = jvm::idiv(scrollbarH * (scrollbarH - 32), scrollRange);
+            thumbSize = divide(scrollbarH * (scrollbarH - 32), scrollRange);
             if (thumbSize < 8) {
                 thumbSize = 8;
             }
             int trackRange = scrollbarH - thumbSize - 32;
             int thumbPos = mouseY - thumbSize / 2 - barY - 16;
-            component->scrollY = jvm::idiv((scrollRange - scrollbarH) * thumbPos, trackRange);
+            component->scrollY = divide((scrollRange - scrollbarH) * thumbPos, trackRange);
             redraw(component);
             scrollbarDragging = true;
         }
@@ -1070,7 +1070,7 @@ void InterfaceList::updateAnimations(int interfaceId) {
     }
 }
 
-void InterfaceList::updateAnimationsRecursive(int overlayerId, JArray<Ref<Component>> children) {
+void InterfaceList::updateAnimationsRecursive(int overlayerId, Array<Ref<Component>> children) {
     for (int i = 0; i < children.length(); i++) {
         Ref<Component> child = children[i];
         if (child != nullptr && child->overlayer == overlayerId && (!child->if3 || !isHidden(child))) {
@@ -1148,12 +1148,12 @@ void InterfaceList::setCursor(int cursorId) {
         if (sprite == nullptr) {
             cursorId = -1;
         } else {
-            GameShell::signLink->setCursor(sprite->toFullImage(), sprite->innerWidth, GameShell::canvas, jnew<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight);
+            GameShell::signLink->setCursor(sprite->toFullImage(), sprite->innerWidth, GameShell::canvas, makeRef<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight);
             currentCursorId = cursorId;
         }
     }
     if (cursorId == -1 && InterfaceList::currentCursorId != -1) {
-        GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, jnew<jext::java_awt_Point>(), -1);
+        GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, makeRef<jext::java_awt_Point>(), -1);
         currentCursorId = -1;
     }
 }

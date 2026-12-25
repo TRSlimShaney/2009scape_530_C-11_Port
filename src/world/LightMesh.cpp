@@ -48,15 +48,15 @@ int LightMesh::addVertex(Ref<Light> light, int x, int y, int z, float normalX, f
     if (intensity > 1.0f) {
         intensity = 1.0f;
     }
-    int r = jvm::f2i((intensity * (float)((color >> 16) & 0xFF)));
+    int r = truncToInt(intensity * (float)((color >> 16) & 0xFF));
     if (r > 255) {
         r = 255;
     }
-    int g = jvm::f2i((intensity * (float)((color >> 8) & 0xFF)));
+    int g = truncToInt(intensity * (float)((color >> 8) & 0xFF));
     if (g > 255) {
         g = 255;
     }
-    int b = jvm::f2i((intensity * (float)(color & 0xFF)));
+    int b = truncToInt(intensity * (float)(color & 0xFF));
     if (b > 255) {
         b = 255;
     }
@@ -66,13 +66,13 @@ int LightMesh::addVertex(Ref<Light> light, int x, int y, int z, float normalX, f
     vertexX[vertexCount] = x;
     vertexY[vertexCount] = y;
     vertexZ[vertexCount] = z;
-    vertexCache->put(jnew<IntNode>(vertexCount), key);
+    vertexCache->put(makeRef<IntNode>(vertexCount), key);
     return vertexCount++;
 }
 
 void LightMesh::upload() {
-    Ref<Buffer> idxBuf = jnew<Buffer>(indexCount * 4);
-    Ref<Buffer> vtxBuf = jnew<Buffer>(vertexCount * 16);
+    Ref<Buffer> idxBuf = makeRef<Buffer>(indexCount * 4);
+    Ref<Buffer> vtxBuf = makeRef<Buffer>(vertexCount * 16);
     int i = 0;
     if (GlRenderer::bigEndian) {
         for (i = 0; i < vertexCount; i++) {
@@ -102,10 +102,10 @@ void LightMesh::upload() {
         }
     }
     if (GlRenderer::arbVboSupported) {
-        vertexVbo = jnew<GlVertexBufferObject>();
+        vertexVbo = makeRef<GlVertexBufferObject>();
         Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data);
         vertexVbo->setArrayBuffer(vtxData);
-        indexVbo = jnew<GlVertexBufferObject>();
+        indexVbo = makeRef<GlVertexBufferObject>();
         Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data);
         indexVbo->setElementArrayBuffer(idxData);
     } else {
@@ -127,14 +127,14 @@ void LightMesh::upload() {
 }
 
 void LightMesh::allocate() {
-    indices = JArray<int>(indexCapacity);
-    vertexX = JArray<int>(vertexCapacity);
-    vertexY = JArray<int>(vertexCapacity);
-    vertexZ = JArray<int>(vertexCapacity);
-    colorR = JArray<int8_t>(vertexCapacity);
-    colorG = JArray<int8_t>(vertexCapacity);
-    colorB = JArray<int8_t>(vertexCapacity);
-    vertexCache = jnew<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
+    indices = Array<int>(indexCapacity);
+    vertexX = Array<int>(vertexCapacity);
+    vertexY = Array<int>(vertexCapacity);
+    vertexZ = Array<int>(vertexCapacity);
+    colorR = Array<int8_t>(vertexCapacity);
+    colorG = Array<int8_t>(vertexCapacity);
+    colorB = Array<int8_t>(vertexCapacity);
+    vertexCache = makeRef<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
 }
 
 void LightMesh::draw() {
@@ -156,7 +156,7 @@ void LightMesh::draw() {
     gl->glDrawElements(4, indexCount, 5125, Ref<jext::java_nio_Buffer>(indexBuffer));
 }
 
-void LightMesh::addFan(JArray<int> fan) {
+void LightMesh::addFan(Array<int> fan) {
     for (int i = 1; i < fan.length() - 1; i++) {
         indices[indexCount++] = fan[0];
         indices[indexCount++] = fan[i];

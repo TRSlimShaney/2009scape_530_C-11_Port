@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class MaterialRenderer : public virtual jvm::JObject {
+class MaterialRenderer : public virtual Object {
 public:
     virtual void unbind() = 0;
     virtual void bind() = 0;

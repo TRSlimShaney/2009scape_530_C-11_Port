@@ -15,8 +15,8 @@
 namespace rt4 {
 
 MidiNoteStream::MidiNoteStream(Ref<MidiPcmStream> parent) {
-    notes = jnew<LinkedList<MidiNote>>();
-    mixer = jnew<MixerPcmStream>();
+    notes = makeRef<LinkedList<MidiNote>>();
+    mixer = makeRef<MixerPcmStream>();
     this->parent = parent;
 }
 
@@ -46,8 +46,8 @@ Ref<PcmStream> MidiNoteStream::firstSubStream() {
 
 void MidiNoteStream::skip(Ref<MidiNote> instrument, int len) {
     if ((parent->channelFlags[instrument->channel] & 0x4) != 0 && instrument->releaseTimer < 0) {
-        int detuneStep = jvm::idiv(parent->channelDetuneRatio[instrument->channel], AudioChannel::sampleRate);
-        int samplesUntilRetrigger = jvm::idiv((detuneStep + 1048575 - instrument->portamentoPos), detuneStep);
+        int detuneStep = divide(parent->channelDetuneRatio[instrument->channel], AudioChannel::sampleRate);
+        int samplesUntilRetrigger = divide(detuneStep + 1048575 - instrument->portamentoPos, detuneStep);
         instrument->portamentoPos = (detuneStep * len + instrument->portamentoPos) & 0xFFFFF;
         if (len >= samplesUntilRetrigger) {
             if (parent->channelSampleOffset[instrument->channel] == 0) {
@@ -59,7 +59,7 @@ void MidiNoteStream::skip(Ref<MidiNote> instrument, int len) {
             if (instrument->instrument->notePitchOffset[instrument->noteKey] < 0) {
                 instrument->stream->setLoops(-1);
             }
-            len = jvm::idiv(instrument->portamentoPos, detuneStep);
+            len = divide(instrument->portamentoPos, detuneStep);
         }
     }
     instrument->stream->skip(len);
@@ -87,7 +87,7 @@ void MidiNoteStream::skip(int len) {
     }
 }
 
-void MidiNoteStream::read(JArray<int> buf, int offset, int len) {
+void MidiNoteStream::read(Array<int> buf, int offset, int len) {
     mixer->read(buf, offset, len);
     for (Ref<MidiNote> note = notes->head(); note != nullptr; note = notes->next()) {
         if (!parent->isNoteFinished(note)) {
@@ -107,11 +107,11 @@ void MidiNoteStream::read(JArray<int> buf, int offset, int len) {
     }
 }
 
-void MidiNoteStream::readNoteWithRetrigger(JArray<int> buf, Ref<MidiNote> note, int offset, int len, int end) {
+void MidiNoteStream::readNoteWithRetrigger(Array<int> buf, Ref<MidiNote> note, int offset, int len, int end) {
     if ((parent->channelFlags[note->channel] & 0x4) != 0 && note->releaseTimer < 0) {
-        int detuneStep = jvm::idiv(parent->channelDetuneRatio[note->channel], AudioChannel::sampleRate);
+        int detuneStep = divide(parent->channelDetuneRatio[note->channel], AudioChannel::sampleRate);
         while (true) {
-            int samplesUntilRetrigger = jvm::idiv((detuneStep + 1048575 - note->portamentoPos), detuneStep);
+            int samplesUntilRetrigger = divide(detuneStep + 1048575 - note->portamentoPos, detuneStep);
             if (len < samplesUntilRetrigger) {
                 note->portamentoPos += len * detuneStep;
                 break;
@@ -120,7 +120,7 @@ void MidiNoteStream::readNoteWithRetrigger(JArray<int> buf, Ref<MidiNote> note, 
             note->stream->read(buf, offset, samplesUntilRetrigger);
             int fadeLen = AudioChannel::sampleRate / 100;
             Ref<SoundPcmStream> prevStream = note->stream;
-            int maxFadeLen = jvm::idiv(262144, detuneStep);
+            int maxFadeLen = divide(262144, detuneStep);
             if (maxFadeLen < fadeLen) {
                 fadeLen = maxFadeLen;
             }

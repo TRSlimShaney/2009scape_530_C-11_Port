@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class SecondaryNodeList : public jvm::JObject {
+class SecondaryNodeList : public Object {
 public:
     Ref<SecondaryNode> cursor;
     Ref<SecondaryNode> sentinel;

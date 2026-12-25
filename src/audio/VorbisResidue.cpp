@@ -13,7 +13,7 @@ VorbisResidue::VorbisResidue() {
     partitionSize = VorbisSound::readBits(24) + 1;
     classifications = VorbisSound::readBits(6) + 1;
     classBook = VorbisSound::readBits(8);
-    JArray<int> cascades = JArray<int>(classifications);
+    Array<int> cascades = Array<int>(classifications);
     int i = 0;
     for (i = 0; i < classifications; i++) {
         int highBits = 0;
@@ -24,13 +24,13 @@ VorbisResidue::VorbisResidue() {
         }
         cascades[i] = (highBits << 3) | lowBits;
     }
-    books = JArray<int>(classifications * 8);
+    books = Array<int>(classifications * 8);
     for (i = 0; i < classifications * 8; i++) {
-        books[i] = (cascades[i >> 3] & (jvm::ishl(0x1, (i & 0x7)))) == 0 ? -1 : VorbisSound::readBits(8);
+        books[i] = (cascades[i >> 3] & shl(0x1, i & 0x7)) == 0 ? -1 : VorbisSound::readBits(8);
     }
 }
 
-void VorbisResidue::synthesize(JArray<float> output, int size, bool doNotDecode) {
+void VorbisResidue::synthesize(Array<float> output, int size, bool doNotDecode) {
     int i = 0;
     for (i = 0; i < size; i++) {
         output[i] = 0.0f;
@@ -40,8 +40,8 @@ void VorbisResidue::synthesize(JArray<float> output, int size, bool doNotDecode)
     }
     i = VorbisSound::codebooks[classBook]->dimensions;
     int residueSize = end - begin;
-    int partitionCount = jvm::idiv(residueSize, partitionSize);
-    JArray<int> classificationData = JArray<int>(partitionCount);
+    int partitionCount = divide(residueSize, partitionSize);
+    Array<int> classificationData = Array<int>(partitionCount);
     for (int pass = 0; pass < 8; pass++) {
         int partitionIdx = 0;
         while (partitionIdx < partitionCount) {
@@ -51,9 +51,9 @@ void VorbisResidue::synthesize(JArray<float> output, int size, bool doNotDecode)
                 codeword = VorbisSound::codebooks[classBook]->decodeScalar();
                 for (j = i - 1; j >= 0; j--) {
                     if (partitionIdx + j < partitionCount) {
-                        classificationData[partitionIdx + j] = jvm::irem(codeword, classifications);
+                        classificationData[partitionIdx + j] = modulo(codeword, classifications);
                     }
-                    codeword = jvm::idiv(codeword, classifications);
+                    codeword = divide(codeword, classifications);
                 }
             }
             for (codeword = 0; codeword < i; codeword++) {
@@ -64,9 +64,9 @@ void VorbisResidue::synthesize(JArray<float> output, int size, bool doNotDecode)
                     Ref<VorbisCodebook> codebook = VorbisSound::codebooks[bookId];
                     int k = 0;
                     if (type == 0) {
-                        k = jvm::idiv(partitionSize, codebook->dimensions);
+                        k = divide(partitionSize, codebook->dimensions);
                         for (int step = 0; step < k; step++) {
-                            JArray<float> vector = codebook->decodeVq();
+                            Array<float> vector = codebook->decodeVq();
                             for (int dim = 0; dim < codebook->dimensions; dim++) {
                                 output[offset + step + dim * k] += vector[dim];
                             }
@@ -74,7 +74,7 @@ void VorbisResidue::synthesize(JArray<float> output, int size, bool doNotDecode)
                     } else {
                         k = 0;
                         while (k < partitionSize) {
-                            JArray<float> vector = codebook->decodeVq();
+                            Array<float> vector = codebook->decodeVq();
                             for (int dim = 0; dim < codebook->dimensions; dim++) {
                                 output[offset + k] += vector[dim];
                                 k++;

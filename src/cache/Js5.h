@@ -9,11 +9,11 @@ namespace rt4 {
 class Js5Index;
 class Js5ResourceProvider;
 
-class Js5 : public jvm::JObject {
+class Js5 : public Object {
 public:
     static constexpr bool RAISE_EXCEPTIONS = false;
-    JArray<JArray<JArray<int8_t>>> unpacked;
-    JArray<JArray<int8_t>> packed;
+    Array<Array<Array<int8_t>>> unpacked;
+    Array<Array<int8_t>> packed;
     Ref<Js5Index> index;
     Ref<Js5ResourceProvider> provider;
     bool discardPacked{};
@@ -31,25 +31,25 @@ public:
     int getGroupId(Text group);
     int capacity();
     bool isIndexReady();
-    JArray<int8_t> fetchFile(Text file, Text group);
+    Array<int8_t> fetchFile(Text file, Text group);
     void prefetchGroup(Text group);
     bool isFileReady(Text file, Text group);
-    JArray<int8_t> fetchFile(int group, JArray<int> key, int file);
+    Array<int8_t> fetchFile(int group, Array<int> key, int file);
     bool isGroupReady(Text group);
     void discardUnpacked(int group);
     bool isFileReady(int file, int group);
     bool isGroupValid(int group);
     void prefetchGroup(int group);
-    bool unpackGroup(int group, JArray<int> key);
-    JArray<int8_t> fetchFile(int group, int file);
+    bool unpackGroup(int group, Array<int> key);
+    Array<int8_t> fetchFile(int group, int file);
     void fetchGroup(int group);
     bool isGroupNameValid(Text group);
     int getPercentageComplete();
     void discardUnpacked();
-    JArray<int8_t> fetchFile(int id);
+    Array<int8_t> fetchFile(int id);
     bool isFileValid(int group, int file);
-    JArray<int8_t> fetchFileNoDiscard(int file, int group);
-    JArray<int> getFileIds(int group);
+    Array<int8_t> fetchFileNoDiscard(int file, int group);
+    Array<int> getFileIds(int group);
     int getGroupCapacity(int group);
     bool isFileReady(int id);
 };

@@ -6,9 +6,9 @@
 
 namespace rt4 {
 
-class QuickChatCommandDecoder : public virtual jvm::JObject {
+class QuickChatCommandDecoder : public virtual Object {
 public:
-    virtual Text decode(int commandId, JArray<int> args, int64_t value) = 0;
+    virtual Text decode(int commandId, Array<int> args, int64_t value) = 0;
 };
 
 } // namespace rt4

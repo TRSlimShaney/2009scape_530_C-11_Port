@@ -11,8 +11,8 @@ namespace rt4 {
 TextureOpDiamond::TextureOpDiamond() : TextureOp(0, true) {
 }
 
-JArray<int> TextureOpDiamond::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpDiamond::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int y = Texture::heightFractions[row];
         for (int col = 0; col < Texture::width; col++) {
@@ -22,27 +22,27 @@ JArray<int> TextureOpDiamond::getMonochromeOutput(int row) {
                 dist = 2048 - x;
                 dist = dist < 0 ? -dist : dist;
                 dist <<= 12;
-                dist = jvm::idiv(dist, 2048 - borderWidth);
+                dist = divide(dist, 2048 - borderWidth);
                 output[col] = 4096 - dist;
             } else if (x > 2048 - borderWidth && x < borderWidth + 2048) {
                 dist = y - 2048;
                 dist = dist >= 0 ? dist : -dist;
                 dist -= borderWidth;
                 dist <<= 12;
-                output[col] = jvm::idiv(dist, (2048 - borderWidth));
+                output[col] = divide(dist, 2048 - borderWidth);
             } else if ((y < borderWidth) || (4096 - borderWidth < y)) {
                 dist = x - 2048;
                 int absDist = dist < 0 ? -dist : dist;
                 int borderDist = absDist - borderWidth;
                 int scaled = borderDist << 12;
-                output[col] = jvm::idiv(scaled, (2048 - borderWidth));
+                output[col] = divide(scaled, 2048 - borderWidth);
             } else if (borderWidth <= x && x <= 4096 - borderWidth) {
                 output[col] = 0;
             } else {
                 dist = 2048 - y;
                 dist = dist < 0 ? -dist : dist;
                 dist <<= 12;
-                dist = jvm::idiv(dist, 2048 - borderWidth);
+                dist = divide(dist, 2048 - borderWidth);
                 output[col] = 4096 - dist;
             }
         }

@@ -11,12 +11,12 @@
 namespace rt4 {
 
 AnimFrameset::AnimFrameset(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id, bool unused) {
-    Ref<LinkedList<AnimBase>> bases = jnew<LinkedList<AnimBase>>();
+    Ref<LinkedList<AnimBase>> bases = makeRef<LinkedList<AnimBase>>();
     int capacity = animsArchive->getGroupCapacity(id);
-    frames = JArray<Ref<AnimFrame>>(capacity);
-    JArray<int> fileIds = animsArchive->getFileIds(id);
+    frames = Array<Ref<AnimFrame>>(capacity);
+    Array<int> fileIds = animsArchive->getFileIds(id);
     for (int i = 0; i < fileIds.length(); i++) {
-        JArray<int8_t> bytes = animsArchive->fetchFile(id, fileIds[i]);
+        Array<int8_t> bytes = animsArchive->fetchFile(id, fileIds[i]);
         int baseId = (bytes[1] & 0xFF) | ((bytes[0] & 0xFF) << 8);
         Ref<AnimBase> b = bases->head();
         Ref<AnimBase> base = nullptr;
@@ -28,11 +28,11 @@ AnimFrameset::AnimFrameset(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id,
             b = bases->next();
         }
         if (base == nullptr) {
-            JArray<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
-            base = jnew<AnimBase>(baseId, baseBytes);
+            Array<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
+            base = makeRef<AnimBase>(baseId, baseBytes);
             bases->addTail(base);
         }
-        frames[fileIds[i]] = jnew<AnimFrame>(bytes, base);
+        frames[fileIds[i]] = makeRef<AnimFrame>(bytes, base);
     }
 }
 
@@ -40,14 +40,14 @@ AnimFrameset::~AnimFrameset() = default;
 
 Ref<AnimFrameset> AnimFrameset::create(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id) {
     bool ready = true;
-    JArray<int> fileIds = animsArchive->getFileIds(id);
+    Array<int> fileIds = animsArchive->getFileIds(id);
     for (int i = 0; i < fileIds.length(); i++) {
-        JArray<int8_t> bytes = animsArchive->fetchFileNoDiscard(fileIds[i], id);
+        Array<int8_t> bytes = animsArchive->fetchFileNoDiscard(fileIds[i], id);
         if (bytes == nullptr) {
             ready = false;
         } else {
             int baseId = ((bytes[0] & 0xFF) << 8) | (bytes[1] & 0xFF);
-            JArray<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
+            Array<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
             if (baseBytes == nullptr) {
                 ready = false;
             }
@@ -57,7 +57,7 @@ Ref<AnimFrameset> AnimFrameset::create(Ref<Js5> animsArchive, Ref<Js5> basesArch
         return nullptr;
     }
     try {
-        return jnew<AnimFrameset>(animsArchive, basesArchive, id, false);
+        return makeRef<AnimFrameset>(animsArchive, basesArchive, id, false);
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
         return nullptr;

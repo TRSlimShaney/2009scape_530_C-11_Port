@@ -10,7 +10,7 @@ class TextureOpMonochrome : public TextureOp {
 public:
     TextureOpMonochrome();
 
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

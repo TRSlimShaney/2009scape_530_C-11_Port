@@ -52,7 +52,7 @@ std::string path(const TextureCache::Key& k) {
     return s.folder.empty() ? std::string() : s.folder + name(k);
 }
 
-uint64_t sum(uint64_t h, const jvm::JArray<int8_t>& data) {
+uint64_t sum(uint64_t h, const rt4::Array<int8_t>& data) {
     const char* p = reinterpret_cast<const char*>(&data[0]);
     for (int i = 0; i + 8 <= data.length(); i += 8) {
         uint64_t v;
@@ -143,8 +143,8 @@ bool TextureCache::load(const Key& key, Images& images) {
     SDL_RWops* f = open(key, h);
     if (!f) return false;
     const int bytes = key.size * key.size * 4;
-    images.own = jvm::JArray<int8_t>(bytes);
-    images.large = jvm::JArray<int8_t>(bytes * key.scale * key.scale);
+    images.own = rt4::Array<int8_t>(bytes);
+    images.large = rt4::Array<int8_t>(bytes * key.scale * key.scale);
     const bool read = SDL_RWread(f, &images.own[0], bytes, 1) == 1 && SDL_RWread(f, &images.large[0], images.large.length(), 1) == 1;
     SDL_RWclose(f);
     return read && sum(images) == h.sum;
@@ -152,7 +152,7 @@ bool TextureCache::load(const Key& key, Images& images) {
 
 int TextureCache::threads() { return std::max(1, std::min(8, SDL_GetCPUCount() / 2)); }
 
-std::shared_ptr<TextureCache::Job> TextureCache::make(const Key& key, const jvm::JArray<int8_t>& own, bool wrapS, bool wrapT, bool soon) {
+std::shared_ptr<TextureCache::Job> TextureCache::make(const Key& key, const rt4::Array<int8_t>& own, bool wrapS, bool wrapT, bool soon) {
     Shared& s = shared();
     std::lock_guard<std::mutex> hold(s.lock);
     std::shared_ptr<Job>& at = s.unfinished[name(key)];

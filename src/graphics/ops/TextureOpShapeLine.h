@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpShapeLine : public TextureOpShape {
 public:
-    static JArray<JArray<int>> canvas;
+    static Array<Array<int>> canvas;
     int top{};
     int right{};
     int left{};
@@ -34,7 +34,7 @@ public:
     static void drawThickRectOutlineFast(int right, int top, int color, int bottom, int lineWidth, int left);
     static void drawRectOutline1pxClipped(int color, int left, int bottom, int right, int top);
     static void drawThickRectOutlineClipped(int bottom, int lineWidth, int right, int left, int color, int top);
-    static void setCanvas(JArray<JArray<int>> data);
+    static void setCanvas(Array<Array<int>> data);
     virtual void renderOutlinedShape(int h, int w) override;
     virtual void renderFilledShape(int w, int h) override;
     virtual void renderBorderedShape(int h, int w) override;

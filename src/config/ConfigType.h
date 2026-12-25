@@ -9,7 +9,7 @@ namespace rt4 {
 
 class Buffer;
 
-class ConfigType : public jvm::JObject {
+class ConfigType : public Object {
 public:
     int id{};
 

@@ -70,7 +70,7 @@ constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_HIGHLIGHT_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_SHADOW_COLOR;
 constexpr int Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY;
-JArray<Ref<Component>> Cs1ScriptRunner::deferredDragComponents;
+Array<Ref<Component>> Cs1ScriptRunner::deferredDragComponents;
 int Cs1ScriptRunner::deferredDragRenderY;
 int Cs1ScriptRunner::deferredDragRenderX;
 Ref<Component> Cs1ScriptRunner::dragParentComponent;
@@ -96,7 +96,7 @@ int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
         return -2;
     }
     try {
-        JArray<int> script = component->cs1Scripts[scriptIndex];
+        Array<int> script = component->cs1Scripts[scriptIndex];
         int8_t accumulatorMode = (int8_t)0;
         int accumulator = 0;
         int pc = 0;
@@ -184,7 +184,7 @@ int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
             if (opcode == 13) {
                 pc2 = VarpDomain::activeVarps[script[pc++]];
                 int bitIndex = script[pc++];
-                value = ((jvm::ishl(0x1, bitIndex)) & pc2) == 0 ? 0 : 1;
+                value = (shl(0x1, bitIndex) & pc2) == 0 ? 0 : 1;
             }
             if (opcode == 14) {
                 pc2 = script[pc++];
@@ -207,7 +207,7 @@ int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
                     accumulator -= value;
                 }
                 if (accumulatorMode == 2 && value != 0) {
-                    accumulator = jvm::idiv(accumulator, value);
+                    accumulator = divide(accumulator, value);
                 }
                 if (accumulatorMode == 3) {
                     accumulator *= value;
@@ -250,7 +250,7 @@ Text Cs1ScriptRunner::interpolate(Ref<Component> component, Text text) {
                                                 if (Player::lastLogAddress != nullptr) {
                                                     dnsString = Text::ipAddress(Player::lastLogAddress->intArg2);
                                                     if (Player::lastLogAddress->result != nullptr) {
-                                                        JArray<int8_t> dnsBytes = jvm::getBytesLatin1((jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
+                                                        Array<int8_t> dnsBytes = jvm::getBytesLatin1((castRef<jvm::JStringBox>(Player::lastLogAddress->result)->value));
                                                         dnsString = Text::fromBytes(dnsBytes, 0, dnsBytes.length());
                                                     }
                                                 }
@@ -299,7 +299,7 @@ bool Cs1ScriptRunner::isTrue(Ref<Component> component) {
     return true;
 }
 
-void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JArray<Ref<Component>> components, int clipRight, int layer, int clipTop, int clipBottom, int parentRectangle) {
+void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Array<Ref<Component>> components, int clipRight, int layer, int clipTop, int clipBottom, int parentRectangle) {
     if (GlRenderer::enabled) {
         GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
     } else {
@@ -427,7 +427,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                 continue;
                             }
                             temp2 -= component->height / 2;
-                            memory = (jvm::d2i(Camera::yawTarget) + MiniMap::compassAngleOffset) & 0x7FF;
+                            memory = (truncToInt(Camera::yawTarget) + MiniMap::compassAngleOffset) & 0x7FF;
                             temp1 -= component->width / 2;
                             color = MathUtils::sin[memory];
                             cardMemory = MathUtils::cos[memory];
@@ -501,7 +501,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                             }
                             temp1 = component->width + componentX;
                             temp2 = componentY + 15;
-                            Fonts::p12Full->renderRight("FPS: " + Text::number(jvm::d2i(GameShell::framesPerSecond)), temp1, temp2, 16776960, 0);
+                            Fonts::p12Full->renderRight("FPS: " + Text::number(truncToInt(GameShell::framesPerSecond)), temp1, temp2, 16776960, 0);
                             temp2 += 15;
                             memory = (int)((jvm::runtimeTotalMemory() - jvm::runtimeFreeMemory()) / INT64_C(1024) / INT64_C(1024));
                             color = 16776960;
@@ -527,8 +527,8 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                 temp4 += client::js5Providers[temp5]->getVerifiedGroups();
                                 objId += client::js5Providers[temp5]->getTotalVerifiedGroups();
                             }
-                            temp6 = jvm::idiv(temp4 * 10000, cardMemory);
-                            temp5 = jvm::idiv(objId * 100, cardMemory);
+                            temp6 = divide(temp4 * 10000, cardMemory);
+                            temp5 = divide(objId * 100, cardMemory);
                             Text cacheStatText = "Cache: " + StringUtils::formatNumber(0, true, 2, (int64_t)temp6) + "% (" + Text::number(temp5) + "%)";
                             Fonts::p11Full->renderRight(cacheStatText, temp1, temp2, 16776960, 0);
                             temp2 += 12;
@@ -782,13 +782,13 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                             temp2 = sprite->innerWidth;
                                             temp3 = sprite->innerHeight;
                                             if (component->spriteTiling) {
-                                                memory = jvm::idiv((temp2 + component->width - 1), temp2);
-                                                color = jvm::idiv((component->height + temp3 - 1), temp3);
+                                                memory = divide(temp2 + component->width - 1, temp2);
+                                                color = divide(component->height + temp3 - 1, temp3);
                                                 if (GlRenderer::enabled) {
                                                     GlRaster::setClipRegion(componentX, componentY, component->width + componentX, component->height + componentY);
                                                     bool widthPow2 = IntUtils::isPowerOfTwo(sprite->width);
                                                     bool heightPow2 = IntUtils::isPowerOfTwo(sprite->height);
-                                                    Ref<GlSprite> glSprite = jcast<GlSprite>(sprite);
+                                                    Ref<GlSprite> glSprite = castRef<GlSprite>(sprite);
                                                     if (widthPow2 && heightPow2) {
                                                         if (alpha == 0) {
                                                             glSprite->renderTiled(componentX, componentY, memory, color);
@@ -839,7 +839,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                                     SoftwareRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                                                 }
                                             } else {
-                                                memory = jvm::idiv(component->width * 4096, temp2);
+                                                memory = divide(component->width * 4096, temp2);
                                                 if (component->angle2d != 0) {
                                                     sprite->renderAngled(componentY + component->height / 2, component->angle2d, memory, componentX + component->width / 2);
                                                 } else if (alpha != 0) {
@@ -912,14 +912,14 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                         }
                                         if (model != nullptr) {
                                             if (component->modelViewportWidth > 0) {
-                                                color = jvm::idiv((component->width << 8), component->modelViewportWidth);
+                                                color = divide(component->width << 8, component->modelViewportWidth);
                                             } else {
                                                 color = 256;
                                             }
                                             if (component->modelViewportHeight <= 0) {
                                                 cardMemory = 256;
                                             } else {
-                                                cardMemory = jvm::idiv((component->height << 8), component->modelViewportHeight);
+                                                cardMemory = divide(component->height << 8, component->modelViewportHeight);
                                             }
                                             temp4 = componentX + component->width / 2 + ((color * component->modelOriginX) >> 8);
                                             objId = component->height / 2 + componentY + ((cardMemory * component->modelOriginY) >> 8);
@@ -960,7 +960,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                                 if (!component->if3) {
                                                     model->setCamera(component->modelYAngle, 0, component->modelXAngle, 0, temp5, temp6, INT64_C(-1));
                                                 } else if (component->modelOrtho) {
-                                                    (jcast<SoftwareModel>(model))->renderOnInterface(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + memory + temp5, temp6 + component->modelZOffset, component->modelZoom);
+                                                    (castRef<SoftwareModel>(model))->renderOnInterface(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + memory + temp5, temp6 + component->modelZOffset, component->modelZoom);
                                                 } else {
                                                     model->setCamera(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, temp6 + component->modelZOffset, INT64_C(-1));
                                                 }
@@ -1129,9 +1129,9 @@ void Cs1ScriptRunner::renderCompass(int x, int y, Ref<Component> component, int 
             SoftwareRaster::clearMaskedRegion(x, y, component->clickMaskStart, component->clickMaskWidth);
         }
     } else if (GlRenderer::enabled) {
-        (jcast<GlSprite>(Sprites::compass))->renderRotatedTransparent(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, jvm::d2i(Camera::yawTarget), 256, jcast<GlSprite>(component->getSprite(false)));
+        (castRef<GlSprite>(Sprites::compass))->renderRotatedTransparent(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), 256, castRef<GlSprite>(component->getSprite(false)));
     } else {
-        (jcast<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, jvm::d2i(Camera::yawTarget), component->clickMaskStart, component->clickMaskWidth);
+        (castRef<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), component->clickMaskStart, component->clickMaskWidth);
     }
     InterfaceList::rectangleRedraw[rectangle] = true;
 }
@@ -1139,11 +1139,11 @@ void Cs1ScriptRunner::renderCompass(int x, int y, Ref<Component> component, int 
 void Cs1ScriptRunner::renderScrollbar(int scrollY, int scrollMax, int x, int y, int height) {
     Sprites::scrollbars[0]->renderTransparent(x, y);
     Sprites::scrollbars[1]->renderTransparent(x, height + y - 16);
-    int thumbHeight = jvm::idiv(height * (height - 32), scrollMax);
+    int thumbHeight = divide(height * (height - 32), scrollMax);
     if (thumbHeight < 8) {
         thumbHeight = 8;
     }
-    int thumbY = jvm::idiv(scrollY * (height - thumbHeight - 32), (scrollMax - height));
+    int thumbY = divide(scrollY * (height - thumbHeight - 32), scrollMax - height);
     if (!GlRenderer::enabled) {
         SoftwareRaster::fillRect(x, y + 16, 16, height - 32, SCROLLBAR_TRACK_COLOR);
         SoftwareRaster::fillRect(x, thumbY + y + 16, 16, thumbHeight, SCROLLBAR_THUMB_COLOR);
@@ -1193,7 +1193,7 @@ void Cs1ScriptRunner::applyClientCode(Ref<Component> component) {
         }
     } else if (clientCode == 327) {
         component->modelXAngle = 150;
-        component->modelYAngle = jvm::d2i((std::sin((double)client::loop / 40.0) * 256.0)) & 0x7FF;
+        component->modelYAngle = truncToInt(std::sin((double)client::loop / 40.0) * 256.0) & 0x7FF;
         component->modelType = 5;
         component->modelId = -1;
     } else if (clientCode == 328) {
@@ -1201,7 +1201,7 @@ void Cs1ScriptRunner::applyClientCode(Ref<Component> component) {
             component->modelId = 0;
         } else {
             component->modelXAngle = 150;
-            component->modelYAngle = jvm::d2i((std::sin((double)client::loop / 40.0) * 256.0)) & 0x7FF;
+            component->modelYAngle = truncToInt(std::sin((double)client::loop / 40.0) * 256.0) & 0x7FF;
             component->modelType = 5;
             component->modelId = ((int)PlayerList::self->username.toBase37() << 11) + 2047;
             component->seqNextFrame = PlayerList::self->movementSeqNextFrame;
@@ -1238,11 +1238,11 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
         return;
     }
     if ((WorldMap::overviewSprite == nullptr) || (width != WorldMap::overviewSprite->width) || (WorldMap::overviewSprite->height != height)) {
-        Ref<SoftwareSprite> softwareSprite = jnew<SoftwareSprite>(width, height);
+        Ref<SoftwareSprite> softwareSprite = makeRef<SoftwareSprite>(width, height);
         SoftwareRaster::setSize(softwareSprite->pixels, width, height);
         WorldMap::renderMapViewport(width, 0, WorldMap::width, 0, 0, WorldMap::length, height, 0);
         if (GlRenderer::enabled) {
-            WorldMap::overviewSprite = jnew<GlSprite>(softwareSprite);
+            WorldMap::overviewSprite = makeRef<GlSprite>(softwareSprite);
         } else {
             WorldMap::overviewSprite = softwareSprite;
         }
@@ -1253,10 +1253,10 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
         }
     }
     WorldMap::overviewSprite->drawPixels(x, y);
-    int viewY = jvm::idiv(height * worldMapViewportY, WorldMap::length) + y;
-    int viewH = jvm::idiv(WorldMap::viewportHeight * height, WorldMap::length);
-    int viewX = x + jvm::idiv(width * worldMapViewportX, WorldMap::width);
-    int viewW = jvm::idiv(width * WorldMap::viewportWidth, WorldMap::width);
+    int viewY = divide(height * worldMapViewportY, WorldMap::length) + y;
+    int viewH = divide(WorldMap::viewportHeight * height, WorldMap::length);
+    int viewX = x + divide(width * worldMapViewportX, WorldMap::width);
+    int viewW = divide(width * WorldMap::viewportWidth, WorldMap::width);
     int color = 16711680;
     if (client::game == 1) {
         color = 16777215;
@@ -1279,8 +1279,8 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
     }
     for (Ref<MapElement> element = WorldMap::mapElements->head(); element != nullptr; element = WorldMap::mapElements->next()) {
         if (element->id == WorldMap::highlightedMapFunction) {
-            int dotY = y + jvm::idiv(element->mapY * height, WorldMap::length);
-            int dotX = jvm::idiv(width * element->mapX, WorldMap::width) + x;
+            int dotY = y + divide(element->mapY * height, WorldMap::length);
+            int dotX = divide(width * element->mapX, WorldMap::width) + x;
             if (GlRenderer::enabled) {
                 GlRaster::fillRectAlpha(dotX - 2, dotY + -2, 4, 4, 16776960, alpha);
             } else {
@@ -1340,7 +1340,7 @@ void Cs1ScriptRunner::updateComponentDrag() {
         }
         Ref<HookRequest> hookRequest;
         if (draggedComponent->onDragStart != nullptr && Cs1ScriptRunner::isDragging) {
-            hookRequest = jnew<HookRequest>();
+            hookRequest = makeRef<HookRequest>();
             hookRequest->source = draggedComponent;
             hookRequest->arguments = draggedComponent->onDragStart;
             hookRequest->mouseX = scrolledX;
@@ -1350,7 +1350,7 @@ void Cs1ScriptRunner::updateComponentDrag() {
         if (Mouse::pressedButton == 0) {
             if (isDragging) {
                 if (draggedComponent->onDragRelease != nullptr) {
-                    hookRequest = jnew<HookRequest>();
+                    hookRequest = makeRef<HookRequest>();
                     hookRequest->mouseY = scrolledY;
                     hookRequest->target = InterfaceList::dragTargetComponent;
                     hookRequest->mouseX = scrolledX;

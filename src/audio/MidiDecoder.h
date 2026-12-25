@@ -7,20 +7,20 @@ namespace rt4 {
 
 class Buffer;
 
-class MidiDecoder : public jvm::JObject {
+class MidiDecoder : public Object {
 public:
-    static JArray<int8_t> STATUS_LENGTHS;
-    JArray<int> times;
-    JArray<int> positions;
+    static Array<int8_t> STATUS_LENGTHS;
+    Array<int> times;
+    Array<int> positions;
     int division{};
-    JArray<int> startPositions;
+    Array<int> startPositions;
     int64_t startMillis{};
-    JArray<int> statuses;
+    Array<int> statuses;
     int tempo{};
     Ref<Buffer> buffer;  // initializer not ported
 
     MidiDecoder();
-    explicit MidiDecoder(JArray<int8_t> bytes);
+    explicit MidiDecoder(Array<int8_t> bytes);
     virtual ~MidiDecoder();
 
     int64_t getTimeMillis(int time_);
@@ -33,7 +33,7 @@ public:
     void addDeltaTime(int track);
     int getNextEvent(int track, int status);
     int getNextEventInternal(int track);
-    void init(JArray<int8_t> bytes);
+    void init(Array<int8_t> bytes);
     void saveTrackPosition(int track);
     int getNextTrack();
     void release();

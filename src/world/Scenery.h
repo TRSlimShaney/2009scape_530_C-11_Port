@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Entity;
 
-class Scenery : public jvm::JObject {
+class Scenery : public Object {
 public:
     int yMin{};
     Ref<Entity> entity;

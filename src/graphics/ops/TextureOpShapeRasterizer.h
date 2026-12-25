@@ -15,7 +15,7 @@ public:
     static int clipBottom;
     static int clipLeft;
     static int clipTop;
-    JArray<Ref<TextureOpShape>> shapes;
+    Array<Ref<TextureOpShape>> shapes;
 
     TextureOpShapeRasterizer();
     virtual ~TextureOpShapeRasterizer();
@@ -25,10 +25,10 @@ public:
     static void drawHorizontalLineClamped(int x1, int color, int x2, int y);
     static void drawLine(int color, int y2, int x1, int y1, int x2);
     static void drawEllipseBorderedClipped(int outerRadiusX, int fillColor, int borderColor, int borderWidth, int cy, int cx, int radiusY);
-    virtual JArray<int> getMonochromeOutput(int row) override;
-    void rasterizeShapes(JArray<JArray<int>> canvas);
+    virtual Array<int> getMonochromeOutput(int row) override;
+    void rasterizeShapes(Array<Array<int>> canvas);
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

@@ -13,12 +13,12 @@ public:
 
     bool isFromDisk() const override { return true; }
     int getPercentageComplete() const override { return incomplete ? 0 : 100; }
-    JArray<int8_t> getData() const override;
+    Array<int8_t> getData() const override;
 
     const Ref<Cache> cache;
     const int group;
     const bool writes;
-    JArray<int8_t> data;
+    Array<int8_t> data;
 };
 
 } // namespace rt4

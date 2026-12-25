@@ -23,8 +23,8 @@ void TextureOpMonochromeFill::decode(int opcode, Ref<Buffer> buffer) {
     }
 }
 
-JArray<int> TextureOpMonochromeFill::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpMonochromeFill::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         fillSpan(output, 0, Texture::width, fillValue);
     }

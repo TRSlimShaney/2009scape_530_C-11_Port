@@ -59,7 +59,7 @@ void Preferences::write(Ref<SignLink> signLink) {
             ThreadUtils::sleep(INT64_C(1));
         }
         if (request->status == 1) {
-            file = jcast<FileOnDisk>(request->result);
+            file = castRef<FileOnDisk>(request->result);
             Ref<Buffer> buf = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
             file->write(0, buf->data.data(), buf->offset);
         }
@@ -114,10 +114,10 @@ void Preferences::read(Ref<SignLink> signLink) {
             ThreadUtils::sleep(INT64_C(1));
         }
         if (request->status == 1) {
-            file = jcast<FileOnDisk>(request->result);
-            JArray<int8_t> data = JArray<int8_t>((int)file->length());
+            file = castRef<FileOnDisk>(request->result);
+            Array<int8_t> data = Array<int8_t>((int)file->length());
             file->readFully(0, data.data(), data.length());
-            Preferences::decode(jnew<Buffer>(data));
+            Preferences::decode(makeRef<Buffer>(data));
         }
     } catch (const jvm::Exception&) {
     }
@@ -292,7 +292,7 @@ Ref<Buffer> Preferences::encode(int64_t atLeast) {
     // Java's 34 bytes until one of the port's own settings is chosen
     const bool animation = tweening != 0 || atLeast > 44, hud = animation || hudScale != 100 || atLeast > 43, scaling = hud || !sdScaling || atLeast > 42, detail = scaling || textureDetail != 1 || atLeast > 41;
     const bool menu = detail || atLeast > 35 || frameLimit != 0 || windowWidth != 0;
-    Ref<Buffer> buf = jnew<Buffer>(animation ? 45 : hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : smaa == -1 ? 34 : 35);
+    Ref<Buffer> buf = makeRef<Buffer>(animation ? 45 : hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(brightness);
     buf->p1(allLevelsVisible ? 1 : 0);

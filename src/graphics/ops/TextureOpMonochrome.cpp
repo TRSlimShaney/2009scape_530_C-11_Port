@@ -10,13 +10,13 @@ namespace rt4 {
 TextureOpMonochrome::TextureOpMonochrome() : TextureOp(1, true) {
 }
 
-JArray<int> TextureOpMonochrome::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpMonochrome::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        JArray<JArray<int>> childOutput = getChildColorOutput(row, 0);
-        JArray<int> redChannel = childOutput[0];
-        JArray<int> blueChannel = childOutput[2];
-        JArray<int> greenChannel = childOutput[1];
+        Array<Array<int>> childOutput = getChildColorOutput(row, 0);
+        Array<int> redChannel = childOutput[0];
+        Array<int> blueChannel = childOutput[2];
+        Array<int> greenChannel = childOutput[1];
         for (int i = 0; i < Texture::width; i++) {
             output[i] = (blueChannel[i] + redChannel[i] + greenChannel[i]) / 3;
         }

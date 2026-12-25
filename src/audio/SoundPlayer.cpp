@@ -23,11 +23,11 @@
 
 namespace rt4 {
 
-JArray<int> SoundPlayer::ids = JArray<int>(50);
-JArray<int> SoundPlayer::loops = JArray<int>(50);
-JArray<int> SoundPlayer::delays = JArray<int>(50);
-JArray<Ref<SynthSound>> SoundPlayer::sounds = JArray<Ref<SynthSound>>(50);
-JArray<int> SoundPlayer::positions = JArray<int>(50);
+Array<int> SoundPlayer::ids = Array<int>(50);
+Array<int> SoundPlayer::loops = Array<int>(50);
+Array<int> SoundPlayer::delays = Array<int>(50);
+Array<Ref<SynthSound>> SoundPlayer::sounds = Array<Ref<SynthSound>>(50);
+Array<int> SoundPlayer::positions = Array<int>(50);
 int SoundPlayer::size = 0;
 
 void SoundPlayer::playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool self, int index) {
@@ -37,7 +37,7 @@ void SoundPlayer::playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool 
     int sound = seqType->soundeffect[index][0];
     int id = sound >> 8;
     if (seqType->soundeffect[index].length() > 1) {
-        int alternativeIdIndex = jvm::d2i(((double)seqType->soundeffect[index].length() * jvm::mathRandom()));
+        int alternativeIdIndex = truncToInt((double)seqType->soundeffect[index].length() * randomDouble());
         if (alternativeIdIndex > 0) {
             id = seqType->soundeffect[index][alternativeIdIndex];
         }
@@ -109,7 +109,7 @@ void SoundPlayer::loop() {
                     if (distance < 0) {
                         distance = 0;
                     }
-                    volume = jvm::idiv(Preferences::ambientSoundsVolume * (minDistance - distance), minDistance);
+                    volume = divide(Preferences::ambientSoundsVolume * (minDistance - distance), minDistance);
                 }
                 if (volume > 0) {
                     Ref<PcmSound> pcmSound = sound->toPcmSound()->resample(client::resampler);

@@ -13,10 +13,10 @@ public:
     static int mouseRecorderPrevY;
     static int mouseRecorderPrevX;
     bool running = true;
-    Ref<jvm::JObject> lock;  // initializer not ported
+    Ref<Object> lock;  // initializer not ported
     int samples = 0;
-    JArray<int> y;
-    JArray<int> x;
+    Array<int> y;
+    Array<int> x;
 
     MouseRecorder();
     virtual ~MouseRecorder();

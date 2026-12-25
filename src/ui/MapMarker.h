@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class MapMarker : public jvm::JObject {
+class MapMarker : public Object {
 public:
     int targetXFine{};
     int targetY{};

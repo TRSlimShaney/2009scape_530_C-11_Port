@@ -11,16 +11,16 @@
 namespace rt4 {
 
 SoundBank::SoundBank(Ref<Js5> synthArchive, Ref<Js5> vorbisArchive) {
-    vorbisCache = jnew<HashTable<VorbisSound>>(256);
-    cache = jnew<HashTable<PcmSound>>(256);
+    vorbisCache = makeRef<HashTable<VorbisSound>>(256);
+    cache = makeRef<HashTable<PcmSound>>(256);
     this->synthArchive = synthArchive;
     this->vorbisArchive = vorbisArchive;
 }
 
 SoundBank::~SoundBank() = default;
 
-Ref<PcmSound> SoundBank::getSynthSound(JArray<int> samplingRates, int group, int file) {
-    int key1 = file ^ ((jvm::iushr(group, 12)) | ((group << 4) & 0xFFF3));
+Ref<PcmSound> SoundBank::getSynthSound(Array<int> samplingRates, int group, int file) {
+    int key1 = file ^ (ushr(group, 12) | ((group << 4) & 0xFFF3));
     int key2 = key1 | (group << 16);
     int64_t key = (int64_t)key2;
     Ref<PcmSound> sound = cache->get(key);
@@ -42,7 +42,7 @@ Ref<PcmSound> SoundBank::getSynthSound(JArray<int> samplingRates, int group, int
     }
 }
 
-Ref<PcmSound> SoundBank::getSynthSound(int id, JArray<int> samplingRates) {
+Ref<PcmSound> SoundBank::getSynthSound(int id, Array<int> samplingRates) {
     if (synthArchive->capacity() == 1) {
         return getSynthSound(samplingRates, 0, id);
     } else if (synthArchive->getGroupCapacity(id) == 1) {
@@ -52,8 +52,8 @@ Ref<PcmSound> SoundBank::getSynthSound(int id, JArray<int> samplingRates) {
     }
 }
 
-Ref<PcmSound> SoundBank::getVorbisSound(int group, JArray<int> samplingRates, int file) {
-    int key1 = file ^ ((jvm::iushr(group, 12)) | ((group << 4) & 0xFFF3));
+Ref<PcmSound> SoundBank::getVorbisSound(int group, Array<int> samplingRates, int file) {
+    int key1 = file ^ (ushr(group, 12) | ((group << 4) & 0xFFF3));
     int key2 = key1 | (group << 16);
     int64_t key = (int64_t)key2 ^ INT64_C(4294967296);
     Ref<PcmSound> sound = cache->get(key);
@@ -81,7 +81,7 @@ Ref<PcmSound> SoundBank::getVorbisSound(int group, JArray<int> samplingRates, in
     }
 }
 
-Ref<PcmSound> SoundBank::getVorbisSound(int id, JArray<int> samplingRates) {
+Ref<PcmSound> SoundBank::getVorbisSound(int id, Array<int> samplingRates) {
     if (vorbisArchive->capacity() == 1) {
         return getVorbisSound(0, samplingRates, id);
     } else if (vorbisArchive->getGroupCapacity(id) == 1) {

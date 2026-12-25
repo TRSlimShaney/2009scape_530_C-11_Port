@@ -25,22 +25,22 @@ namespace jext {
 
 // ---- java.lang ---------------------------------------------------------------------------------
 
-class java_lang_Runnable : public virtual jvm::JObject {
+class java_lang_Runnable : public virtual rt4::Object {
 public:
     virtual void run() = 0;
 };
 
 // plugin.api.API.miniMenuCustomActions: no plugins are loaded (Phase 9), so its ten entries stay null.
-inline jvm::JArray<jvm::Ref<java_lang_Runnable> >& pluginMiniMenuCustomActions() {
-    static jvm::JArray<jvm::Ref<java_lang_Runnable> > actions(10);
+inline rt4::Array<rt4::Ref<java_lang_Runnable> >& pluginMiniMenuCustomActions() {
+    static rt4::Array<rt4::Ref<java_lang_Runnable> > actions(10);
     return actions;
 }
 
 // java.lang.Thread for the threads the client starts (game loop, signlink, JS5 cache, audio, ...).
 // A started thread keeps itself (and its Runnable) alive until run() returns.
-class java_lang_Thread : public virtual jvm::JObject {
+class java_lang_Thread : public virtual rt4::Object {
 public:
-    explicit java_lang_Thread(jvm::Ref<java_lang_Runnable> target) : target_(target), daemon_(false), started_(false), alive_(false) {}
+    explicit java_lang_Thread(rt4::Ref<java_lang_Runnable> target) : target_(target), daemon_(false), started_(false), alive_(false) {}
     virtual ~java_lang_Thread();
     void start();
     void setDaemon(bool on) { daemon_ = on; }
@@ -54,7 +54,7 @@ public:
 
 private:
     struct Impl;
-    jvm::Ref<java_lang_Runnable> target_;
+    rt4::Ref<java_lang_Runnable> target_;
     bool daemon_;
     bool started_;
     std::atomic<bool> alive_;
@@ -63,32 +63,32 @@ private:
 
 // ---- java.awt basics ---------------------------------------------------------------------------
 
-class java_awt_Dimension : public virtual jvm::JObject {
+class java_awt_Dimension : public virtual rt4::Object {
 public:
     java_awt_Dimension(int w, int h) : width(w), height(h) {}
     int width, height;
 };
 
-class java_awt_Insets : public virtual jvm::JObject {
+class java_awt_Insets : public virtual rt4::Object {
 public:
     java_awt_Insets(int t, int l, int b, int r) : top(t), left(l), bottom(b), right(r) {}
     int top, left, bottom, right;
 };
 
-class java_awt_Point : public virtual jvm::JObject {
+class java_awt_Point : public virtual rt4::Object {
 public:
     java_awt_Point() : x(0), y(0) {}
     java_awt_Point(int px, int py) : x(px), y(py) {}
     int x, y;
 };
 
-class java_awt_Rectangle : public virtual jvm::JObject {
+class java_awt_Rectangle : public virtual rt4::Object {
 public:
     java_awt_Rectangle(int px, int py, int w, int h) : x(px), y(py), width(w), height(h) {}
     int x, y, width, height;
 };
 
-class java_awt_Color : public virtual jvm::JObject {
+class java_awt_Color : public virtual rt4::Object {
 public:
     java_awt_Color(int r, int g, int b) : rgb(((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) {}
     explicit java_awt_Color(int rgb24) : rgb(rgb24 & 0xFFFFFF) {}
@@ -96,14 +96,14 @@ public:
     int getRed() const { return (rgb >> 16) & 255; }
     int getGreen() const { return (rgb >> 8) & 255; }
     int getBlue() const { return rgb & 255; }
-    static jvm::Ref<java_awt_Color> black();
-    static jvm::Ref<java_awt_Color> white();
+    static rt4::Ref<java_awt_Color> black();
+    static rt4::Ref<java_awt_Color> white();
     int rgb;
 };
 
 // java.awt.Font: rendered with a TrueType face standing in for Java's logical fonts (Helvetica ->
 // Arial / Liberation Sans, as Java's font configuration maps it).
-class java_awt_Font : public virtual jvm::JObject {
+class java_awt_Font : public virtual rt4::Object {
 public:
     static constexpr int PLAIN = 0, BOLD = 1, ITALIC = 2;
     java_awt_Font(const jvm::String& name, int style, int size) : name(name), style(style), size(size) {}
@@ -114,10 +114,10 @@ public:
     int style, size;
 };
 
-class java_awt_FontMetrics : public virtual jvm::JObject {
+class java_awt_FontMetrics : public virtual rt4::Object {
 public:
-    explicit java_awt_FontMetrics(jvm::Ref<java_awt_Font> font) : font_(font) {}
-    jvm::Ref<java_awt_Font> getFont() const { return font_; }
+    explicit java_awt_FontMetrics(rt4::Ref<java_awt_Font> font) : font_(font) {}
+    rt4::Ref<java_awt_Font> getFont() const { return font_; }
     int stringWidth(const jvm::String& s) const;
     int charWidth(int c) const;
     int getAscent() const;
@@ -127,14 +127,14 @@ public:
     int getMaxAscent() const { return getAscent(); }
     int getMaxDescent() const { return getDescent(); }
 private:
-    jvm::Ref<java_awt_Font> font_;
+    rt4::Ref<java_awt_Font> font_;
 };
 
 class java_awt_Component;
 
 // A Graphics drawing into a component's window. The port's frame buffers draw through
 // drawPixels (the replacement for drawImage of their BufferedImage); fillRect paints the letterbox.
-class java_awt_Graphics : public virtual jvm::JObject {
+class java_awt_Graphics : public virtual rt4::Object {
 public:
     explicit java_awt_Graphics(java_awt_Component* target) : target_(target), clipX(0), clipY(0), clipW(-1), clipH(-1) {}
     // Draws width*height ARGB pixels (row stride `width`) at (x, y) in the target's coordinates,
@@ -142,16 +142,16 @@ public:
     void drawPixels(const int* pixels, int width, int height, int x, int y);
     void fillRect(int x, int y, int width, int height);
     void drawRect(int x, int y, int width, int height);   // outline of (width + 1) x (height + 1), as AWT
-    void setColor(const jvm::Ref<java_awt_Color>& c) { if (c) color_ = c->rgb; }
-    void setFont(const jvm::Ref<java_awt_Font>& f) { font_ = f; }
-    jvm::Ref<java_awt_Font> getFont() const { return font_; }
+    void setColor(const rt4::Ref<java_awt_Color>& c) { if (c) color_ = c->rgb; }
+    void setFont(const rt4::Ref<java_awt_Font>& f) { font_ = f; }
+    rt4::Ref<java_awt_Font> getFont() const { return font_; }
     void drawString(const jvm::String& s, int x, int y);    // y is the baseline; aliased, as AWT's default
     void clipRect(int x, int y, int width, int height);
     void setClip(int x, int y, int width, int height) { clipX = x; clipY = y; clipW = width; clipH = height; }
     void clearClip() { clipW = clipH = -1; }
-    jvm::Ref<java_awt_Rectangle> getClipBounds() const {
+    rt4::Ref<java_awt_Rectangle> getClipBounds() const {
         if (clipW < 0) return nullptr;
-        return jvm::jnew<java_awt_Rectangle>(clipX, clipY, clipW, clipH);
+        return rt4::makeRef<java_awt_Rectangle>(clipX, clipY, clipW, clipH);
     }
     void dispose() {}
 
@@ -160,10 +160,10 @@ private:
     java_awt_Component* target_;
     int clipX, clipY, clipW, clipH;
     int color_ = 0;
-    jvm::Ref<java_awt_Font> font_;
+    rt4::Ref<java_awt_Font> font_;
 };
 
-class java_awt_AWTEvent : public virtual jvm::JObject {
+class java_awt_AWTEvent : public virtual rt4::Object {
 public:
     explicit java_awt_AWTEvent(int id) : id_(id), consumed_(false) {}
     int getID() const { return id_; }
@@ -238,7 +238,7 @@ public:
     int getY() const { return y_; }
     int getButton() const { return button_; }
     bool isPopupTrigger() const { return popupTrigger_; }
-    jvm::Ref<java_awt_Point> getPoint() const { return jvm::jnew<java_awt_Point>(x_, y_); }
+    rt4::Ref<java_awt_Point> getPoint() const { return rt4::makeRef<java_awt_Point>(x_, y_); }
 private:
     int x_, y_, button_;
     bool popupTrigger_;
@@ -254,58 +254,58 @@ private:
 };
 
 // javax.swing.SwingUtilities.isMiddleMouseButton
-inline bool isMiddleMouseButton(const jvm::Ref<java_awt_event_MouseEvent>& e) {
+inline bool isMiddleMouseButton(const rt4::Ref<java_awt_event_MouseEvent>& e) {
     return e->getButton() == java_awt_event_MouseEvent::BUTTON2 || (e->getModifiersEx() & java_awt_event_InputEvent::BUTTON2_DOWN_MASK) != 0;
 }
 
-class java_awt_event_KeyListener : public virtual jvm::JObject {
+class java_awt_event_KeyListener : public virtual rt4::Object {
 public:
-    virtual void keyTyped(jvm::Ref<java_awt_event_KeyEvent> event) = 0;
-    virtual void keyPressed(jvm::Ref<java_awt_event_KeyEvent> event) = 0;
-    virtual void keyReleased(jvm::Ref<java_awt_event_KeyEvent> event) = 0;
+    virtual void keyTyped(rt4::Ref<java_awt_event_KeyEvent> event) = 0;
+    virtual void keyPressed(rt4::Ref<java_awt_event_KeyEvent> event) = 0;
+    virtual void keyReleased(rt4::Ref<java_awt_event_KeyEvent> event) = 0;
 };
 
-class java_awt_event_MouseListener : public virtual jvm::JObject {
+class java_awt_event_MouseListener : public virtual rt4::Object {
 public:
-    virtual void mouseClicked(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
-    virtual void mousePressed(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
-    virtual void mouseReleased(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
-    virtual void mouseEntered(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
-    virtual void mouseExited(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mouseClicked(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mousePressed(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mouseReleased(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mouseEntered(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mouseExited(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
 };
 
-class java_awt_event_MouseMotionListener : public virtual jvm::JObject {
+class java_awt_event_MouseMotionListener : public virtual rt4::Object {
 public:
-    virtual void mouseDragged(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
-    virtual void mouseMoved(jvm::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mouseDragged(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
+    virtual void mouseMoved(rt4::Ref<java_awt_event_MouseEvent> event) = 0;
 };
 
-class java_awt_event_MouseWheelListener : public virtual jvm::JObject {
+class java_awt_event_MouseWheelListener : public virtual rt4::Object {
 public:
-    virtual void mouseWheelMoved(jvm::Ref<java_awt_event_MouseWheelEvent> event) = 0;
+    virtual void mouseWheelMoved(rt4::Ref<java_awt_event_MouseWheelEvent> event) = 0;
 };
 
-class java_awt_event_FocusListener : public virtual jvm::JObject {
+class java_awt_event_FocusListener : public virtual rt4::Object {
 public:
-    virtual void focusGained(jvm::Ref<java_awt_event_FocusEvent> event) = 0;
-    virtual void focusLost(jvm::Ref<java_awt_event_FocusEvent> event) = 0;
+    virtual void focusGained(rt4::Ref<java_awt_event_FocusEvent> event) = 0;
+    virtual void focusLost(rt4::Ref<java_awt_event_FocusEvent> event) = 0;
 };
 
-class java_awt_event_WindowListener : public virtual jvm::JObject {
+class java_awt_event_WindowListener : public virtual rt4::Object {
 public:
-    virtual void windowOpened(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
-    virtual void windowClosing(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
-    virtual void windowClosed(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
-    virtual void windowIconified(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
-    virtual void windowDeiconified(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
-    virtual void windowActivated(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
-    virtual void windowDeactivated(jvm::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowOpened(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowClosing(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowClosed(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowIconified(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowDeiconified(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowActivated(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
+    virtual void windowDeactivated(rt4::Ref<java_awt_event_WindowEvent> event) = 0;
 };
 
 class java_awt_Container;
 class java_awt_Window;
 
-class java_awt_Component : public virtual jvm::JObject {
+class java_awt_Component : public virtual rt4::Object {
 public:
     java_awt_Component() : x_(0), y_(0), width_(0), height_(0), visible_(true), parent_(nullptr) {}
     virtual ~java_awt_Component() {}
@@ -316,14 +316,14 @@ public:
     bool isVisible() const { return visible_; }
     bool isShowing() const { return visible_; }
     bool isDisplayable() const { return true; }
-    jvm::Ref<java_awt_Dimension> getSize() const { std::lock_guard<std::recursive_mutex> l(lock_); return jvm::jnew<java_awt_Dimension>(width_, height_); }
+    rt4::Ref<java_awt_Dimension> getSize() const { std::lock_guard<std::recursive_mutex> l(lock_); return rt4::makeRef<java_awt_Dimension>(width_, height_); }
     int getWidth() const { return width_; }
     int getHeight() const { return height_; }
     int getX() const { return x_; }
     int getY() const { return y_; }
-    jvm::Ref<java_awt_Container> getParent() const;
-    virtual jvm::Ref<java_awt_Graphics> getGraphics() { return jvm::jnew<java_awt_Graphics>(this); }
-    jvm::Ref<java_awt_FontMetrics> getFontMetrics(const jvm::Ref<java_awt_Font>& f) const { return jvm::jnew<java_awt_FontMetrics>(f); }
+    rt4::Ref<java_awt_Container> getParent() const;
+    virtual rt4::Ref<java_awt_Graphics> getGraphics() { return rt4::makeRef<java_awt_Graphics>(this); }
+    rt4::Ref<java_awt_FontMetrics> getFontMetrics(const rt4::Ref<java_awt_Font>& f) const { return rt4::makeRef<java_awt_FontMetrics>(f); }
     void requestFocus() {}
     // Asynchronous update(getGraphics()) on the platform thread, as AWT's repaint() does.
     void repaint();
@@ -333,43 +333,43 @@ public:
     // Component.setCursor(Toolkit.createCustomCursor(image, hotSpot, null)) for a TYPE_INT_ARGB
     // image of width x height, or setCursor(null) for the default cursor. SDL has one cursor for
     // all its windows, and the client has one window, so it is set for the whole application.
-    void setCursor(const jvm::JArray<int>& argb, int width, int height, int hotX, int hotY);
+    void setCursor(const rt4::Array<int>& argb, int width, int height, int hotX, int hotY);
     void setCursor(std::nullptr_t);
 
     // paint/update are called on the platform thread when the window needs repainting.
-    virtual void paint(jvm::Ref<java_awt_Graphics> graphics) {}
-    virtual void update(jvm::Ref<java_awt_Graphics> graphics) { paint(graphics); }
+    virtual void paint(rt4::Ref<java_awt_Graphics> graphics) {}
+    virtual void update(rt4::Ref<java_awt_Graphics> graphics) { paint(graphics); }
 
-    void addKeyListener(jvm::Ref<java_awt_event_KeyListener> l) { addL(keyListeners_, l); }
-    void removeKeyListener(jvm::Ref<java_awt_event_KeyListener> l) { removeL(keyListeners_, l); }
-    void addMouseListener(jvm::Ref<java_awt_event_MouseListener> l) { addL(mouseListeners_, l); }
-    void removeMouseListener(jvm::Ref<java_awt_event_MouseListener> l) { removeL(mouseListeners_, l); }
-    void addMouseMotionListener(jvm::Ref<java_awt_event_MouseMotionListener> l) { addL(motionListeners_, l); }
-    void removeMouseMotionListener(jvm::Ref<java_awt_event_MouseMotionListener> l) { removeL(motionListeners_, l); }
-    void addMouseWheelListener(jvm::Ref<java_awt_event_MouseWheelListener> l) { addL(wheelListeners_, l); }
-    void removeMouseWheelListener(jvm::Ref<java_awt_event_MouseWheelListener> l) { removeL(wheelListeners_, l); }
-    void addFocusListener(jvm::Ref<java_awt_event_FocusListener> l) { addL(focusListeners_, l); }
-    void removeFocusListener(jvm::Ref<java_awt_event_FocusListener> l) { removeL(focusListeners_, l); }
+    void addKeyListener(rt4::Ref<java_awt_event_KeyListener> l) { addL(keyListeners_, l); }
+    void removeKeyListener(rt4::Ref<java_awt_event_KeyListener> l) { removeL(keyListeners_, l); }
+    void addMouseListener(rt4::Ref<java_awt_event_MouseListener> l) { addL(mouseListeners_, l); }
+    void removeMouseListener(rt4::Ref<java_awt_event_MouseListener> l) { removeL(mouseListeners_, l); }
+    void addMouseMotionListener(rt4::Ref<java_awt_event_MouseMotionListener> l) { addL(motionListeners_, l); }
+    void removeMouseMotionListener(rt4::Ref<java_awt_event_MouseMotionListener> l) { removeL(motionListeners_, l); }
+    void addMouseWheelListener(rt4::Ref<java_awt_event_MouseWheelListener> l) { addL(wheelListeners_, l); }
+    void removeMouseWheelListener(rt4::Ref<java_awt_event_MouseWheelListener> l) { removeL(wheelListeners_, l); }
+    void addFocusListener(rt4::Ref<java_awt_event_FocusListener> l) { addL(focusListeners_, l); }
+    void removeFocusListener(rt4::Ref<java_awt_event_FocusListener> l) { removeL(focusListeners_, l); }
 
     // The window this component is in (itself for a Window), or null.
     virtual java_awt_Window* windowOf();
 
     // Platform side: deliver an event to the listeners (platform thread).
-    void dispatchKey(const jvm::Ref<java_awt_event_KeyEvent>& e);
-    void dispatchMouse(const jvm::Ref<java_awt_event_MouseEvent>& e);
-    void dispatchFocus(const jvm::Ref<java_awt_event_FocusEvent>& e);
+    void dispatchKey(const rt4::Ref<java_awt_event_KeyEvent>& e);
+    void dispatchMouse(const rt4::Ref<java_awt_event_MouseEvent>& e);
+    void dispatchFocus(const rt4::Ref<java_awt_event_FocusEvent>& e);
 
 protected:
-    template <typename T> void addL(std::vector<jvm::Ref<T> >& v, const jvm::Ref<T>& l) {
+    template <typename T> void addL(std::vector<rt4::Ref<T> >& v, const rt4::Ref<T>& l) {
         if (!l) return;
         std::lock_guard<std::recursive_mutex> g(lock_);
         v.push_back(l);
     }
-    template <typename T> void removeL(std::vector<jvm::Ref<T> >& v, const jvm::Ref<T>& l) {
+    template <typename T> void removeL(std::vector<rt4::Ref<T> >& v, const rt4::Ref<T>& l) {
         std::lock_guard<std::recursive_mutex> g(lock_);
         for (size_t i = 0; i < v.size(); ++i) if (v[i] == l) { v.erase(v.begin() + i); return; }
     }
-    template <typename T> std::vector<jvm::Ref<T> > snapshot(const std::vector<jvm::Ref<T> >& v) const {
+    template <typename T> std::vector<rt4::Ref<T> > snapshot(const std::vector<rt4::Ref<T> >& v) const {
         std::lock_guard<std::recursive_mutex> g(lock_);
         return v;
     }
@@ -380,12 +380,12 @@ protected:
     java_awt_Container* parent_;
     // Keeps the parent alive while this is in it, as Java's reference does: GameShell.addCanvas
     // removes the canvas from a full-screen frame the client has already let go of.
-    jvm::Ref<jvm::JObject> parentRef_;
-    std::vector<jvm::Ref<java_awt_event_KeyListener> > keyListeners_;
-    std::vector<jvm::Ref<java_awt_event_MouseListener> > mouseListeners_;
-    std::vector<jvm::Ref<java_awt_event_MouseMotionListener> > motionListeners_;
-    std::vector<jvm::Ref<java_awt_event_MouseWheelListener> > wheelListeners_;
-    std::vector<jvm::Ref<java_awt_event_FocusListener> > focusListeners_;
+    rt4::Ref<rt4::Object> parentRef_;
+    std::vector<rt4::Ref<java_awt_event_KeyListener> > keyListeners_;
+    std::vector<rt4::Ref<java_awt_event_MouseListener> > mouseListeners_;
+    std::vector<rt4::Ref<java_awt_event_MouseMotionListener> > motionListeners_;
+    std::vector<rt4::Ref<java_awt_event_MouseWheelListener> > wheelListeners_;
+    std::vector<rt4::Ref<java_awt_event_FocusListener> > focusListeners_;
 
     friend class java_awt_Container;
 };
@@ -396,13 +396,13 @@ class java_awt_Canvas : public java_awt_Component {
 class java_awt_Container : public java_awt_Component {
 public:
     void setLayout(std::nullptr_t) {}
-    void add(jvm::Ref<java_awt_Component> c);
-    void remove(jvm::Ref<java_awt_Component> c);
-    jvm::Ref<java_awt_Insets> getInsets() const { return jvm::jnew<java_awt_Insets>(0, 0, 0, 0); }
+    void add(rt4::Ref<java_awt_Component> c);
+    void remove(rt4::Ref<java_awt_Component> c);
+    rt4::Ref<java_awt_Insets> getInsets() const { return rt4::makeRef<java_awt_Insets>(0, 0, 0, 0); }
     // The children, front to back (platform thread: hit testing and painting).
-    std::vector<jvm::Ref<java_awt_Component> > children() const { return snapshot(children_); }
+    std::vector<rt4::Ref<java_awt_Component> > children() const { return snapshot(children_); }
 protected:
-    std::vector<jvm::Ref<java_awt_Component> > children_;
+    std::vector<rt4::Ref<java_awt_Component> > children_;
 };
 
 class java_awt_Window : public java_awt_Container {
@@ -413,19 +413,19 @@ public:
     void setVisible(bool visible) override;
     void toFront();
     void setLocationRelativeTo(std::nullptr_t);
-    void addWindowListener(jvm::Ref<java_awt_event_WindowListener> l) { addL(windowListeners_, l); }
-    void removeWindowListener(jvm::Ref<java_awt_event_WindowListener> l) { removeL(windowListeners_, l); }
+    void addWindowListener(rt4::Ref<java_awt_event_WindowListener> l) { addL(windowListeners_, l); }
+    void removeWindowListener(rt4::Ref<java_awt_event_WindowListener> l) { removeL(windowListeners_, l); }
     void dispose();
     java_awt_Window* windowOf() override { return this; }
 
     // Platform side
     platform::WindowState* state() const { return state_; }
-    void dispatchWindow(const jvm::Ref<java_awt_event_WindowEvent>& e);
+    void dispatchWindow(const rt4::Ref<java_awt_event_WindowEvent>& e);
     void resized(int width, int height) { std::lock_guard<std::recursive_mutex> l(lock_); width_ = width; height_ = height; }
 
 protected:
     platform::WindowState* state_;
-    std::vector<jvm::Ref<java_awt_event_WindowListener> > windowListeners_;
+    std::vector<rt4::Ref<java_awt_event_WindowListener> > windowListeners_;
 };
 
 class java_awt_Frame : public java_awt_Window {

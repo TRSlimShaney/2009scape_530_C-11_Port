@@ -20,56 +20,56 @@ void TextureOpTile::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpTile::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpTile::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        int tileWidth = jvm::idiv(Texture::width, horizontalTiles);
-        int tileHeight = jvm::idiv(Texture::height, verticalTiles);
-        JArray<int> input;
+        int tileWidth = divide(Texture::width, horizontalTiles);
+        int tileHeight = divide(Texture::height, verticalTiles);
+        Array<int> input;
         int i = 0;
         if (tileHeight <= 0) {
             input = getChildMonochromeOutput(0, 0);
         } else {
-            i = jvm::irem(row, tileHeight);
-            input = getChildMonochromeOutput(0, jvm::idiv(Texture::height * i, tileHeight));
+            i = modulo(row, tileHeight);
+            input = getChildMonochromeOutput(0, divide(Texture::height * i, tileHeight));
         }
         for (i = 0; i < Texture::width; i++) {
             if (tileWidth <= 0) {
                 output[i] = input[0];
             } else {
-                int tileCol = jvm::irem(i, tileWidth);
-                output[i] = input[jvm::idiv(Texture::width * tileCol, tileWidth)];
+                int tileCol = modulo(i, tileWidth);
+                output[i] = input[divide(Texture::width * tileCol, tileWidth)];
             }
         }
     }
     return output;
 }
 
-JArray<JArray<int>> TextureOpTile::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpTile::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        int tileWidth = jvm::idiv(Texture::width, horizontalTiles);
-        int tileHeight = jvm::idiv(Texture::height, verticalTiles);
-        JArray<JArray<int>> input;
+        int tileWidth = divide(Texture::width, horizontalTiles);
+        int tileHeight = divide(Texture::height, verticalTiles);
+        Array<Array<int>> input;
         if (tileHeight > 0) {
-            int tileRow = jvm::irem(row, tileHeight);
-            input = getChildColorOutput(jvm::idiv(tileRow * Texture::height, tileHeight), 0);
+            int tileRow = modulo(row, tileHeight);
+            input = getChildColorOutput(divide(tileRow * Texture::height, tileHeight), 0);
         } else {
             input = getChildColorOutput(0, 0);
         }
-        JArray<int> srcR = input[0];
-        JArray<int> srcB = input[2];
-        JArray<int> destR = output[0];
-        JArray<int> srcG = input[1];
-        JArray<int> destG = output[1];
-        JArray<int> destB = output[2];
+        Array<int> srcR = input[0];
+        Array<int> srcB = input[2];
+        Array<int> destR = output[0];
+        Array<int> srcG = input[1];
+        Array<int> destG = output[1];
+        Array<int> destB = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int srcIdx = 0;
             if (tileWidth <= 0) {
                 srcIdx = 0;
             } else {
-                int tileCol = jvm::irem(i, tileWidth);
-                srcIdx = jvm::idiv(tileCol * Texture::width, tileWidth);
+                int tileCol = modulo(i, tileWidth);
+                srcIdx = divide(tileCol * Texture::width, tileWidth);
             }
             destR[i] = srcR[srcIdx];
             destG[i] = srcG[srcIdx];

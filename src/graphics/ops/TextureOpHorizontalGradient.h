@@ -10,7 +10,7 @@ class TextureOpHorizontalGradient : public TextureOp {
 public:
     TextureOpHorizontalGradient();
 
-    virtual JArray<int> getMonochromeOutput(int y) override;
+    virtual Array<int> getMonochromeOutput(int y) override;
 };
 
 } // namespace rt4

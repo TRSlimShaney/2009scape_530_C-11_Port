@@ -13,7 +13,7 @@ class BufferedSocket;
 class Js5NetRequest;
 
 // Asks the file server for groups, over one connection that it is handed and gives up when it fails.
-class Js5NetQueue : public jvm::JObject {
+class Js5NetQueue : public Object {
 public:
     static const int BAD_DATA = -1;       // what response says after rekey()
     static const int NO_CONNECTION = -2;  // and after a failure of the connection

@@ -19,20 +19,20 @@ namespace jext {
 class java_awt_Canvas;
 class com_jogamp_opengl_GLContext;
 
-class com_jogamp_opengl_GLDrawable : public virtual jvm::JObject {
+class com_jogamp_opengl_GLDrawable : public virtual rt4::Object {
 public:
     // Stands in for GLProfile/GLCapabilities/AWTGraphicsConfiguration/NewtFactoryAWT/
     // GLDrawableFactory.createGLDrawable: a drawable for the window that contains canvas.
     // numSamples is GLCapabilities.setNumSamples (0: no multisampling; a window made for another
     // count is recreated). -1 keeps the window's current format. Throws when the canvas is not in
     // a window.
-    static jvm::Ref<com_jogamp_opengl_GLDrawable> create(const jvm::Ref<java_awt_Canvas>& canvas, int numSamples);
+    static rt4::Ref<com_jogamp_opengl_GLDrawable> create(const rt4::Ref<java_awt_Canvas>& canvas, int numSamples);
     virtual ~com_jogamp_opengl_GLDrawable();
 
     void setRealized(bool realized);
     bool isRealized() const { return realized_; }
     // createContext(null): no shared context.
-    jvm::Ref<com_jogamp_opengl_GLContext> createContext(std::nullptr_t);
+    rt4::Ref<com_jogamp_opengl_GLContext> createContext(std::nullptr_t);
     void swapBuffers();
 
     // Platform side
@@ -42,19 +42,19 @@ public:
     com_jogamp_opengl_GLDrawable() : ws_(nullptr), samples_(0), realized_(false) {}
 
 private:
-    jvm::Ref<java_awt_Canvas> canvas_;
+    rt4::Ref<java_awt_Canvas> canvas_;
     platform::WindowState* ws_;
     int samples_;
     bool realized_;
 };
 
-class com_jogamp_opengl_GLContext : public virtual jvm::JObject {
+class com_jogamp_opengl_GLContext : public virtual rt4::Object {
 public:
     static constexpr int CONTEXT_NOT_CURRENT = 0;
     static constexpr int CONTEXT_CURRENT = 1;
     static constexpr int CONTEXT_CURRENT_NEW = 2;
 
-    explicit com_jogamp_opengl_GLContext(const jvm::Ref<com_jogamp_opengl_GLDrawable>& drawable);
+    explicit com_jogamp_opengl_GLContext(const rt4::Ref<com_jogamp_opengl_GLDrawable>& drawable);
     virtual ~com_jogamp_opengl_GLContext();
 
     // Creates the native context the first time; returns CONTEXT_CURRENT_NEW then,
@@ -62,18 +62,18 @@ public:
     int makeCurrent();
     void release();
     void destroy();
-    jvm::Ref<com_jogamp_opengl_GL2> getGL() const { return gl_; }
+    rt4::Ref<com_jogamp_opengl_GL2> getGL() const { return gl_; }
 
     // The context current on the calling thread, or null.
     static com_jogamp_opengl_GLContext* getCurrent();
     // GLContext.getCurrentGL() (the GL2 of the current context; null if there is none). JOGL's
     // getCurrentGL().getGL2() is this.
-    static jvm::Ref<com_jogamp_opengl_GL2> getCurrentGL();
+    static rt4::Ref<com_jogamp_opengl_GL2> getCurrentGL();
 
 private:
-    jvm::Ref<com_jogamp_opengl_GLDrawable> drawable_;
+    rt4::Ref<com_jogamp_opengl_GLDrawable> drawable_;
     void* native_;  // SDL_GLContext
-    jvm::Ref<com_jogamp_opengl_GL2> gl_;
+    rt4::Ref<com_jogamp_opengl_GL2> gl_;
 };
 
 } // namespace jext

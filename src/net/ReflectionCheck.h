@@ -17,12 +17,12 @@ class ReflectionCheck : public Node {
 public:
     static Ref<LinkedList<ReflectionCheck>> queue;
     int size{};
-    JArray<Ref<PrivilegedRequest>> methodRequests;
-    JArray<int> fieldValues;
-    JArray<int> errors;
-    JArray<int> types;
-    JArray<JArray<JArray<int8_t>>> methodArguments;
-    JArray<Ref<PrivilegedRequest>> fieldRequests;
+    Array<Ref<PrivilegedRequest>> methodRequests;
+    Array<int> fieldValues;
+    Array<int> errors;
+    Array<int> types;
+    Array<Array<Array<int8_t>>> methodArguments;
+    Array<Ref<PrivilegedRequest>> fieldRequests;
     int id{};
 
     ReflectionCheck();

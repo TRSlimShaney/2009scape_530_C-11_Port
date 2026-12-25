@@ -142,7 +142,7 @@ enum { COLOUR, EDGES, WEIGHTS, AREA, SEARCH, TEXTURES };
 // The current context's objects. A new context (the canvas replaced, SD to HD) starts over: the old
 // one's objects went with it. Holding its GL2 keeps the comparison by address safe.
 struct Objects {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl;
+    rt4::Ref<jext::com_jogamp_opengl_GL2> gl;
     bool usable;
     Smaa::Preset built;  // the preset the programs are for (OFF: none)
     GLuint program[3];
@@ -221,7 +221,7 @@ void image(int texture, GLint internal, int width, int height, GLenum format, co
 }
 
 // Meets a new context. False, for good in this context, when it can't have the passes.
-bool prepare(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
+bool prepare(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     if (s.gl != gl) {
         s = Objects();
         s.gl = gl;
@@ -290,11 +290,11 @@ bool Smaa::parse(const std::string& name, Preset& preset) {
     return false;
 }
 
-bool Smaa::supported(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) { return prepare(gl); }
+bool Smaa::supported(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl) { return prepare(gl); }
 
 const char* Smaa::name(Preset preset) { return kNames[preset]; }
 
-void Smaa::apply(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int x, int y, int width, int height) {
+void Smaa::apply(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int x, int y, int width, int height) {
     if (preset_ == OFF || width <= 0 || height <= 0 || !prepare(gl)) return;
     if (gl->origin) {
         int32_t ox = 0, oy = 0;

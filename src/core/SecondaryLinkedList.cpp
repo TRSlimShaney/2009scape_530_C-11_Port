@@ -6,7 +6,7 @@
 namespace rt4 {
 
 SecondaryNodeList::SecondaryNodeList() {
-    sentinel = jnew<SecondaryNode>();
+    sentinel = makeRef<SecondaryNode>();
     sentinel->secondaryNext = sentinel;
     sentinel->secondaryPrev = sentinel.get();
 }

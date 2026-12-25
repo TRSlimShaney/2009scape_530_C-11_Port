@@ -15,9 +15,9 @@ class PrivilegedRequest;
 
 class Player : public PathingEntity {
 public:
-    static JArray<Text> options;
-    static JArray<int> cursors;
-    static JArray<bool> secondaryOptions;
+    static Array<Text> options;
+    static Array<int> cursors;
+    static Array<bool> secondaryOptions;
     static Text password;
     static Text usernameInput;
     static int inTutorialIsland;
@@ -29,7 +29,7 @@ public:
     static int64_t name37;
     static Ref<PrivilegedRequest> lastLogAddress;
     static int glPaddingCount;
-    static JArray<JArray<int8_t>> glPaddingBuffers;
+    static Array<Array<int8_t>> glPaddingBuffers;
     Ref<PlayerAppearance> appearance;
     Text username;
     int prayerHeadIcon = -1;
@@ -52,7 +52,7 @@ public:
 
     using PathingEntity::teleport;
     static void animate(int delay, int seqId, Ref<Player> player);
-    static void applySlotAnimations(JArray<int> delays, JArray<int> seqIds, Ref<Player> player, JArray<int> masks);
+    static void applySlotAnimations(Array<int> delays, Array<int> seqIds, Ref<Player> player, Array<int> masks);
     static int getSound(Ref<Player> player);
     static void setTutorialIsland();
     static void updateAreaSound(Ref<Player> player);

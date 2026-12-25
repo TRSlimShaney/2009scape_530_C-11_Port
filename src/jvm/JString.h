@@ -6,8 +6,7 @@
 #define RT4_JVM_JSTRING_H
 
 #include <string>
-#include "jmath.h"
-#include "jtypes.h"
+#include "core/Object.h"
 
 namespace jvm {
 
@@ -17,19 +16,7 @@ namespace jvm {
 // representation can change in one place.
 typedef std::string String;
 
-// String.hashCode(): s[0]*31^(n-1) + ... + s[n-1], wrapping.
-inline int stringHashCode(const std::u16string& s) {
-    int h = 0;
-    for (size_t i = 0; i < s.size(); ++i) h = iadd(imul(31, h), (int)(uint16_t)s[i]);
-    return h;
-}
 
-// Same for a Latin-1 / ASCII std::string (each byte is one char, read unsigned).
-inline int stringHashCodeLatin1(const std::string& s) {
-    int h = 0;
-    for (size_t i = 0; i < s.size(); ++i) h = iadd(imul(31, h), (int)(uint8_t)s[i]);
-    return h;
-}
 
 // Integer.toString / Long.toString / String.valueOf(int|long) in base 10.
 std::string toString(int v);
@@ -50,6 +37,14 @@ inline String str(bool v) { return v ? "true" : "false"; }
 String str(uint16_t c);
 String str(float v);
 String str(double v);
+
+// A string held as an Object: the result of a reverse DNS lookup.
+class JStringBox : public rt4::Object {
+public:
+    explicit JStringBox(const String& v) : value(v) {}
+    const String value;
+};
+inline rt4::Ref<JStringBox> boxString(const String& v) { return rt4::makeRef<JStringBox>(v); }
 
 // String.getBytes(ISO_8859_1): each char as one byte, '?' for chars above U+00FF.
 std::string toLatin1(const String& s);

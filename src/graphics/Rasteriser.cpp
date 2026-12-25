@@ -19,8 +19,8 @@ int Rasteriser::screenUpperY;
 int Rasteriser::height;
 int Rasteriser::centerX;
 int Rasteriser::width;
-JArray<int> Rasteriser::palette = JArray<int>(65536);
-JArray<int> Rasteriser::offsets = JArray<int>(1024);
+Array<int> Rasteriser::palette = Array<int>(65536);
+Array<int> Rasteriser::offsets = Array<int>(1024);
 bool Rasteriser::textureHasTransparency = false;
 bool Rasteriser::opaque = false;
 bool Rasteriser::jagged = true;
@@ -34,7 +34,7 @@ void Rasteriser::prepare() {
 }
 
 void Rasteriser::fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
-    JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    Array<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
     if (texels == nullptr) {
         int averageColor = textureProvider->getAverageColor(textureId);
         fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(averageColor, colorA), ColorUtils::multiplyLightness(averageColor, colorB), ColorUtils::multiplyLightness(averageColor, colorC));
@@ -50,22 +50,22 @@ void Rasteriser::fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, in
     int colorStepAC = colorC - colorA;
     int xStepAB = 0;
     if (yB != yA) {
-        xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
+        xStepAB = divide((xB - xA) << 16, yB - yA);
     }
     int xStepBC = 0;
     if (yC != yB) {
-        xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
+        xStepBC = divide((xC - xB) << 16, yC - yB);
     }
     int xStepAC = 0;
     if (yC != yA) {
-        xStepAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
+        xStepAC = divide((xA - xC) << 16, yA - yC);
     }
     int length = dxAB * dyAC - dxAC * dyAB;
     if (length == 0) {
         return;
     }
-    int colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 9), length);
-    int colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 9), length);
+    int colorStepA = divide((colorStepAB * dyAC - colorStepAC * dyAB) << 9, length);
+    int colorStepB = divide((colorStepAC * dxAB - colorStepAB * dxAC) << 9, length);
     int edgeABx = viewXA - viewXB;
     int edgeABy = viewYA - viewYB;
     int edgeABz = viewZA - viewZB;
@@ -602,7 +602,7 @@ void Rasteriser::setBrightness(float brightness) {
 }
 
 void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
-    JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    Array<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
     if ((texels == nullptr) || (alpha > 10)) {
         int average = textureProvider->getAverageColor(textureId);
         textureHasTransparency = true;
@@ -619,22 +619,22 @@ void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int x
     int colorStepAC = colorC - colorA;
     int xStepAB = 0;
     if (yB != yA) {
-        xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
+        xStepAB = divide((xB - xA) << 16, yB - yA);
     }
     int xStepBC = 0;
     if (yC != yB) {
-        xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
+        xStepBC = divide((xC - xB) << 16, yC - yB);
     }
     int xStepAC = 0;
     if (yC != yA) {
-        xStepAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
+        xStepAC = divide((xA - xC) << 16, yA - yC);
     }
     int length = dxAB * dyAC - dxAC * dyAB;
     if (length == 0) {
         return;
     }
-    int colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 9), length);
-    int colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 9), length);
+    int colorStepA = divide((colorStepAB * dyAC - colorStepAC * dyAB) << 9, length);
+    int colorStepB = divide((colorStepAC * dxAB - colorStepAB * dxAC) << 9, length);
     int edgeABx = viewXA - viewXB;
     int edgeABy = viewYA - viewYB;
     int edgeABz = viewZA - viewZB;
@@ -1166,7 +1166,7 @@ void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int x
 }
 
 int Rasteriser::getOffsetRemainder() {
-    return jvm::irem(offsets[0], SoftwareRaster::width);
+    return modulo(offsets[0], SoftwareRaster::width);
 }
 
 void Rasteriser::unpackTextures(Ref<TextureProvider> provider) {
@@ -1182,7 +1182,7 @@ void Rasteriser::prepareOffsets() {
     screenUpperY = height - centerY;
 }
 
-void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
+void Rasteriser::drawTexturedAlphaScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -1217,8 +1217,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
             uA = 0;
             vA = 0;
         } else {
-            uA = jvm::idiv(verticalA, c);
-            vA = jvm::idiv(verticalB, c);
+            uA = divide(verticalA, c);
+            vA = divide(verticalB, c);
         }
         verticalA = verticalA + horizontalA;
         verticalB = verticalB + horizontalB;
@@ -1228,8 +1228,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
             uB = 0;
             vB = 0;
         } else {
-            uB = jvm::idiv(verticalA, c);
-            vB = jvm::idiv(verticalB, c);
+            uB = divide(verticalA, c);
+            vB = divide(verticalB, c);
         }
         uv = (uA << 18) + vA;
         uvStep = (((uB - uA) >> 3) << 18) + ((vB - vA) >> 3);
@@ -1239,28 +1239,28 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
         if (opaque) {
             if (length > 0) {
                 do {
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uA = uB;
                     vA = vB;
@@ -1272,8 +1272,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
                         uB = 0;
                         vB = 0;
                     } else {
-                        uB = jvm::idiv(verticalA, c);
-                        vB = jvm::idiv(verticalB, c);
+                        uB = divide(verticalA, c);
+                        vB = divide(verticalB, c);
                     }
                     uv = (uA << 18) + vA;
                     uvStep = (((uB - uA) >> 3) << 18) + ((vB - vA) >> 3);
@@ -1285,7 +1285,7 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
             length = (xB - xA) & 0x7;
             if (length > 0) {
                 do {
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
                     length--;
@@ -1294,42 +1294,42 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
         } else {
             if (length > 0) {
                 do {
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
@@ -1343,8 +1343,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
                         uB = 0;
                         vB = 0;
                     } else {
-                        uB = jvm::idiv(verticalA, c);
-                        vB = jvm::idiv(verticalB, c);
+                        uB = divide(verticalA, c);
+                        vB = divide(verticalB, c);
                     }
                     uv = (uA << 18) + vA;
                     uvStep = (((uB - uA) >> 3) << 18) + ((vB - vA) >> 3);
@@ -1356,7 +1356,7 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
             length = (xB - xA) & 0x7;
             if (length > 0) {
                 do {
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
@@ -1376,8 +1376,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
         uA = 0;
         vA = 0;
     } else {
-        uA = jvm::idiv(verticalA, c);
-        vA = jvm::idiv(verticalB, c);
+        uA = divide(verticalA, c);
+        vA = divide(verticalB, c);
     }
     verticalA = verticalA + horizontalA;
     verticalB = verticalB + horizontalB;
@@ -1387,8 +1387,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
         uB = 0;
         vB = 0;
     } else {
-        uB = jvm::idiv(verticalA, c);
-        vB = jvm::idiv(verticalB, c);
+        uB = divide(verticalA, c);
+        vB = divide(verticalB, c);
     }
     uv = (uA << 20) + vA;
     uvStep = (((uB - uA) >> 3) << 20) + ((vB - vA) >> 3);
@@ -1398,28 +1398,28 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
     if (opaque) {
         if (length > 0) {
             do {
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uA = uB;
                 vA = vB;
@@ -1431,8 +1431,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
                     uB = 0;
                     vB = 0;
                 } else {
-                    uB = jvm::idiv(verticalA, c);
-                    vB = jvm::idiv(verticalB, c);
+                    uB = divide(verticalA, c);
+                    vB = divide(verticalB, c);
                 }
                 uv = (uA << 20) + vA;
                 uvStep = (((uB - uA) >> 3) << 20) + ((vB - vA) >> 3);
@@ -1444,7 +1444,7 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
         length = (xB - xA) & 0x7;
         if (length > 0) {
             do {
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
                 length--;
@@ -1454,42 +1454,42 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
     }
     if (length > 0) {
         do {
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
@@ -1503,8 +1503,8 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
                 uB = 0;
                 vB = 0;
             } else {
-                uB = jvm::idiv(verticalA, c);
-                vB = jvm::idiv(verticalB, c);
+                uB = divide(verticalA, c);
+                vB = divide(verticalB, c);
             }
             uv = (uA << 20) + vA;
             uvStep = (((uB - uA) >> 3) << 20) + ((vB - vA) >> 3);
@@ -1518,7 +1518,7 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
         return;
     }
     do {
-        if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+        if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
             dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
         }
         offset++;
@@ -1527,7 +1527,7 @@ void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, 
     } while (length > 0);
 }
 
-void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
+void Rasteriser::drawTexturedScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -1562,8 +1562,8 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
             uA = 0;
             vA = 0;
         } else {
-            uA = jvm::idiv(verticalA, c);
-            vA = jvm::idiv(verticalB, c);
+            uA = divide(verticalA, c);
+            vA = divide(verticalB, c);
         }
         verticalA += horizontalA * length;
         verticalB += horizontalB * length;
@@ -1573,39 +1573,39 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
             uB = 0;
             vB = 0;
         } else {
-            uB = jvm::idiv(verticalA, c);
-            vB = jvm::idiv(verticalB, c);
+            uB = divide(verticalA, c);
+            vB = divide(verticalB, c);
         }
         uv = (uA << 18) + vA;
-        uvStep = ((jvm::idiv((uB - uA), length)) << 18) + jvm::idiv((vB - vA), length);
+        uvStep = (divide(uB - uA, length) << 18) + divide(vB - vA, length);
         length >>= 3;
         lightnessB <<= 3;
         lightness = lightnessA >> 8;
         if (opaque) {
             if (length > 0) {
                 do {
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
                     lightnessA += lightnessB;
@@ -1616,7 +1616,7 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
             length = (xB - xA) & 0x7;
             if (length > 0) {
                 do {
-                    color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
+                    color = texels[(uv & 0x3F80) + ushr(uv, 25)];
                     dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     uv += uvStep;
                     length--;
@@ -1625,42 +1625,42 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
         } else {
             if (length > 0) {
                 do {
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
                     uv += uvStep;
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
@@ -1673,7 +1673,7 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
             length = (xB - xA) & 0x7;
             if (length > 0) {
                 do {
-                    if ((color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))]) != 0) {
+                    if ((color = texels[(uv & 0x3F80) + ushr(uv, 25)]) != 0) {
                         dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                     }
                     offset++;
@@ -1693,8 +1693,8 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
         uA = 0;
         vA = 0;
     } else {
-        uA = jvm::idiv(verticalA, c);
-        vA = jvm::idiv(verticalB, c);
+        uA = divide(verticalA, c);
+        vA = divide(verticalB, c);
     }
     verticalA += horizontalA * length;
     verticalB += horizontalB * length;
@@ -1704,39 +1704,39 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
         uB = 0;
         vB = 0;
     } else {
-        uB = jvm::idiv(verticalA, c);
-        vB = jvm::idiv(verticalB, c);
+        uB = divide(verticalA, c);
+        vB = divide(verticalB, c);
     }
     uv = (uA << 20) + vA;
-    uvStep = ((jvm::idiv((uB - uA), length)) << 20) + jvm::idiv((vB - vA), length);
+    uvStep = (divide(uB - uA, length) << 20) + divide(vB - vA, length);
     length >>= 3;
     lightnessB = lightnessB << 3;
     lightness = lightnessA >> 8;
     if (opaque) {
         if (length > 0) {
             do {
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
                 lightnessA += lightnessB;
@@ -1747,7 +1747,7 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
         length = (xB - xA) & 0x7;
         if (length > 0) {
             do {
-                color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
+                color = texels[(uv & 0xFC0) + ushr(uv, 26)];
                 dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
                 uv += uvStep;
                 length--;
@@ -1757,42 +1757,42 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
     }
     if (length > 0) {
         do {
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             offset++;
             uv += uvStep;
-            if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+            if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
                 dst[offset] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
             }
             uv += uvStep;
@@ -1806,7 +1806,7 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
         return;
     }
     do {
-        if ((color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))]) != 0) {
+        if ((color = texels[(uv & 0xFC0) + ushr(uv, 26)]) != 0) {
             dst[offset++] = ((((color & 0xFF00FF) * lightness) & -16711936) + (((color & 0xFF00) * lightness) & 0xFF0000)) >> 8;
         }
         uv += uvStep;
@@ -1817,15 +1817,15 @@ void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int o
 void Rasteriser::fillTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int color) {
     int mAB = 0;
     if (yB != yA) {
-        mAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
+        mAB = divide((xB - xA) << 16, yB - yA);
     }
     int mBC = 0;
     if (yC != yB) {
-        mBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
+        mBC = divide((xC - xB) << 16, yC - yB);
     }
     int mAC = 0;
     if (yC != yA) {
-        mAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
+        mAC = divide((xA - xC) << 16, yA - yC);
     }
     if (yA <= yB && yA <= yC) {
         if (yA < height) {
@@ -2214,7 +2214,7 @@ void Rasteriser::fillTriangle(int yA, int yB, int yC, int xA, int xB, int xC, in
 
 void Rasteriser::setBounds(int right, int bottom) {
     int offset = offsets[0];
-    int top = jvm::idiv(offset, SoftwareRaster::width);
+    int top = divide(offset, SoftwareRaster::width);
     int left = offset - top * SoftwareRaster::width;
     centerX = right - left;
     centerY = bottom - top;
@@ -2224,7 +2224,7 @@ void Rasteriser::setBounds(int right, int bottom) {
     screenUpperY = height - centerY;
 }
 
-void Rasteriser::drawGouraudScanline(JArray<int> pixels, int offset, int xA, int xB, int colorA, int colorStep) {
+void Rasteriser::drawGouraudScanline(Array<int> pixels, int offset, int xA, int xB, int colorA, int colorStep) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -2320,18 +2320,18 @@ void Rasteriser::drawGouraudScanline(JArray<int> pixels, int offset, int xA, int
     }
 }
 
-void Rasteriser::fillSpriteTriangle(JArray<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride) {
+void Rasteriser::fillSpriteTriangle(Array<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride) {
     int xStepAB = 0;
     if (yB != yA) {
-        xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
+        xStepAB = divide((xB - xA) << 16, yB - yA);
     }
     int xStepBC = 0;
     if (yC != yB) {
-        xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
+        xStepBC = divide((xC - xB) << 16, yC - yB);
     }
     int xStepAC = 0;
     if (yC != yA) {
-        xStepAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
+        xStepAC = divide((xA - xC) << 16, yA - yC);
     }
     if (yA <= yB && yA <= yC) {
         if (yB < yC) {
@@ -2698,7 +2698,7 @@ void Rasteriser::testPoints(int a, int b, int c) {
     testX = (a < 0) || (a > width) || (b < 0) || (b > width) || (c < 0) || (c > width);
 }
 
-void Rasteriser::drawScanline(JArray<int> pixels, int offset, int color, int xA, int xB) {
+void Rasteriser::drawScanline(Array<int> pixels, int offset, int color, int xA, int xB) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -2836,9 +2836,9 @@ void Rasteriser::calculateBrightness() {
             r = std::pow(r, (double)brightness);
             g = std::pow(g, (double)brightness);
             b = std::pow(b, (double)brightness);
-            int intR = jvm::d2i((r * 256.0));
-            int intG = jvm::d2i((g * 256.0));
-            int intB = jvm::d2i((b * 256.0));
+            int intR = truncToInt(r * 256.0);
+            int intG = truncToInt(g * 256.0);
+            int intB = truncToInt(b * 256.0);
             int rgb = (intR << 16) + (intG << 8) + intB;
             if (rgb == 0) {
                 rgb = 1;
@@ -2853,7 +2853,7 @@ void Rasteriser::prepareOffsets(int left, int top, int right, int bottom) {
     height = bottom - top;
     prepareOffsets();
     if (offsets.length() < height) {
-        offsets = JArray<int>(IntUtils::clp2(height));
+        offsets = Array<int>(IntUtils::clp2(height));
     }
     int x = top * SoftwareRaster::width + left;
     for (int y = 0; y < height; y++) {
@@ -2864,11 +2864,11 @@ void Rasteriser::prepareOffsets(int left, int top, int right, int bottom) {
 
 void Rasteriser::randBrightness(float start) {
     brightness = start;
-    brightness = (float)((double)brightness + jvm::mathRandom() * 0.03 - 0.015);
+    brightness = (float)((double)brightness + randomDouble() * 0.03 - 0.015);
 }
 
 int Rasteriser::getOffset() {
-    return jvm::idiv(offsets[0], SoftwareRaster::width);
+    return divide(offsets[0], SoftwareRaster::width);
 }
 
 void Rasteriser::fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC) {
@@ -2882,26 +2882,26 @@ void Rasteriser::fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int
     if (yC == yB) {
         xStepBC = 0;
     } else {
-        xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
+        xStepBC = divide((xC - xB) << 16, yC - yB);
     }
     int xStepAB = 0;
     if (yB == yA) {
         xStepAB = 0;
     } else {
-        xStepAB = jvm::idiv((dxAB << 16), dyAB);
+        xStepAB = divide(dxAB << 16, dyAB);
     }
     int xStepAC = 0;
     if (yC == yA) {
         xStepAC = 0;
     } else {
-        xStepAC = jvm::idiv((dxAC << 16), dyAC);
+        xStepAC = divide(dxAC << 16, dyAC);
     }
     int length = dxAB * dyAC - dxAC * dyAB;
     if (length == 0) {
         return;
     }
-    int colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 8), length);
-    int colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 8), length);
+    int colorStepA = divide((colorStepAB * dyAC - colorStepAC * dyAB) << 8, length);
+    int colorStepB = divide((colorStepAC * dxAB - colorStepAB * dxAC) << 8, length);
     if (yA <= yB && yA <= yC) {
         if (yA < height) {
             if (yB > height) {
@@ -3320,7 +3320,7 @@ void Rasteriser::fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int
     }
 }
 
-void Rasteriser::drawSpriteScanline(JArray<int8_t> dst, int off, int yB, int yC) {
+void Rasteriser::drawSpriteScanline(Array<int8_t> dst, int off, int yB, int yC) {
     if (yB >= yC) {
         return;
     }

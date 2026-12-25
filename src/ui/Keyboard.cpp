@@ -14,11 +14,11 @@ constexpr int Keyboard::KEY_LEFT;
 constexpr int Keyboard::KEY_RIGHT;
 constexpr int Keyboard::KEY_UP;
 constexpr int Keyboard::KEY_DOWN;
-JArray<int> Keyboard::eventQueue = JArray<int>(128);
-JArray<int> Keyboard::CODE_MAP = JArray<int>(521);
-JArray<int> Keyboard::typedCodeQueue = JArray<int>(128);
-JArray<int> Keyboard::typedCharQueue = JArray<int>(128);
-JArray<bool> Keyboard::pressedKeys = JArray<bool>(112);
+Array<int> Keyboard::eventQueue = Array<int>(128);
+Array<int> Keyboard::CODE_MAP = Array<int>(521);
+Array<int> Keyboard::typedCodeQueue = Array<int>(128);
+Array<int> Keyboard::typedCharQueue = Array<int>(128);
+Array<bool> Keyboard::pressedKeys = Array<bool>(112);
 int Keyboard::eventQueueWriterIndex = 0;
 int Keyboard::eventQueueReaderIndex = 0;
 int Keyboard::typedQueueWriterIndex = 0;
@@ -246,7 +246,7 @@ void Keyboard::focusGained(Ref<jext::java_awt_event_FocusEvent> event) {
 
 void Keyboard::clinit() {
     {
-        jvm::fill<int>(Keyboard::CODE_MAP, -1);
+        std::fill(CODE_MAP.begin(), CODE_MAP.end(), -1);
         Keyboard::CODE_MAP[8] = 85;
         Keyboard::CODE_MAP[9] = 80;
         Keyboard::CODE_MAP[10] = 84;
@@ -330,7 +330,7 @@ void Keyboard::clinit() {
         Keyboard::CODE_MAP[127] = 101;
         Keyboard::CODE_MAP[155] = 100;
     }
-    instance = jnew<Keyboard>();
+    instance = makeRef<Keyboard>();
 }
 
 } // namespace rt4

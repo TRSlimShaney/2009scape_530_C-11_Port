@@ -12,18 +12,18 @@ int MouseRecorder::mouseRecorderPrevY = 0;
 int MouseRecorder::mouseRecorderPrevX = 0;
 
 MouseRecorder::MouseRecorder() {
-    lock = jnew<jvm::JObject>();
-    y = JArray<int>(500);
-    x = JArray<int>(500);
+    lock = makeRef<Object>();
+    y = Array<int>(500);
+    x = Array<int>(500);
 }
 
 MouseRecorder::~MouseRecorder() = default;
 
 void MouseRecorder::run() {
     while (running) {
-        Ref<jvm::JObject> lock = this->lock;
+        Ref<Object> lock = this->lock;
         {
-            JSYNCHRONIZED(jvm::monitorOf(this->lock));
+            JSYNCHRONIZED(this->lock->javaMonitor());
             if (samples < 500) {
                 x[samples] = Mouse::lastMouseX;
                 y[samples] = Mouse::lastMouseY;

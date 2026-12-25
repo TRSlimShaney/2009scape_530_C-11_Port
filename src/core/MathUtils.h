@@ -7,10 +7,10 @@ namespace rt4 {
 
 class MathUtils {
 public:
-    static JArray<int> sin;
-    static JArray<int> reciprical16;
-    static JArray<int> reciprical15;
-    static JArray<int> cos;
+    static Array<int> sin;
+    static Array<int> reciprical16;
+    static Array<int> reciprical15;
+    static Array<int> cos;
 
     static int clamp(int min_, int max_, int value);
 

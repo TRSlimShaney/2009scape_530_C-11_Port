@@ -52,7 +52,7 @@ void Fonts::load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive) {
     if (GlRenderer::enabled) {
         p11FullSoftware = SoftwareFont::load(Sprites::p11FullId, fontArchive, metricsArchive);
     } else {
-        p11FullSoftware = jcast<SoftwareFont>(p11Full);
+        p11FullSoftware = castRef<SoftwareFont>(p11Full);
     }
     p12Full = Font::load(Sprites::p12FullId, metricsArchive, fontArchive);
     b12Full = Font::load(Sprites::b12FullId, metricsArchive, fontArchive);

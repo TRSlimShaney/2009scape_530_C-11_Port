@@ -10,7 +10,6 @@
 #include <mutex>
 #include <cstdio>
 #include <ctime>
-#include <zlib.h>
 #include "jvm/Exceptions.h"
 #include "jvm/JSystem.h"
 
@@ -18,7 +17,7 @@ namespace jext {
 
 // ---- InputStream / OutputStream ----------------------------------------------------------------
 
-int java_io_InputStream::read(const jvm::JArray<int8_t>& b, int off, int len) {
+int java_io_InputStream::read(const rt4::Array<int8_t>& b, int off, int len) {
     if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
     if (len == 0) return 0;
     int c = read();
@@ -36,20 +35,9 @@ int java_io_InputStream::read(const jvm::JArray<int8_t>& b, int off, int len) {
     return i;
 }
 
-void java_io_OutputStream::write(const jvm::JArray<int8_t>& b, int off, int len) {
+void java_io_OutputStream::write(const rt4::Array<int8_t>& b, int off, int len) {
     if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
     for (int i = 0; i < len; i++) write(b[off + i]);
-}
-
-void java_util_zip_CRC32::update(int b) {
-    unsigned char c = (unsigned char)b;
-    crc_ = (uint32_t)::crc32(crc_, &c, 1);
-}
-
-void java_util_zip_CRC32::update(const jvm::JArray<int8_t>& data, int off, int len) {
-    if (off < 0 || len < 0 || off > data.length() - len) throw jvm::ArrayIndexOutOfBoundsException();
-    if (len == 0) return;
-    crc_ = (uint32_t)::crc32(crc_, reinterpret_cast<const Bytef*>(data.data() + off), (uInt)len);
 }
 
 namespace {
@@ -145,7 +133,7 @@ java_math_BigInteger::java_math_BigInteger(const jvm::String& decimal) {
     if (mag.empty()) negative = false;
 }
 
-java_math_BigInteger::java_math_BigInteger(const jvm::JArray<int8_t>& b) {
+java_math_BigInteger::java_math_BigInteger(const rt4::Array<int8_t>& b) {
     int n = b.length();
     if (n == 0) throw jvm::NumberFormatException("Zero length BigInteger");
     negative = b[0] < 0;
@@ -165,7 +153,7 @@ java_math_BigInteger::java_math_BigInteger(const jvm::JArray<int8_t>& b) {
     if (mag.empty()) negative = false;
 }
 
-jvm::Ref<java_math_BigInteger> java_math_BigInteger::modPow(const jvm::Ref<java_math_BigInteger>& exponent, const jvm::Ref<java_math_BigInteger>& m) const {
+rt4::Ref<java_math_BigInteger> java_math_BigInteger::modPow(const rt4::Ref<java_math_BigInteger>& exponent, const rt4::Ref<java_math_BigInteger>& m) const {
     if (m->negative || m->mag.empty()) throw jvm::ArithmeticException("BigInteger: modulus not positive");
     if (exponent->negative) throw jvm::ArithmeticException("BigInteger: negative exponent");
     Mag base = modMag(mag, m->mag);
@@ -182,10 +170,10 @@ jvm::Ref<java_math_BigInteger> java_math_BigInteger::modPow(const jvm::Ref<java_
     }
     java_math_BigInteger* r = new java_math_BigInteger();
     r->mag = result;
-    return jvm::Ref<java_math_BigInteger>(r);
+    return rt4::Ref<java_math_BigInteger>(r);
 }
 
-jvm::JArray<int8_t> java_math_BigInteger::toByteArray() const {
+rt4::Array<int8_t> java_math_BigInteger::toByteArray() const {
     // big-endian two's complement, minimal length (bitLength/8 + 1 bytes, as Java)
     size_t bits = bitLength(mag);
     size_t n = bits / 8 + 1;
@@ -198,7 +186,7 @@ jvm::JArray<int8_t> java_math_BigInteger::toByteArray() const {
         for (size_t i = 0; i < n; ++i) out[i] = (uint8_t)~out[i];
         for (size_t i = n; i-- > 0;) if (++out[i] != 0) break;
     }
-    jvm::JArray<int8_t> r((int)n);
+    rt4::Array<int8_t> r((int)n);
     for (size_t i = 0; i < n; ++i) r[(int)i] = (int8_t)out[i];
     return r;
 }
@@ -223,13 +211,13 @@ jvm::String java_math_BigInteger::toString() const {
 
 // ---- TimeZone / Date / Calendar ---------------------------------------------------------------
 
-jvm::Ref<java_util_TimeZone> java_util_TimeZone::getTimeZone(const jvm::String& id) {
-    jvm::Ref<java_util_TimeZone> z = jvm::jnew<java_util_TimeZone>();
+rt4::Ref<java_util_TimeZone> java_util_TimeZone::getTimeZone(const jvm::String& id) {
+    rt4::Ref<java_util_TimeZone> z = rt4::makeRef<java_util_TimeZone>();
     z->gmt = id == "GMT" || id == "UTC";
     return z;
 }
 
-jvm::Ref<java_util_TimeZone> java_util_TimeZone::getDefault() { return jvm::jnew<java_util_TimeZone>(); }
+rt4::Ref<java_util_TimeZone> java_util_TimeZone::getDefault() { return rt4::makeRef<java_util_TimeZone>(); }
 
 java_util_Date::java_util_Date() : millis_(jvm::currentTimeMillis()) {}
 
@@ -282,10 +270,10 @@ java_util_Calendar::java_util_Calendar() : gmt_(false), millis_(jvm::currentTime
     for (int i = 0; i < 17; ++i) fields_[i] = 0;
 }
 
-jvm::Ref<java_util_Calendar> java_util_Calendar::getInstance() { return jvm::jnew<java_util_Calendar>(); }
+rt4::Ref<java_util_Calendar> java_util_Calendar::getInstance() { return rt4::makeRef<java_util_Calendar>(); }
 
-jvm::Ref<java_util_Calendar> java_util_Calendar::getInstance(const jvm::Ref<java_util_TimeZone>& zone) {
-    jvm::Ref<java_util_Calendar> c = jvm::jnew<java_util_Calendar>();
+rt4::Ref<java_util_Calendar> java_util_Calendar::getInstance(const rt4::Ref<java_util_TimeZone>& zone) {
+    rt4::Ref<java_util_Calendar> c = rt4::makeRef<java_util_Calendar>();
     c->gmt_ = zone && zone->gmt;
     return c;
 }
@@ -325,7 +313,7 @@ void java_util_Calendar::computeTime() {
     fieldsValid_ = false;
 }
 
-void java_util_Calendar::setTime(const jvm::Ref<java_util_Date>& date) { setTimeInMillis(date->getTime()); }
+void java_util_Calendar::setTime(const rt4::Ref<java_util_Date>& date) { setTimeInMillis(date->getTime()); }
 
 void java_util_Calendar::setTimeInMillis(int64_t millis) {
     millis_ = millis;
@@ -338,7 +326,7 @@ int64_t java_util_Calendar::getTimeInMillis() {
     return millis_;
 }
 
-jvm::Ref<java_util_Date> java_util_Calendar::getTime() { return jvm::jnew<java_util_Date>(getTimeInMillis()); }
+rt4::Ref<java_util_Date> java_util_Calendar::getTime() { return rt4::makeRef<java_util_Date>(getTimeInMillis()); }
 
 int java_util_Calendar::get(int field) {
     if (field < 0 || field >= 17) throw jvm::ArrayIndexOutOfBoundsException();
@@ -372,17 +360,17 @@ void java_util_Calendar::clear() {
 
 // ---- java.nio.ByteOrder / ByteBuffer ---------------------------------------
 
-jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::bigEndian() {
-    static const jvm::Ref<java_nio_ByteOrder> instance(new java_nio_ByteOrder());
+rt4::Ref<java_nio_ByteOrder> java_nio_ByteOrder::bigEndian() {
+    static const rt4::Ref<java_nio_ByteOrder> instance(new java_nio_ByteOrder());
     return instance;
 }
 
-jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::littleEndian() {
-    static const jvm::Ref<java_nio_ByteOrder> instance(new java_nio_ByteOrder());
+rt4::Ref<java_nio_ByteOrder> java_nio_ByteOrder::littleEndian() {
+    static const rt4::Ref<java_nio_ByteOrder> instance(new java_nio_ByteOrder());
     return instance;
 }
 
-jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::nativeOrder() {
+rt4::Ref<java_nio_ByteOrder> java_nio_ByteOrder::nativeOrder() {
     const uint16_t probe = 1;
     return *reinterpret_cast<const uint8_t*>(&probe) == 1 ? littleEndian() : bigEndian();
 }
@@ -414,107 +402,107 @@ uint32_t load32(const char* p, bool swap) {
 
 } // namespace
 
-java_nio_ByteBuffer::java_nio_ByteBuffer(const jvm::JArray<int8_t>& array)
+java_nio_ByteBuffer::java_nio_ByteBuffer(const rt4::Array<int8_t>& array)
     : java_nio_Buffer(array.toObject(), reinterpret_cast<char*>(array.data()), 1, array.length()),
       order_(java_nio_ByteOrder::bigEndian()) {}
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::allocateDirect(int capacity) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::allocateDirect(int capacity) {
     if (capacity < 0) throw jvm::IllegalArgumentException("ByteBuffer capacity < 0");
-    return jvm::jnew<java_nio_ByteBuffer>(jvm::JArray<int8_t>(capacity));
+    return rt4::makeRef<java_nio_ByteBuffer>(rt4::Array<int8_t>(capacity));
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<int8_t>& array) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const rt4::Array<int8_t>& array) {
     array.length();   // NullPointerException for a null array, as in Java
-    return jvm::jnew<java_nio_ByteBuffer>(array);
+    return rt4::makeRef<java_nio_ByteBuffer>(array);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<int8_t>& array, int offset, int length) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const rt4::Array<int8_t>& array, int offset, int length) {
     if (offset < 0 || length < 0 || offset > array.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.wrap");
-    jvm::Ref<java_nio_ByteBuffer> b = jvm::jnew<java_nio_ByteBuffer>(array);
+    rt4::Ref<java_nio_ByteBuffer> b = rt4::makeRef<java_nio_ByteBuffer>(array);
     b->position_ = offset;
     b->limit_ = offset + length;
     return b;
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::position(int newPosition) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::position(int newPosition) {
     setPosition(newPosition);
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::limit(int newLimit) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::limit(int newLimit) {
     setLimit(newLimit);
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::flip() {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::flip() {
     limit_ = position_;
     position_ = 0;
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::clear() {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::clear() {
     position_ = 0;
     limit_ = capacity_;
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::rewind() {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::rewind() {
     position_ = 0;
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const jvm::JArray<int8_t>& src, int offset, int length) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const rt4::Array<int8_t>& src, int offset, int length) {
     if (offset < 0 || length < 0 || offset > src.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.put");
     if (length > limit_ - position_) throw jvm::BufferOverflowException("ByteBuffer.put");
     if (length > 0) std::memcpy(base_ + position_, src.data() + offset, (size_t)length);
     position_ += length;
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(int8_t b) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(int8_t b) {
     if (position_ >= limit_) throw jvm::BufferOverflowException("ByteBuffer.put");
     base_[position_++] = (char)b;
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
 int8_t java_nio_ByteBuffer::get(int index) const {
     return (int8_t)base_[checkIndex(index)];
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::order(const jvm::Ref<java_nio_ByteOrder>& bo) {
+rt4::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::order(const rt4::Ref<java_nio_ByteOrder>& bo) {
     order_ = bo;
-    return jvm::Ref<java_nio_ByteBuffer>(this);
+    return rt4::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_IntBuffer> java_nio_ByteBuffer::asIntBuffer() {
-    return jvm::jnew<java_nio_IntBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
+rt4::Ref<java_nio_IntBuffer> java_nio_ByteBuffer::asIntBuffer() {
+    return rt4::makeRef<java_nio_IntBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
 }
 
-jvm::Ref<java_nio_FloatBuffer> java_nio_ByteBuffer::asFloatBuffer() {
-    return jvm::jnew<java_nio_FloatBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
+rt4::Ref<java_nio_FloatBuffer> java_nio_ByteBuffer::asFloatBuffer() {
+    return rt4::makeRef<java_nio_FloatBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
 }
 
-jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::wrap(const jvm::JArray<int>& array) {
+rt4::Ref<java_nio_IntBuffer> java_nio_IntBuffer::wrap(const rt4::Array<int>& array) {
     array.length();   // NullPointerException for a null array
-    return jvm::jnew<java_nio_IntBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), array.length(), false);
+    return rt4::makeRef<java_nio_IntBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), array.length(), false);
 }
 
 int java_nio_IntBuffer::get(int index) const {
     return (int)load32(base_ + (size_t)checkIndex(index) * 4, swap_);
 }
 
-jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::get(const jvm::JArray<int>& dst, int offset, int length) {
+rt4::Ref<java_nio_IntBuffer> java_nio_IntBuffer::get(const rt4::Array<int>& dst, int offset, int length) {
     if (offset < 0 || length < 0 || offset > dst.length() - length) throw jvm::IndexOutOfBoundsException("IntBuffer.get");
     if (length > remaining()) throw jvm::BufferUnderflowException("IntBuffer.get");
     for (int i = 0; i < length; i++) dst[offset + i] = (int)load32(base_ + (size_t)(position_ + i) * 4, swap_);
     position_ += length;
-    return jvm::Ref<java_nio_IntBuffer>(this);
+    return rt4::Ref<java_nio_IntBuffer>(this);
 }
 
-jvm::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::allocate(int capacity) {
+rt4::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::allocate(int capacity) {
     if (capacity < 0) throw jvm::IllegalArgumentException("FloatBuffer capacity < 0");
-    jvm::JArray<float> array(capacity);
-    return jvm::jnew<java_nio_FloatBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), capacity, false);
+    rt4::Array<float> array(capacity);
+    return rt4::makeRef<java_nio_FloatBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), capacity, false);
 }
 
 float java_nio_FloatBuffer::get(int index) const {
@@ -524,8 +512,8 @@ float java_nio_FloatBuffer::get(int index) const {
     return f;
 }
 
-jvm::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::asReadOnlyBuffer() const {
-    jvm::Ref<java_nio_FloatBuffer> b = jvm::jnew<java_nio_FloatBuffer>(storage_, base_, capacity_, swap_);
+rt4::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::asReadOnlyBuffer() const {
+    rt4::Ref<java_nio_FloatBuffer> b = rt4::makeRef<java_nio_FloatBuffer>(storage_, base_, capacity_, swap_);
     b->limit_ = limit_;
     b->position_ = position_;
     return b;
@@ -696,16 +684,16 @@ uint16_t charAt(const String& s, int index) {
     return (uint16_t)(unsigned char)s[(size_t)index];
 }
 
-JArray<int8_t> getBytesLatin1(const String& s) {
+rt4::Array<int8_t> getBytesLatin1(const String& s) {
     std::string l = toLatin1(s);
-    JArray<int8_t> r((int)l.size());
+    rt4::Array<int8_t> r((int)l.size());
     for (size_t i = 0; i < l.size(); ++i) r[(int)i] = (int8_t)l[i];
     return r;
 }
 
-String newStringLatin1(const JArray<int8_t>& bytes) { return fromLatin1(bytes.data(), bytes.length()); }
+String newStringLatin1(const rt4::Array<int8_t>& bytes) { return fromLatin1(bytes.data(), bytes.length()); }
 
-String newStringLatin1(const JArray<int8_t>& bytes, int off, int len) {
+String newStringLatin1(const rt4::Array<int8_t>& bytes, int off, int len) {
     if (off < 0 || len < 0 || off > bytes.length() - len) throw IndexOutOfBoundsException();
     return fromLatin1(bytes.data() + off, len);
 }

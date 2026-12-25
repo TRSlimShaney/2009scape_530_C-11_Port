@@ -6,9 +6,9 @@
 
 namespace rt4 {
 
-class FrameBuffer : public virtual jvm::JObject {  // Java abstract class
+class FrameBuffer : public virtual Object {  // Java abstract class
 public:
-    JArray<int> pixels;
+    Array<int> pixels;
     Ref<jext::java_awt_Image> image;
     int height{};
     int width{};

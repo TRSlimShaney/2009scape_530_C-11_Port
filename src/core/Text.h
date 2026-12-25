@@ -23,11 +23,11 @@ public:
 
     static Text number(int64_t value);
     static Text signedNumber(int value);                              // with a + when it isn't negative
-    static Text fromBytes(const JArray<int8_t>& data, int from, int length);  // zero bytes are left out
+    static Text fromBytes(const Array<int8_t>& data, int from, int length);  // zero bytes are left out
     static Text fromUtf8(const jvm::String& utf8);                    // letters the game lacks become ?
     static Text ipAddress(int ip);
     static Text join(std::initializer_list<Text> parts);              // in the order given; a missing one reads "null"
-    static Text join(const JArray<Text>& parts, int from, int count);
+    static Text join(const Array<Text>& parts, int from, int count);
 
     bool isMissing() const { return !present_; }
     bool isEmpty() const { return bytes().empty(); }
@@ -38,7 +38,7 @@ public:
         return value_;
     }
     jvm::String toUtf8() const;
-    JArray<int8_t> toByteArray() const;
+    Array<int8_t> toByteArray() const;
 
     Text& operator+=(const Text& other);  // a missing Text reads "null"
     Text& append(int letter);             // 1 to 255
@@ -57,7 +57,7 @@ public:
     Text trim() const;
     Text reverse() const;
     Text replaceAll(const Text& search, const Text& replacement) const;
-    JArray<Text> split(char separator) const;
+    Array<Text> split(char separator) const;
     Text toLowerCase() const;
     Text toSentenceCase() const;  // capitals only where a sentence starts, as chat is shown
     Text toTitleCase() const;     // a capital first, and after each _, which becomes a space

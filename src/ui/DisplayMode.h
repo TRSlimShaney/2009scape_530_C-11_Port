@@ -8,9 +8,9 @@ namespace rt4 {
 
 class SignLink;
 
-class DisplayMode : public jvm::JObject {
+class DisplayMode : public Object {
 public:
-    static JArray<Ref<DisplayMode>> cachedDisplayModes;
+    static Array<Ref<DisplayMode>> cachedDisplayModes;
     static bool start_GLRenderer;
     static bool resizable;
     static int64_t canvasReplaceTime;
@@ -24,8 +24,8 @@ public:
     static void setWindowMode(bool replaceCanvas, int newMode, int width, int height);
     static int getWindowMode();
     static void setWindowMode(bool replaceCanvas, int newMode, bool useHD, int currentMode, int width, int height);
-    static JArray<Ref<DisplayMode>> getDisplayModes();
-    static JArray<Ref<DisplayMode>> getAvailableDisplayModes(Ref<SignLink> signLink);
+    static Array<Ref<DisplayMode>> getDisplayModes();
+    static Array<Ref<DisplayMode>> getAvailableDisplayModes(Ref<SignLink> signLink);
     static Ref<jext::java_awt_Frame> createFullScreenFrame(int bitDepth, int height, int width, Ref<SignLink> signLink);
 };
 

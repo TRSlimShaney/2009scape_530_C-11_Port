@@ -9,11 +9,11 @@ namespace rt4 {
 class PlayerSkillXpTable {
 public:
     static UpdateLog updates;
-    static JArray<int> baseLevels;
-    static JArray<int> boostedLevels;
-    static JArray<int> experience;
-    static JArray<int> xpLevelLookup;
-    static JArray<bool> ENABLED_SKILLS;
+    static Array<int> baseLevels;
+    static Array<int> boostedLevels;
+    static Array<int> experience;
+    static Array<int> xpLevelLookup;
+    static Array<bool> ENABLED_SKILLS;
 
     static void clinit();
 };

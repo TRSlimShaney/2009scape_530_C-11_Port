@@ -22,29 +22,29 @@
 
 namespace rt4 {
 
-JArray<JArray<int16_t>> PlayerAppearance::GAME0_DESTINATION_BODY_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{
+Array<Array<int16_t>> PlayerAppearance::GAME0_DESTINATION_BODY_COLORS = Array<Array<int16_t>>{Array<int16_t>{
     6798, 107, 10283, 16, 4797, 7744, 5799, 4634, -31839, 22433, 2983, -11343, 8, 5281, 10438, 3650, -27322, -21845,
     200, 571, 908, 21830, 28946, -15701, -14010},
-    JArray<int16_t>{
+    Array<int16_t>{
     8741, 12, -1506, -22374, 7735, 8404, 1701, -27106, 24094, 10153, -8915, 4783, 1341, 16578, -30533, 25239, 8, 5281,
     10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010},
-    JArray<int16_t>{
+    Array<int16_t>{
     25238, 8742, 12, -1506, -22374, 7735, 8404, 1701, -27106, 24094, 10153, -8915, 4783, 1341, 16578, -30533, 8, 5281,
     10438, 3650, -27322, -21845, 200, 571, 908, 21830, 28946, -15701, -14010},
-    JArray<int16_t>{4626, 11146, 6439, 12, 4758, 10270},
-    JArray<int16_t>{4550, 4537, 5681, 5673, 5790, 6806, 8076, 4574}};
-JArray<JArray<int16_t>> PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{
+    Array<int16_t>{4626, 11146, 6439, 12, 4758, 10270},
+    Array<int16_t>{4550, 4537, 5681, 5673, 5790, 6806, 8076, 4574}};
+Array<Array<int16_t>> PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS = Array<Array<int16_t>>{Array<int16_t>{
     6554, 115, 10304, 28, 5702, 7756, 5681, 4510, -31835, 22437, 2859, -11339, 16, 5157, 10446, 3658, -27314, -21965,
     472, 580, 784, 21966, 28950, -15697, -14002},
-    JArray<int16_t>{
+    Array<int16_t>{
     9104, 10275, 7595, 3610, 7975, 8526, 918, -26734, 24466, 10145, -6882, 5027, 1457, 16565, -30545, 25486, 24, 5392,
     10429, 3673, -27335, -21957, 192, 687, 412, 21821, 28835, -15460, -14019},
-    JArray<int16_t>(0), JArray<int16_t>(0), JArray<int16_t>(0)};
-JArray<int16_t> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS = JArray<int16_t>{-10304, 9104, -1, -1, -1};
-JArray<int16_t> PlayerAppearance::GAME0_SOURCE_BODY_COLORS = JArray<int16_t>{6798, 8741, 25238, 4626, 4550};
-JArray<int16_t> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS = JArray<int16_t>{-4160, -4163, -8256, -8259, 22461};
-JArray<int16_t> PlayerAppearance::GAME1_SOURCE_BODY_COLORS = JArray<int16_t>{960, 957, -21568, -21571, 22464};
-JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{
+    Array<int16_t>(0), Array<int16_t>(0), Array<int16_t>(0)};
+Array<int16_t> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS = Array<int16_t>{-10304, 9104, -1, -1, -1};
+Array<int16_t> PlayerAppearance::GAME0_SOURCE_BODY_COLORS = Array<int16_t>{6798, 8741, 25238, 4626, 4550};
+Array<int16_t> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS = Array<int16_t>{-4160, -4163, -8256, -8259, 22461};
+Array<int16_t> PlayerAppearance::GAME1_SOURCE_BODY_COLORS = Array<int16_t>{960, 957, -21568, -21571, 22464};
+Array<Array<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = Array<Array<int16_t>>{Array<int16_t>{
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -54,7 +54,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = JArray
     10938, 10304, 10550, 10570, 14640, 15014, 15034, 19760, 20134, 20154, -29392, -29018, -28998, 31024, 31270, 31290,
     -24272, -23898, -23878, -19152, -18778, -18758, -14032, -13658, -13638, -6864, -6490, -6470, 516, 536, 6788, 6808,
     11012, 11032, 14980, 15000, 21124, 21144, -28924, -28904, -22012, -21992, -12924, -12904},
-    JArray<int16_t>{
+    Array<int16_t>{
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -62,7 +62,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = JArray
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 10339, 10574, 10425, 10398, 10345, 7512, 8507, 7378, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    JArray<int16_t>{
+    Array<int16_t>{
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -72,7 +72,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = JArray
     10938, 10304, 10550, 10570, 14640, 15014, 15034, 19760, 20134, 20154, -29392, -29018, -28998, 31024, 31270, 31290,
     -24272, -23898, -23878, -19152, -18778, -18758, -14032, -13658, -13638, -6864, -6490, -6470, 516, 536, 6788, 6808,
     11012, 11032, 14980, 15000, 21124, 21144, -28924, -28904, -22012, -21992, -12924, -12904},
-    JArray<int16_t>{
+    Array<int16_t>{
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -81,7 +81,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = JArray
     0, 0, 13753, 13737, 13719, 13883, 13863, 13974, 19643, 18601, 16532, 23993, 25121, 24980, 26944, 26921, 24854,
     27191, 27171, 26130, 26941, 28696, 30100, 12477, 10407, 10388, 10685, 10665, 10646, 6711, 6693, 6674, 6965, 7073,
     7056, 2361, 4387, 3346, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    JArray<int16_t>{
+    Array<int16_t>{
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -91,7 +91,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS = JArray
     10938, 10304, 10550, 10570, 14640, 15014, 15034, 19760, 20134, 20154, -29392, -29018, -28998, 31024, 31270, 31290,
     -24272, -23898, -23878, -19152, -18778, -18758, -14032, -13658, -13638, -6864, -6490, -6470, 516, 536, 6788, 6808,
     11012, 11032, 14980, 15000, 21124, 21144, -28924, -28904, -22012, -21992, -12924, -12904}};
-JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{
+Array<Array<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = Array<Array<int16_t>>{Array<int16_t>{
     10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
     10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
     -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
@@ -108,7 +108,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = JArray
     -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632,
     -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006,
     -21986, -12918, -12898},
-    JArray<int16_t>{
+    Array<int16_t>{
     10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
     10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
     -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
@@ -123,7 +123,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = JArray
     -28898, -22006, -21986, -12918, -12898, 10347, 10582, 10429, 10407, 10359, 8414, 9540, 10456, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    JArray<int16_t>{
+    Array<int16_t>{
     10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
     10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
     -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
@@ -140,7 +140,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = JArray
     -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632,
     -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006,
     -21986, -12918, -12898},
-    JArray<int16_t>{
+    Array<int16_t>{
     4300, 3294, 3303, 3264, 4506, 4382, 4387, 5293, 7622, 7384, 8412, 7496, 86, 123, 111, 99, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924,
@@ -154,7 +154,7 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = JArray
     18605, 21660, 24000, 24997, 24088, 27972, 25903, 26904, 27193, 27175, 27156, 30020, 28975, 29976, 12482, 13485,
     10392, 10692, 10669, 10776, 6717, 6695, 7830, 6971, 6951, 5910, 3389, 3369, 3356, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    JArray<int16_t>{
+    Array<int16_t>{
     10, 30, 50, 70, 90, 110, 310, 684, 704, 556, 940, 960, 6454, 6952, 6972, 2358, 2732, 2752, 10550, 10924, 10944,
     10310, 10556, 10576, 14646, 15020, 15040, 19766, 20140, 20160, -29386, -29012, -28992, 31030, 31276, 31296,
     -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632, -6858, -6484, -6464, 522, 542, 6794, 6814,
@@ -171,23 +171,23 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS = JArray
     -29012, -28992, 31030, 31276, 31296, -24266, -23892, -23872, -19146, -18772, -18752, -14026, -13652, -13632,
     -6858, -6484, -6464, 522, 542, 6794, 6814, 11018, 11038, 14986, 15006, 21130, 21150, -28918, -28898, -22006,
     -21986, -12918, -12898}};
-JArray<int> PlayerAppearance::BASE_PART_MAP = JArray<int>{8, 11, 4, 6, 9, 7, 10, 0};
-JArray<Ref<SeqType>> PlayerAppearance::slotSeqTypes = JArray<Ref<SeqType>>(14);
-JArray<int> PlayerAppearance::slotTweenFrames = JArray<int>(14);
+Array<int> PlayerAppearance::BASE_PART_MAP = Array<int>{8, 11, 4, 6, 9, 7, 10, 0};
+Array<Ref<SeqType>> PlayerAppearance::slotSeqTypes = Array<Ref<SeqType>>(14);
+Array<int> PlayerAppearance::slotTweenFrames = Array<int>(14);
 ObjectCache<Ref<Model>> PlayerAppearance::bodyModels(260);
 ObjectCache<Ref<Model>> PlayerAppearance::headModels(5);
-JArray<int> PlayerAppearance::MALE_FEATURES = JArray<int>{0, 1, 2, 3, 4, 5, 6, 14};
+Array<int> PlayerAppearance::MALE_FEATURES = Array<int>{0, 1, 2, 3, 4, 5, 6, 14};
 Ref<PlayerAppearance> PlayerAppearance::DEFAULT;
-JArray<int> PlayerAppearance::FEMALE_FEATURES = JArray<int>{7, 8, 9, 10, 11, 12, 13, 15};
-JArray<Ref<AnimFrameset>> PlayerAppearance::slotCurrentFramesets = JArray<Ref<AnimFrameset>>(14);
-JArray<int> PlayerAppearance::slotFrameDelays = JArray<int>(14);
-JArray<Ref<AnimFrameset>> PlayerAppearance::slotTweenFramesets = JArray<Ref<AnimFrameset>>(14);
-JArray<int> PlayerAppearance::slotDelayClocks = JArray<int>(14);
-JArray<int> PlayerAppearance::slotCurrentFrames = JArray<int>(14);
-JArray<JArray<int16_t>> PlayerAppearance::destinationBodyColors;
-JArray<JArray<int16_t>> PlayerAppearance::destinationSkinColors;
-JArray<int16_t> PlayerAppearance::sourceBodyColors;
-JArray<int16_t> PlayerAppearance::sourceSkinColors;
+Array<int> PlayerAppearance::FEMALE_FEATURES = Array<int>{7, 8, 9, 10, 11, 12, 13, 15};
+Array<Ref<AnimFrameset>> PlayerAppearance::slotCurrentFramesets = Array<Ref<AnimFrameset>>(14);
+Array<int> PlayerAppearance::slotFrameDelays = Array<int>(14);
+Array<Ref<AnimFrameset>> PlayerAppearance::slotTweenFramesets = Array<Ref<AnimFrameset>>(14);
+Array<int> PlayerAppearance::slotDelayClocks = Array<int>(14);
+Array<int> PlayerAppearance::slotCurrentFrames = Array<int>(14);
+Array<Array<int16_t>> PlayerAppearance::destinationBodyColors;
+Array<Array<int16_t>> PlayerAppearance::destinationSkinColors;
+Array<int16_t> PlayerAppearance::sourceBodyColors;
+Array<int16_t> PlayerAppearance::sourceSkinColors;
 
 void PlayerAppearance::clean() {
     bodyModels.clean(5);
@@ -212,7 +212,7 @@ Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int 
     int64_t cacheKey = (int64_t)jawId | ((int64_t)beardId << 16) | ((int64_t)hairId << 32);
     Ref<Model> model = headModels.get(cacheKey);
     if (model == nullptr) {
-        JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(3);
+        Array<Ref<RawModel>> models = Array<Ref<RawModel>>(3);
         int modelCount = 0;
         if (!IdkTypeList::get(jawId)->isHeadModelReady() || !IdkTypeList::get(beardId)->isHeadModelReady() || !IdkTypeList::get(hairId)->isHeadModelReady()) {
             return nullptr;
@@ -230,7 +230,7 @@ Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int 
         if (rawModel != nullptr) {
             models[modelCount++] = rawModel;
         }
-        rawModel = jnew<RawModel>(models, modelCount);
+        rawModel = makeRef<RawModel>(models, modelCount);
         for (int i = 0; i < 5; i++) {
             if (colors[i] < destinationBodyColors[i].length()) {
                 rawModel->recolor(sourceBodyColors[i], destinationBodyColors[i][colors[i]]);
@@ -285,13 +285,13 @@ void PlayerAppearance::setGender(bool female) {
     updateChecksum();
 }
 
-void PlayerAppearance::set(JArray<int> colors, int npcId, bool female, JArray<int> identikit, int basId) {
+void PlayerAppearance::set(Array<int> colors, int npcId, bool female, Array<int> identikit, int basId) {
     if (basId != this->basId) {
         this->basId = basId;
         modelTransformCache = nullptr;
     }
     if (identikit == nullptr) {
-        identikit = JArray<int>(12);
+        identikit = Array<int>(12);
         for (int i = 0; i < 8; i++) {
             for (int id = 0; id < IdkTypeList::count; id++) {
                 Ref<IdkType> type = IdkTypeList::get(id);
@@ -326,14 +326,14 @@ void PlayerAppearance::setIdentikit(int featureIndex, int identikit) {
     }
 }
 
-Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, int seqNextFrame, Ref<SeqType> movementSeq, Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame) {
+Ref<Model> PlayerAppearance::getBodyModel(Array<Ref<SlotAnimation>> slotAnims, int seqNextFrame, Ref<SeqType> movementSeq, Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame) {
     if (npcId != -1) {
         return NpcTypeList::get(npcId)->getBodyModel(slotAnims, seqTweenFrame, movementFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementDelayClock, seq);
     }
-    JArray<int> activeIdentikit = identikit;
+    Array<int> activeIdentikit = identikit;
     int64_t cacheKey = checksum;
     if (seq != nullptr && ((seq->mainhand >= 0) || (seq->offhand >= 0))) {
-        activeIdentikit = JArray<int>(12);
+        activeIdentikit = Array<int>(12);
         for (int i = 0; i < 12; i++) {
             activeIdentikit[i] = identikit[i];
         }
@@ -391,7 +391,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
             }
         }
         if (model == nullptr) {
-            JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(12);
+            Array<Ref<RawModel>> models = Array<Ref<RawModel>>(12);
             int slotIndex = 0;
             for (slot = 0; slot < 12; slot++) {
                 slotIndex = activeIdentikit[slot];
@@ -422,10 +422,10 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
                         rotateY = basType->modelRotateTranslate[slotIndex][3];
                         rotateZ = basType->modelRotateTranslate[slotIndex][5];
                         if (modelTransformCache == nullptr) {
-                            modelTransformCache = JArray<JArray<int>>(basType->modelRotateTranslate.length());
+                            modelTransformCache = Array<Array<int>>(basType->modelRotateTranslate.length());
                         }
                         if (modelTransformCache[slotIndex] == nullptr) {
-                            JArray<int> matrix = modelTransformCache[slotIndex] = JArray<int>(15);
+                            Array<int> matrix = modelTransformCache[slotIndex] = Array<int>(15);
                             if (rotateY == 0 && rotateX == 0 && rotateZ == 0) {
                                 matrix[12] = -translateX;
                                 matrix[13] = -translateY;
@@ -466,7 +466,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
                     }
                 }
             }
-            Ref<RawModel> combined = jnew<RawModel>(models, models.length());
+            Ref<RawModel> combined = makeRef<RawModel>(models, models.length());
             for (translateX = 0; translateX < 5; translateX++) {
                 if (destinationBodyColors[translateX].length() > colors[translateX]) {
                     combined->recolor(sourceBodyColors[translateX], destinationBodyColors[translateX][colors[translateX]]);
@@ -477,7 +477,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
             }
             model = combined->createModel(64, 850, -30, -50, -30);
             if (GlRenderer::enabled) {
-                (jcast<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
+                (castRef<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
             }
             bodyModels.put(model, cacheKey);
             prevChecksum = cacheKey;
@@ -498,7 +498,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
                 rotateY = slotAnims[translateY]->currentFrame;
                 rotateX = slotAnims[translateY]->nextFrame;
                 rotateZ = slotSeqType->frames[rotateY];
-                slotCurrentFramesets[translateY] = SeqTypeList::getAnimFrameset(jvm::iushr(rotateZ, 16));
+                slotCurrentFramesets[translateY] = SeqTypeList::getAnimFrameset(ushr(rotateZ, 16));
                 rotateZ &= 0xFFFF;
                 slotCurrentFrames[translateY] = rotateZ;
                 if (slotCurrentFramesets[translateY] != nullptr) {
@@ -510,7 +510,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
                     slotFrameDelays[translateY] = slotSeqType->frameDelay[rotateY];
                     slotDelayClocks[translateY] = slotAnims[translateY]->delayClock;
                     packed = slotSeqType->frames[rotateX];
-                    slotTweenFramesets[translateY] = SeqTypeList::getAnimFrameset(jvm::iushr(packed, 16));
+                    slotTweenFramesets[translateY] = SeqTypeList::getAnimFrameset(ushr(packed, 16));
                     int tweenFrame = packed & 0xFFFF;
                     slotTweenFrames[translateY] = tweenFrame;
                     if (slotTweenFramesets[translateY] != nullptr) {
@@ -536,7 +536,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
     Ref<AnimFrameset> seqFrameset = nullptr;
     if (seq != nullptr) {
         translateY = seq->frames[seqFrame];
-        packed = jvm::iushr(translateY, 16);
+        packed = ushr(translateY, 16);
         seqFrameset = SeqTypeList::getAnimFrameset(packed);
         translateY &= 0xFFFF;
         if (seqFrameset != nullptr) {
@@ -546,13 +546,13 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
         }
         if (seq->tweens() && seqNextFrame != -1 && seq->frames.length() > seqNextFrame) {
             translateZ = seq->frames[seqNextFrame];
-            cosRotY = jvm::iushr(translateZ, 16);
+            cosRotY = ushr(translateZ, 16);
             translateZ &= 0xFFFF;
             rotateY = seq->frameDelay[seqFrame];
             if (packed == cosRotY) {
                 seqTweenFrameset = seqFrameset;
             } else {
-                seqTweenFrameset = SeqTypeList::getAnimFrameset(jvm::iushr(translateZ, 16));
+                seqTweenFrameset = SeqTypeList::getAnimFrameset(ushr(translateZ, 16));
             }
             if (seqTweenFrameset != nullptr) {
                 hasColorTransform |= seqTweenFrameset->isColorTransformed(translateZ);
@@ -567,7 +567,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
     sinRotY = 0;
     if (movementSeq != nullptr) {
         packed = movementSeq->frames[movementFrame];
-        cosRotZ = jvm::iushr(packed, 16);
+        cosRotZ = ushr(packed, 16);
         packed &= 0xFFFF;
         movementFrameset = SeqTypeList::getAnimFrameset(cosRotZ);
         if (movementFrameset != nullptr) {
@@ -578,12 +578,12 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
         if (movementSeq->tweens() && seqTweenFrame != -1 && movementSeq->frames.length() > seqTweenFrame) {
             sinRotY = movementSeq->frameDelay[movementFrame];
             cosRotY = movementSeq->frames[seqTweenFrame];
-            sinRotZ = jvm::iushr(cosRotY, 16);
+            sinRotZ = ushr(cosRotY, 16);
             cosRotY &= 0xFFFF;
             if (cosRotZ == sinRotZ) {
                 movementTweenFrameset = movementFrameset;
             } else {
-                movementTweenFrameset = SeqTypeList::getAnimFrameset(jvm::iushr(cosRotY, 16));
+                movementTweenFrameset = SeqTypeList::getAnimFrameset(ushr(cosRotY, 16));
             }
             if (movementTweenFrameset != nullptr) {
                 hasColorTransform |= movementTweenFrameset->isColorTransformed(cosRotY);
@@ -637,7 +637,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int n
         if (notReady) {
             return nullptr;
         }
-        JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(12);
+        Array<Ref<RawModel>> models = Array<Ref<RawModel>>(12);
         slotId = 0;
         int slot = 0;
         for (int i = 0; i < 12; i++) {
@@ -655,7 +655,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int n
                 }
             }
         }
-        Ref<RawModel> combined = jnew<RawModel>(models, slotId);
+        Ref<RawModel> combined = makeRef<RawModel>(models, slotId);
         for (slot = 0; slot < 5; slot++) {
             if (destinationBodyColors[slot].length() > colors[slot]) {
                 combined->recolor(sourceBodyColors[slot], destinationBodyColors[slot][colors[slot]]);
@@ -674,7 +674,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int n
 }
 
 void PlayerAppearance::clinit() {
-    DEFAULT = jnew<PlayerAppearance>();
+    DEFAULT = makeRef<PlayerAppearance>();
 }
 
 } // namespace rt4

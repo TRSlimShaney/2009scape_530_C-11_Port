@@ -9,7 +9,7 @@
 namespace rt4 {
 
 TextureOpColorGradient::TextureOpColorGradient() : TextureOp(1, false) {
-    colors = JArray<int>(257);
+    colors = Array<int>(257);
 }
 
 void TextureOpColorGradient::postDecode() {
@@ -244,12 +244,12 @@ void TextureOpColorGradient::interpolate() {
         int r = 0;
         int g = 0;
         int b = 0;
-        JArray<int> sample;
+        Array<int> sample;
         if (count > sampleIdx) {
             sample = samples[sampleIdx];
             if (sampleIdx > 0) {
-                JArray<int> prevSample = samples[sampleIdx - 1];
-                int t = jvm::idiv(((value - prevSample[0]) << 12), (sample[0] - prevSample[0]));
+                Array<int> prevSample = samples[sampleIdx - 1];
+                int t = divide((value - prevSample[0]) << 12, sample[0] - prevSample[0]);
                 int invT = 4096 - t;
                 b = (prevSample[3] * invT + sample[3] * t) >> 12;
                 r = (invT * prevSample[1] + t * sample[1]) >> 12;
@@ -287,13 +287,13 @@ void TextureOpColorGradient::interpolate() {
     }
 }
 
-JArray<JArray<int>> TextureOpColorGradient::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpColorGradient::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<int> input = getChildMonochromeOutput(0, row);
-        JArray<int> destG = output[1];
-        JArray<int> destR = output[0];
-        JArray<int> destB = output[2];
+        Array<int> input = getChildMonochromeOutput(0, row);
+        Array<int> destG = output[1];
+        Array<int> destR = output[0];
+        Array<int> destB = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int idx = input[i] >> 4;
             if (idx < 0) {

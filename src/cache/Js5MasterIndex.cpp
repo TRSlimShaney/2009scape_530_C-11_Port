@@ -28,7 +28,7 @@ bool Js5MasterIndex::isReady() {
         request_ = netQueue_->read(255, 0, 255, true);
     }
     if (request_->incomplete) return false;
-    buffer_ = jnew<Buffer>(request_->getData());
+    buffer_ = makeRef<Buffer>(request_->getData());
     providers_.resize((size_t)((buffer_->data.length() - START) / ENTRY));
     return true;
 }
@@ -40,7 +40,7 @@ Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, 
         buffer_->offset = START + archive * ENTRY;
         const int checksum = buffer_->g4();
         const int version = buffer_->g4();
-        provider = jnew<Js5CachedResourceProvider>(archive, cache, masterCache, netQueue_, cacheQueue_, checksum, version);
+        provider = makeRef<Js5CachedResourceProvider>(archive, cache, masterCache, netQueue_, cacheQueue_, checksum, version);
     }
     return provider;
 }

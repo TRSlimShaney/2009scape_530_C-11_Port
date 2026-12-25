@@ -14,12 +14,12 @@ class Sprite;
 
 class MiniMap {
 public:
-    static JArray<JArray<int>> tileShapeMasks;
-    static JArray<JArray<int>> tileShapeRotations;
-    static JArray<int> locId;
-    static JArray<int> locX;
-    static JArray<int> locY;
-    static JArray<Ref<MapMarker>> hintMapMarkers;
+    static Array<Array<int>> tileShapeMasks;
+    static Array<Array<int>> tileShapeRotations;
+    static Array<int> locId;
+    static Array<int> locX;
+    static Array<int> locY;
+    static Array<Ref<MapMarker>> hintMapMarkers;
     static Ref<SoftwareSprite> softwareSprite;
     static Ref<Sprite> sprite;
     static int locs;
@@ -33,7 +33,7 @@ public:
     static int examineCursor;
     static int selectedComponentId;
 
-    static void renderTile(JArray<int> pixels, int index, int plane, int tileX, int tileY);
+    static void renderTile(Array<int> pixels, int index, int plane, int tileX, int tileY);
     static bool renderMap(int plane);
     static void render(int mapAngle, int y, int x, Ref<Component> component);
     static void renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX);

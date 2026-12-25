@@ -14,7 +14,7 @@
 
 namespace rt4 {
 
-GlSprite::GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels)
+GlSprite::GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int> pixels)
     : GlSprite(Deferred(), innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
     upload();
 }
@@ -23,7 +23,7 @@ GlSprite::GlSprite(Ref<SoftwareSprite> src) : GlSprite(Deferred(), src) {
     upload();
 }
 
-GlSprite::GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels) {
+GlSprite::GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int> pixels) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -164,8 +164,8 @@ void GlSprite::renderRotatedTransparent(int x, int y, int destWidth, int destHei
     int halfH = -destHeight / 2;
     int halfWPos = -halfW;
     int halfHPos = -halfH;
-    int sinAngle = jvm::d2i((std::sin((double)angle / 326.11) * 65536.0));
-    int cosAngle = jvm::d2i((std::cos((double)angle / 326.11) * 65536.0));
+    int sinAngle = truncToInt(std::sin((double)angle / 326.11) * 65536.0);
+    int cosAngle = truncToInt(std::cos((double)angle / 326.11) * 65536.0);
     int scaledSin = (sinAngle * zoom) >> 8;
     int scaledCos = (cosAngle * zoom) >> 8;
     int tlX = (srcX << 16) + halfH * scaledSin + halfW * scaledCos;
@@ -264,24 +264,24 @@ void GlSprite::renderResized(int x, int y, int destWidth, int destHeight) {
     int srcOffY = 0;
     int totalWidth = innerWidth;
     int totalHeight = innerHeight;
-    int scaleX = jvm::idiv((totalWidth << 16), destWidth);
-    int scaleY = jvm::idiv((totalHeight << 16), destHeight);
+    int scaleX = divide(totalWidth << 16, destWidth);
+    int scaleY = divide(totalHeight << 16, destHeight);
     int adj = 0;
     if (xOffset > 0) {
-        adj = jvm::idiv(((xOffset << 16) + scaleX - 1), scaleX);
+        adj = divide((xOffset << 16) + scaleX - 1, scaleX);
         x += adj;
         srcOffX = adj * scaleX - (xOffset << 16);
     }
     if (yOffset > 0) {
-        adj = jvm::idiv(((yOffset << 16) + scaleY - 1), scaleY);
+        adj = divide((yOffset << 16) + scaleY - 1, scaleY);
         y += adj;
         srcOffY = adj * scaleY - (yOffset << 16);
     }
     if (srcWidth < totalWidth) {
-        destWidth = jvm::idiv(((srcWidth << 16) + scaleX - srcOffX - 1), scaleX);
+        destWidth = divide((srcWidth << 16) + scaleX - srcOffX - 1, scaleX);
     }
     if (srcHeight < totalHeight) {
-        destHeight = jvm::idiv(((srcHeight << 16) + scaleY - srcOffY - 1), scaleY);
+        destHeight = divide((srcHeight << 16) + scaleY - srcOffY - 1, scaleY);
     }
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
@@ -358,24 +358,24 @@ void GlSprite::renderAlpha(int x, int y, int destWidth, int destHeight, int alph
     int srcOffY = 0;
     int totalWidth = innerWidth;
     int totalHeight = innerHeight;
-    int scaleX = jvm::idiv((totalWidth << 16), destWidth);
-    int scaleY = jvm::idiv((totalHeight << 16), destHeight);
+    int scaleX = divide(totalWidth << 16, destWidth);
+    int scaleY = divide(totalHeight << 16, destHeight);
     int adj = 0;
     if (xOffset > 0) {
-        adj = jvm::idiv(((xOffset << 16) + scaleX - 1), scaleX);
+        adj = divide((xOffset << 16) + scaleX - 1, scaleX);
         x += adj;
         srcOffX = adj * scaleX - (xOffset << 16);
     }
     if (yOffset > 0) {
-        adj = jvm::idiv(((yOffset << 16) + scaleY - 1), scaleY);
+        adj = divide((yOffset << 16) + scaleY - 1, scaleY);
         y += adj;
         srcOffY = adj * scaleY - (yOffset << 16);
     }
     if (srcWidth < totalWidth) {
-        destWidth = jvm::idiv(((srcWidth << 16) + scaleX - srcOffX - 1), scaleX);
+        destWidth = divide((srcWidth << 16) + scaleX - srcOffX - 1, scaleX);
     }
     if (srcHeight < totalHeight) {
-        destHeight = jvm::idiv(((srcHeight << 16) + scaleY - srcOffY - 1), scaleY);
+        destHeight = divide((srcHeight << 16) + scaleY - srcOffY - 1, scaleY);
     }
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
@@ -427,10 +427,10 @@ void GlSprite::renderTiled(int x, int y, int tilesX, int tilesY) {
     gl->glEnd();
 }
 
-void GlSprite::uploadPixels(JArray<int> srcPixels) {
+void GlSprite::uploadPixels(Array<int> srcPixels) {
     powerOfTwoWidth = IntUtils::clp2(width);
     powerOfTwoHeight = IntUtils::clp2(height);
-    JArray<int8_t> rgba = JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
+    Array<int8_t> rgba = Array<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destOff = 0;
     int srcOff = 0;
     int rowPadding = (powerOfTwoWidth - width) * 4;
@@ -451,7 +451,7 @@ void GlSprite::uploadPixels(JArray<int> srcPixels) {
     Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(rgba);
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        JArray<int> texIds = JArray<int>(1);
+        Array<int> texIds = Array<int>(1);
         gl->glGenTextures(1, texIds, 0);
         textureId = texIds[0];
         contextId = GlCleaner::contextId;

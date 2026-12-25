@@ -73,9 +73,6 @@
 namespace rt4 { void clinitAll(); }
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
@@ -95,7 +92,7 @@ uint64_t fnv(uint64_t h, int64_t v) {
 
 const int W = 765, H = 503;
 bool hd = false;
-JArray<int> pixels(W * H);
+Array<int> pixels(W * H);
 
 // InterfaceOracle.INTERFACES (the login screen goes first, by name)
 const int INTERFACES[] = {149, 320, 387, 192, 271, 261, 464, 182, 137};
@@ -142,7 +139,7 @@ void initGl() {
     framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
     if (checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
 
-    GlRenderer::gl = jnew<jext::com_jogamp_opengl_GL2>();
+    GlRenderer::gl = makeRef<jext::com_jogamp_opengl_GL2>();
     GlRenderer::gl->load();
     GlRenderer::gl->glLineWidth(1.0f);
     GlRenderer::enabled = true;
@@ -235,7 +232,7 @@ void checkSmaaMenu() {
     for (auto& m : menus) {
         const std::string id = std::to_string(m.interfaceId);
         expect(InterfaceList::load(m.interfaceId), id + " loads");
-        JArray<Ref<Component> > c = InterfaceList::components[m.interfaceId];
+        Array<Ref<Component> > c = InterfaceList::components[m.interfaceId];
         expect(c.length() == m.files + m.added, id + " has " + std::to_string(c.length()) + " components");
         if (c.length() != m.files + m.added) continue;
         for (int i = 0; i < c.length(); i++) expect(c[i] != nullptr && c[i]->id == (m.interfaceId << 16) + i, id + ":" + std::to_string(i) + "'s id");
@@ -307,14 +304,14 @@ int run(int argc, char** argv) {
     MsiTypeList::init(a[2], a[8]);
     Equipment::init();
     Sprites::load(a[8]);
-    Ref<Js5GlTextureProvider> textureProvider = jnew<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+    Ref<Js5GlTextureProvider> textureProvider = makeRef<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
     Rasteriser::unpackTextures(textureProvider);
     if (hd) textureProvider->setCapacity(200);
-    jvm::seedMathRandom(530LL);
+    rt4::seedRandomDouble(530LL);
     Rasteriser::setBrightness(0.7f);
     if (hd) MaterialManager::initNoiseTextures();
     LoginManager::loginScreenId = a[3]->getGroupId("loginscreen");
-    PlayerList::self = jnew<Player>();
+    PlayerList::self = makeRef<Player>();
     PlayerList::self->xFine = 3000;
     PlayerList::self->yFine = 3000;
 
@@ -322,10 +319,10 @@ int run(int argc, char** argv) {
     ids.push_back(LoginManager::loginScreenId);
     for (int id : INTERFACES) ids.push_back(id);
     for (int id : ids) {
-        jvm::seedMathRandom(id);
+        rt4::seedRandomDouble(id);
         client::loop = 0;
         InterfaceList::topLevelInterface = -1;
-        InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
+        InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
         InterfaceList::reset();
         InterfaceList::topLevelInterface = id;
         std::string result = "ok";

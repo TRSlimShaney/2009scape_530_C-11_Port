@@ -34,9 +34,9 @@
 #include "ui/CursorManager.h"
 #include "ui/FullScreenManager.h"
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+using rt4::Array;
+using rt4::Ref;
+using rt4::makeRef;
 
 namespace {
 
@@ -129,7 +129,7 @@ void hudScale() {
     expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && !platform::Scaling::fillsWindow(), "only a resizable canvas");
     Ref<rt4::Buffer> file = Preferences::encode();
     Preferences::hudScale = 100;
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(file->data.length() == 44 && Preferences::hudScale == 150, "the HUD's scale read back");
     Preferences::hudScale = 100;
 }
@@ -137,7 +137,7 @@ void hudScale() {
 void tweening() {
     using rt4::Preferences;
     using rt4::SeqType;
-    Ref<SeqType> plain = jnew<SeqType>(), marked = jnew<SeqType>();
+    Ref<SeqType> plain = makeRef<SeqType>(), marked = makeRef<SeqType>();
     marked->tween = true;
     SeqType::setTweening(SeqType::OFF);
     expect(!plain->tweens() && !marked->tweens() && SeqType::tweening() == SeqType::OFF, "no smoothing");
@@ -148,7 +148,7 @@ void tweening() {
     Preferences::tweening = SeqType::OFF;
     Ref<rt4::Buffer> file = Preferences::encode();
     Preferences::tweening = 0;
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(file->data.length() == 45 && file->offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
     Preferences::tweening = 0;
 }
@@ -262,8 +262,8 @@ void padWalking() {
     PadControls::onMap(1, 0, 512, e, n);
     expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "and right is north");
 
-    JArray<JArray<int> > flags(104);
-    for (int i = 0; i < 104; i++) flags[i] = JArray<int>(104);
+    Array<Array<int> > flags(104);
+    for (int i = 0; i < 104; i++) flags[i] = Array<int>(104);
     auto to = [&flags](double east, double north, int x, int y) {
         PadControls::aim(flags, east, north, 6, x, y);
         return std::to_string(x) + "," + std::to_string(y);
@@ -422,7 +422,7 @@ void portPreferences() {
     Ref<rt4::Buffer> file = Preferences::encode();
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
     expect(file->data.length() == 41 && file->offset == 41, "with the port menu's");
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(Preferences::smaa == -1 && Preferences::frameLimit == 144 && Preferences::windowWidth == 1600 && Preferences::windowHeight == 900,
            "the port menu's settings read back");
     expect(Preferences::textureDetail == 1, "no texture detail in that file");
@@ -430,22 +430,22 @@ void portPreferences() {
     file = Preferences::encode();
     Preferences::textureDetail = 1;
     expect(file->data.length() == 42 && file->offset == 42, "with texture detail");
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(Preferences::textureDetail == 4 && Preferences::frameLimit == 144, "texture detail read back");
     file->data[41] = 9;
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(Preferences::textureDetail == 1, "an unknown texture detail is the original");
     Preferences::sdScaling = false;
     file = Preferences::encode();
     Preferences::sdScaling = true;
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(file->data.length() == 43 && file->offset == 43 && !Preferences::sdScaling, "the SD picture's size read back");
     Preferences::sdScaling = true;
     Preferences::textureDetail = 1;
     file = Preferences::encode(43);
     Preferences::sdScaling = false;
     Preferences::textureDetail = 4;
-    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    Preferences::decode(makeRef<rt4::Buffer>(file->data));
     expect(file->data.length() == 43 && Preferences::sdScaling && Preferences::textureDetail == 1, "back to the defaults over a longer file");
     expect(Preferences::encode(34)->data.length() == 41 && Preferences::encode(42)->data.length() == 42, "no shorter than the file");
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
@@ -459,8 +459,8 @@ int run() {
     }
 
     // FullScreenManager: the display's modes, as AWT gives them (width, height, bits, refresh)
-    Ref<rt4::FullScreenManager> fullScreen = jnew<rt4::FullScreenManager>();
-    JArray<int> modes = fullScreen->getDisplayModes();
+    Ref<rt4::FullScreenManager> fullScreen = makeRef<rt4::FullScreenManager>();
+    Array<int> modes = fullScreen->getDisplayModes();
     expect(modes.length() >= 4 && modes.length() % 4 == 0, "getDisplayModes: " + std::to_string(modes.length() / 4) + " modes");
     for (int i = 0; i + 3 < modes.length(); i += 4)
         std::printf("     mode %dx%d %d bits %d Hz\n", modes[i], modes[i + 1], modes[i + 2], modes[i + 3]);
@@ -470,7 +470,7 @@ int run() {
     // SignLink's request 6: a frame, made full screen in the first mode (refresh rate 0: the
     // manager picks the one closest to the current mode's)
     if (modes.length() >= 4) {
-        Ref<jext::java_awt_Frame> frame = jnew<jext::java_awt_Frame>();
+        Ref<jext::java_awt_Frame> frame = makeRef<jext::java_awt_Frame>();
         frame->setResizable(false);
         fullScreen->enter(0, modes[2], modes[1], frame, modes[0]);
         expect(fullScreen->previousDisplayMode != nullptr, "enter keeps the previous mode");
@@ -494,9 +494,9 @@ int run() {
     // the canvas from the canvas's parent, which must still be that frame (Java's reference keeps
     // it alive)
     {
-        Ref<jext::java_awt_Canvas> child = jnew<jext::java_awt_Canvas>();
+        Ref<jext::java_awt_Canvas> child = makeRef<jext::java_awt_Canvas>();
         {
-            Ref<jext::java_awt_Frame> dropped = jnew<jext::java_awt_Frame>();
+            Ref<jext::java_awt_Frame> dropped = makeRef<jext::java_awt_Frame>();
             dropped->add(child);
         }
         Ref<jext::java_awt_Container> parent = child->getParent();
@@ -507,14 +507,14 @@ int run() {
 
     // CursorManager: request 17 (a sprite cursor, then the default), and 15 (hide the pointer
     // over a component, then let it go)
-    Ref<rt4::CursorManager> cursors = jnew<rt4::CursorManager>();
-    Ref<jext::java_awt_Canvas> canvas = jnew<jext::java_awt_Canvas>();
-    JArray<int> pixels(4 * 4);
+    Ref<rt4::CursorManager> cursors = makeRef<rt4::CursorManager>();
+    Ref<jext::java_awt_Canvas> canvas = makeRef<jext::java_awt_Canvas>();
+    Array<int> pixels(4 * 4);
     for (int i = 0; i < pixels.length(); i++) pixels[i] = (i & 1) ? (int)0xFFFF0000 : 0;
     bool ok = true;
     try {
-        cursors->setCursor(jnew<jext::java_awt_Point>(1, 2), 4, canvas, 4, pixels);
-        cursors->setCursor(jnew<jext::java_awt_Point>(), -1, canvas, -1, JArray<int>());
+        cursors->setCursor(makeRef<jext::java_awt_Point>(1, 2), 4, canvas, 4, pixels);
+        cursors->setCursor(makeRef<jext::java_awt_Point>(), -1, canvas, -1, Array<int>());
         cursors->setComponent(canvas, false);
         expect(cursors->component == canvas, "setComponent hides the pointer over the canvas");
         cursors->setComponent(Ref<jext::java_awt_Component>(), true);
@@ -527,7 +527,7 @@ int run() {
     // As Java: no component is a NullPointerException (SignLink answers it with status 2)
     bool npe = false;
     try {
-        cursors->setCursor(jnew<jext::java_awt_Point>(), 4, Ref<jext::java_awt_Component>(), 4, pixels);
+        cursors->setCursor(makeRef<jext::java_awt_Point>(), 4, Ref<jext::java_awt_Component>(), 4, pixels);
     } catch (const jvm::NullPointerException&) {
         npe = true;
     }

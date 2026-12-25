@@ -31,7 +31,6 @@ endif()
 # ---- Java runtime shim -------------------------------------------------------
 add_library(rt4_jvm STATIC src/jvm/jvm.cpp src/jvm/JFile.cpp src/jvm/jdk.cpp)
 target_include_directories(rt4_jvm PUBLIC src)
-target_link_libraries(rt4_jvm PRIVATE rt4_zlib)
 if(RT4_CHECKED)
   target_compile_definitions(rt4_jvm PUBLIC RT4_CHECKED=1)
 endif()

@@ -8,7 +8,7 @@ namespace rt4 {
 
 class GlVertexBufferObject;
 
-class GlBuffer : public jvm::JObject {
+class GlBuffer : public Object {
 public:
     Ref<GlVertexBufferObject> vbo;
     Ref<jext::java_nio_ByteBuffer> buffer;

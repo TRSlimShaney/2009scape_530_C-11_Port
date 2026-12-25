@@ -48,7 +48,7 @@ void drawTriangle(jext::com_jogamp_opengl_GL2& gl) {
     gl.glEnd();
 }
 
-void testRectangle(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, Smaa::Preset preset, int x, int y, int w, int h) {
+void testRectangle(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, Smaa::Preset preset, int x, int y, int w, int h) {
     drawTriangle(*gl);
     Pixels before = read();
     Smaa::setPreset(preset);
@@ -80,7 +80,7 @@ void testRectangle(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, Smaa::Preset
     check(flat == 0, "nothing away from an edge changes");
 }
 
-void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
+void testState(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     static auto getError = entry<GLenum(APIENTRY*)()>("glGetError");
     static auto isEnabled = entry<GLboolean(APIENTRY*)(GLenum)>("glIsEnabled");
     static const GLenum values[] = {GL_ACTIVE_TEXTURE, GL_TEXTURE_BINDING_2D, GL_VIEWPORT, GL_SCISSOR_BOX, GL_CURRENT_PROGRAM, GL_BLEND_SRC,
@@ -91,13 +91,13 @@ void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     const int nv = sizeof values / sizeof *values, nc = sizeof caps / sizeof *caps;
     auto snapshot = [&](std::vector<int>& out) {
         for (int i = 0; i < nv; i++) {
-            jvm::JArray<int> v(16);
+            rt4::Array<int> v(16);
             gl->glGetIntegerv((int)values[i], v, 0);
             for (int k = 0; k < 4; k++) out.push_back(v[k]);
         }
         for (int unit = 0; unit < 3; unit++) {
             gl->glActiveTexture(GL_TEXTURE0 + unit);
-            jvm::JArray<int> v(16);
+            rt4::Array<int> v(16);
             gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, v, 0);
             out.push_back(v[0]);
             out.push_back(isEnabled(GL_TEXTURE_2D));
@@ -108,7 +108,7 @@ void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     drawTriangle(*gl);
     Pixels plain = read();
     // the kind of state the scene leaves, and some that would stop the passes drawing
-    jvm::JArray<int> tex(3);
+    rt4::Array<int> tex(3);
     gl->glGenTextures(3, tex, 0);
     for (int unit = 0; unit < 3; unit++) {
         gl->glActiveTexture(GL_TEXTURE0 + unit);
@@ -157,7 +157,7 @@ bool runContext(int samples) {
         if (window) SDL_DestroyWindow(window);
         return false;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = jvm::jnew<jext::com_jogamp_opengl_GL2>();
+    rt4::Ref<jext::com_jogamp_opengl_GL2> gl = rt4::makeRef<jext::com_jogamp_opengl_GL2>();
     gl->load();
     bool usable = SDL_GL_GetProcAddress("glGenVertexArrays") != nullptr;
     if (usable && samples == 0) {

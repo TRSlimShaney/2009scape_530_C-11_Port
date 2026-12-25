@@ -14,10 +14,10 @@ class TextureProvider;
 
 class GlTexture : public SecondaryNode {
 public:
-    static JArray<int> scrollBuffer;
+    static Array<int> scrollBuffer;
     float animationProgress{};
     int contextId{};
-    JArray<int> animatedPixels;
+    Array<int> animatedPixels;
     int textureId = -1;
     bool animationDirty = false;
     int textureSize = 0;
@@ -35,9 +35,9 @@ public:
     explicit GlTexture(Ref<Buffer> buf);
     virtual ~GlTexture();
 
-    JArray<int> getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail);
+    Array<int> getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail);
     bool bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDetail);
-    JArray<int> getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive);
+    Array<int> getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive);
     bool isReady(Ref<TextureProvider> provider, Ref<Js5> archive);
     void scrollAnimation(int clock_);
     void finalize();

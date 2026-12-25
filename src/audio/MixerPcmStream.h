@@ -23,11 +23,11 @@ public:
     static void insertBefore(Ref<Node> node, Ref<Node> before);
     void removeListener(Ref<MixerListener> listener);
     void addSubStream(Ref<PcmStream> stream);  // synchronized
-    virtual void read(JArray<int> buf, int offset, int len) override;  // ([III)V; synchronized
+    virtual void read(Array<int> buf, int offset, int len) override;  // ([III)V; synchronized
     void advanceListeners();
     virtual Ref<PcmStream> firstSubStream() override;
     void skipSubStreams(int len);
-    void readSubStreams(JArray<int> buf, int offset, int len);
+    void readSubStreams(Array<int> buf, int offset, int len);
     void removeSubStream(Ref<PcmStream> stream);  // synchronized
     virtual int getActiveChannelCount() override;
     virtual void skip(int len) override;  // synchronized

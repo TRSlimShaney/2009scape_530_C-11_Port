@@ -8,10 +8,10 @@ namespace rt4 {
 class Js5Index;
 
 // Where an archive gets its index and its groups from. Both are null as long as they haven't come.
-class Js5ResourceProvider : public jvm::JObject {
+class Js5ResourceProvider : public Object {
 public:
     virtual Ref<Js5Index> fetchIndex() = 0;
-    virtual JArray<int8_t> fetchGroup(int group) = 0;
+    virtual Array<int8_t> fetchGroup(int group) = 0;
     virtual void prefetchGroup(int group) = 0;
     virtual int getPercentageComplete(int group) = 0;
 };

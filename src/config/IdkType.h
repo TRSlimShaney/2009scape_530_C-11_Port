@@ -11,12 +11,12 @@ class RawModel;
 
 class IdkType : public ConfigType {
 public:
-    JArray<int16_t> recol_d;
-    JArray<int16_t> recol_s;
-    JArray<int16_t> retex_d;
-    JArray<int16_t> retex_s;
-    JArray<int> model;
-    JArray<int> head;
+    Array<int16_t> recol_d;
+    Array<int16_t> recol_s;
+    Array<int16_t> retex_d;
+    Array<int16_t> retex_s;
+    Array<int> model;
+    Array<int> head;
     int feature = -1;
     bool disable = false;
 

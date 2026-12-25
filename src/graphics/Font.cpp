@@ -17,7 +17,7 @@
 namespace rt4 {
 
 Text Font::buffer = "";
-JArray<Text> Font::lines = JArray<Text>(100);
+Array<Text> Font::lines = Array<Text>(100);
 int Font::strikethroughColor = -1;
 int Font::underlineColor = -1;
 int Font::extraSpaceWidth = 0;
@@ -29,7 +29,7 @@ int Font::shadowColorOverride = -1;
 int Font::colorOverride = 0;
 int Font::spaceWidth = 0;
 
-Font::Font(JArray<int8_t> data, JArray<int> xOffsets, JArray<int> yOffsets, JArray<int> innerWidths, JArray<int> innerHeights) {
+Font::Font(Array<int8_t> data, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights) {
     spriteXOffsets = xOffsets;
     spriteYOffsets = yOffsets;
     spriteInnerWidths = innerWidths;
@@ -49,7 +49,7 @@ Font::Font(JArray<int8_t> data, JArray<int> xOffsets, JArray<int> yOffsets, JArr
     paragraphBottomPadding = maxBottom - lineHeight;
 }
 
-Font::Font(JArray<int8_t> data) {
+Font::Font(Array<int8_t> data) {
     decode(data);
 }
 
@@ -80,7 +80,7 @@ Text Font::escape(Text str) {
     return result;
 }
 
-int Font::calculateKerning(JArray<JArray<int8_t>> leftGlyphs, JArray<JArray<int8_t>> rightGlyphs, JArray<int> offsets, JArray<int> widths, JArray<int> heights, int leftIdx, int rightIdx) {
+int Font::calculateKerning(Array<Array<int8_t>> leftGlyphs, Array<Array<int8_t>> rightGlyphs, Array<int> offsets, Array<int> widths, Array<int> heights, int leftIdx, int rightIdx) {
     int leftTop = offsets[leftIdx];
     int leftBottom = leftTop + heights[leftIdx];
     int rightTop = offsets[rightIdx];
@@ -97,8 +97,8 @@ int Font::calculateKerning(JArray<JArray<int8_t>> leftGlyphs, JArray<JArray<int8
     if (widths[rightIdx] < minKern) {
         minKern = widths[rightIdx];
     }
-    JArray<int8_t> leftRow = rightGlyphs[leftIdx];
-    JArray<int8_t> rightRow = leftGlyphs[rightIdx];
+    Array<int8_t> leftRow = rightGlyphs[leftIdx];
+    Array<int8_t> rightRow = leftGlyphs[rightIdx];
     int leftOff = top - leftTop;
     int rightOff = top - rightTop;
     for (int y = top; y < bottom; y++) {
@@ -110,15 +110,15 @@ int Font::calculateKerning(JArray<JArray<int8_t>> leftGlyphs, JArray<JArray<int8
     return -minKern;
 }
 
-Ref<Font> Font::createFont(JArray<int8_t> data) {
+Ref<Font> Font::createFont(Array<int8_t> data) {
     if (data == nullptr) {
         return nullptr;
     }
     Ref<Font> font;
     if (GlRenderer::enabled) {
-        font = jnew<GlFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
+        font = makeRef<GlFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
     } else {
-        font = jnew<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
+        font = makeRef<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
     }
     SpriteLoader::clear();
     return font;
@@ -210,9 +210,9 @@ void Font::render(Text text, int x, int y) {
                 int advanceW = glyphWidths[ch];
                 if (strikethroughColor != -1) {
                     if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
+                        GlRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
                     } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
+                        SoftwareRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
                     }
                 }
                 if (underlineColor != -1) {
@@ -230,7 +230,7 @@ void Font::render(Text text, int x, int y) {
 }
 
 int Font::getMaxLineWidth(Text text, int maxWidth) {
-    int lineCount = splitParagraph(text, JArray<int>{maxWidth}, lines);
+    int lineCount = splitParagraph(text, Array<int>{maxWidth}, lines);
     int maxW = 0;
     for (int i = 0; i < lineCount; i++) {
         int w = getStringWidth(lines[i]);
@@ -305,14 +305,14 @@ int Font::getStringWidth(Text text) {
     return totalWidth;
 }
 
-int Font::renderWavyText(Text text, int x, int y, Ref<jvm::JRandom> random_, int seed) {
+int Font::renderWavyText(Text text, int x, int y, Ref<Random> random_, int seed) {
     if (text == nullptr) {
         return 0;
     }
     random_->setSeed((int64_t)seed);
     setColors(16777215, 0, (random_->nextInt() & 0x1F) + 192);
     int len = text.length();
-    JArray<int> yOffsets = JArray<int>(len);
+    Array<int> yOffsets = Array<int>(len);
     int maxOffset = 0;
     for (int i = 0; i < len; i++) {
         yOffsets[i] = maxOffset;
@@ -325,7 +325,7 @@ int Font::renderWavyText(Text text, int x, int y, Ref<jvm::JRandom> random_, int
 }
 
 int Font::getParagraphLineCount(Text text, int width) {
-    return splitParagraph(text, JArray<int>{width}, lines);
+    return splitParagraph(text, Array<int>{width}, lines);
 }
 
 void Font::parseTag(Text tag) {
@@ -389,11 +389,11 @@ void Font::justify(Text text, int lineWidth) {
         }
     }
     if (spaceCount > 0) {
-        spaceWidth = jvm::idiv(((lineWidth - getStringWidth(text)) << 8), spaceCount);
+        spaceWidth = divide((lineWidth - getStringWidth(text)) << 8, spaceCount);
     }
 }
 
-int Font::splitParagraph(Text text, JArray<int> widths, JArray<Text> result) {
+int Font::splitParagraph(Text text, Array<int> widths, Array<Text> result) {
     if (text == nullptr) {
         return 0;
     }
@@ -530,9 +530,9 @@ void Font::renderShake(Text text, int x, int y, int color, int tick, int amplitu
         wave = 0.0;
     }
     int len = text.length();
-    JArray<int> yOffsets = JArray<int>(len);
+    Array<int> yOffsets = Array<int>(len);
     for (int i = 0; i < len; i++) {
-        yOffsets[i] = jvm::d2i((std::sin((double)i / 1.5 + (double)tick / 1.0) * wave));
+        yOffsets[i] = truncToInt(std::sin((double)i / 1.5 + (double)tick / 1.0) * wave);
     }
     renderOffset(text, x - getStringWidth(text) / 2, y, nullptr, yOffsets);
 }
@@ -545,7 +545,7 @@ int Font::renderParagraphAlpha(Text text, int x, int y, int w, int h, int color,
     if (lineSpacing == 0) {
         lineSpacing = lineHeight;
     }
-    JArray<int> lineWidths = JArray<int>{w};
+    Array<int> lineWidths = Array<int>{w};
     if (h < paragraphTopPadding + paragraphBottomPadding + lineSpacing && h < lineSpacing + lineSpacing) {
         lineWidths = nullptr;
     }
@@ -562,7 +562,7 @@ int Font::renderParagraphAlpha(Text text, int x, int y, int w, int h, int color,
     } else if (valign == 2) {
         curY = y + h - paragraphBottomPadding - (lineCount - 1) * lineSpacing;
     } else {
-        i = jvm::idiv((h - paragraphTopPadding - paragraphBottomPadding - (lineCount - 1) * lineSpacing), (lineCount + 1));
+        i = divide(h - paragraphTopPadding - paragraphBottomPadding - (lineCount - 1) * lineSpacing, lineCount + 1);
         if (i < 0) {
             i = 0;
         }
@@ -594,11 +594,11 @@ void Font::renderWave2(Text text, int x, int y, int color, int tick) {
     }
     setColors(color, 0);
     int len = text.length();
-    JArray<int> xOffsets = JArray<int>(len);
-    JArray<int> yOffsets = JArray<int>(len);
+    Array<int> xOffsets = Array<int>(len);
+    Array<int> yOffsets = Array<int>(len);
     for (int i = 0; i < len; i++) {
-        xOffsets[i] = jvm::d2i((std::sin((double)i / 5.0 + (double)tick / 5.0) * 5.0));
-        yOffsets[i] = jvm::d2i((std::sin((double)i / 3.0 + (double)tick / 5.0) * 5.0));
+        xOffsets[i] = truncToInt(std::sin((double)i / 5.0 + (double)tick / 5.0) * 5.0);
+        yOffsets[i] = truncToInt(std::sin((double)i / 3.0 + (double)tick / 5.0) * 5.0);
     }
     renderOffset(text, x - getStringWidth(text) / 2, y, xOffsets, yOffsets);
 }
@@ -609,14 +609,14 @@ void Font::renderWave(Text text, int x, int y, int color, int tick) {
     }
     setColors(color, 0);
     int len = text.length();
-    JArray<int> yOffsets = JArray<int>(len);
+    Array<int> yOffsets = Array<int>(len);
     for (int i = 0; i < len; i++) {
-        yOffsets[i] = jvm::d2i((std::sin((double)i / 2.0 + (double)tick / 5.0) * 5.0));
+        yOffsets[i] = truncToInt(std::sin((double)i / 2.0 + (double)tick / 5.0) * 5.0);
     }
     renderOffset(text, x - getStringWidth(text) / 2, y, nullptr, yOffsets);
 }
 
-void Font::setNameIcons(JArray<Ref<IndexedSprite>> icons, JArray<int> heights) {
+void Font::setNameIcons(Array<Ref<IndexedSprite>> icons, Array<int> heights) {
     if (heights != nullptr && heights.length() != icons.length()) {
         throw jvm::IllegalArgumentException();
     }
@@ -644,8 +644,8 @@ void Font::renderCenter(Text text, int x, int y, int color, int shadow) {
     }
 }
 
-void Font::decode(JArray<int8_t> data) {
-    glyphWidths = JArray<int>(256);
+void Font::decode(Array<int8_t> data) {
+    glyphWidths = Array<int>(256);
     int pos = 0;
     if (data.length() == 257) {
         for (pos = 0; pos < glyphWidths.length(); pos++) {
@@ -658,8 +658,8 @@ void Font::decode(JArray<int8_t> data) {
     for (int i = 0; i < 256; i++) {
         glyphWidths[i] = data[pos++] & 0xFF;
     }
-    JArray<int> glyphHeights = JArray<int>(256);
-    JArray<int> glyphWidthArr = JArray<int>(256);
+    Array<int> glyphHeights = Array<int>(256);
+    Array<int> glyphWidthArr = Array<int>(256);
     int i = 0;
     for (i = 0; i < 256; i++) {
         glyphHeights[i] = data[pos++] & 0xFF;
@@ -667,27 +667,27 @@ void Font::decode(JArray<int8_t> data) {
     for (i = 0; i < 256; i++) {
         glyphWidthArr[i] = data[pos++] & 0xFF;
     }
-    JArray<JArray<int8_t>> rightGlyphs = JArray<JArray<int8_t>>(256);
+    Array<Array<int8_t>> rightGlyphs = Array<Array<int8_t>>(256);
     int k = 0;
     for (int j = 0; j < 256; j++) {
-        rightGlyphs[j] = JArray<int8_t>(glyphHeights[j]);
+        rightGlyphs[j] = Array<int8_t>(glyphHeights[j]);
         int8_t acc = (int8_t)0;
         for (k = 0; k < rightGlyphs[j].length(); k++) {
             acc += data[pos++];
             rightGlyphs[j][k] = acc;
         }
     }
-    JArray<JArray<int8_t>> leftGlyphs = JArray<JArray<int8_t>>(256);
+    Array<Array<int8_t>> leftGlyphs = Array<Array<int8_t>>(256);
     int m = 0;
     for (m = 0; m < 256; m++) {
-        leftGlyphs[m] = JArray<int8_t>(glyphHeights[m]);
+        leftGlyphs[m] = Array<int8_t>(glyphHeights[m]);
         int8_t acc = (int8_t)0;
         for (int n = 0; n < leftGlyphs[m].length(); n++) {
             acc += data[pos++];
             leftGlyphs[m][n] = acc;
         }
     }
-    kerning = JArray<int8_t>(65536);
+    kerning = Array<int8_t>(65536);
     for (m = 0; m < 256; m++) {
         if (m != 32 && m != 160) {
             for (k = 0; k < 256; k++) {
@@ -713,14 +713,14 @@ void Font::setColors(int rgb, int shadow, int a) {
     extraSpaceWidth = 0;
 }
 
-int Font::renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<jvm::JRandom> random_, int seed, JArray<int> bounds) {
+int Font::renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<Random> random_, int seed, Array<int> bounds) {
     if (text == nullptr) {
         return 0;
     }
     random_->setSeed((int64_t)seed);
     setColors(color, shadow, (random_->nextInt() & 0x1F) + 192);
     int len = text.length();
-    JArray<int> xOffsets = JArray<int>(len);
+    Array<int> xOffsets = Array<int>(len);
     int maxOffset = 0;
     int i = 0;
     for (i = 0; i < len; i++) {
@@ -757,7 +757,7 @@ int Font::renderWavyTextAligned(Text text, int x, int y, int w, int h, int color
     return maxOffset;
 }
 
-void Font::renderOffset(Text text, int x, int y, JArray<int> xOffsets, JArray<int> yOffsets) {
+void Font::renderOffset(Text text, int x, int y, Array<int> xOffsets, Array<int> yOffsets) {
     int baseY = y - lineHeight;
     int tagStart = -1;
     int prevChar = 0;
@@ -860,9 +860,9 @@ void Font::renderOffset(Text text, int x, int y, JArray<int> xOffsets, JArray<in
                 int advanceW = glyphWidths[ch];
                 if (strikethroughColor != -1) {
                     if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
+                        GlRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
                     } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
+                        SoftwareRaster::drawHorizontalLine(x, baseY + truncToInt((double)lineHeight * 0.7), advanceW, strikethroughColor);
                     }
                 }
                 if (underlineColor != -1) {

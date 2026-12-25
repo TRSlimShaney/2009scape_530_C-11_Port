@@ -11,15 +11,15 @@ class Player;
 
 class PlayerList {
 public:
-    static JArray<Ref<Buffer>> appearanceCache;
-    static JArray<Ref<Player>> players;
-    static JArray<int> ids;
-    static JArray<int> nameSlotCounts;
+    static Array<Ref<Buffer>> appearanceCache;
+    static Array<Ref<Player>> players;
+    static Array<int> ids;
+    static Array<int> nameSlotCounts;
     static Ref<Player> self;
     static int selfId;
     static int size;
-    static JArray<Text> playerNames;
-    static JArray<Text> playerNames2;
+    static Array<Text> playerNames;
+    static Array<Text> playerNames2;
 
     static void processAllPlayers();
 };

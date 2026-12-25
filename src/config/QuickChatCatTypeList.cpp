@@ -14,7 +14,7 @@ void QuickChatCatTypeList::init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatAr
     archive2 = quickChatArchive2;
 }
 
-JArray<int8_t> QuickChatCatTypeList::fetch(int id) {
+Array<int8_t> QuickChatCatTypeList::fetch(int id) {
     return id < 32768 ? archive->fetchFile(GROUP, id) : archive2->fetchFile(GROUP, id & 0x7FFF);
 }
 

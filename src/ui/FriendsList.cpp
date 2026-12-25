@@ -17,12 +17,12 @@
 
 namespace rt4 {
 
-JArray<int64_t> FriendsList::encodedUsernames = JArray<int64_t>(200);
-JArray<Text> FriendsList::worldNames = JArray<Text>(200);
-JArray<int> FriendsList::ranks = JArray<int>(200);
-JArray<int> FriendsList::worlds = JArray<int>(200);
-JArray<Text> FriendsList::usernames = JArray<Text>(200);
-JArray<bool> FriendsList::sameGame = JArray<bool>(200);
+Array<int64_t> FriendsList::encodedUsernames = Array<int64_t>(200);
+Array<Text> FriendsList::worldNames = Array<Text>(200);
+Array<int> FriendsList::ranks = Array<int>(200);
+Array<int> FriendsList::worlds = Array<int>(200);
+Array<Text> FriendsList::usernames = Array<Text>(200);
+Array<bool> FriendsList::sameGame = Array<bool>(200);
 int FriendsList::transmitAt = 0;
 int FriendsList::state = 0;
 int FriendsList::size = 0;

@@ -19,10 +19,10 @@ bool UnderwaterMaterialRenderer::use3DTexture = false;
 int UnderwaterMaterialRenderer::underwaterDepthRange = 128;
 
 UnderwaterMaterialRenderer::UnderwaterMaterialRenderer() {
-    texGenParams = JArray<float>(4);
+    texGenParams = Array<float>(4);
     if (GlRenderer::maxTextureUnits >= 2) {
-        JArray<int> texIds = JArray<int>(1);
-        JArray<int8_t> alphaData = JArray<int8_t>(8);
+        Array<int> texIds = Array<int>(1);
+        Array<int8_t> alphaData = Array<int8_t>(8);
         int i = 0;
         while (i < 8) {
             alphaData[i] = (int8_t)((i + 1) * 159 / 8 + 96);
@@ -100,7 +100,7 @@ void UnderwaterMaterialRenderer::initDisplayLists() {
         gl->glTexGeni(8194, 9472, 9216);
         gl->glTexGeni(8193, 9472, 9216);
         gl->glTexGeni(8195, 9472, 9217);
-        gl->glTexGenfv(8195, 9473, JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glTexGenfv(8195, 9473, Array<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
         gl->glEnable(3168);
         gl->glEnable(3169);
         gl->glEnable(3170);
@@ -135,7 +135,7 @@ void UnderwaterMaterialRenderer::initDisplayLists() {
         gl->glActiveTexture(33986);
         gl->glTexEnvi(8960, 8704, 8448);
     }
-    gl->glTexEnvfv(8960, 8705, JArray<float>{0.0f, 1.0f, 0.0f, 1.0f}, 0);
+    gl->glTexEnvfv(8960, 8705, Array<float>{0.0f, 1.0f, 0.0f, 1.0f}, 0);
     gl->glTexEnvi(8960, 34161, 8448);
     gl->glTexEnvi(8960, 34176, 5890);
     gl->glTexEnvi(8960, 34178, 34166);

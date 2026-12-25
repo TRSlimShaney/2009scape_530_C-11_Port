@@ -8,7 +8,7 @@ namespace rt4 {
 
 class LangUtils {
 public:
-    static JArray<Text> LANGUAGES;
+    static Array<Text> LANGUAGES;
 
     static int getLanguageId(Text language);
 };

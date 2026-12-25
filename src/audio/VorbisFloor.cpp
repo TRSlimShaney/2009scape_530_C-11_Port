@@ -7,8 +7,8 @@
 
 namespace rt4 {
 
-JArray<int> VorbisFloor::RANGES = JArray<int>{256, 128, 86, 64};
-JArray<float> VorbisFloor::INVERSE_DB_TABLE = JArray<float>{1.0649863E-7f, 1.1341951E-7f, 1.2079015E-7f, 1.2863978E-7f, 1.369995E-7f, 1.459025E-7f, 1.5538409E-7f,
+Array<int> VorbisFloor::RANGES = Array<int>{256, 128, 86, 64};
+Array<float> VorbisFloor::INVERSE_DB_TABLE = Array<float>{1.0649863E-7f, 1.1341951E-7f, 1.2079015E-7f, 1.2863978E-7f, 1.369995E-7f, 1.459025E-7f, 1.5538409E-7f,
     1.6548181E-7f, 1.7623574E-7f, 1.8768856E-7f, 1.998856E-7f, 2.128753E-7f, 2.2670913E-7f, 2.4144197E-7f,
     2.5713223E-7f, 2.7384212E-7f, 2.9163792E-7f, 3.1059022E-7f, 3.307741E-7f, 3.5226967E-7f, 3.7516213E-7f,
     3.995423E-7f, 4.255068E-7f, 4.5315863E-7f, 4.8260745E-7f, 5.1397E-7f, 5.4737063E-7f, 5.829419E-7f, 6.208247E-7f,
@@ -43,9 +43,9 @@ JArray<float> VorbisFloor::INVERSE_DB_TABLE = JArray<float>{1.0649863E-7f, 1.134
     0.32196787f, 0.34289113f, 0.36517414f, 0.3889052f, 0.41417846f, 0.44109413f, 0.4697589f, 0.50028646f,
     0.53279793f, 0.5674221f, 0.6042964f, 0.64356697f, 0.6853896f, 0.72993004f, 0.777365f, 0.8278826f, 0.88168305f,
     0.9389798f, 1.0f};
-JArray<bool> VorbisFloor::step2Flag;
-JArray<int> VorbisFloor::currentXList;
-JArray<int> VorbisFloor::y;
+Array<bool> VorbisFloor::step2Flag;
+Array<int> VorbisFloor::currentXList;
+Array<int> VorbisFloor::y;
 
 VorbisFloor::VorbisFloor() {
     int type = VorbisSound::readBits(16);
@@ -54,7 +54,7 @@ VorbisFloor::VorbisFloor() {
     }
     int partitionCount = VorbisSound::readBits(5);
     int maxClass = 0;
-    classList = JArray<int>(partitionCount);
+    classList = Array<int>(partitionCount);
     int i = 0;
     int classNum = 0;
     for (i = 0; i < partitionCount; i++) {
@@ -64,10 +64,10 @@ VorbisFloor::VorbisFloor() {
             maxClass = classNum + 1;
         }
     }
-    classDimensions = JArray<int>(maxClass);
-    subclasses = JArray<int>(maxClass);
-    classMasterBooks = JArray<int>(maxClass);
-    subclassBooks = JArray<JArray<int>>(maxClass);
+    classDimensions = Array<int>(maxClass);
+    subclasses = Array<int>(maxClass);
+    classMasterBooks = Array<int>(maxClass);
+    subclassBooks = Array<Array<int>>(maxClass);
     int j = 0;
     for (i = 0; i < maxClass; i++) {
         classDimensions[i] = VorbisSound::readBits(3) + 1;
@@ -75,8 +75,8 @@ VorbisFloor::VorbisFloor() {
         if (classNum != 0) {
             classMasterBooks[i] = VorbisSound::readBits(8);
         }
-        classNum = jvm::ishl(0x1, classNum);
-        JArray<int> books = JArray<int>(classNum);
+        classNum = shl(0x1, classNum);
+        Array<int> books = Array<int>(classNum);
         subclassBooks[i] = books;
         for (j = 0; j < classNum; j++) {
             books[j] = VorbisSound::readBits(8) - 1;
@@ -89,9 +89,9 @@ VorbisFloor::VorbisFloor() {
     for (partition = 0; partition < partitionCount; partition++) {
         classNum += classDimensions[classList[partition]];
     }
-    xList = JArray<int>(classNum);
+    xList = Array<int>(classNum);
     xList[0] = 0;
-    xList[1] = jvm::ishl(0x1, i);
+    xList[1] = shl(0x1, i);
     classNum = 2;
     for (partition = 0; partition < partitionCount; partition++) {
         j = classList[partition];
@@ -100,13 +100,13 @@ VorbisFloor::VorbisFloor() {
         }
     }
     if ((currentXList == nullptr) || (currentXList.length() < classNum)) {
-        currentXList = JArray<int>(classNum);
-        y = JArray<int>(classNum);
-        step2Flag = JArray<bool>(classNum);
+        currentXList = Array<int>(classNum);
+        y = Array<int>(classNum);
+        step2Flag = Array<bool>(classNum);
     }
 }
 
-int VorbisFloor::lowNeighbour(JArray<int> xList, int index) {
+int VorbisFloor::lowNeighbour(Array<int> xList, int index) {
     int targetX = xList[index];
     int result = -1;
     int bestX = INT32_MIN;
@@ -120,7 +120,7 @@ int VorbisFloor::lowNeighbour(JArray<int> xList, int index) {
     return result;
 }
 
-int VorbisFloor::highNeighbour(JArray<int> xList, int index) {
+int VorbisFloor::highNeighbour(Array<int> xList, int index) {
     int targetX = xList[index];
     int result = -1;
     int bestX = 2147483647;
@@ -134,11 +134,11 @@ int VorbisFloor::highNeighbour(JArray<int> xList, int index) {
     return result;
 }
 
-void VorbisFloor::renderLine(int x0, int y0, int x1, int y1, JArray<float> output, int limit) {
+void VorbisFloor::renderLine(int x0, int y0, int x1, int y1, Array<float> output, int limit) {
     int dy = y1 - y0;
     int dx = x1 - x0;
     int absDy = dy < 0 ? -dy : dy;
-    int slope = jvm::idiv(dy, dx);
+    int slope = divide(dy, dx);
     int currentY = y0;
     int error = 0;
     int slopeAdj = dy < 0 ? slope - 1 : slope + 1;
@@ -191,11 +191,11 @@ int VorbisFloor::renderPoint(int x0, int y0, int x1, int y1, int x) {
     int dx = x1 - x0;
     int absDy = dy < 0 ? -dy : dy;
     int scaled = absDy * (x - x0);
-    int interpolated = jvm::idiv(scaled, dx);
+    int interpolated = divide(scaled, dx);
     return dy < 0 ? y0 - interpolated : y0 + interpolated;
 }
 
-void VorbisFloor::synthesize(JArray<float> output, int blockSize) {
+void VorbisFloor::synthesize(Array<float> output, int blockSize) {
     int xCount = xList.length();
     int range = RANGES[multiplier - 1];
     step2Flag[0] = step2Flag[1] = true;
@@ -264,14 +264,14 @@ bool VorbisFloor::decodePacket() {
         int classId = classList[partition];
         int classDim = classDimensions[classId];
         int numSubclasses = subclasses[classId];
-        int subclassMask = (jvm::ishl(0x1, numSubclasses)) - 1;
+        int subclassMask = shl(0x1, numSubclasses) - 1;
         int codeword = 0;
         if (numSubclasses > 0) {
             codeword = VorbisSound::codebooks[classMasterBooks[classId]]->decodeScalar();
         }
         for (int dim = 0; dim < classDim; dim++) {
             int bookNum = subclassBooks[classId][codeword & subclassMask];
-            codeword = jvm::iushr(codeword, numSubclasses);
+            codeword = ushr(codeword, numSubclasses);
             y[offset++] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0;
         }
     }

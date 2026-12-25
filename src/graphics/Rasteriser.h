@@ -18,8 +18,8 @@ public:
     static int height;
     static int centerX;
     static int width;
-    static JArray<int> palette;
-    static JArray<int> offsets;
+    static Array<int> palette;
+    static Array<int> offsets;
     static bool textureHasTransparency;
     static bool opaque;
     static bool jagged;
@@ -35,20 +35,20 @@ public:
     static int getOffsetRemainder();
     static void unpackTextures(Ref<TextureProvider> provider);
     static void prepareOffsets();
-    static void drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
-    static void drawTexturedScanline(JArray<int> dst, JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
+    static void drawTexturedAlphaScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
+    static void drawTexturedScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
     static void fillTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int color);
     static void setBounds(int right, int bottom);
-    static void drawGouraudScanline(JArray<int> pixels, int offset, int xA, int xB, int colorA, int colorStep);
-    static void fillSpriteTriangle(JArray<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride);
+    static void drawGouraudScanline(Array<int> pixels, int offset, int xA, int xB, int colorA, int colorStep);
+    static void fillSpriteTriangle(Array<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride);
     static void testPoints(int a, int b, int c);
-    static void drawScanline(JArray<int> pixels, int offset, int color, int xA, int xB);
+    static void drawScanline(Array<int> pixels, int offset, int color, int xA, int xB);
     static void calculateBrightness();
     static void prepareOffsets(int left, int top, int right, int bottom);
     static void randBrightness(float start);
     static int getOffset();
     static void fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC);
-    static void drawSpriteScanline(JArray<int8_t> dst, int off, int yB, int yC);
+    static void drawSpriteScanline(Array<int8_t> dst, int off, int yB, int yC);
 };
 
 } // namespace rt4

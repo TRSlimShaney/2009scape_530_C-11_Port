@@ -8,12 +8,12 @@ namespace rt4 {
 
 class Chat {
 public:
-    static JArray<int> types;
-    static JArray<Text> clans;
-    static JArray<Text> messages;
-    static JArray<int> phraseIds;
-    static JArray<Text> names;
-    static JArray<int64_t> recentMessages;
+    static Array<int> types;
+    static Array<Text> clans;
+    static Array<Text> messages;
+    static Array<int> phraseIds;
+    static Array<Text> names;
+    static Array<int64_t> recentMessages;
     static int transmitAt;
     static int size;
     static int tradeFilter;

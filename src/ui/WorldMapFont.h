@@ -7,22 +7,22 @@
 
 namespace rt4 {
 
-class WorldMapFont : public jvm::JObject {
+class WorldMapFont : public Object {
 public:
     static jvm::String ALPHABET;
     static int ALPHABET_SIZE;  // initializer not ported
-    static JArray<int> CHAR_INDEXES;
+    static Array<int> CHAR_INDEXES;
     int dataIndex{};
     bool grayscale{};
-    JArray<int8_t> data;
+    Array<int8_t> data;
 
     WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> component);
 
     void renderString(Text s, int x, int y, int color, bool shadow);
     int getLineHeight();
-    void renderGlyphGrayscale(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
-    void renderGlyph(int index, int x, int y, int color, JArray<int8_t> src);
-    void renderGlyphMono(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
+    void renderGlyphGrayscale(Array<int> dest, Array<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
+    void renderGlyph(int index, int x, int y, int color, Array<int8_t> src);
+    void renderGlyphMono(Array<int> dest, Array<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
     void renderStringCenter(Text text, int x, int y, int color);
     void preRenderGlyph(Ref<jext::java_awt_Font> font, Ref<jext::java_awt_FontMetrics> metrics, uint16_t ch, int glyphIndex, bool doubleRender);
     int getStringWidth(Text text);

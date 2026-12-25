@@ -6,12 +6,12 @@
 
 namespace rt4 {
 
-JArray<int> Chat::types = JArray<int>(100);
-JArray<Text> Chat::clans = JArray<Text>(100);
-JArray<Text> Chat::messages = JArray<Text>(100);
-JArray<int> Chat::phraseIds = JArray<int>(100);
-JArray<Text> Chat::names = JArray<Text>(100);
-JArray<int64_t> Chat::recentMessages = JArray<int64_t>(100);
+Array<int> Chat::types = Array<int>(100);
+Array<Text> Chat::clans = Array<Text>(100);
+Array<Text> Chat::messages = Array<Text>(100);
+Array<int> Chat::phraseIds = Array<int>(100);
+Array<Text> Chat::names = Array<Text>(100);
+Array<int64_t> Chat::recentMessages = Array<int64_t>(100);
 int Chat::transmitAt = 0;
 int Chat::size = 0;
 int Chat::tradeFilter = 0;

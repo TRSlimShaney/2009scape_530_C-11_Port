@@ -2,7 +2,7 @@
 #ifndef RT4_GEN_ICON_H
 #define RT4_GEN_ICON_H
 
-#include "jvm/jtypes.h"
+#include <cstdint>
 
 namespace rt4 {
 

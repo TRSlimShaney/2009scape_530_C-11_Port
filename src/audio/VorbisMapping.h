@@ -5,12 +5,12 @@
 
 namespace rt4 {
 
-class VorbisMapping : public jvm::JObject {
+class VorbisMapping : public Object {
 public:
     int submaps{};
     int mux{};
-    JArray<int> submapFloor;
-    JArray<int> submapResidue;
+    Array<int> submapFloor;
+    Array<int> submapResidue;
 
     VorbisMapping();
 };

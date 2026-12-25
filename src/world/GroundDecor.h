@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Entity;
 
-class GroundDecor : public jvm::JObject {
+class GroundDecor : public Object {
 public:
     Ref<Entity> entity;
     int xFine{};

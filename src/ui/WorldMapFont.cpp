@@ -11,13 +11,13 @@ namespace rt4 {
 // One Latin-1 byte per char, not UTF-8: a glyph is found by its position in it
 jvm::String WorldMapFont::ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"\243$%^&*()-_=+[{]};:'@#~,<.>/\077\\| \304\313\317\326\334\344\353\357\366\374\377\337\301\300\311\310\315\314\323\322\332\331\341\340\351\350\355\354\363\362\372\371\302\312\316\324\333\342\352\356\364\373\306\346";
 int WorldMapFont::ALPHABET_SIZE;
-JArray<int> WorldMapFont::CHAR_INDEXES = JArray<int>(256);
+Array<int> WorldMapFont::CHAR_INDEXES = Array<int>(256);
 
 WorldMapFont::WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> component) {
-    data = JArray<int8_t>(100000);
+    data = Array<int8_t>(100000);
     dataIndex = ALPHABET_SIZE * 9;
     grayscale = false;
-    Ref<jext::java_awt_Font> font = jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::BOLD, size);
+    Ref<jext::java_awt_Font> font = makeRef<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::BOLD, size);
     Ref<jext::java_awt_FontMetrics> boldMetrics = component->getFontMetrics(font);
     int i = 0;
     for (i = 0; i < ALPHABET_SIZE; i++) {
@@ -26,7 +26,7 @@ WorldMapFont::WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> co
     if (grayscale) {
         dataIndex = ALPHABET_SIZE * 9;
         grayscale = false;
-        font = jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::PLAIN, size);
+        font = makeRef<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::PLAIN, size);
         boldMetrics = component->getFontMetrics(font);
         for (i = 0; i < ALPHABET_SIZE; i++) {
             preRenderGlyph(font, boldMetrics, jvm::charAt(ALPHABET, i), i, false);
@@ -39,7 +39,7 @@ WorldMapFont::WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> co
             }
         }
     }
-    JArray<int8_t> trimmedData = JArray<int8_t>(dataIndex);
+    Array<int8_t> trimmedData = Array<int8_t>(dataIndex);
     for (int j = 0; j < dataIndex; j++) {
         trimmedData[j] = data[j];
     }
@@ -65,7 +65,7 @@ int WorldMapFont::getLineHeight() {
     return data[8] - 1;
 }
 
-void WorldMapFont::renderGlyphGrayscale(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
+void WorldMapFont::renderGlyphGrayscale(Array<int> dest, Array<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
     for (int y = -h; y < 0; y++) {
         for (int x = -w; x < 0; x++) {
             int intensity = src[srcIndex++] & 0xFF;
@@ -83,7 +83,7 @@ void WorldMapFont::renderGlyphGrayscale(JArray<int> dest, JArray<int8_t> src, in
     }
 }
 
-void WorldMapFont::renderGlyph(int index, int x, int y, int color, JArray<int8_t> src) {
+void WorldMapFont::renderGlyph(int index, int x, int y, int color, Array<int8_t> src) {
     int drawX = x + src[index + 5];
     int drawY = y - src[index + 6];
     int width = (int)src[index + 3];
@@ -128,7 +128,7 @@ void WorldMapFont::renderGlyph(int index, int x, int y, int color, JArray<int8_t
     }
 }
 
-void WorldMapFont::renderGlyphMono(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
+void WorldMapFont::renderGlyphMono(Array<int> dest, Array<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
     int widthQuads = -(w >> 2);
     int widthRemainder = -(w & 0x3);
     for (int y = -h; y < 0; y++) {
@@ -191,10 +191,10 @@ void WorldMapFont::preRenderGlyph(Ref<jext::java_awt_Font> font, Ref<jext::java_
     int lineHeight = metrics->getHeight();
     // Java draws the character in white on a black charWidth x totalHeight image and grabs its
     // pixels; here the glyph's mask gives them (AWT's text is not antialiased: 0 or 255)
-    JArray<int> pixels(charWidth * totalHeight);
+    Array<int> pixels(charWidth * totalHeight);
     std::vector<uint8_t> mask;
     int maskWidth, maskHeight, baseline;
-    if (platform::renderText(font->name, font->style, font->size, jvm::newStringLatin1(JArray<int8_t>{jvm::i2b(ch)}), mask, maskWidth, maskHeight, baseline)) {
+    if (platform::renderText(font->name, font->style, font->size, jvm::newStringLatin1(Array<int8_t>{(int8_t)(ch)}), mask, maskWidth, maskHeight, baseline)) {
         for (int pass = 0; pass < (doubleRender ? 2 : 1); pass++) {
             for (int y = 0; y < maskHeight; y++) {
                 int destY = y + maxAscent - baseline;
@@ -253,22 +253,22 @@ foundMaxY:
         }
     }
 foundMaxX:
-    data[glyphIndex * 9] = jvm::i2b(dataIndex / 16384);
-    data[glyphIndex * 9 + 1] = jvm::i2b(dataIndex / 128 & 0x7F);
-    data[glyphIndex * 9 + 2] = jvm::i2b(dataIndex & 0x7F);
-    data[glyphIndex * 9 + 3] = jvm::i2b(maxX - minX);
-    data[glyphIndex * 9 + 4] = jvm::i2b(maxY - minY);
-    data[glyphIndex * 9 + 5] = jvm::i2b(minX);
-    data[glyphIndex * 9 + 6] = jvm::i2b(maxAscent - minY);
-    data[glyphIndex * 9 + 7] = jvm::i2b(advanceWidth);
-    data[glyphIndex * 9 + 8] = jvm::i2b(lineHeight);
+    data[glyphIndex * 9] = (int8_t)(dataIndex / 16384);
+    data[glyphIndex * 9 + 1] = (int8_t)(dataIndex / 128 & 0x7F);
+    data[glyphIndex * 9 + 2] = (int8_t)(dataIndex & 0x7F);
+    data[glyphIndex * 9 + 3] = (int8_t)(maxX - minX);
+    data[glyphIndex * 9 + 4] = (int8_t)(maxY - minY);
+    data[glyphIndex * 9 + 5] = (int8_t)(minX);
+    data[glyphIndex * 9 + 6] = (int8_t)(maxAscent - minY);
+    data[glyphIndex * 9 + 7] = (int8_t)(advanceWidth);
+    data[glyphIndex * 9 + 8] = (int8_t)(lineHeight);
     for (row = minY; row < maxY; row++) {
         for (col = minX; col < maxX; col++) {
             pixel = pixels[col + row * charWidth] & 0xFF;
             if (pixel > 30 && pixel < 230) {
                 grayscale = true;
             }
-            data[dataIndex++] = jvm::i2b(pixel);
+            data[dataIndex++] = (int8_t)(pixel);
         }
     }
 }

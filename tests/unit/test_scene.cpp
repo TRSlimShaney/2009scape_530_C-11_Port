@@ -162,9 +162,6 @@
 namespace rt4 { void clinitAll(); }
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
@@ -183,7 +180,7 @@ uint64_t fnv(uint64_t h, int64_t v) {
 }
 
 template <typename T>
-std::string hash3(const JArray<JArray<JArray<T> > >& a) {
+std::string hash3(const Array<Array<Array<T> > >& a) {
     uint64_t h = FNV0;
     for (int i = 0; i < a.length(); i++)
         for (int j = 0; j < a[i].length(); j++)
@@ -252,7 +249,7 @@ void setOverheads() {
 void runHookRequests() {
     Ref<LinkedList<HookRequest>> lists[] = {InterfaceList::highPriorityRequests, InterfaceList::mediumPriorityRequests, InterfaceList::lowPriorityRequests};
     for (const Ref<LinkedList<HookRequest>>& list : lists) {
-        for (Ref<HookRequest> request = jvm::jcast<HookRequest>(list->removeHead()); request != nullptr; request = jvm::jcast<HookRequest>(list->removeHead())) {
+        for (Ref<HookRequest> request = rt4::castRef<HookRequest>(list->removeHead()); request != nullptr; request = rt4::castRef<HookRequest>(list->removeHead())) {
             Ref<Component> source = request->source;
             if (source->createdComponentId >= 0) {
                 Ref<Component> parent = InterfaceList::getComponent(source->overlayer);
@@ -322,7 +319,7 @@ const int STYLED_MENU[] = {0x5D5447, 64, 0xFFFFFF, 200, 23, 34, 802, 1012, 414, 
 // the frame buffer the minimap's drawing hands the raster back to
 class OracleFrameBuffer : public FrameBuffer {
 public:
-    OracleFrameBuffer(const JArray<int>& frame, int width, int height) {
+    OracleFrameBuffer(const Array<int>& frame, int width, int height) {
         this->pixels = frame;
         this->width = width;
         this->height = height;
@@ -386,7 +383,7 @@ int identikit(int feature, int variant) {
 
 Ref<Buffer> appearance(const int* spec, const std::vector<int>& items) {
     bool female = spec[4] == 1;
-    Ref<Buffer> b = jnew<Buffer>(100);
+    Ref<Buffer> b = makeRef<Buffer>(100);
     b->p1(female ? 1 : 0);
     b->p1(255);
     b->p1(255);
@@ -487,7 +484,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
     if (checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
 
-    GlRenderer::gl = jnew<jext::com_jogamp_opengl_GL2>();
+    GlRenderer::gl = makeRef<jext::com_jogamp_opengl_GL2>();
     GlRenderer::gl->load();
     GlRenderer::gl->glLineWidth(1.0f);
     GlRenderer::enabled = true;
@@ -508,7 +505,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     MaterialManager::initNoiseTextures();
 }
 
-void readPixels(JArray<int>& pixels) {
+void readPixels(Array<int>& pixels) {
     typedef void(APIENTRY * Finish)();
     typedef void(APIENTRY * ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
     static Finish finish = (Finish)SDL_GL_GetProcAddress("glFinish");
@@ -558,7 +555,7 @@ void check(const std::string& line) {
     }
 }
 
-void writePpm(const std::string& path, const JArray<int>& px) {
+void writePpm(const std::string& path, const Array<int>& px) {
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return;
     std::fprintf(f, "P6\n%d %d\n255\n", W, H);
@@ -575,9 +572,9 @@ void writePpm(const std::string& path, const JArray<int>& px) {
 // SceneOracle.setUpFrame: InterfaceList.resetToLoginScreen's set-up, with the frame and the
 // sub-interfaces the server opens
 void setUpFrame(int iface) {
-    jvm::seedMathRandom(iface);
+    rt4::seedRandomDouble(iface);
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
+    InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     InterfaceList::topLevelInterface = iface;
     InterfaceList::layoutTopLevel(false);
@@ -639,7 +636,7 @@ void renderFrame(bool hd) {
 // Java's "" + s for a Text
 std::string jstr(const Text& s) { return s == nullptr ? std::string("null") : std::string(s.toUtf8()); }
 
-uint64_t hashPixels(bool hd, JArray<int>& pixels) {
+uint64_t hashPixels(bool hd, Array<int>& pixels) {
     if (hd) readPixels(pixels);
     uint64_t h = FNV0;
     for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
@@ -658,7 +655,7 @@ struct ServerStream : public jext::java_io_InputStream {
 
     int read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
 
-    int read(const JArray<int8_t>& b, int off, int len) override {
+    int read(const Array<int8_t>& b, int off, int len) override {
         if (pos >= data.size()) return -1;
         int n = (int)std::min((size_t)len, data.size() - pos);
         for (int i = 0; i < n; i++) b[off + i] = data[pos + i];
@@ -808,7 +805,7 @@ std::vector<int8_t> hexBytes(const std::string& s) {
 // opens the socket through the stand-in SignLink, which answers in the next cycle. With hop, no
 // world is chosen: LoginManager.loopAuto asks the world list server first.
 void login(const std::string& user, const std::string& password, bool hop) {
-    jvm::seedMathRandom(532LL);  // the login keys and resetGameSessionState's camera drift
+    rt4::seedRandomDouble(532LL);  // the login keys and resetGameSessionState's camera drift
     client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
     Player::worldId = hop ? -1 : 1;
     client::settings = "oracle";  // the applet's "settings" parameter
@@ -839,7 +836,7 @@ void refuseThreads(const Ref<SignLink>& signLink) {
         if (prev == nullptr) signLink->requestQueueHead = r->next;
         else prev->next = r->next;
         if (signLink->requestQueueTail == r) signLink->requestQueueTail = prev;
-        sockets.push_back(jvm::jcast<BufferedSocket>(r->objectArg));
+        sockets.push_back(rt4::castRef<BufferedSocket>(r->objectArg));
         r->status = 2;
     }
 }
@@ -864,14 +861,14 @@ std::string answerRequests(const Ref<SignLink>& signLink, const Ref<ServerStream
         std::string arg = r->stringArg.empty() ? std::string("-") : std::string(r->stringArg);
         b += " " + std::to_string(r->type) + ":" + std::to_string(r->intArg1) + ":" + std::to_string(r->intArg2) + ":" + arg;
         if (r->type == 1) {
-            r->result = Ref<jvm::JObject>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()));
+            r->result = Ref<rt4::Object>(jext::java_net_Socket::fromStreams(stream, makeRef<NullOutput>()));
             r->status = 1;
         } else if (r->type == 3) {
-            r->result = Ref<jvm::JObject>(jvm::boxString("oracle.example"));
+            r->result = Ref<rt4::Object>(jvm::boxString("oracle.example"));
             r->status = 1;
         } else if (r->type == 16) {
             bool fail = arg.size() >= 4 && arg.compare(arg.size() - 4, 4, "fail") == 0;
-            r->result = fail ? Ref<jvm::JObject>(jvm::boxString("failed")) : Ref<jvm::JObject>();
+            r->result = fail ? Ref<rt4::Object>(jvm::boxString("failed")) : Ref<rt4::Object>();
             r->status = 1;
         } else {
             r->status = 2;
@@ -883,7 +880,7 @@ std::string answerRequests(const Ref<SignLink>& signLink, const Ref<ServerStream
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
 // (tools/java-oracle/protocol-stream.py), one cycle at a time: each cycle's packets arrive,
 // Protocol.loop reads and applies them (and sends the client's own packets), then the screen is drawn
-void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
+void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     std::vector<std::string> lines;
     {
         std::ifstream in(diskCache.folder() + "/../../tests/data/protocol530.txt");
@@ -895,38 +892,38 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
         }
     }
     setUpFrame(548);
-    Ref<ServerStream> stream = jnew<ServerStream>();
+    Ref<ServerStream> stream = makeRef<ServerStream>();
     // (kept here too: LOGOUT closes the socket and drops Protocol.socket)
-    Ref<BufferedSocket> socket = jnew<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, jnew<NullOutput>()), Ref<SignLink>());
+    Ref<BufferedSocket> socket = makeRef<BufferedSocket>(jext::java_net_Socket::fromStreams(stream, makeRef<NullOutput>()), Ref<SignLink>());
     Protocol::socket = socket;
     sockets.assign(1, socket);
     // a writer thread that never runs: BufferedSocket.write only queues the bytes
-    Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
+    Ref<PrivilegedRequest> writer = makeRef<PrivilegedRequest>();
     writer->status = 2;  // failed, so closing the socket (LOGOUT, the end of the run) does not wait for it
     socket->thread = writer;
-    Protocol::inboundBuffer->setKey(JArray<int>{61, 72, 83, 94});
+    Protocol::inboundBuffer->setKey(Array<int>{61, 72, 83, 94});
     Protocol::inboundBuffer->offset = 0;
     Protocol::opcode = -1;
     Protocol::outboundBuffer->offset = 0;
-    MouseRecorder::instance = jnew<MouseRecorder>();
+    MouseRecorder::instance = makeRef<MouseRecorder>();
     // the sound effects mixer as client.mainLoad sets it up, without an audio device
     AudioChannel::sampleRate = 22050;
-    client::soundStream = jnew<MixerPcmStream>();
-    client::resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
+    client::soundStream = makeRef<MixerPcmStream>();
+    client::resampler = makeRef<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
     // and the music player (MidiPlayer over a MidiPcmStream)
-    client::musicStream = jnew<MidiPcmStream>();
+    client::musicStream = makeRef<MidiPcmStream>();
     client::musicStream->init();
     MidiPlayer::init(client::musicStream, client::js5Archive15, client::js5Archive14, client::js5Archive4);
     // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
-    GameShell::canvas = jnew<jext::java_awt_Canvas>();
+    GameShell::canvas = makeRef<jext::java_awt_Canvas>();
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    WordPack::init(jnew<HuffmanCodec>(client::js5Archive10->fetchFile("", "huffman")));
-    QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, jnew<Js5QuickChatCommandDecoder>());
+    WordPack::init(makeRef<HuffmanCodec>(client::js5Archive10->fetchFile("", "huffman")));
+    QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, makeRef<Js5QuickChatCommandDecoder>());
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer = Timer::create();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
     // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
-    client::js5NetQueue = jnew<Js5NetQueue>();
+    client::js5NetQueue = makeRef<Js5NetQueue>();
     // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
     // chatbox's key script takes typing only while varc 130 is -1
     for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
@@ -1020,7 +1017,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
             MonotonicClock::leapMillis += 1000;
             if (installSignLink) {
                 // (URL_OPEN asks the SignLink to open the URL only on Windows)
-                GameShell::signLink = signLink = jnew<SignLink>();
+                GameShell::signLink = signLink = makeRef<SignLink>();
                 SignLink::osName = "windows";
                 installSignLink = false;
                 stopRefuser = false;
@@ -1043,7 +1040,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
                     // (listen: the audio thread mixes this much before the cycle)
                     uint64_t heard = FNV0;
                     for (int k = 0; k < listen; k++) {
-                        JArray<int> sound(441), chunk(441);
+                        Array<int> sound(441), chunk(441);
                         client::soundStream->read(sound, 0, 441);
                         client::musicStream->read(chunk, 0, 441);
                         for (int i = 0; i < chunk.length(); i++) heard = fnv(heard, chunk[i]);
@@ -1128,7 +1125,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
                 all = sockets;
             }
             for (const Ref<BufferedSocket>& sk : all) {
-                JArray<int8_t> buf = sk->buffer;
+                Array<int8_t> buf = sk->buffer;
                 int rp = sk->readPointer, wp = sk->writePointer;
                 if (buf != nullptr) {
                     for (; rp != wp; rp = (rp + 1) % 5000) {
@@ -1148,11 +1145,11 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
             }
             uint64_t h = hashPixels(hd, pixels);
             // one cycle (20 ms) of the mixed sound effects
-            JArray<int> samples(441);
+            Array<int> samples(441);
             client::soundStream->read(samples, 0, samples.length());
             uint64_t audio = FNV0;
             for (int i = 0; i < samples.length(); i++) audio = fnv(audio, samples[i]);
-            samples = JArray<int>(441);
+            samples = Array<int>(441);
             client::musicStream->read(samples, 0, samples.length());
             uint64_t music = FNV0;
             for (int i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
@@ -1194,7 +1191,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
                 check("  signlink answered=" + answered + " lastlog="
                       + (lastLog == nullptr ? std::string("-")
                                             : std::to_string(lastLog->intArg2) + "/" + std::to_string(lastLog->status) + "/"
-                                                  + (lastLog->result == nullptr ? std::string("null") : std::string(jvm::jcast<jvm::JStringBox>(lastLog->result)->value)))
+                                                  + (lastLog->result == nullptr ? std::string("null") : std::string(rt4::castRef<jvm::JStringBox>(lastLog->result)->value)))
                       + " settings=" + jstr(client::settings) + " url=" + jstr(ScriptRunner::url) + " newtab=" + sbool(Protocol::newTab) + " openurl="
                       + (openUrl == nullptr ? std::string("-") : std::to_string(openUrl->type) + "/" + std::to_string(openUrl->status))
                       + " checks=" + std::to_string(countList(ReflectionCheck::queue)));
@@ -1267,7 +1264,7 @@ template <typename T> int countNodes(const Ref<LinkedList<T>>& list) {
 }
 
 // One cycle: the mouse, the components (dragging the map), Protocol.loop's zoom and scroll, then the draw
-void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, JArray<int>& pixels) {
+void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, Array<int>& pixels) {
     std::string result = "ok";
     try {
         Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseX;
@@ -1295,7 +1292,7 @@ void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed
 
 // Not compared with Java (its glyphs differ by a few pixels; test_mapfont compares them): the
 // loading steps the oracles skip, 70 to 100, make the eight fonts, and the map then draws its labels.
-void runWorldMapFonts(bool hd, const std::string& images, JArray<int>& pixels) {
+void runWorldMapFonts(bool hd, const std::string& images, Array<int>& pixels) {
     WorldMap::highlightPulseCount = 0;  // so that only the labels change the picture
     int64_t plain = 0, labelled = 0;
     std::string result = "ok";
@@ -1319,18 +1316,18 @@ void runWorldMapFonts(bool hd, const std::string& images, JArray<int>& pixels) {
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-labels.ppm", pixels);
 }
 
-void runWorldMap(bool hd, const std::string& images, JArray<int>& pixels) {
-    jvm::seedMathRandom(WORLD_MAP);
+void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
+    rt4::seedRandomDouble(WORLD_MAP);
     // WorldMap's static initializer tints the map by two random amounts, drawn before any seed
     // (clinitAll): draw them again as it does, from the seeded random (SceneOracle stores them too)
-    WorldMap::randomLightOffset = jvm::d2i(jvm::mathRandom() * 33.0) - 16;
-    WorldMap::randomHueOffset = jvm::d2i(jvm::mathRandom() * 17.0) - 8;
+    WorldMap::randomLightOffset = rt4::truncToInt(rt4::randomDouble() * 33.0) - 16;
+    WorldMap::randomHueOffset = rt4::truncToInt(rt4::randomDouble() * 17.0) - 8;
     // (then WorldMap.load starts the view near the player, give or take 5)
     // let go of the keys the protocol's last cycles held: a ctrl-click on the map is a staff teleport
     Keyboard::pressedKeys[Keyboard::KEY_CTRL] = false;
     Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = false;
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
+    InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     InterfaceList::topLevelInterface = WORLD_MAP;
     InterfaceList::layoutTopLevel(false);
@@ -1375,8 +1372,8 @@ void runWorldMap(bool hd, const std::string& images, JArray<int>& pixels) {
 }
 
 // SceneOracle.runGame
-void runGame(const std::string& name, bool hd, const std::string& images, JArray<int>& pixels) {
-    jvm::seedMathRandom(531LL);
+void runGame(const std::string& name, bool hd, const std::string& images, Array<int>& pixels) {
+    rt4::seedRandomDouble(531LL);
     bool minimap = MiniMap::renderMap(Player::plane);
     if (minimap) LightingManager::minimapRenderedPlane = Player::plane;
     ScriptRunner::updateRoofRemovalMode();
@@ -1406,7 +1403,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     LoginManager::menuTextColor = STYLED_MENU[9];
     LoginManager::menuHighlightTextColor = STYLED_MENU[10];
     // the outbound cipher as login keys it, with a fixed seed
-    Protocol::outboundBuffer->setKey(JArray<int>{11, 22, 33, 44});
+    Protocol::outboundBuffer->setKey(Array<int>{11, 22, 33, 44});
     Protocol::outboundBuffer->offset = 0;
     ScriptRunner::interfaceMouseX = -1;
     ScriptRunner::interfaceMouseY = -1;
@@ -1611,13 +1608,13 @@ int run(int argc, char** argv) {
     PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
     PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
     PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
-    for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
-    JArray<int> pixels(W * H);
+    for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = makeRef<CollisionMap>(104, 104);
+    Array<int> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
-    if (game) jvm::seedMathRandom(529LL);
+    if (game) rt4::seedRandomDouble(529LL);
     if (hd) initGl(a[8], a[13]);
     if (game) {
-        SoftwareRaster::frameBuffer = jnew<OracleFrameBuffer>(pixels, W, H);
+        SoftwareRaster::frameBuffer = makeRef<OracleFrameBuffer>(pixels, W, H);
         if (!hd) {
             Sprites::init(a[8]);
             Fonts::load(a[13], a[8]);
@@ -1664,10 +1661,10 @@ int run(int argc, char** argv) {
         check("pass " + name + " zone=" + std::to_string(zoneX) + "," + std::to_string(zoneY) + " low=" + (low ? "true" : "false") + (hd ? " hd" : ""));
 
         clearCaches();
-        Ref<Js5GlTextureProvider> textureProvider = jnew<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
+        Ref<Js5GlTextureProvider> textureProvider = makeRef<Js5GlTextureProvider>(a[9], a[26], a[8], 20, !Preferences::highDetailTextures);
         Rasteriser::unpackTextures(textureProvider);
         if (hd) textureProvider->setCapacity(200);
-        jvm::seedMathRandom(530LL);
+        rt4::seedRandomDouble(530LL);
         Rasteriser::setBrightness(hd && Preferences::highDetailLighting ? 0.7f : 0.8f);
 
         SceneGraph::centralZoneX = zoneX;
@@ -1675,29 +1672,29 @@ int run(int argc, char** argv) {
         SceneGraph::centralPlane = 0;
         Camera::originX = (zoneX - 6) * 8;
         Camera::originY = zoneY * 8 - 48;
-        JArray<int> zeroKey(4);
-        LoginManager::regionBitPacked = JArray<int>(4);
-        LoginManager::mapFilesBuffer = JArray<JArray<int8_t> >(4);
-        LoginManager::locationMapFilesBuffer = JArray<JArray<int8_t> >(4);
-        LoginManager::underWaterMapFilesBuffer = JArray<JArray<int8_t> >(4);
-        LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t> >(4);
+        Array<int> zeroKey(4);
+        LoginManager::regionBitPacked = Array<int>(4);
+        LoginManager::mapFilesBuffer = Array<Array<int8_t> >(4);
+        LoginManager::locationMapFilesBuffer = Array<Array<int8_t> >(4);
+        LoginManager::underWaterMapFilesBuffer = Array<Array<int8_t> >(4);
+        LoginManager::underWaterLocationsMapFilesBuffer = Array<Array<int8_t> >(4);
         int r = 0;
         for (int rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
             for (int ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
                 LoginManager::regionBitPacked[r] = (rx << 8) + ry;
                 int m = a[5]->getGroupId(javaText("m" + std::to_string(rx) + "_" + std::to_string(ry)));
                 int l = a[5]->getGroupId(javaText("l" + std::to_string(rx) + "_" + std::to_string(ry)));
-                LoginManager::mapFilesBuffer[r] = m == -1 ? JArray<int8_t>() : a[5]->fetchFile(m, 0);
-                LoginManager::locationMapFilesBuffer[r] = l == -1 ? JArray<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
-                JArray<int8_t> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
+                LoginManager::mapFilesBuffer[r] = m == -1 ? Array<int8_t>() : a[5]->fetchFile(m, 0);
+                LoginManager::locationMapFilesBuffer[r] = l == -1 ? Array<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
+                Array<int8_t> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
                 check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
                       + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));
                 if (hd) {
                     int um = a[5]->getGroupId(javaText("um" + std::to_string(rx) + "_" + std::to_string(ry)));
                     int ul = a[5]->getGroupId(javaText("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
-                    LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? JArray<int8_t>() : a[5]->fetchFile(um, 0);
-                    LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? JArray<int8_t>() : a[5]->fetchFile(ul, 0);
-                    JArray<int8_t> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];
+                    LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? Array<int8_t>() : a[5]->fetchFile(um, 0);
+                    LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? Array<int8_t>() : a[5]->fetchFile(ul, 0);
+                    Array<int8_t> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];
                     check("underwater " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(umd == nullptr ? -1 : umd.length())
                           + " l=" + std::to_string(uld == nullptr ? -1 : uld.length()));
                 }
@@ -1713,7 +1710,7 @@ int run(int argc, char** argv) {
                 if (LoginManager::underWaterLocationsMapFilesBuffer[i] != nullptr || LoginManager::underWaterMapFilesBuffer[i] != nullptr) underwater = true;
             }
         }
-        jvm::seedMathRandom(530LL);
+        rt4::seedRandomDouble(530LL);
         SceneGraph::init(hd ? GlobalConfig::TILE_DISTANCE : 25, underwater);
         for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
         for (int i = 0; i < 4; i++)
@@ -1751,7 +1748,7 @@ int run(int argc, char** argv) {
         }
         uint64_t col = FNV0;
         for (int i = 0; i < 4; i++) {
-            const JArray<JArray<int> >& f = PathFinder::collisionMaps[i]->flags;
+            const Array<Array<int> >& f = PathFinder::collisionMaps[i]->flags;
             for (int x = 0; x < f.length(); x++)
                 for (int y = 0; y < f[x].length(); y++) col = fnv(col, f[x][y]);
         }
@@ -1759,13 +1756,13 @@ int run(int argc, char** argv) {
               + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::sceneryLen)
               + " occluders=" + std::to_string(SceneGraph::occluderCount)
               + " jitter=" + std::to_string(SceneGraph::hueJitter) + "," + std::to_string(SceneGraph::lightnessJitter)
-              + " rng=" + std::to_string((long long)jvm::doubleToRawLongBits(jvm::mathRandom())));
+              + " rng=" + std::to_string((long long)rt4::bitsOf(rt4::randomDouble())));
 
         for (int i = 0; i < NpcList::size; i++) NpcList::npcs[NpcList::ids[i]] = nullptr;
         NpcList::size = 0;
         for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
             const int* spec = NPCS[n];
-            Ref<Npc> npc = jnew<Npc>();
+            Ref<Npc> npc = makeRef<Npc>();
             NpcList::npcs[n] = npc;
             NpcList::ids[NpcList::size++] = n;
             npc->lastSeenLoop = client::loop;
@@ -1796,7 +1793,7 @@ int run(int argc, char** argv) {
         PlayerList::size = 0;
         for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
             const int* spec = PLAYERS[n];
-            Ref<Player> player = jnew<Player>();
+            Ref<Player> player = makeRef<Player>();
             PlayerList::players[spec[0]] = player;
             if (spec[0] == 2047) PlayerList::self = player;
             else PlayerList::ids[PlayerList::size++] = spec[0];
@@ -1840,17 +1837,17 @@ int run(int argc, char** argv) {
         SceneGraph::spotanims->clear();
         for (const auto& spec : PROJECTILES) {
             int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
-            Ref<ProjAnim> proj = jnew<ProjAnim>(spec[0], Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - spec[6],
+            Ref<ProjAnim> proj = makeRef<ProjAnim>(spec[0], Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - spec[6],
                                                 client::loop + spec[8], spec[9] + client::loop, spec[10], spec[11], spec[5], spec[7]);
             proj->setTarget(dstY, client::loop + spec[8], -spec[7] + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(makeRef<ProjAnimNode>(proj));
             check("projectile " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
         for (const auto& spec : TILE_SPOTANIMS) {
             int x = spec[1] * 128 + 64, y = spec[2] * 128 + 64;
-            Ref<SpotAnim> spotAnim = jnew<SpotAnim>(spec[0], Player::plane, x, y, SceneGraph::getTileHeight(Player::plane, x, y) - spec[3], spec[4], client::loop);
-            SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
+            Ref<SpotAnim> spotAnim = makeRef<SpotAnim>(spec[0], Player::plane, x, y, SceneGraph::getTileHeight(Player::plane, x, y) - spec[3], spec[4], client::loop);
+            SceneGraph::spotanims->addTail(makeRef<SpotAnimNode>(spotAnim));
             check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
@@ -1899,7 +1896,7 @@ int run(int argc, char** argv) {
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 MaterialManager::setCameraTransform(view[3], camY, camZ, camX, view[4]);
                 GlRenderer::animationClock = client::loop;
-                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
+                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], Array<Array<Array<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
                                          ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
                                          1, (int8_t)1, camX >> 7, camY >> 7);
                 LightingManager::resetActiveLights();
@@ -1910,7 +1907,7 @@ int run(int argc, char** argv) {
                 SoftwareRaster::setClip(0, 0, W, H);
                 Rasteriser::prepare();
                 SoftwareRaster::fillRect(0, 0, W, H, 0);
-                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
+                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], Array<Array<Array<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
                                          ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
                                          1, (int8_t)1, camX >> 7, camY >> 7);
                 ScriptRunner::clearSceneScenery();

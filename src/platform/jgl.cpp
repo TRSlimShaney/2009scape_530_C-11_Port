@@ -171,12 +171,12 @@ void com_jogamp_opengl_GL2::glBlendFunc(int a0, int a1) {
     ((F)entry(6))(a0, a1);
 }
 
-void com_jogamp_opengl_GL2::glBufferData(int a0, int64_t a1, const jvm::Ref<java_nio_Buffer>& a2, int a3) {
+void com_jogamp_opengl_GL2::glBufferData(int a0, int64_t a1, const rt4::Ref<java_nio_Buffer>& a2, int a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, intptr_t, const void*, int32_t);
     ((F)entry(7))(a0, (intptr_t)a1, (a2 ? a2->glAddress() : nullptr), a3);
 }
 
-void com_jogamp_opengl_GL2::glBufferSubData(int a0, int64_t a1, int64_t a2, const jvm::Ref<java_nio_Buffer>& a3) {
+void com_jogamp_opengl_GL2::glBufferSubData(int a0, int64_t a1, int64_t a2, const rt4::Ref<java_nio_Buffer>& a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, intptr_t, intptr_t, const void*);
     ((F)entry(8))(a0, (intptr_t)a1, (intptr_t)a2, (a3 ? a3->glAddress() : nullptr));
 }
@@ -216,7 +216,7 @@ void com_jogamp_opengl_GL2::glColor4f(float a0, float a1, float a2, float a3) {
     ((F)entry(15))(a0, a1, a2, a3);
 }
 
-void com_jogamp_opengl_GL2::glColor4fv(const jvm::JArray<float>& a0, int a1) {
+void com_jogamp_opengl_GL2::glColor4fv(const rt4::Array<float>& a0, int a1) {
     typedef void (JGL_APIENTRY* F)(const void*);
     ((F)entry(16))((a0.data() ? a0.data() + a1 : nullptr));
 }
@@ -236,7 +236,7 @@ void com_jogamp_opengl_GL2::glColorPointer(int a0, int a1, int a2, int64_t a3) {
     ((F)entry(19))(a0, a1, a2, (intptr_t)a3);
 }
 
-void com_jogamp_opengl_GL2::glColorPointer(int a0, int a1, int a2, const jvm::Ref<java_nio_Buffer>& a3) {
+void com_jogamp_opengl_GL2::glColorPointer(int a0, int a1, int a2, const rt4::Ref<java_nio_Buffer>& a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, const void*);
     ((F)entry(19))(a0, a1, a2, (a3 ? a3->glAddress() : nullptr));
 }
@@ -253,7 +253,7 @@ void com_jogamp_opengl_GL2::glCullFace(int a0) {
     ((F)entry(21))(a0);
 }
 
-void com_jogamp_opengl_GL2::glDeleteBuffers(int a0, const jvm::JArray<int>& a1, int a2) {
+void com_jogamp_opengl_GL2::glDeleteBuffers(int a0, const rt4::Array<int>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(22))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -263,7 +263,7 @@ void com_jogamp_opengl_GL2::glDeleteLists(int a0, int a1) {
     ((F)entry(23))(a0, a1);
 }
 
-void com_jogamp_opengl_GL2::glDeleteTextures(int a0, const jvm::JArray<int>& a1, int a2) {
+void com_jogamp_opengl_GL2::glDeleteTextures(int a0, const rt4::Array<int>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(24))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -298,12 +298,12 @@ void com_jogamp_opengl_GL2::glDrawElements(int a0, int a1, int a2, int64_t a3) {
     ((F)entry(30))(a0, a1, a2, (intptr_t)a3);
 }
 
-void com_jogamp_opengl_GL2::glDrawElements(int a0, int a1, int a2, const jvm::Ref<java_nio_Buffer>& a3) {
+void com_jogamp_opengl_GL2::glDrawElements(int a0, int a1, int a2, const rt4::Ref<java_nio_Buffer>& a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, const void*);
     ((F)entry(30))(a0, a1, a2, (a3 ? a3->glAddress() : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glDrawPixels(int a0, int a1, int a2, int a3, const jvm::Ref<java_nio_Buffer>& a4) {
+void com_jogamp_opengl_GL2::glDrawPixels(int a0, int a1, int a2, int a3, const rt4::Ref<java_nio_Buffer>& a4) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, const void*);
     ((F)entry(31))(a0, a1, a2, a3, (a4 ? a4->glAddress() : nullptr));
 }
@@ -333,7 +333,7 @@ void com_jogamp_opengl_GL2::glFogf(int a0, float a1) {
     ((F)entry(36))(a0, a1);
 }
 
-void com_jogamp_opengl_GL2::glFogfv(int a0, const jvm::JArray<float>& a1, int a2) {
+void com_jogamp_opengl_GL2::glFogfv(int a0, const rt4::Array<float>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(37))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -343,7 +343,7 @@ void com_jogamp_opengl_GL2::glFogi(int a0, int a1) {
     ((F)entry(38))(a0, a1);
 }
 
-void com_jogamp_opengl_GL2::glGenBuffers(int a0, const jvm::JArray<int>& a1, int a2) {
+void com_jogamp_opengl_GL2::glGenBuffers(int a0, const rt4::Array<int>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(39))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -353,12 +353,12 @@ int com_jogamp_opengl_GL2::glGenLists(int a0) {
     return (int)((F)entry(40))(a0);
 }
 
-void com_jogamp_opengl_GL2::glGenProgramsARB(int a0, const jvm::JArray<int>& a1, int a2) {
+void com_jogamp_opengl_GL2::glGenProgramsARB(int a0, const rt4::Array<int>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(41))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glGenTextures(int a0, const jvm::JArray<int>& a1, int a2) {
+void com_jogamp_opengl_GL2::glGenTextures(int a0, const rt4::Array<int>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(42))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -368,17 +368,17 @@ void com_jogamp_opengl_GL2::glGenerateMipmap(int a0) {
     ((F)entry(43))(a0);
 }
 
-void com_jogamp_opengl_GL2::glGetFloatv(int a0, const jvm::Ref<java_nio_FloatBuffer>& a1) {
+void com_jogamp_opengl_GL2::glGetFloatv(int a0, const rt4::Ref<java_nio_FloatBuffer>& a1) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(44))(a0, (a1 ? a1->glAddress() : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glGetFloatv(int a0, const jvm::JArray<float>& a1, int a2) {
+void com_jogamp_opengl_GL2::glGetFloatv(int a0, const rt4::Array<float>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(44))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glGetIntegerv(int a0, const jvm::JArray<int>& a1, int a2) {
+void com_jogamp_opengl_GL2::glGetIntegerv(int a0, const rt4::Array<int>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(45))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -399,12 +399,12 @@ void com_jogamp_opengl_GL2::glInterleavedArrays(int a0, int a1, int64_t a2) {
     ((F)entry(48))(a0, a1, (intptr_t)a2);
 }
 
-void com_jogamp_opengl_GL2::glInterleavedArrays(int a0, int a1, const jvm::Ref<java_nio_Buffer>& a2) {
+void com_jogamp_opengl_GL2::glInterleavedArrays(int a0, int a1, const rt4::Ref<java_nio_Buffer>& a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(48))(a0, a1, (a2 ? a2->glAddress() : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glLightModelfv(int a0, const jvm::JArray<float>& a1, int a2) {
+void com_jogamp_opengl_GL2::glLightModelfv(int a0, const rt4::Array<float>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(49))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -414,7 +414,7 @@ void com_jogamp_opengl_GL2::glLightf(int a0, int a1, float a2) {
     ((F)entry(50))(a0, a1, a2);
 }
 
-void com_jogamp_opengl_GL2::glLightfv(int a0, int a1, const jvm::JArray<float>& a2, int a3) {
+void com_jogamp_opengl_GL2::glLightfv(int a0, int a1, const rt4::Array<float>& a2, int a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(51))(a0, a1, (a2.data() ? a2.data() + a3 : nullptr));
 }
@@ -429,7 +429,7 @@ void com_jogamp_opengl_GL2::glLoadIdentity() {
     ((F)entry(53))();
 }
 
-void com_jogamp_opengl_GL2::glLoadMatrixf(const jvm::JArray<float>& a0, int a1) {
+void com_jogamp_opengl_GL2::glLoadMatrixf(const rt4::Array<float>& a0, int a1) {
     typedef void (JGL_APIENTRY* F)(const void*);
     ((F)entry(54))((a0.data() ? a0.data() + a1 : nullptr));
 }
@@ -454,7 +454,7 @@ void com_jogamp_opengl_GL2::glNormalPointer(int a0, int a1, int64_t a2) {
     ((F)entry(58))(a0, a1, (intptr_t)a2);
 }
 
-void com_jogamp_opengl_GL2::glNormalPointer(int a0, int a1, const jvm::Ref<java_nio_Buffer>& a2) {
+void com_jogamp_opengl_GL2::glNormalPointer(int a0, int a1, const rt4::Ref<java_nio_Buffer>& a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(58))(a0, a1, (a2 ? a2->glAddress() : nullptr));
 }
@@ -474,7 +474,7 @@ void com_jogamp_opengl_GL2::glPointParameterf(int a0, float a1) {
     ((F)entry(61))(a0, a1);
 }
 
-void com_jogamp_opengl_GL2::glPointParameterfv(int a0, const jvm::JArray<float>& a1, int a2) {
+void com_jogamp_opengl_GL2::glPointParameterfv(int a0, const rt4::Array<float>& a1, int a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, const void*);
     ((F)entry(62))(a0, (a1.data() ? a1.data() + a2 : nullptr));
 }
@@ -499,12 +499,12 @@ void com_jogamp_opengl_GL2::glProgramLocalParameter4fARB(int a0, int a1, float a
     ((F)entry(66))(a0, a1, a2, a3, a4, a5);
 }
 
-void com_jogamp_opengl_GL2::glProgramLocalParameter4fvARB(int a0, int a1, const jvm::Ref<java_nio_FloatBuffer>& a2) {
+void com_jogamp_opengl_GL2::glProgramLocalParameter4fvARB(int a0, int a1, const rt4::Ref<java_nio_FloatBuffer>& a2) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(67))(a0, a1, (a2 ? a2->glAddress() : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glProgramLocalParameter4fvARB(int a0, int a1, const jvm::JArray<float>& a2, int a3) {
+void com_jogamp_opengl_GL2::glProgramLocalParameter4fvARB(int a0, int a1, const rt4::Array<float>& a2, int a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(67))(a0, a1, (a2.data() ? a2.data() + a3 : nullptr));
 }
@@ -534,7 +534,7 @@ void com_jogamp_opengl_GL2::glReadBuffer(int a0) {
     ((F)entry(72))(a0);
 }
 
-void com_jogamp_opengl_GL2::glReadPixels(int a0, int a1, int a2, int a3, int a4, int a5, const jvm::Ref<java_nio_Buffer>& a6) {
+void com_jogamp_opengl_GL2::glReadPixels(int a0, int a1, int a2, int a3, int a4, int a5, const rt4::Ref<java_nio_Buffer>& a6) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, const void*);
     int32_t ox = 0, oy = 0;
     if (origin) origin(ox, oy);
@@ -573,7 +573,7 @@ void com_jogamp_opengl_GL2::glTexCoordPointer(int a0, int a1, int a2, int64_t a3
     ((F)entry(79))(a0, a1, a2, (intptr_t)a3);
 }
 
-void com_jogamp_opengl_GL2::glTexCoordPointer(int a0, int a1, int a2, const jvm::Ref<java_nio_Buffer>& a3) {
+void com_jogamp_opengl_GL2::glTexCoordPointer(int a0, int a1, int a2, const rt4::Ref<java_nio_Buffer>& a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, const void*);
     ((F)entry(79))(a0, a1, a2, (a3 ? a3->glAddress() : nullptr));
 }
@@ -583,7 +583,7 @@ void com_jogamp_opengl_GL2::glTexEnvf(int a0, int a1, float a2) {
     ((F)entry(80))(a0, a1, a2);
 }
 
-void com_jogamp_opengl_GL2::glTexEnvfv(int a0, int a1, const jvm::JArray<float>& a2, int a3) {
+void com_jogamp_opengl_GL2::glTexEnvfv(int a0, int a1, const rt4::Array<float>& a2, int a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(81))(a0, a1, (a2.data() ? a2.data() + a3 : nullptr));
 }
@@ -593,7 +593,7 @@ void com_jogamp_opengl_GL2::glTexEnvi(int a0, int a1, int a2) {
     ((F)entry(82))(a0, a1, a2);
 }
 
-void com_jogamp_opengl_GL2::glTexGenfv(int a0, int a1, const jvm::JArray<float>& a2, int a3) {
+void com_jogamp_opengl_GL2::glTexGenfv(int a0, int a1, const rt4::Array<float>& a2, int a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, const void*);
     ((F)entry(83))(a0, a1, (a2.data() ? a2.data() + a3 : nullptr));
 }
@@ -603,17 +603,17 @@ void com_jogamp_opengl_GL2::glTexGeni(int a0, int a1, int a2) {
     ((F)entry(84))(a0, a1, a2);
 }
 
-void com_jogamp_opengl_GL2::glTexImage1D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, const jvm::Ref<java_nio_Buffer>& a7) {
+void com_jogamp_opengl_GL2::glTexImage1D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, const rt4::Ref<java_nio_Buffer>& a7) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, const void*);
     ((F)entry(85))(a0, a1, a2, a3, a4, a5, a6, (a7 ? a7->glAddress() : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glTexImage2D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, const jvm::Ref<java_nio_Buffer>& a8) {
+void com_jogamp_opengl_GL2::glTexImage2D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, const rt4::Ref<java_nio_Buffer>& a8) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, const void*);
     ((F)entry(86))(a0, a1, a2, a3, a4, a5, a6, a7, (a8 ? a8->glAddress() : nullptr));
 }
 
-void com_jogamp_opengl_GL2::glTexImage3D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, const jvm::Ref<java_nio_Buffer>& a9) {
+void com_jogamp_opengl_GL2::glTexImage3D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, const rt4::Ref<java_nio_Buffer>& a9) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, const void*);
     ((F)entry(87))(a0, a1, a2, a3, a4, a5, a6, a7, a8, (a9 ? a9->glAddress() : nullptr));
 }
@@ -628,7 +628,7 @@ void com_jogamp_opengl_GL2::glTexStorage2D(int a0, int a1, int a2, int a3, int a
     ((F)entry(89))(a0, a1, a2, a3, a4);
 }
 
-void com_jogamp_opengl_GL2::glTexSubImage2D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, const jvm::Ref<java_nio_Buffer>& a8) {
+void com_jogamp_opengl_GL2::glTexSubImage2D(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, const rt4::Ref<java_nio_Buffer>& a8) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, const void*);
     ((F)entry(90))(a0, a1, a2, a3, a4, a5, a6, a7, (a8 ? a8->glAddress() : nullptr));
 }
@@ -648,7 +648,7 @@ void com_jogamp_opengl_GL2::glVertexPointer(int a0, int a1, int a2, int64_t a3) 
     ((F)entry(93))(a0, a1, a2, (intptr_t)a3);
 }
 
-void com_jogamp_opengl_GL2::glVertexPointer(int a0, int a1, int a2, const jvm::Ref<java_nio_Buffer>& a3) {
+void com_jogamp_opengl_GL2::glVertexPointer(int a0, int a1, int a2, const rt4::Ref<java_nio_Buffer>& a3) {
     typedef void (JGL_APIENTRY* F)(int32_t, int32_t, int32_t, const void*);
     ((F)entry(93))(a0, a1, a2, (a3 ? a3->glAddress() : nullptr));
 }

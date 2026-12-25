@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Entity;
 
-class Wall : public jvm::JObject {
+class Wall : public Object {
 public:
     int zFine{};
     Ref<Entity> primary;

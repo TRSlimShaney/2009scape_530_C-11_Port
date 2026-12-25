@@ -12,7 +12,7 @@ PcmStream::PcmStream() {
 PcmStream::~PcmStream() {
 }
 
-void PcmStream::readIfActive(JArray<int> buffer, int offset, int length) {
+void PcmStream::readIfActive(Array<int> buffer, int offset, int length) {
     if (active) {
         read(buffer, offset, length);
     } else {

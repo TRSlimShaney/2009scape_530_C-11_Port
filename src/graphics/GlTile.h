@@ -20,22 +20,22 @@ public:
     static Ref<Buffer> blendIndexBuffer;
     static Ref<jext::java_nio_ByteBuffer> opaqueByteBuffer;
     Ref<jext::java_nio_ByteBuffer> vertexByteBuffer;
-    JArray<float> vertexUnderwaterCoord;
-    JArray<int> vertexColor;
-    JArray<int> faceTileY;
-    JArray<int> faceTileX;
-    JArray<int> vertexZ;
+    Array<float> vertexUnderwaterCoord;
+    Array<int> vertexColor;
+    Array<int> faceTileY;
+    Array<int> faceTileX;
+    Array<int> vertexZ;
     Ref<HashTable<IntNode>> vertexDedup;
-    JArray<float> vertexNormalZ;
-    JArray<JArray<int>> faceVertexIndices;
-    JArray<int> vertexY;
-    JArray<JArray<int>> faceBlendIndices;
+    Array<float> vertexNormalZ;
+    Array<Array<int>> faceVertexIndices;
+    Array<int> vertexY;
+    Array<Array<int>> faceBlendIndices;
     Ref<GlVertexBufferObject> vertexVbo;
-    JArray<float> vertexNormalY;
-    JArray<int> facePlane;
-    JArray<float> vertexNormalX;
-    JArray<bool> faceBlend;
-    JArray<int> vertexX;
+    Array<float> vertexNormalY;
+    Array<int> facePlane;
+    Array<float> vertexNormalX;
+    Array<bool> faceBlend;
+    Array<int> vertexX;
     int vertexCapacity = 0;
     int blendIndexCount = 0;
     int opaqueIndexCount = 0;
@@ -55,8 +55,8 @@ public:
     void allocateBuffers();
     int addVertex(int x, int y, int z, float normalX, float normalY, float normalZ, int color, float underwaterCoord);
     void uploadVertexData();
-    void renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLayer, bool depthOnly);
-    int addFace(int plane, int tileX, int tileY, JArray<int> vertexIndices, JArray<int> blendIndices, bool isBlend);
+    void renderTiles(Array<Array<Array<Ref<Tile>>>> tiles, float depthLayer, bool depthOnly);
+    int addFace(int plane, int tileX, int tileY, Array<int> vertexIndices, Array<int> blendIndices, bool isBlend);
 };
 
 } // namespace rt4

@@ -32,8 +32,8 @@ private:
     static Ref<ObjType> create(int id);
 
     static bool allowMembers;
-    static JArray<Text> defaultOps;
-    static JArray<Text> defaultIops;
+    static Array<Text> defaultOps;
+    static Array<Text> defaultIops;
 };
 
 extern template class ConfigList<ObjTypeList, ObjType>;

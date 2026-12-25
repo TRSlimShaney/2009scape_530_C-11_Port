@@ -88,7 +88,7 @@ void BufferedSocket::run() {
     }
 }
 
-void BufferedSocket::read(int off, int len, JArray<int8_t> b) {
+void BufferedSocket::read(int off, int len, Array<int8_t> b) {
     if (closed) {
         return;
     }
@@ -106,7 +106,7 @@ int BufferedSocket::read() {
     return closed ? 0 : in->read();
 }
 
-void BufferedSocket::write(JArray<int8_t> src, int len) {
+void BufferedSocket::write(Array<int8_t> src, int len) {
     if (closed) {
         return;
     }
@@ -115,7 +115,7 @@ void BufferedSocket::write(JArray<int8_t> src, int len) {
         throw jvm::IOException();
     }
     if (buffer == nullptr) {
-        buffer = JArray<int8_t>(5000);
+        buffer = Array<int8_t>(5000);
     }
     {
         JSYNCHRONIZED(javaMonitor());
@@ -150,8 +150,8 @@ void BufferedSocket::checkError() {
 
 void BufferedSocket::breakConnection() {
     if (!closed) {
-        in = jnew<BrokenInputStream>();
-        out = jnew<BrokenOutputStream>();
+        in = makeRef<BrokenInputStream>();
+        out = makeRef<BrokenOutputStream>();
     }
 }
 
@@ -170,7 +170,7 @@ void BufferedSocket::close() {
         }
         if (thread->status == 1) {
             try {
-                (jcast<jext::java_lang_Thread>(thread->result))->join();
+                (castRef<jext::java_lang_Thread>(thread->result))->join();
             } catch (const jvm::InterruptedException&) {
             }
         }

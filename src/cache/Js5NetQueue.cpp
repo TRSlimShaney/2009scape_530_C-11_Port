@@ -14,7 +14,7 @@ const int HEADER = 8;
 const int MAX_SILENCE = 30000;
 }
 
-Js5NetQueue::Js5NetQueue() : header_(jnew<Buffer>(HEADER)) {
+Js5NetQueue::Js5NetQueue() : header_(makeRef<Buffer>(HEADER)) {
 }
 
 Js5NetQueue::~Js5NetQueue() = default;
@@ -70,7 +70,7 @@ void Js5NetQueue::drop() {
 void Js5NetQueue::rekey() {
     close();
     response = BAD_DATA;
-    encryptionKey_ = (int)(jvm::mathRandom() * 255.0 + 1.0);
+    encryptionKey_ = (int)(randomDouble() * 255.0 + 1.0);
     errors++;
 }
 
@@ -93,7 +93,7 @@ void Js5NetQueue::start(bool loggedIn, const Ref<BufferedSocket>& socket) {
 Ref<Js5NetRequest> Js5NetQueue::read(int archive, int trailerLength, int group, bool urgent) {
     Requests& requests = urgent ? urgent_ : prefetch_;
     if (requests.count() >= MAX_REQUESTS) throw jvm::RuntimeException();
-    Ref<Js5NetRequest> request = jnew<Js5NetRequest>(archive, group, trailerLength, urgent);
+    Ref<Js5NetRequest> request = makeRef<Js5NetRequest>(archive, group, trailerLength, urgent);
     requests.pending.push_back(request);
     return request;
 }
@@ -139,7 +139,7 @@ void Js5NetQueue::sendPending(Requests& requests, Message message) {
 }
 
 void Js5NetQueue::read(int8_t* to, int length) {
-    JArray<int8_t> bytes(length);
+    Array<int8_t> bytes(length);
     socket_->read(0, length, bytes);
     for (int i = 0; i < length; i++) to[i] = (int8_t)(bytes[i] ^ encryptionKey_);
 }
@@ -172,7 +172,7 @@ void Js5NetQueue::readHeader(int available) {
         current_ = request;
         // the answer is stored with its own start: how it is packed and its length
         const int start = compression == 0 ? 5 : 9;
-        current_->buffer = jnew<Buffer>(dataLength + start + current_->trailerLength);
+        current_->buffer = makeRef<Buffer>(dataLength + start + current_->trailerLength);
         current_->buffer->p1(compression);
         current_->buffer->p4(dataLength);
         current_->blockPosition = HEADER;

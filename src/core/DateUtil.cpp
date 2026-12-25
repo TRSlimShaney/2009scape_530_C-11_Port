@@ -6,14 +6,14 @@
 namespace rt4 {
 
 Ref<jext::java_util_Calendar> DateUtil::calendar;
-JArray<Text> DateUtil::MONTHS = JArray<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
+Array<Text> DateUtil::MONTHS = Array<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
     "Aug", "Sep", "Oct", "Nov", "Dec"};
-JArray<Text> DateUtil::DAYS = JArray<Text>{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-JArray<Text> DateUtil::SCRIPT_MONTHS = JArray<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+Array<Text> DateUtil::DAYS = Array<Text>{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+Array<Text> DateUtil::SCRIPT_MONTHS = Array<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 Text DateUtil::getDateString(int64_t date) {
-    calendar->setTime(jnew<jext::java_util_Date>(date));
+    calendar->setTime(makeRef<jext::java_util_Date>(date));
     int dayOfWeek = calendar->get(jext::java_util_Calendar::DAY_OF_WEEK);
     int day = calendar->get(jext::java_util_Calendar::DATE);
     int month = calendar->get(jext::java_util_Calendar::MONTH);

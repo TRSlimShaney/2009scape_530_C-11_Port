@@ -10,9 +10,9 @@ class Js5;
 class PcmSound;
 class SynthInstrument;
 
-class SynthSound : public jvm::JObject {
+class SynthSound : public Object {
 public:
-    JArray<Ref<SynthInstrument>> instruments;
+    Array<Ref<SynthInstrument>> instruments;
     int start{};
     int end{};
 
@@ -20,7 +20,7 @@ public:
     virtual ~SynthSound();
 
     static Ref<SynthSound> create(Ref<Js5> js5, int archive, int file);
-    JArray<int8_t> getSamples();
+    Array<int8_t> getSamples();
     Ref<PcmSound> toPcmSound();
     int getStart();
 };

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "graphics/Sprites.h"
 
 #include "cache/Js5.h"
@@ -34,22 +35,22 @@ int Sprites::nameIconsId;
 int Sprites::floorShadowsId;
 int Sprites::compassId;
 int Sprites::hintMapEdgeId;
-JArray<Ref<SoftwareIndexedSprite>> Sprites::floorShadows;
-JArray<Ref<SoftwareSprite>> Sprites::mapfunctions;
-JArray<Ref<Sprite>> Sprites::hitmarks;
-JArray<Ref<Sprite>> Sprites::hitbars;
-JArray<Ref<Sprite>> Sprites::headiconPks;
-JArray<Ref<Sprite>> Sprites::headiconPrayers;
-JArray<Ref<Sprite>> Sprites::headhints;
-JArray<Ref<Sprite>> Sprites::mapmarkhints;
-JArray<Ref<Sprite>> Sprites::crosses;
+Array<Ref<SoftwareIndexedSprite>> Sprites::floorShadows;
+Array<Ref<SoftwareSprite>> Sprites::mapfunctions;
+Array<Ref<Sprite>> Sprites::hitmarks;
+Array<Ref<Sprite>> Sprites::hitbars;
+Array<Ref<Sprite>> Sprites::headiconPks;
+Array<Ref<Sprite>> Sprites::headiconPrayers;
+Array<Ref<Sprite>> Sprites::headhints;
+Array<Ref<Sprite>> Sprites::mapmarkhints;
+Array<Ref<Sprite>> Sprites::crosses;
 Ref<Sprite> Sprites::mapflags;
-JArray<Ref<Sprite>> Sprites::mapdots;
-JArray<Ref<IndexedSprite>> Sprites::nameIcons;
-JArray<Ref<IndexedSprite>> Sprites::scrollbars;
+Array<Ref<Sprite>> Sprites::mapdots;
+Array<Ref<IndexedSprite>> Sprites::nameIcons;
+Array<Ref<IndexedSprite>> Sprites::scrollbars;
 Ref<Sprite> Sprites::compass;
-JArray<Ref<Sprite>> Sprites::hintMapEdge;
-JArray<Ref<Sprite>> Sprites::mapfuncs;
+Array<Ref<Sprite>> Sprites::hintMapEdge;
+Array<Ref<Sprite>> Sprites::mapfuncs;
 
 void Sprites::init(Ref<Js5> archive) {
     p11FullId = archive->getGroupId("p11_full");
@@ -135,9 +136,9 @@ void Sprites::load(Ref<Js5> archive) {
     mapdots = SpriteLoader::loadOpaqueSprites(mapdotsId, archive);
     scrollbars = SpriteLoader::loadIndexedSprites(archive, scrollbarId);
     nameIcons = SpriteLoader::loadIndexedSprites(archive, nameIconsId);
-    Fonts::p11Full->setNameIcons(nameIcons, JArray<int>());
-    Fonts::p12Full->setNameIcons(nameIcons, JArray<int>());
-    Fonts::b12Full->setNameIcons(nameIcons, JArray<int>());
+    Fonts::p11Full->setNameIcons(nameIcons, Array<int>());
+    Fonts::p12Full->setNameIcons(nameIcons, Array<int>());
+    Fonts::b12Full->setNameIcons(nameIcons, Array<int>());
     if (GlRenderer::enabled) {
         floorShadows = SpriteLoader::loadSoftwareIndexedSprites(floorShadowsId, archive);
         for (int i = 0; i < floorShadows.length(); i++) {
@@ -147,40 +148,40 @@ void Sprites::load(Ref<Js5> archive) {
     Ref<SoftwareSprite> newCompass = SpriteLoader::loadSoftwareSprite(0, archive, compassId);
     newCompass->trim();
     if (GlRenderer::enabled) {
-        compass = jnew<GlSprite>(newCompass);
+        compass = makeRef<GlSprite>(newCompass);
     } else {
         compass = newCompass;
     }
-    JArray<Ref<SoftwareSprite>> edgeSprites = SpriteLoader::loadSoftwareSprites(hintMapEdgeId, archive);
+    Array<Ref<SoftwareSprite>> edgeSprites = SpriteLoader::loadSoftwareSprites(hintMapEdgeId, archive);
     int i;
     for (i = 0; i < edgeSprites.length(); i++) {
         edgeSprites[i]->trim();
     }
     if (GlRenderer::enabled) {
-        hintMapEdge = JArray<Ref<Sprite>>(edgeSprites.length());
+        hintMapEdge = Array<Ref<Sprite>>(edgeSprites.length());
         for (i = 0; i < edgeSprites.length(); i++) {
-            hintMapEdge[i] = jnew<GlSprite>(edgeSprites[i]);
+            hintMapEdge[i] = makeRef<GlSprite>(edgeSprites[i]);
         }
     } else {
-        // Java: hintMapEdge = edgeSprites (a SoftwareSprite[] seen as a Sprite[]). The copy holds the
-        // same sprites, and neither array is written to afterwards.
-        hintMapEdge = jvm::upcastArray<Sprite>(edgeSprites);
+        hintMapEdge = Array<Ref<Sprite>>(edgeSprites.length());
+        std::copy(edgeSprites.begin(), edgeSprites.end(), hintMapEdge.begin());
     }
-    int redOffset = jvm::d2i((double)21 * jvm::mathRandom()) - 10;
-    i = jvm::d2i(jvm::mathRandom() * 21.0) - 10;
-    int blueOffset = jvm::d2i(jvm::mathRandom() * 21.0) - 10;
-    int baseOffset = jvm::d2i(jvm::mathRandom() * 41.0) - 20;
+    int redOffset = truncToInt((double)21 * randomDouble()) - 10;
+    i = truncToInt(randomDouble() * 21.0) - 10;
+    int blueOffset = truncToInt(randomDouble() * 21.0) - 10;
+    int baseOffset = truncToInt(randomDouble() * 41.0) - 20;
     int j;
     for (j = 0; j < mapfunctions.length(); j++) {
         mapfunctions[j]->adjustRgb(i + baseOffset, baseOffset + redOffset, baseOffset + blueOffset);
     }
     if (GlRenderer::enabled) {
-        mapfuncs = JArray<Ref<Sprite>>(mapfunctions.length());
+        mapfuncs = Array<Ref<Sprite>>(mapfunctions.length());
         for (j = 0; j < mapfunctions.length(); j++) {
-            mapfuncs[j] = jnew<GlSprite>(mapfunctions[j]);
+            mapfuncs[j] = makeRef<GlSprite>(mapfunctions[j]);
         }
     } else {
-        mapfuncs = jvm::upcastArray<Sprite>(mapfunctions);  // Java: mapfuncs = mapfunctions (see above)
+        mapfuncs = Array<Ref<Sprite>>(mapfunctions.length());
+        std::copy(mapfunctions.begin(), mapfunctions.end(), mapfuncs.begin());
     }
 }
 

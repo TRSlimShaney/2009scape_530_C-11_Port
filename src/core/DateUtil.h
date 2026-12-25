@@ -10,9 +10,9 @@ namespace rt4 {
 class DateUtil {
 public:
     static Ref<jext::java_util_Calendar> calendar;  // initializer not ported
-    static JArray<Text> MONTHS;
-    static JArray<Text> DAYS;
-    static JArray<Text> SCRIPT_MONTHS;
+    static Array<Text> MONTHS;
+    static Array<Text> DAYS;
+    static Array<Text> SCRIPT_MONTHS;
 
     static Text getDateString(int64_t date);
 

@@ -10,8 +10,8 @@ class Buffer;
 
 class TextureOpColorGradient : public TextureOp {
 public:
-    JArray<JArray<int>> samples;
-    JArray<int> colors;
+    Array<Array<int>> samples;
+    Array<int> colors;
 
     TextureOpColorGradient();
 
@@ -19,7 +19,7 @@ public:
     void setPreset(int preset);
     virtual void decode(int opcode, Ref<Buffer> buf) override;
     void interpolate();
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

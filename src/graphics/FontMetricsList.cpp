@@ -17,8 +17,8 @@ Ref<SoftwareFont> FontMetricsList::get(int id) {
     if (font != nullptr) {
         return font;
     }
-    JArray<int8_t> data = client::js5Archive13->fetchFile(id, 0);
-    font = jnew<SoftwareFont>(data);
+    Array<int8_t> data = client::js5Archive13->fetchFile(id, 0);
+    font = makeRef<SoftwareFont>(data);
     font->setNameIcons(Sprites::nameIcons, nullptr);
     fontMetrics.put(font, (int64_t)id);
     return font;

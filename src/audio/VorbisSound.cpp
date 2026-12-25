@@ -15,29 +15,29 @@
 
 namespace rt4 {
 
-JArray<float> VorbisSound::trigB1;
-JArray<float> VorbisSound::trigC1;
-JArray<int> VorbisSound::bitReverse0;
-JArray<Ref<VorbisResidue>> VorbisSound::residues;
-JArray<bool> VorbisSound::modeBlockFlags;
+Array<float> VorbisSound::trigB1;
+Array<float> VorbisSound::trigC1;
+Array<int> VorbisSound::bitReverse0;
+Array<Ref<VorbisResidue>> VorbisSound::residues;
+Array<bool> VorbisSound::modeBlockFlags;
 int VorbisSound::blockSize1;
-JArray<Ref<VorbisMapping>> VorbisSound::mappings;
-JArray<float> VorbisSound::trigA1;
-JArray<float> VorbisSound::trigA0;
+Array<Ref<VorbisMapping>> VorbisSound::mappings;
+Array<float> VorbisSound::trigA1;
+Array<float> VorbisSound::trigA0;
 int VorbisSound::blockSize0;
-JArray<float> VorbisSound::vector;
-JArray<Ref<VorbisCodebook>> VorbisSound::codebooks;
-JArray<Ref<VorbisFloor>> VorbisSound::floors;
-JArray<int> VorbisSound::bitReverse1;
-JArray<float> VorbisSound::trigB0;
-JArray<float> VorbisSound::trigC0;
-JArray<int> VorbisSound::modeMappings;
+Array<float> VorbisSound::vector;
+Array<Ref<VorbisCodebook>> VorbisSound::codebooks;
+Array<Ref<VorbisFloor>> VorbisSound::floors;
+Array<int> VorbisSound::bitReverse1;
+Array<float> VorbisSound::trigB0;
+Array<float> VorbisSound::trigC0;
+Array<int> VorbisSound::modeMappings;
 int VorbisSound::position;
 int VorbisSound::bitPosition;
-JArray<int8_t> VorbisSound::bytes;
+Array<int8_t> VorbisSound::bytes;
 bool VorbisSound::codebooksLoaded = false;
 
-VorbisSound::VorbisSound(JArray<int8_t> bytes) {
+VorbisSound::VorbisSound(Array<int8_t> bytes) {
     decode(bytes);
 }
 
@@ -53,7 +53,7 @@ float VorbisSound::float32Unpack(int x) {
 
 bool VorbisSound::ensureCodebooksLoaded(Ref<Js5> js5) {
     if (!codebooksLoaded) {
-        JArray<int8_t> data = js5->fetchFile(0, 0);
+        Array<int8_t> data = js5->fetchFile(0, 0);
         if (data == nullptr) {
             return false;
         }
@@ -65,8 +65,8 @@ bool VorbisSound::ensureCodebooksLoaded(Ref<Js5> js5) {
 
 Ref<VorbisSound> VorbisSound::create(Ref<Js5> js5, int archive, int file) {
     if (ensureCodebooksLoaded(js5)) {
-        JArray<int8_t> data = js5->fetchFile(archive, file);
-        return data == nullptr ? Ref<VorbisSound>() : jnew<VorbisSound>(data);
+        Array<int8_t> data = js5->fetchFile(archive, file);
+        return data == nullptr ? Ref<VorbisSound>() : makeRef<VorbisSound>(data);
     } else {
         js5->isFileReady(file, archive);
         return nullptr;
@@ -74,24 +74,24 @@ Ref<VorbisSound> VorbisSound::create(Ref<Js5> js5, int archive, int file) {
 }
 
 int VorbisSound::readBit() {
-    int bit = (jvm::ishr(bytes[position], bitPosition)) & 0x1;
+    int bit = shr(bytes[position], bitPosition) & 0x1;
     bitPosition++;
     position += bitPosition >> 3;
     bitPosition &= 0x7;
     return bit;
 }
 
-void VorbisSound::setBytes(JArray<int8_t> data) {
+void VorbisSound::setBytes(Array<int8_t> data) {
     bytes = data;
     position = 0;
     bitPosition = 0;
 }
 
-void VorbisSound::decodeCodebooks(JArray<int8_t> data) {
+void VorbisSound::decodeCodebooks(Array<int8_t> data) {
     setBytes(data);
-    blockSize0 = jvm::ishl(0x1, readBits(4));
-    blockSize1 = jvm::ishl(0x1, readBits(4));
-    vector = JArray<float>(blockSize1);
+    blockSize0 = shl(0x1, readBits(4));
+    blockSize1 = shl(0x1, readBits(4));
+    vector = Array<float>(blockSize1);
     int count = 0;
     int blockSize = 0;
     int halfBlock = 0;
@@ -102,22 +102,22 @@ void VorbisSound::decodeCodebooks(JArray<int8_t> data) {
         halfBlock = blockSize >> 1;
         quarterBlock = blockSize >> 2;
         eighthBlock = blockSize >> 3;
-        JArray<float> trigA = JArray<float>(halfBlock);
+        Array<float> trigA = Array<float>(halfBlock);
         for (int i = 0; i < quarterBlock; i++) {
             trigA[i * 2] = (float)std::cos((double)(i * 4) * 3.141592653589793 / (double)blockSize);
             trigA[i * 2 + 1] = -((float)std::sin((double)(i * 4) * 3.141592653589793 / (double)blockSize));
         }
-        JArray<float> trigB = JArray<float>(halfBlock);
+        Array<float> trigB = Array<float>(halfBlock);
         for (int i = 0; i < quarterBlock; i++) {
             trigB[i * 2] = (float)std::cos((double)(i * 2 + 1) * 3.141592653589793 / (double)(blockSize * 2));
             trigB[i * 2 + 1] = (float)std::sin((double)(i * 2 + 1) * 3.141592653589793 / (double)(blockSize * 2));
         }
-        JArray<float> trigC = JArray<float>(quarterBlock);
+        Array<float> trigC = Array<float>(quarterBlock);
         for (int i = 0; i < eighthBlock; i++) {
             trigC[i * 2] = (float)std::cos((double)(i * 4 + 2) * 3.141592653589793 / (double)blockSize);
             trigC[i * 2 + 1] = -((float)std::sin((double)(i * 4 + 2) * 3.141592653589793 / (double)blockSize));
         }
-        JArray<int> bitRev = JArray<int>(eighthBlock);
+        Array<int> bitRev = Array<int>(eighthBlock);
         int logN = IntUtils::bitCount(eighthBlock - 1);
         for (int i = 0; i < eighthBlock; i++) {
             bitRev[i] = IntUtils::bitReverse(logN, i);
@@ -135,32 +135,32 @@ void VorbisSound::decodeCodebooks(JArray<int8_t> data) {
         }
     }
     count = readBits(8) + 1;
-    codebooks = JArray<Ref<VorbisCodebook>>(count);
+    codebooks = Array<Ref<VorbisCodebook>>(count);
     for (blockSize = 0; blockSize < count; blockSize++) {
-        codebooks[blockSize] = jnew<VorbisCodebook>();
+        codebooks[blockSize] = makeRef<VorbisCodebook>();
     }
     blockSize = readBits(6) + 1;
     for (halfBlock = 0; halfBlock < blockSize; halfBlock++) {
         readBits(16);
     }
     blockSize = readBits(6) + 1;
-    floors = JArray<Ref<VorbisFloor>>(blockSize);
+    floors = Array<Ref<VorbisFloor>>(blockSize);
     for (halfBlock = 0; halfBlock < blockSize; halfBlock++) {
-        floors[halfBlock] = jnew<VorbisFloor>();
+        floors[halfBlock] = makeRef<VorbisFloor>();
     }
     halfBlock = readBits(6) + 1;
-    residues = JArray<Ref<VorbisResidue>>(halfBlock);
+    residues = Array<Ref<VorbisResidue>>(halfBlock);
     for (quarterBlock = 0; quarterBlock < halfBlock; quarterBlock++) {
-        residues[quarterBlock] = jnew<VorbisResidue>();
+        residues[quarterBlock] = makeRef<VorbisResidue>();
     }
     quarterBlock = readBits(6) + 1;
-    mappings = JArray<Ref<VorbisMapping>>(quarterBlock);
+    mappings = Array<Ref<VorbisMapping>>(quarterBlock);
     for (eighthBlock = 0; eighthBlock < quarterBlock; eighthBlock++) {
-        mappings[eighthBlock] = jnew<VorbisMapping>();
+        mappings[eighthBlock] = makeRef<VorbisMapping>();
     }
     eighthBlock = readBits(6) + 1;
-    modeBlockFlags = JArray<bool>(eighthBlock);
-    modeMappings = JArray<int>(eighthBlock);
+    modeBlockFlags = Array<bool>(eighthBlock);
+    modeMappings = Array<int>(eighthBlock);
     for (int i = 0; i < eighthBlock; i++) {
         modeBlockFlags[i] = readBit() != 0;
         readBits(16);
@@ -175,29 +175,29 @@ int VorbisSound::readBits(int len) {
     int bitsAvail = 0;
     while (len >= 8 - bitPosition) {
         bitsAvail = 8 - bitPosition;
-        int mask = (jvm::ishl(0x1, bitsAvail)) - 1;
-        result += jvm::ishl(((jvm::ishr(bytes[position], bitPosition)) & mask), shift);
+        int mask = shl(0x1, bitsAvail) - 1;
+        result += shl(shr(bytes[position], bitPosition) & mask, shift);
         bitPosition = 0;
         position++;
         shift += bitsAvail;
         len -= bitsAvail;
     }
     if (len > 0) {
-        bitsAvail = (jvm::ishl(0x1, len)) - 1;
-        result += jvm::ishl(((jvm::ishr(bytes[position], bitPosition)) & bitsAvail), shift);
+        bitsAvail = shl(0x1, len) - 1;
+        result += shl(shr(bytes[position], bitPosition) & bitsAvail, shift);
         bitPosition += len;
     }
     return result;
 }
 
-Ref<PcmSound> VorbisSound::toPcmSound(JArray<int> budget) {
+Ref<PcmSound> VorbisSound::toPcmSound(Array<int> budget) {
     if (budget != nullptr && budget[0] <= 0) {
         return nullptr;
     }
     if (samples == nullptr) {
         prevN = 0;
-        prevVector = JArray<float>(blockSize1);
-        samples = JArray<int8_t>(samplesLen);
+        prevVector = Array<float>(blockSize1);
+        samples = Array<int8_t>(samplesLen);
         sampleIndex = 0;
         packetIndex = 0;
     }
@@ -205,7 +205,7 @@ Ref<PcmSound> VorbisSound::toPcmSound(JArray<int> budget) {
         if (budget != nullptr && budget[0] <= 0) {
             return nullptr;
         }
-        JArray<float> decoded = decodePacket(packetIndex);
+        Array<float> decoded = decodePacket(packetIndex);
         if (decoded != nullptr) {
             int writePos = sampleIndex;
             int sampleCount = decoded.length();
@@ -213,7 +213,7 @@ Ref<PcmSound> VorbisSound::toPcmSound(JArray<int> budget) {
                 sampleCount = samplesLen - writePos;
             }
             for (int i = 0; i < sampleCount; i++) {
-                int sample = jvm::f2i((decoded[i] * 128.0f + 128.0f));
+                int sample = truncToInt(decoded[i] * 128.0f + 128.0f);
                 if ((sample & -256) != 0) {
                     sample = ~sample >> 31;
                 }
@@ -227,13 +227,13 @@ Ref<PcmSound> VorbisSound::toPcmSound(JArray<int> budget) {
         packetIndex++;
     }
     prevVector = nullptr;
-    JArray<int8_t> finalSamples = samples;
+    Array<int8_t> finalSamples = samples;
     samples = nullptr;
-    return jnew<PcmSound>(rate, finalSamples, start, end, pingPongLoop);
+    return makeRef<PcmSound>(rate, finalSamples, start, end, pingPongLoop);
 }
 
-void VorbisSound::decode(JArray<int8_t> data) {
-    Ref<Buffer> buffer = jnew<Buffer>(data);
+void VorbisSound::decode(Array<int8_t> data) {
+    Ref<Buffer> buffer = makeRef<Buffer>(data);
     rate = buffer->g4();
     samplesLen = buffer->g4();
     start = buffer->g4();
@@ -243,7 +243,7 @@ void VorbisSound::decode(JArray<int8_t> data) {
         pingPongLoop = true;
     }
     int packetsLen = buffer->g4();
-    packets = JArray<JArray<int8_t>>(packetsLen);
+    packets = Array<Array<int8_t>>(packetsLen);
     for (int i = 0; i < packetsLen; i++) {
         int len = 0;
         int n = 0;
@@ -251,13 +251,13 @@ void VorbisSound::decode(JArray<int8_t> data) {
             n = buffer->g1();
             len += n;
         } while (n >= 255);
-        JArray<int8_t> packet = JArray<int8_t>(len);
+        Array<int8_t> packet = Array<int8_t>(len);
         buffer->gdata(len, packet);
         packets[i] = packet;
     }
 }
 
-JArray<float> VorbisSound::decodePacket(int index) {
+Array<float> VorbisSound::decodePacket(int index) {
     setBytes(packets[index]);
     readBit();
     int modeNumber = readBits(IntUtils::bitCount(modeMappings.length() - 1));
@@ -300,7 +300,7 @@ JArray<float> VorbisSound::decodePacket(int index) {
     bool noResidue = !floors[floorNumber]->decodePacket();
     for (int i = 0; i < mapping->submaps; i++) {
         Ref<VorbisResidue> residue = residues[mapping->submapResidue[i]];
-        JArray<float> vec = vector;
+        Array<float> vec = vector;
         residue->synthesize(vec, n >> 1, noResidue);
     }
     int floorIdx = 0;
@@ -318,17 +318,17 @@ JArray<float> VorbisSound::decodePacket(int index) {
         int n2 = n >> 1;
         int n4 = n >> 2;
         int n8 = n >> 3;
-        JArray<float> vec = vector;
+        Array<float> vec = vector;
         for (int k = 0; k < n2; k++) {
             vec[k] *= 0.5f;
         }
         for (int k = n2; k < n; k++) {
             vec[k] = -vec[n - k - 1];
         }
-        JArray<float> trigA = modeBlockFlag ? trigA1 : trigA0;
-        JArray<float> trigB = modeBlockFlag ? trigB1 : trigB0;
-        JArray<float> trigC = modeBlockFlag ? trigC1 : trigC0;
-        JArray<int> bitRev = modeBlockFlag ? bitReverse1 : bitReverse0;
+        Array<float> trigA = modeBlockFlag ? trigA1 : trigA0;
+        Array<float> trigB = modeBlockFlag ? trigB1 : trigB0;
+        Array<float> trigC = modeBlockFlag ? trigC1 : trigC0;
+        Array<int> bitRev = modeBlockFlag ? bitReverse1 : bitReverse0;
         int k = 0;
         float a = 0;
         float b = 0;
@@ -362,12 +362,12 @@ JArray<float> VorbisSound::decodePacket(int index) {
         int halfStride = 0;
         int block = 0;
         for (stage = 0; stage < logN - 3; stage++) {
-            stride = jvm::ishr(n, (stage + 2));
-            halfStride = jvm::ishl(0x8, stage);
-            for (block = 0; block < jvm::ishl(0x2, stage); block++) {
+            stride = shr(n, stage + 2);
+            halfStride = shl(0x8, stage);
+            for (block = 0; block < shl(0x2, stage); block++) {
                 int off1 = n - stride * 2 * block;
                 int off2 = n - stride * (block * 2 + 1);
-                for (int j = 0; j < jvm::ishr(n, (stage + 4)); j++) {
+                for (int j = 0; j < shr(n, stage + 4); j++) {
                     int idx = j * 4;
                     float p = vec[off1 - idx - 1];
                     float q = vec[off1 - idx - 3];
@@ -449,10 +449,10 @@ JArray<float> VorbisSound::decodePacket(int index) {
             vector[stage] *= (float)std::sin((double)b * 1.5707963267948966 * (double)b);
         }
     }
-    JArray<float> output = nullptr;
+    Array<float> output = nullptr;
     if (prevN > 0) {
         floorIdx = (prevN + n) >> 2;
-        output = JArray<float>(floorIdx);
+        output = Array<float>(floorIdx);
         int j = 0;
         if (!prevNoResidue) {
             for (i = 0; i < prevQuarter; i++) {
@@ -467,7 +467,7 @@ JArray<float> VorbisSound::decodePacket(int index) {
             }
         }
     }
-    JArray<float> temp = prevVector;
+    Array<float> temp = prevVector;
     prevVector = vector;
     vector = temp;
     prevN = n;

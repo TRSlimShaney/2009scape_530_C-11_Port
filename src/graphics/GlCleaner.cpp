@@ -10,21 +10,21 @@
 namespace rt4 {
 
 int GlCleaner::onCardTexture = 0;
-Ref<LinkedList<IntNode>> GlCleaner::pendingBufferDeletes = jnew<LinkedList<IntNode>>();
+Ref<LinkedList<IntNode>> GlCleaner::pendingBufferDeletes = makeRef<LinkedList<IntNode>>();
 int GlCleaner::contextId = 0;
 int64_t GlCleaner::lastGcTime = INT64_C(0);
 int GlCleaner::onCard2d = 0;
 int GlCleaner::onCardGeometry = 0;
-Ref<LinkedList<IntNode>> GlCleaner::pendingTexture2dDeletes = jnew<LinkedList<IntNode>>();
-Ref<LinkedList<IntNode>> GlCleaner::pendingTextureDeletes = jnew<LinkedList<IntNode>>();
-Ref<LinkedList<IntNode>> GlCleaner::pendingListDeletes = jnew<LinkedList<IntNode>>();
-JArray<int> GlCleaner::deleteIdBatch = JArray<int>(1000);
+Ref<LinkedList<IntNode>> GlCleaner::pendingTexture2dDeletes = makeRef<LinkedList<IntNode>>();
+Ref<LinkedList<IntNode>> GlCleaner::pendingTextureDeletes = makeRef<LinkedList<IntNode>>();
+Ref<LinkedList<IntNode>> GlCleaner::pendingListDeletes = makeRef<LinkedList<IntNode>>();
+Array<int> GlCleaner::deleteIdBatch = Array<int>(1000);
 jvm::Monitor GlCleaner::classMonitor;
 
 void GlCleaner::deleteTexture(int id, int size, int context) {
     JSYNCHRONIZED(classMonitor);
     if (context == contextId) {
-        Ref<IntNode> node = jnew<IntNode>(size);
+        Ref<IntNode> node = makeRef<IntNode>(size);
         node->key = (int64_t)id;
         pendingTextureDeletes->addTail(node);
     }
@@ -33,7 +33,7 @@ void GlCleaner::deleteTexture(int id, int size, int context) {
 void GlCleaner::deleteList(int id, int context) {
     JSYNCHRONIZED(classMonitor);
     if (context == contextId) {
-        Ref<IntNode> node = jnew<IntNode>();
+        Ref<IntNode> node = makeRef<IntNode>();
         node->key = (int64_t)id;
         pendingListDeletes->addTail(node);
     }
@@ -54,7 +54,7 @@ void GlCleaner::clear() {
 void GlCleaner::deleteBuffer(int id, int size, int context) {
     JSYNCHRONIZED(classMonitor);
     if (context == contextId) {
-        Ref<IntNode> node = jnew<IntNode>(size);
+        Ref<IntNode> node = makeRef<IntNode>(size);
         node->key = (int64_t)id;
         pendingBufferDeletes->addTail(node);
     }
@@ -120,7 +120,7 @@ void GlCleaner::process() {
 void GlCleaner::deleteTexture2d(int id, int size, int context) {
     JSYNCHRONIZED(classMonitor);
     if (context == contextId) {
-        Ref<IntNode> node = jnew<IntNode>(size);
+        Ref<IntNode> node = makeRef<IntNode>(size);
         node->key = (int64_t)id;
         pendingTexture2dDeletes->addTail(node);
     }

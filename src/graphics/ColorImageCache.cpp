@@ -10,9 +10,9 @@ namespace rt4 {
 Ref<ColorImageCacheEntry> ColorImageCache::VALID;
 
 ColorImageCache::ColorImageCache(int capacity, int height, int width) {
-    recentlyUsed = jnew<LinkedList<ColorImageCacheEntry>>();
+    recentlyUsed = makeRef<LinkedList<ColorImageCacheEntry>>();
     this->height = height;
-    entries = JArray<Ref<ColorImageCacheEntry>>(this->height);
+    entries = Array<Ref<ColorImageCacheEntry>>(this->height);
     this->capacity = capacity;
     pixels = newArray2D<int>(this->capacity, width);
 }
@@ -29,7 +29,7 @@ void ColorImageCache::clear() {
     recentlyUsed = nullptr;
 }
 
-JArray<int> ColorImageCache::get(int row) {
+Array<int> ColorImageCache::get(int row) {
     if (height == capacity) {
         invalid = entries[row] == nullptr;
         entries[row] = VALID;
@@ -43,11 +43,11 @@ JArray<int> ColorImageCache::get(int row) {
         if (entry == nullptr) {
             invalid = true;
             if (size < capacity) {
-                entry = jnew<ColorImageCacheEntry>(row, size);
+                entry = makeRef<ColorImageCacheEntry>(row, size);
                 size++;
             } else {
                 Ref<ColorImageCacheEntry> evicted = recentlyUsed->tail();
-                entry = jnew<ColorImageCacheEntry>(row, evicted->index);
+                entry = makeRef<ColorImageCacheEntry>(row, evicted->index);
                 entries[evicted->row] = nullptr;
                 evicted->unlink();
             }
@@ -60,7 +60,7 @@ JArray<int> ColorImageCache::get(int row) {
     }
 }
 
-JArray<JArray<int>> ColorImageCache::getAll() {
+Array<Array<int>> ColorImageCache::getAll() {
     if (capacity != height) {
         throw jvm::RuntimeException(jvm::String("Can only retrieve a full image cache"));
     }
@@ -71,7 +71,7 @@ JArray<JArray<int>> ColorImageCache::getAll() {
 }
 
 void ColorImageCache::clinit() {
-    VALID = jnew<ColorImageCacheEntry>(0, 0);
+    VALID = makeRef<ColorImageCacheEntry>(0, 0);
 }
 
 } // namespace rt4

@@ -15,7 +15,7 @@ int ServerActiveProperties::getTargetMask(int events) {
 }
 
 bool ServerActiveProperties::isButtonEnabled(int button) {
-    return ((jvm::ishr(events, (button + 1))) & 0x1) != 0;
+    return (shr(events, button + 1) & 0x1) != 0;
 }
 
 bool ServerActiveProperties::isObjReplaceEnabled() {

@@ -17,10 +17,10 @@ int MsiTypeList::redDelta;
 void MsiTypeList::init(Ref<Js5> js5, Ref<Js5> spriteJs5) {
     archive = js5;
     spritesArchive = spriteJs5;
-    const int green = (int)(jvm::mathRandom() * 21.0) - 10;
-    const int blue = (int)(jvm::mathRandom() * 21.0) - 10;
-    const int red = (int)(jvm::mathRandom() * 21.0) - 10;
-    const int all = (int)(jvm::mathRandom() * 41.0) - 20;
+    const int green = (int)(randomDouble() * 21.0) - 10;
+    const int blue = (int)(randomDouble() * 21.0) - 10;
+    const int red = (int)(randomDouble() * 21.0) - 10;
+    const int all = (int)(randomDouble() * 41.0) - 20;
     blueDelta = all + blue;
     greenDelta = all + green;
     redDelta = all + red;

@@ -790,7 +790,7 @@ bool CollisionMap::isPathClear(int srcY, int destX, int destY, int srcX) {
     int accumulator = 0;
     if (absDx <= absDy) {
         accumulator = 32768;
-        step = jvm::idiv(absDx * 65536, absDy);
+        step = divide(absDx * 65536, absDy);
         while (sy != dy) {
             if (dy > sy) {
                 if ((flags[sx][sy] & 0x12C0102) != 0) {
@@ -820,7 +820,7 @@ bool CollisionMap::isPathClear(int srcY, int destX, int destY, int srcX) {
             }
         }
     } else {
-        step = jvm::idiv(absDy * 65536, absDx);
+        step = divide(absDy * 65536, absDx);
         accumulator = 32768;
         while (dx != sx) {
             if (sx < dx) {

@@ -31,7 +31,7 @@ protected:
     static constexpr int CACHE_SIZE = 64;
     static constexpr int MAX_AGE = 5;
 
-    static JArray<int8_t> fetch(int id);
+    static Array<int8_t> fetch(int id);
     static Ref<Type> create(int id);
 
     static Ref<Js5> archive;

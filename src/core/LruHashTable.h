@@ -7,7 +7,7 @@
 
 namespace rt4 {
 
-class LruNodeTable : public jvm::JObject {
+class LruNodeTable : public Object {
 public:
     Ref<SecondaryNode> sentinel;
     Ref<SecondaryNodeList> queue;

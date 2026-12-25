@@ -40,18 +40,18 @@ public:
     static constexpr int CENTREPIECE_STRAIGHT = 10;
     static constexpr int CENTREPIECE_DIAGONAL = 11;
     static constexpr int GROUNDDECOR = 22;
-    static JArray<Ref<RawModel>> tempModels;
+    static Array<Ref<RawModel>> tempModels;
     static Ref<LocEntity> tempLocEntity;
-    JArray<int16_t> retex_s;
-    JArray<int16_t> recol_s;
-    JArray<int> shapes;
-    JArray<int16_t> retex_d;
+    Array<int16_t> retex_s;
+    Array<int16_t> recol_s;
+    Array<int> shapes;
+    Array<int16_t> retex_d;
     ParamTable params;
-    JArray<int16_t> recol_d;
-    JArray<int8_t> recol_p;
-    JArray<int> models;
-    JArray<int> multiLocs;
-    JArray<int> bgsounds;
+    Array<int16_t> recol_d;
+    Array<int8_t> recol_p;
+    Array<int> models;
+    Array<int> multiLocs;
+    Array<int> bgsounds;
     int width = 1;
     bool forcedecor = false;
     int length = 1;
@@ -72,7 +72,7 @@ public:
     int cursor2Op = -1;
     int16_t hillskewAmount = (int16_t)(-1);
     int resizez = 128;
-    JArray<Text> ops;
+    Array<Text> ops;
     int resizex = 128;
     bool allowrandomizedanimation = true;
     int resizey = 128;
@@ -111,8 +111,8 @@ public:
     bool hasAreaSound();
     bool isReady();
     Ref<GlModel> getGlModel(int rotation, bool animated, int shape);
-    Ref<LocEntity> getStaticEntity(int rotation, int tileX, JArray<JArray<int>> heightmap, int shape, int tileY, JArray<JArray<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
-    Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, JArray<JArray<int>> heightmap, bool castShadow, int currentFrame, JArray<JArray<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
+    Ref<LocEntity> getStaticEntity(int rotation, int tileX, Array<Array<int>> heightmap, int shape, int tileY, Array<Array<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
+    Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, Array<Array<int>> heightmap, bool castShadow, int currentFrame, Array<Array<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
 
     static void clinit();
 

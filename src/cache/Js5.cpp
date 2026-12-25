@@ -107,13 +107,13 @@ bool Js5::isIndexReady() {
         if (index == nullptr) {
             return false;
         }
-        unpacked = JArray<JArray<JArray<int8_t>>>(index->capacity);
-        packed = JArray<JArray<int8_t>>(index->capacity);
+        unpacked = Array<Array<Array<int8_t>>>(index->capacity);
+        packed = Array<Array<int8_t>>(index->capacity);
     }
     return true;
 }
 
-JArray<int8_t> Js5::fetchFile(Text file, Text group) {
+Array<int8_t> Js5::fetchFile(Text file, Text group) {
     if (!isIndexReady()) {
         return nullptr;
     }
@@ -151,7 +151,7 @@ bool Js5::isFileReady(Text file, Text group) {
     }
 }
 
-JArray<int8_t> Js5::fetchFile(int group, JArray<int> key, int file) {
+Array<int8_t> Js5::fetchFile(int group, Array<int> key, int file) {
     if (!isFileValid(group, file)) {
         return nullptr;
     }
@@ -165,7 +165,7 @@ JArray<int8_t> Js5::fetchFile(int group, JArray<int> key, int file) {
             }
         }
     }
-    JArray<int8_t> bytes = unpacked[group][file];
+    Array<int8_t> bytes = unpacked[group][file];
     if (discardUnpacked_) {
         unpacked[group][file] = nullptr;
         if (index->groupCapacities[group] == 1) {
@@ -220,19 +220,19 @@ void Js5::prefetchGroup(int group) {
     provider->prefetchGroup(group);
 }
 
-bool Js5::unpackGroup(int group, JArray<int> key) {
+bool Js5::unpackGroup(int group, Array<int> key) {
     if (!isGroupValid(group)) {
         return false;
     } else if (packed[group] == nullptr) {
         return false;
     } else {
-        JArray<int> fileIds = index->fileIds[group];
+        Array<int> fileIds = index->fileIds[group];
         int groupSize = index->groupSizes[group];
         if (this->unpacked[group] == nullptr) {
-            this->unpacked[group] = JArray<JArray<int8_t>>(index->groupCapacities[group]);
+            this->unpacked[group] = Array<Array<int8_t>>(index->groupCapacities[group]);
         }
         bool valid = true;
-        JArray<JArray<int8_t>> unpacked = this->unpacked[group];
+        Array<Array<int8_t>> unpacked = this->unpacked[group];
         for (int i = 0; i < groupSize; i++) {
             int fileId;
             if (fileIds == nullptr) {
@@ -248,15 +248,15 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
         if (valid) {
             return true;
         }
-        JArray<int8_t> compressed;
+        Array<int8_t> compressed;
         if (key == nullptr || (key[0] == 0 && key[1] == 0 && key[2] == 0 && key[3] == 0)) {
             compressed = packed[group];
         } else {
             compressed = copyOf(packed[group]);
-            Ref<Buffer> buffer = jnew<Buffer>(compressed);
+            Ref<Buffer> buffer = makeRef<Buffer>(compressed);
             buffer->tinydec(key, buffer->data.length());
         }
-        JArray<int8_t> uncompressed;
+        Array<int8_t> uncompressed;
         try {
             uncompressed = Js5Compression::uncompress(compressed);
         } catch (const jvm::RuntimeException& ex) {
@@ -264,7 +264,7 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
             std::printf("T3 - %s,%d,%d,%d,%d,%d,%d\n", key != nullptr ? "true" : "false", group, compressed.length(),
                         Buffer::crc32(compressed, compressed.length()), Buffer::crc32(compressed, compressed.length() - 2),
                         index->groupChecksums[group], index->checksum);
-            uncompressed = JArray<int8_t>{0};
+            uncompressed = Array<int8_t>{0};
         }
         if (discardPacked) {
             packed[group] = nullptr;
@@ -275,9 +275,9 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
             int position = start - 1;
             int stripes = uncompressed[position] & 0xFF;
             int bufferPosition = position - groupSize * stripes * 4;
-            Ref<Buffer> buffer = jnew<Buffer>(uncompressed);
+            Ref<Buffer> buffer = makeRef<Buffer>(uncompressed);
             buffer->offset = bufferPosition;
-            JArray<int> lens(groupSize);
+            Array<int> lens(groupSize);
             int len;
             int j;
             for (int i = 0; i < stripes; i++) {
@@ -287,9 +287,9 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
                     lens[j] += len;
                 }
             }
-            JArray<JArray<int8_t>> extracted(groupSize);
+            Array<Array<int8_t>> extracted(groupSize);
             for (len = 0; len < groupSize; len++) {
-                extracted[len] = JArray<int8_t>(lens[len]);
+                extracted[len] = Array<int8_t>(lens[len]);
                 lens[len] = 0;
             }
             buffer->offset = bufferPosition;
@@ -299,7 +299,7 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
                 off = 0;
                 for (int k = 0; k < groupSize; k++) {
                     off += buffer->g4();
-                    jvm::arraycopy(uncompressed, len, extracted[k], lens[k], off);
+                    copyElements(uncompressed, len, extracted[k], lens[k], off);
                     len += off;
                     lens[k] += off;
                 }
@@ -324,7 +324,7 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
     }
 }
 
-JArray<int8_t> Js5::fetchFile(int group, int file) {
+Array<int8_t> Js5::fetchFile(int group, int file) {
     return fetchFile(group, nullptr, file);
 }
 
@@ -363,11 +363,11 @@ int Js5::getPercentageComplete() {
 
 void Js5::discardUnpacked() {
     if (unpacked != nullptr) {
-        jvm::fill(unpacked, JArray<JArray<int8_t>>());
+        std::fill(unpacked.begin(), unpacked.end(), nullptr);
     }
 }
 
-JArray<int8_t> Js5::fetchFile(int id) {
+Array<int8_t> Js5::fetchFile(int id) {
     if (!isIndexReady()) {
         return nullptr;
     } else if (index->groupCapacities.length() == 1) {
@@ -393,7 +393,7 @@ bool Js5::isFileValid(int group, int file) {
     }
 }
 
-JArray<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
+Array<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
     if (!isFileValid(group, file)) {
         return nullptr;
     }
@@ -410,13 +410,13 @@ JArray<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
     return unpacked[group][file];
 }
 
-JArray<int> Js5::getFileIds(int group) {
+Array<int> Js5::getFileIds(int group) {
     if (!isGroupValid(group)) {
         return nullptr;
     }
-    JArray<int> fileIds = index->fileIds[group];
+    Array<int> fileIds = index->fileIds[group];
     if (fileIds == nullptr) {
-        fileIds = JArray<int>(index->groupSizes[group]);
+        fileIds = Array<int>(index->groupSizes[group]);
         int i = 0;
         while (fileIds.length() > i) {
             fileIds[i] = i;  // Java: fileIds[i] = i++;

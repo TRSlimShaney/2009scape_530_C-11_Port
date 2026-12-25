@@ -16,8 +16,8 @@ public:
     TextureOpTile();
 
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-    virtual JArray<int> getMonochromeOutput(int row) override;
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

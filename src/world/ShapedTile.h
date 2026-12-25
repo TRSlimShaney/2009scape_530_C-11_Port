@@ -5,25 +5,25 @@
 
 namespace rt4 {
 
-class ShapedTile : public jvm::JObject {
+class ShapedTile : public Object {
 public:
-    static JArray<JArray<int>> VERTEX_INDICES;
-    static JArray<JArray<int>> TRIANGLE_INDICES;
+    static Array<Array<int>> VERTEX_INDICES;
+    static Array<Array<int>> TRIANGLE_INDICES;
     bool flat = true;
     int shape{};
     int rotation{};
     int textureId{};
     int flatColor{};
-    JArray<int> vertexX;
-    JArray<int> vertexY;
-    JArray<int> vertexZ;
-    JArray<int> triangleVertexA;
-    JArray<int> triangleVertexB;
-    JArray<int> triangleVertexC;
-    JArray<int> triangleColorA;
-    JArray<int> triangleColorB;
-    JArray<int> triangleColorC;
-    JArray<int> triangleTextureId;
+    Array<int> vertexX;
+    Array<int> vertexY;
+    Array<int> vertexZ;
+    Array<int> triangleVertexA;
+    Array<int> triangleVertexB;
+    Array<int> triangleVertexC;
+    Array<int> triangleColorA;
+    Array<int> triangleColorB;
+    Array<int> triangleColorC;
+    Array<int> triangleTextureId;
 
     ShapedTile(int shape, int rotation, int overlayTexture, int tileX, int tileY, int heightSW, int heightSE, int heightNE, int heightNW, int colorSW, int colorSE, int colorNE, int colorNW, int overlayColorSW, int overlayColorSE, int overlayColorNE, int overlayColorNW, int textureId, int flatColor);
 };

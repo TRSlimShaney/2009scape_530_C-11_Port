@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class NodeList : public jvm::JObject {
+class NodeList : public Object {
 public:
     Ref<Node> iteratorCursor;
     Ref<Node> sentinel;

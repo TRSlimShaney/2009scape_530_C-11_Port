@@ -25,28 +25,28 @@
 namespace rt4 {
 
 MidiPcmStream::MidiPcmStream() {
-    jvm::CtorGuard ctorGuard_(this);  // `this` escapes during construction
-    channelPan = JArray<int>(16);
-    defaultProgram = JArray<int>(16);
-    channelModulation = JArray<int>(16);
-    channelPitchBend = JArray<int>(16);
+    ConstructionGuard ctorGuard_(this);  // `this` escapes during construction
+    channelPan = Array<int>(16);
+    defaultProgram = Array<int>(16);
+    channelModulation = Array<int>(16);
+    channelPitchBend = Array<int>(16);
     exclusiveGroupNotes = newArray2D<Ref<MidiNote>>(16, 128);
-    channelProgram = JArray<int>(16);
-    channelRpnNrpn = JArray<int>(16);
-    channelDetuneRatio = JArray<int>(16);
-    channelVolume = JArray<int>(16);
-    channelExpression = JArray<int>(16);
-    channelFlags = JArray<int>(16);
-    channelVolumeScalar = JArray<int>(16);
-    channelDetuneValue = JArray<int>(16);
-    channelBankSelect = JArray<int>(16);
-    channelSampleOffset = JArray<int>(16);
+    channelProgram = Array<int>(16);
+    channelRpnNrpn = Array<int>(16);
+    channelDetuneRatio = Array<int>(16);
+    channelVolume = Array<int>(16);
+    channelExpression = Array<int>(16);
+    channelFlags = Array<int>(16);
+    channelVolumeScalar = Array<int>(16);
+    channelDetuneValue = Array<int>(16);
+    channelBankSelect = Array<int>(16);
+    channelSampleOffset = Array<int>(16);
     activeNotes = newArray2D<Ref<MidiNote>>(16, 128);
-    channelPitchBendRange = JArray<int>(16);
-    channelPortamentoTime = JArray<int>(16);
-    midiDecoder = jnew<MidiDecoder>();
-    noteStream = jnew<MidiNoteStream>(Ref<MidiPcmStream>(this));
-    instrumentCache = jnew<HashTable<MidiInstrument>>(128);
+    channelPitchBendRange = Array<int>(16);
+    channelPortamentoTime = Array<int>(16);
+    midiDecoder = makeRef<MidiDecoder>();
+    noteStream = makeRef<MidiNoteStream>(Ref<MidiPcmStream>(this));
+    instrumentCache = makeRef<HashTable<MidiInstrument>>(128);
     initChannelVolumeScalars();
     stopAllNotes(true);
 }
@@ -57,7 +57,7 @@ bool MidiPcmStream::isSongReady(Ref<Song> song, Ref<Js5> js5, Ref<SoundBank> sou
     JSYNCHRONIZED(monitor);
     song->createPrograms();
     bool ready = true;
-    JArray<int> sampleRates = JArray<int>{GlobalConfig::AUDIO_SAMPLE_RATE};
+    Array<int> sampleRates = Array<int>{GlobalConfig::AUDIO_SAMPLE_RATE};
     for (Ref<ByteArrayNode> programNode = song->programs->head(); programNode != nullptr; programNode = song->programs->next()) {
         int programId = (int)programNode->key;
         Ref<MidiInstrument> instrument = instrumentCache->get((int64_t)programId);
@@ -173,7 +173,7 @@ void MidiPcmStream::allSoundOff(int channel) {
 
 void MidiPcmStream::setDetune(int channel, int value) {
     channelDetuneValue[channel] = value;
-    channelDetuneRatio[channel] = jvm::d2i((std::pow(2.0, (double)value * 5.4931640625E-4) * 2097152.0 + 0.5));
+    channelDetuneRatio[channel] = truncToInt(std::pow(2.0, (double)value * 5.4931640625E-4) * 2097152.0 + 0.5);
 }
 
 void MidiPcmStream::initChannelVolumeScalars() {
@@ -223,7 +223,7 @@ void MidiPcmStream::noteOn(int velocity, int channel, int key) {
     if (sound == nullptr) {
         return;
     }
-    Ref<MidiNote> note = jnew<MidiNote>();
+    Ref<MidiNote> note = makeRef<MidiNote>();
     note->sound = sound;
     note->instrument = instrument;
     note->channel = channel;
@@ -426,17 +426,17 @@ void MidiPcmStream::playSong(bool looping, Ref<Song> song) {
     loadSong(looping, song, true);
 }
 
-void MidiPcmStream::read(JArray<int> buffer, int offset, int length) {
+void MidiPcmStream::read(Array<int> buffer, int offset, int length) {
     JSYNCHRONIZED(monitor);
     if (midiDecoder->isValid()) {
-        int tickLength = jvm::idiv(midiDecoder->division * TEMPO_SCALE, AudioChannel::sampleRate);
+        int tickLength = divide(midiDecoder->division * TEMPO_SCALE, AudioChannel::sampleRate);
         do {
             int64_t endTime = elapsedTimeMicros + (int64_t)length * (int64_t)tickLength;
             if (currentTimeMicros - endTime >= INT64_C(0)) {
                 elapsedTimeMicros = endTime;
                 break;
             }
-            int samplesToAdvance = (int)(jvm::ldiv((currentTimeMicros + (int64_t)tickLength - elapsedTimeMicros - INT64_C(1)), (int64_t)tickLength));
+            int samplesToAdvance = (int)divide64(currentTimeMicros + (int64_t)tickLength - elapsedTimeMicros - INT64_C(1), (int64_t)tickLength);
             elapsedTimeMicros += (int64_t)tickLength * (int64_t)samplesToAdvance;
             noteStream->read(buffer, offset, samplesToAdvance);
             length -= samplesToAdvance;
@@ -447,7 +447,7 @@ void MidiPcmStream::read(JArray<int> buffer, int offset, int length) {
     noteStream->read(buffer, offset, length);
 }
 
-bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref<MidiNote> note, JArray<int> buffer) {
+bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref<MidiNote> note, Array<int> buffer) {
     note->retriggerDelay = AudioChannel::sampleRate / 100;
     if (note->releaseTimer >= 0 && ((note->stream == nullptr) || note->stream->isOutOfBounds())) {
         note->release();
@@ -459,7 +459,7 @@ bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref
     }
     int portamento = note->pitchModifier;
     if (portamento > 0) {
-        portamento -= jvm::d2i((std::pow(2.0, (double)channelPortamentoTime[note->channel] * 4.921259842519685E-4) * 16.0 + 0.5));
+        portamento -= truncToInt(std::pow(2.0, (double)channelPortamentoTime[note->channel] * 4.921259842519685E-4) * 16.0 + 0.5);
         if (portamento < 0) {
             portamento = 0;
         }
@@ -473,7 +473,7 @@ bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref
     bool shouldRelease = false;
     if (state->decayRate > 0) {
         if (state->sustainRate > 0) {
-            note->sustainTimer += jvm::d2i((std::pow(2.0, pitchFactor * (double)state->sustainRate) * 128.0 + 0.5));
+            note->sustainTimer += truncToInt(std::pow(2.0, pitchFactor * (double)state->sustainRate) * 128.0 + 0.5);
         } else {
             note->sustainTimer += 128;
         }
@@ -485,7 +485,7 @@ bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref
         if (state->attackRate <= 0) {
             note->attackEnvelopePos += 128;
         } else {
-            note->attackEnvelopePos += jvm::d2i((std::pow(2.0, (double)state->attackRate * pitchFactor) * 128.0 + 0.5));
+            note->attackEnvelopePos += truncToInt(std::pow(2.0, (double)state->attackRate * pitchFactor) * 128.0 + 0.5);
         }
         while (note->attackEnvelopeIndex < state->attackEnvelope.length() - 2 && note->attackEnvelopePos > (state->attackEnvelope[note->attackEnvelopeIndex + 2] & 0xFF) << 8) {
             note->attackEnvelopeIndex += 2;
@@ -496,7 +496,7 @@ bool MidiPcmStream::advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref
     }
     if (note->releaseTimer >= 0 && state->releaseEnvelope != nullptr && (channelFlags[note->channel] & 0x1) == 0 && ((note->exclusiveGroup < 0) || (exclusiveGroupNotes[note->channel][note->exclusiveGroup] != note))) {
         if (state->releaseRate > 0) {
-            note->releaseTimer += jvm::d2i((std::pow(2.0, (double)state->releaseRate * pitchFactor) * 128.0 + 0.5));
+            note->releaseTimer += truncToInt(std::pow(2.0, (double)state->releaseRate * pitchFactor) * 128.0 + 0.5);
         } else {
             note->releaseTimer += 128;
         }
@@ -615,14 +615,14 @@ int MidiPcmStream::calculatePan(Ref<MidiNote> note) {
 void MidiPcmStream::skip(int length) {
     JSYNCHRONIZED(monitor);
     if (midiDecoder->isValid()) {
-        int tickLength = jvm::idiv(midiDecoder->division * TEMPO_SCALE, AudioChannel::sampleRate);
+        int tickLength = divide(midiDecoder->division * TEMPO_SCALE, AudioChannel::sampleRate);
         do {
             int64_t endTime = elapsedTimeMicros + (int64_t)length * (int64_t)tickLength;
             if (currentTimeMicros - endTime >= INT64_C(0)) {
                 elapsedTimeMicros = endTime;
                 break;
             }
-            int samplesToSkip = (int)(jvm::ldiv(((int64_t)tickLength + currentTimeMicros - elapsedTimeMicros - INT64_C(1)), (int64_t)tickLength));
+            int samplesToSkip = (int)divide64((int64_t)tickLength + currentTimeMicros - elapsedTimeMicros - INT64_C(1), (int64_t)tickLength);
             length -= samplesToSkip;
             elapsedTimeMicros += (int64_t)samplesToSkip * (int64_t)tickLength;
             noteStream->skip(samplesToSkip);
@@ -652,13 +652,13 @@ int MidiPcmStream::calculatePitch(Ref<MidiNote> note) {
         result = state->vibratoDepth << 2;
         int delay = state->vibratoDelay << 1;
         if (delay > note->tickCount) {
-            result = jvm::idiv(note->tickCount * result, delay);
+            result = divide(note->tickCount * result, delay);
         }
         result += channelModulation[note->channel] >> 7;
         double vibratoSin = std::sin((double)(note->vibratoPhase & 0x1FF) * 0.01227184630308513);
-        pitch += jvm::d2i(((double)result * vibratoSin));
+        pitch += truncToInt((double)result * vibratoSin);
     }
-    result = jvm::d2i(((double)(note->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)AudioChannel::sampleRate + 0.5));
+    result = truncToInt((double)(note->sound->rate * 256) * std::pow(2.0, (double)pitch * 3.255208333333333E-4) / (double)AudioChannel::sampleRate + 0.5);
     return result >= 1 ? result : 1;
 }
 
@@ -751,7 +751,7 @@ int MidiPcmStream::calculateVolume(Ref<MidiNote> note) {
     int masterVol = (gainVol * volume + 128) >> 8;
     vol = (channelVolumeScalar[note->channel] * masterVol + 128) >> 8;
     if (state->decayRate > 0) {
-        vol = jvm::d2i((std::pow(0.5, (double)note->sustainTimer * 1.953125E-5 * (double)state->decayRate) * (double)vol + 0.5));
+        vol = truncToInt(std::pow(0.5, (double)note->sustainTimer * 1.953125E-5 * (double)state->decayRate) * (double)vol + 0.5);
     }
     int envPos = 0;
     int envValue = 0;
@@ -763,7 +763,7 @@ int MidiPcmStream::calculateVolume(Ref<MidiNote> note) {
         if (state->attackEnvelope.length() - 2 > note->attackEnvelopeIndex) {
             nextKeyframe = (state->attackEnvelope[note->attackEnvelopeIndex + 2] & 0xFF) << 8;
             prevKeyframe = (state->attackEnvelope[note->attackEnvelopeIndex] & 0xFF) << 8;
-            envValue += jvm::idiv((state->attackEnvelope[note->attackEnvelopeIndex + 3] - envValue) * (envPos - prevKeyframe), (nextKeyframe - prevKeyframe));
+            envValue += divide((state->attackEnvelope[note->attackEnvelopeIndex + 3] - envValue) * (envPos - prevKeyframe), nextKeyframe - prevKeyframe);
         }
         vol = (envValue * vol + 32) >> 6;
     }
@@ -773,7 +773,7 @@ int MidiPcmStream::calculateVolume(Ref<MidiNote> note) {
         if (state->releaseEnvelope.length() - 2 > note->releaseEnvelopeIndex) {
             prevKeyframe = (state->releaseEnvelope[note->releaseEnvelopeIndex] & 0xFF) << 8;
             nextKeyframe = (state->releaseEnvelope[note->releaseEnvelopeIndex + 2] & 0xFF) << 8;
-            envValue += jvm::idiv((envPos - prevKeyframe) * (-envValue + state->releaseEnvelope[note->releaseEnvelopeIndex + 3]), (nextKeyframe - prevKeyframe));
+            envValue += divide((envPos - prevKeyframe) * (-envValue + state->releaseEnvelope[note->releaseEnvelopeIndex + 3]), nextKeyframe - prevKeyframe);
         }
         vol = (vol * envValue + 32) >> 6;
     }

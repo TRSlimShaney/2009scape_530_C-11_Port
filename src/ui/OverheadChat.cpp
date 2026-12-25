@@ -10,16 +10,16 @@
 
 namespace rt4 {
 
-JArray<int> OverheadChat::COLORS = JArray<int>{16776960, 16711680, 65280, 65535, 16711935, 16777215};
+Array<int> OverheadChat::COLORS = Array<int>{16776960, 16711680, 65280, 65535, 16711935, 16777215};
 constexpr int OverheadChat::CAPACITY;
-JArray<int> OverheadChat::textHalfWidths = JArray<int>(50);
-JArray<int> OverheadChat::textHeights = JArray<int>(50);
-JArray<int> OverheadChat::effects = JArray<int>(50);
-JArray<int> OverheadChat::loops = JArray<int>(50);
-JArray<int> OverheadChat::colors = JArray<int>(50);
-JArray<int> OverheadChat::screenY = JArray<int>(50);
-JArray<int> OverheadChat::screenX = JArray<int>(50);
-JArray<Text> OverheadChat::messages = JArray<Text>(50);
+Array<int> OverheadChat::textHalfWidths = Array<int>(50);
+Array<int> OverheadChat::textHeights = Array<int>(50);
+Array<int> OverheadChat::effects = Array<int>(50);
+Array<int> OverheadChat::loops = Array<int>(50);
+Array<int> OverheadChat::colors = Array<int>(50);
+Array<int> OverheadChat::screenY = Array<int>(50);
+Array<int> OverheadChat::screenX = Array<int>(50);
+Array<Text> OverheadChat::messages = Array<Text>(50);
 int OverheadChat::size = 0;
 
 void OverheadChat::loop() {

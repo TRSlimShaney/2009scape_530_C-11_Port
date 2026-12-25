@@ -7,11 +7,11 @@ namespace rt4 {
 
 class QuickChatPhraseType;
 
-class QuickChatPhrase : public jvm::JObject {
+class QuickChatPhrase : public Object {
 public:
     int id{};
     Ref<QuickChatPhraseType> type;
-    JArray<int> values;
+    Array<int> values;
 
     QuickChatPhrase();
     virtual ~QuickChatPhrase();

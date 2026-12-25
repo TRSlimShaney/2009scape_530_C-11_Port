@@ -22,7 +22,7 @@ public:
     static int randomHueOffset;  // initializer not ported
     static Ref<LinkedList<MapElement>> mapElements;
     static Ref<LinkedList<MapElement>> highlightedElements;
-    static JArray<Text> labelLines;
+    static Array<Text> labelLines;
     static Ref<Map> currentMap;
     static int loadPercentage;
     static float zoom;
@@ -31,7 +31,7 @@ public:
     static int originY;
     static int length;
     static int width;
-    static JArray<int> overlayColors;
+    static Array<int> overlayColors;
     static Ref<WorldMapFont> font26;
     static Ref<WorldMapFont> font30;
     static Ref<WorldMapFont> font22;
@@ -45,14 +45,14 @@ public:
     static int panTargetX;
     static int viewY;
     static Ref<MapElementList> labels;
-    static JArray<JArray<JArray<int8_t>>> overlayIds;
-    static JArray<JArray<JArray<int8_t>>> wallData;
-    static JArray<JArray<JArray<int8_t>>> overlayShapes;
-    static JArray<JArray<JArray<int8_t>>> secondaryOverlayIds;
-    static JArray<JArray<JArray<int8_t>>> secondaryOverlayShapes;
-    static JArray<JArray<JArray<int>>> scenery;
-    static JArray<JArray<JArray<int>>> underlayColors;
-    static JArray<JArray<JArray<int>>> blendedUnderlayColors;
+    static Array<Array<Array<int8_t>>> overlayIds;
+    static Array<Array<Array<int8_t>>> wallData;
+    static Array<Array<Array<int8_t>>> overlayShapes;
+    static Array<Array<Array<int8_t>>> secondaryOverlayIds;
+    static Array<Array<Array<int8_t>>> secondaryOverlayShapes;
+    static Array<Array<Array<int>>> scenery;
+    static Array<Array<Array<int>>> underlayColors;
+    static Array<Array<Array<int>>> blendedUnderlayColors;
     static Ref<Component> component;
     static Text previousMapName;
     static Ref<Sprite> overviewSprite;
@@ -90,7 +90,7 @@ public:
     static void panToCoords(int coordX, int coordY);
     static void panToLabelByExactName(Text name);
     static int findLabelByExactName(Text name);
-    static void fillOverlayShape(JArray<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay);
+    static void fillOverlayShape(Array<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay);
     static void renderMapViewport(int dstRight, int dstTop, int srcRight, int srcBottom, int dstLeft, int srcTop, int dstBottom, int srcLeft);
     static void render(int dstX, int dstY, int dstW, int dstH);
     static void renderMapIcons(int dstRight, int dstLeft, int srcRight, int srcBottom, int dstBottom, int dstTop, int srcLeft, int srcTop);

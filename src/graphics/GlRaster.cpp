@@ -27,10 +27,10 @@ void fillSides(int x, int y, int width, int height, int color, int alpha) {
 }
 
 // Pixels (0xRRGGBB) through the HUD's filter.
-void drawPixelsScaled(JArray<int> pixels, int x, int y, int width, int height) {
+void drawPixelsScaled(Array<int> pixels, int x, int y, int width, int height) {
     GlRenderer::begin2DReplace();
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    JArray<int> texture(1);
+    Array<int> texture(1);
     gl->glGenTextures(1, texture, 0);
     GlRenderer::setTextureId(texture[0]);
     gl->glTexParameteri(3553, 10241, 9728);
@@ -104,7 +104,7 @@ void GlRaster::resetClipRegion() {
     GlFont::clearLineMask();
 }
 
-void GlRaster::drawPixels(JArray<int> pixels, int x, int y, int width, int height) {
+void GlRaster::drawPixels(Array<int> pixels, int x, int y, int width, int height) {
     if (GameShell::hudScaled()) {
         drawPixelsScaled(pixels, x, y, width, height);
         return;
@@ -173,8 +173,8 @@ void GlRaster::drawThickLine(int x1, int y1, int x2, int y2, int color, int line
     if (maxDist == 0) {
         return;
     }
-    int stepX = jvm::idiv((dx << 16), maxDist);
-    int stepY = jvm::idiv((dy << 16), maxDist);
+    int stepX = divide(dx << 16, maxDist);
+    int stepY = divide(dy << 16, maxDist);
     if (stepY <= stepX) {
         stepX = -stepX;
     } else {

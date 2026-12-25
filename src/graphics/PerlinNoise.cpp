@@ -7,7 +7,7 @@ namespace rt4 {
 
 int PerlinNoise::getTileHeight(int x, int y) {
     int height = ((interpolatedNoise(4, y + 45365, x - -91923) + ((interpolatedNoise(2, y + 10294, x + 37821) - 128) >> 1)) + ((interpolatedNoise(1, y, x) + -128) >> 2)) - 128;
-    height = jvm::d2i(((double)height * 0.3)) + 35;
+    height = truncToInt((double)height * 0.3) + 35;
     if (height < 10) {
         height = 10;
     } else if (height > 60) {
@@ -17,8 +17,8 @@ int PerlinNoise::getTileHeight(int x, int y) {
 }
 
 int PerlinNoise::interpolatedNoise(int frequency, int x, int y) {
-    int gridX = jvm::idiv(x, frequency);
-    int gridY = jvm::idiv(y, frequency);
+    int gridX = divide(x, frequency);
+    int gridY = divide(y, frequency);
     int fracY = y & (frequency - 1);
     int fracX = (frequency - 1) & x;
     int n00 = smoothNoise(gridX, gridY);
@@ -38,7 +38,7 @@ int PerlinNoise::smoothNoise(int x, int y) {
 }
 
 int PerlinNoise::interpolate(int a, int b, int t, int scale) {
-    int weight = (65536 - MathUtils::cos[jvm::idiv(t * 1024, scale)]) >> 1;
+    int weight = (65536 - MathUtils::cos[divide(t * 1024, scale)]) >> 1;
     return ((a * (65536 - weight)) >> 16) + ((b * weight) >> 16);
 }
 

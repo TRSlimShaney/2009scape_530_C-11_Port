@@ -12,17 +12,17 @@ class SoftwareSprite;
 
 class Flames {
 public:
-    static JArray<int> flameGradientSource;
-    static JArray<int> flameShiftX;
+    static Array<int> flameGradientSource;
+    static Array<int> flameShiftX;
     static int runesId;
     static int flameCycle;
-    static JArray<int> flameBuffer1;
-    static JArray<Ref<SoftwareIndexedSprite>> runes;
-    static JArray<int> flameGradient;
-    static JArray<int> flameBuffer2;
-    static JArray<int> flameIntensityBuffer;
+    static Array<int> flameBuffer1;
+    static Array<Ref<SoftwareIndexedSprite>> runes;
+    static Array<int> flameGradient;
+    static Array<int> flameBuffer2;
+    static Array<int> flameIntensityBuffer;
     static Ref<SoftwareSprite> imageFlames;
-    static JArray<int> flameIntensity;
+    static Array<int> flameIntensity;
     static int flameOffset;
     static int flameSinePhase;
     static int pendingSparks;

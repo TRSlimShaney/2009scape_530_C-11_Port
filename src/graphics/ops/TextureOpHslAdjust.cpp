@@ -30,7 +30,7 @@ void TextureOpHslAdjust::hslToRgb(int l, int s, int h) {
     int hue6 = h * 6;
     int p = l + l - q;
     int sector = hue6 >> 12;
-    int chroma = jvm::idiv(((q - p) << 12), q);
+    int chroma = divide((q - p) << 12, q);
     int frac = hue6 - (sector << 12);
     int chromaScaled = (q * chroma) >> 12;
     int ramp = (chromaScaled * frac) >> 12;
@@ -70,9 +70,9 @@ void TextureOpHslAdjust::rgbToHsl(int r, int g, int b) {
     int min_ = b >= rgMin ? rgMin : b;
     int delta = max_ - min_;
     if (delta > 0) {
-        int dg = jvm::idiv(((max_ - g) << 12), delta);
-        int dr = jvm::idiv(((max_ - r) << 12), delta);
-        int db = jvm::idiv(((max_ - b) << 12), delta);
+        int dg = divide((max_ - g) << 12, delta);
+        int dr = divide((max_ - r) << 12, delta);
+        int db = divide((max_ - b) << 12, delta);
         if (r == max_) {
             hue = min_ == g ? db + 20480 : -dg + 4096;
         } else if (max_ == g) {
@@ -86,22 +86,22 @@ void TextureOpHslAdjust::rgbToHsl(int r, int g, int b) {
     }
     lightness = (min_ + max_) / 2;
     if (lightness > 0 && lightness < 4096) {
-        saturation = jvm::idiv((delta << 12), (lightness > 2048 ? 8192 - lightness * 2 : lightness * 2));
+        saturation = divide(delta << 12, lightness > 2048 ? 8192 - lightness * 2 : lightness * 2);
     } else {
         saturation = 0;
     }
 }
 
-JArray<JArray<int>> TextureOpHslAdjust::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpHslAdjust::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<JArray<int>> input = getChildColorOutput(row, 0);
-        JArray<int> srcR = input[0];
-        JArray<int> srcG = input[1];
-        JArray<int> srcB = input[2];
-        JArray<int> destG = output[1];
-        JArray<int> destB = output[2];
-        JArray<int> destR = output[0];
+        Array<Array<int>> input = getChildColorOutput(row, 0);
+        Array<int> srcR = input[0];
+        Array<int> srcG = input[1];
+        Array<int> srcB = input[2];
+        Array<int> destG = output[1];
+        Array<int> destB = output[2];
+        Array<int> destR = output[0];
         for (int i = 0; i < Texture::width; i++) {
             rgbToHsl(srcR[i], srcG[i], srcB[i]);
             lightness += lightnessShift;

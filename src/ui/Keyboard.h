@@ -17,11 +17,11 @@ public:
     static constexpr int KEY_RIGHT = 97;
     static constexpr int KEY_UP = 98;
     static constexpr int KEY_DOWN = 99;
-    static JArray<int> eventQueue;
-    static JArray<int> CODE_MAP;
-    static JArray<int> typedCodeQueue;
-    static JArray<int> typedCharQueue;
-    static JArray<bool> pressedKeys;
+    static Array<int> eventQueue;
+    static Array<int> CODE_MAP;
+    static Array<int> typedCodeQueue;
+    static Array<int> typedCharQueue;
+    static Array<bool> pressedKeys;
     static int eventQueueWriterIndex;
     static int eventQueueReaderIndex;
     static int typedQueueWriterIndex;

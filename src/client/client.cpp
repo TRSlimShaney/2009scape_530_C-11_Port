@@ -151,10 +151,10 @@
 
 namespace rt4 {
 
-JArray<Ref<FileOnDisk>> client::cacheIndexes = JArray<Ref<FileOnDisk>>(28);
-JArray<Ref<Js5CachedResourceProvider>> client::js5Providers = JArray<Ref<Js5CachedResourceProvider>>(28);
-Ref<jvm::JRandom> client::aRandom1 = jnew<jvm::JRandom>();
-JArray<int> client::JS5_ARCHIVE_WEIGHTS = JArray<int>{4, 4, 1, 2, 6, 4, 2, 49, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+Array<Ref<FileOnDisk>> client::cacheIndexes = Array<Ref<FileOnDisk>>(28);
+Array<Ref<Js5CachedResourceProvider>> client::js5Providers = Array<Ref<Js5CachedResourceProvider>>(28);
+Ref<Random> client::aRandom1 = makeRef<Random>();
+Array<int> client::JS5_ARCHIVE_WEIGHTS = Array<int>{4, 4, 1, 2, 6, 4, 2, 49, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 Text client::mainLoadSecondaryText = "";
 Ref<Js5> client::js5Archive23;
 int client::worldListId = 1;
@@ -223,10 +223,10 @@ int client::js5PrevErrors = 0;
 jvm::String client::worldListHostname;
 int client::worldListAlternatePort;
 jvm::String client::hostname;
-JArray<int16_t> client::scriptRecolorPalette;
-JArray<int16_t> client::locRecolorPalette = JArray<int16_t>(256);
-JArray<int16_t> client::npcRecolorPalette = JArray<int16_t>(256);
-JArray<int16_t> client::objRecolorPalette = JArray<int16_t>(256);
+Array<int16_t> client::scriptRecolorPalette;
+Array<int16_t> client::locRecolorPalette = Array<int16_t>(256);
+Array<int16_t> client::npcRecolorPalette = Array<int16_t>(256);
+Array<int16_t> client::objRecolorPalette = Array<int16_t>(256);
 Ref<PrivilegedRequest> client::js5SocketRequest;
 Ref<BufferedSocket> client::js5Socket;
 int client::js5ConnectState = 0;
@@ -239,7 +239,7 @@ int client::peakMapFilesMissing = 1;
 int client::peakLocModelsMissing = 1;
 int client::startupClientMode;
 
-void client::main_(JArray<jvm::String> args) {
+void client::main_(Array<jvm::String> args) {
     try {
         jvm::String configPath = GlobalConfig::EXTENDED_CONFIG_PATH;
         bool helpRequested = false;
@@ -281,7 +281,7 @@ void client::main_(JArray<jvm::String> args) {
     }
     try {
         if (args.length() != 4) {
-            args = JArray<jvm::String>(4);
+            args = Array<jvm::String>(4);
             args[0] = "1";
             args[1] = "live";
             args[2] = "english";
@@ -304,7 +304,7 @@ void client::main_(JArray<jvm::String> args) {
         }
         advertSuppressed = false;
         try {
-            JArray<int8_t> langBytes = jvm::getBytesLatin1(args[2]);
+            Array<int8_t> langBytes = jvm::getBytesLatin1(args[2]);
             languageId = LangUtils::getLanguageId(Text::fromBytes(langBytes, 0, langBytes.length()));
         } catch (const jvm::Exception& ignored) {
         }
@@ -330,7 +330,7 @@ void client::main_(JArray<jvm::String> args) {
         haveIe6 = false;
         affiliate = 0;
         settings = "";
-        Ref<client> c = jnew<client>();
+        Ref<client> c = makeRef<client>();
         instance = c;
         c->startApplication(modeWhat + 32, "runescape");
         GameShell::frame->setLocationRelativeTo(nullptr);
@@ -422,13 +422,13 @@ void client::setGameState(int state) {
 Ref<Js5> client::createJs5(bool discardPacked, bool prefetchAll, bool discardUnpacked, int archive) {
     Ref<Cache> cache = nullptr;
     if (cacheData != nullptr) {
-        cache = jnew<Cache>(archive, cacheData, cacheIndexes[archive], 1000000);
+        cache = makeRef<Cache>(archive, cacheData, cacheIndexes[archive], 1000000);
     }
     js5Providers[archive] = js5MasterIndex->getResourceProvider(archive, cache, masterCache);
     if (prefetchAll) {
         js5Providers[archive]->prefetchAll();
     }
-    return jnew<Js5>(js5Providers[archive], discardPacked, discardUnpacked);
+    return makeRef<Js5>(js5Providers[archive], discardPacked, discardUnpacked);
 }
 
 void client::unloadSoft() {
@@ -481,7 +481,7 @@ void client::unload() {
     ShadowModelList::clear();
     FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) {
-        (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
+        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
     }
     ClientScriptList::scripts->clear();
     js5Archive0->discardUnpacked();
@@ -508,7 +508,7 @@ void client::audioLoop() {
 }
 
 void client::writeUid(Ref<Buffer> buffer) {
-    JArray<int8_t> uidBytes = JArray<int8_t>(24);
+    Array<int8_t> uidBytes = Array<int8_t>(24);
     if (uid != nullptr) {
         try {
             uid->readFully(0, uidBytes.data(), uidBytes.length());
@@ -532,10 +532,10 @@ void client::reloadResourcesOnDisplayModeChange() {
     MiniMap::sprite = nullptr;
     LightingManager::minimapRenderedPlane = -1;
     unload();
-    LocType::tempLocEntity = jnew<LocEntity>();
-    (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
+    LocType::tempLocEntity = makeRef<LocEntity>();
+    (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
     LightingManager::lightCount = 0;
-    LightingManager::lights = JArray<Ref<Light>>(255);
+    LightingManager::lights = Array<Ref<Light>>(255);
     GlModel::initCopyTargets();
     ShadowManager::destroy();
     Sprites::clear();
@@ -596,20 +596,20 @@ void client::resetGameSessionState() {
         Chat::messages[i] = nullptr;
     }
     MiniMenu::itemTargetMode = 0;
-    Camera::cameraOffsetX = jvm::d2i((jvm::mathRandom() * 100.0)) - 50;
+    Camera::cameraOffsetX = truncToInt(randomDouble() * 100.0) - 50;
     LoginManager::mapFlagY = 0;
-    Camera::yawTarget = (double)((jvm::d2i((jvm::mathRandom() * 20.0)) - 10) & 0x7FF);
+    Camera::yawTarget = (double)((truncToInt(randomDouble() * 20.0) - 10) & 0x7FF);
     LightingManager::minimapRenderedPlane = -1;
     PlayerList::size = 0;
     MiniMap::state = 0;
-    Camera::cameraOffsetY = jvm::d2i((jvm::mathRandom() * 110.0)) - 55;
+    Camera::cameraOffsetY = truncToInt(randomDouble() * 110.0) - 55;
     MiniMenu::isTargeting = false;
-    MiniMap::zoomOffset = jvm::d2i((jvm::mathRandom() * 30.0)) - 20;
+    MiniMap::zoomOffset = truncToInt(randomDouble() * 30.0) - 20;
     SoundPlayer::size = 0;
     LoginManager::mapFlagX = 0;
-    MiniMap::compassAngleOffset = jvm::d2i((jvm::mathRandom() * 120.0)) - 60;
+    MiniMap::compassAngleOffset = truncToInt(randomDouble() * 120.0) - 60;
     Chat::size = 0;
-    Camera::yawDrift = jvm::d2i((jvm::mathRandom() * 80.0)) - 40;
+    Camera::yawDrift = truncToInt(randomDouble() * 80.0) - 40;
     NpcList::size = 0;
     for (i = 0; i < 2048; i++) {
         PlayerList::players[i] = nullptr;
@@ -618,7 +618,7 @@ void client::resetGameSessionState() {
     for (i = 0; i < 32768; i++) {
         NpcList::npcs[i] = nullptr;
     }
-    PlayerList::self = PlayerList::players[2047] = jnew<Player>();
+    PlayerList::self = PlayerList::players[2047] = makeRef<Player>();
     SceneGraph::projectiles->clear();
     SceneGraph::spotanims->clear();
     if (SceneGraph::objStacks != nullptr) {
@@ -630,7 +630,7 @@ void client::resetGameSessionState() {
             }
         }
     }
-    ChangeLocRequest::queue = jnew<LinkedList<ChangeLocRequest>>();
+    ChangeLocRequest::queue = makeRef<LinkedList<ChangeLocRequest>>();
     FriendsList::state = 0;
     FriendsList::size = 0;
     VarpDomain::reset();
@@ -655,12 +655,12 @@ void client::resetGameSessionState() {
         InterfaceList::closeInterface(true, pointer);
     }
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
+    InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     Cs1ScriptRunner::pleaseWaitComponent = nullptr;
     Cs1ScriptRunner::isMenuOpen = false;
     MiniMenu::size = 0;
-    PlayerAppearance::DEFAULT->set(JArray<int>{0, 0, 0, 0, 0}, -1, false, nullptr, -1);
+    PlayerAppearance::DEFAULT->set(Array<int>{0, 0, 0, 0, 0}, -1, false, nullptr, -1);
     for (i = 0; i < 8; i++) {
         Player::options[i] = nullptr;
         Player::secondaryOptions[i] = false;
@@ -675,7 +675,7 @@ void client::resetGameSessionState() {
     ClanChat::members = nullptr;
     ClanChat::name = nullptr;
     for (i = 0; i < 6; i++) {
-        StockMarketManager::offers[i] = jnew<StockMarketOffer>();
+        StockMarketManager::offers[i] = makeRef<StockMarketOffer>();
     }
     for (i = 0; i < 25; i++) {
         PlayerSkillXpTable::boostedLevels[i] = 0;
@@ -689,7 +689,7 @@ void client::resetGameSessionState() {
     Protocol::verifyId = 0;
     MiniMenu::walkText = LocalizedText::WALKHERE;
     ScriptRunner::neverRemoveRoofs = false;
-    scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = JArray<int16_t>(256);
+    scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
     LoginManager::clearLoginScreenSprites();
     InterfaceList::useStyledMenu = false;
     ClientProt::sendWindowDetails();
@@ -744,7 +744,7 @@ void client::mainRedraw() {
         }
         w = container->getSize()->width;
         h = container->getSize()->height;
-        if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(GameShell::frame.get())) {
+        if (static_cast<const Object*>(container.get()) == static_cast<const Object*>(GameShell::frame.get())) {
             Ref<jext::java_awt_Insets> insets = GameShell::frame->getInsets();
             w -= insets->right + insets->left;
             h -= insets->top + insets->bottom;
@@ -781,13 +781,13 @@ void client::mainRedraw() {
             if (peakMapFilesMissing < LoginManager::mapFilesMissingCount) {
                 peakMapFilesMissing = LoginManager::mapFilesMissingCount;
             }
-            w = jvm::idiv((peakMapFilesMissing - LoginManager::mapFilesMissingCount) * 50, peakMapFilesMissing);
+            w = divide((peakMapFilesMissing - LoginManager::mapFilesMissingCount) * 50, peakMapFilesMissing);
             Fonts::drawTextOnScreen(false, LocalizedText::LOADING + "<br>(" + Text::number(w) + "%)");
         } else if (LoginManager::loadingScreenState == 2) {
             if (peakLocModelsMissing < LoginManager::missingLocModelCount) {
                 peakLocModelsMissing = LoginManager::missingLocModelCount;
             }
-            w = jvm::idiv((peakLocModelsMissing - LoginManager::missingLocModelCount) * 50, peakLocModelsMissing) + 50;
+            w = divide((peakLocModelsMissing - LoginManager::missingLocModelCount) * 50, peakLocModelsMissing) + 50;
             Fonts::drawTextOnScreen(false, LocalizedText::LOADING + "<br>(" + Text::number(w) + "%)");
         } else {
             Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
@@ -900,10 +900,10 @@ void client::init() {
 
 void client::mainInit() {
     GameShell::updateCanvasSize();
-    js5CacheQueue = jnew<Js5CacheQueue>();
-    js5NetQueue = jnew<Js5NetQueue>();
+    js5CacheQueue = makeRef<Js5CacheQueue>();
+    js5NetQueue = makeRef<Js5NetQueue>();
     if (modeWhat != 0) {
-        Player::glPaddingBuffers = JArray<JArray<int8_t>>(50);
+        Player::glPaddingBuffers = Array<Array<int8_t>>(50);
     }
     Preferences::read(GameShell::signLink);
     PortMenu::applySaved();  // not in Java
@@ -945,7 +945,7 @@ void client::mainInit() {
     defaultPort = worldListDefaultPort;
     hostname = worldListHostname;
     worldListPort = worldListDefaultPort;
-    scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = JArray<int16_t>(256);
+    scriptRecolorPalette = locRecolorPalette = npcRecolorPalette = objRecolorPalette = Array<int16_t>(256);
     port = worldListPort;
     if ((SignLink::clientMode == 3 && client::modeWhere != 2) || GlobalConfig::SELECT_DEFAULT_WORLD) {
         Player::worldId = worldListId;
@@ -965,7 +965,7 @@ void client::mainInit() {
                 cacheIndexes[i] = GameShell::signLink->cacheIndexes[i];
             }
             cacheMasterIndex = GameShell::signLink->cacheMasterIndex;
-            masterCache = jnew<Cache>(255, cacheData, cacheMasterIndex, 500000);
+            masterCache = makeRef<Cache>(255, cacheData, cacheMasterIndex, 500000);
             uid = GameShell::signLink->uid;
             GameShell::signLink->cacheIndexes = nullptr;
             GameShell::signLink->cacheMasterIndex = nullptr;
@@ -1010,9 +1010,9 @@ void client::mainUpdate() {
                 Ref<Npc> npc = NpcList::npcs[n];
                 if (npc != nullptr) {
                     int8_t properties = npc->type->loginscreenproperties;
-                    if ((properties & 0x2) > 0 && npc->movementQueueSize == 0 && jvm::mathRandom() * 1000.0 < 10.0) {
-                        int dx = (int)jvm::roundD((jvm::mathRandom() * 2.0 - 1.0));
-                        int dy = (int)jvm::roundD((jvm::mathRandom() * 2.0 - 1.0));
+                    if ((properties & 0x2) > 0 && npc->movementQueueSize == 0 && randomDouble() * 1000.0 < 10.0) {
+                        int dx = (int)jvm::roundD((randomDouble() * 2.0 - 1.0));
+                        int dy = (int)jvm::roundD((randomDouble() * 2.0 - 1.0));
                         if ((dx != 0) || (dy != 0)) {
                             npc->movementQueueSpeed[0] = (int8_t)1;
                             npc->movementQueueX[0] = dx + (npc->xFine >> 7);
@@ -1175,8 +1175,8 @@ void client::js5Connect() {
             }
         }
         if (js5ConnectState == 2) {
-            js5Socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(js5SocketRequest->result), GameShell::signLink);
-            Ref<Buffer> buffer = jnew<Buffer>(5);
+            js5Socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(js5SocketRequest->result), GameShell::signLink);
+            Ref<Buffer> buffer = makeRef<Buffer>(5);
             buffer->p1(15);
             buffer->p4(530);
             js5Socket->write(buffer->data, 5);
@@ -1244,14 +1244,14 @@ void client::mainLoad() {
     if (mainLoadState == 10) {
         LightingManager::initLightGrid();
         for (percentage = 0; percentage < 4; percentage++) {
-            PathFinder::collisionMaps[percentage] = jnew<CollisionMap>(104, 104);
+            PathFinder::collisionMaps[percentage] = makeRef<CollisionMap>(104, 104);
         }
         mainLoadPercentage = 10;
         mainLoadState = 30;
         mainLoadSecondaryText = LocalizedText::MAINLOAD10B;
     } else if (mainLoadState == 30) {
         if (js5MasterIndex == nullptr) {
-            js5MasterIndex = jnew<Js5MasterIndex>(js5NetQueue, js5CacheQueue);
+            js5MasterIndex = makeRef<Js5MasterIndex>(js5NetQueue, js5CacheQueue);
         }
         if (js5MasterIndex->isReady()) {
             js5Archive0 = createJs5(false, true, true, 0);
@@ -1309,15 +1309,15 @@ void client::mainLoad() {
         }
     } else if (mainLoadState == 45) {
         AudioChannel::init(Preferences::stereo);
-        musicStream = jnew<MidiPcmStream>();
+        musicStream = makeRef<MidiPcmStream>();
         musicStream->init();
         musicChannel = AudioChannel::create(GlobalConfig::AUDIO_SAMPLE_RATE, GameShell::signLink, GameShell::canvas, 0);
         musicChannel->setStream(musicStream);
         MidiPlayer::init(musicStream, js5Archive15, js5Archive14, js5Archive4);
         soundChannel = AudioChannel::create(2048, GameShell::signLink, GameShell::canvas, 1);
-        soundStream = jnew<MixerPcmStream>();
+        soundStream = makeRef<MixerPcmStream>();
         soundChannel->setStream(soundStream);
-        resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
+        resampler = makeRef<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
         MusicPlayer::titleSong = js5Archive6->getGroupId("scape main");
         mainLoadPercentage = 30;
         mainLoadState = 50;
@@ -1330,7 +1330,7 @@ void client::mainLoad() {
             mainLoadPercentage = 35;
             mainLoadState = 60;
         } else {
-            mainLoadSecondaryText = LocalizedText::MAINLOAD50 + Text::number(jvm::idiv(percentage * 100, i)) + "%";
+            mainLoadSecondaryText = LocalizedText::MAINLOAD50 + Text::number(divide(percentage * 100, i)) + "%";
             mainLoadPercentage = 35;
         }
     } else if (mainLoadState == 60) {
@@ -1341,7 +1341,7 @@ void client::mainLoad() {
             mainLoadState = 65;
             mainLoadPercentage = 40;
         } else {
-            mainLoadSecondaryText = LocalizedText::MAINLOAD60 + Text::number(jvm::idiv(percentage * 100, i)) + "%";
+            mainLoadSecondaryText = LocalizedText::MAINLOAD60 + Text::number(divide(percentage * 100, i)) + "%";
             mainLoadPercentage = 40;
         }
     } else if (mainLoadState == 65) {
@@ -1390,7 +1390,7 @@ void client::mainLoad() {
             InterfaceList::init(js5Archive13, js5Archive8, js5Archive3, js5Archive7);
             InvTypeList::init(js5Archive2);
             EnumTypeList::init(js5Archive17);
-            QuickChatPhraseTypeList::init(js5Archive25, js5Archive24, jnew<Js5QuickChatCommandDecoder>());
+            QuickChatPhraseTypeList::init(js5Archive25, js5Archive24, makeRef<Js5QuickChatCommandDecoder>());
             QuickChatCatTypeList::init(js5Archive25, js5Archive24);
             LightTypeList::init(js5Archive2);
             CursorTypeList::init(js5Archive2, js5Archive8);
@@ -1407,7 +1407,7 @@ void client::mainLoad() {
         percentage = Sprites::getReady(js5Archive8);
         i = Sprites::total();
         if (i > percentage) {
-            mainLoadSecondaryText = LocalizedText::MAINLOAD80 + Text::number(jvm::idiv(percentage * 100, i)) + "%";
+            mainLoadSecondaryText = LocalizedText::MAINLOAD80 + Text::number(divide(percentage * 100, i)) + "%";
             mainLoadPercentage = 60;
         } else {
             Sprites::load(js5Archive8);
@@ -1417,7 +1417,7 @@ void client::mainLoad() {
         }
     } else if (mainLoadState == 90) {
         if (js5Archive26->fetchAll()) {
-            Ref<Js5GlTextureProvider> textureProvider = jnew<Js5GlTextureProvider>(js5Archive9, js5Archive26, js5Archive8, 20, !Preferences::highDetailTextures);
+            Ref<Js5GlTextureProvider> textureProvider = makeRef<Js5GlTextureProvider>(js5Archive9, js5Archive26, js5Archive8, 20, !Preferences::highDetailTextures);
             Rasteriser::unpackTextures(textureProvider);
             if (Preferences::brightness == 1) {
                 Rasteriser::setBrightness(0.9f);
@@ -1445,14 +1445,14 @@ void client::mainLoad() {
             mainLoadState = 110;
         }
     } else if (mainLoadState == 110) {
-        MouseRecorder::instance = jnew<MouseRecorder>();
+        MouseRecorder::instance = makeRef<MouseRecorder>();
         GameShell::signLink->startThread(10, MouseRecorder::instance);
         mainLoadSecondaryText = LocalizedText::MAINLOAD110B;
         mainLoadPercentage = 75;
         mainLoadState = 120;
     } else if (mainLoadState == 120) {
         if (js5Archive10->isFileReady("", "huffman")) {
-            Ref<HuffmanCodec> codec = jnew<HuffmanCodec>(js5Archive10->fetchFile("", "huffman"));
+            Ref<HuffmanCodec> codec = makeRef<HuffmanCodec>(js5Archive10->fetchFile("", "huffman"));
             WordPack::init(codec);
             mainLoadSecondaryText = LocalizedText::MAINLOAD120B;
             mainLoadState = 130;
@@ -1533,7 +1533,7 @@ void client::mainLoop() {
     }
     loop++;
     if (loop % 1000 == 1) {
-        Ref<jext::java_util_GregorianCalendar> gregorianCalendar = jnew<jext::java_util_GregorianCalendar>();
+        Ref<jext::java_util_GregorianCalendar> gregorianCalendar = makeRef<jext::java_util_GregorianCalendar>();
         MiniMenu::gregorianDateSeed = ((gregorianCalendar->get(jext::java_util_Calendar::HOUR_OF_DAY) * 600) + gregorianCalendar->get(jext::java_util_Calendar::MINUTE) * 10) + gregorianCalendar->get(jext::java_util_Calendar::SECOND) / 6;
         aRandom1->setSeed((int64_t)MiniMenu::gregorianDateSeed);
     }

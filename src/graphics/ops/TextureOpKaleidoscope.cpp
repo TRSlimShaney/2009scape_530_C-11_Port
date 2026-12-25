@@ -56,27 +56,27 @@ void TextureOpKaleidoscope::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpKaleidoscope::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpKaleidoscope::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         for (int i = 0; i < Texture::width; i++) {
             mapPolarSector(row, i);
-            JArray<int> input = getChildMonochromeOutput(0, mappedY);
+            Array<int> input = getChildMonochromeOutput(0, mappedY);
             output[i] = input[mappedX];
         }
     }
     return output;
 }
 
-JArray<JArray<int>> TextureOpKaleidoscope::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpKaleidoscope::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<int> destR = output[0];
-        JArray<int> destB = output[2];
-        JArray<int> destG = output[1];
+        Array<int> destR = output[0];
+        Array<int> destB = output[2];
+        Array<int> destG = output[1];
         for (int i = 0; i < Texture::width; i++) {
             mapPolarSector(row, i);
-            JArray<JArray<int>> input = getChildColorOutput(mappedY, 0);
+            Array<Array<int>> input = getChildColorOutput(mappedY, 0);
             destR[i] = input[0][mappedX];
             destG[i] = input[1][mappedX];
             destB[i] = input[2][mappedX];

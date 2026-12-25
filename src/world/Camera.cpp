@@ -17,11 +17,11 @@
 
 namespace rt4 {
 
-JArray<JArray<JArray<int>>> Camera::cameraPathData = JArray<JArray<JArray<int>>>(2);
-JArray<int> Camera::cameraJitter = JArray<int>(5);
-JArray<int> Camera::cameraAmplitude = JArray<int>(5);
-JArray<int> Camera::cameraFrequency = JArray<int>(5);
-JArray<bool> Camera::customCameraActive = JArray<bool>(5);
+Array<Array<Array<int>>> Camera::cameraPathData = Array<Array<Array<int>>>(2);
+Array<int> Camera::cameraJitter = Array<int>(5);
+Array<int> Camera::cameraAmplitude = Array<int>(5);
+Array<int> Camera::cameraFrequency = Array<int>(5);
+Array<bool> Camera::customCameraActive = Array<bool>(5);
 double Camera::pitchTarget = 128.0;
 double Camera::yawTarget = 0.0;
 int Camera::cameraY;
@@ -159,15 +159,15 @@ void Camera::updateLockedCamera() {
     int dz = targetZ - renderZ;
     int dy = targetFineY - renderY;
     int dx = targetFineX - renderX;
-    int horizontalDist = jvm::d2i(std::sqrt((double)(dx * dx + dy * dy)));
-    int targetPitch = jvm::d2i((std::atan2((double)dz, (double)horizontalDist) * 325.949)) & 0x7FF;
+    int horizontalDist = truncToInt(std::sqrt((double)(dx * dx + dy * dy)));
+    int targetPitch = truncToInt(std::atan2((double)dz, (double)horizontalDist) * 325.949) & 0x7FF;
     if (targetPitch < 128) {
         targetPitch = 128;
     }
     if (targetPitch > 383) {
         targetPitch = 383;
     }
-    int targetYaw = jvm::d2i((-325.949 * std::atan2((double)dx, (double)dy))) & 0x7FF;
+    int targetYaw = truncToInt(-325.949 * std::atan2((double)dx, (double)dy)) & 0x7FF;
     if (cameraPitch < targetPitch) {
         cameraPitch += lockedMinStep + lockedAngleSpeed * (targetPitch - cameraPitch) / 1000;
         if (cameraPitch > targetPitch) {
@@ -212,7 +212,7 @@ void Camera::updateLoginScreenCamera() {
         return;
     }
     int speed = ((splineProgress * (moveSplineSpeedEnd - moveSplineSpeedStart)) >> 16) + moveSplineSpeedStart;
-    JArray<float> renderCoordinates = JArray<float>(3);
+    Array<float> renderCoordinates = Array<float>(3);
     splineProgress += speed;
     if (splineProgress >= 65535) {
         splineProgress = 65535;
@@ -241,10 +241,10 @@ void Camera::updateLoginScreenCamera() {
         c6 = cameraPathData[movePathId][moveOffset + 2][axis] + c1 - c3 - c2;
         renderCoordinates[axis] = (float)c3 + (((float)c6 * t + (float)c5) * t + (float)c4) * t;
     }
-    renderZ = jvm::f2i(renderCoordinates[1]) * -1;
-    renderX = jvm::f2i(renderCoordinates[0]) - originX * 128;
-    renderY = jvm::f2i(renderCoordinates[2]) - originY * 128;
-    JArray<float> lookAtCoords = JArray<float>(3);
+    renderZ = truncToInt(renderCoordinates[1]) * -1;
+    renderX = truncToInt(renderCoordinates[0]) - originX * 128;
+    renderY = truncToInt(renderCoordinates[2]) - originY * 128;
+    Array<float> lookAtCoords = Array<float>(3);
     c0 = lookAtSplineIndex * 2;
     for (c1 = 0; c1 < 3; c1++) {
         c2 = cameraPathData[lookAtPathId][c0][c1] * 3;
@@ -262,8 +262,8 @@ void Camera::updateLoginScreenCamera() {
     double horizontalDist = std::sqrt((double)(dz * dz + dx * dx));
     pitchRadians = (float)std::atan2((double)dy, horizontalDist);
     yawRadians = -((float)std::atan2((double)dx, (double)dz));
-    cameraPitch = jvm::d2i(((double)pitchRadians * 325.949)) & 0x7FF;
-    cameraYaw = jvm::d2i(((double)yawRadians * 325.949)) & 0x7FF;
+    cameraPitch = truncToInt((double)pitchRadians * 325.949) & 0x7FF;
+    cameraYaw = truncToInt((double)yawRadians * 325.949) & 0x7FF;
 }
 
 void Camera::setLockedLookAt(int height, int tileY, int minStep, int tileX, int angleSpeed) {
@@ -279,9 +279,9 @@ void Camera::setLockedLookAt(int height, int tileY, int minStep, int tileX, int 
         int dz = fineZ - renderZ;
         int dx = fineX - renderX;
         int dy = fineY - renderY;
-        int horizontalDist = jvm::d2i(std::sqrt((double)(dy * dy + dx * dx)));
-        cameraPitch = jvm::d2i((std::atan2((double)dz, (double)horizontalDist) * 325.949)) & 0x7FF;
-        cameraYaw = jvm::d2i((std::atan2((double)dx, (double)dy) * -325.949)) & 0x7FF;
+        int horizontalDist = truncToInt(std::sqrt((double)(dy * dy + dx * dx)));
+        cameraPitch = truncToInt(std::atan2((double)dz, (double)horizontalDist) * 325.949) & 0x7FF;
+        cameraYaw = truncToInt(std::atan2((double)dx, (double)dy) * -325.949) & 0x7FF;
         if (cameraPitch < 128) {
             cameraPitch = 128;
         }

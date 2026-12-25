@@ -10,7 +10,7 @@
 namespace rt4 {
 
 // (GlSprite's constructor uploads through this class's uploadPixels in Java: see GlSprite::Deferred)
-GlAlphaSprite::GlAlphaSprite(int width, int height, int offsetX, int offsetY, int innerWidth, int innerHeight, JArray<int> pixels)
+GlAlphaSprite::GlAlphaSprite(int width, int height, int offsetX, int offsetY, int innerWidth, int innerHeight, Array<int> pixels)
     : GlSprite(Deferred(), width, height, offsetX, offsetY, innerWidth, innerHeight, pixels) {
     upload();
 }
@@ -19,10 +19,10 @@ GlAlphaSprite::GlAlphaSprite(Ref<SoftwareSprite> sprite) : GlSprite(Deferred(), 
     upload();
 }
 
-void GlAlphaSprite::uploadPixels(JArray<int> pixels) {
+void GlAlphaSprite::uploadPixels(Array<int> pixels) {
     powerOfTwoWidth = IntUtils::clp2(width);
     powerOfTwoHeight = IntUtils::clp2(height);
-    JArray<int8_t> rgba = JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
+    Array<int8_t> rgba = Array<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destIdx = 0;
     int srcIdx = 0;
     int rowPad = (powerOfTwoWidth - width) * 4;
@@ -43,7 +43,7 @@ void GlAlphaSprite::uploadPixels(JArray<int> pixels) {
     Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        JArray<int> texId = JArray<int>(1);
+        Array<int> texId = Array<int>(1);
         gl->glGenTextures(1, texId, 0);
         textureId = texId[0];
     }

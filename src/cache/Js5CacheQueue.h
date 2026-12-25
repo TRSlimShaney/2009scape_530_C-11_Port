@@ -14,13 +14,13 @@ class Cache;
 class Js5CacheRequest;
 
 // Reads and writes groups of the cache on a thread of its own.
-class Js5CacheQueue : public jvm::JObject {
+class Js5CacheQueue : public Object {
 public:
     Js5CacheQueue();
     ~Js5CacheQueue();
 
     Ref<Js5CacheRequest> read(const Ref<Cache>& cache, int group);
-    Ref<Js5CacheRequest> write(const Ref<Cache>& cache, int group, const JArray<int8_t>& data);
+    Ref<Js5CacheRequest> write(const Ref<Cache>& cache, int group, const Array<int8_t>& data);
     Ref<Js5CacheRequest> readSynchronous(const Ref<Cache>& cache, int group);  // at once, on the caller's thread
 
     int size();  // how many are waiting

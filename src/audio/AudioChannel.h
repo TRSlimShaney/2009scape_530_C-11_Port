@@ -10,25 +10,25 @@ class AudioThread;
 class PcmStream;
 class SignLink;
 
-class AudioChannel : public jvm::JObject {
+class AudioChannel : public Object {
 public:
     static bool stereo;
     static int threadPriority;
     static Ref<AudioThread> thread;
     static int sampleRate;
     Ref<PcmStream> stream;
-    JArray<int> samples;
+    Array<int> samples;
     int bufferAdjustment{};
     int sampleRate2{};
     int bufferCapacity{};
     int maxActiveChannels = 32;
     int64_t time_{};
-    JArray<Ref<PcmStream>> priorityBucketHeads;
+    Array<Ref<PcmStream>> priorityBucketHeads;
     int consumedSamples = 0;
     int64_t calculateConsumptionAt = INT64_C(0);
     int priorityUpdateCountdown = 0;
     bool skipConsumptionCheck = true;
-    JArray<Ref<PcmStream>> priorityBucketTails;
+    Array<Ref<PcmStream>> priorityBucketTails;
     int64_t closeUntil = INT64_C(0);
     int prevConsumedSamples = 0;
     int prevBufferSize = 0;
@@ -42,7 +42,7 @@ public:
     virtual void write();
     virtual void open(int capacity);
     virtual void close();
-    void read(JArray<int> buf);
+    void read(Array<int> buf);
     void loop();  // synchronized
     void setStream(Ref<PcmStream> stream);  // synchronized
     void insertStreamByPriority(Ref<PcmStream> stream, int priority);

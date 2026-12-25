@@ -148,7 +148,7 @@ int64_t s_opened = 0;  // the door last opened with this push of the stick: a lo
 // one from a chest.
 int openOption(int64_t key) {
     if (key == 0) return -1;
-    Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
+    Ref<LocType> type = LocTypeList::get((int)ushr64(key, 32) & 2147483647);
     if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
     if (type == nullptr || type->name == nullptr || type->ops == nullptr) return -1;
     std::string name = type->name.toUtf8();
@@ -243,7 +243,7 @@ void walk(double seconds) {
 }
 
 // Whether one step can be taken, as PathFinder's search has it.
-bool canStep(const JArray<JArray<int>>& flags, int x, int y, int dx, int dy) {
+bool canStep(const Array<Array<int>>& flags, int x, int y, int dx, int dy) {
     const int toX = x + dx, toY = y + dy;
     if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return false;
     const int west = 0x12C0108, east = 0x12C0180, south = 0x12C0102, north = 0x12C0120;
@@ -463,7 +463,7 @@ void PadControls::onMap(double stickX, double stickY, double yaw, double& east, 
     north = stickX * std::sin(angle) + stickY * std::cos(angle);
 }
 
-void PadControls::aim(const JArray<JArray<int>>& flags, double east, double north, int steps, int& x, int& y,
+void PadControls::aim(const Array<Array<int>>& flags, double east, double north, int steps, int& x, int& y,
                       const std::function<bool(int, int, int, int)>& door) {
     const double longest = std::max(std::fabs(east), std::fabs(north));
     if (longest == 0.0) return;

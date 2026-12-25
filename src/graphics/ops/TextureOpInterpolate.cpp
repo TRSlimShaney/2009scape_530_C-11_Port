@@ -12,21 +12,21 @@ namespace rt4 {
 TextureOpInterpolate::TextureOpInterpolate() : TextureOp(3, false) {
 }
 
-JArray<JArray<int>> TextureOpInterpolate::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpInterpolate::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<int> mask = getChildMonochromeOutput(2, row);
-        JArray<JArray<int>> inputA = getChildColorOutput(row, 0);
-        JArray<JArray<int>> inputB = getChildColorOutput(row, 1);
-        JArray<int> destB = output[2];
-        JArray<int> destG = output[1];
-        JArray<int> srcAR = inputA[0];
-        JArray<int> srcAG = inputA[1];
-        JArray<int> destR = output[0];
-        JArray<int> srcBR = inputB[0];
-        JArray<int> srcAB = inputA[2];
-        JArray<int> srcBB = inputB[2];
-        JArray<int> srcBG = inputB[1];
+        Array<int> mask = getChildMonochromeOutput(2, row);
+        Array<Array<int>> inputA = getChildColorOutput(row, 0);
+        Array<Array<int>> inputB = getChildColorOutput(row, 1);
+        Array<int> destB = output[2];
+        Array<int> destG = output[1];
+        Array<int> srcAR = inputA[0];
+        Array<int> srcAG = inputA[1];
+        Array<int> destR = output[0];
+        Array<int> srcBR = inputB[0];
+        Array<int> srcAB = inputA[2];
+        Array<int> srcBB = inputB[2];
+        Array<int> srcBG = inputB[1];
         for (int col = 0; col < Texture::width; col++) {
             int blend = mask[col];
             if (blend == 4096) {
@@ -54,12 +54,12 @@ void TextureOpInterpolate::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpInterpolate::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpInterpolate::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        JArray<int> inputA = getChildMonochromeOutput(0, row);
-        JArray<int> inputB = getChildMonochromeOutput(1, row);
-        JArray<int> mask = getChildMonochromeOutput(2, row);
+        Array<int> inputA = getChildMonochromeOutput(0, row);
+        Array<int> inputB = getChildMonochromeOutput(1, row);
+        Array<int> mask = getChildMonochromeOutput(2, row);
         for (int col = 0; col < Texture::width; col++) {
             int blend = mask[col];
             if (blend == 4096) {

@@ -11,7 +11,7 @@ class Js5;
 
 class AnimFrameset : public SecondaryNode {
 public:
-    JArray<Ref<AnimFrame>> frames;
+    Array<Ref<AnimFrame>> frames;
 
     AnimFrameset(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id, bool unused);
     virtual ~AnimFrameset();

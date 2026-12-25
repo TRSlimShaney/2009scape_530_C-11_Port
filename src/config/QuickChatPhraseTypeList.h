@@ -15,12 +15,12 @@ public:
     static int archive2PhraseCount;
 
     static void init(Ref<Js5> js5Archive2, Ref<Js5> js5Archive1, Ref<QuickChatCommandDecoder> commandDecoder);
-    static Text formatDynamicValue(JArray<int> params, int64_t value, int commandType);
+    static Text formatDynamicValue(Array<int> params, int64_t value, int commandType);
 
 private:
     friend class ConfigList;
     static constexpr int GROUP = 1;
-    static JArray<int8_t> fetch(int id);
+    static Array<int8_t> fetch(int id);
 
     static Ref<Js5> archive2;  // holds the numbers from 32768
     static Ref<QuickChatCommandDecoder> decoder;

@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class TextureOpShape : public jvm::JObject {  // Java abstract class
+class TextureOpShape : public Object {  // Java abstract class
 public:
     int outlineColor{};
     int lineWidth{};

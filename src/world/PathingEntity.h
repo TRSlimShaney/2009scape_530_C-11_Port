@@ -14,7 +14,7 @@ class SlotAnimation;
 
 class PathingEntity : public Entity {  // Java abstract class
 public:
-    static JArray<int> ANGLES;
+    static Array<int> ANGLES;
     static int terrainRollAngle;
     static int terrainPitchAngle;
     static int terrainYOffset;
@@ -26,7 +26,7 @@ public:
     int currentAngle{};
     int atachmentX0{};
     int forceMoveCyclesToDest{};
-    Ref<jvm::JObject> attachment;
+    Ref<Object> attachment;
     int forceMoveDestY{};
     int spotAnimY{};
     int forceMoveCyclesToStart{};
@@ -42,11 +42,11 @@ public:
     int attachmentYFine{};
     int forceMoveStartY{};
     int forceMoveDirection{};
-    JArray<int> movementQueueY;
+    Array<int> movementQueueY;
     int movementSpeed = 0;
     int pitchTarget = 0;
-    JArray<int> hitVisibleUntil;
-    JArray<int> movementQueueX;
+    Array<int> hitVisibleUntil;
+    Array<int> movementQueueX;
     int seqDelayClock = 0;
     int seqId = -1;
     bool pitchAccelerating = false;
@@ -58,14 +58,14 @@ public:
     int basTypeId = -1;
     int standingTurnCounter = 0;
     int attachmentSetAt = 0;
-    JArray<int8_t> movementQueueSpeed;
+    Array<int8_t> movementQueueSpeed;
     int turnSpeed = 32;
     int faceEntity = -1;
     bool rollAccelerating = false;
     int rollAngle = 0;
     int yawDistanceTraveled = 0;
     int preciseYaw = 0;
-    JArray<Ref<SlotAnimation>> slotAnimations;
+    Array<Ref<SlotAnimation>> slotAnimations;
     int chatLoops = 100;
     int attachmentResetAt = 0;
     int hitpointsBarVisibleUntil = -1000;
@@ -76,7 +76,7 @@ public:
     int spotAnimDelayClock = 0;
     int rollTarget = 0;
     int rollVelocity = 0;
-    JArray<int> hitTypes;
+    Array<int> hitTypes;
     int spotAnimFrame = 0;
     int preciseTargetYaw = 0;
     int movementCatchupTicks = 0;
@@ -90,7 +90,7 @@ public:
     int pitchAngle = 0;
     int size = 1;
     int movementSeqFrame = 0;
-    JArray<int> hitDamages;
+    Array<int> hitDamages;
     int seqMovementSteps = 0;
     int pitchMidpoint = 0;
     int movementSeqDelayClock = 0;

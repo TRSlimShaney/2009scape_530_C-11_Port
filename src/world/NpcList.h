@@ -10,8 +10,8 @@ class PathingEntity;
 
 class NpcList {
 public:
-    static JArray<Ref<Npc>> npcs;
-    static JArray<int> ids;
+    static Array<Ref<Npc>> npcs;
+    static Array<int> ids;
     static int size;
 
     static void processAllNpcs();

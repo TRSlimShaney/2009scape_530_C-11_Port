@@ -23,11 +23,11 @@
 namespace rt4 {
 
 UpdateLog Inv::updates;
-Ref<HashTable<Inv>> Inv::objectContainerCache = jnew<HashTable<Inv>>(32);
+Ref<HashTable<Inv>> Inv::objectContainerCache = makeRef<HashTable<Inv>>(32);
 
 Inv::Inv() {
-    objectIds = JArray<int>{-1};
-    objectStackSizes = JArray<int>{0};
+    objectIds = Array<int>{-1};
+    objectStackSizes = Array<int>{0};
 }
 
 int Inv::getFreeSpace(int invId) {
@@ -110,18 +110,18 @@ void Inv::delete_(int invId) {
 }
 
 void Inv::clear() {
-    objectContainerCache = jnew<HashTable<Inv>>(32);
+    objectContainerCache = makeRef<HashTable<Inv>>(32);
 }
 
 void Inv::updateContainer(int objId, int slot, int count, int invId) {
     Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
-        inv = jnew<Inv>();
+        inv = makeRef<Inv>();
         objectContainerCache->put(inv, (int64_t)invId);
     }
     if (slot >= inv->objectIds.length()) {
-        JArray<int> newIds = JArray<int>(slot + 1);
-        JArray<int> newCounts = JArray<int>(slot + 1);
+        Array<int> newIds = Array<int>(slot + 1);
+        Array<int> newCounts = Array<int>(slot + 1);
         int i = 0;
         for (i = 0; i < inv->objectIds.length(); i++) {
             newIds[i] = inv->objectIds[i];
@@ -172,33 +172,33 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
     }
     Ref<SoftwareSprite> linkedSprite = nullptr;
     if (objType->certtemplate != -1) {
-        linkedSprite = jcast<SoftwareSprite>(renderObjectSprite(0, true, objType->certlink, false, 1, 10, true));
+        linkedSprite = castRef<SoftwareSprite>(renderObjectSprite(0, true, objType->certlink, false, 1, 10, true));
         if (linkedSprite == nullptr) {
             return nullptr;
         }
     } else if (objType->lentTemplate != -1) {
-        linkedSprite = jcast<SoftwareSprite>(renderObjectSprite(shadow, true, objType->lentLink, false, state, stack, false));
+        linkedSprite = castRef<SoftwareSprite>(renderObjectSprite(shadow, true, objType->lentLink, false, state, stack, false));
         if (linkedSprite == nullptr) {
             return nullptr;
         }
     }
-    JArray<int> pixels = SoftwareRaster::pixels;
+    Array<int> pixels = SoftwareRaster::pixels;
     int width = SoftwareRaster::width;
     int height = SoftwareRaster::height;
-    JArray<int> clip = JArray<int>(4);
+    Array<int> clip = Array<int>(4);
     SoftwareRaster::saveClip(clip);
     int canvasWidth = 36;
     int canvasHeight = 32;
-    Ref<SoftwareSprite> canvas = jnew<SoftwareSprite>(canvasWidth, canvasHeight);
+    Ref<SoftwareSprite> canvas = makeRef<SoftwareSprite>(canvasWidth, canvasHeight);
     SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
     Rasteriser::prepare();
     Rasteriser::setBounds(16, 16);
     Rasteriser::jagged = false;
     int zoom = objType->zoom2d;
     if (cert) {
-        zoom = jvm::d2i(((double)zoom * 1.5));
+        zoom = truncToInt((double)zoom * 1.5);
     } else if (state == 2) {
-        zoom = jvm::d2i(((double)zoom * 1.04));
+        zoom = truncToInt((double)zoom * 1.04);
     }
     int pitchcos = (MathUtils::cos[objType->xAngle2D] * zoom) >> 16;
     int pitchsin = (MathUtils::sin[objType->xAngle2D] * zoom) >> 16;
@@ -227,7 +227,7 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
     SoftwareRaster::restoreClip(clip);
     Rasteriser::prepare();
     Rasteriser::jagged = true;
-    return GlRenderer::enabled && !linked ? Ref<Sprite>(jnew<GlSprite>(canvas)) : Ref<Sprite>(canvas);
+    return GlRenderer::enabled && !linked ? Ref<Sprite>(makeRef<GlSprite>(canvas)) : Ref<Sprite>(canvas);
 }
 
 Text Inv::formatObjAmount(int amount) {

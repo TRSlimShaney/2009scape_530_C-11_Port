@@ -182,7 +182,7 @@ void Mouse::mouseEntered(Ref<jext::java_awt_event_MouseEvent> event) {
 }
 
 void Mouse::clinit() {
-    instance = jnew<Mouse>();
+    instance = makeRef<Mouse>();
 }
 
 } // namespace rt4

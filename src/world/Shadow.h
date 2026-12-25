@@ -9,9 +9,9 @@ namespace rt4 {
 class GlVertexBufferObject;
 class SoftwareIndexedSprite;
 
-class Shadow : public jvm::JObject {
+class Shadow : public Object {
 public:
-    static JArray<int8_t> pixels;
+    static Array<int8_t> pixels;
     Ref<GlVertexBufferObject> indexVbo;
     Ref<jext::java_nio_ByteBuffer> indexBuffer;
     Ref<jext::java_nio_ByteBuffer> vertexBuffer;
@@ -23,7 +23,7 @@ public:
     Shadow();
     virtual ~Shadow();
 
-    void buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY);
+    void buildShadowMesh(Array<Array<int>> heightmap, int tileX, int tileY);
     bool updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY);
     void renderShadow();
 };

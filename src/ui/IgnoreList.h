@@ -8,8 +8,8 @@ namespace rt4 {
 
 class IgnoreList {
 public:
-    static JArray<int64_t> encodedUsernames;
-    static JArray<Text> usernames;
+    static Array<int64_t> encodedUsernames;
+    static Array<Text> usernames;
     static int size;
 
     static bool contains(Text username);

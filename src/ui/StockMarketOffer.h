@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Buffer;
 
-class StockMarketOffer : public jvm::JObject {
+class StockMarketOffer : public Object {
 public:
     int8_t statusAndType{};
     int completedCount{};

@@ -8,7 +8,7 @@
 namespace rt4 {
 
 MillisTimer::MillisTimer() {
-    sampleTimes = JArray<int64_t>(10);
+    sampleTimes = Array<int64_t>(10);
     currentTime = MonotonicClock::currentTimeMillis();
     for (int i = 0; i < 10; i++) {
         sampleTimes[i] = currentTime;
@@ -31,7 +31,7 @@ int MillisTimer::sleep(int minSleep, int maxSleep) {
         tickRate = prevTickRate;
         sleepTime = prevSleepTime;
     } else if (sampleTimes[sampleIndex] < currentTime) {
-        tickRate = (int)(jvm::ldiv((int64_t)(maxSleep * 2560), (currentTime - sampleTimes[sampleIndex])));
+        tickRate = (int)divide64((int64_t)(maxSleep * 2560), currentTime - sampleTimes[sampleIndex]);
     }
     if (tickRate < 25) {
         tickRate = 25;

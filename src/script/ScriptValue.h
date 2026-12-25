@@ -21,7 +21,7 @@ struct ScriptValue {
 };
 
 // A script and what it is called with: the script's number comes first.
-typedef JArray<ScriptValue> ScriptCall;
+typedef Array<ScriptValue> ScriptCall;
 
 } // namespace rt4
 

@@ -9,21 +9,21 @@
 
 namespace rt4 {
 
-JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES = JArray<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
-JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES = JArray<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
-JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS = JArray<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
+Array<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES = Array<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
+Array<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES = Array<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
+Array<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS = Array<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
 
 QuickChatPhraseType::QuickChatPhraseType() = default;
 QuickChatPhraseType::~QuickChatPhraseType() = default;
 
 Ref<QuickChatPhrase> QuickChatPhraseType::decodePhrase(Ref<Buffer> buf) {
-    Ref<QuickChatPhrase> phrase = jnew<QuickChatPhrase>();
+    Ref<QuickChatPhrase> phrase = makeRef<QuickChatPhrase>();
     phrase->id = buf->g2();
     phrase->type = QuickChatPhraseTypeList::get(phrase->id);
     return phrase;
 }
 
-void QuickChatPhraseType::encodeMessage(Ref<Buffer> buf, JArray<int> values) {
+void QuickChatPhraseType::encodeMessage(Ref<Buffer> buf, Array<int> values) {
     if (dynamicCommandTypes == nullptr) {
         return;
     }
@@ -71,18 +71,18 @@ void QuickChatPhraseType::decodeField(int field, Buffer& buffer) {
     int i = 0;
     if (field == 2) {
         count = buffer.g1();
-        automaticResponses = JArray<int>(count);
+        automaticResponses = Array<int>(count);
         for (i = 0; i < count; i++) {
             automaticResponses[i] = buffer.g2();
         }
     } else if (field == 3) {
         count = buffer.g1();
-        dynamicCommandTypes = JArray<int>(count);
-        dynamicCommandParams = JArray<JArray<int>>(count);
+        dynamicCommandTypes = Array<int>(count);
+        dynamicCommandParams = Array<Array<int>>(count);
         for (i = 0; i < count; i++) {
             int commandType = buffer.g2();
             dynamicCommandTypes[i] = commandType;
-            dynamicCommandParams[i] = JArray<int>(DYNAMIC_COMMAND_PARAM_COUNTS[commandType]);
+            dynamicCommandParams[i] = Array<int>(DYNAMIC_COMMAND_PARAM_COUNTS[commandType]);
             for (int j = 0; j < DYNAMIC_COMMAND_PARAM_COUNTS[commandType]; j++) {
                 dynamicCommandParams[i][j] = buffer.g2();
             }

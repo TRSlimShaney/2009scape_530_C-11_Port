@@ -8,10 +8,10 @@ namespace rt4 {
 
 class ClientScript;
 
-class GoSubFrame : public jvm::JObject {
+class GoSubFrame : public Object {
 public:
-    JArray<int> intLocals;
-    JArray<Text> stringLocals;
+    Array<int> intLocals;
+    Array<Text> stringLocals;
     Ref<ClientScript> script;
     int pc = -1;
 

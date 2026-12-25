@@ -6,17 +6,17 @@
 
 namespace rt4 {
 
-JArray<int16_t> AnimFrame::tempIndices = JArray<int16_t>(500);
-JArray<int16_t> AnimFrame::tempX = JArray<int16_t>(500);
-JArray<int16_t> AnimFrame::tempY = JArray<int16_t>(500);
-JArray<int16_t> AnimFrame::tempZ = JArray<int16_t>(500);
-JArray<int8_t> AnimFrame::tempFlags = JArray<int8_t>(500);
-JArray<int16_t> AnimFrame::tempPrevOriginIndices = JArray<int16_t>(500);
+Array<int16_t> AnimFrame::tempIndices = Array<int16_t>(500);
+Array<int16_t> AnimFrame::tempX = Array<int16_t>(500);
+Array<int16_t> AnimFrame::tempY = Array<int16_t>(500);
+Array<int16_t> AnimFrame::tempZ = Array<int16_t>(500);
+Array<int8_t> AnimFrame::tempFlags = Array<int8_t>(500);
+Array<int16_t> AnimFrame::tempPrevOriginIndices = Array<int16_t>(500);
 
-AnimFrame::AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base) {
+AnimFrame::AnimFrame(Array<int8_t> bytes, Ref<AnimBase> base) {
     this->base = base;
-    Ref<Buffer> headerBuffer = jnew<Buffer>(bytes);
-    Ref<Buffer> buffer = jnew<Buffer>(bytes);
+    Ref<Buffer> headerBuffer = makeRef<Buffer>(bytes);
+    Ref<Buffer> buffer = makeRef<Buffer>(bytes);
     headerBuffer->offset = 2;
     int headerLen = headerBuffer->g1();
     int len = 0;
@@ -54,7 +54,7 @@ AnimFrame::AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base) {
             } else {
                 tempZ[len] = (int16_t)buffer->gsmart();
             }
-            tempFlags[len] = (int8_t)((jvm::iushr(attributes, 3)) & 0x3);
+            tempFlags[len] = (int8_t)(ushr(attributes, 3) & 0x3);
             if (type == 2) {
                 tempX[len] = (int16_t)(((tempX[len] & 0xFF) << 3) + ((tempX[len] >> 8) & 0x7));
                 tempY[len] = (int16_t)(((tempY[len] & 0xFF) << 3) + ((tempY[len] >> 8) & 0x7));
@@ -78,12 +78,12 @@ AnimFrame::AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base) {
         throw jvm::RuntimeException();
     }
     length = len;
-    indices = JArray<int16_t>(len);
-    x = JArray<int16_t>(len);
-    y = JArray<int16_t>(len);
-    z = JArray<int16_t>(len);
-    prevOriginIndices = JArray<int16_t>(len);
-    flags = JArray<int8_t>(len);
+    indices = Array<int16_t>(len);
+    x = Array<int16_t>(len);
+    y = Array<int16_t>(len);
+    z = Array<int16_t>(len);
+    prevOriginIndices = Array<int16_t>(len);
+    flags = Array<int8_t>(len);
     for (i = 0; i < len; i++) {
         indices[i] = tempIndices[i];
         x[i] = tempX[i];

@@ -64,7 +64,7 @@ void ImageProducerFrameBuffer::draw(Ref<jext::java_awt_Graphics> graphics) {
 
 void ImageProducerFrameBuffer::init(int height, int width, Ref<jext::java_awt_Component> component) {
     this->height = height;
-    pixels = JArray<int>(width * height + 1);
+    pixels = Array<int>(width * height + 1);
     this->width = width;
     setPixels();
     makeTarget();

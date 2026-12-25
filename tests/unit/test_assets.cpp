@@ -46,9 +46,6 @@
 #include "../support/JavaText.h"
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
@@ -84,8 +81,8 @@ void fmt(std::string& s, int16_t v) { num(s, v); }
 void fmt(std::string& s, uint16_t v) { num(s, v); }
 void fmt(std::string& s, int v) { num(s, v); }
 void fmt(std::string& s, int64_t v) { num(s, v); }
-void fmt(std::string& s, float v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
-void fmt(std::string& s, double v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
+void fmt(std::string& s, float v) { s += 'f'; num(s, rt4::bitsOf(v)); }
+void fmt(std::string& s, double v) { s += 'd'; num(s, rt4::bitsOf(v)); }
 
 int64_t elem(bool v) { return v ? 1 : 0; }
 int64_t elem(int8_t v) { return v; }
@@ -93,11 +90,11 @@ int64_t elem(int16_t v) { return v; }
 int64_t elem(uint16_t v) { return v; }
 int64_t elem(int v) { return v; }
 int64_t elem(int64_t v) { return v; }
-int64_t elem(float v) { return jvm::floatToRawIntBits(v); }
-int64_t elem(double v) { return jvm::doubleToRawLongBits(v); }
+int64_t elem(float v) { return rt4::bitsOf(v); }
+int64_t elem(double v) { return rt4::bitsOf(v); }
 
 template <typename T>
-void hashArray(std::string& s, const JArray<T>& a) {
+void hashArray(std::string& s, const Array<T>& a) {
     if (a == nullptr) { s += "null"; return; }
     uint64_t h = FNV0;
     for (int i = 0; i < a.length(); i++) h = fnv(h, elem(a[i]));
@@ -107,14 +104,14 @@ void hashArray(std::string& s, const JArray<T>& a) {
     num(s, (long long)(int64_t)h);
 }
 
-void fmt(std::string& s, const JArray<bool>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<int8_t>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<int16_t>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<uint16_t>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<int>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<int64_t>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<float>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<double>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<bool>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<int8_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<int16_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<uint16_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<int>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<int64_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<float>& a) { hashArray(s, a); }
+void fmt(std::string& s, const Array<double>& a) { hashArray(s, a); }
 
 #include "gen/asset_dump_decl.inc"
 
@@ -122,7 +119,7 @@ template <typename T>
 void fmt(std::string& s, const Ref<T>& r) { s += r == nullptr ? "null" : "obj"; }
 
 template <typename T>
-void fmt(std::string& s, const JArray<T>& a) {
+void fmt(std::string& s, const Array<T>& a) {
     if (a == nullptr) { s += "null"; return; }
     s += '[';
     for (int i = 0; i < a.length(); i++) {
@@ -224,17 +221,17 @@ int run(int argc, char** argv) {
     list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteLoader::loadSoftwareSprites(id, sprites)); });
     list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(id, sprites)); });
 
-    int textures = jnew<Buffer>(a[26]->fetchFile(0, 0))->g2();
-    Ref<Js5GlTextureProvider> high = jnew<Js5GlTextureProvider>(a[9], a[26], sprites, 20, false);
+    int textures = makeRef<Buffer>(a[26]->fetchFile(0, 0))->g2();
+    Ref<Js5GlTextureProvider> high = makeRef<Js5GlTextureProvider>(a[9], a[26], sprites, 20, false);
     list("Texture", range(textures), [&](std::string& s, int id) { fmt(s, high->getPixels(id)); });
-    Ref<Js5GlTextureProvider> low = jnew<Js5GlTextureProvider>(a[9], a[26], sprites, 20, true);
+    Ref<Js5GlTextureProvider> low = makeRef<Js5GlTextureProvider>(a[9], a[26], sprites, 20, true);
     list("TextureLow", range(textures), [&](std::string& s, int id) { fmt(s, low->getPixels(id)); });
 
     step = "fonts";
     Sprites::init(sprites);
     Fonts::load(a[13], sprites);
     Ref<Font> fonts[] = {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full};
-    JArray<int> raster(512 * 96);
+    Array<int> raster(512 * 96);
     SoftwareRaster::setSize(raster, 512, 96);
     step = "text";
     list("Text", range(3 * NTEXTS * 4), [&](std::string& s, int id) {

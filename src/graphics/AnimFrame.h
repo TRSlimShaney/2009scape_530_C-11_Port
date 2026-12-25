@@ -7,26 +7,26 @@ namespace rt4 {
 
 class AnimBase;
 
-class AnimFrame : public jvm::JObject {
+class AnimFrame : public Object {
 public:
-    static JArray<int16_t> tempIndices;
-    static JArray<int16_t> tempX;
-    static JArray<int16_t> tempY;
-    static JArray<int16_t> tempZ;
-    static JArray<int8_t> tempFlags;
-    static JArray<int16_t> tempPrevOriginIndices;
+    static Array<int16_t> tempIndices;
+    static Array<int16_t> tempX;
+    static Array<int16_t> tempY;
+    static Array<int16_t> tempZ;
+    static Array<int8_t> tempFlags;
+    static Array<int16_t> tempPrevOriginIndices;
     Ref<AnimBase> base;
     int length = -1;
     bool transformsAlpha = false;
     bool transformsColor = false;
-    JArray<int16_t> indices;
-    JArray<int16_t> x;
-    JArray<int16_t> y;
-    JArray<int16_t> z;
-    JArray<int16_t> prevOriginIndices;
-    JArray<int8_t> flags;
+    Array<int16_t> indices;
+    Array<int16_t> x;
+    Array<int16_t> y;
+    Array<int16_t> z;
+    Array<int16_t> prevOriginIndices;
+    Array<int8_t> flags;
 
-    AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base);
+    AnimFrame(Array<int8_t> bytes, Ref<AnimBase> base);
     virtual ~AnimFrame();
 };
 

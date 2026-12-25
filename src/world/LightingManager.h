@@ -10,28 +10,28 @@ class Tile;
 
 class LightingManager {
 public:
-    static JArray<float> lightPositionTemp;
+    static Array<float> lightPositionTemp;
     static int lightCount;
-    static JArray<Ref<Light>> lights;
+    static Array<Ref<Light>> lights;
     static int visibleMaxY;
     static int visibleMaxX;
     static int visibleMinY;
     static int visibleMinX;
     static int minimapRenderedPlane;
-    static JArray<int> candidateLightIndices;
+    static Array<int> candidateLightIndices;
     static int cachedStartTileY;
     static int cachedEndTileY;
-    static JArray<bool> enabledLights;
-    static JArray<JArray<JArray<int>>> lightGrid;
-    static JArray<int> activeLightIndices;
+    static Array<bool> enabledLights;
+    static Array<Array<Array<int>>> lightGrid;
+    static Array<int> activeLightIndices;
     static int cachedPlane;
     static int planeCount;
     static int cachedStartTileX;
-    static JArray<bool> lightSlotRetained;
+    static Array<bool> lightSlotRetained;
     static int cachedEndTileX;
     static int length;
     static int width;
-    static JArray<JArray<int>> STATIC_LIGHT_OVERRIDES;
+    static Array<Array<int>> STATIC_LIGHT_OVERRIDES;
 
     static void updateLightsForWallPiece(int wallFlags, int cameraX, int cameraY, int cameraZ, int plane, int tileX, int tileY);
     static void addLight(Ref<Light> light);
@@ -47,7 +47,7 @@ public:
     static void destroy();
     static void initGlLightParameters();
     static void allocateLightArrays();
-    static void renderLightMeshes(int plane, int cycle, JArray<JArray<JArray<Ref<Tile>>>> tiles);
+    static void renderLightMeshes(int plane, int cycle, Array<Array<Array<Ref<Tile>>>> tiles);
     static void enableGlLight(int slot, Ref<Light> light, int cameraX, int cameraY, int cameraZ);
     static void clearLightGrid();
 };

@@ -22,16 +22,16 @@ public:
     int seed = 0;
     int distanceMetric = 1;
     int cellCountY = 5;
-    JArray<int8_t> permutationTable;
+    Array<int8_t> permutationTable;
     int cellCountX = 5;
-    JArray<int16_t> cellOffsets;
+    Array<int16_t> cellOffsets;
 
     TextureOpVoronoi();
 
-    static JArray<int8_t> getPermutationTable(int seed);
+    static Array<int8_t> getPermutationTable(int seed);
     void initRandomOffsets();
     virtual void postDecode() override;
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
     virtual void decode(int opcode, Ref<Buffer> buf) override;
 };
 

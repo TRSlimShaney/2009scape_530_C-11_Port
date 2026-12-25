@@ -5,16 +5,16 @@
 
 namespace rt4 {
 
-class PcmResampler : public jvm::JObject {
+class PcmResampler : public Object {
 public:
     int outputRate{};
-    JArray<JArray<int>> filterCoefficients;
+    Array<Array<int>> filterCoefficients;
     int inputRate{};
 
     PcmResampler(int srcRate, int destRate);
 
     static int gcd(int a, int b);
-    JArray<int8_t> resample(JArray<int8_t> samples);
+    Array<int8_t> resample(Array<int8_t> samples);
     int scaleRate(int rate);
     int scalePosition(int position);
 };

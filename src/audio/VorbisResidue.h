@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class VorbisResidue : public jvm::JObject {
+class VorbisResidue : public Object {
 public:
     int type{};
     int begin{};
@@ -13,11 +13,11 @@ public:
     int partitionSize{};  // initializer not ported
     int classifications{};  // initializer not ported
     int classBook{};
-    JArray<int> books;
+    Array<int> books;
 
     VorbisResidue();
 
-    void synthesize(JArray<float> output, int size, bool doNotDecode);
+    void synthesize(Array<float> output, int size, bool doNotDecode);
 };
 
 } // namespace rt4

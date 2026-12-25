@@ -4,14 +4,12 @@
 #define RT4_JVM_JFILE_H
 
 #include <cstdio>
-#include "JArray.h"
-#include "JObject.h"
 #include "JString.h"
-#include "jtypes.h"
+#include "core/Array.h"
 
 namespace jvm {
 
-class File : public JObject {
+class File : public rt4::Object {
 public:
     explicit File(const String& path) : path_(path) {}
     File(const String& parent, const String& child);
@@ -28,16 +26,16 @@ private:
     String path_;
 };
 
-class RandomAccessFile : public JObject {
+class RandomAccessFile : public rt4::Object {
 public:
     // mode "r" or "rw" ("rw" creates the file). Throws IOException (FileNotFoundException in Java).
-    RandomAccessFile(const Ref<File>& file, const String& mode);
+    RandomAccessFile(const rt4::Ref<File>& file, const String& mode);
     ~RandomAccessFile();
 
     int read();                                       // one byte, or -1 at EOF
-    int read(const JArray<int8_t>& b, int off, int len);  // bytes read, or -1 at EOF
+    int read(const rt4::Array<int8_t>& b, int off, int len);  // bytes read, or -1 at EOF
     void write(int b);
-    void write(const JArray<int8_t>& b, int off, int len);
+    void write(const rt4::Array<int8_t>& b, int off, int len);
     void seek(int64_t pos);
     int64_t length();
     void close();

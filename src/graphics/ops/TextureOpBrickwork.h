@@ -12,10 +12,10 @@ class TextureOpBrickwork : public TextureOp {
 public:
     int rowHeight{};
     int halfMortarSize{};
-    JArray<JArray<int>> columnPositions;
-    JArray<int> rowPositions;
+    Array<Array<int>> columnPositions;
+    Array<int> rowPositions;
     int columnWidth{};
-    JArray<JArray<int>> cellBrightness;
+    Array<Array<int>> cellBrightness;
     int rowJitter = 204;
     int colorVariation = 1024;
     int scrollOffsetY = 0;
@@ -30,7 +30,7 @@ public:
     virtual void postDecode() override;
     virtual void decode(int opcode, Ref<Buffer> buf) override;
     void buildLookupTable();
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

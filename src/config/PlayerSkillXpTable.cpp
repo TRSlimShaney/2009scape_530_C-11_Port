@@ -7,11 +7,11 @@
 namespace rt4 {
 
 UpdateLog PlayerSkillXpTable::updates;
-JArray<int> PlayerSkillXpTable::baseLevels = JArray<int>(25);
-JArray<int> PlayerSkillXpTable::boostedLevels = JArray<int>(25);
-JArray<int> PlayerSkillXpTable::experience = JArray<int>(25);
-JArray<int> PlayerSkillXpTable::xpLevelLookup = JArray<int>(99);
-JArray<bool> PlayerSkillXpTable::ENABLED_SKILLS = JArray<bool>{true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+Array<int> PlayerSkillXpTable::baseLevels = Array<int>(25);
+Array<int> PlayerSkillXpTable::boostedLevels = Array<int>(25);
+Array<int> PlayerSkillXpTable::experience = Array<int>(25);
+Array<int> PlayerSkillXpTable::xpLevelLookup = Array<int>(99);
+Array<bool> PlayerSkillXpTable::ENABLED_SKILLS = Array<bool>{true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
     true, true, true, true, true, true, true, false};
 
 void PlayerSkillXpTable::clinit() {
@@ -19,7 +19,7 @@ void PlayerSkillXpTable::clinit() {
         int totalXp = 0;
         for (int level = 0; level < 99; level++) {
             int nextLevel = level + 1;
-            int xpForLevel = jvm::d2i((std::pow(2.0, (double)nextLevel / 7.0) * 300.0 + (double)nextLevel));
+            int xpForLevel = truncToInt(std::pow(2.0, (double)nextLevel / 7.0) * 300.0 + (double)nextLevel);
             totalXp += xpForLevel;
             PlayerSkillXpTable::xpLevelLookup[level] = totalXp / 4;
         }

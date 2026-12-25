@@ -33,16 +33,16 @@ void SpotAnimType::decodeField(int field, Buffer& buffer) {
         int count = 0;
         if (field == 40) {
             size = buffer.g1();
-            recol_s = JArray<int16_t>(size);
-            recol_d = JArray<int16_t>(size);
+            recol_s = Array<int16_t>(size);
+            recol_d = Array<int16_t>(size);
             for (count = 0; count < size; count++) {
                 recol_s[count] = (int16_t)buffer.g2();
                 recol_d[count] = (int16_t)buffer.g2();
             }
         } else if (field == 41) {
             size = buffer.g1();
-            retex_s = JArray<int16_t>(size);
-            retex_d = JArray<int16_t>(size);
+            retex_s = Array<int16_t>(size);
+            retex_d = Array<int16_t>(size);
             for (count = 0; count < size; count++) {
                 retex_s[count] = (int16_t)buffer.g2();
                 retex_d[count] = (int16_t)buffer.g2();

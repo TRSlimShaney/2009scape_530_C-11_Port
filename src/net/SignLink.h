@@ -47,7 +47,7 @@ public:
     jvm::String cacheSubDir;  // (empty: null)
     int cacheId{};
     Ref<jext::java_awt_EventQueue> eventQueue;  // (none: AWT's queue is not emulated)
-    JArray<Ref<FileOnDisk>> cacheIndexes;
+    Array<Ref<FileOnDisk>> cacheIndexes;
     Ref<FullScreenManager> fullScreenManager;
     Ref<CursorManager> cursorManager;
     Ref<jext::java_lang_Thread> thread;
@@ -62,14 +62,14 @@ public:
     void breakConnection();
     bool isFullScreenSupported();
     Ref<PrivilegedRequest> openPreferences(jvm::String cacheSubDir);
-    Ref<PrivilegedRequest> setCursor(JArray<int> pixels, int width, Ref<jext::java_awt_Component> component, Ref<jext::java_awt_Point> hotSpot, int height);
-    Ref<PrivilegedRequest> enqueue(int type, int intArg1, Ref<jvm::JObject> objectArg, int intArg2);
+    Ref<PrivilegedRequest> setCursor(Array<int> pixels, int width, Ref<jext::java_awt_Component> component, Ref<jext::java_awt_Point> hotSpot, int height);
+    Ref<PrivilegedRequest> enqueue(int type, int intArg1, Ref<Object> objectArg, int intArg2);
     Ref<PrivilegedRequest> enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2);
     Ref<PrivilegedRequest> exitFullScreen(Ref<jext::java_awt_Frame> frame);
     Ref<PrivilegedRequest> openUrlStream(Ref<jext::java_net_URL> url);
     Ref<PrivilegedRequest> openSocket(jvm::String hostname, int port);
     Ref<PrivilegedRequest> unloadGlNatives(Ref<jext::java_lang_Class> targetClass);
-    Ref<PrivilegedRequest> getDeclaredMethod(Ref<jext::java_lang_Class> targetClass, JArray<Ref<jext::java_lang_Class>> parameterTypes, jvm::String name);
+    Ref<PrivilegedRequest> getDeclaredMethod(Ref<jext::java_lang_Class> targetClass, Array<Ref<jext::java_lang_Class>> parameterTypes, jvm::String name);
     void run();
     Ref<PrivilegedRequest> loadGlNatives(Ref<jext::java_lang_Class> targetClass);
     void stop();

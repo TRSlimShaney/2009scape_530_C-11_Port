@@ -10,12 +10,12 @@ class AnimBase : public Node {
 public:
     int id{};
     int transforms{};
-    JArray<JArray<int>> bones;
-    JArray<int> types;
-    JArray<bool> shadow;
-    JArray<int> parts;
+    Array<Array<int>> bones;
+    Array<int> types;
+    Array<bool> shadow;
+    Array<int> parts;
 
-    AnimBase(int id, JArray<int8_t> bytes);
+    AnimBase(int id, Array<int8_t> bytes);
 };
 
 } // namespace rt4

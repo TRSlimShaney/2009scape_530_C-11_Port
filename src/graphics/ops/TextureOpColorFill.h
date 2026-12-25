@@ -18,7 +18,7 @@ public:
     TextureOpColorFill();
 
     void setColor(int color);
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
     virtual void decode(int opcode, Ref<Buffer> buffer) override;
 };
 

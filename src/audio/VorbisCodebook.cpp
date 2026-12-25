@@ -12,7 +12,7 @@ VorbisCodebook::VorbisCodebook() {
     VorbisSound::readBits(24);
     dimensions = VorbisSound::readBits(16);
     entries = VorbisSound::readBits(24);
-    lengths = JArray<int>(entries);
+    lengths = Array<int>(entries);
     bool ordered = VorbisSound::readBit() != 0;
     int currentEntry = 0;
     int currentLength = 0;
@@ -50,7 +50,7 @@ VorbisCodebook::VorbisCodebook() {
         } else {
             lookupValues = entries * dimensions;
         }
-        multiplicands = JArray<int>(lookupValues);
+        multiplicands = Array<int>(lookupValues);
         int i = 0;
         for (i = 0; i < lookupValues; i++) {
             multiplicands[i] = VorbisSound::readBits(j);
@@ -64,7 +64,7 @@ VorbisCodebook::VorbisCodebook() {
                 last = 0.0f;
                 indexDivisor = 1;
                 for (dim = 0; dim < dimensions; dim++) {
-                    int lookupOffset = jvm::irem(jvm::idiv(i, indexDivisor), lookupValues);
+                    int lookupOffset = modulo(divide(i, indexDivisor), lookupValues);
                     float value = (float)multiplicands[lookupOffset] * deltaValue + minimumValue + last;
                     valueVector[i][dim] = value;
                     if (sequenceP) {
@@ -92,18 +92,18 @@ VorbisCodebook::VorbisCodebook() {
 
 int VorbisCodebook::lookup1Values(int entries, int dimensions) {
     int returnValue = 0;
-    for (returnValue = jvm::d2i(std::pow((double)entries, 1.0 / (double)dimensions)) + 1; IntUtils::pow(dimensions, returnValue) > entries; returnValue--) {
+    for (returnValue = truncToInt(std::pow((double)entries, 1.0 / (double)dimensions)) + 1; IntUtils::pow(dimensions, returnValue) > entries; returnValue--) {
     }
     return returnValue;
 }
 
-JArray<float> VorbisCodebook::decodeVq() {
+Array<float> VorbisCodebook::decodeVq() {
     return valueVector[decodeScalar()];
 }
 
 void VorbisCodebook::createEntryTree() {
-    JArray<int> codewords = JArray<int>(entries);
-    JArray<int> currentCodes = JArray<int>(33);
+    Array<int> codewords = Array<int>(entries);
+    Array<int> currentCodes = Array<int>(33);
     int i = 0;
     int length = 0;
     int highBit = 0;
@@ -114,7 +114,7 @@ void VorbisCodebook::createEntryTree() {
     for (i = 0; i < entries; i++) {
         length = lengths[i];
         if (length != 0) {
-            highBit = jvm::ishl(0x1, (32 - length));
+            highBit = shl(0x1, 32 - length);
             code = currentCodes[length];
             codewords[i] = code;
             int prevCode = 0;
@@ -125,7 +125,7 @@ void VorbisCodebook::createEntryTree() {
                     if (prevCode != code) {
                         break;
                     }
-                    bit = jvm::ishl(0x1, (32 - depth));
+                    bit = shl(0x1, 32 - depth);
                     if ((prevCode & bit) != 0) {
                         currentCodes[depth] = currentCodes[depth - 1];
                         break;
@@ -144,7 +144,7 @@ void VorbisCodebook::createEntryTree() {
             }
         }
     }
-    entryTree = JArray<int>(8);
+    entryTree = Array<int>(8);
     int treeSize = 0;
     for (i = 0; i < entries; i++) {
         length = lengths[i];
@@ -152,7 +152,7 @@ void VorbisCodebook::createEntryTree() {
             highBit = codewords[i];
             code = 0;
             for (nextCode = 0; nextCode < length; nextCode++) {
-                depth = jvm::iushr(INT32_MIN, nextCode);
+                depth = ushr(INT32_MIN, nextCode);
                 if ((highBit & depth) == 0) {
                     code++;
                 } else {
@@ -162,7 +162,7 @@ void VorbisCodebook::createEntryTree() {
                     code = entryTree[code];
                 }
                 if (code >= entryTree.length()) {
-                    JArray<int> expanded = JArray<int>(entryTree.length() * 2);
+                    Array<int> expanded = Array<int>(entryTree.length() * 2);
                     for (bit = 0; bit < entryTree.length(); bit++) {
                         expanded[bit] = entryTree[bit];
                     }

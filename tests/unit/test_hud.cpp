@@ -67,7 +67,7 @@ bool alike(uint32_t a, uint32_t b) {
     return true;
 }
 
-void test(const jvm::Ref<GL>& gl) {
+void test(const rt4::Ref<GL>& gl) {
     Pixels image((size_t)N * N);
     uint32_t seed = 1;
     for (uint32_t& c : image) {
@@ -154,7 +154,7 @@ bool runContext() {
         if (window) SDL_DestroyWindow(window);
         return false;
     }
-    jvm::Ref<GL> gl = jvm::jnew<GL>();
+    rt4::Ref<GL> gl = rt4::makeRef<GL>();
     gl->load();
     const bool usable = SDL_GL_GetProcAddress("glGenVertexArrays") != nullptr;
     if (usable) {

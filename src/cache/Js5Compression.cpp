@@ -10,20 +10,20 @@
 
 namespace rt4 {
 
-JArray<int8_t> Js5Compression::uncompress(const JArray<int8_t>& in) {
+Array<int8_t> Js5Compression::uncompress(const Array<int8_t>& in) {
     enum Type { NONE, BZIP2, GZIP };
     Buffer buffer(in);
     const int type = buffer.g1();
     const int length = buffer.g4();
     if (length < 0) throw jvm::RuntimeException("Bad length");
     if (type == NONE) {
-        JArray<int8_t> out(length);
+        Array<int8_t> out(length);
         buffer.gdata(length, out);
         return out;
     }
     const int outLength = buffer.g4();
     if (outLength < 0) throw jvm::RuntimeException("Bad length");
-    JArray<int8_t> out(outLength);
+    Array<int8_t> out(outLength);
     const uint8_t* packed = reinterpret_cast<const uint8_t*>(in.data()) + buffer.offset;
     const size_t packedLength = (size_t)(in.length() - buffer.offset);
     (type == BZIP2 ? bunzip2 : gunzip)(packed, packedLength, reinterpret_cast<uint8_t*>(out.data()), (size_t)outLength);

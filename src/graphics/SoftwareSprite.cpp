@@ -12,7 +12,7 @@
 
 namespace rt4 {
 
-SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels) {
+SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int> pixels) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -23,7 +23,7 @@ SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int
 }
 
 SoftwareSprite::SoftwareSprite(int width, int height) {
-    pixels = JArray<int>(width * height);
+    pixels = Array<int>(width * height);
     this->width = innerWidth = width;
     this->height = innerHeight = height;
     xOffset = yOffset = 0;
@@ -31,7 +31,7 @@ SoftwareSprite::SoftwareSprite(int width, int height) {
 
 SoftwareSprite::~SoftwareSprite() = default;
 
-void SoftwareSprite::blitOpaque(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareSprite::blitOpaque(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int loopCount = -(w >> 2);
     int remainder = -(w & 0x3);
     for (int row = -h; row < 0; row++) {
@@ -76,7 +76,7 @@ void SoftwareSprite::blitOpaque(JArray<int> dst, JArray<int> src, int srcOff, in
     }
 }
 
-void SoftwareSprite::blitOpaqueReverse(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareSprite::blitOpaqueReverse(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int loopCount = -(w >> 2);
     int remainder = -(w & 0x3);
     for (int row = -h; row < 0; row++) {
@@ -121,7 +121,7 @@ void SoftwareSprite::blitOpaqueReverse(JArray<int> dst, JArray<int> src, int src
     }
 }
 
-void SoftwareSprite::blitAllPixels(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareSprite::blitAllPixels(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     for (int row = -h; row < 0; row++) {
         int end = dstOff + w - 3;
         while (dstOff < end) {
@@ -139,7 +139,7 @@ void SoftwareSprite::blitAllPixels(JArray<int> dst, JArray<int> src, int srcOff,
     }
 }
 
-void SoftwareSprite::blitResizedAlpha(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int alpha) {
+void SoftwareSprite::blitResizedAlpha(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int alpha) {
     int invAlpha = 256 - alpha;
     int startSrcX = srcX;
     for (int row = -h; row < 0; row++) {
@@ -160,7 +160,7 @@ void SoftwareSprite::blitResizedAlpha(JArray<int> dst, JArray<int> src, int srcX
     }
 }
 
-void SoftwareSprite::drawAlpha(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int startX, int startY, int dstStep, int srcStep, int alpha) {
+void SoftwareSprite::drawAlpha(Array<int> dst, Array<int> src, int srcOff, int dstOff, int startX, int startY, int dstStep, int srcStep, int alpha) {
     int invAlpha = 256 - alpha;
     for (int y = -startY; y < 0; y++) {
         for (int x = -startX; x < 0; x++) {
@@ -177,7 +177,7 @@ void SoftwareSprite::drawAlpha(JArray<int> dst, JArray<int> src, int srcOff, int
     }
 }
 
-void SoftwareSprite::drawResized(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int startX, int startY, int xStep, int yStep, int srcWidth) {
+void SoftwareSprite::drawResized(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int startX, int startY, int xStep, int yStep, int srcWidth) {
     int startSrcX = srcX;
     for (int y = -startY; y < 0; y++) {
         int srcRow = (srcY >> 16) * srcWidth;
@@ -202,21 +202,21 @@ Ref<SoftwareSprite> SoftwareSprite::loadSoftwareAlphaSprite(Ref<Js5> js5, int id
 
 Ref<SoftwareSprite> SoftwareSprite::createSoftwareAlphaSprite() {
     int pixelCount = SpriteLoader::innerHeights[0] * SpriteLoader::innerWidths[0];
-    JArray<int8_t> indexedPixels = SpriteLoader::pixels[0];
+    Array<int8_t> indexedPixels = SpriteLoader::pixels[0];
     Ref<SoftwareSprite> sprite;
     if (SpriteLoader::hasAlpha[0]) {
-        JArray<int8_t> alphaData = SpriteLoader::alpha[0];
-        JArray<int> rgbaPixels = JArray<int>(pixelCount);
+        Array<int8_t> alphaData = SpriteLoader::alpha[0];
+        Array<int> rgbaPixels = Array<int>(pixelCount);
         for (int i = 0; i < pixelCount; i++) {
             rgbaPixels[i] = ((alphaData[i] & 0xFF) << 24) | SpriteLoader::palette[indexedPixels[i] & 0xFF];
         }
-        sprite = jnew<SoftwareAlphaSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbaPixels);
+        sprite = makeRef<SoftwareAlphaSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbaPixels);
     } else {
-        JArray<int> rgbPixels = JArray<int>(pixelCount);
+        Array<int> rgbPixels = Array<int>(pixelCount);
         for (int i = 0; i < pixelCount; i++) {
             rgbPixels[i] = SpriteLoader::palette[indexedPixels[i] & 0xFF];
         }
-        sprite = jnew<SoftwareSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbPixels);
+        sprite = makeRef<SoftwareSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbPixels);
     }
     SpriteLoader::clear();
     return sprite;
@@ -244,7 +244,7 @@ void SoftwareSprite::pad(int padding) {
     }
     int newWidth = width + leftPad + rightPad;
     int newHeight = height + topPad + bottomPad;
-    JArray<int> newPixels = JArray<int>(newWidth * newHeight);
+    Array<int> newPixels = Array<int>(newWidth * newHeight);
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             newPixels[(y + topPad) * newWidth + x + leftPad] = pixels[y * width + x];
@@ -258,7 +258,7 @@ void SoftwareSprite::pad(int padding) {
 }
 
 void SoftwareSprite::flipHorizontal() {
-    JArray<int> flipped = JArray<int>(width * height);
+    Array<int> flipped = Array<int>(width * height);
     int dstOff = 0;
     for (int y = 0; y < height; y++) {
         for (int x = width - 1; x >= 0; x--) {
@@ -309,8 +309,8 @@ void SoftwareSprite::drawPixels(int x, int y) {
     }
 }
 
-JArray<int> SoftwareSprite::toFullImage() {
-    JArray<int> image = JArray<int>(innerWidth * innerHeight);
+Array<int> SoftwareSprite::toFullImage() {
+    Array<int> image = Array<int>(innerWidth * innerHeight);
     for (int y = 0; y < height; y++) {
         int srcOff = y * width;
         int dstOff = xOffset + (y + yOffset) * innerWidth;
@@ -329,8 +329,8 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
     int adjX = x - (xOffset << 4);
     int adjY = y - (yOffset << 4);
     double theta = (double)(angle & 0xFFFF) * 9.587379924285257E-5;
-    int sinTheta = jvm::d2i(std::floor(std::sin(theta) * (double)zoom + 0.5));
-    int cosTheta = jvm::d2i(std::floor(std::cos(theta) * (double)zoom + 0.5));
+    int sinTheta = truncToInt(std::floor(std::sin(theta) * (double)zoom + 0.5));
+    int cosTheta = truncToInt(std::floor(std::cos(theta) * (double)zoom + 0.5));
     int ulX = -adjX * cosTheta + -adjY * sinTheta;
     int ulY = --adjX * sinTheta + -adjY * cosTheta;
     int urX = ((width << 4) - adjX) * cosTheta + -adjY * sinTheta;
@@ -415,8 +415,8 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
     }
     int dstOff = minY * SoftwareRaster::width + minX;
     double invZoom = 1.6777216E7 / (double)zoom;
-    int sinStep = jvm::d2i(std::floor(std::sin(theta) * invZoom + 0.5));
-    int cosStep = jvm::d2i(std::floor(std::cos(theta) * invZoom + 0.5));
+    int sinStep = truncToInt(std::floor(std::sin(theta) * invZoom + 0.5));
+    int cosStep = truncToInt(std::floor(std::cos(theta) * invZoom + 0.5));
     int pixelOffX = (minX << 4) + 8 - pivotX;
     int pixelOffY = (minY << 4) + 8 - pivotY;
     int u = (adjX << 8) - ((pixelOffY * sinStep) >> 4);
@@ -439,13 +439,13 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
                     if (v >= 0 && v - (height << 12) < 0) {
                         int uEdge = 0;
                         if ((uEdge = curU - (width << 12)) >= 0) {
-                            skip = jvm::idiv((cosStep - uEdge), cosStep);
+                            skip = divide(cosStep - uEdge, cosStep);
                             col = maxX + skip;
                             curU += cosStep * skip;
                             dst = dstOff + skip;
                         }
                         int uLimit = 0;
-                        if ((uLimit = jvm::idiv((curU - cosStep), cosStep)) > col) {
+                        if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
                             col = uLimit;
                         }
                         while (col < 0) {
@@ -472,26 +472,26 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
                     col = maxX;
                     int uEdge = 0;
                     if ((uEdge = curU - (width << 12)) >= 0) {
-                        skip = jvm::idiv((cosStep - uEdge), cosStep);
+                        skip = divide(cosStep - uEdge, cosStep);
                         col = maxX + skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst = dstOff + skip;
                     }
                     int uLimit = 0;
-                    if ((uLimit = jvm::idiv((curU - cosStep), cosStep)) > col) {
+                    if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
                         col = uLimit;
                     }
                     int vEdge = 0;
                     if ((vEdge = curV - (height << 12)) >= 0) {
-                        skip = jvm::idiv((sinStep - vEdge), sinStep);
+                        skip = divide(sinStep - vEdge, sinStep);
                         col += skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst += skip;
                     }
                     int vLimit = 0;
-                    if ((vLimit = jvm::idiv((curV - sinStep), sinStep)) > col) {
+                    if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
                         col = vLimit;
                     }
                     while (col < 0) {
@@ -519,25 +519,25 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
                     col = maxX;
                     int uEdge = 0;
                     if ((uEdge = curU - (width << 12)) >= 0) {
-                        skip = jvm::idiv((cosStep - uEdge), cosStep);
+                        skip = divide(cosStep - uEdge, cosStep);
                         col = maxX + skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst = dstOff + skip;
                     }
                     int uLimit = 0;
-                    if ((uLimit = jvm::idiv((curU - cosStep), cosStep)) > col) {
+                    if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
                         col = uLimit;
                     }
                     if (curV < 0) {
-                        skip = jvm::idiv((sinStep - curV - 1), sinStep);
+                        skip = divide(sinStep - curV - 1, sinStep);
                         col += skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst += skip;
                     }
                     int vLimit = 0;
-                    if ((vLimit = jvm::idiv((curV + 1 - (height << 12) - sinStep), sinStep)) > col) {
+                    if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
                         col = vLimit;
                     }
                     while (col < 0) {
@@ -565,13 +565,13 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
                 col = maxX;
                 if (v >= 0 && v - (height << 12) < 0) {
                     if (curU < 0) {
-                        skip = jvm::idiv((cosStep - curU - 1), cosStep);
+                        skip = divide(cosStep - curU - 1, cosStep);
                         col = maxX + skip;
                         curU += cosStep * skip;
                         dst = dstOff + skip;
                     }
                     int uLimit = 0;
-                    if ((uLimit = jvm::idiv((curU + 1 - (width << 12) - cosStep), cosStep)) > col) {
+                    if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
                         col = uLimit;
                     }
                     while (col < 0) {
@@ -597,26 +597,26 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
                 curV = v + ((pixelOffX * sinStep) >> 4);
                 col = maxX;
                 if (curU < 0) {
-                    skip = jvm::idiv((cosStep - curU - 1), cosStep);
+                    skip = divide(cosStep - curU - 1, cosStep);
                     col = maxX + skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int uLimit = 0;
-                if ((uLimit = jvm::idiv((curU + 1 - (width << 12) - cosStep), cosStep)) > col) {
+                if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
                     col = uLimit;
                 }
                 int vEdge = 0;
                 if ((vEdge = curV - (height << 12)) >= 0) {
-                    skip = jvm::idiv((sinStep - vEdge), sinStep);
+                    skip = divide(sinStep - vEdge, sinStep);
                     col += skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst += skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
@@ -643,25 +643,25 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
                 curV = v + ((pixelOffX * sinStep) >> 4);
                 col = maxX;
                 if (curU < 0) {
-                    skip = jvm::idiv((cosStep - curU - 1), cosStep);
+                    skip = divide(cosStep - curU - 1, cosStep);
                     col = maxX + skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int uLimit = 0;
-                if ((uLimit = jvm::idiv((curU + 1 - (width << 12) - cosStep), cosStep)) > col) {
+                if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
                     col = uLimit;
                 }
                 if (curV < 0) {
-                    skip = jvm::idiv((sinStep - curV - 1), sinStep);
+                    skip = divide(sinStep - curV - 1, sinStep);
                     col += skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst += skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV + 1 - (height << 12) - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
@@ -709,13 +709,13 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
             if (u >= 0 && u - (width << 12) < 0) {
                 int vEdge = 0;
                 if ((vEdge = curV - (height << 12)) >= 0) {
-                    skip = jvm::idiv((sinStep - vEdge), sinStep);
+                    skip = divide(sinStep - vEdge, sinStep);
                     col = maxX + skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
@@ -741,13 +741,13 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
             col = maxX;
             if (u >= 0 && u - (width << 12) < 0) {
                 if (curV < 0) {
-                    skip = jvm::idiv((sinStep - curV - 1), sinStep);
+                    skip = divide(sinStep - curV - 1, sinStep);
                     col = maxX + skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV + 1 - (height << 12) - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
@@ -769,7 +769,7 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
 }
 
 void SoftwareSprite::drawOutline(int rgb) {
-    JArray<int> dest = JArray<int>(width * height);
+    Array<int> dest = Array<int>(width * height);
     int destOff = 0;
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
@@ -797,8 +797,8 @@ void SoftwareSprite::makeTarget() {
 
 void SoftwareSprite::drawRotatedFixed(int x, int y, double theta) {
     try {
-        int sinTheta = jvm::d2i((std::sin(theta) * 65536.0));
-        int cosTheta = jvm::d2i((std::cos(theta) * 65536.0));
+        int sinTheta = truncToInt(std::sin(theta) * 65536.0);
+        int cosTheta = truncToInt(std::cos(theta) * 65536.0);
         int sinStep = (sinTheta * 256) >> 8;
         int cosStep = (cosTheta * 256) >> 8;
         int u = sinStep * -10 + cosStep * -10 + 983040;
@@ -947,7 +947,7 @@ void SoftwareSprite::render(int x, int y) {
 }
 
 void SoftwareSprite::flipVertical() {
-    JArray<int> flipped = JArray<int>(width * height);
+    Array<int> flipped = Array<int>(width * height);
     int dstOff = 0;
     for (int y = height - 1; y >= 0; y--) {
         for (int x = 0; x < width; x++) {
@@ -958,12 +958,12 @@ void SoftwareSprite::flipVertical() {
     yOffset = innerHeight - height - yOffset;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, JArray<int> lineStarts, JArray<int> lineWidths) {
+void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, Array<int> lineStarts, Array<int> lineWidths) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;
-        int sin1 = jvm::d2i((std::sin((double)theta / 326.11) * 65536.0));
-        int cos1 = jvm::d2i((std::cos((double)theta / 326.11) * 65536.0));
+        int sin1 = truncToInt(std::sin((double)theta / 326.11) * 65536.0);
+        int cos1 = truncToInt(std::cos((double)theta / 326.11) * 65536.0);
         int sin = (sin1 * zoom) >> 8;
         int cos = (cos1 * zoom) >> 8;
         int originX = (anchorX << 16) + centerY * sin + centerX * cos;
@@ -1014,7 +1014,7 @@ void SoftwareSprite::trim() {
     if (width == innerWidth && height == innerHeight) {
         return;
     }
-    JArray<int> trimmed = JArray<int>(innerWidth * innerHeight);
+    Array<int> trimmed = Array<int>(innerWidth * innerHeight);
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             trimmed[(y + yOffset) * innerWidth + x + xOffset] = pixels[y * width + x];
@@ -1027,7 +1027,7 @@ void SoftwareSprite::trim() {
     yOffset = 0;
 }
 
-void SoftwareSprite::drawClipped(int x, int y, JArray<int> clipStarts, JArray<int> clipWidths) {
+void SoftwareSprite::drawClipped(int x, int y, Array<int> clipStarts, Array<int> clipWidths) {
     if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != clipStarts.length()) {
         throw jvm::IllegalStateException();
     }
@@ -1113,12 +1113,12 @@ void SoftwareSprite::drawClipped(int x, int y, JArray<int> clipStarts, JArray<in
     }
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, JArray<int> lineStart, JArray<int> lineWidth) {
+void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, Array<int> lineStart, Array<int> lineWidth) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;
-        int sin1 = jvm::d2i((std::sin((double)theta / 326.11) * 65536.0));
-        int cos1 = jvm::d2i((std::cos((double)theta / 326.11) * 65536.0));
+        int sin1 = truncToInt(std::sin((double)theta / 326.11) * 65536.0);
+        int cos1 = truncToInt(std::cos((double)theta / 326.11) * 65536.0);
         int sin = (sin1 * 256) >> 8;
         int cos = (cos1 * 256) >> 8;
         int originX = (anchorX << 16) + centerY * sin + centerX * cos;
@@ -1191,24 +1191,24 @@ void SoftwareSprite::renderAlpha(int x, int y, int scaledW, int scaledH, int alp
     int srcY = 0;
     int fullW = innerWidth;
     int fullH = innerHeight;
-    int xStep = jvm::idiv((fullW << 16), scaledW);
-    int yStep = jvm::idiv((fullH << 16), scaledH);
+    int xStep = divide(fullW << 16, scaledW);
+    int yStep = divide(fullH << 16, scaledH);
     int dstOff = 0;
     if (xOffset > 0) {
-        dstOff = jvm::idiv(((xOffset << 16) + xStep - 1), xStep);
+        dstOff = divide((xOffset << 16) + xStep - 1, xStep);
         x += dstOff;
         srcX = dstOff * xStep - (xOffset << 16);
     }
     if (yOffset > 0) {
-        dstOff = jvm::idiv(((yOffset << 16) + yStep - 1), yStep);
+        dstOff = divide((yOffset << 16) + yStep - 1, yStep);
         y += dstOff;
         srcY = dstOff * yStep - (yOffset << 16);
     }
     if (srcW < fullW) {
-        scaledW = jvm::idiv(((srcW << 16) + xStep - srcX - 1), xStep);
+        scaledW = divide((srcW << 16) + xStep - srcX - 1, xStep);
     }
     if (srcH < fullH) {
-        scaledH = jvm::idiv(((srcH << 16) + yStep - srcY - 1), yStep);
+        scaledH = divide((srcH << 16) + yStep - srcY - 1, yStep);
     }
     dstOff = x + y * SoftwareRaster::width;
     int dstStep = SoftwareRaster::width - scaledW;
@@ -1277,24 +1277,24 @@ void SoftwareSprite::renderResized(int x, int y, int width, int height) {
     int srcY = 0;
     int fullW = innerWidth;
     int fullH = innerHeight;
-    int xStep = jvm::idiv((fullW << 16), width);
-    int yStep = jvm::idiv((fullH << 16), height);
+    int xStep = divide(fullW << 16, width);
+    int yStep = divide(fullH << 16, height);
     int dstOff = 0;
     if (xOffset > 0) {
-        dstOff = jvm::idiv(((xOffset << 16) + xStep - 1), xStep);
+        dstOff = divide((xOffset << 16) + xStep - 1, xStep);
         x += dstOff;
         srcX = dstOff * xStep - (xOffset << 16);
     }
     if (yOffset > 0) {
-        dstOff = jvm::idiv(((yOffset << 16) + yStep - 1), yStep);
+        dstOff = divide((yOffset << 16) + yStep - 1, yStep);
         y += dstOff;
         srcY = dstOff * yStep - (yOffset << 16);
     }
     if (srcW < fullW) {
-        width = jvm::idiv(((srcW << 16) + xStep - srcX - 1), xStep);
+        width = divide((srcW << 16) + xStep - srcX - 1, xStep);
     }
     if (srcH < fullH) {
-        height = jvm::idiv(((srcH << 16) + yStep - srcY - 1), yStep);
+        height = divide((srcH << 16) + yStep - srcY - 1, yStep);
     }
     dstOff = x + y * SoftwareRaster::width;
     int dstStep = SoftwareRaster::width - width;

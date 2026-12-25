@@ -18,7 +18,7 @@ public:
     TextureOpMandelbrot();
 
     virtual void decode(int opcode, Ref<Buffer> buffer) override;
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

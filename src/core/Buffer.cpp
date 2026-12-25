@@ -1,5 +1,7 @@
 #include "core/Buffer.h"
 
+#include "core/Arithmetic.h"
+
 #include <cstring>
 
 namespace rt4 {
@@ -17,15 +19,9 @@ struct Crc32Table {
     uint32_t entries[256];
 };
 
-int32_t bitsOf(float value) {
-    int32_t bits;
-    std::memcpy(&bits, &value, sizeof bits);
-    return bits;
-}
-
 } // namespace
 
-int Buffer::crc32(int from, int to, const JArray<int8_t>& bytes) {
+int Buffer::crc32(int from, int to, const Array<int8_t>& bytes) {
     static const Crc32Table table;
     uint32_t crc = 0xFFFFFFFFu;
     for (int i = from; i < to; i++) crc = (crc >> 8) ^ table.entries[(crc ^ (uint8_t)bytes[i]) & 0xFF];
@@ -38,7 +34,7 @@ int Buffer::addcrc(int from) {
     return checksum;
 }
 
-void Buffer::tinydec(const JArray<int>& key, int length) {
+void Buffer::tinydec(const Array<int>& key, int length) {
     const int start = offset;
     offset = 5;
     const int blocks = (length - 5) / 8;
@@ -59,9 +55,9 @@ void Buffer::tinydec(const JArray<int>& key, int length) {
 void Buffer::rsaenc(const Ref<jext::java_math_BigInteger>& exponent, const Ref<jext::java_math_BigInteger>& modulus) {
     const int length = offset;
     offset = 0;
-    JArray<int8_t> plain(length);
+    Array<int8_t> plain(length);
     gdata(length, plain);
-    const JArray<int8_t> encrypted = jnew<jext::java_math_BigInteger>(plain)->modPow(exponent, modulus)->toByteArray();
+    const Array<int8_t> encrypted = makeRef<jext::java_math_BigInteger>(plain)->modPow(exponent, modulus)->toByteArray();
     offset = 0;
     p1(encrypted.length());
     pdata(encrypted, encrypted.length());
@@ -161,11 +157,11 @@ int64_t Buffer::gVarLong(int bytes) {
     return (int64_t)value;
 }
 
-void Buffer::gdata(int length, const JArray<int8_t>& dest) {
+void Buffer::gdata(int length, const Array<int8_t>& dest) {
     for (int i = 0; i < length; i++) dest[i] = data[offset++];
 }
 
-void Buffer::igdata(int length, const JArray<int8_t>& dest) {
+void Buffer::igdata(int length, const Array<int8_t>& dest) {
     for (int i = length - 1; i >= 0; i--) dest[i] = data[offset++];
 }
 
@@ -272,7 +268,7 @@ void Buffer::pVarLong(int bytes, int64_t value) {
     for (int i = bytes - 1; i >= 0; i--) p1((int)(value >> (i * 8)));
 }
 
-void Buffer::pdata(const JArray<int8_t>& src, int length) {
+void Buffer::pdata(const Array<int8_t>& src, int length) {
     for (int i = 0; i < length; i++) data[offset++] = src[i];
 }
 

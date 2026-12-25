@@ -157,7 +157,7 @@ void GlobalJsonConfig::load(jvm::String path) {
         size_t n;
         while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) text.append(buf, n);
         std::fclose(f);
-        Ref<GlobalJsonConfig> config = jnew<GlobalJsonConfig>();
+        Ref<GlobalJsonConfig> config = makeRef<GlobalJsonConfig>();
         JsonReader(text).parseObject(*config);
         instance = config;
     } catch (const jvm::Exception& ex) {

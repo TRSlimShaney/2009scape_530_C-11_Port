@@ -8,16 +8,16 @@ namespace rt4 {
 
 class OverheadChat {
 public:
-    static JArray<int> COLORS;
+    static Array<int> COLORS;
     static constexpr int CAPACITY = 50;
-    static JArray<int> textHalfWidths;
-    static JArray<int> textHeights;
-    static JArray<int> effects;
-    static JArray<int> loops;
-    static JArray<int> colors;
-    static JArray<int> screenY;
-    static JArray<int> screenX;
-    static JArray<Text> messages;
+    static Array<int> textHalfWidths;
+    static Array<int> textHeights;
+    static Array<int> effects;
+    static Array<int> loops;
+    static Array<int> colors;
+    static Array<int> screenY;
+    static Array<int> screenX;
+    static Array<Text> messages;
     static int size;
 
     static void loop();

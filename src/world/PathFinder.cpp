@@ -13,11 +13,11 @@
 
 namespace rt4 {
 
-JArray<Ref<CollisionMap>> PathFinder::collisionMaps = JArray<Ref<CollisionMap>>(4);
-JArray<JArray<int>> PathFinder::parents = newArray2D<int>(104, 104);
-JArray<JArray<int>> PathFinder::costs = newArray2D<int>(104, 104);
-JArray<int> PathFinder::queueX = JArray<int>(4096);
-JArray<int> PathFinder::queueY = JArray<int>(4096);
+Array<Ref<CollisionMap>> PathFinder::collisionMaps = Array<Ref<CollisionMap>>(4);
+Array<Array<int>> PathFinder::parents = newArray2D<int>(104, 104);
+Array<Array<int>> PathFinder::costs = newArray2D<int>(104, 104);
+Array<int> PathFinder::queueX = Array<int>(4096);
+Array<int> PathFinder::queueY = Array<int>(4096);
 int PathFinder::approximateDestination = 0;
 
 bool PathFinder::findPath(int srcY, int locAngle, int locSizeY, bool approx, int blockAccessFlags, int destX, int locSizeX, int locShape, int moveType, int destY, int srcX) {
@@ -49,7 +49,7 @@ bool PathFinder::findPath2(int locSizeX, int locShape, int blockAccessFlags, int
     int queueReaderIndex = 0;
     int queueWriterIndex = initialIndex + 1;
     queueY[0] = srcY;
-    JArray<JArray<int>> flags = collisionMaps[Player::plane]->flags;
+    Array<Array<int>> flags = collisionMaps[Player::plane]->flags;
     int cost = 0;
     while (queueReaderIndex != queueWriterIndex) {
         x = queueX[queueReaderIndex];
@@ -222,7 +222,7 @@ bool PathFinder::findPathN(int destX, int blockAccessFlags, int srcX, int destY,
     queueX[0] = srcX;
     int queueWriterIndex = initialIndex + 1;
     queueY[0] = srcY;
-    JArray<JArray<int>> flags = collisionMaps[Player::plane]->flags;
+    Array<Array<int>> flags = collisionMaps[Player::plane]->flags;
     int cost = 0;
     while (queueWriterIndex != queueReaderIndex) {
         y = queueY[queueReaderIndex];
@@ -395,7 +395,7 @@ bool PathFinder::findPath1(int destY, int locSizeX, int moveType, int locAngle, 
     queueY[0] = srcY;
     int queueReaderIndex = 0;
     bool reachedDest = false;
-    JArray<JArray<int>> flags = collisionMaps[Player::plane]->flags;
+    Array<Array<int>> flags = collisionMaps[Player::plane]->flags;
     int cost = 0;
     int i = 0;
     while (queueReaderIndex != queueWriterIndex) {
@@ -630,7 +630,7 @@ bool PathFinder::findPath1(int destY, int locSizeX, int moveType, int locAngle, 
 bool PathFinder::findPathToLoc(int64_t key, int destY, int destX) {
     int shape = ((int)key >> 14) & 0x1F;
     int angle = ((int)key >> 20) & 0x3;
-    int id = (int)(jvm::lushr(key, 32)) & 2147483647;
+    int id = (int)ushr64(key, 32) & 2147483647;
     if ((shape == 10) || (shape == 11) || (shape == 22)) {
         Ref<LocType> locType = LocTypeList::get(id);
         int sizeX = 0;
@@ -644,7 +644,7 @@ bool PathFinder::findPathToLoc(int64_t key, int destY, int destX) {
         }
         int blockFlags = locType->blocksides;
         if (angle != 0) {
-            blockFlags = ((jvm::ishl(blockFlags, angle)) & 0xF) + (jvm::ishr(blockFlags, (4 - angle)));
+            blockFlags = (shl(blockFlags, angle) & 0xF) + shr(blockFlags, 4 - angle);
         }
         findPath(PlayerList::self->movementQueueY[0], 0, sizeY, true, blockFlags, destX, sizeX, 0, 2, destY, PlayerList::self->movementQueueX[0]);
     } else {

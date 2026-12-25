@@ -20,11 +20,11 @@ public:
     static Ref<Packet> inboundBuffer;
     static Ref<Buffer> chatBuffer;
     static Ref<Packet> outboundBuffer;
-    static JArray<int> removedIds;
-    static JArray<int> extendedIds;
-    static JArray<int> PACKET_LENGTHS;
-    static JArray<JArray<JArray<int>>> buildAreaChunks;
-    static JArray<int> cameraShakePhase;
+    static Array<int> removedIds;
+    static Array<int> extendedIds;
+    static Array<int> PACKET_LENGTHS;
+    static Array<Array<Array<int>>> buildAreaChunks;
+    static Array<int> cameraShakePhase;
     static Ref<BufferedSocket> socket;
     static Ref<PrivilegedRequest> socketRequest;
     static int verifyId;
@@ -74,7 +74,7 @@ public:
     static void handleConnectionLost();
     static Text formatChatMessage(Ref<Buffer> buffer);
     static Text decodeHuffmanMessage(Ref<Buffer> buffer);
-    static void updateNpcSlotAnimations(JArray<int> seqIds, Ref<Npc> npc, JArray<int> delays, JArray<int> masks);
+    static void updateNpcSlotAnimations(Array<int> seqIds, Ref<Npc> npc, Array<int> delays, Array<int> masks);
     static void animateNpc(int delay, int animationId, Ref<Npc> npc);
     static void saveSettingsCookie(Text value);
     static void spawnGroundObject(int tileX, int tileY);

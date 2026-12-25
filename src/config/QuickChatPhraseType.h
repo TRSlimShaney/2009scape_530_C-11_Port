@@ -12,20 +12,20 @@ class QuickChatPhrase;
 
 class QuickChatPhraseType : public ConfigType {
 public:
-    static JArray<int> DYNAMIC_COMMAND_ENCODE_BYTES;
-    static JArray<int> DYNAMIC_COMMAND_DECODE_BYTES;
-    static JArray<int> DYNAMIC_COMMAND_PARAM_COUNTS;
-    JArray<int> dynamicCommandTypes;
-    JArray<int> automaticResponses;
-    JArray<JArray<int>> dynamicCommandParams;
-    JArray<Text> textSegments;
+    static Array<int> DYNAMIC_COMMAND_ENCODE_BYTES;
+    static Array<int> DYNAMIC_COMMAND_DECODE_BYTES;
+    static Array<int> DYNAMIC_COMMAND_PARAM_COUNTS;
+    Array<int> dynamicCommandTypes;
+    Array<int> automaticResponses;
+    Array<Array<int>> dynamicCommandParams;
+    Array<Text> textSegments;
     bool searchable = true;
 
     QuickChatPhraseType();
     virtual ~QuickChatPhraseType();
 
     static Ref<QuickChatPhrase> decodePhrase(Ref<Buffer> buf);
-    void encodeMessage(Ref<Buffer> buf, JArray<int> values);
+    void encodeMessage(Ref<Buffer> buf, Array<int> values);
     void postDecode() override;
     int getDynamicCommandParam(int paramIndex, int commandIndex);
     int getDynamicCommand(int index);

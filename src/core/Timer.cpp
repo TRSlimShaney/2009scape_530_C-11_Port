@@ -14,9 +14,9 @@ Timer::~Timer() {
 
 Ref<Timer> Timer::create() {
     try {
-        return jnew<NanoTimer>();
+        return makeRef<NanoTimer>();
     } catch (const jvm::Throwable&) {
-        return jnew<MillisTimer>();
+        return makeRef<MillisTimer>();
     }
 }
 

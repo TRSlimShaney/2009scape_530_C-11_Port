@@ -10,11 +10,11 @@
 
 namespace rt4 {
 
-JArray<int8_t> Shadow::pixels = JArray<int8_t>(16384);
+Array<int8_t> Shadow::pixels = Array<int8_t>(16384);
 
 Shadow::Shadow() {
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    JArray<int> texIds = JArray<int>(1);
+    Array<int> texIds = Array<int>(1);
     gl->glGenTextures(1, texIds, 0);
     textureId = texIds[0];
     GlCleaner::onCardTexture += 16384;
@@ -27,8 +27,8 @@ Shadow::Shadow() {
 
 Shadow::~Shadow() = default;
 
-void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY) {
-    Ref<Buffer> vtxBuf = jnew<Buffer>(1620);
+void Shadow::buildShadowMesh(Array<Array<int>> heightmap, int tileX, int tileY) {
+    Ref<Buffer> vtxBuf = makeRef<Buffer>(1620);
     int x = 0;
     for (int y = 0; y <= 8; y++) {
         for (x = 0; x <= 8; x++) {
@@ -49,14 +49,14 @@ void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY
     }
     if (GlRenderer::arbVboSupported) {
         Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data, 0, vtxBuf->offset);
-        vertexVbo = jnew<GlVertexBufferObject>();
+        vertexVbo = makeRef<GlVertexBufferObject>();
         vertexVbo->setArrayBuffer(vtxData);
     } else {
         vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
         vertexBuffer->put(vtxBuf->data, 0, vtxBuf->offset);
         vertexBuffer->flip();
     }
-    Ref<Buffer> idxBuf = jnew<Buffer>(1536);
+    Ref<Buffer> idxBuf = makeRef<Buffer>(1536);
     for (x = 0; x < 8; x++) {
         for (int col = 0; col < 8; col++) {
             if (GlRenderer::bigEndian) {
@@ -78,7 +78,7 @@ void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY
     }
     if (GlRenderer::arbVboSupported) {
         Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data, 0, idxBuf->offset);
-        indexVbo = jnew<GlVertexBufferObject>();
+        indexVbo = makeRef<GlVertexBufferObject>();
         indexVbo->setElementArrayBuffer(idxData);
     } else {
         indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
@@ -88,7 +88,7 @@ void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY
 }
 
 bool Shadow::updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY) {
-    JArray<int8_t> src = sprite->pixels;
+    Array<int8_t> src = sprite->pixels;
     int stride = sprite->width;
     int idx = offsetX * 128 + (offsetY * 128 + 1) * stride + 1;
     int hash = 0;

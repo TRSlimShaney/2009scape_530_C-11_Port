@@ -5,12 +5,12 @@
 
 namespace rt4 {
 
-class GlModelRecoloring : public jvm::JObject {
+class GlModelRecoloring : public Object {
 public:
-    JArray<int16_t> retextureDst;
-    JArray<int16_t> recolorSrc;
-    JArray<int16_t> retextureSrc;
-    JArray<int16_t> recolorDst;
+    Array<int16_t> retextureDst;
+    Array<int16_t> recolorSrc;
+    Array<int16_t> retextureSrc;
+    Array<int16_t> recolorDst;
 };
 
 } // namespace rt4

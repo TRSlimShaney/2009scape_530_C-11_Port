@@ -92,7 +92,7 @@ bool File::renameTo(const File& to) {
 #endif
 }
 
-RandomAccessFile::RandomAccessFile(const Ref<File>& file, const String& mode)
+RandomAccessFile::RandomAccessFile(const rt4::Ref<File>& file, const String& mode)
     : f_(0), pos_(0), filePos_(-1), writable_(false), lastWrite_(false) {
     if (!file) throw NullPointerException("file");
     if (mode == "r") {
@@ -139,7 +139,7 @@ int RandomAccessFile::read() {
     return c & 0xFF;
 }
 
-int RandomAccessFile::read(const JArray<int8_t>& b, int off, int len) {
+int RandomAccessFile::read(const rt4::Array<int8_t>& b, int off, int len) {
     ensureOpen();
     if (!b) throw NullPointerException();
     if (off < 0 || len < 0 || len > b.length() - off) throw ArrayIndexOutOfBoundsException("read");
@@ -169,7 +169,7 @@ void RandomAccessFile::write(int b) {
     lastWrite_ = true;
 }
 
-void RandomAccessFile::write(const JArray<int8_t>& b, int off, int len) {
+void RandomAccessFile::write(const rt4::Array<int8_t>& b, int off, int len) {
     ensureOpen();
     if (!writable_) throw IOException("Bad file descriptor");
     if (!b) throw NullPointerException();

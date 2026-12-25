@@ -11,7 +11,7 @@ class JavaAudioChannel : public AudioChannel {
 public:
     int bufferSize{};
     intptr_t dataLine = 0;  // (a platform audio line; 0: none)
-    JArray<int8_t> outputBuffer;
+    Array<int8_t> outputBuffer;
     bool isSoundMax = false;
 
     JavaAudioChannel();

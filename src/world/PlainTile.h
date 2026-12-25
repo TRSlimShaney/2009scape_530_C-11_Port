@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class PlainTile : public jvm::JObject {
+class PlainTile : public Object {
 public:
     bool flat = true;
     int colorSE{};

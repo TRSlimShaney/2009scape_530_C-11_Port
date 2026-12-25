@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class IndexedSprite : public jvm::JObject {  // Java abstract class
+class IndexedSprite : public Object {  // Java abstract class
 public:
     int width{};
     int yOffset{};

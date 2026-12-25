@@ -10,11 +10,11 @@ class SynthSound;
 
 class SoundPlayer {
 public:
-    static JArray<int> ids;
-    static JArray<int> loops;
-    static JArray<int> delays;
-    static JArray<Ref<SynthSound>> sounds;
-    static JArray<int> positions;
+    static Array<int> ids;
+    static Array<int> loops;
+    static Array<int> delays;
+    static Array<Ref<SynthSound>> sounds;
+    static Array<int> positions;
     static int size;
 
     static void playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool self, int index);

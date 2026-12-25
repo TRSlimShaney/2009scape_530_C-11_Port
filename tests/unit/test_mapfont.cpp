@@ -17,9 +17,9 @@
 #include "platform/jext.h"
 #include "ui/WorldMapFont.h"
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+using rt4::Array;
+using rt4::Ref;
+using rt4::makeRef;
 using rt4::WorldMapFont;
 
 namespace {
@@ -34,11 +34,11 @@ std::vector<std::string> dump() {
     std::string indexes = "indexes";
     for (int i = 0; i < WorldMapFont::CHAR_INDEXES.length(); i++) indexes += " " + std::to_string(WorldMapFont::CHAR_INDEXES[i]);
     out.push_back(indexes);
-    Ref<jext::java_awt_Canvas> canvas = jnew<jext::java_awt_Canvas>();
+    Ref<jext::java_awt_Canvas> canvas = makeRef<jext::java_awt_Canvas>();
     for (int size : SIZES) {
-        Ref<jext::java_awt_FontMetrics> m = canvas->getFontMetrics(jnew<jext::java_awt_Font>("Helvetica", 1, size));
-        Ref<WorldMapFont> f = jnew<WorldMapFont>(size, true, canvas);
-        JArray<int8_t> d = f->data;
+        Ref<jext::java_awt_FontMetrics> m = canvas->getFontMetrics(makeRef<jext::java_awt_Font>("Helvetica", 1, size));
+        Ref<WorldMapFont> f = makeRef<WorldMapFont>(size, true, canvas);
+        Array<int8_t> d = f->data;
         out.push_back("font " + std::to_string(size) + " ascent=" + std::to_string(m->getMaxAscent()) + " descent=" + std::to_string(m->getMaxDescent())
                       + " height=" + std::to_string(m->getHeight()) + " grayscale=" + (f->grayscale ? "true" : "false") + " bytes=" + std::to_string(d.length()));
         for (int i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {

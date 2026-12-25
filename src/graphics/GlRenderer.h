@@ -15,7 +15,7 @@ public:
     static float hFOV;
     static Ref<jext::java_nio_ByteBuffer> pixelByteBuffer;
     static Ref<jext::java_nio_IntBuffer> pixelIntBuffer;
-    static JArray<int> pixelData;
+    static Array<int> pixelData;
     static float projectionZScale;
     static int maxTextureUnits;
     static bool bigEndian;
@@ -47,7 +47,7 @@ public:
     static int textureId;
     static bool depthTestEnabled;
     static bool enabled;
-    static JArray<float> matrix;
+    static Array<float> matrix;
     static bool fogEnabled;
     static Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> window;
     static int leftMargin;

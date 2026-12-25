@@ -66,7 +66,7 @@ void Component::removeOld() {
 
 void Component::setDragTarget(int index, int target) {
     if ((dragTargets == nullptr) || (dragTargets.length() <= index)) {
-        JArray<int> newTargets = JArray<int>(index + 1);
+        Array<int> newTargets = Array<int>(index + 1);
         if (dragTargets != nullptr) {
             int i = 0;
             for (i = 0; i < dragTargets.length(); i++) {
@@ -90,8 +90,8 @@ bool Component::buildClickMask() {
         return false;
     }
     sprite->trim();
-    clickMaskStart = JArray<int>(sprite->height);
-    clickMaskWidth = JArray<int>(sprite->height);
+    clickMaskStart = Array<int>(sprite->height);
+    clickMaskWidth = Array<int>(sprite->height);
     for (int y = 0; y < sprite->height; y++) {
         int startX = 0;
         int endX = sprite->width;
@@ -116,7 +116,7 @@ bool Component::buildClickMask() {
 
 void Component::setOp(Text op, int index) {
     if ((ops == nullptr) || (ops.length() <= index)) {
-        JArray<Text> newOps = JArray<Text>(index + 1);
+        Array<Text> newOps = Array<Text>(index + 1);
         if (ops != nullptr) {
             for (int i = 0; i < ops.length(); i++) {
                 newOps[i] = ops[i];
@@ -154,8 +154,8 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     int numComparisons = buffer->g1();
     int numScripts = 0;
     if (numComparisons > 0) {
-        cs1ComparisonOperands = JArray<int>(numComparisons);
-        cs1ComparisonOpcodes = JArray<int>(numComparisons);
+        cs1ComparisonOperands = Array<int>(numComparisons);
+        cs1ComparisonOpcodes = Array<int>(numComparisons);
         for (numScripts = 0; numScripts < numComparisons; numScripts++) {
             cs1ComparisonOpcodes[numScripts] = buffer->g1();
             cs1ComparisonOperands[numScripts] = buffer->g2();
@@ -166,10 +166,10 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     int scriptLen = 0;
     int j = 0;
     if (numScripts > 0) {
-        cs1Scripts = JArray<JArray<int>>(numScripts);
+        cs1Scripts = Array<Array<int>>(numScripts);
         for (scriptIdx = 0; scriptIdx < numScripts; scriptIdx++) {
             scriptLen = buffer->g2();
-            cs1Scripts[scriptIdx] = JArray<int>(scriptLen);
+            cs1Scripts[scriptIdx] = Array<int>(scriptLen);
             for (j = 0; j < scriptLen; j++) {
                 cs1Scripts[scriptIdx][j] = buffer->g2();
                 if (cs1Scripts[scriptIdx][j] == 65535) {
@@ -189,8 +189,8 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     scriptIdx = 0;
     if (type == 2) {
         dynamicHeightValue = (int8_t)3;
-        objCounts = JArray<int>(baseWidth * baseHeight);
-        objTypes = JArray<int>(baseHeight * baseWidth);
+        objCounts = Array<int>(baseWidth * baseHeight);
+        objTypes = Array<int>(baseHeight * baseWidth);
         dynamicWidthValue = (int8_t)3;
         scriptLen = buffer->g1();
         j = buffer->g1();
@@ -210,9 +210,9 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
         }
         invMarginX = buffer->g1();
         invMarginY = buffer->g1();
-        invOffsetY = JArray<int>(20);
-        invOffsetX = JArray<int>(20);
-        invSprite = JArray<int>(20);
+        invOffsetY = Array<int>(20);
+        invOffsetX = Array<int>(20);
+        invSprite = Array<int>(20);
         int i = 0;
         for (i = 0; i < 20; i++) {
             int hasSprite = buffer->g1();
@@ -224,12 +224,12 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
                 invSprite[i] = -1;
             }
         }
-        invOptions = JArray<Text>(5);
+        invOptions = Array<Text>(5);
         for (i = 0; i < 5; i++) {
             Text invOption = buffer->gjstr();
             if (invOption.length() > 0) {
                 invOptions[i] = invOption;
-                scriptIdx |= jvm::ishl(0x1, (i + 23));
+                scriptIdx |= shl(0x1, i + 23);
             }
         }
     }
@@ -288,8 +288,8 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     if (type == 7) {
         dynamicHeightValue = (int8_t)3;
         dynamicWidthValue = (int8_t)3;
-        objCounts = JArray<int>(baseHeight * baseWidth);
-        objTypes = JArray<int>(baseWidth * baseHeight);
+        objCounts = Array<int>(baseHeight * baseWidth);
+        objTypes = Array<int>(baseWidth * baseHeight);
         halign = buffer->g1();
         font = buffer->g2();
         if (font == 65535) {
@@ -303,12 +303,12 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
         if (invHasOptions == 1) {
             scriptIdx |= 0x40000000;
         }
-        invOptions = JArray<Text>(5);
+        invOptions = Array<Text>(5);
         for (int i = 0; i < 5; i++) {
             Text invOption = buffer->gjstr();
             if (invOption.length() > 0) {
                 invOptions[i] = invOption;
-                scriptIdx |= jvm::ishl(0x1, (i + 23));
+                scriptIdx |= shl(0x1, i + 23);
             }
         }
     }
@@ -344,7 +344,7 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     if (buttonType == 6) {
         scriptIdx |= 0x1;
     }
-    properties = jnew<ServerActiveProperties>(scriptIdx, -1);
+    properties = makeRef<ServerActiveProperties>(scriptIdx, -1);
 }
 
 Ref<Sprite> Component::getInvSprite(int index) {
@@ -387,12 +387,12 @@ ScriptCall Component::decodeEventHandler(Ref<Buffer> buffer) {
     return result;
 }
 
-JArray<int> Component::decodeTriggers(Ref<Buffer> buffer) {
+Array<int> Component::decodeTriggers(Ref<Buffer> buffer) {
     int count = buffer->g1();
     if (count == 0) {
         return nullptr;
     }
-    JArray<int> triggers = JArray<int>(count);
+    Array<int> triggers = Array<int>(count);
     for (int i = 0; i < count; i++) {
         triggers[i] = buffer->g4();
     }
@@ -481,7 +481,7 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
         } else if (appearance == nullptr) {
             return nullptr;
         } else {
-            int upper = jvm::iushr(modelId, 16);
+            int upper = ushr(modelId, 16);
             int lower = modelId & 0xFFFF;
             int frameCycle = modelFrameCycle;
             Ref<Model> partialModel = appearance->getPartialHeadModel(frame, frameCycle, upper, tweenDelta, seq, nextFrame, lower);
@@ -542,9 +542,9 @@ Ref<Sprite> Component::getSprite(bool active) {
     if (!GlRenderer::enabled) {
         sprite = swSprite;
     } else if (instanceOf<SoftwareAlphaSprite>(swSprite)) {
-        sprite = jnew<GlAlphaSprite>(swSprite);
+        sprite = makeRef<GlAlphaSprite>(swSprite);
     } else {
-        sprite = jnew<GlSprite>(swSprite);
+        sprite = makeRef<GlSprite>(swSprite);
     }
     sprites.put(sprite, hash);
     return sprite;
@@ -645,9 +645,9 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     int keyData = buffer->g1();
     int opFlags = 0;
     if (keyData != 0) {
-        keyRepeatDelays = JArray<int>(10);
-        keyCodes = JArray<int8_t>(10);
-        keyModifiers = JArray<int8_t>(10);
+        keyRepeatDelays = Array<int>(10);
+        keyCodes = Array<int8_t>(10);
+        keyModifiers = Array<int8_t>(10);
         while (keyData != 0) {
             opFlags = (keyData >> 4) - 1;
             keyData = buffer->g1() | (keyData << 8);
@@ -667,7 +667,7 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     int opCount = opFlags & 0xF;
     int targetOverride = 0;
     if (opCount > 0) {
-        ops = JArray<Text>(opCount);
+        ops = Array<Text>(opCount);
         for (targetOverride = 0; targetOverride < opCount; targetOverride++) {
             ops[targetOverride] = buffer->gjstr();
         }
@@ -675,7 +675,7 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     int dragOpCount = opFlags >> 4;
     if (dragOpCount > 0) {
         targetOverride = buffer->g1();
-        dragTargets = JArray<int>(targetOverride + 1);
+        dragTargets = Array<int>(targetOverride + 1);
         for (int i = 0; i < dragTargets.length(); i++) {
             dragTargets[i] = -1;
         }
@@ -704,7 +704,7 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
             defaultTargetCursor = -1;
         }
     }
-    properties = jnew<ServerActiveProperties>(flags, targetOverride);
+    properties = makeRef<ServerActiveProperties>(flags, targetOverride);
     onLoad = decodeEventHandler(buffer);
     onMouseOver = decodeEventHandler(buffer);
     onMouseLeave = decodeEventHandler(buffer);
@@ -732,7 +732,7 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     varcstrTriggers = decodeTriggers(buffer);
 }
 
-Ref<Font> Component::getFont(JArray<Ref<IndexedSprite>> nameIcons) {
+Ref<Font> Component::getFont(Array<Ref<IndexedSprite>> nameIcons) {
     loadFailed = false;
     if (font == -1) {
         return nullptr;
@@ -752,7 +752,7 @@ Ref<Font> Component::getFont(JArray<Ref<IndexedSprite>> nameIcons) {
 }
 
 void Component::clinit() {
-    DEFAULT_SERVER_ACTIVE_PROPERTIES = jnew<ServerActiveProperties>(0, -1);
+    DEFAULT_SERVER_ACTIVE_PROPERTIES = makeRef<ServerActiveProperties>(0, -1);
 }
 
 } // namespace rt4

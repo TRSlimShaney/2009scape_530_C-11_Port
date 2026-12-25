@@ -14,8 +14,8 @@ public:
 
     TextureOpPolarDistort();
 
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
     virtual void decode(int opcode, Ref<Buffer> buf) override;
     virtual void postDecode() override;
 };

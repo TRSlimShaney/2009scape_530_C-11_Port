@@ -11,11 +11,11 @@ class Model;
 
 class SpotAnimType : public ConfigType {
 public:
-    JArray<int16_t> recol_s;
-    JArray<int16_t> retex_s;
-    JArray<int16_t> retex_d;
+    Array<int16_t> recol_s;
+    Array<int16_t> retex_s;
+    Array<int16_t> retex_d;
     int modelId{};
-    JArray<int16_t> recol_d;
+    Array<int16_t> recol_d;
     bool alignToTerrain = false;
     int contrast = 0;
     int ambient = 0;

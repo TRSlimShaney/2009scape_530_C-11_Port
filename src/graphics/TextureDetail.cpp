@@ -33,7 +33,7 @@ std::deque<int> s_left, s_absent;  // absent: not downloaded yet
 int s_count = 0;
 
 Ref<Js5GlTextureProvider> provider() {
-    return Rasteriser::textureProvider == nullptr ? Ref<Js5GlTextureProvider>() : jcast<Js5GlTextureProvider>(Rasteriser::textureProvider);
+    return Rasteriser::textureProvider == nullptr ? Ref<Js5GlTextureProvider>() : castRef<Js5GlTextureProvider>(Rasteriser::textureProvider);
 }
 
 TextureCache::Key key(const Js5GlTextureProvider& from, int id, int size) {
@@ -56,10 +56,10 @@ bool prepareOne(const Ref<Js5GlTextureProvider>& from, int id) {
     const int size = from->isLowDetail(id) ? 64 : 128;
     const TextureCache::Key k = key(*from, id, size);
     if (TextureCache::has(k)) return true;
-    JArray<int8_t> data = from->textureDefs->fetchFile(id, 0);
+    Array<int8_t> data = from->textureDefs->fetchFile(id, 0);
     if (data == nullptr) return false;
     // one of its own: the provider keeps few, and those are the ones being drawn
-    Ref<GlTexture> texture = jnew<GlTexture>(jnew<Buffer>(data));
+    Ref<GlTexture> texture = makeRef<GlTexture>(makeRef<Buffer>(data));
     if (texture->mipmapMode != 2) return true;
     if (!texture->isReady(Ref<TextureProvider>(from), from->sprites)) return false;
     TextureCache::make(k, texture->texture->generateRgbaBytes(size, size, texture->mirrored, Ref<TextureProvider>(from), BRIGHTNESS, from->sprites),
@@ -74,14 +74,14 @@ void TextureDetail::apply() {
     if (provider() != nullptr) provider()->clear();  // they are made again as they are next drawn
 }
 
-int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvider>& from, const Ref<Js5>& sprites, JArray<int8_t>& rgba) {
+int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvider>& from, const Ref<Js5>& sprites, Array<int8_t>& rgba) {
     const int scale = Preferences::textureDetail;
     if (scale == 1) return 1;
     const int levels = 4;
     std::shared_ptr<TextureCache::Job> job = texture.enlarging;
     texture.enlarging.reset();
     TextureCache::Images images;
-    const TextureCache::Key k = key(*jcast<Js5GlTextureProvider>(from), (int)texture.key, size);
+    const TextureCache::Key k = key(*castRef<Js5GlTextureProvider>(from), (int)texture.key, size);
     if (job && job->done && job->key.scale == scale && job->key.size == size) {
         images = job->images;
     } else if (!TextureCache::load(k, images)) {

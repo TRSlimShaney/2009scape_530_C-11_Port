@@ -11,8 +11,8 @@ namespace rt4 {
 TextureOpVerticalGradient::TextureOpVerticalGradient() : TextureOp(0, true) {
 }
 
-JArray<int> TextureOpVerticalGradient::getMonochromeOutput(int y) {
-    JArray<int> dest = monochromeImageCache->get(y);
+Array<int> TextureOpVerticalGradient::getMonochromeOutput(int y) {
+    Array<int> dest = monochromeImageCache->get(y);
     if (monochromeImageCache->invalid) {
         fillSpan(dest, 0, Texture::width, Texture::heightFractions[y]);
     }

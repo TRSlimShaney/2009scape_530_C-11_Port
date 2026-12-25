@@ -37,15 +37,15 @@ void ConfigList<List, Type>::removeOld() {
 }
 
 template <typename List, typename Type>
-JArray<int8_t> ConfigList<List, Type>::fetch(int id) {
+Array<int8_t> ConfigList<List, Type>::fetch(int id) {
     if (List::FILE_BITS == 0) return archive->fetchFile(List::GROUP, id);
     return archive->fetchFile((int)((uint32_t)id >> List::FILE_BITS), id & ((1 << List::FILE_BITS) - 1));
 }
 
 template <typename List, typename Type>
 Ref<Type> ConfigList<List, Type>::create(int id) {
-    const JArray<int8_t> data = List::fetch(id);
-    Ref<Type> type = jnew<Type>();
+    const Array<int8_t> data = List::fetch(id);
+    Ref<Type> type = makeRef<Type>();
     type->id = id;
     if (data != nullptr) {
         Buffer buffer(data);

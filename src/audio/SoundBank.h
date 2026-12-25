@@ -10,7 +10,7 @@ template <typename T> class HashTable;
 class Js5;
 class PcmSound;
 
-class SoundBank : public jvm::JObject {
+class SoundBank : public Object {
 public:
     Ref<HashTable<VorbisSound>> vorbisCache;
     Ref<HashTable<PcmSound>> cache;
@@ -20,10 +20,10 @@ public:
     SoundBank(Ref<Js5> synthArchive, Ref<Js5> vorbisArchive);
     virtual ~SoundBank();
 
-    Ref<PcmSound> getSynthSound(JArray<int> samplingRates, int group, int file);
-    Ref<PcmSound> getSynthSound(int id, JArray<int> samplingRates);
-    Ref<PcmSound> getVorbisSound(int group, JArray<int> samplingRates, int file);
-    Ref<PcmSound> getVorbisSound(int id, JArray<int> samplingRates);
+    Ref<PcmSound> getSynthSound(Array<int> samplingRates, int group, int file);
+    Ref<PcmSound> getSynthSound(int id, Array<int> samplingRates);
+    Ref<PcmSound> getVorbisSound(int group, Array<int> samplingRates, int file);
+    Ref<PcmSound> getVorbisSound(int id, Array<int> samplingRates);
 };
 
 } // namespace rt4

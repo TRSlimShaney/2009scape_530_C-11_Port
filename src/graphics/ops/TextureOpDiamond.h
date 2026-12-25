@@ -14,7 +14,7 @@ public:
 
     TextureOpDiamond();
 
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
     virtual void decode(int opcode, Ref<Buffer> buf) override;
 };
 

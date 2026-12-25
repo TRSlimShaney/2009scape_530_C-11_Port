@@ -7,11 +7,11 @@ namespace rt4 {
 
 class Camera {
 public:
-    static JArray<JArray<JArray<int>>> cameraPathData;
-    static JArray<int> cameraJitter;
-    static JArray<int> cameraAmplitude;
-    static JArray<int> cameraFrequency;
-    static JArray<bool> customCameraActive;
+    static Array<Array<Array<int>>> cameraPathData;
+    static Array<int> cameraJitter;
+    static Array<int> cameraAmplitude;
+    static Array<int> cameraFrequency;
+    static Array<bool> customCameraActive;
     static double pitchTarget;
     static double yawTarget;
     static int cameraY;

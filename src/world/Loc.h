@@ -13,7 +13,7 @@ class SoftwareIndexedSprite;
 
 class Loc : public Entity {
 public:
-    static JArray<int> LAYERS;
+    static Array<int> LAYERS;
     static Ref<SoftwareIndexedSprite> sprite1;
     Ref<ParticleSystem> particles;
     int shadowX = 0;

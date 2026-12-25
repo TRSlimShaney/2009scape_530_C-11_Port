@@ -14,22 +14,22 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<ByteArrayNodeSecondary>> TextureOpVoronoi::permutationTableCache = jnew<LruHashTable<ByteArrayNodeSecondary>>(16);
+Ref<LruHashTable<ByteArrayNodeSecondary>> TextureOpVoronoi::permutationTableCache = makeRef<LruHashTable<ByteArrayNodeSecondary>>(16);
 int TextureOpVoronoi::fourthNearest;
 int TextureOpVoronoi::thirdNearest;
 int TextureOpVoronoi::nearestDistance;
 int TextureOpVoronoi::secondNearest;
 
 TextureOpVoronoi::TextureOpVoronoi() : TextureOp(0, true) {
-    permutationTable = JArray<int8_t>(512);
-    cellOffsets = JArray<int16_t>(512);
+    permutationTable = Array<int8_t>(512);
+    cellOffsets = Array<int16_t>(512);
 }
 
-JArray<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
+Array<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
     Ref<ByteArrayNodeSecondary> cached = permutationTableCache->get((int64_t)seed);
     if (cached == nullptr) {
-        Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
-        JArray<int8_t> table = JArray<int8_t>(512);
+        Ref<Random> rng = makeRef<Random>((int64_t)seed);
+        Array<int8_t> table = Array<int8_t>(512);
         int i = 0;
         for (i = 0; i < 255; i++) {
             table[i] = (int8_t)i;
@@ -41,15 +41,15 @@ JArray<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
             table[swapIdx] = table[remaining];
             table[remaining] = table[511 - i] = tmp;
         }
-        cached = jnew<ByteArrayNodeSecondary>(table);
+        cached = makeRef<ByteArrayNodeSecondary>(table);
         permutationTableCache->put(cached, (int64_t)seed);
     }
     return cached->value;
 }
 
 void TextureOpVoronoi::initRandomOffsets() {
-    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
-    cellOffsets = JArray<int16_t>(512);
+    Ref<Random> rng = makeRef<Random>((int64_t)seed);
+    cellOffsets = Array<int16_t>(512);
     if (jitter > 0) {
         for (int i = 0; i < 512; i++) {
             cellOffsets[i] = (int16_t)RandomUtils::nextInt(jitter, rng);
@@ -62,8 +62,8 @@ void TextureOpVoronoi::postDecode() {
     initRandomOffsets();
 }
 
-JArray<int> TextureOpVoronoi::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpVoronoi::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int scaledY = cellCountY * Texture::heightFractions[row] + 2048;
         int cellY = scaledY >> 12;
@@ -94,18 +94,18 @@ JArray<int> TextureOpVoronoi::getMonochromeOutput(int row) {
                         dy = dy >= 0 ? dy : -dy;
                         dist = dy >= dx ? dy : dx;
                     } else if (type == 4) {
-                        dx = jvm::d2i((std::sqrt((double)((float)(dx < 0 ? -dx : dx) / 4096.0f)) * 4096.0));
-                        dy = jvm::d2i((std::sqrt((double)((float)(dy >= 0 ? dy : -dy) / 4096.0f)) * 4096.0));
+                        dx = truncToInt(std::sqrt((double)((float)(dx < 0 ? -dx : dx) / 4096.0f)) * 4096.0);
+                        dy = truncToInt(std::sqrt((double)((float)(dy >= 0 ? dy : -dy) / 4096.0f)) * 4096.0);
                         dist = dy + dx;
                         dist = (dist * dist) >> 12;
                     } else if (type == 5) {
                         dx *= dx;
                         dy *= dy;
-                        dist = jvm::d2i((std::sqrt(std::sqrt((double)((float)(dy + dx) / 1.6777216E7f))) * 4096.0));
+                        dist = truncToInt(std::sqrt(std::sqrt((double)((float)(dy + dx) / 1.6777216E7f))) * 4096.0);
                     } else if (type == 2) {
                         dist = (dx >= 0 ? dx : -dx) + (dy < 0 ? -dy : dy);
                     } else {
-                        dist = jvm::d2i((std::sqrt((double)((float)(dy * dy + dx * dx) / 1.6777216E7f)) * 4096.0));
+                        dist = truncToInt(std::sqrt((double)((float)(dy * dy + dx * dx) / 1.6777216E7f)) * 4096.0);
                     }
                     if (dist < nearestDistance) {
                         fourthNearest = thirdNearest;

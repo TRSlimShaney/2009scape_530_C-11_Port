@@ -40,24 +40,24 @@ void GlTile::resetStaticBuffers() {
 }
 
 void GlTile::allocateBuffers() {
-    vertexX = JArray<int>(vertexCapacity);
-    vertexY = JArray<int>(vertexCapacity);
-    vertexZ = JArray<int>(vertexCapacity);
+    vertexX = Array<int>(vertexCapacity);
+    vertexY = Array<int>(vertexCapacity);
+    vertexZ = Array<int>(vertexCapacity);
     if (underwater) {
-        vertexUnderwaterCoord = JArray<float>(vertexCapacity);
+        vertexUnderwaterCoord = Array<float>(vertexCapacity);
     }
-    vertexColor = JArray<int>(vertexCapacity);
-    vertexNormalX = JArray<float>(vertexCapacity);
-    vertexNormalY = JArray<float>(vertexCapacity);
-    vertexNormalZ = JArray<float>(vertexCapacity);
-    faceTileX = JArray<int>(faceCapacity);
-    faceTileY = JArray<int>(faceCapacity);
-    facePlane = JArray<int>(faceCapacity);
-    faceVertexIndices = JArray<JArray<int>>(faceCapacity);
-    vertexDedup = jnew<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
+    vertexColor = Array<int>(vertexCapacity);
+    vertexNormalX = Array<float>(vertexCapacity);
+    vertexNormalY = Array<float>(vertexCapacity);
+    vertexNormalZ = Array<float>(vertexCapacity);
+    faceTileX = Array<int>(faceCapacity);
+    faceTileY = Array<int>(faceCapacity);
+    facePlane = Array<int>(faceCapacity);
+    faceVertexIndices = Array<Array<int>>(faceCapacity);
+    vertexDedup = makeRef<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
     if (blend) {
-        faceBlendIndices = JArray<JArray<int>>(faceCapacity);
-        faceBlend = JArray<bool>(faceCapacity);
+        faceBlendIndices = Array<Array<int>>(faceCapacity);
+        faceBlend = Array<bool>(faceCapacity);
     }
 }
 
@@ -84,13 +84,13 @@ int GlTile::addVertex(int x, int y, int z, float normalX, float normalY, float n
     vertexNormalZ[vertexCount] = normalZ;
     vertexColor[vertexCount] = color;
     if (dedupKey != INT64_C(0)) {
-        vertexDedup->put(jnew<IntNode>(vertexCount), dedupKey);
+        vertexDedup->put(makeRef<IntNode>(vertexCount), dedupKey);
     }
     return vertexCount++;
 }
 
 void GlTile::uploadVertexData() {
-    Ref<Buffer> buf = jnew<Buffer>((underwater ? 40 : 36) * vertexCount);
+    Ref<Buffer> buf = makeRef<Buffer>((underwater ? 40 : 36) * vertexCount);
     for (int i = 0; i < vertexCount; i++) {
         if (GlRenderer::bigEndian) {
             buf->pFloat((float)vertexX[i]);
@@ -122,7 +122,7 @@ void GlTile::uploadVertexData() {
     }
     if (GlRenderer::arbVboSupported) {
         Ref<jext::java_nio_ByteBuffer> wrapped = jext::java_nio_ByteBuffer::wrap(buf->data, 0, buf->offset);
-        vertexVbo = jnew<GlVertexBufferObject>();
+        vertexVbo = makeRef<GlVertexBufferObject>();
         vertexVbo->setArrayBuffer(wrapped);
     } else {
         vertexByteBuffer = jext::java_nio_ByteBuffer::allocateDirect(buf->offset)->order(jext::java_nio_ByteOrder::nativeOrder());
@@ -140,22 +140,22 @@ void GlTile::uploadVertexData() {
     vertexUnderwaterCoord = nullptr;
 }
 
-void GlTile::renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLayer, bool depthOnly) {
+void GlTile::renderTiles(Array<Array<Array<Ref<Tile>>>> tiles, float depthLayer, bool depthOnly) {
     if ((opaqueIndexBuffer == nullptr) || (opaqueIndexBuffer->data.length() < opaqueIndexCount * 4)) {
-        opaqueIndexBuffer = jnew<Buffer>(opaqueIndexCount * 4);
+        opaqueIndexBuffer = makeRef<Buffer>(opaqueIndexCount * 4);
     } else {
         opaqueIndexBuffer->offset = 0;
     }
     if ((blendIndexBuffer == nullptr) || (blendIndexBuffer->data.length() < blendIndexCount * 4)) {
-        blendIndexBuffer = jnew<Buffer>(blendIndexCount * 4);
+        blendIndexBuffer = makeRef<Buffer>(blendIndexCount * 4);
     } else {
         blendIndexBuffer->offset = 0;
     }
     int f = 0;
     Ref<Tile> tile;
     Ref<Buffer> targetBuffer;
-    JArray<int> vertexIndices;
-    JArray<int> blendIndices;
+    Array<int> vertexIndices;
+    Array<int> blendIndices;
     int j = 0;
     int v = 0;
     if (GlRenderer::bigEndian) {
@@ -186,9 +186,9 @@ void GlTile::renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLay
             Borrowed<Tile> tile = tiles[facePlane[f]][faceTileX[f]][faceTileY[f]];
             if (tile != nullptr && tile->visible) {
                 Borrowed<Buffer> targetBuffer;
-                const JArray<int>& vertexIndices = faceVertexIndices[f];
+                const Array<int>& vertexIndices = faceVertexIndices[f];
                 if (blend) {
-                    const JArray<int>& blendIndices = faceBlendIndices[f];
+                    const Array<int>& blendIndices = faceBlendIndices[f];
                     if (blendIndices != nullptr) {
                         for (j = 0; j < blendIndices.length(); j++) {
                             blendIndexBuffer->ip4(blendIndices[j]);
@@ -281,7 +281,7 @@ void GlTile::renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLay
     GlRenderer::enableDepthMask();
 }
 
-int GlTile::addFace(int plane, int tileX, int tileY, JArray<int> vertexIndices, JArray<int> blendIndices, bool isBlend) {
+int GlTile::addFace(int plane, int tileX, int tileY, Array<int> vertexIndices, Array<int> blendIndices, bool isBlend) {
     if (blend) {
         faceBlendIndices[faceCount] = blendIndices;
         faceBlend[faceCount] = isBlend;

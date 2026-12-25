@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-JArray<int64_t> Model::pickResults = JArray<int64_t>(1000);
+Array<int64_t> Model::pickResults = Array<int64_t>(1000);
 
 Model::Model() {
 }
@@ -19,7 +19,7 @@ Model::Model() {
 Model::~Model() {
 }
 
-int Model::interpolateHeight(JArray<JArray<int>> heightMap, int xFine, int yFine) {
+int Model::interpolateHeight(Array<Array<int>> heightMap, int xFine, int yFine) {
     int tileX = xFine >> 7;
     int tileY = yFine >> 7;
     if ((tileX < 0) || (tileY < 0) || (tileX >= heightMap.length()) || (tileY >= heightMap[0].length())) {
@@ -32,7 +32,7 @@ int Model::interpolateHeight(JArray<JArray<int>> heightMap, int xFine, int yFine
     return (nearHeight * (128 - yFrac) + farHeight * yFrac) >> 7;
 }
 
-void Model::applyAnimationBlend(Ref<AnimBase> base, Ref<AnimFrame> frame1, Ref<AnimFrame> frame2, int tweenDelta, int tweenLength, JArray<bool> mask, bool maskValue, bool applyVertices, int partMask, JArray<int> partLabels) {
+void Model::applyAnimationBlend(Ref<AnimBase> base, Ref<AnimFrame> frame1, Ref<AnimFrame> frame2, int tweenDelta, int tweenLength, Array<bool> mask, bool maskValue, bool applyVertices, int partMask, Array<int> partLabels) {
     int idx1 = 0;
     if ((frame2 == nullptr) || (tweenDelta == 0)) {
         for (idx1 = 0; idx1 < frame1->length; idx1++) {
@@ -129,21 +129,21 @@ void Model::applyAnimationBlend(Ref<AnimBase> base, Ref<AnimFrame> frame1, Ref<A
                     if (deltaZ >= 1024) {
                         deltaZ -= 2048;
                     }
-                    blendX = (x1 + jvm::idiv(partBits * tweenDelta, tweenLength)) & 0x7FF;
-                    blendY = (y1 + jvm::idiv(deltaY * tweenDelta, tweenLength)) & 0x7FF;
-                    blendZ = (z1 + jvm::idiv(deltaZ * tweenDelta, tweenLength)) & 0x7FF;
+                    blendX = (x1 + divide(partBits * tweenDelta, tweenLength)) & 0x7FF;
+                    blendY = (y1 + divide(deltaY * tweenDelta, tweenLength)) & 0x7FF;
+                    blendZ = (z1 + divide(deltaZ * tweenDelta, tweenLength)) & 0x7FF;
                 } else if (transformType == 7) {
                     partBits = (x2 - x1) & 0x3F;
                     if (partBits >= 32) {
                         partBits -= 64;
                     }
-                    blendX = (x1 + jvm::idiv(partBits * tweenDelta, tweenLength)) & 0x3F;
-                    blendY = y1 + jvm::idiv((y2 - y1) * tweenDelta, tweenLength);
-                    blendZ = z1 + jvm::idiv((z2 - z1) * tweenDelta, tweenLength);
+                    blendX = (x1 + divide(partBits * tweenDelta, tweenLength)) & 0x3F;
+                    blendY = y1 + divide((y2 - y1) * tweenDelta, tweenLength);
+                    blendZ = z1 + divide((z2 - z1) * tweenDelta, tweenLength);
                 } else {
-                    blendX = x1 + jvm::idiv((x2 - x1) * tweenDelta, tweenLength);
-                    blendY = y1 + jvm::idiv((y2 - y1) * tweenDelta, tweenLength);
-                    blendZ = z1 + jvm::idiv((z2 - z1) * tweenDelta, tweenLength);
+                    blendX = x1 + divide((x2 - x1) * tweenDelta, tweenLength);
+                    blendY = y1 + divide((y2 - y1) * tweenDelta, tweenLength);
+                    blendZ = z1 + divide((z2 - z1) * tweenDelta, tweenLength);
                 }
                 if (prevOrigin1 != -1) {
                     partBits = partMask & base->parts[prevOrigin1];
@@ -213,7 +213,7 @@ void Model::applyAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<Ani
     resetAfterAnimation();
 }
 
-void Model::applyMaskedAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> frameset2, int frameIndex2, int tweenDelta, int tweenLength, int partMask, bool applyVertices, JArray<int> partLabels) {
+void Model::applyMaskedAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> frameset2, int frameIndex2, int tweenDelta, int tweenLength, int partMask, bool applyVertices, Array<int> partLabels) {
     if ((frameIndex1 == -1) || !hasAnimationBones()) {
         return;
     }
@@ -230,7 +230,7 @@ void Model::applyMaskedAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, R
     resetAfterAnimation();
 }
 
-void Model::applyDualAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> tweenFrameset1, int tweenIndex1, int tweenDelta1, int tweenLength1, Ref<AnimFrameset> frameset2, int frameIndex2, Ref<AnimFrameset> tweenFrameset2, int tweenIndex2, int tweenDelta2, int tweenLength2, JArray<bool> mask, bool applyVertices) {
+void Model::applyDualAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> tweenFrameset1, int tweenIndex1, int tweenDelta1, int tweenLength1, Ref<AnimFrameset> frameset2, int frameIndex2, Ref<AnimFrameset> tweenFrameset2, int tweenIndex2, int tweenDelta2, int tweenLength2, Array<bool> mask, bool applyVertices) {
     if (frameIndex1 == -1) {
         return;
     }
@@ -255,13 +255,13 @@ void Model::applyDualAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref
             }
         }
         applyAnimationBlend(base, frame1, tweenFrame1, tweenDelta1, tweenLength1, mask, false, applyVertices, 65535, nullptr);
-        transformBone(0, JArray<int>(0), 0, 0, 0, applyVertices);
+        transformBone(0, Array<int>(0), 0, 0, 0, applyVertices);
         applyAnimationBlend(base, frame2, tweenFrame2, tweenDelta2, tweenLength2, mask, true, applyVertices, 65535, nullptr);
         resetAfterAnimation();
     }
 }
 
-void Model::alignToTerrain(JArray<JArray<int>> heightMap, int xFine, int height, int yFine, int sizeX, int sizeY) {
+void Model::alignToTerrain(Array<Array<int>> heightMap, int xFine, int height, int yFine, int sizeX, int sizeY) {
     int halfNegX = -sizeX / 2;
     int halfNegY = -sizeY / 2;
     int heightSW = interpolateHeight(heightMap, xFine + halfNegX, yFine + halfNegY);
@@ -279,13 +279,13 @@ void Model::alignToTerrain(JArray<JArray<int>> heightMap, int xFine, int height,
     int minEast = heightSE < heightNE ? heightSE : heightNE;
     int minWest = heightSW < heightNW ? heightSW : heightNW;
     if (sizeY != 0) {
-        int pitchAngle = jvm::d2i((std::atan2((double)(minSouth - minNorth), (double)sizeY) * 325.95)) & 0x7FF;
+        int pitchAngle = truncToInt(std::atan2((double)(minSouth - minNorth), (double)sizeY) * 325.95) & 0x7FF;
         if (pitchAngle != 0) {
             rotateX(pitchAngle);
         }
     }
     if (sizeX != 0) {
-        int rollAngle = jvm::d2i((std::atan2((double)(minWest - minEast), (double)sizeX) * 325.95)) & 0x7FF;
+        int rollAngle = truncToInt(std::atan2((double)(minWest - minEast), (double)sizeX) * 325.95) & 0x7FF;
         if (rollAngle != 0) {
             rotateZ(rollAngle);
         }

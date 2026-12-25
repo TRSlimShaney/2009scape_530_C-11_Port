@@ -23,12 +23,12 @@ void TextureOpMandelbrot::decode(int opcode, Ref<Buffer> buffer) {
     }
 }
 
-JArray<int> TextureOpMandelbrot::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpMandelbrot::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         for (int i = 0; i < Texture::width; i++) {
-            int cy = offsetY + jvm::idiv((Texture::heightFractions[row] << 12), zoom);
-            int cx = offsetX + jvm::idiv((Texture::widthFractions[i] << 12), zoom);
+            int cy = offsetY + divide(Texture::heightFractions[row] << 12, zoom);
+            int cx = offsetX + divide(Texture::widthFractions[i] << 12, zoom);
             int zx = cx;
             int zy = cy;
             int iteration = 0;
@@ -41,7 +41,7 @@ JArray<int> TextureOpMandelbrot::getMonochromeOutput(int row) {
                 zySq = (zy * zy) >> 12;
                 zxSq = (zx * zx) >> 12;
             }
-            output[i] = iteration >= maxIterations - 1 ? 0 : jvm::idiv((iteration << 12), maxIterations);
+            output[i] = iteration >= maxIterations - 1 ? 0 : divide(iteration << 12, maxIterations);
         }
     }
     return output;

@@ -17,7 +17,7 @@ int8_t ClanChat::minKick;
 Text ClanChat::owner;
 Text ClanChat::name;
 int ClanChat::size;
-JArray<Ref<ClanMember>> ClanChat::members;
+Array<Ref<ClanMember>> ClanChat::members;
 
 void ClanChat::leave() {
     Protocol::outboundBuffer->p1isaac(ClientProt::CLAN_JOINCHAT_LEAVECHAT);

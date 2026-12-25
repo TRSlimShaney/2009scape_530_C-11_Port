@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class Occluder : public jvm::JObject {
+class Occluder : public Object {
 public:
     int minZ{};
     int maxX{};

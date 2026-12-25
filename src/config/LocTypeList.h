@@ -11,7 +11,7 @@ class LocType;
 class LocTypeList : public ConfigList<LocTypeList, LocType> {
 public:
     static ObjectCache<Ref<Entity>> rawModelCache;
-    static ObjectCache<Ref<jvm::JObject>> staticEntityCache;
+    static ObjectCache<Ref<Object>> staticEntityCache;
     static ObjectCache<Ref<Entity>> animatedEntityCache;
     static Ref<Js5> modelsArchive;
 

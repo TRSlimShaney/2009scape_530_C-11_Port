@@ -21,16 +21,16 @@ void TextureOpSquareGrid::decode(int opcode, Ref<Buffer> buffer) {
     }
 }
 
-JArray<int> TextureOpSquareGrid::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpSquareGrid::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         for (int i = 0; i < Texture::width; i++) {
             int colFraction = Texture::widthFractions[i];
             int rowFraction = Texture::heightFractions[row];
             int cellX = (repeatX * colFraction) >> 12;
             int cellY = (rowFraction * repeatY) >> 12;
-            int fracX = repeatX * (jvm::irem(colFraction, (jvm::idiv(4096, repeatX))));
-            int fracY = jvm::irem(rowFraction, (jvm::idiv(4096, repeatY))) * repeatY;
+            int fracX = repeatX * modulo(colFraction, divide(4096, repeatX));
+            int fracY = modulo(rowFraction, divide(4096, repeatY)) * repeatY;
             if (borderSize > fracY) {
                 for (cellX -= cellY; cellX < 0; cellX += 4) {
                 }

@@ -50,16 +50,16 @@ void QuickChatCatType::decodeField(int field, Buffer& buffer) {
     int i = 0;
     if (field == 2) {
         count = buffer.g1();
-        subcategories = JArray<int>(count);
-        subcategoryShortcuts = JArray<int>(count);
+        subcategories = Array<int>(count);
+        subcategoryShortcuts = Array<int>(count);
         for (i = 0; i < count; i++) {
             subcategories[i] = buffer.g2();
             subcategoryShortcuts[i] = unsignedByte(buffer.g1b());
         }
     } else if (field == 3) {
         count = buffer.g1();
-        phrases = JArray<int>(count);
-        phraseShortcuts = JArray<int>(count);
+        phrases = Array<int>(count);
+        phraseShortcuts = Array<int>(count);
         for (i = 0; i < count; i++) {
             phrases[i] = buffer.g2();
             phraseShortcuts[i] = unsignedByte(buffer.g1b());

@@ -18,7 +18,7 @@
 
 namespace rt4 {
 
-JArray<int> Loc::LAYERS = JArray<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
+Array<int> Loc::LAYERS = Array<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
 Ref<SoftwareIndexedSprite> Loc::sprite1;
 
 Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, Ref<Entity> previous) {
@@ -31,7 +31,7 @@ Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY,
     Ref<LocType> locType;
     if (GlRenderer::enabled && previous != nullptr) {
         if (instanceOf<Loc>(previous)) {
-            (jcast<Loc>(previous))->resetShadow();
+            (castRef<Loc>(previous))->resetShadow();
         } else {
             locType = LocTypeList::get(this->locId);
             if (locType->multiLocs != nullptr) {
@@ -53,7 +53,7 @@ Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY,
         seqFrameProgress = 1;
         seqStartLoop = client::loop - 1;
         if (seq->exactmove == 0 && previous != nullptr && instanceOf<Loc>(previous)) {
-            Ref<Loc> prevLoc = jcast<Loc>(previous);
+            Ref<Loc> prevLoc = castRef<Loc>(previous);
             if (seq == prevLoc->seq) {
                 seqFrame = prevLoc->seqFrame;
                 seqStartLoop = prevLoc->seqStartLoop;
@@ -63,7 +63,7 @@ Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY,
             }
         }
         if (randomizeAnim && seq->replayoff != -1) {
-            seqFrame = jvm::d2i((jvm::mathRandom() * (double)seq->frames.length()));
+            seqFrame = truncToInt(randomDouble() * (double)seq->frames.length());
             seqNextFrame = seqFrame + 1;
             if (seqNextFrame >= seq->frames.length()) {
                 seqNextFrame -= seq->replayoff;
@@ -71,7 +71,7 @@ Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY,
                     seqNextFrame = -1;
                 }
             }
-            seqFrameProgress = jvm::d2i((jvm::mathRandom() * (double)seq->frameDelay[seqFrame])) + 1;
+            seqFrameProgress = truncToInt(randomDouble() * (double)seq->frameDelay[seqFrame]) + 1;
             seqStartLoop = client::loop - seqFrameProgress;
         }
     }
@@ -121,10 +121,10 @@ void Loc::buildStaticShadow(Ref<LocType> locType, int offsetY, int orientation, 
         sampleX1 = tileX + (effectiveWidth >> 1);
         sampleX2 = ((effectiveWidth + 1) >> 1) + tileX;
     }
-    JArray<JArray<int>> heightmap = SceneGraph::tileHeights[level];
+    Array<Array<int>> heightmap = SceneGraph::tileHeights[level];
     int elevation = 0;
     int avgHeight = (heightmap[sampleX1][sampleY1] + heightmap[sampleX1][sampleY2] + heightmap[sampleX2][sampleY2] + heightmap[sampleX2][sampleY1]) >> 2;
-    JArray<JArray<int>> groundHeightmap;
+    Array<Array<int>> groundHeightmap;
     if (level != 0) {
         groundHeightmap = SceneGraph::tileHeights[0];
         elevation = avgHeight - ((groundHeightmap[sampleX1][sampleY1] + groundHeightmap[sampleX2][sampleY2] + groundHeightmap[sampleX1][sampleY2] + groundHeightmap[sampleX2][sampleY1]) >> 2);
@@ -180,7 +180,7 @@ void Loc::advanceAnimation(int soundFineY, int soundFineX) {
             for (int i = replayStart; i < seq->frames.length(); i++) {
                 replayDuration += seq->frameDelay[i];
             }
-            elapsed = jvm::irem(elapsed, replayDuration);
+            elapsed = modulo(elapsed, replayDuration);
         }
         seqNextFrame = seqFrame + 1;
         if (seqNextFrame >= seq->frames.length()) {
@@ -239,8 +239,8 @@ Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
         }
         if (seq != nullptr) {
             if (locType->allowrandomizedanimation && seq->replayoff != -1) {
-                seqFrame = jvm::d2i((jvm::mathRandom() * (double)seq->frames.length()));
-                seqStartLoop -= jvm::d2i((jvm::mathRandom() * (double)seq->frameDelay[seqFrame]));
+                seqFrame = truncToInt(randomDouble() * (double)seq->frames.length());
+                seqStartLoop -= truncToInt(randomDouble() * (double)seq->frameDelay[seqFrame]);
             } else {
                 seqFrame = 0;
                 seqStartLoop = client::loop - 1;
@@ -266,11 +266,11 @@ Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
     if (updateShadow && !needsShadowUpdate) {
         return nullptr;
     }
-    JArray<JArray<int>> heightmap = SceneGraph::tileHeights[level];
+    Array<Array<int>> heightmap = SceneGraph::tileHeights[level];
     int avgHeight = (heightmap[sampleX2][sampleY2] + heightmap[sampleX1][sampleY2] + heightmap[sampleX1][sampleY1] + heightmap[sampleX2][sampleY1]) >> 2;
     int centerFineX = (effectiveWidth << 6) + (tileX << 7);
     int centerFineY = (effectiveLength << 6) + (tileY << 7);
-    JArray<JArray<int>> aboveHeightmap = nullptr;
+    Array<Array<int>> aboveHeightmap = nullptr;
     if (isUnderwater) {
         aboveHeightmap = SceneGraph::surfaceTileHeights[0];
     } else if (level < 3) {
@@ -295,7 +295,7 @@ Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
         }
         int elevation = 0;
         if (level != 0) {
-            JArray<JArray<int>> groundHeightmap = SceneGraph::tileHeights[0];
+            Array<Array<int>> groundHeightmap = SceneGraph::tileHeights[0];
             elevation = avgHeight - ((groundHeightmap[sampleX2][sampleY1] + groundHeightmap[sampleX1][sampleY1] + groundHeightmap[sampleX1][sampleY2] + groundHeightmap[sampleX2][sampleY2]) >> 2);
         }
         Ref<SoftwareIndexedSprite> shadowSprite = locEntity->sprite;

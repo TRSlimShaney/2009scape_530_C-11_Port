@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Buffer;
 
-class SynthEnvelope : public jvm::JObject {
+class SynthEnvelope : public Object {
 public:
     int wavetable{};
     int minInterval{};
@@ -18,8 +18,8 @@ public:
     int nextTime{};
     int time_{};
     int stages = 2;
-    JArray<int> times;
-    JArray<int> levels;
+    Array<int> times;
+    Array<int> levels;
 
     SynthEnvelope();
 

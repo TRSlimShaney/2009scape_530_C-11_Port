@@ -9,7 +9,7 @@ namespace rt4 {
 TextureOpHorizontalGradient::TextureOpHorizontalGradient() : TextureOp(0, true) {
 }
 
-JArray<int> TextureOpHorizontalGradient::getMonochromeOutput(int y) {
+Array<int> TextureOpHorizontalGradient::getMonochromeOutput(int y) {
     return Texture::widthFractions;
 }
 

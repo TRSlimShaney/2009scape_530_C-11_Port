@@ -21,16 +21,16 @@ void TextureOpColorMultiply::decode(int opcode, Ref<Buffer> buffer) {
     }
 }
 
-JArray<JArray<int>> TextureOpColorMultiply::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpColorMultiply::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<JArray<int>> childOutput = getChildColorOutput(row, 0);
-        JArray<int> srcRed = childOutput[0];
-        JArray<int> srcGreen = childOutput[1];
-        JArray<int> srcBlue = childOutput[2];
-        JArray<int> dstGreen = output[1];
-        JArray<int> dstRed = output[0];
-        JArray<int> dstBlue = output[2];
+        Array<Array<int>> childOutput = getChildColorOutput(row, 0);
+        Array<int> srcRed = childOutput[0];
+        Array<int> srcGreen = childOutput[1];
+        Array<int> srcBlue = childOutput[2];
+        Array<int> dstGreen = output[1];
+        Array<int> dstRed = output[0];
+        Array<int> dstBlue = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int red = srcRed[i];
             int green = srcGreen[i];

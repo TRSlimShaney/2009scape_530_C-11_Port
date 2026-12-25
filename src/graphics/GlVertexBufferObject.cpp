@@ -13,7 +13,7 @@ GlVertexBufferObject::GlVertexBufferObject(bool stream) {
     id = -1;
     size = 0;
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    JArray<int> temp = JArray<int>(1);
+    Array<int> temp = Array<int>(1);
     gl->glGenBuffers(1, temp, 0);
     this->stream = stream;
     id = temp[0];

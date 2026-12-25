@@ -22,7 +22,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList<AttachLocRequest>> AttachLocRequest::queue = jnew<LinkedList<AttachLocRequest>>();
+Ref<LinkedList<AttachLocRequest>> AttachLocRequest::queue = makeRef<LinkedList<AttachLocRequest>>();
 
 void AttachLocRequest::loop() {
     while (true) {
@@ -60,7 +60,7 @@ void AttachLocRequest::loop() {
             int centerX0 = (width >> 1) + request->x;
             int centerZ0 = (length >> 1) + request->y;
             int centerZ1 = ((length + 1) >> 1) + request->y;
-            JArray<JArray<int>> tileHeights = SceneGraph::tileHeights[Player::plane];
+            Array<Array<int>> tileHeights = SceneGraph::tileHeights[Player::plane];
             int y = (tileHeights[centerX1][centerZ1] + tileHeights[centerX0][centerZ1] + tileHeights[centerX0][centerZ0] + tileHeights[centerX1][centerZ0]) >> 2;
             Ref<Entity> attachment = nullptr;
             int layer = Loc::LAYERS[request->shape];
@@ -118,7 +118,7 @@ void AttachLocRequest::loop() {
 }
 
 void AttachLocRequest::push(int x1Delta, int setLoops, int entityId, int resetLoops, int y, int y1Delta, int angle, int x0Delta, int x, int shape, int y0Delta, int locId) {
-    Ref<AttachLocRequest> req = jnew<AttachLocRequest>();
+    Ref<AttachLocRequest> req = makeRef<AttachLocRequest>();
     req->angle = angle;
     req->resetLoops = resetLoops;
     req->setLoops = setLoops;

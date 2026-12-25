@@ -20,7 +20,7 @@ void expect(bool ok, const std::string& what) {
 
 void objectCache() {
     typedef ObjectCache<Ref<IntNode>> Cache;
-    auto number = [](int n) { return jnew<IntNode>(n); };
+    auto number = [](int n) { return makeRef<IntNode>(n); };
     auto held = [](Cache& c) {
         std::string s;
         for (int k = 0; k < 10; k++) {

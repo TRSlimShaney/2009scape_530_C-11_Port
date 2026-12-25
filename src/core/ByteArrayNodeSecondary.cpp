@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-ByteArrayNodeSecondary::ByteArrayNodeSecondary(JArray<int8_t> value) {
+ByteArrayNodeSecondary::ByteArrayNodeSecondary(Array<int8_t> value) {
     this->value = value;
 }
 

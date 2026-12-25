@@ -5,12 +5,12 @@
 
 namespace rt4 {
 
-class PrivilegedRequest : public jvm::JObject {
+class PrivilegedRequest : public Object {
 public:
-    Ref<jvm::JObject> result;  // volatile in Java
+    Ref<Object> result;  // volatile in Java
     int type{};
     Ref<PrivilegedRequest> next;
-    Ref<jvm::JObject> objectArg;
+    Ref<Object> objectArg;
     jvm::String stringArg;  // objectArg when Java passed a String (jvm::String is not an object reference)
     int intArg2{};
     int intArg1{};

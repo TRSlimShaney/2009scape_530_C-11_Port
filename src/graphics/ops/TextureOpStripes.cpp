@@ -18,9 +18,9 @@ void TextureOpStripes::postDecode() {
 
 void TextureOpStripes::initStripes() {
     int offset = 0;
-    stripeEnds = JArray<int>(stripeCount + 1);
-    int stripeStep = jvm::idiv(4096, stripeCount);
-    stripeStarts = JArray<int>(stripeCount + 1);
+    stripeEnds = Array<int>(stripeCount + 1);
+    int stripeStep = divide(4096, stripeCount);
+    stripeStarts = Array<int>(stripeCount + 1);
     int stripeSpan = (stripeWidth * stripeStep) >> 12;
     for (int i = 0; i < stripeCount; i++) {
         stripeStarts[i] = offset;
@@ -41,8 +41,8 @@ void TextureOpStripes::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpStripes::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpStripes::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int y = Texture::heightFractions[row];
         int i = 0;

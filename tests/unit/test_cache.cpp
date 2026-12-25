@@ -22,23 +22,20 @@
 #include "core/Text.h"
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
 std::string S(int64_t v) { return std::to_string((long long)v); }
 // java.util.zip.CRC32.getValue(): the same CRC, unsigned
-int64_t crc(const JArray<int8_t>& b) { return (int64_t)(uint32_t)Buffer::crc32(b, b.length()); }
-int64_t crcInts(const JArray<int>& a) {
+int64_t crc(const Array<int8_t>& b) { return (int64_t)(uint32_t)Buffer::crc32(b, b.length()); }
+int64_t crcInts(const Array<int>& a) {
     if (a == nullptr) return -1;
-    JArray<int8_t> bytes(a.length() * 4);
+    Array<int8_t> bytes(a.length() * 4);
     for (int i = 0; i < a.length(); i++) {
-        bytes[i * 4] = jvm::i2b(jvm::iushr(a[i], 24));
-        bytes[i * 4 + 1] = jvm::i2b(jvm::iushr(a[i], 16));
-        bytes[i * 4 + 2] = jvm::i2b(jvm::iushr(a[i], 8));
-        bytes[i * 4 + 3] = jvm::i2b(a[i]);
+        bytes[i * 4] = (int8_t)rt4::ushr(a[i], 24);
+        bytes[i * 4 + 1] = (int8_t)rt4::ushr(a[i], 16);
+        bytes[i * 4 + 2] = (int8_t)rt4::ushr(a[i], 8);
+        bytes[i * 4 + 3] = (int8_t)(a[i]);
     }
     return crc(bytes);
 }
@@ -80,14 +77,14 @@ int main(int argc, char** argv) {
         int archives = (int)(diskCache.masterIndex->length() / 6);
         check("cache archives=" + S(archives) + " dat2=" + S(diskCache.data->length()));
         for (int archive = 0; archive < archives; archive++) {
-            Ref<jvm::File> f = jnew<jvm::File>(dir + "/main_file_cache.idx" + S(archive));
+            Ref<jvm::File> f = makeRef<jvm::File>(dir + "/main_file_cache.idx" + S(archive));
             if (!f->exists()) {
                 check("A " + S(archive) + " missing");
                 continue;
             }
             Ref<DiskProvider> provider = diskCache.provider(archive);
             bool discard = archive % 2 == 0;
-            Ref<Js5> js5 = jnew<Js5>(provider, discard, discard);
+            Ref<Js5> js5 = makeRef<Js5>(provider, discard, discard);
             int capacity;
             try {
                 capacity = js5->capacity();
@@ -116,10 +113,10 @@ int main(int argc, char** argv) {
                 for (int attempt = 0;; attempt++) {
                     s = start;
                     try {
-                        JArray<int> fileIds = js5->getFileIds(g);
+                        Array<int> fileIds = js5->getFileIds(g);
                         for (int fi = 0; fi < fileIds.length(); fi++) {
                             int file = fileIds[fi];
-                            JArray<int8_t> data = js5->fetchFile(g, file);
+                            Array<int8_t> data = js5->fetchFile(g, file);
                             s += " " + S(file) + ":";
                             if (data == nullptr) s += "null";
                             else s += S(data.length()) + ":" + S(crc(data));

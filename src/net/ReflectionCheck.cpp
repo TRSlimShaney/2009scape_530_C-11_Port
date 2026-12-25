@@ -13,7 +13,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList<ReflectionCheck>> ReflectionCheck::queue = jnew<LinkedList<ReflectionCheck>>();
+Ref<LinkedList<ReflectionCheck>> ReflectionCheck::queue = makeRef<LinkedList<ReflectionCheck>>();
 
 ReflectionCheck::ReflectionCheck() = default;
 ReflectionCheck::~ReflectionCheck() = default;
@@ -72,15 +72,15 @@ void ReflectionCheck::loop(Ref<Packet> out) {
 }
 
 void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
-    Ref<ReflectionCheck> check = jnew<ReflectionCheck>();
+    Ref<ReflectionCheck> check = makeRef<ReflectionCheck>();
     check->size = buf->g1();
     check->id = buf->g4();
-    check->methodRequests = JArray<Ref<PrivilegedRequest>>(check->size);
-    check->errors = JArray<int>(check->size);
-    check->methodArguments = JArray<JArray<JArray<int8_t>>>(check->size);
-    check->fieldRequests = JArray<Ref<PrivilegedRequest>>(check->size);
-    check->types = JArray<int>(check->size);
-    check->fieldValues = JArray<int>(check->size);
+    check->methodRequests = Array<Ref<PrivilegedRequest>>(check->size);
+    check->errors = Array<int>(check->size);
+    check->methodArguments = Array<Array<Array<int8_t>>>(check->size);
+    check->fieldRequests = Array<Ref<PrivilegedRequest>>(check->size);
+    check->types = Array<int>(check->size);
+    check->fieldValues = Array<int>(check->size);
     for (int i = 0; i < check->size; i++) {
         try {
             int type = buf->g1();
@@ -105,17 +105,17 @@ void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
                 for (int j = 0; j < fieldValue; j++) {
                     argClassNames[j] = jvm::newStringLatin1(buf->gjstr().toByteArray());
                 }
-                JArray<JArray<int8_t>> argData(fieldValue);
+                Array<Array<int8_t>> argData(fieldValue);
                 int k;
                 if (type == 3) {
                     for (int m = 0; m < fieldValue; m++) {
                         k = buf->g4();
-                        argData[m] = JArray<int8_t>(k);
+                        argData[m] = Array<int8_t>(k);
                         buf->gdata(k, argData[m]);
                     }
                 }
                 check->types[i] = type;
-                JArray<Ref<jext::java_lang_Class>> argClasses(fieldValue);
+                Array<Ref<jext::java_lang_Class>> argClasses(fieldValue);
                 for (k = 0; k < fieldValue; k++) {
                     argClasses[k] = classForName(argClassNames[k]);
                 }
@@ -138,7 +138,7 @@ void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
 }
 
 void ReflectionCheck::clear() {
-    queue = jnew<LinkedList<ReflectionCheck>>();
+    queue = makeRef<LinkedList<ReflectionCheck>>();
 }
 
 // Java: the primitive classes for B, I, S, J, Z, F, D and C, otherwise Class.forName. Native code
@@ -150,11 +150,11 @@ void ReflectionCheck::clear() {
 // (Names in rt4.* are the one difference: Java finds those and answers for real.)
 Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) {
     if (name == "B" || name == "I" || name == "S" || name == "J" || name == "Z" || name == "F" || name == "D" || name == "C") {
-        return jnew<jext::java_lang_Class>();
+        return makeRef<jext::java_lang_Class>();
     }
     if (jvm::startsWith(name, "java.") || jvm::startsWith(name, "javax.") || jvm::startsWith(name, "sun.") || jvm::startsWith(name, "jdk.")
         || jvm::startsWith(name, "com.sun.")) {
-        return jnew<jext::java_lang_Class>();
+        return makeRef<jext::java_lang_Class>();
     }
     throw jvm::ClassNotFoundException(name);
 }

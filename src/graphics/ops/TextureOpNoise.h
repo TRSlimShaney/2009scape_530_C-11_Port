@@ -11,7 +11,7 @@ public:
     TextureOpNoise();
 
     int hashNoise(int x, int y);
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

@@ -63,7 +63,7 @@ void ClientProt::sendButtonClick(Text opBase, int childId, int op, int component
         return;
     }
     if (component->onOptionClick != nullptr) {
-        Ref<HookRequest> hookRequest = jnew<HookRequest>();
+        Ref<HookRequest> hookRequest = makeRef<HookRequest>();
         hookRequest->arguments = component->onOptionClick;
         hookRequest->source = component;
         hookRequest->opBase = opBase;

@@ -32,7 +32,7 @@ public:
     // The tile to walk to from x, y in that direction: up to so many steps straight there, along the walls in
     // the way, and never round them. x, y itself when it is blocked. flags: CollisionMap's.
     // door: whether there is one, closed, between a tile and the next that way. It stops there instead.
-    static void aim(const JArray<JArray<int>>& flags, double east, double north, int steps, int& x, int& y,
+    static void aim(const Array<Array<int>>& flags, double east, double north, int steps, int& x, int& y,
                     const std::function<bool(int, int, int, int)>& door = nullptr);
 };
 

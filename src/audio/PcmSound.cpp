@@ -6,14 +6,14 @@
 
 namespace rt4 {
 
-PcmSound::PcmSound(int rate, JArray<int8_t> samples, int start, int end) {
+PcmSound::PcmSound(int rate, Array<int8_t> samples, int start, int end) {
     this->rate = rate;
     this->samples = samples;
     this->start = start;
     this->end = end;
 }
 
-PcmSound::PcmSound(int rate, JArray<int8_t> samples, int start, int end, bool pingPongLoop) {
+PcmSound::PcmSound(int rate, Array<int8_t> samples, int start, int end, bool pingPongLoop) {
     this->rate = rate;
     this->samples = samples;
     this->start = start;

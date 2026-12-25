@@ -50,7 +50,7 @@ Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, R
     }
     int i = 0;
     if (GlRenderer::enabled) {
-        Ref<GlModel> glModel = jcast<GlModel>(model);
+        Ref<GlModel> glModel = castRef<GlModel>(model);
         if ((baseHeight != SceneGraph::getTileHeight(Player::plane, x + minX, y + minZ)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
             for (i = 0; i < glModel->vertexCount; i++) {
                 glModel->vertexY[i] += SceneGraph::getTileHeight(Player::plane, glModel->vertexX[i] + x, glModel->vertexZ[i] + y) - baseHeight;
@@ -59,7 +59,7 @@ Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, R
             glModel->bounds->valid = false;
         }
     } else {
-        Ref<SoftwareModel> swModel = jcast<SoftwareModel>(model);
+        Ref<SoftwareModel> swModel = castRef<SoftwareModel>(model);
         if ((baseHeight != SceneGraph::getTileHeight(Player::plane, minX + x, minZ + y)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
             for (i = 0; i < swModel->vertexCount; i++) {
                 swModel->vertexY[i] += SceneGraph::getTileHeight(Player::plane, x + swModel->vertexX[i], swModel->vertexZ[i] + y) - baseHeight;

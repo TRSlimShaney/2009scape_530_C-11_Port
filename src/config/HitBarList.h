@@ -10,7 +10,7 @@ class Sprite;
 
 class HitBarList {
 public:
-    static ObjectCache<JArray<Ref<Sprite>>> hitBars;
+    static ObjectCache<Array<Ref<Sprite>>> hitBars;
 };
 
 } // namespace rt4

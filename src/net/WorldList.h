@@ -17,22 +17,22 @@ public:
     static int64_t closeTime;
     static bool loaded;
     static int bufferLen;
-    static JArray<int8_t> buffer;
+    static Array<int8_t> buffer;
     static int bufferOff;
-    static JArray<Ref<World>> sorted;
+    static Array<Ref<World>> sorted;
     static int size;
     static int checksum;
-    static JArray<Ref<WorldInfo>> countries;
+    static Array<Ref<WorldInfo>> countries;
     static int minId;
     static int maxId;
-    static JArray<Ref<World>> worlds;
+    static Array<Ref<World>> worlds;
     static int errors;
     static int worldPos;
 
     static int fetch();
     static int close(int errorCode);
     static void decodeWorlds(Ref<Buffer> buffer);
-    static bool decode(JArray<int8_t> data);
+    static bool decode(Array<int8_t> data);
     static void decodePlayers(Ref<Buffer> buf);
     static Ref<World> getNextWorld();
     static void sortWorldList(int primaryField, bool primaryReverse, int secondaryField, bool secondaryReverse);

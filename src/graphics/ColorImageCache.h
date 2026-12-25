@@ -8,7 +8,7 @@ namespace rt4 {
 class ColorImageCacheEntry;
 template <typename T> class LinkedList;
 
-class ColorImageCache : public jvm::JObject {
+class ColorImageCache : public Object {
 public:
     static Ref<ColorImageCacheEntry> VALID;
     int size = 0;
@@ -16,16 +16,16 @@ public:
     Ref<LinkedList<ColorImageCacheEntry>> recentlyUsed;
     bool invalid = false;
     int height{};
-    JArray<Ref<ColorImageCacheEntry>> entries;
+    Array<Ref<ColorImageCacheEntry>> entries;
     int capacity{};
-    JArray<JArray<int>> pixels;
+    Array<Array<int>> pixels;
 
     ColorImageCache(int capacity, int height, int width);
     virtual ~ColorImageCache();
 
     void clear();
-    JArray<int> get(int row);
-    JArray<JArray<int>> getAll();
+    Array<int> get(int row);
+    Array<Array<int>> getAll();
 
     static void clinit();
 };

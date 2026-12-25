@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class TextureProvider : public virtual jvm::JObject {
+class TextureProvider : public virtual Object {
 public:
     virtual bool isOpaque(int textureId) = 0;
     virtual void bindTexture(int textureId) = 0;
@@ -13,10 +13,10 @@ public:
     virtual int getTextureSpeed(int textureId) = 0;
     virtual bool isTextureLoaded(int textureId) = 0;
     virtual bool isTextureFlipped(int textureId) = 0;
-    virtual JArray<int> getAnimatedPixels(int textureId, float progress) = 0;
+    virtual Array<int> getAnimatedPixels(int textureId, float progress) = 0;
     virtual bool isLowDetail(int textureId) = 0;
     virtual int getAverageColor(int textureId) = 0;
-    virtual JArray<int> getPixels(int textureId) = 0;
+    virtual Array<int> getPixels(int textureId) = 0;
     virtual bool isTextureRepeating(int textureId) = 0;
     virtual int getMaterialType(int textureId) = 0;
     virtual int getTextureBrightness(int textureId) = 0;

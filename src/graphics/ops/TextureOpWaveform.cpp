@@ -13,8 +13,8 @@ namespace rt4 {
 TextureOpWaveform::TextureOpWaveform() : TextureOp(0, true) {
 }
 
-JArray<int> TextureOpWaveform::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpWaveform::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int rowFraction = Texture::heightFractions[row];
         int halfRow = (rowFraction - 2048) >> 1;
@@ -26,8 +26,8 @@ JArray<int> TextureOpWaveform::getMonochromeOutput(int row) {
                 value = (colFraction - rowFraction) * frequency;
             } else {
                 int distSq = (halfCol * halfCol + halfRow * halfRow) >> 12;
-                value = jvm::d2i((std::sqrt((double)((float)distSq / 4096.0f)) * 4096.0));
-                value = jvm::d2i(((double)(value * frequency) * 3.141592653589793));
+                value = truncToInt(std::sqrt((double)((float)distSq / 4096.0f)) * 4096.0);
+                value = truncToInt((double)(value * frequency) * 3.141592653589793);
             }
             value -= value & -4096;
             if (waveform == 0) {

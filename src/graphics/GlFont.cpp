@@ -14,7 +14,7 @@ namespace rt4 {
 
 Ref<GlSprite> GlFont::masked;
 
-GlFont::GlFont(JArray<int8_t> bytes, JArray<int> xOffsets, JArray<int> yOffsets, JArray<int> innerWidths, JArray<int> innerHeights, JArray<JArray<int8_t>> pixels) : Font(bytes, xOffsets, yOffsets, innerWidths, innerHeights) {
+GlFont::GlFont(Array<int8_t> bytes, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights, Array<Array<int8_t>> pixels) : Font(bytes, xOffsets, yOffsets, innerWidths, innerHeights) {
     createTexture(pixels);
     createLists();
 }
@@ -120,7 +120,7 @@ void GlFont::createLists() {
     if (listIds != nullptr) {
         return;
     }
-    listIds = JArray<int>(256);
+    listIds = Array<int>(256);
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     for (int i = 0; i < 256; i++) {
         float s0 = (float)(i % 16) / 16.0f;
@@ -144,7 +144,7 @@ void GlFont::createLists() {
     contextId = GlCleaner::contextId;
 }
 
-void GlFont::createTexture(JArray<JArray<int8_t>> pixels) {
+void GlFont::createTexture(Array<Array<int8_t>> pixels) {
     if (textureId != -1) {
         return;
     }
@@ -160,7 +160,7 @@ void GlFont::createTexture(JArray<JArray<int8_t>> pixels) {
     powerOfTwoSize *= 16;
     powerOfTwoSize = IntUtils::clp2(powerOfTwoSize);
     int glyphSize = powerOfTwoSize / 16;
-    JArray<int8_t> dest = JArray<int8_t>(powerOfTwoSize * powerOfTwoSize * 2);
+    Array<int8_t> dest = Array<int8_t>(powerOfTwoSize * powerOfTwoSize * 2);
     for (int i = 0; i < 256; i++) {
         int s = i % 16 * glyphSize;
         int t = i / 16 * glyphSize;
@@ -168,7 +168,7 @@ void GlFont::createTexture(JArray<JArray<int8_t>> pixels) {
         int srcIndex = 0;
         int height = spriteInnerHeights[i];
         int width = spriteInnerWidths[i];
-        JArray<int8_t> src = pixels[i];
+        Array<int8_t> src = pixels[i];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 if (src[srcIndex++] == 0) {
@@ -184,7 +184,7 @@ void GlFont::createTexture(JArray<JArray<int8_t>> pixels) {
     Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(dest);
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        JArray<int> temp = JArray<int>(1);
+        Array<int> temp = Array<int>(1);
         gl->glGenTextures(1, temp, 0);
         textureId = temp[0];
         contextId = GlCleaner::contextId;

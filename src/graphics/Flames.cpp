@@ -17,17 +17,17 @@
 
 namespace rt4 {
 
-JArray<int> Flames::flameGradientSource = JArray<int>{12543016, 15504954, 15914854, 16773818};
-JArray<int> Flames::flameShiftX = JArray<int>(256);
+Array<int> Flames::flameGradientSource = Array<int>{12543016, 15504954, 15914854, 16773818};
+Array<int> Flames::flameShiftX = Array<int>(256);
 int Flames::runesId;
 int Flames::flameCycle = 0;
-JArray<int> Flames::flameBuffer1;
-JArray<Ref<SoftwareIndexedSprite>> Flames::runes;
-JArray<int> Flames::flameGradient;
-JArray<int> Flames::flameBuffer2;
-JArray<int> Flames::flameIntensityBuffer;
+Array<int> Flames::flameBuffer1;
+Array<Ref<SoftwareIndexedSprite>> Flames::runes;
+Array<int> Flames::flameGradient;
+Array<int> Flames::flameBuffer2;
+Array<int> Flames::flameIntensityBuffer;
 Ref<SoftwareSprite> Flames::imageFlames;
-JArray<int> Flames::flameIntensity;
+Array<int> Flames::flameIntensity;
 int Flames::flameOffset = 0;
 int Flames::flameSinePhase = 0;
 int Flames::pendingSparks = 0;
@@ -46,7 +46,7 @@ void Flames::update() {
 
 void Flames::load(Ref<Js5> archive) {
     runes = SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(runesId, archive);
-    flameGradient = JArray<int>(256);
+    flameGradient = Array<int>(256);
     int i = 0;
     for (i = 0; i < 3; i++) {
         int nextRed = (flameGradientSource[i + 1] >> 16) & 0xFF;
@@ -59,7 +59,7 @@ void Flames::load(Ref<Js5> archive) {
         int nextBlue = flameGradientSource[i + 1] & 0xFF;
         float blueStep = ((float)nextBlue - blue) / 64.0f;
         for (int j = 0; j < 64; j++) {
-            flameGradient[j + i * 64] = jvm::f2i(blue) | (jvm::f2i(green) << 8) | (jvm::f2i(red) << 16);
+            flameGradient[j + i * 64] = truncToInt(blue) | (truncToInt(green) << 8) | (truncToInt(red) << 16);
             green += greenStep;
             blue += blueStep;
             red += redStep;
@@ -68,12 +68,12 @@ void Flames::load(Ref<Js5> archive) {
     for (i = 192; i < 255; i++) {
         flameGradient[i] = flameGradientSource[3];
     }
-    flameBuffer1 = JArray<int>(32768);
-    flameBuffer2 = JArray<int>(32768);
+    flameBuffer1 = Array<int>(32768);
+    flameBuffer2 = Array<int>(32768);
     setRune(nullptr);
-    flameIntensity = JArray<int>(32768);
-    flameIntensityBuffer = JArray<int>(32768);
-    imageFlames = jnew<SoftwareSprite>(128, 254);
+    flameIntensity = Array<int>(32768);
+    flameIntensityBuffer = Array<int>(32768);
+    imageFlames = makeRef<SoftwareSprite>(128, 254);
 }
 
 void Flames::updateFlames(int delta) {
@@ -87,7 +87,7 @@ void Flames::updateFlames(int delta) {
     int i = 0;
     if (flameBuffer1.length() < flameOffset) {
         flameOffset -= flameBuffer1.length();
-        i = jvm::d2i((jvm::mathRandom() * 12.0));
+        i = truncToInt(randomDouble() * 12.0);
         setRune(runes[i]);
     }
     i = 0;
@@ -107,7 +107,7 @@ void Flames::updateFlames(int delta) {
     for (row = 256 - delta; row < 256; row++) {
         intensity = row * 128;
         for (x = 0; x < 128; x++) {
-            rand = jvm::d2i((jvm::mathRandom() * 100.0));
+            rand = truncToInt(randomDouble() * 100.0);
             if (rand < 50 && x > 10 && x < 118) {
                 flameIntensityBuffer[x + intensity] = 255;
             } else {
@@ -119,7 +119,7 @@ void Flames::updateFlames(int delta) {
         flameShiftX[row] = flameShiftX[row + delta];
     }
     for (row = 256 - delta; row < 256; row++) {
-        flameShiftX[row] = jvm::d2i((std::sin((double)flameSinePhase / 14.0) * 16.0 + std::sin((double)flameSinePhase / 15.0) * 14.0 + std::sin((double)flameSinePhase / 16.0) * 12.0));
+        flameShiftX[row] = truncToInt(std::sin((double)flameSinePhase / 14.0) * 16.0 + std::sin((double)flameSinePhase / 15.0) * 14.0 + std::sin((double)flameSinePhase / 16.0) * 12.0);
         flameSinePhase++;
     }
     pendingSparks += delta;
@@ -128,8 +128,8 @@ void Flames::updateFlames(int delta) {
         return;
     }
     for (intensity = 0; intensity < pendingSparks; intensity++) {
-        x = jvm::d2i((jvm::mathRandom() * 124.0)) + 2;
-        rand = jvm::d2i((jvm::mathRandom() * 128.0)) + 128;
+        x = truncToInt(randomDouble() * 124.0) + 2;
+        rand = truncToInt(randomDouble() * 128.0) + 128;
         flameIntensityBuffer[x + (rand << 7)] = 192;
     }
     pendingSparks = 0;
@@ -145,7 +145,7 @@ void Flames::updateFlames(int delta) {
                 x -= flameIntensityBuffer[j + rand - row - 1];
             }
             if (j >= 0) {
-                flameIntensity[j + rand] = jvm::idiv(x, (row * 2 + 1));
+                flameIntensity[j + rand] = divide(x, row * 2 + 1);
             }
         }
     }
@@ -160,7 +160,7 @@ void Flames::updateFlames(int delta) {
                 x -= flameIntensity[intensity + j - (row + 1) * 128];
             }
             if (rand >= 0) {
-                flameIntensityBuffer[j + intensity] = jvm::idiv(x, (row * 2 + 1));
+                flameIntensityBuffer[j + intensity] = divide(x, row * 2 + 1);
             }
         }
     }
@@ -173,8 +173,8 @@ void Flames::setRune(Ref<SoftwareIndexedSprite> sprite) {
     }
     int offset = 0;
     for (i = 0; i < 5000; i++) {
-        offset = jvm::d2i(((double)256 * jvm::mathRandom() * 128.0));
-        flameBuffer1[offset] = jvm::d2i((jvm::mathRandom() * 284.0));
+        offset = truncToInt((double)256 * randomDouble() * 128.0);
+        flameBuffer1[offset] = truncToInt(randomDouble() * 284.0);
     }
     int x = 0;
     int index = 0;
@@ -185,7 +185,7 @@ void Flames::setRune(Ref<SoftwareIndexedSprite> sprite) {
                 flameBuffer2[index] = (flameBuffer1[index + 128] + flameBuffer1[index - 1] + flameBuffer1[index + 1] + flameBuffer1[index + -128]) / 4;
             }
         }
-        JArray<int> temp = flameBuffer1;
+        Array<int> temp = flameBuffer1;
         flameBuffer1 = flameBuffer2;
         flameBuffer2 = temp;
     }

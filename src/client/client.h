@@ -26,10 +26,10 @@ class PrivilegedRequest;
 
 class client : public GameShell {
 public:
-    static JArray<Ref<FileOnDisk>> cacheIndexes;
-    static JArray<Ref<Js5CachedResourceProvider>> js5Providers;
-    static Ref<jvm::JRandom> aRandom1;  // initializer not ported
-    static JArray<int> JS5_ARCHIVE_WEIGHTS;
+    static Array<Ref<FileOnDisk>> cacheIndexes;
+    static Array<Ref<Js5CachedResourceProvider>> js5Providers;
+    static Ref<Random> aRandom1;  // initializer not ported
+    static Array<int> JS5_ARCHIVE_WEIGHTS;
     static Text mainLoadSecondaryText;
     static Ref<Js5> js5Archive23;
     static int worldListId;
@@ -98,10 +98,10 @@ public:
     static jvm::String worldListHostname;
     static int worldListAlternatePort;
     static jvm::String hostname;
-    static JArray<int16_t> scriptRecolorPalette;
-    static JArray<int16_t> locRecolorPalette;
-    static JArray<int16_t> npcRecolorPalette;
-    static JArray<int16_t> objRecolorPalette;
+    static Array<int16_t> scriptRecolorPalette;
+    static Array<int16_t> locRecolorPalette;
+    static Array<int16_t> npcRecolorPalette;
+    static Array<int16_t> objRecolorPalette;
     static Ref<PrivilegedRequest> js5SocketRequest;
     static Ref<BufferedSocket> js5Socket;
     static int js5ConnectState;
@@ -114,7 +114,7 @@ public:
     static int peakLocModelsMissing;
     static int startupClientMode;
 
-    static void main_(JArray<jvm::String> args);
+    static void main_(Array<jvm::String> args);
     static void printUsage(jvm::String reason);
     static void clean();
     static void setGameState(int state);

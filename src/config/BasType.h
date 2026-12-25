@@ -11,7 +11,7 @@ class Buffer;
 class BasType : public ConfigType {
 public:
     static Ref<BasType> DEFAULT;
-    JArray<JArray<int>> modelRotateTranslate;
+    Array<Array<int>> modelRotateTranslate;
     int standingCCWTurn = -1;
     int idleAnimationId = -1;
     int runCCWTurnAnimationId = -1;

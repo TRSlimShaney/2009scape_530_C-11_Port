@@ -73,13 +73,13 @@ int copyOf(const Menu& m, int file) {
 typedef std::vector<std::pair<int, int>> Code;  // opcode, int operand
 
 Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
-    Ref<ClientScript> s = jnew<ClientScript>();
+    Ref<ClientScript> s = makeRef<ClientScript>();
     s->intLocals = intLocals;
     s->intArgs = intArgs;
     const int n = (int)code.size();
-    s->opcodes = JArray<int>(n);
-    s->intOperands = JArray<int>(n);
-    s->stringOperands = JArray<Text>(n);
+    s->opcodes = Array<int>(n);
+    s->intOperands = Array<int>(n);
+    s->stringOperands = Array<Text>(n);
     for (int i = 0; i < n; i++) {
         s->opcodes[i] = code[(size_t)i].first;
         s->intOperands[i] = code[(size_t)i].second;
@@ -180,11 +180,11 @@ void SmaaMenu::addComponents(int interfaceId) {
         if (m.interfaceId != interfaceId || !known(m)) continue;
         std::vector<Ref<Component>> copies;
         for (int file : m.copied) {
-            JArray<int8_t> data = InterfaceList::interfaceProvider->fetchFile(interfaceId, file);
+            Array<int8_t> data = InterfaceList::interfaceProvider->fetchFile(interfaceId, file);
             if (data == nullptr || data[0] != -1) return;
-            Ref<Component> c = jnew<Component>();
+            Ref<Component> c = makeRef<Component>();
             c->id = (interfaceId << 16) + copyOf(m, file);
-            c->decodeIf3(jnew<Buffer>(data));
+            c->decodeIf3(makeRef<Buffer>(data));
             copies.push_back(c);
         }
         auto copy = [&](int file) -> Component& { return *copies[(size_t)(copyOf(m, file) - m.fileCount)]; };
@@ -225,8 +225,8 @@ void SmaaMenu::addComponents(int interfaceId) {
         list.baseHeight = LIST;
         list.baseY = copy(m.frame).baseY + 1;
 
-        JArray<Ref<Component>> own = InterfaceList::components[interfaceId];
-        JArray<Ref<Component>> all(m.fileCount + (int)copies.size());
+        Array<Ref<Component>> own = InterfaceList::components[interfaceId];
+        Array<Ref<Component>> all(m.fileCount + (int)copies.size());
         for (int i = 0; i < m.fileCount; i++) all[i] = own[i];
         for (size_t i = 0; i < copies.size(); i++) all[m.fileCount + (int)i] = copies[i];
         InterfaceList::components[interfaceId] = all;
@@ -257,8 +257,8 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
             Ref<ClientScript> turn = assemble(0, 0, code);
             retarget(m, *turn);
             const int n = cached->opcodes.length();
-            JArray<int> opcodes(TURN + n), ints(TURN + n);
-            JArray<Text> strings(TURN + n);
+            Array<int> opcodes(TURN + n), ints(TURN + n);
+            Array<Text> strings(TURN + n);
             for (int i = 0; i < TURN + n; i++) {
                 opcodes[i] = i < TURN ? turn->opcodes[i] : cached->opcodes[i - TURN];
                 ints[i] = i < TURN ? turn->intOperands[i] : cached->intOperands[i - TURN];
@@ -275,11 +275,11 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
 Ref<EnumType> SmaaMenu::names(int id) {
     if (id != OWN_NAMES) return nullptr;
     static const char* const text[PRESETS] = {"Off", "Low", "Medium", "High", "Ultra"};
-    Ref<EnumType> e = jnew<EnumType>();
+    Ref<EnumType> e = makeRef<EnumType>();
     e->keyType = 'i';
     e->valueType = 's';
-    e->table = jnew<HashTable<Node>>(8);
-    for (int i = 0; i < PRESETS; i++) e->table->put(jnew<StringNode>(Text(text[i])), (int64_t)i);
+    e->table = makeRef<HashTable<Node>>(8);
+    for (int i = 0; i < PRESETS; i++) e->table->put(makeRef<StringNode>(Text(text[i])), (int64_t)i);
     return e;
 }
 

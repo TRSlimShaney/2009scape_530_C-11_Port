@@ -42,15 +42,15 @@ int parameter(GLenum what) {
 }
 
 GLuint newTexture(jext::com_jogamp_opengl_GL2& gl) {
-    jvm::JArray<int> t(1);
+    rt4::Array<int> t(1);
     gl.glGenTextures(1, t, 0);
     gl.glBindTexture(GL_TEXTURE_2D, t[0]);
     return (GLuint)t[0];
 }
 
 // A slanted light band on dark, brighter to the right, whose alpha is a gradient.
-jvm::JArray<int8_t> picture(int size) {
-    jvm::JArray<int8_t> r(size * size * 4);
+rt4::Array<int8_t> picture(int size) {
+    rt4::Array<int8_t> r(size * size * 4);
     for (int y = 0; y < size; y++) {
         for (int x = 0; x < size; x++) {
             const bool band = (x * 2 + y) % size < size / 3;
@@ -65,18 +65,18 @@ jvm::JArray<int8_t> picture(int size) {
 }
 
 // The texture as uploaded.
-void testUpload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int size) {
+void testUpload(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int size) {
     static auto getError = entry<GLenum(APIENTRY*)()>("glGetError");
-    const jvm::JArray<int8_t> rgba = picture(size);
+    const rt4::Array<int8_t> rgba = picture(size);
     // as GlTexture::bind does without it
     newTexture(*gl);
     gl->glTexStorage2D(GL_TEXTURE_2D, 4, GL_RGBA8, size, size);
-    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(rgba)));
+    gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, rt4::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(rgba)));
     gl->glGenerateMipmap(GL_TEXTURE_2D);
     Image plain[4];
     for (int i = 0; i < 4; i++) plain[i] = level(i, size >> i);
 
-    const jvm::JArray<int8_t> made = Fsr::enlarge(rgba, size, scale, true, true);
+    const rt4::Array<int8_t> made = Fsr::enlarge(rgba, size, scale, true, true);
     const int own = scale == 4 ? 2 : 1;
     newTexture(*gl);
     Fsr::upload(gl, rgba, size, 4, made, scale);
@@ -88,7 +88,7 @@ void testUpload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int 
 
 void testImage(int scale, int size, bool wrap) {
     std::printf("%dx of %d, %s\n", scale, size, wrap ? "repeating" : "clamped");
-    const jvm::JArray<int8_t> rgba = picture(size), big = Fsr::enlarge(rgba, size, scale, wrap, wrap);
+    const rt4::Array<int8_t> rgba = picture(size), big = Fsr::enlarge(rgba, size, scale, wrap, wrap);
     const int large = size * scale;
     // Each block of the larger image shows its texel: exactly in flat places, and never beyond the
     // colours around it but for the sharpening
@@ -136,7 +136,7 @@ void testImage(int scale, int size, bool wrap) {
 // A picture that repeats has no seam; one that doesn't isn't blended with its other side.
 void testEdges() {
     const int size = 64, large = size * 4;
-    jvm::JArray<int8_t> rgba(size * size * 4);
+    rt4::Array<int8_t> rgba(size * size * 4);
     for (int i = 0; i < size * size; i++)
         for (int c = 0; c < 4; c++) rgba[i * 4 + c] = (int8_t)(c == 3 || i % size < size / 2 ? 255 : 0);
     for (int wrap = 0; wrap < 2; wrap++) {
@@ -151,7 +151,7 @@ void testCache() {
     using platform::TextureCache;
     const std::string folder = "test_fsr_textures/";
     TextureCache::setFolder(folder);
-    const jvm::JArray<int8_t> rgba = picture(64);
+    const rt4::Array<int8_t> rgba = picture(64);
     const TextureCache::Key key = {7, 64, 2, 11, 22};
     const std::string file = folder + "7-64-2x.tex";
     jvm::File(file).delete_();
@@ -161,7 +161,7 @@ void testCache() {
     for (int i = 0; i < 500 && TextureCache::unfinished() > 0; i++) SDL_Delay(10);
     check(job->done && TextureCache::unfinished() == 0, "it is made");
     check(TextureCache::has(key) && TextureCache::load(key, images), "it is kept");
-    const jvm::JArray<int8_t> large = Fsr::enlarge(rgba, 64, 2, true, true);
+    const rt4::Array<int8_t> large = Fsr::enlarge(rgba, 64, 2, true, true);
     check(images.own.length() == rgba.length() && std::memcmp(&images.own[0], &rgba[0], rgba.length()) == 0, "its own image is the same");
     check(images.large.length() == large.length() && std::memcmp(&images.large[0], &large[0], large.length()) == 0, "so is the larger one");
     TextureCache::Key other = key;
@@ -194,7 +194,7 @@ bool runContext() {
         if (window) SDL_DestroyWindow(window);
         return false;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = jvm::jnew<jext::com_jogamp_opengl_GL2>();
+    rt4::Ref<jext::com_jogamp_opengl_GL2> gl = rt4::makeRef<jext::com_jogamp_opengl_GL2>();
     gl->load();
     const bool usable = SDL_GL_GetProcAddress("glTexStorage2D") != nullptr;
     if (usable) {

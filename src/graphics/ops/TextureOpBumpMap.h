@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpBumpMap : public TextureOp {
 public:
-    JArray<int> lightDirection;
+    Array<int> lightDirection;
     int lightAzimuth = 3216;
     int bumpStrength = 4096;
     int lightElevation = 3216;
@@ -19,7 +19,7 @@ public:
 
     virtual void decode(int opcode, Ref<Buffer> buf) override;
     virtual void postDecode() override;
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
     void computeDirectionVector();
 };
 

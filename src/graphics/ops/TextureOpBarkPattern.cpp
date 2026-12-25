@@ -18,12 +18,12 @@ TextureOpBarkPattern::TextureOpBarkPattern() : TextureOp(0, true) {
 void TextureOpBarkPattern::postDecode() {
 }
 
-JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (!monochromeImageCache->invalid) {
         return output;
     }
-    JArray<JArray<int>> allRows = monochromeImageCache->getAll();
+    Array<Array<int>> allRows = monochromeImageCache->getAll();
     int curX = 0;
     int prevRowOffset = 0;
     int rowDelta = 0;
@@ -40,11 +40,11 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
     if (maxH <= 1) {
         return allRows[row];
     }
-    int maxBands = jvm::idiv(Texture::width, minW) + 1;
+    int maxBands = divide(Texture::width, minW) + 1;
     cornerSize = (Texture::width / 8 * roundness) >> 12;
-    JArray<JArray<int>> prevBands = newArray2D<int>(maxBands, 3);
-    JArray<JArray<int>> curBands = newArray2D<int>(maxBands, 3);
-    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
+    Array<Array<int>> prevBands = newArray2D<int>(maxBands, 3);
+    Array<Array<int>> curBands = newArray2D<int>(maxBands, 3);
+    Ref<Random> rng = makeRef<Random>((int64_t)seed);
     while (true) {
         while (true) {
             int width = minW + RandomUtils::nextInt(maxW - minW, rng);
@@ -60,7 +60,7 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                 startY = 0;
             } else {
                 int scanIdx = prevBandIdx;
-                JArray<int> band = prevBands[prevBandIdx];
+                Array<int> band = prevBands[prevBandIdx];
                 startY = band[2];
                 spanCount = 0;
                 int wrappedEnd = rowDelta + endX;
@@ -71,7 +71,7 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                     wrappedEnd -= Texture::width;
                 }
                 while (true) {
-                    JArray<int> scanBand = prevBands[scanIdx];
+                    Array<int> scanBand = prevBands[scanIdx];
                     if (wrappedEnd >= scanBand[0] && scanBand[1] >= wrappedEnd) {
                         if (prevBandIdx != scanIdx) {
                             int wrappedStart = rowDelta + curX;
@@ -82,13 +82,13 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                                 wrappedStart -= Texture::width;
                             }
                             int j = 0;
-                            JArray<int> gapBand;
+                            Array<int> gapBand;
                             for (j = 1; j <= spanCount; j++) {
-                                gapBand = prevBands[jvm::irem((prevBandIdx + j), prevBandCount)];
+                                gapBand = prevBands[modulo(prevBandIdx + j, prevBandCount)];
                                 startY = std::max<int>(startY, gapBand[2]);
                             }
                             for (j = 0; j <= spanCount; j++) {
-                                gapBand = prevBands[jvm::irem((prevBandIdx + j), prevBandCount)];
+                                gapBand = prevBands[modulo(prevBandIdx + j, prevBandCount)];
                                 int gapY = gapBand[2];
                                 if (gapY != startY) {
                                     int gapStart = gapBand[0];
@@ -124,7 +124,7 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
             } else {
                 height = Texture::height - startY;
             }
-            JArray<int> entry;
+            Array<int> entry;
             if (endX == Texture::width) {
                 renderBranch(startY, rng, rowOffset + curX, width, height, allRows);
                 if (lastRow) {
@@ -142,7 +142,7 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                 entry[1] = endX;
                 rowOffset = RandomUtils::nextInt(Texture::width, rng);
                 rowDelta = rowOffset - prevRowOffset;
-                JArray<JArray<int>> tmp = prevBands;
+                Array<Array<int>> tmp = prevBands;
                 curX = 0;
                 prevBands = curBands;
                 spanCount = rowDelta;
@@ -154,7 +154,7 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                     spanCount -= Texture::width;
                 }
                 while (true) {
-                    JArray<int> prevEntry = prevBands[prevBandIdx];
+                    Array<int> prevEntry = prevBands[prevBandIdx];
                     if (prevEntry[0] <= spanCount && prevEntry[1] >= spanCount) {
                         break;
                     }
@@ -175,7 +175,7 @@ JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
     }
 }
 
-void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x, int width, int height, JArray<JArray<int>> allRows) {
+void TextureOpBarkPattern::renderBranch(int startY, Ref<Random> rng, int x, int width, int height, Array<Array<int>> allRows) {
     int brightness = brightnessVariation > 0 ? 4096 - RandomUtils::nextInt(brightnessVariation, rng) : 4096;
     int cornerVariation = (roundnessVariation * cornerSize) >> 12;
     int corner = cornerSize - (cornerVariation > 0 ? RandomUtils::nextInt(cornerVariation, rng) : 0);
@@ -195,20 +195,20 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
         int innerWidth = width - cornerW * 2;
         int innerX = cornerW + x;
         for (int row = 0; row < height; row++) {
-            JArray<int> rowData = allRows[startY + row];
+            Array<int> rowData = allRows[startY + row];
             int fade = 0;
             int col = 0;
             int colFade = 0;
             if (row < cornerH) {
-                fade = jvm::idiv(row * brightness, cornerH);
+                fade = divide(row * brightness, cornerH);
                 if (cornerMode == 0) {
                     for (col = 0; col < cornerW; col++) {
-                        colFade = jvm::idiv(col * brightness, cornerW);
+                        colFade = divide(col * brightness, cornerW);
                         rowData[Texture::widthMask & (col + x)] = rowData[(width + x - col - 1) & Texture::widthMask] = (colFade * fade) >> 12;
                     }
                 } else {
                     for (col = 0; col < cornerW; col++) {
-                        colFade = jvm::idiv(col * brightness, cornerW);
+                        colFade = divide(col * brightness, cornerW);
                         rowData[Texture::widthMask & (x + col)] = rowData[Texture::widthMask & (width + x - col - 1)] = fade <= colFade ? fade : colFade;
                     }
                 }
@@ -223,7 +223,7 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
                 fade = height - row - 1;
                 if (fade >= cornerH) {
                     for (col = 0; col < cornerW; col++) {
-                        rowData[Texture::widthMask & (x + col)] = rowData[(x + width - col - 1) & Texture::widthMask] = jvm::idiv(brightness * col, cornerW);
+                        rowData[Texture::widthMask & (x + col)] = rowData[(x + width - col - 1) & Texture::widthMask] = divide(brightness * col, cornerW);
                     }
                     if (innerX + innerWidth > Texture::width) {
                         col = Texture::width - innerX;
@@ -233,16 +233,16 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
                         fillSpan(rowData, innerX, innerX + innerWidth, brightness);
                     }
                 } else {
-                    col = jvm::idiv(fade * brightness, cornerH);
+                    col = divide(fade * brightness, cornerH);
                     int edgeFade = 0;
                     if (cornerMode == 0) {
                         for (colFade = 0; colFade < cornerW; colFade++) {
-                            edgeFade = jvm::idiv(brightness * colFade, cornerW);
+                            edgeFade = divide(brightness * colFade, cornerW);
                             rowData[Texture::widthMask & (x + colFade)] = rowData[Texture::widthMask & (x + width - colFade - 1)] = (edgeFade * col) >> 12;
                         }
                     } else {
                         for (colFade = 0; colFade < cornerW; colFade++) {
-                            edgeFade = jvm::idiv(colFade * brightness, cornerW);
+                            edgeFade = divide(colFade * brightness, cornerW);
                             rowData[(x + colFade) & Texture::widthMask] = rowData[(width + x - colFade - 1) & Texture::widthMask] = col <= edgeFade ? col : edgeFade;
                         }
                     }
@@ -263,7 +263,7 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
     } else {
         i = Texture::width - x;
         for (j = 0; j < height; j++) {
-            JArray<int> rowData = allRows[j + startY];
+            Array<int> rowData = allRows[j + startY];
             fillSpan(rowData, x, x + i, brightness);
             fillSpan(rowData, 0, width - i, brightness);
         }

@@ -15,11 +15,11 @@ FrameBuffer::~FrameBuffer() {
 
 Ref<FrameBuffer> FrameBuffer::create(int width, int height, Ref<jext::java_awt_Component> component) {
     try {
-        Ref<FrameBuffer> frameBuffer = jnew<BufferedImageFrameBuffer>();
+        Ref<FrameBuffer> frameBuffer = makeRef<BufferedImageFrameBuffer>();
         frameBuffer->init(width, height, component);
         return frameBuffer;
     } catch (const jvm::Throwable&) {
-        Ref<ImageProducerFrameBuffer> fallback = jnew<ImageProducerFrameBuffer>();
+        Ref<ImageProducerFrameBuffer> fallback = makeRef<ImageProducerFrameBuffer>();
         fallback->init(width, height, component);
         return fallback;
     }

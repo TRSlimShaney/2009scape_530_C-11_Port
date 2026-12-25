@@ -5,10 +5,10 @@
 
 namespace rt4 {
 
-class PerlinNoiseGenerator : public jvm::JObject {  // Java abstract class
+class PerlinNoiseGenerator : public Object {  // Java abstract class
 public:
-    JArray<int16_t> amplitudes;
-    JArray<int16_t> permutations;
+    Array<int16_t> amplitudes;
+    Array<int16_t> permutations;
     int seed = 0;
     int scaleX = 4;
     int scaleY = 4;

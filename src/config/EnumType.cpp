@@ -30,14 +30,14 @@ void EnumType::decodeField(int field, Buffer& buffer) {
         defaultInt = buffer.g4();
     } else if ((field == 5) || (field == 6)) {
         int size = buffer.g2();
-        table = jnew<HashTable<Node>>(IntUtils::clp2(size));
+        table = makeRef<HashTable<Node>>(IntUtils::clp2(size));
         for (int i = 0; i < size; i++) {
             int key = buffer.g4();
             Ref<Node> node;
             if (field == 5) {
-                node = jnew<StringNode>(buffer.gjstr());
+                node = makeRef<StringNode>(buffer.gjstr());
             } else {
-                node = jnew<IntNode>(buffer.g4());
+                node = makeRef<IntNode>(buffer.g4());
             }
             table->put(node, (int64_t)key);
         }
@@ -48,7 +48,7 @@ Text EnumType::getString(int key) {
     if (table == nullptr) {
         return defaultString;
     } else {
-        Ref<StringNode> node = jcast<StringNode>(table->get((int64_t)key));
+        Ref<StringNode> node = castRef<StringNode>(table->get((int64_t)key));
         return node == nullptr ? defaultString : node->value;
     }
 }
@@ -60,7 +60,7 @@ bool EnumType::containsValue(Text value) {
     if (inverseTable == nullptr) {
         inverseStrings();
     }
-    for (Ref<EnumStringEntry> node = jcast<EnumStringEntry>(inverseTable->get(value.hash64())); node != nullptr; node = jcast<EnumStringEntry>(inverseTable->nextWithKey())) {
+    for (Ref<EnumStringEntry> node = castRef<EnumStringEntry>(inverseTable->get(value.hash64())); node != nullptr; node = castRef<EnumStringEntry>(inverseTable->nextWithKey())) {
         if (node->value == value) {
             return true;
         }
@@ -69,9 +69,9 @@ bool EnumType::containsValue(Text value) {
 }
 
 void EnumType::inverseStrings() {
-    inverseTable = jnew<HashTable<Node>>(table->getBucketCount());
-    for (Ref<StringNode> node = jcast<StringNode>(table->head()); node != nullptr; node = jcast<StringNode>(table->next())) {
-        Ref<EnumStringEntry> entry = jnew<EnumStringEntry>(node->value, (int)node->key);
+    inverseTable = makeRef<HashTable<Node>>(table->getBucketCount());
+    for (Ref<StringNode> node = castRef<StringNode>(table->head()); node != nullptr; node = castRef<StringNode>(table->next())) {
+        Ref<EnumStringEntry> entry = makeRef<EnumStringEntry>(node->value, (int)node->key);
         inverseTable->put(entry, node->value.hash64());
     }
 }
@@ -80,7 +80,7 @@ int EnumType::getInt(int key) {
     if (table == nullptr) {
         return defaultInt;
     } else {
-        Ref<IntNode> node = jcast<IntNode>(table->get((int64_t)key));
+        Ref<IntNode> node = castRef<IntNode>(table->get((int64_t)key));
         return node == nullptr ? defaultInt : node->value;
     }
 }
@@ -92,14 +92,14 @@ bool EnumType::containsValue(int value) {
     if (inverseTable == nullptr) {
         inverseInts();
     }
-    Ref<IntNode> node = jcast<IntNode>(inverseTable->get((int64_t)value));
+    Ref<IntNode> node = castRef<IntNode>(inverseTable->get((int64_t)value));
     return node != nullptr;
 }
 
 void EnumType::inverseInts() {
-    inverseTable = jnew<HashTable<Node>>(table->getBucketCount());
-    for (Ref<IntNode> node = jcast<IntNode>(table->head()); node != nullptr; node = jcast<IntNode>(table->next())) {
-        Ref<IntNode> inverseNode = jnew<IntNode>((int)node->key);
+    inverseTable = makeRef<HashTable<Node>>(table->getBucketCount());
+    for (Ref<IntNode> node = castRef<IntNode>(table->head()); node != nullptr; node = castRef<IntNode>(table->next())) {
+        Ref<IntNode> inverseNode = makeRef<IntNode>((int)node->key);
         inverseTable->put(inverseNode, (int64_t)node->value);
     }
 }

@@ -8,16 +8,16 @@ namespace rt4 {
 class Buffer;
 class SynthEnvelope;
 
-class SynthFilter : public jvm::JObject {
+class SynthFilter : public Object {
 public:
-    static JArray<JArray<int>> coefficients;
-    static JArray<JArray<float>> floatingCoefficients;
+    static Array<Array<int>> coefficients;
+    static Array<Array<float>> floatingCoefficients;
     static float floatingInverseA0;
     static int inverseA0;
-    JArray<int> pairs;
-    JArray<JArray<JArray<int>>> gain;
-    JArray<JArray<JArray<int>>> octaves;
-    JArray<int> inverseGain;
+    Array<int> pairs;
+    Array<Array<Array<int>>> gain;
+    Array<Array<Array<int>>> octaves;
+    Array<int> inverseGain;
 
     SynthFilter();
 

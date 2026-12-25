@@ -6,14 +6,14 @@
 
 namespace rt4 {
 
-class AudioSource : public virtual jvm::JObject {
+class AudioSource : public virtual Object {
 public:
     virtual void close(int channel) = 0;
     virtual int getBufferSize(int channel) = 0;
     virtual void open(int channel, int bufferCapacity) = 0;
     virtual void flush(int channel) = 0;
     virtual void init(int sampleRate, Ref<jext::java_awt_Component> component, bool stereo) = 0;
-    virtual void write(int channel, JArray<int> samples) = 0;
+    virtual void write(int channel, Array<int> samples) = 0;
 };
 
 } // namespace rt4

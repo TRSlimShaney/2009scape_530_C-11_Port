@@ -14,7 +14,7 @@ class Js5;
 class Font : public SecondaryNode {  // Java abstract class
 public:
     static Text buffer;
-    static JArray<Text> lines;
+    static Array<Text> lines;
     static int strikethroughColor;
     static int underlineColor;
     static int extraSpaceWidth;
@@ -25,25 +25,25 @@ public:
     static int shadowColorOverride;
     static int colorOverride;
     static int spaceWidth;
-    JArray<int> nameIconHeights;
-    JArray<int8_t> kerning;
-    JArray<int> glyphWidths;
-    JArray<Ref<IndexedSprite>> nameIcons;
+    Array<int> nameIconHeights;
+    Array<int8_t> kerning;
+    Array<int> glyphWidths;
+    Array<Ref<IndexedSprite>> nameIcons;
     int lineHeight = 0;
-    JArray<int> spriteXOffsets;
-    JArray<int> spriteYOffsets;
-    JArray<int> spriteInnerWidths;
-    JArray<int> spriteInnerHeights;
+    Array<int> spriteXOffsets;
+    Array<int> spriteYOffsets;
+    Array<int> spriteInnerWidths;
+    Array<int> spriteInnerHeights;
     int paragraphTopPadding{};
     int paragraphBottomPadding{};
 
-    Font(JArray<int8_t> data, JArray<int> xOffsets, JArray<int> yOffsets, JArray<int> innerWidths, JArray<int> innerHeights);
-    explicit Font(JArray<int8_t> data);
+    Font(Array<int8_t> data, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights);
+    explicit Font(Array<int8_t> data);
     virtual ~Font();
 
     static Text escape(Text str);
-    static int calculateKerning(JArray<JArray<int8_t>> leftGlyphs, JArray<JArray<int8_t>> rightGlyphs, JArray<int> offsets, JArray<int> widths, JArray<int> heights, int leftIdx, int rightIdx);
-    static Ref<Font> createFont(JArray<int8_t> data);
+    static int calculateKerning(Array<Array<int8_t>> leftGlyphs, Array<Array<int8_t>> rightGlyphs, Array<int> offsets, Array<int> widths, Array<int> heights, int leftIdx, int rightIdx);
+    static Ref<Font> createFont(Array<int8_t> data);
     static Ref<Font> load(int fontId, Ref<Js5> spriteJs5, Ref<Js5> fontJs5);
     int drawInterfaceText(Text text, int x, int y, int w, int h, int color, int shadow, int alpha, int valign, int halign);
     void render(Text text, int x, int y);
@@ -52,24 +52,24 @@ public:
     int getMaxLineWidth(Text text, int maxWidth);
     void renderLeft(Text text, int x, int y, int color, int shadow);
     int getStringWidth(Text text);
-    int renderWavyText(Text text, int x, int y, Ref<jvm::JRandom> random_, int seed);
+    int renderWavyText(Text text, int x, int y, Ref<Random> random_, int seed);
     int getParagraphLineCount(Text text, int width);
     void parseTag(Text tag);
     int getGlyphWidth(int ch);
     void renderRight(Text string, int x, int y, int color, int shadow);
     void justify(Text text, int lineWidth);
-    int splitParagraph(Text text, JArray<int> widths, JArray<Text> result);
+    int splitParagraph(Text text, Array<int> widths, Array<Text> result);
     void renderShake(Text text, int x, int y, int color, int tick, int amplitude);
     int renderParagraphAlpha(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, int lineSpacing);
     void renderWave2(Text text, int x, int y, int color, int tick);
     void renderWave(Text text, int x, int y, int color, int tick);
-    void setNameIcons(JArray<Ref<IndexedSprite>> icons, JArray<int> heights);
+    void setNameIcons(Array<Ref<IndexedSprite>> icons, Array<int> heights);
     void setColors(int rgb, int shadow);
     void renderCenter(Text text, int x, int y, int color, int shadow);
-    void decode(JArray<int8_t> data);
+    void decode(Array<int8_t> data);
     void setColors(int rgb, int shadow, int a);
-    int renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<jvm::JRandom> random_, int seed, JArray<int> bounds);
-    void renderOffset(Text text, int x, int y, JArray<int> xOffsets, JArray<int> yOffsets);
+    int renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<Random> random_, int seed, Array<int> bounds);
+    void renderOffset(Text text, int x, int y, Array<int> xOffsets, Array<int> yOffsets);
 };
 
 } // namespace rt4

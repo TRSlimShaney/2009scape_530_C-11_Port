@@ -9,7 +9,7 @@ class StockMarketOffer;
 
 class StockMarketManager {
 public:
-    static JArray<Ref<StockMarketOffer>> offers;
+    static Array<Ref<StockMarketOffer>> offers;
     static int transmitAt;
 };
 

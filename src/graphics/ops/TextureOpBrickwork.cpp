@@ -38,14 +38,14 @@ void TextureOpBrickwork::decode(int opcode, Ref<Buffer> buf) {
 }
 
 void TextureOpBrickwork::buildLookupTable() {
-    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)rows);
-    rowHeight = jvm::idiv(4096, rows);
+    Ref<Random> rng = makeRef<Random>((int64_t)rows);
+    rowHeight = divide(4096, rows);
     halfMortarSize = mortarSize / 2;
     columnPositions = newArray2D<int>(rows, columns + 1);
     int halfRowHeight = rowHeight / 2;
-    rowPositions = JArray<int>(rows + 1);
+    rowPositions = Array<int>(rows + 1);
     cellBrightness = newArray2D<int>(rows, columns);
-    columnWidth = jvm::idiv(4096, columns);
+    columnWidth = divide(4096, columns);
     rowPositions[0] = 0;
     int halfColWidth = columnWidth / 2;
     for (int r = 0; r < rows; r++) {
@@ -72,8 +72,8 @@ void TextureOpBrickwork::buildLookupTable() {
     rowPositions[rows] = 4096;
 }
 
-JArray<int> TextureOpBrickwork::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpBrickwork::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int rowIdx = 0;
         int y = 0;

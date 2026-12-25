@@ -14,7 +14,7 @@ public:
 
     bool isFromDisk() const override { return false; }
     int getPercentageComplete() const override;
-    JArray<int8_t> getData() const override;
+    Array<int8_t> getData() const override;
 
     const int key;            // the archive in the high half, the group in the low half
     const int trailerLength;  // how much room to leave behind the data

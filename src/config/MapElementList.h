@@ -8,14 +8,14 @@ namespace rt4 {
 
 class Js5;
 
-class MapElementList : public jvm::JObject {
+class MapElementList : public Object {
 public:
     int count{};
-    JArray<Text> names;
-    JArray<int16_t> coordY;
-    JArray<int> colors;
-    JArray<int8_t> flags;
-    JArray<int16_t> coordX;
+    Array<Text> names;
+    Array<int16_t> coordY;
+    Array<int> colors;
+    Array<int8_t> flags;
+    Array<int16_t> coordX;
 
     explicit MapElementList(int count);
     virtual ~MapElementList();

@@ -9,7 +9,7 @@
 namespace rt4 {
 
 TextureOpColorReplace::TextureOpColorReplace() : TextureOp(1, false) {
-    targetColor = JArray<int>(3);
+    targetColor = Array<int>(3);
 }
 
 void TextureOpColorReplace::decode(int opcode, Ref<Buffer> buf) {
@@ -29,16 +29,16 @@ void TextureOpColorReplace::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<JArray<int>> TextureOpColorReplace::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpColorReplace::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<JArray<int>> input = getChildColorOutput(row, 0);
-        JArray<int> srcR = input[0];
-        JArray<int> srcG = input[1];
-        JArray<int> srcB = input[2];
-        JArray<int> destR = output[0];
-        JArray<int> destG = output[1];
-        JArray<int> destB = output[2];
+        Array<Array<int>> input = getChildColorOutput(row, 0);
+        Array<int> srcR = input[0];
+        Array<int> srcG = input[1];
+        Array<int> srcB = input[2];
+        Array<int> destR = output[0];
+        Array<int> destG = output[1];
+        Array<int> destB = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int r = srcR[i];
             int diff = r - targetColor[0];

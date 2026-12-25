@@ -8,16 +8,16 @@ namespace rt4 {
 
 class WaterMaterialRenderer : public MaterialRenderer {
 public:
-    static JArray<float> waterColor;
-    static JArray<float> waterSpecularColor;
+    static Array<float> waterColor;
+    static Array<float> waterSpecularColor;
     int displayListId = -1;
-    JArray<float> texGenParams;
+    Array<float> texGenParams;
     int alphaTextureId = -1;
     int lastAnimationClock = -1;
 
     WaterMaterialRenderer();
 
-    static JArray<float> getWaterFogColor();
+    static Array<float> getWaterFogColor();
     static void setUnderwaterColor(int color);
     void createAlphaTexture();
     void initDisplayLists();

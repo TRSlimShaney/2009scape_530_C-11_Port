@@ -60,8 +60,8 @@ void ProjAnim::update(int delta) {
         z += (double)delta * accelerationZ * 0.5 * (double)delta + (double)delta * velocityZ;
         velocityZ += accelerationZ * (double)delta;
     }
-    yaw = (jvm::d2i((std::atan2(velocityX, velocityY) * 325.949)) + 1024) & 0x7FF;
-    pitch = jvm::d2i((std::atan2(velocityZ, velocity) * 325.949)) & 0x7FF;
+    yaw = (truncToInt(std::atan2(velocityX, velocityY) * 325.949) + 1024) & 0x7FF;
+    pitch = truncToInt(std::atan2(velocityZ, velocity) * 325.949) & 0x7FF;
     if (seq == nullptr) {
         return;
     }

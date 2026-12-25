@@ -19,22 +19,22 @@ public:
     Ref<Js5> textureDefs;
     Ref<LruHashTable<GlTexture>> glTextures;
     Ref<LruHashTable<GlSolidColorTexture>> solidColorSprites;
-    JArray<int8_t> animationTypes;
-    JArray<int8_t> brightnessValues;
-    JArray<int8_t> scrollSpeeds;
-    JArray<int16_t> averageColors;
-    JArray<int8_t> materialTypes;
-    JArray<bool> opaque;
-    JArray<bool> forceLowDetail;
-    JArray<bool> repeating;
-    JArray<bool> defined;
-    JArray<bool> flipped;
+    Array<int8_t> animationTypes;
+    Array<int8_t> brightnessValues;
+    Array<int8_t> scrollSpeeds;
+    Array<int16_t> averageColors;
+    Array<int8_t> materialTypes;
+    Array<bool> opaque;
+    Array<bool> forceLowDetail;
+    Array<bool> repeating;
+    Array<bool> defined;
+    Array<bool> flipped;
 
     Js5GlTextureProvider(Ref<Js5> textureDefs, Ref<Js5> textureConfig, Ref<Js5> sprites, int capacity, bool lowDetail);
     virtual ~Js5GlTextureProvider();
 
     void resetAnimatedTextures(int deltaTime);
-    virtual JArray<int> getPixels(int textureId) override;
+    virtual Array<int> getPixels(int textureId) override;
     virtual void bindTexture(int textureId) override;
     Ref<GlTexture> getOrLoadGlTexture(int textureId);
     virtual int getAnimationType(int textureId) override;
@@ -51,7 +51,7 @@ public:
     virtual bool isLowDetail(int textureId) override;
     void setCapacity(int capacity);
     virtual bool isTextureRepeating(int textureId) override;
-    virtual JArray<int> getAnimatedPixels(int textureId, float animationProgress) override;
+    virtual Array<int> getAnimatedPixels(int textureId, float animationProgress) override;
 };
 
 } // namespace rt4

@@ -21,15 +21,15 @@ void TextureOpNormalMap::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<JArray<int>> TextureOpNormalMap::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpNormalMap::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
-        JArray<int> curRow = getChildMonochromeOutput(0, row);
-        JArray<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
-        JArray<int> destR = output[0];
-        JArray<int> destG = output[1];
-        JArray<int> destB = output[2];
+        Array<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
+        Array<int> curRow = getChildMonochromeOutput(0, row);
+        Array<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
+        Array<int> destR = output[0];
+        Array<int> destG = output[1];
+        Array<int> destB = output[2];
         for (int col = 0; col < Texture::width; col++) {
             int dy = strength * (nextRow[col] - prevRow[col]);
             int dx = strength * (curRow[(col + 1) & Texture::widthMask] - curRow[Texture::widthMask & (col - 1)]);
@@ -37,7 +37,7 @@ JArray<JArray<int>> TextureOpNormalMap::getColorOutput(int row) {
             int dxNorm = dx >> 12;
             int dySq = (dyNorm * dyNorm) >> 12;
             int dxSq = (dxNorm * dxNorm) >> 12;
-            int length = jvm::d2i((std::sqrt((double)((float)(dxSq + dySq + 4096) / 4096.0f)) * 4096.0));
+            int length = truncToInt(std::sqrt((double)((float)(dxSq + dySq + 4096) / 4096.0f)) * 4096.0);
             int normalX = 0;
             int normalY = 0;
             int normalZ = 0;
@@ -46,9 +46,9 @@ JArray<JArray<int>> TextureOpNormalMap::getColorOutput(int row) {
                 normalX = 0;
                 normalY = 0;
             } else {
-                normalZ = jvm::idiv(16777216, length);
-                normalY = jvm::idiv(dy, length);
-                normalX = jvm::idiv(dx, length);
+                normalZ = divide(16777216, length);
+                normalY = divide(dy, length);
+                normalX = divide(dx, length);
             }
             if (biased) {
                 normalY = (normalY >> 1) + 2048;

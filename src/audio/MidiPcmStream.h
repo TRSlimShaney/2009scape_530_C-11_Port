@@ -25,26 +25,26 @@ public:
     Ref<Song> nextSong;
     int crossfadeTick{};
     bool crossfadeReset{};
-    JArray<int> channelPan;
-    JArray<int> defaultProgram;
-    JArray<int> channelModulation;
-    JArray<int> channelPitchBend;
+    Array<int> channelPan;
+    Array<int> defaultProgram;
+    Array<int> channelModulation;
+    Array<int> channelPitchBend;
     int TEMPO_SCALE = 1000000;
-    JArray<JArray<Ref<MidiNote>>> exclusiveGroupNotes;
-    JArray<int> channelProgram;
-    JArray<int> channelRpnNrpn;
-    JArray<int> channelDetuneRatio;
-    JArray<int> channelVolume;
-    JArray<int> channelExpression;
-    JArray<int> channelFlags;
-    JArray<int> channelVolumeScalar;
-    JArray<int> channelDetuneValue;
-    JArray<int> channelBankSelect;
-    JArray<int> channelSampleOffset;
-    JArray<JArray<Ref<MidiNote>>> activeNotes;
+    Array<Array<Ref<MidiNote>>> exclusiveGroupNotes;
+    Array<int> channelProgram;
+    Array<int> channelRpnNrpn;
+    Array<int> channelDetuneRatio;
+    Array<int> channelVolume;
+    Array<int> channelExpression;
+    Array<int> channelFlags;
+    Array<int> channelVolumeScalar;
+    Array<int> channelDetuneValue;
+    Array<int> channelBankSelect;
+    Array<int> channelSampleOffset;
+    Array<Array<Ref<MidiNote>>> activeNotes;
     int volume = 256;
-    JArray<int> channelPitchBendRange;
-    JArray<int> channelPortamentoTime;
+    Array<int> channelPitchBendRange;
+    Array<int> channelPortamentoTime;
     Ref<MidiDecoder> midiDecoder;
     Ref<MidiNoteStream> noteStream;  // initializer not ported
     Ref<HashTable<MidiInstrument>> instrumentCache;
@@ -71,8 +71,8 @@ public:
     void dispatchMidiEvent(int event);
     void allNotesOff(int channel);
     void playSong(bool looping, Ref<Song> song);  // synchronized
-    virtual void read(JArray<int> buffer, int offset, int length) override;  // ([III)V; synchronized
-    bool advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref<MidiNote> note, JArray<int> buffer);
+    virtual void read(Array<int> buffer, int offset, int length) override;  // ([III)V; synchronized
+    bool advanceNoteEnvelope(int samplesToRead, int bufferOffset, Ref<MidiNote> note, Array<int> buffer);
     virtual Ref<PcmStream> firstSubStream() override;  // synchronized
     void noteOff(int key, int velocity, int channel);
     void advanceSequencer();

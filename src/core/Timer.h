@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class Timer : public jvm::JObject {  // Java abstract class
+class Timer : public Object {  // Java abstract class
 public:
     Timer();
     virtual ~Timer();

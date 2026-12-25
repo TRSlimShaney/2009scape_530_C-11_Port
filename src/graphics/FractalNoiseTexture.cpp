@@ -17,8 +17,8 @@ void FractalNoiseTexture::writeSample(int index, int8_t sample) {
     textureData[odd] = value;
 }
 
-JArray<int8_t> FractalNoiseTexture::generateTexture() {
-    textureData = JArray<int8_t>(524288);
+Array<int8_t> FractalNoiseTexture::generateTexture() {
+    textureData = Array<int8_t>(524288);
     generate();
     return textureData;
 }

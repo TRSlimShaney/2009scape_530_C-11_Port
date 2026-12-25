@@ -9,19 +9,19 @@
 
 namespace jext {
 
-class java_net_Socket : public virtual jvm::JObject {
+class java_net_Socket : public virtual rt4::Object {
 public:
     // new Socket(InetAddress.getByName(host), port): resolves and connects, or throws IOException.
-    static jvm::Ref<java_net_Socket> connect(const jvm::String& host, int port);
+    static rt4::Ref<java_net_Socket> connect(const jvm::String& host, int port);
     // A socket that is not connected anywhere and reads and writes the given streams. Java code can
     // subclass Socket to do this; the oracle tests use it to feed the client a server's packets.
-    static jvm::Ref<java_net_Socket> fromStreams(jvm::Ref<java_io_InputStream> in, jvm::Ref<java_io_OutputStream> out);
+    static rt4::Ref<java_net_Socket> fromStreams(rt4::Ref<java_io_InputStream> in, rt4::Ref<java_io_OutputStream> out);
     virtual ~java_net_Socket();
 
     void setSoTimeout(int millis);
     void setTcpNoDelay(bool on);
-    jvm::Ref<java_io_InputStream> getInputStream();
-    jvm::Ref<java_io_OutputStream> getOutputStream();
+    rt4::Ref<java_io_InputStream> getInputStream();
+    rt4::Ref<java_io_OutputStream> getOutputStream();
     void close();
 
     // used by the streams
@@ -34,8 +34,8 @@ private:
     intptr_t fd_;
     int timeoutMs_;
     std::atomic<bool> closed_;
-    jvm::Ref<java_io_InputStream> in_;     // fromStreams only
-    jvm::Ref<java_io_OutputStream> out_;
+    rt4::Ref<java_io_InputStream> in_;     // fromStreams only
+    rt4::Ref<java_io_OutputStream> out_;
 };
 
 } // namespace jext

@@ -12,7 +12,7 @@ class SignLink;
 class AudioThread : public jext::java_lang_Runnable {
 public:
     Ref<SignLink> signLink;
-    JArray<Ref<AudioChannel>> channels;
+    Array<Ref<AudioChannel>> channels;
     std::atomic<bool> stop{false};
     std::atomic<bool> running{false};
 

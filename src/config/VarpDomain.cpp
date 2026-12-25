@@ -36,8 +36,8 @@ int withVarbit(int varp, const VarbitType& type, int value) {
 
 } // namespace
 
-JArray<int> VarpDomain::varp = JArray<int>(COUNT);
-JArray<int> VarpDomain::activeVarps = JArray<int>(COUNT);
+Array<int> VarpDomain::varp = Array<int>(COUNT);
+Array<int> VarpDomain::activeVarps = Array<int>(COUNT);
 UpdateLog VarpDomain::updates;
 int VarpDomain::chatEffectsDisabled = 0;
 int VarpDomain::mouseButtons = 0;

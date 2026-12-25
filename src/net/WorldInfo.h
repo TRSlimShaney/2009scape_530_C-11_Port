@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class WorldInfo : public jvm::JObject {
+class WorldInfo : public Object {
 public:
     int flag{};
     Text name;

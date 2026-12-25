@@ -24,8 +24,8 @@ int AudioChannel::sampleRate;
 
 AudioChannel::AudioChannel() {
     time_ = MonotonicClock::currentTimeMillis();
-    priorityBucketHeads = JArray<Ref<PcmStream>>(8);
-    priorityBucketTails = JArray<Ref<PcmStream>>(8);
+    priorityBucketHeads = Array<Ref<PcmStream>>(8);
+    priorityBucketTails = Array<Ref<PcmStream>>(8);
 }
 
 AudioChannel::~AudioChannel() = default;
@@ -41,9 +41,9 @@ Ref<AudioChannel> AudioChannel::create(int bufferSize, Ref<SignLink> signLink, R
         throw jvm::IllegalStateException();
     }
     try {
-        Ref<AudioChannel> audioChannel = jnew<JavaAudioChannel>();
+        Ref<AudioChannel> audioChannel = makeRef<JavaAudioChannel>();
         audioChannel->sampleRate2 = bufferSize;
-        audioChannel->samples = JArray<int>((stereo ? 2 : 1) * 256);
+        audioChannel->samples = Array<int>((stereo ? 2 : 1) * 256);
         audioChannel->init(component);
         audioChannel->bufferCapacity = (bufferSize & -1024) + 1024;
         if (audioChannel->bufferCapacity > 16384) {
@@ -51,7 +51,7 @@ Ref<AudioChannel> AudioChannel::create(int bufferSize, Ref<SignLink> signLink, R
         }
         audioChannel->open(audioChannel->bufferCapacity);
         if (threadPriority > 0 && AudioChannel::thread == nullptr) {
-            thread = jnew<AudioThread>();
+            thread = makeRef<AudioThread>();
             thread->signLink = signLink;
             signLink->startThread(threadPriority, thread);
         }
@@ -65,14 +65,14 @@ Ref<AudioChannel> AudioChannel::create(int bufferSize, Ref<SignLink> signLink, R
     } catch (const jvm::Throwable& ex1) {
         jvm::printStackTrace(ex1);
         try {
-            Ref<SignLinkAudioChannel> fallbackChannel = jnew<SignLinkAudioChannel>(signLink, channelId);
-            fallbackChannel->samples = JArray<int>((stereo ? 2 : 1) * 256);
+            Ref<SignLinkAudioChannel> fallbackChannel = makeRef<SignLinkAudioChannel>(signLink, channelId);
+            fallbackChannel->samples = Array<int>((stereo ? 2 : 1) * 256);
             fallbackChannel->sampleRate2 = bufferSize;
             fallbackChannel->init(component);
             fallbackChannel->bufferCapacity = 16384;
             fallbackChannel->open(fallbackChannel->bufferCapacity);
             if (threadPriority > 0 && AudioChannel::thread == nullptr) {
-                thread = jnew<AudioThread>();
+                thread = makeRef<AudioThread>();
                 thread->signLink = signLink;
                 signLink->startThread(threadPriority, thread);
             }
@@ -85,7 +85,7 @@ Ref<AudioChannel> AudioChannel::create(int bufferSize, Ref<SignLink> signLink, R
             return fallbackChannel;
         } catch (const jvm::Throwable& ex2) {
             jvm::printStackTrace(ex2);
-            return jnew<AudioChannel>();
+            return makeRef<AudioChannel>();
         }
     }
 }
@@ -109,7 +109,7 @@ void AudioChannel::open(int capacity) {
 void AudioChannel::close() {
 }
 
-void AudioChannel::read(JArray<int> buf) {
+void AudioChannel::read(Array<int> buf) {
     int16_t bufSize = (int16_t)256;
     if (stereo) {
         bufSize = (int16_t)512;
@@ -133,9 +133,9 @@ void AudioChannel::read(JArray<int> buf) {
                 bucketIdx = priority;
                 positionThreshold = 0;
             }
-            for (int mask = (jvm::iushr(bucketMask, bucketIdx)) & 0x11111111; mask != 0; mask = jvm::iushr(mask, 0x4)) {
+            for (int mask = ushr(bucketMask, bucketIdx) & 0x11111111; mask != 0; mask = ushr(mask, 0x4)) {
                 if ((mask & 0x1) != 0) {
-                    bucketMask &= ~(jvm::ishl(0x1, bucketIdx));
+                    bucketMask &= ~shl(0x1, bucketIdx);
                     Ref<PcmStream> prev = nullptr;
                     Ref<PcmStream> current = priorityBucketHeads[bucketIdx];
                     while (true) {
@@ -174,7 +174,7 @@ void AudioChannel::read(JArray<int> buf) {
                                 }
                                 current = next;
                             } else {
-                                bucketMask |= jvm::ishl(0x1, bucketIdx);
+                                bucketMask |= shl(0x1, bucketIdx);
                                 prev = current;
                                 current = current->nextPriorityStream;
                             }
@@ -275,7 +275,7 @@ void AudioChannel::loop() {
         }
         while (now > time_ + INT64_C(5000)) {
             skip();
-            time_ += jvm::idiv(256000, sampleRate);
+            time_ += divide(256000, sampleRate);
         }
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
@@ -338,7 +338,7 @@ void AudioChannel::quit() {
     if (thread != nullptr) {
         bool allClosed = true;
         for (int i = 0; i < 2; i++) {
-            if (static_cast<const jvm::JObject*>(thread->channels[i].get()) == static_cast<const jvm::JObject*>(this)) {
+            if (static_cast<const Object*>(thread->channels[i].get()) == static_cast<const Object*>(this)) {
                 thread->channels[i] = nullptr;
             }
             if (thread->channels[i] != nullptr) {

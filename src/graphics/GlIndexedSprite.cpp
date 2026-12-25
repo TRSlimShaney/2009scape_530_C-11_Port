@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-GlIndexedSprite::GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, JArray<int8_t> pixels, JArray<int> palette) {
+GlIndexedSprite::GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, Array<int8_t> pixels, Array<int> palette) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     xOffset = offsetX;
@@ -26,10 +26,10 @@ GlIndexedSprite::~GlIndexedSprite() {
     GlIndexedSprite::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-void GlIndexedSprite::uploadPixels(JArray<int8_t> pixels, JArray<int> palette) {
+void GlIndexedSprite::uploadPixels(Array<int8_t> pixels, Array<int> palette) {
     powerOfTwoWidth = IntUtils::clp2(width);
     powerOfTwoHeight = IntUtils::clp2(height);
-    JArray<int8_t> rgba = JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
+    Array<int8_t> rgba = Array<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destIdx = 0;
     int srcIdx = 0;
     for (int y = 0; y < height; y++) {
@@ -50,7 +50,7 @@ void GlIndexedSprite::uploadPixels(JArray<int8_t> pixels, JArray<int> palette) {
     Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        JArray<int> texIds = JArray<int>(1);
+        Array<int> texIds = Array<int>(1);
         gl->glGenTextures(1, texIds, 0);
         textureId = texIds[0];
         contextId = GlCleaner::contextId;

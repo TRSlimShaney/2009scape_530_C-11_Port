@@ -24,7 +24,7 @@ public:
     ~Js5CachedResourceProvider();
 
     Ref<Js5Index> fetchIndex() override;
-    JArray<int8_t> fetchGroup(int group) override;
+    Array<int8_t> fetchGroup(int group) override;
     void prefetchGroup(int group) override;
     int getPercentageComplete(int group) override;
 

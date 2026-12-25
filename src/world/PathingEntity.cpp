@@ -21,19 +21,19 @@
 
 namespace rt4 {
 
-JArray<int> PathingEntity::ANGLES = JArray<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
+Array<int> PathingEntity::ANGLES = Array<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
 int PathingEntity::terrainRollAngle = 0;
 int PathingEntity::terrainPitchAngle = 0;
 int PathingEntity::terrainYOffset = 0;
 
 PathingEntity::PathingEntity() {
-    movementQueueY = JArray<int>(10);
-    hitVisibleUntil = JArray<int>(4);
-    movementQueueX = JArray<int>(10);
-    movementQueueSpeed = JArray<int8_t>(10);
-    slotAnimations = JArray<Ref<SlotAnimation>>(12);
-    hitTypes = JArray<int>(4);
-    hitDamages = JArray<int>(4);
+    movementQueueY = Array<int>(10);
+    hitVisibleUntil = Array<int>(4);
+    movementQueueX = Array<int>(10);
+    movementQueueSpeed = Array<int8_t>(10);
+    slotAnimations = Array<Ref<SlotAnimation>>(12);
+    hitTypes = Array<int>(4);
+    hitDamages = Array<int>(4);
 }
 
 PathingEntity::~PathingEntity() {
@@ -77,7 +77,7 @@ void PathingEntity::teleport(int sizeOffset, int tileX, int tileY, bool teleport
     seqMovementSteps = 0;
     yFine = sizeOffset * 64 + movementQueueY[0] * 128;
     xFine = sizeOffset * 64 + movementQueueX[0] * 128;
-    if (GlRenderer::enabled && static_cast<const jvm::JObject*>(PlayerList::self.get()) == static_cast<const jvm::JObject*>(this)) {
+    if (GlRenderer::enabled && static_cast<const Object*>(PlayerList::self.get()) == static_cast<const Object*>(this)) {
         FogManager::setInstantFade();
     }
 }
@@ -165,11 +165,11 @@ void PathingEntity::alignToTerrain(Ref<Model> model, int yaw) {
     int minBack = h3 > h2 ? h2 : h3;
     int minRight = h3 > h1 ? h1 : h3;
     int minLeft = h2 <= h0 ? h2 : h0;
-    terrainPitchAngle = jvm::d2i((std::atan2((double)(minFront - minBack), (double)alignDepth) * 325.95)) & 0x7FF;
+    terrainPitchAngle = truncToInt(std::atan2((double)(minFront - minBack), (double)alignDepth) * 325.95) & 0x7FF;
     if (terrainPitchAngle != 0) {
         model->rotateX(terrainPitchAngle);
     }
-    terrainRollAngle = jvm::d2i((std::atan2((double)(minLeft - minRight), (double)alignWidth) * 325.95)) & 0x7FF;
+    terrainRollAngle = truncToInt(std::atan2((double)(minLeft - minRight), (double)alignWidth) * 325.95) & 0x7FF;
     if (terrainRollAngle != 0) {
         model->rotateZ(terrainRollAngle);
     }
@@ -216,12 +216,12 @@ void PathingEntity::applyBodyLean(Ref<Model> model) {
     if (rollTarget != targetRoll) {
         rollTarget = targetRoll;
         if (rollVelocity > 0 && rollAngle < targetRoll) {
-            stoppingDist = jvm::idiv(rollVelocity * rollVelocity, (basType->rollAcceleration * 2));
+            stoppingDist = divide(rollVelocity * rollVelocity, basType->rollAcceleration * 2);
             delta = targetRoll - rollAngle;
             if (stoppingDist <= delta) {
                 rollAccelerating = true;
                 rollMidpoint = (targetRoll + rollAngle - stoppingDist) / 2;
-                maxSpeedDist = jvm::idiv(basType->rollMaxSpeed * basType->rollMaxSpeed, (basType->rollAcceleration * 2));
+                maxSpeedDist = divide(basType->rollMaxSpeed * basType->rollMaxSpeed, basType->rollAcceleration * 2);
                 limit = targetRoll - maxSpeedDist;
                 if (rollMidpoint < limit) {
                     rollMidpoint = limit;
@@ -230,12 +230,12 @@ void PathingEntity::applyBodyLean(Ref<Model> model) {
                 rollAccelerating = false;
             }
         } else if (rollVelocity < 0 && rollAngle > targetRoll) {
-            stoppingDist = jvm::idiv(rollVelocity * rollVelocity, (basType->rollAcceleration * 2));
+            stoppingDist = divide(rollVelocity * rollVelocity, basType->rollAcceleration * 2);
             delta = targetRoll - rollAngle;
             if (delta >= stoppingDist) {
                 rollAccelerating = true;
                 rollMidpoint = (rollAngle + stoppingDist + targetRoll) / 2;
-                maxSpeedDist = jvm::idiv(basType->rollMaxSpeed * basType->rollMaxSpeed, (basType->rollAcceleration * 2));
+                maxSpeedDist = divide(basType->rollMaxSpeed * basType->rollMaxSpeed, basType->rollAcceleration * 2);
                 limit = maxSpeedDist + targetRoll;
                 if (rollMidpoint > limit) {
                     rollMidpoint = limit;
@@ -253,7 +253,7 @@ void PathingEntity::applyBodyLean(Ref<Model> model) {
             rollAngle = rollTarget;
         } else {
             rollAccelerating = true;
-            delta = jvm::idiv(basType->rollMaxSpeed * basType->rollMaxSpeed, (basType->rollAcceleration * 2));
+            delta = divide(basType->rollMaxSpeed * basType->rollMaxSpeed, basType->rollAcceleration * 2);
             rollMidpoint = (rollTarget + rollAngle) / 2;
             if (stoppingDist >= 0) {
                 maxSpeedDist = rollTarget - delta;
@@ -305,14 +305,14 @@ void PathingEntity::applyBodyLean(Ref<Model> model) {
     if (targetPitch != pitchTarget) {
         pitchTarget = targetPitch;
         if (pitchVelocity > 0 && pitchAngle < targetPitch) {
-            stoppingDist = jvm::idiv(pitchVelocity * pitchVelocity, (basType->pitchAcceleration * 2));
+            stoppingDist = divide(pitchVelocity * pitchVelocity, basType->pitchAcceleration * 2);
             delta = targetPitch - pitchAngle;
             if (stoppingDist > delta) {
                 pitchAccelerating = false;
             } else {
                 pitchMidpoint = (pitchAngle + targetPitch - stoppingDist) / 2;
                 pitchAccelerating = true;
-                maxSpeedDist = jvm::idiv(basType->pitchMaxSpeed * basType->pitchMaxSpeed, (basType->pitchAcceleration * 2));
+                maxSpeedDist = divide(basType->pitchMaxSpeed * basType->pitchMaxSpeed, basType->pitchAcceleration * 2);
                 limit = targetPitch - maxSpeedDist;
                 if (pitchMidpoint < limit) {
                     pitchMidpoint = limit;
@@ -320,11 +320,11 @@ void PathingEntity::applyBodyLean(Ref<Model> model) {
             }
         } else if (pitchVelocity < 0 && pitchAngle > targetPitch) {
             delta = targetPitch - pitchAngle;
-            stoppingDist = jvm::idiv(pitchVelocity * pitchVelocity, (basType->pitchAcceleration * 2));
+            stoppingDist = divide(pitchVelocity * pitchVelocity, basType->pitchAcceleration * 2);
             if (delta >= stoppingDist) {
                 pitchMidpoint = (stoppingDist + pitchAngle + targetPitch) / 2;
                 pitchAccelerating = true;
-                maxSpeedDist = jvm::idiv(basType->pitchMaxSpeed * basType->pitchMaxSpeed, (basType->pitchAcceleration * 2));
+                maxSpeedDist = divide(basType->pitchMaxSpeed * basType->pitchMaxSpeed, basType->pitchAcceleration * 2);
                 limit = maxSpeedDist + targetPitch;
                 if (limit < pitchMidpoint) {
                     pitchMidpoint = limit;
@@ -343,7 +343,7 @@ void PathingEntity::applyBodyLean(Ref<Model> model) {
         } else {
             pitchMidpoint = (pitchTarget + pitchAngle) / 2;
             pitchAccelerating = true;
-            delta = jvm::idiv(basType->pitchMaxSpeed * basType->pitchMaxSpeed, (basType->pitchAcceleration * 2));
+            delta = divide(basType->pitchMaxSpeed * basType->pitchMaxSpeed, basType->pitchAcceleration * 2);
             if (stoppingDist < 0) {
                 pitchVelocity = -basType->pitchAcceleration;
                 maxSpeedDist = delta + pitchTarget;

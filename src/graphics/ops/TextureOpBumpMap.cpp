@@ -12,7 +12,7 @@
 namespace rt4 {
 
 TextureOpBumpMap::TextureOpBumpMap() : TextureOp(1, true) {
-    lightDirection = JArray<int>(3);
+    lightDirection = Array<int>(3);
 }
 
 void TextureOpBumpMap::decode(int opcode, Ref<Buffer> buf) {
@@ -29,13 +29,13 @@ void TextureOpBumpMap::postDecode() {
     computeDirectionVector();
 }
 
-JArray<int> TextureOpBumpMap::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpBumpMap::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int bumpScale = (Texture::widthScale * bumpStrength) >> 12;
-        JArray<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
-        JArray<int> curRow = getChildMonochromeOutput(0, row);
-        JArray<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
+        Array<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
+        Array<int> curRow = getChildMonochromeOutput(0, row);
+        Array<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
         for (int i = 0; i < Texture::width; i++) {
             int dx = ((curRow[Texture::widthMask & (i - 1)] - curRow[(i + 1) & Texture::widthMask]) * bumpScale) >> 12;
             int dy = (bumpScale * (nextRow[i] - prevRow[i])) >> 12;
@@ -68,17 +68,17 @@ JArray<int> TextureOpBumpMap::getMonochromeOutput(int row) {
 
 void TextureOpBumpMap::computeDirectionVector() {
     double cosElev = std::cos((double)((float)lightElevation / 4096.0f));
-    lightDirection[0] = jvm::d2i((cosElev * 4096.0 * std::sin((double)((float)lightAzimuth / 4096.0f))));
-    lightDirection[1] = jvm::d2i((std::cos((double)((float)lightAzimuth / 4096.0f)) * cosElev * 4096.0));
-    lightDirection[2] = jvm::d2i((std::sin((double)((float)lightElevation / 4096.0f)) * 4096.0));
+    lightDirection[0] = truncToInt(cosElev * 4096.0 * std::sin((double)((float)lightAzimuth / 4096.0f)));
+    lightDirection[1] = truncToInt(std::cos((double)((float)lightAzimuth / 4096.0f)) * cosElev * 4096.0);
+    lightDirection[2] = truncToInt(std::sin((double)((float)lightElevation / 4096.0f)) * 4096.0);
     int zSq = (lightDirection[2] * lightDirection[2]) >> 12;
     int ySq = (lightDirection[1] * lightDirection[1]) >> 12;
     int xSq = (lightDirection[0] * lightDirection[0]) >> 12;
-    int magnitude = jvm::d2i((std::sqrt((double)((xSq + ySq + zSq) >> 12)) * 4096.0));
+    int magnitude = truncToInt(std::sqrt((double)((xSq + ySq + zSq) >> 12)) * 4096.0);
     if (magnitude != 0) {
-        lightDirection[2] = jvm::idiv((lightDirection[2] << 12), magnitude);
-        lightDirection[0] = jvm::idiv((lightDirection[0] << 12), magnitude);
-        lightDirection[1] = jvm::idiv((lightDirection[1] << 12), magnitude);
+        lightDirection[2] = divide(lightDirection[2] << 12, magnitude);
+        lightDirection[0] = divide(lightDirection[0] << 12, magnitude);
+        lightDirection[1] = divide(lightDirection[1] << 12, magnitude);
     }
 }
 

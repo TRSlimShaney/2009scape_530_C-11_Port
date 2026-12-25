@@ -10,20 +10,20 @@ class Buffer;
 
 class TextureOpCurve : public TextureOp {
 public:
-    JArray<int> lastMarker;
-    JArray<int> firstMarker;
-    JArray<JArray<int>> markers;
-    JArray<int16_t> lookupTable;
+    Array<int> lastMarker;
+    Array<int> firstMarker;
+    Array<Array<int>> markers;
+    Array<int16_t> lookupTable;
     int interpolationMode = 0;
 
     TextureOpCurve();
 
     void buildLookupTable();
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
     virtual void postDecode() override;
     void initExtrapolationMarkers();
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-    JArray<int> getMarker(int index);
+    Array<int> getMarker(int index);
 };
 
 } // namespace rt4

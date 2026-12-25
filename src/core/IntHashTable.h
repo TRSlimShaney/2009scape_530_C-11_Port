@@ -5,11 +5,11 @@
 
 namespace rt4 {
 
-class IntHashTable : public jvm::JObject {
+class IntHashTable : public Object {
 public:
-    JArray<int> table;
+    Array<int> table;
 
-    explicit IntHashTable(JArray<int> keys);
+    explicit IntHashTable(Array<int> keys);
 
     int get(int key);
 };

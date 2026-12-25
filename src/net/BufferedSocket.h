@@ -11,7 +11,7 @@ class SignLink;
 
 class BufferedSocket : public jext::java_lang_Runnable {
 public:
-    JArray<int8_t> buffer;
+    Array<int8_t> buffer;
     Ref<PrivilegedRequest> thread;
     int readPointer = 0;
     int writePointer = 0;
@@ -26,9 +26,9 @@ public:
     virtual ~BufferedSocket();
 
     void run();
-    void read(int off, int len, JArray<int8_t> b);
+    void read(int off, int len, Array<int8_t> b);
     int read();
-    void write(JArray<int8_t> src, int len);
+    void write(Array<int8_t> src, int len);
     void finalize();
     int available();
     void checkError();

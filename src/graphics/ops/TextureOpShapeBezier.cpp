@@ -30,7 +30,7 @@ Ref<TextureOpShapeBezier> TextureOpShapeBezier::create(Ref<Buffer> buf) {
     int endY = buf->g2b();
     int outlineColor = buf->g3();
     int lineWidth = buf->g1();
-    return jnew<TextureOpShapeBezier>(startX, startY, controlX1, controlY2, controlX2, controlY1, endX, endY, outlineColor, lineWidth);
+    return makeRef<TextureOpShapeBezier>(startX, startY, controlX1, controlY2, controlX2, controlY1, endX, endY, outlineColor, lineWidth);
 }
 
 void TextureOpShapeBezier::drawCurve(int cx1, int ex, int cy1, int ey, int sy, int sx, int cx2, int cy2, int color) {

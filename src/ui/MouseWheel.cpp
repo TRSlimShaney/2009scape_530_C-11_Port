@@ -15,7 +15,7 @@ MouseWheel::~MouseWheel() {
 
 Ref<MouseWheel> MouseWheel::create() {
     try {
-        return jnew<JavaMouseWheel>();
+        return makeRef<JavaMouseWheel>();
     } catch (const jvm::Throwable&) {
         return nullptr;
     }

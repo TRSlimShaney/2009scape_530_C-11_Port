@@ -20,11 +20,11 @@ public:
     bool tweens() const { return applyTweening || (tween && !neverTween); }
 
     static bool applyTweening;
-    JArray<int> frames;
-    JArray<bool> framegroup;
-    JArray<JArray<int>> soundeffect;
-    JArray<int> frameDelay;
-    JArray<int> frameset;
+    Array<int> frames;
+    Array<bool> framegroup;
+    Array<Array<int>> soundeffect;
+    Array<int> frameDelay;
+    Array<int> frameset;
     int exactmove = 2;
     bool tween = false;
     int movetype = -1;

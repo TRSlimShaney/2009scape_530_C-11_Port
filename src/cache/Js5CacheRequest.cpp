@@ -2,7 +2,7 @@
 
 namespace rt4 {
 
-JArray<int8_t> Js5CacheRequest::getData() const {
+Array<int8_t> Js5CacheRequest::getData() const {
     if (incomplete) throw jvm::RuntimeException();
     return data;
 }

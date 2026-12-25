@@ -41,9 +41,6 @@
 namespace rt4 { void clinitAll(); }
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
@@ -72,7 +69,7 @@ const char* const TEXTS[] = {
 };
 
 bool hd = false;
-JArray<int> pixels(W * H);
+Array<int> pixels(W * H);
 
 // UiOracle.initGl, with a hidden window's context and a framebuffer object of the frame size
 void initGl() {
@@ -115,7 +112,7 @@ void initGl() {
     framebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
     if (checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw jvm::RuntimeException("framebuffer incomplete");
 
-    GlRenderer::gl = jnew<jext::com_jogamp_opengl_GL2>();
+    GlRenderer::gl = makeRef<jext::com_jogamp_opengl_GL2>();
     GlRenderer::gl->load();
     GlRenderer::gl->glLineWidth(1.0f);
     GlRenderer::enabled = true;

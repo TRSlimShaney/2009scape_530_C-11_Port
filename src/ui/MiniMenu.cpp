@@ -63,19 +63,19 @@
 namespace rt4 {
 
 Text MiniMenu::ARROW_ORANGE = " -> <col=ff9040>";
-JArray<Text> MiniMenu::ops = JArray<Text>(500);
-JArray<Text> MiniMenu::opBases = JArray<Text>(500);
-JArray<int16_t> MiniMenu::actions = JArray<int16_t>(500);
-JArray<int> MiniMenu::cursors = JArray<int>(500);
-JArray<int64_t> MiniMenu::keys = JArray<int64_t>(500);
-JArray<int> MiniMenu::intArgs1 = JArray<int>(500);
-JArray<int> MiniMenu::intArgs2 = JArray<int>(500);
+Array<Text> MiniMenu::ops = Array<Text>(500);
+Array<Text> MiniMenu::opBases = Array<Text>(500);
+Array<int16_t> MiniMenu::actions = Array<int16_t>(500);
+Array<int> MiniMenu::cursors = Array<int>(500);
+Array<int64_t> MiniMenu::keys = Array<int64_t>(500);
+Array<int> MiniMenu::intArgs1 = Array<int>(500);
+Array<int> MiniMenu::intArgs2 = Array<int>(500);
 Text MiniMenu::COLOR_YELLOW = "<col=ffff00>";
 constexpr bool MiniMenu::DEBUG_OPS;
 Text MiniMenu::COLOR_ITEM_ORANGE = "<col=ff9040>";
 Text MiniMenu::COLOR_WHITE = "<col=ffffff>";
-JArray<int> MiniMenu::tooltipBounds = JArray<int>(4);
-JArray<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES = JArray<int16_t>{30, 6, 31, 29, 10, 44, 37, 57};
+Array<int> MiniMenu::tooltipBounds = Array<int>(4);
+Array<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES = Array<int16_t>{30, 6, 31, 29, 10, 44, 37, 57};
 Text MiniMenu::selectedObjText;
 Text MiniMenu::targetVerb;
 int MiniMenu::size = 0;
@@ -218,7 +218,7 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
                                 add(targetCursorId, (int64_t)objType->id, targetOpBase + ARROW_ORANGE + objType->name, slotIndex, (int16_t)3, targetVerb, component->id);
                             }
                         } else {
-                            JArray<Text> options = objType->iops;
+                            Array<Text> options = objType->iops;
                             if (DEBUG_OPS) {
                                 options = annotateOps(options);
                             }
@@ -371,13 +371,13 @@ void MiniMenu::remove(int i) {
     if (size == i) {
         return;
     }
-    jvm::arraycopy(ops, i + 1, ops, i, size - i);
-    jvm::arraycopy(opBases, i + 1, opBases, i, size - i);
-    jvm::arraycopy(cursors, i + 1, cursors, i, size - i);
-    jvm::arraycopy(actions, i + 1, actions, i, size - i);
-    jvm::arraycopy(keys, i + 1, keys, i, size - i);
-    jvm::arraycopy(intArgs1, i + 1, intArgs1, i, size - i);
-    jvm::arraycopy(intArgs2, i + 1, intArgs2, i, size - i);
+    copyElements(ops, i + 1, ops, i, size - i);
+    copyElements(opBases, i + 1, opBases, i, size - i);
+    copyElements(cursors, i + 1, cursors, i, size - i);
+    copyElements(actions, i + 1, actions, i, size - i);
+    copyElements(keys, i + 1, keys, i, size - i);
+    copyElements(intArgs1, i + 1, intArgs1, i, size - i);
+    copyElements(intArgs2, i + 1, intArgs2, i, size - i);
 }
 
 Text MiniMenu::getOp(int i) {
@@ -419,7 +419,7 @@ void MiniMenu::doAction(int actionIndex) {
         Protocol::outboundBuffer->p1isaac(247);
         Protocol::outboundBuffer->ip2(Camera::originY + menuArg2);
         Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
-        Protocol::outboundBuffer->p2(2147483647 & (int)(jvm::lushr(key, 32)));
+        Protocol::outboundBuffer->p2(2147483647 & (int)ushr64(key, 32));
     }
     if (actionCode == OBJ_OBJ_ACTION) {
         Protocol::outboundBuffer->p1isaac(27);
@@ -483,7 +483,7 @@ void MiniMenu::doAction(int actionIndex) {
         PathFinder::findPathToLoc(key, menuArg2, menuArg1);
         Protocol::outboundBuffer->p1isaac(254);
         Protocol::outboundBuffer->ip2(menuArg1 + Camera::originX);
-        Protocol::outboundBuffer->p2add((int)(jvm::lushr(key, 32)) & 2147483647);
+        Protocol::outboundBuffer->p2add((int)ushr64(key, 32) & 2147483647);
         Protocol::outboundBuffer->p2(menuArg2 + Camera::originY);
     }
     if (actionCode == COMPONENT_ACTION_CLOSE) {
@@ -525,7 +525,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == LOC_ACTION_5) {
         PathFinder::findPathToLoc(key, menuArg2, menuArg1);
         Protocol::outboundBuffer->p1isaac(170);
-        Protocol::outboundBuffer->ip2add(2147483647 & (int)(jvm::lushr(key, 32)));
+        Protocol::outboundBuffer->ip2add(2147483647 & (int)ushr64(key, 32));
         Protocol::outboundBuffer->ip2add(menuArg1 + Camera::originX);
         Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
     }
@@ -563,7 +563,7 @@ void MiniMenu::doAction(int actionIndex) {
                 }
                 Protocol::outboundBuffer->p1(InterfaceList::clickOffsetX);
                 Protocol::outboundBuffer->p1(clickOffsetY);
-                Protocol::outboundBuffer->p2(jvm::d2i(Camera::yawTarget));
+                Protocol::outboundBuffer->p2(truncToInt(Camera::yawTarget));
                 Protocol::outboundBuffer->p1(57);
                 Protocol::outboundBuffer->p1(MiniMap::compassAngleOffset);
                 Protocol::outboundBuffer->p1(MiniMap::zoomOffset);
@@ -632,7 +632,7 @@ void MiniMenu::doAction(int actionIndex) {
     if (actionCode == LOC_ACTION_3) {
         PathFinder::findPathToLoc(key, menuArg2, menuArg1);
         Protocol::outboundBuffer->p1isaac(84);
-        Protocol::outboundBuffer->ip2add(2147483647 & (int)(jvm::lushr(key, 32)));
+        Protocol::outboundBuffer->ip2add(2147483647 & (int)ushr64(key, 32));
         Protocol::outboundBuffer->ip2add(Camera::originY + menuArg2);
         Protocol::outboundBuffer->ip2(menuArg1 + Camera::originX);
     }
@@ -652,7 +652,7 @@ void MiniMenu::doAction(int actionIndex) {
         Protocol::outboundBuffer->ip2(menuArg2 + Camera::originY);
         Protocol::outboundBuffer->p2(selectedObjSlot);
         Protocol::outboundBuffer->mp4(MiniMap::selectedComponentId);
-        Protocol::outboundBuffer->p2add((int)(jvm::lushr(key, 32)) & 2147483647);
+        Protocol::outboundBuffer->p2add((int)ushr64(key, 32) & 2147483647);
     }
     if (actionCode == PLAYER_REQ_ASSIST_ACTION) {
         player = PlayerList::players[keyInt];
@@ -935,7 +935,7 @@ void MiniMenu::doAction(int actionIndex) {
         Protocol::outboundBuffer->p2add(Camera::originX + menuArg1);
         Protocol::outboundBuffer->ip2add(targetChildId);
         Protocol::outboundBuffer->imp4(targetInterfaceId);
-        Protocol::outboundBuffer->p2add((int)(jvm::lushr(key, 32)) & 2147483647);
+        Protocol::outboundBuffer->p2add((int)ushr64(key, 32) & 2147483647);
     }
     if (actionCode == UNKNOWN_13) {
         Protocol::outboundBuffer->p1isaac(6);
@@ -977,7 +977,7 @@ void MiniMenu::doAction(int actionIndex) {
         Protocol::outboundBuffer->p1isaac(194);
         Protocol::outboundBuffer->ip2add(menuArg2 + Camera::originY);
         Protocol::outboundBuffer->ip2(Camera::originX + menuArg1);
-        Protocol::outboundBuffer->p2((int)(jvm::lushr(key, 32)) & 2147483647);
+        Protocol::outboundBuffer->p2((int)ushr64(key, 32) & 2147483647);
     }
     if (actionCode == UNKNOWN_48) {
         Protocol::outboundBuffer->p1isaac(154);
@@ -1131,8 +1131,8 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
         i = Rasteriser::screenLowerY;
         int upperX = Rasteriser::screenUpperX;
         int lowerX = Rasteriser::screenLowerX;
-        int worldX = jvm::idiv((mouseX - screenX) * (upperX - lowerX), width) + lowerX;
-        x = i + jvm::idiv((upperY - i) * (mouseY - screenY), height);
+        int worldX = divide((mouseX - screenX) * (upperX - lowerX), width) + lowerX;
+        x = i + divide((upperY - i) * (mouseY - screenY), height);
         if (isTargeting && (targetMask & 0x40) != 0) {
             Ref<Component> targetComponent = InterfaceList::getComponent(targetInterfaceId, targetChildId);
             if (targetComponent == nullptr) {
@@ -1152,7 +1152,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
         int64_t pickKey = Model::pickResults[i];
         x = (int)pickKey & 0x7F;
         int entityType = ((int)pickKey >> 29) & 0x3;
-        int entityId = (int)(jvm::lushr(pickKey, 32)) & 2147483647;
+        int entityId = (int)ushr64(pickKey, 32) & 2147483647;
         int y = ((int)pickKey >> 7) & 0x7F;
         if (pickKey != lastKey) {
             lastKey = pickKey;
@@ -1173,7 +1173,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                         add(targetCursorId, pickKey, targetOpBase + " -> <col=00ffff>" + locType->name, x, (int16_t)38, targetVerb, y);
                     }
                 } else {
-                    JArray<Text> locOps = locType->ops;
+                    Array<Text> locOps = locType->ops;
                     if (DEBUG_OPS) {
                         locOps = annotateOps(locOps);
                     }
@@ -1278,7 +1278,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                                 add(targetCursorId, (int64_t)j, targetOpBase + ARROW_ORANGE + objType->name, x, (int16_t)39, targetVerb, y);
                             }
                         } else {
-                            JArray<Text> objOps = objType->ops;
+                            Array<Text> objOps = objType->ops;
                             if (DEBUG_OPS) {
                                 objOps = annotateOps(objOps);
                             }
@@ -1336,8 +1336,8 @@ Text MiniMenu::getTooltipText() {
     return tooltipText;
 }
 
-JArray<Text> MiniMenu::annotateOps(JArray<Text> ops) {
-    JArray<Text> annotatedOps = JArray<Text>(5);
+Array<Text> MiniMenu::annotateOps(Array<Text> ops) {
+    Array<Text> annotatedOps = Array<Text>(5);
     for (int i = 0; i < 5; i++) {
         annotatedOps[i] = Text::number(i) + ": ";
         if (ops != nullptr && ops[i] != nullptr) {
@@ -1370,7 +1370,7 @@ void MiniMenu::addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int in
             add(targetCursorId, (int64_t)key, targetOpBase + " -> <col=ffff00>" + npcName, npcIndex, (int16_t)45, targetVerb, intArg2);
         }
     } else {
-        JArray<Text> npcOps = npcType->ops;
+        Array<Text> npcOps = npcType->ops;
         if (DEBUG_OPS) {
             npcOps = annotateOps(npcOps);
         }
@@ -1549,7 +1549,7 @@ void MiniMenu::cancelTargeting() {
     }
     Ref<Component> component = InterfaceList::getComponent(targetInterfaceId, targetChildId);
     if (component != nullptr && component->onUseWith != nullptr) {
-        Ref<HookRequest> hookRequest = jnew<HookRequest>();
+        Ref<HookRequest> hookRequest = makeRef<HookRequest>();
         hookRequest->arguments = component->onUseWith;
         hookRequest->source = component;
         ScriptRunner::run(hookRequest);
@@ -1562,7 +1562,7 @@ void MiniMenu::cancelTargeting() {
 void MiniMenu::startTargeting(int interfaceId, int childId, int mask, int paramId, int cursorId, int defaultCursor) {
     Ref<Component> component = InterfaceList::getComponent(interfaceId, childId);
     if (component != nullptr && component->onUse != nullptr) {
-        Ref<HookRequest> hookRequest = jnew<HookRequest>();
+        Ref<HookRequest> hookRequest = makeRef<HookRequest>();
         hookRequest->source = component;
         hookRequest->arguments = component->onUse;
         ScriptRunner::run(hookRequest);
@@ -1664,14 +1664,14 @@ void MiniMenu::drawB() {
             LoginManager::menuHeaderEdgeSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuHeaderEdgeSpriteId);
             if (GlRenderer::enabled) {
                 if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuHeaderFillSprite)) {
-                    LoginManager::menuHeaderFillSprite = jnew<GlAlphaSprite>(jcast<SoftwareSprite>(LoginManager::menuHeaderFillSprite));
+                    LoginManager::menuHeaderFillSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderFillSprite));
                 } else {
-                    LoginManager::menuHeaderFillSprite = jnew<GlSprite>(jcast<SoftwareSprite>(LoginManager::menuHeaderFillSprite));
+                    LoginManager::menuHeaderFillSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderFillSprite));
                 }
                 if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuHeaderEdgeSprite)) {
-                    LoginManager::menuHeaderEdgeSprite = jnew<GlAlphaSprite>(jcast<SoftwareSprite>(LoginManager::menuHeaderEdgeSprite));
+                    LoginManager::menuHeaderEdgeSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderEdgeSprite));
                 } else {
-                    LoginManager::menuHeaderEdgeSprite = jnew<GlSprite>(jcast<SoftwareSprite>(LoginManager::menuHeaderEdgeSprite));
+                    LoginManager::menuHeaderEdgeSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuHeaderEdgeSprite));
                 }
             }
         } else if (GlRenderer::enabled) {
@@ -1683,7 +1683,7 @@ void MiniMenu::drawB() {
     int mouseX = 0;
     int mouseY = 0;
     if (LoginManager::menuHeaderFillSprite != nullptr && LoginManager::menuHeaderEdgeSprite != nullptr) {
-        mouseX = jvm::idiv(menuWidth, LoginManager::menuHeaderFillSprite->width);
+        mouseX = divide(menuWidth, LoginManager::menuHeaderFillSprite->width);
         for (mouseY = 0; mouseY < mouseX; mouseY++) {
             LoginManager::menuHeaderFillSprite->render(mouseY * LoginManager::menuHeaderFillSprite->width + menuX, menuY);
         }
@@ -1716,29 +1716,29 @@ void MiniMenu::drawB() {
         LoginManager::menuBottomEdgeSprite = SoftwareSprite::loadSoftwareAlphaSprite(client::js5Archive8, LoginManager::menuBottomEdgeSpriteId);
         if (GlRenderer::enabled) {
             if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuBottomFillSprite)) {
-                LoginManager::menuBottomFillSprite = jnew<GlAlphaSprite>(jcast<SoftwareSprite>(LoginManager::menuBottomFillSprite));
+                LoginManager::menuBottomFillSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomFillSprite));
             } else {
-                LoginManager::menuBottomFillSprite = jnew<GlSprite>(jcast<SoftwareSprite>(LoginManager::menuBottomFillSprite));
+                LoginManager::menuBottomFillSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomFillSprite));
             }
             if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuSideFillSprite)) {
-                LoginManager::menuSideFillSprite = jnew<GlAlphaSprite>(jcast<SoftwareSprite>(LoginManager::menuSideFillSprite));
+                LoginManager::menuSideFillSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuSideFillSprite));
             } else {
-                LoginManager::menuSideFillSprite = jnew<GlSprite>(jcast<SoftwareSprite>(LoginManager::menuSideFillSprite));
+                LoginManager::menuSideFillSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuSideFillSprite));
             }
             if (instanceOf<SoftwareAlphaSprite>(LoginManager::menuBottomEdgeSprite)) {
-                LoginManager::menuBottomEdgeSprite = jnew<GlAlphaSprite>(jcast<SoftwareSprite>(LoginManager::menuBottomEdgeSprite));
+                LoginManager::menuBottomEdgeSprite = makeRef<GlAlphaSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomEdgeSprite));
             } else {
-                LoginManager::menuBottomEdgeSprite = jnew<GlSprite>(jcast<SoftwareSprite>(LoginManager::menuBottomEdgeSprite));
+                LoginManager::menuBottomEdgeSprite = makeRef<GlSprite>(castRef<SoftwareSprite>(LoginManager::menuBottomEdgeSprite));
             }
         }
     }
     int textColor = 0;
     if (LoginManager::menuBottomFillSprite != nullptr && LoginManager::menuSideFillSprite != nullptr && LoginManager::menuBottomEdgeSprite != nullptr) {
-        i = jvm::idiv(menuWidth, LoginManager::menuBottomFillSprite->width);
+        i = divide(menuWidth, LoginManager::menuBottomFillSprite->width);
         for (entryY = 0; entryY < i; entryY++) {
             LoginManager::menuBottomFillSprite->render(menuX + LoginManager::menuBottomFillSprite->width * entryY, menuHeight + menuY + -LoginManager::menuBottomFillSprite->height);
         }
-        entryY = jvm::idiv((menuHeight - 20), LoginManager::menuSideFillSprite->height);
+        entryY = divide(menuHeight - 20, LoginManager::menuSideFillSprite->height);
         for (textColor = 0; textColor < entryY; textColor++) {
             LoginManager::menuSideFillSprite->render(menuX, menuY + textColor * LoginManager::menuSideFillSprite->height + 20);
             LoginManager::menuSideFillSprite->renderHorizontalFlip(menuX + menuWidth - LoginManager::menuSideFillSprite->width, menuY + 20 + textColor * LoginManager::menuSideFillSprite->height);

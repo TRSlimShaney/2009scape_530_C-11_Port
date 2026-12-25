@@ -21,12 +21,12 @@ void TextureOpColorFill::setColor(int color) {
     red = (color >> 12) & 0xFF0;
 }
 
-JArray<JArray<int>> TextureOpColorFill::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpColorFill::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<int> redChannel = output[0];
-        JArray<int> greenChannel = output[1];
-        JArray<int> blueChannel = output[2];
+        Array<int> redChannel = output[0];
+        Array<int> greenChannel = output[1];
+        Array<int> blueChannel = output[2];
         for (int i = 0; i < Texture::width; i++) {
             redChannel[i] = red;
             greenChannel[i] = green;

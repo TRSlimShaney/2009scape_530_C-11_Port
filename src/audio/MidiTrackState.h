@@ -5,15 +5,15 @@
 
 namespace rt4 {
 
-class MidiTrackState : public jvm::JObject {
+class MidiTrackState : public Object {
 public:
     int sustainRate{};
-    JArray<int8_t> attackEnvelope;
+    Array<int8_t> attackEnvelope;
     int vibratoDepth{};
     int attackRate{};
     int vibratoDelay{};
     int releaseRate{};
-    JArray<int8_t> releaseEnvelope;
+    Array<int8_t> releaseEnvelope;
     int vibratoSpeed{};
     int decayRate{};
 };

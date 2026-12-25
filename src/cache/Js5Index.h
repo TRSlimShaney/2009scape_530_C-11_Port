@@ -7,27 +7,27 @@ namespace rt4 {
 
 class IntHashTable;
 
-class Js5Index : public jvm::JObject {
+class Js5Index : public Object {
 public:
-    JArray<JArray<int>> fileNameHashes;
-    JArray<int> groupChecksums;
+    Array<Array<int>> fileNameHashes;
+    Array<int> groupChecksums;
     int size{};
     Ref<IntHashTable> groupNameHashTable;
-    JArray<int> groupIds;
-    JArray<int> groupCapacities;
-    JArray<int> groupNameHashes;
-    JArray<int> groupSizes;
-    JArray<int> groupVersions;
-    JArray<JArray<int>> fileIds;
+    Array<int> groupIds;
+    Array<int> groupCapacities;
+    Array<int> groupNameHashes;
+    Array<int> groupSizes;
+    Array<int> groupVersions;
+    Array<Array<int>> fileIds;
     int capacity{};
     int version{};
-    JArray<Ref<IntHashTable>> fileNameHashTables;
+    Array<Ref<IntHashTable>> fileNameHashTables;
     int checksum{};
 
-    Js5Index(JArray<int8_t> data, int expectedChecksum);
+    Js5Index(Array<int8_t> data, int expectedChecksum);
     virtual ~Js5Index();
 
-    void decode(JArray<int8_t> data);
+    void decode(Array<int8_t> data);
 };
 
 } // namespace rt4

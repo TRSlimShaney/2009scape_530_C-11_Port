@@ -9,7 +9,7 @@ namespace rt4 {
 
 class LiquidMaterialRenderer : public MaterialRenderer {
 public:
-    static JArray<float> ambientLightTemp;
+    static Array<float> ambientLightTemp;
     int lastNoiseUpdateClock = -1;
     int displayListId = -1;
     int vertexProgramId{};
@@ -18,7 +18,7 @@ public:
     LiquidMaterialRenderer();
     virtual ~LiquidMaterialRenderer();
 
-    static JArray<JArray<int>> generateNoiseTable(float persistence);
+    static Array<Array<int>> generateNoiseTable(float persistence);
     virtual void unbind() override;
     virtual int getFlags() override;
     virtual void bind() override;

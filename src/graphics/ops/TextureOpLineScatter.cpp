@@ -30,12 +30,12 @@ void TextureOpLineScatter::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-JArray<int> TextureOpLineScatter::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpLineScatter::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int halfSpread = angleSpread >> 1;
-        JArray<JArray<int>> allRows = monochromeImageCache->getAll();
-        Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
+        Array<Array<int>> allRows = monochromeImageCache->getAll();
+        Ref<Random> rng = makeRef<Random>((int64_t)seed);
         for (int i = 0; i < lineCount; i++) {
             int angle = angleSpread > 0 ? baseAngle + RandomUtils::nextInt(angleSpread, rng) - halfSpread : baseAngle;
             int x0 = RandomUtils::nextInt(Texture::width, rng);
@@ -80,7 +80,7 @@ JArray<int> TextureOpLineScatter::getMonochromeOutput(int row) {
                 int error = -tmp2 / 2;
                 int baseIntensity = 1024 - (RandomUtils::nextInt(4096, rng) >> 2);
                 int yStep = y1 <= y0 ? -1 : 1;
-                int intensityStep = jvm::idiv(2048, tmp2);
+                int intensityStep = divide(2048, tmp2);
                 for (int x = x0; x < x1; x++) {
                     error += deltaY;
                     int intensity = intensityStep * (x - x0) + baseIntensity + 1024;

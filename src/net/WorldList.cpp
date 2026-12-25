@@ -26,15 +26,15 @@ int64_t WorldList::openTime = INT64_C(0);
 int64_t WorldList::closeTime = INT64_C(0);
 bool WorldList::loaded = false;
 int WorldList::bufferLen = 0;
-JArray<int8_t> WorldList::buffer;
+Array<int8_t> WorldList::buffer;
 int WorldList::bufferOff = 0;
-JArray<Ref<World>> WorldList::sorted = JArray<Ref<World>>(0);
+Array<Ref<World>> WorldList::sorted = Array<Ref<World>>(0);
 int WorldList::size;
 int WorldList::checksum;
-JArray<Ref<WorldInfo>> WorldList::countries;
+Array<Ref<WorldInfo>> WorldList::countries;
 int WorldList::minId;
 int WorldList::maxId;
-JArray<Ref<World>> WorldList::worlds;
+Array<Ref<World>> WorldList::worlds;
 int WorldList::errors = 0;
 int WorldList::worldPos = 1;
 
@@ -64,7 +64,7 @@ int WorldList::fetch() {
             if (Protocol::socketRequest->status != 1) {
                 return -1;
             }
-            Protocol::socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::outboundBuffer->offset = 0;
             Protocol::socketRequest = nullptr;
             available = 0;
@@ -101,7 +101,7 @@ int WorldList::fetch() {
             bufferLen += Protocol::socket->read();
             step = 3;
             bufferOff = 0;
-            buffer = JArray<int8_t>(bufferLen);
+            buffer = Array<int8_t>(bufferLen);
         }
         if (step != 3) {
             return -1;
@@ -118,7 +118,7 @@ int WorldList::fetch() {
         if (bufferOff < bufferLen) {
             return -1;
         } else if (WorldList::decode(buffer)) {
-            sorted = JArray<Ref<World>>(size);
+            sorted = Array<Ref<World>>(size);
             response = 0;
             for (int worldId = minId; worldId <= maxId; worldId++) {
                 Ref<World> world = ScriptRunner::getWorld(worldId);
@@ -163,20 +163,20 @@ int WorldList::close(int errorCode) {
 
 void WorldList::decodeWorlds(Ref<Buffer> buffer) {
     int countryCount = buffer->gsmarts();
-    countries = JArray<Ref<WorldInfo>>(countryCount);
+    countries = Array<Ref<WorldInfo>>(countryCount);
     int i = 0;
     for (i = 0; i < countryCount; i++) {
-        countries[i] = jnew<WorldInfo>();
+        countries[i] = makeRef<WorldInfo>();
         countries[i]->flag = buffer->gsmarts();
         countries[i]->name = buffer->gjstr2();
     }
     minId = buffer->gsmarts();
     maxId = buffer->gsmarts();
     size = buffer->gsmarts();
-    worlds = JArray<Ref<World>>(maxId + 1 - minId);
+    worlds = Array<Ref<World>>(maxId + 1 - minId);
     for (i = 0; i < size; i++) {
         int offset = buffer->gsmarts();
-        Ref<World> world = worlds[offset] = jnew<World>();
+        Ref<World> world = worlds[offset] = makeRef<World>();
         world->country = buffer->g1();
         world->flags = buffer->g4();
         world->id = offset + minId;
@@ -187,8 +187,8 @@ void WorldList::decodeWorlds(Ref<Buffer> buffer) {
     loaded = true;
 }
 
-bool WorldList::decode(JArray<int8_t> data) {
-    Ref<Buffer> buf = jnew<Buffer>(data);
+bool WorldList::decode(Array<int8_t> data) {
+    Ref<Buffer> buf = makeRef<Buffer>(data);
     int version = buf->g1();
     if (version != 1) {
         return false;
@@ -257,7 +257,7 @@ bool WorldList::hopWorld(int worldId) {
     // Java tests SignLink.clientMode == 1 || clientMode == 2 || client.modeWhere == 2 here.
     // clientMode is the constant 1, so the client always takes this branch; the other one (an
     // applet reloading its page at the world's URL through AppletContext.showDocument) never runs.
-    JArray<int8_t> hostnameBytes = world->hostname.toByteArray();
+    Array<int8_t> hostnameBytes = world->hostname.toByteArray();
     client::hostname = jvm::newStringLatin1(hostnameBytes, 0, hostnameBytes.length());
     Player::worldId = world->id;
     if (client::modeWhere != 0) {

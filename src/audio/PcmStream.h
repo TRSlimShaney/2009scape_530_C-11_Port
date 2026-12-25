@@ -19,10 +19,10 @@ public:
     virtual ~PcmStream();
 
     virtual int getActiveChannelCount() = 0;
-    void readIfActive(JArray<int> buffer, int offset, int length);
+    void readIfActive(Array<int> buffer, int offset, int length);
     virtual Ref<PcmStream> firstSubStream() = 0;
     virtual int getEffectiveVolume();
-    virtual void read(JArray<int> buffer, int offset, int length) = 0;
+    virtual void read(Array<int> buffer, int offset, int length) = 0;
     virtual Ref<PcmStream> nextSubStream() = 0;
     virtual void skip(int length) = 0;
 };

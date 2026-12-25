@@ -29,7 +29,7 @@ public:
     int radius{};
     bool multiLocOrNpc{};
     int sound{};
-    JArray<int> sounds;
+    Array<int> sounds;
     int movementSpeed = 0;
 
     AreaSound();

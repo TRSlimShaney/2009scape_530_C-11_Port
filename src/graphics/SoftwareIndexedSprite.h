@@ -8,16 +8,16 @@ namespace rt4 {
 
 class SoftwareIndexedSprite : public IndexedSprite {
 public:
-    JArray<int8_t> pixels;
-    JArray<int> pallet;
+    Array<int8_t> pixels;
+    Array<int> pallet;
 
-    SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int8_t> pixels, JArray<int> pallet);
+    SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int8_t> pixels, Array<int> pallet);
     SoftwareIndexedSprite(int width, int height, int palletSize);
 
-    static void blitScaledIndexed(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth);
-    static void blitIndexed(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad);
-    static void blitScaledIndexedTinted(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint);
-    static void blitAlphaBlended(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha);
+    static void blitScaledIndexed(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth);
+    static void blitIndexed(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad);
+    static void blitScaledIndexedTinted(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint);
+    static void blitAlphaBlended(Array<int> dest, Array<int8_t> src, Array<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha);
     void adjustPalette(int redAdj, int greenAdj, int blueAdj);
     void renderScaledTinted(int x, int y, int scaledWidth, int scaledHeight, int tint);
     void clear();

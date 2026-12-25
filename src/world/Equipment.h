@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Equipment {
 public:
-    static JArray<int> objIds;
+    static Array<int> objIds;
 
     static void init();
 };

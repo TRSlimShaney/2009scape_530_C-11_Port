@@ -8,21 +8,21 @@
 
 namespace rt4 {
 
-SoftwareAlphaSprite::SoftwareAlphaSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels) : SoftwareSprite(innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
+SoftwareAlphaSprite::SoftwareAlphaSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, Array<int> pixels) : SoftwareSprite(innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
 }
 
 SoftwareAlphaSprite::~SoftwareAlphaSprite() = default;
 
-void SoftwareAlphaSprite::blitAlphaScaledWithOpacity(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int opacity) {
+void SoftwareAlphaSprite::blitAlphaScaledWithOpacity(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int opacity) {
     int startSrcX = srcX;
     for (int row = -h; row < 0; row++) {
         int srcRow = (srcY >> 16) * srcWidth;
         for (int col = -w; col < 0; col++) {
             int pixel = src[(srcX >> 16) + srcRow];
             int dstPixel = dst[dstOff];
-            int alpha = ((jvm::iushr(pixel, 24)) * opacity) >> 8;
+            int alpha = (ushr(pixel, 24) * opacity) >> 8;
             int invAlpha = 256 - alpha;
-            dst[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+            dst[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
             srcX += xStep;
         }
         srcY += yStep;
@@ -31,18 +31,18 @@ void SoftwareAlphaSprite::blitAlphaScaledWithOpacity(JArray<int> dst, JArray<int
     }
 }
 
-void SoftwareAlphaSprite::blitAlphaFlipped(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareAlphaSprite::blitAlphaFlipped(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int negW = -w;
     for (int row = -h; row < 0; row++) {
         for (int col = negW; col < 0; col++) {
             int pixel = src[srcOff--];
-            int alpha = jvm::iushr(pixel, 24);
+            int alpha = ushr(pixel, 24);
             if (alpha == 0) {
                 dstOff++;
             } else {
                 int invAlpha = 256 - alpha;
                 int dstPixel = dst[dstOff];
-                dst[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                dst[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
             }
         }
         dstOff += dstStep;
@@ -50,18 +50,18 @@ void SoftwareAlphaSprite::blitAlphaFlipped(JArray<int> dst, JArray<int> src, int
     }
 }
 
-void SoftwareAlphaSprite::blitAlpha(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareAlphaSprite::blitAlpha(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int negW = -w;
     for (int row = -h; row < 0; row++) {
         for (int col = negW; col < 0; col++) {
             int pixel = src[srcOff++];
-            int alpha = jvm::iushr(pixel, 24);
+            int alpha = ushr(pixel, 24);
             if (alpha == 0) {
                 dstOff++;
             } else {
                 int invAlpha = 256 - alpha;
                 int dstPixel = dst[dstOff];
-                dst[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                dst[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
             }
         }
         dstOff += dstStep;
@@ -69,33 +69,33 @@ void SoftwareAlphaSprite::blitAlpha(JArray<int> dst, JArray<int> src, int srcOff
     }
 }
 
-void SoftwareAlphaSprite::blitAlphaWithOpacity(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep, int opacity) {
+void SoftwareAlphaSprite::blitAlphaWithOpacity(Array<int> dst, Array<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep, int opacity) {
     for (int row = -h; row < 0; row++) {
         for (int col = -w; col < 0; col++) {
-            int alpha = ((jvm::iushr(src[srcOff], 24)) * opacity) >> 8;
+            int alpha = (ushr(src[srcOff], 24) * opacity) >> 8;
             int invAlpha = 256 - alpha;
             int pixel = src[srcOff++];
             int dstPixel = dst[dstOff];
-            dst[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+            dst[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
         }
         dstOff += dstStep;
         srcOff += srcStep;
     }
 }
 
-void SoftwareAlphaSprite::blitAlphaScaled(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth) {
+void SoftwareAlphaSprite::blitAlphaScaled(Array<int> dst, Array<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth) {
     int startSrcX = srcX;
     for (int row = -h; row < 0; row++) {
         int srcRow = (srcY >> 16) * srcWidth;
         for (int col = -w; col < 0; col++) {
             int pixel = src[(srcX >> 16) + srcRow];
-            int alpha = jvm::iushr(pixel, 24);
+            int alpha = ushr(pixel, 24);
             if (alpha == 0) {
                 dstOff++;
             } else {
                 int invAlpha = 256 - alpha;
                 int dstPixel = dst[dstOff];
-                dst[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                dst[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
             }
             srcX += xStep;
         }
@@ -107,8 +107,8 @@ void SoftwareAlphaSprite::blitAlphaScaled(JArray<int> dst, JArray<int> src, int 
 
 void SoftwareAlphaSprite::drawRotatedFixed(int x, int y, double theta) {
     try {
-        int sinTheta = jvm::d2i((std::sin(theta) * 65536.0));
-        int cosTheta = jvm::d2i((std::cos(theta) * 65536.0));
+        int sinTheta = truncToInt(std::sin(theta) * 65536.0);
+        int cosTheta = truncToInt(std::cos(theta) * 65536.0);
         int sinStep = (sinTheta * 256) >> 8;
         int cosStep = (cosTheta * 256) >> 8;
         int u = sinStep * -10 + cosStep * -10 + 983040;
@@ -121,9 +121,9 @@ void SoftwareAlphaSprite::drawRotatedFixed(int x, int y, double theta) {
             for (int col = -20; col < 0; col++) {
                 int pixel = pixels[(curU >> 16) + (curV >> 16) * width];
                 int dstPixel = SoftwareRaster::pixels[dst];
-                int alpha = jvm::iushr(pixel, 24);
+                int alpha = ushr(pixel, 24);
                 int invAlpha = 256 - alpha;
-                SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                 curU += cosStep;
                 curV -= sinStep;
             }
@@ -222,8 +222,8 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
     int adjX = x - (xOffset << 4);
     int adjY = y - (yOffset << 4);
     double theta = (double)(angle & 0xFFFF) * 9.587379924285257E-5;
-    int sinTheta = jvm::d2i(std::floor(std::sin(theta) * (double)zoom + 0.5));
-    int cosTheta = jvm::d2i(std::floor(std::cos(theta) * (double)zoom + 0.5));
+    int sinTheta = truncToInt(std::floor(std::sin(theta) * (double)zoom + 0.5));
+    int cosTheta = truncToInt(std::floor(std::cos(theta) * (double)zoom + 0.5));
     int ulX = -adjX * cosTheta + -adjY * sinTheta;
     int ulY = --adjX * sinTheta + -adjY * cosTheta;
     int urX = ((width << 4) - adjX) * cosTheta + -adjY * sinTheta;
@@ -308,8 +308,8 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
     }
     int dstOff = minY * SoftwareRaster::width + minX;
     double invZoom = 1.6777216E7 / (double)zoom;
-    int sinStep = jvm::d2i(std::floor(std::sin(theta) * invZoom + 0.5));
-    int cosStep = jvm::d2i(std::floor(std::cos(theta) * invZoom + 0.5));
+    int sinStep = truncToInt(std::floor(std::sin(theta) * invZoom + 0.5));
+    int cosStep = truncToInt(std::floor(std::cos(theta) * invZoom + 0.5));
     int pixelOffX = (minX << 4) + 8 - pivotX;
     int pixelOffY = (minY << 4) + 8 - pivotY;
     int u = (adjX << 8) - ((pixelOffY * sinStep) >> 4);
@@ -335,21 +335,21 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                     if (v >= 0 && v - (height << 12) < 0) {
                         int uEdge = 0;
                         if ((uEdge = curU - (width << 12)) >= 0) {
-                            skip = jvm::idiv((cosStep - uEdge), cosStep);
+                            skip = divide(cosStep - uEdge, cosStep);
                             col = maxX + skip;
                             curU += cosStep * skip;
                             dst = dstOff + skip;
                         }
                         int uLimit = 0;
-                        if ((uLimit = jvm::idiv((curU - cosStep), cosStep)) > col) {
+                        if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
                             col = uLimit;
                         }
                         while (col < 0) {
                             pixel = pixels[(v >> 12) * width + (curU >> 12)];
                             dstPixel = SoftwareRaster::pixels[dst];
-                            alpha = jvm::iushr(pixel, 24);
+                            alpha = ushr(pixel, 24);
                             invAlpha = 256 - alpha;
-                            SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                            SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                             curU += cosStep;
                             col++;
                         }
@@ -367,34 +367,34 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                     col = maxX;
                     int uEdge = 0;
                     if ((uEdge = curU - (width << 12)) >= 0) {
-                        skip = jvm::idiv((cosStep - uEdge), cosStep);
+                        skip = divide(cosStep - uEdge, cosStep);
                         col = maxX + skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst = dstOff + skip;
                     }
                     int uLimit = 0;
-                    if ((uLimit = jvm::idiv((curU - cosStep), cosStep)) > col) {
+                    if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
                         col = uLimit;
                     }
                     int vEdge = 0;
                     if ((vEdge = curV - (height << 12)) >= 0) {
-                        skip = jvm::idiv((sinStep - vEdge), sinStep);
+                        skip = divide(sinStep - vEdge, sinStep);
                         col += skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst += skip;
                     }
                     int vLimit = 0;
-                    if ((vLimit = jvm::idiv((curV - sinStep), sinStep)) > col) {
+                    if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
                         col = vLimit;
                     }
                     while (col < 0) {
                         pixel = pixels[(curV >> 12) * width + (curU >> 12)];
                         dstPixel = SoftwareRaster::pixels[dst];
-                        alpha = jvm::iushr(pixel, 24);
+                        alpha = ushr(pixel, 24);
                         invAlpha = 256 - alpha;
-                        SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                        SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                         curU += cosStep;
                         curV += sinStep;
                         col++;
@@ -413,33 +413,33 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                     col = maxX;
                     int uEdge = 0;
                     if ((uEdge = curU - (width << 12)) >= 0) {
-                        skip = jvm::idiv((cosStep - uEdge), cosStep);
+                        skip = divide(cosStep - uEdge, cosStep);
                         col = maxX + skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst = dstOff + skip;
                     }
                     int uLimit = 0;
-                    if ((uLimit = jvm::idiv((curU - cosStep), cosStep)) > col) {
+                    if ((uLimit = divide(curU - cosStep, cosStep)) > col) {
                         col = uLimit;
                     }
                     if (curV < 0) {
-                        skip = jvm::idiv((sinStep - curV - 1), sinStep);
+                        skip = divide(sinStep - curV - 1, sinStep);
                         col += skip;
                         curU += cosStep * skip;
                         curV += sinStep * skip;
                         dst += skip;
                     }
                     int vLimit = 0;
-                    if ((vLimit = jvm::idiv((curV + 1 - (height << 12) - sinStep), sinStep)) > col) {
+                    if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
                         col = vLimit;
                     }
                     while (col < 0) {
                         pixel = pixels[(curV >> 12) * width + (curU >> 12)];
                         dstPixel = SoftwareRaster::pixels[dst];
-                        alpha = jvm::iushr(pixel, 24);
+                        alpha = ushr(pixel, 24);
                         invAlpha = 256 - alpha;
-                        SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                        SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                         curU += cosStep;
                         curV += sinStep;
                         col++;
@@ -458,21 +458,21 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                 col = maxX;
                 if (v >= 0 && v - (height << 12) < 0) {
                     if (curU < 0) {
-                        skip = jvm::idiv((cosStep - curU - 1), cosStep);
+                        skip = divide(cosStep - curU - 1, cosStep);
                         col = maxX + skip;
                         curU += cosStep * skip;
                         dst = dstOff + skip;
                     }
                     int uLimit = 0;
-                    if ((uLimit = jvm::idiv((curU + 1 - (width << 12) - cosStep), cosStep)) > col) {
+                    if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
                         col = uLimit;
                     }
                     while (col < 0) {
                         pixel = pixels[(v >> 12) * width + (curU >> 12)];
                         dstPixel = SoftwareRaster::pixels[dst];
-                        alpha = jvm::iushr(pixel, 24);
+                        alpha = ushr(pixel, 24);
                         invAlpha = 256 - alpha;
-                        SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                        SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                         curU += cosStep;
                         col++;
                     }
@@ -489,34 +489,34 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                 curV = v + ((pixelOffX * sinStep) >> 4);
                 col = maxX;
                 if (curU < 0) {
-                    skip = jvm::idiv((cosStep - curU - 1), cosStep);
+                    skip = divide(cosStep - curU - 1, cosStep);
                     col = maxX + skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int uLimit = 0;
-                if ((uLimit = jvm::idiv((curU + 1 - (width << 12) - cosStep), cosStep)) > col) {
+                if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
                     col = uLimit;
                 }
                 int vEdge = 0;
                 if ((vEdge = curV - (height << 12)) >= 0) {
-                    skip = jvm::idiv((sinStep - vEdge), sinStep);
+                    skip = divide(sinStep - vEdge, sinStep);
                     col += skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst += skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
                     pixel = pixels[(curV >> 12) * width + (curU >> 12)];
                     dstPixel = SoftwareRaster::pixels[dst];
-                    alpha = jvm::iushr(pixel, 24);
+                    alpha = ushr(pixel, 24);
                     invAlpha = 256 - alpha;
-                    SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                    SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                     curU += cosStep;
                     curV += sinStep;
                     col++;
@@ -534,33 +534,33 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                 curV = v + ((pixelOffX * sinStep) >> 4);
                 col = maxX;
                 if (curU < 0) {
-                    skip = jvm::idiv((cosStep - curU - 1), cosStep);
+                    skip = divide(cosStep - curU - 1, cosStep);
                     col = maxX + skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int uLimit = 0;
-                if ((uLimit = jvm::idiv((curU + 1 - (width << 12) - cosStep), cosStep)) > col) {
+                if ((uLimit = divide(curU + 1 - (width << 12) - cosStep, cosStep)) > col) {
                     col = uLimit;
                 }
                 if (curV < 0) {
-                    skip = jvm::idiv((sinStep - curV - 1), sinStep);
+                    skip = divide(sinStep - curV - 1, sinStep);
                     col += skip;
                     curU += cosStep * skip;
                     curV += sinStep * skip;
                     dst += skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV + 1 - (height << 12) - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
                     pixel = pixels[(curV >> 12) * width + (curU >> 12)];
                     dstPixel = SoftwareRaster::pixels[dst];
-                    alpha = jvm::iushr(pixel, 24);
+                    alpha = ushr(pixel, 24);
                     invAlpha = 256 - alpha;
-                    SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                    SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                     curU += cosStep;
                     curV += sinStep;
                     col++;
@@ -580,9 +580,9 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
                 while (col < 0) {
                     pixel = pixels[(v >> 12) * width + (u >> 12)];
                     dstPixel = SoftwareRaster::pixels[dst];
-                    alpha = jvm::iushr(pixel, 24);
+                    alpha = ushr(pixel, 24);
                     invAlpha = 256 - alpha;
-                    SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                    SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                     col++;
                 }
             }
@@ -598,21 +598,21 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
             if (u >= 0 && u - (width << 12) < 0) {
                 int vEdge = 0;
                 if ((vEdge = curV - (height << 12)) >= 0) {
-                    skip = jvm::idiv((sinStep - vEdge), sinStep);
+                    skip = divide(sinStep - vEdge, sinStep);
                     col = maxX + skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
                     pixel = pixels[(curV >> 12) * width + (u >> 12)];
                     dstPixel = SoftwareRaster::pixels[dst];
-                    alpha = jvm::iushr(pixel, 24);
+                    alpha = ushr(pixel, 24);
                     invAlpha = 256 - alpha;
-                    SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                    SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                     curV += sinStep;
                     col++;
                 }
@@ -629,21 +629,21 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
             col = maxX;
             if (u >= 0 && u - (width << 12) < 0) {
                 if (curV < 0) {
-                    skip = jvm::idiv((sinStep - curV - 1), sinStep);
+                    skip = divide(sinStep - curV - 1, sinStep);
                     col = maxX + skip;
                     curV += sinStep * skip;
                     dst = dstOff + skip;
                 }
                 int vLimit = 0;
-                if ((vLimit = jvm::idiv((curV + 1 - (height << 12) - sinStep), sinStep)) > col) {
+                if ((vLimit = divide(curV + 1 - (height << 12) - sinStep, sinStep)) > col) {
                     col = vLimit;
                 }
                 while (col < 0) {
                     pixel = pixels[(curV >> 12) * width + (u >> 12)];
                     dstPixel = SoftwareRaster::pixels[dst];
-                    alpha = jvm::iushr(pixel, 24);
+                    alpha = ushr(pixel, 24);
                     invAlpha = 256 - alpha;
-                    SoftwareRaster::pixels[dst++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                    SoftwareRaster::pixels[dst++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                     curV += sinStep;
                     col++;
                 }
@@ -655,12 +655,12 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
     }
 }
 
-void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, JArray<int> lineStarts, JArray<int> lineWidths) {
+void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, Array<int> lineStarts, Array<int> lineWidths) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;
-        int sin1 = jvm::d2i((std::sin((double)theta / 326.11) * 65536.0));
-        int cos1 = jvm::d2i((std::cos((double)theta / 326.11) * 65536.0));
+        int sin1 = truncToInt(std::sin((double)theta / 326.11) * 65536.0);
+        int cos1 = truncToInt(std::cos((double)theta / 326.11) * 65536.0);
         int sin = (sin1 * zoom) >> 8;
         int cos = (cos1 * zoom) >> 8;
         int originX = (anchorX << 16) + centerY * sin + centerX * cos;
@@ -674,9 +674,9 @@ void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX,
             for (int ix = -lineWidths[iy]; ix < 0; ix++) {
                 int pixel = pixels[(dstX >> 16) + (dstY >> 16) * width];
                 int dstPixel = SoftwareRaster::pixels[dstOff];
-                int alpha = jvm::iushr(pixel, 24);
+                int alpha = ushr(pixel, 24);
                 int invAlpha = 256 - alpha;
-                SoftwareRaster::pixels[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                SoftwareRaster::pixels[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                 dstX += cos;
                 dstY -= sin;
             }
@@ -688,12 +688,12 @@ void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX,
     }
 }
 
-void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, JArray<int> lineStart, JArray<int> lineWidth) {
+void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, Array<int> lineStart, Array<int> lineWidth) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;
-        int sin1 = jvm::d2i((std::sin((double)theta / 326.11) * 65536.0));
-        int cos1 = jvm::d2i((std::cos((double)theta / 326.11) * 65536.0));
+        int sin1 = truncToInt(std::sin((double)theta / 326.11) * 65536.0);
+        int cos1 = truncToInt(std::cos((double)theta / 326.11) * 65536.0);
         int sin = (sin1 * 256) >> 8;
         int cos = (cos1 * 256) >> 8;
         int originX = (anchorX << 16) + centerY * sin + centerX * cos;
@@ -707,9 +707,9 @@ void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX,
             for (int ix = -lineWidth[iy]; ix < 0; ix++) {
                 int pixel = pixels[(dstX >> 16) + (dstY >> 16) * width];
                 int dstPixel = SoftwareRaster::pixels[dstOff];
-                int alpha = jvm::iushr(pixel, 24);
+                int alpha = ushr(pixel, 24);
                 int invAlpha = 256 - alpha;
-                SoftwareRaster::pixels[dstOff++] = jvm::iushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
+                SoftwareRaster::pixels[dstOff++] = ushr((((pixel & 0xFF00FF) * alpha + (dstPixel & 0xFF00FF) * invAlpha) & -16711936) + (((pixel & 0xFF00) * alpha + (dstPixel & 0xFF00) * invAlpha) & 0xFF0000), 8);
                 dstX += cos;
                 dstY -= sin;
             }
@@ -731,24 +731,24 @@ void SoftwareAlphaSprite::renderAlpha(int x, int y, int scaledW, int scaledH, in
     int srcY = 0;
     int fullW = innerWidth;
     int fullH = innerHeight;
-    int xStep = jvm::idiv((fullW << 16), scaledW);
-    int yStep = jvm::idiv((fullH << 16), scaledH);
+    int xStep = divide(fullW << 16, scaledW);
+    int yStep = divide(fullH << 16, scaledH);
     int dstOff = 0;
     if (xOffset > 0) {
-        dstOff = jvm::idiv(((xOffset << 16) + xStep - 1), xStep);
+        dstOff = divide((xOffset << 16) + xStep - 1, xStep);
         x += dstOff;
         srcX = dstOff * xStep - (xOffset << 16);
     }
     if (yOffset > 0) {
-        dstOff = jvm::idiv(((yOffset << 16) + yStep - 1), yStep);
+        dstOff = divide((yOffset << 16) + yStep - 1, yStep);
         y += dstOff;
         srcY = dstOff * yStep - (yOffset << 16);
     }
     if (srcW < fullW) {
-        scaledW = jvm::idiv(((srcW << 16) + xStep - srcX - 1), xStep);
+        scaledW = divide((srcW << 16) + xStep - srcX - 1, xStep);
     }
     if (srcH < fullH) {
-        scaledH = jvm::idiv(((srcH << 16) + yStep - srcY - 1), yStep);
+        scaledH = divide((srcH << 16) + yStep - srcY - 1, yStep);
     }
     dstOff = x + y * SoftwareRaster::width;
     int dstStep = SoftwareRaster::width - scaledW;
@@ -787,24 +787,24 @@ void SoftwareAlphaSprite::renderResized(int x, int y, int width, int height) {
     int srcY = 0;
     int fullW = innerWidth;
     int fullH = innerHeight;
-    int xStep = jvm::idiv((fullW << 16), width);
-    int yStep = jvm::idiv((fullH << 16), height);
+    int xStep = divide(fullW << 16, width);
+    int yStep = divide(fullH << 16, height);
     int dstOff = 0;
     if (xOffset > 0) {
-        dstOff = jvm::idiv(((xOffset << 16) + xStep - 1), xStep);
+        dstOff = divide((xOffset << 16) + xStep - 1, xStep);
         x += dstOff;
         srcX = dstOff * xStep - (xOffset << 16);
     }
     if (yOffset > 0) {
-        dstOff = jvm::idiv(((yOffset << 16) + yStep - 1), yStep);
+        dstOff = divide((yOffset << 16) + yStep - 1, yStep);
         y += dstOff;
         srcY = dstOff * yStep - (yOffset << 16);
     }
     if (srcW < fullW) {
-        width = jvm::idiv(((srcW << 16) + xStep - srcX - 1), xStep);
+        width = divide((srcW << 16) + xStep - srcX - 1, xStep);
     }
     if (srcH < fullH) {
-        height = jvm::idiv(((srcH << 16) + yStep - srcY - 1), yStep);
+        height = divide((srcH << 16) + yStep - srcY - 1, yStep);
     }
     dstOff = x + y * SoftwareRaster::width;
     int dstStep = SoftwareRaster::width - width;

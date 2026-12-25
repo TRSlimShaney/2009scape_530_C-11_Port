@@ -9,7 +9,7 @@ namespace rt4 {
 class RandomUtils {
 public:
     static int shuffle(int value, int range);
-    static int nextInt(int bound, Ref<jvm::JRandom> random_);
+    static int nextInt(int bound, Ref<Random> random_);
 };
 
 } // namespace rt4

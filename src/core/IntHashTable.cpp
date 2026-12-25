@@ -4,11 +4,11 @@
 
 namespace rt4 {
 
-IntHashTable::IntHashTable(JArray<int> keys) {
+IntHashTable::IntHashTable(Array<int> keys) {
     int capacity;
     for (capacity = 1; capacity <= (keys.length() >> 1) + keys.length(); capacity <<= 1) {
     }
-    table = JArray<int>(capacity + capacity);
+    table = Array<int>(capacity + capacity);
     int i;
     for (i = 0; i < capacity + capacity; i++) {
         table[i] = -1;

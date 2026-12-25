@@ -10,24 +10,24 @@ class Buffer;
 
 class TextureOpPerlinNoise : public TextureOp {
 public:
-    JArray<int16_t> octaveFrequencies;
-    JArray<int16_t> octaveAmplitudes;
+    Array<int16_t> octaveFrequencies;
+    Array<int16_t> octaveAmplitudes;
     int frequencyY = 4;
     int frequencyX = 4;
     bool normalizeOutput = true;
     int persistence = 1638;
-    JArray<int8_t> permutationTable;
+    Array<int8_t> permutationTable;
     int octaveCount = 4;
     int seed = 0;
 
     TextureOpPerlinNoise();
 
-    void getNoiseRow(int row, JArray<int> output);
+    void getNoiseRow(int row, Array<int> output);
     virtual void postDecode() override;
     virtual void decode(int opcode, Ref<Buffer> buf) override;
     void initOctaves();
     int sampleNoise(int xPos, int permYNext, int permY, int scaledFreqX, int yFrac, int smoothY);
-    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual Array<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

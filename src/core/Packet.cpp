@@ -6,7 +6,7 @@ int Packet::g1isaac() { return (g1() - cipher_->getNextKey()) & 0xFF; }
 
 void Packet::p1isaac(int value) { p1(value + cipher_->getNextKey()); }
 
-void Packet::gBytesIsaac(const JArray<int8_t>& dest, int length) {
+void Packet::gBytesIsaac(const Array<int8_t>& dest, int length) {
     for (int i = 0; i < length; i++) dest[i] = (int8_t)g1isaac();
 }
 

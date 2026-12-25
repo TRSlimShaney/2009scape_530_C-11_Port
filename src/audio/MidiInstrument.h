@@ -13,22 +13,22 @@ class SoundBank;
 
 class MidiInstrument : public Node {
 public:
-    JArray<int8_t> notePan;
-    JArray<int> soundLookup;
+    Array<int8_t> notePan;
+    Array<int> soundLookup;
     int volumeMultiplier{};
-    JArray<int8_t> noteExclusiveGroup;
-    JArray<int8_t> noteVolume;
-    JArray<Ref<PcmSound>> sounds;
-    JArray<int16_t> notePitchOffset;
-    JArray<Ref<MidiTrackState>> trackStates;
+    Array<int8_t> noteExclusiveGroup;
+    Array<int8_t> noteVolume;
+    Array<Ref<PcmSound>> sounds;
+    Array<int16_t> notePitchOffset;
+    Array<Ref<MidiTrackState>> trackStates;
 
-    explicit MidiInstrument(JArray<int8_t> data);
+    explicit MidiInstrument(Array<int8_t> data);
     virtual ~MidiInstrument();
 
     static int floorDiv(int numerator, int denominator);
     static Ref<MidiInstrument> loadInstrument(Ref<Js5> js5, int fileId);
     void freeSoundTable();
-    bool resolveSounds(JArray<int> pendingIds, Ref<SoundBank> soundBank, JArray<int8_t> filter);
+    bool resolveSounds(Array<int> pendingIds, Ref<SoundBank> soundBank, Array<int8_t> filter);
 };
 
 } // namespace rt4

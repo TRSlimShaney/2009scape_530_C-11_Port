@@ -7,13 +7,54 @@
 #include <thread>
 #include <vector>
 
-#include "../../src/jvm/JArray.h"
-#include "../../src/jvm/JRandom.h"
-#include "../../src/jvm/JString.h"
-#include "../../src/jvm/Monitor.h"
-#include "../../src/jvm/jmath.h"
+
+#include "core/Arithmetic.h"
+#include "core/Array.h"
+#include "core/Random.h"
+#include "jvm/JString.h"
+#include "jvm/Monitor.h"
 
 using namespace jvm;
+using namespace rt4;
+
+// What the game does not need of the Java arithmetic, so that every expected line can be checked.
+namespace {
+inline int iadd(int a, int b) { return (int)((uint32_t)a + (uint32_t)b); }
+inline int isub(int a, int b) { return (int)((uint32_t)a - (uint32_t)b); }
+inline int imul(int a, int b) { return (int)((uint32_t)a * (uint32_t)b); }
+inline int ineg(int a)         { return (int)(0u - (uint32_t)a); }
+inline int64_t ladd(int64_t a, int64_t b) { return (int64_t)((uint64_t)a + (uint64_t)b); }
+inline int64_t lsub(int64_t a, int64_t b) { return (int64_t)((uint64_t)a - (uint64_t)b); }
+inline int64_t lmul(int64_t a, int64_t b) { return (int64_t)((uint64_t)a * (uint64_t)b); }
+inline int64_t lneg(int64_t a)          { return (int64_t)(0ull - (uint64_t)a); }
+inline int64_t lrem(int64_t a, int64_t b) {
+    if (b == 0) throw ArithmeticException("/ by zero");
+    if (b == -1) return 0;
+    return a % b;
+}
+inline int64_t lshl(int64_t a, int n)  { return (int64_t)((uint64_t)a << (n & 63)); }
+inline int64_t lshr(int64_t a, int n)  { return a >> (n & 63); }
+inline uint16_t  i2c(int v) { return (uint16_t)(uint32_t)v; }
+inline int16_t i2s(int v) { return (int16_t)(uint16_t)(uint32_t)v; }
+inline int   l2i(int64_t v) { return (int)(uint32_t)(uint64_t)v; }
+inline int64_t d2l(double v) {
+    if (v != v) return 0;
+    if (v >= 9223372036854775807.0) return INT64_MAX;
+    if (v <= -9223372036854775808.0) return INT64_MIN;
+    return (int64_t)v;
+}
+inline int64_t f2l(float v) { return d2l((double)v); }
+inline int64_t doubleToRawLongBits(double d) { int64_t l; std::memcpy(&l, &d, 8); return l; }
+inline double longBitsToDouble(int64_t l)    { double d; std::memcpy(&d, &l, 8); return d; }
+inline int  iabs(int a)  { return a < 0 ? ineg(a) : a; }   // abs(MIN) == MIN
+inline int64_t labs(int64_t a) { return a < 0 ? lneg(a) : a; }
+inline int8_t  i2b(int v) { return (int8_t)(uint8_t)(uint32_t)v; }
+inline int stringHashCode(const std::u16string& s) {
+    int h = 0;
+    for (size_t i = 0; i < s.size(); ++i) h = iadd(imul(31, h), (int)(uint16_t)s[i]);
+    return h;
+}
+} // namespace
 
 static std::ostringstream out;
 static void p(const std::string& s) { out << s << '\n'; }
@@ -43,16 +84,19 @@ static std::vector<double> doubles() {
 static void generate() {
     p("# random");
     for (int64_t seed : SEEDS) {
-        JRandom r(seed);
+        Random r(seed);
         std::string b = "seed " + S(seed) + ":";
         for (int i = 0; i < 4; i++) b += " " + S(r.nextInt());
         for (int bound : BOUNDS) for (int i = 0; i < 3; i++) b += " " + S(r.nextInt(bound));
         b += " " + S(r.nextLong());
         b += " " + S(r.nextBoolean() ? 1 : 0);
-        b += " " + S(floatToRawIntBits(r.nextFloat()));
+        b += " " + S(bitsOf(r.nextFloat()));
         b += " " + S(doubleToRawLongBits(r.nextDouble()));
         int8_t bytes[7];
-        r.nextBytes(bytes, 7);
+        for (int i = 0, bits = 0; i < 7; i++, bits >>= 8) {
+            if (i % 4 == 0) bits = r.nextInt();
+            bytes[i] = (int8_t)bits;
+        }
         for (int8_t x : bytes) b += " " + S(x);
         r.setSeed(seed ^ 0x1234);
         b += " " + S(r.nextInt(1000));
@@ -72,9 +116,9 @@ static void generate() {
     for (int a : IV) for (int b : IV) {
         std::string s = "i " + S(a) + " " + S(b) + ":";
         s += " " + S(iadd(a, b)) + " " + S(isub(a, b)) + " " + S(imul(a, b));
-        s += " " + (b == 0 ? std::string("x") : S(idiv(a, b)));
-        s += " " + (b == 0 ? std::string("x") : S(irem(a, b)));
-        s += " " + S(ishl(a, b)) + " " + S(ishr(a, b)) + " " + S(iushr(a, b));
+        s += " " + (b == 0 ? std::string("x") : S(divide(a, b)));
+        s += " " + (b == 0 ? std::string("x") : S(modulo(a, b)));
+        s += " " + S(shl(a, b)) + " " + S(shr(a, b)) + " " + S(ushr(a, b));
         p(s);
     }
     for (int a : IV)
@@ -84,10 +128,10 @@ static void generate() {
     for (int64_t a : LV) for (int64_t b : LV) {
         std::string s = "l " + S(a) + " " + S(b) + ":";
         s += " " + S(ladd(a, b)) + " " + S(lsub(a, b)) + " " + S(lmul(a, b));
-        s += " " + (b == 0 ? std::string("x") : S(ldiv(a, b)));
+        s += " " + (b == 0 ? std::string("x") : S(divide64(a, b)));
         s += " " + (b == 0 ? std::string("x") : S(lrem(a, b)));
         int n = l2i(b);
-        s += " " + S(lshl(a, n)) + " " + S(lshr(a, n)) + " " + S(lushr(a, n));
+        s += " " + S(lshl(a, n)) + " " + S(lshr(a, n)) + " " + S(ushr64(a, n));
         p(s);
     }
     for (int64_t a : LV)
@@ -97,8 +141,8 @@ static void generate() {
     p("# float");
     for (double d : doubles()) {
         float f = (float)d;
-        p("d " + S(doubleToRawLongBits(d)) + ": " + S(d2i(d)) + " " + S(d2l(d)) + " " + S(f2i(f)) + " " + S(f2l(f)) +
-          " " + S(floatToRawIntBits(f)));
+        p("d " + S(doubleToRawLongBits(d)) + ": " + S(truncToInt(d)) + " " + S(d2l(d)) + " " + S(truncToInt(f)) + " " + S(f2l(f)) +
+          " " + S(bitsOf(f)));
     }
 }
 
@@ -106,7 +150,7 @@ static void generate() {
 static int failures = 0;
 #define CHECK(cond) do { if (!(cond)) { std::fprintf(stderr, "CHECK failed: %s (%s:%d)\n", #cond, __FILE__, __LINE__); ++failures; } } while (0)
 
-struct Counted : JObject {
+struct Counted : Object {
     static int live;
     Counted() { ++live; }
     ~Counted() { --live; }
@@ -117,46 +161,46 @@ struct Derived : Counted {};
 static void selfChecks() {
     // Ref lifetime
     {
-        Ref<Counted> a = jnew<Counted>();
+        Ref<Counted> a = makeRef<Counted>();
         Ref<Counted> b = a;
-        CHECK(Counted::live == 1 && a->jvmRefCount() == 2);
+        CHECK(Counted::live == 1 && a->references() == 2);
         a = nullptr;
         CHECK(Counted::live == 1);
     }
     CHECK(Counted::live == 0);
     {
-        Ref<Counted> d = jnew<Derived>();
+        Ref<Counted> d = makeRef<Derived>();
         CHECK(instanceOf<Derived>(d));
-        CHECK(jcast<Derived>(d) != nullptr);
+        CHECK(castRef<Derived>(d) != nullptr);
         bool threw = false;
-        try { jcast<Derived>(jnew<Counted>()); } catch (ClassCastException&) { threw = true; }
+        try { castRef<Derived>(makeRef<Counted>()); } catch (ClassCastException&) { threw = true; }
         CHECK(threw);
     }
     CHECK(Counted::live == 0);
 
-    // JArray
-    JArray<int> a(5);
+    // Array
+    Array<int> a(5);
     CHECK(a.length() == 5 && a[4] == 0);
-    JArray<int> b = {1, 2, 3, 4, 5};
-    arraycopy(b, 0, b, 1, 4);  // overlapping, like Java
+    Array<int> b = {1, 2, 3, 4, 5};
+    copyElements(b, 0, b, 1, 4);  // overlapping, like Java
     CHECK(b[0] == 1 && b[1] == 1 && b[2] == 2 && b[4] == 4);
     bool threw = false;
     try { a.at(5); } catch (ArrayIndexOutOfBoundsException&) { threw = true; }
     CHECK(threw);
     threw = false;
-    try { JArray<int> n; n.length(); } catch (NullPointerException&) { threw = true; }
+    try { Array<int> n; n.length(); } catch (NullPointerException&) { threw = true; }
     CHECK(threw);
-    JArray<JArray<JArray<int> > > c = newArray3D<int>(2, 3, 4);
+    Array<Array<Array<int> > > c = newArray3D<int>(2, 3, 4);
     CHECK(c[1][2].length() == 4);
-    JArray<Ref<Counted> > objs(3);
-    objs[0] = jnew<Counted>();
+    Array<Ref<Counted> > objs(3);
+    objs[0] = makeRef<Counted>();
     CHECK(objs[1] == nullptr && Counted::live == 1);
     objs = nullptr;
     CHECK(Counted::live == 0);
 
     // Division edge cases
     threw = false;
-    try { idiv(1, 0); } catch (ArithmeticException&) { threw = true; }
+    try { divide(1, 0); } catch (ArithmeticException&) { threw = true; }
     CHECK(threw);
 
     // Monitor: nested hold fully released by wait(), restored afterwards.

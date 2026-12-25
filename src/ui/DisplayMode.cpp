@@ -34,7 +34,7 @@
 
 namespace rt4 {
 
-JArray<Ref<DisplayMode>> DisplayMode::cachedDisplayModes;
+Array<Ref<DisplayMode>> DisplayMode::cachedDisplayModes;
 bool DisplayMode::start_GLRenderer = false;
 bool DisplayMode::resizable = false;
 int64_t DisplayMode::canvasReplaceTime = INT64_C(0);
@@ -111,7 +111,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     GameShell::frameWidth = container->getSize()->width;
     GameShell::frameHeight = container->getSize()->height;
     Ref<jext::java_awt_Insets> insets;
-    if (static_cast<const jvm::JObject*>(GameShell::frame.get()) == static_cast<const jvm::JObject*>(container.get())) {
+    if (static_cast<const Object*>(GameShell::frame.get()) == static_cast<const Object*>(container.get())) {
         insets = GameShell::frame->getInsets();
         GameShell::frameWidth -= insets->right + insets->left;
         GameShell::frameHeight -= insets->bottom + insets->top;
@@ -145,7 +145,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
             GlRenderer::setCanvasSize(GameShell::canvasWidth, GameShell::canvasHeight);
         }
         GameShell::canvas->setSize(GameShell::canvasWidth, GameShell::canvasHeight);
-        if (static_cast<const jvm::JObject*>(GameShell::frame.get()) == static_cast<const jvm::JObject*>(container.get())) {
+        if (static_cast<const Object*>(GameShell::frame.get()) == static_cast<const Object*>(container.get())) {
             insets = GameShell::frame->getInsets();
             GameShell::canvas->setLocation(insets->left + GameShell::leftMargin, insets->top + GameShell::topMargin);
         } else {
@@ -196,7 +196,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         GameShell::thread->setPriority(5);
         SoftwareRaster::frameBuffer = nullptr;
         SoftwareModel::enableDepthSortMode();
-        (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(200);
+        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(200);
         if (Preferences::highDetailLighting) {
             Rasteriser::setBrightness(0.7f);
         }
@@ -210,7 +210,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         }
         SoftwareModel::enableBucketSortMode();
         ParticleSystem::quit();
-        (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(20);
+        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(20);
         if (Preferences::highDetailLighting) {
             if (Preferences::brightness == 1) {
                 Rasteriser::setBrightness(0.9f);
@@ -245,10 +245,10 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     GameShell::fullRedraw = true;
 }
 
-JArray<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
+Array<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
     if (cachedDisplayModes == nullptr) {
-        JArray<Ref<DisplayMode>> available = getAvailableDisplayModes(GameShell::signLink);
-        JArray<Ref<DisplayMode>> filtered = JArray<Ref<DisplayMode>>(available.length());
+        Array<Ref<DisplayMode>> available = getAvailableDisplayModes(GameShell::signLink);
+        Array<Ref<DisplayMode>> filtered = Array<Ref<DisplayMode>>(available.length());
         int count = 0;
         for (int i = 0; i < available.length(); i++) {
             {
@@ -269,9 +269,9 @@ JArray<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
             }
             nextMode_continue1:;
         }
-        cachedDisplayModes = JArray<Ref<DisplayMode>>(count);
-        jvm::arraycopy(filtered, 0, cachedDisplayModes, 0, count);
-        JArray<int> sortKeys = JArray<int>(cachedDisplayModes.length());
+        cachedDisplayModes = Array<Ref<DisplayMode>>(count);
+        copyElements(filtered, 0, cachedDisplayModes, 0, count);
+        Array<int> sortKeys = Array<int>(cachedDisplayModes.length());
         for (int i = 0; i < cachedDisplayModes.length(); i++) {
             Ref<DisplayMode> mode = cachedDisplayModes[i];
             sortKeys[i] = mode->height * mode->width;
@@ -281,21 +281,21 @@ JArray<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
     return cachedDisplayModes;
 }
 
-JArray<Ref<DisplayMode>> DisplayMode::getAvailableDisplayModes(Ref<SignLink> signLink) {
+Array<Ref<DisplayMode>> DisplayMode::getAvailableDisplayModes(Ref<SignLink> signLink) {
     if (!signLink->isFullScreenSupported()) {
-        return JArray<Ref<DisplayMode>>(0);
+        return Array<Ref<DisplayMode>>(0);
     }
     Ref<PrivilegedRequest> request = signLink->getDisplayModes();
     while (request->status == 0) {
         ThreadUtils::sleep(INT64_C(10));
     }
     if (request->status == 2) {
-        return JArray<Ref<DisplayMode>>(0);
+        return Array<Ref<DisplayMode>>(0);
     }
-    JArray<int> data = JArray<int>::fromObject(request->result);
-    JArray<Ref<DisplayMode>> modes = JArray<Ref<DisplayMode>>(data.length() >> 2);
+    Array<int> data = Array<int>::fromObject(request->result);
+    Array<Ref<DisplayMode>> modes = Array<Ref<DisplayMode>>(data.length() >> 2);
     for (int i = 0; i < modes.length(); i++) {
-        Ref<DisplayMode> mode = jnew<DisplayMode>();
+        Ref<DisplayMode> mode = makeRef<DisplayMode>();
         modes[i] = mode;
         mode->width = data[i << 2];
         mode->height = data[(i << 2) + 1];
@@ -309,7 +309,7 @@ Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, int h
     if (!signLink->isFullScreenSupported()) {
         return nullptr;
     }
-    JArray<Ref<DisplayMode>> displayModes = getAvailableDisplayModes(signLink);
+    Array<Ref<DisplayMode>> displayModes = getAvailableDisplayModes(signLink);
     if (displayModes == nullptr) {
         return nullptr;
     }
@@ -327,7 +327,7 @@ Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, int h
     while (request->status == 0) {
         ThreadUtils::sleep(INT64_C(10));
     }
-    Ref<jext::java_awt_Frame> frame = jcast<jext::java_awt_Frame>(request->result);
+    Ref<jext::java_awt_Frame> frame = castRef<jext::java_awt_Frame>(request->result);
     if (frame == nullptr) {
         return nullptr;
     } else if (request->status == 2) {

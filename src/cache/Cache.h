@@ -12,13 +12,13 @@ class FileOnDisk;
 // All archives share one data file, made of sectors of 520 bytes: 8 that say whose it is (group,
 // how manieth part of it, next sector, archive) and 512 of the group. The archive's own index file
 // has 6 bytes for each group: its length and first sector, 3 bytes each.
-class Cache : public jvm::JObject {
+class Cache : public Object {
 public:
     Cache(int archive, Ref<FileOnDisk> data, Ref<FileOnDisk> index, int maxLength);
     ~Cache();
 
-    JArray<int8_t> read(int group);  // null if it isn't there, or damaged
-    bool write(int group, const JArray<int8_t>& bytes);
+    Array<int8_t> read(int group);  // null if it isn't there, or damaged
+    bool write(int group, const Array<int8_t>& bytes);
 
 private:
     struct Sector;
@@ -28,7 +28,7 @@ private:
     int newSector() const;            // the first one past its end
     Place findPlace(int group);
     Sector readHeader(int sector, int group, int part, uint8_t* bytes, int length);
-    bool write(int group, const JArray<int8_t>& bytes, bool overwrite);
+    bool write(int group, const Array<int8_t>& bytes, bool overwrite);
 
     const int archive_;
     const Ref<FileOnDisk> data_;

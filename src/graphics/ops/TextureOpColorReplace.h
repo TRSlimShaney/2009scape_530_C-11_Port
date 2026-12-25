@@ -14,12 +14,12 @@ public:
     int blueMultiplier = 4096;
     int redMultiplier = 4096;
     int tolerance = 409;
-    JArray<int> targetColor;
+    Array<int> targetColor;
 
     TextureOpColorReplace();
 
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual Array<Array<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

@@ -13,10 +13,10 @@ class Packet : public Buffer {
 public:
     explicit Packet(int size) : Buffer(size) {}
 
-    void setKey(const JArray<int>& key) { cipher_.reset(new IsaacRandom(key)); }
+    void setKey(const Array<int>& key) { cipher_.reset(new IsaacRandom(key)); }
     int g1isaac();
     void p1isaac(int value);
-    void gBytesIsaac(const JArray<int8_t>& dest, int length);
+    void gBytesIsaac(const Array<int8_t>& dest, int length);
 
     // Reading bits: between accessBits() and accessBytes(), which goes on with the next whole byte.
     void accessBits() { bitOffset_ = offset * 8; }

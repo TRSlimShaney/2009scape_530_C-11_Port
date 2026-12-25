@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-JArray<float> ColorUtils::rgbaBuffer = JArray<float>(4);
+Array<float> ColorUtils::rgbaBuffer = Array<float>(4);
 
 int ColorUtils::rgbToHsl(int rgb) {
     double r = (double)((rgb >> 16) & 0xFF) / 256.0;
@@ -43,15 +43,15 @@ int ColorUtils::rgbToHsl(int rgb) {
             hue = (r - g) / (-min_ + max_) + 4.0;
         }
     }
-    int sat = jvm::d2i((saturation * 256.0));
-    int light = jvm::d2i((lightness * 256.0));
+    int sat = truncToInt(saturation * 256.0);
+    int light = truncToInt(lightness * 256.0);
     hue /= 6.0;
     if (light < 0) {
         light = 0;
     } else if (light > 255) {
         light = 255;
     }
-    int h = jvm::d2i((hue * 256.0));
+    int h = truncToInt(hue * 256.0);
     if (sat < 0) {
         sat = 0;
     } else if (sat > 255) {
@@ -69,7 +69,7 @@ int ColorUtils::rgbToHsl(int rgb) {
     return ((h >> 2) << 10) + ((sat >> 5) << 7) + (light >> 1);
 }
 
-JArray<float> ColorUtils::getRgbFloat(int color) {
+Array<float> ColorUtils::getRgbFloat(int color) {
     float totalLight = FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse();
     int lightColor = FogManager::getLightColor();
     float scale = 0.58823526f;

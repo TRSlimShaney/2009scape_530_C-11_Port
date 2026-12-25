@@ -26,8 +26,8 @@ public:
     void skip(Ref<MidiNote> instrument, int len);
     virtual int getActiveChannelCount() override;
     virtual void skip(int len) override;
-    virtual void read(JArray<int> buf, int offset, int len) override;
-    void readNoteWithRetrigger(JArray<int> buf, Ref<MidiNote> note, int offset, int len, int end);
+    virtual void read(Array<int> buf, int offset, int len) override;
+    void readNoteWithRetrigger(Array<int> buf, Ref<MidiNote> note, int offset, int len, int end);
 };
 
 } // namespace rt4

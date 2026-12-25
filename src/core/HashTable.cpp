@@ -6,10 +6,10 @@
 namespace rt4 {
 
 NodeTable::NodeTable(int size) {
-    nodes = JArray<Ref<Node>>(size);
+    nodes = Array<Ref<Node>>(size);
     bucketCount = size;
     for (int i = 0; i < size; i++) {
-        Ref<Node> node = nodes[i] = jnew<Node>();
+        Ref<Node> node = nodes[i] = makeRef<Node>();
         node->previousNode = node.get();
         node->nextNode = node;
     }
@@ -95,17 +95,6 @@ int NodeTable::size() {
         while (node != sentinel) {
             node = node->nextNode;
             count++;
-        }
-    }
-    return count;
-}
-
-int NodeTable::toArray(JArray<Ref<Node>> dest) {
-    int count = 0;
-    for (int i = 0; i < bucketCount; i++) {
-        Ref<Node> sentinel = nodes[i];
-        for (Ref<Node> node = sentinel->nextNode; node != sentinel; node = node->nextNode) {
-            dest[count++] = node;
         }
     }
     return count;

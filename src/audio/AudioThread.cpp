@@ -10,7 +10,7 @@
 namespace rt4 {
 
 AudioThread::AudioThread() {
-    channels = JArray<Ref<AudioChannel>>(2);
+    channels = Array<Ref<AudioChannel>>(2);
 }
 
 AudioThread::~AudioThread() = default;
@@ -26,7 +26,7 @@ void AudioThread::run() {
                 }
             }
             ThreadUtils::sleep(INT64_C(10));
-            GameShell::flush(signLink, Ref<jvm::JObject>());
+            GameShell::flush(signLink, Ref<Object>());
         }
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);

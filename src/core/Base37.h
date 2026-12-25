@@ -8,7 +8,7 @@ namespace rt4 {
 
 class Base37 {
 public:
-    static JArray<int8_t> DECODE_CHARS;
+    static Array<int8_t> DECODE_CHARS;
 
     static Text decode37(int64_t value);
 };

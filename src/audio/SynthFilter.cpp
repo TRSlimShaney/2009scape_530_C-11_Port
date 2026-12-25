@@ -8,16 +8,16 @@
 
 namespace rt4 {
 
-JArray<JArray<int>> SynthFilter::coefficients = newArray2D<int>(2, 8);
-JArray<JArray<float>> SynthFilter::floatingCoefficients = newArray2D<float>(2, 8);
+Array<Array<int>> SynthFilter::coefficients = newArray2D<int>(2, 8);
+Array<Array<float>> SynthFilter::floatingCoefficients = newArray2D<float>(2, 8);
 float SynthFilter::floatingInverseA0;
 int SynthFilter::inverseA0;
 
 SynthFilter::SynthFilter() {
-    pairs = JArray<int>(2);
+    pairs = Array<int>(2);
     gain = newArray3D<int>(2, 2, 4);
     octaves = newArray3D<int>(2, 2, 4);
-    inverseGain = JArray<int>(2);
+    inverseGain = Array<int>(2);
 }
 
 float SynthFilter::getOctavePhase(float pitch) {
@@ -46,7 +46,7 @@ void SynthFilter::decode(Ref<Buffer> buf, Ref<SynthEnvelope> envelope) {
     }
     for (channel = 0; channel < 2; channel++) {
         for (pair = 0; pair < pairs[channel]; pair++) {
-            if ((flags & (jvm::ishl(jvm::ishl(0x1, (channel * 4)), pair))) == 0) {
+            if ((flags & shl(shl(0x1, channel * 4), pair)) == 0) {
                 octaves[channel][1][pair] = octaves[channel][0][pair];
                 gain[channel][1][pair] = gain[channel][0][pair];
             } else {
@@ -66,7 +66,7 @@ int SynthFilter::compute(int channel, float t) {
         amplitude = (float)inverseGain[0] + (float)(inverseGain[1] - inverseGain[0]) * t;
         float db = amplitude * 0.0030517578f;
         floatingInverseA0 = (float)std::pow(0.1, (double)(db / 20.0f));
-        inverseA0 = jvm::f2i((floatingInverseA0 * 65536.0f));
+        inverseA0 = truncToInt(floatingInverseA0 * 65536.0f);
     }
     if (pairs[channel] == 0) {
         return 0;
@@ -93,7 +93,7 @@ int SynthFilter::compute(int channel, float t) {
         }
     }
     for (i = 0; i < pairs[channel] * 2; i++) {
-        coefficients[channel][i] = jvm::f2i((floatingCoefficients[channel][i] * 65536.0f));
+        coefficients[channel][i] = truncToInt(floatingCoefficients[channel][i] * 65536.0f);
     }
     return pairs[channel] * 2;
 }

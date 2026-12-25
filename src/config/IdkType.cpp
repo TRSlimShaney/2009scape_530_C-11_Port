@@ -9,18 +9,18 @@
 namespace rt4 {
 
 IdkType::IdkType() {
-    head = JArray<int>{-1, -1, -1, -1, -1};
+    head = Array<int>{-1, -1, -1, -1, -1};
 }
 
 Ref<RawModel> IdkType::getHeadModel() {
     int modelCount = 0;
-    JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(5);
+    Array<Ref<RawModel>> models = Array<Ref<RawModel>>(5);
     for (int i = 0; i < 5; i++) {
         if (head[i] != -1) {
             models[modelCount++] = RawModel::create(IdkTypeList::modelsArchive, head[i]);
         }
     }
-    Ref<RawModel> model = jnew<RawModel>(models, modelCount);
+    Ref<RawModel> model = makeRef<RawModel>(models, modelCount);
     int i = 0;
     if (recol_s != nullptr) {
         for (i = 0; i < recol_s.length(); i++) {
@@ -57,7 +57,7 @@ void IdkType::decodeField(int field, Buffer& buffer) {
     int i = 0;
     if (field == 2) {
         count = buffer.g1();
-        model = JArray<int>(count);
+        model = Array<int>(count);
         for (i = 0; i < count; i++) {
             model[i] = buffer.g2();
         }
@@ -65,16 +65,16 @@ void IdkType::decodeField(int field, Buffer& buffer) {
         disable = true;
     } else if (field == 40) {
         count = buffer.g1();
-        recol_d = JArray<int16_t>(count);
-        recol_s = JArray<int16_t>(count);
+        recol_d = Array<int16_t>(count);
+        recol_s = Array<int16_t>(count);
         for (i = 0; i < count; i++) {
             recol_s[i] = (int16_t)buffer.g2();
             recol_d[i] = (int16_t)buffer.g2();
         }
     } else if (field == 41) {
         count = buffer.g1();
-        retex_s = JArray<int16_t>(count);
-        retex_d = JArray<int16_t>(count);
+        retex_s = Array<int16_t>(count);
+        retex_d = Array<int16_t>(count);
         for (i = 0; i < count; i++) {
             retex_s[i] = (int16_t)buffer.g2();
             retex_d[i] = (int16_t)buffer.g2();
@@ -88,7 +88,7 @@ Ref<RawModel> IdkType::getBodyModel() {
     if (this->model == nullptr) {
         return nullptr;
     }
-    JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(this->model.length());
+    Array<Ref<RawModel>> models = Array<Ref<RawModel>>(this->model.length());
     for (int i = 0; i < this->model.length(); i++) {
         models[i] = RawModel::create(IdkTypeList::modelsArchive, this->model[i]);
     }
@@ -96,7 +96,7 @@ Ref<RawModel> IdkType::getBodyModel() {
     if (models.length() == 1) {
         model = models[0];
     } else {
-        model = jnew<RawModel>(models, models.length());
+        model = makeRef<RawModel>(models, models.length());
     }
     int i = 0;
     if (recol_s != nullptr) {

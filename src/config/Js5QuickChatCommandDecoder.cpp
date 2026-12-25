@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-Text Js5QuickChatCommandDecoder::decode(int command, JArray<int> params, int64_t value) {
+Text Js5QuickChatCommandDecoder::decode(int command, Array<int> params, int64_t value) {
     if (command == 0) {
         Ref<EnumType> type = EnumTypeList::get(params[0]);
         return type->getString((int)value);

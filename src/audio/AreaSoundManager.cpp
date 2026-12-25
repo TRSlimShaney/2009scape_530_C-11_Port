@@ -24,9 +24,9 @@
 
 namespace rt4 {
 
-Ref<HashTable<AreaSound>> AreaSoundManager::playerSounds = jnew<HashTable<AreaSound>>(16);
-Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds = jnew<LinkedList<AreaSound>>();
-Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds = jnew<LinkedList<AreaSound>>();
+Ref<HashTable<AreaSound>> AreaSoundManager::playerSounds = makeRef<HashTable<AreaSound>>(16);
+Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds = makeRef<LinkedList<AreaSound>>();
+Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds = makeRef<LinkedList<AreaSound>>();
 
 void AreaSoundManager::remove(Ref<Player> player) {
     Ref<AreaSound> areaSound = playerSounds->get(player->username.toBase37());
@@ -41,7 +41,7 @@ void AreaSoundManager::remove(Ref<Player> player) {
 }
 
 void AreaSoundManager::add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, int x, int level, Ref<Player> player) {
-    Ref<AreaSound> sound = jnew<AreaSound>();
+    Ref<AreaSound> sound = makeRef<AreaSound>();
     sound->minYFine = y * 128;
     sound->minXFine = x * 128;
     sound->level = level;
@@ -65,7 +65,7 @@ void AreaSoundManager::add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, 
             sound->update();
         }
         if (sound->sounds != nullptr) {
-            sound->remainingLoops = sound->minInterval + jvm::d2i((jvm::mathRandom() * (double)(sound->maxInterval - sound->minInterval)));
+            sound->remainingLoops = sound->minInterval + truncToInt(randomDouble() * (double)(sound->maxInterval - sound->minInterval));
         }
         locSounds->addTail(sound);
     } else if (npc != nullptr) {
@@ -262,7 +262,7 @@ void AreaSoundManager::redraw(int x, Ref<AreaSound> areaSound, int level, int lo
     if (distance < 0) {
         distance = 0;
     }
-    int volume = jvm::idiv((areaSound->radius - distance) * Preferences::ambientSoundsVolume, areaSound->radius);
+    int volume = divide((areaSound->radius - distance) * Preferences::ambientSoundsVolume, areaSound->radius);
     if (areaSound->primaryStream != nullptr) {
         areaSound->primaryStream->setVolume(volume);
     } else if (areaSound->sound >= 0) {
@@ -281,14 +281,14 @@ void AreaSoundManager::redraw(int x, Ref<AreaSound> areaSound, int level, int lo
             areaSound->secondaryStream = nullptr;
         }
     } else if (areaSound->sounds != nullptr && (areaSound->remainingLoops -= loops) <= 0) {
-        int index = jvm::d2i(((double)areaSound->sounds.length() * jvm::mathRandom()));
+        int index = truncToInt((double)areaSound->sounds.length() * randomDouble());
         Ref<SynthSound> synthSound = SynthSound::create(client::js5Archive4, areaSound->sounds[index], 0);
         if (synthSound != nullptr) {
             Ref<PcmSound> pcmSound = synthSound->toPcmSound()->resample(client::resampler);
             Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
             stream->setLoops(0);
             client::soundStream->addSubStream(stream);
-            areaSound->remainingLoops = jvm::d2i(((double)(areaSound->maxInterval - areaSound->minInterval) * jvm::mathRandom())) + areaSound->minInterval;
+            areaSound->remainingLoops = truncToInt((double)(areaSound->maxInterval - areaSound->minInterval) * randomDouble()) + areaSound->minInterval;
             areaSound->secondaryStream = stream;
         }
     }

@@ -12,11 +12,11 @@ namespace rt4 {
 TextureOpCombine::TextureOpCombine() : TextureOp(2, false) {
 }
 
-JArray<int> TextureOpCombine::getMonochromeOutput(int row) {
-    JArray<int> output = monochromeImageCache->get(row);
+Array<int> TextureOpCombine::getMonochromeOutput(int row) {
+    Array<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        JArray<int> inputA = getChildMonochromeOutput(0, row);
-        JArray<int> inputB = getChildMonochromeOutput(1, row);
+        Array<int> inputA = getChildMonochromeOutput(0, row);
+        Array<int> inputB = getChildMonochromeOutput(1, row);
         int func = function;
         if (func == 1) {
             for (func = 0; func < Texture::width; func++) {
@@ -35,7 +35,7 @@ JArray<int> TextureOpCombine::getMonochromeOutput(int row) {
             if (func == 4) {
                 for (func = 0; func < Texture::width; func++) {
                     b = inputB[func];
-                    output[func] = b == 0 ? 4096 : jvm::idiv((inputA[func] << 12), b);
+                    output[func] = b == 0 ? 4096 : divide(inputA[func] << 12, b);
                 }
             } else if (func == 5) {
                 for (func = 0; func < Texture::width; func++) {
@@ -51,12 +51,12 @@ JArray<int> TextureOpCombine::getMonochromeOutput(int row) {
                 if (func == 7) {
                     for (func = 0; func < Texture::width; func++) {
                         a = inputA[func];
-                        output[func] = a == 4096 ? 4096 : jvm::idiv((inputB[func] << 12), (4096 - a));
+                        output[func] = a == 4096 ? 4096 : divide(inputB[func] << 12, 4096 - a);
                     }
                 } else if (func == 8) {
                     for (func = 0; func < Texture::width; func++) {
                         a = inputA[func];
-                        output[func] = a == 0 ? 0 : 4096 - jvm::idiv(((4096 - inputB[func]) << 12), a);
+                        output[func] = a == 0 ? 0 : 4096 - divide((4096 - inputB[func]) << 12, a);
                     }
                 } else if (func == 9) {
                     for (func = 0; func < Texture::width; func++) {
@@ -89,20 +89,20 @@ JArray<int> TextureOpCombine::getMonochromeOutput(int row) {
     return output;
 }
 
-JArray<JArray<int>> TextureOpCombine::getColorOutput(int row) {
-    JArray<JArray<int>> output = colorImageCache->get(row);
+Array<Array<int>> TextureOpCombine::getColorOutput(int row) {
+    Array<Array<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        JArray<JArray<int>> inputA = getChildColorOutput(row, 0);
-        JArray<JArray<int>> inputB = getChildColorOutput(row, 1);
-        JArray<int> destR = output[0];
-        JArray<int> destG = output[1];
-        JArray<int> destB = output[2];
-        JArray<int> srcAR = inputA[0];
-        JArray<int> srcAG = inputA[1];
-        JArray<int> srcAB = inputA[2];
-        JArray<int> srcBR = inputB[0];
-        JArray<int> srcBG = inputB[1];
-        JArray<int> srcBB = inputB[2];
+        Array<Array<int>> inputA = getChildColorOutput(row, 0);
+        Array<Array<int>> inputB = getChildColorOutput(row, 1);
+        Array<int> destR = output[0];
+        Array<int> destG = output[1];
+        Array<int> destB = output[2];
+        Array<int> srcAR = inputA[0];
+        Array<int> srcAG = inputA[1];
+        Array<int> srcAB = inputA[2];
+        Array<int> srcBR = inputB[0];
+        Array<int> srcBG = inputB[1];
+        Array<int> srcBB = inputB[2];
         int func = function;
         if (func == 1) {
             for (func = 0; func < Texture::width; func++) {
@@ -131,9 +131,9 @@ JArray<JArray<int>> TextureOpCombine::getColorOutput(int row) {
                     bB = srcBB[func];
                     bG = srcBG[func];
                     bR = srcBR[func];
-                    destR[func] = bR == 0 ? 4096 : jvm::idiv((srcAR[func] << 12), bR);
-                    destG[func] = bG == 0 ? 4096 : jvm::idiv((srcAG[func] << 12), bG);
-                    destB[func] = bB == 0 ? 4096 : jvm::idiv((srcAB[func] << 12), bB);
+                    destR[func] = bR == 0 ? 4096 : divide(srcAR[func] << 12, bR);
+                    destG[func] = bG == 0 ? 4096 : divide(srcAG[func] << 12, bG);
+                    destB[func] = bB == 0 ? 4096 : divide(srcAB[func] << 12, bB);
                 }
             } else if (func == 5) {
                 for (func = 0; func < Texture::width; func++) {
@@ -159,18 +159,18 @@ JArray<JArray<int>> TextureOpCombine::getColorOutput(int row) {
                         aB = srcAB[func];
                         aR = srcAR[func];
                         aG = srcAG[func];
-                        destR[func] = aR == 4096 ? 4096 : jvm::idiv((srcBR[func] << 12), (4096 - aR));
-                        destG[func] = aG == 4096 ? 4096 : jvm::idiv((srcBG[func] << 12), (4096 - aG));
-                        destB[func] = aB == 4096 ? 4096 : jvm::idiv((srcBB[func] << 12), (4096 - aB));
+                        destR[func] = aR == 4096 ? 4096 : divide(srcBR[func] << 12, 4096 - aR);
+                        destG[func] = aG == 4096 ? 4096 : divide(srcBG[func] << 12, 4096 - aG);
+                        destB[func] = aB == 4096 ? 4096 : divide(srcBB[func] << 12, 4096 - aB);
                     }
                 } else if (func == 8) {
                     for (func = 0; func < Texture::width; func++) {
                         aR = srcAR[func];
                         aG = srcAG[func];
                         aB = srcAB[func];
-                        destR[func] = aR == 0 ? 0 : 4096 - jvm::idiv(((4096 - srcBR[func]) << 12), aR);
-                        destG[func] = aG == 0 ? 0 : 4096 - jvm::idiv(((4096 - srcBG[func]) << 12), aG);
-                        destB[func] = aB == 0 ? 0 : 4096 - jvm::idiv(((4096 - srcBB[func]) << 12), aB);
+                        destR[func] = aR == 0 ? 0 : 4096 - divide((4096 - srcBR[func]) << 12, aR);
+                        destG[func] = aG == 0 ? 0 : 4096 - divide((4096 - srcBG[func]) << 12, aG);
+                        destB[func] = aB == 0 ? 0 : 4096 - divide((4096 - srcBB[func]) << 12, aB);
                     }
                 } else if (func == 9) {
                     for (func = 0; func < Texture::width; func++) {

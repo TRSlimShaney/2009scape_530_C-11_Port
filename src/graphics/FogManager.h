@@ -9,7 +9,7 @@ class Environment;
 
 class FogManager {
 public:
-    static JArray<JArray<Ref<Environment>>> chunksAtmosphere;
+    static Array<Array<Ref<Environment>>> chunksAtmosphere;
     static int lightX;
     static int lightZ;
     static int targetScreenColor;
@@ -36,13 +36,13 @@ public:
     static int currentLightY;
     static int currentLightX;
     static float lightModelAmbient;
-    static JArray<float> light0Position;
+    static Array<float> light0Position;
     static int lightColor;
     static int defaulFogColorRgb;
     static float light0Diffuse;
     static float light1Diffuse;
-    static JArray<float> fogColor;
-    static JArray<float> light1Position;
+    static Array<float> fogColor;
+    static Array<float> light1Position;
     static int defaultLightColorRgb;
     static int fogOffset;
     static int fogColorRGB;
@@ -54,7 +54,7 @@ public:
     static void setLightPosition(float x, float y, float z);
     static int getLightColor();
     static void setup();
-    static void setFogColor(JArray<float> params);
+    static void setFogColor(Array<float> params);
     static void initDefaults();
     static float getLightingModelAmbient();
     static void init(int brightness);

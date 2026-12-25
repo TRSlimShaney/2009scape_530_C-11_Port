@@ -4,17 +4,17 @@
 
 namespace rt4 {
 
-HuffmanCodec::HuffmanCodec(JArray<int8_t> bits) {
-    JArray<int> nextCodewords = JArray<int>(33);
+HuffmanCodec::HuffmanCodec(Array<int8_t> bits) {
+    Array<int> nextCodewords = Array<int>(33);
     int symbols = bits.length();
-    symbolTree = JArray<int>(8);
-    codewords = JArray<int>(symbols);
+    symbolTree = Array<int>(8);
+    codewords = Array<int>(symbols);
     this->bits = bits;
     int nextNode = 0;
     for (int symbol = 0; symbol < symbols; symbol++) {
         int8_t codewordBits = bits[symbol];
         if (codewordBits != 0) {
-            int bit = jvm::ishl(0x1, (32 - codewordBits));
+            int bit = shl(0x1, 32 - codewordBits);
             int codeword = nextCodewords[codewordBits];
             codewords[symbol] = codeword;
             int nextCodeword = 0;
@@ -27,7 +27,7 @@ HuffmanCodec::HuffmanCodec(JArray<int8_t> bits) {
                     if (codeword != parentCodeword) {
                         break;
                     }
-                    bitMask = jvm::ishl(0x1, (32 - i));
+                    bitMask = shl(0x1, 32 - i);
                     if ((parentCodeword & bitMask) != 0) {
                         nextCodewords[i] = nextCodewords[i - 1];
                         break;
@@ -46,7 +46,7 @@ HuffmanCodec::HuffmanCodec(JArray<int8_t> bits) {
             }
             i = 0;
             for (parentCodeword = 0; parentCodeword < codewordBits; parentCodeword++) {
-                bitMask = jvm::iushr(INT32_MIN, parentCodeword);
+                bitMask = ushr(INT32_MIN, parentCodeword);
                 if ((codeword & bitMask) == 0) {
                     i++;
                 } else {
@@ -56,7 +56,7 @@ HuffmanCodec::HuffmanCodec(JArray<int8_t> bits) {
                     i = symbolTree[i];
                 }
                 if (symbolTree.length() <= i) {
-                    JArray<int> newTree = JArray<int>(symbolTree.length() * 2);
+                    Array<int> newTree = Array<int>(symbolTree.length() * 2);
                     for (int k = 0; k < symbolTree.length(); k++) {
                         newTree[k] = symbolTree[k];
                     }
@@ -71,7 +71,7 @@ HuffmanCodec::HuffmanCodec(JArray<int8_t> bits) {
     }
 }
 
-int HuffmanCodec::encode(int srcEnd, JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff) {
+int HuffmanCodec::encode(int srcEnd, Array<int8_t> dest, Array<int8_t> src, int srcOff, int destOff) {
     int end = srcEnd;
     int carry = 0;
     int bitPos = destOff << 3;
@@ -88,23 +88,23 @@ int HuffmanCodec::encode(int srcEnd, JArray<int8_t> dest, JArray<int8_t> src, in
         int endBytePos = bytePos + ((bitShift + codeLen - 1) >> 3);
         carry &= -bitShift >> 31;
         int shift = bitShift + 24;
-        dest[bytePos] = (int8_t)(carry |= jvm::iushr(codeword, shift));
+        dest[bytePos] = (int8_t)(carry |= ushr(codeword, shift));
         if (bytePos < endBytePos) {
             bytePos++;
             bitShift = shift - 8;
-            dest[bytePos] = (int8_t)(carry = jvm::iushr(codeword, bitShift));
+            dest[bytePos] = (int8_t)(carry = ushr(codeword, bitShift));
             if (bytePos < endBytePos) {
                 bitShift -= 8;
                 bytePos++;
-                dest[bytePos] = (int8_t)(carry = jvm::iushr(codeword, bitShift));
+                dest[bytePos] = (int8_t)(carry = ushr(codeword, bitShift));
                 if (endBytePos > bytePos) {
                     bitShift -= 8;
                     bytePos++;
-                    dest[bytePos] = (int8_t)(carry = jvm::iushr(codeword, bitShift));
+                    dest[bytePos] = (int8_t)(carry = ushr(codeword, bitShift));
                     if (endBytePos > bytePos) {
                         bytePos++;
                         bitShift -= 8;
-                        dest[bytePos] = (int8_t)(carry = jvm::ishl(codeword, -bitShift));
+                        dest[bytePos] = (int8_t)(carry = shl(codeword, -bitShift));
                     }
                 }
             }
@@ -114,7 +114,7 @@ int HuffmanCodec::encode(int srcEnd, JArray<int8_t> dest, JArray<int8_t> src, in
     return ((bitPos + 7) >> 3) - destOff;
 }
 
-int HuffmanCodec::decode(int destOff, int count, JArray<int8_t> dest, JArray<int8_t> src, int srcOff) {
+int HuffmanCodec::decode(int destOff, int count, Array<int8_t> dest, Array<int8_t> src, int srcOff) {
     if (count == 0) {
         return 0;
     }

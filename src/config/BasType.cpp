@@ -38,10 +38,10 @@ void BasType::decodeField(int field, Buffer& buffer) {
         terrainAlignDepth = (int)(int16_t)(buffer.g1() * 4);
     } else if (field == 27) {
         if (modelRotateTranslate == nullptr) {
-            modelRotateTranslate = JArray<JArray<int>>(12);
+            modelRotateTranslate = Array<Array<int>>(12);
         }
         int bodyId = buffer.g1();
-        modelRotateTranslate[bodyId] = JArray<int>(6);
+        modelRotateTranslate[bodyId] = Array<int>(6);
         for (int type = 0; type < 6; type++) {
             modelRotateTranslate[bodyId][type] = buffer.g2b();
         }
@@ -83,7 +83,7 @@ void BasType::decodeField(int field, Buffer& buffer) {
 }
 
 void BasType::clinit() {
-    DEFAULT = jnew<BasType>();
+    DEFAULT = makeRef<BasType>();
 }
 
 } // namespace rt4

@@ -8,16 +8,16 @@
 
 namespace rt4 {
 
-SoftwareFont::SoftwareFont(JArray<int8_t> data) : Font(data) {
-    pixels = JArray<JArray<int8_t>>(256);
+SoftwareFont::SoftwareFont(Array<int8_t> data) : Font(data) {
+    pixels = Array<Array<int8_t>>(256);
 }
 
-SoftwareFont::SoftwareFont(JArray<int8_t> data, JArray<int> xOffsets, JArray<int> yOffsets, JArray<int> innerWidths, JArray<int> innerHeights, JArray<JArray<int8_t>> pixels) : Font(data, xOffsets, yOffsets, innerWidths, innerHeights) {
-    this->pixels = JArray<JArray<int8_t>>(256);
+SoftwareFont::SoftwareFont(Array<int8_t> data, Array<int> xOffsets, Array<int> yOffsets, Array<int> innerWidths, Array<int> innerHeights, Array<Array<int8_t>> pixels) : Font(data, xOffsets, yOffsets, innerWidths, innerHeights) {
+    this->pixels = Array<Array<int8_t>>(256);
     this->pixels = pixels;
 }
 
-void SoftwareFont::blit(JArray<int> dest, JArray<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep) {
+void SoftwareFont::blit(Array<int> dest, Array<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep) {
     int widthQuads = -(width >> 2);
     int widthRemainder = -(width & 0x3);
     for (int y = -height; y < 0; y++) {
@@ -56,7 +56,7 @@ void SoftwareFont::blit(JArray<int> dest, JArray<int8_t> glyphPixels, int color,
     }
 }
 
-void SoftwareFont::blitMasked(JArray<int> dest, JArray<int8_t> glyphPixels, int glyphX, int glyphY, int width, int height, int color, int srcOff, int destOff, int destStep, int srcStep, JArray<int> maskStarts, JArray<int> maskWidths) {
+void SoftwareFont::blitMasked(Array<int> dest, Array<int8_t> glyphPixels, int glyphX, int glyphY, int width, int height, int color, int srcOff, int destOff, int destStep, int srcStep, Array<int> maskStarts, Array<int> maskWidths) {
     int relX = glyphX - SoftwareRaster::clipLeft;
     int relY = glyphY - SoftwareRaster::clipTop;
     for (int row = relY; row < relY + height; row++) {
@@ -101,7 +101,7 @@ void SoftwareFont::blitMasked(JArray<int> dest, JArray<int8_t> glyphPixels, int 
     }
 }
 
-void SoftwareFont::blitTransparent(JArray<int> dest, JArray<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep, int alpha) {
+void SoftwareFont::blitTransparent(Array<int> dest, Array<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep, int alpha) {
     int srcColor = ((((color & 0xFF00FF) * alpha) & -16711936) + (((color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
     int invAlpha = 256 - alpha;
     for (int y = -height; y < 0; y++) {
@@ -122,11 +122,11 @@ Ref<SoftwareFont> SoftwareFont::load(int fileId, Ref<Js5> fontJs5, Ref<Js5> spri
     return SpriteLoader::decode(spriteJs5, 0, fileId) ? createFont(fontJs5->fetchFile(fileId, 0)) : Ref<SoftwareFont>();
 }
 
-Ref<SoftwareFont> SoftwareFont::createFont(JArray<int8_t> data) {
+Ref<SoftwareFont> SoftwareFont::createFont(Array<int8_t> data) {
     if (data == nullptr) {
         return nullptr;
     } else {
-        Ref<SoftwareFont> font = jnew<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
+        Ref<SoftwareFont> font = makeRef<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
         SpriteLoader::clear();
         return font;
     }

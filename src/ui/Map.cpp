@@ -21,7 +21,7 @@ Map::Map(Text group, Text name, int originX, int originY, int backgroundColor, b
     if (this->defaultZoom == 255) {
         this->defaultZoom = 0;
     }
-    chunks = jnew<LinkedList<MapChunk>>();
+    chunks = makeRef<LinkedList<MapChunk>>();
 }
 
 Map::~Map() = default;
@@ -34,14 +34,14 @@ Ref<Map> Map::create(Ref<Buffer> buffer) {
     int backgroundColor = buffer->g4();
     bool valid = buffer->g1() == 1;
     int defaultZoom = buffer->g1();
-    Ref<Map> map = jnew<Map>(group, name, originX, originY, backgroundColor, valid, defaultZoom);
+    Ref<Map> map = makeRef<Map>(group, name, originX, originY, backgroundColor, valid, defaultZoom);
     int len = buffer->g1();
     for (int i = 0; i < len; i++) {
         int minX = buffer->g2();
         int maxX = buffer->g2();
         int maxZ = buffer->g2();
         int minZ = buffer->g2();
-        map->chunks->addTail(jnew<MapChunk>(minX, maxX, maxZ, minZ));
+        map->chunks->addTail(makeRef<MapChunk>(minX, maxX, maxZ, minZ));
     }
     map->computeBounds();
     return map;

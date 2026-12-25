@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class ParticleNode : public jvm::JObject {
+class ParticleNode : public Object {
 public:
 };
 

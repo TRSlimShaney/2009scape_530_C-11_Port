@@ -21,7 +21,7 @@ Ref<TextureOpShapeRect> TextureOpShapeRect::create(Ref<Buffer> buf) {
     int endY = buf->g2b();
     int outlineColor = buf->g3();
     int lineWidth = buf->g1();
-    return jnew<TextureOpShapeRect>(startX, startY, endX, endY, outlineColor, lineWidth);
+    return makeRef<TextureOpShapeRect>(startX, startY, endX, endY, outlineColor, lineWidth);
 }
 
 void TextureOpShapeRect::renderBorderedShape(int h, int w) {

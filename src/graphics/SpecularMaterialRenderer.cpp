@@ -148,12 +148,12 @@ void SpecularMaterialRenderer::setArgument(int level) {
 void SpecularMaterialRenderer::createCubeMapTextures() {
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (cubeMapTextureIds == nullptr) {
-        cubeMapTextureIds = JArray<int>(3);
+        cubeMapTextureIds = Array<int>(3);
         gl->glGenTextures(3, cubeMapTextureIds, 0);
     }
-    JArray<int8_t> lowSpecular = JArray<int8_t>(4096);
-    JArray<int8_t> highSpecular = JArray<int8_t>(4096);
-    JArray<int8_t> medSpecular = JArray<int8_t>(4096);
+    Array<int8_t> lowSpecular = Array<int8_t>(4096);
+    Array<int8_t> highSpecular = Array<int8_t>(4096);
+    Array<int8_t> medSpecular = Array<int8_t>(4096);
     for (int face = 0; face < 6; face++) {
         int pixelIdx = 0;
         for (int row = 0; row < 64; row++) {
@@ -181,9 +181,9 @@ void SpecularMaterialRenderer::createCubeMapTextures() {
                 int medVal = 0;
                 int lowVal = 0;
                 if (specular > 0.0f) {
-                    highVal = jvm::d2i((std::pow((double)specular, 96.0) * 255.0));
-                    medVal = jvm::d2i((std::pow((double)specular, 36.0) * 255.0));
-                    lowVal = jvm::d2i((std::pow((double)specular, 12.0) * 255.0));
+                    highVal = truncToInt(std::pow((double)specular, 96.0) * 255.0);
+                    medVal = truncToInt(std::pow((double)specular, 36.0) * 255.0);
+                    lowVal = truncToInt(std::pow((double)specular, 12.0) * 255.0);
                 } else {
                     lowVal = 0;
                     medVal = 0;

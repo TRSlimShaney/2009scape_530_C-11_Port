@@ -14,7 +14,7 @@ class Js5;
 class Song : public Node {
 public:
     Ref<HashTable<ByteArrayNode>> programs;
-    JArray<int8_t> midiBytes;
+    Array<int8_t> midiBytes;
 
     explicit Song(Ref<Buffer> in);
     virtual ~Song();

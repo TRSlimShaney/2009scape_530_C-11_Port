@@ -17,26 +17,26 @@ class ServerActiveProperties;
 class InterfaceList {
 public:
     static Ref<LinkedList<HookRequest>> lowPriorityRequests;
-    static JArray<bool> rectangleRedraw;
-    static JArray<int> keyChars;
-    static JArray<int> keyCodes;
+    static Array<bool> rectangleRedraw;
+    static Array<int> keyChars;
+    static Array<int> keyCodes;
     static Ref<HashTable<ServerActiveProperties>> properties;
-    static JArray<int> rectangleX;
-    static JArray<int> rectangleY;
-    static JArray<int> rectangleWidth;
-    static JArray<int> rectangleHeight;
-    static JArray<bool> rectangleDirty;
+    static Array<int> rectangleX;
+    static Array<int> rectangleY;
+    static Array<int> rectangleWidth;
+    static Array<int> rectangleHeight;
+    static Array<bool> rectangleDirty;
     static Ref<LinkedList<HookRequest>> mediumPriorityRequests;
     static Ref<LinkedList<HookRequest>> highPriorityRequests;
-    static JArray<bool> rectangleDirtySnapshot;
+    static Array<bool> rectangleDirtySnapshot;
     static int rectangles;
     static int topLevelInterface;
     static Ref<Js5> spriteProvider;
     static Ref<Js5> fontProvider;
     static Ref<Js5> interfaceProvider;
     static Ref<Js5> modelProvider;
-    static JArray<JArray<Ref<Component>>> components;
-    static JArray<bool> interfaceLoaded;
+    static Array<Array<Ref<Component>>> components;
+    static Array<bool> interfaceLoaded;
     static int keyQueueSize;
     static int transmitTimer;
     static int miscTransmitAt;
@@ -86,7 +86,7 @@ public:
     static void layoutTopLevel(bool forceResize);
     static void layoutInterface(int height, bool forceResize, int interfaceId, int width);
     static void layoutComponent(Ref<Component> component, bool forceResize);
-    static void layoutComponents(int overlayerId, bool forceResize, int width, int height, JArray<Ref<Component>> children);
+    static void layoutComponents(int overlayerId, bool forceResize, int width, int height, Array<Ref<Component>> children);
     static void runOnLoadScripts(int interfaceId);
     static void closeInterface(bool shouldUnload, Ref<ComponentPointer> pointer);
     static void calculatePosition(Ref<Component> component, int parentH, int parentW);
@@ -96,9 +96,9 @@ public:
     static void redrawScreen(int x, int w, int y, int h);
     static void removeProperties(int interfaceId);
     static void runScripts(int scriptId, int interfaceId);
-    static void runScriptsRecursive(JArray<Ref<Component>> children, int scriptId);
+    static void runScriptsRecursive(Array<Ref<Component>> children, int scriptId);
     static void processSubInterface(int scrollY, int y, int scrollX, int h, int interfaceId, int x, int w);
-    static void processComponents(JArray<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY);
+    static void processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY);
     static bool isInterfaceAction(int16_t actionCode);
     static void resetToLoginScreen(bool fullReset);
     static void forceRedrawScreen(int x, int y, int h, int w);
@@ -107,7 +107,7 @@ public:
     static bool isHidden(Ref<Component> component);
     static void handleScrollbar(int mouseY, int scrollbarH, Ref<Component> component, int mouseX, int barX, int barY, int scrollRange);
     static void updateAnimations(int interfaceId);
-    static void updateAnimationsRecursive(int overlayerId, JArray<Ref<Component>> children);
+    static void updateAnimationsRecursive(int overlayerId, Array<Ref<Component>> children);
     static void setCursor(int cursorId);
 };
 

@@ -11,11 +11,11 @@ class Buffer;
 
 class QuickChatCatType : public ConfigType {
 public:
-    JArray<int> phraseShortcuts;
-    JArray<int> subcategories;
-    JArray<int> subcategoryShortcuts;
+    Array<int> phraseShortcuts;
+    Array<int> subcategories;
+    Array<int> subcategoryShortcuts;
     Text description;
-    JArray<int> phrases;
+    Array<int> phrases;
 
     QuickChatCatType();
     virtual ~QuickChatCatType();

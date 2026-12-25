@@ -137,18 +137,18 @@
 
 namespace rt4 {
 
-JArray<Text> ScriptRunner::stringStack = JArray<Text>(1000);
-JArray<int> ScriptRunner::intStack = JArray<int>(1000);
+Array<Text> ScriptRunner::stringStack = Array<Text>(1000);
+Array<int> ScriptRunner::intStack = Array<int>(1000);
 Ref<jext::java_util_Calendar> ScriptRunner::aCalendar2;
-JArray<Ref<GoSubFrame>> ScriptRunner::callStack = JArray<Ref<GoSubFrame>>(50);
-JArray<int> ScriptRunner::globalArrayLengths = JArray<int>(5);
-JArray<JArray<int>> ScriptRunner::globalArrays = newArray2D<int>(5, 5000);
-JArray<JArray<int>> ScriptRunner::tileEntityCounts = newArray2D<int>(104, 104);
+Array<Ref<GoSubFrame>> ScriptRunner::callStack = Array<Ref<GoSubFrame>>(50);
+Array<int> ScriptRunner::globalArrayLengths = Array<int>(5);
+Array<Array<int>> ScriptRunner::globalArrays = newArray2D<int>(5, 5000);
+Array<Array<int>> ScriptRunner::tileEntityCounts = newArray2D<int>(104, 104);
 Ref<QuickChatPhrase> ScriptRunner::activePhrase;
 Ref<Component> ScriptRunner::staticActiveComponent1;
 Ref<Component> ScriptRunner::staticActiveComponent2;
-JArray<Text> ScriptRunner::stringLocals;
-JArray<int> ScriptRunner::intLocals;
+Array<Text> ScriptRunner::stringLocals;
+Array<int> ScriptRunner::intLocals;
 int ScriptRunner::fp = 0;
 int16_t ScriptRunner::nearZoom = (int16_t)256;
 int16_t ScriptRunner::farZoom = (int16_t)205;
@@ -165,14 +165,14 @@ int ScriptRunner::renderCycle = 0;
 bool ScriptRunner::loadingScene = true;
 int ScriptRunner::scriptCursorId = -1;
 bool ScriptRunner::neverRemoveRoofs = false;
-JArray<JArray<JArray<int8_t>>> ScriptRunner::roofVisibility;
+Array<Array<Array<int8_t>>> ScriptRunner::roofVisibility;
 int16_t ScriptRunner::minViewDistance = (int16_t)256;
 bool ScriptRunner::glSceneNeedsRender = false;
-JArray<int> ScriptRunner::roofGroupMinX = JArray<int>(8);
-JArray<int> ScriptRunner::roofGroupMaxX = JArray<int>(8);
-JArray<int> ScriptRunner::roofGroupMinZ = JArray<int>(8);
-JArray<int> ScriptRunner::roofGroupMaxZ = JArray<int>(8);
-JArray<int> ScriptRunner::roofGroupMaxHeight = JArray<int>(8);
+Array<int> ScriptRunner::roofGroupMinX = Array<int>(8);
+Array<int> ScriptRunner::roofGroupMaxX = Array<int>(8);
+Array<int> ScriptRunner::roofGroupMinZ = Array<int>(8);
+Array<int> ScriptRunner::roofGroupMaxZ = Array<int>(8);
+Array<int> ScriptRunner::roofGroupMaxHeight = Array<int>(8);
 Text ScriptRunner::url;
 int ScriptRunner::screenY = -1;
 int16_t ScriptRunner::maxViewDistance = (int16_t)320;
@@ -203,16 +203,16 @@ void ScriptRunner::calculateViewportBounds(int width, int top, int height, int l
         } else if (maxZoom < zoom) {
             zoom = (int)maxZoom;
         }
-        int fov = jvm::idiv(zoom * height * 512, (width * 334));
+        int fov = divide(zoom * height * 512, width * 334);
         int adjustedDim = 0;
         int padding = 0;
         int16_t fovLimit = 0;
         if (fov < minFov) {
             fovLimit = minFov;
-            zoom = jvm::idiv(width * 334 * fovLimit, (height * 512));
+            zoom = divide(width * 334 * fovLimit, height * 512);
             if (maxZoom < zoom) {
                 zoom = (int)maxZoom;
-                adjustedDim = jvm::idiv(height * 512 * zoom, (fovLimit * 334));
+                adjustedDim = divide(height * 512 * zoom, fovLimit * 334);
                 padding = (width - adjustedDim) / 2;
                 if (fillBackground) {
                     GlRaster::resetClipRegion();
@@ -224,10 +224,10 @@ void ScriptRunner::calculateViewportBounds(int width, int top, int height, int l
             }
         } else if (maxFov < fov) {
             fovLimit = maxFov;
-            zoom = jvm::idiv(fovLimit * width * 334, (height * 512));
+            zoom = divide(fovLimit * width * 334, height * 512);
             if (minZoom > zoom) {
                 zoom = (int)minZoom;
-                adjustedDim = jvm::idiv(fovLimit * width * 334, (zoom * 512));
+                adjustedDim = divide(fovLimit * width * 334, zoom * 512);
                 padding = (height - adjustedDim) / 2;
                 if (fillBackground) {
                     GlRaster::resetClipRegion();
@@ -269,8 +269,8 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
     int savedRenderX = 0;
     int savedRenderZ = 0;
     if (Camera::cameraType == 1) {
-        savedRenderZ = (Camera::yawDrift + jvm::d2i(Camera::yawTarget)) & 0x7FF;
-        savedRenderX = jvm::d2i(Camera::pitchTarget);
+        savedRenderZ = (Camera::yawDrift + truncToInt(Camera::yawTarget)) & 0x7FF;
+        savedRenderX = truncToInt(Camera::pitchTarget);
         if (savedRenderX < Camera::maxPitchDistance / 256) {
             savedRenderX = Camera::maxPitchDistance / 256;
         }
@@ -288,7 +288,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
     int shakeOffset = 0;
     for (i = 0; i < 5; i++) {
         if (Camera::customCameraActive[i]) {
-            shakeOffset = jvm::d2i(((double)(-Camera::cameraJitter[i]) + (double)(Camera::cameraJitter[i] * 2 + 1) * jvm::mathRandom() + std::sin((double)Protocol::cameraShakePhase[i] * ((double)Camera::cameraFrequency[i] / 100.0)) * (double)Camera::cameraAmplitude[i]));
+            shakeOffset = truncToInt((double)(-Camera::cameraJitter[i]) + (double)(Camera::cameraJitter[i] * 2 + 1) * randomDouble() + std::sin((double)Protocol::cameraShakePhase[i] * ((double)Camera::cameraFrequency[i] / 100.0)) * (double)Camera::cameraAmplitude[i]);
             if (i == 3) {
                 Camera::cameraYaw = (shakeOffset + Camera::cameraYaw) & 0x7FF;
             }
@@ -335,9 +335,9 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         shakeOffset = Rasteriser::screenUpperX;
         int screenLowerY = Rasteriser::screenLowerY;
         i = Rasteriser::screenLowerX;
-        GlModel::pickScreenX = i + jvm::idiv((shakeOffset - i) * (-left + interfaceMouseX), width);
+        GlModel::pickScreenX = i + divide((shakeOffset - i) * (-left + interfaceMouseX), width);
         int screenUpperY = Rasteriser::screenUpperY;
-        RawModel::pickScreenY = jvm::idiv((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
+        RawModel::pickScreenY = divide((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
     }
     client::audioLoop();
     int8_t roofCycle = getRoofRemovalMode() == 2 ? (int8_t)renderCycle : (int8_t)1;
@@ -372,7 +372,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         drawOverheads(top, width, left, 256, height, 256);
         MiniMap::renderHeadHints(width, left, height, 256, 256, top);
     }
-    (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->resetAnimatedTextures(Protocol::sceneDelta);
+    (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->resetAnimatedTextures(Protocol::sceneDelta);
     Player::renderCross(width, top, height, left);
     Camera::cameraPitch = savedCameraPitch;
     Camera::renderY = savedRenderY;
@@ -422,7 +422,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
             }
             Ref<NpcType> npcType;
             if (instanceOf<Npc>(entity)) {
-                npcType = (jcast<Npc>(entity))->type;
+                npcType = (castRef<Npc>(entity))->type;
                 if (npcType->multiNpcs != nullptr) {
                     npcType = npcType->getMultiNpc();
                 }
@@ -432,7 +432,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
             }
             int markerIndex = 0;
             if (entityIndex >= PlayerList::size) {
-                npcType = (jcast<Npc>(entity))->type;
+                npcType = (castRef<Npc>(entity))->type;
                 if (npcType->multiNpcs != nullptr) {
                     npcType = npcType->getMultiNpc();
                 }
@@ -447,7 +447,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                         Sprites::headiconPrayers[npcType->headicon]->render(left + screenX - 12, top + -30 - -screenY);
                     }
                 }
-                JArray<Ref<MapMarker>> npcHintMarkers = MiniMap::hintMapMarkers;
+                Array<Ref<MapMarker>> npcHintMarkers = MiniMap::hintMapMarkers;
                 for (baseHeight = 0; baseHeight < npcHintMarkers.length(); baseHeight++) {
                     Ref<MapMarker> npcMarker = npcHintMarkers[baseHeight];
                     if (npcMarker != nullptr && npcMarker->type == 1 && npcMarker->actorTargetId == NpcList::ids[entityIndex - PlayerList::size] && client::loop % 20 < 10) {
@@ -464,7 +464,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                 }
             } else {
                 yOffset = 30;
-                Ref<Player> player = jcast<Player>(entity);
+                Ref<Player> player = castRef<Player>(entity);
                 if ((player->skullHeadIcon != -1) || (player->prayerHeadIcon != -1)) {
                     setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity->getModelHeight() + 15, width >> 1);
                     if (screenX > -1) {
@@ -479,7 +479,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                     }
                 }
                 if (entityIndex >= 0) {
-                    JArray<Ref<MapMarker>> playerHintMarkers = MiniMap::hintMapMarkers;
+                    Array<Ref<MapMarker>> playerHintMarkers = MiniMap::hintMapMarkers;
                     for (markerIndex = 0; markerIndex < playerHintMarkers.length(); markerIndex++) {
                         Ref<MapMarker> playerMarker = playerHintMarkers[markerIndex];
                         if (playerMarker != nullptr && playerMarker->type == 10 && PlayerList::ids[entityIndex] == playerMarker->actorTargetId) {
@@ -491,7 +491,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                     }
                 }
             }
-            if (entity->chatMessage != nullptr && ((entityIndex >= PlayerList::size) || (Chat::publicFilter == 0) || (Chat::publicFilter == 3) || (Chat::publicFilter == 1 && FriendsList::contains((jcast<Player>(entity))->username)))) {
+            if (entity->chatMessage != nullptr && ((entityIndex >= PlayerList::size) || (Chat::publicFilter == 0) || (Chat::publicFilter == 3) || (Chat::publicFilter == 1 && FriendsList::contains((castRef<Player>(entity))->username)))) {
                 setOverheadScreenCoordinateOffsets(height >> 1, zoomH, entity, zoomV, entity->getModelHeight(), width >> 1);
                 if (screenX > -1 && OverheadChat::size < OverheadChat::CAPACITY) {
                     OverheadChat::textHalfWidths[OverheadChat::size] = Fonts::b12Full->getStringWidth(entity->chatMessage) / 2;
@@ -509,8 +509,8 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                 Ref<Sprite> emptyBarSprite = Sprites::hitbars[0];
                 Ref<Sprite> filledBarSprite = Sprites::hitbars[1];
                 if (instanceOf<Npc>(entity)) {
-                    Ref<Npc> npc = jcast<Npc>(entity);
-                    JArray<Ref<Sprite>> customBarSprites = HitBarList::hitBars.get((int64_t)npc->type->hitBarId);
+                    Ref<Npc> npc = castRef<Npc>(entity);
+                    Array<Ref<Sprite>> customBarSprites = HitBarList::hitBars.get((int64_t)npc->type->hitBarId);
                     if (customBarSprites == nullptr) {
                         customBarSprites = SpriteLoader::loadAlphaSprites(npc->type->hitBarId, client::js5Archive8);
                         if (customBarSprites != nullptr) {
@@ -553,7 +553,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
             for (yOffset = 0; yOffset < 4; yOffset++) {
                 if (entity->hitVisibleUntil[yOffset] > client::loop) {
                     if (instanceOf<Npc>(entity)) {
-                        Ref<Npc> hitNpc = jcast<Npc>(entity);
+                        Ref<Npc> hitNpc = castRef<Npc>(entity);
                         Ref<NpcType> hitNpcType = hitNpc->type;
                         if (hitNpcType->iconHeight == -1) {
                             overheadHeight = entity->getModelHeight() / 2;
@@ -985,7 +985,7 @@ void ScriptRunner::updateSceneProjectiles() {
                 }
             }
             projAnim->update(Protocol::sceneDelta);
-            SceneGraph::add(Player::plane, jvm::d2i(projAnim->x), jvm::d2i(projAnim->y), jvm::d2i(projAnim->z), 60, projAnim, projAnim->yaw, INT64_C(-1), false);
+            SceneGraph::add(Player::plane, truncToInt(projAnim->x), truncToInt(projAnim->y), truncToInt(projAnim->z), 60, projAnim, projAnim->yaw, INT64_C(-1), false);
         }
     }
 }
@@ -1040,7 +1040,7 @@ bool ScriptRunner::canUseSelectiveRoofHiding() {
 }
 
 Ref<SecondaryLinkedList<Map>> ScriptRunner::findMapsAtCoordinate(int displayX, int displayY) {
-    Ref<SecondaryLinkedList<Map>> result = jnew<SecondaryLinkedList<Map>>();
+    Ref<SecondaryLinkedList<Map>> result = makeRef<SecondaryLinkedList<Map>>();
     for (Ref<Map> map = MapList::maps->head(); map != nullptr; map = MapList::maps->next()) {
         if (map->valid && map->containsDisplayCoordinate(displayY, displayX)) {
             result->addTail(map);
@@ -1063,11 +1063,11 @@ void ScriptRunner::fillRoofVisibility(int8_t value) {
 }
 
 void ScriptRunner::allocateRoofVisibilityGroupArrays(int size) {
-    roofGroupMinX = JArray<int>(size);
-    roofGroupMaxX = JArray<int>(size);
-    roofGroupMinZ = JArray<int>(size);
-    roofGroupMaxZ = JArray<int>(size);
-    roofGroupMaxHeight = JArray<int>(size);
+    roofGroupMinX = Array<int>(size);
+    roofGroupMaxX = Array<int>(size);
+    roofGroupMinZ = Array<int>(size);
+    roofGroupMaxZ = Array<int>(size);
+    roofGroupMaxHeight = Array<int>(size);
 }
 
 void ScriptRunner::buildAllRoofVisibilityGroups() {
@@ -1084,7 +1084,7 @@ void ScriptRunner::buildAllRoofVisibilityGroups() {
     }
 }
 
-bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, JArray<JArray<JArray<Ref<Tile>>>> tiles, int groupId) {
+bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId) {
     return floodFillRoofVisibilityGroup(fillAll, startX, startY, tiles, groupId, Player::plane);
 }
 
@@ -1092,7 +1092,7 @@ bool ScriptRunner::hideRoofAt(int sceneX, int sceneY, int group, int plane) {
     return floodFillRoofVisibilityGroup(false, sceneX, sceneY, SceneGraph::tiles, group, plane);
 }
 
-bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, JArray<JArray<JArray<Ref<Tile>>>> tiles, int groupId, int plane) {
+bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, Array<Array<Array<Ref<Tile>>>> tiles, int groupId, int plane) {
     if ((plane < 0) || (plane >= 3)) {
         return false;
     }
@@ -1302,12 +1302,12 @@ void ScriptRunner::projectToScreen(int halfWidth, int zoomH, int yFine, int proj
         screenX = -1;
     } else if (GlRenderer::enabled) {
         int scaledHalfWidth = (zoomH * 512) >> 8;
-        screenX = jvm::idiv(scaledHalfWidth * screenDx, depth) + halfWidth;
+        screenX = divide(scaledHalfWidth * screenDx, depth) + halfWidth;
         int scaledHalfHeight = (zoomV * 512) >> 8;
-        screenY = jvm::idiv(scaledHalfHeight * screenDy, depth) + halfHeight;
+        screenY = divide(scaledHalfHeight * screenDy, depth) + halfHeight;
     } else {
-        screenX = jvm::idiv((screenDx << 9), depth) + halfWidth;
-        screenY = jvm::idiv((screenDy << 9), depth) + halfHeight;
+        screenX = divide(screenDx << 9, depth) + halfWidth;
+        screenY = divide(screenDy << 9, depth) + halfHeight;
     }
 }
 
@@ -1406,7 +1406,7 @@ void ScriptRunner::updateRoofVisibilityGroups() {
     int accumulator = 0;
     if (deltaX <= deltaY) {
         accumulator = 32768;
-        stepFraction = jvm::idiv(deltaX * 65536, deltaY);
+        stepFraction = divide(deltaX * 65536, deltaY);
         while (cameraTileY != playerTileY) {
             if (cameraTileY < playerTileY) {
                 cameraTileY++;
@@ -1434,7 +1434,7 @@ void ScriptRunner::updateRoofVisibilityGroups() {
         return;
     }
     accumulator = 32768;
-    stepFraction = jvm::idiv(deltaY * 65536, deltaX);
+    stepFraction = divide(deltaY * 65536, deltaX);
     while (playerTileX != i) {
         if (playerTileX > i) {
             i++;
@@ -1537,14 +1537,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
     int ssp = 0;
     int isp = 0;
     int pc = -1;
-    JArray<int> intOperands = script->intOperands;
-    JArray<int> opcodes = script->opcodes;
+    Array<int> intOperands = script->intOperands;
+    Array<int> opcodes = script->opcodes;
     int8_t op = (int8_t)-1;
     int cycles = 0;
     try {
-        intLocals = JArray<int>(script->intLocals);
+        intLocals = Array<int>(script->intLocals);
         int intLocalIndex = 0;
-        stringLocals = JArray<Text>(script->stringLocals);
+        stringLocals = Array<Text>(script->stringLocals);
         int stringLocalIndex = 0;
         int id = 0;
         Text value;
@@ -1729,8 +1729,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                     if (opcode == 40) {
                         id = intOperands[pc];
                         Ref<ClientScript> gosubScript = ClientScriptList::get(id);
-                        JArray<int> gosubIntLocals = JArray<int>(gosubScript->intLocals);
-                        JArray<Text> gosubStringLocals = JArray<Text>(gosubScript->stringLocals);
+                        Array<int> gosubIntLocals = Array<int>(gosubScript->intLocals);
+                        Array<Text> gosubStringLocals = Array<Text>(gosubScript->stringLocals);
                         for (argIndex = 0; argIndex < gosubScript->intArgs; argIndex++) {
                             gosubIntLocals[argIndex] = intStack[argIndex + isp - gosubScript->intArgs];
                         }
@@ -1739,7 +1739,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                         }
                         isp -= gosubScript->intArgs;
                         ssp -= gosubScript->stringArgs;
-                        Ref<GoSubFrame> gosubFrame = jnew<GoSubFrame>();
+                        Ref<GoSubFrame> gosubFrame = makeRef<GoSubFrame>();
                         gosubFrame->stringLocals = stringLocals;
                         gosubFrame->intLocals = intLocals;
                         gosubFrame->pc = pc;
@@ -1850,10 +1850,10 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                         if (int3 != 0) {
                             parentComponent = InterfaceList::getComponent(int1);
                             if (parentComponent->createdComponents == nullptr) {
-                                parentComponent->createdComponents = JArray<Ref<Component>>(int2 + 1);
+                                parentComponent->createdComponents = Array<Ref<Component>>(int2 + 1);
                             }
                             if (int2 >= parentComponent->createdComponents.length()) {
-                                JArray<Ref<Component>> expandedArray = JArray<Ref<Component>>(int2 + 1);
+                                Array<Ref<Component>> expandedArray = Array<Ref<Component>>(int2 + 1);
                                 for (j = 0; j < parentComponent->createdComponents.length(); j++) {
                                     expandedArray[j] = parentComponent->createdComponents[j];
                                 }
@@ -1862,7 +1862,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                             if (int2 > 0 && parentComponent->createdComponents[int2 - 1] == nullptr) {
                                 throw jvm::RuntimeException(jvm::String("Gap at:") + jvm::str((int2 - 1)));
                             }
-                            Ref<Component> createdComponent = jnew<Component>();
+                            Ref<Component> createdComponent = makeRef<Component>();
                             createdComponent->if3 = true;
                             createdComponent->createdComponentId = int2;
                             createdComponent->overlayer = createdComponent->id = parentComponent->id;
@@ -2216,9 +2216,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         component->modelYAngle = objType->yAngle2D;
                                         component->modelZoom = objType->zoom2d;
                                         if (component->modelViewportWidth > 0) {
-                                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->modelViewportWidth);
+                                            component->modelZoom = divide(component->modelZoom * 32, component->modelViewportWidth);
                                         } else if (component->baseWidth > 0) {
-                                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->baseWidth);
+                                            component->modelZoom = divide(component->modelZoom * 32, component->baseWidth);
                                         }
                                         component->objDrawText = opcode != ScriptRunner::Cs2Opcodes::setItemNoNum;
                                     }
@@ -2341,14 +2341,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         component = InterfaceList::getComponent(intStack[isp]);
                                     }
-                                    JArray<int> triggers = nullptr;
+                                    Array<int> triggers = nullptr;
                                     ssp--;
                                     str1 = stringStack[ssp];
                                     if (str1.length() > 0 && str1.charAt(str1.length() - 1) == 89) {
                                         isp--;
                                         argIndex = intStack[isp];
                                         if (argIndex > 0) {
-                                            triggers = JArray<int>(argIndex);
+                                            triggers = Array<int>(argIndex);
                                             while (argIndex-- > 0) {
                                                 isp--;
                                                 triggers[argIndex] = intStack[isp];
@@ -3419,19 +3419,19 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        intStack[isp++] = jvm::idiv(int1, int3);
+                                        intStack[isp++] = divide(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::rndExcl) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = jvm::d2i(((double)int1 * jvm::mathRandom()));
+                                        intStack[isp++] = truncToInt((double)int1 * randomDouble());
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::rnd) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = jvm::d2i((jvm::mathRandom() * (double)(int1 + 1)));
+                                        intStack[isp++] = truncToInt(randomDouble() * (double)(int1 + 1));
                                         continue;
                                     }
                                     if (opcode == 4006) {
@@ -3441,7 +3441,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         argIndex = intStack[isp + 3];
                                         int2 = intStack[isp + 2];
                                         c = intStack[isp + 4];
-                                        intStack[isp++] = jvm::idiv((int3 - int1) * (c + -int2), (argIndex - int2)) + int1;
+                                        intStack[isp++] = divide((int3 - int1) * (c + -int2), argIndex - int2) + int1;
                                         continue;
                                     }
                                     int64_t longVal2 = 0;
@@ -3457,28 +3457,28 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        intStack[isp++] = int1 | (jvm::ishl(0x1, int3));
+                                        intStack[isp++] = int1 | shl(0x1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::unflagBit) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        intStack[isp++] = (-(jvm::ishl(0x1, int3)) - 1) & int1;
+                                        intStack[isp++] = (-shl(0x1, int3) - 1) & int1;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isBitFlagged) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        intStack[isp++] = (int1 & (jvm::ishl(0x1, int3))) == 0 ? 0 : 1;
+                                        intStack[isp++] = (int1 & shl(0x1, int3)) == 0 ? 0 : 1;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::mod) {
                                         isp -= 2;
                                         int3 = intStack[isp + 1];
                                         int1 = intStack[isp];
-                                        intStack[isp++] = jvm::irem(int1, int3);
+                                        intStack[isp++] = modulo(int1, int3);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::pow) {
@@ -3488,7 +3488,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (int1 == 0) {
                                             intStack[isp++] = 0;
                                         } else {
-                                            intStack[isp++] = jvm::d2i(std::pow((double)int1, (double)int3));
+                                            intStack[isp++] = truncToInt(std::pow((double)int1, (double)int3));
                                         }
                                         continue;
                                     }
@@ -3501,7 +3501,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         } else if (int3 == 0) {
                                             intStack[isp++] = 2147483647;
                                         } else {
-                                            intStack[isp++] = jvm::d2i(std::pow((double)int1, 1.0 / (double)int3));
+                                            intStack[isp++] = truncToInt(std::pow((double)int1, 1.0 / (double)int3));
                                         }
                                         continue;
                                     }
@@ -3538,7 +3538,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         longVal1 = (int64_t)intStack[isp];
                                         longVal2 = (int64_t)intStack[isp + 1];
                                         int64_t longVal3 = (int64_t)intStack[isp + 2];
-                                        intStack[isp++] = (int)(jvm::ldiv(longVal1 * longVal3, longVal2));
+                                        intStack[isp++] = (int)divide64(longVal1 * longVal3, longVal2);
                                         continue;
                                     }
                                 } else if (opcode >= 4200) {
@@ -3987,11 +3987,11 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     continue;
                                                 }
                                                 if (opcode == 5058) {
-                                                    activePhrase = jnew<QuickChatPhrase>();
+                                                    activePhrase = makeRef<QuickChatPhrase>();
                                                     isp--;
                                                     activePhrase->id = intStack[isp];
                                                     activePhrase->type = QuickChatPhraseTypeList::get(activePhrase->id);
-                                                    activePhrase->values = JArray<int>(activePhrase->type->getDynamicCommandCount());
+                                                    activePhrase->values = Array<int>(activePhrase->type->getDynamicCommandCount());
                                                     continue;
                                                 }
                                                 if (opcode == 5059) {
@@ -4337,14 +4337,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == 5302) {
-                                                        JArray<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
+                                                        Array<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
                                                         intStack[isp++] = displayModes.length();
                                                         continue;
                                                     }
                                                     if (opcode == 5303) {
                                                         isp--;
                                                         int1 = intStack[isp];
-                                                        JArray<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
+                                                        Array<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
                                                         intStack[isp++] = displayModes[int1]->width;
                                                         intStack[isp++] = displayModes[int1]->height;
                                                         continue;
@@ -4353,7 +4353,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int3 = Preferences::fullScreenHeight;
                                                         int1 = Preferences::fullScreenWidth;
                                                         int2 = -1;
-                                                        JArray<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
+                                                        Array<Ref<DisplayMode>> displayModes = DisplayMode::getDisplayModes();
                                                         for (c = 0; c < displayModes.length(); c++) {
                                                             Ref<DisplayMode> displayMode = displayModes[c];
                                                             if (int1 == displayMode->width && displayMode->height == int3) {
@@ -4434,8 +4434,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int speed = intStack[isp + 6];
                                                         j = intStack[isp + 5];
                                                         if (int1 >= 0 && int1 < 2 && Camera::cameraPathData[int1] != nullptr && int3 >= 0 && Camera::cameraPathData[int1].length() > int3) {
-                                                            Camera::cameraPathData[int1][int3] = JArray<int>{((int2 >> 14) & 0x3FFF) * 128, argIndex, (int2 & 0x3FFF) * 128, speed};
-                                                            Camera::cameraPathData[int1][int3 + 1] = JArray<int>{((c >> 14) & 0x3FFF) * 128, j, (c & 0x3FFF) * 128};
+                                                            Camera::cameraPathData[int1][int3] = Array<int>{((int2 >> 14) & 0x3FFF) * 128, argIndex, (int2 & 0x3FFF) * 128, speed};
+                                                            Camera::cameraPathData[int1][int3 + 1] = Array<int>{((c >> 14) & 0x3FFF) * 128, j, (c & 0x3FFF) * 128};
                                                         }
                                                         continue;
                                                     }
@@ -4452,7 +4452,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (GameShell::frame == nullptr) {
                                                             openUrl(buildSettingsUrl(), false);
                                                         } else {
-                                                            jvm::systemExit(0);
+                                                            std::exit(0);
                                                         }
                                                         continue;
                                                     }
@@ -4461,7 +4461,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (Player::lastLogAddress != nullptr) {
                                                             string = Text::ipAddress(Player::lastLogAddress->intArg2);
                                                             if (Player::lastLogAddress->result != nullptr) {
-                                                                JArray<int8_t> ipBytes = jvm::getBytesLatin1((jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
+                                                                Array<int8_t> ipBytes = jvm::getBytesLatin1((castRef<jvm::JStringBox>(Player::lastLogAddress->result)->value));
                                                                 string = Text::fromBytes(ipBytes, 0, ipBytes.length());
                                                             }
                                                         }
@@ -4498,13 +4498,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         string = stringStack[ssp];
                                                         if (string.length() > 0) {
                                                             if (PlayerList::playerNames == nullptr) {
-                                                                PlayerList::playerNames = JArray<Text>(PlayerList::nameSlotCounts[client::game]);
+                                                                PlayerList::playerNames = Array<Text>(PlayerList::nameSlotCounts[client::game]);
                                                             }
                                                             PlayerList::playerNames[int2] = string;
                                                         }
                                                         if (str1.length() > 0) {
                                                             if (PlayerList::playerNames2 == nullptr) {
-                                                                PlayerList::playerNames2 = JArray<Text>(PlayerList::nameSlotCounts[client::game]);
+                                                                PlayerList::playerNames2 = Array<Text>(PlayerList::nameSlotCounts[client::game]);
                                                             }
                                                             PlayerList::playerNames2[int2] = str1;
                                                         }
@@ -4608,18 +4608,18 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         Camera::pitchTarget = (double)intStack[isp];
                                                         Camera::yawTarget = (double)intStack[isp + 1];
                                                         if (Camera::cameraType == 2) {
-                                                            Camera::cameraYaw = jvm::d2i(Camera::yawTarget);
-                                                            Camera::cameraPitch = jvm::d2i(Camera::pitchTarget);
+                                                            Camera::cameraYaw = truncToInt(Camera::yawTarget);
+                                                            Camera::cameraPitch = truncToInt(Camera::pitchTarget);
                                                         }
                                                         Camera::clampCameraAngle();
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::cameraGetVrot) {
-                                                        intStack[isp++] = jvm::d2i(Camera::pitchTarget);
+                                                        intStack[isp++] = truncToInt(Camera::pitchTarget);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::cameraGetHrot) {
-                                                        intStack[isp++] = jvm::d2i(Camera::yawTarget);
+                                                        intStack[isp++] = truncToInt(Camera::yawTarget);
                                                         continue;
                                                     }
                                                 } else if (opcode < 5700) {
@@ -4760,7 +4760,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (opcode == 6006) {
                                                         isp--;
                                                         Preferences::highDetailTextures = intStack[isp] == 1;
-                                                        (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setLowDetail(!Preferences::highDetailTextures);
+                                                        (castRef<Js5GlTextureProvider>(Rasteriser::textureProvider))->setLowDetail(!Preferences::highDetailTextures);
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;
                                                         continue;
@@ -5160,7 +5160,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getYear) {
                                                         aCalendar2->clear();
-                                                        aCalendar2->setTime(jnew<jext::java_util_Date>(MonotonicClock::currentTimeMillis()));
+                                                        aCalendar2->setTime(makeRef<jext::java_util_Date>(MonotonicClock::currentTimeMillis()));
                                                         intStack[isp++] = aCalendar2->get(jext::java_util_Calendar::YEAR);
                                                         continue;
                                                     }
@@ -5362,7 +5362,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         int1 = intStack[isp];
                                         int64_t millis = (int64_t)int1 * INT64_C(86400000) + INT64_C(1014768000000);
-                                        aCalendar2->setTime(jnew<jext::java_util_Date>(millis));
+                                        aCalendar2->setTime(makeRef<jext::java_util_Date>(millis));
                                         argIndex = aCalendar2->get(jext::java_util_Calendar::DATE);
                                         c = aCalendar2->get(jext::java_util_Calendar::MONTH);
                                         j = aCalendar2->get(jext::java_util_Calendar::YEAR);

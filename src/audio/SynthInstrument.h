@@ -9,16 +9,16 @@ class Buffer;
 class SynthEnvelope;
 class SynthFilter;
 
-class SynthInstrument : public jvm::JObject {
+class SynthInstrument : public Object {
 public:
-    static JArray<int> samples;  // initializer not ported
-    static JArray<int> oscillatorIntervalRanges;
-    static JArray<int> oscillatorMinIntervals;
-    static JArray<int> oscillatorTimes;
-    static JArray<int> oscillatorStartSamples;
-    static JArray<int> scaledOscillatorAmplitudes;
-    static JArray<int> NOISE;
-    static JArray<int> SINE;
+    static Array<int> samples;  // initializer not ported
+    static Array<int> oscillatorIntervalRanges;
+    static Array<int> oscillatorMinIntervals;
+    static Array<int> oscillatorTimes;
+    static Array<int> oscillatorStartSamples;
+    static Array<int> scaledOscillatorAmplitudes;
+    static Array<int> NOISE;
+    static Array<int> SINE;
     Ref<SynthEnvelope> amplitudeModulationAmplitudeEnvelope;
     Ref<SynthEnvelope> gateClosedPhaseEnvelope;
     Ref<SynthEnvelope> amplitudeEnvelope;
@@ -32,16 +32,16 @@ public:
     int length = 500;
     int reverbDelay = 0;
     int start = 0;
-    JArray<int> harmonicVolume;
-    JArray<int> harmonicDelay;
+    Array<int> harmonicVolume;
+    Array<int> harmonicDelay;
     int reverbVolume = 100;
-    JArray<int> harmonicSemitone;
+    Array<int> harmonicSemitone;
 
     SynthInstrument();
     virtual ~SynthInstrument();
 
     int evaluateWaveform(int phase, int amplitude, int waveform);
-    JArray<int> getSamples(int sampleCount, int duration);
+    Array<int> getSamples(int sampleCount, int duration);
     void decode(Ref<Buffer> buffer);
 
     static void clinit();

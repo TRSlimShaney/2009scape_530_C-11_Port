@@ -21,11 +21,11 @@ void QuickChatPhraseTypeList::init(Ref<Js5> js5Archive2, Ref<Js5> js5Archive1, R
     if (archive2 != nullptr) archive2PhraseCount = archive2->getGroupCapacity(GROUP);
 }
 
-JArray<int8_t> QuickChatPhraseTypeList::fetch(int id) {
+Array<int8_t> QuickChatPhraseTypeList::fetch(int id) {
     return id < 32768 ? archive->fetchFile(GROUP, id) : archive2->fetchFile(GROUP, id & 0x7FFF);
 }
 
-Text QuickChatPhraseTypeList::formatDynamicValue(JArray<int> params, int64_t value, int commandType) {
+Text QuickChatPhraseTypeList::formatDynamicValue(Array<int> params, int64_t value, int commandType) {
     if (decoder != nullptr) {
         Text decoded = decoder->decode(commandType, params, value);
         if (decoded != nullptr) {

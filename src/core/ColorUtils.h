@@ -7,10 +7,10 @@ namespace rt4 {
 
 class ColorUtils {
 public:
-    static JArray<float> rgbaBuffer;
+    static Array<float> rgbaBuffer;
 
     static int rgbToHsl(int rgb);
-    static JArray<float> getRgbFloat(int color);
+    static Array<float> getRgbFloat(int color);
     static int multiplyLightnessSafe(int multiplier, int hsl);
     static int multiplyLightnessGrayscale(int hsl, int lightness);
     static int clampLightness(int lightness);

@@ -48,7 +48,7 @@ void ServerList::apply() {
     s_running = current();
     if (s_chosen == DEFAULT) return;
     const Server& server = s_servers[(size_t)s_chosen];
-    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = jnew<GlobalJsonConfig>();
+    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = makeRef<GlobalJsonConfig>();
     GlobalJsonConfig& c = *GlobalJsonConfig::instance;
     const int world = server.port - FIRST_PORT;
     c.ip_management = c.ip_address = server.address;

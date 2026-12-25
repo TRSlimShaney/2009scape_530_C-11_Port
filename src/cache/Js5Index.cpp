@@ -7,7 +7,7 @@
 
 namespace rt4 {
 
-Js5Index::Js5Index(JArray<int8_t> data, int expectedChecksum) {
+Js5Index::Js5Index(Array<int8_t> data, int expectedChecksum) {
     checksum = Buffer::crc32(data, data.length());
     if (expectedChecksum != checksum) {
         throw jvm::RuntimeException();
@@ -17,8 +17,8 @@ Js5Index::Js5Index(JArray<int8_t> data, int expectedChecksum) {
 
 Js5Index::~Js5Index() = default;
 
-void Js5Index::decode(JArray<int8_t> data) {
-    Ref<Buffer> buffer = jnew<Buffer>(Js5Compression::uncompress(data));
+void Js5Index::decode(Array<int8_t> data) {
+    Ref<Buffer> buffer = makeRef<Buffer>(Js5Compression::uncompress(data));
     int formatVersion = buffer->g1();
     if (formatVersion != 5 && formatVersion != 6) {
         throw jvm::RuntimeException();
@@ -32,7 +32,7 @@ void Js5Index::decode(JArray<int8_t> data) {
     int delta = 0;
     size = buffer->g2();
     int maxGroupId = -1;
-    groupIds = JArray<int>(size);
+    groupIds = Array<int>(size);
     int i;
     for (i = 0; i < size; i++) {
         delta += buffer->g2();
@@ -42,20 +42,20 @@ void Js5Index::decode(JArray<int8_t> data) {
         }
     }
     capacity = maxGroupId + 1;
-    groupVersions = JArray<int>(capacity);
-    fileIds = JArray<JArray<int>>(capacity);
-    groupChecksums = JArray<int>(capacity);
-    groupCapacities = JArray<int>(capacity);
-    groupSizes = JArray<int>(capacity);
+    groupVersions = Array<int>(capacity);
+    fileIds = Array<Array<int>>(capacity);
+    groupChecksums = Array<int>(capacity);
+    groupCapacities = Array<int>(capacity);
+    groupSizes = Array<int>(capacity);
     if (flags != 0) {
-        groupNameHashes = JArray<int>(capacity);
+        groupNameHashes = Array<int>(capacity);
         for (i = 0; i < capacity; i++) {
             groupNameHashes[i] = -1;
         }
         for (i = 0; i < size; i++) {
             groupNameHashes[groupIds[i]] = buffer->g4();
         }
-        groupNameHashTable = jnew<IntHashTable>(groupNameHashes);
+        groupNameHashTable = makeRef<IntHashTable>(groupNameHashes);
     }
     for (i = 0; i < size; i++) {
         groupChecksums[groupIds[i]] = buffer->g4();
@@ -75,7 +75,7 @@ void Js5Index::decode(JArray<int8_t> data) {
         groupId = groupIds[i];
         groupSize = groupSizes[groupId];
         maxFileId = -1;
-        fileIds[groupId] = JArray<int>(groupSize);
+        fileIds[groupId] = Array<int>(groupSize);
         for (fileId = 0; fileId < groupSize; fileId++) {
             delta += buffer->g2();
             int id = fileIds[groupId][fileId] = delta;
@@ -91,12 +91,12 @@ void Js5Index::decode(JArray<int8_t> data) {
     if (flags == 0) {
         return;
     }
-    fileNameHashTables = JArray<Ref<IntHashTable>>(maxGroupId + 1);
-    fileNameHashes = JArray<JArray<int>>(maxGroupId + 1);
+    fileNameHashTables = Array<Ref<IntHashTable>>(maxGroupId + 1);
+    fileNameHashes = Array<Array<int>>(maxGroupId + 1);
     for (i = 0; i < size; i++) {
         groupId = groupIds[i];
         groupSize = groupSizes[groupId];
-        fileNameHashes[groupId] = JArray<int>(groupCapacities[groupId]);
+        fileNameHashes[groupId] = Array<int>(groupCapacities[groupId]);
         for (maxFileId = 0; maxFileId < groupCapacities[groupId]; maxFileId++) {
             fileNameHashes[groupId][maxFileId] = -1;
         }
@@ -108,7 +108,7 @@ void Js5Index::decode(JArray<int8_t> data) {
             }
             fileNameHashes[groupId][fileId] = buffer->g4();
         }
-        fileNameHashTables[groupId] = jnew<IntHashTable>(fileNameHashes[groupId]);
+        fileNameHashTables[groupId] = makeRef<IntHashTable>(fileNameHashes[groupId]);
     }
 }
 

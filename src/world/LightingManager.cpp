@@ -11,28 +11,28 @@
 
 namespace rt4 {
 
-JArray<float> LightingManager::lightPositionTemp = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
+Array<float> LightingManager::lightPositionTemp = Array<float>{0.0f, 0.0f, 0.0f, 1.0f};
 int LightingManager::lightCount = 0;
-JArray<Ref<Light>> LightingManager::lights;
+Array<Ref<Light>> LightingManager::lights;
 int LightingManager::visibleMaxY;
 int LightingManager::visibleMaxX;
 int LightingManager::visibleMinY;
 int LightingManager::visibleMinX;
 int LightingManager::minimapRenderedPlane = -1;
-JArray<int> LightingManager::candidateLightIndices;
+Array<int> LightingManager::candidateLightIndices;
 int LightingManager::cachedStartTileY;
 int LightingManager::cachedEndTileY;
-JArray<bool> LightingManager::enabledLights;
-JArray<JArray<JArray<int>>> LightingManager::lightGrid;
-JArray<int> LightingManager::activeLightIndices;
+Array<bool> LightingManager::enabledLights;
+Array<Array<Array<int>>> LightingManager::lightGrid;
+Array<int> LightingManager::activeLightIndices;
 int LightingManager::cachedPlane;
 int LightingManager::planeCount;
 int LightingManager::cachedStartTileX;
-JArray<bool> LightingManager::lightSlotRetained;
+Array<bool> LightingManager::lightSlotRetained;
 int LightingManager::cachedEndTileX;
 int LightingManager::length;
 int LightingManager::width;
-JArray<JArray<int>> LightingManager::STATIC_LIGHT_OVERRIDES = JArray<JArray<int>>{JArray<int>{8005, 3063, 3046, 2}};
+Array<Array<int>> LightingManager::STATIC_LIGHT_OVERRIDES = Array<Array<int>>{Array<int>{8005, 3063, 3046, 2}};
 
 void LightingManager::updateLightsForWallPiece(int wallFlags, int cameraX, int cameraY, int cameraZ, int plane, int tileX, int tileY) {
     if (!Preferences::highDetailLighting) {
@@ -66,7 +66,7 @@ void LightingManager::addLight(Ref<Light> light) {
 }
 
 bool LightingManager::matchesStaticLightOverride(int regionId, int x, int y, int plane) {
-    for (JArray<int> override_ : STATIC_LIGHT_OVERRIDES) {
+    for (Array<int> override_ : STATIC_LIGHT_OVERRIDES) {
         if (override_[0] == regionId && override_[1] == x && override_[2] == y && override_[3] == plane) {
             return true;
         }
@@ -105,7 +105,7 @@ void LightingManager::updateLightsForRegion(int cameraX, int cameraY, int camera
                                     goto nextTileY_continue2;
                                 }
                                 int lightIdx = (packed & 0xFF) - 1;
-                                packed = jvm::iushr(packed, 0x8);
+                                packed = ushr(packed, 0x8);
                                 int j = 0;
                                 for (j = 0; j < candidateCount; j++) {
                                     if (lightIdx == candidateLightIndices[j]) {
@@ -185,7 +185,7 @@ void LightingManager::updateLightsForTile(int cameraX, int cameraY, int cameraZ,
         while (packed != 0) {
             {
                 lightIdx = (packed & 0xFF) - 1;
-                packed = jvm::iushr(packed, 0x8);
+                packed = ushr(packed, 0x8);
                 for (slot = 0; slot < 4; slot++) {
                     if (lightIdx == activeLightIndices[slot]) {
                         lightSlotRetained[slot] = true;
@@ -301,7 +301,7 @@ void LightingManager::pruneInactiveLights(int plane, int tileX1, int tileY1, int
                 int lightIdx = 0;
                 while (packed != 0) {
                     lightIdx = (packed & 0xFF) - 1;
-                    packed = jvm::iushr(packed, 0x8);
+                    packed = ushr(packed, 0x8);
                     if (lightIdx == activeLightIndices[slot]) {
                         goto nextSlot_continue1;
                     }
@@ -309,7 +309,7 @@ void LightingManager::pruneInactiveLights(int plane, int tileX1, int tileY1, int
                 packed = lightGrid[plane][tileX2][tileY2];
                 while (packed != 0) {
                     lightIdx = (packed & 0xFF) - 1;
-                    packed = jvm::iushr(packed, 0x8);
+                    packed = ushr(packed, 0x8);
                     if (lightIdx == activeLightIndices[slot]) {
                         goto nextSlot_continue1;
                     }
@@ -336,7 +336,7 @@ void LightingManager::initGlLightParameters() {
     int i = 0;
     for (i = 0; i < 4; i++) {
         int glLightId = i + 16388;
-        gl->glLightfv(glLightId, 4608, JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glLightfv(glLightId, 4608, Array<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
         gl->glLightf(glLightId, 4616, 0.0f);
         gl->glLightf(glLightId, 4615, 0.0f);
     }
@@ -347,15 +347,15 @@ void LightingManager::initGlLightParameters() {
 }
 
 void LightingManager::allocateLightArrays() {
-    lights = JArray<Ref<Light>>(255);
-    activeLightIndices = JArray<int>(4);
-    enabledLights = JArray<bool>(4);
-    candidateLightIndices = JArray<int>(4);
-    lightSlotRetained = JArray<bool>(4);
+    lights = Array<Ref<Light>>(255);
+    activeLightIndices = Array<int>(4);
+    enabledLights = Array<bool>(4);
+    candidateLightIndices = Array<int>(4);
+    lightSlotRetained = Array<bool>(4);
     lightGrid = newArray3D<int>(planeCount, width, length);
 }
 
-void LightingManager::renderLightMeshes(int plane, int cycle, JArray<JArray<JArray<Ref<Tile>>>> tiles) {
+void LightingManager::renderLightMeshes(int plane, int cycle, Array<Array<Array<Ref<Tile>>>> tiles) {
     if (!Preferences::highDetailLighting) {
         return;
     }
@@ -367,7 +367,7 @@ void LightingManager::renderLightMeshes(int plane, int cycle, JArray<JArray<JArr
     gl->glDepthMask(false);
     GlRenderer::setLightingEnabled(false);
     gl->glBlendFunc(774, 1);
-    gl->glFogfv(2918, JArray<float>{0.0f, 0.0f, 0.0f, 0.0f}, 0);
+    gl->glFogfv(2918, Array<float>{0.0f, 0.0f, 0.0f, 0.0f}, 0);
     gl->glTexEnvi(8960, 34176, 34166);
     gl->glTexEnvi(8960, 34192, 770);
     for (int i = 0; i < lightCount; i++) {
@@ -405,7 +405,7 @@ void LightingManager::renderLightMeshes(int plane, int cycle, JArray<JArray<JArr
                         }
                         if ((effectiveLevel < 0) || (tile != nullptr && tile->visible)) {
                             GlRenderer::setDepthLayer(201.5f - (float)light->level * 50.0f - 1.5f);
-                            gl->glTexEnvfv(8960, 8705, JArray<float>{0.0f, 0.0f, 0.0f, light->alpha}, 0);
+                            gl->glTexEnvfv(8960, 8705, Array<float>{0.0f, 0.0f, 0.0f, light->alpha}, 0);
                             light->mesh->draw();
                             goto nextLight_continue1;
                         }

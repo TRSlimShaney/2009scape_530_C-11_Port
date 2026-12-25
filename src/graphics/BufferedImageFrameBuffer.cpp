@@ -14,7 +14,7 @@ void BufferedImageFrameBuffer::draw(Ref<jext::java_awt_Graphics> graphics) {
 }
 
 void BufferedImageFrameBuffer::init(int height, int width, Ref<jext::java_awt_Component> component) {
-    pixels = JArray<int>(width * height + 1);
+    pixels = Array<int>(width * height + 1);
     this->height = height;
     this->width = width;
     // Java wraps pixels in a DirectColorModel(32, 0xFF0000, 0xFF00, 0xFF) BufferedImage; the port draws

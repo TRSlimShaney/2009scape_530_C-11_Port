@@ -47,9 +47,9 @@ inline float strength(float l, float c, float r) {
 
 } // namespace
 
-jvm::JArray<int8_t> Fsr::enlarge(const jvm::JArray<int8_t>& rgba, int size, int scale, bool wrapS, bool wrapT) {
+rt4::Array<int8_t> Fsr::enlarge(const rt4::Array<int8_t>& rgba, int size, int scale, bool wrapS, bool wrapT) {
     const int large = size * scale;
-    jvm::JArray<int8_t> out(large * large * 4);
+    rt4::Array<int8_t> out(large * large * 4);
     int8_t* const o = &out[0];
     static const int taps[12][2] = {{0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0}, {2, 0}, {-1, 1}, {0, 1}, {1, 1}, {2, 1}, {0, 2}, {1, 2}};
     {
@@ -140,9 +140,9 @@ jvm::JArray<int8_t> Fsr::enlarge(const jvm::JArray<int8_t>& rgba, int size, int 
     return out;
 }
 
-void Fsr::upload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, const jvm::JArray<int8_t>& rgba, int size, int levels,
-                 const jvm::JArray<int8_t>& large, int scale) {
-    auto pixels = [](const jvm::JArray<int8_t>& a) { return jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(a)); };
+void Fsr::upload(const rt4::Ref<jext::com_jogamp_opengl_GL2>& gl, const rt4::Array<int8_t>& rgba, int size, int levels,
+                 const rt4::Array<int8_t>& large, int scale) {
+    auto pixels = [](const rt4::Array<int8_t>& a) { return rt4::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(a)); };
     const int own = scale == 4 ? 2 : 1;
     gl->glTexStorage2D(GL_TEXTURE_2D, own + levels, GL_RGBA8, size * scale, size * scale);
     gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size * scale, size * scale, GL_RGBA, GL_UNSIGNED_BYTE, pixels(large));

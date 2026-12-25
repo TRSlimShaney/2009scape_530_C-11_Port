@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class MouseWheel : public virtual jvm::JObject {  // Java abstract class
+class MouseWheel : public virtual Object {  // Java abstract class
 public:
     static int wheelRotation;
 

@@ -48,15 +48,15 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
         } else {
             segmentCount = (int8_t)21;
         }
-        JArray<int> ringRadii = JArray<int>{64, 96, 128};
-        Ref<RawModel> rawModel = jnew<RawModel>(segmentCount * 3 + 1, -segmentCount + segmentCount * 3 * 2, 0);
+        Array<int> ringRadii = Array<int>{64, 96, 128};
+        Ref<RawModel> rawModel = makeRef<RawModel>(segmentCount * 3 + 1, -segmentCount + segmentCount * 3 * 2, 0);
         maxZ = rawModel->addOrReuseGroundVertex(0, 0);
-        JArray<JArray<int>> ringVertices = newArray2D<int>(3, segmentCount);
+        Array<Array<int>> ringVertices = newArray2D<int>(3, segmentCount);
         for (maxX = 0; maxX < 3; maxX++) {
             minZ = ringRadii[maxX];
             i = ringRadii[maxX];
             for (int seg = 0; seg < segmentCount; seg++) {
-                int segAngle = jvm::idiv((seg << 11), segmentCount);
+                int segAngle = divide(seg << 11, segmentCount);
                 int z = (fineZ + MathUtils::cos[segAngle] * i) >> 16;
                 v = (fineX + MathUtils::sin[segAngle] * minZ) >> 16;
                 ringVertices[maxX][seg] = rawModel->addOrReuseGroundVertex(v, z);
@@ -69,10 +69,10 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
             int16_t color = (int16_t)(((((outerColor & 0x7F) * i + (innerColor & 0x7F) * minZ) & 0x7F00) + ((i * (outerColor & 0x380) + minZ * (innerColor & 0x380)) & 0x38000) + ((minZ * (innerColor & 0xFC00) + (outerColor & 0xFC00) * i) & 0xFC0000)) >> 8);
             for (v = 0; v < segmentCount; v++) {
                 if (maxX == 0) {
-                    rawModel->addTriangle(maxZ, ringVertices[0][jvm::irem((v + 1), segmentCount)], ringVertices[0][v], color, alpha);
+                    rawModel->addTriangle(maxZ, ringVertices[0][modulo(v + 1, segmentCount)], ringVertices[0][v], color, alpha);
                 } else {
-                    rawModel->addTriangle(ringVertices[maxX - 1][v], ringVertices[maxX - 1][jvm::irem((v + 1), segmentCount)], ringVertices[maxX][jvm::irem((v + 1), segmentCount)], color, alpha);
-                    rawModel->addTriangle(ringVertices[maxX - 1][v], ringVertices[maxX][jvm::irem((v + 1), segmentCount)], ringVertices[maxX][v], color, alpha);
+                    rawModel->addTriangle(ringVertices[maxX - 1][v], ringVertices[maxX - 1][modulo(v + 1, segmentCount)], ringVertices[maxX][modulo(v + 1, segmentCount)], color, alpha);
+                    rawModel->addTriangle(ringVertices[maxX - 1][v], ringVertices[maxX][modulo(v + 1, segmentCount)], ringVertices[maxX][v], color, alpha);
                 }
             }
         }
@@ -134,7 +134,7 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
         shadowModel->rotateY(angle);
     }
     if (GlRenderer::enabled) {
-        Ref<GlModel> glModel = jcast<GlModel>(shadowModel);
+        Ref<GlModel> glModel = castRef<GlModel>(shadowModel);
         if ((SceneGraph::getTileHeight(Player::plane, fineX + modelMinX, minZ + fineZ) != centerHeight) || (SceneGraph::getTileHeight(Player::plane, maxX + fineX, fineZ - -i) != centerHeight)) {
             for (v = 0; v < glModel->vertexCount; v++) {
                 glModel->vertexY[v] += SceneGraph::getTileHeight(Player::plane, glModel->vertexX[v] + fineX, fineZ + glModel->vertexZ[v]) - centerHeight;
@@ -143,7 +143,7 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
             glModel->vertexBuffer->valid = false;
         }
     } else {
-        Ref<SoftwareModel> swModel = jcast<SoftwareModel>(shadowModel);
+        Ref<SoftwareModel> swModel = castRef<SoftwareModel>(shadowModel);
         if ((SceneGraph::getTileHeight(Player::plane, fineX + modelMinX, fineZ - -minZ) != centerHeight) || (centerHeight != SceneGraph::getTileHeight(Player::plane, fineX + maxX, fineZ - -i))) {
             for (v = 0; v < swModel->vertexCount; v++) {
                 swModel->vertexY[v] += SceneGraph::getTileHeight(Player::plane, fineX + swModel->vertexX[v], fineZ + swModel->vertexZ[v]) - centerHeight;

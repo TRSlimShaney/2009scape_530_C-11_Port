@@ -6,7 +6,7 @@
 namespace rt4 {
 
 NodeList::NodeList() {
-    sentinel = jnew<Node>();
+    sentinel = makeRef<Node>();
     sentinel->previousNode = sentinel.get();
     sentinel->nextNode = sentinel;
 }

@@ -20,7 +20,7 @@ int CreateManager::step = 0;
 int CreateManager::loops = 0;
 int CreateManager::errors = 0;
 int CreateManager::reply = -2;
-JArray<Text> CreateManager::suggestedNames;
+Array<Text> CreateManager::suggestedNames;
 
 void CreateManager::loop() {
     if (step == 0) {
@@ -58,7 +58,7 @@ void CreateManager::loop() {
             if (Protocol::socketRequest->status != 1) {
                 return;
             }
-            Protocol::socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socket = makeRef<BufferedSocket>(castRef<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
             if (client::musicChannel != nullptr) {
@@ -87,7 +87,7 @@ void CreateManager::loop() {
             if (Protocol::socket->available() < 1) {
                 return;
             }
-            suggestedNames = JArray<Text>(Protocol::socket->read());
+            suggestedNames = Array<Text>(Protocol::socket->read());
             step = 4;
         }
         if (step == 4) {
@@ -153,25 +153,25 @@ void CreateManager::checkInfo(int year, int country, int day, int month) {
 }
 
 void CreateManager::createAccount(int day, int country, int month, Text password, int64_t name, int year) {
-    Ref<Buffer> buffer = jnew<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
+    Ref<Buffer> buffer = makeRef<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
     buffer->p1(10);
-    buffer->p2(jvm::d2i((jvm::mathRandom() * 99999.0)));
+    buffer->p2(truncToInt(randomDouble() * 99999.0));
     buffer->p2(530);
     if (GlobalConfig::LOGIN_USE_STRINGS) {
         buffer->pjstr(Base37::decode37(name));
     } else {
         buffer->p8(name);
     }
-    buffer->p4(jvm::d2i((jvm::mathRandom() * 9.9999999E7)));
+    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
     buffer->pjstr(password);
-    buffer->p4(jvm::d2i((jvm::mathRandom() * 9.9999999E7)));
+    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
     buffer->p2(client::affiliate);
     buffer->p1(day);
     buffer->p1(month);
-    buffer->p4(jvm::d2i((jvm::mathRandom() * 9.9999999E7)));
+    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
     buffer->p2(year);
     buffer->p2(country);
-    buffer->p4(jvm::d2i((jvm::mathRandom() * 9.9999999E7)));
+    buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
     buffer->rsaenc(GlobalConfig::RSA_EXPONENT, GlobalConfig::RSA_MODULUS);
     Protocol::outboundBuffer->offset = 0;
     Protocol::outboundBuffer->p1(36);

@@ -26,9 +26,6 @@
 #include "audio/VorbisSound.h"
 
 using namespace rt4;
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
 
 namespace {
 
@@ -55,20 +52,20 @@ uint64_t fnv(uint64_t h, int v) {
 
 std::string hashed(uint64_t h, int n) { return "#" + std::to_string(n) + ":" + std::to_string((long long)(int64_t)h); }
 
-std::string bytes(const JArray<int8_t>& a) {
+std::string bytes(const Array<int8_t>& a) {
     if (a == nullptr) return "null";
     uint64_t h = 0xcbf29ce484222325ULL;
     for (int i = 0; i < a.length(); i++) h = fnv(h, a[i]);
     return hashed(h, a.length());
 }
 
-std::string shorts(const JArray<int16_t>& a) {
+std::string shorts(const Array<int16_t>& a) {
     uint64_t h = 0xcbf29ce484222325ULL;
     for (int i = 0; i < a.length(); i++) h = fnv(fnv(h, a[i] >> 8), a[i]);
     return hashed(h, a.length());
 }
 
-std::string ints(const JArray<int>& a) {
+std::string ints(const Array<int>& a) {
     if (a == nullptr) return "null";
     uint64_t h = 0xcbf29ce484222325ULL;
     for (int i = 0; i < a.length(); i++) h = fnv(fnv(fnv(fnv(h, a[i] >> 24), a[i] >> 16), a[i] >> 8), a[i]);
@@ -114,9 +111,9 @@ std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<J
     try {
         Ref<Song> song = Song::create(songs, group, 0);
         if (song == nullptr) return "null";
-        Ref<MidiPcmStream> stream = jnew<MidiPcmStream>();
+        Ref<MidiPcmStream> stream = makeRef<MidiPcmStream>();
         stream->init();
-        Ref<SoundBank> bank = jnew<SoundBank>(synth, vorbis);
+        Ref<SoundBank> bank = makeRef<SoundBank>(synth, vorbis);
         int tries = 0;
         while (!stream->isSongReady(song, instruments, bank)) {
             if (++tries > 100) return "notready";
@@ -124,7 +121,7 @@ std::string song(const Ref<Js5>& songs, const Ref<Js5>& instruments, const Ref<J
         stream->releaseInstruments();
         stream->setVolume(255);
         stream->playSong(false, song);
-        JArray<int> buf(256);
+        Array<int> buf(256);
         int chunks = AudioChannel::sampleRate / 256;
         for (int s = 0; s < seconds; s++) {
             uint64_t h = 0xcbf29ce484222325ULL;
@@ -165,7 +162,7 @@ int main(int argc, char** argv) {
         Ref<Js5> vorbis = js5(14);
         vorbis->fetchAll();
         for (int g = 0; g < vorbis->capacity(); g++) {
-            JArray<int> files = vorbis->getFileIds(g);
+            Array<int> files = vorbis->getFileIds(g);
             if (files == nullptr) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
@@ -174,7 +171,7 @@ int main(int argc, char** argv) {
                 std::string r;
                 try {
                     Ref<VorbisSound> v = VorbisSound::create(vorbis, g, f);
-                    r = v == nullptr ? "null" : pcm(v->toPcmSound(JArray<int>()));
+                    r = v == nullptr ? "null" : pcm(v->toPcmSound(Array<int>()));
                 } catch (const jvm::Throwable& t) {
                     r = threw(t);
                 }
@@ -184,7 +181,7 @@ int main(int argc, char** argv) {
         Ref<Js5> synth = js5(4);
         synth->fetchAll();
         for (int g = 0; g < synth->capacity(); g++) {
-            JArray<int> files = synth->getFileIds(g);
+            Array<int> files = synth->getFileIds(g);
             if (files == nullptr) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
@@ -202,15 +199,15 @@ int main(int argc, char** argv) {
         Ref<Js5> instruments = js5(15);
         instruments->fetchAll();
         for (int g = 0; g < instruments->capacity(); g++) {
-            JArray<int> files = instruments->getFileIds(g);
+            Array<int> files = instruments->getFileIds(g);
             if (files == nullptr) continue;
             for (int k = 0; k < files.length(); k++) {
                 int f = files[k];
                 if (skip()) continue;
                 std::string r;
                 try {
-                    JArray<int8_t> data = instruments->fetchFile(g, f);
-                    r = data == nullptr ? "null" : instrument(jnew<MidiInstrument>(data));
+                    Array<int8_t> data = instruments->fetchFile(g, f);
+                    r = data == nullptr ? "null" : instrument(makeRef<MidiInstrument>(data));
                 } catch (const jvm::Throwable& t) {
                     r = threw(t);
                 }

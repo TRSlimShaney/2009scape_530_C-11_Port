@@ -13,8 +13,8 @@
 namespace rt4 {
 
 Tile::Tile(int level, int x, int y) {
-    scenery = JArray<Ref<Scenery>>(5);
-    interiorFlags = JArray<int>(5);
+    scenery = Array<Ref<Scenery>>(5);
+    interiorFlags = Array<int>(5);
     this->y = y;
     this->level = drawLevel = level;
     this->x = x;

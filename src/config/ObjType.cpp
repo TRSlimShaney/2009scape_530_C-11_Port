@@ -19,8 +19,8 @@ namespace rt4 {
 
 ObjType::ObjType() {
     name = "null";
-    ops = JArray<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
-    iops = JArray<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
+    ops = Array<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
+    iops = Array<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
 }
 
 ObjType::~ObjType() = default;
@@ -87,23 +87,23 @@ void ObjType::decodeField(int field, Buffer& buffer) {
         int i = 0;
         if (field == ObjType::Opcodes::recol) {
             count = buffer.g1();
-            recol_d = JArray<int16_t>(count);
-            recol_s = JArray<int16_t>(count);
+            recol_d = Array<int16_t>(count);
+            recol_s = Array<int16_t>(count);
             for (i = 0; i < count; i++) {
                 recol_s[i] = (int16_t)buffer.g2();
                 recol_d[i] = (int16_t)buffer.g2();
             }
         } else if (field == ObjType::Opcodes::retex) {
             count = buffer.g1();
-            retex_d = JArray<int16_t>(count);
-            retex_s = JArray<int16_t>(count);
+            retex_d = Array<int16_t>(count);
+            retex_s = Array<int16_t>(count);
             for (i = 0; i < count; i++) {
                 retex_s[i] = (int16_t)buffer.g2();
                 retex_d[i] = (int16_t)buffer.g2();
             }
         } else if (field == 42) {
             count = buffer.g1();
-            recol_p = JArray<int8_t>(count);
+            recol_p = Array<int8_t>(count);
             for (i = 0; i < count; i++) {
                 recol_p[i] = buffer.g1b();
             }
@@ -131,8 +131,8 @@ void ObjType::decodeField(int field, Buffer& buffer) {
             certtemplate = buffer.g2();
         } else if (field >= ObjType::Opcodes::countobj1 && field <= ObjType::Opcodes::countobj10) {
             if (countobj == nullptr) {
-                countobj = JArray<int>(10);
-                countco = JArray<int>(10);
+                countobj = Array<int>(10);
+                countco = Array<int>(10);
             }
             countobj[field - ObjType::Opcodes::countobj1] = buffer.g2();
             countco[field - ObjType::Opcodes::countobj1] = buffer.g2();
@@ -202,7 +202,7 @@ void ObjType::generateLent(Ref<ObjType> link, Ref<ObjType> template_) {
     manwear3 = link->manwear3;
     womanwear = link->womanwear;
     manWearZOff = link->manWearZOff;
-    iops = JArray<Text>(5);
+    iops = Array<Text>(5);
     model = template_->model;
     zoom2d = template_->zoom2d;
     cost = 0;
@@ -317,7 +317,7 @@ Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType
         }
         model->pickable = true;
         if (GlRenderer::enabled) {
-            (jcast<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
+            (castRef<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
         }
         ObjTypeList::models.put(model, (int64_t)id);
     }
@@ -367,8 +367,8 @@ Ref<RawModel> ObjType::getHeadModel(bool female) {
     Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, head);
     if (head2 != -1) {
         Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, head2);
-        JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>{model, model2};
-        model = jnew<RawModel>(models, 2);
+        Array<Ref<RawModel>> models = Array<Ref<RawModel>>{model, model2};
+        model = makeRef<RawModel>(models, 2);
     }
     int i = 0;
     if (recol_s != nullptr) {
@@ -400,12 +400,12 @@ Ref<RawModel> ObjType::getBodyModel(bool female) {
     if (wear2 != -1) {
         Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, wear2);
         if (wear3 == -1) {
-            JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>{model, model2};
-            model = jnew<RawModel>(models, 2);
+            Array<Ref<RawModel>> models = Array<Ref<RawModel>>{model, model2};
+            model = makeRef<RawModel>(models, 2);
         } else {
             Ref<RawModel> model3 = RawModel::create(ObjTypeList::modelsArchive, wear3);
-            JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>{model, model2, model3};
-            model = jnew<RawModel>(models, 3);
+            Array<Ref<RawModel>> models = Array<Ref<RawModel>>{model, model2, model3};
+            model = makeRef<RawModel>(models, 3);
         }
     }
     if (!female && ((manWearXOff != 0) || (manWearYOff != 0) || (manWearZOff != 0))) {

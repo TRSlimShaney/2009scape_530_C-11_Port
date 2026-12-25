@@ -76,12 +76,12 @@ Cache::Sector Cache::readHeader(int sector, int group, int part, uint8_t* bytes,
     return header;
 }
 
-JArray<int8_t> Cache::read(int group) {
+Array<int8_t> Cache::read(int group) {
     std::lock_guard<std::mutex> lock(data_->mutex);
     try {
         const Place place = findPlace(group);
         if (place.sector == 0 || place.length > maxLength_) return nullptr;
-        JArray<int8_t> result(place.length);
+        Array<int8_t> result(place.length);
         uint8_t bytes[SECTOR];
         int sector = place.sector;
         for (int done = 0, part = 0; done < place.length; part++) {
@@ -100,14 +100,14 @@ JArray<int8_t> Cache::read(int group) {
     }
 }
 
-bool Cache::write(int group, const JArray<int8_t>& bytes) {
+bool Cache::write(int group, const Array<int8_t>& bytes) {
     if (bytes.length() > maxLength_) throw jvm::IllegalArgumentException();
     std::lock_guard<std::mutex> lock(data_->mutex);
     // over the sectors it has if they are sound, and into new ones otherwise
     return write(group, bytes, true) || write(group, bytes, false);
 }
 
-bool Cache::write(int group, const JArray<int8_t>& bytes, bool overwrite) {
+bool Cache::write(int group, const Array<int8_t>& bytes, bool overwrite) {
     const int length = bytes.length();
     try {
         int sector = overwrite ? findPlace(group).sector : newSector();

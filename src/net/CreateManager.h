@@ -12,7 +12,7 @@ public:
     static int loops;
     static int errors;
     static int reply;
-    static JArray<Text> suggestedNames;
+    static Array<Text> suggestedNames;
 
     static void loop();
     static void checkName(int64_t name);

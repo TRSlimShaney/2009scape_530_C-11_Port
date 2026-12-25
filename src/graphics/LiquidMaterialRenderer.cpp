@@ -10,20 +10,20 @@
 
 namespace rt4 {
 
-JArray<float> LiquidMaterialRenderer::ambientLightTemp = JArray<float>(4);
+Array<float> LiquidMaterialRenderer::ambientLightTemp = Array<float>(4);
 
 LiquidMaterialRenderer::LiquidMaterialRenderer() {
     if (displayListId < 0 && (GlRenderer::arbVertexProgramSupported && GlRenderer::maxTextureUnits >= 2)) {
-        JArray<int> programIds = JArray<int>(1);
+        Array<int> programIds = Array<int>(1);
         Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glGenProgramsARB(1, programIds, 0);
         vertexProgramId = programIds[0];
-        JArray<JArray<int>> noiseTableX = generateNoiseTable(0.4f);
-        JArray<JArray<int>> noiseTableY = generateNoiseTable(0.4f);
-        Ref<Buffer> buf = jnew<Buffer>(262144);
+        Array<Array<int>> noiseTableX = generateNoiseTable(0.4f);
+        Array<Array<int>> noiseTableY = generateNoiseTable(0.4f);
+        Ref<Buffer> buf = makeRef<Buffer>(262144);
         for (int row = 0; row < 256; row++) {
-            JArray<int> rowX = noiseTableX[row];
-            JArray<int> rowY = noiseTableY[row];
+            Array<int> rowX = noiseTableX[row];
+            Array<int> rowY = noiseTableY[row];
             for (int col = 0; col < 64; col++) {
                 if (GlRenderer::bigEndian) {
                     buf->pFloat((float)rowX[col] / 4096.0f);
@@ -49,10 +49,10 @@ LiquidMaterialRenderer::LiquidMaterialRenderer() {
 
 LiquidMaterialRenderer::~LiquidMaterialRenderer() = default;
 
-JArray<JArray<int>> LiquidMaterialRenderer::generateNoiseTable(float persistence) {
-    JArray<JArray<int>> table = newArray2D<int>(256, 64);
-    Ref<TextureOpPerlinNoise> perlinNoise = jnew<TextureOpPerlinNoise>();
-    perlinNoise->persistence = jvm::f2i((persistence * 4096.0f));
+Array<Array<int>> LiquidMaterialRenderer::generateNoiseTable(float persistence) {
+    Array<Array<int>> table = newArray2D<int>(256, 64);
+    Ref<TextureOpPerlinNoise> perlinNoise = makeRef<TextureOpPerlinNoise>();
+    perlinNoise->persistence = truncToInt(persistence * 4096.0f);
     perlinNoise->octaveCount = 3;
     perlinNoise->frequencyY = 4;
     perlinNoise->normalizeOutput = false;
@@ -90,7 +90,7 @@ void LiquidMaterialRenderer::bind() {
     gl->glRotatef(-180.0f, 1.0f, 0.0f, 0.0f);
     gl->glMatrixMode(5888);
     if (!MaterialManager::allows3DTextureMapping) {
-        gl->glBindTexture(3553, MaterialManager::noise2DTextures[jvm::f2i(((float)(GlRenderer::animationClock * 64) * 0.005f)) % 64]);
+        gl->glBindTexture(3553, MaterialManager::noise2DTextures[truncToInt((float)(GlRenderer::animationClock * 64) * 0.005f) % 64]);
     }
     gl->glActiveTexture(33984);
     if (lastNoiseUpdateClock == GlRenderer::animationClock) {
@@ -146,7 +146,7 @@ void LiquidMaterialRenderer::uploadVertexProgram() {
         return;
     }
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    JArray<int> errorPos = JArray<int>(1);
+    Array<int> errorPos = Array<int>(1);
     gl->glBindProgramARB(34336, vertexProgramId);
     gl->glProgramStringARB(34336, 34933, jvm::length(jvm::String("!!ARBvp1.0\nATTRIB  iPos         = vertex.position;\nATTRIB  iColour      = vertex.color;\nOUTPUT  oPos         = result.position;\nOUTPUT  oColour      = result.color;\nOUTPUT  oTexCoord0   = result.texcoord[0];\nOUTPUT  oTexCoord1   = result.texcoord[1];\nOUTPUT  oFogCoord    = result.fogcoord;\nPARAM   time         = program.local[65];\nPARAM   turbulence   = program.local[64];\nPARAM   lightAmbient = program.local[66]; \nPARAM   pMatrix[4]   = { state.matrix.projection };\nPARAM   mvMatrix[4]  = { state.matrix.modelview };\nPARAM   ivMatrix[4]  = { state.matrix.texture[1] };\nPARAM   fNoise[64]   = { program.local[0..63] };\nTEMP    noise, clipPos, viewPos, worldPos;\nADDRESS noiseAddr;\nDP4   viewPos.x, mvMatrix[0], iPos;\nDP4   viewPos.y, mvMatrix[1], iPos;\nDP4   viewPos.z, mvMatrix[2], iPos;\nDP4   viewPos.w, mvMatrix[3], iPos;\nDP4   worldPos.x, ivMatrix[0], viewPos;\nDP4   worldPos.y, ivMatrix[1], viewPos;\nDP4   worldPos.z, ivMatrix[2], viewPos;\nDP4   worldPos.w, ivMatrix[3], viewPos;\nADD   noise.x, worldPos.x, worldPos.z;SUB   noise.y, worldPos.z, worldPos.x;MUL   noise, noise, 0.0001220703125;\nFRC   noise, noise;\nMUL   noise, noise, 64;\nARL   noiseAddr.x, noise.x;\nMOV   noise.x, fNoise[noiseAddr.x].x;\nARL   noiseAddr.x, noise.y;\nMOV   noise.y, fNoise[noiseAddr.x].y;\nMUL   noise, noise, turbulence.x;\nMAD   oTexCoord0, worldPos.xzww, 0.0078125, noise;\nMOV   oTexCoord0.w, 1;\nMUL   oTexCoord1.xy, worldPos.xzww, 0.0009765625;\nMOV   oTexCoord1.zw, time.xxxw;\nDP4   clipPos.x, pMatrix[0], viewPos;\nDP4   clipPos.y, pMatrix[1], viewPos;\nDP4   clipPos.z, pMatrix[2], viewPos;\nDP4   clipPos.w, pMatrix[3], viewPos;\nMUL   oColour.xyz, iColour, lightAmbient;\nMOV   oColour.w, 1;\nMOV   oFogCoord.x, clipPos.z;\nMOV   oPos, clipPos; \nEND")), jvm::String("!!ARBvp1.0\nATTRIB  iPos         = vertex.position;\nATTRIB  iColour      = vertex.color;\nOUTPUT  oPos         = result.position;\nOUTPUT  oColour      = result.color;\nOUTPUT  oTexCoord0   = result.texcoord[0];\nOUTPUT  oTexCoord1   = result.texcoord[1];\nOUTPUT  oFogCoord    = result.fogcoord;\nPARAM   time         = program.local[65];\nPARAM   turbulence   = program.local[64];\nPARAM   lightAmbient = program.local[66]; \nPARAM   pMatrix[4]   = { state.matrix.projection };\nPARAM   mvMatrix[4]  = { state.matrix.modelview };\nPARAM   ivMatrix[4]  = { state.matrix.texture[1] };\nPARAM   fNoise[64]   = { program.local[0..63] };\nTEMP    noise, clipPos, viewPos, worldPos;\nADDRESS noiseAddr;\nDP4   viewPos.x, mvMatrix[0], iPos;\nDP4   viewPos.y, mvMatrix[1], iPos;\nDP4   viewPos.z, mvMatrix[2], iPos;\nDP4   viewPos.w, mvMatrix[3], iPos;\nDP4   worldPos.x, ivMatrix[0], viewPos;\nDP4   worldPos.y, ivMatrix[1], viewPos;\nDP4   worldPos.z, ivMatrix[2], viewPos;\nDP4   worldPos.w, ivMatrix[3], viewPos;\nADD   noise.x, worldPos.x, worldPos.z;SUB   noise.y, worldPos.z, worldPos.x;MUL   noise, noise, 0.0001220703125;\nFRC   noise, noise;\nMUL   noise, noise, 64;\nARL   noiseAddr.x, noise.x;\nMOV   noise.x, fNoise[noiseAddr.x].x;\nARL   noiseAddr.x, noise.y;\nMOV   noise.y, fNoise[noiseAddr.x].y;\nMUL   noise, noise, turbulence.x;\nMAD   oTexCoord0, worldPos.xzww, 0.0078125, noise;\nMOV   oTexCoord0.w, 1;\nMUL   oTexCoord1.xy, worldPos.xzww, 0.0009765625;\nMOV   oTexCoord1.zw, time.xxxw;\nDP4   clipPos.x, pMatrix[0], viewPos;\nDP4   clipPos.y, pMatrix[1], viewPos;\nDP4   clipPos.z, pMatrix[2], viewPos;\nDP4   clipPos.w, pMatrix[3], viewPos;\nMUL   oColour.xyz, iColour, lightAmbient;\nMOV   oColour.w, 1;\nMOV   oFogCoord.x, clipPos.z;\nMOV   oPos, clipPos; \nEND"));
     gl->glGetIntegerv(34379, errorPos, 0);

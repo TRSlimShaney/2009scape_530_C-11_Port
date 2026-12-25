@@ -9,11 +9,11 @@ class CollisionMap;
 
 class PathFinder {
 public:
-    static JArray<Ref<CollisionMap>> collisionMaps;
-    static JArray<JArray<int>> parents;
-    static JArray<JArray<int>> costs;
-    static JArray<int> queueX;
-    static JArray<int> queueY;
+    static Array<Ref<CollisionMap>> collisionMaps;
+    static Array<Array<int>> parents;
+    static Array<Array<int>> costs;
+    static Array<int> queueX;
+    static Array<int> queueY;
     static int approximateDestination;
 
     static bool findPath(int srcY, int locAngle, int locSizeY, bool approx, int blockAccessFlags, int destX, int locSizeX, int locShape, int moveType, int destY, int srcX);

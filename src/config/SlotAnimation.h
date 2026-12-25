@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class SlotAnimation : public jvm::JObject {
+class SlotAnimation : public Object {
 public:
     int seqId{};
     int nextFrame{};
