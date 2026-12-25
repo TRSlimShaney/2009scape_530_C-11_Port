@@ -5,13 +5,9 @@
 #include "config/ObjTypeList.h"
 #include "config/SeqType.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
-#include "core/IntNode.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "core/Node.h"
-#include "core/StringNode.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
@@ -44,187 +40,139 @@ Ref<ObjType> ObjType::getCountVariant(int count) {
     return Ref<ObjType>(this);
 }
 
-void ObjType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(buffer, opcode);
-    }
-}
-
-void ObjType::postDecode() {
-}
-
-void ObjType::decode(Ref<Buffer> buffer, int opcode) {
-    if (opcode == ObjType::Opcodes::model) {
-        model = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::name) {
-        name = buffer->gjstr();
-    } else if (opcode == ObjType::Opcodes::zoom2d) {
-        zoom2d = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::xan2d) {
-        xAngle2D = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::yan2d) {
-        yAngle2D = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::xof2d) {
-        xOffset2D = buffer->g2();
+void ObjType::decodeField(int field, Buffer& buffer) {
+    if (field == ObjType::Opcodes::model) {
+        model = buffer.g2();
+    } else if (field == ObjType::Opcodes::name) {
+        name = buffer.gjstr();
+    } else if (field == ObjType::Opcodes::zoom2d) {
+        zoom2d = buffer.g2();
+    } else if (field == ObjType::Opcodes::xan2d) {
+        xAngle2D = buffer.g2();
+    } else if (field == ObjType::Opcodes::yan2d) {
+        yAngle2D = buffer.g2();
+    } else if (field == ObjType::Opcodes::xof2d) {
+        xOffset2D = buffer.g2();
         if (xOffset2D > 32767) {
             xOffset2D -= 65536;
         }
-    } else if (opcode == ObjType::Opcodes::yof2d) {
-        yOffset2D = buffer->g2();
+    } else if (field == ObjType::Opcodes::yof2d) {
+        yOffset2D = buffer.g2();
         if (yOffset2D > 32767) {
             yOffset2D -= 65536;
         }
-    } else if (opcode == ObjType::Opcodes::stackable_yes) {
+    } else if (field == ObjType::Opcodes::stackable_yes) {
         stackable = 1;
-    } else if (opcode == ObjType::Opcodes::cost) {
-        cost = buffer->g4();
-    } else if (opcode == ObjType::Opcodes::members) {
+    } else if (field == ObjType::Opcodes::cost) {
+        cost = buffer.g4();
+    } else if (field == ObjType::Opcodes::members) {
         members = true;
-    } else if (opcode == ObjType::Opcodes::manwear) {
-        manwear = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::manwear2) {
-        manwear2 = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::womanwear) {
-        womanwear = buffer->g2();
-    } else if (opcode == ObjType::Opcodes::womanwear2) {
-        womanwear2 = buffer->g2();
-    } else if (opcode >= ObjType::Opcodes::op1 && opcode <= ObjType::Opcodes::op5) {
-        ops[opcode - ObjType::Opcodes::op1] = buffer->gjstr();
-        if (ops[opcode - ObjType::Opcodes::op1].equalsIgnoreCase(LocalizedText::HIDDEN)) {
-            ops[opcode - ObjType::Opcodes::op1] = nullptr;
+    } else if (field == ObjType::Opcodes::manwear) {
+        manwear = buffer.g2();
+    } else if (field == ObjType::Opcodes::manwear2) {
+        manwear2 = buffer.g2();
+    } else if (field == ObjType::Opcodes::womanwear) {
+        womanwear = buffer.g2();
+    } else if (field == ObjType::Opcodes::womanwear2) {
+        womanwear2 = buffer.g2();
+    } else if (field >= ObjType::Opcodes::op1 && field <= ObjType::Opcodes::op5) {
+        ops[field - ObjType::Opcodes::op1] = buffer.gjstr();
+        if (ops[field - ObjType::Opcodes::op1].equalsIgnoreCase(LocalizedText::HIDDEN)) {
+            ops[field - ObjType::Opcodes::op1] = nullptr;
         }
-    } else if (opcode >= ObjType::Opcodes::iop1 && opcode <= ObjType::Opcodes::iop5) {
-        iops[opcode - ObjType::Opcodes::iop1] = buffer->gjstr();
+    } else if (field >= ObjType::Opcodes::iop1 && field <= ObjType::Opcodes::iop5) {
+        iops[field - ObjType::Opcodes::iop1] = buffer.gjstr();
     } else {
         int count = 0;
         int i = 0;
-        if (opcode == ObjType::Opcodes::recol) {
-            count = buffer->g1();
+        if (field == ObjType::Opcodes::recol) {
+            count = buffer.g1();
             recol_d = JArray<int16_t>(count);
             recol_s = JArray<int16_t>(count);
             for (i = 0; i < count; i++) {
-                recol_s[i] = (int16_t)buffer->g2();
-                recol_d[i] = (int16_t)buffer->g2();
+                recol_s[i] = (int16_t)buffer.g2();
+                recol_d[i] = (int16_t)buffer.g2();
             }
-        } else if (opcode == ObjType::Opcodes::retex) {
-            count = buffer->g1();
+        } else if (field == ObjType::Opcodes::retex) {
+            count = buffer.g1();
             retex_d = JArray<int16_t>(count);
             retex_s = JArray<int16_t>(count);
             for (i = 0; i < count; i++) {
-                retex_s[i] = (int16_t)buffer->g2();
-                retex_d[i] = (int16_t)buffer->g2();
+                retex_s[i] = (int16_t)buffer.g2();
+                retex_d[i] = (int16_t)buffer.g2();
             }
-        } else if (opcode == 42) {
-            count = buffer->g1();
+        } else if (field == 42) {
+            count = buffer.g1();
             recol_p = JArray<int8_t>(count);
             for (i = 0; i < count; i++) {
-                recol_p[i] = buffer->g1b();
+                recol_p[i] = buffer.g1b();
             }
-        } else if (opcode == ObjType::Opcodes::stockmarket_yes) {
+        } else if (field == ObjType::Opcodes::stockmarket_yes) {
             stockMarket = true;
-        } else if (opcode == ObjType::Opcodes::manwear3) {
-            manwear3 = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::womanwear3) {
-            womanwear3 = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::manhead) {
-            manhead = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::womanhead) {
-            womanhead = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::manhead2) {
-            manhead2 = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::womanhead2) {
-            womanhead2 = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::zan2d) {
-            zAngle2D = buffer->g2();
-        } else if (opcode == 96) {
-            dummyItem = buffer->g1();
-        } else if (opcode == ObjType::Opcodes::certlink) {
-            certlink = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::certtemplate) {
-            certtemplate = buffer->g2();
-        } else if (opcode >= ObjType::Opcodes::countobj1 && opcode <= ObjType::Opcodes::countobj10) {
+        } else if (field == ObjType::Opcodes::manwear3) {
+            manwear3 = buffer.g2();
+        } else if (field == ObjType::Opcodes::womanwear3) {
+            womanwear3 = buffer.g2();
+        } else if (field == ObjType::Opcodes::manhead) {
+            manhead = buffer.g2();
+        } else if (field == ObjType::Opcodes::womanhead) {
+            womanhead = buffer.g2();
+        } else if (field == ObjType::Opcodes::manhead2) {
+            manhead2 = buffer.g2();
+        } else if (field == ObjType::Opcodes::womanhead2) {
+            womanhead2 = buffer.g2();
+        } else if (field == ObjType::Opcodes::zan2d) {
+            zAngle2D = buffer.g2();
+        } else if (field == 96) {
+            dummyItem = buffer.g1();
+        } else if (field == ObjType::Opcodes::certlink) {
+            certlink = buffer.g2();
+        } else if (field == ObjType::Opcodes::certtemplate) {
+            certtemplate = buffer.g2();
+        } else if (field >= ObjType::Opcodes::countobj1 && field <= ObjType::Opcodes::countobj10) {
             if (countobj == nullptr) {
                 countobj = JArray<int>(10);
                 countco = JArray<int>(10);
             }
-            countobj[opcode - ObjType::Opcodes::countobj1] = buffer->g2();
-            countco[opcode - ObjType::Opcodes::countobj1] = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::resizex) {
-            resizeX = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::resizey) {
-            resizeY = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::resizez) {
-            resizeZ = buffer->g2();
-        } else if (opcode == ObjType::Opcodes::ambient) {
-            ambient = (int)buffer->g1b();
-        } else if (opcode == ObjType::Opcodes::contrast) {
-            contrast = buffer->g1b() * 5;
-        } else if (opcode == ObjType::Opcodes::team) {
-            team = buffer->g1();
-        } else if (opcode == 121) {
-            lentLink = buffer->g2();
-        } else if (opcode == 122) {
-            lentTemplate = buffer->g2();
-        } else if (opcode == 125) {
-            manWearXOff = (int)buffer->g1b();
-            manWearYOff = (int)buffer->g1b();
-            manWearZOff = (int)buffer->g1b();
-        } else if (opcode == 126) {
-            womanWearXOff = (int)buffer->g1b();
-            womanWearYOff = (int)buffer->g1b();
-            womanWearZOff = (int)buffer->g1b();
-        } else if (opcode == 127) {
-            cursor1Op = buffer->g1();
-            cursor1 = buffer->g2();
-        } else if (opcode == 128) {
-            cursor2Op = buffer->g1();
-            cursor2 = buffer->g2();
-        } else if (opcode == 129) {
-            buffer->g1();
-            buffer->g2();
-        } else if (opcode == 130) {
-            buffer->g1();
-            buffer->g2();
-        } else if (opcode == ObjType::Opcodes::params) {
-            int size = buffer->g1();
-            if (params == nullptr) {
-                i = IntUtils::clp2(size);
-                params = jnew<HashTable<Node>>(i);
-            }
-            for (i = 0; i < size; i++) {
-                bool isString = buffer->g1() == 1;
-                int key = buffer->g3();
-                Ref<Node> value;
-                if (isString) {
-                    value = jnew<StringNode>(buffer->gjstr());
-                } else {
-                    value = jnew<IntNode>(buffer->g4());
-                }
-                params->put(value, (int64_t)key);
-            }
-        }
-    }
-}
-
-int ObjType::getParam(int defaultValue, int id) {
-    if (params == nullptr) {
-        return defaultValue;
-    } else {
-        Ref<IntNode> node = jcast<IntNode>(params->get((int64_t)id));
-        return node == nullptr ? defaultValue : node->value;
-    }
-}
-
-Text ObjType::getParam(Text defaultValue, int id) {
-    if (params == nullptr) {
-        return defaultValue;
-    } else {
-        Ref<StringNode> node = jcast<StringNode>(params->get((int64_t)id));
-        return node == nullptr ? defaultValue : node->value;
+            countobj[field - ObjType::Opcodes::countobj1] = buffer.g2();
+            countco[field - ObjType::Opcodes::countobj1] = buffer.g2();
+        } else if (field == ObjType::Opcodes::resizex) {
+            resizeX = buffer.g2();
+        } else if (field == ObjType::Opcodes::resizey) {
+            resizeY = buffer.g2();
+        } else if (field == ObjType::Opcodes::resizez) {
+            resizeZ = buffer.g2();
+        } else if (field == ObjType::Opcodes::ambient) {
+            ambient = (int)buffer.g1b();
+        } else if (field == ObjType::Opcodes::contrast) {
+            contrast = buffer.g1b() * 5;
+        } else if (field == ObjType::Opcodes::team) {
+            team = buffer.g1();
+        } else if (field == 121) {
+            lentLink = buffer.g2();
+        } else if (field == 122) {
+            lentTemplate = buffer.g2();
+        } else if (field == 125) {
+            manWearXOff = (int)buffer.g1b();
+            manWearYOff = (int)buffer.g1b();
+            manWearZOff = (int)buffer.g1b();
+        } else if (field == 126) {
+            womanWearXOff = (int)buffer.g1b();
+            womanWearYOff = (int)buffer.g1b();
+            womanWearZOff = (int)buffer.g1b();
+        } else if (field == 127) {
+            cursor1Op = buffer.g1();
+            cursor1 = buffer.g2();
+        } else if (field == 128) {
+            cursor2Op = buffer.g1();
+            cursor2 = buffer.g2();
+        } else if (field == 129) {
+            buffer.g1();
+            buffer.g2();
+        } else if (field == 130) {
+            buffer.g1();
+            buffer.g2();
+        } else if (field == ObjType::Opcodes::params) { params.decode(buffer); }
     }
 }
 

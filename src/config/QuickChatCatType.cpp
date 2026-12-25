@@ -15,6 +15,7 @@ int QuickChatCatType::unsignedByte(int8_t value) {
 }
 
 void QuickChatCatType::postDecode() {
+    if (id < 32768) return;  // the first archive
     int i = 0;
     if (phrases != nullptr) {
         for (i = 0; i < phrases.length(); i++) {
@@ -40,30 +41,30 @@ int QuickChatCatType::getPhraseByShortcut(int shortcut) {
     return -1;
 }
 
-void QuickChatCatType::decode(Ref<Buffer> buffer, int opcode) {
-    if (opcode == 1) {
-        description = buffer->gjstr();
+void QuickChatCatType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        description = buffer.gjstr();
         return;
     }
     int count = 0;
     int i = 0;
-    if (opcode == 2) {
-        count = buffer->g1();
+    if (field == 2) {
+        count = buffer.g1();
         subcategories = JArray<int>(count);
         subcategoryShortcuts = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            subcategories[i] = buffer->g2();
-            subcategoryShortcuts[i] = unsignedByte(buffer->g1b());
+            subcategories[i] = buffer.g2();
+            subcategoryShortcuts[i] = unsignedByte(buffer.g1b());
         }
-    } else if (opcode == 3) {
-        count = buffer->g1();
+    } else if (field == 3) {
+        count = buffer.g1();
         phrases = JArray<int>(count);
         phraseShortcuts = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            phrases[i] = buffer->g2();
-            phraseShortcuts[i] = unsignedByte(buffer->g1b());
+            phrases[i] = buffer.g2();
+            phraseShortcuts[i] = unsignedByte(buffer.g1b());
         }
-    } else if (opcode == 4) {
+    } else if (field == 4) {
     }
 }
 
@@ -77,16 +78,6 @@ int QuickChatCatType::getSubcategoryByShortcut(int shortcut) {
         }
     }
     return -1;
-}
-
-void QuickChatCatType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(buffer, opcode);
-    }
 }
 
 } // namespace rt4

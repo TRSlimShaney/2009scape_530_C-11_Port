@@ -1,57 +1,40 @@
 #include "config/ObjTypeList.h"
 
-#include "cache/Js5.h"
+#include "config/ConfigList.inl"
 #include "config/ObjType.h"
-#include "core/Buffer.h"
-#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareFont.h"
 #include "graphics/Sprite.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-ObjectCache<Ref<ObjType>> ObjTypeList::types(64);
+template class ConfigList<ObjTypeList, ObjType>;
+
 ObjectCache<Ref<Model>> ObjTypeList::models(50);
 ObjectCache<Ref<Sprite>> ObjTypeList::objectSpriteCache(100);
-bool ObjTypeList::allowMembers;
 Ref<Js5> ObjTypeList::modelsArchive;
 Ref<SoftwareFont> ObjTypeList::font;
+int ObjTypeList::capacity;
+bool ObjTypeList::allowMembers;
 JArray<Text> ObjTypeList::defaultOps;
 JArray<Text> ObjTypeList::defaultIops;
-int ObjTypeList::capacity;
-Ref<Js5> ObjTypeList::archive;
 
 void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = objArchive;
-    int lastGroup = archive->capacity() - 1;
-    capacity = archive->getGroupCapacity(lastGroup) + lastGroup * 256;
+    font = softwareFont;
+    const int lastGroup = archive->capacity() - 1;
+    capacity = archive->getGroupCapacity(lastGroup) + (lastGroup << FILE_BITS);
     defaultIops = JArray<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
     defaultOps = JArray<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
-    font = softwareFont;
 }
 
-Ref<ObjType> ObjTypeList::get(int id) {
-    Ref<ObjType> obj = types.get((int64_t)id);
-    if (obj != nullptr) {
-        return obj;
-    }
-    JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
-    obj = jnew<ObjType>();
-    obj->id = id;
-    if (data != nullptr) {
-        obj->decode(jnew<Buffer>(data));
-    }
-    obj->postDecode();
-    if (obj->certtemplate != -1) {
-        obj->generateCertificate(ObjTypeList::get(obj->certlink), ObjTypeList::get(obj->certtemplate));
-    }
-    if (obj->lentTemplate != -1) {
-        obj->generateLent(ObjTypeList::get(obj->lentLink), ObjTypeList::get(obj->lentTemplate));
-    }
+Ref<ObjType> ObjTypeList::create(int id) {
+    Ref<ObjType> obj = ConfigList::create(id);
+    if (obj->certtemplate != -1) obj->generateCertificate(get(obj->certlink), get(obj->certtemplate));
+    if (obj->lentTemplate != -1) obj->generateLent(get(obj->lentLink), get(obj->lentTemplate));
     if (!allowMembers && obj->members) {
         obj->name = LocalizedText::MEMBERS_OBJECT;
         obj->team = 0;
@@ -59,26 +42,7 @@ Ref<ObjType> ObjTypeList::get(int id) {
         obj->stockMarket = false;
         obj->ops = defaultOps;
     }
-    types.put(obj, (int64_t)id);
     return obj;
-}
-
-void ObjTypeList::removeOld() {
-    types.removeOld();
-    models.removeOld();
-    objectSpriteCache.removeOld();
-}
-
-void ObjTypeList::clear() {
-    types.clear();
-    models.clear();
-    objectSpriteCache.clear();
-}
-
-void ObjTypeList::clean() {
-    types.clean(5);
-    models.clean(5);
-    objectSpriteCache.clean(5);
 }
 
 void ObjTypeList::setAllowMembers(bool allow) {
@@ -88,20 +52,22 @@ void ObjTypeList::setAllowMembers(bool allow) {
     }
 }
 
-void ObjTypeList::clearModels() {
+void ObjTypeList::clear() {
+    ConfigList::clear();
     models.clear();
-}
-
-void ObjTypeList::clearSprites() {
     objectSpriteCache.clear();
 }
 
-int ObjTypeList::getFileId(int id) {
-    return id & 0xFF;
+void ObjTypeList::clean() {
+    ConfigList::clean();
+    models.clean(MAX_AGE);
+    objectSpriteCache.clean(MAX_AGE);
 }
 
-int ObjTypeList::getGroupId(int id) {
-    return jvm::iushr(id, 8);
+void ObjTypeList::removeOld() {
+    ConfigList::removeOld();
+    models.removeOld();
+    objectSpriteCache.removeOld();
 }
 
 } // namespace rt4

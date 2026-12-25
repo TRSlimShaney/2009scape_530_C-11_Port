@@ -1,27 +1,22 @@
 #ifndef RT4_VARBITTYPELIST_H
 #define RT4_VARBITTYPELIST_H
 
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class Js5;
 class VarbitType;
 
-class VarbitTypeList {
+class VarbitTypeList : public ConfigList<VarbitTypeList, VarbitType> {
 public:
-    static ObjectCache<Ref<VarbitType>> types;
-    static Ref<Js5> archive;
+    static void init(Ref<Js5> js5);
 
-    static void init(Ref<Js5> varbitArchive);
-    static Ref<VarbitType> get(int id);
-    static void clean();
-    static void removeOld();
-    static void clear();
-    static int getFileId(int id);
-    static int getGroupId(int id);
+private:
+    friend class ConfigList;
+    static constexpr int FILE_BITS = 10;
 };
+
+extern template class ConfigList<VarbitTypeList, VarbitType>;
 
 } // namespace rt4
 

@@ -1,0 +1,45 @@
+// Loads the entries of one kind of configuration by number and keeps the ones used last. A list derives
+// from ConfigList<itself, its type>, says where its entries are, and adds what is special about them:
+//   GROUP          every entry is a file of this group of the archive, or
+//   FILE_BITS      the low bits of the number are the file, the rest the group
+//   CACHE_SIZE     how many entries to keep
+//   fetch, create  replace these when that isn't enough
+// Its .cpp file includes ConfigList.inl and instantiates the template.
+#ifndef RT4_CONFIG_CONFIGLIST_H
+#define RT4_CONFIG_CONFIGLIST_H
+
+#include "core/ObjectCache.h"
+#include "jvm/jvm.h"
+
+namespace rt4 {
+
+class Js5;
+
+template <typename List, typename Type>
+class ConfigList {
+public:
+    // The entry with that number: one with the default values if the archive doesn't have it.
+    static Ref<Type> get(int id);
+
+    static void clear();
+    static void clean();
+    static void removeOld();
+
+protected:
+    static constexpr int GROUP = 0;
+    static constexpr int FILE_BITS = 0;
+    static constexpr int CACHE_SIZE = 64;
+    static constexpr int MAX_AGE = 5;
+
+    static JArray<int8_t> fetch(int id);
+    static Ref<Type> create(int id);
+
+    static Ref<Js5> archive;
+
+private:
+    static ObjectCache<Ref<Type>> types;
+};
+
+} // namespace rt4
+
+#endif

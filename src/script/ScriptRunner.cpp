@@ -3622,9 +3622,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                stringStack[ssp++] = ObjTypeList::get(int1)->getParam(paramType->defaultString, int3);
+                                                stringStack[ssp++] = ObjTypeList::get(int1)->params.getText(int3, paramType->defaultString);
                                             } else {
-                                                intStack[isp++] = ObjTypeList::get(int1)->getParam(paramType->defaultInt, int3);
+                                                intStack[isp++] = ObjTypeList::get(int1)->params.getInt(int3, paramType->defaultInt);
                                             }
                                             continue;
                                         }
@@ -3656,9 +3656,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                stringStack[ssp++] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultString);
+                                                stringStack[ssp++] = NpcTypeList::get(int1)->params.getText(int3, paramType->defaultString);
                                             } else {
-                                                intStack[isp++] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultInt);
+                                                intStack[isp++] = NpcTypeList::get(int1)->params.getInt(int3, paramType->defaultInt);
                                             }
                                             continue;
                                         }
@@ -4408,10 +4408,10 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (opcode == 5401) {
                                                         isp -= 2;
                                                         client::scriptRecolorPalette[intStack[isp]] = (int16_t)ColorUtils::rgbToHsl(intStack[isp + 1]);
-                                                        ObjTypeList::clearModels();
-                                                        ObjTypeList::clearSprites();
-                                                        NpcTypeList::clearModels();
-                                                        NpcTypeList::clearHeadModels();
+                                                        ObjTypeList::models.clear();
+                                                        ObjTypeList::objectSpriteCache.clear();
+                                                        NpcTypeList::models.clear();
+                                                        NpcTypeList::headModels.clear();
                                                         forceRedrawAllRectangles();
                                                         continue;
                                                     }
@@ -4726,7 +4726,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                                 refreshGameStateAfterSettingsChange();
                                                             }
                                                         }
-                                                        ObjTypeList::clearSprites();
+                                                        ObjTypeList::objectSpriteCache.clear();
                                                         Preferences::write(GameShell::signLink);
                                                         Preferences::sentToServer = false;
                                                         continue;
@@ -5310,9 +5310,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                stringStack[ssp++] = StructTypeList::get(int1)->getParam(paramType->defaultString, int3);
+                                                stringStack[ssp++] = StructTypeList::get(int1)->params.getText(int3, paramType->defaultString);
                                             } else {
-                                                intStack[isp++] = StructTypeList::get(int1)->getParam(int3, paramType->defaultInt);
+                                                intStack[isp++] = StructTypeList::get(int1)->params.getInt(int3, paramType->defaultInt);
                                             }
                                             continue;
                                         }
@@ -5322,9 +5322,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         int1 = intStack[isp];
                                         paramType = ParamTypeList::get(int3);
                                         if (paramType->isString()) {
-                                            stringStack[ssp++] = LocTypeList::get(int1)->getParam(paramType->defaultString, int3);
+                                            stringStack[ssp++] = LocTypeList::get(int1)->params.getText(int3, paramType->defaultString);
                                         } else {
-                                            intStack[isp++] = LocTypeList::get(int1)->getParam(paramType->defaultInt, int3);
+                                            intStack[isp++] = LocTypeList::get(int1)->params.getInt(int3, paramType->defaultInt);
                                         }
                                         continue;
                                     }

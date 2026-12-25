@@ -11,51 +11,41 @@
 
 namespace rt4 {
 
-void SpotAnimType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(buffer, opcode);
-    }
-}
-
-void SpotAnimType::decode(Ref<Buffer> buffer, int opcode) {
-    if (opcode == 1) {
-        modelId = buffer->g2();
-    } else if (opcode == 2) {
-        seqId = buffer->g2();
-    } else if (opcode == 4) {
-        resizeXZ = buffer->g2();
-    } else if (opcode == 5) {
-        resizeY = buffer->g2();
-    } else if (opcode == 6) {
-        angle = buffer->g2();
-    } else if (opcode == 7) {
-        ambient = buffer->g1();
-    } else if (opcode == 8) {
-        contrast = buffer->g1();
-    } else if (opcode == 9) {
+void SpotAnimType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        modelId = buffer.g2();
+    } else if (field == 2) {
+        seqId = buffer.g2();
+    } else if (field == 4) {
+        resizeXZ = buffer.g2();
+    } else if (field == 5) {
+        resizeY = buffer.g2();
+    } else if (field == 6) {
+        angle = buffer.g2();
+    } else if (field == 7) {
+        ambient = buffer.g1();
+    } else if (field == 8) {
+        contrast = buffer.g1();
+    } else if (field == 9) {
         alignToTerrain = true;
     } else {
         int size = 0;
         int count = 0;
-        if (opcode == 40) {
-            size = buffer->g1();
+        if (field == 40) {
+            size = buffer.g1();
             recol_s = JArray<int16_t>(size);
             recol_d = JArray<int16_t>(size);
             for (count = 0; count < size; count++) {
-                recol_s[count] = (int16_t)buffer->g2();
-                recol_d[count] = (int16_t)buffer->g2();
+                recol_s[count] = (int16_t)buffer.g2();
+                recol_d[count] = (int16_t)buffer.g2();
             }
-        } else if (opcode == 41) {
-            size = buffer->g1();
+        } else if (field == 41) {
+            size = buffer.g1();
             retex_s = JArray<int16_t>(size);
             retex_d = JArray<int16_t>(size);
             for (count = 0; count < size; count++) {
-                retex_s[count] = (int16_t)buffer->g2();
-                retex_d[count] = (int16_t)buffer->g2();
+                retex_s[count] = (int16_t)buffer.g2();
+                retex_d[count] = (int16_t)buffer.g2();
             }
         }
     }

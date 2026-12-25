@@ -3,18 +3,18 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
+#include "config/ParamTable.h"
 
 namespace rt4 {
 
-class Node;
 class Buffer;
-template <typename T> class HashTable;
 class Model;
 class RawModel;
 class SeqType;
 class SoftwareModel;
 
-class ObjType : public jvm::JObject {
+class ObjType : public ConfigType {
 public:
     class Opcodes : public jvm::JObject {
     public:
@@ -70,8 +70,7 @@ public:
     JArray<int16_t> recol_d;
     JArray<int16_t> recol_s;
     JArray<int8_t> recol_p;
-    int id{};
-    Ref<HashTable<Node>> params;
+    ParamTable params;
     JArray<int> countobj;
     int cursor2 = -1;
     int womanwear3 = -1;
@@ -122,11 +121,6 @@ public:
     virtual ~ObjType();
 
     Ref<ObjType> getCountVariant(int count);
-    void decode(Ref<Buffer> buffer);
-    void postDecode();
-    void decode(Ref<Buffer> buffer, int opcode);
-    int getParam(int defaultValue, int id);
-    Text getParam(Text defaultValue, int id);
     void generateCertificate(Ref<ObjType> link, Ref<ObjType> template_);
     void generateLent(Ref<ObjType> link, Ref<ObjType> template_);
     bool isHeadModelReady(bool female);
@@ -135,6 +129,9 @@ public:
     Ref<SoftwareModel> getInvModel();
     Ref<RawModel> getHeadModel(bool female);
     Ref<RawModel> getBodyModel(bool female);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

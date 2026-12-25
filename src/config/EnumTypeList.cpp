@@ -1,47 +1,20 @@
 #include "config/EnumTypeList.h"
 
-#include "cache/Js5.h"
+#include "config/ConfigList.inl"
 #include "config/EnumType.h"
-#include "core/Buffer.h"
-#include "core/LruHashTable.h"
-#include "core/SecondaryNode.h"
 #include "ui/SmaaMenu.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<LruHashTable<EnumType>> EnumTypeList::types = jnew<LruHashTable<EnumType>>(128);
-Ref<Js5> EnumTypeList::archive;
+template class ConfigList<EnumTypeList, EnumType>;
 
 void EnumTypeList::init(Ref<Js5> js5) {
     archive = js5;
 }
 
-Ref<EnumType> EnumTypeList::get(int id) {
-    Ref<EnumType> type = types->get((int64_t)id);
-    if (type != nullptr) {
-        return type;
-    }
-    type = SmaaMenu::names(id);  // not in Java
-    if (type != nullptr) {
-        types->put(type, (int64_t)id);
-        return type;
-    }
-    JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
-    type = jnew<EnumType>();
-    if (data != nullptr) {
-        type->decode(jnew<Buffer>(data));
-    }
-    types->put(type, (int64_t)id);
-    return type;
-}
-
-int EnumTypeList::getFileId(int id) {
-    return id & 0xFF;
-}
-
-int EnumTypeList::getGroupId(int id) {
-    return jvm::iushr(id, 8);
+Ref<EnumType> EnumTypeList::create(int id) {
+    const Ref<EnumType> ours = SmaaMenu::names(id);  // not in the archive: made for this client's menu
+    return ours != nullptr ? ours : ConfigList::create(id);
 }
 
 } // namespace rt4

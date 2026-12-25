@@ -65,28 +65,18 @@ void FluType::rgbToHsl(int rgb) {
     }
 }
 
-void FluType::decode(int id, Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buffer, id);
-    }
-}
-
-void FluType::decode(int opcode, Ref<Buffer> buffer, int id) {
-    if (opcode == 1) {
-        color = buffer->g3();
+void FluType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        color = buffer.g3();
         rgbToHsl(color);
-    } else if (opcode == 2) {
-        texture = buffer->g2();
+    } else if (field == 2) {
+        texture = buffer.g2();
         if (texture == 65535) {
             texture = -1;
         }
-    } else if (opcode == 3) {
-        textureScale = buffer->g2();
-    } else if (opcode == 4) {
+    } else if (field == 3) {
+        textureScale = buffer.g2();
+    } else if (field == 4) {
         blockShadow = false;
     }
 }

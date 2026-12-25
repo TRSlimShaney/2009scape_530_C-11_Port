@@ -2,12 +2,13 @@
 #define RT4_FLUTYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 
-class FluType : public jvm::JObject {
+class FluType : public ConfigType {
 public:
     int saturation{};
     int weightedHue{};
@@ -19,8 +20,9 @@ public:
     bool blockShadow = true;
 
     void rgbToHsl(int rgb);
-    void decode(int id, Ref<Buffer> buffer);
-    void decode(int opcode, Ref<Buffer> buffer, int id);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

@@ -1,26 +1,24 @@
 #ifndef RT4_FLOTYPELIST_H
 #define RT4_FLOTYPELIST_H
 
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
 class FloType;
-class Js5;
 
-class FloTypeList {
+class FloTypeList : public ConfigList<FloTypeList, FloType> {
 public:
-    static ObjectCache<Ref<FloType>> types;
     static int capacity;
-    static Ref<Js5> archive;
 
-    static void init(Ref<Js5> floArchive);
-    static Ref<FloType> get(int id);
-    static void removeOld();
-    static void clear();
-    static void clean();
+    static void init(Ref<Js5> js5);
+
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 4;
 };
+
+extern template class ConfigList<FloTypeList, FloType>;
 
 } // namespace rt4
 

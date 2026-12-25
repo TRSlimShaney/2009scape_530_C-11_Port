@@ -1,26 +1,24 @@
 #ifndef RT4_VARPTYPELIST_H
 #define RT4_VARPTYPELIST_H
 
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class Js5;
 class VarpType;
 
-class VarpTypeList {
+class VarpTypeList : public ConfigList<VarpTypeList, VarpType> {
 public:
-    static ObjectCache<Ref<VarpType>> types;
-    static Ref<Js5> archive;
     static int count;
 
-    static void init(Ref<Js5> varpArchive);
-    static Ref<VarpType> get(int id);
-    static void clear();
-    static void removeOld();
-    static void clean();
+    static void init(Ref<Js5> js5);
+
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 16;
 };
+
+extern template class ConfigList<VarpTypeList, VarpType>;
 
 } // namespace rt4
 

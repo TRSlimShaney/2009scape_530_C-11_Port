@@ -3,13 +3,13 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
-#include "core/SecondaryNode.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 
-class QuickChatCatType : public SecondaryNode {
+class QuickChatCatType : public ConfigType {
 public:
     JArray<int> phraseShortcuts;
     JArray<int> subcategories;
@@ -21,11 +21,12 @@ public:
     virtual ~QuickChatCatType();
 
     static int unsignedByte(int8_t value);
-    void postDecode();
+    void postDecode() override;
     int getPhraseByShortcut(int shortcut);
-    void decode(Ref<Buffer> buffer, int opcode);
     int getSubcategoryByShortcut(int shortcut);
-    void decode(Ref<Buffer> buffer);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

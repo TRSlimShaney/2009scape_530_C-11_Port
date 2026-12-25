@@ -1,24 +1,24 @@
 #ifndef RT4_ENUMTYPELIST_H
 #define RT4_ENUMTYPELIST_H
 
-#include "jvm/jvm.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
 class EnumType;
-class Js5;
-template <typename T> class LruHashTable;
 
-class EnumTypeList {
+class EnumTypeList : public ConfigList<EnumTypeList, EnumType> {
 public:
-    static Ref<LruHashTable<EnumType>> types;
-    static Ref<Js5> archive;
-
     static void init(Ref<Js5> js5);
-    static Ref<EnumType> get(int id);
-    static int getFileId(int id);
-    static int getGroupId(int id);
+
+private:
+    friend class ConfigList;
+    static constexpr int FILE_BITS = 8;
+    static constexpr int CACHE_SIZE = 128;
+    static Ref<EnumType> create(int id);
 };
+
+extern template class ConfigList<EnumTypeList, EnumType>;
 
 } // namespace rt4
 

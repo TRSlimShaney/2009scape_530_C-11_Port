@@ -1,22 +1,22 @@
 #ifndef RT4_STRUCTTYPELIST_H
 #define RT4_STRUCTTYPELIST_H
 
-#include "jvm/jvm.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class Js5;
-template <typename T> class LruHashTable;
 class StructType;
 
-class StructTypeList {
+class StructTypeList : public ConfigList<StructTypeList, StructType> {
 public:
-    static Ref<LruHashTable<StructType>> types;
-    static Ref<Js5> archive;
-
     static void init(Ref<Js5> js5);
-    static Ref<StructType> get(int id);
+
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 26;
 };
+
+extern template class ConfigList<StructTypeList, StructType>;
 
 } // namespace rt4
 

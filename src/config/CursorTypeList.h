@@ -1,28 +1,29 @@
 #ifndef RT4_CURSORTYPELIST_H
 #define RT4_CURSORTYPELIST_H
 
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class SoftwareSprite;
 class CursorType;
-class Js5;
+class SoftwareSprite;
 
-class CursorTypeList {
+class CursorTypeList : public ConfigList<CursorTypeList, CursorType> {
 public:
-    static ObjectCache<Ref<CursorType>> types;
     static ObjectCache<Ref<SoftwareSprite>> sprites;
-    static Ref<Js5> archive;
     static Ref<Js5> spritesArchive;
 
     static void init(Ref<Js5> cursorArchive, Ref<Js5> spriteArchive);
-    static Ref<CursorType> get(int id);
     static void clear();
     static void clean();
     static void removeOld();
+
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 33;
 };
+
+extern template class ConfigList<CursorTypeList, CursorType>;
 
 } // namespace rt4
 

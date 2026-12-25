@@ -6,13 +6,9 @@
 #include "config/SeqType.h"
 #include "config/VarpDomain.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
-#include "core/IntNode.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "core/Node.h"
-#include "core/StringNode.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
@@ -235,231 +231,195 @@ bool LocType::hasAreaSound() {
     return false;
 }
 
-int LocType::getParam(int defaultValue, int key) {
-    if (params == nullptr) {
-        return defaultValue;
-    } else {
-        Ref<IntNode> value = jcast<IntNode>(params->get((int64_t)key));
-        return value == nullptr ? defaultValue : value->value;
-    }
-}
-
-void LocType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(buffer, opcode);
-    }
-}
-
-void LocType::decode(Ref<Buffer> buffer, int opcode) {
+void LocType::decodeField(int field, Buffer& buffer) {
     int count = 0;
     int len = 0;
-    if (opcode == 1) {
-        count = buffer->g1();
+    if (field == 1) {
+        count = buffer.g1();
         if (count > 0) {
             if ((models == nullptr) || SceneGraph::levelsHidden) {
                 shapes = JArray<int>(count);
                 models = JArray<int>(count);
                 for (len = 0; len < count; len++) {
-                    models[len] = buffer->g2();
-                    shapes[len] = buffer->g1();
+                    models[len] = buffer.g2();
+                    shapes[len] = buffer.g1();
                 }
             } else {
-                buffer->offset += count * 3;
+                buffer.offset += count * 3;
             }
         }
-    } else if (opcode == 2) {
-        name = buffer->gjstr();
-    } else if (opcode == 5) {
-        count = buffer->g1();
+    } else if (field == 2) {
+        name = buffer.gjstr();
+    } else if (field == 5) {
+        count = buffer.g1();
         if (count > 0) {
             if ((models == nullptr) || SceneGraph::levelsHidden) {
                 models = JArray<int>(count);
                 shapes = nullptr;
                 for (len = 0; len < count; len++) {
-                    models[len] = buffer->g2();
+                    models[len] = buffer.g2();
                 }
             } else {
-                buffer->offset += count * 2;
+                buffer.offset += count * 2;
             }
         }
-    } else if (opcode == 14) {
-        width = buffer->g1();
-    } else if (opcode == 15) {
-        length = buffer->g1();
-    } else if (opcode == 17) {
+    } else if (field == 14) {
+        width = buffer.g1();
+    } else if (field == 15) {
+        length = buffer.g1();
+    } else if (field == 17) {
         blockwalk = 0;
         blockrange = false;
-    } else if (opcode == 18) {
+    } else if (field == 18) {
         blockrange = false;
-    } else if (opcode == 19) {
-        interactable = buffer->g1();
-    } else if (opcode == 21) {
+    } else if (field == 19) {
+        interactable = buffer.g1();
+    } else if (field == 21) {
         hillskewType = (int8_t)1;
-    } else if (opcode == 22) {
+    } else if (field == 22) {
         computeVertexColors = true;
-    } else if (opcode == 23) {
+    } else if (field == 23) {
         occlude = true;
-    } else if (opcode == 24) {
-        anim = buffer->g2();
+    } else if (field == 24) {
+        anim = buffer.g2();
         if (anim == 65535) {
             anim = -1;
         }
-    } else if (opcode == 27) {
+    } else if (field == 27) {
         blockwalk = 1;
-    } else if (opcode == 28) {
-        walloff = buffer->g1();
-    } else if (opcode == 29) {
-        ambient = (int)buffer->g1b();
-    } else if (opcode == 39) {
-        contrast = buffer->g1b() * 5;
-    } else if (opcode >= 30 && opcode < 35) {
-        ops[opcode - 30] = buffer->gjstr();
-        if (ops[opcode - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
-            ops[opcode - 30] = nullptr;
+    } else if (field == 28) {
+        walloff = buffer.g1();
+    } else if (field == 29) {
+        ambient = (int)buffer.g1b();
+    } else if (field == 39) {
+        contrast = buffer.g1b() * 5;
+    } else if (field >= 30 && field < 35) {
+        ops[field - 30] = buffer.gjstr();
+        if (ops[field - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
+            ops[field - 30] = nullptr;
         }
-    } else if (opcode == 40) {
-        count = buffer->g1();
+    } else if (field == 40) {
+        count = buffer.g1();
         recol_s = JArray<int16_t>(count);
         recol_d = JArray<int16_t>(count);
         for (len = 0; len < count; len++) {
-            recol_s[len] = (int16_t)buffer->g2();
-            recol_d[len] = (int16_t)buffer->g2();
+            recol_s[len] = (int16_t)buffer.g2();
+            recol_d[len] = (int16_t)buffer.g2();
         }
-    } else if (opcode == 41) {
-        count = buffer->g1();
+    } else if (field == 41) {
+        count = buffer.g1();
         retex_d = JArray<int16_t>(count);
         retex_s = JArray<int16_t>(count);
         for (len = 0; len < count; len++) {
-            retex_s[len] = (int16_t)buffer->g2();
-            retex_d[len] = (int16_t)buffer->g2();
+            retex_s[len] = (int16_t)buffer.g2();
+            retex_d[len] = (int16_t)buffer.g2();
         }
-    } else if (opcode == 42) {
-        count = buffer->g1();
+    } else if (field == 42) {
+        count = buffer.g1();
         recol_p = JArray<int8_t>(count);
         for (len = 0; len < count; len++) {
-            recol_p[len] = buffer->g1b();
+            recol_p[len] = buffer.g1b();
         }
-    } else if (opcode == 60) {
-        mapfunction = buffer->g2();
-    } else if (opcode == 62) {
+    } else if (field == 60) {
+        mapfunction = buffer.g2();
+    } else if (field == 62) {
         mirror = true;
-    } else if (opcode == 64) {
+    } else if (field == 64) {
         active = false;
-    } else if (opcode == 65) {
-        resizex = buffer->g2();
-    } else if (opcode == 66) {
-        resizey = buffer->g2();
-    } else if (opcode == 67) {
-        resizez = buffer->g2();
-    } else if (opcode == 69) {
-        blocksides = buffer->g1();
-    } else if (opcode == 70) {
-        xoff = buffer->g2b();
-    } else if (opcode == 71) {
-        yoff = buffer->g2b();
-    } else if (opcode == 72) {
-        zoff = buffer->g2b();
-    } else if (opcode == 73) {
+    } else if (field == 65) {
+        resizex = buffer.g2();
+    } else if (field == 66) {
+        resizey = buffer.g2();
+    } else if (field == 67) {
+        resizez = buffer.g2();
+    } else if (field == 69) {
+        blocksides = buffer.g1();
+    } else if (field == 70) {
+        xoff = buffer.g2b();
+    } else if (field == 71) {
+        yoff = buffer.g2b();
+    } else if (field == 72) {
+        zoff = buffer.g2b();
+    } else if (field == 73) {
         forcedecor = true;
-    } else if (opcode == 74) {
+    } else if (field == 74) {
         breakroutefinding = true;
-    } else if (opcode == 75) {
-        supportitems = buffer->g1();
-    } else if ((opcode == 77) || (opcode == 92)) {
+    } else if (field == 75) {
+        supportitems = buffer.g1();
+    } else if ((field == 77) || (field == 92)) {
         count = -1;
-        multiLocVarbit = buffer->g2();
+        multiLocVarbit = buffer.g2();
         if (multiLocVarbit == 65535) {
             multiLocVarbit = -1;
         }
-        multiLocVarp = buffer->g2();
+        multiLocVarp = buffer.g2();
         if (multiLocVarp == 65535) {
             multiLocVarp = -1;
         }
-        if (opcode == 92) {
-            count = buffer->g2();
+        if (field == 92) {
+            count = buffer.g2();
             if (count == 65535) {
                 count = -1;
             }
         }
-        len = buffer->g1();
+        len = buffer.g1();
         multiLocs = JArray<int>(len + 2);
         for (int i = 0; i <= len; i++) {
-            multiLocs[i] = buffer->g2();
+            multiLocs[i] = buffer.g2();
             if (multiLocs[i] == 65535) {
                 multiLocs[i] = -1;
             }
         }
         multiLocs[len + 1] = count;
-    } else if (opcode == 78) {
-        bgsound = buffer->g2();
-        bgsoundrange = buffer->g1();
-    } else if (opcode == 79) {
-        bgsoundmin = buffer->g2();
-        bgsoundmax = buffer->g2();
-        bgsoundrange = buffer->g1();
-        count = buffer->g1();
+    } else if (field == 78) {
+        bgsound = buffer.g2();
+        bgsoundrange = buffer.g1();
+    } else if (field == 79) {
+        bgsoundmin = buffer.g2();
+        bgsoundmax = buffer.g2();
+        bgsoundrange = buffer.g1();
+        count = buffer.g1();
         bgsounds = JArray<int>(count);
         for (len = 0; len < count; len++) {
-            bgsounds[len] = buffer->g2();
+            bgsounds[len] = buffer.g2();
         }
-    } else if (opcode == 81) {
+    } else if (field == 81) {
         hillskewType = (int8_t)2;
-        hillskewAmount = (int16_t)(buffer->g1() * 256);
-    } else if (opcode == 82) {
+        hillskewAmount = (int16_t)(buffer.g1() * 256);
+    } else if (field == 82) {
         render = true;
-    } else if (opcode == 88) {
+    } else if (field == 88) {
         castshadow = false;
-    } else if (opcode == 89) {
+    } else if (field == 89) {
         allowrandomizedanimation = false;
-    } else if (opcode == 90) {
+    } else if (field == 90) {
         clipped = true;
-    } else if (opcode == 91) {
+    } else if (field == 91) {
         members = true;
-    } else if (opcode == 93) {
+    } else if (field == 93) {
         hillskewType = (int8_t)3;
-        hillskewAmount = (int16_t)buffer->g2();
-    } else if (opcode == 94) {
+        hillskewAmount = (int16_t)buffer.g2();
+    } else if (field == 94) {
         hillskewType = (int8_t)4;
-    } else if (opcode == 95) {
+    } else if (field == 95) {
         hillskewType = (int8_t)5;
-    } else if (opcode == 96) {
+    } else if (field == 96) {
         hasanimation = true;
-    } else if (opcode == 97) {
+    } else if (field == 97) {
         mapSceneRotated = true;
-    } else if (opcode == 98) {
+    } else if (field == 98) {
         dynamic = true;
-    } else if (opcode == 99) {
-        cursor1Op = buffer->g1();
-        cursor1 = buffer->g2();
-    } else if (opcode == 100) {
-        cursor2Op = buffer->g1();
-        cursor2 = buffer->g2();
-    } else if (opcode == 101) {
-        mapSceneAngleOffset = buffer->g1();
-    } else if (opcode == 102) {
-        mapscene = buffer->g2();
-    } else if (opcode == 249) {
-        count = buffer->g1();
-        if (params == nullptr) {
-            len = IntUtils::clp2(count);
-            params = jnew<HashTable<Node>>(len);
-        }
-        for (len = 0; len < count; len++) {
-            bool isString = buffer->g1() == 1;
-            int key = buffer->g3();
-            Ref<Node> value;
-            if (isString) {
-                value = jnew<StringNode>(buffer->gjstr());
-            } else {
-                value = jnew<IntNode>(buffer->g4());
-            }
-            params->put(value, (int64_t)key);
-        }
-    }
+    } else if (field == 99) {
+        cursor1Op = buffer.g1();
+        cursor1 = buffer.g2();
+    } else if (field == 100) {
+        cursor2Op = buffer.g1();
+        cursor2 = buffer.g2();
+    } else if (field == 101) {
+        mapSceneAngleOffset = buffer.g1();
+    } else if (field == 102) {
+        mapscene = buffer.g2();
+    } else if (field == 249) { params.decode(buffer); }
 }
 
 bool LocType::isReady() {
@@ -759,15 +719,6 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
     }
     tempLocEntity->model = glModel;
     return tempLocEntity;
-}
-
-Text LocType::getParam(Text defaultValue, int key) {
-    if (params == nullptr) {
-        return defaultValue;
-    } else {
-        Ref<StringNode> value = jcast<StringNode>(params->get((int64_t)key));
-        return value == nullptr ? defaultValue : value->value;
-    }
 }
 
 void LocType::clinit() {

@@ -19,25 +19,25 @@ EnumType::EnumType() {
 
 EnumType::~EnumType() = default;
 
-void EnumType::decode(int opcode, Ref<Buffer> buf) {
-    if (opcode == 1) {
-        keyType = buf->g1();
-    } else if (opcode == 2) {
-        valueType = buf->g1();
-    } else if (opcode == 3) {
-        defaultString = buf->gjstr();
-    } else if (opcode == 4) {
-        defaultInt = buf->g4();
-    } else if ((opcode == 5) || (opcode == 6)) {
-        int size = buf->g2();
+void EnumType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        keyType = buffer.g1();
+    } else if (field == 2) {
+        valueType = buffer.g1();
+    } else if (field == 3) {
+        defaultString = buffer.gjstr();
+    } else if (field == 4) {
+        defaultInt = buffer.g4();
+    } else if ((field == 5) || (field == 6)) {
+        int size = buffer.g2();
         table = jnew<HashTable<Node>>(IntUtils::clp2(size));
         for (int i = 0; i < size; i++) {
-            int key = buf->g4();
+            int key = buffer.g4();
             Ref<Node> node;
-            if (opcode == 5) {
-                node = jnew<StringNode>(buf->gjstr());
+            if (field == 5) {
+                node = jnew<StringNode>(buffer.gjstr());
             } else {
-                node = jnew<IntNode>(buf->g4());
+                node = jnew<IntNode>(buffer.g4());
             }
             table->put(node, (int64_t)key);
         }
@@ -101,16 +101,6 @@ void EnumType::inverseInts() {
     for (Ref<IntNode> node = jcast<IntNode>(table->head()); node != nullptr; node = jcast<IntNode>(table->next())) {
         Ref<IntNode> inverseNode = jnew<IntNode>((int)node->key);
         inverseTable->put(inverseNode, (int64_t)node->value);
-    }
-}
-
-void EnumType::decode(Ref<Buffer> buf) {
-    while (true) {
-        int opcode = buf->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buf);
     }
 }
 

@@ -3,7 +3,7 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
-#include "core/SecondaryNode.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
@@ -11,7 +11,7 @@ class Node;
 class Buffer;
 template <typename T> class HashTable;
 
-class EnumType : public SecondaryNode {
+class EnumType : public ConfigType {
 public:
     int valueType{};
     int keyType{};
@@ -23,14 +23,15 @@ public:
     EnumType();
     virtual ~EnumType();
 
-    void decode(int opcode, Ref<Buffer> buf);
     Text getString(int key);
     bool containsValue(Text value);
     void inverseStrings();
     int getInt(int key);
     bool containsValue(int value);
     void inverseInts();
-    void decode(Ref<Buffer> buf);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

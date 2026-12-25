@@ -48,39 +48,39 @@ bool IdkType::isBodyModelReady() {
     return ready;
 }
 
-void IdkType::decode(Ref<Buffer> buffer, int opcode) {
-    if (opcode == 1) {
-        feature = buffer->g1();
+void IdkType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        feature = buffer.g1();
         return;
     }
     int count = 0;
     int i = 0;
-    if (opcode == 2) {
-        count = buffer->g1();
+    if (field == 2) {
+        count = buffer.g1();
         model = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            model[i] = buffer->g2();
+            model[i] = buffer.g2();
         }
-    } else if (opcode == 3) {
+    } else if (field == 3) {
         disable = true;
-    } else if (opcode == 40) {
-        count = buffer->g1();
+    } else if (field == 40) {
+        count = buffer.g1();
         recol_d = JArray<int16_t>(count);
         recol_s = JArray<int16_t>(count);
         for (i = 0; i < count; i++) {
-            recol_s[i] = (int16_t)buffer->g2();
-            recol_d[i] = (int16_t)buffer->g2();
+            recol_s[i] = (int16_t)buffer.g2();
+            recol_d[i] = (int16_t)buffer.g2();
         }
-    } else if (opcode == 41) {
-        count = buffer->g1();
+    } else if (field == 41) {
+        count = buffer.g1();
         retex_s = JArray<int16_t>(count);
         retex_d = JArray<int16_t>(count);
         for (i = 0; i < count; i++) {
-            retex_s[i] = (int16_t)buffer->g2();
-            retex_d[i] = (int16_t)buffer->g2();
+            retex_s[i] = (int16_t)buffer.g2();
+            retex_d[i] = (int16_t)buffer.g2();
         }
-    } else if (opcode >= 60 && opcode < 70) {
-        head[opcode - 60] = buffer->g2();
+    } else if (field >= 60 && field < 70) {
+        head[field - 60] = buffer.g2();
     }
 }
 
@@ -120,16 +120,6 @@ bool IdkType::isHeadModelReady() {
         }
     }
     return ready;
-}
-
-void IdkType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(buffer, opcode);
-    }
 }
 
 } // namespace rt4

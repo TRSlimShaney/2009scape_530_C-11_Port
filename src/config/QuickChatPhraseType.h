@@ -3,14 +3,14 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
-#include "core/SecondaryNode.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 class QuickChatPhrase;
 
-class QuickChatPhraseType : public SecondaryNode {
+class QuickChatPhraseType : public ConfigType {
 public:
     static JArray<int> DYNAMIC_COMMAND_ENCODE_BYTES;
     static JArray<int> DYNAMIC_COMMAND_DECODE_BYTES;
@@ -26,14 +26,15 @@ public:
 
     static Ref<QuickChatPhrase> decodePhrase(Ref<Buffer> buf);
     void encodeMessage(Ref<Buffer> buf, JArray<int> values);
-    void decode(Ref<Buffer> buffer);
-    void postDecode();
+    void postDecode() override;
     int getDynamicCommandParam(int paramIndex, int commandIndex);
     int getDynamicCommand(int index);
     int getDynamicCommandCount();
-    void decode(Ref<Buffer> buffer, int opcode);
     Text getText();
     Text decodeMessage(Ref<Buffer> buf);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

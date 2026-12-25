@@ -3,13 +3,13 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
-#include "core/SecondaryNode.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 
-class ParamType : public SecondaryNode {
+class ParamType : public ConfigType {
 public:
     int defaultInt{};
     int type{};
@@ -18,9 +18,10 @@ public:
     ParamType();
     virtual ~ParamType();
 
-    void decode(Ref<Buffer> buffer);
-    void decode(int opcode, Ref<Buffer> buffer);
     bool isString();
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

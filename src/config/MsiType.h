@@ -2,21 +2,23 @@
 #define RT4_MSITYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 class SoftwareIndexedSprite;
 
-class MsiType : public jvm::JObject {
+class MsiType : public ConfigType {
 public:
     int tintColor{};
     int spriteId{};
     bool stretchToTile = false;
 
-    void decode(Ref<Buffer> buf, int id);
     Ref<SoftwareIndexedSprite> getSprite(int rotation);
-    void decodeOpcode(int opcode, Ref<Buffer> buf, int id);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

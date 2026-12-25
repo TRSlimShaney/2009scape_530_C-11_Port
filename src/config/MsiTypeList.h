@@ -1,31 +1,33 @@
 #ifndef RT4_MSITYPELIST_H
 #define RT4_MSITYPELIST_H
 
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class SoftwareIndexedSprite;
-class Js5;
 class MsiType;
+class SoftwareIndexedSprite;
 
-class MsiTypeList {
+class MsiTypeList : public ConfigList<MsiTypeList, MsiType> {
 public:
-    static ObjectCache<Ref<MsiType>> types;
     static ObjectCache<Ref<SoftwareIndexedSprite>> sprites;
-    static Ref<Js5> archive;
     static Ref<Js5> spritesArchive;
+    // How far the map scenery's colours are off this time, a little different at every start.
     static int blueDelta;
     static int greenDelta;
     static int redDelta;
 
-    static Ref<MsiType> get(int id);
     static void init(Ref<Js5> js5, Ref<Js5> spriteJs5);
     static void clear();
-    static void removeOld();
     static void clean();
+    static void removeOld();
+
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 34;
 };
+
+extern template class ConfigList<MsiTypeList, MsiType>;
 
 } // namespace rt4
 

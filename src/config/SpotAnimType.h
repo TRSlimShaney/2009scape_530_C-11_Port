@@ -2,18 +2,18 @@
 #define RT4_SPOTANIMTYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 class Model;
 
-class SpotAnimType : public jvm::JObject {
+class SpotAnimType : public ConfigType {
 public:
     JArray<int16_t> recol_s;
     JArray<int16_t> retex_s;
     JArray<int16_t> retex_d;
-    int id{};
     int modelId{};
     JArray<int16_t> recol_d;
     bool alignToTerrain = false;
@@ -24,9 +24,10 @@ public:
     int resizeXZ = 128;
     int angle = 0;
 
-    void decode(Ref<Buffer> buffer);
-    void decode(Ref<Buffer> buffer, int opcode);
     Ref<Model> constructModel(int nextFrame, int frame, int frameClock);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

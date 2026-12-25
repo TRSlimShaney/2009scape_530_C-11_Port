@@ -5,7 +5,6 @@
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "core/HashTable.h"
-#include "core/IntNode.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
@@ -58,16 +57,8 @@ int Inv::getTotalParam(bool multiplyByStack, int invId, int paramId) {
     for (int i = 0; i < inv->objectIds.length(); i++) {
         if (inv->objectIds[i] >= 0 && ObjTypeList::capacity > inv->objectIds[i]) {
             Ref<ObjType> objType = ObjTypeList::get(inv->objectIds[i]);
-            if (objType->params != nullptr) {
-                Ref<IntNode> param = jcast<IntNode>(objType->params->get((int64_t)paramId));
-                if (param != nullptr) {
-                    if (multiplyByStack) {
-                        total += inv->objectStackSizes[i] * param->value;
-                    } else {
-                        total += param->value;
-                    }
-                }
-            }
+            const int value = objType->params.getInt(paramId, 0);
+            total += multiplyByStack ? inv->objectStackSizes[i] * value : value;
         }
     }
     return total;

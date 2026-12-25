@@ -1,22 +1,22 @@
 #ifndef RT4_PARAMTYPELIST_H
 #define RT4_PARAMTYPELIST_H
 
-#include "jvm/jvm.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class Js5;
-template <typename T> class LruHashTable;
 class ParamType;
 
-class ParamTypeList {
+class ParamTypeList : public ConfigList<ParamTypeList, ParamType> {
 public:
-    static Ref<LruHashTable<ParamType>> types;
-    static Ref<Js5> archive;
+    static void init(Ref<Js5> js5);
 
-    static void init(Ref<Js5> paramArchive);
-    static Ref<ParamType> get(int id);
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 11;
 };
+
+extern template class ConfigList<ParamTypeList, ParamType>;
 
 } // namespace rt4
 

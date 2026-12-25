@@ -2,21 +2,23 @@
 #define RT4_CURSORTYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 class SoftwareSprite;
 
-class CursorType : public jvm::JObject {
+class CursorType : public ConfigType {
 public:
     int hotSpotY{};
     int hotSpotX{};
     int spriteId{};
 
     Ref<SoftwareSprite> getSprite();
-    void decode(Ref<Buffer> buf, int id);
-    void decode(int id, int opcode, Ref<Buffer> buf);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

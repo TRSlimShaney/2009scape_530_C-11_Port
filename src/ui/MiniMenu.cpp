@@ -214,7 +214,7 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
                             }
                         } else if (isTargeting && serverProps->isObjOpsEnabled()) {
                             Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
-                            if ((targetMask & 0x10) != 0 && ((paramType == nullptr) || (objType->getParam(paramType->defaultInt, targetParamId) != paramType->defaultInt))) {
+                            if ((targetMask & 0x10) != 0 && ((paramType == nullptr) || (objType->params.getInt(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
                                 add(targetCursorId, (int64_t)objType->id, targetOpBase + ARROW_ORANGE + objType->name, slotIndex, (int16_t)3, targetVerb, component->id);
                             }
                         } else {
@@ -1169,7 +1169,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                     add(MiniMap::useCursor, pickKey, selectedObjText + " -> <col=00ffff>" + locType->name, x, (int16_t)14, LocalizedText::USE, y);
                 } else if (isTargeting) {
                     Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
-                    if ((targetMask & 0x4) != 0 && ((paramType == nullptr) || (locType->getParam(paramType->defaultInt, targetParamId) != paramType->defaultInt))) {
+                    if ((targetMask & 0x4) != 0 && ((paramType == nullptr) || (locType->params.getInt(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
                         add(targetCursorId, pickKey, targetOpBase + " -> <col=00ffff>" + locType->name, x, (int16_t)38, targetVerb, y);
                     }
                 } else {
@@ -1274,7 +1274,7 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                             add(MiniMap::useCursor, (int64_t)j, selectedObjText + ARROW_ORANGE + objType->name, x, (int16_t)33, LocalizedText::USE, y);
                         } else if (isTargeting) {
                             Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
-                            if ((targetMask & 0x1) != 0 && ((paramType == nullptr) || (objType->getParam(paramType->defaultInt, targetParamId) != paramType->defaultInt))) {
+                            if ((targetMask & 0x1) != 0 && ((paramType == nullptr) || (objType->params.getInt(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
                                 add(targetCursorId, (int64_t)j, targetOpBase + ARROW_ORANGE + objType->name, x, (int16_t)39, targetVerb, y);
                             }
                         } else {
@@ -1366,7 +1366,7 @@ void MiniMenu::addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int in
         add(MiniMap::useCursor, (int64_t)key, selectedObjText + " -> <col=ffff00>" + npcName, npcIndex, (int16_t)26, LocalizedText::USE, intArg2);
     } else if (isTargeting) {
         Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
-        if ((targetMask & 0x2) != 0 && ((paramType == nullptr) || (npcType->getParam(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
+        if ((targetMask & 0x2) != 0 && ((paramType == nullptr) || (npcType->params.getInt(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
             add(targetCursorId, (int64_t)key, targetOpBase + " -> <col=ffff00>" + npcName, npcIndex, (int16_t)45, targetVerb, intArg2);
         }
     } else {

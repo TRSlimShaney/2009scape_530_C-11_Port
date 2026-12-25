@@ -24,16 +24,6 @@ int SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; 
 SeqType::SeqType() = default;
 SeqType::~SeqType() = default;
 
-void SeqType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buffer);
-    }
-}
-
 Ref<Model> SeqType::animateLocSoftware(int frame, int nextFrame, Ref<Model> model, int locInfo, int tweenDelta) {
     int delay = frameDelay[frame];
     int frameId = frames[frame];
@@ -241,73 +231,73 @@ Ref<Model> SeqType::animateSpotAnim(int nextFrame, int tweenDelta, int frame, Re
     return copy;
 }
 
-void SeqType::decode(int opcode, Ref<Buffer> buffer) {
+void SeqType::decodeField(int field, Buffer& buffer) {
     int count = 0;
     int i = 0;
-    if (opcode == 1) {
-        count = buffer->g2();
+    if (field == 1) {
+        count = buffer.g2();
         frameDelay = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            frameDelay[i] = buffer->g2();
+            frameDelay[i] = buffer.g2();
         }
         frames = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            frames[i] = buffer->g2();
+            frames[i] = buffer.g2();
         }
         for (i = 0; i < count; i++) {
-            frames[i] += buffer->g2() << 16;
+            frames[i] += buffer.g2() << 16;
         }
-    } else if (opcode == 2) {
-        replayoff = buffer->g2();
-    } else if (opcode == 3) {
+    } else if (field == 2) {
+        replayoff = buffer.g2();
+    } else if (field == 3) {
         framegroup = JArray<bool>(256);
-        count = buffer->g1();
+        count = buffer.g1();
         for (i = 0; i < count; i++) {
-            framegroup[buffer->g1()] = true;
+            framegroup[buffer.g1()] = true;
         }
-    } else if (opcode == 4) {
+    } else if (field == 4) {
         stretches = true;
-    } else if (opcode == 5) {
-        priority = buffer->g1();
-    } else if (opcode == 6) {
-        mainhand = buffer->g2();
-    } else if (opcode == 7) {
-        offhand = buffer->g2();
-    } else if (opcode == 8) {
-        replaycount = buffer->g1();
-    } else if (opcode == 9) {
-        looptype = buffer->g1();
-    } else if (opcode == 10) {
-        movetype = buffer->g1();
-    } else if (opcode == 11) {
-        exactmove = buffer->g1();
-    } else if (opcode == 12) {
-        count = buffer->g1();
+    } else if (field == 5) {
+        priority = buffer.g1();
+    } else if (field == 6) {
+        mainhand = buffer.g2();
+    } else if (field == 7) {
+        offhand = buffer.g2();
+    } else if (field == 8) {
+        replaycount = buffer.g1();
+    } else if (field == 9) {
+        looptype = buffer.g1();
+    } else if (field == 10) {
+        movetype = buffer.g1();
+    } else if (field == 11) {
+        exactmove = buffer.g1();
+    } else if (field == 12) {
+        count = buffer.g1();
         frameset = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            frameset[i] = buffer->g2();
+            frameset[i] = buffer.g2();
         }
         for (i = 0; i < count; i++) {
-            frameset[i] += buffer->g2() << 16;
+            frameset[i] += buffer.g2() << 16;
         }
-    } else if (opcode == 13) {
-        count = buffer->g2();
+    } else if (field == 13) {
+        count = buffer.g2();
         soundeffect = JArray<JArray<int>>(count);
         for (i = 0; i < count; i++) {
-            int soundCount = buffer->g1();
+            int soundCount = buffer.g1();
             if (soundCount > 0) {
                 soundeffect[i] = JArray<int>(soundCount);
-                soundeffect[i][0] = buffer->g3();
+                soundeffect[i][0] = buffer.g3();
                 for (int j = 1; j < soundCount; j++) {
-                    soundeffect[i][j] = buffer->g2();
+                    soundeffect[i][j] = buffer.g2();
                 }
             }
         }
-    } else if (opcode == 14) {
+    } else if (field == 14) {
         hasModelTransforms = true;
-    } else if (opcode == 15) {
+    } else if (field == 15) {
         tween = true;
-    } else if (opcode == 16) {
+    } else if (field == 16) {
         updateShadows = true;
     }
 }

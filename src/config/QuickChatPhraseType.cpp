@@ -35,17 +35,8 @@ void QuickChatPhraseType::encodeMessage(Ref<Buffer> buf, JArray<int> values) {
     }
 }
 
-void QuickChatPhraseType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(buffer, opcode);
-    }
-}
-
 void QuickChatPhraseType::postDecode() {
+    if (id < 32768) return;  // the first archive
     if (automaticResponses != nullptr) {
         for (int i = 0; i < automaticResponses.length(); i++) {
             automaticResponses[i] |= 0x8000;
@@ -71,32 +62,32 @@ int QuickChatPhraseType::getDynamicCommandCount() {
     return dynamicCommandTypes == nullptr ? 0 : dynamicCommandTypes.length();
 }
 
-void QuickChatPhraseType::decode(Ref<Buffer> buffer, int opcode) {
-    if (opcode == 1) {
-        textSegments = buffer->gjstr().split(60);
+void QuickChatPhraseType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        textSegments = buffer.gjstr().split(60);
         return;
     }
     int count = 0;
     int i = 0;
-    if (opcode == 2) {
-        count = buffer->g1();
+    if (field == 2) {
+        count = buffer.g1();
         automaticResponses = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            automaticResponses[i] = buffer->g2();
+            automaticResponses[i] = buffer.g2();
         }
-    } else if (opcode == 3) {
-        count = buffer->g1();
+    } else if (field == 3) {
+        count = buffer.g1();
         dynamicCommandTypes = JArray<int>(count);
         dynamicCommandParams = JArray<JArray<int>>(count);
         for (i = 0; i < count; i++) {
-            int commandType = buffer->g2();
+            int commandType = buffer.g2();
             dynamicCommandTypes[i] = commandType;
             dynamicCommandParams[i] = JArray<int>(DYNAMIC_COMMAND_PARAM_COUNTS[commandType]);
             for (int j = 0; j < DYNAMIC_COMMAND_PARAM_COUNTS[commandType]; j++) {
-                dynamicCommandParams[i][j] = buffer->g2();
+                dynamicCommandParams[i][j] = buffer.g2();
             }
         }
-    } else if (opcode == 4) {
+    } else if (field == 4) {
         searchable = false;
     }
 }

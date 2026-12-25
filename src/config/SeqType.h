@@ -2,13 +2,14 @@
 #define RT4_SEQTYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 class Model;
 
-class SeqType : public jvm::JObject {
+class SeqType : public ConfigType {
 public:
     // Not in Java, which has applyTweening alone (on: every animation): GAME leaves the ones the cache marks,
     // OFF none.
@@ -21,7 +22,6 @@ public:
     static bool applyTweening;
     JArray<int> frames;
     JArray<bool> framegroup;
-    int id{};
     JArray<JArray<int>> soundeffect;
     JArray<int> frameDelay;
     JArray<int> frameset;
@@ -41,15 +41,16 @@ public:
     SeqType();
     virtual ~SeqType();
 
-    virtual void decode(Ref<Buffer> buffer);
-    virtual Ref<Model> animateLocSoftware(int frame, int nextFrame, Ref<Model> model, int locInfo, int tweenDelta);
-    virtual Ref<Model> animateEntity(Ref<Model> model, int nextFrame, int tweenDelta, int frame);
-    virtual Ref<Model> animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, Ref<Model> model);
-    virtual void postDecode();
-    virtual Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model);
-    void decode(int opcode, Ref<Buffer> buffer);
+    Ref<Model> animateLocSoftware(int frame, int nextFrame, Ref<Model> model, int locInfo, int tweenDelta);
+    Ref<Model> animateEntity(Ref<Model> model, int nextFrame, int tweenDelta, int frame);
+    Ref<Model> animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, Ref<Model> model);
+    void postDecode() override;
+    Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model);
 
     static void clinit();
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

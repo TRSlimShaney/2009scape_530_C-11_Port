@@ -5,25 +5,15 @@
 
 namespace rt4 {
 
-void LightType::decode(Ref<Buffer> buf, int id) {
-    while (true) {
-        int opcode = buf->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buf, id);
-    }
-}
-
-void LightType::decode(int opcode, Ref<Buffer> buf, int id) {
-    if (opcode == 1) {
-        flickerType = buf->g1();
-    } else if (opcode == 2) {
-        flickerSpeed = buf->g2();
-    } else if (opcode == 3) {
-        alphaMin = buf->g2();
-    } else if (opcode == 4) {
-        alphaMax = buf->g2b();
+void LightType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        flickerType = buffer.g1();
+    } else if (field == 2) {
+        flickerSpeed = buffer.g2();
+    } else if (field == 3) {
+        alphaMin = buffer.g2();
+    } else if (field == 4) {
+        alphaMax = buffer.g2b();
     }
 }
 

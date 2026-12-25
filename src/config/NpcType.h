@@ -3,18 +3,18 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
+#include "config/ParamTable.h"
 
 namespace rt4 {
 
-class Node;
 class AnimFrameset;
 class Buffer;
-template <typename T> class HashTable;
 class Model;
 class SeqType;
 class SlotAnimation;
 
-class NpcType : public jvm::JObject {
+class NpcType : public ConfigType {
 public:
     static JArray<int> slotCurrentFrames;
     static JArray<Ref<SeqType>> slotSeqTypes;
@@ -31,8 +31,7 @@ public:
     JArray<JArray<int>> modelTransformCache;
     JArray<JArray<int>> modeloffsets;
     JArray<int16_t> retex_s;
-    Ref<HashTable<Node>> params;
-    int id{};
+    ParamTable params;
     JArray<int> modelIndices;
     JArray<int> multiNpcs;
     int idleSound = -1;
@@ -79,13 +78,11 @@ public:
     Ref<NpcType> getMultiNpc();
     bool isMultiNpcValid();
     bool hasAreaSound();
-    int getParam(int paramId, int defaultValue);
     Ref<Model> getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType);
-    Text getParam(int paramId, Text defaultValue);
-    void decode(Ref<Buffer> buffer);
-    void postDecode();
     Ref<Model> getHeadModel(Ref<SeqType> seqType, int tweenFrame, int currentFrame, int delayClock);
-    void decode(int opcode, Ref<Buffer> buffer);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

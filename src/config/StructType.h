@@ -3,25 +3,22 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
-#include "core/SecondaryNode.h"
+#include "config/ConfigType.h"
+#include "config/ParamTable.h"
 
 namespace rt4 {
 
-class Node;
 class Buffer;
-template <typename T> class HashTable;
 
-class StructType : public SecondaryNode {
+class StructType : public ConfigType {
 public:
-    Ref<HashTable<Node>> params;
+    ParamTable params;
 
     StructType();
     virtual ~StructType();
 
-    int getParam(int paramId, int defaultValue);
-    void decode(Ref<Buffer> buf, int opcode);
-    Text getParam(Text defaultValue, int paramId);
-    void decode(Ref<Buffer> buf);
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

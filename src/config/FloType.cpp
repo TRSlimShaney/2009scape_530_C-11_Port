@@ -12,44 +12,34 @@ int FloType::decodeColor(int color) {
     return color == 16711935 ? -1 : ColorUtils::rgbToHsl(color);
 }
 
-void FloType::decode(Ref<Buffer> buffer, int id) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buffer, id);
-    }
-}
-
-void FloType::decode(int opcode, Ref<Buffer> buffer, int id) {
-    if (opcode == 1) {
-        baseColor = decodeColor(buffer->g3());
-    } else if (opcode == 2) {
-        texture = buffer->g1();
-    } else if (opcode == 3) {
-        texture = buffer->g2();
+void FloType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        baseColor = decodeColor(buffer.g3());
+    } else if (field == 2) {
+        texture = buffer.g1();
+    } else if (field == 3) {
+        texture = buffer.g2();
         if (texture == 65535) {
             texture = -1;
         }
-    } else if (opcode == 5) {
+    } else if (field == 5) {
         occludeUnderlay = false;
-    } else if (opcode == 7) {
-        secondaryColor = decodeColor(buffer->g3());
-    } else if (opcode == 8) {
+    } else if (field == 7) {
+        secondaryColor = decodeColor(buffer.g3());
+    } else if (field == 8) {
         waterOverlayId = id;
-    } else if (opcode == 9) {
-        textureScale = buffer->g2();
-    } else if (opcode == 10) {
+    } else if (field == 9) {
+        textureScale = buffer.g2();
+    } else if (field == 10) {
         castsShadow = false;
-    } else if (opcode == 11) {
-        textureBrightness = buffer->g1();
-    } else if (opcode == 12) {
+    } else if (field == 11) {
+        textureBrightness = buffer.g1();
+    } else if (field == 12) {
         blendTexture = true;
-    } else if (opcode == 13) {
-        waterColor = buffer->g3();
-    } else if (opcode == 14) {
-        waterOpacity = buffer->g1();
+    } else if (field == 13) {
+        waterColor = buffer.g3();
+    } else if (field == 14) {
+        waterOpacity = buffer.g1();
     }
 }
 

@@ -1,22 +1,22 @@
 #ifndef RT4_INVTYPELIST_H
 #define RT4_INVTYPELIST_H
 
-#include "jvm/jvm.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
 class InvType;
-class Js5;
-template <typename T> class LruHashTable;
 
-class InvTypeList {
+class InvTypeList : public ConfigList<InvTypeList, InvType> {
 public:
-    static Ref<LruHashTable<InvType>> types;
-    static Ref<Js5> archive;
+    static void init(Ref<Js5> js5);
 
-    static void init(Ref<Js5> invArchive);
-    static Ref<InvType> get(int id);
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 5;
 };
+
+extern template class ConfigList<InvTypeList, InvType>;
 
 } // namespace rt4
 

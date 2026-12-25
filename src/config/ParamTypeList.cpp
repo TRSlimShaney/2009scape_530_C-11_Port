@@ -1,33 +1,14 @@
 #include "config/ParamTypeList.h"
 
-#include "cache/Js5.h"
+#include "config/ConfigList.inl"
 #include "config/ParamType.h"
-#include "core/Buffer.h"
-#include "core/LruHashTable.h"
-#include "core/SecondaryNode.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<LruHashTable<ParamType>> ParamTypeList::types = jnew<LruHashTable<ParamType>>(64);
-Ref<Js5> ParamTypeList::archive;
+template class ConfigList<ParamTypeList, ParamType>;
 
-void ParamTypeList::init(Ref<Js5> paramArchive) {
-    archive = paramArchive;
-}
-
-Ref<ParamType> ParamTypeList::get(int id) {
-    Ref<ParamType> paramType = types->get((int64_t)id);
-    if (paramType != nullptr) {
-        return paramType;
-    }
-    JArray<int8_t> data = archive->fetchFile(11, id);
-    paramType = jnew<ParamType>();
-    if (data != nullptr) {
-        paramType->decode(jnew<Buffer>(data));
-    }
-    types->put(paramType, (int64_t)id);
-    return paramType;
+void ParamTypeList::init(Ref<Js5> js5) {
+    archive = js5;
 }
 
 } // namespace rt4

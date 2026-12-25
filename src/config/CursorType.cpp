@@ -20,22 +20,12 @@ Ref<SoftwareSprite> CursorType::getSprite() {
     return sprite;
 }
 
-void CursorType::decode(Ref<Buffer> buf, int id) {
-    while (true) {
-        int opcode = buf->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(id, opcode, buf);
-    }
-}
-
-void CursorType::decode(int id, int opcode, Ref<Buffer> buf) {
-    if (opcode == 1) {
-        spriteId = buf->g2();
-    } else if (opcode == 2) {
-        hotSpotX = buf->g1();
-        hotSpotY = buf->g1();
+void CursorType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        spriteId = buffer.g2();
+    } else if (field == 2) {
+        hotSpotX = buffer.g1();
+        hotSpotY = buffer.g1();
     }
 }
 

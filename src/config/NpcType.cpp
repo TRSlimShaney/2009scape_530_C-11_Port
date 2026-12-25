@@ -10,14 +10,10 @@
 #include "config/SlotAnimation.h"
 #include "config/VarpDomain.h"
 #include "core/Buffer.h"
-#include "core/HashTable.h"
-#include "core/IntNode.h"
 #include "core/IntUtils.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
-#include "core/Node.h"
-#include "core/StringNode.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -88,15 +84,6 @@ bool NpcType::hasAreaSound() {
         }
     }
     return false;
-}
-
-int NpcType::getParam(int paramId, int defaultValue) {
-    if (params == nullptr) {
-        return defaultValue;
-    } else {
-        Ref<IntNode> node = jcast<IntNode>(params->get((int64_t)paramId));
-        return node == nullptr ? defaultValue : node->value;
-    }
 }
 
 Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType) {
@@ -358,28 +345,6 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
     return animated;
 }
 
-Text NpcType::getParam(int paramId, Text defaultValue) {
-    if (params == nullptr) {
-        return defaultValue;
-    } else {
-        Ref<StringNode> node = jcast<StringNode>(params->get((int64_t)paramId));
-        return node == nullptr ? defaultValue : node->value;
-    }
-}
-
-void NpcType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buffer);
-    }
-}
-
-void NpcType::postDecode() {
-}
-
 Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int currentFrame, int delayClock) {
     if (multiNpcs != nullptr) {
         Ref<NpcType> multiNpc = getMultiNpc();
@@ -433,183 +398,166 @@ Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int curre
     }
 }
 
-void NpcType::decode(int opcode, Ref<Buffer> buffer) {
+void NpcType::decodeField(int field, Buffer& buffer) {
     int count = 0;
     int i = 0;
-    if (opcode == 1) {
-        count = buffer->g1();
+    if (field == 1) {
+        count = buffer.g1();
         modelIndices = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            modelIndices[i] = buffer->g2();
+            modelIndices[i] = buffer.g2();
             if (modelIndices[i] == 65535) {
                 modelIndices[i] = -1;
             }
         }
-    } else if (opcode == 2) {
-        name = buffer->gjstr();
-    } else if (opcode == 12) {
-        size = buffer->g1();
-    } else if (opcode >= 30 && opcode < 35) {
-        ops[opcode - 30] = buffer->gjstr();
-        if (ops[opcode - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
-            ops[opcode - 30] = nullptr;
+    } else if (field == 2) {
+        name = buffer.gjstr();
+    } else if (field == 12) {
+        size = buffer.g1();
+    } else if (field >= 30 && field < 35) {
+        ops[field - 30] = buffer.gjstr();
+        if (ops[field - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
+            ops[field - 30] = nullptr;
         }
-    } else if (opcode == 40) {
-        count = buffer->g1();
+    } else if (field == 40) {
+        count = buffer.g1();
         recol_d = JArray<int16_t>(count);
         recol_s = JArray<int16_t>(count);
         for (i = 0; i < count; i++) {
-            recol_s[i] = (int16_t)buffer->g2();
-            recol_d[i] = (int16_t)buffer->g2();
+            recol_s[i] = (int16_t)buffer.g2();
+            recol_d[i] = (int16_t)buffer.g2();
         }
-    } else if (opcode == 41) {
-        count = buffer->g1();
+    } else if (field == 41) {
+        count = buffer.g1();
         retex_d = JArray<int16_t>(count);
         retex_s = JArray<int16_t>(count);
         for (i = 0; i < count; i++) {
-            retex_s[i] = (int16_t)buffer->g2();
-            retex_d[i] = (int16_t)buffer->g2();
+            retex_s[i] = (int16_t)buffer.g2();
+            retex_d[i] = (int16_t)buffer.g2();
         }
-    } else if (opcode == 42) {
-        count = buffer->g1();
+    } else if (field == 42) {
+        count = buffer.g1();
         recol_p = JArray<int8_t>(count);
         for (i = 0; i < count; i++) {
-            recol_p[i] = buffer->g1b();
+            recol_p[i] = buffer.g1b();
         }
-    } else if (opcode == 60) {
-        count = buffer->g1();
+    } else if (field == 60) {
+        count = buffer.g1();
         headmodels = JArray<int>(count);
         for (i = 0; i < count; i++) {
-            headmodels[i] = buffer->g2();
+            headmodels[i] = buffer.g2();
         }
-    } else if (opcode == 93) {
+    } else if (field == 93) {
         minimapdisplay = false;
-    } else if (opcode == 95) {
-        combatLevel = buffer->g2();
-    } else if (opcode == 97) {
-        resizeX = buffer->g2();
-    } else if (opcode == 98) {
-        resizeY = buffer->g2();
-    } else if (opcode == 99) {
+    } else if (field == 95) {
+        combatLevel = buffer.g2();
+    } else if (field == 97) {
+        resizeX = buffer.g2();
+    } else if (field == 98) {
+        resizeY = buffer.g2();
+    } else if (field == 99) {
         toprenderpriority = true;
-    } else if (opcode == 100) {
-        ambient = (int)buffer->g1b();
-    } else if (opcode == 101) {
-        contrast = buffer->g1b() * 5;
-    } else if (opcode == 102) {
-        headicon = buffer->g2();
-    } else if (opcode == 103) {
-        rotationspeed = buffer->g2();
+    } else if (field == 100) {
+        ambient = (int)buffer.g1b();
+    } else if (field == 101) {
+        contrast = buffer.g1b() * 5;
+    } else if (field == 102) {
+        headicon = buffer.g2();
+    } else if (field == 103) {
+        rotationspeed = buffer.g2();
     } else {
         int j = 0;
-        if ((opcode == 106) || (opcode == 118)) {
-            multiNpcVarbit = buffer->g2();
+        if ((field == 106) || (field == 118)) {
+            multiNpcVarbit = buffer.g2();
             count = -1;
             if (multiNpcVarbit == 65535) {
                 multiNpcVarbit = -1;
             }
-            multiNpcVarp = buffer->g2();
+            multiNpcVarp = buffer.g2();
             if (multiNpcVarp == 65535) {
                 multiNpcVarp = -1;
             }
-            if (opcode == 118) {
-                count = buffer->g2();
+            if (field == 118) {
+                count = buffer.g2();
                 if (count == 65535) {
                     count = -1;
                 }
             }
-            i = buffer->g1();
+            i = buffer.g1();
             multiNpcs = JArray<int>(i + 2);
             for (j = 0; j <= i; j++) {
-                multiNpcs[j] = buffer->g2();
+                multiNpcs[j] = buffer.g2();
                 if (multiNpcs[j] == 65535) {
                     multiNpcs[j] = -1;
                 }
             }
             multiNpcs[i + 1] = count;
-        } else if (opcode == 107) {
+        } else if (field == 107) {
             interactive = false;
-        } else if (opcode == 109) {
+        } else if (field == 109) {
             rotationflag = false;
-        } else if (opcode == 111) {
+        } else if (field == 111) {
             hasshadow = false;
-        } else if (opcode == 113) {
-            shadowcolor1 = (int16_t)buffer->g2();
-            shadowcolor2 = (int16_t)buffer->g2();
-        } else if (opcode == 114) {
-            shadowcolormodifier1 = buffer->g1b();
-            shadowcolormodifier2 = buffer->g1b();
-        } else if (opcode == 115) {
-            buffer->g1();
-            buffer->g1();
-        } else if (opcode == 119) {
-            loginscreenproperties = buffer->g1b();
-        } else if (opcode == 121) {
+        } else if (field == 113) {
+            shadowcolor1 = (int16_t)buffer.g2();
+            shadowcolor2 = (int16_t)buffer.g2();
+        } else if (field == 114) {
+            shadowcolormodifier1 = buffer.g1b();
+            shadowcolormodifier2 = buffer.g1b();
+        } else if (field == 115) {
+            buffer.g1();
+            buffer.g1();
+        } else if (field == 119) {
+            loginscreenproperties = buffer.g1b();
+        } else if (field == 121) {
             modeloffsets = JArray<JArray<int>>(modelIndices.length());
-            count = buffer->g1();
+            count = buffer.g1();
             for (i = 0; i < count; i++) {
-                j = buffer->g1();
+                j = buffer.g1();
                 JArray<int> tempArray = modeloffsets[j] = JArray<int>(3);
-                tempArray[0] = (int)buffer->g1b();
-                tempArray[1] = (int)buffer->g1b();
-                tempArray[2] = (int)buffer->g1b();
+                tempArray[0] = (int)buffer.g1b();
+                tempArray[1] = (int)buffer.g1b();
+                tempArray[2] = (int)buffer.g1b();
             }
-        } else if (opcode == 122) {
-            hitBarId = buffer->g2();
-        } else if (opcode == 123) {
-            iconHeight = buffer->g2();
-        } else if (opcode == 125) {
-            spawndirection = buffer->g1b();
-        } else if (opcode == 126) {
-            minimapmarkerobjectentry = buffer->g2();
-        } else if (opcode == 127) {
-            bastypeid = buffer->g2();
-        } else if (opcode == 128) {
-            buffer->g1();
-        } else if (opcode == 134) {
-            idleSound = buffer->g2();
+        } else if (field == 122) {
+            hitBarId = buffer.g2();
+        } else if (field == 123) {
+            iconHeight = buffer.g2();
+        } else if (field == 125) {
+            spawndirection = buffer.g1b();
+        } else if (field == 126) {
+            minimapmarkerobjectentry = buffer.g2();
+        } else if (field == 127) {
+            bastypeid = buffer.g2();
+        } else if (field == 128) {
+            buffer.g1();
+        } else if (field == 134) {
+            idleSound = buffer.g2();
             if (idleSound == 65535) {
                 idleSound = -1;
             }
-            crawlSound = buffer->g2();
+            crawlSound = buffer.g2();
             if (crawlSound == 65535) {
                 crawlSound = -1;
             }
-            walkSound = buffer->g2();
+            walkSound = buffer.g2();
             if (walkSound == 65535) {
                 walkSound = -1;
             }
-            runSound = buffer->g2();
+            runSound = buffer.g2();
             if (runSound == 65535) {
                 runSound = -1;
             }
-            soundRadius = buffer->g1();
-        } else if (opcode == 135) {
-            cursor1Op = buffer->g1();
-            cursor1 = buffer->g2();
-        } else if (opcode == 136) {
-            cursor2Op = buffer->g1();
-            cursor2 = buffer->g2();
-        } else if (opcode == 137) {
-            attackCursor = buffer->g2();
-        } else if (opcode == 249) {
-            count = buffer->g1();
-            if (params == nullptr) {
-                i = IntUtils::clp2(count);
-                params = jnew<HashTable<Node>>(i);
-            }
-            for (i = 0; i < count; i++) {
-                bool isString = buffer->g1() == 1;
-                int key = buffer->g3();
-                Ref<Node> value;
-                if (isString) {
-                    value = jnew<StringNode>(buffer->gjstr());
-                } else {
-                    value = jnew<IntNode>(buffer->g4());
-                }
-                params->put(value, (int64_t)key);
-            }
-        }
+            soundRadius = buffer.g1();
+        } else if (field == 135) {
+            cursor1Op = buffer.g1();
+            cursor1 = buffer.g2();
+        } else if (field == 136) {
+            cursor2Op = buffer.g1();
+            cursor2 = buffer.g2();
+        } else if (field == 137) {
+            attackCursor = buffer.g2();
+        } else if (field == 249) { params.decode(buffer); }
     }
 }
 

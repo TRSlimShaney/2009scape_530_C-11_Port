@@ -1,23 +1,25 @@
 #ifndef RT4_QUICKCHATCATTYPELIST_H
 #define RT4_QUICKCHATCATTYPELIST_H
 
-#include "jvm/jvm.h"
+#include "config/ConfigList.h"
 
 namespace rt4 {
 
-class Js5;
-template <typename T> class LruHashTable;
 class QuickChatCatType;
 
-class QuickChatCatTypeList {
+class QuickChatCatTypeList : public ConfigList<QuickChatCatTypeList, QuickChatCatType> {
 public:
-    static Ref<LruHashTable<QuickChatCatType>> types;
-    static Ref<Js5> archive1;
-    static Ref<Js5> archive2;
-
     static void init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatArchive1);
-    static Ref<QuickChatCatType> get(int id);
+
+private:
+    friend class ConfigList;
+    static constexpr int GROUP = 0;
+    static JArray<int8_t> fetch(int id);
+
+    static Ref<Js5> archive2;  // holds the numbers from 32768
 };
+
+extern template class ConfigList<QuickChatCatTypeList, QuickChatCatType>;
 
 } // namespace rt4
 

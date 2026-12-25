@@ -1,42 +1,42 @@
 #ifndef RT4_OBJTYPELIST_H
 #define RT4_OBJTYPELIST_H
 
+#include "config/ConfigList.h"
 #include "core/Text.h"
-#include "jvm/jvm.h"
-#include "core/ObjectCache.h"
 
 namespace rt4 {
 
-class Sprite;
 class Model;
-class Js5;
 class ObjType;
 class SoftwareFont;
+class Sprite;
 
-class ObjTypeList {
+class ObjTypeList : public ConfigList<ObjTypeList, ObjType> {
 public:
-    static ObjectCache<Ref<ObjType>> types;
     static ObjectCache<Ref<Model>> models;
     static ObjectCache<Ref<Sprite>> objectSpriteCache;
-    static bool allowMembers;
     static Ref<Js5> modelsArchive;
     static Ref<SoftwareFont> font;
-    static JArray<Text> defaultOps;
-    static JArray<Text> defaultIops;
     static int capacity;
-    static Ref<Js5> archive;
 
     static void init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5);
-    static Ref<ObjType> get(int id);
-    static void removeOld();
+    // Off on a free world, where members' things show and do less.
+    static void setAllowMembers(bool allow);
     static void clear();
     static void clean();
-    static void setAllowMembers(bool allow);
-    static void clearModels();
-    static void clearSprites();
-    static int getFileId(int id);
-    static int getGroupId(int id);
+    static void removeOld();
+
+private:
+    friend class ConfigList;
+    static constexpr int FILE_BITS = 8;
+    static Ref<ObjType> create(int id);
+
+    static bool allowMembers;
+    static JArray<Text> defaultOps;
+    static JArray<Text> defaultIops;
 };
+
+extern template class ConfigList<ObjTypeList, ObjType>;
 
 } // namespace rt4
 

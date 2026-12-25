@@ -10,23 +10,13 @@ namespace rt4 {
 ParamType::ParamType() = default;
 ParamType::~ParamType() = default;
 
-void ParamType::decode(Ref<Buffer> buffer) {
-    while (true) {
-        int opcode = buffer->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decode(opcode, buffer);
-    }
-}
-
-void ParamType::decode(int opcode, Ref<Buffer> buffer) {
-    if (opcode == 1) {
-        type = buffer->g1();
-    } else if (opcode == 2) {
-        defaultInt = buffer->g4();
-    } else if (opcode == 5) {
-        defaultString = buffer->gjstr();
+void ParamType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        type = buffer.g1();
+    } else if (field == 2) {
+        defaultInt = buffer.g4();
+    } else if (field == 5) {
+        defaultString = buffer.gjstr();
     }
 }
 

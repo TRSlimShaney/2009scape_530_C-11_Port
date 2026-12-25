@@ -2,12 +2,13 @@
 #define RT4_FLOTYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 
-class FloType : public jvm::JObject {
+class FloType : public ConfigType {
 public:
     static int waterOverlayId;
     bool blendTexture = false;
@@ -22,8 +23,9 @@ public:
     int waterColor = 1190717;
 
     static int decodeColor(int color);
-    void decode(Ref<Buffer> buffer, int id);
-    void decode(int opcode, Ref<Buffer> buffer, int id);
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

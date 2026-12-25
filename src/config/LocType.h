@@ -3,19 +3,19 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
+#include "config/ParamTable.h"
 
 namespace rt4 {
 
-class Node;
 class Buffer;
 class GlModel;
-template <typename T> class HashTable;
 class LocEntity;
 class RawModel;
 class SeqType;
 class SoftwareIndexedSprite;
 
-class LocType : public jvm::JObject {
+class LocType : public ConfigType {
 public:
     static constexpr int WALL_STRAIGHT = 0;
     static constexpr int WALL_DIAGONALCORNER = 1;
@@ -46,12 +46,11 @@ public:
     JArray<int16_t> recol_s;
     JArray<int> shapes;
     JArray<int16_t> retex_d;
-    Ref<HashTable<Node>> params;
+    ParamTable params;
     JArray<int16_t> recol_d;
     JArray<int8_t> recol_p;
     JArray<int> models;
     JArray<int> multiLocs;
-    int id{};
     JArray<int> bgsounds;
     int width = 1;
     bool forcedecor = false;
@@ -105,21 +104,20 @@ public:
     LocType();
     virtual ~LocType();
 
-    virtual bool isReady(int shape);
-    virtual Ref<LocType> getMultiLoc();
+    bool isReady(int shape);
+    Ref<LocType> getMultiLoc();
     Ref<RawModel> getRawModel(int rotation, int shape);
-    virtual void postDecode();
-    virtual bool hasAreaSound();
-    virtual int getParam(int defaultValue, int key);
-    virtual void decode(Ref<Buffer> buffer);
-    void decode(Ref<Buffer> buffer, int opcode);
-    virtual bool isReady();
+    void postDecode() override;
+    bool hasAreaSound();
+    bool isReady();
     Ref<GlModel> getGlModel(int rotation, bool animated, int shape);
-    virtual Ref<LocEntity> getStaticEntity(int rotation, int tileX, JArray<JArray<int>> heightmap, int shape, int tileY, JArray<JArray<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
-    virtual Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, JArray<JArray<int>> heightmap, bool castShadow, int currentFrame, JArray<JArray<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
-    virtual Text getParam(Text defaultValue, int key);
+    Ref<LocEntity> getStaticEntity(int rotation, int tileX, JArray<JArray<int>> heightmap, int shape, int tileY, JArray<JArray<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
+    Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, JArray<JArray<int>> heightmap, bool castShadow, int currentFrame, JArray<JArray<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
 
     static void clinit();
+
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

@@ -1,42 +1,16 @@
 #include "config/SeqTypeList.h"
 
-#include "cache/Js5.h"
+#include "config/ConfigList.inl"
 #include "config/SeqType.h"
-#include "core/Buffer.h"
 #include "graphics/AnimFrameset.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-ObjectCache<Ref<SeqType>> SeqTypeList::types(64);
+template class ConfigList<SeqTypeList, SeqType>;
+
 ObjectCache<Ref<AnimFrameset>> SeqTypeList::animFramesets(100);
-Ref<Js5> SeqTypeList::archive;
 Ref<Js5> SeqTypeList::basesArchive;
 Ref<Js5> SeqTypeList::animsArchive;
-
-Ref<SeqType> SeqTypeList::get(int id) {
-    Ref<SeqType> sequence = types.get((int64_t)id);
-    if (sequence != nullptr) {
-        return sequence;
-    }
-    JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
-    sequence = jnew<SeqType>();
-    sequence->id = id;
-    if (data != nullptr) {
-        sequence->decode(jnew<Buffer>(data));
-    }
-    sequence->postDecode();
-    types.put(sequence, (int64_t)id);
-    return sequence;
-}
-
-int SeqTypeList::getGroupId(int id) {
-    return jvm::iushr(id, 7);
-}
-
-int SeqTypeList::getFileId(int id) {
-    return id & 0x7F;
-}
 
 void SeqTypeList::init(Ref<Js5> basesJs5, Ref<Js5> seqJs5, Ref<Js5> animsJs5) {
     archive = seqJs5;
@@ -44,31 +18,28 @@ void SeqTypeList::init(Ref<Js5> basesJs5, Ref<Js5> seqJs5, Ref<Js5> animsJs5) {
     animsArchive = animsJs5;
 }
 
+Ref<AnimFrameset> SeqTypeList::getAnimFrameset(int id) {
+    Ref<AnimFrameset> frameset = animFramesets.get(id);
+    if (frameset == nullptr) {
+        frameset = AnimFrameset::create(animsArchive, basesArchive, id);
+        if (frameset != nullptr) animFramesets.put(frameset, id);
+    }
+    return frameset;
+}
+
 void SeqTypeList::clear() {
-    types.clear();
+    ConfigList::clear();
     animFramesets.clear();
 }
 
-void SeqTypeList::removeOld() {
-    types.removeOld();
-    animFramesets.removeOld();
-}
-
 void SeqTypeList::clean() {
-    types.clean(5);
-    animFramesets.clean(5);
+    ConfigList::clean();
+    animFramesets.clean(MAX_AGE);
 }
 
-Ref<AnimFrameset> SeqTypeList::getAnimFrameset(int id) {
-    Ref<AnimFrameset> frameset = animFramesets.get((int64_t)id);
-    if (frameset != nullptr) {
-        return frameset;
-    }
-    frameset = AnimFrameset::create(animsArchive, basesArchive, id);
-    if (frameset != nullptr) {
-        animFramesets.put(frameset, (int64_t)id);
-    }
-    return frameset;
+void SeqTypeList::removeOld() {
+    ConfigList::removeOld();
+    animFramesets.removeOld();
 }
 
 } // namespace rt4

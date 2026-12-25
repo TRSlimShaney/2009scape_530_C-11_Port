@@ -2,17 +2,18 @@
 #define RT4_VARPTYPE_H
 
 #include "jvm/jvm.h"
+#include "config/ConfigType.h"
 
 namespace rt4 {
 
 class Buffer;
 
-class VarpType : public jvm::JObject {
+class VarpType : public ConfigType {
 public:
     int clientCode = 0;
 
-    void decode(Ref<Buffer> buffer);
-    void decode(Ref<Buffer> buffer, int opcode);
+protected:
+    void decodeField(int field, Buffer& buffer) override;
 };
 
 } // namespace rt4

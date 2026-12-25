@@ -10,16 +10,6 @@
 
 namespace rt4 {
 
-void MsiType::decode(Ref<Buffer> buf, int id) {
-    while (true) {
-        int opcode = buf->g1();
-        if (opcode == 0) {
-            return;
-        }
-        decodeOpcode(opcode, buf, id);
-    }
-}
-
 Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
     Ref<SoftwareIndexedSprite> sprite = MsiTypeList::sprites.get((int64_t)((rotation << 16) | spriteId));
     if (sprite != nullptr) {
@@ -39,14 +29,14 @@ Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
     return sprite;
 }
 
-void MsiType::decodeOpcode(int opcode, Ref<Buffer> buf, int id) {
-    if (opcode == 1) {
-        spriteId = buf->g2();
-    } else if (opcode == 2) {
-        tintColor = buf->g3();
-    } else if (opcode == 3) {
+void MsiType::decodeField(int field, Buffer& buffer) {
+    if (field == 1) {
+        spriteId = buffer.g2();
+    } else if (field == 2) {
+        tintColor = buffer.g3();
+    } else if (field == 3) {
         stretchToTile = true;
-    } else if (opcode == 4) {
+    } else if (field == 4) {
         spriteId = -1;
     }
 }
