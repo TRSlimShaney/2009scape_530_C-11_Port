@@ -30,6 +30,7 @@
 #include "rt4/GlRenderer.h"
 #include "rt4/HashTable.h"
 #include "rt4/HookRequest.h"
+#include "rt4/PadControls.h"
 #include "rt4/PadKeys.h"
 #include "rt4/HuffmanCodec.h"
 #include "rt4/IgnoreList.h"
@@ -650,6 +651,7 @@ void Protocol::readExtendedPlayerInfo(jint flags, jint id, jvm::Ref<Player> play
         int1 = Protocol::inboundBuffer->gsmarts();
         int2 = Protocol::inboundBuffer->g1add();
         player->addHit(int2, client::loop, int1);
+        if (player == PlayerList::self) PadControls::hurt(int1);  // not in Java
         player->hitpointsBarVisibleUntil = client::loop + 300;
         player->hitpointsBar = Protocol::inboundBuffer->g1sub();
     }
@@ -702,6 +704,7 @@ void Protocol::readExtendedPlayerInfo(jint flags, jint id, jvm::Ref<Player> play
         int1 = Protocol::inboundBuffer->gsmarts();
         int2 = Protocol::inboundBuffer->g1sub();
         player->addHit(int2, client::loop, int1);
+        if (player == PlayerList::self) PadControls::hurt(int1);  // not in Java
     }
     if ((flags & 0x800) != 0) {
         int1 = Protocol::inboundBuffer->g1neg();

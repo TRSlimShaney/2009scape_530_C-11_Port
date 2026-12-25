@@ -67,6 +67,13 @@ jint s_left = 0, s_top = 0, s_width = 0, s_height = 0;
 
 bool usingSomething() { return MiniMenu::itemTargetMode == 1 || MiniMenu::isTargeting; }
 
+// A spell says what it can be cast on; an item can be tried on anything.
+bool fits(Kind kind) {
+    if (!MiniMenu::isTargeting) return true;
+    const jint bit = kind == PLAYER ? 0x8 : kind == NPC ? 0x2 : kind == LOC ? 0x4 : 0x1;
+    return (MiniMenu::targetMask & bit) != 0;
+}
+
 bool hasOption(const jvm::JArray<jvm::Ref<JagString> >& ops, const jvm::Ref<JagString>& which = nullptr) {
     if (ops == nullptr) return false;
     for (jint i = 0; i < ops.length(); i++)
@@ -88,6 +95,7 @@ void addNearCursor(Target t, double extra) {
 }
 
 void add(jlong key, Kind kind, jint x0, jint y0, jint x1, jint y1, jint xFine, jint yFine, jint above, bool enemy, double extra) {
+    if (!fits(kind)) return;
     const jint px = PlayerList::self->movementQueueX[0], py = PlayerList::self->movementQueueY[0];
     // from the nearest of its tiles
     const jint x = std::max(x0, std::min(px, x1 - 1)), y = std::max(y0, std::min(py, y1 - 1));

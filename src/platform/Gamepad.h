@@ -18,7 +18,14 @@ public:
     struct Stick { float x, y; };  // right and up positive; no longer than 1, and 0 inside the dead zone
 
     static bool connected();
-    static const char* nameOf(Button button);
+    // Buttons can stand in for each other: everywhere else a Button is what it does, by the name of the one that
+    // does it to begin with, and shown() is the one on the controller for that. Menu and the D-pad stay.
+    static bool movable(Button button) { return button != MENU && (button < UP || button > RIGHT); }
+    static void assign(const int shown[BUTTONS]);  // each movable one once, or nothing changes
+    static Button shown(Button button);
+    static const char* nameOf(Button button);  // as on the controller
+    static void deadZone(float part);  // of a stick's way
+    static void rumble(float strength, int ms);  // of any connected that can
     // Whether a controller was used last, rather than the keyboard or the mouse: for which to name in hints.
     static bool inUse();
     static bool held(Button button);

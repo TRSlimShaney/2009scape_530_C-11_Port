@@ -107,8 +107,9 @@ double curve(float v) { return v * std::fabs(v); }
 void camera(double seconds) {
     const Gamepad::Stick s = Gamepad::rightStick();
     if (s.x == 0.0f && s.y == 0.0f) return;
-    Camera::yawTarget -= curve(s.x) * TURN * seconds;
-    Camera::pitchTarget -= curve(s.y) * TILT * seconds;  // up looks up, which is from lower down
+    const double speed = PadSettings::now().cameraSpeed / 100.0;
+    Camera::yawTarget -= curve(s.x) * TURN * speed * seconds;
+    Camera::pitchTarget -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
     Camera::clampCameraAngle();
     Protocol::cameraPositionChanged = true;
 }
@@ -496,6 +497,10 @@ void PadControls::aim(const jvm::JArray<jvm::JArray<jint> >& flags, double east,
         x += dx;
         y += dy;
     }
+}
+
+void PadControls::hurt(jint damage) {
+    if (damage > 0 && PadSettings::now().vibration && Gamepad::inUse()) Gamepad::rumble(0.35f + std::min(damage, 30) / 50.0f, 180);
 }
 
 void PadControls::frame(double seconds) {

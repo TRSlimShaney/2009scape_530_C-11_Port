@@ -3,6 +3,7 @@
 #define RT4_PADSETTINGS_H
 
 #include <string>
+#include "platform/Gamepad.h"
 
 namespace rt4 {
 
@@ -16,12 +17,17 @@ public:
         Shortcut shortcuts[4];  // on the D-pad: up, down, left, right, as Overlay::Key
         bool sky;  // the left stick moves the sky cursor (PadSky.h), rather than the player
         bool queue;  // and with it, what is chosen while the player is busy waits its turn (PadQueue.h)
-        Values() : sky(false), queue(true) {}
+        int cameraSpeed, deadZone;  // percent: of the usual speed, and of the sticks' way
+        bool invertTilt, vibration;
+        int buttons[platform::Gamepad::BUTTONS];  // Gamepad::assign
+        Values();
     };
 
     static Values& now();
+    // Swaps the button for one thing with the one by steps from it.
+    static void stepButton(Values& values, int button, int by);
     static void load();
-    static void save();
+    static void save();   // and uses them
 
     static std::string format(const Values& values);
     static Values parse(const std::string& text);  // what is missing or wrong is as by default

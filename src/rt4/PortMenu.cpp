@@ -16,6 +16,8 @@
 #include "rt4/GameShell.h"
 #include "rt4/GlRenderer.h"
 #include "rt4/MonotonicClock.h"
+#include "rt4/PadSettings.h"
+#include "rt4/PadSky.h"
 #include "rt4/Preferences.h"
 #include "rt4/SeqType.h"
 #include "rt4/ServerList.h"
@@ -30,6 +32,7 @@ constexpr jint PortMenu::UNLIMITED;
 
 namespace {
 
+using platform::Gamepad;
 using platform::Overlay;
 
 struct Size { int width, height; };
@@ -40,8 +43,15 @@ const Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 
 
 const jint HUD_SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
 
-enum SettingsRow { SMAA, TEXTURES, SCALING, HUD, ANIMATION, LIMIT, SIZE, SERVER };  // in the order of rows()
-enum Page { SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER };
+enum SettingsRow { SMAA, TEXTURES, SCALING, HUD, ANIMATION, LIMIT, SIZE, SERVER, GAMEPAD };  // in the order of rows()
+enum PadRow { STICK, QUEUE, CAMERA_SPEED, INVERT_TILT, DEAD_ZONE, VIBRATION, BUTTONS };
+enum Page { GAMEPAD_PAGE, BUTTONS_PAGE, SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER };
+struct Use { Gamepad::Button button; const char* name; };
+const Use USES[] = {{Gamepad::A, "Use, choose"}, {Gamepad::B, "Cancel, back"}, {Gamepad::X, "More options"}, {Gamepad::Y, "Items"},
+                    {Gamepad::LB, "Previous target"}, {Gamepad::RB, "Next target"}, {Gamepad::LT, "Side tabs"}, {Gamepad::RT, "Run or walk"},
+                    {Gamepad::VIEW, "World map, chat"}, {Gamepad::LS, "Walk or sky cursor"}, {Gamepad::RS, "Look north"}};
+const int USE_COUNT = (int)(sizeof USES / sizeof *USES);
+
 enum Action { NONE, USE_SERVER, ADD_SERVER, RESTART, EDIT_NAME, EDIT_ADDRESS, EDIT_PORT, SAVE_SERVER, REMOVE_SERVER };
 
 struct Row {
@@ -130,8 +140,34 @@ std::vector<Row> editRows() {
     return r;
 }
 
+std::vector<Row> padRows() {
+    std::vector<Row> r;
+    const PadSettings::Values& v = PadSettings::now();
+    auto onOff = [](bool on) { return std::string(on ? "On" : "Off"); };
+    r.push_back(Row{"Left stick", v.sky ? "Sky cursor" : "Walks", v.sky ? "Moves a marker over the ground, to act from there" : "Walks the way it is pushed", true, true, false, NONE, 0});
+    r.push_back(Row{"Action queue", v.sky ? onOff(v.queue) : "Sky cursor only", "What you choose while busy waits its turn", v.sky, true, false, NONE, 0});
+    r.push_back(Row{"Camera speed", std::to_string(v.cameraSpeed) + "%", "Of the right stick", true, true, false, NONE, 0});
+    r.push_back(Row{"Invert camera tilt", onOff(v.invertTilt), "On: up looks down", true, true, false, NONE, 0});
+    r.push_back(Row{"Stick dead zone", std::to_string(v.deadZone) + "%", "Larger if something moves with the sticks let go", true, true, false, NONE, 0});
+    r.push_back(Row{"Vibration", onOff(v.vibration), "When you are hurt", true, true, false, NONE, 0});
+    r.push_back(Row{"Buttons", "", "Enter: choose which button does what", true, false, true, NONE, 0});
+    r.push_back(Row{"Back", "", "", true, false, false, NONE, 0});
+    return r;
+}
+
+std::vector<Row> buttonRows() {
+    std::vector<Row> r;
+    for (const Use& u : USES)
+        r.push_back(Row{u.name, Gamepad::nameOf(u.button), "Left, right: another button, which trades places", true, true, false, NONE, 0});
+    r.push_back(Row{"As they were", "", "Enter: every button back to its own", true, false, false, NONE, 0});
+    r.push_back(Row{"Back", "", "", true, false, false, NONE, 0});
+    return r;
+}
+
 std::vector<Row> rows() {
     std::vector<Row> r;
+    if (s_page == GAMEPAD_PAGE) return padRows();
+    if (s_page == BUTTONS_PAGE) return buttonRows();
     if (s_page == SERVERS) return serverRows();
     if (s_page == EDIT_SERVER) return editRows();
     if (s_page == WINDOW_SIZE) {
@@ -168,6 +204,7 @@ std::vector<Row> rows() {
     r.push_back(Row{"Window size", fullScreen() ? "Full screen" : text(windowSize()), "Enter: choose a size", !fullScreen(), false, true, NONE, 0});
     const std::string server = ServerList::chosen() == ServerList::DEFAULT ? "Default" : ServerList::servers()[(size_t)ServerList::chosen()].name;
     r.push_back(Row{"Server", ServerList::restartNeeded() ? "After a restart" : cut(server, VALUE_TEXT), "Enter: choose or add a server", true, false, true, NONE, 0});
+    r.push_back(Row{"Gamepad", Gamepad::connected() ? "Connected" : "Not connected", "Enter: sticks, camera, buttons", true, false, true, NONE, 0});
     r.push_back(Row{"Close", "", "", true, false, false, NONE, 0});
     return r;
 }
@@ -193,11 +230,41 @@ void back() {
         open(SERVERS);
         return;
     }
-    s_row = s_page == SERVERS ? SERVER : SIZE;
+    if (s_page == BUTTONS_PAGE) {
+        open(GAMEPAD_PAGE);
+        s_row = BUTTONS;
+        return;
+    }
+    s_row = s_page == SERVERS ? SERVER : s_page == GAMEPAD_PAGE ? GAMEPAD : SIZE;
     s_page = SETTINGS;
 }
 
+void stepPad(int by) {
+    PadSettings::Values& v = PadSettings::now();
+    if (s_page == BUTTONS_PAGE) {
+        PadSettings::stepButton(v, USES[s_row].button, by);
+    } else if (s_row == STICK) {
+        PadSky::toggle();
+    } else if (s_row == QUEUE) {
+        v.queue = !v.queue;
+    } else if (s_row == CAMERA_SPEED) {
+        v.cameraSpeed = std::max(25, std::min(300, v.cameraSpeed + by * 25));
+    } else if (s_row == INVERT_TILT) {
+        v.invertTilt = !v.invertTilt;
+    } else if (s_row == DEAD_ZONE) {
+        v.deadZone = std::max(5, std::min(50, v.deadZone + by * 5));
+    } else if (s_row == VIBRATION) {
+        v.vibration = !v.vibration;
+        if (v.vibration) Gamepad::rumble(0.6f, 200);
+    }
+    PadSettings::save();
+}
+
 void step(int by) {
+    if (s_page == GAMEPAD_PAGE || s_page == BUTTONS_PAGE) {
+        stepPad(by);
+        return;
+    }
     if (s_row == SMAA) {
         const int count = platform::Smaa::ULTRA + 1;
         SmaaMenu::set((platform::Smaa::Preset)((platform::Smaa::preset() + by + count) % count));
@@ -301,7 +368,8 @@ void erase() {
 void follow(const Row& row) {
     if (row.action == USE_SERVER) edit(row.server);
     else if (row.action == ADD_SERVER) edit(ServerList::DEFAULT);
-    else open(s_row == SERVER ? SERVERS : WINDOW_SIZE);
+    else if (s_page == GAMEPAD_PAGE) open(BUTTONS_PAGE);
+    else open(s_row == SERVER ? SERVERS : s_row == GAMEPAD ? GAMEPAD_PAGE : WINDOW_SIZE);
 }
 
 // Enter, or a click on the row.
@@ -317,6 +385,10 @@ void choose() {
         follow(row);
     } else if (s_row == (int)r.size() - 1) {
         back();
+    } else if (s_page == BUTTONS_PAGE) {
+        const PadSettings::Values usual;
+        std::copy(usual.buttons, usual.buttons + Gamepad::BUTTONS, PadSettings::now().buttons);
+        PadSettings::save();
     } else {
         const Size s = sizes()[s_row];
         Preferences::windowWidth = s.width;
@@ -394,10 +466,10 @@ void write(Overlay::Picture& p, const std::string& s, int style, int size, int x
 
 // A hint's keys by the controller's names for them.
 std::string forPad(std::string hint) {
-    const char* const names[][2] = {{"Enter:", "A:"}, {"Esc:", "B:"}, {"F10:", "Menu:"}};
+    const std::string names[][2] = {{"Enter:", std::string(Gamepad::nameOf(Gamepad::A)) + ":"}, {"Esc:", std::string(Gamepad::nameOf(Gamepad::B)) + ":"}, {"F10:", "Menu:"}};
     for (const auto& name : names) {
         const std::string::size_type at = hint.find(name[0]);
-        if (at != std::string::npos) hint.replace(at, std::string(name[0]).size(), name[1]);
+        if (at != std::string::npos) hint.replace(at, name[0].size(), name[1]);
     }
     return hint;
 }
@@ -407,7 +479,7 @@ std::string forPad(std::string hint) {
 void PortMenu::draw() {
     const std::vector<Row> r = rows();
     const Size window = windowSize();
-    const std::string title = s_page == SETTINGS ? "Port settings" : s_page == WINDOW_SIZE ? "Window size" : s_page == SERVERS ? "Server"
+    const std::string title = s_page == SETTINGS ? "Port settings" : s_page == WINDOW_SIZE ? "Window size" : s_page == SERVERS ? "Server" : s_page == GAMEPAD_PAGE ? "Gamepad" : s_page == BUTTONS_PAGE ? "Gamepad buttons"
                               : s_server == ServerList::DEFAULT ? "Add a server" : "Change a server";
     std::string state = title + text(window) + "/" + std::to_string(s_row) + (platform::Gamepad::inUse() ? "pad" : "");
     for (const Row& row : r) state += "/" + row.label + "=" + row.value + (row.usable ? "" : "!");

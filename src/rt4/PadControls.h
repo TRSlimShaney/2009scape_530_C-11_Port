@@ -16,6 +16,7 @@ public:
     static bool inWorld();
     static bool playing();  // in the world or in an interface over it
     // As if a mouse button was clicked where the pointer is: 1 left, 2 right.
+    static void hurt(jint damage);  // the player was hit: vibrates
     static void click(int button);
     static bool cancelUse();  // of an item or a spell on something; false when there was none
 

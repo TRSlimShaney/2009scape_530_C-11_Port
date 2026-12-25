@@ -46,7 +46,7 @@ After The Sims, again in concept only: line up several things and your character
 5. *(Done)* Action queue for sky cursor mode: adding, showing, taking back, and going on when one is finished.
 6. *(Done)* Focus in interfaces: dialogue, inventory, tabs, bank, shops, login.
 7. *(Done)* On-screen keyboard, tab wheel, shortcuts, world map.
-8. Settings page, with the queue on or off, remapping, documentation, a full play-through on the server copy.
+8. *(Done)* Settings page, with the queue on or off, remapping, documentation, a full play-through on the server copy.
 
 ## Risks
 - Interfaces are the largest part: they were made for a mouse, and some (puzzles, sliders, drag-only ones) may need their own handling. Each gets its own focus or stick control. There is no cursor fallback; if one can't be done without it, I'll bring that interface to you first.

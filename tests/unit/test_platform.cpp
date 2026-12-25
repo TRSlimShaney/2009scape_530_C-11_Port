@@ -361,6 +361,35 @@ void padTyping() {
     expect(w.shortcuts[2].component == 9764864 && w.shortcuts[2].child == -1 && w.shortcuts[2].item == 1265 && w.shortcuts[0].component == -1, "a shortcut is kept");
 }
 
+void padSetup() {
+    using platform::Gamepad;
+    using rt4::PadSettings;
+    PadSettings::Values v;
+    v.cameraSpeed = 150;
+    v.deadZone = 30;
+    v.invertTilt = true;
+    v.vibration = false;
+    PadSettings::stepButton(v, Gamepad::A, 1);
+    expect(v.buttons[Gamepad::A] == Gamepad::B && v.buttons[Gamepad::B] == Gamepad::A, "two buttons trade places");
+    PadSettings::stepButton(v, Gamepad::VIEW, 1);
+    expect(v.buttons[Gamepad::VIEW] == Gamepad::LS && v.buttons[Gamepad::MENU] == Gamepad::MENU, "past Menu, which stays");
+    const PadSettings::Values w = PadSettings::parse(PadSettings::format(v));
+    expect(w.cameraSpeed == 150 && w.deadZone == 30 && w.invertTilt && !w.vibration && std::equal(v.buttons, v.buttons + Gamepad::BUTTONS, w.buttons), "the setup is kept");
+    const PadSettings::Values bad = PadSettings::parse("cameraSpeed=9999\ndeadZone=x\nbuttons=0,0,2,3,4,5,6,7,8,9,10,11,12,13,14,15\n");
+    expect(bad.cameraSpeed == 100 && bad.deadZone == 20 && bad.buttons[1] == 1, "and what is wrong is as usual");
+    Gamepad::Button b;
+    while (Gamepad::next(b)) {}
+    Gamepad::assign(v.buttons);
+    Gamepad::press("B", true);
+    expect(Gamepad::next(b) && b == Gamepad::A && Gamepad::held(Gamepad::A) && std::string(Gamepad::nameOf(Gamepad::A)) == "B", "B does what A did, and is named for it");
+    Gamepad::press("B", false);
+    Gamepad::assign(PadSettings::Values().buttons);
+    Gamepad::deadZone(0.5f);
+    expect(Gamepad::shape(0.45f, 0).x == 0.0f, "a larger dead zone");
+    Gamepad::deadZone(0.2f);
+    expect(Gamepad::shape(0.45f, 0).x > 0.0f, "and the usual one");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -517,6 +546,7 @@ int run() {
     padQueue();
     padFocus();
     padTyping();
+    padSetup();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

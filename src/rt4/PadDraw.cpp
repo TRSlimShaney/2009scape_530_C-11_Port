@@ -47,10 +47,11 @@ jint PadDraw::buttonWidth(Gamepad::Button button) { return std::max<jint>(HEIGHT
 
 jint PadDraw::button(Gamepad::Button button, jint x, jint y) {
     jint colour = 0xE8E8E8;
-    if (button == Gamepad::A) colour = 0x6FD36F;
-    if (button == Gamepad::B) colour = 0xFF6A5E;
-    if (button == Gamepad::X) colour = 0x6AB0FF;
-    if (button == Gamepad::Y) colour = 0xFFD24A;
+    const Gamepad::Button shown = Gamepad::shown(button);
+    if (shown == Gamepad::A) colour = 0x6FD36F;
+    if (shown == Gamepad::B) colour = 0xFF6A5E;
+    if (shown == Gamepad::X) colour = 0x6AB0FF;
+    if (shown == Gamepad::Y) colour = 0xFFD24A;
     const jvm::Ref<JagString> name = nameOf(button);
     const jint width = buttonWidth(button);
     // round enough, without its corners

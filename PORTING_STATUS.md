@@ -954,6 +954,8 @@ reaches the goldens only if the oracle digests it.
 - `PadKeys.cpp` (the keyboard) puts keys in `Keyboard`'s own queue, and opens for the client scripts 108 to 110,
   with which the server asks for text. `PadWheel.cpp` finds the side tabs by their buttons' names, the same in
   every layout. A shortcut is a component and an item id in `gamepad.txt`, run through `MiniMenu`.
+- `Gamepad::Button` is what a button does, by its usual name; `Gamepad::assign` says which one on the controller
+  that is, and prompts name that one. `PadSettings.cpp` keeps this and the rest of F10's Gamepad page.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

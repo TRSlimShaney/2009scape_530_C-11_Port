@@ -3,6 +3,7 @@
 
 #include <SDL.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -14,7 +15,7 @@ namespace platform {
 
 namespace {
 
-const float DEAD = 0.2f, FULL = 0.95f;             // of a stick's way: worn ones rest off centre and don't reach 1
+const float FULL = 0.95f;                            // of a stick's way: worn ones rest off centre and don't reach 1
 const float TRIGGER_ON = 0.5f, TRIGGER_OFF = 0.35f;  // apart, so that one held at the edge doesn't flutter
 
 const char* const NAMES[Gamepad::BUTTONS] = {"A", "B", "X", "Y", "View", "Menu", "LS", "RS", "LB", "RB", "Up", "Down", "Left", "Right", "LT", "RT"};
@@ -23,6 +24,10 @@ std::mutex g_lock;  // over what follows
 bool g_held[Gamepad::BUTTONS];
 std::deque<Gamepad::Button> g_pressed;
 float g_axes[4];  // left x, y, right x, y; up positive
+std::atomic<float> g_dead(0.2f);
+int g_does[Gamepad::BUTTONS] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};   // a button on the controller -> what for
+int g_shown[Gamepad::BUTTONS] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};  // and back
+std::mutex g_openLock;  // over g_open, for rumble()
 
 std::vector<SDL_GameController*> g_open;  // the platform thread's
 bool g_connected = false;
@@ -36,8 +41,9 @@ void use() {  // with the lock
     g_mouseSeen = false;
 }
 
-void set(Gamepad::Button button, bool down) {
+void set(Gamepad::Button pressed, bool down) {
     std::lock_guard<std::mutex> l(g_lock);
+    const Gamepad::Button button = (Gamepad::Button)g_does[pressed];
     if (g_held[button] == down) return;
     g_held[button] = down;
     if (down) {
@@ -73,7 +79,12 @@ int buttonOf(int button) {
     }
 }
 
-void trigger(Gamepad::Button button, float value) { set(button, value >= (Gamepad::held(button) ? TRIGGER_OFF : TRIGGER_ON)); }
+void trigger(Gamepad::Button button, float value) {
+    static bool on[2];  // the platform thread's
+    bool& now = on[button == Gamepad::RT];
+    now = value >= (now ? TRIGGER_OFF : TRIGGER_ON);
+    set(button, now);
+}
 
 void axis(int which, float value) {
     std::lock_guard<std::mutex> l(g_lock);
@@ -94,7 +105,7 @@ Gamepad::Stick stick(int first) {
 } // namespace
 
 Gamepad::Stick Gamepad::shape(float x, float y) {
-    const float length = std::sqrt(x * x + y * y);
+    const float length = std::sqrt(x * x + y * y), DEAD = g_dead;
     Stick s = {0.0f, 0.0f};
     if (length <= DEAD) return s;
     const float wanted = std::min((length - DEAD) / (FULL - DEAD), 1.0f);
@@ -103,7 +114,35 @@ Gamepad::Stick Gamepad::shape(float x, float y) {
     return s;
 }
 
-const char* Gamepad::nameOf(Button button) { return NAMES[button]; }
+const char* Gamepad::nameOf(Button button) { return NAMES[shown(button)]; }
+
+Gamepad::Button Gamepad::shown(Button button) {
+    std::lock_guard<std::mutex> l(g_lock);
+    return (Button)g_shown[button];
+}
+
+void Gamepad::assign(const int shown[BUTTONS]) {
+    int does[BUTTONS];
+    std::fill(does, does + BUTTONS, -1);
+    for (int i = 0; i < BUTTONS; i++) {
+        const int s = shown[i];
+        if (s < 0 || s >= BUTTONS || does[s] != -1 || (!movable((Button)i) && s != i)) return;
+        does[s] = i;
+    }
+    std::lock_guard<std::mutex> l(g_lock);
+    if (std::equal(shown, shown + BUTTONS, g_shown)) return;
+    std::copy(shown, shown + BUTTONS, g_shown);
+    std::copy(does, does + BUTTONS, g_does);
+    std::fill(g_held, g_held + BUTTONS, false);  // let go of as something else
+}
+
+void Gamepad::deadZone(float part) { g_dead = part; }
+
+void Gamepad::rumble(float strength, int ms) {
+    const Uint16 power = (Uint16)(std::max(0.0f, std::min(strength, 1.0f)) * 65535.0f);
+    std::lock_guard<std::mutex> l(g_openLock);
+    for (SDL_GameController* c : g_open) SDL_GameControllerRumble(c, power, power, (Uint32)ms);
+}
 
 bool Gamepad::connected() {
     std::lock_guard<std::mutex> l(g_lock);
@@ -145,7 +184,10 @@ void Gamepad::handle(const SDL_Event& e) {
                     SDL_GameControllerClose(c);
                     return;
                 }
-                g_open.push_back(c);
+                {
+                    std::lock_guard<std::mutex> l(g_openLock);
+                    g_open.push_back(c);
+                }
                 count();
                 const char* name = SDL_GameControllerName(c);
                 std::printf("platform: controller connected: %s\n", name ? name : "unknown");
@@ -155,8 +197,11 @@ void Gamepad::handle(const SDL_Event& e) {
         case SDL_CONTROLLERDEVICEREMOVED:
             for (size_t i = 0; i < g_open.size(); i++) {
                 if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_open[i])) != e.cdevice.which) continue;
-                SDL_GameControllerClose(g_open[i]);
-                g_open.erase(g_open.begin() + i);
+                {
+                    std::lock_guard<std::mutex> l(g_openLock);
+                    SDL_GameControllerClose(g_open[i]);
+                    g_open.erase(g_open.begin() + i);
+                }
                 count();
                 release();  // what it held
                 std::printf("platform: controller disconnected\n");

@@ -65,6 +65,9 @@ double s_noteFor = 0.0;
 bool s_pressed = false;
 double s_pressedFor = 0.0;
 double s_wheel = 0.0;
+struct Area { PadFocus::Rect rect; jint id; bool window; };
+std::vector<Area> s_areas, s_foundAreas;  // that scroll
+double s_aimFor = 0.0;                    // the pointer is over one of them, for the wheel
 int s_afterScroll = -1;
 PadFocus::Rect s_drawn = {0, 0, 0, 0};  // where the ring and the label were
 
@@ -144,6 +147,20 @@ const Spot* firstInPanel() {
 void tell(const std::string& what) {
     s_note = what;
     s_noteFor = 2.5;
+}
+
+// The wheel is for what is under the pointer: with the focus on a button beside a list, the list next to it.
+const Area* besideFocus() {
+    const Area* best = nullptr;
+    double least = 0.0;
+    for (const Area& a : s_areas) {
+        if (a.window != s_at.window || a.id >> 16 != s_at.id >> 16) continue;
+        const double dx = std::max(0, std::max(a.rect.left - s_at.x(), s_at.x() - a.rect.right)), dy = std::max(0, std::max(a.rect.top - s_at.y(), s_at.y() - a.rect.bottom));
+        if (best && dx * dx + dy * dy >= least) continue;
+        best = &a;
+        least = dx * dx + dy * dy;
+    }
+    return best;
 }
 
 bool canScroll(const Spot& s, int way) {
@@ -277,6 +294,7 @@ void PadFocus::begin() {
     s_depth = 0;
     s_foundInventory = false;
     s_foundTabs.clear();
+    s_foundAreas.clear();
 }
 
 void PadFocus::window(bool entered) { s_depth += entered ? 1 : -1; }
@@ -293,6 +311,8 @@ void PadFocus::cover(jint left, jint top, jint right, jint bottom) {
 void PadFocus::found(const jvm::Ref<Component>& c, jint x, jint y, jint left, jint top, jint right, jint bottom) {
     if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
     if (c->id >> 16 == INVENTORY) s_foundInventory = true;
+    if (c->type == 0 && c->scrollMaxV > c->height && right - left > 8 && bottom - top > 8)
+        s_foundAreas.push_back(Area{Rect{left, top, right, bottom}, c->id, s_depth > 0});
     if (c->clientCode == 1337 || c->clientCode == 1403 || c->clientCode == 1338 || c->clientCode == 1400) return;
     if (c->type == 2) {
         const bool carrying = s_pressed && s_pressedFor > CARRY_AFTER;
@@ -321,6 +341,7 @@ void PadFocus::end() {
     if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
     s_spots.swap(s_found);
     s_tabs.swap(s_foundTabs);
+    s_areas.swap(s_foundAreas);
     const bool map = WorldMap::component != nullptr, mapGone = s_map && !map;
     s_map = map;
     s_inventoryShown = s_foundInventory;
@@ -360,6 +381,8 @@ bool PadFocus::map() { return s_map && active(); }
 void PadFocus::openTab(const jvm::Ref<JagString>& name, bool panel) {
     for (const Tab& t : s_tabs) {
         if (!t.op->equalsIgnoreCase(name)) continue;
+        // a spell for someone in the world is let go of, or it would lead straight back there
+        if (panel && MiniMenu::isTargeting && (MiniMenu::targetMask & 0x30) == 0) PadControls::cancelUse();
         s_tab = t.spot;
         enter(s_tab, false);
         press(1, s_tab);
@@ -476,7 +499,15 @@ void PadFocus::frame(double seconds, int way) {
         s_afterScroll = -1;
     }
     if (way != -1) move(way, true);
-    s_wheel -= Gamepad::rightStick().y * SCROLL_SPEED * seconds;
+    const float push = Gamepad::rightStick().y;
+    s_wheel -= push * SCROLL_SPEED * seconds;
+    s_aimFor = push != 0.0f ? 0.15 : s_aimFor - seconds;
+    if (s_aimFor > 0.0 && s_at.scroller == nullptr && !s_pressed) {
+        if (const Area* a = besideFocus()) {
+            point((a->rect.left + a->rect.right) / 2, (a->rect.top + a->rect.bottom) / 2);
+            return;
+        }
+    }
     point(s_at.x(), s_at.y());
 }
 
