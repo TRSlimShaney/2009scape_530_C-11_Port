@@ -213,9 +213,10 @@ void presentOverlay(WindowState* ws) {
     SDL_RenderCopy(ws->renderer, ws->overlay, nullptr, &to);
 }
 
-// The canvas of a window the software renderer draws, and where it is shown. False if that is where it is.
+// The canvas of a window, and where it is shown. False if that is where it is.
 bool scaled(WindowState* ws, Scaling::Box& canvas, Scaling::Box& shown) {
-    if (!Scaling::enabled() || ws->gl) return false;
+    const bool fill = ws->gl && Scaling::fillsWindow();
+    if (!fill && (!Scaling::enabled() || ws->gl)) return false;
     std::vector<jvm::Ref<jext::java_awt_Component> > kids = ws->owner->children();
     if (kids.empty()) return false;
     canvas = Scaling::Box{kids[0]->getX(), kids[0]->getY(), kids[0]->getWidth(), kids[0]->getHeight()};
@@ -226,7 +227,7 @@ bool scaled(WindowState* ws, Scaling::Box& canvas, Scaling::Box& shown) {
         height = ws->height;
     }
     if (canvas.width <= 0 || canvas.height <= 0 || canvas.x < 0 || canvas.y < 0 || canvas.x + canvas.width > width || canvas.y + canvas.height > height) return false;
-    shown = Scaling::fit(width, height, canvas);
+    shown = fill ? Scaling::Box{0, 0, width, height} : Scaling::fit(width, height, canvas);
     return shown.width != canvas.width || shown.height != canvas.height || shown.x != canvas.x || shown.y != canvas.y;
 }
 
@@ -1764,6 +1765,7 @@ void com_jogamp_opengl_GLDrawable::canvasOrigin(int32_t& x, int32_t& y) const {
     java_awt_Window* w = nullptr;
     int ox = 0, oy = 0;
     x = y = 0;
+    if (platform::Scaling::fillsWindow()) return;
     if (!originOf(canvas_.get(), w, ox, oy)) return;
     int winH;
     {

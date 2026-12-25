@@ -11,6 +11,9 @@ struct Scaling {
 
     static void enable(bool on);
     static bool enabled();
+    // The HD canvas is smaller than its window and drawn over all of it (GameShell::fitCanvas).
+    static void fillWindow(bool on);
+    static bool fillsWindow();
 
     // Where canvas, which has a place of its own in the window, is shown: as large as fits with its
     // shape, in the middle.

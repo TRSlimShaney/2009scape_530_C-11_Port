@@ -3,6 +3,7 @@
 
 #include "rt4/GlCleaner.h"
 #include "rt4/GlRenderer.h"
+#include "rt4/HudFilter.h"
 #include "rt4/IndexedSprite.h"
 #include "rt4/IntUtils.h"
 #include "rt4/gen/JavaExternals.h"
@@ -77,6 +78,7 @@ void GlIndexedSprite::renderAlpha(jint x, jint y, jint alpha) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setNearestFilter();
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT);
     gl->glColor4f(1.0f, 1.0f, 1.0f, (jfloat)alpha / 256.0f);
     gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
     gl->glCallList(this->displayListId);
@@ -101,6 +103,7 @@ void GlIndexedSprite::renderTransparent(jint x, jint y) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setNearestFilter();
+    const HudFilter filter(0, 0, this->width, this->height, 0);
     gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
     gl->glCallList(this->displayListId);
     gl->glLoadIdentity();

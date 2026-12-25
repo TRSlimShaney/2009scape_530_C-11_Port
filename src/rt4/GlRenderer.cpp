@@ -282,7 +282,7 @@ void GlRenderer::draw() {
     GlRenderer::gl->glDisable(2929);
     GlRenderer::gl->glDisable(3008);
     GlRenderer::gl->glRasterPos2i(0, 0);
-    GlRenderer::gl->glCopyPixels(0, 0, GlRenderer::canvasWidth, GlRenderer::canvasHeight, 6144);
+    GlRenderer::gl->glCopyPixels(0, 0, GameShell::windowX(GlRenderer::canvasWidth), GameShell::windowY(GlRenderer::canvasHeight), 6144);
     GlRenderer::gl->glPopAttrib();
     GlRenderer::gl->glDrawBuffer(buffers[0]);
     GlRenderer::gl->glReadBuffer(buffers[1]);
@@ -701,6 +701,9 @@ void GlRenderer::setCanvasSize(jint width, jint height) {
     GlRenderer::canvasWidth = width;
     GlRenderer::canvasHeight = height;
     GlRenderer::orthographicActive = false;
+    if (GlRenderer::gl != nullptr) {
+        GlRenderer::gl->glLineWidth((jfloat)GameShell::canvasScale);  // not in Java: it can change
+    }
 }
 
 void GlRenderer::setViewportBounds(jint x, jint y, jint width, jint height) {
@@ -713,12 +716,12 @@ void GlRenderer::setViewportBounds(jint x, jint y, jint width, jint height) {
 
 void GlRenderer::antiAliasViewport() {
     // resizeViewport's rectangle
-    platform::Smaa::apply(GlRenderer::gl, jvm::d2i((GlRenderer::leftMargin * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i((GlRenderer::topMargin * GameShell::canvasScale + GameShell::subpixelY)), jvm::d2i((GlRenderer::viewportWidth * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i((GlRenderer::viewportHeight * GameShell::canvasScale + GameShell::subpixelY)));
+    platform::Smaa::apply(GlRenderer::gl, GameShell::windowX(GlRenderer::leftMargin), GameShell::windowY(GlRenderer::topMargin), GameShell::windowWidth(GlRenderer::leftMargin, GlRenderer::viewportWidth), GameShell::windowHeight(GlRenderer::topMargin, GlRenderer::viewportHeight));
 }
 
 // client!gi.b ()V
 void GlRenderer::resizeViewport() {
-    GlRenderer::gl->glViewport(jvm::d2i((GlRenderer::leftMargin * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i((GlRenderer::topMargin * GameShell::canvasScale + GameShell::subpixelY)), jvm::d2i((GlRenderer::viewportWidth * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i((GlRenderer::viewportHeight * GameShell::canvasScale + GameShell::subpixelY)));
+    GlRenderer::gl->glViewport(GameShell::windowX(GlRenderer::leftMargin), GameShell::windowY(GlRenderer::topMargin), GameShell::windowWidth(GlRenderer::leftMargin, GlRenderer::viewportWidth), GameShell::windowHeight(GlRenderer::topMargin, GlRenderer::viewportHeight));
 }
 
 // client!tf.a (IIIIII)V

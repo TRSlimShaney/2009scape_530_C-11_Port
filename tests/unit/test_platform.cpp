@@ -19,6 +19,7 @@
 #include "rt4/Buffer.h"
 #include "rt4/CursorManager.h"
 #include "rt4/FullScreenManager.h"
+#include "rt4/GameShell.h"
 #include "rt4/Preferences.h"
 #include "rt4/ServerList.h"
 
@@ -94,6 +95,32 @@ void scaling() {
     Scaling::toCanvas(canvas, wide, x, y);
     Scaling::toCanvas(canvas, wide, x2, y2);
     expect(x == canvas.x - 1 && y == 502 && x2 == canvas.x + 765 && y2 == 503, "beside the picture is beside the canvas");
+}
+
+void hudScale() {
+    using rt4::GameShell;
+    using rt4::Preferences;
+    auto fit = [](jint width, jint height, jint percent, jint mode) {
+        GameShell::frameWidth = GameShell::canvasWidth = width;
+        GameShell::frameHeight = GameShell::canvasHeight = height;
+        Preferences::hudScale = percent;
+        GameShell::fitCanvas(mode);
+    };
+    fit(1600, 900, 100, 2);
+    expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && GameShell::windowWidth(3, 40) == 40 && GameShell::windowX(-5) == -4, "100% is Java's");
+    fit(1600, 900, 150, 2);
+    bool meet = GameShell::hudScaled() && GameShell::canvasWidth == 1067 && GameShell::canvasHeight == 600;
+    for (jint x = 0; x < GameShell::canvasWidth; x++) meet = meet && GameShell::windowX(x) + GameShell::windowWidth(x, 1) == GameShell::windowX(x + 1);
+    expect(meet && GameShell::windowX(1067) == 1600 && GameShell::windowY(600) == 900, "150% fills the window");
+    fit(1024, 768, 300, 3);
+    expect(GameShell::canvasWidth == 765 && GameShell::canvasHeight == 574, "no smaller than the game needs");
+    fit(1600, 900, 150, 1);
+    expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && !platform::Scaling::fillsWindow(), "only a resizable canvas");
+    Ref<rt4::Buffer> file = Preferences::encode();
+    Preferences::hudScale = 100;
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(file->data.length() == 44 && Preferences::hudScale == 150, "the HUD's scale read back");
+    Preferences::hudScale = 100;
 }
 
 void serverList() {
@@ -243,6 +270,7 @@ int run() {
     portPreferences();
     serverList();
     scaling();
+    hudScale();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

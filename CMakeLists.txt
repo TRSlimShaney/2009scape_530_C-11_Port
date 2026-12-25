@@ -68,7 +68,7 @@ string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," RT4_SMAA_HEX "${RT4_SMAA_HEX}
 file(WRITE ${CMAKE_BINARY_DIR}/smaa/smaa_source.h.new "static const unsigned char kSmaaSource[] = {${RT4_SMAA_HEX}0};\n")
 configure_file(${CMAKE_BINARY_DIR}/smaa/smaa_source.h.new ${CMAKE_BINARY_DIR}/smaa/smaa_source.h COPYONLY)
 
-add_library(rt4_platform STATIC src/platform/Platform.cpp src/platform/Net.cpp src/platform/Text.cpp src/platform/jgl.cpp src/platform/Smaa.cpp src/platform/Fsr.cpp src/platform/TextureCache.cpp src/platform/Overlay.cpp src/platform/Restart.cpp src/platform/Scaling.cpp)
+add_library(rt4_platform STATIC src/platform/Platform.cpp src/platform/Net.cpp src/platform/Text.cpp src/platform/jgl.cpp src/platform/Smaa.cpp src/platform/Fsr.cpp src/platform/TextureCache.cpp src/platform/Overlay.cpp src/platform/Restart.cpp src/platform/Scaling.cpp src/platform/SharpTexture.cpp)
 target_include_directories(rt4_platform PRIVATE third_party/stb third_party/smaa ${CMAKE_BINARY_DIR}/smaa)
 target_link_libraries(rt4_platform PUBLIC rt4_jvm PRIVATE SDL2::SDL2 rt4_zlib)
 target_compile_definitions(rt4_platform PRIVATE SDL_MAIN_HANDLED)
@@ -118,6 +118,13 @@ target_link_libraries(test_smaa PRIVATE rt4_platform SDL2::SDL2)
 target_compile_definitions(test_smaa PRIVATE SDL_MAIN_HANDLED)
 add_test(NAME smaa COMMAND test_smaa)
 set_tests_properties(smaa PROPERTIES SKIP_RETURN_CODE 77)
+
+# The enlarged HUD's filter, likewise.
+add_executable(test_hud tests/unit/test_hud.cpp)
+target_link_libraries(test_hud PRIVATE rt4_platform SDL2::SDL2)
+target_compile_definitions(test_hud PRIVATE SDL_MAIN_HANDLED)
+add_test(NAME hud COMMAND test_hud)
+set_tests_properties(hud PROPERTIES SKIP_RETURN_CODE 77)
 
 # The texture detail setting's images.
 add_executable(test_fsr tests/unit/test_fsr.cpp)

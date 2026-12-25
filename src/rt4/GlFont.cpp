@@ -5,6 +5,7 @@
 #include "rt4/GlCleaner.h"
 #include "rt4/GlRaster.h"
 #include "rt4/GlRenderer.h"
+#include "rt4/HudFilter.h"
 #include "rt4/GlSprite.h"
 #include "rt4/IntUtils.h"
 #include "rt4/Sprite.h"
@@ -66,6 +67,8 @@ void GlFont::renderGlyph(jint glyph, jint x, jint y, jint width, jint height, ji
         GlRenderer::begin2DModulate();
         gl = GlRenderer::gl;
         GlRenderer::setTextureId(this->textureId);
+        const jint cell = this->powerOfTwoSize / 16;
+        const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, this->spriteInnerWidths[glyph], this->spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
         gl->glColor3ub((jbyte)(color >> 16), (jbyte)(color >> 8), (jbyte)color);
         gl->glTranslatef((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y), 0.0f);
         gl->glCallList(this->listIds[glyph]);
@@ -81,6 +84,8 @@ void GlFont::renderGlyph(jint glyph, jint x, jint y, jint width, jint height, ji
     jfloat s1 = s0 + (jfloat)this->spriteInnerWidths[glyph] / (jfloat)this->powerOfTwoSize;
     jfloat t1 = t0 + (jfloat)this->spriteInnerHeights[glyph] / (jfloat)this->powerOfTwoSize;
     GlRenderer::setTextureId(this->textureId);
+    const jint cell = this->powerOfTwoSize / 16;
+    const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, this->spriteInnerWidths[glyph], this->spriteInnerHeights[glyph], HudFilter::Sharp::TINT | HudFilter::Sharp::MASK);
     jvm::Ref<GlSprite> mask = GlFont::masked;
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
@@ -117,6 +122,8 @@ void GlFont::renderGlyphTransparent(jint glyph, jint x, jint y, jint width, jint
     GlRenderer::begin2DModulate();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
+    const jint cell = this->powerOfTwoSize / 16;
+    const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, this->spriteInnerWidths[glyph], this->spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
     gl->glColor4ub((jbyte)(color >> 16), (jbyte)(color >> 8), (jbyte)color, alpha > 255 ? (jbyte)-1 : (jbyte)alpha);
     gl->glTranslatef((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y), 0.0f);
     gl->glCallList(this->listIds[glyph]);

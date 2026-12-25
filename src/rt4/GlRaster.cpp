@@ -4,6 +4,7 @@
 #include "rt4/GameShell.h"
 #include "rt4/GlFont.h"
 #include "rt4/GlRenderer.h"
+#include "rt4/HudFilter.h"
 #include "rt4/gen/JavaExternals.h"
 
 namespace rt4 {
@@ -25,8 +26,59 @@ GlRaster::GlRaster() {
 GlRaster::~GlRaster() {
 }
 
+namespace {
+
+// Not in Java: with the HUD enlarged, a rectangle's sides as filled ones. GL's lines are a whole number of
+// the window's pixels wide, and to either side of their place.
+void fillSides(jint x, jint y, jint width, jint height, jint color, jint alpha) {
+    if (width <= 0 || height <= 0) return;
+    GlRaster::fillRectAlpha(x, y, width, 1, color, alpha);
+    if (height > 1) GlRaster::fillRectAlpha(x, y + height - 1, width, 1, color, alpha);
+    if (height <= 2) return;
+    GlRaster::fillRectAlpha(x, y + 1, 1, height - 2, color, alpha);
+    if (width > 1) GlRaster::fillRectAlpha(x + width - 1, y + 1, 1, height - 2, color, alpha);
+}
+
+// Pixels (0xRRGGBB) through the HUD's filter.
+void drawPixelsScaled(jvm::JArray<jint> pixels, jint x, jint y, jint width, jint height) {
+    GlRenderer::begin2DReplace();
+    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    jvm::JArray<jint> texture(1);
+    gl->glGenTextures(1, texture, 0);
+    GlRenderer::setTextureId(texture[0]);
+    gl->glTexParameteri(3553, 10241, 9728);
+    gl->glTexParameteri(3553, 10240, 9728);
+    gl->glTexImage2D(3553, 0, 6407, width, height, 0, 32993, GlRenderer::bigEndian ? 33639 : 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(pixels)));
+    gl->glDisable(3042);
+    gl->glDisable(3008);
+    {
+        const HudFilter filter(0, 0, width, height, 0);
+        const jfloat left = (jfloat)x, right = left + (jfloat)width, top = (jfloat)(GlRenderer::canvasHeight - y), bottom = top - (jfloat)height;
+        gl->glBegin(6);
+        gl->glTexCoord2f(1.0f, 0.0f);
+        gl->glVertex2f(right, top);
+        gl->glTexCoord2f(0.0f, 0.0f);
+        gl->glVertex2f(left, top);
+        gl->glTexCoord2f(0.0f, 1.0f);
+        gl->glVertex2f(left, bottom);
+        gl->glTexCoord2f(1.0f, 1.0f);
+        gl->glVertex2f(right, bottom);
+        gl->glEnd();
+    }
+    gl->glEnable(3008);
+    gl->glEnable(3042);
+    GlRenderer::setTextureId(-1);
+    gl->glDeleteTextures(1, texture, 0);
+}
+
+} // namespace
+
 // client!dj.a (IIII)V
 void GlRaster::drawHorizontalLine(jint x, jint y, jint length, jint color) {
+    if (GameShell::hudScaled()) {
+        GlRaster::fillRect(x, y, length, 1, color);
+        return;
+    }
     GlRenderer::begin2DNoTexture();
     jfloat xCoordinateStart = (jfloat)x + 0.3f;
     jfloat xCoordinateEnd = xCoordinateStart + (jfloat)length;
@@ -41,6 +93,10 @@ void GlRaster::drawHorizontalLine(jint x, jint y, jint length, jint color) {
 
 // client!dj.b (IIII)V
 void GlRaster::drawVerticalLine(jint x, jint y, jint height, jint color) {
+    if (GameShell::hudScaled()) {
+        GlRaster::fillRect(x, y, 1, height, color);
+        return;
+    }
     GlRenderer::begin2DNoTexture();
     jfloat xCoordinate = (jfloat)x + 0.3f;
     jfloat yCoordinateStart = (jfloat)GlRenderer::canvasHeight - (jfloat)y - 0.3f;
@@ -66,6 +122,10 @@ void GlRaster::resetClipRegion() {
 
 // client!dj.a ([IIIII)V
 void GlRaster::drawPixels(jvm::JArray<jint> pixels, jint x, jint y, jint width, jint height) {
+    if (GameShell::hudScaled()) {
+        drawPixelsScaled(pixels, x, y, width, height);
+        return;
+    }
     GlRenderer::begin2DNoTexture();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glRasterPos2i(x, GlRenderer::canvasHeight - y);
@@ -80,6 +140,10 @@ void GlRaster::drawPixels(jvm::JArray<jint> pixels, jint x, jint y, jint width, 
 
 // client!dj.a (IIIII)V
 void GlRaster::drawRect(jint x, jint y, jint width, jint height, jint color) {
+    if (GameShell::hudScaled()) {
+        fillSides(x, y, width, height, color, 255);
+        return;
+    }
     GlRenderer::begin2DNoTexture();
     jfloat left = (jfloat)x + 0.3f;
     jfloat right = left + (jfloat)(width - 1);
@@ -97,6 +161,10 @@ void GlRaster::drawRect(jint x, jint y, jint width, jint height, jint color) {
 
 // client!dj.a (IIIIII)V
 void GlRaster::drawRectAlpha(jint x, jint y, jint width, jint height, jint color, jint alpha) {
+    if (GameShell::hudScaled()) {
+        fillSides(x, y, width, height, color, alpha);
+        return;
+    }
     GlRenderer::begin2DNoTexture();
     jfloat left = (jfloat)x + 0.3f;
     jfloat right = left + (jfloat)(width - 1);
@@ -196,7 +264,7 @@ void GlRaster::setClipRegion(jint left, jint top, jint right, jint bottom) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glEnable(3089);
     if (GlRaster::clipLeft <= GlRaster::clipRight && GlRaster::clipTop <= GlRaster::clipBottom) {
-        gl->glScissor(jvm::d2i((GlRaster::clipLeft * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i(((GlRenderer::canvasHeight - GlRaster::clipBottom) * GameShell::canvasScale + GameShell::subpixelY)), jvm::d2i(((GlRaster::clipRight - GlRaster::clipLeft) * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i(((GlRaster::clipBottom - GlRaster::clipTop) * GameShell::canvasScale + GameShell::subpixelY)));
+        gl->glScissor(GameShell::windowX(GlRaster::clipLeft), GameShell::windowY(GlRenderer::canvasHeight - GlRaster::clipBottom), GameShell::windowWidth(GlRaster::clipLeft, GlRaster::clipRight - GlRaster::clipLeft), GameShell::windowHeight(GlRenderer::canvasHeight - GlRaster::clipBottom, GlRaster::clipBottom - GlRaster::clipTop));
     } else {
         gl->glScissor(0, 0, 0, 0);
     }
@@ -211,10 +279,11 @@ void GlRaster::clear() {
 // client!dj.b (IIIII)V
 void GlRaster::drawLine(jint x1, jint y1, jint x2, jint y2, jint color) {
     GlRenderer::begin2DNoTexture();
-    jfloat glX1 = (jfloat)x1 + 0.3f;
-    jfloat glX2 = (jfloat)x2 + 0.3f;
-    jfloat glY1 = (jfloat)GlRenderer::canvasHeight - (jfloat)y1 - 0.3f;
-    jfloat glY2 = (jfloat)GlRenderer::canvasHeight - (jfloat)y2 - 0.3f;
+    const jfloat middle = GameShell::hudScaled() ? 0.5f : 0.3f;
+    jfloat glX1 = (jfloat)x1 + middle;
+    jfloat glX2 = (jfloat)x2 + middle;
+    jfloat glY1 = (jfloat)GlRenderer::canvasHeight - (jfloat)y1 - middle;
+    jfloat glY2 = (jfloat)GlRenderer::canvasHeight - (jfloat)y2 - middle;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glBegin(2);
     gl->glColor3ub((jbyte)(color >> 16), (jbyte)(color >> 8), (jbyte)color);
@@ -261,7 +330,7 @@ void GlRaster::setClip(jint left, jint top, jint right, jint bottom) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glEnable(3089);
     if (GlRaster::clipLeft <= GlRaster::clipRight && GlRaster::clipTop <= GlRaster::clipBottom) {
-        gl->glScissor(jvm::d2i((GlRaster::clipLeft * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i(((GlRenderer::canvasHeight - GlRaster::clipBottom) * GameShell::canvasScale + GameShell::subpixelY)), jvm::d2i(((GlRaster::clipRight - GlRaster::clipLeft) * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i(((GlRaster::clipBottom - GlRaster::clipTop) * GameShell::canvasScale + GameShell::subpixelY)));
+        gl->glScissor(GameShell::windowX(GlRaster::clipLeft), GameShell::windowY(GlRenderer::canvasHeight - GlRaster::clipBottom), GameShell::windowWidth(GlRaster::clipLeft, GlRaster::clipRight - GlRaster::clipLeft), GameShell::windowHeight(GlRenderer::canvasHeight - GlRaster::clipBottom, GlRaster::clipBottom - GlRaster::clipTop));
     } else {
         gl->glScissor(0, 0, 0, 0);
     }

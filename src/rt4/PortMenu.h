@@ -15,7 +15,7 @@ class PortMenu {
 public:
     // Once a frame, on the game's thread: takes the menu's input and redraws it.
     static void frame();
-    // After Preferences::read: uses the textures, SD picture, frame limit and window size it found.
+    // After Preferences::read: uses the textures, SD picture, HUD scale, frame limit and window size it found.
     static void applySaved();
 
     static constexpr jint UNLIMITED = 1000;  // Preferences::frameLimit for as many as it can draw

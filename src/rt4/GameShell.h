@@ -55,6 +55,18 @@ public:
     static jdouble canvasScale;
     static jdouble subpixelX;
     static jdouble subpixelY;
+    // Not in Java: HD's canvas made smaller than the window by the HUD's scale, and drawn over all of it.
+    // The 3D scene still has every pixel of the window. mode is DisplayMode's.
+    static void fitCanvas(jint mode);
+    // How large a scale the window has room for: the game needs 765 x 503.
+    static jdouble hudScaleLimit(jint width, jint height);
+    static jboolean hudScaled() { return canvasScaleX != 1.0 || canvasScaleY != 1.0; }
+    // A length on the canvas from a place on it, and that place, in the window's pixels.
+    static jint windowX(jint x);
+    static jint windowY(jint y);
+    static jint windowWidth(jint x, jint width);
+    static jint windowHeight(jint y, jint height);
+    static jdouble canvasScaleX, canvasScaleY;  // canvasScale, exactly: the canvas is a whole number of pixels
     static jlong updateDelta;
     static jlong renderDelta;
     jlong lastFpsUpdate = INT64_C(0);

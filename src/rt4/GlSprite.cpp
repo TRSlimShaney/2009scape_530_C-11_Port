@@ -6,6 +6,7 @@
 #include "rt4/GlCleaner.h"
 #include "rt4/GlRaster.h"
 #include "rt4/GlRenderer.h"
+#include "rt4/HudFilter.h"
 #include "rt4/GlobalConfig.h"
 #include "rt4/IntUtils.h"
 #include "rt4/SoftwareSprite.h"
@@ -87,6 +88,7 @@ void GlSprite::renderClipped(jint x, jint y, jvm::Ref<GlSprite> clipMask) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::MASK);
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
     gl->glBindTexture(3553, clipMask->textureId);
@@ -127,6 +129,7 @@ void GlSprite::renderTiledAlpha(jint x, jint y, jint alpha, jint tilesX, jint ti
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT | HudFilter::Sharp::TILE);
     jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
     jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
     jfloat totalU = texU * (jfloat)tilesX;
@@ -164,6 +167,7 @@ void GlSprite::renderRotatedTransparent(jint x, jint y, jint destWidth, jint des
     } else {
         this->setTextureFilter(1);
     }
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::MASK);
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
     gl->glBindTexture(3553, clipMask->textureId);
@@ -218,6 +222,7 @@ void GlSprite::renderHorizontalFlip(jint x, jint y) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, 0);
     gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
     jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
     jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
@@ -242,6 +247,7 @@ void GlSprite::render(jint x, jint y) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, 0);
     gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
     gl->glCallList(this->displayListId);
     gl->glLoadIdentity();
@@ -253,6 +259,7 @@ void GlSprite::renderRotatedFixed(jint centerX, jint centerY, jint angle) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(2);
+    const HudFilter filter(0, 0, this->width, this->height, 0);
     jint originX = 240 - (this->xOffset << 4);
     jint originY = 240 - (this->yOffset << 4);
     gl->glTranslatef((jfloat)centerX / 16.0f, (jfloat)GlRenderer::canvasHeight - (jfloat)centerY / 16.0f, 0.0f);
@@ -322,6 +329,7 @@ void GlSprite::drawPixels(jint x, jint y) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, 0);
     gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
     gl->glCallList(this->displayListId);
     gl->glLoadIdentity();
@@ -347,6 +355,7 @@ void GlSprite::drawRotatedScaled(jint pivotX, jint pivotY, jint centerX, jint ce
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, 0);
     jint originX = pivotX - (this->xOffset << 4);
     jint originY = pivotY - (this->yOffset << 4);
     gl->glTranslatef((jfloat)centerX / 16.0f, (jfloat)GlRenderer::canvasHeight - (jfloat)centerY / 16.0f, 0.0f);
@@ -393,6 +402,7 @@ void GlSprite::renderAlpha(jint x, jint y, jint destWidth, jint destHeight, jint
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT);
     jfloat left = (jfloat)x;
     jfloat right = left + (jfloat)destWidth;
     jfloat top = (jfloat)(GlRenderer::canvasHeight - y);
@@ -419,6 +429,7 @@ void GlSprite::renderTiled(jint x, jint y, jint tilesX, jint tilesY) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TILE);
     jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
     jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
     jfloat totalU = texU * (jfloat)tilesX;
@@ -483,6 +494,7 @@ void GlSprite::renderAlpha(jint x, jint y, jint alpha) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(this->textureId);
     this->setTextureFilter(1);
+    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT);
     gl->glColor4f(1.0f, 1.0f, 1.0f, (jfloat)alpha / 256.0f);
     gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
     gl->glCallList(this->displayListId);

@@ -907,7 +907,7 @@ reaches the goldens only if the oracle digests it.
 - The port's own menu on F10 (`PortMenu.cpp`), after slim_platform's `menu.c`. The game's thread draws
   it as a bitmap and `platform/Overlay.cpp` lays that over the finished frame, in `presentWindow` (SD)
   or `GLDrawable.swapBuffers` (HD), and takes the input while it is open. The cache's interfaces bind
-  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 43 of the
+  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 44 of the
   preferences file. Screenshots (`-Drt4.screenshot`, `shot`) are of the window as presented.
 - Texture detail (`TextureDetail.cpp`), which the Java client does not have, off by default. Mipmapped HD
   textures (all but 6 of 680) get an FSR 1 image 2 or 4 times their size above Java's own images, which
@@ -920,6 +920,11 @@ reaches the goldens only if the oracle digests it.
 - The SD picture enlarged to the window (`platform/Scaling.cpp`), which the Java client does not do, on by
   default. `presentWindow` repeats each pixel a whole number of times, then filters that to size; mouse
   events are given in the canvas's own pixels, so the game doesn't know. HD draws at the window's size.
+- The HUD's scale, which the Java client does not have. `GameShell::fitCanvas` makes the canvas smaller than
+  the window, and `GameShell::windowX` and the like turn its places into the window's for `glViewport` and
+  `glScissor`, where Java has `canvasScale` for HiDPI. So the scene and model previews are drawn with every
+  pixel of the window. `HudFilter.h` puts `platform/SharpTexture.cpp`'s shader around each 2D draw while the
+  scale isn't 100%; at 100% the drawing is Java's.
 - The server list (`ServerList.cpp`, F10), which the Java client does not have. `client.mainInit` calls
   `ServerList::apply`, which puts a chosen server into `GlobalJsonConfig::instance`, where the connections
   take it from; the world is the port less 43594. Restarting is `platform/Restart.cpp`, as the program exits.

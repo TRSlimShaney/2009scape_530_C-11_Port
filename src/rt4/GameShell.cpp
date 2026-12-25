@@ -1,5 +1,6 @@
 // rt4/GameShell.java -> C++11. Hand-ported.
 #include "rt4/GameShell.h"
+#include "platform/Scaling.h"
 
 #include <algorithm>
 #include <cmath>
@@ -78,6 +79,8 @@ jvm::Ref<SignLink> GameShell::signLink2;
 jdouble GameShell::canvasScale = 1.0;
 jdouble GameShell::subpixelX = 0.5;
 jdouble GameShell::subpixelY = 0.5;
+jdouble GameShell::canvasScaleX = 1.0;
+jdouble GameShell::canvasScaleY = 1.0;
 jlong GameShell::updateDelta = INT64_C(0);
 jlong GameShell::renderDelta = INT64_C(0);
 
@@ -127,6 +130,30 @@ void GameShell::setFpsTarget(jint fps) {
     GameShell::VARIABLE_RENDER_RATE_NS = (jlong)jvm::d2i((GameShell::VARIABLE_RENDER_RATE * 1000000.0));
 }
 
+jdouble GameShell::hudScaleLimit(jint width, jint height) { return std::min(width / 765.0, height / 503.0); }
+
+void GameShell::fitCanvas(jint mode) {
+    const jdouble scale = mode >= 2 && !DisplayMode::resizableSD ? std::min(Preferences::hudScale / 100.0, hudScaleLimit(frameWidth, frameHeight)) : 1.0;
+    canvasScale = canvasScaleX = canvasScaleY = 1.0;
+    if (scale > 1.0) {
+        canvasWidth = std::max((jint)(frameWidth / scale + 0.5), 765);
+        canvasHeight = std::max((jint)(frameHeight / scale + 0.5), 503);
+        canvasScale = scale;
+        canvasScaleX = (jdouble)frameWidth / canvasWidth;
+        canvasScaleY = (jdouble)frameHeight / canvasHeight;
+    }
+    platform::Scaling::fillWindow(hudScaled());
+}
+
+// The edges are rounded, not the length, so that what meets on the canvas meets in the window.
+jint GameShell::windowX(jint x) { return hudScaled() ? (jint)std::floor(x * canvasScaleX + 0.5) : jvm::d2i(x * canvasScale + subpixelX); }
+
+jint GameShell::windowY(jint y) { return hudScaled() ? (jint)std::floor(y * canvasScaleY + 0.5) : jvm::d2i(y * canvasScale + subpixelY); }
+
+jint GameShell::windowWidth(jint x, jint width) { return hudScaled() ? windowX(x + width) - windowX(x) : windowX(width); }
+
+jint GameShell::windowHeight(jint y, jint height) { return hudScaled() ? windowY(y + height) - windowY(y) : windowY(height); }
+
 // client!qh.a (Z)V
 void GameShell::updateCanvasSize() {
     jvm::Ref<jext::java_awt_Container> container;
@@ -156,6 +183,7 @@ void GameShell::updateCanvasSize() {
         GameShell::canvasHeight = 503;
         GameShell::canvasWidth = 765;
     }
+    GameShell::fitCanvas(DisplayMode::getWindowMode());
     if (GlRenderer::enabled) {
         GlRenderer::setCanvasSize(GameShell::canvasWidth, GameShell::canvasHeight);
     }
@@ -416,8 +444,7 @@ void GameShell::mainRedrawWrapper() {
         partialRedraws -= 50;
         canvas->setSize(canvasWidth, canvasHeight);
         canvas->setVisible(true);
-        // Java: the device's default transform scale (HiDPI). The SDL window is not scaled.
-        canvasScale = 1.0;
+        // Java: canvasScale = the device's default transform scale (HiDPI). Here it is the HUD's (fitCanvas).
         if (frame != nullptr && fullScreenFrame == nullptr) {
             Ref<jext::java_awt_Insets> insets = frame->getInsets();
             canvas->setLocation(insets->left + leftMargin, topMargin + insets->top);

@@ -144,6 +144,7 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
         GameShell::canvasWidth = 765;
         GameShell::canvasHeight = 503;
     }
+    GameShell::fitCanvas(newMode);
     if (replaceCanvas) {
         Keyboard::stop(GameShell::canvas);
         Mouse::stop(GameShell::canvas);

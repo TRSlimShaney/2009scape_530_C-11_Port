@@ -11,8 +11,10 @@
 #include "platform/Scaling.h"
 #include "platform/Smaa.h"
 #include "platform/Text.h"
+#include "rt4/DisplayMode.h"
 #include "rt4/GameShell.h"
 #include "rt4/GlRenderer.h"
+#include "rt4/MonotonicClock.h"
 #include "rt4/Preferences.h"
 #include "rt4/ServerList.h"
 #include "rt4/SignLink.h"
@@ -34,7 +36,9 @@ const jint LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMIT
 const Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900},
                       {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}};
 
-enum SettingsRow { SMAA, TEXTURES, SCALING, LIMIT, SIZE, SERVER };  // in the order of rows()
+const jint HUD_SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
+
+enum SettingsRow { SMAA, TEXTURES, SCALING, HUD, LIMIT, SIZE, SERVER };  // in the order of rows()
 enum Page { SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER };
 enum Action { NONE, USE_SERVER, ADD_SERVER, RESTART, EDIT_NAME, EDIT_ADDRESS, EDIT_PORT, SAVE_SERVER, REMOVE_SERVER };
 
@@ -62,6 +66,15 @@ Size windowSize() {
 }
 
 std::string text(const Size& s) { return std::to_string(s.width) + " x " + std::to_string(s.height); }
+
+// The HUD's scales the window has room for.
+std::vector<jint> hudScales() {
+    std::vector<jint> r;
+    const jdouble most = GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0;
+    for (jint s : HUD_SCALES)
+        if (s == 100 || s <= most) r.push_back(s);
+    return r;
+}
 
 // The sizes that fit the display.
 std::vector<Size> sizes() {
@@ -139,6 +152,9 @@ std::vector<Row> rows() {
     r.push_back(Row{"Texture detail", detail, "Sharper textures up close, kept on disk once made", hd, true, false, NONE, 0});
     r.push_back(Row{"SD picture", hd ? "Standard Detail only" : Preferences::sdScaling ? "Fits the window" : "Original size",
                     "Fits the window: enlarged with sharp-bilinear", !hd, true, false, NONE, 0});
+    const bool resizable = hd && DisplayMode::getWindowMode() >= 2, room = hudScales().size() > 1;
+    r.push_back(Row{"HUD scale", !hd ? "High Detail only" : !resizable ? "Resizable only" : !room ? "Needs a larger window" : std::to_string(std::min(Preferences::hudScale, (jint)(GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0))) + "%",
+                    "Larger interfaces and text; the scene keeps its detail", resizable && room, true, false, NONE, 0});
     std::string limit = std::to_string(Preferences::frameLimit);
     if (Preferences::frameLimit == 0) limit = "Display (" + std::to_string(GameShell::displayFps()) + ")";
     if (Preferences::frameLimit == PortMenu::UNLIMITED) limit = "Unlimited";
@@ -187,6 +203,16 @@ void step(int by) {
     } else if (s_row == SCALING) {
         Preferences::sdScaling = !Preferences::sdScaling;
         platform::Scaling::enable(Preferences::sdScaling);
+        Preferences::write(GameShell::signLink);
+    } else if (s_row == HUD) {
+        const std::vector<jint> scales = hudScales();
+        int at = 0;
+        while (at < (int)scales.size() - 1 && scales[at] < Preferences::hudScale) at++;
+        // from a saved scale the window has no room for, left leads to the largest it has
+        if (Preferences::hudScale > scales.back() && by < 0) at++;
+        Preferences::hudScale = scales[(at + by + scales.size()) % scales.size()];
+        GameShell::updateCanvasSize();
+        DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + INT64_C(500);  // as for a new window size
         Preferences::write(GameShell::signLink);
     } else if (s_row == LIMIT) {
         const int count = (int)(sizeof LIMITS / sizeof *LIMITS);

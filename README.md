@@ -66,9 +66,10 @@ of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under
 and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
-Press F10 on any screen for the port's own settings: SMAA, texture detail, the SD picture's size, a frame rate limit, the window
-size and the server. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's
-refresh rate until you choose one; `-DclientFps=<n>` goes over it.
+Press F10 on any screen for the port's own settings: SMAA, texture detail, the SD picture's size, the HUD's
+scale, a frame rate limit, the window size and the server. The arrows, Enter and Esc or the mouse work it,
+and what you choose is saved. The limit is the display's refresh rate until you choose one;
+`-DclientFps=<n>` goes over it.
 
 ### Servers
 
@@ -86,6 +87,13 @@ before the one in use.
 Standard detail is a picture of 765 x 503 pixels. The client enlarges it to the window, keeping its shape,
 with sharp-bilinear scaling: pixels stay sharp and even at any size. SD picture in the F10 menu switches
 between that and the original size.
+
+### HUD scale
+
+In high detail with a resizable or full screen window, HUD scale in the F10 menu enlarges the interfaces and
+text, from 110% up to what the window has room for: 175% at 1600 x 900. The 3D scene keeps the window's full
+detail. Sprites and text are drawn with sharp-bilinear filtering. In a smaller window a saved scale is reduced
+to what fits.
 
 ### Texture detail
 

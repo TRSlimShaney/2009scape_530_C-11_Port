@@ -10,6 +10,7 @@ namespace platform {
 namespace {
 
 std::atomic<bool> g_on(false);  // until the client's preferences are read
+std::atomic<bool> g_fill(false);
 
 int down(long long a, int b) { return (int)(a >= 0 ? a / b : -((-a + b - 1) / b)); }
 
@@ -20,6 +21,10 @@ void Scaling::enable(bool on) {
 }
 
 bool Scaling::enabled() { return g_on; }
+
+void Scaling::fillWindow(bool on) { g_fill = on; }
+
+bool Scaling::fillsWindow() { return g_fill; }
 
 Scaling::Box Scaling::fit(int windowWidth, int windowHeight, const Box& canvas) {
     Box r = {0, 0, windowWidth, windowHeight};
