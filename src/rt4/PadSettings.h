@@ -8,7 +8,12 @@ namespace rt4 {
 
 class PadSettings {
 public:
+    struct Shortcut {  // to a thing in an interface
+        int component, child, item;  // -1 for none; an item wherever it is in that inventory
+        Shortcut() : component(-1), child(-1), item(-1) {}
+    };
     struct Values {
+        Shortcut shortcuts[4];  // on the D-pad: up, down, left, right, as Overlay::Key
         bool sky;  // the left stick moves the sky cursor (PadSky.h), rather than the player
         bool queue;  // and with it, what is chosen while the player is busy waits its turn (PadQueue.h)
         Values() : sky(false), queue(true) {}

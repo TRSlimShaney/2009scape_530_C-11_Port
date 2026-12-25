@@ -81,6 +81,17 @@ void Keyboard::loop() {
     }
 }
 
+void Keyboard::type(jint code, jint c) {
+    if (Keyboard::instance == nullptr) return;
+    JSYNCHRONIZED(Keyboard::instance->monitor);
+    Keyboard::idleLoops = 0;
+    const jint index = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
+    if (index == Keyboard::typedQueueReaderIndex) return;
+    Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = code;
+    Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = c;
+    Keyboard::typedQueueWriterIndex = index;
+}
+
 // client!c.d (I)Z
 jboolean Keyboard::nextKey() {
     jvm::Ref<Keyboard> keyboard = Keyboard::instance;

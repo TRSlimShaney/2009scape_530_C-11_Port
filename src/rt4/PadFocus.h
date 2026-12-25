@@ -11,6 +11,7 @@
 namespace rt4 {
 
 class Component;
+class JagString;
 
 class PadFocus {
 public:
@@ -21,6 +22,11 @@ public:
     static void button(platform::Gamepad::Button button);
     static void inventory();  // opens it if need be, and goes there
     static void leave();
+    static void openTab(const jvm::Ref<JagString>& name, bool panel = true);  // or, not in their panel, another button there
+    static bool map();  // the world map is open: the left stick moves that
+    // The D-pad's shortcuts, by an Overlay::Key: to what has the focus, and using it.
+    static void assign(int way);
+    static void shortcut(int way);
     static jint takeWheel();  // what the right stick scrolled since the last call
 
     // For Cs1ScriptRunner, as it draws.

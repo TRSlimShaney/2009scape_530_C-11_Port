@@ -951,6 +951,9 @@ reaches the goldens only if the oracle digests it.
   `MiniMenu::addComponentEntries` lists something or that have a click script, less what a later window covers.
   One has the focus, and the pointer is held on it unseen, so hover, options, clicks and drags are the game's. It
   enters by itself when a window (`ComponentPointer` type 0) opens. In SD, where it draws is marked dirty.
+- `PadKeys.cpp` (the keyboard) puts keys in `Keyboard`'s own queue, and opens for the client scripts 108 to 110,
+  with which the server asks for text. `PadWheel.cpp` finds the side tabs by their buttons' names, the same in
+  every layout. A shortcut is a component and an item id in `gamepad.txt`, run through `MiniMenu`.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

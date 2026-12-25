@@ -24,6 +24,8 @@
 #include "rt4/GameShell.h"
 #include "rt4/PadControls.h"
 #include "rt4/PadFocus.h"
+#include "rt4/PadKeys.h"
+#include "rt4/PadWheel.h"
 #include "rt4/PadQueue.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PadSky.h"
@@ -337,6 +339,28 @@ void padFocus() {
     expect(PadFocus::nearest(r, r[5], Overlay::DOWN) != -1, "past an empty place");
 }
 
+// The keyboard's pages, the wheel's parts and the shortcuts' file.
+void padTyping() {
+    using rt4::PadKeys;
+    int missing = 0;
+    for (char c = 33; c < 127; c++) {
+        bool found = c == '`';
+        for (int i = 0; i < PadKeys::ROWS * PadKeys::COLUMNS * 3; i++)
+            found = found || PadKeys::key(i / PadKeys::COLUMNS % PadKeys::ROWS, i % PadKeys::COLUMNS, i / 40 == 1, i / 40 == 2) == c;
+        if (!found) missing++;
+    }
+    expect(missing == 0, "every character can be typed");
+    using rt4::PadWheel;
+    expect(PadWheel::pick(0, 0, 14) == -1 && PadWheel::pick(0, 1, 14) == 0 && PadWheel::pick(-0.05, 1, 14) == 0, "the top of the wheel");
+    expect(PadWheel::pick(1, 0, 4) == 1 && PadWheel::pick(0, -1, 4) == 2 && PadWheel::pick(-1, 0, 4) == 3, "and round it");
+    using rt4::PadSettings;
+    PadSettings::Values v;
+    v.shortcuts[2].component = 9764864;
+    v.shortcuts[2].item = 1265;
+    const PadSettings::Values w = PadSettings::parse(PadSettings::format(v));
+    expect(w.shortcuts[2].component == 9764864 && w.shortcuts[2].child == -1 && w.shortcuts[2].item == 1265 && w.shortcuts[0].component == -1, "a shortcut is kept");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -492,6 +516,7 @@ int run() {
     padSky();
     padQueue();
     padFocus();
+    padTyping();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

@@ -30,6 +30,7 @@
 #include "rt4/GlRenderer.h"
 #include "rt4/HashTable.h"
 #include "rt4/HookRequest.h"
+#include "rt4/PadKeys.h"
 #include "rt4/HuffmanCodec.h"
 #include "rt4/IgnoreList.h"
 #include "rt4/InterfaceList.h"
@@ -1009,6 +1010,7 @@ jboolean Protocol::readPacketInternal() {
         jvm::Ref<HookRequest> request = jvm::jnew<HookRequest>();
         request->arguments = scriptArgs;
         ScriptRunner::run(request);
+        PadKeys::script(jvm::jcast<jvm::JInteger>(scriptArgs[0])->value);  // not in Java
         Protocol::opcode = -1;
         return true;
     } else if (Protocol::opcode == ServerProt::MESSAGE_GAME) {

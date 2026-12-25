@@ -108,7 +108,10 @@ last one back, and longer for all of them. `actionQueue=off` turns that off. Bot
 `gamepad.txt` beside the preferences. Y goes to your items and back. In those, and
 in dialogues, banks, shops and the login screen, the left stick or the D-pad moves from one thing to the next,
 A uses it, X lists its options, the right stick scrolls and B closes. Hold A on an item and move to carry it to
-another place. In the world, the right stick turns and tilts the
+another place. Hold LT and point the left stick to open another side tab; LT with the D-pad, on an item or a
+spell, puts it on the D-pad for use from the world. View opens the world map (left stick moves it, LB and RB
+zoom), and held, a keyboard for the chat; Y opens that keyboard in windows and at the login screen, and it comes
+by itself when an amount or a name is asked for. In the world, the right stick turns and tilts the
 camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
 the arrows, Enter and Esc do. The rest is planned in GAMEPAD_PLAN.md.
 

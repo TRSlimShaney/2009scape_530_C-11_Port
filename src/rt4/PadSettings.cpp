@@ -1,6 +1,7 @@
 // See PadSettings.h.
 #include "rt4/PadSettings.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <map>
 #include "rt4/PortFile.h"
@@ -11,6 +12,7 @@ namespace {
 
 PadSettings::Values s_now;
 const char* const FILE_NAME = "gamepad.txt";
+const char* const WAYS[] = {"shortcutUp", "shortcutDown", "shortcutLeft", "shortcutRight"};
 
 } // namespace
 
@@ -24,6 +26,10 @@ std::string PadSettings::format(const Values& v) {
     std::string s;
     s += std::string("leftStick=") + (v.sky ? "sky" : "direct") + "\n";
     s += std::string("actionQueue=") + (v.queue ? "on" : "off") + "\n";
+    for (int i = 0; i < 4; i++) {
+        const Shortcut& c = v.shortcuts[i];
+        if (c.component != -1) s += std::string(WAYS[i]) + "=" + std::to_string(c.component) + "," + std::to_string(c.child) + "," + std::to_string(c.item) + "\n";
+    }
     return s;
 }
 
@@ -41,6 +47,10 @@ PadSettings::Values PadSettings::parse(const std::string& text) {
     Values v;
     v.sky = found["leftStick"] == "sky";
     v.queue = found["actionQueue"] != "off";
+    for (int i = 0; i < 4; i++) {
+        Shortcut c;
+        if (std::sscanf(found[WAYS[i]].c_str(), "%d,%d,%d", &c.component, &c.child, &c.item) == 3 && c.component >= 0) v.shortcuts[i] = c;
+    }
     return v;
 }
 

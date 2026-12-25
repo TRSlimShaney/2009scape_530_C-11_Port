@@ -20,7 +20,10 @@
 #include "rt4/MiniMenu.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/Mouse.h"
+#include "rt4/PadDraw.h"
 #include "rt4/PadFocus.h"
+#include "rt4/PadKeys.h"
+#include "rt4/PadWheel.h"
 #include "rt4/PadQueue.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PadSky.h"
@@ -58,6 +61,7 @@ int direction() {
     for (const auto& d : DPAD)
         if (Gamepad::held(d.button) && (held == -1 || d.key == s_direction)) held = d.key;
     if (held != -1) return held;
+    if (PadFocus::map() && !PadKeys::active()) return -1;  // the stick moves the map
     const Gamepad::Stick s = Gamepad::leftStick();
     if (std::max(std::fabs(s.x), std::fabs(s.y)) < 0.5f) return -1;
     if (std::fabs(s.y) >= std::fabs(s.x)) return s.y > 0 ? Overlay::UP : Overlay::DOWN;
@@ -354,6 +358,9 @@ void optionsButton(Gamepad::Button button) {
     if (button == Gamepad::B || button == Gamepad::X) closeOptions();
 }
 
+bool s_view = false;  // pressed, and not known yet for what
+double s_viewFor = 0.0;
+
 void worldButton(Gamepad::Button button) {
     switch (button) {
         case Gamepad::A:
@@ -372,6 +379,14 @@ void worldButton(Gamepad::Button button) {
         case Gamepad::Y: PadFocus::inventory(); return;
         case Gamepad::LB: PadTargets::next(-1); return;
         case Gamepad::RB: PadTargets::next(1); return;
+        case Gamepad::VIEW:
+            s_view = true;
+            s_viewFor = 0.0;
+            return;
+        case Gamepad::UP:
+        case Gamepad::DOWN:
+        case Gamepad::LEFT:
+        case Gamepad::RIGHT: PadFocus::shortcut(taken(button)); return;
         case Gamepad::RT: ClientProt::sendButtonClick(JagString::EMPTY, -1, 1, RUN_BUTTON); return;
         case Gamepad::RS:
             if (Camera::cameraType != 1) return;
@@ -380,6 +395,31 @@ void worldButton(Gamepad::Button button) {
             return;
         default: return;
     }
+}
+
+void keysButton(Gamepad::Button button) {
+    const int way = taken(button);
+    if (way != -1) PadKeys::move(way);
+    else PadKeys::button(button);
+}
+
+// LT and the D-pad keep what has the focus as a shortcut.
+void wheelButton(Gamepad::Button button) {
+    const int way = taken(button);
+    if (way == -1) return;
+    if (PadFocus::active()) PadFocus::assign(way);
+    PadWheel::cancel();
+}
+
+// View: the world map, or held the keyboard for the chat.
+void viewHeld(double seconds, bool playing) {
+    if (!s_view) return;
+    s_viewFor += seconds;
+    if (playing && Gamepad::held(Gamepad::VIEW) && s_viewFor < HOLD) return;
+    s_view = false;
+    if (!playing) return;
+    if (s_viewFor >= HOLD) PadKeys::open();
+    else PadFocus::openTab(PadDraw::string("World Map"), false);
 }
 
 } // namespace
@@ -469,10 +509,15 @@ void PadControls::frame(double seconds) {
         if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(button);
         else if (Cs1ScriptRunner::isMenuOpen) optionsButton(button);
+        else if (PadKeys::active()) keysButton(button);
+        else if (PadWheel::active()) wheelButton(button);
+        else if (playing && button == Gamepad::LT) PadWheel::open();
         else if (PadFocus::active()) PadFocus::button(button);
         else if (playing) worldButton(button);
     }
     holding(seconds);
+    viewHeld(seconds, playing);
+    if (!playing) PadWheel::cancel();
     if (Overlay::isOpen()) {
         s_walking = false;
         const int way = directionPressed(seconds);
@@ -481,6 +526,14 @@ void PadControls::frame(double seconds) {
         s_walking = false;
         moveOption(directionPressed(seconds));
         pointAtOption(s_option);
+    } else if (PadKeys::active()) {
+        s_walking = false;
+        const int way = directionPressed(seconds);
+        if (way != -1) PadKeys::move(way);
+        PadFocus::frame(seconds, -1);
+    } else if (PadWheel::active()) {
+        s_walking = false;
+        PadWheel::frame();
     } else if (PadFocus::active()) {
         s_walking = false;
         s_option = 0;
@@ -501,7 +554,7 @@ void PadControls::frame(double seconds) {
         if (!PadControls::playing()) PadTargets::forget();
     }
     PadQueue::frame(seconds);
-    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen && !PadFocus::active());
+    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen && !PadFocus::active() && !PadKeys::active() && !PadWheel::active());
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
     if (used && Mouse::instance != nullptr) Mouse::setIdleLoops(0);  // or the server logs the player out

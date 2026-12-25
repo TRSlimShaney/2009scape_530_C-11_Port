@@ -6,6 +6,7 @@
 #include "rt4/Fonts.h"
 #include "rt4/GlRaster.h"
 #include "rt4/GlRenderer.h"
+#include "rt4/InterfaceList.h"
 #include "rt4/JagString.h"
 #include "rt4/SoftwareRaster.h"
 
@@ -30,7 +31,9 @@ void PadDraw::line(jint x1, jint y1, jint x2, jint y2, jint colour) {
     else SoftwareRaster::drawLine(x1, y1, x2, y2, colour);
 }
 
-void PadDraw::text(const jvm::Ref<JagString>& s, jint x, jint y, jint colour) { Fonts::b12Full->renderLeft(s, x, y + 13, colour, 0); }
+void PadDraw::text(const jvm::Ref<JagString>& s, jint x, jint y, jint colour, bool shadow) {
+    Fonts::b12Full->renderLeft(s, x, y + 13, colour, shadow ? 0 : -1);
+}
 
 jint PadDraw::textWidth(const jvm::Ref<JagString>& s) { return Fonts::b12Full->getStringWidth(s); }
 
@@ -58,6 +61,26 @@ jint PadDraw::button(Gamepad::Button button, jint x, jint y) {
     fill(x + width - 1, y + 2, 1, HEIGHT - 4, colour, 256);
     Fonts::b12Full->renderLeft(name, x + (width - textWidth(name) + 1) / 2, y + 13, 0x101010, -1);
     return width;
+}
+
+jvm::Ref<JagString> PadDraw::string(const std::string& s) {
+    std::string coded;
+    for (char c : s) {
+        const int b = (unsigned char)c;
+        if (b >= 40 && b <= 45) {
+            coded += (char)(40 + b / 43);
+            coded += (char)(48 + b % 43);
+        } else {
+            coded += c;
+        }
+    }
+    return JagString::parse(coded);
+}
+
+void PadDraw::changed(jint x, jint y, jint width, jint height) {
+    if (GlRenderer::enabled) return;
+    InterfaceList::redrawScreen(x, width, y, height);
+    InterfaceList::forceRedrawScreen(x, y, height, width);
 }
 
 } // namespace rt4

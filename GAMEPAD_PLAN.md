@@ -45,7 +45,7 @@ After The Sims, again in concept only: line up several things and your character
 4. *(Done)* Sky cursor mode: marker, following camera, settling on targets, return to character.
 5. *(Done)* Action queue for sky cursor mode: adding, showing, taking back, and going on when one is finished.
 6. *(Done)* Focus in interfaces: dialogue, inventory, tabs, bank, shops, login.
-7. On-screen keyboard, tab wheel, shortcuts, world map.
+7. *(Done)* On-screen keyboard, tab wheel, shortcuts, world map.
 8. Settings page, with the queue on or off, remapping, documentation, a full play-through on the server copy.
 
 ## Risks

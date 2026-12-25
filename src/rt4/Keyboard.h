@@ -42,6 +42,8 @@ public:
     static void loop();  // client!fc.b (I)V
     static jboolean nextKey();  // client!c.d (I)Z
     static jint getKeyChar(jvm::Ref<jext::java_awt_event_KeyEvent> event);  // client!kk.a (ZLjava/awt/event/KeyEvent;)I
+    // Not in Java: as if a key was pressed, by its code here, or a character typed. -1 for the other.
+    static void type(jint code, jint c);
     static void init();  // client!mf.e (I)V
     static void start(jvm::Ref<jext::java_awt_Component> component);  // client!bi.a (BLjava/awt/Component;)V
     static void quit();  // client!ag.h (I)V
