@@ -1,6 +1,6 @@
 #include "graphics/ops/TextureOpStripes.h"
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "graphics/ColorImageCache.h"
 #include "graphics/ops/TextureOp.h"
@@ -56,7 +56,7 @@ JArray<int> TextureOpStripes::getMonochromeOutput(int row) {
                     break;
                 }
             }
-            ArrayUtils::fill(output, 0, Texture::width, (int)value);
+            fillSpan(output, 0, Texture::width, (int)value);
         } else {
             for (int col = 0; col < Texture::width; col++) {
                 int x = Texture::widthFractions[col];

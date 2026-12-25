@@ -2,6 +2,7 @@
 #define RT4_HOOKREQUEST_H
 
 #include "jvm/jvm.h"
+#include "script/ScriptValue.h"
 #include "core/Node.h"
 
 namespace rt4 {
@@ -19,7 +20,7 @@ public:
     int op{};
     bool cancelOnMouseExit{};
     int mouseX{};
-    JArray<Ref<jvm::JObject>> arguments;
+    ScriptCall arguments;
     Ref<Component> source;
 
     HookRequest();

@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "cache/Js5.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/MathUtils.h"
 #include "graphics/GlModel.h"
@@ -565,9 +565,9 @@ Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, JArray<JA
     m->triangleNormals = triangleNormals;
     m->mergedNormals = mergedNormals;
     if (orientation == 3) {
-        m->vertexX = ArrayUtils::copyOfNullable(vertexX);
-        m->vertexY = ArrayUtils::copyOfNullable(vertexY);
-        m->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
+        m->vertexX = copyOf(vertexX);
+        m->vertexY = copyOf(vertexY);
+        m->vertexZ = copyOf(vertexZ);
     } else {
         m->vertexX = vertexX;
         m->vertexY = JArray<int>(m->vertexCount);

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"
 #include "graphics/GlModel.h"
@@ -774,9 +774,9 @@ Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor, JArr
         result->triangleSources = triangleSources;
         result->pickable = pickable;
         if (type == 3) {
-            result->vertexX = ArrayUtils::copyOfNullable(vertexX);
-            result->vertexY = ArrayUtils::copyOfNullable(vertexY);
-            result->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
+            result->vertexX = copyOf(vertexX);
+            result->vertexY = copyOf(vertexY);
+            result->vertexZ = copyOf(vertexZ);
         } else {
             result->vertexX = vertexX;
             result->vertexY = JArray<int>(result->vertexCount);
@@ -1447,7 +1447,7 @@ void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOff
         }
     }
     if (useDepthSort) {
-        ArrayUtils::sort(0, sortCount - 1, triangleDepths, depthTriangles);
+        sortByKeyDescending(triangleDepths, depthTriangles, sortCount);
         if (trianglePriorities == nullptr) {
             for (i = 0; i < sortCount; i++) {
                 drawTriangle(depthTriangles[i]);

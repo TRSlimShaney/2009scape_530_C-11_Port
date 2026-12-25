@@ -8,7 +8,7 @@
 #include "audio/SignLinkAudioChannel.h"
 #include "audio/Sound.h"
 #include "config/GlobalConfig.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/MonotonicClock.h"
 #include "core/ThreadUtils.h"
 #include "net/PrivilegedRequest.h"
@@ -114,7 +114,7 @@ void AudioChannel::read(JArray<int> buf) {
     if (stereo) {
         bufSize = (int16_t)512;
     }
-    ArrayUtils::clear(buf, 0, (int)bufSize);
+    fillSpan(buf, 0, (int)bufSize, 0);
     priorityUpdateCountdown -= 256;
     if (stream != nullptr && priorityUpdateCountdown <= 0) {
         priorityUpdateCountdown += sampleRate >> 4;

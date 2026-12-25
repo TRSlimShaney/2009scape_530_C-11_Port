@@ -1,6 +1,6 @@
 #include "graphics/ops/TextureOpShapeRasterizer.h"
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "graphics/ColorImageCache.h"
@@ -145,9 +145,9 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
         yBottom = IntUtils::clamp(clipRight, cx + outerRadiusX, clipLeft);
         xRight = IntUtils::clamp(clipRight, cx - innerRadiusX, clipLeft);
         xLeft = IntUtils::clamp(clipRight, cx + innerRadiusX, clipLeft);
-        ArrayUtils::fillRange(row, yTop, xRight, borderColor);
-        ArrayUtils::fillRange(row, xRight, xLeft, fillColor);
-        ArrayUtils::fillRange(row, xLeft, yBottom, borderColor);
+        fillSpan(row, yTop, xRight, borderColor);
+        fillSpan(row, xRight, xLeft, fillColor);
+        fillSpan(row, xLeft, yBottom, borderColor);
     }
     while (y > 0) {
         if (outerErr1 < 0) {
@@ -205,22 +205,22 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
                 JArray<int> scanline;
                 if (clipTop <= yTop) {
                     scanline = TextureOpShapeLine::canvas[yTop];
-                    ArrayUtils::fillRange(scanline, xLeft, innerLeft, borderColor);
-                    ArrayUtils::fillRange(scanline, innerLeft, innerRight, fillColor);
-                    ArrayUtils::fillRange(scanline, innerRight, xRight, borderColor);
+                    fillSpan(scanline, xLeft, innerLeft, borderColor);
+                    fillSpan(scanline, innerLeft, innerRight, fillColor);
+                    fillSpan(scanline, innerRight, xRight, borderColor);
                 }
                 if (yBottom <= clipBottom) {
                     scanline = TextureOpShapeLine::canvas[yBottom];
-                    ArrayUtils::fillRange(scanline, xLeft, innerLeft, borderColor);
-                    ArrayUtils::fillRange(scanline, innerLeft, innerRight, fillColor);
-                    ArrayUtils::fillRange(scanline, innerRight, xRight, borderColor);
+                    fillSpan(scanline, xLeft, innerLeft, borderColor);
+                    fillSpan(scanline, innerLeft, innerRight, fillColor);
+                    fillSpan(scanline, innerRight, xRight, borderColor);
                 }
             } else {
                 if (clipTop <= yTop) {
-                    ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
+                    fillSpan(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
                 }
                 if (clipBottom >= yBottom) {
-                    ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
+                    fillSpan(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
                 }
             }
         }

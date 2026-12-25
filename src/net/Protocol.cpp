@@ -969,20 +969,20 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::RUN_CS2) {
         int tracknum = inboundBuffer->g2();
         Ref<JagString> argTypes = inboundBuffer->gjstr();
-        JArray<Ref<jvm::JObject>> scriptArgs = JArray<Ref<jvm::JObject>>(argTypes->length() + 1);
+        ScriptCall scriptArgs(argTypes->length() + 1);
         for (int i = argTypes->length() - 1; i >= 0; i--) {
             if (argTypes->charAt(i) == 115) {
                 scriptArgs[i + 1] = inboundBuffer->gjstr();
             } else {
-                scriptArgs[i + 1] = Ref<jvm::JObject>(jvm::boxInt(inboundBuffer->g4()));
+                scriptArgs[i + 1] = inboundBuffer->g4();
             }
         }
-        scriptArgs[0] = Ref<jvm::JObject>(jvm::boxInt(inboundBuffer->g4()));
+        scriptArgs[0] = inboundBuffer->g4();
         setVerifyId(tracknum);
         Ref<HookRequest> request = jnew<HookRequest>();
         request->arguments = scriptArgs;
         ScriptRunner::run(request);
-        PadKeys::script(jcast<jvm::JInteger>(scriptArgs[0])->value);  // not in Java
+        PadKeys::script(scriptArgs[0].number);  // not in Java
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::MESSAGE_GAME) {

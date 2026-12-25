@@ -191,12 +191,11 @@ void SmaaMenu::addComponents(int interfaceId) {
         // the list's choice goes to our script
         int handlers = 0;
         Component& list = copy(m.list);
-        for (JArray<Ref<jvm::JObject>>* h : {&list.onClickRepeat, &list.onDrag, &list.onHold, &list.onRelease, &list.onMouseOver,
+        for (ScriptCall* h : {&list.onClickRepeat, &list.onDrag, &list.onHold, &list.onRelease, &list.onMouseOver,
                                               &list.onMouseRepeat, &list.onMouseLeave, &list.onDragStart, &list.onDragRelease, &list.onOptionClick}) {
             if (*h == nullptr || h->length() == 0) continue;
-            Ref<jvm::JInteger> script = jcast<jvm::JInteger>((*h)[0]);
-            if (script->value != m.select) continue;
-            (*h)[0] = jvm::boxInt(ownScript(m, SELECT));
+            if ((*h)[0].number != m.select) continue;
+            (*h)[0] = ownScript(m, SELECT);
             handlers++;
         }
         if (handlers != 1) return;

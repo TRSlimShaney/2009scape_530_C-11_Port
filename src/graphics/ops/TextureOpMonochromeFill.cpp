@@ -1,6 +1,6 @@
 #include "graphics/ops/TextureOpMonochromeFill.h"
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "graphics/ColorImageCache.h"
 #include "graphics/ops/TextureOp.h"
@@ -26,7 +26,7 @@ void TextureOpMonochromeFill::decode(int opcode, Ref<Buffer> buffer) {
 JArray<int> TextureOpMonochromeFill::getMonochromeOutput(int row) {
     JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        ArrayUtils::fill(output, 0, Texture::width, fillValue);
+        fillSpan(output, 0, Texture::width, fillValue);
     }
     return output;
 }

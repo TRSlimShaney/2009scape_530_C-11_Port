@@ -1546,8 +1546,9 @@ void ScriptRunner::forceRedrawAllRectangles() {
 }
 
 void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
-    JArray<Ref<jvm::JObject>> arguments = request->arguments;
-    int sid = jcast<jvm::JInteger>(arguments[0])->value;
+    ScriptCall arguments = request->arguments;
+    if (!arguments[0].isNumber()) throw jvm::IllegalArgumentException("a script call without a script");
+    int sid = arguments[0].number;
     Ref<ClientScript> script = ClientScriptList::get(sid);
     if (script == nullptr) {
         return;
@@ -1568,8 +1569,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
         int id = 0;
         Ref<JagString> value;
         for (cycles = 1; cycles < arguments.length(); cycles++) {
-            if (instanceOf<jvm::JInteger>(arguments[cycles])) {
-                id = jcast<jvm::JInteger>(arguments[cycles])->value;
+            if (arguments[cycles].isNumber()) {
+                id = arguments[cycles].number;
                 if (id == -2147483647) {
                     id = request->mouseX;
                 }
@@ -1598,8 +1599,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                     id = request->keyChar;
                 }
                 intLocals[intLocalIndex++] = id;
-            } else if (instanceOf<JagString>(arguments[cycles])) {
-                value = jcast<JagString>(arguments[cycles]);
+            } else if (arguments[cycles].isText()) {
+                value = arguments[cycles].text;
                 if (value->strEquals(EVENT_OPBASE)) {
                     value = request->opBase;
                 }
@@ -2375,14 +2376,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         }
                                         str1 = str1->substring(str1->length() - 1, 0);
                                     }
-                                    JArray<Ref<jvm::JObject>> hookArgs = JArray<Ref<jvm::JObject>>(str1->length() + 1);
+                                    ScriptCall hookArgs(str1->length() + 1);
                                     for (c = hookArgs.length() - 1; c >= 1; c--) {
                                         if (str1->charAt(c - 1) == 115) {
                                             ssp--;
                                             hookArgs[c] = stringStack[ssp];
                                         } else {
                                             isp--;
-                                            hookArgs[c] = Ref<jvm::JObject>(jvm::boxInt(intStack[isp]));
+                                            hookArgs[c] = intStack[isp];
                                         }
                                     }
                                     isp--;
@@ -2390,7 +2391,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (c == -1) {
                                         hookArgs = nullptr;
                                     } else {
-                                        hookArgs[0] = Ref<jvm::JObject>(jvm::boxInt(c));
+                                        hookArgs[0] = c;
                                     }
                                     component->hasEventHandlers = true;
                                     if (opcode == ScriptRunner::Cs2Opcodes::hookMousePress) {

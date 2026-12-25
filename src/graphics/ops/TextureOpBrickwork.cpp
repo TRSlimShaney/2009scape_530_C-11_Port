@@ -1,6 +1,6 @@
 #include "graphics/ops/TextureOpBrickwork.h"
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/RandomUtils.h"
 #include "graphics/ColorImageCache.h"
@@ -112,7 +112,7 @@ JArray<int> TextureOpBrickwork::getMonochromeOutput(int row) {
                 }
             }
         } else {
-            ArrayUtils::fill(output, 0, Texture::width, 0);
+            fillSpan(output, 0, Texture::width, 0);
         }
     }
     return output;

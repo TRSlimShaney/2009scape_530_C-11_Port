@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/RandomUtils.h"
 #include "graphics/ColorImageCache.h"
@@ -213,11 +213,11 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
                     }
                 }
                 if (Texture::width >= innerWidth + innerX) {
-                    ArrayUtils::fill(rowData, innerX, innerWidth, fade);
+                    fillSpan(rowData, innerX, innerX + innerWidth, fade);
                 } else {
                     col = Texture::width - innerX;
-                    ArrayUtils::fill(rowData, innerX, col, fade);
-                    ArrayUtils::fill(rowData, 0, innerWidth - col, fade);
+                    fillSpan(rowData, innerX, innerX + col, fade);
+                    fillSpan(rowData, 0, innerWidth - col, fade);
                 }
             } else {
                 fade = height - row - 1;
@@ -227,10 +227,10 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
                     }
                     if (innerX + innerWidth > Texture::width) {
                         col = Texture::width - innerX;
-                        ArrayUtils::fill(rowData, innerX, col, brightness);
-                        ArrayUtils::fill(rowData, 0, innerWidth - col, brightness);
+                        fillSpan(rowData, innerX, innerX + col, brightness);
+                        fillSpan(rowData, 0, innerWidth - col, brightness);
                     } else {
-                        ArrayUtils::fill(rowData, innerX, innerWidth, brightness);
+                        fillSpan(rowData, innerX, innerX + innerWidth, brightness);
                     }
                 } else {
                     col = jvm::idiv(fade * brightness, cornerH);
@@ -248,24 +248,24 @@ void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x
                     }
                     if (innerWidth + innerX > Texture::width) {
                         colFade = Texture::width - innerX;
-                        ArrayUtils::fill(rowData, innerX, colFade, col);
-                        ArrayUtils::fill(rowData, 0, innerWidth - colFade, col);
+                        fillSpan(rowData, innerX, innerX + colFade, col);
+                        fillSpan(rowData, 0, innerWidth - colFade, col);
                     } else {
-                        ArrayUtils::fill(rowData, innerX, innerWidth, col);
+                        fillSpan(rowData, innerX, innerX + innerWidth, col);
                     }
                 }
             }
         }
     } else if (Texture::width >= x + width) {
         for (i = 0; i < height; i++) {
-            ArrayUtils::fill(allRows[startY + i], x, width, brightness);
+            fillSpan(allRows[startY + i], x, x + width, brightness);
         }
     } else {
         i = Texture::width - x;
         for (j = 0; j < height; j++) {
             JArray<int> rowData = allRows[j + startY];
-            ArrayUtils::fill(rowData, x, i, brightness);
-            ArrayUtils::fill(rowData, 0, width - i, brightness);
+            fillSpan(rowData, x, x + i, brightness);
+            fillSpan(rowData, 0, width - i, brightness);
         }
     }
 }

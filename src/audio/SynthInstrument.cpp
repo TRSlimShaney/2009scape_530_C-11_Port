@@ -5,7 +5,7 @@
 #include "audio/SynthEnvelope.h"
 #include "audio/SynthFilter.h"
 #include "config/GlobalConfig.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "jvm/JavaExternals.h"
 
@@ -43,7 +43,7 @@ int SynthInstrument::evaluateWaveform(int phase, int amplitude, int waveform) {
 }
 
 JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
-    ArrayUtils::clear(samples, 0, sampleCount);
+    fillSpan(samples, 0, sampleCount, 0);
     if (duration < 10) {
         return samples;
     }

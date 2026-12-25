@@ -3,7 +3,7 @@
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/Preferences.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
 #include "core/ThreadUtils.h"
@@ -270,13 +270,13 @@ JArray<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
             nextMode_continue1:;
         }
         cachedDisplayModes = JArray<Ref<DisplayMode>>(count);
-        ArrayUtils::copy(jvm::CovariantArray<DisplayMode>(filtered), 0, jvm::CovariantArray<DisplayMode>(cachedDisplayModes), 0, count);
+        jvm::arraycopy(filtered, 0, cachedDisplayModes, 0, count);
         JArray<int> sortKeys = JArray<int>(cachedDisplayModes.length());
         for (int i = 0; i < cachedDisplayModes.length(); i++) {
             Ref<DisplayMode> mode = cachedDisplayModes[i];
             sortKeys[i] = mode->height * mode->width;
         }
-        ArrayUtils::sort(sortKeys, jvm::CovariantArray<DisplayMode>(cachedDisplayModes));
+        sortByKey(sortKeys, cachedDisplayModes);
     }
     return cachedDisplayModes;
 }

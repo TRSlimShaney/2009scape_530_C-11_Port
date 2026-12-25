@@ -1,6 +1,6 @@
 #include "graphics/ops/TextureOpShapeEllipse.h"
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/IntUtils.h"
 #include "graphics/ops/TextureOpShape.h"
@@ -66,9 +66,9 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(int fillColor, int cx, int c
     int innerDec2 = (innerRy - 1) * innerRxSq4;
     int outerDec2 = (ry - 1) * rxSq4;
     JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
-    ArrayUtils::fillRange(centerRow, cx - rx, -innerRx + cx, borderColor);
-    ArrayUtils::fillRange(centerRow, cx - innerRx, cx - -innerRx, fillColor);
-    ArrayUtils::fillRange(centerRow, cx + innerRx, rx + cx, borderColor);
+    fillSpan(centerRow, cx - rx, -innerRx + cx, borderColor);
+    fillSpan(centerRow, cx - innerRx, cx - -innerRx, fillColor);
+    fillSpan(centerRow, cx + innerRx, rx + cx, borderColor);
     while (y > 0) {
         if (outerErr1 < 0) {
             while (outerErr1 < 0) {
@@ -121,15 +121,15 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(int fillColor, int cx, int c
         if (hasInner) {
             int innerRight = cx + innerX;
             int innerLeft = cx - innerX;
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, innerLeft, borderColor);
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], innerLeft, innerRight, fillColor);
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], innerRight, xRight, borderColor);
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], xLeft, innerLeft, borderColor);
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], innerLeft, innerRight, fillColor);
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], innerRight, xRight, borderColor);
+            fillSpan(TextureOpShapeLine::canvas[yTop], xLeft, innerLeft, borderColor);
+            fillSpan(TextureOpShapeLine::canvas[yTop], innerLeft, innerRight, fillColor);
+            fillSpan(TextureOpShapeLine::canvas[yTop], innerRight, xRight, borderColor);
+            fillSpan(TextureOpShapeLine::canvas[yBottom], xLeft, innerLeft, borderColor);
+            fillSpan(TextureOpShapeLine::canvas[yBottom], innerLeft, innerRight, fillColor);
+            fillSpan(TextureOpShapeLine::canvas[yBottom], innerRight, xRight, borderColor);
         } else {
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
-            ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
+            fillSpan(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
+            fillSpan(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
         }
     }
 }
@@ -158,9 +158,9 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
     int rightInnerEdge = cx + innerRadius;
     int outerStep = -1;
     int leftInnerEdge = cx - innerRadius;
-    ArrayUtils::fillRange(centerRow, cx - radius, leftInnerEdge, borderColor);
-    ArrayUtils::fillRange(centerRow, leftInnerEdge, rightInnerEdge, fillColor);
-    ArrayUtils::fillRange(centerRow, rightInnerEdge, cx + radius, borderColor);
+    fillSpan(centerRow, cx - radius, leftInnerEdge, borderColor);
+    fillSpan(centerRow, leftInnerEdge, rightInnerEdge, fillColor);
+    fillSpan(centerRow, rightInnerEdge, cx + radius, borderColor);
     while (x < outerY) {
         innerStep += 2;
         innerErr += innerStep;
@@ -190,19 +190,19 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
                 innerXAtY = scratchBuffer[outerY];
                 innerLeft = cx - innerXAtY;
                 innerRight = innerXAtY + cx;
-                ArrayUtils::fillRange(rowA, outerLeft, innerLeft, borderColor);
-                ArrayUtils::fillRange(rowA, innerLeft, innerRight, fillColor);
-                ArrayUtils::fillRange(rowA, innerRight, outerRight, borderColor);
-                ArrayUtils::fillRange(rowB, outerLeft, innerLeft, borderColor);
-                ArrayUtils::fillRange(rowB, innerLeft, innerRight, fillColor);
-                ArrayUtils::fillRange(rowB, innerRight, outerRight, borderColor);
+                fillSpan(rowA, outerLeft, innerLeft, borderColor);
+                fillSpan(rowA, innerLeft, innerRight, fillColor);
+                fillSpan(rowA, innerRight, outerRight, borderColor);
+                fillSpan(rowB, outerLeft, innerLeft, borderColor);
+                fillSpan(rowB, innerLeft, innerRight, fillColor);
+                fillSpan(rowB, innerRight, outerRight, borderColor);
             } else {
                 rowA = TextureOpShapeLine::canvas[cy + outerY];
                 rowB = TextureOpShapeLine::canvas[cy - outerY];
                 innerXAtY = x + cx;
                 outerRight = cx - x;
-                ArrayUtils::fillRange(rowA, outerRight, innerXAtY, borderColor);
-                ArrayUtils::fillRange(rowB, outerRight, innerXAtY, borderColor);
+                fillSpan(rowA, outerRight, innerXAtY, borderColor);
+                fillSpan(rowB, outerRight, innerXAtY, borderColor);
             }
         }
         rowA = TextureOpShapeLine::canvas[cy + x];
@@ -210,18 +210,18 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
         innerXAtY = outerY + cx;
         outerRight = cx - outerY;
         if (innerRadius <= x) {
-            ArrayUtils::fillRange(rowA, outerRight, innerXAtY, borderColor);
-            ArrayUtils::fillRange(rowB, outerRight, innerXAtY, borderColor);
+            fillSpan(rowA, outerRight, innerXAtY, borderColor);
+            fillSpan(rowB, outerRight, innerXAtY, borderColor);
         } else {
             outerLeft = x <= innerY ? innerY : scratchBuffer[x];
             innerRight = outerLeft + cx;
             innerLeft = cx - outerLeft;
-            ArrayUtils::fillRange(rowA, outerRight, innerLeft, borderColor);
-            ArrayUtils::fillRange(rowA, innerLeft, innerRight, fillColor);
-            ArrayUtils::fillRange(rowA, innerRight, innerXAtY, borderColor);
-            ArrayUtils::fillRange(rowB, outerRight, innerLeft, borderColor);
-            ArrayUtils::fillRange(rowB, innerLeft, innerRight, fillColor);
-            ArrayUtils::fillRange(rowB, innerRight, innerXAtY, borderColor);
+            fillSpan(rowA, outerRight, innerLeft, borderColor);
+            fillSpan(rowA, innerLeft, innerRight, fillColor);
+            fillSpan(rowA, innerRight, innerXAtY, borderColor);
+            fillSpan(rowB, outerRight, innerLeft, borderColor);
+            fillSpan(rowB, innerLeft, innerRight, fillColor);
+            fillSpan(rowB, innerRight, innerXAtY, borderColor);
         }
     }
 }
@@ -248,9 +248,9 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
         xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
         xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - innerRadius, TextureOpShapeRasterizer::clipLeft);
         xInner = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + innerRadius, TextureOpShapeRasterizer::clipLeft);
-        ArrayUtils::fillRange(centerRow, yBottom, xLeft, borderColor);
-        ArrayUtils::fillRange(centerRow, xLeft, xInner, fillColor);
-        ArrayUtils::fillRange(centerRow, xInner, xRight, borderColor);
+        fillSpan(centerRow, yBottom, xLeft, borderColor);
+        fillSpan(centerRow, xLeft, xInner, fillColor);
+        fillSpan(centerRow, xInner, xRight, borderColor);
     }
     int innerStep = -1;
     while (x < outerY) {
@@ -278,10 +278,10 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
                     xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
                     xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
-                        ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
+                        fillSpan(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
                     }
                     if (yTop >= TextureOpShapeRasterizer::clipTop) {
-                        ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
+                        fillSpan(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
                     }
                 } else {
                     xRight = scratchBuffer[outerY];
@@ -291,15 +291,15 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
                     innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - xRight, TextureOpShapeRasterizer::clipLeft);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
                         scanline = TextureOpShapeLine::canvas[yBottom];
-                        ArrayUtils::fillRange(scanline, xInner, innerLeft, borderColor);
-                        ArrayUtils::fillRange(scanline, innerLeft, innerRight, fillColor);
-                        ArrayUtils::fillRange(scanline, innerRight, xLeft, borderColor);
+                        fillSpan(scanline, xInner, innerLeft, borderColor);
+                        fillSpan(scanline, innerLeft, innerRight, fillColor);
+                        fillSpan(scanline, innerRight, xLeft, borderColor);
                     }
                     if (yTop >= TextureOpShapeRasterizer::clipTop) {
                         scanline = TextureOpShapeLine::canvas[yTop];
-                        ArrayUtils::fillRange(scanline, xInner, innerLeft, borderColor);
-                        ArrayUtils::fillRange(scanline, innerLeft, innerRight, fillColor);
-                        ArrayUtils::fillRange(scanline, innerRight, xLeft, borderColor);
+                        fillSpan(scanline, xInner, innerLeft, borderColor);
+                        fillSpan(scanline, innerLeft, innerRight, fillColor);
+                        fillSpan(scanline, innerRight, xLeft, borderColor);
                     }
                 }
             }
@@ -318,22 +318,22 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
                     innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - xInner, TextureOpShapeRasterizer::clipLeft);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
                         scanline = TextureOpShapeLine::canvas[yBottom];
-                        ArrayUtils::fillRange(scanline, xLeft, innerLeft, borderColor);
-                        ArrayUtils::fillRange(scanline, innerLeft, innerRight, fillColor);
-                        ArrayUtils::fillRange(scanline, innerRight, xRight, borderColor);
+                        fillSpan(scanline, xLeft, innerLeft, borderColor);
+                        fillSpan(scanline, innerLeft, innerRight, fillColor);
+                        fillSpan(scanline, innerRight, xRight, borderColor);
                     }
                     if (yTop >= TextureOpShapeRasterizer::clipTop) {
                         scanline = TextureOpShapeLine::canvas[yTop];
-                        ArrayUtils::fillRange(scanline, xLeft, innerLeft, borderColor);
-                        ArrayUtils::fillRange(scanline, innerLeft, innerRight, fillColor);
-                        ArrayUtils::fillRange(scanline, innerRight, xRight, borderColor);
+                        fillSpan(scanline, xLeft, innerLeft, borderColor);
+                        fillSpan(scanline, innerLeft, innerRight, fillColor);
+                        fillSpan(scanline, innerRight, xRight, borderColor);
                     }
                 } else {
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
-                        ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
+                        fillSpan(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
                     }
                     if (yTop >= TextureOpShapeRasterizer::clipTop) {
-                        ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
+                        fillSpan(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
                     }
                 }
             }
@@ -372,7 +372,7 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int 
     int step = -1;
     int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
     int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
-    ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], clampedLeft, clampedRight, color);
+    fillSpan(TextureOpShapeLine::canvas[cy], clampedLeft, clampedRight, color);
     while (x < y) {
         step += 2;
         err += step;
@@ -389,10 +389,10 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int 
                 right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + x, TextureOpShapeRasterizer::clipLeft);
                 left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
                 if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
-                    ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], left, right, color);
+                    fillSpan(TextureOpShapeLine::canvas[yBottom], left, right, color);
                 }
                 if (TextureOpShapeRasterizer::clipTop <= yTop) {
-                    ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], left, right, color);
+                    fillSpan(TextureOpShapeLine::canvas[yTop], left, right, color);
                 }
             }
         }
@@ -403,17 +403,17 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int 
             right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + y, TextureOpShapeRasterizer::clipLeft);
             left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - y, TextureOpShapeRasterizer::clipLeft);
             if (yBottom <= TextureOpShapeRasterizer::clipBottom) {
-                ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], left, right, color);
+                fillSpan(TextureOpShapeLine::canvas[yBottom], left, right, color);
             }
             if (yTop >= TextureOpShapeRasterizer::clipTop) {
-                ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], left, right, color);
+                fillSpan(TextureOpShapeLine::canvas[yTop], left, right, color);
             }
         }
     }
 }
 
 void TextureOpShapeEllipse::fillEllipseSingleColorFast(int cy, int cx, int rx, int ry, int color) {
-    ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], cx - rx, rx + cx, color);
+    fillSpan(TextureOpShapeLine::canvas[cy], cx - rx, rx + cx, color);
     int x = 0;
     int rxSq = rx * rx;
     int rySq = ry * ry;
@@ -455,8 +455,8 @@ void TextureOpShapeEllipse::fillEllipseSingleColorFast(int cy, int cx, int rx, i
         err1 += -dec2;
         int left = cx - x;
         dec2 -= rxSq4;
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], left, right, color);
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], left, right, color);
+        fillSpan(TextureOpShapeLine::canvas[yTop], left, right, color);
+        fillSpan(TextureOpShapeLine::canvas[yBottom], left, right, color);
     }
 }
 
@@ -480,7 +480,7 @@ void TextureOpShapeEllipse::fillEllipseSingleColorClipped(int color, int ry, int
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
         yTop = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, rx + cx, TextureOpShapeRasterizer::clipLeft);
         yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - rx, TextureOpShapeRasterizer::clipLeft);
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], yBottom, yTop, color);
+        fillSpan(TextureOpShapeLine::canvas[cy], yBottom, yTop, color);
     }
     int dec2 = rxSq4 * (ry - 1);
     while (y > 0) {
@@ -510,10 +510,10 @@ void TextureOpShapeEllipse::fillEllipseSingleColorClipped(int color, int ry, int
             int right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
             int left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
             if (yTop >= TextureOpShapeRasterizer::clipTop) {
-                ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], left, right, color);
+                fillSpan(TextureOpShapeLine::canvas[yTop], left, right, color);
             }
             if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
-                ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], left, right, color);
+                fillSpan(TextureOpShapeLine::canvas[yBottom], left, right, color);
             }
         }
         dec2 -= rxSq4;

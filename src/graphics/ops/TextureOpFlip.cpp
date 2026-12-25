@@ -1,6 +1,6 @@
 #include "graphics/ops/TextureOpFlip.h"
 
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "graphics/ColorImageCache.h"
 #include "graphics/MonochromeImageCache.h"
@@ -60,7 +60,7 @@ JArray<int> TextureOpFlip::getMonochromeOutput(int row) {
                 output[col] = srcRow[Texture::widthMask - col];
             }
         } else {
-            ArrayUtils::copy(srcRow, 0, output, 0, Texture::width);
+            jvm::arraycopy(srcRow, 0, output, 0, Texture::width);
         }
     }
     return output;

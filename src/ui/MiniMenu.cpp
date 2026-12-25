@@ -13,7 +13,7 @@
 #include "config/ParamTypeList.h"
 #include "config/ServerActiveProperties.h"
 #include "config/VarpDomain.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/JagString.h"
 #include "core/LinkedList.h"
@@ -393,13 +393,13 @@ void MiniMenu::remove(int i) {
     if (size == i) {
         return;
     }
-    ArrayUtils::copy(jvm::CovariantArray<JagString>(ops), i + 1, jvm::CovariantArray<JagString>(ops), i, size - i);
-    ArrayUtils::copy(jvm::CovariantArray<JagString>(opBases), i + 1, jvm::CovariantArray<JagString>(opBases), i, size - i);
-    ArrayUtils::copy(cursors, i + 1, cursors, i, size - i);
-    ArrayUtils::copy(actions, i + 1, actions, i, size - i);
-    ArrayUtils::copy(keys, i + 1, keys, i, size - i);
-    ArrayUtils::copy(intArgs1, i + 1, intArgs1, i, size - i);
-    ArrayUtils::copy(intArgs2, i + 1, intArgs2, i, size - i);
+    jvm::arraycopy(ops, i + 1, ops, i, size - i);
+    jvm::arraycopy(opBases, i + 1, opBases, i, size - i);
+    jvm::arraycopy(cursors, i + 1, cursors, i, size - i);
+    jvm::arraycopy(actions, i + 1, actions, i, size - i);
+    jvm::arraycopy(keys, i + 1, keys, i, size - i);
+    jvm::arraycopy(intArgs1, i + 1, intArgs1, i, size - i);
+    jvm::arraycopy(intArgs2, i + 1, intArgs2, i, size - i);
 }
 
 Ref<JagString> MiniMenu::getOp(int i) {

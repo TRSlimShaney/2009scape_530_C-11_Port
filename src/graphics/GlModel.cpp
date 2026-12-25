@@ -4,7 +4,7 @@
 
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
 #include "core/MathUtils.h"
@@ -99,7 +99,7 @@ GlModel::GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPri
         int packedIdx = offset + (j & 0xFFFF);
         sortKeys[j] = ((int64_t)sortKey << 32) + (int64_t)packedIdx;
     }
-    ArrayUtils::sort(sortKeys, triOrder);
+    sortByKey(sortKeys, triOrder);
     vertexCount = model->vertexCount;
     vertexX = model->vertexX;
     vertexY = model->vertexY;
@@ -530,12 +530,12 @@ GlModel::GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPri
     }
     textureGroupOffsets[n] = triangleCount;
     aLongArray10 = nullptr;
-    this->normalX = ArrayUtils::copyOf(this->normalX, uniqueVertexCount);
-    this->normalY = ArrayUtils::copyOf(this->normalY, uniqueVertexCount);
-    this->normalZ = ArrayUtils::copyOf(this->normalZ, uniqueVertexCount);
-    normalMagnitude = ArrayUtils::copyOf(normalMagnitude, uniqueVertexCount);
-    vertexS = ArrayUtils::copyOf(vertexS, uniqueVertexCount);
-    vertexT = ArrayUtils::copyOf(vertexT, uniqueVertexCount);
+    this->normalX = copyOf(this->normalX, uniqueVertexCount);
+    this->normalY = copyOf(this->normalY, uniqueVertexCount);
+    this->normalZ = copyOf(this->normalZ, uniqueVertexCount);
+    normalMagnitude = copyOf(normalMagnitude, uniqueVertexCount);
+    vertexS = copyOf(vertexS, uniqueVertexCount);
+    vertexT = copyOf(vertexT, uniqueVertexCount);
 }
 
 GlModel::~GlModel() = default;
@@ -1139,17 +1139,17 @@ void GlModel::mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offs
                                 if (otherUniqueIdx != -1) {
                                     if (recolorSrc == nullptr) {
                                         recoloring = jnew<GlModelRecoloring>();
-                                        recolorSrc = recoloring->recolorSrc = ArrayUtils::copyOfNullable(normalX);
-                                        recolorDst = recoloring->recolorDst = ArrayUtils::copyOfNullable(normalY);
-                                        retextureSrc = recoloring->retextureSrc = ArrayUtils::copyOfNullable(normalZ);
-                                        retextureDst = recoloring->retextureDst = ArrayUtils::copyOfNullable(normalMagnitude);
+                                        recolorSrc = recoloring->recolorSrc = copyOf(normalX);
+                                        recolorDst = recoloring->recolorDst = copyOf(normalY);
+                                        retextureSrc = recoloring->retextureSrc = copyOf(normalZ);
+                                        retextureDst = recoloring->retextureDst = copyOf(normalMagnitude);
                                     }
                                     if (otherRecolorSrc == nullptr) {
                                         Ref<GlModelRecoloring> otherRecoloring = otherModel->recoloring = jnew<GlModelRecoloring>();
-                                        otherRecolorSrc = otherRecoloring->recolorSrc = ArrayUtils::copyOfNullable(otherNormalX);
-                                        otherRecolorDst = otherRecoloring->recolorDst = ArrayUtils::copyOfNullable(otherNormalY);
-                                        otherRetextureSrc = otherRecoloring->retextureSrc = ArrayUtils::copyOfNullable(otherNormalZ);
-                                        otherRetextureDst = otherRecoloring->retextureDst = ArrayUtils::copyOfNullable(otherNormalMag);
+                                        otherRecolorSrc = otherRecoloring->recolorSrc = copyOf(otherNormalX);
+                                        otherRecolorDst = otherRecoloring->recolorDst = copyOf(otherNormalY);
+                                        otherRetextureSrc = otherRecoloring->retextureSrc = copyOf(otherNormalZ);
+                                        otherRetextureDst = otherRecoloring->retextureDst = copyOf(otherNormalMag);
                                     }
                                     int16_t nx = normalX[thisUniqueIdx];
                                     int16_t ny = normalY[thisUniqueIdx];
@@ -2618,13 +2618,13 @@ Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool
         model->vertexX = vertexX;
         model->vertexZ = vertexZ;
     } else {
-        model->vertexX = ArrayUtils::copyOfNullable(vertexX);
-        model->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
+        model->vertexX = copyOf(vertexX);
+        model->vertexZ = copyOf(vertexZ);
     }
     if (shareY) {
         model->vertexY = vertexY;
     } else {
-        model->vertexY = ArrayUtils::copyOfNullable(vertexY);
+        model->vertexY = copyOf(vertexY);
     }
     if (shareXZ && shareY) {
         model->vertexBuffer = vertexBuffer;
@@ -2636,7 +2636,7 @@ Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool
     if (shareColors) {
         model->triangleColors = triangleColors;
     } else {
-        model->triangleColors = ArrayUtils::copyOfNullable(triangleColors);
+        model->triangleColors = copyOf(triangleColors);
     }
     model->triangleAlpha = triangleAlpha;
     if (shareColors && shareAlpha && ((shareColorBuffer && shareNormals) || Preferences::highDetailLighting)) {
@@ -2650,10 +2650,10 @@ Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool
         model->normalZ = normalZ;
         model->normalMagnitude = normalMagnitude;
     } else {
-        model->normalX = ArrayUtils::copyOfNullable(normalX);
-        model->normalY = ArrayUtils::copyOfNullable(normalY);
-        model->normalZ = ArrayUtils::copyOfNullable(normalZ);
-        model->normalMagnitude = ArrayUtils::copyOfNullable(normalMagnitude);
+        model->normalX = copyOf(normalX);
+        model->normalY = copyOf(normalY);
+        model->normalZ = copyOf(normalZ);
+        model->normalMagnitude = copyOf(normalMagnitude);
     }
     if (!Preferences::highDetailLighting) {
         model->normalsBuffer = nullptr;
@@ -2671,15 +2671,15 @@ Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool
         model->triangleVertexC = triangleVertexC;
         model->indexBuffer = indexBuffer;
     } else {
-        model->triangleVertexA = ArrayUtils::copyOfNullable(triangleVertexA);
-        model->triangleVertexB = ArrayUtils::copyOfNullable(triangleVertexB);
-        model->triangleVertexC = ArrayUtils::copyOfNullable(triangleVertexC);
+        model->triangleVertexA = copyOf(triangleVertexA);
+        model->triangleVertexB = copyOf(triangleVertexB);
+        model->triangleVertexC = copyOf(triangleVertexC);
         model->indexBuffer = jnew<GlBuffer>();
     }
     if (shareTextures) {
         model->triangleTextures = triangleTextures;
     } else {
-        model->triangleTextures = ArrayUtils::copyOfNullable(triangleTextures);
+        model->triangleTextures = copyOf(triangleTextures);
     }
     model->vertexBones = vertexBones;
     model->boneVertices = boneVertices;

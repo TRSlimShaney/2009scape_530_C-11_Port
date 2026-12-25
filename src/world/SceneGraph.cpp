@@ -13,7 +13,7 @@
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/Preferences.h"
-#include "core/ArrayUtils.h"
+#include "core/Arrays.h"
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
 #include "core/HashTable.h"
@@ -3693,7 +3693,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
     for (renderLevel = 0; renderLevel < tx; renderLevel++) {
         keys[renderLevel] = result[renderLevel]->key;
     }
-    ArrayUtils::sort(keys, jvm::CovariantArray<GlTile>(result));
+    sortByKey(keys, result);
     return result;
 }
 
@@ -4695,7 +4695,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlShapedTiles(JArray<JArray<float>> normals
     for (overlayId = 0; overlayId < x; overlayId++) {
         keys[overlayId] = result[overlayId]->key;
     }
-    ArrayUtils::sort(keys, jvm::CovariantArray<GlTile>(result));
+    sortByKey(keys, result);
     return result;
 }
 

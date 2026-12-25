@@ -370,16 +370,16 @@ Ref<Sprite> Component::getInvSprite(int index) {
     return sprite;
 }
 
-JArray<Ref<jvm::JObject>> Component::decodeEventHandler(Ref<Buffer> buffer) {
+ScriptCall Component::decodeEventHandler(Ref<Buffer> buffer) {
     int count = buffer->g1();
     if (count == 0) {
         return nullptr;
     }
-    JArray<Ref<jvm::JObject>> result = JArray<Ref<jvm::JObject>>(count);
+    ScriptCall result(count);
     for (int i = 0; i < count; i++) {
         int valueType = buffer->g1();
         if (valueType == 0) {
-            result[i] = jvm::boxInt(buffer->g4());
+            result[i] = buffer->g4();
         } else if (valueType == 1) {
             result[i] = buffer->gjstr();
         }
