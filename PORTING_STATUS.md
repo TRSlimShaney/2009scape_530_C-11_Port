@@ -932,6 +932,9 @@ reaches the goldens only if the oracle digests it.
   `PadControls.cpp` for what they do; `GAMEPAD_PLAN.md`). `GameShell::mainInputLoop` calls `PadControls::frame`
   before each frame. The camera's position is sent as for the arrow keys, and any use counts against the idle
   logout. `-Drt4.control` has `pad <button> [ms]` and `stick left|right <x> <y> <ms>`.
+- The left stick sends ordinary ground clicks (`MOVE_GAMECLICK`) for a tile up to six steps ahead, found by
+  `PadControls::aim` with PathFinder's own step checks but never leading round a wall. A closed door or gate in
+  the way (a wall or scenery so named, with an Open option) is opened by its menu action, once a push.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

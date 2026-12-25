@@ -2,6 +2,7 @@
 // CursorManager) on SDL's dummy video driver: a display that exists only in memory, so going full
 // screen changes no real monitor. There is no Java golden: the AWT calls these stand for have no
 // output to compare, so this checks what the client relies on.
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -243,6 +244,37 @@ void gamepad() {
     expect(!Overlay::isOpen(), "closed by Menu");
 }
 
+// Where the left stick walks to.
+void padWalking() {
+    using rt4::PadControls;
+    double e, n;
+    PadControls::onMap(0, 1, 0, e, n);
+    expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "up is north, facing north");
+    PadControls::onMap(0, 1, 512, e, n);
+    expect(std::fabs(e + 1) < 1e-9 && std::fabs(n) < 1e-9, "up is west, facing west");
+    PadControls::onMap(1, 0, 512, e, n);
+    expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "and right is north");
+
+    JArray<JArray<jint> > flags(104);
+    for (jint i = 0; i < 104; i++) flags[i] = JArray<jint>(104);
+    auto to = [&flags](double east, double north, jint x, jint y) {
+        PadControls::aim(flags, east, north, 6, x, y);
+        return std::to_string(x) + "," + std::to_string(y);
+    };
+    expect(to(0, 1, 50, 50) == "50,56" && to(-1, -1, 50, 50) == "44,44" && to(1, 0.5, 50, 50) == "56,53", "open ground: straight there");
+    expect(to(1, 0, 100, 50) == "103,50", "no further than the map");
+    for (jint x = 40; x < 60; x++) flags[x][53] = 0x100;  // a row of scenery
+    expect(to(0, 1, 50, 50) == "50,52" && to(0.1, 1, 50, 50) == "50,52", "straight at a wall: up to it");
+    expect(to(1, 1, 50, 50) == "56,52", "at an angle: along it");
+    expect(to(0, 1, 50, 52) == "50,52", "at the wall: nowhere");
+    auto toDoor = [&flags](double east, double north) {
+        jint x = 50, y = 50;
+        PadControls::aim(flags, east, north, 6, x, y, [](jint, jint tileY, int, int dy) { return tileY == 52 && dy == 1; });
+        return std::to_string(x) + "," + std::to_string(y);
+    };
+    expect(toDoor(0.5, 1) == "51,52" && toDoor(1, 1) == "56,52", "a door: up to it, unless only passing");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -393,6 +425,7 @@ int run() {
     hudScale();
     tweening();
     gamepad();
+    padWalking();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

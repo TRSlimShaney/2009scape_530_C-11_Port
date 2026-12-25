@@ -20,6 +20,7 @@
 
 ## How each part works
 - **Walking:** aim a few tiles ahead, use the client's own pathfinder, and send ordinary walk clicks. Resend only when the direction changes or the path runs short. The server moves you a tile at a time (0.6 s a step), so it will steer like clicks do, not like a free-roaming game.
+- **Doors (direct mode):** walking into a closed door or gate opens it, and you keep walking through. Once for each push of the stick, so a locked one isn't tried over and over. Passing along a wall opens nothing.
 - **Targets:** score nearby NPCs, objects, ground items and players by distance and by where you face, or by distance from the marker in sky cursor mode. Mark the best one and show its name and action. Actions come from the game's own right-click list, so they match the mouse.
 - **Interfaces:** collect the visible buttons and slots, and move focus to the nearest one in the direction pressed. Focus counts as the hover place, unseen, so the game's highlights and tooltips still work. Dialogue options and "continue" get focus by themselves.
 - **Items:** A uses the main option, X lists the rest. "Use" and spells stay armed while you pick a target in the world or inventory. Dragging is done without a cursor: pick up, move focus, put down; sliders and scroll bars move with the stick.
@@ -29,7 +30,7 @@
 
 ## Steps, each tested and offered for commit separately
 1. *(Done)* Controller input through SDL2 (already used), hot-plugging, camera and F10 menu, plus scripted controller input for tests.
-2. Walking and running with the stick.
+2. *(Done)* Walking and running with the stick, opening doors on the way.
 3. Targets, main action, action list and prompts. *The game is playable outdoors from here.*
 4. Sky cursor mode: marker, following camera, settling on targets, return to character.
 5. Focus in interfaces: dialogue, inventory, tabs, bank, shops, login.
