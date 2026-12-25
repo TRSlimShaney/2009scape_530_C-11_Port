@@ -8,6 +8,7 @@
 #include "platform/Overlay.h"
 #include "rt4/Camera.h"
 #include "rt4/ClientProt.h"
+#include "rt4/Component.h"
 #include "rt4/CollisionMap.h"
 #include "rt4/Cs1ScriptRunner.h"
 #include "rt4/Cross.h"
@@ -15,8 +16,11 @@
 #include "rt4/JagString.h"
 #include "rt4/LocType.h"
 #include "rt4/LocTypeList.h"
+#include "rt4/MiniMap.h"
 #include "rt4/MiniMenu.h"
+#include "rt4/MonotonicClock.h"
 #include "rt4/Mouse.h"
+#include "rt4/PadTargets.h"
 #include "rt4/PathFinder.h"
 #include "rt4/Player.h"
 #include "rt4/PlayerList.h"
@@ -56,28 +60,37 @@ int direction() {
     return s.x > 0 ? Overlay::RIGHT : Overlay::LEFT;
 }
 
-void menuDirections(double seconds) {
+// What it newly is, or is again while it stays held; -1 for neither. The D-pad's presses are taken apart from
+// this, with taken().
+int directionPressed(double seconds) {
     const int now = direction();
     if (now != s_direction) {
         s_direction = now;
         s_repeatIn = REPEAT_AFTER;
-        if (now != -1) Overlay::press((Overlay::Key)now);
-    } else if (now != -1 && (s_repeatIn -= seconds) <= 0) {
-        s_repeatIn += REPEAT_EVERY;
-        Overlay::press((Overlay::Key)now);
+        return now;
     }
+    if (now == -1 || (s_repeatIn -= seconds) > 0) return -1;
+    s_repeatIn += REPEAT_EVERY;
+    return now;
+}
+
+// The direction of a press of the D-pad; -1 for another button. By the press, not by what is held at each frame:
+// two quick ones can both fall between frames.
+int taken(Gamepad::Button button) {
+    for (const auto& d : DPAD) {
+        if (button != d.button) continue;
+        s_direction = d.key;
+        s_repeatIn = REPEAT_AFTER;
+        return d.key;
+    }
+    return -1;
 }
 
 void menuButton(Gamepad::Button button) {
     if (button == Gamepad::A) Overlay::press(Overlay::ENTER);
     if (button == Gamepad::B) Overlay::press(Overlay::BACK);
-    // by the press, not by what is held at each frame: two quick ones can both fall between frames
-    for (const auto& d : DPAD) {
-        if (button != d.button) continue;
-        Overlay::press(d.key);
-        s_direction = d.key;
-        s_repeatIn = REPEAT_AFTER;
-    }
+    const int way = taken(button);
+    if (way != -1) Overlay::press((Overlay::Key)way);
 }
 
 // Slow for a small push, for aiming, and as fast as it goes at the end.
@@ -169,6 +182,8 @@ void walk(double seconds) {
     s_sinceSent += seconds;
     s_sinceStep += seconds;
     if (Camera::originX + fromX != s_lastX || Camera::originY + fromY != s_lastY) {
+        // led by an action, or the server
+        if (!s_walking && s_lastX != -1) PadTargets::facing(Camera::originX + fromX - s_lastX, Camera::originY + fromY - s_lastY);
         s_lastX = Camera::originX + fromX;
         s_lastY = Camera::originY + fromY;
         s_sinceStep = 0.0;
@@ -188,6 +203,7 @@ void walk(double seconds) {
     }
     double east, north;
     PadControls::onMap(s.x, s.y, Camera::yawTarget, east, north);
+    PadTargets::facing(east, north);
     const double angle = std::atan2(north, east);
     if (s_walking) {
         const double turned = std::fabs(std::remainder(angle - s_sentAngle, 2 * 3.14159265358979));
@@ -229,7 +245,78 @@ bool canStep(const jvm::JArray<jvm::JArray<jint> >& flags, jint x, jint y, int d
     return (flags[toX][toY] & corner) == 0;
 }
 
+// The game's own menu of options, worked as with the mouse: it is held over the row, and clicks it.
+int s_option = 0;  // from the top
+
+void point(jint x, jint y) {
+    Mouse::currentMouseX = x;
+    Mouse::currentMouseY = y;
+}
+
+void click(int button) {
+    Mouse::pendingClickX = Mouse::currentMouseX.load();
+    Mouse::pendingClickY = Mouse::currentMouseY.load();
+    Mouse::pendingClickTime = MonotonicClock::currentTimeMillis();
+    Mouse::pendingClickButton = button;
+}
+
+void moveOption(int way) {
+    if (way == Overlay::UP) s_option--;
+    if (way == Overlay::DOWN) s_option++;
+    s_option = (s_option + MiniMenu::size) % MiniMenu::size;
+}
+
+void optionsButton(Gamepad::Button button) {
+    moveOption(taken(button));
+    if (button == Gamepad::A) {
+        PadControls::pointAtOption(s_option);
+        click(1);
+    }
+    if (button == Gamepad::B || button == Gamepad::X) {
+        Cs1ScriptRunner::isMenuOpen = false;
+        InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
+    }
+}
+
+// Whether something was being used on the next target. It no longer is.
+bool cancelUse() {
+    if (MiniMenu::isTargeting) {
+        MiniMenu::cancelTargeting();
+        return true;
+    }
+    if (MiniMenu::itemTargetMode == 0) return false;
+    MiniMenu::itemTargetMode = 0;
+    InterfaceList::redraw(InterfaceList::getComponent(MiniMap::selectedComponentId));
+    return true;
+}
+
+void worldButton(Gamepad::Button button) {
+    switch (button) {
+        case Gamepad::A: PadTargets::act(); return;
+        case Gamepad::X:
+            PadTargets::options();
+            s_option = 0;
+            return;
+        case Gamepad::B: cancelUse(); return;
+        case Gamepad::LB: PadTargets::next(-1); return;
+        case Gamepad::RB: PadTargets::next(1); return;
+        case Gamepad::RT: ClientProt::sendButtonClick(JagString::EMPTY, -1, 1, RUN_BUTTON); return;
+        case Gamepad::RS:
+            if (Camera::cameraType != 1) return;
+            Camera::yawTarget = 0.0;  // north
+            Protocol::cameraPositionChanged = true;
+            return;
+        default: return;
+    }
+}
+
 } // namespace
+
+bool PadControls::inWorld() { return Gamepad::inUse() && client::gameState == 30 && PlayerList::self != nullptr; }
+
+void PadControls::pointAtOption(int row) {
+    point(InterfaceList::menuX + InterfaceList::menuWidth / 2, InterfaceList::menuY + row * 15 + (InterfaceList::useStyledMenu ? 30 : 26));
+}
 
 void PadControls::onMap(double stickX, double stickY, double yaw, double& east, double& north) {
     const double angle = yaw * 3.14159265358979 / 1024.0;
@@ -282,22 +369,26 @@ void PadControls::frame(double seconds) {
         used = true;
         if (button == Gamepad::MENU) Overlay::toggle();
         else if (Overlay::isOpen()) menuButton(button);
-        else if (button == Gamepad::RS && ownCamera) {
-            Camera::yawTarget = 0.0;  // north
-            Protocol::cameraPositionChanged = true;
-        } else if (button == Gamepad::RT && playing) {
-            ClientProt::sendButtonClick(JagString::EMPTY, -1, 1, RUN_BUTTON);
-        }
+        else if (Cs1ScriptRunner::isMenuOpen) optionsButton(button);
+        else if (playing) worldButton(button);
     }
     if (Overlay::isOpen()) {
         s_walking = false;
-        menuDirections(seconds);
+        const int way = directionPressed(seconds);
+        if (way != -1) Overlay::press((Overlay::Key)way);
+    } else if (Cs1ScriptRunner::isMenuOpen && Gamepad::inUse()) {
+        s_walking = false;
+        moveOption(directionPressed(seconds));
+        pointAtOption(s_option);
     } else {
         // one still held as the menu opens isn't meant for it
         s_direction = direction();
         s_repeatIn = REPEAT_AFTER;
         if (ownCamera) camera(seconds);
         if (ownCamera && PlayerList::self != nullptr && !Cs1ScriptRunner::isMenuOpen) walk(seconds);
+        // the pointer isn't over anything while it isn't used
+        if (inWorld() && Mouse::instance != nullptr) point(-1, -1);
+        if (!inWorld()) PadTargets::forget();
     }
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;

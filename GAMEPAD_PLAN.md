@@ -31,7 +31,7 @@
 ## Steps, each tested and offered for commit separately
 1. *(Done)* Controller input through SDL2 (already used), hot-plugging, camera and F10 menu, plus scripted controller input for tests.
 2. *(Done)* Walking and running with the stick, opening doors on the way.
-3. Targets, main action, action list and prompts. *The game is playable outdoors from here.*
+3. *(Done)* Targets, main action, action list and prompts. *The game is playable outdoors from here.*
 4. Sky cursor mode: marker, following camera, settling on targets, return to character.
 5. Focus in interfaces: dialogue, inventory, tabs, bank, shops, login.
 6. On-screen keyboard, tab wheel, shortcuts, world map.

@@ -23,6 +23,7 @@
 #include "rt4/FullScreenManager.h"
 #include "rt4/GameShell.h"
 #include "rt4/PadControls.h"
+#include "rt4/PadTargets.h"
 #include "rt4/Preferences.h"
 #include "rt4/SeqType.h"
 #include "rt4/ServerList.h"
@@ -275,6 +276,15 @@ void padWalking() {
     expect(toDoor(0.5, 1) == "51,52" && toDoor(1, 1) == "56,52", "a door: up to it, unless only passing");
 }
 
+// Which of the things around is the one meant.
+void padTargets() {
+    using rt4::PadTargets;
+    const double ahead = PadTargets::cost(0, 2, 0, 1), beside = PadTargets::cost(2, 0, 0, 1), behind = PadTargets::cost(0, -2, 0, 1);
+    expect(ahead == 2 && ahead < beside && beside < behind, "ahead before beside before behind");
+    expect(PadTargets::cost(0, -1, 0, 1) < PadTargets::cost(0, 5, 0, 1), "but close behind before far ahead");
+    expect(PadTargets::cost(0, 0, 0, 1) == 0, "and underfoot first");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -426,6 +436,7 @@ int run() {
     tweening();
     gamepad();
     padWalking();
+    padTargets();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

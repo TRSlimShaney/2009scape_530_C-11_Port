@@ -103,6 +103,8 @@ Gamepad::Stick Gamepad::shape(float x, float y) {
     return s;
 }
 
+const char* Gamepad::nameOf(Button button) { return NAMES[button]; }
+
 bool Gamepad::connected() {
     std::lock_guard<std::mutex> l(g_lock);
     return g_connected;

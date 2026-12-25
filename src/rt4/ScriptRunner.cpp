@@ -84,6 +84,8 @@
 #include "rt4/ParamTypeList.h"
 #include "rt4/PathFinder.h"
 #include "rt4/PathingEntity.h"
+#include "rt4/PadControls.h"
+#include "rt4/PadTargets.h"
 #include "rt4/Player.h"
 #include "rt4/PlayerAppearance.h"
 #include "rt4/PlayerList.h"
@@ -422,7 +424,9 @@ void ScriptRunner::renderGameScene(jint height, jboolean minimapOnly, jint left,
         }
         Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
     }
-    if (!minimapOnly && !ScriptRunner::loadingScene && !Cs1ScriptRunner::isMenuOpen && left <= ScriptRunner::interfaceMouseX && width + left > ScriptRunner::interfaceMouseX && top <= ScriptRunner::interfaceMouseY && height + top > ScriptRunner::interfaceMouseY) {
+    if (!minimapOnly && !ScriptRunner::loadingScene && PadControls::inWorld()) {  // not in Java
+        PadTargets::scene(left, top, width, height);
+    } else if (!minimapOnly && !ScriptRunner::loadingScene && !Cs1ScriptRunner::isMenuOpen && left <= ScriptRunner::interfaceMouseX && width + left > ScriptRunner::interfaceMouseX && top <= ScriptRunner::interfaceMouseY && height + top > ScriptRunner::interfaceMouseY) {
         MiniMenu::addEntries(top, width, height, left, ScriptRunner::interfaceMouseY, ScriptRunner::interfaceMouseX);
     }
 }

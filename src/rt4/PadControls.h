@@ -12,6 +12,11 @@ class PadControls {
 public:
     // The game's thread, before each frame. seconds: since the last one.
     static void frame(double seconds);
+    // Whether a controller is in use for the world, rather than the mouse, a menu or an interface.
+    static bool inWorld();
+
+    // Holds the pointer over a row of the menu of options, from the top.
+    static void pointAtOption(int row);
 
     // Where the stick leads on the map, east and north positive, with the camera turned by yaw (2048 to a
     // turn, 0 facing north and more to the west).

@@ -935,6 +935,10 @@ reaches the goldens only if the oracle digests it.
 - The left stick sends ordinary ground clicks (`MOVE_GAMECLICK`) for a tile up to six steps ahead, found by
   `PadControls::aim` with PathFinder's own step checks but never leading round a wall. A closed door or gate in
   the way (a wall or scenery so named, with an Open option) is opened by its menu action, once a push.
+- Targets (`PadTargets.cpp`): while a controller is in use the pointer is kept off the canvas, and
+  `renderGameScene` calls `PadTargets::scene` where it would list what is under it. That puts the target's pick
+  key through `MiniMenu::addEntries`, so its options, and what they send, are the game's. `PadDraw.cpp` draws
+  for both renderers with the game's fonts, inside the viewport, which SD draws anew each frame.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

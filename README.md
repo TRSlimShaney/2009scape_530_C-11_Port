@@ -98,7 +98,9 @@ to what fits.
 ### Gamepad
 
 Any controller SDL knows works, and can be plugged in at any time. So far: the left stick walks, and
-opens the doors and gates it walks into; RT switches running on and off; the right stick turns and tilts the
+opens the doors and gates it walks into; RT switches running on and off. What is
+near and ahead is marked as the target: A does its first action, X lists all of them, LB and RB switch to
+another, and B stops using an item or a spell. The right stick turns and tilts the
 camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
 the arrows, Enter and Esc do. The rest is planned in GAMEPAD_PLAN.md.
 

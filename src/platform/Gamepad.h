@@ -18,6 +18,7 @@ public:
     struct Stick { float x, y; };  // right and up positive; no longer than 1, and 0 inside the dead zone
 
     static bool connected();
+    static const char* nameOf(Button button);
     // Whether a controller was used last, rather than the keyboard or the mouse: for which to name in hints.
     static bool inUse();
     static bool held(Button button);
