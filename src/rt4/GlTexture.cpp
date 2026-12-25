@@ -8,6 +8,7 @@
 #include "rt4/MaterialManager.h"
 #include "rt4/SecondaryNode.h"
 #include "rt4/Texture.h"
+#include "rt4/TextureDetail.h"
 #include "rt4/TextureProvider.h"
 #include "rt4/gen/JavaExternals.h"
 
@@ -147,24 +148,38 @@ jboolean GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provid
     jint size = lowDetail ? 64 : 128;
     jint flags = MaterialManager::getFlags();
     if ((flags & 0x1) == 0) {
+        if (this->textureId != -1 && TextureDetail::finished(*this)) {  // not in Java
+            GlCleaner::deleteTexture(this->textureId, this->textureSize, this->contextId);
+            this->textureSize = 0;
+            this->textureId = -1;
+        }
         if (this->textureId == -1) {
             jvm::JArray<jint> temp = jvm::JArray<jint>(1);
             gl->glGenTextures(1, temp, 0);
             this->contextId = GlCleaner::contextId;
             this->textureId = temp[0];
             GlRenderer::setTextureId(this->textureId);
-            jvm::Ref<jext::java_nio_ByteBuffer> pixels = jext::java_nio_ByteBuffer::wrap(this->texture->generateRgbaBytes(size, size, this->mirrored, provider, 0.7, archive));
+            // Not in Java: the texture detail setting, which makes the image larger
+            jvm::JArray<jbyte> rgba;
+            jint scale = this->mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
+            if (scale == 1 && rgba == nullptr) {
+                rgba = this->texture->generateRgbaBytes(size, size, this->mirrored, provider, 0.7, archive);
+            }
+            jvm::Ref<jext::java_nio_ByteBuffer> pixels = scale == 1 ? jext::java_nio_ByteBuffer::wrap(rgba) : nullptr;
             if (this->mipmapMode == 2) {
                 jint num_mipmaps = 4;
-                gl->glTexStorage2D(3553, num_mipmaps, 32856, size, size);
-                gl->glTexSubImage2D(3553, 0, 0, 0, size, size, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
-                gl->glGenerateMipmap(3553);
+                if (scale == 1) {
+                    gl->glTexStorage2D(3553, num_mipmaps, 32856, size, size);
+                    gl->glTexSubImage2D(3553, 0, 0, 0, size, size, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
+                    gl->glGenerateMipmap(3553);
+                }
                 gl->glTexParameteri(3553, 10242, 10497);
                 gl->glTexParameteri(3553, 10243, 10497);
                 gl->glTexParameteri(3553, 10240, 9729);
                 gl->glTexParameteri(3553, 10241, 9987);
-                GlCleaner::onCardTexture += pixels->limit() * 4 / 3 - this->textureSize;
-                this->textureSize = pixels->limit() * 4 / 3;
+                jint bytes = size * size * 4 * scale * scale;
+                GlCleaner::onCardTexture += bytes * 4 / 3 - this->textureSize;
+                this->textureSize = bytes * 4 / 3;
             } else if (this->mipmapMode == 1) {
                 jint level = 0;
                 while (true) {

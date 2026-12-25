@@ -15,6 +15,7 @@
 #include "rt4/Preferences.h"
 #include "rt4/SignLink.h"
 #include "rt4/SmaaMenu.h"
+#include "rt4/TextureDetail.h"
 #include "rt4/gen/JavaExternals.h"
 
 namespace rt4 {
@@ -31,6 +32,7 @@ const jint LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMIT
 const Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900},
                       {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}};
 
+enum SettingsRow { SMAA, TEXTURES, LIMIT, SIZE };  // in the order of rows()
 enum Page { SETTINGS, WINDOW_SIZE };
 
 struct Row {
@@ -78,6 +80,12 @@ std::vector<Row> rows() {
     const bool hd = GlRenderer::enabled, can = SmaaMenu::supported();
     r.push_back(Row{"SMAA anti-aliasing", !hd ? "High Detail only" : can ? smaa : "Not supported",
                     "Smooths the edges of the 3D view", can, true, false});
+    std::string detail = "High Detail only";
+    if (hd) {
+        detail = Preferences::textureDetail == 1 ? "Original" : std::to_string(Preferences::textureDetail) + "x (FSR)";
+        if (Preferences::textureDetail != 1 && TextureDetail::percentage() < 100) detail += " - " + std::to_string(TextureDetail::percentage()) + "%";
+    }
+    r.push_back(Row{"Texture detail", detail, "Sharper textures up close, kept on disk once made", hd, true, false});
     std::string limit = std::to_string(Preferences::frameLimit);
     if (Preferences::frameLimit == 0) limit = "Display (" + std::to_string(GameShell::displayFps()) + ")";
     if (Preferences::frameLimit == PortMenu::UNLIMITED) limit = "Unlimited";
@@ -103,14 +111,19 @@ void back() {
         return;
     }
     s_page = SETTINGS;
-    s_row = 2;
+    s_row = SIZE;
 }
 
 void step(int by) {
-    if (s_row == 0) {
+    if (s_row == SMAA) {
         const int count = platform::Smaa::ULTRA + 1;
         SmaaMenu::set((platform::Smaa::Preset)((platform::Smaa::preset() + by + count) % count));
-    } else if (s_row == 1) {
+    } else if (s_row == TEXTURES) {
+        const int at = Preferences::textureDetail / 2;  // 1, 2, 4 -> 0, 1, 2
+        Preferences::textureDetail = 1 << ((at + by + 3) % 3);
+        TextureDetail::apply();
+        Preferences::write(GameShell::signLink);
+    } else if (s_row == LIMIT) {
         const int count = (int)(sizeof LIMITS / sizeof *LIMITS);
         int at = 0;
         while (at < count - 1 && LIMITS[at] < Preferences::frameLimit) at++;
@@ -250,7 +263,7 @@ void PortMenu::frame() {
     const bool isOpen = Overlay::isOpen();
     if (isOpen && !s_wasOpen) {
         open(SETTINGS);
-        if (!rows()[0].usable) s_row = 1;
+        while (!rows()[s_row].usable) s_row++;  // Close always is
         s_drawn.clear();
         s_rowHeight = 0;
     }
@@ -266,6 +279,7 @@ void PortMenu::frame() {
 }
 
 void PortMenu::applySaved() {
+    TextureDetail::apply();
     if (Preferences::frameLimit != 0) GameShell::instance->configureTargetFPS();
     if (Preferences::windowWidth == 0 || GameShell::frame == nullptr) return;
     int width = 0, height = 0;

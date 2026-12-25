@@ -66,9 +66,19 @@ of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under
 and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
-Press F10 on any screen for the port's own settings: SMAA, a frame rate limit and the window size. The
-arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's
+Press F10 on any screen for the port's own settings: SMAA, texture detail, a frame rate limit and the
+window size. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's
 refresh rate until you choose one; `-DclientFps=<n>` goes over it.
+
+### Texture detail
+
+High detail's textures are 64 or 128 pixels wide. Texture detail, in the F10 menu, makes them 2 or 4 times
+that with FSR, which sharpens what is close to the camera; what is further away looks the same. It is off
+by default.
+
+The processor makes all the textures once, on the loading screen or while you play if you choose it in the
+game. They are kept in the `textures` folder beside the preferences (about 110 MB at 2x, 370 MB at 4x) and
+only read after that. The folder can be deleted at any time.
 
 `tools/js5server.py` serves a local copy of a revision 530 cache, enough to reach the login screen
 offline:

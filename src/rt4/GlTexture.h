@@ -3,6 +3,7 @@
 #define RT4_GLTEXTURE_H
 
 #include "jvm/jvm.h"
+#include "platform/TextureCache.h"
 #include "rt4/SecondaryNode.h"
 
 namespace rt4 {
@@ -31,6 +32,7 @@ public:
     jint scrollSpeedV{};  // client!uh.hb I
     jint combineRgbMode{};  // client!uh.M I
     jint mipmapMode{};  // client!uh.S I
+    std::shared_ptr<platform::TextureCache::Job> enlarging;  // not in Java: TextureDetail's
 
     explicit GlTexture(jvm::Ref<Buffer> buf);  // client!uh.<init> (Lclient!wa;)V
     virtual ~GlTexture();

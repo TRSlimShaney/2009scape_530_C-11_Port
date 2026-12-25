@@ -907,8 +907,16 @@ reaches the goldens only if the oracle digests it.
 - The port's own menu on F10 (`PortMenu.cpp`), after slim_platform's `menu.c`. The game's thread draws
   it as a bitmap and `platform/Overlay.cpp` lays that over the finished frame, in `presentWindow` (SD)
   or `GLDrawable.swapBuffers` (HD), and takes the input while it is open. The cache's interfaces bind
-  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 41 of the
+  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 42 of the
   preferences file. Screenshots (`-Drt4.screenshot`, `shot`) are of the window as presented.
+- Texture detail (`TextureDetail.cpp`), which the Java client does not have, off by default. Mipmapped HD
+  textures (all but 6 of 680) get an FSR 1 image 2 or 4 times their size above Java's own images, which
+  stay as they were as the lower mipmap levels. `platform/Fsr.cpp` makes them on
+  `platform/TextureCache.cpp`'s threads, which keep them in files keyed by the checksums of archives 8
+  and 9; `client.mainLoad` state 100 waits for that, and a texture drawn before its image is there is
+  drawn as Java does until it is. Making the textures larger
+  by running their operations at 256 or 512 was tried and dropped: they are designed for their size, and
+  get double lines and shards. `test_fsr` checks all but the client's part.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
   desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

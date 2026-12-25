@@ -18,6 +18,7 @@
 #include "rt4/MonotonicClock.h"
 #include "rt4/PlayerList.h"
 #include "rt4/PortMenu.h"
+#include "rt4/TextureDetail.h"
 #include "rt4/Preferences.h"
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/SignLink.h"
@@ -396,6 +397,7 @@ jvm::Ref<jext::java_awt_GraphicsDevice> GameShell::getCurrentDevice() {
 // client!rc.e (I)V
 void GameShell::mainRedrawWrapper() {
     PortMenu::frame();  // not in Java
+    TextureDetail::frame();
     jlong now = jvm::currentTimeMillis();
     if (now - this->lastFpsUpdate > INT64_C(1000)) {
         this->lastFps[this->lastFpsIndex++] = 1000000000.0 / (jdouble)renderDelta;

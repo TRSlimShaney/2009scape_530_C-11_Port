@@ -80,6 +80,16 @@ void portPreferences() {
     Preferences::decode(jnew<rt4::Buffer>(file->data));
     expect(Preferences::smaa == -1 && Preferences::frameLimit == 144 && Preferences::windowWidth == 1600 && Preferences::windowHeight == 900,
            "the port menu's settings read back");
+    expect(Preferences::textureDetail == 1, "no texture detail in that file");
+    Preferences::textureDetail = 4;
+    file = Preferences::encode();
+    Preferences::textureDetail = 1;
+    expect(file->data.length() == 42 && file->offset == 42, "with texture detail");
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(Preferences::textureDetail == 4 && Preferences::frameLimit == 144, "texture detail read back");
+    file->data[41] = 9;
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(Preferences::textureDetail == 1, "an unknown texture detail is the original");
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
 }
 

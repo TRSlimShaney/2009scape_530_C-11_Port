@@ -28,6 +28,7 @@ jboolean Preferences::highWaterDetail = true;
 jint Preferences::windowMode = 0;
 jint Preferences::smaa = -1;
 jint Preferences::frameLimit = 0;
+jint Preferences::textureDetail = 1;
 jint Preferences::windowWidth = 0;
 jint Preferences::windowHeight = 0;
 jint Preferences::fullScreenHeight = 0;
@@ -291,14 +292,19 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
             Preferences::windowWidth = buffer->g2();
             Preferences::windowHeight = buffer->g2();
         }
+        if (buffer->offset < buffer->data.length()) {
+            jint detail = buffer->g1();
+            Preferences::textureDetail = detail == 2 || detail == 4 ? detail : 1;
+        }
     }
 }
 
 // client!dl.a (B)Lclient!wa;
 jvm::Ref<Buffer> Preferences::encode() {
     // Java's 34 bytes until one of the port's own settings is chosen
-    const jboolean menu = Preferences::frameLimit != 0 || Preferences::windowWidth != 0;
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
+    const jboolean detail = Preferences::textureDetail != 1;
+    const jboolean menu = detail || Preferences::frameLimit != 0 || Preferences::windowWidth != 0;
+    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(detail ? 42 : menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(Preferences::brightness);
     buf->p1(Preferences::allLevelsVisible ? 1 : 0);
@@ -335,6 +341,9 @@ jvm::Ref<Buffer> Preferences::encode() {
         buf->p2(Preferences::frameLimit);
         buf->p2(Preferences::windowWidth);
         buf->p2(Preferences::windowHeight);
+    }
+    if (detail) {
+        buf->p1(Preferences::textureDetail);
     }
     return buf;
 }

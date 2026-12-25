@@ -108,6 +108,7 @@
 #include "rt4/PlayerList.h"
 #include "rt4/PlayerSkillXpTable.h"
 #include "rt4/PortMenu.h"
+#include "rt4/TextureDetail.h"
 #include "rt4/Preferences.h"
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/Protocol.h"
@@ -1515,7 +1516,9 @@ void client::mainLoad() {
             client::mainLoadPercentage = 70;
         }
     } else if (client::mainLoadState == 100) {
-        if (Flames::isReady(client::js5Archive8)) {
+        if (TextureDetail::prepare(30)) {  // not in Java
+            client::mainLoadSecondaryText = JagString::of("Preparing textures - " + jvm::str(TextureDetail::percentage()) + "%");
+        } else if (Flames::isReady(client::js5Archive8)) {
             client::mainLoadState = 110;
         }
     } else if (client::mainLoadState == 110) {

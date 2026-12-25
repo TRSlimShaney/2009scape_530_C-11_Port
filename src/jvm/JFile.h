@@ -22,6 +22,7 @@ public:
     jlong length() const;      // 0 when missing, like Java
     bool delete_();            // File.delete()
     bool mkdir();
+    bool renameTo(const File& to);  // File.renameTo(): on Windows not over a file that's there
 
 private:
     String path_;

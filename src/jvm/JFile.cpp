@@ -86,6 +86,14 @@ bool File::mkdir() {
 #endif
 }
 
+bool File::renameTo(const File& to) {
+#ifdef _WIN32
+    return _wrename(wide(path_).c_str(), wide(to.path_).c_str()) == 0;
+#else
+    return std::rename(path_.c_str(), to.path_.c_str()) == 0;
+#endif
+}
+
 // ---- RandomAccessFile ---------------------------------------------------------
 
 RandomAccessFile::RandomAccessFile(const Ref<File>& file, const String& mode)
