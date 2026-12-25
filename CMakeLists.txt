@@ -73,7 +73,7 @@ target_include_directories(rt4_platform PRIVATE third_party/stb third_party/smaa
 target_link_libraries(rt4_platform PUBLIC rt4_jvm PRIVATE SDL2::SDL2 rt4_zlib)
 target_compile_definitions(rt4_platform PRIVATE SDL_MAIN_HANDLED)
 if(WIN32)
-  target_link_libraries(rt4_platform PRIVATE ws2_32 shell32 gdi32)
+  target_link_libraries(rt4_platform PRIVATE ws2_32 shell32 gdi32 winmm)
 endif()
 
 # ---- tests -------------------------------------------------------------------

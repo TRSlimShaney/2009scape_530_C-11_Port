@@ -11,6 +11,14 @@
 
 namespace jvm {
 
+// Out of line so that operator-> stays small enough to inline.
+#if defined(__GNUC__) || defined(__clang__)
+#define RT4_COLD __attribute__((noinline, cold))
+#else
+#define RT4_COLD __declspec(noinline)
+#endif
+[[noreturn]] RT4_COLD inline void throwNullPointer() { throw NullPointerException(); }
+
 template <typename T>
 class Ref {
 public:
@@ -43,7 +51,7 @@ public:
 private:
     T* check() const {
 #ifdef RT4_CHECKED
-        if (!p_) throw NullPointerException();
+        if (!p_) throwNullPointer();
 #endif
         return p_;
     }

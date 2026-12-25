@@ -16,6 +16,11 @@
 
 namespace jvm {
 
+// The throws are kept out of line: building the message inside operator[] made it too big to inline,
+// and every array access in the game then cost two calls.
+[[noreturn]] RT4_COLD inline void throwIndexOutOfBounds(jint i) { throw ArrayIndexOutOfBoundsException(std::to_string(i)); }
+[[noreturn]] RT4_COLD inline void throwNullArray() { throw NullPointerException("array is null"); }
+
 template <typename T>
 class JArrayData : public JObject {
 public:
@@ -62,7 +67,7 @@ public:
     T& operator[](jint i) const {
         JArrayData<T>* d = checkNull();
 #ifdef RT4_CHECKED
-        if ((uint32_t)i >= (uint32_t)d->length_) throw ArrayIndexOutOfBoundsException(std::to_string(i));
+        if ((uint32_t)i >= (uint32_t)d->length_) throwIndexOutOfBounds(i);
 #endif
         return d->data_[i];
     }
@@ -70,7 +75,7 @@ public:
     // Always bounds-checked: for the few sites that catch AIOOBE as control flow.
     T& at(jint i) const {
         JArrayData<T>* d = checkNull();
-        if ((uint32_t)i >= (uint32_t)d->length_) throw ArrayIndexOutOfBoundsException(std::to_string(i));
+        if ((uint32_t)i >= (uint32_t)d->length_) throwIndexOutOfBounds(i);
         return d->data_[i];
     }
 
@@ -103,7 +108,7 @@ public:
 
 private:
     JArrayData<T>* checkNull() const {
-        if (!d_) throw NullPointerException("array is null");
+        if (!d_) throwNullArray();
         return d_.get();
     }
     Ref<JArrayData<T> > d_;

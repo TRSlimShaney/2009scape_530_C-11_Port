@@ -151,7 +151,8 @@ void GlRenderer::setDepthBias(jfloat distance, jfloat bias) {
 void GlRenderer::swapBuffers() {
     try {
         GlRenderer::drawable->swapBuffers();
-        GlRenderer::readPixels();
+        // Java also copies the finished frame back here (readPixels) for its plugins. This port has no
+        // plugins and nothing else reads it, and the copy took 5 ms of every frame.
     } catch (const jvm::Exception&) {
     }
 }

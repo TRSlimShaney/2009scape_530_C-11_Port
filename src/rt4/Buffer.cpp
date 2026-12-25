@@ -432,6 +432,16 @@ void Buffer::p4(jint value) {
 
 // client!wa.e (II)V
 void Buffer::ip4(jint value) {
+    // Not in Java: all four bytes at once when they fit. The HD renderer writes its vertices with this.
+    if (this->offset >= 0 && this->offset <= this->data.length() - 4) {
+        jbyte* p = this->data.data() + this->offset;
+        p[0] = jvm::i2b(value);
+        p[1] = jvm::i2b(value >> 8);
+        p[2] = jvm::i2b(value >> 16);
+        p[3] = jvm::i2b(value >> 24);
+        this->offset += 4;
+        return;
+    }
     this->data[this->offset++] = jvm::i2b(value);
     this->data[this->offset++] = jvm::i2b(value >> 8);
     this->data[this->offset++] = jvm::i2b(value >> 16);

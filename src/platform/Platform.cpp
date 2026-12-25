@@ -1192,7 +1192,16 @@ void java_lang_Thread::join() {
 
 void java_lang_Thread::yield_() { std::this_thread::yield(); }
 
+#if defined(_WIN32)
+extern "C" __declspec(dllimport) unsigned __stdcall timeBeginPeriod(unsigned);  // winmm
+#endif
+
 void java_lang_Thread::sleep(jlong millis) {
+#if defined(_WIN32)
+    // Windows may wake sleepers only every 15.6 ms unless asked for better, too coarse for pacing frames.
+    static const bool fine = timeBeginPeriod(1) == 0;
+    (void)fine;
+#endif
     if (millis > 0) std::this_thread::sleep_for(std::chrono::milliseconds(millis));
 }
 
