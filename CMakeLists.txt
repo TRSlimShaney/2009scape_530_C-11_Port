@@ -129,6 +129,10 @@ add_executable(test_streams tests/unit/test_streams.cpp)
 target_link_libraries(test_streams PRIVATE rt4_game)
 add_test(NAME streams COMMAND test_streams)
 
+add_executable(test_textureops tests/unit/test_textureops.cpp)
+target_link_libraries(test_textureops PRIVATE rt4_game)
+add_test(NAME textureops COMMAND test_textureops)
+
 # SMAA on a real GL context; skipped where there is none.
 add_executable(test_smaa tests/unit/test_smaa.cpp)
 target_link_libraries(test_smaa PRIVATE rt4_platform SDL2::SDL2)
