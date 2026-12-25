@@ -13,15 +13,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::Ref<CollisionMap> > PathFinder::collisionMaps;
-jvm::JArray<jvm::JArray<int> > PathFinder::parents;
-jvm::JArray<jvm::JArray<int> > PathFinder::costs;
-jvm::JArray<int> PathFinder::queueX;
-jvm::JArray<int> PathFinder::queueY;
+JArray<Ref<CollisionMap>> PathFinder::collisionMaps;
+JArray<JArray<int>> PathFinder::parents;
+JArray<JArray<int>> PathFinder::costs;
+JArray<int> PathFinder::queueX;
+JArray<int> PathFinder::queueY;
 int PathFinder::approximateDestination = 0;
 
 PathFinder::PathFinder() {
@@ -59,7 +55,7 @@ bool PathFinder::findPath2(int locSizeX, int locShape, int blockAccessFlags, int
     int queueReaderIndex = 0;
     int queueWriterIndex = initialIndex + 1;
     queueY[0] = srcY;
-    jvm::JArray<jvm::JArray<int> > flags = collisionMaps[Player::plane]->flags;
+    JArray<JArray<int>> flags = collisionMaps[Player::plane]->flags;
     int cost = 0;
     while (queueReaderIndex != queueWriterIndex) {
         x = queueX[queueReaderIndex];
@@ -232,7 +228,7 @@ bool PathFinder::findPathN(int destX, int blockAccessFlags, int srcX, int destY,
     queueX[0] = srcX;
     int queueWriterIndex = initialIndex + 1;
     queueY[0] = srcY;
-    jvm::JArray<jvm::JArray<int> > flags = collisionMaps[Player::plane]->flags;
+    JArray<JArray<int>> flags = collisionMaps[Player::plane]->flags;
     int cost = 0;
     while (queueWriterIndex != queueReaderIndex) {
         y = queueY[queueReaderIndex];
@@ -405,7 +401,7 @@ bool PathFinder::findPath1(int destY, int locSizeX, int moveType, int locAngle, 
     queueY[0] = srcY;
     int queueReaderIndex = 0;
     bool reachedDest = false;
-    jvm::JArray<jvm::JArray<int> > flags = collisionMaps[Player::plane]->flags;
+    JArray<JArray<int>> flags = collisionMaps[Player::plane]->flags;
     int cost = 0;
     int i = 0;
     while (queueReaderIndex != queueWriterIndex) {
@@ -642,7 +638,7 @@ bool PathFinder::findPathToLoc(int64_t key, int destY, int destX) {
     int angle = ((int)key >> 20) & 0x3;
     int id = (int)(jvm::lushr(key, 32)) & 2147483647;
     if ((shape == 10) || (shape == 11) || (shape == 22)) {
-        jvm::Ref<LocType> locType = LocTypeList::get(id);
+        Ref<LocType> locType = LocTypeList::get(id);
         int sizeX = 0;
         int sizeY = 0;
         if ((angle == 0) || (angle == 2)) {
@@ -669,11 +665,11 @@ bool PathFinder::findPathToLoc(int64_t key, int destY, int destX) {
 
 // static initializers, in Java's textual order
 void PathFinder::clinit() {
-    collisionMaps = jvm::JArray<jvm::Ref<CollisionMap> >(4);
-    parents = jvm::newArray2D<int>(104, 104);
-    costs = jvm::newArray2D<int>(104, 104);
-    queueX = jvm::JArray<int>(4096);
-    queueY = jvm::JArray<int>(4096);
+    collisionMaps = JArray<Ref<CollisionMap>>(4);
+    parents = newArray2D<int>(104, 104);
+    costs = newArray2D<int>(104, 104);
+    queueX = JArray<int>(4096);
+    queueY = JArray<int>(4096);
 }
 
 } // namespace rt4

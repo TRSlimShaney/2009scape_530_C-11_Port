@@ -9,21 +9,21 @@ class Bzip2DState;
 
 class Bzip2Decompressor : public jvm::JObject {
 public:
-    static jvm::Ref<Bzip2DState> state;
-    static jvm::JArray<int> tt;
+    static Ref<Bzip2DState> state;
+    static JArray<int> tt;
     static jvm::Monitor stateMonitor;  // synchronized (state) in bunzip2
 
     Bzip2Decompressor();
     virtual ~Bzip2Decompressor();
 
-    static int getBits(int nBits, jvm::Ref<Bzip2DState> state);
-    static void unRleObufToOutputFast(jvm::Ref<Bzip2DState> state);
-    static void hbCreateDecodeTables(jvm::JArray<int> limit, jvm::JArray<int> base, jvm::JArray<int> perm, jvm::JArray<int8_t> len, int minLen, int maxLen, int alphaSize);
-    static void makeMapsD(jvm::Ref<Bzip2DState> state);
-    static int8_t getUchar(jvm::Ref<Bzip2DState> state);
-    static void decompress(jvm::Ref<Bzip2DState> state);
-    static int8_t getBit(jvm::Ref<Bzip2DState> state);
-    static int bunzip2(jvm::JArray<int8_t> outBuf, int outLen, jvm::JArray<int8_t> inBuf, int inLen);
+    static int getBits(int nBits, Ref<Bzip2DState> state);
+    static void unRleObufToOutputFast(Ref<Bzip2DState> state);
+    static void hbCreateDecodeTables(JArray<int> limit, JArray<int> base, JArray<int> perm, JArray<int8_t> len, int minLen, int maxLen, int alphaSize);
+    static void makeMapsD(Ref<Bzip2DState> state);
+    static int8_t getUchar(Ref<Bzip2DState> state);
+    static void decompress(Ref<Bzip2DState> state);
+    static int8_t getBit(Ref<Bzip2DState> state);
+    static int bunzip2(JArray<int8_t> outBuf, int outLen, JArray<int8_t> inBuf, int inLen);
 
     static void clinit();
 };

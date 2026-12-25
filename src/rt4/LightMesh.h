@@ -12,31 +12,31 @@ class Light;
 
 class LightMesh : public jvm::JObject {
 public:
-    jvm::Ref<GlVertexBufferObject> vertexVbo;
-    jvm::JArray<int> indices;
-    jvm::JArray<int8_t> colorG;
-    jvm::JArray<int> vertexX;
-    jvm::Ref<GlVertexBufferObject> indexVbo;
-    jvm::Ref<jext::java_nio_ByteBuffer> vertexBuffer;
-    jvm::JArray<int> vertexZ;
-    jvm::JArray<int> vertexY;
-    jvm::JArray<int8_t> colorB;
+    Ref<GlVertexBufferObject> vertexVbo;
+    JArray<int> indices;
+    JArray<int8_t> colorG;
+    JArray<int> vertexX;
+    Ref<GlVertexBufferObject> indexVbo;
+    Ref<jext::java_nio_ByteBuffer> vertexBuffer;
+    JArray<int> vertexZ;
+    JArray<int> vertexY;
+    JArray<int8_t> colorB;
     int indexCapacity{};
-    jvm::Ref<jext::java_nio_ByteBuffer> indexBuffer;
+    Ref<jext::java_nio_ByteBuffer> indexBuffer;
     int vertexCount{};
-    jvm::JArray<int8_t> colorR;
+    JArray<int8_t> colorR;
     int indexCount{};
-    jvm::Ref<HashTable> vertexCache;
+    Ref<HashTable> vertexCache;
     int vertexCapacity{};
 
     LightMesh();
     virtual ~LightMesh();
 
-    int addVertex(jvm::Ref<Light> light, int x, int y, int z, float normalX, float normalY, float normalZ);
+    int addVertex(Ref<Light> light, int x, int y, int z, float normalX, float normalY, float normalZ);
     void upload();
     void allocate();
     void draw();
-    void addFan(jvm::JArray<int> fan);
+    void addFan(JArray<int> fan);
 };
 
 } // namespace rt4

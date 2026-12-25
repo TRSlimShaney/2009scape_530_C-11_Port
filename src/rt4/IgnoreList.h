@@ -9,14 +9,14 @@ class JagString;
 
 class IgnoreList : public jvm::JObject {
 public:
-    static jvm::JArray<int64_t> encodedUsernames;
-    static jvm::JArray<jvm::Ref<JagString> > usernames;
+    static JArray<int64_t> encodedUsernames;
+    static JArray<Ref<JagString>> usernames;
     static int size;
 
     IgnoreList();
     virtual ~IgnoreList();
 
-    static bool contains(jvm::Ref<JagString> username);
+    static bool contains(Ref<JagString> username);
     static void add(int64_t encodedUsername);
     static void remove(int64_t encodedUsername);
 

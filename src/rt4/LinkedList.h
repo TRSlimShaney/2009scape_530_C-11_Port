@@ -9,20 +9,20 @@ class Node;
 
 class LinkedList : public jvm::JObject {
 public:
-    jvm::Ref<Node> iteratorCursor;
-    jvm::Ref<Node> sentinel;
+    Ref<Node> iteratorCursor;
+    Ref<Node> sentinel;
 
     LinkedList();
     virtual ~LinkedList();
 
     void clear();
-    jvm::Ref<Node> tail();
-    void addTail(jvm::Ref<Node> node);
-    void addHead(jvm::Ref<Node> node);
-    jvm::Ref<Node> prev();
-    jvm::Ref<Node> removeHead();
-    jvm::Ref<Node> next();
-    jvm::Ref<Node> head();
+    Ref<Node> tail();
+    void addTail(Ref<Node> node);
+    void addHead(Ref<Node> node);
+    Ref<Node> prev();
+    Ref<Node> removeHead();
+    Ref<Node> next();
+    Ref<Node> head();
 };
 
 } // namespace rt4

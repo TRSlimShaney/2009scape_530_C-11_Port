@@ -10,13 +10,13 @@ class LruHashTable;
 
 class ClientScriptList : public jvm::JObject {
 public:
-    static jvm::Ref<LruHashTable> scripts;
+    static Ref<LruHashTable> scripts;
 
     ClientScriptList();
     virtual ~ClientScriptList();
 
-    static jvm::Ref<ClientScript> get(int id);
-    static jvm::Ref<ClientScript> decode(int id);  // the part of get that reads the cache
+    static Ref<ClientScript> get(int id);
+    static Ref<ClientScript> decode(int id);  // the part of get that reads the cache
 
     static void clinit();
 };

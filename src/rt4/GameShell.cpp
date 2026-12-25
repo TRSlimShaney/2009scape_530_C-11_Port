@@ -32,18 +32,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int64_t> GameShell::logicTimes;
-jvm::JArray<int64_t> GameShell::redrawTimes;
-jvm::Ref<SignLink> GameShell::signLink;
-jvm::Ref<jext::java_awt_Frame> GameShell::frame;
+JArray<int64_t> GameShell::logicTimes;
+JArray<int64_t> GameShell::redrawTimes;
+Ref<SignLink> GameShell::signLink;
+Ref<jext::java_awt_Frame> GameShell::frame;
 std::atomic<bool> GameShell::focusIn(true);
 std::atomic<bool> GameShell::fullRedraw(true);
-jvm::Ref<jext::java_awt_Canvas> GameShell::canvas;
-jvm::Ref<jext::java_awt_Frame> GameShell::fullScreenFrame;
+Ref<jext::java_awt_Canvas> GameShell::canvas;
+Ref<jext::java_awt_Frame> GameShell::fullScreenFrame;
 int GameShell::canvasWidth;
 int GameShell::canvasHeight;
 int GameShell::leftMargin = 0;
@@ -51,7 +47,7 @@ int GameShell::topMargin = 0;
 bool GameShell::focus;
 std::atomic<bool> GameShell::replaceCanvas(false);
 std::atomic<int64_t> GameShell::lastCanvasReplace(INT64_C(0));
-jvm::Ref<GameShell> GameShell::instance;
+Ref<GameShell> GameShell::instance;
 bool GameShell::shutdown_ = false;
 int GameShell::logicTimePointer;
 int GameShell::frameHeight;
@@ -63,17 +59,17 @@ double GameShell::VARIABLE_RENDER_RATE = 20.0;
 int64_t GameShell::VARIABLE_RENDER_RATE_NS;
 constexpr double GameShell::FIXED_UPDATE_RATE;
 constexpr int64_t GameShell::FIXED_UPDATE_RATE_NS;
-jvm::Ref<jext::java_lang_Thread> GameShell::thread;
+Ref<jext::java_lang_Thread> GameShell::thread;
 int64_t GameShell::killTime = INT64_C(0);
 bool GameShell::openWindowJavaScript;
 int GameShell::instances = 0;
-jvm::Ref<Timer> GameShell::timer;
+Ref<Timer> GameShell::timer;
 int GameShell::logicCycles;
 int GameShell::redrawTimePointer;
 int GameShell::partialRedraws = 500;
 double GameShell::framesPerSecond = 0.0;
 int GameShell::maxMemory = 64;
-jvm::Ref<SignLink> GameShell::signLink2;
+Ref<SignLink> GameShell::signLink2;
 double GameShell::canvasScale = 1.0;
 double GameShell::subpixelX = 0.5;
 double GameShell::subpixelY = 0.5;
@@ -83,13 +79,13 @@ int64_t GameShell::updateDelta = INT64_C(0);
 int64_t GameShell::renderDelta = INT64_C(0);
 
 GameShell::GameShell() {
-    lastFps = jvm::JArray<double>(5);
+    lastFps = JArray<double>(5);
 }
 
 GameShell::~GameShell() {
 }
 
-void GameShell::providesignlink(jvm::Ref<SignLink> signLink) {
+void GameShell::providesignlink(Ref<SignLink> signLink) {
     GameShell::signLink = signLink;
     signLink2 = signLink;
 }
@@ -98,7 +94,7 @@ void GameShell::getMaxMemory() {
     maxMemory = (int)(jvm::runtimeMaxMemory() / INT64_C(1048576)) + 1;
 }
 
-void GameShell::flush(jvm::Ref<SignLink> signLink, jvm::Ref<jvm::JObject> source) {
+void GameShell::flush(Ref<SignLink> signLink, Ref<jvm::JObject> source) {
     // Java waits for AWT's event queue to drain, then posts a dummy ActionEvent to it. The port has
     // no AWT event queue (signLink.eventQueue is null), which Java also handles by returning here.
     if (signLink->eventQueue == nullptr) {
@@ -148,7 +144,7 @@ int GameShell::windowWidth(int x, int width) { return hudScaled() ? windowX(x + 
 int GameShell::windowHeight(int y, int height) { return hudScaled() ? windowY(y + height) - windowY(y) : windowY(height); }
 
 void GameShell::updateCanvasSize() {
-    jvm::Ref<jext::java_awt_Container> container;
+    Ref<jext::java_awt_Container> container;
     if (fullScreenFrame != nullptr) {
         container = fullScreenFrame;
     } else if (frame == nullptr) {
@@ -158,7 +154,7 @@ void GameShell::updateCanvasSize() {
     }
     frameWidth = container->getSize()->width;
     frameHeight = container->getSize()->height;
-    jvm::Ref<jext::java_awt_Insets> insets;
+    Ref<jext::java_awt_Insets> insets;
     if (static_cast<const jvm::JObject*>(container.get()) == static_cast<const jvm::JObject*>(frame.get())) {
         insets = frame->getInsets();
         frameHeight -= insets->bottom + insets->top;
@@ -234,31 +230,31 @@ void GameShell::paintFrameLetterbox() {
     }
 }
 
-void GameShell::focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
+void GameShell::focusLost(Ref<jext::java_awt_event_FocusEvent> event) {
     focusIn = false;
 }
 
-void GameShell::windowClosing(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowClosing(Ref<jext::java_awt_event_WindowEvent> event) {
     destroy();
 }
 
-void GameShell::windowIconified(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowIconified(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
-void GameShell::windowDeactivated(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowDeactivated(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
-jvm::Ref<jext::java_applet_AppletContext> GameShell::getAppletContext() {
+Ref<jext::java_applet_AppletContext> GameShell::getAppletContext() {
     // Applet only: the application (frame != null) has none.
     return nullptr;
 }
 
-void GameShell::focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
+void GameShell::focusGained(Ref<jext::java_awt_event_FocusEvent> event) {
     focusIn = true;
     fullRedraw = true;
 }
 
-void GameShell::windowClosed(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowClosed(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
 bool GameShell::isHostnameValid() {
@@ -308,7 +304,7 @@ void GameShell::destroy() {
     }
 }
 
-void GameShell::update(jvm::Ref<jext::java_awt_Graphics> graphics) {
+void GameShell::update(Ref<jext::java_awt_Graphics> graphics) {
     paint(graphics);
 }
 
@@ -321,25 +317,25 @@ void GameShell::error(jvm::String error) {
     // Java then shows error_game_<error>.ws through the applet context; the application has none.
 }
 
-jvm::Ref<jext::java_net_URL> GameShell::getDocumentBase() {
+Ref<jext::java_net_URL> GameShell::getDocumentBase() {
     return nullptr;
 }
 
-void GameShell::paint(jvm::Ref<jext::java_awt_Graphics> graphics) {
+void GameShell::paint(Ref<jext::java_awt_Graphics> graphics) {
     JSYNCHRONIZED(monitor);
     if ((static_cast<const jvm::JObject*>(instance.get()) != static_cast<const jvm::JObject*>(this)) || shutdown_) {
         return;
     }
     fullRedraw = true;
     if (isJava5OrLater && !GlRenderer::enabled && MonotonicClock::currentTimeMillis() - lastCanvasReplace > INT64_C(1000)) {
-        jvm::Ref<jext::java_awt_Rectangle> clipBounds = graphics->getClipBounds();
+        Ref<jext::java_awt_Rectangle> clipBounds = graphics->getClipBounds();
         if ((clipBounds == nullptr) || (clipBounds->width >= frameWidth && GameShell::frameHeight <= clipBounds->height)) {
             replaceCanvas = true;
         }
     }
 }
 
-void GameShell::windowDeiconified(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowDeiconified(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
 void GameShell::shutdown(bool clean) {
@@ -377,7 +373,7 @@ void GameShell::shutdown(bool clean) {
     jvm::println("Shutdown complete - clean:" + jvm::str(clean));
 }
 
-void GameShell::windowActivated(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowActivated(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
 void GameShell::mainLoopWrapper() {
@@ -389,7 +385,7 @@ void GameShell::mainLoopWrapper() {
     mainLoop();
 }
 
-jvm::Ref<jext::java_awt_GraphicsDevice> GameShell::getCurrentDevice() {
+Ref<jext::java_awt_GraphicsDevice> GameShell::getCurrentDevice() {
     // Java: the GraphicsDevice the frame is on. Only used for its display mode (configureTargetFPS)
     // and HiDPI scale (mainRedrawWrapper), which the platform layer answers directly.
     return nullptr;
@@ -427,7 +423,7 @@ void GameShell::mainRedrawWrapper() {
     mainRedraw();
 }
 
-jvm::Ref<jext::java_net_URL> GameShell::getCodeBase() {
+Ref<jext::java_net_URL> GameShell::getCodeBase() {
     return nullptr;
 }
 
@@ -588,7 +584,7 @@ void GameShell::startApplication(int cacheId, jvm::String cacheSubDir) {
         while (request->status == 0) {
             ThreadUtils::sleep(INT64_C(10));
         }
-        thread = jvm::jcast<jext::java_lang_Thread>(request->result);
+        thread = jcast<jext::java_lang_Thread>(request->result);
     } catch (const jvm::Exception& ex) {
         TracingException::report(nullptr, ex);
     }
@@ -637,7 +633,7 @@ int GameShell::displayFps() {
     return rate == 0 ? 60 : rate;
 }
 
-void GameShell::windowOpened(jvm::Ref<jext::java_awt_event_WindowEvent> event) {
+void GameShell::windowOpened(Ref<jext::java_awt_event_WindowEvent> event) {
 }
 
 void GameShell::start() {
@@ -653,8 +649,8 @@ void GameShell::startApplet(int cacheId) {
 
 // static initializers, in Java's textual order
 void GameShell::clinit() {
-    logicTimes = jvm::JArray<int64_t>(32);
-    redrawTimes = jvm::JArray<int64_t>(32);
+    logicTimes = JArray<int64_t>(32);
+    redrawTimes = JArray<int64_t>(32);
     VARIABLE_RENDER_RATE_NS = jvm::d2l((VARIABLE_RENDER_RATE * 1000000.0));
 }
 

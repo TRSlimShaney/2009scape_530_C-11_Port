@@ -14,16 +14,16 @@ public:
     static jvm::String renderer;
     static float vFOV;
     static float hFOV;
-    static jvm::Ref<jext::java_nio_ByteBuffer> pixelByteBuffer;
-    static jvm::Ref<jext::java_nio_IntBuffer> pixelIntBuffer;
-    static jvm::JArray<int> pixelData;
+    static Ref<jext::java_nio_ByteBuffer> pixelByteBuffer;
+    static Ref<jext::java_nio_IntBuffer> pixelIntBuffer;
+    static JArray<int> pixelData;
     static float projectionZScale;
     static int maxTextureUnits;
     static bool bigEndian;
     static float projectionZOffset;
-    static jvm::Ref<jext::com_jogamp_opengl_GLContext> context;
+    static Ref<jext::com_jogamp_opengl_GLContext> context;
     static bool extTexture3dSupported;
-    static jvm::Ref<jext::com_jogamp_opengl_GL2> gl;
+    static Ref<jext::com_jogamp_opengl_GL2> gl;
     static int maxTextureImageUnits;
     static bool arbMultisampleSupported;
     static int defaultTextureId;
@@ -31,7 +31,7 @@ public:
     static int version;
     static bool arbVboSupported;
     static int maxTextureCoords;
-    static jvm::Ref<jext::com_jogamp_opengl_GLDrawable> drawable;
+    static Ref<jext::com_jogamp_opengl_GLDrawable> drawable;
     static bool arbVertexProgramSupported;
     static int canvasWidth;
     static bool arbTextureCubeMapSupported;
@@ -48,10 +48,10 @@ public:
     static int textureId;
     static bool depthTestEnabled;
     static bool enabled;
-    static jvm::JArray<float> matrix;
+    static JArray<float> matrix;
     static bool fogEnabled;
-    static jvm::Ref<JagString> RADEON;
-    static jvm::Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> window;
+    static Ref<JagString> RADEON;
+    static Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> window;
     static int leftMargin;
     static int topMargin;
     static int viewportWidth;
@@ -60,7 +60,7 @@ public:
     GlRenderer();
     virtual ~GlRenderer();
 
-    static jvm::Ref<JagString> toJagString(jvm::String str);
+    static Ref<JagString> toJagString(jvm::String str);
     static void setFullscreenCamera(int nearClip, int farClip, int viewportWidth, int viewportHeight);
     static void begin2DReplace();
     static void resetTextureMatrix();
@@ -77,7 +77,7 @@ public:
     static void setDepthTestEnabled(bool enabled);
     static void setDepthLayer(float layer);
     static void draw();
-    static void createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas);
+    static void createAndDestroyContext(Ref<jext::java_awt_Canvas> canvas);
     static void begin2DNoTexture();
     static void setupOrthographic();
     static void setLightingEnabled(bool enabled);
@@ -95,7 +95,7 @@ public:
     static void setTextureId(int id);
     static void disableDepthMask();
     static float getProjectionDistance();
-    static int init(jvm::Ref<jext::java_awt_Canvas> canvas, int numSamples);
+    static int init(Ref<jext::java_awt_Canvas> canvas, int numSamples);
     static void setCanvasSize(int width, int height);
     static void setViewportBounds(int x, int y, int width, int height);
     static void resizeViewport();

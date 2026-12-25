@@ -11,16 +11,16 @@ class JagString;
 
 class HookRequest : public Node {
 public:
-    jvm::Ref<Component> target;
-    jvm::Ref<JagString> opBase;
+    Ref<Component> target;
+    Ref<JagString> opBase;
     int mouseY{};
     int keyChar{};
     int keyCode{};
     int op{};
     bool cancelOnMouseExit{};
     int mouseX{};
-    jvm::JArray<jvm::Ref<jvm::JObject> > arguments;
-    jvm::Ref<Component> source;
+    JArray<Ref<jvm::JObject>> arguments;
+    Ref<Component> source;
 
     HookRequest();
     virtual ~HookRequest();

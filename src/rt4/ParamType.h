@@ -13,13 +13,13 @@ class ParamType : public SecondaryNode {
 public:
     int defaultInt{};
     int type{};
-    jvm::Ref<JagString> defaultString;
+    Ref<JagString> defaultString;
 
     ParamType();
     virtual ~ParamType();
 
-    void decode(jvm::Ref<Buffer> buffer);
-    void decode(int opcode, jvm::Ref<Buffer> buffer);
+    void decode(Ref<Buffer> buffer);
+    void decode(int opcode, Ref<Buffer> buffer);
     bool isString();
 };
 

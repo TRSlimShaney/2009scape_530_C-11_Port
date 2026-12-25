@@ -4,11 +4,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-IntHashTable::IntHashTable(jvm::JArray<int> keys) {
+IntHashTable::IntHashTable(JArray<int> keys) {
     int capacity;
     for (capacity = 1; capacity <= (keys.length() >> 1) + keys.length(); capacity <<= 1) {
     }

@@ -12,13 +12,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+Ref<GlSprite> GlFont::masked;
 
-jvm::Ref<GlSprite> GlFont::masked;
-
-GlFont::GlFont(jvm::JArray<int8_t> bytes, jvm::JArray<int> xOffsets, jvm::JArray<int> yOffsets, jvm::JArray<int> innerWidths, jvm::JArray<int> innerHeights, jvm::JArray<jvm::JArray<int8_t> > pixels) : Font(bytes, xOffsets, yOffsets, innerWidths, innerHeights) {
+GlFont::GlFont(JArray<int8_t> bytes, JArray<int> xOffsets, JArray<int> yOffsets, JArray<int> innerWidths, JArray<int> innerHeights, JArray<JArray<int8_t>> pixels) : Font(bytes, xOffsets, yOffsets, innerWidths, innerHeights) {
     createTexture(pixels);
     createLists();
 }
@@ -31,7 +27,7 @@ void GlFont::clearLineMask() {
     masked = nullptr;
 }
 
-void GlFont::setLineMask(jvm::Ref<GlSprite> sprite) {
+void GlFont::setLineMask(Ref<GlSprite> sprite) {
     if (sprite->height != GlRaster::clipBottom - GlRaster::clipTop) {
         throw jvm::IllegalArgumentException();
     }
@@ -54,7 +50,7 @@ void GlFont::finalize() {
 }
 
 void GlFont::renderGlyph(int glyph, int x, int y, int width, int height, int color) {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl;
     if (masked == nullptr) {
         GlRenderer::begin2DModulate();
         gl = GlRenderer::gl;
@@ -78,7 +74,7 @@ void GlFont::renderGlyph(int glyph, int x, int y, int width, int height, int col
     GlRenderer::setTextureId(textureId);
     const int cell = powerOfTwoSize / 16;
     const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT | HudFilter::Sharp::MASK);
-    jvm::Ref<GlSprite> mask = masked;
+    Ref<GlSprite> mask = masked;
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
     gl->glBindTexture(3553, mask->textureId);
@@ -111,7 +107,7 @@ void GlFont::renderGlyph(int glyph, int x, int y, int width, int height, int col
 
 void GlFont::renderGlyphTransparent(int glyph, int x, int y, int width, int height, int color, int alpha) {
     GlRenderer::begin2DModulate();
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     const int cell = powerOfTwoSize / 16;
     const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
@@ -125,8 +121,8 @@ void GlFont::createLists() {
     if (listIds != nullptr) {
         return;
     }
-    listIds = jvm::JArray<int>(256);
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    listIds = JArray<int>(256);
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     for (int i = 0; i < 256; i++) {
         float s0 = (float)(i % 16) / 16.0f;
         float t0 = (float)(i / 16) / 16.0f;
@@ -149,7 +145,7 @@ void GlFont::createLists() {
     contextId = GlCleaner::contextId;
 }
 
-void GlFont::createTexture(jvm::JArray<jvm::JArray<int8_t> > pixels) {
+void GlFont::createTexture(JArray<JArray<int8_t>> pixels) {
     if (textureId != -1) {
         return;
     }
@@ -165,7 +161,7 @@ void GlFont::createTexture(jvm::JArray<jvm::JArray<int8_t> > pixels) {
     powerOfTwoSize *= 16;
     powerOfTwoSize = IntUtils::clp2(powerOfTwoSize);
     int glyphSize = powerOfTwoSize / 16;
-    jvm::JArray<int8_t> dest = jvm::JArray<int8_t>(powerOfTwoSize * powerOfTwoSize * 2);
+    JArray<int8_t> dest = JArray<int8_t>(powerOfTwoSize * powerOfTwoSize * 2);
     for (int i = 0; i < 256; i++) {
         int s = i % 16 * glyphSize;
         int t = i / 16 * glyphSize;
@@ -173,7 +169,7 @@ void GlFont::createTexture(jvm::JArray<jvm::JArray<int8_t> > pixels) {
         int srcIndex = 0;
         int height = spriteInnerHeights[i];
         int width = spriteInnerWidths[i];
-        jvm::JArray<int8_t> src = pixels[i];
+        JArray<int8_t> src = pixels[i];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 if (src[srcIndex++] == 0) {
@@ -186,16 +182,16 @@ void GlFont::createTexture(jvm::JArray<jvm::JArray<int8_t> > pixels) {
             destIndex += (powerOfTwoSize - width) * 2;
         }
     }
-    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(dest);
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(dest);
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        jvm::JArray<int> temp = jvm::JArray<int>(1);
+        JArray<int> temp = JArray<int>(1);
         gl->glGenTextures(1, temp, 0);
         textureId = temp[0];
         contextId = GlCleaner::contextId;
     }
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6410, powerOfTwoSize, powerOfTwoSize, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
+    gl->glTexImage2D(3553, 0, 6410, powerOfTwoSize, powerOfTwoSize, 0, 6410, 5121, Ref<jext::java_nio_Buffer>(buffer));
     GlCleaner::onCard2d += buffer->limit() - size;
     size = buffer->limit();
     gl->glTexParameteri(3553, 10241, 9728);

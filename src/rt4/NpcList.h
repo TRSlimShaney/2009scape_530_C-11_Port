@@ -10,20 +10,20 @@ class PathingEntity;
 
 class NpcList : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::Ref<Npc> > npcs;
-    static jvm::JArray<int> ids;
+    static JArray<Ref<Npc>> npcs;
+    static JArray<int> ids;
     static int size;
 
     NpcList();
     virtual ~NpcList();
 
     static void processAllNpcs();
-    static void processEntity(int entitySize, jvm::Ref<PathingEntity> entity);
-    static void lerpToForceMoveStart(jvm::Ref<PathingEntity> entity);
-    static void lerpToForceMoveDest(jvm::Ref<PathingEntity> entity);
-    static void processMovement(jvm::Ref<PathingEntity> entity);
-    static void processFacing(jvm::Ref<PathingEntity> entity);
-    static void processAnimations(jvm::Ref<PathingEntity> entity);
+    static void processEntity(int entitySize, Ref<PathingEntity> entity);
+    static void lerpToForceMoveStart(Ref<PathingEntity> entity);
+    static void lerpToForceMoveDest(Ref<PathingEntity> entity);
+    static void processMovement(Ref<PathingEntity> entity);
+    static void processFacing(Ref<PathingEntity> entity);
+    static void processAnimations(Ref<PathingEntity> entity);
 
     static void clinit();
 };

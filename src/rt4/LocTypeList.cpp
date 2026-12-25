@@ -9,17 +9,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> LocTypeList::types;
-jvm::Ref<SoftLruHashTable> LocTypeList::rawModelCache;
-jvm::Ref<SoftLruHashTable> LocTypeList::staticEntityCache;
-jvm::Ref<SoftLruHashTable> LocTypeList::animatedEntityCache;
+Ref<SoftLruHashTable> LocTypeList::types;
+Ref<SoftLruHashTable> LocTypeList::rawModelCache;
+Ref<SoftLruHashTable> LocTypeList::staticEntityCache;
+Ref<SoftLruHashTable> LocTypeList::animatedEntityCache;
 bool LocTypeList::allowMembers;
-jvm::Ref<Js5> LocTypeList::locsArchive;
-jvm::Ref<Js5> LocTypeList::modelsArchive;
+Ref<Js5> LocTypeList::locsArchive;
+Ref<Js5> LocTypeList::modelsArchive;
 
 LocTypeList::LocTypeList() {
 }
@@ -27,16 +23,16 @@ LocTypeList::LocTypeList() {
 LocTypeList::~LocTypeList() {
 }
 
-jvm::Ref<LocType> LocTypeList::get(int id) {
-    jvm::Ref<LocType> loc = jvm::jcast<LocType>(types->get((int64_t)id));
+Ref<LocType> LocTypeList::get(int id) {
+    Ref<LocType> loc = jcast<LocType>(types->get((int64_t)id));
     if (loc != nullptr) {
         return loc;
     }
-    jvm::JArray<int8_t> data = locsArchive->fetchFile(getGroupId(id), getFileId(id));
-    loc = jvm::jnew<LocType>();
+    JArray<int8_t> data = locsArchive->fetchFile(getGroupId(id), getFileId(id));
+    loc = jnew<LocType>();
     loc->id = id;
     if (data != nullptr) {
-        loc->decode(jvm::jnew<Buffer>(data));
+        loc->decode(jnew<Buffer>(data));
     }
     loc->postDecode();
     if (!allowMembers && loc->members) {
@@ -58,7 +54,7 @@ int LocTypeList::getFileId(int id) {
     return id & 0xFF;
 }
 
-void LocTypeList::init(jvm::Ref<Js5> locsJs5, jvm::Ref<Js5> modelsJs5) {
+void LocTypeList::init(Ref<Js5> locsJs5, Ref<Js5> modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     locsArchive = locsJs5;
@@ -94,10 +90,10 @@ void LocTypeList::setAllowMembers(bool allow) {
 
 // static initializers, in Java's textual order
 void LocTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
-    rawModelCache = jvm::jnew<SoftLruHashTable>(500);
-    staticEntityCache = jvm::jnew<SoftLruHashTable>(30);
-    animatedEntityCache = jvm::jnew<SoftLruHashTable>(50);
+    types = jnew<SoftLruHashTable>(64);
+    rawModelCache = jnew<SoftLruHashTable>(500);
+    staticEntityCache = jnew<SoftLruHashTable>(30);
+    animatedEntityCache = jnew<SoftLruHashTable>(50);
 }
 
 } // namespace rt4

@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpMandelbrot::TextureOpMandelbrot() : TextureOp(0, true) {
 }
 
 TextureOpMandelbrot::~TextureOpMandelbrot() {
 }
 
-void TextureOpMandelbrot::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpMandelbrot::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         zoom = buffer->g2();
     } else if (opcode == 1) {
@@ -30,8 +26,8 @@ void TextureOpMandelbrot::decode(int opcode, jvm::Ref<Buffer> buffer) {
     }
 }
 
-jvm::JArray<int> TextureOpMandelbrot::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpMandelbrot::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         for (int i = 0; i < Texture::width; i++) {
             int cy = offsetY + jvm::idiv((Texture::heightFractions[row] << 12), zoom);

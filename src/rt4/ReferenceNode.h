@@ -11,7 +11,7 @@ public:
     ReferenceNode();
     virtual ~ReferenceNode();
 
-    virtual jvm::Ref<jvm::JObject> get() = 0;
+    virtual Ref<jvm::JObject> get() = 0;
     virtual bool isSoft() = 0;
 };
 

@@ -15,19 +15,19 @@ public:
     int contextId{};
     int textureDataSize = 0;
     int textureId = -1;
-    jvm::JArray<int> pixels;
+    JArray<int> pixels;
     int displayListId = -1;
     int filterMode = 0;
 
-    GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels);
-    explicit GlSprite(jvm::Ref<SoftwareSprite> src);
+    GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels);
+    explicit GlSprite(Ref<SoftwareSprite> src);
     virtual ~GlSprite();
 
     using Sprite::renderAlpha;
     void setTextureFilter(int mode);
-    void renderClipped(int x, int y, jvm::Ref<GlSprite> clipMask);
+    void renderClipped(int x, int y, Ref<GlSprite> clipMask);
     void renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY);
-    void renderRotatedTransparent(int x, int y, int destWidth, int destHeight, int srcX, int srcY, int angle, int zoom, jvm::Ref<GlSprite> clipMask);
+    void renderRotatedTransparent(int x, int y, int destWidth, int destHeight, int srcX, int srcY, int angle, int zoom, Ref<GlSprite> clipMask);
     virtual void renderHorizontalFlip(int x, int y) override;
     virtual void render(int x, int y) override;
     void renderRotatedFixed(int centerX, int centerY, int angle);
@@ -37,7 +37,7 @@ public:
     virtual void drawRotatedScaled(int pivotX, int pivotY, int centerX, int centerY, int angle, int scale) override;
     virtual void renderAlpha(int x, int y, int destWidth, int destHeight, int alpha) override;
     void renderTiled(int x, int y, int tilesX, int tilesY);
-    virtual void uploadPixels(jvm::JArray<int> srcPixels);
+    virtual void uploadPixels(JArray<int> srcPixels);
     virtual void renderAlpha(int x, int y, int alpha) override;
     void compileDisplayList();
 
@@ -46,8 +46,8 @@ protected:
     // uploads the texture. A C++ base constructor would run GlSprite::uploadPixels instead: a subclass
     // that overrides it constructs through these, which only set the fields, then calls upload().
     struct Deferred {};
-    GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels);
-    GlSprite(Deferred, jvm::Ref<SoftwareSprite> src);
+    GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels);
+    GlSprite(Deferred, Ref<SoftwareSprite> src);
     void upload();  // the rest of the Java constructors: uploadPixels(pixels), compileDisplayList()
 };
 

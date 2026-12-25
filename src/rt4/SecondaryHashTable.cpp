@@ -5,12 +5,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SecondaryHashTable::SecondaryHashTable(int size) {
-    buckets = JArray<Ref<SecondaryNode> >(size);
+    buckets = JArray<Ref<SecondaryNode>>(size);
     for (int i = 0; i < size; i++) {
         Ref<SecondaryNode> sentinel = buckets[i] = jnew<SecondaryNode>();
         sentinel->secondaryPrev = sentinel.get();

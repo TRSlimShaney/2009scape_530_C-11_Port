@@ -15,8 +15,8 @@ public:
     InvType();
     virtual ~InvType();
 
-    void decode(jvm::Ref<Buffer> buffer);
-    void decode(jvm::Ref<Buffer> buffer, int opcode);
+    void decode(Ref<Buffer> buffer);
+    void decode(Ref<Buffer> buffer, int opcode);
 };
 
 } // namespace rt4

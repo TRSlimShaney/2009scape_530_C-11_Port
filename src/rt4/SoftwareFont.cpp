@@ -8,23 +8,19 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoftwareFont::SoftwareFont(jvm::JArray<int8_t> data) : Font(data) {
-    pixels = jvm::JArray<jvm::JArray<int8_t> >(256);
+SoftwareFont::SoftwareFont(JArray<int8_t> data) : Font(data) {
+    pixels = JArray<JArray<int8_t>>(256);
 }
 
-SoftwareFont::SoftwareFont(jvm::JArray<int8_t> data, jvm::JArray<int> xOffsets, jvm::JArray<int> yOffsets, jvm::JArray<int> innerWidths, jvm::JArray<int> innerHeights, jvm::JArray<jvm::JArray<int8_t> > pixels) : Font(data, xOffsets, yOffsets, innerWidths, innerHeights) {
-    this->pixels = jvm::JArray<jvm::JArray<int8_t> >(256);
+SoftwareFont::SoftwareFont(JArray<int8_t> data, JArray<int> xOffsets, JArray<int> yOffsets, JArray<int> innerWidths, JArray<int> innerHeights, JArray<JArray<int8_t>> pixels) : Font(data, xOffsets, yOffsets, innerWidths, innerHeights) {
+    this->pixels = JArray<JArray<int8_t>>(256);
     this->pixels = pixels;
 }
 
 SoftwareFont::~SoftwareFont() {
 }
 
-void SoftwareFont::blit(jvm::JArray<int> dest, jvm::JArray<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep) {
+void SoftwareFont::blit(JArray<int> dest, JArray<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep) {
     int widthQuads = -(width >> 2);
     int widthRemainder = -(width & 0x3);
     for (int y = -height; y < 0; y++) {
@@ -63,7 +59,7 @@ void SoftwareFont::blit(jvm::JArray<int> dest, jvm::JArray<int8_t> glyphPixels, 
     }
 }
 
-void SoftwareFont::blitMasked(jvm::JArray<int> dest, jvm::JArray<int8_t> glyphPixels, int glyphX, int glyphY, int width, int height, int color, int srcOff, int destOff, int destStep, int srcStep, jvm::JArray<int> maskStarts, jvm::JArray<int> maskWidths) {
+void SoftwareFont::blitMasked(JArray<int> dest, JArray<int8_t> glyphPixels, int glyphX, int glyphY, int width, int height, int color, int srcOff, int destOff, int destStep, int srcStep, JArray<int> maskStarts, JArray<int> maskWidths) {
     int relX = glyphX - SoftwareRaster::clipLeft;
     int relY = glyphY - SoftwareRaster::clipTop;
     for (int row = relY; row < relY + height; row++) {
@@ -108,7 +104,7 @@ void SoftwareFont::blitMasked(jvm::JArray<int> dest, jvm::JArray<int8_t> glyphPi
     }
 }
 
-void SoftwareFont::blitTransparent(jvm::JArray<int> dest, jvm::JArray<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep, int alpha) {
+void SoftwareFont::blitTransparent(JArray<int> dest, JArray<int8_t> glyphPixels, int color, int srcOff, int destOff, int width, int height, int destStep, int srcStep, int alpha) {
     int srcColor = ((((color & 0xFF00FF) * alpha) & -16711936) + (((color & 0xFF00) * alpha) & 0xFF0000)) >> 8;
     int invAlpha = 256 - alpha;
     for (int y = -height; y < 0; y++) {
@@ -125,15 +121,15 @@ void SoftwareFont::blitTransparent(jvm::JArray<int> dest, jvm::JArray<int8_t> gl
     }
 }
 
-jvm::Ref<SoftwareFont> SoftwareFont::load(int fileId, jvm::Ref<Js5> fontJs5, jvm::Ref<Js5> spriteJs5) {
-    return SpriteLoader::decode(spriteJs5, 0, fileId) ? createFont(fontJs5->fetchFile(fileId, 0)) : jvm::Ref<SoftwareFont>();
+Ref<SoftwareFont> SoftwareFont::load(int fileId, Ref<Js5> fontJs5, Ref<Js5> spriteJs5) {
+    return SpriteLoader::decode(spriteJs5, 0, fileId) ? createFont(fontJs5->fetchFile(fileId, 0)) : Ref<SoftwareFont>();
 }
 
-jvm::Ref<SoftwareFont> SoftwareFont::createFont(jvm::JArray<int8_t> data) {
+Ref<SoftwareFont> SoftwareFont::createFont(JArray<int8_t> data) {
     if (data == nullptr) {
         return nullptr;
     } else {
-        jvm::Ref<SoftwareFont> font = jvm::jnew<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
+        Ref<SoftwareFont> font = jnew<SoftwareFont>(data, SpriteLoader::xOffsets, SpriteLoader::yOffsets, SpriteLoader::innerWidths, SpriteLoader::innerHeights, SpriteLoader::pixels);
         SpriteLoader::clear();
         return font;
     }

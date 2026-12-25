@@ -23,10 +23,10 @@ public:
     TextureOpHslAdjust();
     virtual ~TextureOpHslAdjust();
 
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
     void hslToRgb(int l, int s, int h);
     void rgbToHsl(int r, int g, int b);
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

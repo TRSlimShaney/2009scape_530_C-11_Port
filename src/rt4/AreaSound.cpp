@@ -13,10 +13,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 AreaSound::AreaSound() {
 }
 
@@ -26,7 +22,7 @@ AreaSound::~AreaSound() {
 void AreaSound::update() {
     int prevSound = this->sound;
     if (this->locType != nullptr) {
-        jvm::Ref<LocType> locType = this->locType->getMultiLoc();
+        Ref<LocType> locType = this->locType->getMultiLoc();
         if (locType == nullptr) {
             this->sound = -1;
             sounds = nullptr;
@@ -43,7 +39,7 @@ void AreaSound::update() {
     } else if (npc != nullptr) {
         int sound = Npc::getSound(npc);
         if (prevSound != sound) {
-            jvm::Ref<NpcType> npcType = npc->type;
+            Ref<NpcType> npcType = npc->type;
             this->sound = sound;
             if (npcType->multiNpcs != nullptr) {
                 npcType = npcType->getMultiNpc();

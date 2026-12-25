@@ -11,14 +11,14 @@ class Timer;
 
 class GameShell : public jext::java_applet_Applet, public jext::java_lang_Runnable, public jext::java_awt_event_FocusListener, public jext::java_awt_event_WindowListener {  // Java abstract class
 public:
-    static jvm::JArray<int64_t> logicTimes;
-    static jvm::JArray<int64_t> redrawTimes;
-    static jvm::Ref<SignLink> signLink;
-    static jvm::Ref<jext::java_awt_Frame> frame;
+    static JArray<int64_t> logicTimes;
+    static JArray<int64_t> redrawTimes;
+    static Ref<SignLink> signLink;
+    static Ref<jext::java_awt_Frame> frame;
     static std::atomic<bool> focusIn;
     static std::atomic<bool> fullRedraw;
-    static jvm::Ref<jext::java_awt_Canvas> canvas;
-    static jvm::Ref<jext::java_awt_Frame> fullScreenFrame;
+    static Ref<jext::java_awt_Canvas> canvas;
+    static Ref<jext::java_awt_Frame> fullScreenFrame;
     static int canvasWidth;
     static int canvasHeight;
     static int leftMargin;
@@ -26,7 +26,7 @@ public:
     static bool focus;
     static std::atomic<bool> replaceCanvas;
     static std::atomic<int64_t> lastCanvasReplace;
-    static jvm::Ref<GameShell> instance;
+    static Ref<GameShell> instance;
     static bool shutdown_;
     static int logicTimePointer;
     static int frameHeight;
@@ -38,17 +38,17 @@ public:
     static int64_t VARIABLE_RENDER_RATE_NS;  // initializer not ported
     static constexpr double FIXED_UPDATE_RATE = 20.0;
     static constexpr int64_t FIXED_UPDATE_RATE_NS = INT64_C(20000000);
-    static jvm::Ref<jext::java_lang_Thread> thread;
+    static Ref<jext::java_lang_Thread> thread;
     static int64_t killTime;
     static bool openWindowJavaScript;
     static int instances;
-    static jvm::Ref<Timer> timer;
+    static Ref<Timer> timer;
     static int logicCycles;
     static int redrawTimePointer;
     static int partialRedraws;
     static double framesPerSecond;
     static int maxMemory;
-    static jvm::Ref<SignLink> signLink2;
+    static Ref<SignLink> signLink2;
     bool error_ = false;
     static double canvasScale;
     static double subpixelX;
@@ -68,44 +68,44 @@ public:
     static int64_t updateDelta;
     static int64_t renderDelta;
     int64_t lastFpsUpdate = INT64_C(0);
-    jvm::JArray<double> lastFps;
+    JArray<double> lastFps;
     int lastFpsIndex = 0;
 
     GameShell();
     virtual ~GameShell();
 
-    static void providesignlink(jvm::Ref<SignLink> signLink);
+    static void providesignlink(Ref<SignLink> signLink);
     static void getMaxMemory();
-    static void flush(jvm::Ref<SignLink> signLink, jvm::Ref<jvm::JObject> source);
+    static void flush(Ref<SignLink> signLink, Ref<jvm::JObject> source);
     static void resetTimer();
     static void setFpsTarget(int fps);
     static void updateCanvasSize();
     static void paintFrameLetterbox();
-    void focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event);
+    void focusLost(Ref<jext::java_awt_event_FocusEvent> event);
     virtual void mainLoop() = 0;
-    void windowClosing(jvm::Ref<jext::java_awt_event_WindowEvent> event);
-    void windowIconified(jvm::Ref<jext::java_awt_event_WindowEvent> event);
-    void windowDeactivated(jvm::Ref<jext::java_awt_event_WindowEvent> event);
-    jvm::Ref<jext::java_applet_AppletContext> getAppletContext();
-    void focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event);
-    void windowClosed(jvm::Ref<jext::java_awt_event_WindowEvent> event);
+    void windowClosing(Ref<jext::java_awt_event_WindowEvent> event);
+    void windowIconified(Ref<jext::java_awt_event_WindowEvent> event);
+    void windowDeactivated(Ref<jext::java_awt_event_WindowEvent> event);
+    Ref<jext::java_applet_AppletContext> getAppletContext();
+    void focusGained(Ref<jext::java_awt_event_FocusEvent> event);
+    void windowClosed(Ref<jext::java_awt_event_WindowEvent> event);
     bool isHostnameValid();
     void addCanvas();  // synchronized
     void destroy();
-    void update(jvm::Ref<jext::java_awt_Graphics> graphics);
+    void update(Ref<jext::java_awt_Graphics> graphics);
     void error(jvm::String error);
     virtual void mainQuit() = 0;
     virtual void reset() = 0;
-    jvm::Ref<jext::java_net_URL> getDocumentBase();
-    void paint(jvm::Ref<jext::java_awt_Graphics> graphics);  // synchronized
-    void windowDeiconified(jvm::Ref<jext::java_awt_event_WindowEvent> event);
+    Ref<jext::java_net_URL> getDocumentBase();
+    void paint(Ref<jext::java_awt_Graphics> graphics);  // synchronized
+    void windowDeiconified(Ref<jext::java_awt_event_WindowEvent> event);
     void shutdown(bool clean);
-    void windowActivated(jvm::Ref<jext::java_awt_event_WindowEvent> event);
+    void windowActivated(Ref<jext::java_awt_event_WindowEvent> event);
     void mainLoopWrapper();
-    static jvm::Ref<jext::java_awt_GraphicsDevice> getCurrentDevice();
+    static Ref<jext::java_awt_GraphicsDevice> getCurrentDevice();
     void mainRedrawWrapper();
     virtual void mainRedraw() = 0;
-    jvm::Ref<jext::java_net_URL> getCodeBase();
+    Ref<jext::java_net_URL> getCodeBase();
     virtual double calcUpdateDelta(double value);
     virtual double calcRenderDelta(double value);
     virtual void mainInputLoop();
@@ -118,7 +118,7 @@ public:
     void setWindowTitle();
     void configureTargetFPS();
     static int displayFps();  // not in Java: the display's refresh rate
-    void windowOpened(jvm::Ref<jext::java_awt_event_WindowEvent> event);
+    void windowOpened(Ref<jext::java_awt_event_WindowEvent> event);
     void start();
     void startApplet(int cacheId);
 

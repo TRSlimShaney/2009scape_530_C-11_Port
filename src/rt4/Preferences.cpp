@@ -12,10 +12,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int Preferences::antiAliasingMode = 0;
 bool Preferences::safeMode = false;
 int Preferences::brightness = 3;
@@ -61,16 +57,16 @@ Preferences::Preferences() {
 Preferences::~Preferences() {
 }
 
-void Preferences::write(jvm::Ref<SignLink> signLink) {
-    jvm::Ref<FileOnDisk> file = nullptr;
+void Preferences::write(Ref<SignLink> signLink) {
+    Ref<FileOnDisk> file = nullptr;
     try {
-        jvm::Ref<PrivilegedRequest> request = signLink->openPreferences(jvm::String("runescape"));
+        Ref<PrivilegedRequest> request = signLink->openPreferences(jvm::String("runescape"));
         while (request->status == 0) {
             ThreadUtils::sleep(INT64_C(1));
         }
         if (request->status == 1) {
-            file = jvm::jcast<FileOnDisk>(request->result);
-            jvm::Ref<Buffer> buf = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
+            file = jcast<FileOnDisk>(request->result);
+            Ref<Buffer> buf = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
             file->write(buf->data, buf->offset, 0);
         }
     } catch (const jvm::Exception&) {
@@ -83,7 +79,7 @@ void Preferences::write(jvm::Ref<SignLink> signLink) {
     }
 }
 
-void Preferences::read(jvm::Ref<SignLink> signLink) {
+void Preferences::read(Ref<SignLink> signLink) {
     brightness = 3;
     setAllVisibleLevels(true);
     removeRoofsSelectively = true;
@@ -104,7 +100,7 @@ void Preferences::read(jvm::Ref<SignLink> signLink) {
     musicVolume = 255;
     highDetailTextures = true;
     antiAliasingMode = 0;
-    jvm::Ref<FileOnDisk> file = nullptr;
+    Ref<FileOnDisk> file = nullptr;
     soundEffectVolume = 127;
     if (GameShell::maxMemory >= 96) {
         setParticles(2);
@@ -119,13 +115,13 @@ void Preferences::read(jvm::Ref<SignLink> signLink) {
     hdr = false;
     favoriteWorlds = 0;
     try {
-        jvm::Ref<PrivilegedRequest> request = signLink->openPreferences(jvm::String("runescape"));
+        Ref<PrivilegedRequest> request = signLink->openPreferences(jvm::String("runescape"));
         while (request->status == 0) {
             ThreadUtils::sleep(INT64_C(1));
         }
         if (request->status == 1) {
-            file = jvm::jcast<FileOnDisk>(request->result);
-            jvm::JArray<int8_t> data = jvm::JArray<int8_t>((int)file->length());
+            file = jcast<FileOnDisk>(request->result);
+            JArray<int8_t> data = JArray<int8_t>((int)file->length());
             int bytesRead = 0;
             for (int offset = 0; offset < data.length(); offset += bytesRead) {
                 bytesRead = file->read(offset, data.length() - offset, data);
@@ -133,7 +129,7 @@ void Preferences::read(jvm::Ref<SignLink> signLink) {
                     throw jvm::IOException(jvm::String("EOF"));
                 }
             }
-            Preferences::decode(jvm::jnew<Buffer>(data));
+            Preferences::decode(jnew<Buffer>(data));
         }
     } catch (const jvm::Exception&) {
     }
@@ -158,7 +154,7 @@ int Preferences::getParticleSetting() {
     return particles;
 }
 
-void Preferences::decode(jvm::Ref<Buffer> buffer) {
+void Preferences::decode(Ref<Buffer> buffer) {
     if (buffer->data.length() - buffer->offset < 1) {
         return;
     }
@@ -304,11 +300,11 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-jvm::Ref<Buffer> Preferences::encode(int64_t atLeast) {
+Ref<Buffer> Preferences::encode(int64_t atLeast) {
     // Java's 34 bytes until one of the port's own settings is chosen
     const bool animation = tweening != 0 || atLeast > 44, hud = animation || hudScale != 100 || atLeast > 43, scaling = hud || !sdScaling || atLeast > 42, detail = scaling || textureDetail != 1 || atLeast > 41;
     const bool menu = detail || atLeast > 35 || frameLimit != 0 || windowWidth != 0;
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(animation ? 45 : hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : smaa == -1 ? 34 : 35);
+    Ref<Buffer> buf = jnew<Buffer>(animation ? 45 : hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(brightness);
     buf->p1(allLevelsVisible ? 1 : 0);

@@ -5,11 +5,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<float> ColorUtils::rgbaBuffer;
+JArray<float> ColorUtils::rgbaBuffer;
 
 ColorUtils::ColorUtils() {
 }
@@ -79,7 +75,7 @@ int ColorUtils::rgbToHsl(int rgb) {
     return ((h >> 2) << 10) + ((sat >> 5) << 7) + (light >> 1);
 }
 
-jvm::JArray<float> ColorUtils::getRgbFloat(int color) {
+JArray<float> ColorUtils::getRgbFloat(int color) {
     float totalLight = [&]() -> float { float seq1 = FogManager::getLightingModelAmbient(); return seq1 + FogManager::getLight0Diffuse(); }();
     int lightColor = FogManager::getLightColor();
     float scale = 0.58823526f;
@@ -181,7 +177,7 @@ int ColorUtils::packHsl(int lightness, int saturation, int hue) {
 
 // static initializers, in Java's textual order
 void ColorUtils::clinit() {
-    rgbaBuffer = jvm::JArray<float>(4);
+    rgbaBuffer = JArray<float>(4);
 }
 
 } // namespace rt4

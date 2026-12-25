@@ -8,21 +8,21 @@ namespace rt4 {
 
 class FileOnDisk : public jvm::JObject {
 public:
-    jvm::Ref<jvm::RandomAccessFile> randomAccessFile;
-    jvm::Ref<jvm::File> file;
+    Ref<jvm::RandomAccessFile> randomAccessFile;
+    Ref<jvm::File> file;
     int64_t maxLength{};
     int64_t offset{};
 
-    FileOnDisk(jvm::Ref<jvm::File> file, jvm::String mode, int64_t maxLength);
+    FileOnDisk(Ref<jvm::File> file, jvm::String mode, int64_t maxLength);
     virtual ~FileOnDisk();
 
     void seek(int64_t offset);
     void finalize();
-    void write(jvm::JArray<int8_t> src, int len, int off);
-    int read(int off, int len, jvm::JArray<int8_t> bytes);
+    void write(JArray<int8_t> src, int len, int off);
+    int read(int off, int len, JArray<int8_t> bytes);
     void close();
     int64_t length();
-    jvm::Ref<jvm::File> getFile();
+    Ref<jvm::File> getFile();
 };
 
 } // namespace rt4

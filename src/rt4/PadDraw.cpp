@@ -31,15 +31,15 @@ void PadDraw::line(int x1, int y1, int x2, int y2, int colour) {
     else SoftwareRaster::drawLine(x1, y1, x2, y2, colour);
 }
 
-void PadDraw::text(const jvm::Ref<JagString>& s, int x, int y, int colour, bool shadow) {
+void PadDraw::text(const Ref<JagString>& s, int x, int y, int colour, bool shadow) {
     Fonts::b12Full->renderLeft(s, x, y + 13, colour, shadow ? 0 : -1);
 }
 
-int PadDraw::textWidth(const jvm::Ref<JagString>& s) { return Fonts::b12Full->getStringWidth(s); }
+int PadDraw::textWidth(const Ref<JagString>& s) { return Fonts::b12Full->getStringWidth(s); }
 
 namespace {
 
-jvm::Ref<JagString> nameOf(Gamepad::Button button) { return JagString::parse(jvm::String(Gamepad::nameOf(button))); }
+Ref<JagString> nameOf(Gamepad::Button button) { return JagString::parse(jvm::String(Gamepad::nameOf(button))); }
 
 } // namespace
 
@@ -52,7 +52,7 @@ int PadDraw::button(Gamepad::Button button, int x, int y) {
     if (shown == Gamepad::B) colour = 0xFF6A5E;
     if (shown == Gamepad::X) colour = 0x6AB0FF;
     if (shown == Gamepad::Y) colour = 0xFFD24A;
-    const jvm::Ref<JagString> name = nameOf(button);
+    const Ref<JagString> name = nameOf(button);
     const int width = buttonWidth(button);
     // round enough, without its corners
     fill(x + 2, y, width - 4, HEIGHT, colour, 256);
@@ -64,7 +64,7 @@ int PadDraw::button(Gamepad::Button button, int x, int y) {
     return width;
 }
 
-jvm::Ref<JagString> PadDraw::string(const std::string& s) {
+Ref<JagString> PadDraw::string(const std::string& s) {
     std::string coded;
     for (char c : s) {
         const int b = (unsigned char)c;

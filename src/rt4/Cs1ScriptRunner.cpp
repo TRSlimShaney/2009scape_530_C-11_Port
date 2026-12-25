@@ -65,33 +65,29 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_1;
-jvm::Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_2;
-jvm::Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_3;
-jvm::Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_4;
-jvm::Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_5;
-jvm::Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_DNS;
-jvm::Ref<JagString> Cs1ScriptRunner::CACHE_STAT_SEPARATOR;
-jvm::Ref<JagString> Cs1ScriptRunner::CACHE_STAT_SUFFIX;
+Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_1;
+Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_2;
+Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_3;
+Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_4;
+Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_5;
+Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_DNS;
+Ref<JagString> Cs1ScriptRunner::CACHE_STAT_SEPARATOR;
+Ref<JagString> Cs1ScriptRunner::CACHE_STAT_SUFFIX;
 constexpr int Cs1ScriptRunner::SCROLLBAR_TRACK_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_HIGHLIGHT_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_SHADOW_COLOR;
 constexpr int Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY;
-jvm::JArray<jvm::Ref<Component> > Cs1ScriptRunner::deferredDragComponents;
+JArray<Ref<Component>> Cs1ScriptRunner::deferredDragComponents;
 int Cs1ScriptRunner::deferredDragRenderY;
 int Cs1ScriptRunner::deferredDragRenderX;
-jvm::Ref<Component> Cs1ScriptRunner::dragParentComponent;
-jvm::Ref<Component> Cs1ScriptRunner::draggedComponent;
+Ref<Component> Cs1ScriptRunner::dragParentComponent;
+Ref<Component> Cs1ScriptRunner::draggedComponent;
 bool Cs1ScriptRunner::isDragging = false;
 int Cs1ScriptRunner::dragBoundsMinX = -1;
 int Cs1ScriptRunner::dragStartMouseY = 0;
 int Cs1ScriptRunner::tooltipRenderX = -1;
-jvm::Ref<Component> Cs1ScriptRunner::pleaseWaitComponent;
+Ref<Component> Cs1ScriptRunner::pleaseWaitComponent;
 int Cs1ScriptRunner::gameSceneTooltipX = -1;
 int Cs1ScriptRunner::tooltipRenderY = -1;
 int Cs1ScriptRunner::cachedActiveSpriteId = -1;
@@ -109,12 +105,12 @@ Cs1ScriptRunner::Cs1ScriptRunner() {
 Cs1ScriptRunner::~Cs1ScriptRunner() {
 }
 
-int Cs1ScriptRunner::run(int scriptIndex, jvm::Ref<Component> component) {
+int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
     if ((component->cs1Scripts == nullptr) || (scriptIndex >= component->cs1Scripts.length())) {
         return -2;
     }
     try {
-        jvm::JArray<int> script = component->cs1Scripts[scriptIndex];
+        JArray<int> script = component->cs1Scripts[scriptIndex];
         int8_t accumulatorMode = (int8_t)0;
         int accumulator = 0;
         int pc = 0;
@@ -144,7 +140,7 @@ int Cs1ScriptRunner::run(int scriptIndex, jvm::Ref<Component> component) {
                 value = PlayerSkillXpTable::experience[script[pc++]];
             }
             int pc2 = 0;
-            jvm::Ref<Component> otherComponent;
+            Ref<Component> otherComponent;
             int pc3 = 0;
             int i = 0;
             if (opcode == 4) {
@@ -240,7 +236,7 @@ int Cs1ScriptRunner::run(int scriptIndex, jvm::Ref<Component> component) {
     }
 }
 
-jvm::Ref<JagString> Cs1ScriptRunner::interpolate(jvm::Ref<Component> component, jvm::Ref<JagString> text) {
+Ref<JagString> Cs1ScriptRunner::interpolate(Ref<Component> component, Ref<JagString> text) {
     if (text->indexOf(JagString::PERCENT_SIGN) == -1) {
         return text;
     }
@@ -264,34 +260,34 @@ jvm::Ref<JagString> Cs1ScriptRunner::interpolate(jvm::Ref<Component> component, 
                                                 if (index == -1) {
                                                     return text;
                                                 }
-                                                jvm::Ref<JagString> dnsString = JagString::EMPTY;
+                                                Ref<JagString> dnsString = JagString::EMPTY;
                                                 if (Player::lastLogAddress != nullptr) {
                                                     dnsString = JagString::formatIp(Player::lastLogAddress->intArg2);
                                                     if (Player::lastLogAddress->result != nullptr) {
-                                                        jvm::JArray<int8_t> dnsBytes = jvm::getBytesLatin1((jvm::jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
+                                                        JArray<int8_t> dnsBytes = jvm::getBytesLatin1((jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
                                                         dnsString = JagString::decodeString(dnsBytes, dnsBytes.length(), 0);
                                                     }
                                                 }
-                                                text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), dnsString, text->substring(index + 4)});
+                                                text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), dnsString, text->substring(index + 4)});
                                             }
                                         }
-                                        text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(run(4, component)), text->substring(index + 2)});
+                                        text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(4, component)), text->substring(index + 2)});
                                     }
                                 }
-                                text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(run(3, component)), text->substring(index + 2)});
+                                text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(3, component)), text->substring(index + 2)});
                             }
                         }
-                        text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(run(2, component)), text->substring(index + 2)});
+                        text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(2, component)), text->substring(index + 2)});
                     }
                 }
-                text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(run(1, component)), text->substring(index + 2)});
+                text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(1, component)), text->substring(index + 2)});
             }
         }
-        text = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{text->substring(index, 0), StringUtils::toString(run(0, component)), text->substring(index + 2)});
+        text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(0, component)), text->substring(index + 2)});
     }
 }
 
-bool Cs1ScriptRunner::isTrue(jvm::Ref<Component> component) {
+bool Cs1ScriptRunner::isTrue(Ref<Component> component) {
     if (component->cs1ComparisonOpcodes == nullptr) {
         return false;
     }
@@ -317,7 +313,7 @@ bool Cs1ScriptRunner::isTrue(jvm::Ref<Component> component) {
     return true;
 }
 
-void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jvm::JArray<jvm::Ref<Component> > components, int clipRight, int layer, int clipTop, int clipBottom, int parentRectangle) {
+void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JArray<Ref<Component>> components, int clipRight, int layer, int clipTop, int clipBottom, int parentRectangle) {
     if (GlRenderer::enabled) {
         GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
     } else {
@@ -325,7 +321,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
         Rasteriser::prepare();
     }
     for (int i = 0; i < components.length(); i++) {
-        jvm::Ref<Component> component = components[i];
+        Ref<Component> component = components[i];
         if (component != nullptr && ((component->overlayer == layer) || (layer == -1412584499 && component == draggedComponent))) {
             int rectangle = 0;
             if (parentRectangle == -1) {
@@ -456,7 +452,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                             temp5 = (PlayerList::self->xFine + temp4) >> 7;
                             temp6 = (PlayerList::self->yFine - objId) >> 7;
                             if (MiniMenu::isTargeting && (MiniMenu::targetMask & 0x40) != 0) {
-                                jvm::Ref<Component> targetComponent = InterfaceList::getComponent(MiniMenu::targetInterfaceId, MiniMenu::targetChildId);
+                                Ref<Component> targetComponent = InterfaceList::getComponent(MiniMenu::targetInterfaceId, MiniMenu::targetChildId);
                                 if (targetComponent == nullptr) {
                                     MiniMenu::cancelTargeting();
                                 } else {
@@ -520,15 +516,15 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                             }
                             temp1 = component->width + componentX;
                             temp2 = componentY + 15;
-                            Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_FPS2, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), temp1, temp2, 16776960, 0);
+                            Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_FPS2, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), temp1, temp2, 16776960, 0);
                             temp2 += 15;
-                            jvm::Ref<jext::java_lang_Runtime> runtime = nullptr;
+                            Ref<jext::java_lang_Runtime> runtime = nullptr;
                             memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
                             color = 16776960;
                             if (memory > 128) {
                                 color = 16711680;
                             }
-                            Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_MEM, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}), temp1, temp2, color, 0);
+                            Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_MEM, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}), temp1, temp2, color, 0);
                             temp2 += 15;
                             if (GlRenderer::enabled) {
                                 color = 16776960;
@@ -536,7 +532,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                 if (cardMemory > 64) {
                                     color = 16711680;
                                 }
-                                Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_CARD, JagString::parseInt(cardMemory), Cheat::DEBUG_MEM_UNIT}), temp1, temp2, color, 0);
+                                Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_CARD, JagString::parseInt(cardMemory), Cheat::DEBUG_MEM_UNIT}), temp1, temp2, color, 0);
                                 temp2 += 15;
                             }
                             cardMemory = 0;
@@ -549,7 +545,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                             }
                             temp6 = jvm::idiv(temp4 * 10000, cardMemory);
                             temp5 = jvm::idiv(objId * 100, cardMemory);
-                            jvm::Ref<JagString> cacheStatText = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_CAHE, StringUtils::formatNumber(0, true, 2, (int64_t)temp6), CACHE_STAT_SEPARATOR, JagString::parseInt(temp5), CACHE_STAT_SUFFIX});
+                            Ref<JagString> cacheStatText = JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_CAHE, StringUtils::formatNumber(0, true, 2, (int64_t)temp6), CACHE_STAT_SEPARATOR, JagString::parseInt(temp5), CACHE_STAT_SUFFIX});
                             Fonts::p11Full->renderRight(cacheStatText, temp1, temp2, 16776960, 0);
                             temp2 += 12;
                             InterfaceList::rectangleDirty[rectangle] = true;
@@ -594,7 +590,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                         if (component->createdComponents != nullptr) {
                             renderComponent(drawLeft, componentY - component->scrollY, -component->scrollX + componentX, component->createdComponents, drawRight, component->id, drawTop, drawBottom, rectangle);
                         }
-                        jvm::Ref<ComponentPointer> openInterface = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)component->id));
+                        Ref<ComponentPointer> openInterface = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)component->id));
                         if (openInterface != nullptr) {
                             if (openInterface->type == 0 && !isMenuOpen && ScriptRunner::interfaceMouseX >= drawLeft && drawTop <= ScriptRunner::interfaceMouseY && drawRight > ScriptRunner::interfaceMouseX && ScriptRunner::interfaceMouseY < drawBottom && !Cheat::qaOpTest) {
                                 MiniMenu::ops[0] = LocalizedText::CANCEL;
@@ -635,7 +631,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                         if (component->objTypes[temp1] > 0) {
                                             objId = component->objTypes[temp1] - 1;
                                             if ((clipLeft < x + 32 && x < clipRight && clipTop < y + 32 && y < clipBottom) || (component == InterfaceList::clickedInventoryComponent && InterfaceList::mouseOverInventoryObjectIndex == temp1)) {
-                                                jvm::Ref<Sprite> sprite;
+                                                Ref<Sprite> sprite;
                                                 if (MiniMenu::itemTargetMode == 1 && MiniMenu::selectedObjSlot == temp1 && component->id == MiniMap::selectedComponentId) {
                                                     sprite = Inv::getObjectSprite(2, objId, component->objDrawText, component->objCounts[temp1], 0);
                                                 } else {
@@ -661,7 +657,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                     }
                                                     sprite->renderAlpha(x + dragX, y + dragY, 128);
                                                     if (layer != -1) {
-                                                        jvm::Ref<Component> scrollParent = components[layer & 0xFFFF];
+                                                        Ref<Component> scrollParent = components[layer & 0xFFFF];
                                                         int top = 0;
                                                         int bottom = 0;
                                                         if (GlRenderer::enabled) {
@@ -704,7 +700,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                 }
                                             }
                                         } else if (component->invSprite != nullptr && temp1 < 20) {
-                                            jvm::Ref<Sprite> invSprite = component->getInvSprite(temp1);
+                                            Ref<Sprite> invSprite = component->getInvSprite(temp1);
                                             if (invSprite != nullptr) {
                                                 invSprite->render(x, y);
                                             } else if (Component::loadFailed) {
@@ -752,11 +748,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                 }
                                 (void)0;
                             } else {
-                                jvm::Ref<Font> font;
+                                Ref<Font> font;
                                 if (component->type == 4) {
                                     font = component->getFont(Sprites::nameIcons);
                                     if (font != nullptr) {
-                                        jvm::Ref<JagString> displayText = component->text;
+                                        Ref<JagString> displayText = component->text;
                                         if (isTrue(component)) {
                                             temp2 = component->activeColor;
                                             if (InterfaceList::hoveredComponent == component && component->activeOverColor != 0) {
@@ -772,13 +768,13 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                             }
                                         }
                                         if (component->if3 && component->objId != -1) {
-                                            jvm::Ref<ObjType> objType = ObjTypeList::get(component->objId);
+                                            Ref<ObjType> objType = ObjTypeList::get(component->objId);
                                             displayText = objType->name;
                                             if (displayText == nullptr) {
                                                 displayText = MiniMenu::NULL_;
                                             }
                                             if (((objType->stackable == 1) || (component->objCount != 1)) && component->objCount != -1) {
-                                                displayText = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MiniMenu::COLOR_ITEM_ORANGE, displayText, JagString::CLOSE_COLOR_TIMES, formatItemCount(component->objCount)});
+                                                displayText = JagString::concatenate(JArray<Ref<JagString>>{MiniMenu::COLOR_ITEM_ORANGE, displayText, JagString::CLOSE_COLOR_TIMES, formatItemCount(component->objCount)});
                                             }
                                         }
                                         if (pleaseWaitComponent == component) {
@@ -794,7 +790,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                         InterfaceList::redraw(component);
                                     }
                                 } else if (component->type == 5) {
-                                    jvm::Ref<Sprite> sprite = nullptr;
+                                    Ref<Sprite> sprite = nullptr;
                                     if (component->if3) {
                                         if (component->objId == -1) {
                                             sprite = component->getSprite(false);
@@ -811,7 +807,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                     GlRaster::setClipRegion(componentX, componentY, component->width + componentX, component->height + componentY);
                                                     bool widthPow2 = IntUtils::isPowerOfTwo(sprite->width);
                                                     bool heightPow2 = IntUtils::isPowerOfTwo(sprite->height);
-                                                    jvm::Ref<GlSprite> glSprite = jvm::jcast<GlSprite>(sprite);
+                                                    Ref<GlSprite> glSprite = jcast<GlSprite>(sprite);
                                                     if (widthPow2 && heightPow2) {
                                                         if (alpha == 0) {
                                                             glSprite->renderTiled(componentX, componentY, memory, color);
@@ -891,10 +887,10 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                         }
                                     }
                                 } else {
-                                    jvm::Ref<ObjType> objDef;
+                                    Ref<ObjType> objDef;
                                     if (component->type == 6) {
                                         bool active = isTrue(component);
-                                        jvm::Ref<Model> model = nullptr;
+                                        Ref<Model> model = nullptr;
                                         if (active) {
                                             temp2 = component->activeModelSeqId;
                                         } else {
@@ -905,7 +901,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                             objDef = ObjTypeList::get(component->objId);
                                             if (objDef != nullptr) {
                                                 objDef = objDef->getCountVariant(component->objCount);
-                                                jvm::Ref<SeqType> seqType = temp2 == -1 ? jvm::Ref<SeqType>() : SeqTypeList::get(temp2);
+                                                Ref<SeqType> seqType = temp2 == -1 ? Ref<SeqType>() : SeqTypeList::get(temp2);
                                                 model = objDef->getModel(component->seqNextFrame, component->seqCycle, seqType, 1, component->seqFrame);
                                                 if (model == nullptr) {
                                                     InterfaceList::redraw(component);
@@ -921,8 +917,8 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                 if (color == PlayerList::selfId) {
                                                     color = 2047;
                                                 }
-                                                jvm::Ref<Player> player = PlayerList::players[color];
-                                                jvm::Ref<SeqType> playerSeqType = temp2 == -1 ? jvm::Ref<SeqType>() : SeqTypeList::get(temp2);
+                                                Ref<Player> player = PlayerList::players[color];
+                                                Ref<SeqType> playerSeqType = temp2 == -1 ? Ref<SeqType>() : SeqTypeList::get(temp2);
                                                 if (player != nullptr && (int)player->username->encode37() << 11 == (component->modelId & -2048)) {
                                                     model = player->appearance->getBodyModel(nullptr, -1, nullptr, playerSeqType, 0, -1, 0, component->seqFrame, 0);
                                                 }
@@ -933,7 +929,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                 InterfaceList::redraw(component);
                                             }
                                         } else {
-                                            jvm::Ref<SeqType> seqType = SeqTypeList::get(temp2);
+                                            Ref<SeqType> seqType = SeqTypeList::get(temp2);
                                             model = component->getModel(component->seqNextFrame, seqType, component->seqFrame, component->seqCycle, active, PlayerList::self->appearance);
                                             if (model == nullptr && Component::loadFailed) {
                                                 InterfaceList::redraw(component);
@@ -989,7 +985,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                 if (!component->if3) {
                                                     model->setCamera(component->modelYAngle, 0, component->modelXAngle, 0, temp5, temp6, INT64_C(-1));
                                                 } else if (component->modelOrtho) {
-                                                    (jvm::jcast<SoftwareModel>(model))->renderOnInterface(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + memory + temp5, temp6 + component->modelZOffset, component->modelZoom);
+                                                    (jcast<SoftwareModel>(model))->renderOnInterface(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + memory + temp5, temp6 + component->modelZOffset, component->modelZoom);
                                                 } else {
                                                     model->setCamera(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, temp6 + component->modelZOffset, INT64_C(-1));
                                                 }
@@ -1011,11 +1007,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                                 for (memory = 0; memory < component->baseWidth; memory++) {
                                                     if (component->objTypes[temp2] > 0) {
                                                         objDef = ObjTypeList::get(component->objTypes[temp2] - 1);
-                                                        jvm::Ref<JagString> itemText;
+                                                        Ref<JagString> itemText;
                                                         if (objDef->stackable != 1 && component->objCounts[temp2] == 1) {
-                                                            itemText = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MiniMenu::COLOR_ITEM_ORANGE, objDef->name, JagString::CLOSE_COLOR});
+                                                            itemText = JagString::concatenate(JArray<Ref<JagString>>{MiniMenu::COLOR_ITEM_ORANGE, objDef->name, JagString::CLOSE_COLOR});
                                                         } else {
-                                                            itemText = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MiniMenu::COLOR_ITEM_ORANGE, objDef->name, JagString::CLOSE_COLOR_TIMES, formatItemCount(component->objCounts[temp2])});
+                                                            itemText = JagString::concatenate(JArray<Ref<JagString>>{MiniMenu::COLOR_ITEM_ORANGE, objDef->name, JagString::CLOSE_COLOR_TIMES, formatItemCount(component->objCounts[temp2])});
                                                         }
                                                         temp4 = componentX + memory * (component->invMarginX + 115);
                                                         objId = (component->invMarginY + 12) * temp3 + componentY;
@@ -1035,10 +1031,10 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, jv
                                         if (component->type == 8 && Protocol::tooltipComponent == component && Protocol::tooltipTimer == TOOLTIP_DISPLAY_DELAY) {
                                             temp2 = 0;
                                             temp1 = 0;
-                                            jvm::Ref<JagString> tooltipText = component->text;
-                                            jvm::Ref<Font> tooltipFont = Fonts::p12Full;
+                                            Ref<JagString> tooltipText = component->text;
+                                            Ref<Font> tooltipFont = Fonts::p12Full;
                                             tooltipText = interpolate(component, tooltipText);
-                                            jvm::Ref<JagString> tooltipLine;
+                                            Ref<JagString> tooltipLine;
                                             while (tooltipText->length() > 0) {
                                                 cardMemory = tooltipText->indexOf(JagString::LINE_BREAK);
                                                 if (cardMemory == -1) {
@@ -1148,13 +1144,13 @@ void Cs1ScriptRunner::renderTopLevelInterface() {
     PadFocus::end();
 }
 
-void Cs1ScriptRunner::renderCompass(int x, int y, jvm::Ref<Component> component, int rectangle) {
+void Cs1ScriptRunner::renderCompass(int x, int y, Ref<Component> component, int rectangle) {
     if (GlRenderer::enabled) {
         GlRaster::setClip(x, y, component->width + x, component->height + y);
     }
     if (MiniMap::state >= 3) {
         if (GlRenderer::enabled) {
-            jvm::Ref<Sprite> sprite = component->getSprite(false);
+            Ref<Sprite> sprite = component->getSprite(false);
             if (sprite != nullptr) {
                 sprite->render(x, y);
             }
@@ -1162,9 +1158,9 @@ void Cs1ScriptRunner::renderCompass(int x, int y, jvm::Ref<Component> component,
             SoftwareRaster::clearMaskedRegion(x, y, component->clickMaskStart, component->clickMaskWidth);
         }
     } else if (GlRenderer::enabled) {
-        (jvm::jcast<GlSprite>(Sprites::compass))->renderRotatedTransparent(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, jvm::d2i(Camera::yawTarget), 256, jvm::jcast<GlSprite>(component->getSprite(false)));
+        (jcast<GlSprite>(Sprites::compass))->renderRotatedTransparent(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, jvm::d2i(Camera::yawTarget), 256, jcast<GlSprite>(component->getSprite(false)));
     } else {
-        (jvm::jcast<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, jvm::d2i(Camera::yawTarget), component->clickMaskStart, component->clickMaskWidth);
+        (jcast<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, jvm::d2i(Camera::yawTarget), component->clickMaskStart, component->clickMaskWidth);
     }
     InterfaceList::rectangleRedraw[rectangle] = true;
 }
@@ -1202,7 +1198,7 @@ void Cs1ScriptRunner::renderScrollbar(int scrollY, int scrollMax, int x, int y, 
     GlRaster::drawHorizontalLine(x + 1, y + 14 - -thumbY + thumbHeight, 15, SCROLLBAR_THUMB_SHADOW_COLOR);
 }
 
-void Cs1ScriptRunner::applyClientCode(jvm::Ref<Component> component) {
+void Cs1ScriptRunner::applyClientCode(Ref<Component> component) {
     int clientCode = component->clientCode;
     if (clientCode == 324) {
         if (cachedDefaultSpriteId == -1) {
@@ -1245,17 +1241,17 @@ void Cs1ScriptRunner::applyClientCode(jvm::Ref<Component> component) {
     }
 }
 
-jvm::Ref<JagString> Cs1ScriptRunner::formatItemCount(int count) {
-    jvm::Ref<JagString> str = JagString::parseInt(count);
+Ref<JagString> Cs1ScriptRunner::formatItemCount(int count) {
+    Ref<JagString> str = JagString::parseInt(count);
     for (int i = str->length() - 3; i > 0; i -= 3) {
-        str = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{str->substring(i, 0), JagString::COMMA, str->substring(i)});
+        str = JagString::concatenate(JArray<Ref<JagString>>{str->substring(i, 0), JagString::COMMA, str->substring(i)});
     }
     if (str->length() > 9) {
-        return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{JagString::GREEN_COLOR_PREFIX, str->substring(str->length() - 8, 0), LocalizedText::MILLION_SHORT, MiniMenu::OPEN_PARENTHESIS, str, JagString::CLOSE_PAREN_CLOSE_COLOR});
+        return JagString::concatenate(JArray<Ref<JagString>>{JagString::GREEN_COLOR_PREFIX, str->substring(str->length() - 8, 0), LocalizedText::MILLION_SHORT, MiniMenu::OPEN_PARENTHESIS, str, JagString::CLOSE_PAREN_CLOSE_COLOR});
     } else if (str->length() > 6) {
-        return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{JagString::WHITE_COLOR_PREFIX, str->substring(str->length() - 4, 0), LocalizedText::THOUSAND_SHORT, MiniMenu::OPEN_PARENTHESIS, str, JagString::CLOSE_PAREN_CLOSE_COLOR});
+        return JagString::concatenate(JArray<Ref<JagString>>{JagString::WHITE_COLOR_PREFIX, str->substring(str->length() - 4, 0), LocalizedText::THOUSAND_SHORT, MiniMenu::OPEN_PARENTHESIS, str, JagString::CLOSE_PAREN_CLOSE_COLOR});
     } else {
-        return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{JagString::YELLOW_COLOR_PREFIX, str, JagString::CLOSE_COLOR});
+        return JagString::concatenate(JArray<Ref<JagString>>{JagString::YELLOW_COLOR_PREFIX, str, JagString::CLOSE_COLOR});
     }
 }
 
@@ -1271,11 +1267,11 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
         return;
     }
     if ((WorldMap::overviewSprite == nullptr) || (width != WorldMap::overviewSprite->width) || (WorldMap::overviewSprite->height != height)) {
-        jvm::Ref<SoftwareSprite> softwareSprite = jvm::jnew<SoftwareSprite>(width, height);
+        Ref<SoftwareSprite> softwareSprite = jnew<SoftwareSprite>(width, height);
         SoftwareRaster::setSize(softwareSprite->pixels, width, height);
         WorldMap::renderMapViewport(width, 0, WorldMap::width, 0, 0, WorldMap::length, height, 0);
         if (GlRenderer::enabled) {
-            WorldMap::overviewSprite = jvm::jnew<GlSprite>(softwareSprite);
+            WorldMap::overviewSprite = jnew<GlSprite>(softwareSprite);
         } else {
             WorldMap::overviewSprite = softwareSprite;
         }
@@ -1310,7 +1306,7 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
     } else {
         alpha = mapHighlightPulseCounter * 25;
     }
-    for (jvm::Ref<MapElement> element = jvm::jcast<MapElement>(WorldMap::mapElements->head()); element != nullptr; element = jvm::jcast<MapElement>(WorldMap::mapElements->next())) {
+    for (Ref<MapElement> element = jcast<MapElement>(WorldMap::mapElements->head()); element != nullptr; element = jcast<MapElement>(WorldMap::mapElements->next())) {
         if (element->id == WorldMap::highlightedMapFunction) {
             int dotY = y + jvm::idiv(element->mapY * height, WorldMap::length);
             int dotX = jvm::idiv(width * element->mapX, WorldMap::width) + x;
@@ -1323,7 +1319,7 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
     }
 }
 
-void Cs1ScriptRunner::startComponentDrag(int mouseY, int mouseX, jvm::Ref<Component> component) {
+void Cs1ScriptRunner::startComponentDrag(int mouseY, int mouseX, Ref<Component> component) {
     if ((draggedComponent != nullptr) || isMenuOpen || ((component == nullptr) || (getDragParent(component) == nullptr))) {
         return;
     }
@@ -1335,8 +1331,8 @@ void Cs1ScriptRunner::startComponentDrag(int mouseY, int mouseX, jvm::Ref<Compon
     dragStartMouseY = mouseY;
 }
 
-jvm::Ref<Component> Cs1ScriptRunner::getDragParent(jvm::Ref<Component> component) {
-    jvm::Ref<Component> parent = InterfaceList::getDragRenderParent(component);
+Ref<Component> Cs1ScriptRunner::getDragParent(Ref<Component> component) {
+    Ref<Component> parent = InterfaceList::getDragRenderParent(component);
     if (parent == nullptr) {
         parent = component->dragParent;
     }
@@ -1371,9 +1367,9 @@ void Cs1ScriptRunner::updateComponentDrag() {
         if (dragElapsedTicks > draggedComponent->dragDeadtime && ((deadzone < deltaX) || (-deadzone > deltaX) || (deltaY > deadzone) || (deltaY < -deadzone))) {
             isDragging = true;
         }
-        jvm::Ref<HookRequest> hookRequest;
+        Ref<HookRequest> hookRequest;
         if (draggedComponent->onDragStart != nullptr && Cs1ScriptRunner::isDragging) {
-            hookRequest = jvm::jnew<HookRequest>();
+            hookRequest = jnew<HookRequest>();
             hookRequest->source = draggedComponent;
             hookRequest->arguments = draggedComponent->onDragStart;
             hookRequest->mouseX = scrolledX;
@@ -1383,7 +1379,7 @@ void Cs1ScriptRunner::updateComponentDrag() {
         if (Mouse::pressedButton == 0) {
             if (isDragging) {
                 if (draggedComponent->onDragRelease != nullptr) {
-                    hookRequest = jvm::jnew<HookRequest>();
+                    hookRequest = jnew<HookRequest>();
                     hookRequest->mouseY = scrolledY;
                     hookRequest->target = InterfaceList::dragTargetComponent;
                     hookRequest->mouseX = scrolledX;

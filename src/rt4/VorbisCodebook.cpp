@@ -8,15 +8,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 VorbisCodebook::VorbisCodebook() {
     VorbisSound::readBits(24);
     dimensions = VorbisSound::readBits(16);
     entries = VorbisSound::readBits(24);
-    lengths = jvm::JArray<int>(entries);
+    lengths = JArray<int>(entries);
     bool ordered = VorbisSound::readBit() != 0;
     int currentEntry = 0;
     int currentLength = 0;
@@ -54,12 +50,12 @@ VorbisCodebook::VorbisCodebook() {
         } else {
             lookupValues = entries * dimensions;
         }
-        multiplicands = jvm::JArray<int>(lookupValues);
+        multiplicands = JArray<int>(lookupValues);
         int i = 0;
         for (i = 0; i < lookupValues; i++) {
             multiplicands[i] = VorbisSound::readBits(j);
         }
-        valueVector = jvm::newArray2D<float>(entries, dimensions);
+        valueVector = newArray2D<float>(entries, dimensions);
         float last = 0;
         int indexDivisor = 0;
         int dim = 0;
@@ -104,13 +100,13 @@ int VorbisCodebook::lookup1Values(int entries, int dimensions) {
     return returnValue;
 }
 
-jvm::JArray<float> VorbisCodebook::decodeVq() {
+JArray<float> VorbisCodebook::decodeVq() {
     return valueVector[decodeScalar()];
 }
 
 void VorbisCodebook::createEntryTree() {
-    jvm::JArray<int> codewords = jvm::JArray<int>(entries);
-    jvm::JArray<int> currentCodes = jvm::JArray<int>(33);
+    JArray<int> codewords = JArray<int>(entries);
+    JArray<int> currentCodes = JArray<int>(33);
     int i = 0;
     int length = 0;
     int highBit = 0;
@@ -151,7 +147,7 @@ void VorbisCodebook::createEntryTree() {
             }
         }
     }
-    entryTree = jvm::JArray<int>(8);
+    entryTree = JArray<int>(8);
     int treeSize = 0;
     for (i = 0; i < entries; i++) {
         length = lengths[i];
@@ -169,7 +165,7 @@ void VorbisCodebook::createEntryTree() {
                     code = entryTree[code];
                 }
                 if (code >= entryTree.length()) {
-                    jvm::JArray<int> expanded = jvm::JArray<int>(entryTree.length() * 2);
+                    JArray<int> expanded = JArray<int>(entryTree.length() * 2);
                     for (bit = 0; bit < entryTree.length(); bit++) {
                         expanded[bit] = entryTree[bit];
                     }

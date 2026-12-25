@@ -6,11 +6,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-EnumStringEntry::EnumStringEntry(jvm::Ref<JagString> value, int unused) {
+EnumStringEntry::EnumStringEntry(Ref<JagString> value, int unused) {
     this->value = value;
 }
 

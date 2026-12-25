@@ -12,20 +12,20 @@ class SecondaryLinkedList;
 
 class DelayedStateChange : public SecondaryNode {
 public:
-    static jvm::Ref<HashTable> changes;
-    static jvm::Ref<SecondaryLinkedList> clientQueue;
-    static jvm::Ref<SecondaryLinkedList> serverQueue;
+    static Ref<HashTable> changes;
+    static Ref<SecondaryLinkedList> clientQueue;
+    static Ref<SecondaryLinkedList> serverQueue;
     int intArg2{};
     int intArg3{};
     int intArg1{};
-    jvm::Ref<JagString> stringArg;
+    Ref<JagString> stringArg;
 
     DelayedStateChange(int type, int id);
     virtual ~DelayedStateChange();
 
     static void clear();
     static void setComponentModelRotationSpeedServer(int speed, int componentId);
-    static void setVarcStrServer(jvm::Ref<JagString> value, int varcId);
+    static void setVarcStrServer(Ref<JagString> value, int varcId);
     static void setComponentHiddenServer(int componentId, int hidden);
     static void updateVarC(int varcId, int value);
     static void updateComponentModel(int modelType, int modelId, int componentId, int modelArg);
@@ -33,14 +33,14 @@ public:
     static void updateView(int zoom, int componentId, int rotationY, int rotationX);
     static void setColor(int color, int componentId);
     static void setComponentPositionServer(int x, int componentId, int y);
-    static void setComponentTextServer(jvm::Ref<JagString> text, int componentId);
+    static void setComponentTextServer(Ref<JagString> text, int componentId);
     static void setComponentObjClient(int componentId);
     static void setComponentModelAngleClient(int componentId);
     static void setComponentModelOffsetClient(int componentId);
-    static jvm::Ref<DelayedStateChange> create(int type, int id);
+    static Ref<DelayedStateChange> create(int type, int id);
     static void setComponentModelClient(int componentId);
     static void setComponentScrollClient(int componentId);
-    static jvm::Ref<DelayedStateChange> poll();
+    static Ref<DelayedStateChange> poll();
     static void setComponentModelOffsetServer(int componentId, int offsetX, int offsetZ, int offsetY);
     static void setComponentTextClient(int componentId);
     static void setComponentAnimClient(int componentId);

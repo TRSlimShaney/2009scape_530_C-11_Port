@@ -8,15 +8,15 @@ namespace rt4 {
 
 class MouseRecorder : public jext::java_lang_Runnable {
 public:
-    static jvm::Ref<MouseRecorder> instance;
+    static Ref<MouseRecorder> instance;
     static bool enabled;
     static int mouseRecorderPrevY;
     static int mouseRecorderPrevX;
     bool running = true;
-    jvm::Ref<jvm::JObject> lock;  // initializer not ported
+    Ref<jvm::JObject> lock;  // initializer not ported
     int samples = 0;
-    jvm::JArray<int> y;
-    jvm::JArray<int> x;
+    JArray<int> y;
+    JArray<int> x;
 
     MouseRecorder();
     virtual ~MouseRecorder();

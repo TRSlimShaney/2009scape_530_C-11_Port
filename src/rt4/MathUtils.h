@@ -7,10 +7,10 @@ namespace rt4 {
 
 class MathUtils : public jvm::JObject {
 public:
-    static jvm::JArray<int> sin;
-    static jvm::JArray<int> reciprical16;
-    static jvm::JArray<int> reciprical15;
-    static jvm::JArray<int> cos;
+    static JArray<int> sin;
+    static JArray<int> reciprical16;
+    static JArray<int> reciprical15;
+    static JArray<int> cos;
 
     MathUtils();
     virtual ~MathUtils();

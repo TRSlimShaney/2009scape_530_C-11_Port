@@ -10,13 +10,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoundBank::SoundBank(jvm::Ref<Js5> synthArchive, jvm::Ref<Js5> vorbisArchive) {
-    vorbisCache = jvm::jnew<HashTable>(256);
-    cache = jvm::jnew<HashTable>(256);
+SoundBank::SoundBank(Ref<Js5> synthArchive, Ref<Js5> vorbisArchive) {
+    vorbisCache = jnew<HashTable>(256);
+    cache = jnew<HashTable>(256);
     this->synthArchive = synthArchive;
     this->vorbisArchive = vorbisArchive;
 }
@@ -24,15 +20,15 @@ SoundBank::SoundBank(jvm::Ref<Js5> synthArchive, jvm::Ref<Js5> vorbisArchive) {
 SoundBank::~SoundBank() {
 }
 
-jvm::Ref<PcmSound> SoundBank::getSynthSound(jvm::JArray<int> samplingRates, int group, int file) {
+Ref<PcmSound> SoundBank::getSynthSound(JArray<int> samplingRates, int group, int file) {
     int key1 = file ^ ((jvm::iushr(group, 12)) | ((group << 4) & 0xFFF3));
     int key2 = key1 | (group << 16);
     int64_t key = (int64_t)key2;
-    jvm::Ref<PcmSound> sound = jvm::jcast<PcmSound>(cache->get(key));
+    Ref<PcmSound> sound = jcast<PcmSound>(cache->get(key));
     if (sound != nullptr) {
         return sound;
     } else if ((samplingRates == nullptr) || (samplingRates[0] > 0)) {
-        jvm::Ref<SynthSound> synthSound = SynthSound::create(synthArchive, group, file);
+        Ref<SynthSound> synthSound = SynthSound::create(synthArchive, group, file);
         if (synthSound == nullptr) {
             return nullptr;
         }
@@ -47,7 +43,7 @@ jvm::Ref<PcmSound> SoundBank::getSynthSound(jvm::JArray<int> samplingRates, int 
     }
 }
 
-jvm::Ref<PcmSound> SoundBank::getSynthSound(int id, jvm::JArray<int> samplingRates) {
+Ref<PcmSound> SoundBank::getSynthSound(int id, JArray<int> samplingRates) {
     if (synthArchive->capacity() == 1) {
         return getSynthSound(samplingRates, 0, id);
     } else if (synthArchive->getGroupCapacity(id) == 1) {
@@ -57,15 +53,15 @@ jvm::Ref<PcmSound> SoundBank::getSynthSound(int id, jvm::JArray<int> samplingRat
     }
 }
 
-jvm::Ref<PcmSound> SoundBank::getVorbisSound(int group, jvm::JArray<int> samplingRates, int file) {
+Ref<PcmSound> SoundBank::getVorbisSound(int group, JArray<int> samplingRates, int file) {
     int key1 = file ^ ((jvm::iushr(group, 12)) | ((group << 4) & 0xFFF3));
     int key2 = key1 | (group << 16);
     int64_t key = (int64_t)key2 ^ INT64_C(4294967296);
-    jvm::Ref<PcmSound> sound = jvm::jcast<PcmSound>(cache->get(key));
+    Ref<PcmSound> sound = jcast<PcmSound>(cache->get(key));
     if (sound != nullptr) {
         return sound;
     } else if ((samplingRates == nullptr) || (samplingRates[0] > 0)) {
-        jvm::Ref<VorbisSound> vorbisSound = jvm::jcast<VorbisSound>(vorbisCache->get(key));
+        Ref<VorbisSound> vorbisSound = jcast<VorbisSound>(vorbisCache->get(key));
         if (vorbisSound == nullptr) {
             vorbisSound = VorbisSound::create(vorbisArchive, group, file);
             if (vorbisSound == nullptr) {
@@ -86,7 +82,7 @@ jvm::Ref<PcmSound> SoundBank::getVorbisSound(int group, jvm::JArray<int> samplin
     }
 }
 
-jvm::Ref<PcmSound> SoundBank::getVorbisSound(int id, jvm::JArray<int> samplingRates) {
+Ref<PcmSound> SoundBank::getVorbisSound(int id, JArray<int> samplingRates) {
     if (vorbisArchive->capacity() == 1) {
         return getVorbisSound(0, samplingRates, id);
     } else if (vorbisArchive->getGroupCapacity(id) == 1) {

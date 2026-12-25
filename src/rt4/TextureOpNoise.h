@@ -12,7 +12,7 @@ public:
     virtual ~TextureOpNoise();
 
     int hashNoise(int x, int y);
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

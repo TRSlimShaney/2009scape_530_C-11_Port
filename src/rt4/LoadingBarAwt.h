@@ -10,14 +10,14 @@ class JagString;
 
 class LoadingBarAwt : public jvm::JObject {
 public:
-    static jvm::Ref<jext::java_awt_FontMetrics> fontMetrics;
-    static jvm::Ref<jext::java_awt_Image> loadingBar;
-    static jvm::Ref<jext::java_awt_Font> font;
+    static Ref<jext::java_awt_FontMetrics> fontMetrics;
+    static Ref<jext::java_awt_Image> loadingBar;
+    static Ref<jext::java_awt_Font> font;
 
     LoadingBarAwt();
     virtual ~LoadingBarAwt();
 
-    static void render(jvm::Ref<jext::java_awt_Color> color, bool redraw, jvm::Ref<JagString> text, int progress);
+    static void render(Ref<jext::java_awt_Color> color, bool redraw, Ref<JagString> text, int progress);
     static void clear();
 };
 

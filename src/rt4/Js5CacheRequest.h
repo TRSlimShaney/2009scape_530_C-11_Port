@@ -10,14 +10,14 @@ class Cache;
 
 class Js5CacheRequest : public Js5Request {
 public:
-    jvm::Ref<Cache> cache;
-    jvm::JArray<int8_t> data;
+    Ref<Cache> cache;
+    JArray<int8_t> data;
     int type{};
 
     Js5CacheRequest();
     virtual ~Js5CacheRequest();
 
-    virtual jvm::JArray<int8_t> getData() override;
+    virtual JArray<int8_t> getData() override;
     virtual int getPercentageComplete() override;
 };
 

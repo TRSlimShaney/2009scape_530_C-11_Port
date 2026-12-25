@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpHslAdjust::TextureOpHslAdjust() : TextureOp(1, false) {
 }
 
 TextureOpHslAdjust::~TextureOpHslAdjust() {
 }
 
-void TextureOpHslAdjust::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpHslAdjust::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         hueShift = buf->g2b();
     } else if (opcode == 1) {
@@ -99,16 +95,16 @@ void TextureOpHslAdjust::rgbToHsl(int r, int g, int b) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpHslAdjust::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpHslAdjust::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<int> > input = getChildColorOutput(row, 0);
-        jvm::JArray<int> srcR = input[0];
-        jvm::JArray<int> srcG = input[1];
-        jvm::JArray<int> srcB = input[2];
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> destB = output[2];
-        jvm::JArray<int> destR = output[0];
+        JArray<JArray<int>> input = getChildColorOutput(row, 0);
+        JArray<int> srcR = input[0];
+        JArray<int> srcG = input[1];
+        JArray<int> srcB = input[2];
+        JArray<int> destG = output[1];
+        JArray<int> destB = output[2];
+        JArray<int> destR = output[0];
         for (int i = 0; i < Texture::width; i++) {
             rgbToHsl(srcR[i], srcG[i], srcB[i]);
             lightness += lightnessShift;

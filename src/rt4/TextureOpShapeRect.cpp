@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpShapeRect::TextureOpShapeRect(int startX, int startY, int endX, int endY, int outlineColor, int lineWidth) : TextureOpShape(-1, outlineColor, lineWidth) {
     this->endY = endY;
     this->startY = startY;
@@ -21,8 +17,8 @@ TextureOpShapeRect::TextureOpShapeRect(int startX, int startY, int endX, int end
 TextureOpShapeRect::~TextureOpShapeRect() {
 }
 
-jvm::Ref<TextureOpShapeRect> TextureOpShapeRect::create(jvm::Ref<Buffer> buf) {
-    return [&]() -> jvm::Ref<TextureOpShapeRect> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); return jvm::jnew<TextureOpShapeRect>(seq1, seq2, seq3, seq4, seq5, buf->g1()); }();
+Ref<TextureOpShapeRect> TextureOpShapeRect::create(Ref<Buffer> buf) {
+    return [&]() -> Ref<TextureOpShapeRect> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); return jnew<TextureOpShapeRect>(seq1, seq2, seq3, seq4, seq5, buf->g1()); }();
 }
 
 void TextureOpShapeRect::renderBorderedShape(int h, int w) {

@@ -11,17 +11,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 MsiType::MsiType() {
 }
 
 MsiType::~MsiType() {
 }
 
-void MsiType::decode(jvm::Ref<Buffer> buf, int id) {
+void MsiType::decode(Ref<Buffer> buf, int id) {
     while (true) {
         int opcode = buf->g1();
         if (opcode == 0) {
@@ -31,8 +27,8 @@ void MsiType::decode(jvm::Ref<Buffer> buf, int id) {
     }
 }
 
-jvm::Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
-    jvm::Ref<SoftwareIndexedSprite> sprite = jvm::jcast<SoftwareIndexedSprite>(MsiTypeList::sprites->get((int64_t)((rotation << 16) | spriteId)));
+Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
+    Ref<SoftwareIndexedSprite> sprite = jcast<SoftwareIndexedSprite>(MsiTypeList::sprites->get((int64_t)((rotation << 16) | spriteId)));
     if (sprite != nullptr) {
         return sprite;
     }
@@ -50,7 +46,7 @@ jvm::Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
     return sprite;
 }
 
-void MsiType::decodeOpcode(int opcode, jvm::Ref<Buffer> buf, int id) {
+void MsiType::decodeOpcode(int opcode, Ref<Buffer> buf, int id) {
     if (opcode == 1) {
         spriteId = buf->g2();
     } else if (opcode == 2) {

@@ -9,18 +9,18 @@ class SecondaryNode;
 
 class SecondaryLinkedList : public jvm::JObject {
 public:
-    jvm::Ref<SecondaryNode> cursor;
-    jvm::Ref<SecondaryNode> sentinel;
+    Ref<SecondaryNode> cursor;
+    Ref<SecondaryNode> sentinel;
 
     SecondaryLinkedList();
     virtual ~SecondaryLinkedList();
 
-    static void insertAfter(jvm::Ref<SecondaryNode> after, jvm::Ref<SecondaryNode> node);
+    static void insertAfter(Ref<SecondaryNode> after, Ref<SecondaryNode> node);
     int size();
-    jvm::Ref<SecondaryNode> head();
-    jvm::Ref<SecondaryNode> removeHead();
-    jvm::Ref<SecondaryNode> next();
-    void addTail(jvm::Ref<SecondaryNode> node);
+    Ref<SecondaryNode> head();
+    Ref<SecondaryNode> removeHead();
+    Ref<SecondaryNode> next();
+    void addTail(Ref<SecondaryNode> node);
     void clear();
 };
 

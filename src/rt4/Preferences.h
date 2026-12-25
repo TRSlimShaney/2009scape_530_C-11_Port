@@ -53,14 +53,14 @@ public:
     Preferences();
     virtual ~Preferences();
 
-    static void write(jvm::Ref<SignLink> signLink);
-    static void read(jvm::Ref<SignLink> signLink);
+    static void write(Ref<SignLink> signLink);
+    static void read(Ref<SignLink> signLink);
     static void setAllVisibleLevels(bool visible);
     static void setParticles(int value);
     static int getParticleSetting();
-    static void decode(jvm::Ref<Buffer> buffer);
+    static void decode(Ref<Buffer> buffer);
     // At least atLeast bytes (not in Java), as far as there are settings to write.
-    static jvm::Ref<Buffer> encode(int64_t atLeast = 0);
+    static Ref<Buffer> encode(int64_t atLeast = 0);
     static int toInt();
 };
 

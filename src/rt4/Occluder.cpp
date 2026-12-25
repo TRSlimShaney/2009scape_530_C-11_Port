@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Occluder::Occluder() {
 }
 
@@ -16,7 +12,7 @@ Occluder::~Occluder() {
 }
 
 void Occluder::add(int type, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
-    jvm::Ref<Occluder> occluder = jvm::jnew<Occluder>();
+    Ref<Occluder> occluder = jnew<Occluder>();
     occluder->minTileX = minX / 128;
     occluder->maxTileX = maxX / 128;
     occluder->minTileY = minY / 128;

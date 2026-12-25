@@ -15,19 +15,15 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> SpriteLoader::innerWidths;
-jvm::JArray<int> SpriteLoader::yOffsets;
-jvm::JArray<int> SpriteLoader::innerHeights;
-jvm::JArray<jvm::JArray<int8_t> > SpriteLoader::pixels;
-jvm::JArray<int> SpriteLoader::xOffsets;
-jvm::JArray<int> SpriteLoader::palette;
+JArray<int> SpriteLoader::innerWidths;
+JArray<int> SpriteLoader::yOffsets;
+JArray<int> SpriteLoader::innerHeights;
+JArray<JArray<int8_t>> SpriteLoader::pixels;
+JArray<int> SpriteLoader::xOffsets;
+JArray<int> SpriteLoader::palette;
 int SpriteLoader::frames;
-jvm::JArray<jvm::JArray<int8_t> > SpriteLoader::alpha;
-jvm::JArray<bool> SpriteLoader::hasAlpha;
+JArray<JArray<int8_t>> SpriteLoader::alpha;
+JArray<bool> SpriteLoader::hasAlpha;
 int SpriteLoader::width;
 int SpriteLoader::height;
 
@@ -37,12 +33,12 @@ SpriteLoader::SpriteLoader() {
 SpriteLoader::~SpriteLoader() {
 }
 
-jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > SpriteLoader::loadSoftwareIndexedSprites(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createSoftwareIndexedSprites() : jvm::JArray<jvm::Ref<SoftwareIndexedSprite> >();
+JArray<Ref<SoftwareIndexedSprite>> SpriteLoader::loadSoftwareIndexedSprites(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createSoftwareIndexedSprites() : JArray<Ref<SoftwareIndexedSprite>>();
 }
 
-bool SpriteLoader::decode(jvm::Ref<Js5> js5, int archive, int fileId) {
-    jvm::JArray<int8_t> data = js5->fetchFile(fileId, archive);
+bool SpriteLoader::decode(Ref<Js5> js5, int archive, int fileId) {
+    JArray<int8_t> data = js5->fetchFile(fileId, archive);
     if (data == nullptr) {
         return false;
     } else {
@@ -51,26 +47,26 @@ bool SpriteLoader::decode(jvm::Ref<Js5> js5, int archive, int fileId) {
     }
 }
 
-jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > SpriteLoader::createSoftwareIndexedSprites() {
-    jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > sprites = jvm::JArray<jvm::Ref<SoftwareIndexedSprite> >(frames);
+JArray<Ref<SoftwareIndexedSprite>> SpriteLoader::createSoftwareIndexedSprites() {
+    JArray<Ref<SoftwareIndexedSprite>> sprites = JArray<Ref<SoftwareIndexedSprite>>(frames);
     for (int i = 0; i < frames; i++) {
-        sprites[i] = jvm::jnew<SoftwareIndexedSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], pixels[i], palette);
+        sprites[i] = jnew<SoftwareIndexedSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], pixels[i], palette);
     }
     clear();
     return sprites;
 }
 
-void SpriteLoader::decode(jvm::JArray<int8_t> data) {
-    jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(data);
+void SpriteLoader::decode(JArray<int8_t> data) {
+    Ref<Buffer> buffer = jnew<Buffer>(data);
     buffer->offset = data.length() - 2;
     frames = buffer->g2();
-    innerHeights = jvm::JArray<int>(frames);
-    innerWidths = jvm::JArray<int>(frames);
-    xOffsets = jvm::JArray<int>(frames);
-    hasAlpha = jvm::JArray<bool>(frames);
-    alpha = jvm::JArray<jvm::JArray<int8_t> >(frames);
-    yOffsets = jvm::JArray<int>(frames);
-    pixels = jvm::JArray<jvm::JArray<int8_t> >(frames);
+    innerHeights = JArray<int>(frames);
+    innerWidths = JArray<int>(frames);
+    xOffsets = JArray<int>(frames);
+    hasAlpha = JArray<bool>(frames);
+    alpha = JArray<JArray<int8_t>>(frames);
+    yOffsets = JArray<int>(frames);
+    pixels = JArray<JArray<int8_t>>(frames);
     buffer->offset = data.length() - frames * 8 - 7;
     width = buffer->g2();
     height = buffer->g2();
@@ -89,7 +85,7 @@ void SpriteLoader::decode(jvm::JArray<int8_t> data) {
         innerHeights[i] = buffer->g2();
     }
     buffer->offset = data.length() + 3 - frames * 8 - paletteSize * 3 - 7;
-    palette = jvm::JArray<int>(paletteSize);
+    palette = JArray<int>(paletteSize);
     for (i = 1; i < paletteSize; i++) {
         palette[i] = buffer->g3();
         if (palette[i] == 0) {
@@ -101,10 +97,10 @@ void SpriteLoader::decode(jvm::JArray<int8_t> data) {
         int innerWidth = innerWidths[i];
         int innerHeight = innerHeights[i];
         int pixelCount = innerWidth * innerHeight;
-        jvm::JArray<int8_t> framePixels = jvm::JArray<int8_t>(pixelCount);
+        JArray<int8_t> framePixels = JArray<int8_t>(pixelCount);
         bool frameHasAlpha = false;
         pixels[i] = framePixels;
-        jvm::JArray<int8_t> frameAlpha = jvm::JArray<int8_t>(pixelCount);
+        JArray<int8_t> frameAlpha = JArray<int8_t>(pixelCount);
         alpha[i] = frameAlpha;
         int flags = buffer->g1();
         int j = 0;
@@ -158,55 +154,55 @@ void SpriteLoader::clear() {
     palette = nullptr;
 }
 
-jvm::JArray<jvm::Ref<Sprite> > SpriteLoader::loadAlphaSprites(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createAlphaSprites() : jvm::JArray<jvm::Ref<Sprite> >();
+JArray<Ref<Sprite>> SpriteLoader::loadAlphaSprites(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createAlphaSprites() : JArray<Ref<Sprite>>();
 }
 
-jvm::JArray<jvm::Ref<SoftwareSprite> > SpriteLoader::loadSoftwareSprites(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createSoftwareSprites() : jvm::JArray<jvm::Ref<SoftwareSprite> >();
+JArray<Ref<SoftwareSprite>> SpriteLoader::loadSoftwareSprites(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createSoftwareSprites() : JArray<Ref<SoftwareSprite>>();
 }
 
-jvm::Ref<SoftwareSprite> SpriteLoader::loadSoftwareSprite(int archive, jvm::Ref<Js5> js5, int fileId) {
-    return SpriteLoader::decode(js5, archive, fileId) ? createSingleSoftwareSprite() : jvm::Ref<SoftwareSprite>();
+Ref<SoftwareSprite> SpriteLoader::loadSoftwareSprite(int archive, Ref<Js5> js5, int fileId) {
+    return SpriteLoader::decode(js5, archive, fileId) ? createSingleSoftwareSprite() : Ref<SoftwareSprite>();
 }
 
-jvm::JArray<jvm::Ref<IndexedSprite> > SpriteLoader::loadIndexedSprites(jvm::Ref<Js5> js5, int fileId) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createIndexedSprites() : jvm::JArray<jvm::Ref<IndexedSprite> >();
+JArray<Ref<IndexedSprite>> SpriteLoader::loadIndexedSprites(Ref<Js5> js5, int fileId) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createIndexedSprites() : JArray<Ref<IndexedSprite>>();
 }
 
-jvm::JArray<jvm::Ref<Sprite> > SpriteLoader::loadOpaqueSprites(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createOpaqueSprites() : jvm::JArray<jvm::Ref<Sprite> >();
+JArray<Ref<Sprite>> SpriteLoader::loadOpaqueSprites(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createOpaqueSprites() : JArray<Ref<Sprite>>();
 }
 
-jvm::Ref<Sprite> SpriteLoader::loadSprites(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createSingleSprite() : jvm::Ref<Sprite>();
+Ref<Sprite> SpriteLoader::loadSprites(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createSingleSprite() : Ref<Sprite>();
 }
 
-jvm::JArray<jvm::Ref<Sprite> > SpriteLoader::createAlphaSprites() {
-    jvm::JArray<jvm::Ref<Sprite> > sprites = jvm::JArray<jvm::Ref<Sprite> >(frames);
+JArray<Ref<Sprite>> SpriteLoader::createAlphaSprites() {
+    JArray<Ref<Sprite>> sprites = JArray<Ref<Sprite>>(frames);
     for (int i = 0; i < frames; i++) {
-        jvm::JArray<int8_t> framePixels = pixels[i];
+        JArray<int8_t> framePixels = pixels[i];
         int pixelCount = innerHeights[i] * innerWidths[i];
         if (hasAlpha[i]) {
-            jvm::JArray<int> rgbaPixels = jvm::JArray<int>(pixelCount);
-            jvm::JArray<int8_t> frameAlpha = alpha[i];
+            JArray<int> rgbaPixels = JArray<int>(pixelCount);
+            JArray<int8_t> frameAlpha = alpha[i];
             for (int j = 0; j < pixelCount; j++) {
                 rgbaPixels[j] = palette[framePixels[j] & 0xFF] | ((frameAlpha[j] & 0xFF) << 24);
             }
             if (GlRenderer::enabled) {
-                sprites[i] = jvm::jnew<GlAlphaSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbaPixels);
+                sprites[i] = jnew<GlAlphaSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbaPixels);
             } else {
-                sprites[i] = jvm::jnew<SoftwareAlphaSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbaPixels);
+                sprites[i] = jnew<SoftwareAlphaSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbaPixels);
             }
         } else {
-            jvm::JArray<int> rgbPixels = jvm::JArray<int>(pixelCount);
+            JArray<int> rgbPixels = JArray<int>(pixelCount);
             for (int j = 0; j < pixelCount; j++) {
                 rgbPixels[j] = palette[framePixels[j] & 0xFF];
             }
             if (GlRenderer::enabled) {
-                sprites[i] = jvm::jnew<GlSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
+                sprites[i] = jnew<GlSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
             } else {
-                sprites[i] = jvm::jnew<SoftwareSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
+                sprites[i] = jnew<SoftwareSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
             }
         }
     }
@@ -214,84 +210,84 @@ jvm::JArray<jvm::Ref<Sprite> > SpriteLoader::createAlphaSprites() {
     return sprites;
 }
 
-jvm::JArray<jvm::Ref<SoftwareSprite> > SpriteLoader::createSoftwareSprites() {
-    jvm::JArray<jvm::Ref<SoftwareSprite> > sprites = jvm::JArray<jvm::Ref<SoftwareSprite> >(frames);
+JArray<Ref<SoftwareSprite>> SpriteLoader::createSoftwareSprites() {
+    JArray<Ref<SoftwareSprite>> sprites = JArray<Ref<SoftwareSprite>>(frames);
     for (int i = 0; i < frames; i++) {
         int pixelCount = innerHeights[i] * innerWidths[i];
-        jvm::JArray<int8_t> framePixels = pixels[i];
-        jvm::JArray<int> rgbPixels = jvm::JArray<int>(pixelCount);
+        JArray<int8_t> framePixels = pixels[i];
+        JArray<int> rgbPixels = JArray<int>(pixelCount);
         for (int j = 0; j < pixelCount; j++) {
             rgbPixels[j] = palette[framePixels[j] & 0xFF];
         }
-        sprites[i] = jvm::jnew<SoftwareSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
+        sprites[i] = jnew<SoftwareSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
     }
     clear();
     return sprites;
 }
 
-jvm::Ref<SoftwareSprite> SpriteLoader::createSingleSoftwareSprite() {
+Ref<SoftwareSprite> SpriteLoader::createSingleSoftwareSprite() {
     int pixelCount = innerWidths[0] * innerHeights[0];
-    jvm::JArray<int8_t> framePixels = pixels[0];
-    jvm::JArray<int> rgbPixels = jvm::JArray<int>(pixelCount);
+    JArray<int8_t> framePixels = pixels[0];
+    JArray<int> rgbPixels = JArray<int>(pixelCount);
     for (int i = 0; i < pixelCount; i++) {
         rgbPixels[i] = palette[framePixels[i] & 0xFF];
     }
-    jvm::Ref<SoftwareSprite> sprite = jvm::jnew<SoftwareSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], rgbPixels);
+    Ref<SoftwareSprite> sprite = jnew<SoftwareSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], rgbPixels);
     clear();
     return sprite;
 }
 
-jvm::JArray<jvm::Ref<IndexedSprite> > SpriteLoader::createIndexedSprites() {
-    jvm::JArray<jvm::Ref<IndexedSprite> > sprites = jvm::JArray<jvm::Ref<IndexedSprite> >(frames);
+JArray<Ref<IndexedSprite>> SpriteLoader::createIndexedSprites() {
+    JArray<Ref<IndexedSprite>> sprites = JArray<Ref<IndexedSprite>>(frames);
     for (int i = 0; i < frames; i++) {
         if (GlRenderer::enabled) {
-            sprites[i] = jvm::jnew<GlIndexedSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], pixels[i], palette);
+            sprites[i] = jnew<GlIndexedSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], pixels[i], palette);
         } else {
-            sprites[i] = jvm::jnew<SoftwareIndexedSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], pixels[i], palette);
+            sprites[i] = jnew<SoftwareIndexedSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], pixels[i], palette);
         }
     }
     clear();
     return sprites;
 }
 
-jvm::JArray<jvm::Ref<Sprite> > SpriteLoader::createOpaqueSprites() {
-    jvm::JArray<jvm::Ref<Sprite> > sprites = jvm::JArray<jvm::Ref<Sprite> >(frames);
+JArray<Ref<Sprite>> SpriteLoader::createOpaqueSprites() {
+    JArray<Ref<Sprite>> sprites = JArray<Ref<Sprite>>(frames);
     for (int i = 0; i < frames; i++) {
         int pixelCount = innerWidths[i] * innerHeights[i];
-        jvm::JArray<int8_t> framePixels = pixels[i];
-        jvm::JArray<int> rgbPixels = jvm::JArray<int>(pixelCount);
+        JArray<int8_t> framePixels = pixels[i];
+        JArray<int> rgbPixels = JArray<int>(pixelCount);
         for (int j = 0; j < pixelCount; j++) {
             rgbPixels[j] = palette[framePixels[j] & 0xFF];
         }
         if (GlRenderer::enabled) {
-            sprites[i] = jvm::jnew<GlSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
+            sprites[i] = jnew<GlSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
         } else {
-            sprites[i] = jvm::jnew<SoftwareSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
+            sprites[i] = jnew<SoftwareSprite>(width, height, xOffsets[i], yOffsets[i], innerWidths[i], innerHeights[i], rgbPixels);
         }
     }
     clear();
     return sprites;
 }
 
-jvm::Ref<Sprite> SpriteLoader::createSingleSprite() {
-    jvm::JArray<int8_t> framePixels = pixels[0];
+Ref<Sprite> SpriteLoader::createSingleSprite() {
+    JArray<int8_t> framePixels = pixels[0];
     int pixelCount = innerWidths[0] * innerHeights[0];
-    jvm::JArray<int> rgbPixels = jvm::JArray<int>(pixelCount);
+    JArray<int> rgbPixels = JArray<int>(pixelCount);
     for (int i = 0; i < pixelCount; i++) {
         rgbPixels[i] = palette[framePixels[i] & 0xFF];
     }
-    jvm::Ref<Sprite> sprite;
+    Ref<Sprite> sprite;
     if (GlRenderer::enabled) {
-        sprite = jvm::jnew<GlSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], rgbPixels);
+        sprite = jnew<GlSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], rgbPixels);
     } else {
-        sprite = jvm::jnew<SoftwareSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], rgbPixels);
+        sprite = jnew<SoftwareSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], rgbPixels);
     }
     clear();
     return sprite;
 }
 
-bool SpriteLoader::decode(jvm::Ref<Js5> js5, int fileId) {
-    jvm::JArray<int8_t> data = js5->fetchFile(fileId);
+bool SpriteLoader::decode(Ref<Js5> js5, int fileId) {
+    JArray<int8_t> data = js5->fetchFile(fileId);
     if (data == nullptr) {
         return false;
     } else {
@@ -300,39 +296,39 @@ bool SpriteLoader::decode(jvm::Ref<Js5> js5, int fileId) {
     }
 }
 
-jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, fileId) ? createSoftwareIndexedSprites() : jvm::JArray<jvm::Ref<SoftwareIndexedSprite> >();
+JArray<Ref<SoftwareIndexedSprite>> SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, fileId) ? createSoftwareIndexedSprites() : JArray<Ref<SoftwareIndexedSprite>>();
 }
 
-jvm::Ref<IndexedSprite> SpriteLoader::loadIndexedSpriteAutoDetect(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, fileId) ? createSingleIndexedSprite() : jvm::Ref<IndexedSprite>();
+Ref<IndexedSprite> SpriteLoader::loadIndexedSpriteAutoDetect(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, fileId) ? createSingleIndexedSprite() : Ref<IndexedSprite>();
 }
 
-jvm::Ref<Sprite> SpriteLoader::loadSpriteAutoDetect(jvm::Ref<Js5> js5, int fileId) {
-    return SpriteLoader::decode(js5, fileId) ? createSingleSprite() : jvm::Ref<Sprite>();
+Ref<Sprite> SpriteLoader::loadSpriteAutoDetect(Ref<Js5> js5, int fileId) {
+    return SpriteLoader::decode(js5, fileId) ? createSingleSprite() : Ref<Sprite>();
 }
 
-jvm::Ref<IndexedSprite> SpriteLoader::createSingleIndexedSprite() {
-    jvm::Ref<IndexedSprite> sprite;
+Ref<IndexedSprite> SpriteLoader::createSingleIndexedSprite() {
+    Ref<IndexedSprite> sprite;
     if (GlRenderer::enabled) {
-        sprite = jvm::jnew<GlIndexedSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], pixels[0], palette);
+        sprite = jnew<GlIndexedSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], pixels[0], palette);
     } else {
-        sprite = jvm::jnew<SoftwareIndexedSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], pixels[0], palette);
+        sprite = jnew<SoftwareIndexedSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], pixels[0], palette);
     }
     clear();
     return sprite;
 }
 
-jvm::Ref<SoftwareIndexedSprite> SpriteLoader::loadSoftwareIndexedSprite(int fileId, jvm::Ref<Js5> js5) {
-    return SpriteLoader::decode(js5, 0, fileId) ? createSingleSoftwareIndexedSprite() : jvm::Ref<SoftwareIndexedSprite>();
+Ref<SoftwareIndexedSprite> SpriteLoader::loadSoftwareIndexedSprite(int fileId, Ref<Js5> js5) {
+    return SpriteLoader::decode(js5, 0, fileId) ? createSingleSoftwareIndexedSprite() : Ref<SoftwareIndexedSprite>();
 }
 
-jvm::Ref<SoftwareSprite> SpriteLoader::loadSoftwareSpriteAutoDetect(jvm::Ref<Js5> js5, int fileId) {
-    return SpriteLoader::decode(js5, fileId) ? createSingleSoftwareSprite() : jvm::Ref<SoftwareSprite>();
+Ref<SoftwareSprite> SpriteLoader::loadSoftwareSpriteAutoDetect(Ref<Js5> js5, int fileId) {
+    return SpriteLoader::decode(js5, fileId) ? createSingleSoftwareSprite() : Ref<SoftwareSprite>();
 }
 
-jvm::Ref<SoftwareIndexedSprite> SpriteLoader::createSingleSoftwareIndexedSprite() {
-    jvm::Ref<SoftwareIndexedSprite> sprite = jvm::jnew<SoftwareIndexedSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], pixels[0], palette);
+Ref<SoftwareIndexedSprite> SpriteLoader::createSingleSoftwareIndexedSprite() {
+    Ref<SoftwareIndexedSprite> sprite = jnew<SoftwareIndexedSprite>(width, height, xOffsets[0], yOffsets[0], innerWidths[0], innerHeights[0], pixels[0], palette);
     clear();
     return sprite;
 }

@@ -10,7 +10,7 @@ class SecondaryNode : public Node {
 public:
     int64_t secondaryKey{};
     SecondaryNode* secondaryPrev = nullptr;  // raw, like Node::previousNode
-    jvm::Ref<SecondaryNode> secondaryNext;
+    Ref<SecondaryNode> secondaryNext;
 
     SecondaryNode();
     virtual ~SecondaryNode();

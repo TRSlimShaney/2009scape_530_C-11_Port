@@ -18,24 +18,20 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+JArray<int> Loc::LAYERS;
+Ref<SoftwareIndexedSprite> Loc::sprite1;
 
-jvm::JArray<int> Loc::LAYERS;
-jvm::Ref<SoftwareIndexedSprite> Loc::sprite1;
-
-Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, jvm::Ref<Entity> previous) {
+Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, Ref<Entity> previous) {
     this->level = level;
     this->orientation = orientation;
     this->tileX = tileX;
     this->shape = shape;
     this->locId = locId;
     this->tileY = tileY;
-    jvm::Ref<LocType> locType;
+    Ref<LocType> locType;
     if (GlRenderer::enabled && previous != nullptr) {
-        if (jvm::instanceOf<Loc>(previous)) {
-            (jvm::jcast<Loc>(previous))->resetShadow();
+        if (instanceOf<Loc>(previous)) {
+            (jcast<Loc>(previous))->resetShadow();
         } else {
             locType = LocTypeList::get(this->locId);
             if (locType->multiLocs != nullptr) {
@@ -56,8 +52,8 @@ Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY,
         }
         seqFrameProgress = 1;
         seqStartLoop = client::loop - 1;
-        if (seq->exactmove == 0 && previous != nullptr && jvm::instanceOf<Loc>(previous)) {
-            jvm::Ref<Loc> prevLoc = jvm::jcast<Loc>(previous);
+        if (seq->exactmove == 0 && previous != nullptr && instanceOf<Loc>(previous)) {
+            Ref<Loc> prevLoc = jcast<Loc>(previous);
             if (seq == prevLoc->seq) {
                 seqFrame = prevLoc->seqFrame;
                 seqStartLoop = prevLoc->seqStartLoop;
@@ -94,7 +90,7 @@ Loc::~Loc() {
     Loc::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-void Loc::buildStaticShadow(jvm::Ref<LocType> locType, int offsetY, int orientation, int offsetX, int shape, int tileX, int tileY, int level) {
+void Loc::buildStaticShadow(Ref<LocType> locType, int offsetY, int orientation, int offsetX, int shape, int tileX, int tileY, int level) {
     int effectiveOrientation = orientation & 0x3;
     int effectiveWidth = 0;
     int effectiveLength = 0;
@@ -125,10 +121,10 @@ void Loc::buildStaticShadow(jvm::Ref<LocType> locType, int offsetY, int orientat
         sampleX1 = tileX + (effectiveWidth >> 1);
         sampleX2 = ((effectiveWidth + 1) >> 1) + tileX;
     }
-    jvm::JArray<jvm::JArray<int> > heightmap = SceneGraph::tileHeights[level];
+    JArray<JArray<int>> heightmap = SceneGraph::tileHeights[level];
     int elevation = 0;
     int avgHeight = (heightmap[sampleX1][sampleY1] + heightmap[sampleX1][sampleY2] + heightmap[sampleX2][sampleY2] + heightmap[sampleX2][sampleY1]) >> 2;
-    jvm::JArray<jvm::JArray<int> > groundHeightmap;
+    JArray<JArray<int>> groundHeightmap;
     if (level != 0) {
         groundHeightmap = SceneGraph::tileHeights[0];
         elevation = avgHeight - ((groundHeightmap[sampleX1][sampleY1] + groundHeightmap[sampleX2][sampleY2] + groundHeightmap[sampleX1][sampleY2] + groundHeightmap[sampleX2][sampleY1]) >> 2);
@@ -137,7 +133,7 @@ void Loc::buildStaticShadow(jvm::Ref<LocType> locType, int offsetY, int orientat
     if (level < 3) {
         groundHeightmap = SceneGraph::tileHeights[level + 1];
     }
-    jvm::Ref<LocEntity> locEntity = locType->getStaticEntity(orientation, centerFineX, heightmap, shape, avgHeight, groundHeightmap, false, nullptr, true, centerFineY);
+    Ref<LocEntity> locEntity = locType->getStaticEntity(orientation, centerFineX, heightmap, shape, avgHeight, groundHeightmap, false, nullptr, true, centerFineY);
     ShadowManager::removeObjectShadow(locEntity->sprite, centerFineX - offsetX, elevation, centerFineY - offsetY);
 }
 
@@ -149,8 +145,8 @@ void Loc::updateModel(int pitch, int yaw, int roll, int centerFineX, int centerF
     }
 }
 
-void Loc::render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t uid, int key, jvm::Ref<ParticleSystem> particleSystem) {
-    jvm::Ref<Entity> entity = getEntity();
+void Loc::render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t uid, int key, Ref<ParticleSystem> particleSystem) {
+    Ref<Entity> entity = getEntity();
     if (entity != nullptr) {
         entity->render(pitch, yaw, roll, cameraX, cameraY, cameraZ, sinPitch, cosPitch, uid, key, particles);
     }
@@ -217,9 +213,9 @@ void Loc::advanceAnimation(int soundFineY, int soundFineX) {
     seqStartLoop = client::loop - elapsed;
 }
 
-jvm::Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
+Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
     bool isUnderwater = SceneGraph::surfaceTileHeights != SceneGraph::tileHeights;
-    jvm::Ref<LocType> locType = LocTypeList::get(locId);
+    Ref<LocType> locType = LocTypeList::get(locId);
     int originalAnim = locType->anim;
     if (locType->multiLocs != nullptr) {
         locType = locType->getMultiLoc();
@@ -270,11 +266,11 @@ jvm::Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
     if (updateShadow && !needsShadowUpdate) {
         return nullptr;
     }
-    jvm::JArray<jvm::JArray<int> > heightmap = SceneGraph::tileHeights[level];
+    JArray<JArray<int>> heightmap = SceneGraph::tileHeights[level];
     int avgHeight = (heightmap[sampleX2][sampleY2] + heightmap[sampleX1][sampleY2] + heightmap[sampleX1][sampleY1] + heightmap[sampleX2][sampleY1]) >> 2;
     int centerFineX = (effectiveWidth << 6) + (tileX << 7);
     int centerFineY = (effectiveLength << 6) + (tileY << 7);
-    jvm::JArray<jvm::JArray<int> > aboveHeightmap = nullptr;
+    JArray<JArray<int>> aboveHeightmap = nullptr;
     if (isUnderwater) {
         aboveHeightmap = SceneGraph::surfaceTileHeights[0];
     } else if (level < 3) {
@@ -284,7 +280,7 @@ jvm::Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
         ShadowManager::removeObjectShadow(sprite2, shadowX, shadowElevation, shadowY);
     }
     bool isNewShadow = sprite2 == nullptr;
-    jvm::Ref<LocEntity> locEntity;
+    Ref<LocEntity> locEntity;
     if (seq == nullptr) {
         locEntity = locType->getStaticEntity(orientation, centerFineX, heightmap, shape, avgHeight, aboveHeightmap, false, isNewShadow ? sprite1 : sprite2, needsShadowUpdate, centerFineY);
     } else {
@@ -299,10 +295,10 @@ jvm::Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
         }
         int elevation = 0;
         if (level != 0) {
-            jvm::JArray<jvm::JArray<int> > groundHeightmap = SceneGraph::tileHeights[0];
+            JArray<JArray<int>> groundHeightmap = SceneGraph::tileHeights[0];
             elevation = avgHeight - ((groundHeightmap[sampleX2][sampleY1] + groundHeightmap[sampleX1][sampleY1] + groundHeightmap[sampleX1][sampleY2] + groundHeightmap[sampleX2][sampleY2]) >> 2);
         }
-        jvm::Ref<SoftwareIndexedSprite> shadowSprite = locEntity->sprite;
+        Ref<SoftwareIndexedSprite> shadowSprite = locEntity->sprite;
         if (shadowDirty && ShadowManager::isObjectInShadow(shadowSprite, centerFineX, elevation, centerFineY)) {
             shadowDirty = false;
         }
@@ -322,7 +318,7 @@ jvm::Ref<Entity> Loc::getOrBuildEntity(bool updateShadow) {
     return locEntity->model;
 }
 
-jvm::Ref<Entity> Loc::getEntity() {
+Ref<Entity> Loc::getEntity() {
     return getOrBuildEntity(false);
 }
 
@@ -332,7 +328,7 @@ int Loc::getMinY() {
 
 // static initializers, in Java's textual order
 void Loc::clinit() {
-    LAYERS = jvm::JArray<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
+    LAYERS = JArray<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
 }
 
 } // namespace rt4

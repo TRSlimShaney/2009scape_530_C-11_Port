@@ -9,7 +9,7 @@ class StockMarketOffer;
 
 class StockMarketManager : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::Ref<StockMarketOffer> > offers;
+    static JArray<Ref<StockMarketOffer>> offers;
     static int transmitAt;
 
     StockMarketManager();

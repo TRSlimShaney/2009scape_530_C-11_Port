@@ -11,19 +11,19 @@ class Sound;
 class PcmStream : public Node {  // Java abstract class
 public:
     int effectivePriority{};
-    jvm::Ref<Sound> sound;
-    jvm::Ref<PcmStream> nextPriorityStream;
+    Ref<Sound> sound;
+    Ref<PcmStream> nextPriorityStream;
     std::atomic<bool> active{true};
 
     PcmStream();
     virtual ~PcmStream();
 
     virtual int getActiveChannelCount() = 0;
-    void readIfActive(jvm::JArray<int> buffer, int offset, int length);
-    virtual jvm::Ref<PcmStream> firstSubStream() = 0;
+    void readIfActive(JArray<int> buffer, int offset, int length);
+    virtual Ref<PcmStream> firstSubStream() = 0;
     virtual int getEffectiveVolume();
-    virtual void read(jvm::JArray<int> buffer, int offset, int length) = 0;
-    virtual jvm::Ref<PcmStream> nextSubStream() = 0;
+    virtual void read(JArray<int> buffer, int offset, int length) = 0;
+    virtual Ref<PcmStream> nextSubStream() = 0;
     virtual void skip(int length) = 0;
 };
 

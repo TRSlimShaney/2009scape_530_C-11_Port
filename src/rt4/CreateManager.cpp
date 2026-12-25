@@ -16,15 +16,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int CreateManager::step = 0;
 int CreateManager::loops = 0;
 int CreateManager::errors = 0;
 int CreateManager::reply = -2;
-jvm::JArray<jvm::Ref<JagString> > CreateManager::suggestedNames;
+JArray<Ref<JagString>> CreateManager::suggestedNames;
 
 CreateManager::CreateManager() {
 }
@@ -68,7 +64,7 @@ void CreateManager::loop() {
             if (Protocol::socketRequest->status != 1) {
                 return;
             }
-            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
             if (client::musicChannel != nullptr) {
@@ -97,7 +93,7 @@ void CreateManager::loop() {
             if (Protocol::socket->available() < 1) {
                 return;
             }
-            suggestedNames = jvm::JArray<jvm::Ref<JagString> >(Protocol::socket->read());
+            suggestedNames = JArray<Ref<JagString>>(Protocol::socket->read());
             step = 4;
         }
         if (step == 4) {
@@ -162,8 +158,8 @@ void CreateManager::checkInfo(int year, int country, int day, int month) {
     reply = -3;
 }
 
-void CreateManager::createAccount(int day, int country, int month, jvm::Ref<JagString> password, int64_t name, int year) {
-    jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
+void CreateManager::createAccount(int day, int country, int month, Ref<JagString> password, int64_t name, int year) {
+    Ref<Buffer> buffer = jnew<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
     buffer->p1(10);
     buffer->p2(jvm::d2i((jvm::mathRandom() * 99999.0)));
     buffer->p2(530);

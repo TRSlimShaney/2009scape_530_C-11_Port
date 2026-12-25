@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SecondaryLinkedList::SecondaryLinkedList() {
     sentinel = jnew<SecondaryNode>();
     sentinel->secondaryNext = sentinel;
@@ -22,7 +18,7 @@ SecondaryLinkedList::~SecondaryLinkedList() {
     sentinel->secondaryPrev = nullptr;
 }
 
-void SecondaryLinkedList::insertAfter(jvm::Ref<SecondaryNode> after, jvm::Ref<SecondaryNode> node) {
+void SecondaryLinkedList::insertAfter(Ref<SecondaryNode> after, Ref<SecondaryNode> node) {
     if (node->secondaryPrev != nullptr) {
         node->unlinkSecondary();
     }
@@ -42,7 +38,7 @@ int SecondaryLinkedList::size() {
     return count;
 }
 
-jvm::Ref<SecondaryNode> SecondaryLinkedList::head() {
+Ref<SecondaryNode> SecondaryLinkedList::head() {
     Ref<SecondaryNode> node = sentinel->secondaryNext;
     if (sentinel == node) {
         cursor = nullptr;
@@ -53,7 +49,7 @@ jvm::Ref<SecondaryNode> SecondaryLinkedList::head() {
     }
 }
 
-jvm::Ref<SecondaryNode> SecondaryLinkedList::removeHead() {
+Ref<SecondaryNode> SecondaryLinkedList::removeHead() {
     Ref<SecondaryNode> node = sentinel->secondaryNext;
     if (node == sentinel) {
         return nullptr;
@@ -63,7 +59,7 @@ jvm::Ref<SecondaryNode> SecondaryLinkedList::removeHead() {
     }
 }
 
-jvm::Ref<SecondaryNode> SecondaryLinkedList::next() {
+Ref<SecondaryNode> SecondaryLinkedList::next() {
     Ref<SecondaryNode> node = cursor;
     if (node == sentinel) {
         cursor = nullptr;
@@ -74,7 +70,7 @@ jvm::Ref<SecondaryNode> SecondaryLinkedList::next() {
     }
 }
 
-void SecondaryLinkedList::addTail(jvm::Ref<SecondaryNode> node) {
+void SecondaryLinkedList::addTail(Ref<SecondaryNode> node) {
     if (node->secondaryPrev != nullptr) {
         node->unlinkSecondary();
     }

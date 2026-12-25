@@ -16,20 +16,20 @@ public:
     int maxYFine{};
     int minYFine{};
     int minInterval{};
-    jvm::Ref<SoundPcmStream> primaryStream;
+    Ref<SoundPcmStream> primaryStream;
     int level{};
-    jvm::Ref<SoundPcmStream> secondaryStream;
+    Ref<SoundPcmStream> secondaryStream;
     int remainingLoops{};
-    jvm::Ref<LocType> locType;
+    Ref<LocType> locType;
     int maxXFine{};
-    jvm::Ref<Npc> npc;
+    Ref<Npc> npc;
     int maxInterval{};
     int minXFine{};
-    jvm::Ref<Player> player;
+    Ref<Player> player;
     int radius{};
     bool multiLocOrNpc{};
     int sound{};
-    jvm::JArray<int> sounds;
+    JArray<int> sounds;
     int movementSpeed = 0;
 
     AreaSound();

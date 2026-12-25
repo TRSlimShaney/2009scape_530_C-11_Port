@@ -30,56 +30,56 @@ public:
     // Java: the reflective Method objects of Container.setFocusCycleRoot and
     // Component.setFocusTraversalKeysEnabled (null when missing). Java 1.4+ has both, so they are set
     // to placeholder objects; their callers (GameShell.run, Keyboard.start) call the method directly.
-    static jvm::Ref<jext::java_lang_reflect_Method> setFocusCycleRoot;
-    static jvm::Ref<jext::java_lang_reflect_Method> setFocusTraversalKeysEnabled;
+    static Ref<jext::java_lang_reflect_Method> setFocusCycleRoot;
+    static Ref<jext::java_lang_reflect_Method> setFocusTraversalKeysEnabled;
     static constexpr int clientMode = 1;
-    static std::map<jvm::String, jvm::Ref<jvm::File> >* fileCache;
+    static std::map<jvm::String, Ref<jvm::File>>* fileCache;
     static std::mutex* fileCacheLock;
     static std::atomic<int64_t> breakConnectionsUntil;
-    jvm::Ref<AudioSource> audioSource;
-    jvm::Ref<FileOnDisk> cacheData;
-    jvm::Ref<PrivilegedRequest> requestQueueTail;
+    Ref<AudioSource> audioSource;
+    Ref<FileOnDisk> cacheData;
+    Ref<PrivilegedRequest> requestQueueTail;
     bool stop_{};
-    jvm::Ref<FileOnDisk> cacheMasterIndex;
-    jvm::Ref<FileOnDisk> uid;
-    jvm::Ref<PrivilegedRequest> requestQueueHead;
-    jvm::Ref<jext::java_applet_Applet> applet;
+    Ref<FileOnDisk> cacheMasterIndex;
+    Ref<FileOnDisk> uid;
+    Ref<PrivilegedRequest> requestQueueHead;
+    Ref<jext::java_applet_Applet> applet;
     jvm::String cacheSubDir;  // (empty: null)
     int cacheId{};
-    jvm::Ref<jext::java_awt_EventQueue> eventQueue;  // (none: AWT's queue is not emulated)
-    jvm::JArray<jvm::Ref<FileOnDisk> > cacheIndexes;
-    jvm::Ref<FullScreenManager> fullScreenManager;
-    jvm::Ref<CursorManager> cursorManager;
-    jvm::Ref<jext::java_lang_Thread> thread;
+    Ref<jext::java_awt_EventQueue> eventQueue;  // (none: AWT's queue is not emulated)
+    JArray<Ref<FileOnDisk>> cacheIndexes;
+    Ref<FullScreenManager> fullScreenManager;
+    Ref<CursorManager> cursorManager;
+    Ref<jext::java_lang_Thread> thread;
     jvm::Monitor monitor;  // synchronized (this)
 
-    SignLink(jvm::Ref<jext::java_applet_Applet> applet, int cacheId, jvm::String cacheSubDir, int archiveCount);
+    SignLink(Ref<jext::java_applet_Applet> applet, int cacheId, jvm::String cacheSubDir, int archiveCount);
     SignLink();  // for the oracle tests: no thread, no files
     virtual ~SignLink();
 
-    static jvm::Ref<FileOnDisk> openPreferencesInternal(jvm::String cacheSubDir);
-    static jvm::Ref<jvm::File> getFile(jvm::String cacheSubDir, int storeId, jvm::String name);
+    static Ref<FileOnDisk> openPreferencesInternal(jvm::String cacheSubDir);
+    static Ref<jvm::File> getFile(jvm::String cacheSubDir, int storeId, jvm::String name);
     void breakConnection();
     bool isFullScreenSupported();
-    jvm::Ref<PrivilegedRequest> openPreferences(jvm::String cacheSubDir);
-    jvm::Ref<PrivilegedRequest> setCursor(jvm::JArray<int> pixels, int width, jvm::Ref<jext::java_awt_Component> component, jvm::Ref<jext::java_awt_Point> hotSpot, int height);
-    jvm::Ref<PrivilegedRequest> enqueue(int type, int intArg1, jvm::Ref<jvm::JObject> objectArg, int intArg2);
-    jvm::Ref<PrivilegedRequest> enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2);
-    jvm::Ref<PrivilegedRequest> exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame);
-    jvm::Ref<PrivilegedRequest> openUrlStream(jvm::Ref<jext::java_net_URL> url);
-    jvm::Ref<PrivilegedRequest> openSocket(jvm::String hostname, int port);
-    jvm::Ref<PrivilegedRequest> unloadGlNatives(jvm::Ref<jext::java_lang_Class> targetClass);
-    jvm::Ref<PrivilegedRequest> getDeclaredMethod(jvm::Ref<jext::java_lang_Class> targetClass, jvm::JArray<jvm::Ref<jext::java_lang_Class> > parameterTypes, jvm::String name);
+    Ref<PrivilegedRequest> openPreferences(jvm::String cacheSubDir);
+    Ref<PrivilegedRequest> setCursor(JArray<int> pixels, int width, Ref<jext::java_awt_Component> component, Ref<jext::java_awt_Point> hotSpot, int height);
+    Ref<PrivilegedRequest> enqueue(int type, int intArg1, Ref<jvm::JObject> objectArg, int intArg2);
+    Ref<PrivilegedRequest> enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2);
+    Ref<PrivilegedRequest> exitFullScreen(Ref<jext::java_awt_Frame> frame);
+    Ref<PrivilegedRequest> openUrlStream(Ref<jext::java_net_URL> url);
+    Ref<PrivilegedRequest> openSocket(jvm::String hostname, int port);
+    Ref<PrivilegedRequest> unloadGlNatives(Ref<jext::java_lang_Class> targetClass);
+    Ref<PrivilegedRequest> getDeclaredMethod(Ref<jext::java_lang_Class> targetClass, JArray<Ref<jext::java_lang_Class>> parameterTypes, jvm::String name);
     void run();
-    jvm::Ref<PrivilegedRequest> loadGlNatives(jvm::Ref<jext::java_lang_Class> targetClass);
+    Ref<PrivilegedRequest> loadGlNatives(Ref<jext::java_lang_Class> targetClass);
     void stop();
-    jvm::Ref<AudioSource> getAudioSource();
-    jvm::Ref<PrivilegedRequest> getDeclaredField(jvm::String name, jvm::Ref<jext::java_lang_Class> targetClass);
-    jvm::Ref<PrivilegedRequest> getReverseDns(int ip);
-    jvm::Ref<PrivilegedRequest> enterFullScreen(int bitDepth, int height, int width);
-    jvm::Ref<PrivilegedRequest> startThread(int priority, jvm::Ref<jext::java_lang_Runnable> runnable);
-    jvm::Ref<PrivilegedRequest> openUrl(jvm::String url);
-    jvm::Ref<PrivilegedRequest> getDisplayModes();
+    Ref<AudioSource> getAudioSource();
+    Ref<PrivilegedRequest> getDeclaredField(jvm::String name, Ref<jext::java_lang_Class> targetClass);
+    Ref<PrivilegedRequest> getReverseDns(int ip);
+    Ref<PrivilegedRequest> enterFullScreen(int bitDepth, int height, int width);
+    Ref<PrivilegedRequest> startThread(int priority, Ref<jext::java_lang_Runnable> runnable);
+    Ref<PrivilegedRequest> openUrl(jvm::String url);
+    Ref<PrivilegedRequest> getDisplayModes();
 
     static void clinit();
 };

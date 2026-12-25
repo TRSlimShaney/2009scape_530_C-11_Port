@@ -6,13 +6,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> DeadClass::cache;
-jvm::Ref<JagString> DeadClass::DISCARD_TEXT;
-jvm::Ref<JagString> DeadClass::LOADED_WORLD_LIST_TEXT;
+Ref<LruHashTable> DeadClass::cache;
+Ref<JagString> DeadClass::DISCARD_TEXT;
+Ref<JagString> DeadClass::LOADED_WORLD_LIST_TEXT;
 double DeadClass::yawAccel = 0.0;
 bool DeadClass::unknownDeadBoolean;
 
@@ -24,7 +20,7 @@ DeadClass::~DeadClass() {
 
 // static initializers, in Java's textual order
 void DeadClass::clinit() {
-    cache = jvm::jnew<LruHashTable>(4);
+    cache = jnew<LruHashTable>(4);
     DISCARD_TEXT = JagString::parse(jvm::String("Discard"));
     LOADED_WORLD_LIST_TEXT = JagString::parse(jvm::String("Loaded world list data"));
 }

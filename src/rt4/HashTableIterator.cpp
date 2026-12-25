@@ -6,18 +6,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-HashTableIterator::HashTableIterator(jvm::Ref<HashTable> table) {
+HashTableIterator::HashTableIterator(Ref<HashTable> table) {
     this->table = table;
 }
 
 HashTableIterator::~HashTableIterator() {
 }
 
-jvm::Ref<Node> HashTableIterator::next() {
+Ref<Node> HashTableIterator::next() {
     Ref<Node> node;
     if (bucketIndex > 0 && table->nodes[bucketIndex - 1] != cursor) {
         node = cursor;
@@ -34,7 +30,7 @@ jvm::Ref<Node> HashTableIterator::next() {
     return node;
 }
 
-jvm::Ref<Node> HashTableIterator::first() {
+Ref<Node> HashTableIterator::first() {
     bucketIndex = 0;
     return next();
 }

@@ -9,10 +9,10 @@ class JagString;
 
 class VarcDomain : public jvm::JObject {
 public:
-    static jvm::JArray<int> updatedVarcstrs;
-    static jvm::JArray<int> updatedVarcs;
-    static jvm::JArray<int> varcs;
-    static jvm::JArray<jvm::Ref<JagString> > varcstrs;
+    static JArray<int> updatedVarcstrs;
+    static JArray<int> updatedVarcs;
+    static JArray<int> varcs;
+    static JArray<Ref<JagString>> varcstrs;
     static int updatedVarcstrsWriterIndex;
     static int updatedVarcsWriterIndex;
 

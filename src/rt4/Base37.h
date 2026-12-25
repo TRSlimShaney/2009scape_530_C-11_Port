@@ -9,12 +9,12 @@ class JagString;
 
 class Base37 : public jvm::JObject {
 public:
-    static jvm::JArray<int8_t> DECODE_CHARS;
+    static JArray<int8_t> DECODE_CHARS;
 
     Base37();
     virtual ~Base37();
 
-    static jvm::Ref<JagString> decode37(int64_t value);
+    static Ref<JagString> decode37(int64_t value);
 
     static void clinit();
 };

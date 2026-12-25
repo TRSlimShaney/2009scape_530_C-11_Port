@@ -11,27 +11,27 @@ class JagString;
 
 class Buffer : public Node {
 public:
-    static jvm::JArray<jvm::JArray<int8_t> > allocatedMin;
-    static jvm::JArray<jvm::JArray<int8_t> > allocatedMid;
-    static jvm::JArray<jvm::JArray<int8_t> > allocatedMax;
-    static jvm::JArray<int> CRC32_TABLE;
-    static jvm::JArray<int64_t> CRC64_TABLE;
+    static JArray<JArray<int8_t>> allocatedMin;
+    static JArray<JArray<int8_t>> allocatedMid;
+    static JArray<JArray<int8_t>> allocatedMax;
+    static JArray<int> CRC32_TABLE;
+    static JArray<int64_t> CRC64_TABLE;
     static int allocatedMinCount;
     static int allocatedMidCount;
     static int allocatedMaxCount;
-    jvm::JArray<int8_t> data;
+    JArray<int8_t> data;
     int offset{};
 
     explicit Buffer(int size);
-    explicit Buffer(jvm::JArray<int8_t> src);
+    explicit Buffer(JArray<int8_t> src);
     virtual ~Buffer();
 
-    static jvm::JArray<int8_t> allocate(int length);  // (II)[B; synchronized
-    static int crc32(int offset, int size, jvm::JArray<int8_t> src);
-    static int crc32(jvm::JArray<int8_t> src, int size);
+    static JArray<int8_t> allocate(int length);  // (II)[B; synchronized
+    static int crc32(int offset, int size, JArray<int8_t> src);
+    static int crc32(JArray<int8_t> src, int size);
     int addcrc(int off);
-    void tinydec(jvm::JArray<int> key, int len);
-    void rsaenc(jvm::Ref<jext::java_math_BigInteger> exp, jvm::Ref<jext::java_math_BigInteger> mod);
+    void tinydec(JArray<int> key, int len);
+    void rsaenc(Ref<jext::java_math_BigInteger> exp, Ref<jext::java_math_BigInteger> mod);
     int g1();
     int g1add();
     int g1neg();
@@ -61,12 +61,12 @@ public:
     int gVarSmart();
     int gVarInt();
     int64_t gVarLong(int len);
-    void gdata(int len, jvm::JArray<int8_t> dest);
-    void igdata(int offset, jvm::JArray<int8_t> dest);
-    jvm::Ref<JagString> gjstr();
-    jvm::Ref<JagString> gjstr2();
-    jvm::Ref<JagString> fastgjstr();
-    static int gjstrlen(jvm::Ref<JagString> str);
+    void gdata(int len, JArray<int8_t> dest);
+    void igdata(int offset, JArray<int8_t> dest);
+    Ref<JagString> gjstr();
+    Ref<JagString> gjstr2();
+    Ref<JagString> fastgjstr();
+    static int gjstrlen(Ref<JagString> str);
     void p1(int value);
     void p1add(int value);
     void p1sub(int value);
@@ -85,8 +85,8 @@ public:
     void p8(int64_t value);
     void pVarInt(int value);
     void pVarLong(int size, int64_t value);
-    void pjstr(jvm::Ref<JagString> value);
-    void pdata(jvm::JArray<int8_t> src, int len);
+    void pjstr(Ref<JagString> value);
+    void pdata(JArray<int8_t> src, int len);
     void psmarts(int value);
 
     static void clinit();

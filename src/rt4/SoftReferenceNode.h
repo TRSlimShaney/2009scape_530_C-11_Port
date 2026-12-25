@@ -9,12 +9,12 @@ namespace rt4 {
 
 class SoftReferenceNode : public ReferenceNode {
 public:
-    jvm::Ref<jvm::JObject> reference;  // held strongly: the LRU caps bound memory (PORTING_PLAN 4.3)
+    Ref<jvm::JObject> reference;  // held strongly: the LRU caps bound memory (PORTING_PLAN 4.3)
 
-    explicit SoftReferenceNode(jvm::Ref<jvm::JObject> referent);
+    explicit SoftReferenceNode(Ref<jvm::JObject> referent);
     virtual ~SoftReferenceNode();
 
-    virtual jvm::Ref<jvm::JObject> get() override;
+    virtual Ref<jvm::JObject> get() override;
     virtual bool isSoft() override;
 };
 

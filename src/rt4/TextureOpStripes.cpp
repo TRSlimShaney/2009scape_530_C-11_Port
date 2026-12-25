@@ -9,10 +9,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpStripes::TextureOpStripes() : TextureOp(0, true) {
 }
 
@@ -25,9 +21,9 @@ void TextureOpStripes::postDecode() {
 
 void TextureOpStripes::initStripes() {
     int offset = 0;
-    stripeEnds = jvm::JArray<int>(stripeCount + 1);
+    stripeEnds = JArray<int>(stripeCount + 1);
     int stripeStep = jvm::idiv(4096, stripeCount);
-    stripeStarts = jvm::JArray<int>(stripeCount + 1);
+    stripeStarts = JArray<int>(stripeCount + 1);
     int stripeSpan = (stripeWidth * stripeStep) >> 12;
     for (int i = 0; i < stripeCount; i++) {
         stripeStarts[i] = offset;
@@ -38,7 +34,7 @@ void TextureOpStripes::initStripes() {
     stripeEnds[stripeCount] = stripeEnds[0] + 4096;
 }
 
-void TextureOpStripes::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpStripes::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         stripeCount = buf->g1();
     } else if (opcode == 1) {
@@ -48,8 +44,8 @@ void TextureOpStripes::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<int> TextureOpStripes::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpStripes::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int y = Texture::heightFractions[row];
         int i = 0;

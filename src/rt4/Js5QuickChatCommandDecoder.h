@@ -13,7 +13,7 @@ public:
     Js5QuickChatCommandDecoder();
     virtual ~Js5QuickChatCommandDecoder();
 
-    virtual jvm::Ref<JagString> decode(int command, jvm::JArray<int> params, int64_t value) override;
+    virtual Ref<JagString> decode(int command, JArray<int> params, int64_t value) override;
 };
 
 } // namespace rt4

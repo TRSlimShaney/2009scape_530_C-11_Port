@@ -4,10 +4,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int Cross::type = 0;
 int Cross::milliseconds = 0;
 int Cross::y = 0;

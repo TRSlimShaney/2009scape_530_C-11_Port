@@ -5,11 +5,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::Ref<StockMarketOffer> > StockMarketManager::offers;
+JArray<Ref<StockMarketOffer>> StockMarketManager::offers;
 int StockMarketManager::transmitAt = 0;
 
 StockMarketManager::StockMarketManager() {
@@ -20,7 +16,7 @@ StockMarketManager::~StockMarketManager() {
 
 // static initializers, in Java's textual order
 void StockMarketManager::clinit() {
-    offers = jvm::JArray<jvm::Ref<StockMarketOffer> >(6);
+    offers = JArray<Ref<StockMarketOffer>>(6);
 }
 
 } // namespace rt4

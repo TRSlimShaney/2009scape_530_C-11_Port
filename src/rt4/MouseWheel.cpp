@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int MouseWheel::wheelRotation = 0;
 
 MouseWheel::MouseWheel() {
@@ -17,9 +13,9 @@ MouseWheel::MouseWheel() {
 MouseWheel::~MouseWheel() {
 }
 
-jvm::Ref<MouseWheel> MouseWheel::create() {
+Ref<MouseWheel> MouseWheel::create() {
     try {
-        return jvm::jnew<JavaMouseWheel>();
+        return jnew<JavaMouseWheel>();
     } catch (const jvm::Throwable&) {
         return nullptr;
     }

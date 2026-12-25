@@ -16,12 +16,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int64_t> IgnoreList::encodedUsernames;
-jvm::JArray<jvm::Ref<JagString> > IgnoreList::usernames;
+JArray<int64_t> IgnoreList::encodedUsernames;
+JArray<Ref<JagString>> IgnoreList::usernames;
 int IgnoreList::size = 0;
 
 IgnoreList::IgnoreList() {
@@ -30,7 +26,7 @@ IgnoreList::IgnoreList() {
 IgnoreList::~IgnoreList() {
 }
 
-bool IgnoreList::contains(jvm::Ref<JagString> username) {
+bool IgnoreList::contains(Ref<JagString> username) {
     if (username == nullptr) {
         return false;
     }
@@ -50,17 +46,17 @@ void IgnoreList::add(int64_t encodedUsername) {
         Chat::add(JagString::EMPTY, 0, LocalizedText::IGNORELISTFULL);
         return;
     }
-    jvm::Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
+    Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
     int i = 0;
     for (i = 0; i < size; i++) {
         if (encodedUsernames[i] == encodedUsername) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::IGNORELISTDUPE}));
+            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::IGNORELISTDUPE}));
             return;
         }
     }
     for (i = 0; i < FriendsList::size; i++) {
         if (FriendsList::encodedUsernames[i] == encodedUsername) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::REMOVESOCIAL2, name, LocalizedText::REMOVEFRIEND}));
+            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::REMOVESOCIAL2, name, LocalizedText::REMOVEFRIEND}));
             return;
         }
     }
@@ -69,7 +65,7 @@ void IgnoreList::add(int64_t encodedUsername) {
         return;
     }
     encodedUsernames[size] = encodedUsername;
-    [&]() -> jvm::Ref<JagString> { jvm::JArray<jvm::Ref<JagString> > seq1 = usernames; int seq2 = size++; return seq1[seq2] = Base37::decode37(encodedUsername); }();
+    [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq1 = usernames; int seq2 = size++; return seq1[seq2] = Base37::decode37(encodedUsername); }();
     FriendsList::transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_ADD);
     Protocol::outboundBuffer->p8(encodedUsername);
@@ -96,8 +92,8 @@ void IgnoreList::remove(int64_t encodedUsername) {
 
 // static initializers, in Java's textual order
 void IgnoreList::clinit() {
-    encodedUsernames = jvm::JArray<int64_t>(100);
-    usernames = jvm::JArray<jvm::Ref<JagString> >(100);
+    encodedUsernames = JArray<int64_t>(100);
+    usernames = JArray<Ref<JagString>>(100);
 }
 
 } // namespace rt4

@@ -9,16 +9,16 @@ class JagString;
 
 class LangUtils : public jvm::JObject {
 public:
-    static jvm::Ref<JagString> LANG_PT;
-    static jvm::Ref<JagString> LANG_EN;
-    static jvm::Ref<JagString> LANG_DE;
-    static jvm::Ref<JagString> LANG_FR;
-    static jvm::JArray<jvm::Ref<JagString> > LANGUAGES;
+    static Ref<JagString> LANG_PT;
+    static Ref<JagString> LANG_EN;
+    static Ref<JagString> LANG_DE;
+    static Ref<JagString> LANG_FR;
+    static JArray<Ref<JagString>> LANGUAGES;
 
     LangUtils();
     virtual ~LangUtils();
 
-    static int getLanguageId(jvm::Ref<JagString> language);
+    static int getLanguageId(Ref<JagString> language);
 
     static void clinit();
 };

@@ -16,11 +16,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> ClientScriptList::scripts;
+Ref<LruHashTable> ClientScriptList::scripts;
 
 ClientScriptList::ClientScriptList() {
 }
@@ -28,8 +24,8 @@ ClientScriptList::ClientScriptList() {
 ClientScriptList::~ClientScriptList() {
 }
 
-jvm::Ref<ClientScript> ClientScriptList::get(int id) {
-    jvm::Ref<ClientScript> script = jvm::jcast<ClientScript>(scripts->get((int64_t)id));
+Ref<ClientScript> ClientScriptList::get(int id) {
+    Ref<ClientScript> script = jcast<ClientScript>(scripts->get((int64_t)id));
     if (script != nullptr) {
         return script;
     }
@@ -40,16 +36,16 @@ jvm::Ref<ClientScript> ClientScriptList::get(int id) {
     return script;
 }
 
-jvm::Ref<ClientScript> ClientScriptList::decode(int id) {
+Ref<ClientScript> ClientScriptList::decode(int id) {
     if (id >= client::js5Archive12->capacity()) {
         return nullptr;  // SmaaMenu's own
     }
-    jvm::JArray<int8_t> bytes = client::js5Archive12->fetchFile(id, 0);
+    JArray<int8_t> bytes = client::js5Archive12->fetchFile(id, 0);
     if (bytes == nullptr) {
         return nullptr;
     }
-    jvm::Ref<ClientScript> script = jvm::jnew<ClientScript>();
-    jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(bytes);
+    Ref<ClientScript> script = jnew<ClientScript>();
+    Ref<Buffer> buffer = jnew<Buffer>(bytes);
     buffer->offset = buffer->data.length() - 2;
     int trailerLen = buffer->g2();
     int trailerPos = buffer->data.length() - trailerLen - 12 - 2;
@@ -61,24 +57,24 @@ jvm::Ref<ClientScript> ClientScriptList::decode(int id) {
     script->stringArgs = buffer->g2();
     int switches = buffer->g1();
     if (switches > 0) {
-        script->switchTables = jvm::JArray<jvm::Ref<HashTable> >(switches);
+        script->switchTables = JArray<Ref<HashTable>>(switches);
         for (int i = 0; i < switches; i++) {
             int cases = buffer->g2();
-            jvm::Ref<HashTable> table = jvm::jnew<HashTable>(IntUtils::clp2(cases));
+            Ref<HashTable> table = jnew<HashTable>(IntUtils::clp2(cases));
             script->switchTables[i] = table;
             while (cases-- > 0) {
                 int value = buffer->g4();
                 int offset = buffer->g4();
-                table->put(jvm::jnew<IntNode>(offset), (int64_t)value);
+                table->put(jnew<IntNode>(offset), (int64_t)value);
             }
         }
     }
     buffer->offset = 0;
     script->name = buffer->fastgjstr();
-    script->opcodes = jvm::JArray<int>(instructions);
-    script->stringOperands = jvm::JArray<jvm::Ref<JagString> >(instructions);
+    script->opcodes = JArray<int>(instructions);
+    script->stringOperands = JArray<Ref<JagString>>(instructions);
     int i = 0;
-    script->intOperands = jvm::JArray<int>(instructions);
+    script->intOperands = JArray<int>(instructions);
     while (trailerPos > buffer->offset) {
         int cases = buffer->g2();
         if (cases == 3) {
@@ -95,7 +91,7 @@ jvm::Ref<ClientScript> ClientScriptList::decode(int id) {
 
 // static initializers, in Java's textual order
 void ClientScriptList::clinit() {
-    scripts = jvm::jnew<LruHashTable>(128);
+    scripts = jnew<LruHashTable>(128);
 }
 
 } // namespace rt4

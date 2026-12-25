@@ -11,14 +11,14 @@ class SoftLruHashTable;
 
 class FluTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<Js5> archive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<Js5> archive;
 
     FluTypeList();
     virtual ~FluTypeList();
 
-    static jvm::Ref<FluType> get(int id);
-    static void init(jvm::Ref<Js5> fluArchive);
+    static Ref<FluType> get(int id);
+    static void init(Ref<Js5> fluArchive);
     static void removeSoft();
     static void clear();
     static void clean();

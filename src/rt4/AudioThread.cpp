@@ -9,12 +9,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 AudioThread::AudioThread() {
-    channels = jvm::JArray<jvm::Ref<AudioChannel> >(2);
+    channels = JArray<Ref<AudioChannel>>(2);
 }
 
 AudioThread::~AudioThread() {

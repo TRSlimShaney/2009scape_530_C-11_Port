@@ -6,18 +6,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-PcmSound::PcmSound(int rate, jvm::JArray<int8_t> samples, int start, int end) {
+PcmSound::PcmSound(int rate, JArray<int8_t> samples, int start, int end) {
     this->rate = rate;
     this->samples = samples;
     this->start = start;
     this->end = end;
 }
 
-PcmSound::PcmSound(int rate, jvm::JArray<int8_t> samples, int start, int end, bool pingPongLoop) {
+PcmSound::PcmSound(int rate, JArray<int8_t> samples, int start, int end, bool pingPongLoop) {
     this->rate = rate;
     this->samples = samples;
     this->start = start;
@@ -28,7 +24,7 @@ PcmSound::PcmSound(int rate, jvm::JArray<int8_t> samples, int start, int end, bo
 PcmSound::~PcmSound() {
 }
 
-jvm::Ref<PcmSound> PcmSound::resample(jvm::Ref<PcmResampler> resampler) {
+Ref<PcmSound> PcmSound::resample(Ref<PcmResampler> resampler) {
     samples = resampler->resample(samples);
     rate = resampler->scaleRate(rate);
     if (start == end) {
@@ -40,7 +36,7 @@ jvm::Ref<PcmSound> PcmSound::resample(jvm::Ref<PcmResampler> resampler) {
             start--;
         }
     }
-    return jvm::Ref<PcmSound>(this);
+    return Ref<PcmSound>(this);
 }
 
 } // namespace rt4

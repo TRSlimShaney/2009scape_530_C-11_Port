@@ -11,16 +11,16 @@ class SpotAnimType;
 
 class SpotAnimTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<SoftLruHashTable> models;
-    static jvm::Ref<Js5> modelsArchive;
-    static jvm::Ref<Js5> archive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<SoftLruHashTable> models;
+    static Ref<Js5> modelsArchive;
+    static Ref<Js5> archive;
 
     SpotAnimTypeList();
     virtual ~SpotAnimTypeList();
 
-    static void init(jvm::Ref<Js5> modelsJs5, jvm::Ref<Js5> spotAnimJs5);
-    static jvm::Ref<SpotAnimType> get(int id);
+    static void init(Ref<Js5> modelsJs5, Ref<Js5> spotAnimJs5);
+    static Ref<SpotAnimType> get(int id);
     static int getArchiveId(int id);
     static int getFileId(int id);
     static void clean();

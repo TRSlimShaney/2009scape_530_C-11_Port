@@ -13,7 +13,7 @@ public:
     static constexpr int WATER = 4;
     static int currentType;
     static bool renderingUnderwater;
-    static jvm::JArray<jvm::Ref<MaterialRenderer> > renderers;
+    static JArray<Ref<MaterialRenderer>> renderers;
     static int currentArg;
     static int cameraRenderY;
     static int cameraYaw;
@@ -21,12 +21,12 @@ public:
     static int cameraRenderX;
     static int cameraRenderZ;
     static bool allows3DTextureMapping;
-    static jvm::JArray<int> waterfallTextures;
-    static jvm::JArray<int> noise2DTextures;
+    static JArray<int> waterfallTextures;
+    static JArray<int> noise2DTextures;
     static int texture3D;
     static int waterfallTextureId;
-    static jvm::Ref<jext::java_nio_ByteBuffer> waterfallNoiseBuffer;
-    static jvm::Ref<jext::java_nio_ByteBuffer> textureBuffer;
+    static Ref<jext::java_nio_ByteBuffer> waterfallNoiseBuffer;
+    static Ref<jext::java_nio_ByteBuffer> textureBuffer;
 
     MaterialManager();
     virtual ~MaterialManager();

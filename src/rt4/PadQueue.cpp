@@ -35,7 +35,7 @@ std::vector<PadQueue::Entry> s_waiting;
 PadQueue::Entry s_doing;
 bool s_isDoing = false, s_now = false;  // now: without waiting for what is being done
 PadQueue::Judge s_judge;
-jvm::Ref<JagString> s_note;
+Ref<JagString> s_note;
 double s_noteFor = 0.0;
 int s_playerX = 0, s_playerY = 0, s_plane = -1;
 
@@ -52,13 +52,13 @@ bool fighting() {
 // A dialogue, a bank and so on: what the client closes as one.
 bool windowOpen() {
     if (InterfaceList::openInterfaces == nullptr) return false;
-    for (jvm::Ref<ComponentPointer> p = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); p != nullptr; p = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->next()))
+    for (Ref<ComponentPointer> p = jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); p != nullptr; p = jcast<ComponentPointer>(InterfaceList::openInterfaces->next()))
         if (p->type == 0) return true;
     return false;
 }
 
-void note(const jvm::Ref<JagString>& op, const char* what) {
-    s_note = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{op, JagString::parse(what)});
+void note(const Ref<JagString>& op, const char* what) {
+    s_note = JagString::concatenate(JArray<Ref<JagString>>{op, JagString::parse(what)});
     s_noteFor = NOTE_TIME;
 }
 
@@ -158,17 +158,17 @@ void PadQueue::draw(int left, int top) {
     if (!on()) return;
     const int x = left + 8, step = PadDraw::HEIGHT + 3;
     int y = top + 26;
-    auto row = [&](const jvm::Ref<JagString>& number, const jvm::Ref<JagString>& op, int colour, int alpha) {
+    auto row = [&](const Ref<JagString>& number, const Ref<JagString>& op, int colour, int alpha) {
         const int indent = number != nullptr ? 14 : 0;
         PadDraw::fill(x - 3, y - 1, indent + PadDraw::textWidth(op) + 7, PadDraw::HEIGHT + 2, 0, alpha);
         if (number != nullptr) PadDraw::text(number, x, y, 0xFFC83C);
         PadDraw::text(op, x + indent, y, colour);
         y += step;
     };
-    static const jvm::Ref<JagString> NOW = JagString::parse(">");
+    static const Ref<JagString> NOW = JagString::parse(">");
     if (s_isDoing) row(NOW, s_doing.op, 0xFFFFFF, 170);
     for (size_t i = 0; i < s_waiting.size(); i++) {
-        const jvm::Ref<JagString> number = JagString::parse(std::to_string(i + 1).c_str());
+        const Ref<JagString> number = JagString::parse(std::to_string(i + 1).c_str());
         row(number, s_waiting[i].op, 0xC8C8C8, 110);
         PadTargets::markWaiting(s_waiting[i], number);
     }

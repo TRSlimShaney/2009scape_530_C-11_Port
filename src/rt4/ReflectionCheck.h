@@ -15,23 +15,23 @@ class SignLink;
 
 class ReflectionCheck : public Node {
 public:
-    static jvm::Ref<LinkedList> queue;
+    static Ref<LinkedList> queue;
     int size{};
-    jvm::JArray<jvm::Ref<PrivilegedRequest> > methodRequests;
-    jvm::JArray<int> fieldValues;
-    jvm::JArray<int> errors;
-    jvm::JArray<int> types;
-    jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > methodArguments;
-    jvm::JArray<jvm::Ref<PrivilegedRequest> > fieldRequests;
+    JArray<Ref<PrivilegedRequest>> methodRequests;
+    JArray<int> fieldValues;
+    JArray<int> errors;
+    JArray<int> types;
+    JArray<JArray<JArray<int8_t>>> methodArguments;
+    JArray<Ref<PrivilegedRequest>> fieldRequests;
     int id{};
 
     ReflectionCheck();
     virtual ~ReflectionCheck();
 
-    static void loop(jvm::Ref<Packet> out);
-    static void push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, int id);
+    static void loop(Ref<Packet> out);
+    static void push(Ref<SignLink> signLink, Ref<Buffer> buf, int id);
     static void clear();
-    static jvm::Ref<jext::java_lang_Class> classForName(jvm::String name);
+    static Ref<jext::java_lang_Class> classForName(jvm::String name);
 
     static void clinit();
 };

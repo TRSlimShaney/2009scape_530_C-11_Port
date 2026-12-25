@@ -9,12 +9,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> InvTypeList::types;
-jvm::Ref<Js5> InvTypeList::archive;
+Ref<LruHashTable> InvTypeList::types;
+Ref<Js5> InvTypeList::archive;
 
 InvTypeList::InvTypeList() {
 }
@@ -22,19 +18,19 @@ InvTypeList::InvTypeList() {
 InvTypeList::~InvTypeList() {
 }
 
-void InvTypeList::init(jvm::Ref<Js5> invArchive) {
+void InvTypeList::init(Ref<Js5> invArchive) {
     archive = invArchive;
 }
 
-jvm::Ref<InvType> InvTypeList::get(int id) {
-    jvm::Ref<InvType> invType = jvm::jcast<InvType>(types->get((int64_t)id));
+Ref<InvType> InvTypeList::get(int id) {
+    Ref<InvType> invType = jcast<InvType>(types->get((int64_t)id));
     if (invType != nullptr) {
         return invType;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(5, id);
-    invType = jvm::jnew<InvType>();
+    JArray<int8_t> data = archive->fetchFile(5, id);
+    invType = jnew<InvType>();
     if (data != nullptr) {
-        invType->decode(jvm::jnew<Buffer>(data));
+        invType->decode(jnew<Buffer>(data));
     }
     types->put(invType, (int64_t)id);
     return invType;
@@ -42,7 +38,7 @@ jvm::Ref<InvType> InvTypeList::get(int id) {
 
 // static initializers, in Java's textual order
 void InvTypeList::clinit() {
-    types = jvm::jnew<LruHashTable>(64);
+    types = jnew<LruHashTable>(64);
 }
 
 } // namespace rt4

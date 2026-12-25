@@ -6,10 +6,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int FloType::waterOverlayId = 0;
 
 FloType::FloType() {
@@ -22,7 +18,7 @@ int FloType::decodeColor(int color) {
     return color == 16711935 ? -1 : ColorUtils::rgbToHsl(color);
 }
 
-void FloType::decode(jvm::Ref<Buffer> buffer, int id) {
+void FloType::decode(Ref<Buffer> buffer, int id) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -32,7 +28,7 @@ void FloType::decode(jvm::Ref<Buffer> buffer, int id) {
     }
 }
 
-void FloType::decode(int opcode, jvm::Ref<Buffer> buffer, int id) {
+void FloType::decode(int opcode, Ref<Buffer> buffer, int id) {
     if (opcode == 1) {
         baseColor = decodeColor(buffer->g3());
     } else if (opcode == 2) {

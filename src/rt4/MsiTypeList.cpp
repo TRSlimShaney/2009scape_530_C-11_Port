@@ -8,14 +8,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> MsiTypeList::types;
-jvm::Ref<SoftLruHashTable> MsiTypeList::sprites;
-jvm::Ref<Js5> MsiTypeList::archive;
-jvm::Ref<Js5> MsiTypeList::spritesArchive;
+Ref<SoftLruHashTable> MsiTypeList::types;
+Ref<SoftLruHashTable> MsiTypeList::sprites;
+Ref<Js5> MsiTypeList::archive;
+Ref<Js5> MsiTypeList::spritesArchive;
 int MsiTypeList::blueDelta;
 int MsiTypeList::greenDelta;
 int MsiTypeList::redDelta;
@@ -26,21 +22,21 @@ MsiTypeList::MsiTypeList() {
 MsiTypeList::~MsiTypeList() {
 }
 
-jvm::Ref<MsiType> MsiTypeList::get(int id) {
-    jvm::Ref<MsiType> type = jvm::jcast<MsiType>(types->get((int64_t)id));
+Ref<MsiType> MsiTypeList::get(int id) {
+    Ref<MsiType> type = jcast<MsiType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(34, id);
-    type = jvm::jnew<MsiType>();
+    JArray<int8_t> data = archive->fetchFile(34, id);
+    type = jnew<MsiType>();
     if (data != nullptr) {
-        type->decode(jvm::jnew<Buffer>(data), id);
+        type->decode(jnew<Buffer>(data), id);
     }
     types->put(type, (int64_t)id);
     return type;
 }
 
-void MsiTypeList::init(jvm::Ref<Js5> js5, jvm::Ref<Js5> spriteJs5) {
+void MsiTypeList::init(Ref<Js5> js5, Ref<Js5> spriteJs5) {
     spritesArchive = spriteJs5;
     int randA = jvm::d2i((jvm::mathRandom() * 21.0)) - 10;
     archive = js5;
@@ -70,8 +66,8 @@ void MsiTypeList::clean() {
 
 // static initializers, in Java's textual order
 void MsiTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
-    sprites = jvm::jnew<SoftLruHashTable>(64);
+    types = jnew<SoftLruHashTable>(64);
+    sprites = jnew<SoftLruHashTable>(64);
 }
 
 } // namespace rt4

@@ -6,14 +6,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 StringNode::StringNode() {
 }
 
-StringNode::StringNode(jvm::Ref<JagString> value) {
+StringNode::StringNode(Ref<JagString> value) {
     this->value = value;
 }
 

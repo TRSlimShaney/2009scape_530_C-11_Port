@@ -8,23 +8,19 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 bool MidiPlayer::jingle = false;
-jvm::Ref<SoundBank> MidiPlayer::soundBank;
+Ref<SoundBank> MidiPlayer::soundBank;
 int MidiPlayer::state = 0;
-jvm::Ref<Js5> MidiPlayer::vorbisArchive;
+Ref<Js5> MidiPlayer::vorbisArchive;
 int MidiPlayer::volume;
 int MidiPlayer::songGroupId;
 int MidiPlayer::volumeFadeRate;
 bool MidiPlayer::songLoop;
-jvm::Ref<Js5> MidiPlayer::instrumentsArchive;
-jvm::Ref<Js5> MidiPlayer::synthArchive;
-jvm::Ref<Song> MidiPlayer::song;
-jvm::Ref<Js5> MidiPlayer::songArchive;
-jvm::Ref<MidiPcmStream> MidiPlayer::stream;
+Ref<Js5> MidiPlayer::instrumentsArchive;
+Ref<Js5> MidiPlayer::synthArchive;
+Ref<Song> MidiPlayer::song;
+Ref<Js5> MidiPlayer::songArchive;
+Ref<MidiPcmStream> MidiPlayer::stream;
 int MidiPlayer::songFileId;
 
 MidiPlayer::MidiPlayer() {
@@ -43,7 +39,7 @@ bool MidiPlayer::tryStartLoadedSong() {
                 }
             }
             if (soundBank == nullptr) {
-                soundBank = jvm::jnew<SoundBank>(synthArchive, vorbisArchive);
+                soundBank = jnew<SoundBank>(synthArchive, vorbisArchive);
             }
             if (stream->isSongReady(song, instrumentsArchive, soundBank)) {
                 stream->releaseInstruments();
@@ -77,7 +73,7 @@ void MidiPlayer::playFadeOut() {
     songGroupId = -1;
 }
 
-void MidiPlayer::playFadeOut(int group, jvm::Ref<Js5> archive, int vol) {
+void MidiPlayer::playFadeOut(int group, Ref<Js5> archive, int vol) {
     songArchive = archive;
     songFileId = 0;
     songGroupId = group;
@@ -87,7 +83,7 @@ void MidiPlayer::playFadeOut(int group, jvm::Ref<Js5> archive, int vol) {
     volume = vol;
 }
 
-bool MidiPlayer::init(jvm::Ref<MidiPcmStream> pcmStream, jvm::Ref<Js5> instruments, jvm::Ref<Js5> vorbis, jvm::Ref<Js5> synth) {
+bool MidiPlayer::init(Ref<MidiPcmStream> pcmStream, Ref<Js5> instruments, Ref<Js5> vorbis, Ref<Js5> synth) {
     instrumentsArchive = instruments;
     synthArchive = synth;
     vorbisArchive = vorbis;
@@ -131,7 +127,7 @@ bool MidiPlayer::isPlaying() {
     return (state != 0) || stream->isValid();
 }
 
-void MidiPlayer::playImmediate(jvm::Ref<Js5> archive, int group, int vol) {
+void MidiPlayer::playImmediate(Ref<Js5> archive, int group, int vol) {
     songArchive = archive;
     state = 1;
     volume = vol;

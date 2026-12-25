@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 QuickChatCatType::QuickChatCatType() {
 }
 
@@ -47,7 +43,7 @@ int QuickChatCatType::getPhraseByShortcut(int shortcut) {
     return -1;
 }
 
-void QuickChatCatType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void QuickChatCatType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == 1) {
         description = buffer->gjstr();
         return;
@@ -56,16 +52,16 @@ void QuickChatCatType::decode(jvm::Ref<Buffer> buffer, int opcode) {
     int i = 0;
     if (opcode == 2) {
         count = buffer->g1();
-        subcategories = jvm::JArray<int>(count);
-        subcategoryShortcuts = jvm::JArray<int>(count);
+        subcategories = JArray<int>(count);
+        subcategoryShortcuts = JArray<int>(count);
         for (i = 0; i < count; i++) {
             subcategories[i] = buffer->g2();
             subcategoryShortcuts[i] = unsignedByte(buffer->g1b());
         }
     } else if (opcode == 3) {
         count = buffer->g1();
-        phrases = jvm::JArray<int>(count);
-        phraseShortcuts = jvm::JArray<int>(count);
+        phrases = JArray<int>(count);
+        phraseShortcuts = JArray<int>(count);
         for (i = 0; i < count; i++) {
             phrases[i] = buffer->g2();
             phraseShortcuts[i] = unsignedByte(buffer->g1b());
@@ -86,7 +82,7 @@ int QuickChatCatType::getSubcategoryByShortcut(int shortcut) {
     return -1;
 }
 
-void QuickChatCatType::decode(jvm::Ref<Buffer> buffer) {
+void QuickChatCatType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {

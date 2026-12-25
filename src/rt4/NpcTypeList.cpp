@@ -8,15 +8,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> NpcTypeList::types;
-jvm::Ref<SoftLruHashTable> NpcTypeList::models;
-jvm::Ref<SoftLruHashTable> NpcTypeList::headModels;
-jvm::Ref<Js5> NpcTypeList::modelsArchive;
-jvm::Ref<Js5> NpcTypeList::archive;
+Ref<SoftLruHashTable> NpcTypeList::types;
+Ref<SoftLruHashTable> NpcTypeList::models;
+Ref<SoftLruHashTable> NpcTypeList::headModels;
+Ref<Js5> NpcTypeList::modelsArchive;
+Ref<Js5> NpcTypeList::archive;
 
 NpcTypeList::NpcTypeList() {
 }
@@ -24,21 +20,21 @@ NpcTypeList::NpcTypeList() {
 NpcTypeList::~NpcTypeList() {
 }
 
-void NpcTypeList::init(jvm::Ref<Js5> modelsJs5, jvm::Ref<Js5> npcJs5) {
+void NpcTypeList::init(Ref<Js5> modelsJs5, Ref<Js5> npcJs5) {
     modelsArchive = modelsJs5;
     archive = npcJs5;
 }
 
-jvm::Ref<NpcType> NpcTypeList::get(int id) {
-    jvm::Ref<NpcType> npc = jvm::jcast<NpcType>(types->get((int64_t)id));
+Ref<NpcType> NpcTypeList::get(int id) {
+    Ref<NpcType> npc = jcast<NpcType>(types->get((int64_t)id));
     if (npc != nullptr) {
         return npc;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
-    npc = jvm::jnew<NpcType>();
+    JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
+    npc = jnew<NpcType>();
     npc->id = id;
     if (data != nullptr) {
-        npc->decode(jvm::jnew<Buffer>(data));
+        npc->decode(jnew<Buffer>(data));
     }
     npc->postDecode();
     types->put(npc, (int64_t)id);
@@ -81,9 +77,9 @@ void NpcTypeList::clearHeadModels() {
 
 // static initializers, in Java's textual order
 void NpcTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
-    models = jvm::jnew<SoftLruHashTable>(50);
-    headModels = jvm::jnew<SoftLruHashTable>(5);
+    types = jnew<SoftLruHashTable>(64);
+    models = jnew<SoftLruHashTable>(50);
+    headModels = jnew<SoftLruHashTable>(5);
 }
 
 } // namespace rt4

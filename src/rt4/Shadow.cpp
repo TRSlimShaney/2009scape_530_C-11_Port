@@ -10,15 +10,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int8_t> Shadow::pixels;
+JArray<int8_t> Shadow::pixels;
 
 Shadow::Shadow() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    jvm::JArray<int> texIds = jvm::JArray<int>(1);
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    JArray<int> texIds = JArray<int>(1);
     gl->glGenTextures(1, texIds, 0);
     textureId = texIds[0];
     GlCleaner::onCardTexture += 16384;
@@ -32,8 +28,8 @@ Shadow::Shadow() {
 Shadow::~Shadow() {
 }
 
-void Shadow::buildShadowMesh(jvm::JArray<jvm::JArray<int> > heightmap, int tileX, int tileY) {
-    jvm::Ref<Buffer> vtxBuf = jvm::jnew<Buffer>(1620);
+void Shadow::buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY) {
+    Ref<Buffer> vtxBuf = jnew<Buffer>(1620);
     int x = 0;
     for (int y = 0; y <= 8; y++) {
         for (x = 0; x <= 8; x++) {
@@ -53,15 +49,15 @@ void Shadow::buildShadowMesh(jvm::JArray<jvm::JArray<int> > heightmap, int tileX
         }
     }
     if (GlRenderer::arbVboSupported) {
-        jvm::Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data, 0, vtxBuf->offset);
-        vertexVbo = jvm::jnew<GlVertexBufferObject>();
+        Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data, 0, vtxBuf->offset);
+        vertexVbo = jnew<GlVertexBufferObject>();
         vertexVbo->setArrayBuffer(vtxData);
     } else {
-        vertexBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        vertexBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
         vertexBuffer->put(vtxBuf->data, 0, vtxBuf->offset);
         vertexBuffer->flip();
     }
-    jvm::Ref<Buffer> idxBuf = jvm::jnew<Buffer>(1536);
+    Ref<Buffer> idxBuf = jnew<Buffer>(1536);
     for (x = 0; x < 8; x++) {
         for (int col = 0; col < 8; col++) {
             if (GlRenderer::bigEndian) {
@@ -82,18 +78,18 @@ void Shadow::buildShadowMesh(jvm::JArray<jvm::JArray<int> > heightmap, int tileX
         }
     }
     if (GlRenderer::arbVboSupported) {
-        jvm::Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data, 0, idxBuf->offset);
-        indexVbo = jvm::jnew<GlVertexBufferObject>();
+        Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data, 0, idxBuf->offset);
+        indexVbo = jnew<GlVertexBufferObject>();
         indexVbo->setElementArrayBuffer(idxData);
     } else {
-        indexBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq2 = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset); return seq2->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+        indexBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq2 = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset); return seq2->order(jext::java_nio_ByteOrder::nativeOrder()); }();
         indexBuffer->put(idxBuf->data, 0, idxBuf->offset);
         indexBuffer->flip();
     }
 }
 
-bool Shadow::updateShadowTexture(jvm::Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY) {
-    jvm::JArray<int8_t> src = sprite->pixels;
+bool Shadow::updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY) {
+    JArray<int8_t> src = sprite->pixels;
     int stride = sprite->width;
     int idx = offsetX * 128 + (offsetY * 128 + 1) * stride + 1;
     int hash = 0;
@@ -138,22 +134,22 @@ bool Shadow::updateShadowTexture(jvm::Ref<SoftwareIndexedSprite> sprite, int off
         }
         idx += stride - 128;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    jvm::Ref<jext::java_nio_ByteBuffer> texData = jext::java_nio_ByteBuffer::wrap(pixels);
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::java_nio_ByteBuffer> texData = jext::java_nio_ByteBuffer::wrap(pixels);
     texData->limit(16384);
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6406, 128, 128, 0, 6406, 5121, jvm::Ref<jext::java_nio_Buffer>(texData));
+    gl->glTexImage2D(3553, 0, 6406, 128, 128, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(texData));
     return true;
 }
 
 void Shadow::renderShadow() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     if (vertexVbo == nullptr) {
         if (GlRenderer::arbVboSupported) {
             gl->glBindBuffer(34962, 0);
         }
-        gl->glInterleavedArrays(10791, 20, jvm::Ref<jext::java_nio_Buffer>(vertexBuffer));
+        gl->glInterleavedArrays(10791, 20, Ref<jext::java_nio_Buffer>(vertexBuffer));
         GlRenderer::normalArrayEnabled = false;
     } else {
         vertexVbo->bindArray();
@@ -164,7 +160,7 @@ void Shadow::renderShadow() {
         if (GlRenderer::arbVboSupported) {
             gl->glBindBuffer(34963, 0);
         }
-        gl->glDrawElements(4, 384, 5125, jvm::Ref<jext::java_nio_Buffer>(indexBuffer));
+        gl->glDrawElements(4, 384, 5125, Ref<jext::java_nio_Buffer>(indexBuffer));
     } else {
         indexVbo->bindElementArray();
         gl->glDrawElements(4, 384, 5125, INT64_C(0));
@@ -173,7 +169,7 @@ void Shadow::renderShadow() {
 
 // static initializers, in Java's textual order
 void Shadow::clinit() {
-    pixels = jvm::JArray<int8_t>(16384);
+    pixels = JArray<int8_t>(16384);
 }
 
 } // namespace rt4

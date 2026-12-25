@@ -8,18 +8,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpVerticalGradient::TextureOpVerticalGradient() : TextureOp(0, true) {
 }
 
 TextureOpVerticalGradient::~TextureOpVerticalGradient() {
 }
 
-jvm::JArray<int> TextureOpVerticalGradient::getMonochromeOutput(int y) {
-    jvm::JArray<int> dest = monochromeImageCache->get(y);
+JArray<int> TextureOpVerticalGradient::getMonochromeOutput(int y) {
+    JArray<int> dest = monochromeImageCache->get(y);
     if (monochromeImageCache->invalid) {
         ArrayUtils::fill(dest, 0, Texture::width, Texture::heightFractions[y]);
     }

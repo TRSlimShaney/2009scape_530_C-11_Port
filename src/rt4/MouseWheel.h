@@ -13,10 +13,10 @@ public:
     MouseWheel();
     virtual ~MouseWheel();
 
-    static jvm::Ref<MouseWheel> create();
+    static Ref<MouseWheel> create();
     virtual int getRotation() = 0;
-    virtual void stop(jvm::Ref<jext::java_awt_Component> component) = 0;
-    virtual void start(jvm::Ref<jext::java_awt_Component> component) = 0;
+    virtual void stop(Ref<jext::java_awt_Component> component) = 0;
+    virtual void start(Ref<jext::java_awt_Component> component) = 0;
 };
 
 } // namespace rt4

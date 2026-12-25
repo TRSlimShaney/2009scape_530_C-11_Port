@@ -9,7 +9,7 @@ class SecondaryNode;
 
 class SecondaryHashTable : public jvm::JObject {
 public:
-    jvm::JArray<jvm::Ref<SecondaryNode> > buckets;
+    JArray<Ref<SecondaryNode>> buckets;
 
     explicit SecondaryHashTable(int size);
     virtual ~SecondaryHashTable();

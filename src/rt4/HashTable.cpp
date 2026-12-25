@@ -5,12 +5,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 HashTable::HashTable(int size) {
-    nodes = JArray<Ref<Node> >(size);
+    nodes = JArray<Ref<Node>>(size);
     bucketCount = size;
     for (int i = 0; i < size; i++) {
         Ref<Node> node = nodes[i] = jnew<Node>();
@@ -43,12 +39,12 @@ void HashTable::clear() {
     getCursor = nullptr;
 }
 
-jvm::Ref<Node> HashTable::head() {
+Ref<Node> HashTable::head() {
     iteratorIndex = 0;
     return next();
 }
 
-jvm::Ref<Node> HashTable::next() {
+Ref<Node> HashTable::next() {
     Ref<Node> node;
     if (iteratorIndex > 0 && iteratorCursor != nodes[iteratorIndex - 1]) {
         node = iteratorCursor;
@@ -65,7 +61,7 @@ jvm::Ref<Node> HashTable::next() {
     return node;
 }
 
-void HashTable::put(jvm::Ref<Node> node, int64_t key) {
+void HashTable::put(Ref<Node> node, int64_t key) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -77,7 +73,7 @@ void HashTable::put(jvm::Ref<Node> node, int64_t key) {
     node->nextNode->previousNode = node.get();
 }
 
-jvm::Ref<Node> HashTable::get(int64_t key) {
+Ref<Node> HashTable::get(int64_t key) {
     lastGetKey = key;
     Ref<Node> bucket = nodes[(int)(key & (int64_t)(bucketCount - 1))];
     for (getCursor = bucket->nextNode; getCursor != bucket; getCursor = getCursor->nextNode) {
@@ -104,7 +100,7 @@ int HashTable::size() {
     return count;
 }
 
-int HashTable::toArray(jvm::JArray<jvm::Ref<Node> > dest) {
+int HashTable::toArray(JArray<Ref<Node>> dest) {
     int count = 0;
     for (int i = 0; i < bucketCount; i++) {
         Ref<Node> sentinel = nodes[i];
@@ -115,7 +111,7 @@ int HashTable::toArray(jvm::JArray<jvm::Ref<Node> > dest) {
     return count;
 }
 
-jvm::Ref<Node> HashTable::nextWithKey() {
+Ref<Node> HashTable::nextWithKey() {
     if (getCursor == nullptr) {
         return nullptr;
     }

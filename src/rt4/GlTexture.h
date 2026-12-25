@@ -14,14 +14,14 @@ class TextureProvider;
 
 class GlTexture : public SecondaryNode {
 public:
-    static jvm::JArray<int> scrollBuffer;
+    static JArray<int> scrollBuffer;
     float animationProgress{};
     int contextId{};
-    jvm::JArray<int> animatedPixels;
+    JArray<int> animatedPixels;
     int textureId = -1;
     bool animationDirty = false;
     int textureSize = 0;
-    jvm::Ref<Texture> texture;
+    Ref<Texture> texture;
     bool blurred{};
     bool mirrored{};
     bool wrapS{};
@@ -32,13 +32,13 @@ public:
     int mipmapMode{};
     std::shared_ptr<platform::TextureCache::Job> enlarging;  // not in Java: TextureDetail's
 
-    explicit GlTexture(jvm::Ref<Buffer> buf);
+    explicit GlTexture(Ref<Buffer> buf);
     virtual ~GlTexture();
 
-    jvm::JArray<int> getAnimatedPixels(jvm::Ref<TextureProvider> provider, float progress, jvm::Ref<Js5> archive, bool lowDetail);
-    bool bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, bool lowDetail);
-    jvm::JArray<int> getPixels(bool lowDetail, jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive);
-    bool isReady(jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive);
+    JArray<int> getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail);
+    bool bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDetail);
+    JArray<int> getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive);
+    bool isReady(Ref<TextureProvider> provider, Ref<Js5> archive);
     void scrollAnimation(int clock_);
     void finalize();
 };

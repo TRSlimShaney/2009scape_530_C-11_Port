@@ -17,16 +17,12 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int64_t> FriendsList::encodedUsernames;
-jvm::JArray<jvm::Ref<JagString> > FriendsList::worldNames;
-jvm::JArray<int> FriendsList::ranks;
-jvm::JArray<int> FriendsList::worlds;
-jvm::JArray<jvm::Ref<JagString> > FriendsList::usernames;
-jvm::JArray<bool> FriendsList::sameGame;
+JArray<int64_t> FriendsList::encodedUsernames;
+JArray<Ref<JagString>> FriendsList::worldNames;
+JArray<int> FriendsList::ranks;
+JArray<int> FriendsList::worlds;
+JArray<Ref<JagString>> FriendsList::usernames;
+JArray<bool> FriendsList::sameGame;
 int FriendsList::transmitAt = 0;
 int FriendsList::state = 0;
 int FriendsList::size = 0;
@@ -37,7 +33,7 @@ FriendsList::FriendsList() {
 FriendsList::~FriendsList() {
 }
 
-bool FriendsList::contains(jvm::Ref<JagString> username) {
+bool FriendsList::contains(Ref<JagString> username) {
     if (username == nullptr) {
         return false;
     }
@@ -57,17 +53,17 @@ void FriendsList::add(int64_t encodedUsername) {
         Chat::add(JagString::EMPTY, 0, LocalizedText::FRIENDLISTFULL);
         return;
     }
-    jvm::Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
+    Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
     int i = 0;
     for (i = 0; i < size; i++) {
         if (encodedUsernames[i] == encodedUsername) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::FRIENDLISTDUPE}));
+            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::FRIENDLISTDUPE}));
             return;
         }
     }
     for (i = 0; i < IgnoreList::size; i++) {
         if (encodedUsername == IgnoreList::encodedUsernames[i]) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::REMOVESOCIAL1, name, LocalizedText::REMOVEIGNORE}));
+            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::REMOVESOCIAL1, name, LocalizedText::REMOVEIGNORE}));
             return;
         }
     }
@@ -110,13 +106,13 @@ void FriendsList::remove(int64_t encodedUsername) {
     }
 }
 
-void FriendsList::setRank(jvm::Ref<JagString> username, int rank) {
+void FriendsList::setRank(Ref<JagString> username, int rank) {
     Protocol::outboundBuffer->p1isaac(ClientProt::FRIEND_SETRANK);
     Protocol::outboundBuffer->p1add(rank);
     Protocol::outboundBuffer->p8(username->encode37());
 }
 
-int FriendsList::indexOf(jvm::Ref<JagString> username) {
+int FriendsList::indexOf(Ref<JagString> username) {
     if (username == nullptr) {
         return -1;
     }
@@ -130,12 +126,12 @@ int FriendsList::indexOf(jvm::Ref<JagString> username) {
 
 // static initializers, in Java's textual order
 void FriendsList::clinit() {
-    encodedUsernames = jvm::JArray<int64_t>(200);
-    worldNames = jvm::JArray<jvm::Ref<JagString> >(200);
-    ranks = jvm::JArray<int>(200);
-    worlds = jvm::JArray<int>(200);
-    usernames = jvm::JArray<jvm::Ref<JagString> >(200);
-    sameGame = jvm::JArray<bool>(200);
+    encodedUsernames = JArray<int64_t>(200);
+    worldNames = JArray<Ref<JagString>>(200);
+    ranks = JArray<int>(200);
+    worlds = JArray<int>(200);
+    usernames = JArray<Ref<JagString>>(200);
+    sameGame = JArray<bool>(200);
 }
 
 } // namespace rt4

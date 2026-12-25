@@ -10,11 +10,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-Song::Song(jvm::Ref<Buffer> in) {
+Song::Song(Ref<Buffer> in) {
     in->offset = in->data.length() - 3;
     int tracks = in->g1();
     int division = in->g2();
@@ -160,8 +156,8 @@ Song::Song(jvm::Ref<Buffer> in) {
     in->offset += registeredLsbEvents;
     int tempoPos = in->offset;
     in->offset += tempoChanges * 3;
-    midiBytes = jvm::JArray<int8_t>(midiLen);
-    jvm::Ref<Buffer> out = jvm::jnew<Buffer>(midiBytes);
+    midiBytes = JArray<int8_t>(midiLen);
+    Ref<Buffer> out = jnew<Buffer>(midiBytes);
     out->p4(1297377380);
     out->p4(6);
     out->p2(tracks > 1 ? 1 : 0);
@@ -175,7 +171,7 @@ Song::Song(jvm::Ref<Buffer> in) {
     int pitchWheelDelta = 0;
     int channelPressureDelta = 0;
     int keyPressureDelta = 0;
-    jvm::JArray<int> values = jvm::JArray<int>(128);
+    JArray<int> values = JArray<int>(128);
     controller = 0;
     for (int t = 0; t < tracks; t++) {
         {
@@ -304,9 +300,9 @@ Song::Song(jvm::Ref<Buffer> in) {
 Song::~Song() {
 }
 
-jvm::Ref<Song> Song::create(jvm::Ref<Js5> archive, int group, int file) {
-    jvm::JArray<int8_t> bytes = archive->fetchFile(group, file);
-    return bytes == nullptr ? jvm::Ref<Song>() : jvm::jnew<Song>(jvm::jnew<Buffer>(bytes));
+Ref<Song> Song::create(Ref<Js5> archive, int group, int file) {
+    JArray<int8_t> bytes = archive->fetchFile(group, file);
+    return bytes == nullptr ? Ref<Song>() : jnew<Song>(jnew<Buffer>(bytes));
 }
 
 void Song::releasePrograms() {
@@ -317,11 +313,11 @@ void Song::createPrograms() {
     if (this->programs != nullptr) {
         return;
     }
-    this->programs = jvm::jnew<HashTable>(16);
-    jvm::JArray<int> banks = jvm::JArray<int>(16);
-    jvm::JArray<int> programs = jvm::JArray<int>(16);
+    this->programs = jnew<HashTable>(16);
+    JArray<int> banks = JArray<int>(16);
+    JArray<int> programs = JArray<int>(16);
     banks[9] = programs[9] = 128;
-    jvm::Ref<MidiDecoder> song = jvm::jnew<MidiDecoder>(midiBytes);
+    Ref<MidiDecoder> song = jnew<MidiDecoder>(midiBytes);
     int trackCount = song->getTrackCount();
     int track = 0;
     for (track = 0; track < trackCount; track++) {
@@ -368,9 +364,9 @@ void Song::createPrograms() {
                         data2 = (event >> 16) & 0x7F;
                         if (data2 > 0) {
                             int program = programs[controller];
-                            jvm::Ref<ByteArrayNode> node = jvm::jcast<ByteArrayNode>(this->programs->get((int64_t)program));
+                            Ref<ByteArrayNode> node = jcast<ByteArrayNode>(this->programs->get((int64_t)program));
                             if (node == nullptr) {
-                                node = jvm::jnew<ByteArrayNode>(jvm::JArray<int8_t>(128));
+                                node = jnew<ByteArrayNode>(JArray<int8_t>(128));
                                 this->programs->put(node, (int64_t)program);
                             }
                             node->value[data1] = (int8_t)1;

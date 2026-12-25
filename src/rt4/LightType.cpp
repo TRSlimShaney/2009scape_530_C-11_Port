@@ -5,17 +5,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 LightType::LightType() {
 }
 
 LightType::~LightType() {
 }
 
-void LightType::decode(jvm::Ref<Buffer> buf, int id) {
+void LightType::decode(Ref<Buffer> buf, int id) {
     while (true) {
         int opcode = buf->g1();
         if (opcode == 0) {
@@ -25,7 +21,7 @@ void LightType::decode(jvm::Ref<Buffer> buf, int id) {
     }
 }
 
-void LightType::decode(int opcode, jvm::Ref<Buffer> buf, int id) {
+void LightType::decode(int opcode, Ref<Buffer> buf, int id) {
     if (opcode == 1) {
         flickerType = buf->g1();
     } else if (opcode == 2) {

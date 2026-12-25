@@ -9,7 +9,7 @@ class SoftLruHashTable;
 
 class HitBarList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> hitBars;
+    static Ref<SoftLruHashTable> hitBars;
 
     HitBarList();
     virtual ~HitBarList();

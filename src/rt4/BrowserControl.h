@@ -11,9 +11,9 @@ public:
     BrowserControl();
     virtual ~BrowserControl();
 
-    static jvm::Ref<jvm::JObject> call(jvm::String method, jvm::Ref<jext::java_applet_Applet> applet);
-    static jvm::Ref<jvm::JObject> call(jvm::Ref<jext::java_applet_Applet> applet, jvm::String method, jvm::JArray<jvm::Ref<jvm::JObject> > args);
-    static void eval(jvm::Ref<jext::java_applet_Applet> applet, jvm::String script);
+    static Ref<jvm::JObject> call(jvm::String method, Ref<jext::java_applet_Applet> applet);
+    static Ref<jvm::JObject> call(Ref<jext::java_applet_Applet> applet, jvm::String method, JArray<Ref<jvm::JObject>> args);
+    static void eval(Ref<jext::java_applet_Applet> applet, jvm::String script);
 };
 
 } // namespace rt4

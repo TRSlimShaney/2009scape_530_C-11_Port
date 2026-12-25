@@ -7,12 +7,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 FractalNoiseGenerator::FractalNoiseGenerator(int seed, int width, int height, int octaves, int amplitude, float persistence) : PerlinNoiseGenerator(seed, width, height, octaves, amplitude) {
-    octaveWeights = jvm::JArray<int>(octaveCount);
+    octaveWeights = JArray<int>(octaveCount);
     for (int i = 0; i < octaveCount; i++) {
         octaveWeights[i] = (int)(int16_t)jvm::d2i((std::pow((double)persistence, (double)i) * 4096.0));
     }

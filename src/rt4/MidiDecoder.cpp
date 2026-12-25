@@ -5,18 +5,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int8_t> MidiDecoder::STATUS_LENGTHS;
+JArray<int8_t> MidiDecoder::STATUS_LENGTHS;
 
 MidiDecoder::MidiDecoder() {
-    buffer = jvm::jnew<Buffer>(jvm::JArray<int8_t>());
+    buffer = jnew<Buffer>(JArray<int8_t>());
 }
 
-MidiDecoder::MidiDecoder(jvm::JArray<int8_t> bytes) {
-    buffer = jvm::jnew<Buffer>(jvm::JArray<int8_t>());
+MidiDecoder::MidiDecoder(JArray<int8_t> bytes) {
+    buffer = jnew<Buffer>(JArray<int8_t>());
     init(bytes);
 }
 
@@ -127,13 +123,13 @@ int MidiDecoder::getNextEventInternal(int track) {
     return 0;
 }
 
-void MidiDecoder::init(jvm::JArray<int8_t> bytes) {
+void MidiDecoder::init(JArray<int8_t> bytes) {
     buffer->data = bytes;
     buffer->offset = 10;
     int tracks = buffer->g2();
     division = buffer->g2();
     tempo = 500000;
-    startPositions = jvm::JArray<int>(tracks);
+    startPositions = JArray<int>(tracks);
     int i = 0;
     while (i < tracks) {
         int id = buffer->g4();
@@ -145,12 +141,12 @@ void MidiDecoder::init(jvm::JArray<int8_t> bytes) {
         buffer->offset += len;
     }
     startMillis = INT64_C(0);
-    positions = jvm::JArray<int>(tracks);
+    positions = JArray<int>(tracks);
     for (i = 0; i < tracks; i++) {
         positions[i] = startPositions[i];
     }
-    times = jvm::JArray<int>(tracks);
-    statuses = jvm::JArray<int>(tracks);
+    times = JArray<int>(tracks);
+    statuses = JArray<int>(tracks);
 }
 
 void MidiDecoder::saveTrackPosition(int track) {
@@ -184,7 +180,7 @@ void MidiDecoder::loadEndOfTrackPosition() {
 
 // static initializers, in Java's textual order
 void MidiDecoder::clinit() {
-    STATUS_LENGTHS = jvm::JArray<int8_t>{(int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
+    STATUS_LENGTHS = JArray<int8_t>{(int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
         (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
         (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
         (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,

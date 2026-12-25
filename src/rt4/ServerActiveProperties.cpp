@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 ServerActiveProperties::ServerActiveProperties(int events, int targetParam) {
     this->targetParam = targetParam;
     this->events = events;

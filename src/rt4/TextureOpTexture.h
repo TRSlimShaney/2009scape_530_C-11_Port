@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpTexture : public TextureOp {
 public:
-    jvm::JArray<int> pixels;
+    JArray<int> pixels;
     int width{};
     int height{};
     int textureId = -1;
@@ -18,9 +18,9 @@ public:
     TextureOpTexture();
     virtual ~TextureOpTexture();
 
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
     bool loadTexture();
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
     virtual void clearImageCache() override;
     virtual int getRequiredTextureId() override;
 };

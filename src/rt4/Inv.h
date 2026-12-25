@@ -12,15 +12,15 @@ class Sprite;
 
 class Inv : public Node {
 public:
-    static jvm::JArray<int> updatedInventories;
-    static jvm::Ref<JagString> COL_WHITE;
-    static jvm::Ref<JagString> COL_GREEN;
-    static jvm::Ref<JagString> COL_YELLOW;
-    static jvm::Ref<JagString> COL_END;
+    static JArray<int> updatedInventories;
+    static Ref<JagString> COL_WHITE;
+    static Ref<JagString> COL_GREEN;
+    static Ref<JagString> COL_YELLOW;
+    static Ref<JagString> COL_END;
     static int updatedInventoriesWriterIndex;
-    static jvm::Ref<HashTable> objectContainerCache;
-    jvm::JArray<int> objectIds;
-    jvm::JArray<int> objectStackSizes;
+    static Ref<HashTable> objectContainerCache;
+    JArray<int> objectIds;
+    JArray<int> objectStackSizes;
 
     Inv();
     virtual ~Inv();
@@ -33,9 +33,9 @@ public:
     static void delete_(int invId);
     static void clear();
     static void updateContainer(int objId, int slot, int count, int invId);
-    static jvm::Ref<Sprite> getObjectSprite(int selected, int id, bool drawText, int count, int shadow);
-    static jvm::Ref<Sprite> renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert);
-    static jvm::Ref<JagString> formatObjAmount(int amount);
+    static Ref<Sprite> getObjectSprite(int selected, int id, bool drawText, int count, int shadow);
+    static Ref<Sprite> renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert);
+    static Ref<JagString> formatObjAmount(int amount);
     static void clearContainer(int invId);
 
     static void clinit();

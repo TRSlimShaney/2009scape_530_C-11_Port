@@ -9,7 +9,7 @@ class Entity;
 
 class GroundDecor : public jvm::JObject {
 public:
-    jvm::Ref<Entity> entity;
+    Ref<Entity> entity;
     int xFine{};
     int zFine{};
     int64_t key{};

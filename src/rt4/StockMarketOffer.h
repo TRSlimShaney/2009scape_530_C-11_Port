@@ -17,7 +17,7 @@ public:
     int price{};
 
     StockMarketOffer();
-    explicit StockMarketOffer(jvm::Ref<Buffer> buffer);
+    explicit StockMarketOffer(Ref<Buffer> buffer);
     virtual ~StockMarketOffer();
 
     int getStatus();

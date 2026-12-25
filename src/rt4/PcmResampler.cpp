@@ -7,20 +7,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 PcmResampler::PcmResampler(int srcRate, int destRate) {
     if (destRate != srcRate) {
         int divisor = gcd(destRate, srcRate);
         int upFactor = jvm::idiv(destRate, divisor);
         outputRate = upFactor;
         int downFactor = jvm::idiv(srcRate, divisor);
-        filterCoefficients = jvm::newArray2D<int>(downFactor, 14);
+        filterCoefficients = newArray2D<int>(downFactor, 14);
         inputRate = downFactor;
         for (int phase = 0; phase < downFactor; phase++) {
-            jvm::JArray<int> coeffs = filterCoefficients[phase];
+            JArray<int> coeffs = filterCoefficients[phase];
             double center = (double)phase / (double)downFactor + 6.0;
             double gain = (double)upFactor / (double)downFactor;
             int lo = jvm::d2i(std::floor(center + 1.0 - 7.0));
@@ -61,15 +57,15 @@ int PcmResampler::gcd(int a, int b) {
     return b;
 }
 
-jvm::JArray<int8_t> PcmResampler::resample(jvm::JArray<int8_t> samples) {
+JArray<int8_t> PcmResampler::resample(JArray<int8_t> samples) {
     if (filterCoefficients != nullptr) {
         int outLen = (int)(jvm::ldiv((int64_t)samples.length() * (int64_t)outputRate, (int64_t)inputRate)) + 14;
-        jvm::JArray<int> accum = jvm::JArray<int>(outLen);
+        JArray<int> accum = JArray<int>(outLen);
         int outPos = 0;
         int phase = 0;
         int i = 0;
         for (i = 0; i < samples.length(); i++) {
-            jvm::JArray<int> coeffs = filterCoefficients[phase];
+            JArray<int> coeffs = filterCoefficients[phase];
             int8_t sample = samples[i];
             int j = 0;
             for (j = 0; j < 14; j++) {
@@ -80,7 +76,7 @@ jvm::JArray<int8_t> PcmResampler::resample(jvm::JArray<int8_t> samples) {
             outPos += j;
             phase -= j * inputRate;
         }
-        samples = jvm::JArray<int8_t>(outLen);
+        samples = JArray<int8_t>(outLen);
         for (i = 0; i < outLen; i++) {
             int clamped = (accum[i] + 32768) >> 16;
             if (clamped < -128) {

@@ -13,11 +13,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LinkedList> ReflectionCheck::queue;
+Ref<LinkedList> ReflectionCheck::queue;
 
 ReflectionCheck::ReflectionCheck() {
 }
@@ -29,9 +25,9 @@ ReflectionCheck::~ReflectionCheck() {
 // refuses every reflective request (status 2), so each entry is an error code: -5/-6 for a
 // refused field/method, or the code push recorded. An entry with no request (a type push does
 // not know leaves types[i] at 0) fails as Java's does, on a null request: -19.
-void ReflectionCheck::loop(jvm::Ref<Packet> out) {
+void ReflectionCheck::loop(Ref<Packet> out) {
     while (true) {
-        Ref<ReflectionCheck> check = jvm::jcast<ReflectionCheck>(queue->head());
+        Ref<ReflectionCheck> check = jcast<ReflectionCheck>(queue->head());
         if (check == nullptr) {
             return;
         }
@@ -78,14 +74,14 @@ void ReflectionCheck::loop(jvm::Ref<Packet> out) {
     }
 }
 
-void ReflectionCheck::push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, int id) {
+void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
     Ref<ReflectionCheck> check = jnew<ReflectionCheck>();
     check->size = buf->g1();
     check->id = buf->g4();
-    check->methodRequests = JArray<Ref<PrivilegedRequest> >(check->size);
+    check->methodRequests = JArray<Ref<PrivilegedRequest>>(check->size);
     check->errors = JArray<int>(check->size);
-    check->methodArguments = JArray<JArray<JArray<int8_t> > >(check->size);
-    check->fieldRequests = JArray<Ref<PrivilegedRequest> >(check->size);
+    check->methodArguments = JArray<JArray<JArray<int8_t>>>(check->size);
+    check->fieldRequests = JArray<Ref<PrivilegedRequest>>(check->size);
     check->types = JArray<int>(check->size);
     check->fieldValues = JArray<int>(check->size);
     for (int i = 0; i < check->size; i++) {
@@ -112,7 +108,7 @@ void ReflectionCheck::push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, in
                 for (int j = 0; j < fieldValue; j++) {
                     argClassNames[j] = jvm::newStringLatin1(buf->gjstr()->toByteArray());
                 }
-                JArray<JArray<int8_t> > argData(fieldValue);
+                JArray<JArray<int8_t>> argData(fieldValue);
                 int k;
                 if (type == 3) {
                     for (int m = 0; m < fieldValue; m++) {
@@ -122,7 +118,7 @@ void ReflectionCheck::push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, in
                     }
                 }
                 check->types[i] = type;
-                JArray<Ref<jext::java_lang_Class> > argClasses(fieldValue);
+                JArray<Ref<jext::java_lang_Class>> argClasses(fieldValue);
                 for (k = 0; k < fieldValue; k++) {
                     argClasses[k] = classForName(argClassNames[k]);
                 }
@@ -145,7 +141,7 @@ void ReflectionCheck::push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, in
 }
 
 void ReflectionCheck::clear() {
-    queue = jvm::jnew<LinkedList>();
+    queue = jnew<LinkedList>();
 }
 
 // Java: the primitive classes for B, I, S, J, Z, F, D and C, otherwise Class.forName. Native code
@@ -155,7 +151,7 @@ void ReflectionCheck::clear() {
 // JDK's classes are found, and SignLink then refuses to reflect on them (their class loader is
 // null): the port returns a placeholder for those, which its SignLink refuses in the same way.
 // (Names in rt4.* are the one difference: Java finds those and answers for real.)
-jvm::Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) {
+Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) {
     if (name == "B" || name == "I" || name == "S" || name == "J" || name == "Z" || name == "F" || name == "D" || name == "C") {
         return jnew<jext::java_lang_Class>();
     }
@@ -168,7 +164,7 @@ jvm::Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) 
 
 // static initializers, in Java's textual order
 void ReflectionCheck::clinit() {
-    queue = jvm::jnew<LinkedList>();
+    queue = jnew<LinkedList>();
 }
 
 } // namespace rt4

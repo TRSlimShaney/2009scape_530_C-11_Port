@@ -10,17 +10,17 @@ class SynthSound;
 
 class SoundPlayer : public jvm::JObject {
 public:
-    static jvm::JArray<int> ids;
-    static jvm::JArray<int> loops;
-    static jvm::JArray<int> delays;
-    static jvm::JArray<jvm::Ref<SynthSound> > sounds;
-    static jvm::JArray<int> positions;
+    static JArray<int> ids;
+    static JArray<int> loops;
+    static JArray<int> delays;
+    static JArray<Ref<SynthSound>> sounds;
+    static JArray<int> positions;
     static int size;
 
     SoundPlayer();
     virtual ~SoundPlayer();
 
-    static void playSeqSound(int yFine, jvm::Ref<SeqType> seqType, int xFine, bool self, int index);
+    static void playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool self, int index);
     static void play(int loops, int id, int delay);
     static void loop();
     static void sendTrackEndPacket();

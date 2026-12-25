@@ -7,10 +7,10 @@ namespace rt4 {
 
 class GlModelRecoloring : public jvm::JObject {
 public:
-    jvm::JArray<int16_t> retextureDst;
-    jvm::JArray<int16_t> recolorSrc;
-    jvm::JArray<int16_t> retextureSrc;
-    jvm::JArray<int16_t> recolorDst;
+    JArray<int16_t> retextureDst;
+    JArray<int16_t> recolorSrc;
+    JArray<int16_t> retextureSrc;
+    JArray<int16_t> recolorDst;
 
     GlModelRecoloring();
     virtual ~GlModelRecoloring();

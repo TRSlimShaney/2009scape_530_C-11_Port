@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpShapeEllipse : public TextureOpShape {
 public:
-    static jvm::JArray<int> scratchBuffer;
+    static JArray<int> scratchBuffer;
     int radiusY{};
     int centerX{};
     int centerY{};
@@ -19,7 +19,7 @@ public:
     TextureOpShapeEllipse(int centerX, int centerY, int radiusX, int radiusY, int fillColor, int outlineColor, int lineWidth);
     virtual ~TextureOpShapeEllipse();
 
-    static jvm::Ref<TextureOpShapeEllipse> create(jvm::Ref<Buffer> buf);
+    static Ref<TextureOpShapeEllipse> create(Ref<Buffer> buf);
     static void drawEllipseBordered(int borderWidth, int cx, int cy, int ry, int borderColor, int fillColor, int rx);
     static void drawEllipseBorderedFast(int fillColor, int cx, int cy, int borderColor, int rx, int ry, int borderWidth);
     static void drawCircleBordered(int borderWidth, int cy, int fillColor, int radius, int cx, int borderColor);

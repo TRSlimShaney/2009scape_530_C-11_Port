@@ -5,13 +5,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SynthEnvelope::SynthEnvelope() {
-    times = jvm::JArray<int>(2);
-    levels = jvm::JArray<int>(2);
+    times = JArray<int>(2);
+    levels = JArray<int>(2);
     times[0] = 0;
     times[1] = 65535;
     levels[0] = 0;
@@ -45,17 +41,17 @@ void SynthEnvelope::reset() {
     time_ = 0;
 }
 
-void SynthEnvelope::decodeStages(jvm::Ref<Buffer> buf) {
+void SynthEnvelope::decodeStages(Ref<Buffer> buf) {
     stages = buf->g1();
-    times = jvm::JArray<int>(stages);
-    levels = jvm::JArray<int>(stages);
+    times = JArray<int>(stages);
+    levels = JArray<int>(stages);
     for (int i = 0; i < stages; i++) {
         times[i] = buf->g2();
         levels[i] = buf->g2();
     }
 }
 
-void SynthEnvelope::decode(jvm::Ref<Buffer> buf) {
+void SynthEnvelope::decode(Ref<Buffer> buf) {
     wavetable = buf->g1();
     minInterval = buf->g4();
     maxInterval = buf->g4();

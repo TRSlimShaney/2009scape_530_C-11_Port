@@ -10,8 +10,8 @@ class GlVertexBufferObject;
 
 class GlBuffer : public jvm::JObject {
 public:
-    jvm::Ref<GlVertexBufferObject> vbo;
-    jvm::Ref<jext::java_nio_ByteBuffer> buffer;
+    Ref<GlVertexBufferObject> vbo;
+    Ref<jext::java_nio_ByteBuffer> buffer;
     bool valid = false;
     int pointer = 0;
     int stride = 0;

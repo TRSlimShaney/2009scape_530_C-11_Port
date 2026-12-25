@@ -11,10 +11,10 @@ class SoftLruHashTable;
 
 class MsiTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<SoftLruHashTable> sprites;
-    static jvm::Ref<Js5> archive;
-    static jvm::Ref<Js5> spritesArchive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<SoftLruHashTable> sprites;
+    static Ref<Js5> archive;
+    static Ref<Js5> spritesArchive;
     static int blueDelta;
     static int greenDelta;
     static int redDelta;
@@ -22,8 +22,8 @@ public:
     MsiTypeList();
     virtual ~MsiTypeList();
 
-    static jvm::Ref<MsiType> get(int id);
-    static void init(jvm::Ref<Js5> js5, jvm::Ref<Js5> spriteJs5);
+    static Ref<MsiType> get(int id);
+    static void init(Ref<Js5> js5, Ref<Js5> spriteJs5);
     static void clear();
     static void removeSoft();
     static void clean();

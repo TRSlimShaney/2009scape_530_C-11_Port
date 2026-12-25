@@ -11,32 +11,28 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<float> LightingManager::lightPositionTemp;
+JArray<float> LightingManager::lightPositionTemp;
 int LightingManager::lightCount = 0;
-jvm::JArray<jvm::Ref<Light> > LightingManager::lights;
+JArray<Ref<Light>> LightingManager::lights;
 int LightingManager::visibleMaxY;
 int LightingManager::visibleMaxX;
 int LightingManager::visibleMinY;
 int LightingManager::visibleMinX;
 int LightingManager::minimapRenderedPlane = -1;
-jvm::JArray<int> LightingManager::candidateLightIndices;
+JArray<int> LightingManager::candidateLightIndices;
 int LightingManager::cachedStartTileY;
 int LightingManager::cachedEndTileY;
-jvm::JArray<bool> LightingManager::enabledLights;
-jvm::JArray<jvm::JArray<jvm::JArray<int> > > LightingManager::lightGrid;
-jvm::JArray<int> LightingManager::activeLightIndices;
+JArray<bool> LightingManager::enabledLights;
+JArray<JArray<JArray<int>>> LightingManager::lightGrid;
+JArray<int> LightingManager::activeLightIndices;
 int LightingManager::cachedPlane;
 int LightingManager::planeCount;
 int LightingManager::cachedStartTileX;
-jvm::JArray<bool> LightingManager::lightSlotRetained;
+JArray<bool> LightingManager::lightSlotRetained;
 int LightingManager::cachedEndTileX;
 int LightingManager::length;
 int LightingManager::width;
-jvm::JArray<jvm::JArray<int> > LightingManager::STATIC_LIGHT_OVERRIDES;
+JArray<JArray<int>> LightingManager::STATIC_LIGHT_OVERRIDES;
 
 LightingManager::LightingManager() {
 }
@@ -67,7 +63,7 @@ void LightingManager::updateLightsForWallPiece(int wallFlags, int cameraX, int c
     }
 }
 
-void LightingManager::addLight(jvm::Ref<Light> light) {
+void LightingManager::addLight(Ref<Light> light) {
     if (lightCount >= 255) {
         jvm::println(jvm::String("Number of lights added exceeds maximum!"));
     } else {
@@ -76,7 +72,7 @@ void LightingManager::addLight(jvm::Ref<Light> light) {
 }
 
 bool LightingManager::matchesStaticLightOverride(int regionId, int x, int y, int plane) {
-    for (jvm::JArray<int> override_ : STATIC_LIGHT_OVERRIDES) {
+    for (JArray<int> override_ : STATIC_LIGHT_OVERRIDES) {
         if (override_[0] == regionId && override_[1] == x && override_[2] == y && override_[3] == plane) {
             return true;
         }
@@ -176,7 +172,7 @@ void LightingManager::initLightGrid() {
     planeCount = 4;
     width = 104;
     length = 104;
-    lightGrid = jvm::newArray3D<int>(planeCount, width, length);
+    lightGrid = newArray3D<int>(planeCount, width, length);
 }
 
 void LightingManager::updateLightsForTile(int cameraX, int cameraY, int cameraZ, int plane, int tileX, int tileY) {
@@ -244,7 +240,7 @@ void LightingManager::updateAllLightAnimations(int cycle, bool reset) {
 
 void LightingManager::buildLightGrid() {
     for (int i = 0; i < lightCount; i++) {
-        jvm::Ref<Light> light = lights[i];
+        Ref<Light> light = lights[i];
         int startLevel = light->level;
         if (light->extendsDown) {
             startLevel = 0;
@@ -295,7 +291,7 @@ void LightingManager::disableLight(int i) {
     if (enabledLights[i]) {
         enabledLights[i] = false;
         int light = i + 16384 + 4;
-        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glDisable(light);
     }
 }
@@ -342,11 +338,11 @@ void LightingManager::destroy() {
 }
 
 void LightingManager::initGlLightParameters() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     int i = 0;
     for (i = 0; i < 4; i++) {
         int glLightId = i + 16388;
-        gl->glLightfv(glLightId, 4608, jvm::JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glLightfv(glLightId, 4608, JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
         gl->glLightf(glLightId, 4616, 0.0f);
         gl->glLightf(glLightId, 4615, 0.0f);
     }
@@ -357,19 +353,19 @@ void LightingManager::initGlLightParameters() {
 }
 
 void LightingManager::allocateLightArrays() {
-    lights = jvm::JArray<jvm::Ref<Light> >(255);
-    activeLightIndices = jvm::JArray<int>(4);
-    enabledLights = jvm::JArray<bool>(4);
-    candidateLightIndices = jvm::JArray<int>(4);
-    lightSlotRetained = jvm::JArray<bool>(4);
-    lightGrid = jvm::newArray3D<int>(planeCount, width, length);
+    lights = JArray<Ref<Light>>(255);
+    activeLightIndices = JArray<int>(4);
+    enabledLights = JArray<bool>(4);
+    candidateLightIndices = JArray<int>(4);
+    lightSlotRetained = JArray<bool>(4);
+    lightGrid = newArray3D<int>(planeCount, width, length);
 }
 
-void LightingManager::renderLightMeshes(int plane, int cycle, jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > tiles) {
+void LightingManager::renderLightMeshes(int plane, int cycle, JArray<JArray<JArray<Ref<Tile>>>> tiles) {
     if (!Preferences::highDetailLighting) {
         return;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     MaterialManager::setMaterial(0, 0);
     GlRenderer::setTextureCombineRgbMode(0);
     GlRenderer::resetTextureMatrix();
@@ -377,12 +373,12 @@ void LightingManager::renderLightMeshes(int plane, int cycle, jvm::JArray<jvm::J
     gl->glDepthMask(false);
     GlRenderer::setLightingEnabled(false);
     gl->glBlendFunc(774, 1);
-    gl->glFogfv(2918, jvm::JArray<float>{0.0f, 0.0f, 0.0f, 0.0f}, 0);
+    gl->glFogfv(2918, JArray<float>{0.0f, 0.0f, 0.0f, 0.0f}, 0);
     gl->glTexEnvi(8960, 34176, 34166);
     gl->glTexEnvi(8960, 34192, 770);
     for (int i = 0; i < lightCount; i++) {
         {
-            jvm::Ref<Light> light = lights[i];
+            Ref<Light> light = lights[i];
             int effectiveLevel = light->level;
             if (light->onBridge) {
                 effectiveLevel--;
@@ -409,13 +405,13 @@ void LightingManager::renderLightMeshes(int plane, int cycle, jvm::JArray<jvm::J
                         endCol = visibleMaxX - 1;
                     }
                     for (int col = startCol; col <= endCol; col++) {
-                        jvm::Ref<Tile> tile = nullptr;
+                        Ref<Tile> tile = nullptr;
                         if (effectiveLevel >= 0) {
                             tile = tiles[effectiveLevel][col][row];
                         }
                         if ((effectiveLevel < 0) || (tile != nullptr && tile->visible)) {
                             GlRenderer::setDepthLayer(201.5f - (float)light->level * 50.0f - 1.5f);
-                            gl->glTexEnvfv(8960, 8705, jvm::JArray<float>{0.0f, 0.0f, 0.0f, light->alpha}, 0);
+                            gl->glTexEnvfv(8960, 8705, JArray<float>{0.0f, 0.0f, 0.0f, light->alpha}, 0);
                             light->mesh->draw();
                             goto nextLight_continue1;
                         }
@@ -434,9 +430,9 @@ void LightingManager::renderLightMeshes(int plane, int cycle, jvm::JArray<jvm::J
     GlRenderer::restoreLighting();
 }
 
-void LightingManager::enableGlLight(int slot, jvm::Ref<Light> light, int cameraX, int cameraY, int cameraZ) {
+void LightingManager::enableGlLight(int slot, Ref<Light> light, int cameraX, int cameraY, int cameraZ) {
     int glLightId = slot + 16384 + 4;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (!enabledLights[slot]) {
         gl->glEnable(glLightId);
         enabledLights[slot] = true;
@@ -462,8 +458,8 @@ void LightingManager::clearLightGrid() {
 
 // static initializers, in Java's textual order
 void LightingManager::clinit() {
-    lightPositionTemp = jvm::JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
-    STATIC_LIGHT_OVERRIDES = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{8005, 3063, 3046, 2}};
+    lightPositionTemp = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
+    STATIC_LIGHT_OVERRIDES = JArray<JArray<int>>{JArray<int>{8005, 3063, 3046, 2}};
 }
 
 } // namespace rt4

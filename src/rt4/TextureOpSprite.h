@@ -12,7 +12,7 @@ class TextureOpSprite : public TextureOp {
 public:
     int width{};
     int height{};
-    jvm::JArray<int> pixels;
+    JArray<int> pixels;
     int spriteId = -1;
 
     TextureOpSprite();
@@ -20,8 +20,8 @@ public:
 
     bool loadSprite();
     virtual int getRequiredSpriteId() override;
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
     virtual void clearImageCache() override;
 };
 

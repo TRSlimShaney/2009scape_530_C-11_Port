@@ -12,18 +12,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpPerlinNoise::TextureOpPerlinNoise() : TextureOp(0, true) {
-    permutationTable = jvm::JArray<int8_t>(512);
+    permutationTable = JArray<int8_t>(512);
 }
 
 TextureOpPerlinNoise::~TextureOpPerlinNoise() {
 }
 
-void TextureOpPerlinNoise::getNoiseRow(int row, jvm::JArray<int> output) {
+void TextureOpPerlinNoise::getNoiseRow(int row, JArray<int> output) {
     int scaledY = frequencyY * Texture::heightFractions[row];
     int rawX = 0;
     int noise = 0;
@@ -136,7 +132,7 @@ void TextureOpPerlinNoise::postDecode() {
     }
 }
 
-void TextureOpPerlinNoise::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpPerlinNoise::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         normalizeOutput = buf->g1() == 1;
     } else if (opcode == 1) {
@@ -144,7 +140,7 @@ void TextureOpPerlinNoise::decode(int opcode, jvm::Ref<Buffer> buf) {
     } else if (opcode == 2) {
         persistence = buf->g2b();
         if (persistence < 0) {
-            octaveAmplitudes = jvm::JArray<int16_t>(octaveCount);
+            octaveAmplitudes = JArray<int16_t>(octaveCount);
             for (int i = 0; i < octaveCount; i++) {
                 octaveAmplitudes[i] = (int16_t)buf->g2b();
             }
@@ -163,14 +159,14 @@ void TextureOpPerlinNoise::decode(int opcode, jvm::Ref<Buffer> buf) {
 void TextureOpPerlinNoise::initOctaves() {
     int i = 0;
     if (persistence > 0) {
-        octaveAmplitudes = jvm::JArray<int16_t>(octaveCount);
-        octaveFrequencies = jvm::JArray<int16_t>(octaveCount);
+        octaveAmplitudes = JArray<int16_t>(octaveCount);
+        octaveFrequencies = JArray<int16_t>(octaveCount);
         for (i = 0; i < octaveCount; i++) {
             octaveAmplitudes[i] = (int16_t)jvm::d2i((std::pow((double)((float)persistence / 4096.0f), (double)i) * 4096.0));
             octaveFrequencies[i] = (int16_t)jvm::d2i(std::pow(2.0, (double)i));
         }
     } else if (octaveAmplitudes != nullptr && octaveAmplitudes.length() == octaveCount) {
-        octaveFrequencies = jvm::JArray<int16_t>(octaveCount);
+        octaveFrequencies = JArray<int16_t>(octaveCount);
         for (i = 0; i < octaveCount; i++) {
             octaveFrequencies[i] = (int16_t)jvm::d2i(std::pow(2.0, (double)i));
         }
@@ -220,8 +216,8 @@ int TextureOpPerlinNoise::sampleNoise(int xPos, int permYNext, int permY, int sc
     return interpTop + ((smoothY * (interpBottom - interpTop)) >> 12);
 }
 
-jvm::JArray<int> TextureOpPerlinNoise::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpPerlinNoise::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         getNoiseRow(row, output);
     }

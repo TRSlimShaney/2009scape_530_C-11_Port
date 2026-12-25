@@ -40,7 +40,7 @@ void load() {
 } // namespace
 
 void ServerList::apply() {
-    const jvm::Ref<GlobalJsonConfig> config = GlobalJsonConfig::instance;
+    const Ref<GlobalJsonConfig> config = GlobalJsonConfig::instance;
     s_default.name = "Default";
     s_default.address = config != nullptr ? config->ip_management : GlobalConfig::DEFAULT_HOSTNAME;
     s_default.port = (config != nullptr ? config->server_port : GlobalConfig::DEFAULT_PORT) + client::worldListId;
@@ -48,7 +48,7 @@ void ServerList::apply() {
     s_running = current();
     if (s_chosen == DEFAULT) return;
     const Server& server = s_servers[(size_t)s_chosen];
-    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = jvm::jnew<GlobalJsonConfig>();
+    if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = jnew<GlobalJsonConfig>();
     GlobalJsonConfig& c = *GlobalJsonConfig::instance;
     const int world = server.port - FIRST_PORT;
     c.ip_management = c.ip_address = server.address;

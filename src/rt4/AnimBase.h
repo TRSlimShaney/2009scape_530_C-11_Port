@@ -10,12 +10,12 @@ class AnimBase : public Node {
 public:
     int id{};
     int transforms{};
-    jvm::JArray<jvm::JArray<int> > bones;
-    jvm::JArray<int> types;
-    jvm::JArray<bool> shadow;
-    jvm::JArray<int> parts;
+    JArray<JArray<int>> bones;
+    JArray<int> types;
+    JArray<bool> shadow;
+    JArray<int> parts;
 
-    AnimBase(int id, jvm::JArray<int8_t> bytes);
+    AnimBase(int id, JArray<int8_t> bytes);
     virtual ~AnimBase();
 
 };

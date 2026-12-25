@@ -7,17 +7,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 ParamType::ParamType() {
 }
 
 ParamType::~ParamType() {
 }
 
-void ParamType::decode(jvm::Ref<Buffer> buffer) {
+void ParamType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -27,7 +23,7 @@ void ParamType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void ParamType::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void ParamType::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 1) {
         type = buffer->g1();
     } else if (opcode == 2) {

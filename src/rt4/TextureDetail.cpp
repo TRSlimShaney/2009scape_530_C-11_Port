@@ -32,15 +32,15 @@ bool s_lowDetail = false;
 std::deque<int> s_left, s_absent;  // absent: not downloaded yet
 int s_count = 0;
 
-jvm::Ref<Js5GlTextureProvider> provider() {
-    return Rasteriser::textureProvider == nullptr ? jvm::Ref<Js5GlTextureProvider>() : jvm::jcast<Js5GlTextureProvider>(Rasteriser::textureProvider);
+Ref<Js5GlTextureProvider> provider() {
+    return Rasteriser::textureProvider == nullptr ? Ref<Js5GlTextureProvider>() : jcast<Js5GlTextureProvider>(Rasteriser::textureProvider);
 }
 
 TextureCache::Key key(const Js5GlTextureProvider& from, int id, int size) {
     return TextureCache::Key{id, size, Preferences::textureDetail, from.textureDefs->getChecksum(), from.sprites->getChecksum()};
 }
 
-void restart(const jvm::Ref<Js5GlTextureProvider>& from) {
+void restart(const Ref<Js5GlTextureProvider>& from) {
     s_provider = from.get();
     s_scale = Preferences::textureDetail;
     s_lowDetail = from->lowDetail;
@@ -52,17 +52,17 @@ void restart(const jvm::Ref<Js5GlTextureProvider>& from) {
 }
 
 // False if the texture's files aren't there yet.
-bool prepareOne(const jvm::Ref<Js5GlTextureProvider>& from, int id) {
+bool prepareOne(const Ref<Js5GlTextureProvider>& from, int id) {
     const int size = from->isLowDetail(id) ? 64 : 128;
     const TextureCache::Key k = key(*from, id, size);
     if (TextureCache::has(k)) return true;
-    jvm::JArray<int8_t> data = from->textureDefs->fetchFile(id, 0);
+    JArray<int8_t> data = from->textureDefs->fetchFile(id, 0);
     if (data == nullptr) return false;
     // one of its own: the provider keeps few, and those are the ones being drawn
-    jvm::Ref<GlTexture> texture = jvm::jnew<GlTexture>(jvm::jnew<Buffer>(data));
+    Ref<GlTexture> texture = jnew<GlTexture>(jnew<Buffer>(data));
     if (texture->mipmapMode != 2) return true;
-    if (!texture->isReady(jvm::Ref<TextureProvider>(from), from->sprites)) return false;
-    TextureCache::make(k, texture->texture->generateRgbaBytes(size, size, texture->mirrored, jvm::Ref<TextureProvider>(from), BRIGHTNESS, from->sprites),
+    if (!texture->isReady(Ref<TextureProvider>(from), from->sprites)) return false;
+    TextureCache::make(k, texture->texture->generateRgbaBytes(size, size, texture->mirrored, Ref<TextureProvider>(from), BRIGHTNESS, from->sprites),
                        texture->wrapS, texture->wrapT, false);
     return true;
 }
@@ -74,14 +74,14 @@ void TextureDetail::apply() {
     if (provider() != nullptr) provider()->clear();  // they are made again as they are next drawn
 }
 
-int TextureDetail::create(GlTexture& texture, int size, const jvm::Ref<TextureProvider>& from, const jvm::Ref<Js5>& sprites, jvm::JArray<int8_t>& rgba) {
+int TextureDetail::create(GlTexture& texture, int size, const Ref<TextureProvider>& from, const Ref<Js5>& sprites, JArray<int8_t>& rgba) {
     const int scale = Preferences::textureDetail;
     if (scale == 1) return 1;
     const int levels = 4;
     std::shared_ptr<TextureCache::Job> job = texture.enlarging;
     texture.enlarging.reset();
     TextureCache::Images images;
-    const TextureCache::Key k = key(*jvm::jcast<Js5GlTextureProvider>(from), (int)texture.key, size);
+    const TextureCache::Key k = key(*jcast<Js5GlTextureProvider>(from), (int)texture.key, size);
     if (job && job->done && job->key.scale == scale && job->key.size == size) {
         images = job->images;
     } else if (!TextureCache::load(k, images)) {
@@ -98,7 +98,7 @@ bool TextureDetail::finished(const GlTexture& texture) { return texture.enlargin
 
 bool TextureDetail::prepare(int milliseconds) {
     if (Preferences::textureDetail == 1 || provider() == nullptr) return false;
-    const jvm::Ref<Js5GlTextureProvider> from = provider();
+    const Ref<Js5GlTextureProvider> from = provider();
     if (!from->textureDefs->isIndexReady() || !from->sprites->isIndexReady()) return false;
     if (s_provider != from.get() || s_scale != Preferences::textureDetail || s_lowDetail != from->lowDetail) restart(from);
     const int64_t end = MonotonicClock::currentTimeMillis() + milliseconds;

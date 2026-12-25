@@ -11,14 +11,14 @@ class JagString;
 
 class WordPack : public jvm::JObject {
 public:
-    static jvm::Ref<JagString> CABBAGE;
-    static jvm::Ref<HuffmanCodec> codec;
+    static Ref<JagString> CABBAGE;
+    static Ref<HuffmanCodec> codec;
 
     WordPack();
     virtual ~WordPack();
 
-    static void init(jvm::Ref<HuffmanCodec> huffmanCodec);
-    static int encode(jvm::Ref<Buffer> buffer, jvm::Ref<JagString> string);
+    static void init(Ref<HuffmanCodec> huffmanCodec);
+    static int encode(Ref<Buffer> buffer, Ref<JagString> string);
 
     static void clinit();
 };

@@ -14,20 +14,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-GlSprite::GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels)
+GlSprite::GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels)
     : GlSprite(Deferred(), innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
     upload();
 }
 
-GlSprite::GlSprite(jvm::Ref<SoftwareSprite> src) : GlSprite(Deferred(), src) {
+GlSprite::GlSprite(Ref<SoftwareSprite> src) : GlSprite(Deferred(), src) {
     upload();
 }
 
-GlSprite::GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels) {
+GlSprite::GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -37,7 +33,7 @@ GlSprite::GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int y
     this->pixels = pixels;
 }
 
-GlSprite::GlSprite(Deferred, jvm::Ref<SoftwareSprite> src) {
+GlSprite::GlSprite(Deferred, Ref<SoftwareSprite> src) {
     innerWidth = src->innerWidth;
     innerHeight = src->innerHeight;
     xOffset = src->xOffset;
@@ -61,7 +57,7 @@ void GlSprite::setTextureFilter(int mode) {
         return;
     }
     filterMode = mode;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (mode == 2) {
         gl->glTexParameteri(3553, 10241, 9729);
         gl->glTexParameteri(3553, 10240, 9729);
@@ -71,14 +67,14 @@ void GlSprite::setTextureFilter(int mode) {
     }
 }
 
-void GlSprite::renderClipped(int x, int y, jvm::Ref<GlSprite> clipMask) {
+void GlSprite::renderClipped(int x, int y, Ref<GlSprite> clipMask) {
     if (clipMask == nullptr) {
         return;
     }
     GlRenderer::begin2DReplace();
     GlRenderer::setTextureId(clipMask->textureId);
     clipMask->setTextureFilter(1);
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::MASK);
@@ -118,7 +114,7 @@ void GlSprite::renderClipped(int x, int y, jvm::Ref<GlSprite> clipMask) {
 
 void GlSprite::renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY) {
     GlRenderer::begin2DModulateAlt();
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT | HudFilter::Sharp::TILE);
@@ -144,14 +140,14 @@ void GlSprite::renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY)
     gl->glEnd();
 }
 
-void GlSprite::renderRotatedTransparent(int x, int y, int destWidth, int destHeight, int srcX, int srcY, int angle, int zoom, jvm::Ref<GlSprite> clipMask) {
+void GlSprite::renderRotatedTransparent(int x, int y, int destWidth, int destHeight, int srcX, int srcY, int angle, int zoom, Ref<GlSprite> clipMask) {
     if (clipMask == nullptr) {
         return;
     }
     GlRenderer::begin2DReplace();
     GlRenderer::setTextureId(clipMask->textureId);
     clipMask->setTextureFilter(1);
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     if (GlobalConfig::BILINEAR_MINIMAP) {
         setTextureFilter(2);
@@ -209,7 +205,7 @@ void GlSprite::renderHorizontalFlip(int x, int y) {
     GlRenderer::begin2DReplace();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, 0);
@@ -233,7 +229,7 @@ void GlSprite::render(int x, int y) {
     GlRenderer::begin2DReplace();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, 0);
@@ -244,7 +240,7 @@ void GlSprite::render(int x, int y) {
 
 void GlSprite::renderRotatedFixed(int centerX, int centerY, int angle) {
     GlRenderer::begin2DReplace();
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(2);
     const HudFilter filter(0, 0, width, height, 0);
@@ -287,7 +283,7 @@ void GlSprite::renderResized(int x, int y, int destWidth, int destHeight) {
     if (srcHeight < totalHeight) {
         destHeight = jvm::idiv(((srcHeight << 16) + scaleY - srcOffY - 1), scaleY);
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(2);
     float left = (float)x;
@@ -312,7 +308,7 @@ void GlSprite::drawPixels(int x, int y) {
     GlRenderer::begin2DReplace();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, 0);
@@ -336,7 +332,7 @@ void GlSprite::finalize() {
 
 void GlSprite::drawRotatedScaled(int pivotX, int pivotY, int centerX, int centerY, int angle, int scale) {
     GlRenderer::begin2DReplace();
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, 0);
@@ -382,7 +378,7 @@ void GlSprite::renderAlpha(int x, int y, int destWidth, int destHeight, int alph
     if (srcHeight < totalHeight) {
         destHeight = jvm::idiv(((srcHeight << 16) + scaleY - srcOffY - 1), scaleY);
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
@@ -408,7 +404,7 @@ void GlSprite::renderAlpha(int x, int y, int destWidth, int destHeight, int alph
 
 void GlSprite::renderTiled(int x, int y, int tilesX, int tilesY) {
     GlRenderer::begin2DReplace();
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TILE);
@@ -432,10 +428,10 @@ void GlSprite::renderTiled(int x, int y, int tilesX, int tilesY) {
     gl->glEnd();
 }
 
-void GlSprite::uploadPixels(jvm::JArray<int> srcPixels) {
+void GlSprite::uploadPixels(JArray<int> srcPixels) {
     powerOfTwoWidth = IntUtils::clp2(width);
     powerOfTwoHeight = IntUtils::clp2(height);
-    jvm::JArray<int8_t> rgba = jvm::JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
+    JArray<int8_t> rgba = JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destOff = 0;
     int srcOff = 0;
     int rowPadding = (powerOfTwoWidth - width) * 4;
@@ -453,16 +449,16 @@ void GlSprite::uploadPixels(jvm::JArray<int> srcPixels) {
         }
         destOff += rowPadding;
     }
-    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(rgba);
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(rgba);
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        jvm::JArray<int> texIds = jvm::JArray<int>(1);
+        JArray<int> texIds = JArray<int>(1);
         gl->glGenTextures(1, texIds, 0);
         textureId = texIds[0];
         contextId = GlCleaner::contextId;
     }
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
+    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(buffer));
     GlCleaner::onCard2d += buffer->limit() - textureDataSize;
     textureDataSize = buffer->limit();
 }
@@ -471,7 +467,7 @@ void GlSprite::renderAlpha(int x, int y, int alpha) {
     GlRenderer::begin2DModulateAlt();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setTextureFilter(1);
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
@@ -484,7 +480,7 @@ void GlSprite::renderAlpha(int x, int y, int alpha) {
 void GlSprite::compileDisplayList() {
     float texU = (float)width / (float)powerOfTwoWidth;
     float texV = (float)height / (float)powerOfTwoHeight;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (displayListId == -1) {
         displayListId = gl->glGenLists(1);
         contextId = GlCleaner::contextId;

@@ -71,23 +71,19 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<Packet> LoginManager::buffer;
-jvm::Ref<JagString> LoginManager::ZAP;
-jvm::Ref<JagString> LoginManager::UNZAP;
-jvm::Ref<JagString> LoginManager::UNDERWATER_LOC_PREFIX;
-jvm::Ref<JagString> LoginManager::MAP_PREFIX;
-jvm::Ref<JagString> LoginManager::LOC_PREFIX;
-jvm::Ref<JagString> LoginManager::NPC_PREFIX;
-jvm::Ref<JagString> LoginManager::UNDERWATER_MAP_PREFIX;
-jvm::Ref<JagString> LoginManager::UNDERSCORE;
-jvm::JArray<int> LoginManager::WALL_ROTATION_FLAGS;
-jvm::JArray<int> LoginManager::decodedNpcRegions;
-jvm::Ref<JagString> LoginManager::LABELS_SUFFIX;
-jvm::Ref<JagString> LoginManager::COMPLETE_PERCENT;
+Ref<Packet> LoginManager::buffer;
+Ref<JagString> LoginManager::ZAP;
+Ref<JagString> LoginManager::UNZAP;
+Ref<JagString> LoginManager::UNDERWATER_LOC_PREFIX;
+Ref<JagString> LoginManager::MAP_PREFIX;
+Ref<JagString> LoginManager::LOC_PREFIX;
+Ref<JagString> LoginManager::NPC_PREFIX;
+Ref<JagString> LoginManager::UNDERWATER_MAP_PREFIX;
+Ref<JagString> LoginManager::UNDERSCORE;
+JArray<int> LoginManager::WALL_ROTATION_FLAGS;
+JArray<int> LoginManager::decodedNpcRegions;
+Ref<JagString> LoginManager::LABELS_SUFFIX;
+Ref<JagString> LoginManager::COMPLETE_PERCENT;
 int LoginManager::hopStep = 0;
 bool LoginManager::pingFailed = false;
 int LoginManager::hopTime = 0;
@@ -108,20 +104,20 @@ bool LoginManager::playerMember = false;
 bool LoginManager::mapMembers = false;
 bool LoginManager::mapQuickChat = false;
 bool LoginManager::parentalAdvertConsent = false;
-jvm::JArray<jvm::JArray<int8_t> > LoginManager::mapFilesBuffer;
-jvm::JArray<jvm::JArray<int8_t> > LoginManager::locationMapFilesBuffer;
-jvm::JArray<int> LoginManager::underWaterLocationsMapFileIds;
-jvm::JArray<jvm::JArray<int8_t> > LoginManager::npcSpawnsFilesBuffer;
-jvm::JArray<int> LoginManager::mapFileIds;
-jvm::JArray<jvm::JArray<int8_t> > LoginManager::underWaterMapFilesBuffer;
-jvm::JArray<jvm::JArray<int> > LoginManager::regionsXteaKeys;
-jvm::JArray<int> LoginManager::regionBitPacked;
-jvm::JArray<int> LoginManager::npcSpawnsFileIds;
-jvm::JArray<int> LoginManager::underWaterMapFileIds;
-jvm::JArray<int> LoginManager::locationsMapFileIds;
-jvm::JArray<jvm::JArray<int8_t> > LoginManager::underWaterLocationsMapFilesBuffer;
-jvm::Ref<Map> LoginManager::map;
-jvm::Ref<MapElementList> LoginManager::mapElementList;
+JArray<JArray<int8_t>> LoginManager::mapFilesBuffer;
+JArray<JArray<int8_t>> LoginManager::locationMapFilesBuffer;
+JArray<int> LoginManager::underWaterLocationsMapFileIds;
+JArray<JArray<int8_t>> LoginManager::npcSpawnsFilesBuffer;
+JArray<int> LoginManager::mapFileIds;
+JArray<JArray<int8_t>> LoginManager::underWaterMapFilesBuffer;
+JArray<JArray<int>> LoginManager::regionsXteaKeys;
+JArray<int> LoginManager::regionBitPacked;
+JArray<int> LoginManager::npcSpawnsFileIds;
+JArray<int> LoginManager::underWaterMapFileIds;
+JArray<int> LoginManager::locationsMapFileIds;
+JArray<JArray<int8_t>> LoginManager::underWaterLocationsMapFilesBuffer;
+Ref<Map> LoginManager::map;
+Ref<MapElementList> LoginManager::mapElementList;
 int LoginManager::mapFlagX = 0;
 int LoginManager::mapFlagY = 0;
 int LoginManager::ticksSinceLastPacket = 0;
@@ -130,12 +126,12 @@ int LoginManager::loadingScreenState = 0;
 bool LoginManager::glModelsInvalidated = false;
 int LoginManager::decodedNpcRegionCount = 0;
 int LoginManager::loginScreenId;
-jvm::Ref<Sprite> LoginManager::menuSideFillSprite;
-jvm::Ref<Sprite> LoginManager::menuHeaderFillSprite;
-jvm::Ref<Sprite> LoginManager::menuHeaderEdgeSprite;
-jvm::Ref<Sprite> LoginManager::menuBottomEdgeSprite;
-jvm::Ref<Sprite> LoginManager::menuBottomFillSprite;
-jvm::Ref<Component> LoginManager::tooltipComponent;
+Ref<Sprite> LoginManager::menuSideFillSprite;
+Ref<Sprite> LoginManager::menuHeaderFillSprite;
+Ref<Sprite> LoginManager::menuHeaderEdgeSprite;
+Ref<Sprite> LoginManager::menuBottomEdgeSprite;
+Ref<Sprite> LoginManager::menuBottomFillSprite;
+Ref<Component> LoginManager::tooltipComponent;
 int LoginManager::menuHighlightTextColor;
 int LoginManager::menuTextColor;
 int LoginManager::menuFillColor;
@@ -201,7 +197,7 @@ void LoginManager::loopAuto() {
             if (Protocol::socketRequest->status != 1) {
                 return;
             }
-            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
             if (client::musicChannel != nullptr) {
@@ -304,7 +300,7 @@ void LoginManager::loop() {
             if (Protocol::socketRequest->status != 1) {
                 return;
             }
-            Protocol::socket = jvm::jnew<BufferedSocket>(jvm::jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
+            Protocol::socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
             int64_t encodedName = Player::name37 = Player::usernameInput->encode37();
             Protocol::outboundBuffer->offset = 0;
@@ -341,7 +337,7 @@ void LoginManager::loop() {
             Protocol::socket->read(0, 8, Protocol::inboundBuffer->data);
             Protocol::inboundBuffer->offset = 0;
             serverKey = Protocol::inboundBuffer->g8();
-            jvm::JArray<int> key = jvm::JArray<int>(4);
+            JArray<int> key = JArray<int>(4);
             Protocol::outboundBuffer->offset = 0;
             key[2] = (int)(serverKey >> 32);
             key[3] = (int)serverKey;
@@ -563,7 +559,7 @@ void LoginManager::continueDelayedLogin() {
     }
 }
 
-void LoginManager::startLogin(jvm::Ref<JagString> username, jvm::Ref<JagString> password, int authType) {
+void LoginManager::startLogin(Ref<JagString> username, Ref<JagString> password, int authType) {
     Player::password = password;
     loginType = authType;
     Player::usernameInput = username;
@@ -574,7 +570,7 @@ void LoginManager::startLogin(jvm::Ref<JagString> username, jvm::Ref<JagString> 
         hopErrors = 0;
         reply = -3;
         hopStep = 1;
-        jvm::Ref<Buffer> hopBuffer = jvm::jnew<Buffer>(128);
+        Ref<Buffer> hopBuffer = jnew<Buffer>(128);
         hopBuffer->p1(10);
         hopBuffer->p2(jvm::d2i((jvm::mathRandom() * 99999.0)));
         hopBuffer->p2(530);
@@ -595,29 +591,29 @@ void LoginManager::startLogin(jvm::Ref<JagString> username, jvm::Ref<JagString> 
 void LoginManager::setupLoadingScreenRegion() {
     int zoneX = (Camera::renderX >> 10) + (Camera::originX >> 3);
     int zoneY = (Camera::renderY >> 10) + (Camera::originY >> 3);
-    locationMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(18);
-    underWaterLocationsMapFileIds = jvm::JArray<int>(18);
-    npcSpawnsFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(18);
-    mapFileIds = jvm::JArray<int>(18);
-    regionsXteaKeys = jvm::newArray2D<int>(18, 4);
-    underWaterMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(18);
-    regionBitPacked = jvm::JArray<int>(18);
-    mapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(18);
-    npcSpawnsFileIds = jvm::JArray<int>(18);
-    underWaterMapFileIds = jvm::JArray<int>(18);
-    locationsMapFileIds = jvm::JArray<int>(18);
-    underWaterLocationsMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(18);
+    locationMapFilesBuffer = JArray<JArray<int8_t>>(18);
+    underWaterLocationsMapFileIds = JArray<int>(18);
+    npcSpawnsFilesBuffer = JArray<JArray<int8_t>>(18);
+    mapFileIds = JArray<int>(18);
+    regionsXteaKeys = newArray2D<int>(18, 4);
+    underWaterMapFilesBuffer = JArray<JArray<int8_t>>(18);
+    regionBitPacked = JArray<int>(18);
+    mapFilesBuffer = JArray<JArray<int8_t>>(18);
+    npcSpawnsFileIds = JArray<int>(18);
+    underWaterMapFileIds = JArray<int>(18);
+    locationsMapFileIds = JArray<int>(18);
+    underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t>>(18);
     int regionIndex = 0;
     int regionX = 0;
     for (regionX = (zoneX - 6) / 8; regionX <= (zoneX + 6) / 8; regionX++) {
         for (int regionY = (zoneY - 6) / 8; regionY <= (zoneY + 6) / 8; regionY++) {
             int packedRegion = (regionX << 8) + regionY;
             regionBitPacked[regionIndex] = packedRegion;
-            mapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MAP_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            locationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LOC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            npcSpawnsFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{NPC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            underWaterMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{UNDERWATER_MAP_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            underWaterLocationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{UNDERWATER_LOC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
+            mapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{MAP_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
+            locationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LOC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
+            npcSpawnsFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{NPC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
+            underWaterMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{UNDERWATER_MAP_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
+            underWaterLocationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{UNDERWATER_LOC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
             if (npcSpawnsFileIds[regionIndex] == -1) {
                 mapFileIds[regionIndex] = -1;
                 locationsMapFileIds[regionIndex] = -1;
@@ -710,7 +706,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
     int deltaX = Camera::originX - prevOriginX;
     mapElementList = nullptr;
     int i = 0;
-    jvm::Ref<Npc> npc;
+    Ref<Npc> npc;
     int j = 0;
     if (fromLogin) {
         NpcList::size = 0;
@@ -745,7 +741,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
         }
     }
     for (i = 0; i < 2048; i++) {
-        jvm::Ref<Player> player = PlayerList::players[i];
+        Ref<Player> player = PlayerList::players[i];
         if (player != nullptr) {
             for (j = 0; j < 10; j++) {
                 player->movementQueueX[j] -= deltaX;
@@ -786,7 +782,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
             }
         }
     }
-    for (jvm::Ref<ChangeLocRequest> locRequest = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); locRequest != nullptr; locRequest = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+    for (Ref<ChangeLocRequest> locRequest = jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); locRequest != nullptr; locRequest = jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
         locRequest->y -= deltaY;
         locRequest->x -= deltaX;
         if ((locRequest->x < 0) || (locRequest->y < 0) || (locRequest->x >= 104) || (locRequest->y >= 104)) {
@@ -852,14 +848,14 @@ void LoginManager::reconnect() {
 
 void LoginManager::readStaticLocs(bool underwater) {
     int regionCount = mapFilesBuffer.length();
-    jvm::JArray<jvm::JArray<int8_t> > locFiles;
+    JArray<JArray<int8_t>> locFiles;
     if (GlRenderer::enabled && underwater) {
         locFiles = underWaterLocationsMapFilesBuffer;
     } else {
         locFiles = locationMapFilesBuffer;
     }
     for (int i = 0; i < regionCount; i++) {
-        jvm::JArray<int8_t> locData = locFiles[i];
+        JArray<int8_t> locData = locFiles[i];
         if (locData != nullptr) {
             int baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
             int baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
@@ -914,10 +910,10 @@ void LoginManager::rebuildMap() {
         }
     }
     if (mapElementList == nullptr) {
-        if ((map == nullptr) || !client::js5Archive23->isGroupNameValid(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{map->group, LABELS_SUFFIX}))) {
-            mapElementList = jvm::jnew<MapElementList>(0);
-        } else if (client::js5Archive23->isGroupReady(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{map->group, LABELS_SUFFIX}))) {
-            mapElementList = MapElementList::create(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{map->group, LABELS_SUFFIX}), client::js5Archive23);
+        if ((map == nullptr) || !client::js5Archive23->isGroupNameValid(JagString::concatenate(JArray<Ref<JagString>>{map->group, LABELS_SUFFIX}))) {
+            mapElementList = jnew<MapElementList>(0);
+        } else if (client::js5Archive23->isGroupReady(JagString::concatenate(JArray<Ref<JagString>>{map->group, LABELS_SUFFIX}))) {
+            mapElementList = MapElementList::create(JagString::concatenate(JArray<Ref<JagString>>{map->group, LABELS_SUFFIX}), client::js5Archive23);
         } else {
             fileExists = false;
             mapFilesMissingCount++;
@@ -932,7 +928,7 @@ void LoginManager::rebuildMap() {
     int chunkX = 0;
     int chunkY = 0;
     for (id = 0; id < mapFilesBuffer.length(); id++) {
-        jvm::JArray<int8_t> locData = locationMapFilesBuffer[id];
+        JArray<int8_t> locData = locationMapFilesBuffer[id];
         if (locData != nullptr) {
             chunkY = (regionBitPacked[id] & 0xFF) * 64 - Camera::originY;
             chunkX = (regionBitPacked[id] >> 8) * 64 - Camera::originX;
@@ -960,7 +956,7 @@ void LoginManager::rebuildMap() {
         return;
     }
     if (loadingScreenState != 0) {
-        Fonts::drawTextOnScreen(true, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::LOADING, COMPLETE_PERCENT}));
+        Fonts::drawTextOnScreen(true, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::LOADING, COMPLETE_PERCENT}));
     }
     client::audioLoop();
     client::unload();
@@ -1095,8 +1091,8 @@ void LoginManager::rebuildMap() {
         for (int prefetchX = chunkX - 1; prefetchX <= chunkY + 1; prefetchX++) {
             for (int prefetchY = minRegionY - 1; prefetchY <= maxRegionY + 1; prefetchY++) {
                 if ((prefetchX < chunkX) || (prefetchX > chunkY) || (prefetchY < minRegionY) || (prefetchY > maxRegionY)) {
-                    client::js5Archive5->prefetchGroup(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MAP_PREFIX, JagString::parseInt(prefetchX), UNDERSCORE, JagString::parseInt(prefetchY)}));
-                    client::js5Archive5->prefetchGroup(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LOC_PREFIX, JagString::parseInt(prefetchX), UNDERSCORE, JagString::parseInt(prefetchY)}));
+                    client::js5Archive5->prefetchGroup(JagString::concatenate(JArray<Ref<JagString>>{MAP_PREFIX, JagString::parseInt(prefetchX), UNDERSCORE, JagString::parseInt(prefetchY)}));
+                    client::js5Archive5->prefetchGroup(JagString::concatenate(JArray<Ref<JagString>>{LOC_PREFIX, JagString::parseInt(prefetchX), UNDERSCORE, JagString::parseInt(prefetchY)}));
                 }
             }
         }
@@ -1114,10 +1110,10 @@ void LoginManager::rebuildMap() {
     GameShell::resetTimer();
 }
 
-bool LoginManager::areLocModelsReady(int offsetX, int offsetY, jvm::JArray<int8_t> data) {
+bool LoginManager::areLocModelsReady(int offsetX, int offsetY, JArray<int8_t> data) {
     bool allReady = true;
     int locId = -1;
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(data);
+    Ref<Buffer> buf = jnew<Buffer>(data);
     while (true) {
         {
             int locIdDelta = buf->gVarSmart();
@@ -1129,7 +1125,7 @@ bool LoginManager::areLocModelsReady(int offsetX, int offsetY, jvm::JArray<int8_
             bool locFound = false;
             while (true) {
                 int locShape = 0;
-                jvm::Ref<LocType> locType;
+                Ref<LocType> locType;
                 do {
                     int tileX = 0;
                     int tileY = 0;
@@ -1174,7 +1170,7 @@ bool LoginManager::areLocModelsReady(int offsetX, int offsetY, jvm::JArray<int8_
 
 void LoginManager::readDynamicLocs(bool underwater) {
     int8_t levelCount = 0;
-    jvm::JArray<jvm::JArray<int8_t> > locFiles;
+    JArray<JArray<int8_t>> locFiles;
     if (GlRenderer::enabled && underwater) {
         locFiles = underWaterLocationsMapFilesBuffer;
         levelCount = (int8_t)1;
@@ -1207,9 +1203,9 @@ void LoginManager::readDynamicLocs(bool underwater) {
     }
 }
 
-void LoginManager::readDynamicRegionLocs(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, int destLevel, jvm::JArray<int8_t> data, int srcLevel, int chunkRotation, int destBaseX, int destBaseY, bool underwater, int srcBaseX, int srcBaseY) {
+void LoginManager::readDynamicRegionLocs(JArray<Ref<CollisionMap>> collisionMaps, int destLevel, JArray<int8_t> data, int srcLevel, int chunkRotation, int destBaseX, int destBaseY, bool underwater, int srcBaseX, int srcBaseY) {
     int locId = -1;
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(data);
+    Ref<Buffer> buf = jnew<Buffer>(data);
     while (true) {
         int locIdDelta = buf->gVarSmart();
         if (locIdDelta == 0) {
@@ -1230,11 +1226,11 @@ void LoginManager::readDynamicRegionLocs(jvm::JArray<jvm::Ref<CollisionMap> > co
             int locShape = attributes >> 2;
             int locRotation = attributes & 0x3;
             if (srcLevel == level && localX >= srcBaseX && localX < srcBaseX + 8 && srcBaseY <= localY && srcBaseY + 8 > localY) {
-                jvm::Ref<LocType> locType = LocTypeList::get(locId);
+                Ref<LocType> locType = LocTypeList::get(locId);
                 int destX = rotateLocX(localY & 0x7, chunkRotation, locRotation, locType->length, locType->width, localX & 0x7) + destBaseX;
                 int destY = rotateLocY(locType->width, chunkRotation, locType->length, localX & 0x7, locRotation, localY & 0x7) + destBaseY;
                 if (destX > 0 && destY > 0 && destX < 103 && destY < 103) {
-                    jvm::Ref<CollisionMap> collisionMap = nullptr;
+                    Ref<CollisionMap> collisionMap = nullptr;
                     if (!underwater) {
                         int collisionLevel = destLevel;
                         if ((SceneGraph::renderFlags[1][destX][destY] & 0x2) == 2) {
@@ -1303,7 +1299,7 @@ void LoginManager::decodeNpcFiles() {
                 regionSlot = decodedNpcRegionCount++;
             }
             int npcIndex = 0;
-            jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(npcSpawnsFilesBuffer[i]);
+            Ref<Buffer> buf = jnew<Buffer>(npcSpawnsFilesBuffer[i]);
             while (buf->offset < npcSpawnsFilesBuffer[i].length() && npcIndex < 511) {
                 int npcSlot = (npcIndex++ << 6) | regionSlot;
                 int packedSpawn = buf->g2();
@@ -1312,10 +1308,10 @@ void LoginManager::decodeNpcFiles() {
                 int tileX = localX + (regionBitPacked[i] >> 8) * 64 - Camera::originX;
                 int localY = packedSpawn & 0x3F;
                 int tileY = localY + (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
-                jvm::Ref<NpcType> npcType = NpcTypeList::get(buf->g2());
+                Ref<NpcType> npcType = NpcTypeList::get(buf->g2());
                 if (NpcList::npcs[npcSlot] == nullptr && (npcType->loginscreenproperties & 0x1) > 0 && spawnPlane == SceneGraph::centralPlane && tileX >= 0 && npcType->size + tileX < 104 && tileY >= 0 && tileY + npcType->size < 104) {
-                    NpcList::npcs[npcSlot] = jvm::jnew<Npc>();
-                    jvm::Ref<Npc> npc = NpcList::npcs[npcSlot];
+                    NpcList::npcs[npcSlot] = jnew<Npc>();
+                    Ref<Npc> npc = NpcList::npcs[npcSlot];
                     NpcList::ids[NpcList::size++] = npcSlot;
                     npc->lastSeenLoop = client::loop;
                     npc->setNpcType(npcType);
@@ -1335,7 +1331,7 @@ void LoginManager::decodeNpcFiles() {
 
 void LoginManager::readDynamicTerrain(bool underwater) {
     int8_t levelCount = 0;
-    jvm::JArray<jvm::JArray<int8_t> > terrainFiles;
+    JArray<JArray<int8_t>> terrainFiles;
     if (GlRenderer::enabled && underwater) {
         levelCount = (int8_t)1;
         terrainFiles = underWaterMapFilesBuffer;
@@ -1473,7 +1469,7 @@ int LoginManager::getActiveCursorId() {
 
 void LoginManager::readStaticTerrain(bool underwater) {
     int8_t levelCount = 0;
-    jvm::JArray<jvm::JArray<int8_t> > terrainFiles;
+    JArray<JArray<int8_t>> terrainFiles;
     if (GlRenderer::enabled && underwater) {
         levelCount = (int8_t)1;
         terrainFiles = underWaterMapFilesBuffer;
@@ -1485,7 +1481,7 @@ void LoginManager::readStaticTerrain(bool underwater) {
     int i = 0;
     int baseX = 0;
     int baseY = 0;
-    jvm::JArray<int8_t> terrainData;
+    JArray<int8_t> terrainData;
     for (i = 0; i < regionCount; i++) {
         baseX = (regionBitPacked[i] >> 8) * 64 - Camera::originX;
         baseY = (regionBitPacked[i] & 0xFF) * 64 - Camera::originY;
@@ -1518,7 +1514,7 @@ void LoginManager::clearLoginScreenSprites() {
 
 // static initializers, in Java's textual order
 void LoginManager::clinit() {
-    buffer = jvm::jnew<Packet>(5000);
+    buffer = jnew<Packet>(5000);
     ZAP = JagString::parse(jvm::String("zap"));
     UNZAP = JagString::parse(jvm::String("unzap"));
     UNDERWATER_LOC_PREFIX = JagString::parse(jvm::String("ul"));
@@ -1527,8 +1523,8 @@ void LoginManager::clinit() {
     NPC_PREFIX = JagString::parse(jvm::String("n"));
     UNDERWATER_MAP_PREFIX = JagString::parse(jvm::String("um"));
     UNDERSCORE = JagString::parse(jvm::String("_"));
-    WALL_ROTATION_FLAGS = jvm::JArray<int>{16, 32, 64, 128};
-    decodedNpcRegions = jvm::JArray<int>(64);
+    WALL_ROTATION_FLAGS = JArray<int>{16, 32, 64, 128};
+    decodedNpcRegions = JArray<int>(64);
     LABELS_SUFFIX = JagString::parse(jvm::String("_labels"));
     COMPLETE_PERCENT = JagString::parse(jvm::String("<br>(X100(U(Y"));
 }

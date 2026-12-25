@@ -6,17 +6,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 InvType::InvType() {
 }
 
 InvType::~InvType() {
 }
 
-void InvType::decode(jvm::Ref<Buffer> buffer) {
+void InvType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -26,7 +22,7 @@ void InvType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void InvType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void InvType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == 2) {
         size = buffer->g2();
     }

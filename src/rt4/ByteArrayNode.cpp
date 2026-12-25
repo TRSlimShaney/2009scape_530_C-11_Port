@@ -5,11 +5,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-ByteArrayNode::ByteArrayNode(jvm::JArray<int8_t> value) {
+ByteArrayNode::ByteArrayNode(JArray<int8_t> value) {
     this->value = value;
 }
 

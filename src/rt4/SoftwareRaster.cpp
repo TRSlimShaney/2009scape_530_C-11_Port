@@ -8,20 +8,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int SoftwareRaster::width;
 int SoftwareRaster::height;
-jvm::JArray<int> SoftwareRaster::lineMaskStarts;
-jvm::JArray<int> SoftwareRaster::lineMaskWidths;
-jvm::JArray<int> SoftwareRaster::pixels;
+JArray<int> SoftwareRaster::lineMaskStarts;
+JArray<int> SoftwareRaster::lineMaskWidths;
+JArray<int> SoftwareRaster::pixels;
 int SoftwareRaster::clipLeft = 0;
 int SoftwareRaster::clipTop = 0;
 int SoftwareRaster::clipRight = 0;
 int SoftwareRaster::clipBottom = 0;
-jvm::Ref<FrameBuffer> SoftwareRaster::frameBuffer;
+Ref<FrameBuffer> SoftwareRaster::frameBuffer;
 
 SoftwareRaster::SoftwareRaster() {
 }
@@ -76,7 +72,7 @@ void SoftwareRaster::drawDot(int x, int y) {
     }
 }
 
-void SoftwareRaster::setLineMasks(jvm::JArray<int> starts, jvm::JArray<int> widths) {
+void SoftwareRaster::setLineMasks(JArray<int> starts, JArray<int> widths) {
     if ((starts.length() != clipBottom - clipTop) || (widths.length() != clipBottom - clipTop)) {
         throw jvm::IllegalArgumentException();
     }
@@ -93,7 +89,7 @@ void SoftwareRaster::drawRectAlpha(int x, int y, int w, int h, int color, int al
     }
 }
 
-void SoftwareRaster::restoreClip(jvm::JArray<int> clip) {
+void SoftwareRaster::restoreClip(JArray<int> clip) {
     clipLeft = clip[0];
     clipTop = clip[1];
     clipRight = clip[2];
@@ -135,7 +131,7 @@ void SoftwareRaster::drawVerticalLine(int x, int y, int length, int color) {
     }
 }
 
-void SoftwareRaster::setSize(jvm::JArray<int> pixelData, int w, int h) {
+void SoftwareRaster::setSize(JArray<int> pixelData, int w, int h) {
     pixels = pixelData;
     width = w;
     height = h;
@@ -276,7 +272,7 @@ void SoftwareRaster::setClip(int left, int top, int right, int bottom) {
     clearLineMasks();
 }
 
-void SoftwareRaster::saveClip(jvm::JArray<int> clip) {
+void SoftwareRaster::saveClip(JArray<int> clip) {
     clip[0] = clipLeft;
     clip[1] = clipTop;
     clip[2] = clipRight;
@@ -573,7 +569,7 @@ void SoftwareRaster::resetClip() {
     clearLineMasks();
 }
 
-void SoftwareRaster::clearMaskedRegion(int x, int y, jvm::JArray<int> starts, jvm::JArray<int> widths) {
+void SoftwareRaster::clearMaskedRegion(int x, int y, JArray<int> starts, JArray<int> widths) {
     int rowOffset = x + y * width;
     for (int i = 0; i < starts.length(); i++) {
         int offset = rowOffset + starts[i];

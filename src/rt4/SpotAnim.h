@@ -12,7 +12,7 @@ class SeqType;
 
 class SpotAnim : public Entity {
 public:
-    jvm::Ref<ParticleSystem> particleSystem;
+    Ref<ParticleSystem> particleSystem;
     int seqFrame = 0;
     int seqNextFrame = -1;
     int minY = -32768;
@@ -24,14 +24,14 @@ public:
     int endLoop{};
     int spotAnimTypeId{};
     int z{};
-    jvm::Ref<SeqType> seq;
+    Ref<SeqType> seq;
 
     SpotAnim(int spotAnimTypeId, int plane, int posX, int posY, int z, int startLoop, int duration);
     virtual ~SpotAnim();
 
-    jvm::Ref<Model> getModel();
+    Ref<Model> getModel();
     virtual int getMinY() override;
-    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, jvm::Ref<ParticleSystem> particles) override;
+    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) override;
     void advanceAnimation(int delta);
     virtual void updateModel(int x, int z, int y, int yaw, int pitch) override;
 };

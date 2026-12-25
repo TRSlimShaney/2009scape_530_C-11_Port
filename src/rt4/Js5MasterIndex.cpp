@@ -11,11 +11,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-Js5MasterIndex::Js5MasterIndex(jvm::Ref<Js5NetQueue> netQueue, jvm::Ref<Js5CacheQueue> cacheQueue) {
+Js5MasterIndex::Js5MasterIndex(Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue) {
     this->cacheQueue = cacheQueue;
     this->netQueue = netQueue;
     if (!this->netQueue->isUrgentRequestQueueFull()) {
@@ -39,8 +35,8 @@ bool Js5MasterIndex::isReady() {
     if (request->incomplete) {
         return false;
     } else {
-        buffer = jvm::jnew<Buffer>(request->getData());
-        resourceProviders = jvm::JArray<jvm::Ref<Js5CachedResourceProvider> >((buffer->data.length() - 5) / 8);
+        buffer = jnew<Buffer>(request->getData());
+        resourceProviders = JArray<Ref<Js5CachedResourceProvider>>((buffer->data.length() - 5) / 8);
         return true;
     }
 }
@@ -62,11 +58,11 @@ void Js5MasterIndex::processResourceProviders() {
     }
 }
 
-jvm::Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, jvm::Ref<Cache> cache, jvm::Ref<Cache> masterCache) {
+Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache) {
     return createResourceProvider(masterCache, archive, cache);
 }
 
-jvm::Ref<Js5CachedResourceProvider> Js5MasterIndex::createResourceProvider(jvm::Ref<Cache> masterCache, int archive, jvm::Ref<Cache> cache) {
+Ref<Js5CachedResourceProvider> Js5MasterIndex::createResourceProvider(Ref<Cache> masterCache, int archive, Ref<Cache> cache) {
     if (buffer == nullptr) {
         throw jvm::RuntimeException();
     }
@@ -76,7 +72,7 @@ jvm::Ref<Js5CachedResourceProvider> Js5MasterIndex::createResourceProvider(jvm::
     } else if (resourceProviders[archive] == nullptr) {
         int expectedChecksum = buffer->g4();
         int expectedVersion = buffer->g4();
-        jvm::Ref<Js5CachedResourceProvider> provider = jvm::jnew<Js5CachedResourceProvider>(archive, masterCache, cache, netQueue, cacheQueue, expectedChecksum, expectedVersion, true);
+        Ref<Js5CachedResourceProvider> provider = jnew<Js5CachedResourceProvider>(archive, masterCache, cache, netQueue, cacheQueue, expectedChecksum, expectedVersion, true);
         resourceProviders[archive] = provider;
         return provider;
     } else {

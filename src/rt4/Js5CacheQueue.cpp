@@ -14,27 +14,23 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Js5CacheQueue::Js5CacheQueue() {
     jvm::CtorGuard ctorGuard_(this);  // `this` escapes during construction
-    queue = jvm::jnew<SecondaryLinkedList>();
-    jvm::Ref<PrivilegedRequest> request = GameShell::signLink->startThread(5, jvm::Ref<jext::java_lang_Runnable>(this));
+    queue = jnew<SecondaryLinkedList>();
+    Ref<PrivilegedRequest> request = GameShell::signLink->startThread(5, Ref<jext::java_lang_Runnable>(this));
     while (request->status == 0) {
         ThreadUtils::sleep(INT64_C(10));
     }
     if (request->status == 2) {
         throw jvm::RuntimeException();
     }
-    thread = jvm::jcast<jext::java_lang_Thread>(request->result);
+    thread = jcast<jext::java_lang_Thread>(request->result);
 }
 
 Js5CacheQueue::~Js5CacheQueue() {
 }
 
-void Js5CacheQueue::enqueue(jvm::Ref<Js5CacheRequest> request) {
+void Js5CacheQueue::enqueue(Ref<Js5CacheRequest> request) {
     {
         JSYNCHRONIZED(jvm::monitorOf(queue));
         queue->addTail(request);
@@ -56,8 +52,8 @@ void Js5CacheQueue::quit() {
     thread = nullptr;
 }
 
-jvm::Ref<Js5CacheRequest> Js5CacheQueue::write(jvm::Ref<Cache> cache, jvm::JArray<int8_t> data, int group) {
-    jvm::Ref<Js5CacheRequest> request = jvm::jnew<Js5CacheRequest>();
+Ref<Js5CacheRequest> Js5CacheQueue::write(Ref<Cache> cache, JArray<int8_t> data, int group) {
+    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>();
     request->data = data;
     request->urgent = false;
     request->secondaryKey = (int64_t)group;
@@ -67,8 +63,8 @@ jvm::Ref<Js5CacheRequest> Js5CacheQueue::write(jvm::Ref<Cache> cache, jvm::JArra
     return request;
 }
 
-jvm::Ref<Js5CacheRequest> Js5CacheQueue::read(int group, jvm::Ref<Cache> cache) {
-    jvm::Ref<Js5CacheRequest> request = jvm::jnew<Js5CacheRequest>();
+Ref<Js5CacheRequest> Js5CacheQueue::read(int group, Ref<Cache> cache) {
+    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>();
     request->cache = cache;
     request->type = 3;
     request->urgent = false;
@@ -77,12 +73,12 @@ jvm::Ref<Js5CacheRequest> Js5CacheQueue::read(int group, jvm::Ref<Cache> cache) 
     return request;
 }
 
-jvm::Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(jvm::Ref<Cache> cache, int group) {
-    jvm::Ref<Js5CacheRequest> request = jvm::jnew<Js5CacheRequest>();
+Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(Ref<Cache> cache, int group) {
+    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>();
     request->type = 1;
     {
         JSYNCHRONIZED(jvm::monitorOf(queue));
-        jvm::Ref<Js5CacheRequest> queued = jvm::jcast<Js5CacheRequest>(queue->head());
+        Ref<Js5CacheRequest> queued = jcast<Js5CacheRequest>(queue->head());
         while (true) {
             if (queued == nullptr) {
                 break;
@@ -92,7 +88,7 @@ jvm::Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(jvm::Ref<Cache> cache, 
                 request->incomplete = false;
                 return request;
             }
-            queued = jvm::jcast<Js5CacheRequest>(queue->next());
+            queued = jcast<Js5CacheRequest>(queue->next());
         }
     }
     request->data = cache->read(group);
@@ -103,10 +99,10 @@ jvm::Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(jvm::Ref<Cache> cache, 
 
 void Js5CacheQueue::run() {
     while (!stop) {
-        jvm::Ref<Js5CacheRequest> request;
+        Ref<Js5CacheRequest> request;
         {
             JSYNCHRONIZED(jvm::monitorOf(queue));
-            request = jvm::jcast<Js5CacheRequest>(queue->removeHead());
+            request = jcast<Js5CacheRequest>(queue->removeHead());
             if (request == nullptr) {
                 try {
                     jvm::monitorOf(queue).wait();

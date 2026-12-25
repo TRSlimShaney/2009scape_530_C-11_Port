@@ -11,15 +11,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LinkedList> MapList::maps;
-jvm::Ref<JagString> MapList::DETAILS_GROUP;
-jvm::Ref<Js5> MapList::archive;
-jvm::JArray<jvm::Ref<SoftwareSprite> > MapList::sprites;
-jvm::JArray<bool> MapList::visibility;
+Ref<LinkedList> MapList::maps;
+Ref<JagString> MapList::DETAILS_GROUP;
+Ref<Js5> MapList::archive;
+JArray<Ref<SoftwareSprite>> MapList::sprites;
+JArray<bool> MapList::visibility;
 
 MapList::MapList() {
 }
@@ -27,20 +23,20 @@ MapList::MapList() {
 MapList::~MapList() {
 }
 
-void MapList::init(jvm::JArray<jvm::Ref<SoftwareSprite> > mapSprites, jvm::Ref<Js5> js5) {
+void MapList::init(JArray<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5) {
     archive = js5;
     sprites = mapSprites;
-    visibility = jvm::JArray<bool>(sprites.length());
+    visibility = JArray<bool>(sprites.length());
     maps->clear();
     int groupId = archive->getGroupId(DETAILS_GROUP);
-    jvm::JArray<int> fileIds = archive->getFileIds(groupId);
+    JArray<int> fileIds = archive->getFileIds(groupId);
     for (int i = 0; i < fileIds.length(); i++) {
-        maps->addTail(Map::create(jvm::jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]))));
+        maps->addTail(Map::create(jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]))));
     }
 }
 
-jvm::Ref<Map> MapList::get(jvm::Ref<JagString> name) {
-    for (jvm::Ref<Map> map = jvm::jcast<Map>(maps->head()); map != nullptr; map = jvm::jcast<Map>(maps->next())) {
+Ref<Map> MapList::get(Ref<JagString> name) {
+    for (Ref<Map> map = jcast<Map>(maps->head()); map != nullptr; map = jcast<Map>(maps->next())) {
         if (map->group->strEquals(name)) {
             return map;
         }
@@ -48,8 +44,8 @@ jvm::Ref<Map> MapList::get(jvm::Ref<JagString> name) {
     return nullptr;
 }
 
-jvm::Ref<Map> MapList::getContainingSource(int displayX, int displayY) {
-    for (jvm::Ref<Map> map = jvm::jcast<Map>(maps->head()); map != nullptr; map = jvm::jcast<Map>(maps->next())) {
+Ref<Map> MapList::getContainingSource(int displayX, int displayY) {
+    for (Ref<Map> map = jcast<Map>(maps->head()); map != nullptr; map = jcast<Map>(maps->next())) {
         if (map->valid && map->containsDisplayCoordinate(displayY, displayX)) {
             return map;
         }
@@ -69,7 +65,7 @@ void MapList::toggleMapVisibility(int index) {
 
 // static initializers, in Java's textual order
 void MapList::clinit() {
-    maps = jvm::jnew<LinkedList>();
+    maps = jnew<LinkedList>();
     DETAILS_GROUP = JagString::parse(jvm::String("details"));
 }
 

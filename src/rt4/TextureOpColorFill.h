@@ -19,8 +19,8 @@ public:
     virtual ~TextureOpColorFill();
 
     void setColor(int color);
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
 };
 
 } // namespace rt4

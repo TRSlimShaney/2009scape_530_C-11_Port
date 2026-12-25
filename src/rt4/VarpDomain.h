@@ -10,13 +10,13 @@ class JagString;
 
 class VarpDomain : public jvm::JObject {
 public:
-    static jvm::JArray<int> updatedVarps;
-    static jvm::JArray<int> varp;
-    static jvm::JArray<int> activeVarps;
-    static jvm::Ref<JagString> NULL_STRING;
-    static jvm::JArray<int> BIT_MASKS;
+    static JArray<int> updatedVarps;
+    static JArray<int> varp;
+    static JArray<int> activeVarps;
+    static Ref<JagString> NULL_STRING;
+    static JArray<int> BIT_MASKS;
     static int updatedVarpsWriterIndex;
-    static jvm::Ref<HashTable> pendingVarpTimers;
+    static Ref<HashTable> pendingVarpTimers;
     static int chatEffectsDisabled;
     static int mouseButtons;
     static int inserting;

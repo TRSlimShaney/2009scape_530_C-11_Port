@@ -17,8 +17,8 @@ public:
     TextureOpColorMultiply();
     virtual ~TextureOpColorMultiply();
 
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

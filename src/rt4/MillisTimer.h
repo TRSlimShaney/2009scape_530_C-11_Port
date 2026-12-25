@@ -9,7 +9,7 @@ namespace rt4 {
 class MillisTimer : public Timer {
 public:
     int sampleIndex{};
-    jvm::JArray<int64_t> sampleTimes;
+    JArray<int64_t> sampleTimes;
     int tickRate = 256;
     int sleepTime = 1;
     int tickAccumulator = 0;

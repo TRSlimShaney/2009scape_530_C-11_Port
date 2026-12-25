@@ -9,8 +9,8 @@ class Buffer;
 
 class BasType : public jvm::JObject {
 public:
-    static jvm::Ref<BasType> DEFAULT;
-    jvm::JArray<jvm::JArray<int> > modelRotateTranslate;
+    static Ref<BasType> DEFAULT;
+    JArray<JArray<int>> modelRotateTranslate;
     int standingCCWTurn = -1;
     int idleAnimationId = -1;
     int runCCWTurnAnimationId = -1;
@@ -42,8 +42,8 @@ public:
     virtual ~BasType();
 
     void postDecode();
-    void decode(jvm::Ref<Buffer> buffer);
-    void decode(int opcode, jvm::Ref<Buffer> buffer);
+    void decode(Ref<Buffer> buffer);
+    void decode(int opcode, Ref<Buffer> buffer);
 
     static void clinit();
 };

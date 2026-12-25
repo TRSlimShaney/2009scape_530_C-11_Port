@@ -15,7 +15,7 @@ public:
     MixerListener();
     virtual ~MixerListener();
 
-    virtual int process(jvm::Ref<MixerPcmStream> stream) = 0;
+    virtual int process(Ref<MixerPcmStream> stream) = 0;
     virtual void onRemoved() = 0;
 };
 

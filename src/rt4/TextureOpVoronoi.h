@@ -11,7 +11,7 @@ class LruHashTable;
 
 class TextureOpVoronoi : public TextureOp {
 public:
-    static jvm::Ref<LruHashTable> permutationTableCache;
+    static Ref<LruHashTable> permutationTableCache;
     static int fourthNearest;
     static int thirdNearest;
     static int nearestDistance;
@@ -21,18 +21,18 @@ public:
     int seed = 0;
     int distanceMetric = 1;
     int cellCountY = 5;
-    jvm::JArray<int8_t> permutationTable;
+    JArray<int8_t> permutationTable;
     int cellCountX = 5;
-    jvm::JArray<int16_t> cellOffsets;
+    JArray<int16_t> cellOffsets;
 
     TextureOpVoronoi();
     virtual ~TextureOpVoronoi();
 
-    static jvm::JArray<int8_t> getPermutationTable(int seed);
+    static JArray<int8_t> getPermutationTable(int seed);
     void initRandomOffsets();
     virtual void postDecode() override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
 
     static void clinit();
 };

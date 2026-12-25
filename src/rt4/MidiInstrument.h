@@ -13,22 +13,22 @@ class SoundBank;
 
 class MidiInstrument : public Node {
 public:
-    jvm::JArray<int8_t> notePan;
-    jvm::JArray<int> soundLookup;
+    JArray<int8_t> notePan;
+    JArray<int> soundLookup;
     int volumeMultiplier{};
-    jvm::JArray<int8_t> noteExclusiveGroup;
-    jvm::JArray<int8_t> noteVolume;
-    jvm::JArray<jvm::Ref<PcmSound> > sounds;
-    jvm::JArray<int16_t> notePitchOffset;
-    jvm::JArray<jvm::Ref<MidiTrackState> > trackStates;
+    JArray<int8_t> noteExclusiveGroup;
+    JArray<int8_t> noteVolume;
+    JArray<Ref<PcmSound>> sounds;
+    JArray<int16_t> notePitchOffset;
+    JArray<Ref<MidiTrackState>> trackStates;
 
-    explicit MidiInstrument(jvm::JArray<int8_t> data);
+    explicit MidiInstrument(JArray<int8_t> data);
     virtual ~MidiInstrument();
 
     static int floorDiv(int numerator, int denominator);
-    static jvm::Ref<MidiInstrument> loadInstrument(jvm::Ref<Js5> js5, int fileId);
+    static Ref<MidiInstrument> loadInstrument(Ref<Js5> js5, int fileId);
     void freeSoundTable();
-    bool resolveSounds(jvm::JArray<int> pendingIds, jvm::Ref<SoundBank> soundBank, jvm::JArray<int8_t> filter);
+    bool resolveSounds(JArray<int> pendingIds, Ref<SoundBank> soundBank, JArray<int8_t> filter);
 };
 
 } // namespace rt4

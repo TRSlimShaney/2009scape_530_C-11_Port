@@ -7,17 +7,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SoftReferenceNodeFactory::SoftReferenceNodeFactory() {
 }
 
 SoftReferenceNodeFactory::~SoftReferenceNodeFactory() {
 }
 
-jvm::Ref<ReferenceNode> SoftReferenceNodeFactory::create(jvm::Ref<ReferenceNode> node) {
+Ref<ReferenceNode> SoftReferenceNodeFactory::create(Ref<ReferenceNode> node) {
     return jnew<SoftReferenceNode>(node->get());
 }
 

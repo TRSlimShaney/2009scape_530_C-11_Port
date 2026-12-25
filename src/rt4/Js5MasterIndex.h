@@ -14,19 +14,19 @@ class Js5NetRequest;
 
 class Js5MasterIndex : public jvm::JObject {
 public:
-    jvm::Ref<Buffer> buffer;
-    jvm::JArray<jvm::Ref<Js5CachedResourceProvider> > resourceProviders;
-    jvm::Ref<Js5CacheQueue> cacheQueue;
-    jvm::Ref<Js5NetQueue> netQueue;
-    jvm::Ref<Js5NetRequest> request;
+    Ref<Buffer> buffer;
+    JArray<Ref<Js5CachedResourceProvider>> resourceProviders;
+    Ref<Js5CacheQueue> cacheQueue;
+    Ref<Js5NetQueue> netQueue;
+    Ref<Js5NetRequest> request;
 
-    Js5MasterIndex(jvm::Ref<Js5NetQueue> netQueue, jvm::Ref<Js5CacheQueue> cacheQueue);
+    Js5MasterIndex(Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue);
     virtual ~Js5MasterIndex();
 
     bool isReady();
     void processResourceProviders();
-    jvm::Ref<Js5CachedResourceProvider> getResourceProvider(int archive, jvm::Ref<Cache> cache, jvm::Ref<Cache> masterCache);
-    jvm::Ref<Js5CachedResourceProvider> createResourceProvider(jvm::Ref<Cache> masterCache, int archive, jvm::Ref<Cache> cache);
+    Ref<Js5CachedResourceProvider> getResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache);
+    Ref<Js5CachedResourceProvider> createResourceProvider(Ref<Cache> masterCache, int archive, Ref<Cache> cache);
 };
 
 } // namespace rt4

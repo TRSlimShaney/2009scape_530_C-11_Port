@@ -18,7 +18,7 @@ public:
     virtual ~ObjStack();
 
     virtual void updateModel(int x, int z, int y, int yaw, int pitch) override;
-    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, jvm::Ref<ParticleSystem> particles) override;
+    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) override;
     virtual int getMinY() override;
 };
 

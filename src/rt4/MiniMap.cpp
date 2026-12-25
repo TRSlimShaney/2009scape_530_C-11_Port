@@ -53,19 +53,15 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<int> > MiniMap::tileShapeMasks;
-jvm::JArray<jvm::JArray<int> > MiniMap::tileShapeRotations;
-jvm::JArray<int> MiniMap::locId;
-jvm::JArray<int> MiniMap::locX;
-jvm::JArray<int> MiniMap::locY;
-jvm::JArray<jvm::Ref<MapMarker> > MiniMap::hintMapMarkers;
-jvm::Ref<JagString> MiniMap::HIDDEN_OPTION_TEXT;
-jvm::Ref<SoftwareSprite> MiniMap::softwareSprite;
-jvm::Ref<Sprite> MiniMap::sprite;
+JArray<JArray<int>> MiniMap::tileShapeMasks;
+JArray<JArray<int>> MiniMap::tileShapeRotations;
+JArray<int> MiniMap::locId;
+JArray<int> MiniMap::locX;
+JArray<int> MiniMap::locY;
+JArray<Ref<MapMarker>> MiniMap::hintMapMarkers;
+Ref<JagString> MiniMap::HIDDEN_OPTION_TEXT;
+Ref<SoftwareSprite> MiniMap::softwareSprite;
+Ref<Sprite> MiniMap::sprite;
 int MiniMap::locs = 0;
 int MiniMap::state = 0;
 int MiniMap::zoomOffset = 0;
@@ -83,12 +79,12 @@ MiniMap::MiniMap() {
 MiniMap::~MiniMap() {
 }
 
-void MiniMap::renderTile(jvm::JArray<int> pixels, int index, int plane, int tileX, int tileY) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[plane][tileX][tileY];
+void MiniMap::renderTile(JArray<int> pixels, int index, int plane, int tileX, int tileY) {
+    Ref<Tile> tile = SceneGraph::tiles[plane][tileX][tileY];
     if (tile == nullptr) {
         return;
     }
-    jvm::Ref<PlainTile> plainTile = tile->plainTile;
+    Ref<PlainTile> plainTile = tile->plainTile;
     int shape = 0;
     if (plainTile != nullptr) {
         int flatColor = plainTile->flatColor;
@@ -103,7 +99,7 @@ void MiniMap::renderTile(jvm::JArray<int> pixels, int index, int plane, int tile
         }
         return;
     }
-    jvm::Ref<ShapedTile> shapedTile = tile->shapedTile;
+    Ref<ShapedTile> shapedTile = tile->shapedTile;
     if (shapedTile == nullptr) {
         return;
     }
@@ -111,8 +107,8 @@ void MiniMap::renderTile(jvm::JArray<int> pixels, int index, int plane, int tile
     int rotation = shapedTile->rotation;
     int textureColor = shapedTile->textureId;
     int shapeColor = shapedTile->flatColor;
-    jvm::JArray<int> shapeMask = tileShapeMasks[shape];
-    jvm::JArray<int> rotationMap = tileShapeRotations[rotation];
+    JArray<int> shapeMask = tileShapeMasks[shape];
+    JArray<int> rotationMap = tileShapeRotations[rotation];
     int maskIndex = 0;
     int row = 0;
     if (textureColor != 0) {
@@ -149,11 +145,11 @@ bool MiniMap::renderMap(int plane) {
     int j = 0;
     if (softwareSprite == nullptr) {
         if (GlRenderer::enabled || (sprite == nullptr)) {
-            softwareSprite = jvm::jnew<SoftwareSprite>(512, 512);
+            softwareSprite = jnew<SoftwareSprite>(512, 512);
         } else {
-            softwareSprite = jvm::jcast<SoftwareSprite>(sprite);
+            softwareSprite = jcast<SoftwareSprite>(sprite);
         }
-        jvm::JArray<int> pixelData = softwareSprite->pixels;
+        JArray<int> pixelData = softwareSprite->pixels;
         pixelCount = pixelData.length();
         for (i = 0; i < pixelCount; i++) {
             pixelData[i] = 1;
@@ -175,13 +171,13 @@ bool MiniMap::renderMap(int plane) {
             for (pixelOffset = 0; pixelOffset < 104; pixelOffset++) {
                 int64_t groundDecorKey = SceneGraph::getGroundDecorKey(Player::plane, i + 0, pixelOffset);
                 if (groundDecorKey != INT64_C(0)) {
-                    jvm::Ref<LocType> locType = LocTypeList::get((int)(jvm::lushr(groundDecorKey, 32)) & 2147483647);
+                    Ref<LocType> locType = LocTypeList::get((int)(jvm::lushr(groundDecorKey, 32)) & 2147483647);
                     int mapFunction = locType->mapfunction;
                     int adjustedX = 0;
                     if (locType->multiLocs != nullptr) {
                         for (adjustedX = 0; adjustedX < locType->multiLocs.length(); adjustedX++) {
                             if (locType->multiLocs[adjustedX] != -1) {
-                                jvm::Ref<LocType> multiLocType = LocTypeList::get(locType->multiLocs[adjustedX]);
+                                Ref<LocType> multiLocType = LocTypeList::get(locType->multiLocs[adjustedX]);
                                 if (multiLocType->mapfunction >= 0) {
                                     mapFunction = multiLocType->mapfunction;
                                     break;
@@ -193,7 +189,7 @@ bool MiniMap::renderMap(int plane) {
                         int adjustedY = pixelOffset;
                         adjustedX = i;
                         if (mapFunction != 22 && mapFunction != 29 && mapFunction != 34 && mapFunction != 36 && mapFunction != 46 && mapFunction != 47 && mapFunction != 48) {
-                            jvm::JArray<jvm::JArray<int> > collisionFlags = PathFinder::collisionMaps[Player::plane]->flags;
+                            JArray<JArray<int>> collisionFlags = PathFinder::collisionMaps[Player::plane]->flags;
                             for (int step = 0; step < 10; step++) {
                                 int direction = jvm::d2i((jvm::mathRandom() * 4.0));
                                 if (direction == 0 && adjustedX > 0 && i - 3 < adjustedX && (collisionFlags[adjustedX - 1][adjustedY] & 0x12C0108) == 0) {
@@ -243,14 +239,14 @@ bool MiniMap::renderMap(int plane) {
         }
     }
     if (GlRenderer::enabled) {
-        jvm::JArray<int> glPixels = softwareSprite->pixels;
+        JArray<int> glPixels = softwareSprite->pixels;
         pixelOffset = glPixels.length();
         for (j = 0; j < pixelOffset; j++) {
             if (glPixels[j] == 0) {
                 glPixels[j] = 1;
             }
         }
-        sprite = jvm::jnew<GlSprite>(softwareSprite);
+        sprite = jnew<GlSprite>(softwareSprite);
     } else {
         sprite = softwareSprite;
     }
@@ -263,7 +259,7 @@ bool MiniMap::renderMap(int plane) {
     return true;
 }
 
-void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) {
+void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
     client::audioLoop();
     if (GlRenderer::enabled) {
         GlRaster::setClip(x, y, x + component->width, y + component->height);
@@ -275,9 +271,9 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
         int playerMapX = PlayerList::self->xFine / 32 + 48;
         int playerMapY = 464 - PlayerList::self->yFine / 32;
         if (GlRenderer::enabled) {
-            (jvm::jcast<GlSprite>(sprite))->renderRotatedTransparent(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, jvm::jcast<GlSprite>(component->getSprite(false)));
+            (jcast<GlSprite>(sprite))->renderRotatedTransparent(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, jcast<GlSprite>(component->getSprite(false)));
         } else {
-            (jvm::jcast<SoftwareSprite>(sprite))->renderRotated(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, component->clickMaskStart, component->clickMaskWidth);
+            (jcast<SoftwareSprite>(sprite))->renderRotated(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, component->clickMaskStart, component->clickMaskWidth);
         }
         int i = 0;
         int j = 0;
@@ -293,7 +289,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
                     i = (LoginManager::mapElementList->coordX[k] - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
                     sinAngle = MathUtils::sin[totalAngle];
                     cosAngle = MathUtils::cos[totalAngle];
-                    jvm::Ref<Font> labelFont = Fonts::p11Full;
+                    Ref<Font> labelFont = Fonts::p11Full;
                     int scaledSin = jvm::idiv(sinAngle * 256, (zoomOffset + 256));
                     j = (LoginManager::mapElementList->coordY[k] - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
                     int scaledCos = jvm::idiv(cosAngle * 256, (zoomOffset + 256));
@@ -313,7 +309,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
                             labelColor = LoginManager::mapElementList->colors[k];
                         }
                         if (GlRenderer::enabled) {
-                            GlFont::setLineMask(jvm::jcast<GlSprite>(component->getSprite(false)));
+                            GlFont::setLineMask(jcast<GlSprite>(component->getSprite(false)));
                         } else {
                             SoftwareRaster::setLineMasks(component->clickMaskStart, component->clickMaskWidth);
                         }
@@ -330,7 +326,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
         for (i = 0; i < locs; i++) {
             j = locX[i] * 4 + 2 - PlayerList::self->xFine / 32;
             sinAngle = locY[i] * 4 + 2 - PlayerList::self->yFine / 32;
-            jvm::Ref<LocType> locType = LocTypeList::get(locId[i]);
+            Ref<LocType> locType = LocTypeList::get(locId[i]);
             if (locType->multiLocs != nullptr) {
                 locType = locType->getMultiLoc();
                 if ((locType == nullptr) || (locType->mapfunction == -1)) {
@@ -341,7 +337,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
         }
         for (i = 0; i < 104; i++) {
             for (j = 0; j < 104; j++) {
-                jvm::Ref<LinkedList> objStack = SceneGraph::objStacks[Player::plane][i][j];
+                Ref<LinkedList> objStack = SceneGraph::objStacks[Player::plane][i][j];
                 if (objStack != nullptr) {
                     cosAngle = i * 4 + 2 - PlayerList::self->xFine / 32;
                     screenDX = j * 4 + 2 - PlayerList::self->yFine / 32;
@@ -350,9 +346,9 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
             }
         }
         for (i = 0; i < NpcList::size; i++) {
-            jvm::Ref<Npc> npc = NpcList::npcs[NpcList::ids[i]];
+            Ref<Npc> npc = NpcList::npcs[NpcList::ids[i]];
             if (npc != nullptr && npc->isVisible()) {
-                jvm::Ref<NpcType> npcType = npc->type;
+                Ref<NpcType> npcType = npc->type;
                 if (npcType != nullptr && npcType->multiNpcs != nullptr) {
                     npcType = npcType->getMultiNpc();
                 }
@@ -368,7 +364,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
             }
         }
         for (i = 0; i < PlayerList::size; i++) {
-            jvm::Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
+            Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
             if (player != nullptr && player->isVisible()) {
                 cosAngle = player->yFine / 32 - PlayerList::self->yFine / 32;
                 sinAngle = player->xFine / 32 - PlayerList::self->xFine / 32;
@@ -399,12 +395,12 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
                 }
             }
         }
-        jvm::JArray<jvm::Ref<MapMarker> > markers = hintMapMarkers;
+        JArray<Ref<MapMarker>> markers = hintMapMarkers;
         for (j = 0; j < markers.length(); j++) {
-            jvm::Ref<MapMarker> marker = markers[j];
+            Ref<MapMarker> marker = markers[j];
             if (marker != nullptr && marker->type != 0 && client::loop % 20 < 10) {
                 if (marker->type == 1 && marker->actorTargetId >= 0 && marker->actorTargetId < NpcList::npcs.length()) {
-                    jvm::Ref<Npc> hintNpc = NpcList::npcs[marker->actorTargetId];
+                    Ref<Npc> hintNpc = NpcList::npcs[marker->actorTargetId];
                     if (hintNpc != nullptr) {
                         screenDX = hintNpc->xFine / 32 - PlayerList::self->xFine / 32;
                         screenDY = hintNpc->yFine / 32 - PlayerList::self->yFine / 32;
@@ -417,7 +413,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
                     renderHintMarker(marker->arrowSpriteId, y, x, cosAngle, screenDX, component);
                 }
                 if (marker->type == 10 && marker->actorTargetId >= 0 && PlayerList::players.length() > marker->actorTargetId) {
-                    jvm::Ref<Player> hintPlayer = PlayerList::players[marker->actorTargetId];
+                    Ref<Player> hintPlayer = PlayerList::players[marker->actorTargetId];
                     if (hintPlayer != nullptr) {
                         screenDY = hintPlayer->yFine / 32 - PlayerList::self->yFine / 32;
                         screenDX = hintPlayer->xFine / 32 - PlayerList::self->xFine / 32;
@@ -437,7 +433,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
             SoftwareRaster::fillRect(component->width / 2 + x - 1, component->height / 2 + -1 + y, 3, 3, 16777215);
         }
     } else if (GlRenderer::enabled) {
-        jvm::Ref<Sprite> bgSprite = component->getSprite(false);
+        Ref<Sprite> bgSprite = component->getSprite(false);
         if (bgSprite != nullptr) {
             bgSprite->render(x, y);
         }
@@ -447,7 +443,7 @@ void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) 
     InterfaceList::rectangleRedraw[mapAngle] = true;
 }
 
-void MiniMap::renderMapIcon(jvm::Ref<Component> component, jvm::Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX) {
+void MiniMap::renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX) {
     if (icon == nullptr) {
         return;
     }
@@ -464,13 +460,13 @@ void MiniMap::renderMapIcon(jvm::Ref<Component> component, jvm::Ref<Sprite> icon
     int screenX = (scaledSin * dx + dy * scaledCos) >> 16;
     int screenY = (scaledCos * dx - dy * scaledSin) >> 16;
     if (GlRenderer::enabled) {
-        (jvm::jcast<GlSprite>(icon))->renderClipped(component->width / 2 + offsetX + screenX - icon->innerWidth / 2, component->height / 2 + offsetY - (screenY + icon->innerHeight / 2), jvm::jcast<GlSprite>(component->getSprite(false)));
+        (jcast<GlSprite>(icon))->renderClipped(component->width / 2 + offsetX + screenX - icon->innerWidth / 2, component->height / 2 + offsetY - (screenY + icon->innerHeight / 2), jcast<GlSprite>(component->getSprite(false)));
     } else {
-        (jvm::jcast<SoftwareSprite>(icon))->drawClipped(component->width / 2 + offsetX + screenX - icon->innerWidth / 2, -(icon->innerHeight / 2) + component->height / 2 + offsetY + -screenY, component->clickMaskStart, component->clickMaskWidth);
+        (jcast<SoftwareSprite>(icon))->drawClipped(component->width / 2 + offsetX + screenX - icon->innerWidth / 2, -(icon->innerHeight / 2) + component->height / 2 + offsetY + -screenY, component->clickMaskStart, component->clickMaskWidth);
     }
 }
 
-void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, jvm::Ref<Component> component) {
+void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, Ref<Component> component) {
     int distSq = dy * dy + dx * dx;
     if (distSq > 360000) {
         return;
@@ -492,24 +488,24 @@ void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int
     int edgeX = jvm::d2i((std::sin(angle) * (double)minRadius));
     int edgeY = jvm::d2i((std::cos(angle) * (double)minRadius));
     if (GlRenderer::enabled) {
-        (jvm::jcast<GlSprite>(Sprites::hintMapEdge[hintId]))->renderRotatedFixed((component->width / 2 + offsetX + edgeX) * 16, (component->height / 2 + offsetY - edgeY) * 16, jvm::d2i((angle * 10430.378)));
+        (jcast<GlSprite>(Sprites::hintMapEdge[hintId]))->renderRotatedFixed((component->width / 2 + offsetX + edgeX) * 16, (component->height / 2 + offsetY - edgeY) * 16, jvm::d2i((angle * 10430.378)));
     } else {
-        (jvm::jcast<SoftwareSprite>(Sprites::hintMapEdge[hintId]))->drawRotatedFixed(edgeX + component->width / 2 + offsetX - 10, component->height / 2 + -10 + offsetY + -edgeY, angle);
+        (jcast<SoftwareSprite>(Sprites::hintMapEdge[hintId]))->drawRotatedFixed(edgeX + component->width / 2 + offsetX - 10, component->height / 2 + -10 + offsetY + -edgeY, angle);
     }
 }
 
-jvm::Ref<JagString> MiniMap::getTargetVerb(jvm::Ref<Component> component) {
+Ref<JagString> MiniMap::getTargetVerb(Ref<Component> component) {
     if (InterfaceList::getServerActiveProperties(component)->getTargetMask() == 0) {
         return nullptr;
     } else if ((component->optionCircumfix == nullptr) || (component->optionCircumfix->trim()->length() == 0)) {
-        return Cheat::qaOpTest ? HIDDEN_OPTION_TEXT : jvm::Ref<JagString>();
+        return Cheat::qaOpTest ? HIDDEN_OPTION_TEXT : Ref<JagString>();
     } else {
         return component->optionCircumfix;
     }
 }
 
-bool MiniMap::renderScenery(int tileX, jvm::Ref<LocType> locType, int tileY, int rotation) {
-    jvm::Ref<MsiType> msiType = MsiTypeList::get(locType->mapscene);
+bool MiniMap::renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation) {
+    Ref<MsiType> msiType = MsiTypeList::get(locType->mapscene);
     if (msiType->spriteId == -1) {
         return true;
     }
@@ -519,7 +515,7 @@ bool MiniMap::renderScenery(int tileX, jvm::Ref<LocType> locType, int tileY, int
     } else {
         rotation = 0;
     }
-    jvm::Ref<SoftwareIndexedSprite> indexedSprite = msiType->getSprite(rotation);
+    Ref<SoftwareIndexedSprite> indexedSprite = msiType->getSprite(rotation);
     if (indexedSprite == nullptr) {
         return false;
     }
@@ -545,9 +541,9 @@ bool MiniMap::renderScenery(int tileX, jvm::Ref<LocType> locType, int tileY, int
 
 void MiniMap::renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoomFactor, int viewDepth, int viewY) {
     int i = 0;
-    jvm::JArray<jvm::Ref<MapMarker> > markers = hintMapMarkers;
+    JArray<Ref<MapMarker>> markers = hintMapMarkers;
     while (markers.length() > i) {
-        jvm::Ref<MapMarker> marker = markers[i];
+        Ref<MapMarker> marker = markers[i];
         if (marker != nullptr && marker->type == 2) {
             ScriptRunner::projectToScreen(viewWidth >> 1, viewDepth, ((marker->targetY - Camera::originY) << 7) + marker->targetYFine, marker->targetHeight * 2, viewHeight >> 1, marker->targetXFine + ((marker->targetX - Camera::originX) << 7), zoomFactor);
             if (ScriptRunner::screenX > -1 && client::loop % 20 < 10) {
@@ -563,9 +559,9 @@ bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int wate
     int locRotation = 0;
     int locShape = 0;
     int locId = 0;
-    jvm::Ref<LocType> locType;
+    Ref<LocType> locType;
     int wallColor = 0;
-    jvm::JArray<int> pixels;
+    JArray<int> pixels;
     int pixelOffset = 0;
     if (locKey != INT64_C(0)) {
         locRotation = ((int)locKey >> 20) & 0x3;
@@ -674,7 +670,7 @@ bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int wate
     if (locKey != INT64_C(0)) {
         locRotation = ((int)locKey >> 20) & 0x3;
         locShape = (int)(jvm::lushr(locKey, 32)) & 2147483647;
-        jvm::Ref<LocType> decorLocType = LocTypeList::get(locShape);
+        Ref<LocType> decorLocType = LocTypeList::get(locShape);
         return (decorLocType->mapscene == -1) || renderScenery(tileX, decorLocType, tileY, locRotation);
     }
     return true;
@@ -682,19 +678,19 @@ bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int wate
 
 // static initializers, in Java's textual order
 void MiniMap::clinit() {
-    tileShapeMasks = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, jvm::JArray<int>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-        jvm::JArray<int>{1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1}, jvm::JArray<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0},
-        jvm::JArray<int>{0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1}, jvm::JArray<int>{0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-        jvm::JArray<int>{1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1}, jvm::JArray<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0},
-        jvm::JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0}, jvm::JArray<int>{1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1},
-        jvm::JArray<int>{1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, jvm::JArray<int>{0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1},
-        jvm::JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1}};
-    tileShapeRotations = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, jvm::JArray<int>{12, 8, 4, 0, 13, 9, 5, 1, 14, 10, 6, 2, 15, 11, 7, 3},
-        jvm::JArray<int>{15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0}, jvm::JArray<int>{3, 7, 11, 15, 2, 6, 10, 14, 1, 5, 9, 13, 0, 4, 8, 12}};
-    locId = jvm::JArray<int>(1000);
-    locX = jvm::JArray<int>(1000);
-    locY = jvm::JArray<int>(1000);
-    hintMapMarkers = jvm::JArray<jvm::Ref<MapMarker> >(4);
+    tileShapeMasks = JArray<JArray<int>>{JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, JArray<int>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+        JArray<int>{1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1}, JArray<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0},
+        JArray<int>{0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1}, JArray<int>{0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+        JArray<int>{1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1}, JArray<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0},
+        JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0}, JArray<int>{1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1},
+        JArray<int>{1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, JArray<int>{0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1},
+        JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1}};
+    tileShapeRotations = JArray<JArray<int>>{JArray<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, JArray<int>{12, 8, 4, 0, 13, 9, 5, 1, 14, 10, 6, 2, 15, 11, 7, 3},
+        JArray<int>{15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0}, JArray<int>{3, 7, 11, 15, 2, 6, 10, 14, 1, 5, 9, 13, 0, 4, 8, 12}};
+    locId = JArray<int>(1000);
+    locX = JArray<int>(1000);
+    locY = JArray<int>(1000);
+    hintMapMarkers = JArray<Ref<MapMarker>>(4);
     HIDDEN_OPTION_TEXT = JagString::parse(jvm::String("Hidden)2use"));
 }
 

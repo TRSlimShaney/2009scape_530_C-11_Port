@@ -18,14 +18,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> RawModel::SIN;
-jvm::JArray<int> RawModel::COS;
-jvm::JArray<int> RawModel::mergedVertexTagsA;
-jvm::JArray<int> RawModel::mergedVertexTagsB;
+JArray<int> RawModel::SIN;
+JArray<int> RawModel::COS;
+JArray<int> RawModel::mergedVertexTagsA;
+JArray<int> RawModel::mergedVertexTagsB;
 int RawModel::mergeGeneration = 0;
 int RawModel::pickScreenY = 0;
 bool RawModel::allowInput = false;
@@ -33,7 +29,7 @@ bool RawModel::allowInput = false;
 RawModel::RawModel() {
 }
 
-RawModel::RawModel(jvm::JArray<int8_t> src) {
+RawModel::RawModel(JArray<int8_t> src) {
     if (src[src.length() - 1] == -1 && src[src.length() - 2] == -1) {
         decodeNew(src);
     } else {
@@ -42,23 +38,23 @@ RawModel::RawModel(jvm::JArray<int8_t> src) {
 }
 
 RawModel::RawModel(int vertexCount, int triangleCount, int texturedTriangleCount) {
-    vertexX = jvm::JArray<int>(vertexCount);
-    vertexY = jvm::JArray<int>(vertexCount);
-    vertexZ = jvm::JArray<int>(vertexCount);
-    vertexBones = jvm::JArray<int>(vertexCount);
-    triangleVertexA = jvm::JArray<int>(triangleCount);
-    triangleVertexB = jvm::JArray<int>(triangleCount);
-    triangleVertexC = jvm::JArray<int>(triangleCount);
-    triangleInfo = jvm::JArray<int8_t>(triangleCount);
-    trianglePriorities = jvm::JArray<int8_t>(triangleCount);
-    triangleAlpha = jvm::JArray<int8_t>(triangleCount);
-    triangleColors = jvm::JArray<int16_t>(triangleCount);
-    triangleTextures = jvm::JArray<int16_t>(triangleCount);
-    triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
-    triangleBones = jvm::JArray<int>(triangleCount);
+    vertexX = JArray<int>(vertexCount);
+    vertexY = JArray<int>(vertexCount);
+    vertexZ = JArray<int>(vertexCount);
+    vertexBones = JArray<int>(vertexCount);
+    triangleVertexA = JArray<int>(triangleCount);
+    triangleVertexB = JArray<int>(triangleCount);
+    triangleVertexC = JArray<int>(triangleCount);
+    triangleInfo = JArray<int8_t>(triangleCount);
+    trianglePriorities = JArray<int8_t>(triangleCount);
+    triangleAlpha = JArray<int8_t>(triangleCount);
+    triangleColors = JArray<int16_t>(triangleCount);
+    triangleTextures = JArray<int16_t>(triangleCount);
+    triangleTextureIndex = JArray<int8_t>(triangleCount);
+    triangleBones = JArray<int>(triangleCount);
 }
 
-RawModel::RawModel(jvm::JArray<jvm::Ref<RawModel> > models, int count) {
+RawModel::RawModel(JArray<Ref<RawModel>> models, int count) {
     bool keepInfo = false;
     bool keepPriorities = false;
     bool keepAlpha = false;
@@ -71,7 +67,7 @@ RawModel::RawModel(jvm::JArray<jvm::Ref<RawModel> > models, int count) {
     priority = (int8_t)-1;
     int i = 0;
     for (i = 0; i < count; i++) {
-        jvm::Ref<RawModel> model = models[i];
+        Ref<RawModel> model = models[i];
         if (model != nullptr) {
             vertexCount += model->vertexCount;
             triangleCount += model->triangleCount;
@@ -93,54 +89,54 @@ RawModel::RawModel(jvm::JArray<jvm::Ref<RawModel> > models, int count) {
             keepTextureIndex |= model->triangleTextureIndex != nullptr;
         }
     }
-    vertexX = jvm::JArray<int>(vertexCount);
-    vertexY = jvm::JArray<int>(vertexCount);
-    vertexZ = jvm::JArray<int>(vertexCount);
-    vertexBones = jvm::JArray<int>(vertexCount);
-    vertexSources = jvm::JArray<int16_t>(vertexCount);
-    triangleVertexA = jvm::JArray<int>(triangleCount);
-    triangleVertexB = jvm::JArray<int>(triangleCount);
-    triangleVertexC = jvm::JArray<int>(triangleCount);
+    vertexX = JArray<int>(vertexCount);
+    vertexY = JArray<int>(vertexCount);
+    vertexZ = JArray<int>(vertexCount);
+    vertexBones = JArray<int>(vertexCount);
+    vertexSources = JArray<int16_t>(vertexCount);
+    triangleVertexA = JArray<int>(triangleCount);
+    triangleVertexB = JArray<int>(triangleCount);
+    triangleVertexC = JArray<int>(triangleCount);
     if (keepInfo) {
-        triangleInfo = jvm::JArray<int8_t>(triangleCount);
+        triangleInfo = JArray<int8_t>(triangleCount);
     }
     if (keepPriorities) {
-        trianglePriorities = jvm::JArray<int8_t>(triangleCount);
+        trianglePriorities = JArray<int8_t>(triangleCount);
     }
     if (keepAlpha) {
-        triangleAlpha = jvm::JArray<int8_t>(triangleCount);
+        triangleAlpha = JArray<int8_t>(triangleCount);
     }
     if (keepBones) {
-        triangleBones = jvm::JArray<int>(triangleCount);
+        triangleBones = JArray<int>(triangleCount);
     }
     if (keepTextures) {
-        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        triangleTextures = JArray<int16_t>(triangleCount);
     }
     if (keepTextureIndex) {
-        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
+        triangleTextureIndex = JArray<int8_t>(triangleCount);
     }
-    triangleColors = jvm::JArray<int16_t>(triangleCount);
-    triangleSources = jvm::JArray<int16_t>(triangleCount);
+    triangleColors = JArray<int16_t>(triangleCount);
+    triangleSources = JArray<int16_t>(triangleCount);
     if (texturedCount > 0) {
-        textureTypes = jvm::JArray<int8_t>(texturedCount);
-        textureFacesP = jvm::JArray<int16_t>(texturedCount);
-        textureFacesM = jvm::JArray<int16_t>(texturedCount);
-        textureFacesN = jvm::JArray<int16_t>(texturedCount);
-        texturesScaleX = jvm::JArray<int16_t>(texturedCount);
-        texturesScaleY = jvm::JArray<int16_t>(texturedCount);
-        texturesScaleZ = jvm::JArray<int16_t>(texturedCount);
-        textureRotationY = jvm::JArray<int8_t>(texturedCount);
-        textureDirection = jvm::JArray<int8_t>(texturedCount);
-        textureSpeed = jvm::JArray<int8_t>(texturedCount);
-        textureTransU = jvm::JArray<int8_t>(texturedCount);
-        textureTransV = jvm::JArray<int8_t>(texturedCount);
+        textureTypes = JArray<int8_t>(texturedCount);
+        textureFacesP = JArray<int16_t>(texturedCount);
+        textureFacesM = JArray<int16_t>(texturedCount);
+        textureFacesN = JArray<int16_t>(texturedCount);
+        texturesScaleX = JArray<int16_t>(texturedCount);
+        texturesScaleY = JArray<int16_t>(texturedCount);
+        texturesScaleZ = JArray<int16_t>(texturedCount);
+        textureRotationY = JArray<int8_t>(texturedCount);
+        textureDirection = JArray<int8_t>(texturedCount);
+        textureSpeed = JArray<int8_t>(texturedCount);
+        textureTransU = JArray<int8_t>(texturedCount);
+        textureTransV = JArray<int8_t>(texturedCount);
     }
     vertexCount = 0;
     triangleCount = 0;
     texturedCount = 0;
     for (i = 0; i < count; i++) {
         int16_t sourceBit = (int16_t)(jvm::ishl(0x1, i));
-        jvm::Ref<RawModel> other = models[i];
+        Ref<RawModel> other = models[i];
         if (other != nullptr) {
             int t = 0;
             for (t = 0; t < other->triangleCount; t++) {
@@ -207,7 +203,7 @@ RawModel::RawModel(jvm::JArray<jvm::Ref<RawModel> > models, int count) {
     }
 }
 
-RawModel::RawModel(jvm::Ref<RawModel> other, bool reuseVertices, bool reuseColors, bool reuseTextures, bool reuseNormals) {
+RawModel::RawModel(Ref<RawModel> other, bool reuseVertices, bool reuseColors, bool reuseTextures, bool reuseNormals) {
     vertexCount = other->vertexCount;
     triangleCount = other->triangleCount;
     texturedCount = other->texturedCount;
@@ -216,9 +212,9 @@ RawModel::RawModel(jvm::Ref<RawModel> other, bool reuseVertices, bool reuseColor
         vertexY = other->vertexY;
         vertexZ = other->vertexZ;
     } else {
-        vertexX = jvm::JArray<int>(vertexCount);
-        vertexY = jvm::JArray<int>(vertexCount);
-        vertexZ = jvm::JArray<int>(vertexCount);
+        vertexX = JArray<int>(vertexCount);
+        vertexY = JArray<int>(vertexCount);
+        vertexZ = JArray<int>(vertexCount);
         jvm::arraycopy(other->vertexX, 0, vertexX, 0, vertexCount);
         jvm::arraycopy(other->vertexY, 0, vertexY, 0, vertexCount);
         jvm::arraycopy(other->vertexZ, 0, vertexZ, 0, vertexCount);
@@ -226,13 +222,13 @@ RawModel::RawModel(jvm::Ref<RawModel> other, bool reuseVertices, bool reuseColor
     if (reuseColors) {
         triangleColors = other->triangleColors;
     } else {
-        triangleColors = jvm::JArray<int16_t>(triangleCount);
+        triangleColors = JArray<int16_t>(triangleCount);
         jvm::arraycopy(other->triangleColors, 0, triangleColors, 0, triangleCount);
     }
     if (reuseTextures || (other->triangleTextures == nullptr)) {
         triangleTextures = other->triangleTextures;
     } else {
-        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        triangleTextures = JArray<int16_t>(triangleCount);
         jvm::arraycopy(other->triangleTextures, 0, triangleTextures, 0, triangleCount);
     }
     triangleAlpha = other->triangleAlpha;
@@ -269,7 +265,7 @@ RawModel::RawModel(jvm::Ref<RawModel> other, bool reuseVertices, bool reuseColor
 RawModel::~RawModel() {
 }
 
-int RawModel::interpolateHeight(jvm::JArray<jvm::JArray<int> > heightmap, int fineX, int fineZ) {
+int RawModel::interpolateHeight(JArray<JArray<int>> heightmap, int fineX, int fineZ) {
     int tileX = fineX >> 7;
     int tileZ = fineZ >> 7;
     if ((tileX < 0) || (tileZ < 0) || (tileX >= heightmap.length()) || (tileZ >= heightmap[0].length())) {
@@ -282,9 +278,9 @@ int RawModel::interpolateHeight(jvm::JArray<jvm::JArray<int> > heightmap, int fi
     return (topInterp * (128 - fracZ) + bottomInterp * fracZ) >> 7;
 }
 
-jvm::Ref<RawModel> RawModel::create(jvm::Ref<Js5> archive, int id) {
-    jvm::JArray<int8_t> data = archive->fetchFile(id, 0);
-    return data == nullptr ? jvm::Ref<RawModel>() : jvm::jnew<RawModel>(data);
+Ref<RawModel> RawModel::create(Ref<Js5> archive, int id) {
+    JArray<int8_t> data = archive->fetchFile(id, 0);
+    return data == nullptr ? Ref<RawModel>() : jnew<RawModel>(data);
 }
 
 void RawModel::negateXz() {
@@ -366,11 +362,11 @@ void RawModel::resize(int x, int y, int z) {
     invalidate();
 }
 
-jvm::Ref<Entity> RawModel::createModel() {
+Ref<Entity> RawModel::createModel() {
     return createModel((int)ambient, (int)contrast, -50, -10, -50);
 }
 
-int RawModel::addVertex(jvm::Ref<RawModel> m, int vertex, int16_t source) {
+int RawModel::addVertex(Ref<RawModel> m, int vertex, int16_t source) {
     int x = m->vertexX[vertex];
     int y = m->vertexY[vertex];
     int z = m->vertexZ[vertex];
@@ -390,7 +386,7 @@ int RawModel::addVertex(jvm::Ref<RawModel> m, int vertex, int16_t source) {
     return vertexCount++;
 }
 
-void RawModel::alignToTerrain(jvm::JArray<jvm::JArray<int> > heightmap, int centerX, int baseHeight, int centerZ, int sizeX, int sizeZ) {
+void RawModel::alignToTerrain(JArray<JArray<int>> heightmap, int centerX, int baseHeight, int centerZ, int sizeX, int sizeZ) {
     int negHalfX = -sizeX / 2;
     int negHalfZ = -sizeZ / 2;
     int heightSW = interpolateHeight(heightmap, centerX + negHalfX, centerZ + negHalfZ);
@@ -429,17 +425,17 @@ void RawModel::alignToTerrain(jvm::JArray<jvm::JArray<int> > heightmap, int cent
     }
 }
 
-void RawModel::render(int yaw, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int offsetX, int offsetY, int offsetZ, int64_t key, int bitset, jvm::Ref<ParticleSystem> particleSystem) {
+void RawModel::render(int yaw, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int offsetX, int offsetY, int offsetZ, int64_t key, int bitset, Ref<ParticleSystem> particleSystem) {
 }
 
 void RawModel::calculateNormals() {
     if (vertexNormals != nullptr) {
         return;
     }
-    vertexNormals = jvm::JArray<jvm::Ref<VertexNormal> >(vertexCount);
+    vertexNormals = JArray<Ref<VertexNormal>>(vertexCount);
     int i = 0;
     for (i = 0; i < vertexCount; i++) {
-        vertexNormals[i] = jvm::jnew<VertexNormal>();
+        vertexNormals[i] = jnew<VertexNormal>();
     }
     for (i = 0; i < triangleCount; i++) {
         int vA = triangleVertexA[i];
@@ -472,26 +468,26 @@ void RawModel::calculateNormals() {
             info = triangleInfo[i];
         }
         if (info == 0) {
-            jvm::Ref<VertexNormal> n1 = vertexNormals[vA];
+            Ref<VertexNormal> n1 = vertexNormals[vA];
             n1->x += nx;
             n1->y += ny;
             n1->z += nz;
             n1->magnitude++;
-            jvm::Ref<VertexNormal> n2 = vertexNormals[vB];
+            Ref<VertexNormal> n2 = vertexNormals[vB];
             n2->x += nx;
             n2->y += ny;
             n2->z += nz;
             n2->magnitude++;
-            jvm::Ref<VertexNormal> n3 = vertexNormals[vC];
+            Ref<VertexNormal> n3 = vertexNormals[vC];
             n3->x += nx;
             n3->y += ny;
             n3->z += nz;
             n3->magnitude++;
         } else if (info == 1) {
             if (triangleNormals == nullptr) {
-                triangleNormals = jvm::JArray<jvm::Ref<TriangleNormal> >(triangleCount);
+                triangleNormals = JArray<Ref<TriangleNormal>>(triangleCount);
             }
-            jvm::Ref<TriangleNormal> n = triangleNormals[i] = jvm::jnew<TriangleNormal>();
+            Ref<TriangleNormal> n = triangleNormals[i] = jnew<TriangleNormal>();
             n->x = nx;
             n->y = ny;
             n->z = nz;
@@ -510,21 +506,21 @@ void RawModel::retexture(int16_t src, int16_t dest) {
     }
 }
 
-jvm::Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, jvm::JArray<jvm::JArray<int> > heightmap, jvm::JArray<jvm::JArray<int> > heightmap2, int fineX, int baseHeight, int fineZ) {
+Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, JArray<JArray<int>> heightmap, JArray<JArray<int>> heightmap2, int fineX, int baseHeight, int fineZ) {
     calculateBounds();
     int westEdge = fineX + minX;
     int eastEdge = fineX + maxX;
     int southEdge = fineZ + minZ;
     int northEdge = fineZ + maxZ;
     if (((orientation == 1) || (orientation == 2) || (orientation == 3) || (orientation == 5)) && ((westEdge < 0) || ((eastEdge + 128) >> 7 >= heightmap.length()) || (southEdge < 0) || ((northEdge + 128) >> 7 >= heightmap[0].length()))) {
-        return jvm::Ref<RawModel>(this);
+        return Ref<RawModel>(this);
     }
     if ((orientation == 4) || (orientation == 5)) {
         if (heightmap2 == nullptr) {
-            return jvm::Ref<RawModel>(this);
+            return Ref<RawModel>(this);
         }
         if ((westEdge < 0) || ((eastEdge + 128) >> 7 >= heightmap2.length()) || (southEdge < 0) || ((northEdge + 128) >> 7 >= heightmap2[0].length())) {
-            return jvm::Ref<RawModel>(this);
+            return Ref<RawModel>(this);
         }
     } else {
         westEdge >>= 7;
@@ -532,10 +528,10 @@ jvm::Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, jvm:
         southEdge >>= 7;
         northEdge = (northEdge + 127) >> 7;
         if (heightmap[westEdge][southEdge] == baseHeight && heightmap[eastEdge][southEdge] == baseHeight && heightmap[westEdge][northEdge] == baseHeight && heightmap[eastEdge][northEdge] == baseHeight) {
-            return jvm::Ref<RawModel>(this);
+            return Ref<RawModel>(this);
         }
     }
-    jvm::Ref<RawModel> m = jvm::jnew<RawModel>();
+    Ref<RawModel> m = jnew<RawModel>();
     m->vertexCount = vertexCount;
     m->triangleCount = triangleCount;
     m->texturedCount = texturedCount;
@@ -576,7 +572,7 @@ jvm::Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, jvm:
         m->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
     } else {
         m->vertexX = vertexX;
-        m->vertexY = jvm::JArray<int>(m->vertexCount);
+        m->vertexY = JArray<int>(m->vertexCount);
         m->vertexZ = vertexZ;
     }
     int v = 0;
@@ -664,8 +660,8 @@ jvm::Ref<RawModel> RawModel::placeOnTerrain(int orientation, int sizeParam, jvm:
     return m;
 }
 
-jvm::Ref<SoftwareModel> RawModel::createSoftwareModel(int ambient, int contrast) {
-    return jvm::jnew<SoftwareModel>(jvm::Ref<RawModel>(this), ambient, contrast, -50, -10, -50);
+Ref<SoftwareModel> RawModel::createSoftwareModel(int ambient, int contrast) {
+    return jnew<SoftwareModel>(Ref<RawModel>(this), ambient, contrast, -50, -10, -50);
 }
 
 void RawModel::updateModel(int yaw, int x, int y, int z, int bitset) {
@@ -697,14 +693,14 @@ bool RawModel::canMerge() {
     return true;
 }
 
-void RawModel::decodeNew(jvm::JArray<int8_t> src) {
-    jvm::Ref<Buffer> buffer1 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer2 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer3 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer4 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer5 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer6 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer7 = jvm::jnew<Buffer>(src);
+void RawModel::decodeNew(JArray<int8_t> src) {
+    Ref<Buffer> buffer1 = jnew<Buffer>(src);
+    Ref<Buffer> buffer2 = jnew<Buffer>(src);
+    Ref<Buffer> buffer3 = jnew<Buffer>(src);
+    Ref<Buffer> buffer4 = jnew<Buffer>(src);
+    Ref<Buffer> buffer5 = jnew<Buffer>(src);
+    Ref<Buffer> buffer6 = jnew<Buffer>(src);
+    Ref<Buffer> buffer7 = jnew<Buffer>(src);
     buffer1->offset = src.length() - 23;
     int vertexCount = buffer1->g2();
     int triangleCount = buffer1->g2();
@@ -726,7 +722,7 @@ void RawModel::decodeNew(jvm::JArray<int8_t> src) {
     int complexTextureFaceCount = 0;
     int cubeTextureFaceCount = 0;
     if (texturedCount > 0) {
-        textureTypes = jvm::JArray<int8_t>(texturedCount);
+        textureTypes = JArray<int8_t>(texturedCount);
         buffer1->offset = 0;
         for (int i = 0; i < texturedCount; i++) {
             int8_t type = textureTypes[i] = buffer1->g1b();
@@ -794,51 +790,51 @@ void RawModel::decodeNew(jvm::JArray<int8_t> src) {
     this->vertexCount = vertexCount;
     this->triangleCount = triangleCount;
     this->texturedCount = texturedCount;
-    vertexX = jvm::JArray<int>(vertexCount);
-    vertexY = jvm::JArray<int>(vertexCount);
-    vertexZ = jvm::JArray<int>(vertexCount);
-    triangleVertexA = jvm::JArray<int>(triangleCount);
-    triangleVertexB = jvm::JArray<int>(triangleCount);
-    triangleVertexC = jvm::JArray<int>(triangleCount);
+    vertexX = JArray<int>(vertexCount);
+    vertexY = JArray<int>(vertexCount);
+    vertexZ = JArray<int>(vertexCount);
+    triangleVertexA = JArray<int>(triangleCount);
+    triangleVertexB = JArray<int>(triangleCount);
+    triangleVertexC = JArray<int>(triangleCount);
     if (hasVertexBones == 1) {
-        vertexBones = jvm::JArray<int>(vertexCount);
+        vertexBones = JArray<int>(vertexCount);
     }
     if (hasTriangleInfo) {
-        triangleInfo = jvm::JArray<int8_t>(triangleCount);
+        triangleInfo = JArray<int8_t>(triangleCount);
     }
     if (priority == 255) {
-        trianglePriorities = jvm::JArray<int8_t>(triangleCount);
+        trianglePriorities = JArray<int8_t>(triangleCount);
     } else {
         this->priority = (int8_t)priority;
     }
     if (hasAlpha == 1) {
-        triangleAlpha = jvm::JArray<int8_t>(triangleCount);
+        triangleAlpha = JArray<int8_t>(triangleCount);
     }
     if (hasTriangleBones == 1) {
-        triangleBones = jvm::JArray<int>(triangleCount);
+        triangleBones = JArray<int>(triangleCount);
     }
     if (hasTextures == 1) {
-        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        triangleTextures = JArray<int16_t>(triangleCount);
     }
     if (hasTextures == 1 && texturedCount > 0) {
-        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
+        triangleTextureIndex = JArray<int8_t>(triangleCount);
     }
-    triangleColors = jvm::JArray<int16_t>(triangleCount);
+    triangleColors = JArray<int16_t>(triangleCount);
     if (texturedCount > 0) {
-        textureFacesP = jvm::JArray<int16_t>(texturedCount);
-        textureFacesM = jvm::JArray<int16_t>(texturedCount);
-        textureFacesN = jvm::JArray<int16_t>(texturedCount);
+        textureFacesP = JArray<int16_t>(texturedCount);
+        textureFacesM = JArray<int16_t>(texturedCount);
+        textureFacesN = JArray<int16_t>(texturedCount);
         if (complexTextureFaceCount > 0) {
-            texturesScaleX = jvm::JArray<int16_t>(complexTextureFaceCount);
-            texturesScaleY = jvm::JArray<int16_t>(complexTextureFaceCount);
-            texturesScaleZ = jvm::JArray<int16_t>(complexTextureFaceCount);
-            textureRotationY = jvm::JArray<int8_t>(complexTextureFaceCount);
-            textureDirection = jvm::JArray<int8_t>(complexTextureFaceCount);
-            textureSpeed = jvm::JArray<int8_t>(complexTextureFaceCount);
+            texturesScaleX = JArray<int16_t>(complexTextureFaceCount);
+            texturesScaleY = JArray<int16_t>(complexTextureFaceCount);
+            texturesScaleZ = JArray<int16_t>(complexTextureFaceCount);
+            textureRotationY = JArray<int8_t>(complexTextureFaceCount);
+            textureDirection = JArray<int8_t>(complexTextureFaceCount);
+            textureSpeed = JArray<int8_t>(complexTextureFaceCount);
         }
         if (cubeTextureFaceCount > 0) {
-            textureTransU = jvm::JArray<int8_t>(cubeTextureFaceCount);
-            textureTransV = jvm::JArray<int8_t>(cubeTextureFaceCount);
+            textureTransU = JArray<int8_t>(cubeTextureFaceCount);
+            textureTransV = JArray<int8_t>(cubeTextureFaceCount);
         }
     }
     buffer1->offset = texturedCount;
@@ -1005,10 +1001,10 @@ void RawModel::decodeNew(jvm::JArray<int8_t> src) {
     }
 }
 
-jvm::Ref<RawModel> RawModel::shallowCopy() {
-    jvm::Ref<RawModel> m = jvm::jnew<RawModel>();
+Ref<RawModel> RawModel::shallowCopy() {
+    Ref<RawModel> m = jnew<RawModel>();
     if (triangleInfo != nullptr) {
-        m->triangleInfo = jvm::JArray<int8_t>(triangleCount);
+        m->triangleInfo = JArray<int8_t>(triangleCount);
         jvm::arraycopy(triangleInfo, 0, m->triangleInfo, 0, triangleCount);
     }
     m->vertexCount = vertexCount;
@@ -1079,13 +1075,13 @@ void RawModel::invalidate() {
     boundsValid = false;
 }
 
-jvm::Ref<Model> RawModel::createModel(int ambient, int contrast, int lightX, int lightY, int lightZ) {
+Ref<Model> RawModel::createModel(int ambient, int contrast, int lightX, int lightY, int lightZ) {
     if (GlRenderer::enabled) {
-        jvm::Ref<GlModel> model = jvm::jnew<GlModel>(jvm::Ref<RawModel>(this), ambient, contrast, true);
+        Ref<GlModel> model = jnew<GlModel>(Ref<RawModel>(this), ambient, contrast, true);
         model->createBones();
         return model;
     } else {
-        return jvm::jnew<SoftwareModel>(jvm::Ref<RawModel>(this), ambient, contrast, lightX, lightY, lightZ);
+        return jnew<SoftwareModel>(Ref<RawModel>(this), ambient, contrast, lightX, lightY, lightZ);
     }
 }
 
@@ -1103,17 +1099,17 @@ void RawModel::resetBones() {
     boneTriangles = nullptr;
 }
 
-void RawModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool markTriangles) {
-    jvm::Ref<RawModel> m = jvm::jcast<RawModel>(other);
+void RawModel::mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool markTriangles) {
+    Ref<RawModel> m = jcast<RawModel>(other);
     m->calculateBounds();
     m->calculateNormals();
     mergeGeneration++;
     int mergeCount = 0;
-    jvm::JArray<int> otherVertexX = m->vertexX;
+    JArray<int> otherVertexX = m->vertexX;
     int otherVertexCount = m->vertexCount;
     int i = 0;
     for (i = 0; i < vertexCount; i++) {
-        jvm::Ref<VertexNormal> normal = vertexNormals[i];
+        Ref<VertexNormal> normal = vertexNormals[i];
         if (normal->magnitude != 0) {
             int adjustedY = vertexY[i] - offsetY;
             if (adjustedY >= m->minY && adjustedY <= m->maxY) {
@@ -1122,21 +1118,21 @@ void RawModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, in
                     int adjustedZ = vertexZ[i] - offsetZ;
                     if (adjustedZ >= m->minZ && adjustedZ <= m->maxZ) {
                         for (int j = 0; j < otherVertexCount; j++) {
-                            jvm::Ref<VertexNormal> otherNormal = m->vertexNormals[j];
+                            Ref<VertexNormal> otherNormal = m->vertexNormals[j];
                             if (adjustedX == otherVertexX[j] && adjustedZ == m->vertexZ[j] && adjustedY == m->vertexY[j] && otherNormal->magnitude != 0) {
                                 if (mergedNormals == nullptr) {
-                                    mergedNormals = jvm::JArray<jvm::Ref<VertexNormal> >(vertexCount);
+                                    mergedNormals = JArray<Ref<VertexNormal>>(vertexCount);
                                 }
                                 if (m->mergedNormals == nullptr) {
-                                    m->mergedNormals = jvm::JArray<jvm::Ref<VertexNormal> >(otherVertexCount);
+                                    m->mergedNormals = JArray<Ref<VertexNormal>>(otherVertexCount);
                                 }
-                                jvm::Ref<VertexNormal> merged = mergedNormals[i];
+                                Ref<VertexNormal> merged = mergedNormals[i];
                                 if (merged == nullptr) {
-                                    merged = mergedNormals[i] = jvm::jnew<VertexNormal>(normal);
+                                    merged = mergedNormals[i] = jnew<VertexNormal>(normal);
                                 }
-                                jvm::Ref<VertexNormal> otherMerged = m->mergedNormals[j];
+                                Ref<VertexNormal> otherMerged = m->mergedNormals[j];
                                 if (otherMerged == nullptr) {
-                                    otherMerged = m->mergedNormals[j] = jvm::jnew<VertexNormal>(otherNormal);
+                                    otherMerged = m->mergedNormals[j] = jnew<VertexNormal>(otherNormal);
                                 }
                                 merged->x += otherNormal->x;
                                 merged->y += otherNormal->y;
@@ -1162,7 +1158,7 @@ void RawModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, in
     for (i = 0; i < triangleCount; i++) {
         if (mergedVertexTagsA[triangleVertexA[i]] == mergeGeneration && RawModel::mergedVertexTagsA[triangleVertexB[i]] == mergeGeneration && RawModel::mergedVertexTagsA[triangleVertexC[i]] == mergeGeneration) {
             if (triangleInfo == nullptr) {
-                triangleInfo = jvm::JArray<int8_t>(triangleCount);
+                triangleInfo = JArray<int8_t>(triangleCount);
             }
             triangleInfo[i] = (int8_t)2;
         }
@@ -1170,7 +1166,7 @@ void RawModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, in
     for (i = 0; i < m->triangleCount; i++) {
         if (mergedVertexTagsB[m->triangleVertexA[i]] == mergeGeneration && RawModel::mergedVertexTagsB[m->triangleVertexB[i]] == mergeGeneration && RawModel::mergedVertexTagsB[m->triangleVertexC[i]] == mergeGeneration) {
             if (m->triangleInfo == nullptr) {
-                m->triangleInfo = jvm::JArray<int8_t>(m->triangleCount);
+                m->triangleInfo = JArray<int8_t>(m->triangleCount);
             }
             m->triangleInfo[i] = (int8_t)2;
         }
@@ -1189,13 +1185,13 @@ void RawModel::rotate256() {
 }
 
 void RawModel::createBones() {
-    jvm::JArray<int> bonesLen;
+    JArray<int> bonesLen;
     int maxBone = 0;
     int temp = 0;
     int i = 0;
     int bone = 0;
     if (vertexBones != nullptr) {
-        bonesLen = jvm::JArray<int>(256);
+        bonesLen = JArray<int>(256);
         maxBone = 0;
         for (i = 0; i < vertexCount; i++) {
             bone = vertexBones[i];
@@ -1204,22 +1200,22 @@ void RawModel::createBones() {
                 maxBone = bone;
             }
         }
-        boneVertices = jvm::JArray<jvm::JArray<int> >(maxBone + 1);
+        boneVertices = JArray<JArray<int>>(maxBone + 1);
         for (i = 0; i <= maxBone; i++) {
-            boneVertices[i] = jvm::JArray<int>(bonesLen[i]);
+            boneVertices[i] = JArray<int>(bonesLen[i]);
             bonesLen[i] = 0;
         }
         i = 0;
         while (i < vertexCount) {
             bone = vertexBones[i];
-            [&]() -> int { jvm::JArray<int> seq1 = boneVertices[bone]; int seq2 = bonesLen[bone]++; return seq1[seq2] = i++; }();
+            [&]() -> int { JArray<int> seq1 = boneVertices[bone]; int seq2 = bonesLen[bone]++; return seq1[seq2] = i++; }();
         }
         vertexBones = nullptr;
     }
     if (triangleBones == nullptr) {
         return;
     }
-    bonesLen = jvm::JArray<int>(256);
+    bonesLen = JArray<int>(256);
     maxBone = 0;
     for (i = 0; i < triangleCount; i++) {
         bone = triangleBones[i];
@@ -1228,15 +1224,15 @@ void RawModel::createBones() {
             maxBone = bone;
         }
     }
-    boneTriangles = jvm::JArray<jvm::JArray<int> >(maxBone + 1);
+    boneTriangles = JArray<JArray<int>>(maxBone + 1);
     for (i = 0; i <= maxBone; i++) {
-        boneTriangles[i] = jvm::JArray<int>(bonesLen[i]);
+        boneTriangles[i] = JArray<int>(bonesLen[i]);
         bonesLen[i] = 0;
     }
     i = 0;
     while (i < triangleCount) {
         bone = triangleBones[i];
-        [&]() -> int { jvm::JArray<int> seq3 = boneTriangles[bone]; int seq4 = bonesLen[bone]++; return seq3[seq4] = i++; }();
+        [&]() -> int { JArray<int> seq3 = boneTriangles[bone]; int seq4 = bonesLen[bone]++; return seq3[seq4] = i++; }();
     }
     triangleBones = nullptr;
 }
@@ -1296,14 +1292,14 @@ void RawModel::recolor(int16_t src, int16_t dest) {
     }
 }
 
-void RawModel::decodeOld(jvm::JArray<int8_t> src) {
+void RawModel::decodeOld(JArray<int8_t> src) {
     bool hasTriangleInfo = false;
     bool hasTextures = false;
-    jvm::Ref<Buffer> buffer1 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer2 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer3 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer4 = jvm::jnew<Buffer>(src);
-    jvm::Ref<Buffer> buffer5 = jvm::jnew<Buffer>(src);
+    Ref<Buffer> buffer1 = jnew<Buffer>(src);
+    Ref<Buffer> buffer2 = jnew<Buffer>(src);
+    Ref<Buffer> buffer3 = jnew<Buffer>(src);
+    Ref<Buffer> buffer4 = jnew<Buffer>(src);
+    Ref<Buffer> buffer5 = jnew<Buffer>(src);
     buffer1->offset = src.length() - 18;
     int vertexCount = buffer1->g2();
     int triangleCount = buffer1->g2();
@@ -1354,38 +1350,38 @@ void RawModel::decodeOld(jvm::JArray<int8_t> src) {
     this->vertexCount = vertexCount;
     this->triangleCount = triangleCount;
     this->texturedCount = texturedCount;
-    vertexX = jvm::JArray<int>(vertexCount);
-    vertexY = jvm::JArray<int>(vertexCount);
-    vertexZ = jvm::JArray<int>(vertexCount);
-    triangleVertexA = jvm::JArray<int>(triangleCount);
-    triangleVertexB = jvm::JArray<int>(triangleCount);
-    triangleVertexC = jvm::JArray<int>(triangleCount);
+    vertexX = JArray<int>(vertexCount);
+    vertexY = JArray<int>(vertexCount);
+    vertexZ = JArray<int>(vertexCount);
+    triangleVertexA = JArray<int>(triangleCount);
+    triangleVertexB = JArray<int>(triangleCount);
+    triangleVertexC = JArray<int>(triangleCount);
     if (texturedCount > 0) {
-        textureTypes = jvm::JArray<int8_t>(texturedCount);
-        textureFacesP = jvm::JArray<int16_t>(texturedCount);
-        textureFacesM = jvm::JArray<int16_t>(texturedCount);
-        textureFacesN = jvm::JArray<int16_t>(texturedCount);
+        textureTypes = JArray<int8_t>(texturedCount);
+        textureFacesP = JArray<int16_t>(texturedCount);
+        textureFacesM = JArray<int16_t>(texturedCount);
+        textureFacesN = JArray<int16_t>(texturedCount);
     }
     if (hasVertexBones == 1) {
-        vertexBones = jvm::JArray<int>(vertexCount);
+        vertexBones = JArray<int>(vertexCount);
     }
     if (hasInfo == 1) {
-        triangleInfo = jvm::JArray<int8_t>(triangleCount);
-        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
-        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        triangleInfo = JArray<int8_t>(triangleCount);
+        triangleTextureIndex = JArray<int8_t>(triangleCount);
+        triangleTextures = JArray<int16_t>(triangleCount);
     }
     if (hasPriorities == 255) {
-        trianglePriorities = jvm::JArray<int8_t>(triangleCount);
+        trianglePriorities = JArray<int8_t>(triangleCount);
     } else {
         priority = (int8_t)hasPriorities;
     }
     if (hasAlpha == 1) {
-        triangleAlpha = jvm::JArray<int8_t>(triangleCount);
+        triangleAlpha = JArray<int8_t>(triangleCount);
     }
     if (hasTriangleBones == 1) {
-        triangleBones = jvm::JArray<int>(triangleCount);
+        triangleBones = JArray<int>(triangleCount);
     }
-    triangleColors = jvm::JArray<int16_t>(triangleCount);
+    triangleColors = JArray<int16_t>(triangleCount);
     buffer1->offset = 0;
     buffer2->offset = dxDataOffset;
     buffer3->offset = dyDataOffset;
@@ -1540,8 +1536,8 @@ void RawModel::rotateCounterClockwiseXY() {
 void RawModel::clinit() {
     SIN = MathUtils::sin;
     COS = MathUtils::cos;
-    mergedVertexTagsA = jvm::JArray<int>(10000);
-    mergedVertexTagsB = jvm::JArray<int>(10000);
+    mergedVertexTagsA = JArray<int>(10000);
+    mergedVertexTagsB = JArray<int>(10000);
 }
 
 } // namespace rt4

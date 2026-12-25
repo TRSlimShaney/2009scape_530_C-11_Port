@@ -9,16 +9,16 @@ class JagString;
 
 class OverheadChat : public jvm::JObject {
 public:
-    static jvm::JArray<int> COLORS;
+    static JArray<int> COLORS;
     static constexpr int CAPACITY = 50;
-    static jvm::JArray<int> textHalfWidths;
-    static jvm::JArray<int> textHeights;
-    static jvm::JArray<int> effects;
-    static jvm::JArray<int> loops;
-    static jvm::JArray<int> colors;
-    static jvm::JArray<int> screenY;
-    static jvm::JArray<int> screenX;
-    static jvm::JArray<jvm::Ref<JagString> > messages;
+    static JArray<int> textHalfWidths;
+    static JArray<int> textHeights;
+    static JArray<int> effects;
+    static JArray<int> loops;
+    static JArray<int> colors;
+    static JArray<int> screenY;
+    static JArray<int> screenX;
+    static JArray<Ref<JagString>> messages;
     static int size;
 
     OverheadChat();

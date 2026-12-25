@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 namespace {
 // java.awt.DisplayMode
 class Mode : public jext::java_awt_DisplayMode {
@@ -35,13 +31,13 @@ FullScreenManager::FullScreenManager() {
 FullScreenManager::~FullScreenManager() {
 }
 
-void FullScreenManager::setFullScreenWindow(jvm::Ref<jext::java_awt_Frame> frame) {
+void FullScreenManager::setFullScreenWindow(Ref<jext::java_awt_Frame> frame) {
     // Java also clears Win32GraphicsDevice.valid around the call (an AWT workaround, through
     // reflection); SDL needs none.
     platform::setFullScreenWindow(frame.get());
 }
 
-void FullScreenManager::enter(int refreshRate, int bitDepth, int height, jvm::Ref<jext::java_awt_Frame> frame, int width) {
+void FullScreenManager::enter(int refreshRate, int bitDepth, int height, Ref<jext::java_awt_Frame> frame, int width) {
     platform::DisplayModeInfo current;
     if (!platform::currentDisplayMode(current)) {
         throw jvm::NullPointerException();
@@ -71,7 +67,7 @@ void FullScreenManager::enter(int refreshRate, int bitDepth, int height, jvm::Re
     platform::setDisplayMode(platform::DisplayModeInfo{width, height, bitDepth, refreshRate});
 }
 
-jvm::JArray<int> FullScreenManager::getDisplayModes() {
+JArray<int> FullScreenManager::getDisplayModes() {
     std::vector<platform::DisplayModeInfo> displayModes = platform::displayModes();
     JArray<int> result = JArray<int>((int)displayModes.size() << 2);
     for (int i = 0; i < (int)displayModes.size(); i++) {
@@ -86,7 +82,7 @@ jvm::JArray<int> FullScreenManager::getDisplayModes() {
 void FullScreenManager::exit() {
     // Java sets the previous mode back before leaving full screen. SDL gives the display back its
     // desktop mode when the window leaves full screen, so the check follows that.
-    Ref<Mode> previous = jvm::jcast<Mode>(previousDisplayMode);
+    Ref<Mode> previous = jcast<Mode>(previousDisplayMode);
     setFullScreenWindow(nullptr);
     if (previous != nullptr) {
         platform::DisplayModeInfo now;

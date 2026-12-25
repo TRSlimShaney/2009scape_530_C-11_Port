@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 MonochromeImageCacheEntry::MonochromeImageCacheEntry(int index, int row) {
     this->row = row;
     this->index = index;

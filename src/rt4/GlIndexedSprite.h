@@ -15,13 +15,13 @@ public:
     int filterMode = 0;
     int displayListId = -1;
     int textureDataSize = 0;
-    jvm::JArray<int8_t> pixels;
-    jvm::JArray<int> pallet;
+    JArray<int8_t> pixels;
+    JArray<int> pallet;
 
-    GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, jvm::JArray<int8_t> pixels, jvm::JArray<int> palette);
+    GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, JArray<int8_t> pixels, JArray<int> palette);
     virtual ~GlIndexedSprite();
 
-    void uploadPixels(jvm::JArray<int8_t> pixels, jvm::JArray<int> palette);
+    void uploadPixels(JArray<int8_t> pixels, JArray<int> palette);
     virtual void renderAlpha(int x, int y, int alpha) override;
     void setNearestFilter();
     virtual void renderTransparent(int x, int y) override;

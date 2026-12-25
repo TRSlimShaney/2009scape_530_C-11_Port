@@ -12,11 +12,11 @@ public:
     ByteArray();
     virtual ~ByteArray();
 
-    static jvm::JArray<int8_t> unwrap(jvm::Ref<jvm::JObject> in, bool copy);
-    static jvm::JArray<int8_t> copy(jvm::JArray<int8_t> in);
-    static jvm::Ref<jvm::JObject> wrap(jvm::JArray<int8_t> bytes);
-    virtual jvm::JArray<int8_t> get() = 0;
-    virtual void set(jvm::JArray<int8_t> bytes) = 0;
+    static JArray<int8_t> unwrap(Ref<jvm::JObject> in, bool copy);
+    static JArray<int8_t> copy(JArray<int8_t> in);
+    static Ref<jvm::JObject> wrap(JArray<int8_t> bytes);
+    virtual JArray<int8_t> get() = 0;
+    virtual void set(JArray<int8_t> bytes) = 0;
 };
 
 } // namespace rt4

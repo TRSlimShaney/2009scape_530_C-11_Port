@@ -9,10 +9,10 @@ class Entity;
 
 class ObjStackEntity : public jvm::JObject {
 public:
-    jvm::Ref<Entity> secondary;
+    Ref<Entity> secondary;
     int zFine{};
-    jvm::Ref<Entity> tertiary;
-    jvm::Ref<Entity> primary;
+    Ref<Entity> tertiary;
+    Ref<Entity> primary;
     int yFine{};
     int heightOffset{};
     int xFine{};

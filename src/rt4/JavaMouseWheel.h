@@ -15,10 +15,10 @@ public:
     JavaMouseWheel();
     virtual ~JavaMouseWheel();
 
-    virtual void stop(jvm::Ref<jext::java_awt_Component> component) override;
+    virtual void stop(Ref<jext::java_awt_Component> component) override;
     virtual int getRotation() override;  // synchronized
-    void mouseWheelMoved(jvm::Ref<jext::java_awt_event_MouseWheelEvent> event);  // synchronized
-    virtual void start(jvm::Ref<jext::java_awt_Component> component) override;
+    void mouseWheelMoved(Ref<jext::java_awt_event_MouseWheelEvent> event);  // synchronized
+    virtual void start(Ref<jext::java_awt_Component> component) override;
     jvm::Monitor monitor;       // synchronized methods
 };
 

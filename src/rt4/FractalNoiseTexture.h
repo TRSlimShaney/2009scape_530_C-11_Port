@@ -8,13 +8,13 @@ namespace rt4 {
 
 class FractalNoiseTexture : public FractalNoiseGenerator {
 public:
-    jvm::JArray<int8_t> textureData;
+    JArray<int8_t> textureData;
 
     FractalNoiseTexture();
     virtual ~FractalNoiseTexture();
 
     virtual void writeSample(int index, int8_t sample) override;
-    jvm::JArray<int8_t> generateTexture();
+    JArray<int8_t> generateTexture();
 };
 
 } // namespace rt4

@@ -19,12 +19,12 @@ public:
     bool tweens() const { return applyTweening || (tween && !neverTween); }
 
     static bool applyTweening;
-    jvm::JArray<int> frames;
-    jvm::JArray<bool> framegroup;
+    JArray<int> frames;
+    JArray<bool> framegroup;
     int id{};
-    jvm::JArray<jvm::JArray<int> > soundeffect;
-    jvm::JArray<int> frameDelay;
-    jvm::JArray<int> frameset;
+    JArray<JArray<int>> soundeffect;
+    JArray<int> frameDelay;
+    JArray<int> frameset;
     int exactmove = 2;
     bool tween = false;
     int movetype = -1;
@@ -41,13 +41,13 @@ public:
     SeqType();
     virtual ~SeqType();
 
-    virtual void decode(jvm::Ref<Buffer> buffer);
-    virtual jvm::Ref<Model> animateLocSoftware(int frame, int nextFrame, jvm::Ref<Model> model, int locInfo, int tweenDelta);
-    virtual jvm::Ref<Model> animateEntity(jvm::Ref<Model> model, int nextFrame, int tweenDelta, int frame);
-    virtual jvm::Ref<Model> animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, jvm::Ref<Model> model);
+    virtual void decode(Ref<Buffer> buffer);
+    virtual Ref<Model> animateLocSoftware(int frame, int nextFrame, Ref<Model> model, int locInfo, int tweenDelta);
+    virtual Ref<Model> animateEntity(Ref<Model> model, int nextFrame, int tweenDelta, int frame);
+    virtual Ref<Model> animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, Ref<Model> model);
     virtual void postDecode();
-    virtual jvm::Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, jvm::Ref<Model> model);
-    void decode(int opcode, jvm::Ref<Buffer> buffer);
+    virtual Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model);
+    void decode(int opcode, Ref<Buffer> buffer);
 
     static void clinit();
 };

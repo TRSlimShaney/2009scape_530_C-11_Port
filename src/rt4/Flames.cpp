@@ -17,22 +17,18 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> Flames::flameGradientSource;
-jvm::Ref<JagString> Flames::RUNES;
-jvm::JArray<int> Flames::flameShiftX;
+JArray<int> Flames::flameGradientSource;
+Ref<JagString> Flames::RUNES;
+JArray<int> Flames::flameShiftX;
 int Flames::runesId;
 int Flames::flameCycle = 0;
-jvm::JArray<int> Flames::flameBuffer1;
-jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > Flames::runes;
-jvm::JArray<int> Flames::flameGradient;
-jvm::JArray<int> Flames::flameBuffer2;
-jvm::JArray<int> Flames::flameIntensityBuffer;
-jvm::Ref<SoftwareSprite> Flames::imageFlames;
-jvm::JArray<int> Flames::flameIntensity;
+JArray<int> Flames::flameBuffer1;
+JArray<Ref<SoftwareIndexedSprite>> Flames::runes;
+JArray<int> Flames::flameGradient;
+JArray<int> Flames::flameBuffer2;
+JArray<int> Flames::flameIntensityBuffer;
+Ref<SoftwareSprite> Flames::imageFlames;
+JArray<int> Flames::flameIntensity;
 int Flames::flameOffset = 0;
 int Flames::flameSinePhase = 0;
 int Flames::pendingSparks = 0;
@@ -43,11 +39,11 @@ Flames::Flames() {
 Flames::~Flames() {
 }
 
-void Flames::init(jvm::Ref<Js5> archive) {
+void Flames::init(Ref<Js5> archive) {
     runesId = archive->getGroupId(RUNES);
 }
 
-bool Flames::isReady(jvm::Ref<Js5> archive) {
+bool Flames::isReady(Ref<Js5> archive) {
     return archive->isFileReady(runesId);
 }
 
@@ -55,9 +51,9 @@ void Flames::update() {
     flameCycle++;
 }
 
-void Flames::load(jvm::Ref<Js5> archive) {
+void Flames::load(Ref<Js5> archive) {
     runes = SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(runesId, archive);
-    flameGradient = jvm::JArray<int>(256);
+    flameGradient = JArray<int>(256);
     int i = 0;
     for (i = 0; i < 3; i++) {
         int nextRed = (flameGradientSource[i + 1] >> 16) & 0xFF;
@@ -79,12 +75,12 @@ void Flames::load(jvm::Ref<Js5> archive) {
     for (i = 192; i < 255; i++) {
         flameGradient[i] = flameGradientSource[3];
     }
-    flameBuffer1 = jvm::JArray<int>(32768);
-    flameBuffer2 = jvm::JArray<int>(32768);
+    flameBuffer1 = JArray<int>(32768);
+    flameBuffer2 = JArray<int>(32768);
     setRune(nullptr);
-    flameIntensity = jvm::JArray<int>(32768);
-    flameIntensityBuffer = jvm::JArray<int>(32768);
-    imageFlames = jvm::jnew<SoftwareSprite>(128, 254);
+    flameIntensity = JArray<int>(32768);
+    flameIntensityBuffer = JArray<int>(32768);
+    imageFlames = jnew<SoftwareSprite>(128, 254);
 }
 
 void Flames::updateFlames(int delta) {
@@ -177,7 +173,7 @@ void Flames::updateFlames(int delta) {
     }
 }
 
-void Flames::setRune(jvm::Ref<SoftwareIndexedSprite> sprite) {
+void Flames::setRune(Ref<SoftwareIndexedSprite> sprite) {
     int i = 0;
     for (i = 0; i < flameBuffer1.length(); i++) {
         flameBuffer1[i] = 0;
@@ -196,7 +192,7 @@ void Flames::setRune(jvm::Ref<SoftwareIndexedSprite> sprite) {
                 flameBuffer2[index] = (flameBuffer1[index + 128] + flameBuffer1[index - 1] + flameBuffer1[index + 1] + flameBuffer1[index + -128]) / 4;
             }
         }
-        jvm::JArray<int> temp = flameBuffer1;
+        JArray<int> temp = flameBuffer1;
         flameBuffer1 = flameBuffer2;
         flameBuffer2 = temp;
     }
@@ -250,7 +246,7 @@ void Flames::render(int x, int y) {
             }
         }
         for (col = 0; col < shift; col++) {
-            [&]() -> int { jvm::JArray<int> seq1 = imageFlames->pixels; int seq2 = destIndex++; return seq1[seq2] = SoftwareRaster::pixels[x + rasterOffset++]; }();
+            [&]() -> int { JArray<int> seq1 = imageFlames->pixels; int seq2 = destIndex++; return seq1[seq2] = SoftwareRaster::pixels[x + rasterOffset++]; }();
         }
         rasterOffset += SoftwareRaster::width - 128;
     }
@@ -263,9 +259,9 @@ void Flames::render(int x, int y) {
 
 // static initializers, in Java's textual order
 void Flames::clinit() {
-    flameGradientSource = jvm::JArray<int>{12543016, 15504954, 15914854, 16773818};
+    flameGradientSource = JArray<int>{12543016, 15504954, 15914854, 16773818};
     RUNES = JagString::parse(jvm::String("runes"));
-    flameShiftX = jvm::JArray<int>(256);
+    flameShiftX = JArray<int>(256);
 }
 
 } // namespace rt4

@@ -9,11 +9,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<int> > TextureOpShapeLine::canvas;
+JArray<JArray<int>> TextureOpShapeLine::canvas;
 
 TextureOpShapeLine::TextureOpShapeLine(int left, int top, int right, int bottom, int fillColor, int outlineColor, int lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
     this->top = top;
@@ -46,7 +42,7 @@ void TextureOpShapeLine::drawFramedRectUnclamped(int outlineColor, int top, int 
         ArrayUtils::fillRange(canvas[y], left, right, outlineColor);
     }
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<int> row = canvas[y];
+        JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, left, innerLeft, outlineColor);
         ArrayUtils::fillRange(row, innerLeft, innerRight, fillColor);
         ArrayUtils::fillRange(row, innerRight, right, outlineColor);
@@ -70,7 +66,7 @@ void TextureOpShapeLine::drawFramedRectClipped(int right, int fillColor, int bot
     int innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
     int innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<int> row = canvas[y];
+        JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, clampedLeft, innerLeft, outlineColor);
         ArrayUtils::fillRange(row, innerLeft, innerRight, fillColor);
         ArrayUtils::fillRange(row, innerRight, clampedRight, outlineColor);
@@ -101,8 +97,8 @@ void TextureOpShapeLine::fillSolidRectClipped(int color, int right, int top, int
     }
 }
 
-jvm::Ref<TextureOpShapeLine> TextureOpShapeLine::create(jvm::Ref<Buffer> buf) {
-    return [&]() -> jvm::Ref<TextureOpShapeLine> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jvm::jnew<TextureOpShapeLine>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
+Ref<TextureOpShapeLine> TextureOpShapeLine::create(Ref<Buffer> buf) {
+    return [&]() -> Ref<TextureOpShapeLine> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jnew<TextureOpShapeLine>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
 }
 
 void TextureOpShapeLine::fillCircle(int cx, int radius, int color, int cy) {
@@ -118,8 +114,8 @@ void TextureOpShapeLine::fillCircle(int cx, int radius, int color, int cy) {
         if (err >= 0) {
             y--;
             err -= y << 1;
-            jvm::JArray<int> rowTop = canvas[cy + y];
-            jvm::JArray<int> rowBottom = canvas[cy - y];
+            JArray<int> rowTop = canvas[cy + y];
+            JArray<int> rowBottom = canvas[cy - y];
             int xRight = cx + x;
             int xLeft = cx - x;
             ArrayUtils::fillRange(rowTop, xLeft, xRight, color);
@@ -127,8 +123,8 @@ void TextureOpShapeLine::fillCircle(int cx, int radius, int color, int cy) {
         }
         int yRight = y + cx;
         int yLeft = cx - y;
-        jvm::JArray<int> rowPlus = canvas[cy + x];
-        jvm::JArray<int> rowMinus = canvas[cy - x];
+        JArray<int> rowPlus = canvas[cy + x];
+        JArray<int> rowMinus = canvas[cy - x];
         ArrayUtils::fillRange(rowPlus, yLeft, yRight, color);
         ArrayUtils::fillRange(rowMinus, yLeft, yRight, color);
     }
@@ -241,7 +237,7 @@ void TextureOpShapeLine::drawRectOutline1pxFast(int color, int right, int top, i
     int bottomPrev = bottom - 1;
     ArrayUtils::fillRange(canvas[bottom], left, right, color);
     for (int y = topNext; y <= bottomPrev; y++) {
-        jvm::JArray<int> row = canvas[y];
+        JArray<int> row = canvas[y];
         row[left] = row[right] = color;
     }
 }
@@ -259,7 +255,7 @@ void TextureOpShapeLine::drawThickRectOutlineFast(int right, int top, int color,
     }
     int innerRight = right - lineWidth;
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<int> row = canvas[y];
+        JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, left, innerLeft, color);
         ArrayUtils::fillRange(row, innerRight, right, color);
     }
@@ -302,7 +298,7 @@ void TextureOpShapeLine::drawRectOutline1pxClipped(int color, int left, int bott
     int y = 0;
     if (leftVisible && rightVisible) {
         for (y = top; y <= bottom; y++) {
-            jvm::JArray<int> row = canvas[y];
+            JArray<int> row = canvas[y];
             row[left] = row[right] = color;
         }
     } else if (leftVisible) {
@@ -333,13 +329,13 @@ void TextureOpShapeLine::drawThickRectOutlineClipped(int bottom, int lineWidth, 
     int innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
     int innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<int> row = canvas[y];
+        JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, clampedLeft, innerLeft, color);
         ArrayUtils::fillRange(row, innerRight, clampedRight, color);
     }
 }
 
-void TextureOpShapeLine::setCanvas(jvm::JArray<jvm::JArray<int> > data) {
+void TextureOpShapeLine::setCanvas(JArray<JArray<int>> data) {
     canvas = data;
 }
 

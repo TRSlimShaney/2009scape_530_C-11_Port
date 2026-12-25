@@ -22,22 +22,18 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> ObjType::DEFAULT_NAME;
+Ref<JagString> ObjType::DEFAULT_NAME;
 
 ObjType::ObjType() {
     name = DEFAULT_NAME;
-    ops = jvm::JArray<jvm::Ref<JagString> >{jvm::Ref<JagString>(), jvm::Ref<JagString>(), LocalizedText::TAKE, jvm::Ref<JagString>(), jvm::Ref<JagString>()};
-    iops = jvm::JArray<jvm::Ref<JagString> >{jvm::Ref<JagString>(), jvm::Ref<JagString>(), jvm::Ref<JagString>(), jvm::Ref<JagString>(), LocalizedText::DROP};
+    ops = JArray<Ref<JagString>>{Ref<JagString>(), Ref<JagString>(), LocalizedText::TAKE, Ref<JagString>(), Ref<JagString>()};
+    iops = JArray<Ref<JagString>>{Ref<JagString>(), Ref<JagString>(), Ref<JagString>(), Ref<JagString>(), LocalizedText::DROP};
 }
 
 ObjType::~ObjType() {
 }
 
-jvm::Ref<ObjType> ObjType::getCountVariant(int count) {
+Ref<ObjType> ObjType::getCountVariant(int count) {
     if (countobj != nullptr && count > 1) {
         int countId = -1;
         for (int i = 0; i < 10; i++) {
@@ -49,10 +45,10 @@ jvm::Ref<ObjType> ObjType::getCountVariant(int count) {
             return ObjTypeList::get(countId);
         }
     }
-    return jvm::Ref<ObjType>(this);
+    return Ref<ObjType>(this);
 }
 
-void ObjType::decode(jvm::Ref<Buffer> buffer) {
+void ObjType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -65,7 +61,7 @@ void ObjType::decode(jvm::Ref<Buffer> buffer) {
 void ObjType::postDecode() {
 }
 
-void ObjType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void ObjType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == ObjType::Opcodes::model) {
         model = buffer->g2();
     } else if (opcode == ObjType::Opcodes::name) {
@@ -112,23 +108,23 @@ void ObjType::decode(jvm::Ref<Buffer> buffer, int opcode) {
         int i = 0;
         if (opcode == ObjType::Opcodes::recol) {
             count = buffer->g1();
-            recol_d = jvm::JArray<int16_t>(count);
-            recol_s = jvm::JArray<int16_t>(count);
+            recol_d = JArray<int16_t>(count);
+            recol_s = JArray<int16_t>(count);
             for (i = 0; i < count; i++) {
                 recol_s[i] = (int16_t)buffer->g2();
                 recol_d[i] = (int16_t)buffer->g2();
             }
         } else if (opcode == ObjType::Opcodes::retex) {
             count = buffer->g1();
-            retex_d = jvm::JArray<int16_t>(count);
-            retex_s = jvm::JArray<int16_t>(count);
+            retex_d = JArray<int16_t>(count);
+            retex_s = JArray<int16_t>(count);
             for (i = 0; i < count; i++) {
                 retex_s[i] = (int16_t)buffer->g2();
                 retex_d[i] = (int16_t)buffer->g2();
             }
         } else if (opcode == 42) {
             count = buffer->g1();
-            recol_p = jvm::JArray<int8_t>(count);
+            recol_p = JArray<int8_t>(count);
             for (i = 0; i < count; i++) {
                 recol_p[i] = buffer->g1b();
             }
@@ -156,8 +152,8 @@ void ObjType::decode(jvm::Ref<Buffer> buffer, int opcode) {
             certtemplate = buffer->g2();
         } else if (opcode >= ObjType::Opcodes::countobj1 && opcode <= ObjType::Opcodes::countobj10) {
             if (countobj == nullptr) {
-                countobj = jvm::JArray<int>(10);
-                countco = jvm::JArray<int>(10);
+                countobj = JArray<int>(10);
+                countco = JArray<int>(10);
             }
             countobj[opcode - ObjType::Opcodes::countobj1] = buffer->g2();
             countco[opcode - ObjType::Opcodes::countobj1] = buffer->g2();
@@ -201,16 +197,16 @@ void ObjType::decode(jvm::Ref<Buffer> buffer, int opcode) {
             int size = buffer->g1();
             if (params == nullptr) {
                 i = IntUtils::clp2(size);
-                params = jvm::jnew<HashTable>(i);
+                params = jnew<HashTable>(i);
             }
             for (i = 0; i < size; i++) {
                 bool isString = buffer->g1() == 1;
                 int key = buffer->g3();
-                jvm::Ref<Node> value;
+                Ref<Node> value;
                 if (isString) {
-                    value = jvm::jnew<StringNode>(buffer->gjstr());
+                    value = jnew<StringNode>(buffer->gjstr());
                 } else {
-                    value = jvm::jnew<IntNode>(buffer->g4());
+                    value = jnew<IntNode>(buffer->g4());
                 }
                 params->put(value, (int64_t)key);
             }
@@ -222,21 +218,21 @@ int ObjType::getParam(int defaultValue, int id) {
     if (params == nullptr) {
         return defaultValue;
     } else {
-        jvm::Ref<IntNode> node = jvm::jcast<IntNode>(params->get((int64_t)id));
+        Ref<IntNode> node = jcast<IntNode>(params->get((int64_t)id));
         return node == nullptr ? defaultValue : node->value;
     }
 }
 
-jvm::Ref<JagString> ObjType::getParam(jvm::Ref<JagString> defaultValue, int id) {
+Ref<JagString> ObjType::getParam(Ref<JagString> defaultValue, int id) {
     if (params == nullptr) {
         return defaultValue;
     } else {
-        jvm::Ref<StringNode> node = jvm::jcast<StringNode>(params->get((int64_t)id));
+        Ref<StringNode> node = jcast<StringNode>(params->get((int64_t)id));
         return node == nullptr ? defaultValue : node->value;
     }
 }
 
-void ObjType::generateCertificate(jvm::Ref<ObjType> link, jvm::Ref<ObjType> template_) {
+void ObjType::generateCertificate(Ref<ObjType> link, Ref<ObjType> template_) {
     name = link->name;
     zoom2d = template_->zoom2d;
     recol_s = template_->recol_s;
@@ -255,14 +251,14 @@ void ObjType::generateCertificate(jvm::Ref<ObjType> link, jvm::Ref<ObjType> temp
     members = link->members;
 }
 
-void ObjType::generateLent(jvm::Ref<ObjType> link, jvm::Ref<ObjType> template_) {
+void ObjType::generateLent(Ref<ObjType> link, Ref<ObjType> template_) {
     recol_p = link->recol_p;
     manWearYOff = link->manWearYOff;
     params = link->params;
     manwear3 = link->manwear3;
     womanwear = link->womanwear;
     manWearZOff = link->manWearZOff;
-    iops = jvm::JArray<jvm::Ref<JagString> >(5);
+    iops = JArray<Ref<JagString>>(5);
     model = template_->model;
     zoom2d = template_->zoom2d;
     cost = 0;
@@ -338,7 +334,7 @@ bool ObjType::isWearModelReady(bool female) {
     return ready;
 }
 
-jvm::Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, jvm::Ref<SeqType> seqType, int count, int frame) {
+Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType, int count, int frame) {
     if (countobj != nullptr && count > 1) {
         int countId = -1;
         for (int i = 0; i < 10; i++) {
@@ -350,9 +346,9 @@ jvm::Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, jvm::Ref<SeqTyp
             return ObjTypeList::get(countId)->getModel(nextFrame, tweenDelta, seqType, 1, frame);
         }
     }
-    jvm::Ref<Model> model = jvm::jcast<Model>(ObjTypeList::models->get((int64_t)id));
+    Ref<Model> model = jcast<Model>(ObjTypeList::models->get((int64_t)id));
     if (model == nullptr) {
-        jvm::Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, this->model);
+        Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, this->model);
         if (model2 == nullptr) {
             return nullptr;
         }
@@ -377,7 +373,7 @@ jvm::Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, jvm::Ref<SeqTyp
         }
         model->pickable = true;
         if (GlRenderer::enabled) {
-            (jvm::jcast<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
+            (jcast<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
         }
         ObjTypeList::models->put(model, (int64_t)id);
     }
@@ -387,8 +383,8 @@ jvm::Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, jvm::Ref<SeqTyp
     return model;
 }
 
-jvm::Ref<SoftwareModel> ObjType::getInvModel() {
-    jvm::Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, this->model);
+Ref<SoftwareModel> ObjType::getInvModel() {
+    Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, this->model);
     if (model == nullptr) {
         return nullptr;
     }
@@ -407,14 +403,14 @@ jvm::Ref<SoftwareModel> ObjType::getInvModel() {
             model->retexture(retex_s[i], retex_d[i]);
         }
     }
-    jvm::Ref<SoftwareModel> softwareModel = model->createSoftwareModel(ambient + 64, 768 - -contrast);
+    Ref<SoftwareModel> softwareModel = model->createSoftwareModel(ambient + 64, 768 - -contrast);
     if ((resizeX != 128) || (resizeY != 128) || (resizeZ != 128)) {
         softwareModel->resize(resizeX, resizeY, resizeZ);
     }
     return softwareModel;
 }
 
-jvm::Ref<RawModel> ObjType::getHeadModel(bool female) {
+Ref<RawModel> ObjType::getHeadModel(bool female) {
     int head2 = manhead2;
     int head = manhead;
     if (female) {
@@ -424,11 +420,11 @@ jvm::Ref<RawModel> ObjType::getHeadModel(bool female) {
     if (head == -1) {
         return nullptr;
     }
-    jvm::Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, head);
+    Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, head);
     if (head2 != -1) {
-        jvm::Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, head2);
-        jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >{model, model2};
-        model = jvm::jnew<RawModel>(models, 2);
+        Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, head2);
+        JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>{model, model2};
+        model = jnew<RawModel>(models, 2);
     }
     int i = 0;
     if (recol_s != nullptr) {
@@ -444,7 +440,7 @@ jvm::Ref<RawModel> ObjType::getHeadModel(bool female) {
     return model;
 }
 
-jvm::Ref<RawModel> ObjType::getBodyModel(bool female) {
+Ref<RawModel> ObjType::getBodyModel(bool female) {
     int wear1 = manwear;
     int wear2 = manwear2;
     int wear3 = manwear3;
@@ -456,16 +452,16 @@ jvm::Ref<RawModel> ObjType::getBodyModel(bool female) {
     if (wear1 == -1) {
         return nullptr;
     }
-    jvm::Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, wear1);
+    Ref<RawModel> model = RawModel::create(ObjTypeList::modelsArchive, wear1);
     if (wear2 != -1) {
-        jvm::Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, wear2);
+        Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, wear2);
         if (wear3 == -1) {
-            jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >{model, model2};
-            model = jvm::jnew<RawModel>(models, 2);
+            JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>{model, model2};
+            model = jnew<RawModel>(models, 2);
         } else {
-            jvm::Ref<RawModel> model3 = RawModel::create(ObjTypeList::modelsArchive, wear3);
-            jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >{model, model2, model3};
-            model = jvm::jnew<RawModel>(models, 3);
+            Ref<RawModel> model3 = RawModel::create(ObjTypeList::modelsArchive, wear3);
+            JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>{model, model2, model3};
+            model = jnew<RawModel>(models, 3);
         }
     }
     if (!female && ((manWearXOff != 0) || (manWearYOff != 0) || (manWearZOff != 0))) {

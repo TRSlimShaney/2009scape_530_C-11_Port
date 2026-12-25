@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpWaveInterference::TextureOpWaveInterference() : TextureOp(0, true) {
 }
 
 TextureOpWaveInterference::~TextureOpWaveInterference() {
 }
 
-void TextureOpWaveInterference::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpWaveInterference::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         offsetX1 = buf->g2();
     } else if (opcode == 1) {
@@ -36,8 +32,8 @@ void TextureOpWaveInterference::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<int> TextureOpWaveInterference::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpWaveInterference::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int y = Texture::heightFractions[row] - 2048;
         for (int col = 0; col < Texture::width; col++) {

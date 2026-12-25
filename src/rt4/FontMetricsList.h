@@ -10,12 +10,12 @@ class SoftwareFont;
 
 class FontMetricsList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> fontMetrics;
+    static Ref<SoftLruHashTable> fontMetrics;
 
     FontMetricsList();
     virtual ~FontMetricsList();
 
-    static jvm::Ref<SoftwareFont> get(int id);
+    static Ref<SoftwareFont> get(int id);
 
     static void clinit();
 };

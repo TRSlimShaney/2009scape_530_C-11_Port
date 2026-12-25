@@ -12,13 +12,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 constexpr bool Js5::RAISE_EXCEPTIONS;
 
-Js5::Js5(jvm::Ref<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked) {
+Js5::Js5(Ref<Js5ResourceProvider> provider, bool discardPacked, bool discardUnpacked) {
     this->provider = provider;
     this->discardPacked = discardPacked;
     discardUnpacked_ = discardUnpacked;
@@ -64,7 +60,7 @@ void Js5::discardNames(bool groups) {
     index->fileNameHashes = nullptr;
 }
 
-int Js5::getPercentageComplete(jvm::Ref<JagString> group) {
+int Js5::getPercentageComplete(Ref<JagString> group) {
     if (isIndexReady()) {
         Ref<JagString> lower = group->toLowerCase();
         int groupId = index->groupNameHashTable->get(lower->getHash());
@@ -92,7 +88,7 @@ int Js5::getChecksum() {
     return index->checksum;
 }
 
-int Js5::getGroupId(jvm::Ref<JagString> group) {
+int Js5::getGroupId(Ref<JagString> group) {
     if (isIndexReady()) {
         Ref<JagString> lower = group->toLowerCase();
         int groupId = index->groupNameHashTable->get(lower->getHash());
@@ -112,13 +108,13 @@ bool Js5::isIndexReady() {
         if (index == nullptr) {
             return false;
         }
-        unpacked = JArray<JArray<Ref<jvm::JObject> > >(index->capacity);
-        packed = JArray<Ref<jvm::JObject> >(index->capacity);
+        unpacked = JArray<JArray<Ref<jvm::JObject>>>(index->capacity);
+        packed = JArray<Ref<jvm::JObject>>(index->capacity);
     }
     return true;
 }
 
-jvm::JArray<int8_t> Js5::fetchFile(jvm::Ref<JagString> file, jvm::Ref<JagString> group) {
+JArray<int8_t> Js5::fetchFile(Ref<JagString> file, Ref<JagString> group) {
     if (!isIndexReady()) {
         return nullptr;
     }
@@ -133,7 +129,7 @@ jvm::JArray<int8_t> Js5::fetchFile(jvm::Ref<JagString> file, jvm::Ref<JagString>
     }
 }
 
-void Js5::prefetchGroup(jvm::Ref<JagString> group) {
+void Js5::prefetchGroup(Ref<JagString> group) {
     if (isIndexReady()) {
         Ref<JagString> lower = group->toLowerCase();
         int groupId = index->groupNameHashTable->get(lower->getHash());
@@ -141,7 +137,7 @@ void Js5::prefetchGroup(jvm::Ref<JagString> group) {
     }
 }
 
-bool Js5::isFileReady(jvm::Ref<JagString> file, jvm::Ref<JagString> group) {
+bool Js5::isFileReady(Ref<JagString> file, Ref<JagString> group) {
     if (!isIndexReady()) {
         return false;
     }
@@ -156,7 +152,7 @@ bool Js5::isFileReady(jvm::Ref<JagString> file, jvm::Ref<JagString> group) {
     }
 }
 
-jvm::JArray<int8_t> Js5::fetchFile(int group, jvm::JArray<int> key, int file) {
+JArray<int8_t> Js5::fetchFile(int group, JArray<int> key, int file) {
     if (!isFileValid(group, file)) {
         return nullptr;
     }
@@ -180,7 +176,7 @@ jvm::JArray<int8_t> Js5::fetchFile(int group, jvm::JArray<int> key, int file) {
     return bytes;
 }
 
-bool Js5::isGroupReady(jvm::Ref<JagString> group) {
+bool Js5::isGroupReady(Ref<JagString> group) {
     if (isIndexReady()) {
         Ref<JagString> lower = group->toLowerCase();
         int groupId = index->groupNameHashTable->get(lower->getHash());
@@ -225,7 +221,7 @@ void Js5::prefetchGroup(int group) {
     provider->prefetchGroup(group);
 }
 
-bool Js5::unpackGroup(int group, jvm::JArray<int> key) {
+bool Js5::unpackGroup(int group, JArray<int> key) {
     if (!isGroupValid(group)) {
         return false;
     } else if (packed[group] == nullptr) {
@@ -234,10 +230,10 @@ bool Js5::unpackGroup(int group, jvm::JArray<int> key) {
         JArray<int> fileIds = index->fileIds[group];
         int groupSize = index->groupSizes[group];
         if (this->unpacked[group] == nullptr) {
-            this->unpacked[group] = JArray<Ref<jvm::JObject> >(index->groupCapacities[group]);
+            this->unpacked[group] = JArray<Ref<jvm::JObject>>(index->groupCapacities[group]);
         }
         bool valid = true;
-        JArray<Ref<jvm::JObject> > unpacked = this->unpacked[group];
+        JArray<Ref<jvm::JObject>> unpacked = this->unpacked[group];
         for (int i = 0; i < groupSize; i++) {
             int fileId;
             if (fileIds == nullptr) {
@@ -292,7 +288,7 @@ bool Js5::unpackGroup(int group, jvm::JArray<int> key) {
                     lens[j] += len;
                 }
             }
-            JArray<JArray<int8_t> > extracted(groupSize);
+            JArray<JArray<int8_t>> extracted(groupSize);
             for (len = 0; len < groupSize; len++) {
                 extracted[len] = JArray<int8_t>(lens[len]);
                 lens[len] = 0;
@@ -337,7 +333,7 @@ bool Js5::unpackGroup(int group, jvm::JArray<int> key) {
     }
 }
 
-jvm::JArray<int8_t> Js5::fetchFile(int group, int file) {
+JArray<int8_t> Js5::fetchFile(int group, int file) {
     return fetchFile(group, nullptr, file);
 }
 
@@ -349,7 +345,7 @@ void Js5::fetchGroup(int group) {
     }
 }
 
-bool Js5::isGroupNameValid(jvm::Ref<JagString> group) {
+bool Js5::isGroupNameValid(Ref<JagString> group) {
     if (isIndexReady()) {
         Ref<JagString> lower = group->toLowerCase();
         int groupId = index->groupNameHashTable->get(lower->getHash());
@@ -380,11 +376,11 @@ int Js5::getPercentageComplete() {
 
 void Js5::discardUnpacked() {
     if (unpacked != nullptr) {
-        jvm::fill(unpacked, JArray<Ref<jvm::JObject> >());
+        jvm::fill(unpacked, JArray<Ref<jvm::JObject>>());
     }
 }
 
-jvm::JArray<int8_t> Js5::fetchFile(int id) {
+JArray<int8_t> Js5::fetchFile(int id) {
     if (!isIndexReady()) {
         return nullptr;
     } else if (index->groupCapacities.length() == 1) {
@@ -410,7 +406,7 @@ bool Js5::isFileValid(int group, int file) {
     }
 }
 
-jvm::JArray<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
+JArray<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
     if (!isFileValid(group, file)) {
         return nullptr;
     }
@@ -427,7 +423,7 @@ jvm::JArray<int8_t> Js5::fetchFileNoDiscard(int file, int group) {
     return ByteArray::unwrap(unpacked[group][file], false);
 }
 
-jvm::JArray<int> Js5::getFileIds(int group) {
+JArray<int> Js5::getFileIds(int group) {
     if (!isGroupValid(group)) {
         return nullptr;
     }

@@ -8,10 +8,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpColorFill::TextureOpColorFill(int color) : TextureOp(0, false) {
     setColor(color);
 }
@@ -28,12 +24,12 @@ void TextureOpColorFill::setColor(int color) {
     red = (color >> 12) & 0xFF0;
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpColorFill::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpColorFill::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<int> redChannel = output[0];
-        jvm::JArray<int> greenChannel = output[1];
-        jvm::JArray<int> blueChannel = output[2];
+        JArray<int> redChannel = output[0];
+        JArray<int> greenChannel = output[1];
+        JArray<int> blueChannel = output[2];
         for (int i = 0; i < Texture::width; i++) {
             redChannel[i] = red;
             greenChannel[i] = green;
@@ -43,7 +39,7 @@ jvm::JArray<jvm::JArray<int> > TextureOpColorFill::getColorOutput(int row) {
     return output;
 }
 
-void TextureOpColorFill::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpColorFill::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         setColor(buffer->g3());
     }

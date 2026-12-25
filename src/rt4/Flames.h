@@ -12,18 +12,18 @@ class SoftwareSprite;
 
 class Flames : public jvm::JObject {
 public:
-    static jvm::JArray<int> flameGradientSource;
-    static jvm::Ref<JagString> RUNES;
-    static jvm::JArray<int> flameShiftX;
+    static JArray<int> flameGradientSource;
+    static Ref<JagString> RUNES;
+    static JArray<int> flameShiftX;
     static int runesId;
     static int flameCycle;
-    static jvm::JArray<int> flameBuffer1;
-    static jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > runes;
-    static jvm::JArray<int> flameGradient;
-    static jvm::JArray<int> flameBuffer2;
-    static jvm::JArray<int> flameIntensityBuffer;
-    static jvm::Ref<SoftwareSprite> imageFlames;
-    static jvm::JArray<int> flameIntensity;
+    static JArray<int> flameBuffer1;
+    static JArray<Ref<SoftwareIndexedSprite>> runes;
+    static JArray<int> flameGradient;
+    static JArray<int> flameBuffer2;
+    static JArray<int> flameIntensityBuffer;
+    static Ref<SoftwareSprite> imageFlames;
+    static JArray<int> flameIntensity;
     static int flameOffset;
     static int flameSinePhase;
     static int pendingSparks;
@@ -31,12 +31,12 @@ public:
     Flames();
     virtual ~Flames();
 
-    static void init(jvm::Ref<Js5> archive);
-    static bool isReady(jvm::Ref<Js5> archive);
+    static void init(Ref<Js5> archive);
+    static bool isReady(Ref<Js5> archive);
     static void update();
-    static void load(jvm::Ref<Js5> archive);
+    static void load(Ref<Js5> archive);
     static void updateFlames(int delta);
-    static void setRune(jvm::Ref<SoftwareIndexedSprite> sprite);
+    static void setRune(Ref<SoftwareIndexedSprite> sprite);
     static void render(int x, int y);
 
     static void clinit();

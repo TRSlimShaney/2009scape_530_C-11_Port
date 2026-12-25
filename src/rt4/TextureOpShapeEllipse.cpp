@@ -10,11 +10,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> TextureOpShapeEllipse::scratchBuffer;
+JArray<int> TextureOpShapeEllipse::scratchBuffer;
 
 TextureOpShapeEllipse::TextureOpShapeEllipse(int centerX, int centerY, int radiusX, int radiusY, int fillColor, int outlineColor, int lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
     this->radiusY = radiusY;
@@ -26,8 +22,8 @@ TextureOpShapeEllipse::TextureOpShapeEllipse(int centerX, int centerY, int radiu
 TextureOpShapeEllipse::~TextureOpShapeEllipse() {
 }
 
-jvm::Ref<TextureOpShapeEllipse> TextureOpShapeEllipse::create(jvm::Ref<Buffer> buf) {
-    return [&]() -> jvm::Ref<TextureOpShapeEllipse> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jvm::jnew<TextureOpShapeEllipse>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
+Ref<TextureOpShapeEllipse> TextureOpShapeEllipse::create(Ref<Buffer> buf) {
+    return [&]() -> Ref<TextureOpShapeEllipse> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jnew<TextureOpShapeEllipse>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
 }
 
 void TextureOpShapeEllipse::drawEllipseBordered(int borderWidth, int cx, int cy, int ry, int borderColor, int fillColor, int rx) {
@@ -72,7 +68,7 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(int fillColor, int cx, int c
     int innerInc2 = innerRySq4;
     int innerDec2 = (innerRy - 1) * innerRxSq4;
     int outerDec2 = (ry - 1) * rxSq4;
-    jvm::JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+    JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
     ArrayUtils::fillRange(centerRow, cx - rx, -innerRx + cx, borderColor);
     ArrayUtils::fillRange(centerRow, cx - innerRx, cx - -innerRx, fillColor);
     ArrayUtils::fillRange(centerRow, cx + innerRx, rx + cx, borderColor);
@@ -161,7 +157,7 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
     int innerY = innerRadius;
     int innerErr = -innerRadius;
     int innerStep = -1;
-    jvm::JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+    JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
     int rightInnerEdge = cx + innerRadius;
     int outerStep = -1;
     int leftInnerEdge = cx - innerRadius;
@@ -179,8 +175,8 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWi
         x++;
         outerStep += 2;
         outerErr += outerStep;
-        jvm::JArray<int> rowA;
-        jvm::JArray<int> rowB;
+        JArray<int> rowA;
+        JArray<int> rowB;
         int innerXAtY = 0;
         int outerRight = 0;
         int outerLeft = 0;
@@ -250,7 +246,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
     int xLeft = 0;
     int xInner = 0;
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
-        jvm::JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+        JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
         yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
         xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
         xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - innerRadius, TextureOpShapeRasterizer::clipLeft);
@@ -273,7 +269,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
         x++;
         int innerRight = 0;
         int innerLeft = 0;
-        jvm::JArray<int> scanline;
+        JArray<int> scanline;
         int yTop = 0;
         if (outerErr >= 0) {
             outerY--;
@@ -350,7 +346,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
 
 void TextureOpShapeEllipse::ensureScratchBufferCapacity(int capacity) {
     if ((scratchBuffer == nullptr) || (scratchBuffer.length() < capacity)) {
-        scratchBuffer = jvm::JArray<int>(capacity);
+        scratchBuffer = JArray<int>(capacity);
     }
 }
 

@@ -22,7 +22,7 @@ public:
     TextureOpShapeBezier(int startX, int startY, int controlX1, int controlY2, int controlX2, int controlY1, int endX, int endY, int outlineColor, int lineWidth);
     virtual ~TextureOpShapeBezier();
 
-    static jvm::Ref<TextureOpShapeBezier> create(jvm::Ref<Buffer> buf);
+    static Ref<TextureOpShapeBezier> create(Ref<Buffer> buf);
     static void drawCurve(int cx1, int ex, int cy1, int ey, int sy, int sx, int cx2, int cy2, int color);
     static void drawCurveFast(int cy1, int color, int cy2, int cx2, int ex, int ey, int sy, int cx1, int sx);
     static void drawCurveClipped(int sx, int cx1, int cy2, int color, int ey, int cy1, int ex, int cx2, int sy);

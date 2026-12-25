@@ -10,10 +10,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpBrickwork::TextureOpBrickwork() : TextureOp(0, true) {
 }
 
@@ -24,7 +20,7 @@ void TextureOpBrickwork::postDecode() {
     buildLookupTable();
 }
 
-void TextureOpBrickwork::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpBrickwork::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         columns = buf->g1();
     } else if (opcode == 1) {
@@ -45,13 +41,13 @@ void TextureOpBrickwork::decode(int opcode, jvm::Ref<Buffer> buf) {
 }
 
 void TextureOpBrickwork::buildLookupTable() {
-    jvm::Ref<jvm::JRandom> rng = jvm::jnew<jvm::JRandom>((int64_t)rows);
+    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)rows);
     rowHeight = jvm::idiv(4096, rows);
     halfMortarSize = mortarSize / 2;
-    columnPositions = jvm::newArray2D<int>(rows, columns + 1);
+    columnPositions = newArray2D<int>(rows, columns + 1);
     int halfRowHeight = rowHeight / 2;
-    rowPositions = jvm::JArray<int>(rows + 1);
-    cellBrightness = jvm::newArray2D<int>(rows, columns);
+    rowPositions = JArray<int>(rows + 1);
+    cellBrightness = newArray2D<int>(rows, columns);
     columnWidth = jvm::idiv(4096, columns);
     rowPositions[0] = 0;
     int halfColWidth = columnWidth / 2;
@@ -79,8 +75,8 @@ void TextureOpBrickwork::buildLookupTable() {
     rowPositions[rows] = 4096;
 }
 
-jvm::JArray<int> TextureOpBrickwork::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpBrickwork::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int rowIdx = 0;
         int y = 0;

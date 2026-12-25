@@ -11,14 +11,14 @@ class LruHashTable;
 
 class EnumTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<LruHashTable> types;
-    static jvm::Ref<Js5> archive;
+    static Ref<LruHashTable> types;
+    static Ref<Js5> archive;
 
     EnumTypeList();
     virtual ~EnumTypeList();
 
-    static void init(jvm::Ref<Js5> js5);
-    static jvm::Ref<EnumType> get(int id);
+    static void init(Ref<Js5> js5);
+    static Ref<EnumType> get(int id);
     static int getFileId(int id);
     static int getGroupId(int id);
 

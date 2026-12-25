@@ -27,10 +27,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 constexpr int LocType::WALL_STRAIGHT;
 constexpr int LocType::WALL_DIAGONALCORNER;
 constexpr int LocType::WALL_L;
@@ -54,13 +50,13 @@ constexpr int LocType::ROOFEDGE_SQUARECORNER;
 constexpr int LocType::CENTREPIECE_STRAIGHT;
 constexpr int LocType::CENTREPIECE_DIAGONAL;
 constexpr int LocType::GROUNDDECOR;
-jvm::JArray<jvm::Ref<RawModel> > LocType::tempModels;
-jvm::Ref<LocEntity> LocType::tempLocEntity;
-jvm::Ref<JagString> LocType::DEFAULT_NAME;
+JArray<Ref<RawModel>> LocType::tempModels;
+Ref<LocEntity> LocType::tempLocEntity;
+Ref<JagString> LocType::DEFAULT_NAME;
 
 LocType::LocType() {
     name = DEFAULT_NAME;
-    ops = jvm::JArray<jvm::Ref<JagString> >(5);
+    ops = JArray<Ref<JagString>>(5);
 }
 
 LocType::~LocType() {
@@ -87,7 +83,7 @@ bool LocType::isReady(int shape) {
     }
 }
 
-jvm::Ref<LocType> LocType::getMultiLoc() {
+Ref<LocType> LocType::getMultiLoc() {
     int varpValue = -1;
     if (multiLocVarbit != -1) {
         varpValue = VarpDomain::getVarbit(multiLocVarbit);
@@ -96,14 +92,14 @@ jvm::Ref<LocType> LocType::getMultiLoc() {
     }
     if ((varpValue < 0) || (varpValue >= multiLocs.length() - 1) || (multiLocs[varpValue] == -1)) {
         int defaultLocId = multiLocs[multiLocs.length() - 1];
-        return defaultLocId == -1 ? jvm::Ref<LocType>() : LocTypeList::get(defaultLocId);
+        return defaultLocId == -1 ? Ref<LocType>() : LocTypeList::get(defaultLocId);
     } else {
         return LocTypeList::get(multiLocs[varpValue]);
     }
 }
 
-jvm::Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
-    jvm::Ref<RawModel> rawModel = nullptr;
+Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
+    Ref<RawModel> rawModel = nullptr;
     bool mirrored = mirror;
     if (shape == 2 && rotation > 3) {
         mirrored = !mirrored;
@@ -123,7 +119,7 @@ jvm::Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
             if (mirrored) {
                 modelId += 65536;
             }
-            rawModel = jvm::jcast<RawModel>(LocTypeList::rawModelCache->get((int64_t)modelId));
+            rawModel = jcast<RawModel>(LocTypeList::rawModelCache->get((int64_t)modelId));
             if (rawModel == nullptr) {
                 rawModel = RawModel::create(LocTypeList::modelsArchive, modelId & 0xFFFF);
                 if (rawModel == nullptr) {
@@ -139,7 +135,7 @@ jvm::Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
             }
         }
         if (modelCount > 1) {
-            rawModel = jvm::jnew<RawModel>(tempModels, modelCount);
+            rawModel = jnew<RawModel>(tempModels, modelCount);
         }
     } else {
         modelCount = -1;
@@ -156,7 +152,7 @@ jvm::Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
         if (mirrored) {
             i += 65536;
         }
-        rawModel = jvm::jcast<RawModel>(LocTypeList::rawModelCache->get((int64_t)i));
+        rawModel = jcast<RawModel>(LocTypeList::rawModelCache->get((int64_t)i));
         if (rawModel == nullptr) {
             rawModel = RawModel::create(LocTypeList::modelsArchive, i & 0xFFFF);
             if (rawModel == nullptr) {
@@ -172,7 +168,7 @@ jvm::Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
     resized = (resizex != 128) || (resizey != 128) || (resizez != 128);
     bool translated = false;
     translated = (xoff != 0) || (yoff != 0) || (zoff != 0);
-    jvm::Ref<RawModel> copy = jvm::jnew<RawModel>(rawModel, rotation == 0 && !resized && !translated, recol_s == nullptr, retex_s == nullptr, true);
+    Ref<RawModel> copy = jnew<RawModel>(rawModel, rotation == 0 && !resized && !translated, recol_s == nullptr, retex_s == nullptr, true);
     if (shape == 4 && rotation > 3) {
         copy->rotate256();
         copy->translate(45, 0, -45);
@@ -233,7 +229,7 @@ bool LocType::hasAreaSound() {
     }
     for (int i = 0; i < multiLocs.length(); i++) {
         if (multiLocs[i] != -1) {
-            jvm::Ref<LocType> type = LocTypeList::get(multiLocs[i]);
+            Ref<LocType> type = LocTypeList::get(multiLocs[i]);
             if ((type->bgsound != -1) || (type->bgsounds != nullptr)) {
                 return true;
             }
@@ -246,12 +242,12 @@ int LocType::getParam(int defaultValue, int key) {
     if (params == nullptr) {
         return defaultValue;
     } else {
-        jvm::Ref<IntNode> value = jvm::jcast<IntNode>(params->get((int64_t)key));
+        Ref<IntNode> value = jcast<IntNode>(params->get((int64_t)key));
         return value == nullptr ? defaultValue : value->value;
     }
 }
 
-void LocType::decode(jvm::Ref<Buffer> buffer) {
+void LocType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -261,15 +257,15 @@ void LocType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void LocType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void LocType::decode(Ref<Buffer> buffer, int opcode) {
     int count = 0;
     int len = 0;
     if (opcode == 1) {
         count = buffer->g1();
         if (count > 0) {
             if ((models == nullptr) || SceneGraph::levelsHidden) {
-                shapes = jvm::JArray<int>(count);
-                models = jvm::JArray<int>(count);
+                shapes = JArray<int>(count);
+                models = JArray<int>(count);
                 for (len = 0; len < count; len++) {
                     models[len] = buffer->g2();
                     shapes[len] = buffer->g1();
@@ -284,7 +280,7 @@ void LocType::decode(jvm::Ref<Buffer> buffer, int opcode) {
         count = buffer->g1();
         if (count > 0) {
             if ((models == nullptr) || SceneGraph::levelsHidden) {
-                models = jvm::JArray<int>(count);
+                models = JArray<int>(count);
                 shapes = nullptr;
                 for (len = 0; len < count; len++) {
                     models[len] = buffer->g2();
@@ -330,23 +326,23 @@ void LocType::decode(jvm::Ref<Buffer> buffer, int opcode) {
         }
     } else if (opcode == 40) {
         count = buffer->g1();
-        recol_s = jvm::JArray<int16_t>(count);
-        recol_d = jvm::JArray<int16_t>(count);
+        recol_s = JArray<int16_t>(count);
+        recol_d = JArray<int16_t>(count);
         for (len = 0; len < count; len++) {
             recol_s[len] = (int16_t)buffer->g2();
             recol_d[len] = (int16_t)buffer->g2();
         }
     } else if (opcode == 41) {
         count = buffer->g1();
-        retex_d = jvm::JArray<int16_t>(count);
-        retex_s = jvm::JArray<int16_t>(count);
+        retex_d = JArray<int16_t>(count);
+        retex_s = JArray<int16_t>(count);
         for (len = 0; len < count; len++) {
             retex_s[len] = (int16_t)buffer->g2();
             retex_d[len] = (int16_t)buffer->g2();
         }
     } else if (opcode == 42) {
         count = buffer->g1();
-        recol_p = jvm::JArray<int8_t>(count);
+        recol_p = JArray<int8_t>(count);
         for (len = 0; len < count; len++) {
             recol_p[len] = buffer->g1b();
         }
@@ -393,7 +389,7 @@ void LocType::decode(jvm::Ref<Buffer> buffer, int opcode) {
             }
         }
         len = buffer->g1();
-        multiLocs = jvm::JArray<int>(len + 2);
+        multiLocs = JArray<int>(len + 2);
         for (int i = 0; i <= len; i++) {
             multiLocs[i] = buffer->g2();
             if (multiLocs[i] == 65535) {
@@ -409,7 +405,7 @@ void LocType::decode(jvm::Ref<Buffer> buffer, int opcode) {
         bgsoundmax = buffer->g2();
         bgsoundrange = buffer->g1();
         count = buffer->g1();
-        bgsounds = jvm::JArray<int>(count);
+        bgsounds = JArray<int>(count);
         for (len = 0; len < count; len++) {
             bgsounds[len] = buffer->g2();
         }
@@ -453,16 +449,16 @@ void LocType::decode(jvm::Ref<Buffer> buffer, int opcode) {
         count = buffer->g1();
         if (params == nullptr) {
             len = IntUtils::clp2(count);
-            params = jvm::jnew<HashTable>(len);
+            params = jnew<HashTable>(len);
         }
         for (len = 0; len < count; len++) {
             bool isString = buffer->g1() == 1;
             int key = buffer->g3();
-            jvm::Ref<Node> value;
+            Ref<Node> value;
             if (isString) {
-                value = jvm::jnew<StringNode>(buffer->gjstr());
+                value = jnew<StringNode>(buffer->gjstr());
             } else {
-                value = jvm::jnew<IntNode>(buffer->g4());
+                value = jnew<IntNode>(buffer->g4());
             }
             params->put(value, (int64_t)key);
         }
@@ -480,10 +476,10 @@ bool LocType::isReady() {
     return ready;
 }
 
-jvm::Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
+Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
     int ambientIntensity = ambient + 64;
     int diffuseIntensity = contrast * 5 + 768;
-    jvm::Ref<GlModel> glModel;
+    Ref<GlModel> glModel;
     int modelIndex = 0;
     int i = 0;
     if (shapes == nullptr) {
@@ -504,9 +500,9 @@ jvm::Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
         if (animated) {
             cacheKey = ~cacheKey;
         }
-        glModel = jvm::jcast<GlModel>(LocTypeList::rawModelCache->get(cacheKey));
+        glModel = jcast<GlModel>(LocTypeList::rawModelCache->get(cacheKey));
         if (glModel == nullptr) {
-            jvm::Ref<RawModel> rawModel = nullptr;
+            Ref<RawModel> rawModel = nullptr;
             for (i = 0; i < modelIndex; i++) {
                 rawModel = RawModel::create(LocTypeList::modelsArchive, models[i] & 0xFFFF);
                 if (rawModel == nullptr) {
@@ -517,9 +513,9 @@ jvm::Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
                 }
             }
             if (modelIndex > 1) {
-                rawModel = jvm::jnew<RawModel>(tempModels, modelIndex);
+                rawModel = jnew<RawModel>(tempModels, modelIndex);
             }
-            glModel = jvm::jnew<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
+            glModel = jnew<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
             LocTypeList::rawModelCache->put(glModel, cacheKey);
         }
     } else {
@@ -538,13 +534,13 @@ jvm::Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
         if (animated) {
             modelId += 65536;
         }
-        glModel = jvm::jcast<GlModel>(LocTypeList::rawModelCache->get((int64_t)modelId));
+        glModel = jcast<GlModel>(LocTypeList::rawModelCache->get((int64_t)modelId));
         if (glModel == nullptr) {
-            jvm::Ref<RawModel> rawModel = RawModel::create(LocTypeList::modelsArchive, modelId & 0xFFFF);
+            Ref<RawModel> rawModel = RawModel::create(LocTypeList::modelsArchive, modelId & 0xFFFF);
             if (rawModel == nullptr) {
                 return nullptr;
             }
-            glModel = jvm::jnew<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
+            glModel = jnew<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
             LocTypeList::rawModelCache->put(glModel, (int64_t)modelId);
         }
     }
@@ -554,7 +550,7 @@ jvm::Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
     }
     bool noVerticalTransform = resizey == 128 && yoff == 0;
     bool noTransform = rotation == 0 && resizex == 128 && resizez == 128 && xoff == 0 && zoff == 0 && !mirrored;
-    jvm::Ref<GlModel> copy = [&]() -> jvm::Ref<GlModel> { bool seq1 = recol_s == nullptr; bool seq2 = glModel->getAmbientIntensity() == ambientIntensity; return glModel->deepCopy(noTransform, noVerticalTransform, seq1, seq2, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, retex_s == nullptr); }();
+    Ref<GlModel> copy = [&]() -> Ref<GlModel> { bool seq1 = recol_s == nullptr; bool seq2 = glModel->getAmbientIntensity() == ambientIntensity; return glModel->deepCopy(noTransform, noVerticalTransform, seq1, seq2, rotation == 0 && !mirrored, true, diffuseIntensity == glModel->getDiffuseIntensity(), !mirrored, retex_s == nullptr); }();
     if (mirrored) {
         copy->mirrorZ();
     }
@@ -595,7 +591,7 @@ jvm::Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
     return copy;
 }
 
-jvm::Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, jvm::JArray<jvm::JArray<int> > heightmap, int shape, int tileY, jvm::JArray<jvm::JArray<int> > overlayHeightmap, bool shareLight, jvm::Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane) {
+Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, JArray<JArray<int>> heightmap, int shape, int tileY, JArray<JArray<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane) {
     int64_t cacheKey = 0;
     if (GlRenderer::enabled) {
         if (shapes == nullptr) {
@@ -603,9 +599,9 @@ jvm::Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, jvm::JArra
         } else {
             cacheKey = (int64_t)(rotation + (id << 10) + (shape << 3));
         }
-        jvm::Ref<LocEntity> entity = jvm::jcast<LocEntity>(LocTypeList::staticEntityCache->get(cacheKey));
-        jvm::Ref<GlModel> glModel;
-        jvm::Ref<SoftwareIndexedSprite> shadow;
+        Ref<LocEntity> entity = jcast<LocEntity>(LocTypeList::staticEntityCache->get(cacheKey));
+        Ref<GlModel> glModel;
+        Ref<SoftwareIndexedSprite> shadow;
         if (entity == nullptr) {
             glModel = getGlModel(rotation, false, shape);
             if (glModel == nullptr) {
@@ -621,16 +617,16 @@ jvm::Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, jvm::JArra
             } else {
                 shadow = nullptr;
             }
-            entity = jvm::jnew<LocEntity>();
+            entity = jnew<LocEntity>();
             entity->model = glModel;
             entity->sprite = shadow;
             LocTypeList::staticEntityCache->put(entity, cacheKey);
         } else {
-            glModel = jvm::jcast<GlModel>(entity->model);
+            glModel = jcast<GlModel>(entity->model);
             shadow = entity->sprite;
         }
         bool mergeVertexColors = computeVertexColors & shareLight;
-        jvm::Ref<GlModel> copy = glModel->deepCopy(hillskewType != 3, hillskewType == 0, true, true, true, !mergeVertexColors, true, true, true);
+        Ref<GlModel> copy = glModel->deepCopy(hillskewType != 3, hillskewType == 0, true, true, true, !mergeVertexColors, true, true, true);
         if (hillskewType != 0) {
             copy->alignToTerrain((int)hillskewType, (int)hillskewAmount, glModel, heightmap, overlayHeightmap, tileX, tileY, plane);
         }
@@ -652,9 +648,9 @@ jvm::Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, jvm::JArra
     } else {
         sharedLight = false;
     }
-    jvm::Ref<Entity> cachedEntity = jvm::jcast<Entity>(LocTypeList::staticEntityCache->get(cacheKey));
+    Ref<Entity> cachedEntity = jcast<Entity>(LocTypeList::staticEntityCache->get(cacheKey));
     if (cachedEntity == nullptr) {
-        jvm::Ref<RawModel> rawModel = getRawModel(rotation, shape);
+        Ref<RawModel> rawModel = getRawModel(rotation, shape);
         if (rawModel == nullptr) {
             tempLocEntity->model = nullptr;
             return tempLocEntity;
@@ -669,25 +665,25 @@ jvm::Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, jvm::JArra
             rawModel->contrast = (int16_t)(contrast * 5 + 768);
             rawModel->calculateNormals();
         } else {
-            cachedEntity = jvm::jnew<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
+            cachedEntity = jnew<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
         }
         LocTypeList::staticEntityCache->put(cachedEntity, cacheKey);
     }
     if (sharedLight) {
-        cachedEntity = (jvm::jcast<RawModel>(cachedEntity))->shallowCopy();
+        cachedEntity = (jcast<RawModel>(cachedEntity))->shallowCopy();
     }
     if (hillskewType != 0) {
-        if (jvm::instanceOf<SoftwareModel>(cachedEntity)) {
-            cachedEntity = (jvm::jcast<SoftwareModel>(cachedEntity))->alignToTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, true);
-        } else if (jvm::instanceOf<RawModel>(cachedEntity)) {
-            cachedEntity = (jvm::jcast<RawModel>(cachedEntity))->placeOnTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane);
+        if (instanceOf<SoftwareModel>(cachedEntity)) {
+            cachedEntity = (jcast<SoftwareModel>(cachedEntity))->alignToTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, true);
+        } else if (instanceOf<RawModel>(cachedEntity)) {
+            cachedEntity = (jcast<RawModel>(cachedEntity))->placeOnTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane);
         }
     }
     tempLocEntity->model = cachedEntity;
     return tempLocEntity;
 }
 
-jvm::Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, jvm::Ref<SoftwareIndexedSprite> shadowSprite, int tileY, jvm::Ref<SeqType> seqType, int rotation, jvm::JArray<jvm::JArray<int> > heightmap, bool castShadow, int currentFrame, jvm::JArray<jvm::JArray<int> > overlayHeightmap, int delayClock, int shape, int tweenFrame) {
+Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, JArray<JArray<int>> heightmap, bool castShadow, int currentFrame, JArray<JArray<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame) {
     int64_t cacheKey = 0;
     if (!GlRenderer::enabled) {
         if (shapes == nullptr) {
@@ -695,30 +691,30 @@ jvm::Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, jvm::Ref<So
         } else {
             cacheKey = (int64_t)(rotation + (id << 10) + (shape << 3));
         }
-        jvm::Ref<SoftwareModel> softModel = jvm::jcast<SoftwareModel>(LocTypeList::animatedEntityCache->get(cacheKey));
+        Ref<SoftwareModel> softModel = jcast<SoftwareModel>(LocTypeList::animatedEntityCache->get(cacheKey));
         if (softModel == nullptr) {
-            jvm::Ref<RawModel> rawModel = getRawModel(rotation, shape);
+            Ref<RawModel> rawModel = getRawModel(rotation, shape);
             if (rawModel == nullptr) {
                 return nullptr;
             }
-            softModel = jvm::jnew<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
+            softModel = jnew<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
             LocTypeList::animatedEntityCache->put(softModel, cacheKey);
         }
         bool copied = false;
         if (seqType != nullptr) {
             copied = true;
-            softModel = jvm::jcast<SoftwareModel>(seqType->animateLocSoftware(currentFrame, delayClock, softModel, rotation, tweenFrame));
+            softModel = jcast<SoftwareModel>(seqType->animateLocSoftware(currentFrame, delayClock, softModel, rotation, tweenFrame));
         }
         if (shape == 10 && rotation > 3) {
             if (!copied) {
                 copied = true;
-                softModel = jvm::jcast<SoftwareModel>(softModel->copyForLoc(true, true, true));
+                softModel = jcast<SoftwareModel>(softModel->copyForLoc(true, true, true));
             }
             softModel->rotateY(256);
         }
         if (hillskewType != 0) {
             if (!copied) {
-                softModel = jvm::jcast<SoftwareModel>(softModel->copyForLoc(true, true, true));
+                softModel = jcast<SoftwareModel>(softModel->copyForLoc(true, true, true));
             }
             softModel = softModel->alignToTerrain((int)hillskewType, (int)hillskewAmount, heightmap, overlayHeightmap, tileX, tileY, plane, false);
         }
@@ -730,7 +726,7 @@ jvm::Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, jvm::Ref<So
     } else {
         cacheKey = (int64_t)((shape << 3) + ((id << 10) + rotation));
     }
-    jvm::Ref<GlModel> cachedModel = jvm::jcast<GlModel>(LocTypeList::animatedEntityCache->get(cacheKey));
+    Ref<GlModel> cachedModel = jcast<GlModel>(LocTypeList::animatedEntityCache->get(cacheKey));
     if (cachedModel == nullptr) {
         cachedModel = getGlModel(rotation, true, shape);
         if (cachedModel == nullptr) {
@@ -741,14 +737,14 @@ jvm::Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, jvm::Ref<So
         LocTypeList::animatedEntityCache->put(cachedModel, cacheKey);
     }
     bool copied = false;
-    jvm::Ref<GlModel> glModel = cachedModel;
+    Ref<GlModel> glModel = cachedModel;
     if (seqType != nullptr) {
-        glModel = jvm::jcast<GlModel>(seqType->animateLocGl(delayClock, currentFrame, tweenFrame, rotation, cachedModel));
+        glModel = jcast<GlModel>(seqType->animateLocGl(delayClock, currentFrame, tweenFrame, rotation, cachedModel));
         copied = true;
     }
     if (shape == 10 && rotation > 3) {
         if (!copied) {
-            glModel = jvm::jcast<GlModel>(glModel->copyForLoc(true, true, true));
+            glModel = jcast<GlModel>(glModel->copyForLoc(true, true, true));
             copied = true;
         }
         glModel->rotateY(256);
@@ -760,7 +756,7 @@ jvm::Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, jvm::Ref<So
     }
     if (hillskewType != 0) {
         if (!copied) {
-            glModel = jvm::jcast<GlModel>(glModel->copyForLoc(true, true, true));
+            glModel = jcast<GlModel>(glModel->copyForLoc(true, true, true));
         }
         glModel->alignToTerrain((int)hillskewType, (int)hillskewAmount, cachedModel, heightmap, overlayHeightmap, tileX, tileY, plane);
     }
@@ -768,19 +764,19 @@ jvm::Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, jvm::Ref<So
     return tempLocEntity;
 }
 
-jvm::Ref<JagString> LocType::getParam(jvm::Ref<JagString> defaultValue, int key) {
+Ref<JagString> LocType::getParam(Ref<JagString> defaultValue, int key) {
     if (params == nullptr) {
         return defaultValue;
     } else {
-        jvm::Ref<StringNode> value = jvm::jcast<StringNode>(params->get((int64_t)key));
+        Ref<StringNode> value = jcast<StringNode>(params->get((int64_t)key));
         return value == nullptr ? defaultValue : value->value;
     }
 }
 
 // static initializers, in Java's textual order
 void LocType::clinit() {
-    tempModels = jvm::JArray<jvm::Ref<RawModel> >(4);
-    tempLocEntity = jvm::jnew<LocEntity>();
+    tempModels = JArray<Ref<RawModel>>(4);
+    tempLocEntity = jnew<LocEntity>();
     DEFAULT_NAME = JagString::parse(jvm::String("null"));
 }
 

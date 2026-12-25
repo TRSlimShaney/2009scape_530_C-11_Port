@@ -13,14 +13,14 @@ class SoftwareIndexedSprite;
 
 class Loc : public Entity {
 public:
-    static jvm::JArray<int> LAYERS;
-    static jvm::Ref<SoftwareIndexedSprite> sprite1;
-    jvm::Ref<ParticleSystem> particles;
+    static JArray<int> LAYERS;
+    static Ref<SoftwareIndexedSprite> sprite1;
+    Ref<ParticleSystem> particles;
     int shadowX = 0;
     bool hasMultiLoc = false;
     int shadowElevation = 0;
     bool shadowDirty = true;
-    jvm::Ref<SoftwareIndexedSprite> sprite2;
+    Ref<SoftwareIndexedSprite> sprite2;
     int MIN_Y = -32768;
     int shadowY = 0;
     int lastLocTypeId = -1;
@@ -31,23 +31,23 @@ public:
     int shape{};
     int locId{};
     int tileY{};
-    jvm::Ref<SeqType> seq;
+    Ref<SeqType> seq;
     int seqFrame{};
     int seqNextFrame{};
     int seqFrameProgress{};
     int seqStartLoop{};
 
-    Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, jvm::Ref<Entity> previous);
+    Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, Ref<Entity> previous);
     virtual ~Loc();
 
-    static void buildStaticShadow(jvm::Ref<LocType> locType, int offsetY, int orientation, int offsetX, int shape, int tileX, int tileY, int level);
+    static void buildStaticShadow(Ref<LocType> locType, int offsetY, int orientation, int offsetX, int shape, int tileX, int tileY, int level);
     virtual void updateModel(int pitch, int yaw, int roll, int centerFineX, int centerFineY) override;
-    virtual void render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t uid, int key, jvm::Ref<ParticleSystem> particleSystem) override;
+    virtual void render(int pitch, int yaw, int roll, int cameraX, int cameraY, int cameraZ, int sinPitch, int cosPitch, int64_t uid, int key, Ref<ParticleSystem> particleSystem) override;
     void resetShadow();
     void finalize();
     void advanceAnimation(int soundFineY, int soundFineX);
-    jvm::Ref<Entity> getOrBuildEntity(bool updateShadow);
-    jvm::Ref<Entity> getEntity();
+    Ref<Entity> getOrBuildEntity(bool updateShadow);
+    Ref<Entity> getEntity();
     virtual int getMinY() override;
 
     static void clinit();

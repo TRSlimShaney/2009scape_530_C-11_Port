@@ -4,17 +4,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 ArrayUtils::ArrayUtils() {
 }
 
 ArrayUtils::~ArrayUtils() {
 }
 
-void ArrayUtils::copy(jvm::JArray<int64_t> src, int srcOff, jvm::JArray<int64_t> dest, int destOff, int length) {
+void ArrayUtils::copy(JArray<int64_t> src, int srcOff, JArray<int64_t> dest, int destOff, int length) {
     int end = 0;
     if (src == dest) {
         if (srcOff == destOff) {
@@ -53,7 +49,7 @@ void ArrayUtils::copy(jvm::JArray<int64_t> src, int srcOff, jvm::JArray<int64_t>
     }
 }
 
-void ArrayUtils::copy(jvm::JArray<int> src, int srcOff, jvm::JArray<int> dest, int destOff, int length) {
+void ArrayUtils::copy(JArray<int> src, int srcOff, JArray<int> dest, int destOff, int length) {
     int end = 0;
     if (src == dest) {
         if (srcOff == destOff) {
@@ -100,7 +96,7 @@ void ArrayUtils::copy(jvm::JArray<int> src, int srcOff, jvm::JArray<int> dest, i
     }
 }
 
-void ArrayUtils::fill(jvm::JArray<int> dest, int off, int length, int value) {
+void ArrayUtils::fill(JArray<int> dest, int off, int length, int value) {
     int unrolledEnd = off + length - 7;
     while (off < unrolledEnd) {
         dest[off++] = value;
@@ -118,7 +114,7 @@ void ArrayUtils::fill(jvm::JArray<int> dest, int off, int length, int value) {
     }
 }
 
-void ArrayUtils::copy(jvm::JArray<float> src, int srcOff, jvm::JArray<float> dest, int destOff, int length) {
+void ArrayUtils::copy(JArray<float> src, int srcOff, JArray<float> dest, int destOff, int length) {
     if (src == dest) {
         return;
     }
@@ -140,7 +136,7 @@ void ArrayUtils::copy(jvm::JArray<float> src, int srcOff, jvm::JArray<float> des
     }
 }
 
-void ArrayUtils::copy(jvm::JArray<int16_t> src, int srcOff, jvm::JArray<int16_t> dest, int destOff, int length) {
+void ArrayUtils::copy(JArray<int16_t> src, int srcOff, JArray<int16_t> dest, int destOff, int length) {
     int end = 0;
     if (src == dest) {
         if (srcOff == destOff) {
@@ -187,7 +183,7 @@ void ArrayUtils::copy(jvm::JArray<int16_t> src, int srcOff, jvm::JArray<int16_t>
     }
 }
 
-void ArrayUtils::copy(jvm::JArray<jvm::Ref<jvm::JObject> > src, int srcOff, jvm::JArray<jvm::Ref<jvm::JObject> > dest, int destOff, int length) {
+void ArrayUtils::copy(JArray<Ref<jvm::JObject>> src, int srcOff, JArray<Ref<jvm::JObject>> dest, int destOff, int length) {
     int end = 0;
     if (src == dest) {
         if (srcOff == destOff) {
@@ -200,18 +196,18 @@ void ArrayUtils::copy(jvm::JArray<jvm::Ref<jvm::JObject> > src, int srcOff, jvm:
             end = si - end;
             end += 7;
             while (si >= end) {
-                [&]() -> jvm::Ref<jvm::JObject> { int seq1 = di--; return dest[seq1] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq2 = di--; return dest[seq2] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq3 = di--; return dest[seq3] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq4 = di--; return dest[seq4] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq5 = di--; return dest[seq5] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq6 = di--; return dest[seq6] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq7 = di--; return dest[seq7] = src[si--]; }();
-                [&]() -> jvm::Ref<jvm::JObject> { int seq8 = di--; return dest[seq8] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq1 = di--; return dest[seq1] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq2 = di--; return dest[seq2] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq3 = di--; return dest[seq3] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq4 = di--; return dest[seq4] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq5 = di--; return dest[seq5] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq6 = di--; return dest[seq6] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq7 = di--; return dest[seq7] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq8 = di--; return dest[seq8] = src[si--]; }();
             }
             end -= 7;
             while (si >= end) {
-                [&]() -> jvm::Ref<jvm::JObject> { int seq9 = di--; return dest[seq9] = src[si--]; }();
+                [&]() -> Ref<jvm::JObject> { int seq9 = di--; return dest[seq9] = src[si--]; }();
             }
             return;
         }
@@ -219,22 +215,22 @@ void ArrayUtils::copy(jvm::JArray<jvm::Ref<jvm::JObject> > src, int srcOff, jvm:
     end = length + srcOff;
     int unrolledEnd = end - 7;
     while (srcOff < unrolledEnd) {
-        [&]() -> jvm::Ref<jvm::JObject> { int seq10 = destOff++; return dest[seq10] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq11 = destOff++; return dest[seq11] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq12 = destOff++; return dest[seq12] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq13 = destOff++; return dest[seq13] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq14 = destOff++; return dest[seq14] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq15 = destOff++; return dest[seq15] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq16 = destOff++; return dest[seq16] = src[srcOff++]; }();
-        [&]() -> jvm::Ref<jvm::JObject> { int seq17 = destOff++; return dest[seq17] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq10 = destOff++; return dest[seq10] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq11 = destOff++; return dest[seq11] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq12 = destOff++; return dest[seq12] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq13 = destOff++; return dest[seq13] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq14 = destOff++; return dest[seq14] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq15 = destOff++; return dest[seq15] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq16 = destOff++; return dest[seq16] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq17 = destOff++; return dest[seq17] = src[srcOff++]; }();
     }
     end = unrolledEnd + 7;
     while (srcOff < end) {
-        [&]() -> jvm::Ref<jvm::JObject> { int seq18 = destOff++; return dest[seq18] = src[srcOff++]; }();
+        [&]() -> Ref<jvm::JObject> { int seq18 = destOff++; return dest[seq18] = src[srcOff++]; }();
     }
 }
 
-void ArrayUtils::clear(jvm::JArray<int> dest, int off, int length) {
+void ArrayUtils::clear(JArray<int> dest, int off, int length) {
     int len = length - 7;
     while (off < len) {
         dest[off++] = 0;
@@ -252,11 +248,11 @@ void ArrayUtils::clear(jvm::JArray<int> dest, int off, int length) {
     }
 }
 
-void ArrayUtils::sort(jvm::JArray<int64_t> keys, jvm::JArray<int> values) {
+void ArrayUtils::sort(JArray<int64_t> keys, JArray<int> values) {
     sort(keys, 0, keys.length() - 1, values);
 }
 
-void ArrayUtils::sort(jvm::JArray<int64_t> keys, int lo, int hi, jvm::JArray<int> values) {
+void ArrayUtils::sort(JArray<int64_t> keys, int lo, int hi, JArray<int> values) {
     if (lo >= hi) {
         return;
     }
@@ -286,39 +282,39 @@ void ArrayUtils::sort(jvm::JArray<int64_t> keys, int lo, int hi, jvm::JArray<int
     sort(keys, i + 1, hi, values);
 }
 
-jvm::JArray<int> ArrayUtils::copyOfNullable(jvm::JArray<int> src) {
+JArray<int> ArrayUtils::copyOfNullable(JArray<int> src) {
     if (src == nullptr) {
         return nullptr;
     } else {
-        jvm::JArray<int> copy = jvm::JArray<int>(src.length());
+        JArray<int> copy = JArray<int>(src.length());
         ArrayUtils::copy(src, 0, copy, 0, src.length());
         return copy;
     }
 }
 
-jvm::JArray<int16_t> ArrayUtils::copyOfNullable(jvm::JArray<int16_t> src) {
+JArray<int16_t> ArrayUtils::copyOfNullable(JArray<int16_t> src) {
     if (src == nullptr) {
         return nullptr;
     } else {
-        jvm::JArray<int16_t> copy = jvm::JArray<int16_t>(src.length());
+        JArray<int16_t> copy = JArray<int16_t>(src.length());
         ArrayUtils::copy(src, 0, copy, 0, src.length());
         return copy;
     }
 }
 
-jvm::JArray<int16_t> ArrayUtils::copyOf(jvm::JArray<int16_t> src, int length) {
-    jvm::JArray<int16_t> copy = jvm::JArray<int16_t>(length);
+JArray<int16_t> ArrayUtils::copyOf(JArray<int16_t> src, int length) {
+    JArray<int16_t> copy = JArray<int16_t>(length);
     ArrayUtils::copy(src, 0, copy, 0, length);
     return copy;
 }
 
-jvm::JArray<float> ArrayUtils::copyOf(jvm::JArray<float> src, int length) {
-    jvm::JArray<float> copy = jvm::JArray<float>(length);
+JArray<float> ArrayUtils::copyOf(JArray<float> src, int length) {
+    JArray<float> copy = JArray<float>(length);
     ArrayUtils::copy(src, 0, copy, 0, length);
     return copy;
 }
 
-void ArrayUtils::fillRange(jvm::JArray<int> dest, int from, int to, int value) {
+void ArrayUtils::fillRange(JArray<int> dest, int from, int to, int value) {
     from--;
     int end = to - 1;
     int unrolledEnd = end - 7;
@@ -346,7 +342,7 @@ void ArrayUtils::fillRange(jvm::JArray<int> dest, int from, int to, int value) {
     }
 }
 
-void ArrayUtils::sort(jvm::JArray<jvm::Ref<jvm::JObject> > values, int hi, jvm::JArray<int> keys, int lo) {
+void ArrayUtils::sort(JArray<Ref<jvm::JObject>> values, int hi, JArray<int> keys, int lo) {
     if (lo >= hi) {
         return;
     }
@@ -355,7 +351,7 @@ void ArrayUtils::sort(jvm::JArray<jvm::Ref<jvm::JObject> > values, int hi, jvm::
     int i = lo;
     keys[mid] = keys[hi];
     keys[hi] = pivotKey;
-    jvm::Ref<jvm::JObject> pivotValue = values[mid];
+    Ref<jvm::JObject> pivotValue = values[mid];
     values[mid] = values[hi];
     values[hi] = pivotValue;
     for (int j = lo; j < hi; j++) {
@@ -363,7 +359,7 @@ void ArrayUtils::sort(jvm::JArray<jvm::Ref<jvm::JObject> > values, int hi, jvm::
             int key = keys[j];
             keys[j] = keys[i];
             keys[i] = key;
-            jvm::Ref<jvm::JObject> value = values[j];
+            Ref<jvm::JObject> value = values[j];
             values[j] = values[i];
             values[i++] = value;
         }
@@ -376,11 +372,11 @@ void ArrayUtils::sort(jvm::JArray<jvm::Ref<jvm::JObject> > values, int hi, jvm::
     sort(values, hi, keys, i + 1);
 }
 
-void ArrayUtils::sort(jvm::JArray<int> keys, jvm::JArray<jvm::Ref<jvm::JObject> > values) {
+void ArrayUtils::sort(JArray<int> keys, JArray<Ref<jvm::JObject>> values) {
     sort(values, keys.length() - 1, keys, 0);
 }
 
-void ArrayUtils::sort(int lo, int hi, jvm::JArray<int> keys, jvm::JArray<int> values) {
+void ArrayUtils::sort(int lo, int hi, JArray<int> keys, JArray<int> values) {
     if (lo >= hi) {
         return;
     }
@@ -410,7 +406,7 @@ void ArrayUtils::sort(int lo, int hi, jvm::JArray<int> keys, jvm::JArray<int> va
     sort(i + 1, hi, keys, values);
 }
 
-void ArrayUtils::sort(int hi, jvm::JArray<int64_t> keys, int lo, jvm::JArray<jvm::Ref<jvm::JObject> > values) {
+void ArrayUtils::sort(int hi, JArray<int64_t> keys, int lo, JArray<Ref<jvm::JObject>> values) {
     if (lo >= hi) {
         return;
     }
@@ -419,7 +415,7 @@ void ArrayUtils::sort(int hi, jvm::JArray<int64_t> keys, int lo, jvm::JArray<jvm
     int64_t pivotKey = keys[mid];
     keys[mid] = keys[hi];
     keys[hi] = pivotKey;
-    jvm::Ref<jvm::JObject> pivotValue = values[mid];
+    Ref<jvm::JObject> pivotValue = values[mid];
     values[mid] = values[hi];
     values[hi] = pivotValue;
     for (int j = lo; j < hi; j++) {
@@ -427,7 +423,7 @@ void ArrayUtils::sort(int hi, jvm::JArray<int64_t> keys, int lo, jvm::JArray<jvm
             int64_t key = keys[j];
             keys[j] = keys[i];
             keys[i] = key;
-            jvm::Ref<jvm::JObject> value = values[j];
+            Ref<jvm::JObject> value = values[j];
             values[j] = values[i];
             values[i++] = value;
         }
@@ -440,7 +436,7 @@ void ArrayUtils::sort(int hi, jvm::JArray<int64_t> keys, int lo, jvm::JArray<jvm
     sort(hi, keys, i + 1, values);
 }
 
-void ArrayUtils::sort(jvm::JArray<int64_t> keys, jvm::JArray<jvm::Ref<jvm::JObject> > values) {
+void ArrayUtils::sort(JArray<int64_t> keys, JArray<Ref<jvm::JObject>> values) {
     sort(keys.length() - 1, keys, 0, values);
 }
 

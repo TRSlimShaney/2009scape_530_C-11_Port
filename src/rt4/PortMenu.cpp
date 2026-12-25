@@ -73,7 +73,7 @@ int s_left, s_right, s_valueX, s_top, s_rowHeight;
 bool fullScreen() { return GameShell::fullScreenFrame != nullptr; }
 
 Size windowSize() {
-    jvm::Ref<jext::java_awt_Dimension> d = fullScreen() ? GameShell::fullScreenFrame->getSize() : GameShell::frame->getSize();
+    Ref<jext::java_awt_Dimension> d = fullScreen() ? GameShell::fullScreenFrame->getSize() : GameShell::frame->getSize();
     return Size{d->width, d->height};
 }
 

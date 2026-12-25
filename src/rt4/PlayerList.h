@@ -11,15 +11,15 @@ class Player;
 
 class PlayerList : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::Ref<Buffer> > appearanceCache;
-    static jvm::JArray<jvm::Ref<Player> > players;
-    static jvm::JArray<int> ids;
-    static jvm::JArray<int> nameSlotCounts;
-    static jvm::Ref<Player> self;
+    static JArray<Ref<Buffer>> appearanceCache;
+    static JArray<Ref<Player>> players;
+    static JArray<int> ids;
+    static JArray<int> nameSlotCounts;
+    static Ref<Player> self;
     static int selfId;
     static int size;
-    static jvm::JArray<jvm::Ref<JagString> > playerNames;
-    static jvm::JArray<jvm::Ref<JagString> > playerNames2;
+    static JArray<Ref<JagString>> playerNames;
+    static JArray<Ref<JagString>> playerNames2;
 
     PlayerList();
     virtual ~PlayerList();

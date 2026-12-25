@@ -9,10 +9,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpMonochromeFill::TextureOpMonochromeFill(int value) : TextureOp(0, true) {
     fillValue = 4096;
     fillValue = value;
@@ -24,14 +20,14 @@ TextureOpMonochromeFill::TextureOpMonochromeFill() : TextureOpMonochromeFill(409
 TextureOpMonochromeFill::~TextureOpMonochromeFill() {
 }
 
-void TextureOpMonochromeFill::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpMonochromeFill::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         fillValue = (buffer->g1() << 12) / 255;
     }
 }
 
-jvm::JArray<int> TextureOpMonochromeFill::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpMonochromeFill::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         ArrayUtils::fill(output, 0, Texture::width, fillValue);
     }

@@ -6,13 +6,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+JArray<int8_t> Cache::buffer;
 
-jvm::JArray<int8_t> Cache::buffer;
-
-Cache::Cache(int archive, jvm::Ref<BufferedFile> data, jvm::Ref<BufferedFile> index, int maxLen) {
+Cache::Cache(int archive, Ref<BufferedFile> data, Ref<BufferedFile> index, int maxLen) {
     this->maxLen = maxLen;
     this->index = index;
     this->archive = archive;
@@ -26,7 +22,7 @@ jvm::String Cache::toString() {
     return "Cache:" + jvm::toString(archive);
 }
 
-bool Cache::write(int group, int len, jvm::JArray<int8_t> src) {
+bool Cache::write(int group, int len, JArray<int8_t> src) {
     JSYNCHRONIZED(data->monitor);
     if (len < 0 || len > maxLen) {
         throw jvm::IllegalArgumentException();
@@ -38,7 +34,7 @@ bool Cache::write(int group, int len, jvm::JArray<int8_t> src) {
     return success;
 }
 
-jvm::JArray<int8_t> Cache::read(int group) {
+JArray<int8_t> Cache::read(int group) {
     JSYNCHRONIZED(data->monitor);
     try {
         if (index->length() < (int64_t)(group * 6 + 6)) {
@@ -90,7 +86,7 @@ jvm::JArray<int8_t> Cache::read(int group) {
     }
 }
 
-bool Cache::write(int len, int group, jvm::JArray<int8_t> src, bool overwrite) {
+bool Cache::write(int len, int group, JArray<int8_t> src, bool overwrite) {
     JSYNCHRONIZED(data->monitor);
     try {
         int sector;
@@ -187,7 +183,7 @@ bool Cache::write(int len, int group, jvm::JArray<int8_t> src, bool overwrite) {
 
 // static initializers, in Java's textual order
 void Cache::clinit() {
-    buffer = jvm::JArray<int8_t>(520);
+    buffer = JArray<int8_t>(520);
 }
 
 } // namespace rt4

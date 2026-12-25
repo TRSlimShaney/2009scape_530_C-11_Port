@@ -7,14 +7,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> MathUtils::sin;
-jvm::JArray<int> MathUtils::reciprical16;
-jvm::JArray<int> MathUtils::reciprical15;
-jvm::JArray<int> MathUtils::cos;
+JArray<int> MathUtils::sin;
+JArray<int> MathUtils::reciprical16;
+JArray<int> MathUtils::reciprical15;
+JArray<int> MathUtils::cos;
 
 MathUtils::MathUtils() {
 }
@@ -28,10 +24,10 @@ int MathUtils::clamp(int min_, int max_, int value) {
 
 // static initializers, in Java's textual order
 void MathUtils::clinit() {
-    sin = jvm::JArray<int>(2048);
-    reciprical16 = jvm::JArray<int>(2048);
-    reciprical15 = jvm::JArray<int>(512);
-    cos = jvm::JArray<int>(2048);
+    sin = JArray<int>(2048);
+    reciprical16 = JArray<int>(2048);
+    reciprical15 = JArray<int>(512);
+    cos = JArray<int>(2048);
     {
         int i = 0;
         for (i = 1; i < 512; i++) {

@@ -5,18 +5,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 JavaMouseWheel::JavaMouseWheel() {
 }
 
 JavaMouseWheel::~JavaMouseWheel() {
 }
 
-void JavaMouseWheel::stop(jvm::Ref<jext::java_awt_Component> component) {
-    component->removeMouseWheelListener(jvm::Ref<jext::java_awt_event_MouseWheelListener>(this));
+void JavaMouseWheel::stop(Ref<jext::java_awt_Component> component) {
+    component->removeMouseWheelListener(Ref<jext::java_awt_event_MouseWheelListener>(this));
 }
 
 int JavaMouseWheel::getRotation() {
@@ -26,14 +22,14 @@ int JavaMouseWheel::getRotation() {
     return rotation;
 }
 
-void JavaMouseWheel::mouseWheelMoved(jvm::Ref<jext::java_awt_event_MouseWheelEvent> event) {
+void JavaMouseWheel::mouseWheelMoved(Ref<jext::java_awt_event_MouseWheelEvent> event) {
     JSYNCHRONIZED(monitor);
     previousRotation = currentRotation;
     currentRotation += event->getWheelRotation();
 }
 
-void JavaMouseWheel::start(jvm::Ref<jext::java_awt_Component> component) {
-    component->addMouseWheelListener(jvm::Ref<jext::java_awt_event_MouseWheelListener>(this));
+void JavaMouseWheel::start(Ref<jext::java_awt_Component> component) {
+    component->addMouseWheelListener(Ref<jext::java_awt_event_MouseWheelListener>(this));
 }
 
 } // namespace rt4

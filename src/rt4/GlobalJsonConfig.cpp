@@ -8,11 +8,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<GlobalJsonConfig> GlobalJsonConfig::instance;
+Ref<GlobalJsonConfig> GlobalJsonConfig::instance;
 
 GlobalJsonConfig::GlobalJsonConfig() {
     mouseWheelZoom = GlobalConfig::MOUSEWHEEL_ZOOM;

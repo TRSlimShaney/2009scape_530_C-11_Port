@@ -12,21 +12,21 @@ class Sprite;
 
 class TitleScreen : public jvm::JObject {
 public:
-    static jvm::Ref<JagString> TITLEBG;
-    static jvm::Ref<JagString> LOGO;
+    static Ref<JagString> TITLEBG;
+    static Ref<JagString> LOGO;
     static bool loaded;
-    static jvm::Ref<Sprite> titleBg;
-    static jvm::Ref<IndexedSprite> logo;
+    static Ref<Sprite> titleBg;
+    static Ref<IndexedSprite> logo;
     static int bgId;
     static int logoId;
 
     TitleScreen();
     virtual ~TitleScreen();
 
-    static void load(jvm::Ref<Js5> archive);
+    static void load(Ref<Js5> archive);
     static void clear();
-    static void init(jvm::Ref<Js5> archive);
-    static int getReady(jvm::Ref<Js5> archive);
+    static void init(Ref<Js5> archive);
+    static int getReady(Ref<Js5> archive);
     static int getTotal();
 
     static void clinit();

@@ -4,10 +4,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 constexpr int ServerProt::REBUILD_NORMAL;
 constexpr int ServerProt::REBUILD_REGION;
 constexpr int ServerProt::UPDATE_ZONE_FULL_FOLLOWS;

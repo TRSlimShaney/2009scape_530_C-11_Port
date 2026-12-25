@@ -6,11 +6,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SpotAnimNode::SpotAnimNode(jvm::Ref<SpotAnim> spotAnim) {
+SpotAnimNode::SpotAnimNode(Ref<SpotAnim> spotAnim) {
     this->spotAnim = spotAnim;
 }
 

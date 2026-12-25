@@ -17,15 +17,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<jvm::JArray<int> > > Camera::cameraPathData;
-jvm::JArray<int> Camera::cameraJitter;
-jvm::JArray<int> Camera::cameraAmplitude;
-jvm::JArray<int> Camera::cameraFrequency;
-jvm::JArray<bool> Camera::customCameraActive;
+JArray<JArray<JArray<int>>> Camera::cameraPathData;
+JArray<int> Camera::cameraJitter;
+JArray<int> Camera::cameraAmplitude;
+JArray<int> Camera::cameraFrequency;
+JArray<bool> Camera::customCameraActive;
 double Camera::pitchTarget = 128.0;
 double Camera::yawTarget = 0.0;
 double Camera::pitchAccel = 0.0;
@@ -223,7 +219,7 @@ void Camera::updateLoginScreenCamera() {
         return;
     }
     int speed = ((splineProgress * (moveSplineSpeedEnd - moveSplineSpeedStart)) >> 16) + moveSplineSpeedStart;
-    jvm::JArray<float> renderCoordinates = jvm::JArray<float>(3);
+    JArray<float> renderCoordinates = JArray<float>(3);
     splineProgress += speed;
     if (splineProgress >= 65535) {
         splineProgress = 65535;
@@ -255,7 +251,7 @@ void Camera::updateLoginScreenCamera() {
     renderZ = jvm::f2i(renderCoordinates[1]) * -1;
     renderX = jvm::f2i(renderCoordinates[0]) - originX * 128;
     renderY = jvm::f2i(renderCoordinates[2]) - originY * 128;
-    jvm::JArray<float> lookAtCoords = jvm::JArray<float>(3);
+    JArray<float> lookAtCoords = JArray<float>(3);
     c0 = lookAtSplineIndex * 2;
     for (c1 = 0; c1 < 3; c1++) {
         c2 = cameraPathData[lookAtPathId][c0][c1] * 3;
@@ -400,11 +396,11 @@ void Camera::calculateRenderPosition(int x, int pitch, int z, int distance, int 
 
 // static initializers, in Java's textual order
 void Camera::clinit() {
-    cameraPathData = jvm::JArray<jvm::JArray<jvm::JArray<int> > >(2);
-    cameraJitter = jvm::JArray<int>(5);
-    cameraAmplitude = jvm::JArray<int>(5);
-    cameraFrequency = jvm::JArray<int>(5);
-    customCameraActive = jvm::JArray<bool>(5);
+    cameraPathData = JArray<JArray<JArray<int>>>(2);
+    cameraJitter = JArray<int>(5);
+    cameraAmplitude = JArray<int>(5);
+    cameraFrequency = JArray<int>(5);
+    customCameraActive = JArray<bool>(5);
 }
 
 } // namespace rt4

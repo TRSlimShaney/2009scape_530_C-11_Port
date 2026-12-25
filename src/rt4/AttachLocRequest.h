@@ -10,7 +10,7 @@ class LinkedList;
 
 class AttachLocRequest : public Node {
 public:
-    static jvm::Ref<LinkedList> queue;
+    static Ref<LinkedList> queue;
     int setLoops{};
     int x0Delta{};
     int locId{};

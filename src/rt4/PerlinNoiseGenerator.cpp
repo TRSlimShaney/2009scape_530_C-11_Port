@@ -8,12 +8,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 PerlinNoiseGenerator::PerlinNoiseGenerator(int seed, int octaveCount, int scaleX, int scaleY, int scaleZ) {
-    permutations = jvm::JArray<int16_t>(512);
+    permutations = JArray<int16_t>(512);
     this->scaleY = scaleY;
     this->octaveCount = octaveCount;
     this->seed = seed;
@@ -34,9 +30,9 @@ int PerlinNoiseGenerator::gradient(int x, int y, int z, int hash) {
 }
 
 void PerlinNoiseGenerator::generate() {
-    jvm::JArray<int> xCoords = jvm::JArray<int>(64);
-    jvm::JArray<int> yCoords = jvm::JArray<int>(64);
-    jvm::JArray<int> zCoords = jvm::JArray<int>(64);
+    JArray<int> xCoords = JArray<int>(64);
+    JArray<int> yCoords = JArray<int>(64);
+    JArray<int> zCoords = JArray<int>(64);
     int i = 0;
     for (i = 0; i < 64; i++) {
         xCoords[i] = (i << 12) / 64;
@@ -124,14 +120,14 @@ void PerlinNoiseGenerator::generate() {
 }
 
 void PerlinNoiseGenerator::initAmplitudes() {
-    amplitudes = jvm::JArray<int16_t>(octaveCount);
+    amplitudes = JArray<int16_t>(octaveCount);
     for (int i = 0; i < octaveCount; i++) {
         amplitudes[i] = (int16_t)jvm::d2i(std::pow(2.0, (double)i));
     }
 }
 
 void PerlinNoiseGenerator::initPermutations() {
-    jvm::Ref<jvm::JRandom> rng = jvm::jnew<jvm::JRandom>((int64_t)seed);
+    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
     int i = 0;
     for (i = 0; i < 255; i++) {
         permutations[i] = (int16_t)i;

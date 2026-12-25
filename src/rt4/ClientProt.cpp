@@ -32,10 +32,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 constexpr int ClientProt::CLIENT_CHEAT;
 constexpr int ClientProt::CLAN_JOINCHAT_LEAVECHAT;
 constexpr int ClientProt::CLAN_KICKUSER;
@@ -67,13 +63,13 @@ ClientProt::ClientProt() {
 ClientProt::~ClientProt() {
 }
 
-void ClientProt::sendButtonClick(jvm::Ref<JagString> opBase, int childId, int op, int componentId) {
-    jvm::Ref<Component> component = InterfaceList::getComponent(componentId, childId);
+void ClientProt::sendButtonClick(Ref<JagString> opBase, int childId, int op, int componentId) {
+    Ref<Component> component = InterfaceList::getComponent(componentId, childId);
     if (component == nullptr) {
         return;
     }
     if (component->onOptionClick != nullptr) {
-        jvm::Ref<HookRequest> hookRequest = jvm::jnew<HookRequest>();
+        Ref<HookRequest> hookRequest = jnew<HookRequest>();
         hookRequest->arguments = component->onOptionClick;
         hookRequest->source = component;
         hookRequest->opBase = opBase;
@@ -173,7 +169,7 @@ void ClientProt::sendMovePacket(int pathLength, int moveType) {
 
 void ClientProt::closeWidget() {
     Protocol::outboundBuffer->p1isaac(CLOSE_MODAL);
-    for (jvm::Ref<ComponentPointer> pointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); pointer != nullptr; pointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->next())) {
+    for (Ref<ComponentPointer> pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); pointer != nullptr; pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->next())) {
         if (pointer->type == 0) {
             InterfaceList::closeInterface(true, pointer);
         }
@@ -184,11 +180,11 @@ void ClientProt::closeWidget() {
     }
 }
 
-void ClientProt::clickPlayerOption(int option, jvm::Ref<JagString> playerName) {
-    jvm::Ref<JagString> formattedName = playerName->toBase37Name()->toTitleCase();
+void ClientProt::clickPlayerOption(int option, Ref<JagString> playerName) {
+    Ref<JagString> formattedName = playerName->toBase37Name()->toTitleCase();
     bool found = false;
     for (int i = 0; i < PlayerList::size; i++) {
-        jvm::Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
+        Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
         if (player != nullptr && player->username != nullptr && player->username->equalsIgnoreCase(formattedName)) {
             found = true;
             PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
@@ -212,7 +208,7 @@ void ClientProt::clickPlayerOption(int option, jvm::Ref<JagString> playerName) {
         }
     }
     if (!found) {
-        Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LocalizedText::UNABLETOFIND, formattedName}));
+        Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::UNABLETOFIND, formattedName}));
     }
 }
 

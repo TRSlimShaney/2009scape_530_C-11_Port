@@ -9,13 +9,13 @@ class ReferenceNode;
 
 class ReferenceNodeFactory : public jvm::JObject {  // Java abstract class
 public:
-    static jvm::Ref<ReferenceNodeFactory> SOFT_REFERENCE_NODE_FACTORY;
+    static Ref<ReferenceNodeFactory> SOFT_REFERENCE_NODE_FACTORY;
 
     ReferenceNodeFactory();
     virtual ~ReferenceNodeFactory();
 
-    static jvm::Ref<ReferenceNodeFactory> createSoftReferenceNodeFactory();
-    virtual jvm::Ref<ReferenceNode> create(jvm::Ref<ReferenceNode> node) = 0;
+    static Ref<ReferenceNodeFactory> createSoftReferenceNodeFactory();
+    virtual Ref<ReferenceNode> create(Ref<ReferenceNode> node) = 0;
 
     static void clinit();
 };

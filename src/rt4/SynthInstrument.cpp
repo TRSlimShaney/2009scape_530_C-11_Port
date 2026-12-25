@@ -11,23 +11,19 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> SynthInstrument::samples;
-jvm::JArray<int> SynthInstrument::oscillatorIntervalRanges;
-jvm::JArray<int> SynthInstrument::oscillatorMinIntervals;
-jvm::JArray<int> SynthInstrument::oscillatorTimes;
-jvm::JArray<int> SynthInstrument::oscillatorStartSamples;
-jvm::JArray<int> SynthInstrument::scaledOscillatorAmplitudes;
-jvm::JArray<int> SynthInstrument::NOISE;
-jvm::JArray<int> SynthInstrument::SINE;
+JArray<int> SynthInstrument::samples;
+JArray<int> SynthInstrument::oscillatorIntervalRanges;
+JArray<int> SynthInstrument::oscillatorMinIntervals;
+JArray<int> SynthInstrument::oscillatorTimes;
+JArray<int> SynthInstrument::oscillatorStartSamples;
+JArray<int> SynthInstrument::scaledOscillatorAmplitudes;
+JArray<int> SynthInstrument::NOISE;
+JArray<int> SynthInstrument::SINE;
 
 SynthInstrument::SynthInstrument() {
-    harmonicVolume = jvm::JArray<int>{0, 0, 0, 0, 0};
-    harmonicDelay = jvm::JArray<int>{0, 0, 0, 0, 0};
-    harmonicSemitone = jvm::JArray<int>{0, 0, 0, 0, 0};
+    harmonicVolume = JArray<int>{0, 0, 0, 0, 0};
+    harmonicDelay = JArray<int>{0, 0, 0, 0, 0};
+    harmonicSemitone = JArray<int>{0, 0, 0, 0, 0};
 }
 
 SynthInstrument::~SynthInstrument() {
@@ -47,7 +43,7 @@ int SynthInstrument::evaluateWaveform(int phase, int amplitude, int waveform) {
     }
 }
 
-jvm::JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
+JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
     ArrayUtils::clear(samples, 0, sampleCount);
     if (duration < 10) {
         return samples;
@@ -215,33 +211,33 @@ jvm::JArray<int> SynthInstrument::getSamples(int sampleCount, int duration) {
     return samples;
 }
 
-void SynthInstrument::decode(jvm::Ref<Buffer> buffer) {
-    phaseEnvelope = jvm::jnew<SynthEnvelope>();
+void SynthInstrument::decode(Ref<Buffer> buffer) {
+    phaseEnvelope = jnew<SynthEnvelope>();
     phaseEnvelope->decode(buffer);
-    amplitudeEnvelope = jvm::jnew<SynthEnvelope>();
+    amplitudeEnvelope = jnew<SynthEnvelope>();
     amplitudeEnvelope->decode(buffer);
     int check = buffer->g1();
     if (check != 0) {
         buffer->offset--;
-        phaseModulationEnvelope = jvm::jnew<SynthEnvelope>();
+        phaseModulationEnvelope = jnew<SynthEnvelope>();
         phaseModulationEnvelope->decode(buffer);
-        phaseModulationAmplitudeEnvelope = jvm::jnew<SynthEnvelope>();
+        phaseModulationAmplitudeEnvelope = jnew<SynthEnvelope>();
         phaseModulationAmplitudeEnvelope->decode(buffer);
     }
     check = buffer->g1();
     if (check != 0) {
         buffer->offset--;
-        amplitudeModulationEnvelope = jvm::jnew<SynthEnvelope>();
+        amplitudeModulationEnvelope = jnew<SynthEnvelope>();
         amplitudeModulationEnvelope->decode(buffer);
-        amplitudeModulationAmplitudeEnvelope = jvm::jnew<SynthEnvelope>();
+        amplitudeModulationAmplitudeEnvelope = jnew<SynthEnvelope>();
         amplitudeModulationAmplitudeEnvelope->decode(buffer);
     }
     check = buffer->g1();
     if (check != 0) {
         buffer->offset--;
-        gateClosedPhaseEnvelope = jvm::jnew<SynthEnvelope>();
+        gateClosedPhaseEnvelope = jnew<SynthEnvelope>();
         gateClosedPhaseEnvelope->decode(buffer);
-        gateOpenPhaseEnvelope = jvm::jnew<SynthEnvelope>();
+        gateOpenPhaseEnvelope = jnew<SynthEnvelope>();
         gateOpenPhaseEnvelope->decode(buffer);
     }
     for (int i = 0; i < 10; i++) {
@@ -257,27 +253,27 @@ void SynthInstrument::decode(jvm::Ref<Buffer> buffer) {
     reverbVolume = buffer->gsmarts();
     length = buffer->g2();
     start = buffer->g2();
-    filter = jvm::jnew<SynthFilter>();
-    filterEnvelope = jvm::jnew<SynthEnvelope>();
+    filter = jnew<SynthFilter>();
+    filterEnvelope = jnew<SynthEnvelope>();
     filter->decode(buffer, filterEnvelope);
 }
 
 // static initializers, in Java's textual order
 void SynthInstrument::clinit() {
-    samples = jvm::JArray<int>(GlobalConfig::AUDIO_SAMPLE_RATE * 10);
-    oscillatorIntervalRanges = jvm::JArray<int>(5);
-    oscillatorMinIntervals = jvm::JArray<int>(5);
-    oscillatorTimes = jvm::JArray<int>(5);
-    oscillatorStartSamples = jvm::JArray<int>(5);
-    scaledOscillatorAmplitudes = jvm::JArray<int>(5);
-    NOISE = jvm::JArray<int>(32768);
+    samples = JArray<int>(GlobalConfig::AUDIO_SAMPLE_RATE * 10);
+    oscillatorIntervalRanges = JArray<int>(5);
+    oscillatorMinIntervals = JArray<int>(5);
+    oscillatorTimes = JArray<int>(5);
+    oscillatorStartSamples = JArray<int>(5);
+    scaledOscillatorAmplitudes = JArray<int>(5);
+    NOISE = JArray<int>(32768);
     {
-        jvm::Ref<jvm::JRandom> rand = jvm::jnew<jvm::JRandom>((int64_t)INT64_C(0));
+        Ref<jvm::JRandom> rand = jnew<jvm::JRandom>((int64_t)INT64_C(0));
         int i = 0;
         for (i = 0; i < 32768; i++) {
             SynthInstrument::NOISE[i] = (rand->nextInt() & 0x2) - 1;
         }
-        SINE = jvm::JArray<int>(32768);
+        SINE = JArray<int>(32768);
         for (i = 0; i < 32768; i++) {
             SINE[i] = jvm::d2i((std::sin((double)i / 5215.1903) * 16384.0));
         }

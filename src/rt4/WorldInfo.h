@@ -10,7 +10,7 @@ class JagString;
 class WorldInfo : public jvm::JObject {
 public:
     int flag{};
-    jvm::Ref<JagString> name;
+    Ref<JagString> name;
 
     WorldInfo();
     virtual ~WorldInfo();

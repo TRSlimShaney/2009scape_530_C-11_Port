@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpBumpMap : public TextureOp {
 public:
-    jvm::JArray<int> lightDirection;
+    JArray<int> lightDirection;
     int lightAzimuth = 3216;
     int bumpStrength = 4096;
     int lightElevation = 3216;
@@ -18,9 +18,9 @@ public:
     TextureOpBumpMap();
     virtual ~TextureOpBumpMap();
 
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
     virtual void postDecode() override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
     void computeDirectionVector();
 };
 

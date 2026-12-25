@@ -12,10 +12,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpSprite::TextureOpSprite() : TextureOp(0, false) {
 }
 
@@ -28,7 +24,7 @@ bool TextureOpSprite::loadSprite() {
     } else if (spriteId < 0) {
         return false;
     } else {
-        jvm::Ref<SoftwareSprite> sprite = Texture::spriteGroupId < 0 ? SpriteLoader::loadSoftwareSpriteAutoDetect(Texture::spritesArchive, spriteId) : SpriteLoader::loadSoftwareSprite(spriteId, Texture::spritesArchive, Texture::spriteGroupId);
+        Ref<SoftwareSprite> sprite = Texture::spriteGroupId < 0 ? SpriteLoader::loadSoftwareSpriteAutoDetect(Texture::spritesArchive, spriteId) : SpriteLoader::loadSoftwareSprite(spriteId, Texture::spritesArchive, Texture::spriteGroupId);
         sprite->trim();
         height = sprite->height;
         width = sprite->width;
@@ -41,12 +37,12 @@ int TextureOpSprite::getRequiredSpriteId() {
     return spriteId;
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpSprite::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpSprite::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid && loadSprite()) {
-        jvm::JArray<int> redChannel = output[0];
-        jvm::JArray<int> greenChannel = output[1];
-        jvm::JArray<int> blueChannel = output[2];
+        JArray<int> redChannel = output[0];
+        JArray<int> greenChannel = output[1];
+        JArray<int> blueChannel = output[2];
         int srcRowOffset = (height == Texture::height ? row : jvm::idiv(height * row, Texture::height)) * width;
         int i = 0;
         int pixel = 0;
@@ -70,7 +66,7 @@ jvm::JArray<jvm::JArray<int> > TextureOpSprite::getColorOutput(int row) {
     return output;
 }
 
-void TextureOpSprite::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpSprite::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         spriteId = buffer->g2();
     }

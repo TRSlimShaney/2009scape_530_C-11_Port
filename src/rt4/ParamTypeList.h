@@ -11,14 +11,14 @@ class ParamType;
 
 class ParamTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<LruHashTable> types;
-    static jvm::Ref<Js5> archive;
+    static Ref<LruHashTable> types;
+    static Ref<Js5> archive;
 
     ParamTypeList();
     virtual ~ParamTypeList();
 
-    static void init(jvm::Ref<Js5> paramArchive);
-    static jvm::Ref<ParamType> get(int id);
+    static void init(Ref<Js5> paramArchive);
+    static Ref<ParamType> get(int id);
 
     static void clinit();
 };

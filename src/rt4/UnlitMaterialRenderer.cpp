@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 UnlitMaterialRenderer::UnlitMaterialRenderer() {
 }
 

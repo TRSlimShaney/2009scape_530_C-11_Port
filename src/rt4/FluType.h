@@ -22,8 +22,8 @@ public:
     virtual ~FluType();
 
     void rgbToHsl(int rgb);
-    void decode(int id, jvm::Ref<Buffer> buffer);
-    void decode(int opcode, jvm::Ref<Buffer> buffer, int id);
+    void decode(int id, Ref<Buffer> buffer);
+    void decode(int opcode, Ref<Buffer> buffer, int id);
 };
 
 } // namespace rt4

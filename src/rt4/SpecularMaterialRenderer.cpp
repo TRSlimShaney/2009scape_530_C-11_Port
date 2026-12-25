@@ -10,14 +10,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SpecularMaterialRenderer::SpecularMaterialRenderer() {
     if (GlRenderer::arbTextureCubeMapSupported && GlRenderer::maxTextureUnits >= 2) {
         createCubeMapTextures();
-        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glBindTexture(34067, cubeMapTextureIds[0]);
         gl->glTexParameteri(34067, 10241, 9729);
         gl->glTexParameteri(34067, 10240, 9729);
@@ -45,7 +41,7 @@ SpecularMaterialRenderer::~SpecularMaterialRenderer() {
 }
 
 void SpecularMaterialRenderer::initDisplayLists() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     displayListBase = gl->glGenLists(2);
     gl->glNewList(displayListBase, 4864);
     if (cubeMapTextureIds == nullptr) {
@@ -121,7 +117,7 @@ void SpecularMaterialRenderer::initDisplayLists() {
 }
 
 void SpecularMaterialRenderer::unbind() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (Preferences::highDetailLighting) {
         gl->glCallList(displayListBase + 1);
     } else {
@@ -134,7 +130,7 @@ int SpecularMaterialRenderer::getFlags() {
 }
 
 void SpecularMaterialRenderer::bind() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureCombineAlphaMode(1);
     if (Preferences::highDetailLighting) {
         gl->glCallList(displayListBase);
@@ -144,7 +140,7 @@ void SpecularMaterialRenderer::bind() {
 }
 
 void SpecularMaterialRenderer::setArgument(int level) {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (Preferences::highDetailLighting && cubeMapTextureIds != nullptr) {
         gl->glActiveTexture(33985);
         gl->glBindTexture(34067, cubeMapTextureIds[level - 1]);
@@ -153,14 +149,14 @@ void SpecularMaterialRenderer::setArgument(int level) {
 }
 
 void SpecularMaterialRenderer::createCubeMapTextures() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (cubeMapTextureIds == nullptr) {
-        cubeMapTextureIds = jvm::JArray<int>(3);
+        cubeMapTextureIds = JArray<int>(3);
         gl->glGenTextures(3, cubeMapTextureIds, 0);
     }
-    jvm::JArray<int8_t> lowSpecular = jvm::JArray<int8_t>(4096);
-    jvm::JArray<int8_t> highSpecular = jvm::JArray<int8_t>(4096);
-    jvm::JArray<int8_t> medSpecular = jvm::JArray<int8_t>(4096);
+    JArray<int8_t> lowSpecular = JArray<int8_t>(4096);
+    JArray<int8_t> highSpecular = JArray<int8_t>(4096);
+    JArray<int8_t> medSpecular = JArray<int8_t>(4096);
     for (int face = 0; face < 6; face++) {
         int pixelIdx = 0;
         for (int row = 0; row < 64; row++) {
@@ -212,11 +208,11 @@ void SpecularMaterialRenderer::createCubeMapTextures() {
             }
         }
         gl->glBindTexture(34067, cubeMapTextureIds[0]);
-        gl->glTexImage2D(face + 34069, 0, 6406, 64, 64, 0, 6406, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(highSpecular)));
+        gl->glTexImage2D(face + 34069, 0, 6406, 64, 64, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(highSpecular)));
         gl->glBindTexture(34067, cubeMapTextureIds[1]);
-        gl->glTexImage2D(face + 34069, 0, 6406, 64, 64, 0, 6406, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(medSpecular)));
+        gl->glTexImage2D(face + 34069, 0, 6406, 64, 64, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(medSpecular)));
         gl->glBindTexture(34067, cubeMapTextureIds[2]);
-        gl->glTexImage2D(face + 34069, 0, 6406, 64, 64, 0, 6406, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(lowSpecular)));
+        gl->glTexImage2D(face + 34069, 0, 6406, 64, 64, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(lowSpecular)));
         GlCleaner::onCardTexture += 12288;
     }
 }

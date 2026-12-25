@@ -10,24 +10,24 @@ class RawModel;
 
 class IdkType : public jvm::JObject {
 public:
-    jvm::JArray<int16_t> recol_d;
-    jvm::JArray<int16_t> recol_s;
-    jvm::JArray<int16_t> retex_d;
-    jvm::JArray<int16_t> retex_s;
-    jvm::JArray<int> model;
-    jvm::JArray<int> head;
+    JArray<int16_t> recol_d;
+    JArray<int16_t> recol_s;
+    JArray<int16_t> retex_d;
+    JArray<int16_t> retex_s;
+    JArray<int> model;
+    JArray<int> head;
     int feature = -1;
     bool disable = false;
 
     IdkType();
     virtual ~IdkType();
 
-    virtual jvm::Ref<RawModel> getHeadModel();
+    virtual Ref<RawModel> getHeadModel();
     virtual bool isBodyModelReady();
-    void decode(jvm::Ref<Buffer> buffer, int opcode);
-    virtual jvm::Ref<RawModel> getBodyModel();
+    void decode(Ref<Buffer> buffer, int opcode);
+    virtual Ref<RawModel> getBodyModel();
     virtual bool isHeadModelReady();
-    virtual void decode(jvm::Ref<Buffer> buffer);
+    virtual void decode(Ref<Buffer> buffer);
 };
 
 } // namespace rt4

@@ -13,17 +13,17 @@ public:
     static int transmitAt;
     static int8_t rank;
     static int8_t minKick;
-    static jvm::Ref<JagString> owner;
-    static jvm::Ref<JagString> name;
+    static Ref<JagString> owner;
+    static Ref<JagString> name;
     static int size;
-    static jvm::JArray<jvm::Ref<ClanMember> > members;
+    static JArray<Ref<ClanMember>> members;
 
     ClanChat();
     virtual ~ClanChat();
 
     static void leave();
     static void join(int64_t encodedUsername);
-    static void kick(jvm::Ref<JagString> username);
+    static void kick(Ref<JagString> username);
 };
 
 } // namespace rt4

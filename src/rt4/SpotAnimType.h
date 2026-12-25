@@ -10,12 +10,12 @@ class Model;
 
 class SpotAnimType : public jvm::JObject {
 public:
-    jvm::JArray<int16_t> recol_s;
-    jvm::JArray<int16_t> retex_s;
-    jvm::JArray<int16_t> retex_d;
+    JArray<int16_t> recol_s;
+    JArray<int16_t> retex_s;
+    JArray<int16_t> retex_d;
     int id{};
     int modelId{};
-    jvm::JArray<int16_t> recol_d;
+    JArray<int16_t> recol_d;
     bool alignToTerrain = false;
     int contrast = 0;
     int ambient = 0;
@@ -27,9 +27,9 @@ public:
     SpotAnimType();
     virtual ~SpotAnimType();
 
-    void decode(jvm::Ref<Buffer> buffer);
-    void decode(jvm::Ref<Buffer> buffer, int opcode);
-    jvm::Ref<Model> constructModel(int nextFrame, int frame, int frameClock);
+    void decode(Ref<Buffer> buffer);
+    void decode(Ref<Buffer> buffer, int opcode);
+    Ref<Model> constructModel(int nextFrame, int frame, int frameClock);
 };
 
 } // namespace rt4

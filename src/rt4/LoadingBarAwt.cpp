@@ -7,13 +7,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<jext::java_awt_FontMetrics> LoadingBarAwt::fontMetrics;
-jvm::Ref<jext::java_awt_Image> LoadingBarAwt::loadingBar;
-jvm::Ref<jext::java_awt_Font> LoadingBarAwt::font;
+Ref<jext::java_awt_FontMetrics> LoadingBarAwt::fontMetrics;
+Ref<jext::java_awt_Image> LoadingBarAwt::loadingBar;
+Ref<jext::java_awt_Font> LoadingBarAwt::font;
 
 LoadingBarAwt::LoadingBarAwt() {
 }
@@ -21,7 +17,7 @@ LoadingBarAwt::LoadingBarAwt() {
 LoadingBarAwt::~LoadingBarAwt() {
 }
 
-void LoadingBarAwt::render(jvm::Ref<jext::java_awt_Color> color, bool redraw, jvm::Ref<JagString> text, int progress) {
+void LoadingBarAwt::render(Ref<jext::java_awt_Color> color, bool redraw, Ref<JagString> text, int progress) {
     try {
         Ref<jext::java_awt_Graphics> g = GameShell::canvas->getGraphics();
         if (font == nullptr) {

@@ -18,7 +18,7 @@ public:
     TextureOpShapeRect(int startX, int startY, int endX, int endY, int outlineColor, int lineWidth);
     virtual ~TextureOpShapeRect();
 
-    static jvm::Ref<TextureOpShapeRect> create(jvm::Ref<Buffer> buf);
+    static Ref<TextureOpShapeRect> create(Ref<Buffer> buf);
     virtual void renderBorderedShape(int h, int w) override;
     virtual void renderFilledShape(int w, int h) override;
     virtual void renderOutlinedShape(int h, int w) override;

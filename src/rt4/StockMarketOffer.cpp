@@ -5,14 +5,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 StockMarketOffer::StockMarketOffer() {
 }
 
-StockMarketOffer::StockMarketOffer(jvm::Ref<Buffer> buffer) {
+StockMarketOffer::StockMarketOffer(Ref<Buffer> buffer) {
     statusAndType = buffer->g1b();
     item = buffer->g2();
     price = buffer->g4();

@@ -10,8 +10,8 @@ class SoftwareIndexedSprite;
 
 class LocEntity : public jvm::JObject {
 public:
-    jvm::Ref<SoftwareIndexedSprite> sprite;
-    jvm::Ref<Entity> model;
+    Ref<SoftwareIndexedSprite> sprite;
+    Ref<Entity> model;
 
     LocEntity();
     virtual ~LocEntity();

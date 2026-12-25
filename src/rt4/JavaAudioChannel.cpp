@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 JavaAudioChannel::JavaAudioChannel() {
 }
 
@@ -25,7 +21,7 @@ void JavaAudioChannel::flush() {
     }
 }
 
-void JavaAudioChannel::init(jvm::Ref<jext::java_awt_Component> parent) {
+void JavaAudioChannel::init(Ref<jext::java_awt_Component> parent) {
     // Java scans the mixers for a "SoundMAX" device (a driver workaround in close()); none here.
     // audioFormat: AudioChannel.sampleRate Hz, 16-bit signed little-endian, mono or stereo
     outputBuffer = JArray<int8_t>(0x100 << (AudioChannel::stereo ? 2 : 1));

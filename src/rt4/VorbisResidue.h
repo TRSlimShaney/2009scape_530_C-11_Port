@@ -13,12 +13,12 @@ public:
     int partitionSize{};  // initializer not ported
     int classifications{};  // initializer not ported
     int classBook{};
-    jvm::JArray<int> books;
+    JArray<int> books;
 
     VorbisResidue();
     virtual ~VorbisResidue();
 
-    void synthesize(jvm::JArray<float> output, int size, bool doNotDecode);
+    void synthesize(JArray<float> output, int size, bool doNotDecode);
 };
 
 } // namespace rt4

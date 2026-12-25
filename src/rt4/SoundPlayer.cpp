@@ -23,15 +23,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> SoundPlayer::ids;
-jvm::JArray<int> SoundPlayer::loops;
-jvm::JArray<int> SoundPlayer::delays;
-jvm::JArray<jvm::Ref<SynthSound> > SoundPlayer::sounds;
-jvm::JArray<int> SoundPlayer::positions;
+JArray<int> SoundPlayer::ids;
+JArray<int> SoundPlayer::loops;
+JArray<int> SoundPlayer::delays;
+JArray<Ref<SynthSound>> SoundPlayer::sounds;
+JArray<int> SoundPlayer::positions;
 int SoundPlayer::size = 0;
 
 SoundPlayer::SoundPlayer() {
@@ -40,7 +36,7 @@ SoundPlayer::SoundPlayer() {
 SoundPlayer::~SoundPlayer() {
 }
 
-void SoundPlayer::playSeqSound(int yFine, jvm::Ref<SeqType> seqType, int xFine, bool self, int index) {
+void SoundPlayer::playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool self, int index) {
     if ((size >= 50) || ((seqType->soundeffect == nullptr) || (index >= seqType->soundeffect.length()) || (seqType->soundeffect[index] == nullptr))) {
         return;
     }
@@ -86,7 +82,7 @@ void SoundPlayer::loop() {
     for (int i = 0; i < size; i++) {
         int prevDelay = delays[i]--;
         if (delays[i] >= -10) {
-            jvm::Ref<SynthSound> sound = sounds[i];
+            Ref<SynthSound> sound = sounds[i];
             if (sound == nullptr) {
                 sound = SynthSound::create(client::js5Archive4, ids[i], 0);
                 if (sound == nullptr) {
@@ -122,8 +118,8 @@ void SoundPlayer::loop() {
                     volume = jvm::idiv(Preferences::ambientSoundsVolume * (minDistance - distance), minDistance);
                 }
                 if (volume > 0) {
-                    jvm::Ref<PcmSound> pcmSound = sound->toPcmSound()->resample(client::resampler);
-                    jvm::Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
+                    Ref<PcmSound> pcmSound = sound->toPcmSound()->resample(client::resampler);
+                    Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
                     stream->setLoops(loops[i] - 1);
                     client::soundStream->addSubStream(stream);
                 }
@@ -159,11 +155,11 @@ void SoundPlayer::sendTrackEndPacket() {
 
 // static initializers, in Java's textual order
 void SoundPlayer::clinit() {
-    ids = jvm::JArray<int>(50);
-    loops = jvm::JArray<int>(50);
-    delays = jvm::JArray<int>(50);
-    sounds = jvm::JArray<jvm::Ref<SynthSound> >(50);
-    positions = jvm::JArray<int>(50);
+    ids = JArray<int>(50);
+    loops = JArray<int>(50);
+    delays = JArray<int>(50);
+    sounds = JArray<Ref<SynthSound>>(50);
+    positions = JArray<int>(50);
 }
 
 } // namespace rt4

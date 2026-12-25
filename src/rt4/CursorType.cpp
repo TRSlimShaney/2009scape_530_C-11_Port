@@ -9,18 +9,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 CursorType::CursorType() {
 }
 
 CursorType::~CursorType() {
 }
 
-jvm::Ref<SoftwareSprite> CursorType::getSprite() {
-    jvm::Ref<SoftwareSprite> sprite = jvm::jcast<SoftwareSprite>(CursorTypeList::sprites->get((int64_t)spriteId));
+Ref<SoftwareSprite> CursorType::getSprite() {
+    Ref<SoftwareSprite> sprite = jcast<SoftwareSprite>(CursorTypeList::sprites->get((int64_t)spriteId));
     if (sprite != nullptr) {
         return sprite;
     }
@@ -31,7 +27,7 @@ jvm::Ref<SoftwareSprite> CursorType::getSprite() {
     return sprite;
 }
 
-void CursorType::decode(jvm::Ref<Buffer> buf, int id) {
+void CursorType::decode(Ref<Buffer> buf, int id) {
     while (true) {
         int opcode = buf->g1();
         if (opcode == 0) {
@@ -41,7 +37,7 @@ void CursorType::decode(jvm::Ref<Buffer> buf, int id) {
     }
 }
 
-void CursorType::decode(int id, int opcode, jvm::Ref<Buffer> buf) {
+void CursorType::decode(int id, int opcode, Ref<Buffer> buf) {
     if (opcode == 1) {
         spriteId = buf->g2();
     } else if (opcode == 2) {

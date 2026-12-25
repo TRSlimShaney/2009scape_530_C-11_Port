@@ -11,18 +11,18 @@ class PcmSound;
 
 class SoundBank : public jvm::JObject {
 public:
-    jvm::Ref<HashTable> vorbisCache;
-    jvm::Ref<HashTable> cache;
-    jvm::Ref<Js5> synthArchive;
-    jvm::Ref<Js5> vorbisArchive;
+    Ref<HashTable> vorbisCache;
+    Ref<HashTable> cache;
+    Ref<Js5> synthArchive;
+    Ref<Js5> vorbisArchive;
 
-    SoundBank(jvm::Ref<Js5> synthArchive, jvm::Ref<Js5> vorbisArchive);
+    SoundBank(Ref<Js5> synthArchive, Ref<Js5> vorbisArchive);
     virtual ~SoundBank();
 
-    jvm::Ref<PcmSound> getSynthSound(jvm::JArray<int> samplingRates, int group, int file);
-    jvm::Ref<PcmSound> getSynthSound(int id, jvm::JArray<int> samplingRates);
-    jvm::Ref<PcmSound> getVorbisSound(int group, jvm::JArray<int> samplingRates, int file);
-    jvm::Ref<PcmSound> getVorbisSound(int id, jvm::JArray<int> samplingRates);
+    Ref<PcmSound> getSynthSound(JArray<int> samplingRates, int group, int file);
+    Ref<PcmSound> getSynthSound(int id, JArray<int> samplingRates);
+    Ref<PcmSound> getVorbisSound(int group, JArray<int> samplingRates, int file);
+    Ref<PcmSound> getVorbisSound(int id, JArray<int> samplingRates);
 };
 
 } // namespace rt4

@@ -6,18 +6,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-AnimBase::AnimBase(int id, jvm::JArray<int8_t> bytes) {
+AnimBase::AnimBase(int id, JArray<int8_t> bytes) {
     this->id = id;
-    jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(bytes);
+    Ref<Buffer> buffer = jnew<Buffer>(bytes);
     transforms = buffer->g1();
-    bones = jvm::JArray<jvm::JArray<int> >(transforms);
-    types = jvm::JArray<int>(transforms);
-    shadow = jvm::JArray<bool>(transforms);
-    parts = jvm::JArray<int>(transforms);
+    bones = JArray<JArray<int>>(transforms);
+    types = JArray<int>(transforms);
+    shadow = JArray<bool>(transforms);
+    parts = JArray<int>(transforms);
     int i = 0;
     for (i = 0; i < transforms; i++) {
         types[i] = buffer->g1();
@@ -29,7 +25,7 @@ AnimBase::AnimBase(int id, jvm::JArray<int8_t> bytes) {
         parts[i] = buffer->g2();
     }
     for (i = 0; i < transforms; i++) {
-        bones[i] = jvm::JArray<int>(buffer->g1());
+        bones[i] = JArray<int>(buffer->g1());
     }
     for (i = 0; i < transforms; i++) {
         for (int j = 0; j < bones[i].length(); j++) {

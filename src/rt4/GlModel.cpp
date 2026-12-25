@@ -30,24 +30,20 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 bool GlModel::arbVboSupported;
-jvm::Ref<Buffer> GlModel::tempBuffer;
-jvm::Ref<GlModel> GlModel::entityCopyScratch;
-jvm::Ref<GlModel> GlModel::entityCopyTarget;
-jvm::Ref<GlModel> GlModel::animCopyScratch;
-jvm::Ref<GlModel> GlModel::animCopyTarget;
-jvm::Ref<GlModel> GlModel::locCopyScratch;
-jvm::Ref<GlModel> GlModel::locCopyTarget;
-jvm::JArray<int> GlModel::pickVertexScreenY;
-jvm::JArray<int> GlModel::pickVertexScreenX;
+Ref<Buffer> GlModel::tempBuffer;
+Ref<GlModel> GlModel::entityCopyScratch;
+Ref<GlModel> GlModel::entityCopyTarget;
+Ref<GlModel> GlModel::animCopyScratch;
+Ref<GlModel> GlModel::animCopyTarget;
+Ref<GlModel> GlModel::locCopyScratch;
+Ref<GlModel> GlModel::locCopyTarget;
+JArray<int> GlModel::pickVertexScreenY;
+JArray<int> GlModel::pickVertexScreenX;
 bool GlModel::originValid = false;
 float GlModel::sphericalU;
-jvm::JArray<int64_t> GlModel::aLongArray10;
-jvm::Ref<jext::java_nio_ByteBuffer> GlModel::aByteBuffer9;
+JArray<int64_t> GlModel::aLongArray10;
+Ref<jext::java_nio_ByteBuffer> GlModel::aByteBuffer9;
 float GlModel::planarV;
 int GlModel::originX;
 float GlModel::sphericalV;
@@ -61,9 +57,9 @@ int GlModel::pickScreenX = 0;
 GlModel::GlModel() {
 }
 
-GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sortByPriority) {
-    jvm::JArray<int> triOrder = jvm::JArray<int>(model->triangleCount);
-    vertexOffsets = jvm::JArray<int>(model->vertexCount + 1);
+GlModel::GlModel(Ref<RawModel> model, int ambience, int contrast, bool sortByPriority) {
+    JArray<int> triOrder = JArray<int>(model->triangleCount);
+    vertexOffsets = JArray<int>(model->vertexCount + 1);
     for (int i = 0; i < model->triangleCount; i++) {
         if (((model->triangleInfo == nullptr) || (model->triangleInfo[i] != 2)) && ((model->triangleTextures == nullptr) || (model->triangleTextures[i] == -1) || !Rasteriser::textureProvider->isTextureFlipped(model->triangleTextures[i] & 0xFFFF))) {
             triOrder[triangleCount++] = i;
@@ -72,7 +68,7 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
             vertexOffsets[model->triangleVertexC[i]]++;
         }
     }
-    jvm::JArray<int64_t> sortKeys = jvm::JArray<int64_t>(triangleCount);
+    JArray<int64_t> sortKeys = JArray<int64_t>(triangleCount);
     int j = 0;
     int k = 0;
     int sortKey = 0;
@@ -112,36 +108,36 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
     vertexBones = model->vertexBones;
     vertexSources = model->vertexSources;
     j = triangleCount * 3;
-    this->normalX = jvm::JArray<int16_t>(j);
-    this->normalY = jvm::JArray<int16_t>(j);
-    this->normalZ = jvm::JArray<int16_t>(j);
-    normalMagnitude = jvm::JArray<int16_t>(j);
-    vertexS = jvm::JArray<float>(j);
-    vertexT = jvm::JArray<float>(j);
-    triangleColors = jvm::JArray<int16_t>(triangleCount);
-    triangleAlpha = jvm::JArray<int8_t>(triangleCount);
-    triangleVertexA = jvm::JArray<int16_t>(triangleCount);
-    triangleVertexB = jvm::JArray<int16_t>(triangleCount);
-    triangleVertexC = jvm::JArray<int16_t>(triangleCount);
-    triangleTextures = jvm::JArray<int16_t>(triangleCount);
+    this->normalX = JArray<int16_t>(j);
+    this->normalY = JArray<int16_t>(j);
+    this->normalZ = JArray<int16_t>(j);
+    normalMagnitude = JArray<int16_t>(j);
+    vertexS = JArray<float>(j);
+    vertexT = JArray<float>(j);
+    triangleColors = JArray<int16_t>(triangleCount);
+    triangleAlpha = JArray<int8_t>(triangleCount);
+    triangleVertexA = JArray<int16_t>(triangleCount);
+    triangleVertexB = JArray<int16_t>(triangleCount);
+    triangleVertexC = JArray<int16_t>(triangleCount);
+    triangleTextures = JArray<int16_t>(triangleCount);
     if (model->triangleBones != nullptr) {
-        triangleBones = jvm::JArray<int8_t>(triangleCount);
+        triangleBones = JArray<int8_t>(triangleCount);
     }
     if (model->triangleSources != nullptr) {
-        triangleSources = jvm::JArray<int16_t>(triangleCount);
+        triangleSources = JArray<int16_t>(triangleCount);
     }
-    bounds = jvm::jnew<GlBoundingBox>();
-    vertexBuffer = jvm::jnew<GlBuffer>();
-    colorBuffer = jvm::jnew<GlBuffer>();
+    bounds = jnew<GlBoundingBox>();
+    vertexBuffer = jnew<GlBuffer>();
+    colorBuffer = jnew<GlBuffer>();
     if (Preferences::highDetailLighting) {
-        normalsBuffer = jvm::jnew<GlBuffer>();
+        normalsBuffer = jnew<GlBuffer>();
     }
-    texCoordBuffer = jvm::jnew<GlBuffer>();
-    indexBuffer = jvm::jnew<GlBuffer>();
+    texCoordBuffer = jnew<GlBuffer>();
+    indexBuffer = jnew<GlBuffer>();
     ambient = (int16_t)ambience;
     this->contrast = (int16_t)contrast;
-    vertexLookup = jvm::JArray<int16_t>(j);
-    aLongArray10 = jvm::JArray<int64_t>(j);
+    vertexLookup = JArray<int16_t>(j);
+    aLongArray10 = JArray<int64_t>(j);
     k = 0;
     for (sortKey = 0; sortKey < model->vertexCount; sortKey++) {
         offset = vertexOffsets[sortKey];
@@ -149,10 +145,10 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
         k += offset;
     }
     vertexOffsets[model->vertexCount] = k;
-    jvm::JArray<int> centerX = nullptr;
-    jvm::JArray<int> centerY = nullptr;
-    jvm::JArray<int> centerZ = nullptr;
-    jvm::JArray<jvm::JArray<float> > matrices = nullptr;
+    JArray<int> centerX = nullptr;
+    JArray<int> centerY = nullptr;
+    JArray<int> centerZ = nullptr;
+    JArray<JArray<float>> matrices = nullptr;
     int vz = 0;
     int n = 0;
     float scaleU = 0;
@@ -160,12 +156,12 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
     float scaleV = 0;
     if (model->triangleTextureIndex != nullptr) {
         n = model->texturedCount;
-        jvm::JArray<int> minBoundsX = jvm::JArray<int>(n);
-        jvm::JArray<int> maxBoundsX = jvm::JArray<int>(n);
-        jvm::JArray<int> minBoundsY = jvm::JArray<int>(n);
-        jvm::JArray<int> maxBoundsY = jvm::JArray<int>(n);
-        jvm::JArray<int> minBoundsZ = jvm::JArray<int>(n);
-        jvm::JArray<int> maxBoundsZ = jvm::JArray<int>(n);
+        JArray<int> minBoundsX = JArray<int>(n);
+        JArray<int> maxBoundsX = JArray<int>(n);
+        JArray<int> minBoundsY = JArray<int>(n);
+        JArray<int> maxBoundsY = JArray<int>(n);
+        JArray<int> minBoundsZ = JArray<int>(n);
+        JArray<int> maxBoundsZ = JArray<int>(n);
         int m = 0;
         for (m = 0; m < n; m++) {
             minBoundsX[m] = 2147483647;
@@ -212,10 +208,10 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
                 }
             }
         }
-        centerX = jvm::JArray<int>(n);
-        centerY = jvm::JArray<int>(n);
-        centerZ = jvm::JArray<int>(n);
-        matrices = jvm::JArray<jvm::JArray<float> >(n);
+        centerX = JArray<int>(n);
+        centerY = JArray<int>(n);
+        centerZ = JArray<int>(n);
+        matrices = JArray<JArray<float>>(n);
         for (m = 0; m < n; m++) {
             int8_t textureType = model->textureTypes[m];
             if (textureType > 0) {
@@ -355,7 +351,7 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
                     int cx = centerX[texIdx];
                     cy = centerY[texIdx];
                     int cz = centerZ[texIdx];
-                    jvm::JArray<float> matrix = matrices[texIdx];
+                    JArray<float> matrix = matrices[texIdx];
                     int8_t direction = model->textureDirection[texIdx];
                     pz = (float)model->textureSpeed[texIdx] / 256.0f;
                     if (texType == 1) {
@@ -483,16 +479,16 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
         if (texType == 0) {
             int64_t normalKey = (int64_t)(texIdx << 2) + (((int64_t)(vz << 24) + (int64_t)(color << 8) + (int64_t)alpha) << 32);
             vertC = model->triangleVertexA[origIdx];
-            jvm::Ref<VertexNormal> normalA = model->vertexNormals[vertC];
+            Ref<VertexNormal> normalA = model->vertexNormals[vertC];
             triangleVertexA[n] = findOrCreateVertex(model, vertC, normalKey, normalA->x, normalA->y, normalA->z, normalA->magnitude, uA, vA);
             cy = model->triangleVertexB[origIdx];
-            jvm::Ref<VertexNormal> normalB = model->vertexNormals[cy];
+            Ref<VertexNormal> normalB = model->vertexNormals[cy];
             triangleVertexB[n] = findOrCreateVertex(model, cy, normalKey + (int64_t)wrapB, normalB->x, normalB->y, normalB->z, normalB->magnitude, uB, scaleU);
             int vertIdxC = model->triangleVertexC[origIdx];
-            jvm::Ref<VertexNormal> normalC = model->vertexNormals[vertIdxC];
+            Ref<VertexNormal> normalC = model->vertexNormals[vertIdxC];
             triangleVertexC[n] = findOrCreateVertex(model, vertIdxC, normalKey + (int64_t)wrapC, normalC->x, normalC->y, normalC->z, normalC->magnitude, scaleW, scaleV);
         } else if (texType == 1) {
-            jvm::Ref<TriangleNormal> triNormal = model->triangleNormals[origIdx];
+            Ref<TriangleNormal> triNormal = model->triangleNormals[origIdx];
             int64_t flatKey = (int64_t)((texIdx << 2) + (triNormal->x > 0 ? 1024 : 2048) + ((triNormal->y + 256) << 12) + ((triNormal->z + 256) << 22)) + (((int64_t)(vz << 24) + (int64_t)(color << 8) + (int64_t)alpha) << 32);
             triangleVertexA[n] = findOrCreateVertex(model, model->triangleVertexA[origIdx], flatKey, triNormal->x, triNormal->y, triNormal->z, 0, uA, vA);
             triangleVertexB[n] = findOrCreateVertex(model, model->triangleVertexB[origIdx], flatKey + (int64_t)wrapB, triNormal->x, triNormal->y, triNormal->z, 0, uB, scaleU);
@@ -523,7 +519,7 @@ GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sort
             lastTexture = tex;
         }
     }
-    textureGroupOffsets = jvm::JArray<int>(n + 1);
+    textureGroupOffsets = JArray<int>(n + 1);
     n = 0;
     lastTexture = (int16_t)-10000;
     for (color = 0; color < triangleCount; color++) {
@@ -561,7 +557,7 @@ int GlModel::getDominantAxis(float x, float y, float z) {
     }
 }
 
-void GlModel::calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int cz, jvm::JArray<float> matrix, float scale, int direction, float speed) {
+void GlModel::calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int cz, JArray<float> matrix, float scale, int direction, float speed) {
     int dx = vx - cx;
     int dy = vy - cy;
     int dz = vz - cz;
@@ -632,9 +628,9 @@ int GlModel::packColorToRGBA(int color, int16_t texture, int lightness, int8_t a
     return (rgb << 8) + (255 - (alpha & 0xFF));
 }
 
-jvm::JArray<float> GlModel::buildTextureTransformMatrix(int faceP, int faceM, int faceN, int rotation, float scaleX, float scaleY, float scaleZ) {
-    jvm::JArray<float> yawMatrix = jvm::JArray<float>(9);
-    jvm::JArray<float> result = jvm::JArray<float>(9);
+JArray<float> GlModel::buildTextureTransformMatrix(int faceP, int faceM, int faceN, int rotation, float scaleX, float scaleY, float scaleZ) {
+    JArray<float> yawMatrix = JArray<float>(9);
+    JArray<float> result = JArray<float>(9);
     float cos = (float)std::cos((double)((float)rotation * 0.024543693f));
     float sin = (float)std::sin((double)((float)rotation * 0.024543693f));
     yawMatrix[0] = cos;
@@ -646,7 +642,7 @@ jvm::JArray<float> GlModel::buildTextureTransformMatrix(int faceP, int faceM, in
     yawMatrix[6] = -sin;
     yawMatrix[7] = 0.0f;
     yawMatrix[8] = cos;
-    jvm::JArray<float> tiltMatrix = jvm::JArray<float>(9);
+    JArray<float> tiltMatrix = JArray<float>(9);
     float nz = 1.0f;
     float nx = 0.0f;
     float ny = (float)faceM / 32767.0f;
@@ -691,7 +687,7 @@ jvm::JArray<float> GlModel::buildTextureTransformMatrix(int faceP, int faceM, in
     return result;
 }
 
-void GlModel::calculateSphericalUV(int vx, int vy, int vz, int cx, int cy, int cz, jvm::JArray<float> matrix, int direction, float speed) {
+void GlModel::calculateSphericalUV(int vx, int vy, int vz, int cx, int cy, int cz, JArray<float> matrix, int direction, float speed) {
     int dx = vx - cx;
     int dy = vy - cy;
     int dz = vz - cz;
@@ -718,7 +714,7 @@ void GlModel::calculateSphericalUV(int vx, int vy, int vz, int cx, int cy, int c
     sphericalV = v;
 }
 
-void GlModel::calculatePlanarUV(int vx, int vy, int vz, int cx, int cy, int cz, int axis, jvm::JArray<float> matrix, int direction, float speed, float transU, float transV) {
+void GlModel::calculatePlanarUV(int vx, int vy, int vz, int cx, int cy, int cz, int axis, JArray<float> matrix, int direction, float speed, float transU, float transV) {
     int dx = vx - cx;
     int dy = vy - cy;
     int dz = vz - cz;
@@ -764,19 +760,19 @@ void GlModel::calculatePlanarUV(int vx, int vy, int vz, int cx, int cy, int cz, 
 }
 
 void GlModel::initCopyTargets() {
-    entityCopyScratch = jvm::jnew<GlModel>();
-    entityCopyTarget = jvm::jnew<GlModel>();
-    animCopyScratch = jvm::jnew<GlModel>();
-    animCopyTarget = jvm::jnew<GlModel>();
-    locCopyScratch = jvm::jnew<GlModel>();
-    locCopyTarget = jvm::jnew<GlModel>();
+    entityCopyScratch = jnew<GlModel>();
+    entityCopyTarget = jnew<GlModel>();
+    animCopyScratch = jnew<GlModel>();
+    animCopyTarget = jnew<GlModel>();
+    locCopyScratch = jnew<GlModel>();
+    locCopyTarget = jnew<GlModel>();
 }
 
-jvm::Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
+Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
     return copyToTarget(shareAlpha, shareColors, shareNormals, animCopyTarget, animCopyScratch);
 }
 
-void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneY, int sceneZ, int64_t key, int plane, jvm::Ref<ParticleSystem> particleSystem) {
+void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneY, int sceneZ, int64_t key, int plane, Ref<ParticleSystem> particleSystem) {
     if (uniqueVertexCount == 0) {
         return;
     }
@@ -850,9 +846,9 @@ void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCam
             int16_t boundsMaxX = bounds->maxX;
             int16_t boundsMinZ = bounds->minZ;
             int16_t boundsMaxZ = bounds->maxZ;
-            jvm::JArray<int> cornersX = jvm::JArray<int>{(int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX};
-            jvm::JArray<int> cornersZ = jvm::JArray<int>{(int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ, (int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ};
-            jvm::JArray<int> cornersY = jvm::JArray<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
+            JArray<int> cornersX = JArray<int>{(int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX};
+            JArray<int> cornersZ = JArray<int>{(int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ, (int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ};
+            JArray<int> cornersY = JArray<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
             int ci = 0;
             int cx = 0;
             int cy = 0;
@@ -909,8 +905,8 @@ void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCam
                         }
                     } else {
                         if (pickVertexScreenX.length() < uniqueVertexCount) {
-                            pickVertexScreenX = jvm::JArray<int>(uniqueVertexCount);
-                            pickVertexScreenY = jvm::JArray<int>(uniqueVertexCount);
+                            pickVertexScreenX = JArray<int>(uniqueVertexCount);
+                            pickVertexScreenY = JArray<int>(uniqueVertexCount);
                         }
                         ci = 0;
                         while (true) {
@@ -974,7 +970,7 @@ void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCam
             }
         }
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glPushMatrix();
     gl->glTranslatef((float)sceneX, (float)sceneY, (float)sceneZ);
     gl->glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
@@ -1058,27 +1054,27 @@ void GlModel::translate(int dx, int dy, int dz) {
     vertexBuffer->valid = false;
 }
 
-jvm::Ref<Model> GlModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
+Ref<Model> GlModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
     return copyToTarget(shareAlpha, shareColors, shareNormals, locCopyTarget, locCopyScratch);
 }
 
-void GlModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool recolor) {
-    jvm::Ref<GlModel> otherModel = jvm::jcast<GlModel>(other);
+void GlModel::mergeNormals(Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool recolor) {
+    Ref<GlModel> otherModel = jcast<GlModel>(other);
     if ((triangleCount == 0) || (otherModel->triangleCount == 0)) {
         return;
     }
     int otherVertexCount = otherModel->vertexCount;
-    jvm::JArray<int> otherVertexX = otherModel->vertexX;
-    jvm::JArray<int> otherVertexY = otherModel->vertexY;
-    jvm::JArray<int> otherVertexZ = otherModel->vertexZ;
-    jvm::JArray<int16_t> otherNormalX = otherModel->normalX;
-    jvm::JArray<int16_t> otherNormalY = otherModel->normalY;
-    jvm::JArray<int16_t> otherNormalZ = otherModel->normalZ;
-    jvm::JArray<int16_t> otherNormalMag = otherModel->normalMagnitude;
-    jvm::JArray<int16_t> recolorSrc;
-    jvm::JArray<int16_t> recolorDst;
-    jvm::JArray<int16_t> retextureSrc;
-    jvm::JArray<int16_t> retextureDst;
+    JArray<int> otherVertexX = otherModel->vertexX;
+    JArray<int> otherVertexY = otherModel->vertexY;
+    JArray<int> otherVertexZ = otherModel->vertexZ;
+    JArray<int16_t> otherNormalX = otherModel->normalX;
+    JArray<int16_t> otherNormalY = otherModel->normalY;
+    JArray<int16_t> otherNormalZ = otherModel->normalZ;
+    JArray<int16_t> otherNormalMag = otherModel->normalMagnitude;
+    JArray<int16_t> recolorSrc;
+    JArray<int16_t> recolorDst;
+    JArray<int16_t> retextureSrc;
+    JArray<int16_t> retextureDst;
     if (recoloring == nullptr) {
         recolorSrc = nullptr;
         recolorDst = nullptr;
@@ -1090,10 +1086,10 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, int
         retextureSrc = recoloring->retextureSrc;
         retextureDst = recoloring->retextureDst;
     }
-    jvm::JArray<int16_t> otherRecolorSrc;
-    jvm::JArray<int16_t> otherRecolorDst;
-    jvm::JArray<int16_t> otherRetextureSrc;
-    jvm::JArray<int16_t> otherRetextureDst;
+    JArray<int16_t> otherRecolorSrc;
+    JArray<int16_t> otherRecolorDst;
+    JArray<int16_t> otherRetextureSrc;
+    JArray<int16_t> otherRetextureDst;
     if (otherModel->recoloring == nullptr) {
         otherRecolorSrc = nullptr;
         otherRecolorDst = nullptr;
@@ -1105,8 +1101,8 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, int
         otherRetextureSrc = otherModel->recoloring->retextureSrc;
         otherRetextureDst = otherModel->recoloring->retextureDst;
     }
-    jvm::JArray<int> otherOffsets = otherModel->vertexOffsets;
-    jvm::JArray<int16_t> otherLookup = otherModel->vertexLookup;
+    JArray<int> otherOffsets = otherModel->vertexOffsets;
+    JArray<int16_t> otherLookup = otherModel->vertexLookup;
     if (!otherModel->bounds->valid) {
         otherModel->calculateBounds();
     }
@@ -1147,14 +1143,14 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, int
                                 }
                                 if (otherUniqueIdx != -1) {
                                     if (recolorSrc == nullptr) {
-                                        recoloring = jvm::jnew<GlModelRecoloring>();
+                                        recoloring = jnew<GlModelRecoloring>();
                                         recolorSrc = recoloring->recolorSrc = ArrayUtils::copyOfNullable(normalX);
                                         recolorDst = recoloring->recolorDst = ArrayUtils::copyOfNullable(normalY);
                                         retextureSrc = recoloring->retextureSrc = ArrayUtils::copyOfNullable(normalZ);
                                         retextureDst = recoloring->retextureDst = ArrayUtils::copyOfNullable(normalMagnitude);
                                     }
                                     if (otherRecolorSrc == nullptr) {
-                                        jvm::Ref<GlModelRecoloring> otherRecoloring = otherModel->recoloring = jvm::jnew<GlModelRecoloring>();
+                                        Ref<GlModelRecoloring> otherRecoloring = otherModel->recoloring = jnew<GlModelRecoloring>();
                                         otherRecolorSrc = otherRecoloring->recolorSrc = ArrayUtils::copyOfNullable(otherNormalX);
                                         otherRecolorDst = otherRecoloring->recolorDst = ArrayUtils::copyOfNullable(otherNormalY);
                                         otherRetextureSrc = otherRecoloring->retextureSrc = ArrayUtils::copyOfNullable(otherNormalZ);
@@ -1212,7 +1208,7 @@ void GlModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, 
     if (uniqueVertexCount == 0) {
         return;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glPushMatrix();
     if (pitch != 0) {
         gl->glRotatef((float)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
@@ -1228,7 +1224,7 @@ void GlModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, 
     gl->glPopMatrix();
 }
 
-int16_t GlModel::findOrCreateVertex(jvm::Ref<RawModel> model, int vertexIndex, int64_t key, int normalX, int normalY, int normalZ, int normalMagnitude, float u, float v) {
+int16_t GlModel::findOrCreateVertex(Ref<RawModel> model, int vertexIndex, int64_t key, int normalX, int normalY, int normalZ, int normalMagnitude, float u, float v) {
     int startOffset = vertexOffsets[vertexIndex];
     int endOffset = vertexOffsets[vertexIndex + 1];
     int insertIdx = 0;
@@ -1265,7 +1261,7 @@ void GlModel::rotateY(int angle) {
     vertexBuffer->valid = false;
 }
 
-void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, jvm::JArray<int> matrix) {
+void GlModel::transformMaskedBone(int transformType, JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, JArray<int> matrix) {
     int labelCount = labels.length();
     int count = 0;
     int i = 0;
@@ -1283,7 +1279,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
         for (i = 0; i < labelCount; i++) {
             rz = labels[i];
             if (rz < this->boneVertices.length()) {
-                jvm::JArray<int> boneVerts = this->boneVertices[rz];
+                JArray<int> boneVerts = this->boneVertices[rz];
                 for (j = 0; j < boneVerts.length(); j++) {
                     vertIdx = boneVerts[j];
                     if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
@@ -1307,7 +1303,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
         }
         return;
     }
-    jvm::JArray<int> verts;
+    JArray<int> verts;
     int k = 0;
     if (transformType == 1) {
         if (matrix != nullptr) {
@@ -1353,7 +1349,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
     int mi = 0;
     int mj = 0;
     int sum = 0;
-    jvm::JArray<int> finalMatrix;
+    JArray<int> finalMatrix;
     int fi = 0;
     int fj = 0;
     int fk = 0;
@@ -1463,7 +1459,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
                 originZ = rResult;
                 originValid = false;
             }
-            jvm::JArray<int> rotMatrix = jvm::JArray<int>(9);
+            JArray<int> rotMatrix = JArray<int>(9);
             ry = MathUtils::cos[transformX] >> 1;
             rResult = MathUtils::sin[transformX] >> 1;
             sinAngle = MathUtils::cos[transformY] >> 1;
@@ -1487,7 +1483,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
             pivotX = relX + originX;
             int pivotY = relY + originY;
             pivotZ = relZ + originZ;
-            jvm::JArray<int> composedMatrix = jvm::JArray<int>(9);
+            JArray<int> composedMatrix = JArray<int>(9);
             for (mi = 0; mi < 3; mi++) {
                 for (mj = 0; mj < 3; mj++) {
                     sum = 0;
@@ -1503,7 +1499,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
             mi += pivotX;
             mj += pivotY;
             sum += pivotZ;
-            finalMatrix = jvm::JArray<int>(9);
+            finalMatrix = JArray<int>(9);
             for (fi = 0; fi < 3; fi++) {
                 for (fj = 0; fj < 3; fj++) {
                     fk = 0;
@@ -1522,7 +1518,7 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
             for (li = 0; li < labelCount; li++) {
                 boneId = labels[li];
                 if (boneId < this->boneVertices.length()) {
-                    jvm::JArray<int> boneVertices = this->boneVertices[boneId];
+                    JArray<int> boneVertices = this->boneVertices[boneId];
                     for (int bi = 0; bi < boneVertices.length(); bi++) {
                         int vi = boneVertices[bi];
                         if ((vertexSources == nullptr) || ((mask & vertexSources[vi]) != 0)) {
@@ -1590,14 +1586,14 @@ void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, in
             sinZ = sinAngle + originX;
             cosTimeSinZ = cosAngle + originY;
             sinTimesZ = rotTemp + originZ;
-            jvm::JArray<int> scaleMatrix = jvm::JArray<int>{(rx * matrix[0] + 16384) >> 15, (rx * matrix[3] + 16384) >> 15, (rx * matrix[6] + 16384) >> 15, (ry * matrix[1] + 16384) >> 15, (ry * matrix[4] + 16384) >> 15, (ry * matrix[7] + 16384) >> 15, (rResult * matrix[2] + 16384) >> 15, (rResult * matrix[5] + 16384) >> 15, (rResult * matrix[8] + 16384) >> 15};
+            JArray<int> scaleMatrix = JArray<int>{(rx * matrix[0] + 16384) >> 15, (rx * matrix[3] + 16384) >> 15, (rx * matrix[6] + 16384) >> 15, (ry * matrix[1] + 16384) >> 15, (ry * matrix[4] + 16384) >> 15, (ry * matrix[7] + 16384) >> 15, (rResult * matrix[2] + 16384) >> 15, (rResult * matrix[5] + 16384) >> 15, (rResult * matrix[8] + 16384) >> 15};
             relY = (rx * k + 16384) >> 15;
             relZ = (ry * j + 16384) >> 15;
             pivotX = (rResult * vertIdx + 16384) >> 15;
             int scalePivotX = relY + sinZ;
             int scalePivotY = relZ + cosTimeSinZ;
             int scalePivotZ = pivotX + sinTimesZ;
-            jvm::JArray<int> scaleComposed = jvm::JArray<int>(9);
+            JArray<int> scaleComposed = JArray<int>(9);
             int si = 0;
             for (pivotZ = 0; pivotZ < 3; pivotZ++) {
                 for (si = 0; si < 3; si++) {
@@ -1703,13 +1699,13 @@ int GlModel::getMinY() {
 }
 
 void GlModel::createBones() {
-    jvm::JArray<int> counts;
+    JArray<int> counts;
     int maxBone = 0;
     int count = 0;
     int i = 0;
     int boneId = 0;
     if (vertexBones != nullptr) {
-        counts = jvm::JArray<int>(256);
+        counts = JArray<int>(256);
         maxBone = 0;
         for (i = 0; i < vertexCount; i++) {
             boneId = vertexBones[i] & 0xFF;
@@ -1718,22 +1714,22 @@ void GlModel::createBones() {
                 maxBone = boneId;
             }
         }
-        boneVertices = jvm::JArray<jvm::JArray<int> >(maxBone + 1);
+        boneVertices = JArray<JArray<int>>(maxBone + 1);
         for (i = 0; i <= maxBone; i++) {
-            boneVertices[i] = jvm::JArray<int>(counts[i]);
+            boneVertices[i] = JArray<int>(counts[i]);
             counts[i] = 0;
         }
         i = 0;
         while (i < vertexCount) {
             boneId = vertexBones[i] & 0xFF;
-            [&]() -> int { jvm::JArray<int> seq1 = boneVertices[boneId]; int seq2 = counts[boneId]++; return seq1[seq2] = i++; }();
+            [&]() -> int { JArray<int> seq1 = boneVertices[boneId]; int seq2 = counts[boneId]++; return seq1[seq2] = i++; }();
         }
         vertexBones = nullptr;
     }
     if (triangleBones == nullptr) {
         return;
     }
-    counts = jvm::JArray<int>(256);
+    counts = JArray<int>(256);
     maxBone = 0;
     for (i = 0; i < triangleCount; i++) {
         boneId = triangleBones[i] & 0xFF;
@@ -1742,15 +1738,15 @@ void GlModel::createBones() {
             maxBone = boneId;
         }
     }
-    boneTriangles = jvm::JArray<jvm::JArray<int> >(maxBone + 1);
+    boneTriangles = JArray<JArray<int>>(maxBone + 1);
     for (i = 0; i <= maxBone; i++) {
-        boneTriangles[i] = jvm::JArray<int>(counts[i]);
+        boneTriangles[i] = JArray<int>(counts[i]);
         counts[i] = 0;
     }
     i = 0;
     while (i < triangleCount) {
         boneId = triangleBones[i] & 0xFF;
-        [&]() -> int { jvm::JArray<int> seq3 = boneTriangles[boneId]; int seq4 = counts[boneId]++; return seq3[seq4] = i++; }();
+        [&]() -> int { JArray<int> seq3 = boneTriangles[boneId]; int seq4 = counts[boneId]++; return seq3[seq4] = i++; }();
     }
     triangleBones = nullptr;
 }
@@ -1793,7 +1789,7 @@ void GlModel::resize(int scaleX, int scaleY, int scaleZ) {
     vertexBuffer->valid = false;
 }
 
-jvm::Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
+Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
     return copyToTarget(shareAlpha, shareColors, shareNormals, entityCopyTarget, entityCopyScratch);
 }
 
@@ -1808,7 +1804,7 @@ void GlModel::rotate180() {
 
 void GlModel::buildIndexBuffer() {
     if (tempBuffer->data.length() < uniqueVertexCount * 12) {
-        tempBuffer = jvm::jnew<Buffer>((uniqueVertexCount + 100) * 12);
+        tempBuffer = jnew<Buffer>((uniqueVertexCount + 100) * 12);
     } else {
         tempBuffer->offset = 0;
     }
@@ -1827,7 +1823,7 @@ void GlModel::buildIndexBuffer() {
         }
     }
     if (!GlRenderer::arbVboSupported) {
-        jvm::Ref<jext::java_nio_ByteBuffer> directBuffer = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset);
+        Ref<jext::java_nio_ByteBuffer> directBuffer = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset);
         directBuffer->put(tempBuffer->data, 0, tempBuffer->offset);
         directBuffer->flip();
         indexBuffer->valid = true;
@@ -1835,8 +1831,8 @@ void GlModel::buildIndexBuffer() {
         indexBuffer->vbo = nullptr;
         return;
     }
-    jvm::Ref<GlVertexBufferObject> vbo = jvm::jnew<GlVertexBufferObject>();
-    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
+    Ref<GlVertexBufferObject> vbo = jnew<GlVertexBufferObject>();
+    Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
     vbo->setArrayBuffer(buffer);
     indexBuffer->valid = true;
     indexBuffer->buffer = nullptr;
@@ -1947,7 +1943,7 @@ void GlModel::recolor(int16_t oldColor, int16_t newColor) {
     colorBuffer->valid = false;
 }
 
-void GlModel::alignToTerrain(int type, int blendFactor, jvm::Ref<GlModel> model, jvm::JArray<jvm::JArray<int> > tileHeights, jvm::JArray<jvm::JArray<int> > renderHeights, int sceneX, int baseHeight, int sceneZ) {
+void GlModel::alignToTerrain(int type, int blendFactor, Ref<GlModel> model, JArray<JArray<int>> tileHeights, JArray<JArray<int>> renderHeights, int sceneX, int baseHeight, int sceneZ) {
     if (!model->bounds->valid) {
         model->calculateBounds();
     }
@@ -2148,7 +2144,7 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
         return;
     }
     if (tempBuffer->data.length() < uniqueVertexCount * stride) {
-        tempBuffer = jvm::jnew<Buffer>((uniqueVertexCount + 100) * stride);
+        tempBuffer = jnew<Buffer>((uniqueVertexCount + 100) * stride);
     } else {
         tempBuffer->offset = 0;
     }
@@ -2342,12 +2338,12 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
         }
     }
     tempBuffer->offset = stride * uniqueVertexCount;
-    jvm::Ref<jext::java_nio_ByteBuffer> byteBuffer;
+    Ref<jext::java_nio_ByteBuffer> byteBuffer;
     if (useVbo) {
         if (arbVboSupported) {
             byteBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
             if (interleavedVbo == nullptr) {
-                interleavedVbo = jvm::jnew<GlVertexBufferObject>(true);
+                interleavedVbo = jnew<GlVertexBufferObject>(true);
                 interleavedVbo->setArrayBuffer(byteBuffer);
             } else {
                 interleavedVbo->updateArrayBuffer(byteBuffer);
@@ -2410,8 +2406,8 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
             }
         }
     } else if (GlRenderer::arbVboSupported) {
-        jvm::Ref<GlVertexBufferObject> vbo = jvm::jnew<GlVertexBufferObject>();
-        jvm::Ref<jext::java_nio_ByteBuffer> wrappedBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
+        Ref<GlVertexBufferObject> vbo = jnew<GlVertexBufferObject>();
+        Ref<jext::java_nio_ByteBuffer> wrappedBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
         vbo->setArrayBuffer(wrappedBuffer);
         if (packVertices) {
             vertexBuffer->valid = true;
@@ -2468,7 +2464,7 @@ void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool pac
     }
 }
 
-jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool shareNormals, jvm::Ref<GlModel> target, jvm::Ref<GlModel> scratch) {
+Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool shareNormals, Ref<GlModel> target, Ref<GlModel> scratch) {
     target->vertexCount = vertexCount;
     target->uniqueVertexCount = uniqueVertexCount;
     target->triangleCount = triangleCount;
@@ -2476,9 +2472,9 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
     target->contrast = contrast;
     target->updateFlags = (int8_t)((shareAlpha && shareColors ? 0 : 2) | 0x1 | (shareNormals ? 0 : 4));
     if ((target->vertexX == nullptr) || (target->vertexX.length() < vertexCount)) {
-        target->vertexX = jvm::JArray<int>(vertexCount + 100);
-        target->vertexY = jvm::JArray<int>(vertexCount + 100);
-        target->vertexZ = jvm::JArray<int>(vertexCount + 100);
+        target->vertexX = JArray<int>(vertexCount + 100);
+        target->vertexY = JArray<int>(vertexCount + 100);
+        target->vertexZ = JArray<int>(vertexCount + 100);
     }
     int i = 0;
     for (i = 0; i < vertexCount; i++) {
@@ -2487,18 +2483,18 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
         target->vertexZ[i] = vertexZ[i];
     }
     if (target->vertexBuffer == nullptr) {
-        target->vertexBuffer = jvm::jnew<GlBuffer>();
+        target->vertexBuffer = jnew<GlBuffer>();
     }
     target->vertexBuffer->valid = false;
     if (target->bounds == nullptr) {
-        target->bounds = jvm::jnew<GlBoundingBox>();
+        target->bounds = jnew<GlBoundingBox>();
     }
     target->bounds->valid = false;
     if (shareAlpha) {
         target->triangleAlpha = triangleAlpha;
     } else {
         if ((scratch->triangleAlpha == nullptr) || (scratch->triangleAlpha.length() < triangleCount)) {
-            scratch->triangleAlpha = jvm::JArray<int8_t>(triangleCount + 100);
+            scratch->triangleAlpha = JArray<int8_t>(triangleCount + 100);
         }
         target->triangleAlpha = scratch->triangleAlpha;
         for (i = 0; i < triangleCount; i++) {
@@ -2509,7 +2505,7 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
         target->triangleColors = triangleColors;
     } else {
         if ((scratch->triangleColors == nullptr) || (scratch->triangleColors.length() < triangleCount)) {
-            scratch->triangleColors = jvm::JArray<int16_t>(triangleCount + 100);
+            scratch->triangleColors = JArray<int16_t>(triangleCount + 100);
         }
         target->triangleColors = scratch->triangleColors;
         for (i = 0; i < triangleCount; i++) {
@@ -2520,7 +2516,7 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
         target->colorBuffer = colorBuffer;
     } else {
         if (scratch->colorBuffer == nullptr) {
-            scratch->colorBuffer = jvm::jnew<GlBuffer>();
+            scratch->colorBuffer = jnew<GlBuffer>();
         }
         target->colorBuffer = scratch->colorBuffer;
         target->colorBuffer->valid = false;
@@ -2533,10 +2529,10 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
         target->normalsBuffer = normalsBuffer;
     } else {
         if ((scratch->normalX == nullptr) || (scratch->normalX.length() < uniqueVertexCount)) {
-            scratch->normalX = jvm::JArray<int16_t>(uniqueVertexCount + 100);
-            scratch->normalY = jvm::JArray<int16_t>(uniqueVertexCount + 100);
-            scratch->normalZ = jvm::JArray<int16_t>(uniqueVertexCount + 100);
-            scratch->normalMagnitude = jvm::JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalX = JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalY = JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalZ = JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalMagnitude = JArray<int16_t>(uniqueVertexCount + 100);
         }
         target->normalX = scratch->normalX;
         target->normalY = scratch->normalY;
@@ -2550,7 +2546,7 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
         }
         if (Preferences::highDetailLighting) {
             if (scratch->normalsBuffer == nullptr) {
-                scratch->normalsBuffer = jvm::jnew<GlBuffer>();
+                scratch->normalsBuffer = jnew<GlBuffer>();
             }
             target->normalsBuffer = scratch->normalsBuffer;
             target->normalsBuffer->valid = false;
@@ -2579,7 +2575,7 @@ jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool sh
     return target;
 }
 
-jvm::Ref<Entity> GlModel::createModel() {
+Ref<Entity> GlModel::createModel() {
     mergeable = false;
     if (recoloring != nullptr) {
         normalX = recoloring->recolorSrc;
@@ -2588,7 +2584,7 @@ jvm::Ref<Entity> GlModel::createModel() {
         normalMagnitude = recoloring->retextureDst;
         recoloring = nullptr;
     }
-    return jvm::Ref<Entity>(this);
+    return Ref<Entity>(this);
 }
 
 int GlModel::getDiffuseIntensity() {
@@ -2618,8 +2614,8 @@ void GlModel::rotateCounterClockwiseAll() {
     }
 }
 
-jvm::Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool shareAlpha, bool shareNormals, bool shareNormalsValid, bool shareColorBuffer, bool shareTriangles, bool shareTextures) {
-    jvm::Ref<GlModel> model = jvm::jnew<GlModel>();
+Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool shareAlpha, bool shareNormals, bool shareNormalsValid, bool shareColorBuffer, bool shareTriangles, bool shareTextures) {
+    Ref<GlModel> model = jnew<GlModel>();
     model->vertexCount = vertexCount;
     model->uniqueVertexCount = uniqueVertexCount;
     model->triangleCount = triangleCount;
@@ -2639,8 +2635,8 @@ jvm::Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors,
         model->vertexBuffer = vertexBuffer;
         model->bounds = bounds;
     } else {
-        model->vertexBuffer = jvm::jnew<GlBuffer>();
-        model->bounds = jvm::jnew<GlBoundingBox>();
+        model->vertexBuffer = jnew<GlBuffer>();
+        model->bounds = jnew<GlBoundingBox>();
     }
     if (shareColors) {
         model->triangleColors = triangleColors;
@@ -2651,7 +2647,7 @@ jvm::Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors,
     if (shareColors && shareAlpha && ((shareColorBuffer && shareNormals) || Preferences::highDetailLighting)) {
         model->colorBuffer = colorBuffer;
     } else {
-        model->colorBuffer = jvm::jnew<GlBuffer>();
+        model->colorBuffer = jnew<GlBuffer>();
     }
     if (shareNormals) {
         model->normalX = normalX;
@@ -2669,7 +2665,7 @@ jvm::Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors,
     } else if (shareNormals && shareNormalsValid && shareColorBuffer) {
         model->normalsBuffer = normalsBuffer;
     } else {
-        model->normalsBuffer = jvm::jnew<GlBuffer>();
+        model->normalsBuffer = jnew<GlBuffer>();
     }
     model->vertexS = vertexS;
     model->vertexT = vertexT;
@@ -2683,7 +2679,7 @@ jvm::Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors,
         model->triangleVertexA = ArrayUtils::copyOfNullable(triangleVertexA);
         model->triangleVertexB = ArrayUtils::copyOfNullable(triangleVertexB);
         model->triangleVertexC = ArrayUtils::copyOfNullable(triangleVertexC);
-        model->indexBuffer = jvm::jnew<GlBuffer>();
+        model->indexBuffer = jnew<GlBuffer>();
     }
     if (shareTextures) {
         model->triangleTextures = triangleTextures;
@@ -2733,7 +2729,7 @@ int GlModel::getLengthXZ() {
     return (int)bounds->cylinderRadius;
 }
 
-void GlModel::transformBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
+void GlModel::transformBone(int transformType, JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
     int labelCount = labels.length();
     int count = 0;
     int i = 0;
@@ -2753,7 +2749,7 @@ void GlModel::transformBone(int transformType, jvm::JArray<int> labels, int tran
         for (i = 0; i < labelCount; i++) {
             int label = labels[i];
             if (label < boneVertices.length()) {
-                jvm::JArray<int> boneVerts = boneVertices[label];
+                JArray<int> boneVerts = boneVertices[label];
                 for (j = 0; j < boneVerts.length(); j++) {
                     vertIdx = boneVerts[j];
                     originX += vertexX[vertIdx];
@@ -2774,7 +2770,7 @@ void GlModel::transformBone(int transformType, jvm::JArray<int> labels, int tran
         }
         return;
     }
-    jvm::JArray<int> verts;
+    JArray<int> verts;
     int k = 0;
     if (transformType == 1) {
         scaledX = transformX << 4;
@@ -3074,7 +3070,7 @@ int GlModel::getMinX() {
 }
 
 void GlModel::ensureBuffersAndDraw() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (triangleCount == 0) {
         return;
     }
@@ -3114,7 +3110,7 @@ void GlModel::ensureBuffersAndDraw() {
         }
         deferredReleaseFlags = (int8_t)0;
     }
-    jvm::Ref<GlVertexBufferObject> lastVbo = nullptr;
+    Ref<GlVertexBufferObject> lastVbo = nullptr;
     if (vertexBuffer->vbo != nullptr) {
         vertexBuffer->vbo->bindArray();
         lastVbo = vertexBuffer->vbo;
@@ -3150,19 +3146,19 @@ void GlModel::ensureBuffersAndDraw() {
         }
         if (vertexBuffer->vbo == nullptr) {
             vertexBuffer->buffer->position(vertexBuffer->pointer);
-            gl->glVertexPointer(3, 5126, vertexBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(vertexBuffer->buffer));
+            gl->glVertexPointer(3, 5126, vertexBuffer->stride, Ref<jext::java_nio_Buffer>(vertexBuffer->buffer));
         }
         if (colorBuffer->vbo == nullptr) {
             colorBuffer->buffer->position(colorBuffer->pointer);
-            gl->glColorPointer(4, 5121, colorBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(colorBuffer->buffer));
+            gl->glColorPointer(4, 5121, colorBuffer->stride, Ref<jext::java_nio_Buffer>(colorBuffer->buffer));
         }
         if (Preferences::highDetailLighting && normalsBuffer->vbo == nullptr) {
             normalsBuffer->buffer->position(normalsBuffer->pointer);
-            gl->glNormalPointer(5126, normalsBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(normalsBuffer->buffer));
+            gl->glNormalPointer(5126, normalsBuffer->stride, Ref<jext::java_nio_Buffer>(normalsBuffer->buffer));
         }
         if (texCoordBuffer->vbo == nullptr) {
             texCoordBuffer->buffer->position(texCoordBuffer->pointer);
-            gl->glTexCoordPointer(2, 5126, texCoordBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(texCoordBuffer->buffer));
+            gl->glTexCoordPointer(2, 5126, texCoordBuffer->stride, Ref<jext::java_nio_Buffer>(texCoordBuffer->buffer));
         }
     }
     if (indexBuffer->vbo == nullptr && GlRenderer::arbVboSupported) {
@@ -3181,7 +3177,7 @@ void GlModel::ensureBuffersAndDraw() {
         }
         if (indexBuffer->vbo == nullptr) {
             indexBuffer->buffer->position(startOffset * 12);
-            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, jvm::Ref<jext::java_nio_Buffer>(indexBuffer->buffer));
+            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, Ref<jext::java_nio_Buffer>(indexBuffer->buffer));
         } else {
             gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, startOffset * INT64_C(12));
         }
@@ -3259,7 +3255,7 @@ void GlModel::rotate45Degrees() {
     }
 }
 
-jvm::Ref<SoftwareIndexedSprite> GlModel::projectShadow(jvm::Ref<SoftwareIndexedSprite> sprite) {
+Ref<SoftwareIndexedSprite> GlModel::projectShadow(Ref<SoftwareIndexedSprite> sprite) {
     if (uniqueVertexCount == 0) {
         return nullptr;
     }
@@ -3286,9 +3282,9 @@ jvm::Ref<SoftwareIndexedSprite> GlModel::projectShadow(jvm::Ref<SoftwareIndexedS
     }
     int width = maxX + 1 - minX;
     int height = maxZ + 1 - minZ;
-    jvm::Ref<SoftwareIndexedSprite> shadow;
+    Ref<SoftwareIndexedSprite> shadow;
     if ((sprite == nullptr) || (sprite->pixels.length() < width * height)) {
-        shadow = jvm::jnew<SoftwareIndexedSprite>(width, height, 0);
+        shadow = jnew<SoftwareIndexedSprite>(width, height, 0);
     } else {
         shadow = sprite;
         sprite->innerWidth = sprite->width = width;
@@ -3298,8 +3294,8 @@ jvm::Ref<SoftwareIndexedSprite> GlModel::projectShadow(jvm::Ref<SoftwareIndexedS
     shadow->xOffset = minX;
     shadow->yOffset = minZ;
     if (pickVertexScreenX.length() < uniqueVertexCount) {
-        pickVertexScreenX = jvm::JArray<int>(uniqueVertexCount);
-        pickVertexScreenY = jvm::JArray<int>(uniqueVertexCount);
+        pickVertexScreenX = JArray<int>(uniqueVertexCount);
+        pickVertexScreenY = JArray<int>(uniqueVertexCount);
     }
     int i = 0;
     int endOff = 0;
@@ -3350,15 +3346,15 @@ void GlModel::rotateClockwise() {
 
 // static initializers, in Java's textual order
 void GlModel::clinit() {
-    tempBuffer = jvm::jnew<Buffer>(10000);
-    entityCopyScratch = jvm::jnew<GlModel>();
-    entityCopyTarget = jvm::jnew<GlModel>();
-    animCopyScratch = jvm::jnew<GlModel>();
-    animCopyTarget = jvm::jnew<GlModel>();
-    locCopyScratch = jvm::jnew<GlModel>();
-    locCopyTarget = jvm::jnew<GlModel>();
-    pickVertexScreenY = jvm::JArray<int>(1);
-    pickVertexScreenX = jvm::JArray<int>(1);
+    tempBuffer = jnew<Buffer>(10000);
+    entityCopyScratch = jnew<GlModel>();
+    entityCopyTarget = jnew<GlModel>();
+    animCopyScratch = jnew<GlModel>();
+    animCopyTarget = jnew<GlModel>();
+    locCopyScratch = jnew<GlModel>();
+    locCopyTarget = jnew<GlModel>();
+    pickVertexScreenY = JArray<int>(1);
+    pickVertexScreenX = JArray<int>(1);
 }
 
 } // namespace rt4

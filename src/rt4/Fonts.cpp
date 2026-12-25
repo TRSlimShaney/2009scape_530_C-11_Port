@@ -15,14 +15,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<Font> Fonts::p11Full;
-jvm::Ref<Font> Fonts::p12Full;
-jvm::Ref<Font> Fonts::b12Full;
-jvm::Ref<SoftwareFont> Fonts::p11FullSoftware;
+Ref<Font> Fonts::p11Full;
+Ref<Font> Fonts::p12Full;
+Ref<Font> Fonts::b12Full;
+Ref<SoftwareFont> Fonts::p11FullSoftware;
 
 Fonts::Fonts() {
 }
@@ -30,7 +26,7 @@ Fonts::Fonts() {
 Fonts::~Fonts() {
 }
 
-int Fonts::getReady(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
+int Fonts::getReady(Ref<Js5> fontArchive, Ref<Js5> metricsArchive) {
     int ready = 0;
     if (fontArchive->isFileReady(Sprites::p11FullId)) {
         ready++;
@@ -57,18 +53,18 @@ int Fonts::getTotal() {
     return 6;
 }
 
-void Fonts::load(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
+void Fonts::load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive) {
     p11Full = Font::load(Sprites::p11FullId, metricsArchive, fontArchive);
     if (GlRenderer::enabled) {
         p11FullSoftware = SoftwareFont::load(Sprites::p11FullId, fontArchive, metricsArchive);
     } else {
-        p11FullSoftware = jvm::jcast<SoftwareFont>(p11Full);
+        p11FullSoftware = jcast<SoftwareFont>(p11Full);
     }
     p12Full = Font::load(Sprites::p12FullId, metricsArchive, fontArchive);
     b12Full = Font::load(Sprites::b12FullId, metricsArchive, fontArchive);
 }
 
-void Fonts::drawTextOnScreen(bool swapBuffers, jvm::Ref<JagString> text) {
+void Fonts::drawTextOnScreen(bool swapBuffers, Ref<JagString> text) {
     int maxWidth = p12Full->getMaxLineWidth(text, 250);
     int textHeight = p12Full->getParagraphLineCount(text, 250) * 13;
     if (GlRenderer::enabled) {
@@ -86,7 +82,7 @@ void Fonts::drawTextOnScreen(bool swapBuffers, jvm::Ref<JagString> text) {
         GlRenderer::swapBuffers();
     } else {
         try {
-            jvm::Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
+            Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
             SoftwareRaster::frameBuffer->draw(graphics);
         } catch (const jvm::Exception&) {
             GameShell::canvas->repaint();

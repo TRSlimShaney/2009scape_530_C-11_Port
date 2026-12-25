@@ -9,11 +9,11 @@ class CollisionMap;
 
 class PathFinder : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps;
-    static jvm::JArray<jvm::JArray<int> > parents;
-    static jvm::JArray<jvm::JArray<int> > costs;
-    static jvm::JArray<int> queueX;
-    static jvm::JArray<int> queueY;
+    static JArray<Ref<CollisionMap>> collisionMaps;
+    static JArray<JArray<int>> parents;
+    static JArray<JArray<int>> costs;
+    static JArray<int> queueX;
+    static JArray<int> queueY;
     static int approximateDestination;
 
     PathFinder();

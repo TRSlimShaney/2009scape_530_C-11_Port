@@ -9,15 +9,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES;
-jvm::Ref<JagString> QuickChatPhraseType::DYNAMIC_VALUE_PLACEHOLDER;
-jvm::JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES;
-jvm::Ref<JagString> QuickChatPhraseType::EMPTY_TEXT;
-jvm::JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS;
+JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES;
+Ref<JagString> QuickChatPhraseType::DYNAMIC_VALUE_PLACEHOLDER;
+JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES;
+Ref<JagString> QuickChatPhraseType::EMPTY_TEXT;
+JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS;
 
 QuickChatPhraseType::QuickChatPhraseType() {
 }
@@ -25,14 +21,14 @@ QuickChatPhraseType::QuickChatPhraseType() {
 QuickChatPhraseType::~QuickChatPhraseType() {
 }
 
-jvm::Ref<QuickChatPhrase> QuickChatPhraseType::decodePhrase(jvm::Ref<Buffer> buf) {
-    jvm::Ref<QuickChatPhrase> phrase = jvm::jnew<QuickChatPhrase>();
+Ref<QuickChatPhrase> QuickChatPhraseType::decodePhrase(Ref<Buffer> buf) {
+    Ref<QuickChatPhrase> phrase = jnew<QuickChatPhrase>();
     phrase->id = buf->g2();
     phrase->type = QuickChatPhraseTypeList::get(phrase->id);
     return phrase;
 }
 
-void QuickChatPhraseType::encodeMessage(jvm::Ref<Buffer> buf, jvm::JArray<int> values) {
+void QuickChatPhraseType::encodeMessage(Ref<Buffer> buf, JArray<int> values) {
     if (dynamicCommandTypes == nullptr) {
         return;
     }
@@ -44,7 +40,7 @@ void QuickChatPhraseType::encodeMessage(jvm::Ref<Buffer> buf, jvm::JArray<int> v
     }
 }
 
-void QuickChatPhraseType::decode(jvm::Ref<Buffer> buffer) {
+void QuickChatPhraseType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -80,7 +76,7 @@ int QuickChatPhraseType::getDynamicCommandCount() {
     return dynamicCommandTypes == nullptr ? 0 : dynamicCommandTypes.length();
 }
 
-void QuickChatPhraseType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void QuickChatPhraseType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == 1) {
         textSegments = buffer->gjstr()->split(60);
         return;
@@ -89,18 +85,18 @@ void QuickChatPhraseType::decode(jvm::Ref<Buffer> buffer, int opcode) {
     int i = 0;
     if (opcode == 2) {
         count = buffer->g1();
-        automaticResponses = jvm::JArray<int>(count);
+        automaticResponses = JArray<int>(count);
         for (i = 0; i < count; i++) {
             automaticResponses[i] = buffer->g2();
         }
     } else if (opcode == 3) {
         count = buffer->g1();
-        dynamicCommandTypes = jvm::JArray<int>(count);
-        dynamicCommandParams = jvm::JArray<jvm::JArray<int> >(count);
+        dynamicCommandTypes = JArray<int>(count);
+        dynamicCommandParams = JArray<JArray<int>>(count);
         for (i = 0; i < count; i++) {
             int commandType = buffer->g2();
             dynamicCommandTypes[i] = commandType;
-            dynamicCommandParams[i] = jvm::JArray<int>(DYNAMIC_COMMAND_PARAM_COUNTS[commandType]);
+            dynamicCommandParams[i] = JArray<int>(DYNAMIC_COMMAND_PARAM_COUNTS[commandType]);
             for (int j = 0; j < DYNAMIC_COMMAND_PARAM_COUNTS[commandType]; j++) {
                 dynamicCommandParams[i][j] = buffer->g2();
             }
@@ -110,8 +106,8 @@ void QuickChatPhraseType::decode(jvm::Ref<Buffer> buffer, int opcode) {
     }
 }
 
-jvm::Ref<JagString> QuickChatPhraseType::getText() {
-    jvm::Ref<JagString> result = JagString::allocate(80);
+Ref<JagString> QuickChatPhraseType::getText() {
+    Ref<JagString> result = JagString::allocate(80);
     if (textSegments == nullptr) {
         return EMPTY_TEXT;
     }
@@ -123,8 +119,8 @@ jvm::Ref<JagString> QuickChatPhraseType::getText() {
     return result->compact();
 }
 
-jvm::Ref<JagString> QuickChatPhraseType::decodeMessage(jvm::Ref<Buffer> buf) {
-    jvm::Ref<JagString> result = JagString::allocate(80);
+Ref<JagString> QuickChatPhraseType::decodeMessage(Ref<Buffer> buf) {
+    Ref<JagString> result = JagString::allocate(80);
     if (dynamicCommandTypes != nullptr) {
         for (int i = 0; i < dynamicCommandTypes.length(); i++) {
             result->appendString(textSegments[i]);
@@ -137,11 +133,11 @@ jvm::Ref<JagString> QuickChatPhraseType::decodeMessage(jvm::Ref<Buffer> buf) {
 
 // static initializers, in Java's textual order
 void QuickChatPhraseType::clinit() {
-    DYNAMIC_COMMAND_ENCODE_BYTES = jvm::JArray<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
+    DYNAMIC_COMMAND_ENCODE_BYTES = JArray<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
     DYNAMIC_VALUE_PLACEHOLDER = JagString::parse(jvm::String(")3)3)3"));
-    DYNAMIC_COMMAND_DECODE_BYTES = jvm::JArray<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
+    DYNAMIC_COMMAND_DECODE_BYTES = JArray<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
     EMPTY_TEXT = JagString::parse(jvm::String(""));
-    DYNAMIC_COMMAND_PARAM_COUNTS = jvm::JArray<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
+    DYNAMIC_COMMAND_PARAM_COUNTS = JArray<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
 }
 
 } // namespace rt4

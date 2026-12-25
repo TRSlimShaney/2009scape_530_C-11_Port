@@ -7,7 +7,7 @@ namespace rt4 {
 
 class Equipment : public jvm::JObject {
 public:
-    static jvm::JArray<int> objIds;
+    static JArray<int> objIds;
 
     Equipment();
     virtual ~Equipment();

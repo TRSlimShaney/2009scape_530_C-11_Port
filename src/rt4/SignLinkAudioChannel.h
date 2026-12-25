@@ -12,16 +12,16 @@ class SignLink;
 
 class SignLinkAudioChannel : public AudioChannel {
 public:
-    static jvm::Ref<AudioSource> audioSource;
+    static Ref<AudioSource> audioSource;
     int channel{};
 
-    SignLinkAudioChannel(jvm::Ref<SignLink> signLink, int channel);
+    SignLinkAudioChannel(Ref<SignLink> signLink, int channel);
     virtual ~SignLinkAudioChannel();
 
     using AudioChannel::init;
     virtual int getBufferSize() override;
     virtual void write() override;
-    virtual void init(jvm::Ref<jext::java_awt_Component> component) override;
+    virtual void init(Ref<jext::java_awt_Component> component) override;
     virtual void close() override;
     virtual void open(int bufferCapacity) override;
     virtual void flush() override;

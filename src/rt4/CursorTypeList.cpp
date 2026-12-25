@@ -8,14 +8,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> CursorTypeList::types;
-jvm::Ref<SoftLruHashTable> CursorTypeList::sprites;
-jvm::Ref<Js5> CursorTypeList::archive;
-jvm::Ref<Js5> CursorTypeList::spritesArchive;
+Ref<SoftLruHashTable> CursorTypeList::types;
+Ref<SoftLruHashTable> CursorTypeList::sprites;
+Ref<Js5> CursorTypeList::archive;
+Ref<Js5> CursorTypeList::spritesArchive;
 
 CursorTypeList::CursorTypeList() {
 }
@@ -23,20 +19,20 @@ CursorTypeList::CursorTypeList() {
 CursorTypeList::~CursorTypeList() {
 }
 
-void CursorTypeList::init(jvm::Ref<Js5> cursorArchive, jvm::Ref<Js5> spriteArchive) {
+void CursorTypeList::init(Ref<Js5> cursorArchive, Ref<Js5> spriteArchive) {
     archive = cursorArchive;
     spritesArchive = spriteArchive;
 }
 
-jvm::Ref<CursorType> CursorTypeList::get(int id) {
-    jvm::Ref<CursorType> type = jvm::jcast<CursorType>(types->get((int64_t)id));
+Ref<CursorType> CursorTypeList::get(int id) {
+    Ref<CursorType> type = jcast<CursorType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(33, id);
-    type = jvm::jnew<CursorType>();
+    JArray<int8_t> data = archive->fetchFile(33, id);
+    type = jnew<CursorType>();
     if (data != nullptr) {
-        type->decode(jvm::jnew<Buffer>(data), id);
+        type->decode(jnew<Buffer>(data), id);
     }
     types->put(type, (int64_t)id);
     return type;
@@ -59,8 +55,8 @@ void CursorTypeList::removeSoft() {
 
 // static initializers, in Java's textual order
 void CursorTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
-    sprites = jvm::jnew<SoftLruHashTable>(2);
+    types = jnew<SoftLruHashTable>(64);
+    sprites = jnew<SoftLruHashTable>(2);
 }
 
 } // namespace rt4

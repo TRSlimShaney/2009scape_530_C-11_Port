@@ -12,13 +12,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Tile::Tile(int level, int x, int y) {
-    scenery = jvm::JArray<jvm::Ref<Scenery> >(5);
-    interiorFlags = jvm::JArray<int>(5);
+    scenery = JArray<Ref<Scenery>>(5);
+    interiorFlags = JArray<int>(5);
     this->y = y;
     this->level = drawLevel = level;
     this->x = x;

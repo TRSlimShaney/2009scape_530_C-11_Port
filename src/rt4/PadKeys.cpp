@@ -85,7 +85,7 @@ void PadKeys::draw() {
             const int x = left + PAD + column * (KEY + GAP), y = top + PAD + row * (KEY + GAP);
             const bool at = row == s_row && column == s_column;
             PadDraw::fill(x, y, KEY, KEY, at ? 0xFFC83C : 0x30363C, 256);
-            const jvm::Ref<JagString> s = PadDraw::string(std::string(1, key(row, column, s_upper, s_symbols)));
+            const Ref<JagString> s = PadDraw::string(std::string(1, key(row, column, s_upper, s_symbols)));
             PadDraw::text(s, x + (KEY - PadDraw::textWidth(s)) / 2, y + 4, at ? 0x101010 : 0xFFFFFF, !at);
         }
     }
@@ -98,7 +98,7 @@ void PadKeys::draw() {
         for (const Hint& h : HINTS[line]) {
             if (h.button == Gamepad::BUTTONS) break;
             x += PadDraw::button(h.button, x, y) + 4;
-            const jvm::Ref<JagString> s = PadDraw::string(h.text);
+            const Ref<JagString> s = PadDraw::string(h.text);
             PadDraw::text(s, x, y, 0xC8C8C8);
             x += PadDraw::textWidth(s) + 10;
         }

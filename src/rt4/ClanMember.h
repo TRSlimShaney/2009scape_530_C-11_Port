@@ -11,8 +11,8 @@ class JagString;
 class ClanMember : public Node {
 public:
     int8_t rank{};
-    jvm::Ref<JagString> worldName;
-    jvm::Ref<JagString> username;
+    Ref<JagString> worldName;
+    Ref<JagString> username;
     int world{};
 
     ClanMember();

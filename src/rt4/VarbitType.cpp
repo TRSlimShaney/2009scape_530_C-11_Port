@@ -5,17 +5,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 VarbitType::VarbitType() {
 }
 
 VarbitType::~VarbitType() {
 }
 
-void VarbitType::decode(jvm::Ref<Buffer> buffer) {
+void VarbitType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -25,7 +21,7 @@ void VarbitType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void VarbitType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void VarbitType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == 1) {
         baseVar = buffer->g2();
         startBit = buffer->g1();

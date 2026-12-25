@@ -11,14 +11,14 @@ class SoftLruHashTable;
 
 class ShadowModelList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> SHADOWS;
+    static Ref<SoftLruHashTable> SHADOWS;
 
     ShadowModelList();
     virtual ~ShadowModelList();
 
     static void clean();
     static void removeSoft();
-    static jvm::Ref<Model> getOrCreateShadow(int innerAlpha, bool adjustForAngle, jvm::Ref<SeqType> seq, int fineX, int innerColor, int fineZ, int outerColor, int radius, jvm::Ref<Model> model, int angle, int frame, int centerHeight, int outerAlpha);
+    static Ref<Model> getOrCreateShadow(int innerAlpha, bool adjustForAngle, Ref<SeqType> seq, int fineX, int innerColor, int fineZ, int outerColor, int radius, Ref<Model> model, int angle, int frame, int centerHeight, int outerAlpha);
     static void clear();
 
     static void clinit();

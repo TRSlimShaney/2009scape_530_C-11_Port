@@ -10,7 +10,7 @@ class LinkedList;
 
 class ChangeLocRequest : public Node {
 public:
-    static jvm::Ref<LinkedList> queue;
+    static Ref<LinkedList> queue;
     int y{};
     int level{};
     int originalShape{};
@@ -29,7 +29,7 @@ public:
 
     static void loop();
     static void push(int level, int y, int newAngle, int x, int resetLoops, int newId, int layer, int newShape, int setLoops);
-    static void init(jvm::Ref<ChangeLocRequest> loc);
+    static void init(Ref<ChangeLocRequest> loc);
     static void flush();
     static bool isLocModelReady(int locId, int shape);
 

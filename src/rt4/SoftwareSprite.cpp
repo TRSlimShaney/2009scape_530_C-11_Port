@@ -12,11 +12,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels) {
+SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -27,7 +23,7 @@ SoftwareSprite::SoftwareSprite(int innerWidth, int innerHeight, int xOffset, int
 }
 
 SoftwareSprite::SoftwareSprite(int width, int height) {
-    pixels = jvm::JArray<int>(width * height);
+    pixels = JArray<int>(width * height);
     this->width = innerWidth = width;
     this->height = innerHeight = height;
     xOffset = yOffset = 0;
@@ -36,7 +32,7 @@ SoftwareSprite::SoftwareSprite(int width, int height) {
 SoftwareSprite::~SoftwareSprite() {
 }
 
-void SoftwareSprite::blitOpaque(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareSprite::blitOpaque(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int loopCount = -(w >> 2);
     int remainder = -(w & 0x3);
     for (int row = -h; row < 0; row++) {
@@ -81,7 +77,7 @@ void SoftwareSprite::blitOpaque(jvm::JArray<int> dst, jvm::JArray<int> src, int 
     }
 }
 
-void SoftwareSprite::blitOpaqueReverse(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareSprite::blitOpaqueReverse(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int loopCount = -(w >> 2);
     int remainder = -(w & 0x3);
     for (int row = -h; row < 0; row++) {
@@ -126,7 +122,7 @@ void SoftwareSprite::blitOpaqueReverse(jvm::JArray<int> dst, jvm::JArray<int> sr
     }
 }
 
-void SoftwareSprite::blitAllPixels(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareSprite::blitAllPixels(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     for (int row = -h; row < 0; row++) {
         int end = dstOff + w - 3;
         while (dstOff < end) {
@@ -144,7 +140,7 @@ void SoftwareSprite::blitAllPixels(jvm::JArray<int> dst, jvm::JArray<int> src, i
     }
 }
 
-void SoftwareSprite::blitResizedAlpha(jvm::JArray<int> dst, jvm::JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int alpha) {
+void SoftwareSprite::blitResizedAlpha(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int alpha) {
     int invAlpha = 256 - alpha;
     int startSrcX = srcX;
     for (int row = -h; row < 0; row++) {
@@ -165,7 +161,7 @@ void SoftwareSprite::blitResizedAlpha(jvm::JArray<int> dst, jvm::JArray<int> src
     }
 }
 
-void SoftwareSprite::drawAlpha(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int startX, int startY, int dstStep, int srcStep, int alpha) {
+void SoftwareSprite::drawAlpha(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int startX, int startY, int dstStep, int srcStep, int alpha) {
     int invAlpha = 256 - alpha;
     for (int y = -startY; y < 0; y++) {
         for (int x = -startX; x < 0; x++) {
@@ -182,7 +178,7 @@ void SoftwareSprite::drawAlpha(jvm::JArray<int> dst, jvm::JArray<int> src, int s
     }
 }
 
-void SoftwareSprite::drawResized(jvm::JArray<int> dst, jvm::JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int startX, int startY, int xStep, int yStep, int srcWidth) {
+void SoftwareSprite::drawResized(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int startX, int startY, int xStep, int yStep, int srcWidth) {
     int startSrcX = srcX;
     for (int y = -startY; y < 0; y++) {
         int srcRow = (srcY >> 16) * srcWidth;
@@ -201,27 +197,27 @@ void SoftwareSprite::drawResized(jvm::JArray<int> dst, jvm::JArray<int> src, int
     }
 }
 
-jvm::Ref<SoftwareSprite> SoftwareSprite::loadSoftwareAlphaSprite(jvm::Ref<Js5> js5, int id) {
-    return SpriteLoader::decode(js5, 0, id) ? createSoftwareAlphaSprite() : jvm::Ref<SoftwareSprite>();
+Ref<SoftwareSprite> SoftwareSprite::loadSoftwareAlphaSprite(Ref<Js5> js5, int id) {
+    return SpriteLoader::decode(js5, 0, id) ? createSoftwareAlphaSprite() : Ref<SoftwareSprite>();
 }
 
-jvm::Ref<SoftwareSprite> SoftwareSprite::createSoftwareAlphaSprite() {
+Ref<SoftwareSprite> SoftwareSprite::createSoftwareAlphaSprite() {
     int pixelCount = SpriteLoader::innerHeights[0] * SpriteLoader::innerWidths[0];
-    jvm::JArray<int8_t> indexedPixels = SpriteLoader::pixels[0];
-    jvm::Ref<SoftwareSprite> sprite;
+    JArray<int8_t> indexedPixels = SpriteLoader::pixels[0];
+    Ref<SoftwareSprite> sprite;
     if (SpriteLoader::hasAlpha[0]) {
-        jvm::JArray<int8_t> alphaData = SpriteLoader::alpha[0];
-        jvm::JArray<int> rgbaPixels = jvm::JArray<int>(pixelCount);
+        JArray<int8_t> alphaData = SpriteLoader::alpha[0];
+        JArray<int> rgbaPixels = JArray<int>(pixelCount);
         for (int i = 0; i < pixelCount; i++) {
             rgbaPixels[i] = ((alphaData[i] & 0xFF) << 24) | SpriteLoader::palette[indexedPixels[i] & 0xFF];
         }
-        sprite = jvm::jnew<SoftwareAlphaSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbaPixels);
+        sprite = jnew<SoftwareAlphaSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbaPixels);
     } else {
-        jvm::JArray<int> rgbPixels = jvm::JArray<int>(pixelCount);
+        JArray<int> rgbPixels = JArray<int>(pixelCount);
         for (int i = 0; i < pixelCount; i++) {
             rgbPixels[i] = SpriteLoader::palette[indexedPixels[i] & 0xFF];
         }
-        sprite = jvm::jnew<SoftwareSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbPixels);
+        sprite = jnew<SoftwareSprite>(SpriteLoader::width, SpriteLoader::height, SpriteLoader::xOffsets[0], SpriteLoader::yOffsets[0], SpriteLoader::innerWidths[0], SpriteLoader::innerHeights[0], rgbPixels);
     }
     SpriteLoader::clear();
     return sprite;
@@ -249,7 +245,7 @@ void SoftwareSprite::pad(int padding) {
     }
     int newWidth = width + leftPad + rightPad;
     int newHeight = height + topPad + bottomPad;
-    jvm::JArray<int> newPixels = jvm::JArray<int>(newWidth * newHeight);
+    JArray<int> newPixels = JArray<int>(newWidth * newHeight);
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             newPixels[(y + topPad) * newWidth + x + leftPad] = pixels[y * width + x];
@@ -263,7 +259,7 @@ void SoftwareSprite::pad(int padding) {
 }
 
 void SoftwareSprite::flipHorizontal() {
-    jvm::JArray<int> flipped = jvm::JArray<int>(width * height);
+    JArray<int> flipped = JArray<int>(width * height);
     int dstOff = 0;
     for (int y = 0; y < height; y++) {
         for (int x = width - 1; x >= 0; x--) {
@@ -314,8 +310,8 @@ void SoftwareSprite::drawPixels(int x, int y) {
     }
 }
 
-jvm::JArray<int> SoftwareSprite::toFullImage() {
-    jvm::JArray<int> image = jvm::JArray<int>(innerWidth * innerHeight);
+JArray<int> SoftwareSprite::toFullImage() {
+    JArray<int> image = JArray<int>(innerWidth * innerHeight);
     for (int y = 0; y < height; y++) {
         int srcOff = y * width;
         int dstOff = xOffset + (y + yOffset) * innerWidth;
@@ -774,7 +770,7 @@ void SoftwareSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY, int
 }
 
 void SoftwareSprite::drawOutline(int rgb) {
-    jvm::JArray<int> dest = jvm::JArray<int>(width * height);
+    JArray<int> dest = JArray<int>(width * height);
     int destOff = 0;
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
@@ -952,7 +948,7 @@ void SoftwareSprite::render(int x, int y) {
 }
 
 void SoftwareSprite::flipVertical() {
-    jvm::JArray<int> flipped = jvm::JArray<int>(width * height);
+    JArray<int> flipped = JArray<int>(width * height);
     int dstOff = 0;
     for (int y = height - 1; y >= 0; y--) {
         for (int x = 0; x < width; x++) {
@@ -963,7 +959,7 @@ void SoftwareSprite::flipVertical() {
     yOffset = innerHeight - height - yOffset;
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, jvm::JArray<int> lineStarts, jvm::JArray<int> lineWidths) {
+void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, JArray<int> lineStarts, JArray<int> lineWidths) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;
@@ -1019,7 +1015,7 @@ void SoftwareSprite::trim() {
     if (width == innerWidth && height == innerHeight) {
         return;
     }
-    jvm::JArray<int> trimmed = jvm::JArray<int>(innerWidth * innerHeight);
+    JArray<int> trimmed = JArray<int>(innerWidth * innerHeight);
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             trimmed[(y + yOffset) * innerWidth + x + xOffset] = pixels[y * width + x];
@@ -1032,7 +1028,7 @@ void SoftwareSprite::trim() {
     yOffset = 0;
 }
 
-void SoftwareSprite::drawClipped(int x, int y, jvm::JArray<int> clipStarts, jvm::JArray<int> clipWidths) {
+void SoftwareSprite::drawClipped(int x, int y, JArray<int> clipStarts, JArray<int> clipWidths) {
     if (SoftwareRaster::clipBottom - SoftwareRaster::clipTop != clipStarts.length()) {
         throw jvm::IllegalStateException();
     }
@@ -1118,7 +1114,7 @@ void SoftwareSprite::drawClipped(int x, int y, jvm::JArray<int> clipStarts, jvm:
     }
 }
 
-void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, jvm::JArray<int> lineStart, jvm::JArray<int> lineWidth) {
+void SoftwareSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, JArray<int> lineStart, JArray<int> lineWidth) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;

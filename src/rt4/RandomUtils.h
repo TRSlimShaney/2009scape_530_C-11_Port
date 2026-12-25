@@ -12,7 +12,7 @@ public:
     virtual ~RandomUtils();
 
     static int shuffle(int value, int range);
-    static int nextInt(int bound, jvm::Ref<jvm::JRandom> random_);
+    static int nextInt(int bound, Ref<jvm::JRandom> random_);
 };
 
 } // namespace rt4

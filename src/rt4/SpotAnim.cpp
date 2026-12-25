@@ -11,10 +11,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SpotAnim::SpotAnim(int spotAnimTypeId, int plane, int posX, int posY, int z, int startLoop, int duration) {
     this->posY = posY;
     this->posX = posX;
@@ -34,9 +30,9 @@ SpotAnim::SpotAnim(int spotAnimTypeId, int plane, int posX, int posY, int z, int
 SpotAnim::~SpotAnim() {
 }
 
-jvm::Ref<Model> SpotAnim::getModel() {
-    jvm::Ref<SpotAnimType> type = SpotAnimTypeList::get(spotAnimTypeId);
-    jvm::Ref<Model> model;
+Ref<Model> SpotAnim::getModel() {
+    Ref<SpotAnimType> type = SpotAnimTypeList::get(spotAnimTypeId);
+    Ref<Model> model;
     if (finished) {
         model = type->constructModel(-1, -1, 0);
     } else {
@@ -49,8 +45,8 @@ int SpotAnim::getMinY() {
     return minY;
 }
 
-void SpotAnim::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, jvm::Ref<ParticleSystem> particles) {
-    jvm::Ref<Model> model = getModel();
+void SpotAnim::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) {
+    Ref<Model> model = getModel();
     if (model != nullptr) {
         model->render(orientation, sinPitch, cosPitch, sinYaw, cosYaw, x, z, y, key, bitset, particleSystem);
         minY = model->getMinY();

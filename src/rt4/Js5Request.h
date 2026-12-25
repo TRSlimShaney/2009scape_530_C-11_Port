@@ -16,7 +16,7 @@ public:
     virtual ~Js5Request();
 
     virtual int getPercentageComplete() = 0;
-    virtual jvm::JArray<int8_t> getData() = 0;
+    virtual JArray<int8_t> getData() = 0;
 };
 
 } // namespace rt4

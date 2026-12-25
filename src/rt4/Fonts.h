@@ -12,18 +12,18 @@ class SoftwareFont;
 
 class Fonts : public jvm::JObject {
 public:
-    static jvm::Ref<Font> p11Full;
-    static jvm::Ref<Font> p12Full;
-    static jvm::Ref<Font> b12Full;
-    static jvm::Ref<SoftwareFont> p11FullSoftware;
+    static Ref<Font> p11Full;
+    static Ref<Font> p12Full;
+    static Ref<Font> b12Full;
+    static Ref<SoftwareFont> p11FullSoftware;
 
     Fonts();
     virtual ~Fonts();
 
-    static int getReady(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive);
+    static int getReady(Ref<Js5> fontArchive, Ref<Js5> metricsArchive);
     static int getTotal();
-    static void load(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive);
-    static void drawTextOnScreen(bool swapBuffers, jvm::Ref<JagString> text);
+    static void load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive);
+    static void drawTextOnScreen(bool swapBuffers, Ref<JagString> text);
 };
 
 } // namespace rt4

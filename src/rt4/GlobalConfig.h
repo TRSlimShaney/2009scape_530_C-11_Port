@@ -8,8 +8,8 @@ namespace rt4 {
 
 class GlobalConfig : public jvm::JObject {
 public:
-    static jvm::Ref<jext::java_math_BigInteger> RSA_MODULUS;  // initializer not ported
-    static jvm::Ref<jext::java_math_BigInteger> RSA_EXPONENT;  // initializer not ported
+    static Ref<jext::java_math_BigInteger> RSA_MODULUS;  // initializer not ported
+    static Ref<jext::java_math_BigInteger> RSA_EXPONENT;  // initializer not ported
     static jvm::String EXTENDED_CONFIG_PATH;
     static jvm::String DEFAULT_HOSTNAME;
     static int DEFAULT_PORT;

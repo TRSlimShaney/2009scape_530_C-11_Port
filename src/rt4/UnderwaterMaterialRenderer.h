@@ -11,7 +11,7 @@ public:
     static bool use3DTexture;
     static int underwaterDepthRange;
     int alphaGradientTextureId = -1;
-    jvm::JArray<float> texGenParams;
+    JArray<float> texGenParams;
     int displayListId = -1;
 
     UnderwaterMaterialRenderer();

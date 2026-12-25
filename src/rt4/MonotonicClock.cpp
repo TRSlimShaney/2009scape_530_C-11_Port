@@ -4,10 +4,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int64_t MonotonicClock::leapMillis;
 int64_t MonotonicClock::previous;
 jvm::Monitor MonotonicClock::classMonitor;

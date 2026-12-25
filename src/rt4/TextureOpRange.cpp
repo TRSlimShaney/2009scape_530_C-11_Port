@@ -9,17 +9,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpRange::TextureOpRange() : TextureOp(1, false) {
 }
 
 TextureOpRange::~TextureOpRange() {
 }
 
-void TextureOpRange::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpRange::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         rangeMin = buffer->g2();
     } else if (opcode == 1) {
@@ -29,10 +25,10 @@ void TextureOpRange::decode(int opcode, jvm::Ref<Buffer> buffer) {
     }
 }
 
-jvm::JArray<int> TextureOpRange::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpRange::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> childOutput = getChildMonochromeOutput(0, row);
+        JArray<int> childOutput = getChildMonochromeOutput(0, row);
         for (int i = 0; i < Texture::width; i++) {
             output[i] = rangeMin + ((childOutput[i] * rangeSpan) >> 12);
         }
@@ -40,16 +36,16 @@ jvm::JArray<int> TextureOpRange::getMonochromeOutput(int row) {
     return output;
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpRange::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpRange::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<int> > childOutput = getChildColorOutput(row, 0);
-        jvm::JArray<int> srcGreen = childOutput[1];
-        jvm::JArray<int> srcBlue = childOutput[2];
-        jvm::JArray<int> srcRed = childOutput[0];
-        jvm::JArray<int> dstRed = output[0];
-        jvm::JArray<int> dstGreen = output[1];
-        jvm::JArray<int> dstBlue = output[2];
+        JArray<JArray<int>> childOutput = getChildColorOutput(row, 0);
+        JArray<int> srcGreen = childOutput[1];
+        JArray<int> srcBlue = childOutput[2];
+        JArray<int> srcRed = childOutput[0];
+        JArray<int> dstRed = output[0];
+        JArray<int> dstGreen = output[1];
+        JArray<int> dstBlue = output[2];
         for (int i = 0; i < Texture::width; i++) {
             dstRed[i] = rangeMin + ((rangeSpan * srcRed[i]) >> 12);
             dstGreen[i] = ((rangeSpan * srcGreen[i]) >> 12) + rangeMin;

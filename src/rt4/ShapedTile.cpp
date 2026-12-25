@@ -4,12 +4,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<int> > ShapedTile::VERTEX_INDICES;
-jvm::JArray<jvm::JArray<int> > ShapedTile::TRIANGLE_INDICES;
+JArray<JArray<int>> ShapedTile::VERTEX_INDICES;
+JArray<JArray<int>> ShapedTile::TRIANGLE_INDICES;
 
 ShapedTile::ShapedTile(int shape, int rotation, int overlayTexture, int tileX, int tileY, int heightSW, int heightSE, int heightNE, int heightNW, int colorSW, int colorSE, int colorNE, int colorNW, int overlayColorSW, int overlayColorSE, int overlayColorNE, int overlayColorNW, int textureId, int flatColor) {
     if ((heightSW != heightSE) || (heightSW != heightNE) || (heightSW != heightNW)) {
@@ -23,13 +19,13 @@ ShapedTile::ShapedTile(int shape, int rotation, int overlayTexture, int tileX, i
     int halfTile = tileSize / 2;
     int quarterTile = tileSize / 4;
     int threeQuarterTile = tileSize * 3 / 4;
-    jvm::JArray<int> vertexIndexDef = VERTEX_INDICES[shape];
+    JArray<int> vertexIndexDef = VERTEX_INDICES[shape];
     int vertexCount = vertexIndexDef.length();
-    vertexX = jvm::JArray<int>(vertexCount);
-    vertexY = jvm::JArray<int>(vertexCount);
-    vertexZ = jvm::JArray<int>(vertexCount);
-    jvm::JArray<int> underlayVertexColors = jvm::JArray<int>(vertexCount);
-    jvm::JArray<int> overlayVertexColors = jvm::JArray<int>(vertexCount);
+    vertexX = JArray<int>(vertexCount);
+    vertexY = JArray<int>(vertexCount);
+    vertexZ = JArray<int>(vertexCount);
+    JArray<int> underlayVertexColors = JArray<int>(vertexCount);
+    JArray<int> overlayVertexColors = JArray<int>(vertexCount);
     int baseFineX = tileX * tileSize;
     int baseFineZ = tileY * tileSize;
     int vertexCode = 0;
@@ -152,16 +148,16 @@ ShapedTile::ShapedTile(int shape, int rotation, int overlayTexture, int tileX, i
         underlayVertexColors[v] = vColor;
         overlayVertexColors[v] = vOverlayColor;
     }
-    jvm::JArray<int> triangleIndexDef = TRIANGLE_INDICES[shape];
+    JArray<int> triangleIndexDef = TRIANGLE_INDICES[shape];
     vertexCode = triangleIndexDef.length() / 4;
-    triangleVertexA = jvm::JArray<int>(vertexCode);
-    triangleVertexB = jvm::JArray<int>(vertexCode);
-    triangleVertexC = jvm::JArray<int>(vertexCode);
-    triangleColorA = jvm::JArray<int>(vertexCode);
-    triangleColorB = jvm::JArray<int>(vertexCode);
-    triangleColorC = jvm::JArray<int>(vertexCode);
+    triangleVertexA = JArray<int>(vertexCode);
+    triangleVertexB = JArray<int>(vertexCode);
+    triangleVertexC = JArray<int>(vertexCode);
+    triangleColorA = JArray<int>(vertexCode);
+    triangleColorB = JArray<int>(vertexCode);
+    triangleColorC = JArray<int>(vertexCode);
     if (overlayTexture != -1) {
-        triangleTextureId = jvm::JArray<int>(vertexCode);
+        triangleTextureId = JArray<int>(vertexCode);
     }
     vx = 0;
     for (vz = 0; vz < vertexCode; vz++) {
@@ -223,16 +219,16 @@ ShapedTile::~ShapedTile() {
 
 // static initializers, in Java's textual order
 void ShapedTile::clinit() {
-    VERTEX_INDICES = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{1, 3, 5, 7}, jvm::JArray<int>{1, 3, 5, 7}, jvm::JArray<int>{1, 3, 5, 7}, jvm::JArray<int>{1, 3, 5, 7, 6},
-        jvm::JArray<int>{1, 3, 5, 7, 6}, jvm::JArray<int>{1, 3, 5, 7, 6}, jvm::JArray<int>{1, 3, 5, 7, 6},
-        jvm::JArray<int>{1, 3, 5, 7, 2, 6}, jvm::JArray<int>{1, 3, 5, 7, 2, 8}, jvm::JArray<int>{1, 3, 5, 7, 2, 8},
-        jvm::JArray<int>{1, 3, 5, 7, 11, 12}, jvm::JArray<int>{1, 3, 5, 7, 11, 12}, jvm::JArray<int>{1, 3, 5, 7, 13, 14}};
-    TRIANGLE_INDICES = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 1, 2, 3, 0, 0, 1, 3}, jvm::JArray<int>{1, 1, 2, 3, 1, 0, 1, 3}, jvm::JArray<int>{0, 1, 2, 3, 1, 0, 1, 3},
-        jvm::JArray<int>{0, 0, 1, 2, 0, 0, 2, 4, 1, 0, 4, 3}, jvm::JArray<int>{0, 0, 1, 4, 0, 0, 4, 3, 1, 1, 2, 4},
-        jvm::JArray<int>{0, 0, 4, 3, 1, 0, 1, 2, 1, 0, 2, 4}, jvm::JArray<int>{0, 1, 2, 4, 1, 0, 1, 4, 1, 0, 4, 3},
-        jvm::JArray<int>{0, 4, 1, 2, 0, 4, 2, 5, 1, 0, 4, 5, 1, 0, 5, 3}, jvm::JArray<int>{0, 4, 1, 2, 0, 4, 2, 3, 0, 4, 3, 5, 1, 0, 4, 5},
-        jvm::JArray<int>{0, 0, 4, 5, 1, 4, 1, 2, 1, 4, 2, 3, 1, 4, 3, 5}, jvm::JArray<int>{0, 0, 1, 5, 0, 1, 4, 5, 0, 1, 2, 4, 1, 0, 5, 3, 1, 5, 4, 3, 1, 4, 2, 3},
-        jvm::JArray<int>{1, 0, 1, 5, 1, 1, 4, 5, 1, 1, 2, 4, 0, 0, 5, 3, 0, 5, 4, 3, 0, 4, 2, 3}, jvm::JArray<int>{1, 0, 5, 4, 1, 0, 1, 5, 0, 0, 4, 3, 0, 4, 5, 3, 0, 5, 2, 3, 0, 1, 2, 5}};
+    VERTEX_INDICES = JArray<JArray<int>>{JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7, 6},
+        JArray<int>{1, 3, 5, 7, 6}, JArray<int>{1, 3, 5, 7, 6}, JArray<int>{1, 3, 5, 7, 6},
+        JArray<int>{1, 3, 5, 7, 2, 6}, JArray<int>{1, 3, 5, 7, 2, 8}, JArray<int>{1, 3, 5, 7, 2, 8},
+        JArray<int>{1, 3, 5, 7, 11, 12}, JArray<int>{1, 3, 5, 7, 11, 12}, JArray<int>{1, 3, 5, 7, 13, 14}};
+    TRIANGLE_INDICES = JArray<JArray<int>>{JArray<int>{0, 1, 2, 3, 0, 0, 1, 3}, JArray<int>{1, 1, 2, 3, 1, 0, 1, 3}, JArray<int>{0, 1, 2, 3, 1, 0, 1, 3},
+        JArray<int>{0, 0, 1, 2, 0, 0, 2, 4, 1, 0, 4, 3}, JArray<int>{0, 0, 1, 4, 0, 0, 4, 3, 1, 1, 2, 4},
+        JArray<int>{0, 0, 4, 3, 1, 0, 1, 2, 1, 0, 2, 4}, JArray<int>{0, 1, 2, 4, 1, 0, 1, 4, 1, 0, 4, 3},
+        JArray<int>{0, 4, 1, 2, 0, 4, 2, 5, 1, 0, 4, 5, 1, 0, 5, 3}, JArray<int>{0, 4, 1, 2, 0, 4, 2, 3, 0, 4, 3, 5, 1, 0, 4, 5},
+        JArray<int>{0, 0, 4, 5, 1, 4, 1, 2, 1, 4, 2, 3, 1, 4, 3, 5}, JArray<int>{0, 0, 1, 5, 0, 1, 4, 5, 0, 1, 2, 4, 1, 0, 5, 3, 1, 5, 4, 3, 1, 4, 2, 3},
+        JArray<int>{1, 0, 1, 5, 1, 1, 4, 5, 1, 1, 2, 4, 0, 0, 5, 3, 0, 5, 4, 3, 0, 4, 2, 3}, JArray<int>{1, 0, 5, 4, 1, 0, 1, 5, 0, 0, 4, 3, 0, 4, 5, 3, 0, 5, 2, 3, 0, 1, 2, 5}};
 }
 
 } // namespace rt4

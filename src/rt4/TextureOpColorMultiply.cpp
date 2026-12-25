@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpColorMultiply::TextureOpColorMultiply() : TextureOp(1, false) {
 }
 
 TextureOpColorMultiply::~TextureOpColorMultiply() {
 }
 
-void TextureOpColorMultiply::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpColorMultiply::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         redMultiplier = buffer->g2();
     } else if (opcode == 1) {
@@ -28,16 +24,16 @@ void TextureOpColorMultiply::decode(int opcode, jvm::Ref<Buffer> buffer) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpColorMultiply::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpColorMultiply::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<int> > childOutput = getChildColorOutput(row, 0);
-        jvm::JArray<int> srcRed = childOutput[0];
-        jvm::JArray<int> srcGreen = childOutput[1];
-        jvm::JArray<int> srcBlue = childOutput[2];
-        jvm::JArray<int> dstGreen = output[1];
-        jvm::JArray<int> dstRed = output[0];
-        jvm::JArray<int> dstBlue = output[2];
+        JArray<JArray<int>> childOutput = getChildColorOutput(row, 0);
+        JArray<int> srcRed = childOutput[0];
+        JArray<int> srcGreen = childOutput[1];
+        JArray<int> srcBlue = childOutput[2];
+        JArray<int> dstGreen = output[1];
+        JArray<int> dstRed = output[0];
+        JArray<int> dstBlue = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int red = srcRed[i];
             int green = srcGreen[i];

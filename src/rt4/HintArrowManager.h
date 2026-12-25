@@ -10,7 +10,7 @@ class SoftLruHashTable;
 
 class HintArrowManager : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> models;
+    static Ref<SoftLruHashTable> models;
 
     HintArrowManager();
     virtual ~HintArrowManager();
@@ -18,7 +18,7 @@ public:
     static void clean();
     static void removeSoft();
     static void clear();
-    static jvm::Ref<Model> getModel(int rotation, int y, int modelId, int x, jvm::Ref<Model> baseModel, int baseHeight);
+    static Ref<Model> getModel(int rotation, int y, int modelId, int x, Ref<Model> baseModel, int baseHeight);
 
     static void clinit();
 };

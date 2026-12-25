@@ -14,27 +14,27 @@ class Tile;
 
 class GlTile : public Node {
 public:
-    static jvm::Ref<jext::java_nio_ByteBuffer> blendByteBuffer;
-    static jvm::Ref<Buffer> opaqueIndexBuffer;
-    static jvm::Ref<Buffer> blendIndexBuffer;
-    static jvm::Ref<jext::java_nio_ByteBuffer> opaqueByteBuffer;
-    jvm::Ref<jext::java_nio_ByteBuffer> vertexByteBuffer;
-    jvm::JArray<float> vertexUnderwaterCoord;
-    jvm::JArray<int> vertexColor;
-    jvm::JArray<int> faceTileY;
-    jvm::JArray<int> faceTileX;
-    jvm::JArray<int> vertexZ;
-    jvm::Ref<HashTable> vertexDedup;
-    jvm::JArray<float> vertexNormalZ;
-    jvm::JArray<jvm::JArray<int> > faceVertexIndices;
-    jvm::JArray<int> vertexY;
-    jvm::JArray<jvm::JArray<int> > faceBlendIndices;
-    jvm::Ref<GlVertexBufferObject> vertexVbo;
-    jvm::JArray<float> vertexNormalY;
-    jvm::JArray<int> facePlane;
-    jvm::JArray<float> vertexNormalX;
-    jvm::JArray<bool> faceBlend;
-    jvm::JArray<int> vertexX;
+    static Ref<jext::java_nio_ByteBuffer> blendByteBuffer;
+    static Ref<Buffer> opaqueIndexBuffer;
+    static Ref<Buffer> blendIndexBuffer;
+    static Ref<jext::java_nio_ByteBuffer> opaqueByteBuffer;
+    Ref<jext::java_nio_ByteBuffer> vertexByteBuffer;
+    JArray<float> vertexUnderwaterCoord;
+    JArray<int> vertexColor;
+    JArray<int> faceTileY;
+    JArray<int> faceTileX;
+    JArray<int> vertexZ;
+    Ref<HashTable> vertexDedup;
+    JArray<float> vertexNormalZ;
+    JArray<JArray<int>> faceVertexIndices;
+    JArray<int> vertexY;
+    JArray<JArray<int>> faceBlendIndices;
+    Ref<GlVertexBufferObject> vertexVbo;
+    JArray<float> vertexNormalY;
+    JArray<int> facePlane;
+    JArray<float> vertexNormalX;
+    JArray<bool> faceBlend;
+    JArray<int> vertexX;
     int vertexCapacity = 0;
     int blendIndexCount = 0;
     int opaqueIndexCount = 0;
@@ -54,8 +54,8 @@ public:
     void allocateBuffers();
     int addVertex(int x, int y, int z, float normalX, float normalY, float normalZ, int color, float underwaterCoord);
     void uploadVertexData();
-    void renderTiles(jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > tiles, float depthLayer, bool depthOnly);
-    int addFace(int plane, int tileX, int tileY, jvm::JArray<int> vertexIndices, jvm::JArray<int> blendIndices, bool isBlend);
+    void renderTiles(JArray<JArray<JArray<Ref<Tile>>>> tiles, float depthLayer, bool depthOnly);
+    int addFace(int plane, int tileX, int tileY, JArray<int> vertexIndices, JArray<int> blendIndices, bool isBlend);
 };
 
 } // namespace rt4

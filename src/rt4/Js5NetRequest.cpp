@@ -6,10 +6,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Js5NetRequest::Js5NetRequest() {
 }
 
@@ -20,7 +16,7 @@ int Js5NetRequest::getPercentageComplete() {
     return buffer == nullptr ? 0 : jvm::idiv(buffer->offset * 100, (buffer->data.length() - trailerLen));
 }
 
-jvm::JArray<int8_t> Js5NetRequest::getData() {
+JArray<int8_t> Js5NetRequest::getData() {
     if (incomplete || (buffer->offset < buffer->data.length() - trailerLen)) {
         throw jvm::RuntimeException();
     }

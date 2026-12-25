@@ -10,7 +10,7 @@ class Entity;
 class Scenery : public jvm::JObject {
 public:
     int yMin{};
-    jvm::Ref<Entity> entity;
+    Ref<Entity> entity;
     int yMax{};
     int xFine{};
     int xMin{};

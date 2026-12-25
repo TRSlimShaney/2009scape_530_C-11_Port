@@ -9,13 +9,13 @@ class GzipDecompressor;
 
 class Js5Compression : public jvm::JObject {
 public:
-    static jvm::Ref<GzipDecompressor> GZIP_DECOMPRESSOR;
+    static Ref<GzipDecompressor> GZIP_DECOMPRESSOR;
     static constexpr int MAX_LENGTH = 0;
 
     Js5Compression();
     virtual ~Js5Compression();
 
-    static jvm::JArray<int8_t> uncompress(jvm::JArray<int8_t> in);
+    static JArray<int8_t> uncompress(JArray<int8_t> in);
 
     static void clinit();
 };

@@ -10,9 +10,9 @@ class ObjStack;
 
 class ObjStackNode : public SecondaryNode {
 public:
-    jvm::Ref<ObjStack> value;
+    Ref<ObjStack> value;
 
-    explicit ObjStackNode(jvm::Ref<ObjStack> objStack);
+    explicit ObjStackNode(Ref<ObjStack> objStack);
     virtual ~ObjStackNode();
 
 };

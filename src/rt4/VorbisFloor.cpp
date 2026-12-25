@@ -7,15 +7,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> VorbisFloor::RANGES;
-jvm::JArray<float> VorbisFloor::INVERSE_DB_TABLE;
-jvm::JArray<bool> VorbisFloor::step2Flag;
-jvm::JArray<int> VorbisFloor::currentXList;
-jvm::JArray<int> VorbisFloor::y;
+JArray<int> VorbisFloor::RANGES;
+JArray<float> VorbisFloor::INVERSE_DB_TABLE;
+JArray<bool> VorbisFloor::step2Flag;
+JArray<int> VorbisFloor::currentXList;
+JArray<int> VorbisFloor::y;
 
 VorbisFloor::VorbisFloor() {
     int type = VorbisSound::readBits(16);
@@ -24,7 +20,7 @@ VorbisFloor::VorbisFloor() {
     }
     int partitionCount = VorbisSound::readBits(5);
     int maxClass = 0;
-    classList = jvm::JArray<int>(partitionCount);
+    classList = JArray<int>(partitionCount);
     int i = 0;
     int classNum = 0;
     for (i = 0; i < partitionCount; i++) {
@@ -34,10 +30,10 @@ VorbisFloor::VorbisFloor() {
             maxClass = classNum + 1;
         }
     }
-    classDimensions = jvm::JArray<int>(maxClass);
-    subclasses = jvm::JArray<int>(maxClass);
-    classMasterBooks = jvm::JArray<int>(maxClass);
-    subclassBooks = jvm::JArray<jvm::JArray<int> >(maxClass);
+    classDimensions = JArray<int>(maxClass);
+    subclasses = JArray<int>(maxClass);
+    classMasterBooks = JArray<int>(maxClass);
+    subclassBooks = JArray<JArray<int>>(maxClass);
     int j = 0;
     for (i = 0; i < maxClass; i++) {
         classDimensions[i] = VorbisSound::readBits(3) + 1;
@@ -46,7 +42,7 @@ VorbisFloor::VorbisFloor() {
             classMasterBooks[i] = VorbisSound::readBits(8);
         }
         classNum = jvm::ishl(0x1, classNum);
-        jvm::JArray<int> books = jvm::JArray<int>(classNum);
+        JArray<int> books = JArray<int>(classNum);
         subclassBooks[i] = books;
         for (j = 0; j < classNum; j++) {
             books[j] = VorbisSound::readBits(8) - 1;
@@ -59,27 +55,27 @@ VorbisFloor::VorbisFloor() {
     for (partition = 0; partition < partitionCount; partition++) {
         classNum += classDimensions[classList[partition]];
     }
-    xList = jvm::JArray<int>(classNum);
+    xList = JArray<int>(classNum);
     xList[0] = 0;
     xList[1] = jvm::ishl(0x1, i);
     classNum = 2;
     for (partition = 0; partition < partitionCount; partition++) {
         j = classList[partition];
         for (int dim = 0; dim < classDimensions[j]; dim++) {
-            [&]() -> int { jvm::JArray<int> seq1 = xList; int seq2 = classNum++; return seq1[seq2] = VorbisSound::readBits(i); }();
+            [&]() -> int { JArray<int> seq1 = xList; int seq2 = classNum++; return seq1[seq2] = VorbisSound::readBits(i); }();
         }
     }
     if ((currentXList == nullptr) || (currentXList.length() < classNum)) {
-        currentXList = jvm::JArray<int>(classNum);
-        y = jvm::JArray<int>(classNum);
-        step2Flag = jvm::JArray<bool>(classNum);
+        currentXList = JArray<int>(classNum);
+        y = JArray<int>(classNum);
+        step2Flag = JArray<bool>(classNum);
     }
 }
 
 VorbisFloor::~VorbisFloor() {
 }
 
-int VorbisFloor::lowNeighbour(jvm::JArray<int> xList, int index) {
+int VorbisFloor::lowNeighbour(JArray<int> xList, int index) {
     int targetX = xList[index];
     int result = -1;
     int bestX = INT32_MIN;
@@ -93,7 +89,7 @@ int VorbisFloor::lowNeighbour(jvm::JArray<int> xList, int index) {
     return result;
 }
 
-int VorbisFloor::highNeighbour(jvm::JArray<int> xList, int index) {
+int VorbisFloor::highNeighbour(JArray<int> xList, int index) {
     int targetX = xList[index];
     int result = -1;
     int bestX = 2147483647;
@@ -107,7 +103,7 @@ int VorbisFloor::highNeighbour(jvm::JArray<int> xList, int index) {
     return result;
 }
 
-void VorbisFloor::renderLine(int x0, int y0, int x1, int y1, jvm::JArray<float> output, int limit) {
+void VorbisFloor::renderLine(int x0, int y0, int x1, int y1, JArray<float> output, int limit) {
     int dy = y1 - y0;
     int dx = x1 - x0;
     int absDy = dy < 0 ? -dy : dy;
@@ -168,7 +164,7 @@ int VorbisFloor::renderPoint(int x0, int y0, int x1, int y1, int x) {
     return dy < 0 ? y0 - interpolated : y0 + interpolated;
 }
 
-void VorbisFloor::synthesize(jvm::JArray<float> output, int blockSize) {
+void VorbisFloor::synthesize(JArray<float> output, int blockSize) {
     int xCount = xList.length();
     int range = RANGES[multiplier - 1];
     step2Flag[0] = step2Flag[1] = true;
@@ -245,7 +241,7 @@ bool VorbisFloor::decodePacket() {
         for (int dim = 0; dim < classDim; dim++) {
             int bookNum = subclassBooks[classId][codeword & subclassMask];
             codeword = jvm::iushr(codeword, numSubclasses);
-            [&]() -> int { jvm::JArray<int> seq1 = y; int seq2 = offset++; return seq1[seq2] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0; }();
+            [&]() -> int { JArray<int> seq1 = y; int seq2 = offset++; return seq1[seq2] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0; }();
         }
     }
     return true;
@@ -253,8 +249,8 @@ bool VorbisFloor::decodePacket() {
 
 // static initializers, in Java's textual order
 void VorbisFloor::clinit() {
-    RANGES = jvm::JArray<int>{256, 128, 86, 64};
-    INVERSE_DB_TABLE = jvm::JArray<float>{1.0649863E-7f, 1.1341951E-7f, 1.2079015E-7f, 1.2863978E-7f, 1.369995E-7f, 1.459025E-7f, 1.5538409E-7f,
+    RANGES = JArray<int>{256, 128, 86, 64};
+    INVERSE_DB_TABLE = JArray<float>{1.0649863E-7f, 1.1341951E-7f, 1.2079015E-7f, 1.2863978E-7f, 1.369995E-7f, 1.459025E-7f, 1.5538409E-7f,
         1.6548181E-7f, 1.7623574E-7f, 1.8768856E-7f, 1.998856E-7f, 2.128753E-7f, 2.2670913E-7f, 2.4144197E-7f,
         2.5713223E-7f, 2.7384212E-7f, 2.9163792E-7f, 3.1059022E-7f, 3.307741E-7f, 3.5226967E-7f, 3.7516213E-7f,
         3.995423E-7f, 4.255068E-7f, 4.5315863E-7f, 4.8260745E-7f, 5.1397E-7f, 5.4737063E-7f, 5.829419E-7f, 6.208247E-7f,

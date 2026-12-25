@@ -8,12 +8,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpColorGradient::TextureOpColorGradient() : TextureOp(1, false) {
-    colors = jvm::JArray<int>(257);
+    colors = JArray<int>(257);
 }
 
 TextureOpColorGradient::~TextureOpColorGradient() {
@@ -31,7 +27,7 @@ void TextureOpColorGradient::setPreset(int preset) {
         return;
     }
     if (preset == 1) {
-        samples = jvm::newArray2D<int>(2, 4);
+        samples = newArray2D<int>(2, 4);
         samples[0][1] = 0;
         samples[0][0] = 0;
         samples[1][0] = 4096;
@@ -41,7 +37,7 @@ void TextureOpColorGradient::setPreset(int preset) {
         samples[1][2] = 4096;
         samples[1][3] = 4096;
     } else if (preset == 2) {
-        samples = jvm::newArray2D<int>(8, 4);
+        samples = newArray2D<int>(8, 4);
         samples[0][0] = 0;
         samples[1][0] = 2867;
         samples[2][0] = 3072;
@@ -75,7 +71,7 @@ void TextureOpColorGradient::setPreset(int preset) {
         samples[6][1] = 2232;
         samples[7][1] = 1686;
     } else if (preset == 3) {
-        samples = jvm::newArray2D<int>(7, 4);
+        samples = newArray2D<int>(7, 4);
         samples[0][0] = 0;
         samples[0][3] = 4096;
         samples[1][3] = 4096;
@@ -105,7 +101,7 @@ void TextureOpColorGradient::setPreset(int preset) {
         samples[5][2] = 0;
         samples[6][2] = 0;
     } else if (preset == 4) {
-        samples = jvm::newArray2D<int>(6, 4);
+        samples = newArray2D<int>(6, 4);
         samples[0][3] = 0;
         samples[0][0] = 0;
         samples[0][2] = 0;
@@ -131,7 +127,7 @@ void TextureOpColorGradient::setPreset(int preset) {
         samples[5][0] = 4096;
         samples[5][1] = 4096;
     } else if (preset == 5) {
-        samples = jvm::newArray2D<int>(16, 4);
+        samples = newArray2D<int>(16, 4);
         samples[0][3] = 321;
         samples[0][0] = 0;
         samples[0][2] = 192;
@@ -197,7 +193,7 @@ void TextureOpColorGradient::setPreset(int preset) {
         samples[14][3] = 3228;
         samples[15][3] = 2746;
     } else if (preset == 6) {
-        samples = jvm::newArray2D<int>(4, 4);
+        samples = newArray2D<int>(4, 4);
         samples[0][3] = 0;
         samples[0][2] = 4096;
         samples[1][3] = 0;
@@ -219,7 +215,7 @@ void TextureOpColorGradient::setPreset(int preset) {
     }
 }
 
-void TextureOpColorGradient::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpColorGradient::decode(int opcode, Ref<Buffer> buf) {
     if (opcode != 0) {
         return;
     }
@@ -228,7 +224,7 @@ void TextureOpColorGradient::decode(int opcode, jvm::Ref<Buffer> buf) {
         setPreset(presetId);
         return;
     }
-    samples = jvm::newArray2D<int>(buf->g1(), 4);
+    samples = newArray2D<int>(buf->g1(), 4);
     for (int i = 0; i < samples.length(); i++) {
         samples[i][0] = buf->g2();
         samples[i][1] = buf->g1() << 4;
@@ -251,11 +247,11 @@ void TextureOpColorGradient::interpolate() {
         int r = 0;
         int g = 0;
         int b = 0;
-        jvm::JArray<int> sample;
+        JArray<int> sample;
         if (count > sampleIdx) {
             sample = samples[sampleIdx];
             if (sampleIdx > 0) {
-                jvm::JArray<int> prevSample = samples[sampleIdx - 1];
+                JArray<int> prevSample = samples[sampleIdx - 1];
                 int t = jvm::idiv(((value - prevSample[0]) << 12), (sample[0] - prevSample[0]));
                 int invT = 4096 - t;
                 b = (prevSample[3] * invT + sample[3] * t) >> 12;
@@ -294,13 +290,13 @@ void TextureOpColorGradient::interpolate() {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpColorGradient::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpColorGradient::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<int> input = getChildMonochromeOutput(0, row);
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> destR = output[0];
-        jvm::JArray<int> destB = output[2];
+        JArray<int> input = getChildMonochromeOutput(0, row);
+        JArray<int> destG = output[1];
+        JArray<int> destR = output[0];
+        JArray<int> destB = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int idx = input[i] >> 4;
             if (idx < 0) {

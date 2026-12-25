@@ -10,25 +10,25 @@ class MonochromeImageCacheEntry;
 
 class MonochromeImageCache : public jvm::JObject {
 public:
-    static jvm::JArray<int8_t> normalBrightnessLookup;
-    static jvm::JArray<int> smoothstepLookup;
-    static jvm::Ref<MonochromeImageCacheEntry> entry;
+    static JArray<int8_t> normalBrightnessLookup;
+    static JArray<int> smoothstepLookup;
+    static Ref<MonochromeImageCacheEntry> entry;
     int singleRow = -1;
     int size = 0;
-    jvm::Ref<LinkedList> recentlyUsed;
+    Ref<LinkedList> recentlyUsed;
     bool invalid = false;
     int height{};
     int capacity{};
-    jvm::JArray<jvm::Ref<MonochromeImageCacheEntry> > entries;
-    jvm::JArray<jvm::JArray<jvm::JArray<int> > > pixels;
+    JArray<Ref<MonochromeImageCacheEntry>> entries;
+    JArray<JArray<JArray<int>>> pixels;
 
     MonochromeImageCache(int capacity, int height, int width);
     virtual ~MonochromeImageCache();
 
     static int smoothstep(int x);
-    jvm::JArray<jvm::JArray<jvm::JArray<int> > > get();
+    JArray<JArray<JArray<int>>> get();
     void clear();
-    jvm::JArray<jvm::JArray<int> > get(int row);
+    JArray<JArray<int>> get(int row);
 
     static void clinit();
 };

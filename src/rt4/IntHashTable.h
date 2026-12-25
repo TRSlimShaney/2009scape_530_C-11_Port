@@ -7,9 +7,9 @@ namespace rt4 {
 
 class IntHashTable : public jvm::JObject {
 public:
-    jvm::JArray<int> table;
+    JArray<int> table;
 
-    explicit IntHashTable(jvm::JArray<int> keys);
+    explicit IntHashTable(JArray<int> keys);
     virtual ~IntHashTable();
 
     int get(int key);

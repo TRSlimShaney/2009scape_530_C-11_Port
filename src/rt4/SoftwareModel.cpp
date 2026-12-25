@@ -19,62 +19,58 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftwareModel> SoftwareModel::locCopyTarget;
-jvm::Ref<SoftwareModel> SoftwareModel::entityCopyTarget;
-jvm::Ref<SoftwareModel> SoftwareModel::animCopyTarget;
-jvm::JArray<bool> SoftwareModel::projectTriangle;
-jvm::JArray<int> SoftwareModel::priorityTriangleCounts;
-jvm::JArray<int> SoftwareModel::clippedScreenX;
-jvm::JArray<int> SoftwareModel::vertexDepth;
-jvm::JArray<int> SoftwareModel::projectSceneZ;
-jvm::JArray<int> SoftwareModel::normalTrianglePriority;
-jvm::JArray<int> SoftwareModel::clippedScreenY;
-jvm::JArray<int> SoftwareModel::projectSceneY;
-jvm::JArray<int> SoftwareModel::vertexScreenY;
-jvm::JArray<int> SoftwareModel::clippedLightness;
-jvm::JArray<bool> SoftwareModel::testTriangleX;
-jvm::JArray<jvm::JArray<int> > SoftwareModel::priorityTriangles;
-jvm::JArray<int> SoftwareModel::highTrianglePriority;
-jvm::JArray<int> SoftwareModel::vertexScreenX;
-jvm::JArray<int> SoftwareModel::lowTrianglePriority;
-jvm::JArray<int> SoftwareModel::projectSceneX;
-jvm::JArray<int> SoftwareModel::deferredTriangles;
-jvm::JArray<jvm::JArray<int> > SoftwareModel::overflowBucketTriangles;
+Ref<SoftwareModel> SoftwareModel::locCopyTarget;
+Ref<SoftwareModel> SoftwareModel::entityCopyTarget;
+Ref<SoftwareModel> SoftwareModel::animCopyTarget;
+JArray<bool> SoftwareModel::projectTriangle;
+JArray<int> SoftwareModel::priorityTriangleCounts;
+JArray<int> SoftwareModel::clippedScreenX;
+JArray<int> SoftwareModel::vertexDepth;
+JArray<int> SoftwareModel::projectSceneZ;
+JArray<int> SoftwareModel::normalTrianglePriority;
+JArray<int> SoftwareModel::clippedScreenY;
+JArray<int> SoftwareModel::projectSceneY;
+JArray<int> SoftwareModel::vertexScreenY;
+JArray<int> SoftwareModel::clippedLightness;
+JArray<bool> SoftwareModel::testTriangleX;
+JArray<JArray<int>> SoftwareModel::priorityTriangles;
+JArray<int> SoftwareModel::highTrianglePriority;
+JArray<int> SoftwareModel::vertexScreenX;
+JArray<int> SoftwareModel::lowTrianglePriority;
+JArray<int> SoftwareModel::projectSceneX;
+JArray<int> SoftwareModel::deferredTriangles;
+JArray<JArray<int>> SoftwareModel::overflowBucketTriangles;
 bool SoftwareModel::useDepthSort = false;
-jvm::JArray<int> SoftwareModel::locCopyFaceColorA;
-jvm::JArray<int16_t> SoftwareModel::locCopyColors;
-jvm::JArray<int8_t> SoftwareModel::locCopyAlpha;
-jvm::JArray<int> SoftwareModel::locCopyFaceColorB;
-jvm::JArray<int> SoftwareModel::locCopyFaceColorC;
+JArray<int> SoftwareModel::locCopyFaceColorA;
+JArray<int16_t> SoftwareModel::locCopyColors;
+JArray<int8_t> SoftwareModel::locCopyAlpha;
+JArray<int> SoftwareModel::locCopyFaceColorB;
+JArray<int> SoftwareModel::locCopyFaceColorC;
 int SoftwareModel::originZ;
 int SoftwareModel::originY;
 int SoftwareModel::originX;
-jvm::JArray<int> SoftwareModel::triangleDepths;
-jvm::JArray<int> SoftwareModel::depthTriangles;
-jvm::JArray<jvm::JArray<int> > SoftwareModel::bucketTriangles;
-jvm::JArray<int> SoftwareModel::bucketCounts;
-jvm::JArray<int> SoftwareModel::overflowBucketCounts;
-jvm::JArray<int> SoftwareModel::entityCopyFaceColorC;
-jvm::JArray<int> SoftwareModel::entityCopyFaceColorA;
-jvm::JArray<int8_t> SoftwareModel::entityCopyAlpha;
-jvm::JArray<int> SoftwareModel::entityCopyFaceColorB;
-jvm::JArray<int16_t> SoftwareModel::entityCopyColors;
-jvm::JArray<int> SoftwareModel::animCopyFaceColorC;
-jvm::JArray<int16_t> SoftwareModel::animCopyColors;
-jvm::JArray<int> SoftwareModel::animCopyFaceColorA;
-jvm::JArray<int8_t> SoftwareModel::animCopyAlpha;
-jvm::JArray<int> SoftwareModel::animCopyFaceColorB;
+JArray<int> SoftwareModel::triangleDepths;
+JArray<int> SoftwareModel::depthTriangles;
+JArray<JArray<int>> SoftwareModel::bucketTriangles;
+JArray<int> SoftwareModel::bucketCounts;
+JArray<int> SoftwareModel::overflowBucketCounts;
+JArray<int> SoftwareModel::entityCopyFaceColorC;
+JArray<int> SoftwareModel::entityCopyFaceColorA;
+JArray<int8_t> SoftwareModel::entityCopyAlpha;
+JArray<int> SoftwareModel::entityCopyFaceColorB;
+JArray<int16_t> SoftwareModel::entityCopyColors;
+JArray<int> SoftwareModel::animCopyFaceColorC;
+JArray<int16_t> SoftwareModel::animCopyColors;
+JArray<int> SoftwareModel::animCopyFaceColorA;
+JArray<int8_t> SoftwareModel::animCopyAlpha;
+JArray<int> SoftwareModel::animCopyFaceColorB;
 bool SoftwareModel::originValid = false;
 int SoftwareModel::overflowBucketCount = 0;
 
 SoftwareModel::SoftwareModel() {
 }
 
-SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contrast, int lightX, int lightY, int lightZ) {
+SoftwareModel::SoftwareModel(Ref<RawModel> model, int ambience, int contrast, int lightX, int lightY, int lightZ) {
     model->calculateNormals();
     model->createBones();
     vertexCount = model->vertexCount;
@@ -95,14 +91,14 @@ SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contras
     vertexSources = model->vertexSources;
     int lightMagnitude = jvm::d2i(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
     int contrastLight = (contrast * lightMagnitude) >> 8;
-    faceColorA = jvm::JArray<int>(triangleCount);
-    faceColorB = jvm::JArray<int>(triangleCount);
-    triangleInfo = jvm::JArray<int>(triangleCount);
+    faceColorA = JArray<int>(triangleCount);
+    faceColorB = JArray<int>(triangleCount);
+    triangleInfo = JArray<int>(triangleCount);
     int i = 0;
     if (model->triangleTextures == nullptr) {
         triangleTextures = nullptr;
     } else {
-        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        triangleTextures = JArray<int16_t>(triangleCount);
         for (i = 0; i < triangleCount; i++) {
             int16_t texture = model->triangleTextures[i];
             if (texture != -1 && Rasteriser::textureProvider->isTextureRepeating((int)texture)) {
@@ -113,7 +109,7 @@ SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contras
         }
     }
     if (model->texturedCount > 0 && model->triangleTextureIndex != nullptr) {
-        jvm::JArray<int> texRefCounts = jvm::JArray<int>(model->texturedCount);
+        JArray<int> texRefCounts = JArray<int>(model->texturedCount);
         int texIdx = 0;
         for (texIdx = 0; texIdx < triangleCount; texIdx++) {
             if (model->triangleTextureIndex[texIdx] != -1) {
@@ -126,9 +122,9 @@ SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contras
                 texturedFaceCount++;
             }
         }
-        textureFacesP = jvm::JArray<int>(texturedFaceCount);
-        textureFacesM = jvm::JArray<int>(texturedFaceCount);
-        textureFacesN = jvm::JArray<int>(texturedFaceCount);
+        textureFacesP = JArray<int>(texturedFaceCount);
+        textureFacesM = JArray<int>(texturedFaceCount);
+        textureFacesN = JArray<int>(texturedFaceCount);
         texIdx = 0;
         int j = 0;
         for (j = 0; j < model->texturedCount; j++) {
@@ -141,7 +137,7 @@ SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contras
                 texRefCounts[j] = -1;
             }
         }
-        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
+        triangleTextureIndex = JArray<int8_t>(triangleCount);
         for (j = 0; j < triangleCount; j++) {
             if (model->triangleTextureIndex[j] == -1) {
                 triangleTextureIndex[j] = (int8_t)-1;
@@ -178,9 +174,9 @@ SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contras
         if (alpha == -1) {
             renderType = (int8_t)2;
         }
-        jvm::Ref<VertexNormal> normal;
+        Ref<VertexNormal> normal;
         int lightness = 0;
-        jvm::Ref<TriangleNormal> faceNormal;
+        Ref<TriangleNormal> faceNormal;
         if (textureId == -1) {
             if (renderType == 0) {
                 int color = model->triangleColors[i] & 0xFFFF;
@@ -249,7 +245,7 @@ SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contras
     }
 }
 
-SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, int count) {
+SoftwareModel::SoftwareModel(JArray<Ref<SoftwareModel>> models, int count) {
     bool hasPriorities = false;
     bool hasAlpha = false;
     bool hasTextures = false;
@@ -259,7 +255,7 @@ SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, int c
     texturedFaceCount = 0;
     priority = (int8_t)-1;
     int i = 0;
-    jvm::Ref<SoftwareModel> subModel;
+    Ref<SoftwareModel> subModel;
     for (i = 0; i < count; i++) {
         subModel = models[i];
         if (subModel != nullptr) {
@@ -281,33 +277,33 @@ SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, int c
             hasTextureIndex |= subModel->triangleTextureIndex != nullptr;
         }
     }
-    vertexX = jvm::JArray<int>(vertexCount);
-    vertexY = jvm::JArray<int>(vertexCount);
-    vertexZ = jvm::JArray<int>(vertexCount);
-    triangleVertexA = jvm::JArray<int>(triangleCount);
-    triangleVertexB = jvm::JArray<int>(triangleCount);
-    triangleVertexC = jvm::JArray<int>(triangleCount);
-    faceColorA = jvm::JArray<int>(triangleCount);
-    faceColorB = jvm::JArray<int>(triangleCount);
-    triangleInfo = jvm::JArray<int>(triangleCount);
+    vertexX = JArray<int>(vertexCount);
+    vertexY = JArray<int>(vertexCount);
+    vertexZ = JArray<int>(vertexCount);
+    triangleVertexA = JArray<int>(triangleCount);
+    triangleVertexB = JArray<int>(triangleCount);
+    triangleVertexC = JArray<int>(triangleCount);
+    faceColorA = JArray<int>(triangleCount);
+    faceColorB = JArray<int>(triangleCount);
+    triangleInfo = JArray<int>(triangleCount);
     if (hasPriorities) {
-        trianglePriorities = jvm::JArray<int8_t>(triangleCount);
+        trianglePriorities = JArray<int8_t>(triangleCount);
     }
     if (hasAlpha) {
-        triangleAlpha = jvm::JArray<int8_t>(triangleCount);
+        triangleAlpha = JArray<int8_t>(triangleCount);
     }
     if (hasTextures) {
-        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        triangleTextures = JArray<int16_t>(triangleCount);
     }
     if (hasTextureIndex) {
-        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
+        triangleTextureIndex = JArray<int8_t>(triangleCount);
     }
     if (texturedFaceCount > 0) {
-        textureFacesP = jvm::JArray<int>(texturedFaceCount);
-        textureFacesM = jvm::JArray<int>(texturedFaceCount);
-        textureFacesN = jvm::JArray<int>(texturedFaceCount);
+        textureFacesP = JArray<int>(texturedFaceCount);
+        textureFacesM = JArray<int>(texturedFaceCount);
+        textureFacesN = JArray<int>(texturedFaceCount);
     }
-    triangleColors = jvm::JArray<int16_t>(triangleCount);
+    triangleColors = JArray<int16_t>(triangleCount);
     vertexCount = 0;
     triangleCount = 0;
     texturedFaceCount = 0;
@@ -370,8 +366,8 @@ SoftwareModel::~SoftwareModel() {
 
 void SoftwareModel::enableDepthSortMode() {
     useDepthSort = true;
-    triangleDepths = jvm::JArray<int>(4096);
-    depthTriangles = jvm::JArray<int>(4096);
+    triangleDepths = JArray<int>(4096);
+    depthTriangles = JArray<int>(4096);
     bucketCounts = nullptr;
     bucketTriangles = nullptr;
     overflowBucketCounts = nullptr;
@@ -382,10 +378,10 @@ void SoftwareModel::enableBucketSortMode() {
     useDepthSort = false;
     triangleDepths = nullptr;
     depthTriangles = nullptr;
-    bucketCounts = jvm::JArray<int>(1600);
-    bucketTriangles = jvm::newArray2D<int>(1600, 64);
-    overflowBucketCounts = jvm::JArray<int>(32);
-    overflowBucketTriangles = jvm::newArray2D<int>(32, 512);
+    bucketCounts = JArray<int>(1600);
+    bucketTriangles = newArray2D<int>(1600, 64);
+    overflowBucketCounts = JArray<int>(32);
+    overflowBucketTriangles = newArray2D<int>(32, 512);
 }
 
 void SoftwareModel::drawTriangle(int index) {
@@ -471,14 +467,14 @@ int SoftwareModel::getMinY() {
     return (int)minY;
 }
 
-jvm::Ref<Model> SoftwareModel::copy(bool shareAlpha, bool shareColors, jvm::Ref<SoftwareModel> model, jvm::JArray<int8_t> alphaBuffer, jvm::JArray<int16_t> colorsBuffer, jvm::JArray<int> faceColorABuffer, jvm::JArray<int> faceColorBBuffer, jvm::JArray<int> infoBuffer) {
+Ref<Model> SoftwareModel::copy(bool shareAlpha, bool shareColors, Ref<SoftwareModel> model, JArray<int8_t> alphaBuffer, JArray<int16_t> colorsBuffer, JArray<int> faceColorABuffer, JArray<int> faceColorBBuffer, JArray<int> infoBuffer) {
     model->vertexCount = vertexCount;
     model->triangleCount = triangleCount;
     model->texturedFaceCount = texturedFaceCount;
     if ((model->vertexX == nullptr) || (model->vertexX.length() < vertexCount)) {
-        model->vertexX = jvm::JArray<int>(vertexCount + 100);
-        model->vertexY = jvm::JArray<int>(vertexCount + 100);
-        model->vertexZ = jvm::JArray<int>(vertexCount + 100);
+        model->vertexX = JArray<int>(vertexCount + 100);
+        model->vertexY = JArray<int>(vertexCount + 100);
+        model->vertexZ = JArray<int>(vertexCount + 100);
     }
     int i = 0;
     for (i = 0; i < vertexCount; i++) {
@@ -569,7 +565,7 @@ void SoftwareModel::rotateZ(int angle) {
     boundsValid = false;
 }
 
-void SoftwareModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneZ, int sceneY, int64_t key, int plane, jvm::Ref<ParticleSystem> particleSystem) {
+void SoftwareModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneZ, int sceneY, int64_t key, int plane, Ref<ParticleSystem> particleSystem) {
     if (!boundsValid) {
         calculateBounds();
     }
@@ -636,9 +632,9 @@ void SoftwareModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int 
             y = -999999;
             x = 999999;
             z = -999999;
-            jvm::JArray<int> cornersX = jvm::JArray<int>{(int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX};
-            jvm::JArray<int> cornersZ = jvm::JArray<int>{(int)minZ, (int)minZ, (int)maxZ, (int)maxZ, (int)minZ, (int)minZ, (int)maxZ, (int)maxZ};
-            jvm::JArray<int> cornersY = jvm::JArray<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
+            JArray<int> cornersX = JArray<int>{(int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX};
+            JArray<int> cornersZ = JArray<int>{(int)minZ, (int)minZ, (int)maxZ, (int)maxZ, (int)minZ, (int)minZ, (int)maxZ, (int)maxZ};
+            JArray<int> cornersY = JArray<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
             for (int ci = 0; ci < 8; ci++) {
                 int bx = cornersX[ci];
                 int by = cornersY[ci];
@@ -727,7 +723,7 @@ void SoftwareModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int 
     }
 }
 
-jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor, jvm::JArray<jvm::JArray<int> > tileHeights, jvm::JArray<jvm::JArray<int> > renderHeights, int sceneX, int baseHeight, int sceneZ, bool makeCopy) {
+Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor, JArray<JArray<int>> tileHeights, JArray<JArray<int>> renderHeights, int sceneX, int baseHeight, int sceneZ, bool makeCopy) {
     if (!boundsValid) {
         calculateBounds();
     }
@@ -736,14 +732,14 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor,
     int worldMinZ = sceneZ + minZ;
     int worldMaxZ = sceneZ + maxZ;
     if (((type == 1) || (type == 2) || (type == 3) || (type == 5)) && ((worldMinX < 0) || ((worldMaxX + 128) >> 7 >= tileHeights.length()) || (worldMinZ < 0) || ((worldMaxZ + 128) >> 7 >= tileHeights[0].length()))) {
-        return jvm::Ref<SoftwareModel>(this);
+        return Ref<SoftwareModel>(this);
     }
     if ((type == 4) || (type == 5)) {
         if (renderHeights == nullptr) {
-            return jvm::Ref<SoftwareModel>(this);
+            return Ref<SoftwareModel>(this);
         }
         if ((worldMinX < 0) || ((worldMaxX + 128) >> 7 >= renderHeights.length()) || (worldMinZ < 0) || ((worldMaxZ + 128) >> 7 >= renderHeights[0].length())) {
-            return jvm::Ref<SoftwareModel>(this);
+            return Ref<SoftwareModel>(this);
         }
     } else {
         worldMinX >>= 7;
@@ -751,12 +747,12 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor,
         worldMinZ >>= 7;
         worldMaxZ = (worldMaxZ + 127) >> 7;
         if (tileHeights[worldMinX][worldMinZ] == baseHeight && tileHeights[worldMaxX][worldMinZ] == baseHeight && tileHeights[worldMinX][worldMaxZ] == baseHeight && tileHeights[worldMaxX][worldMaxZ] == baseHeight) {
-            return jvm::Ref<SoftwareModel>(this);
+            return Ref<SoftwareModel>(this);
         }
     }
-    jvm::Ref<SoftwareModel> result;
+    Ref<SoftwareModel> result;
     if (makeCopy) {
-        result = jvm::jnew<SoftwareModel>();
+        result = jnew<SoftwareModel>();
         result->vertexCount = vertexCount;
         result->triangleCount = triangleCount;
         result->texturedFaceCount = texturedFaceCount;
@@ -786,11 +782,11 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor,
             result->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
         } else {
             result->vertexX = vertexX;
-            result->vertexY = jvm::JArray<int>(result->vertexCount);
+            result->vertexY = JArray<int>(result->vertexCount);
             result->vertexZ = vertexZ;
         }
     } else {
-        result = jvm::Ref<SoftwareModel>(this);
+        result = Ref<SoftwareModel>(this);
     }
     int v = 0;
     int wx = 0;
@@ -1108,15 +1104,15 @@ void SoftwareModel::resize(int scaleX, int scaleY, int scaleZ) {
     boundsValid = false;
 }
 
-jvm::Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
+Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
     if (!shareAlpha && SoftwareModel::animCopyAlpha.length() < triangleCount) {
-        animCopyAlpha = jvm::JArray<int8_t>(triangleCount + 100);
+        animCopyAlpha = JArray<int8_t>(triangleCount + 100);
     }
     if (!shareColors && SoftwareModel::animCopyColors.length() < triangleCount) {
-        animCopyFaceColorA = jvm::JArray<int>(triangleCount + 100);
-        animCopyFaceColorB = jvm::JArray<int>(triangleCount + 100);
-        animCopyFaceColorC = jvm::JArray<int>(triangleCount + 100);
-        animCopyColors = jvm::JArray<int16_t>(triangleCount + 100);
+        animCopyFaceColorA = JArray<int>(triangleCount + 100);
+        animCopyFaceColorB = JArray<int>(triangleCount + 100);
+        animCopyFaceColorC = JArray<int>(triangleCount + 100);
+        animCopyColors = JArray<int16_t>(triangleCount + 100);
     }
     return copy(shareAlpha, shareColors, animCopyTarget, animCopyAlpha, animCopyColors, animCopyFaceColorA, animCopyFaceColorB, animCopyFaceColorC);
 }
@@ -1128,8 +1124,8 @@ int SoftwareModel::getLengthXZ() {
     return (int)lengthXZ;
 }
 
-jvm::Ref<Model> SoftwareModel::mergeWith(jvm::Ref<Model> source) {
-    return jvm::jnew<SoftwareModel>(jvm::JArray<jvm::Ref<SoftwareModel> >{jvm::Ref<SoftwareModel>(this), jvm::jcast<SoftwareModel>(source)}, 2);
+Ref<Model> SoftwareModel::mergeWith(Ref<Model> source) {
+    return jnew<SoftwareModel>(JArray<Ref<SoftwareModel>>{Ref<SoftwareModel>(this), jcast<SoftwareModel>(source)}, 2);
 }
 
 int SoftwareModel::getMaxX() {
@@ -1158,7 +1154,7 @@ void SoftwareModel::rotateY(int angle) {
     boundsValid = false;
 }
 
-void SoftwareModel::transformBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
+void SoftwareModel::transformBone(int transformType, JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
     int labelCount = labels.length();
     int count = 0;
     int i = 0;
@@ -1172,7 +1168,7 @@ void SoftwareModel::transformBone(int transformType, jvm::JArray<int> labels, in
         for (i = 0; i < labelCount; i++) {
             int label = labels[i];
             if (label < boneVertices.length()) {
-                jvm::JArray<int> vertices = boneVertices[label];
+                JArray<int> vertices = boneVertices[label];
                 for (vertIdx = 0; vertIdx < vertices.length(); vertIdx++) {
                     sinAngle = vertices[vertIdx];
                     originX += vertexX[sinAngle];
@@ -1193,7 +1189,7 @@ void SoftwareModel::transformBone(int transformType, jvm::JArray<int> labels, in
         }
         return;
     }
-    jvm::JArray<int> boneVerts;
+    JArray<int> boneVerts;
     int k = 0;
     if (transformType == 1) {
         for (count = 0; count < labelCount; count++) {
@@ -1331,20 +1327,20 @@ bool SoftwareModel::pointWithinTriangle(int x, int y, int yA, int yB, int yC, in
     }
 }
 
-jvm::Ref<Model> SoftwareModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
+Ref<Model> SoftwareModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
     if (!shareAlpha && SoftwareModel::entityCopyAlpha.length() < triangleCount) {
-        entityCopyAlpha = jvm::JArray<int8_t>(triangleCount + 100);
+        entityCopyAlpha = JArray<int8_t>(triangleCount + 100);
     }
     if (!shareColors && SoftwareModel::entityCopyColors.length() < triangleCount) {
-        entityCopyFaceColorA = jvm::JArray<int>(triangleCount + 100);
-        entityCopyFaceColorB = jvm::JArray<int>(triangleCount + 100);
-        entityCopyFaceColorC = jvm::JArray<int>(triangleCount + 100);
-        entityCopyColors = jvm::JArray<int16_t>(triangleCount + 100);
+        entityCopyFaceColorA = JArray<int>(triangleCount + 100);
+        entityCopyFaceColorB = JArray<int>(triangleCount + 100);
+        entityCopyFaceColorC = JArray<int>(triangleCount + 100);
+        entityCopyColors = JArray<int16_t>(triangleCount + 100);
     }
     return copy(shareAlpha, shareColors, entityCopyTarget, entityCopyAlpha, entityCopyColors, entityCopyFaceColorA, entityCopyFaceColorB, entityCopyFaceColorC);
 }
 
-void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOffset, int maxDepth, int roofHidePlane, jvm::Ref<ParticleSystem> particleSystem) {
+void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOffset, int maxDepth, int roofHidePlane, Ref<ParticleSystem> particleSystem) {
     if (maxDepth >= 1600) {
         return;
     }
@@ -1481,7 +1477,7 @@ void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOff
             }
         }
     } else {
-        jvm::JArray<int> triBuffer;
+        JArray<int> triBuffer;
         if (trianglePriorities == nullptr) {
             for (i = maxDepth - 1; i >= 0; i--) {
                 vertA = bucketCounts[i];
@@ -1577,8 +1573,8 @@ void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOff
     }
     int t = 0;
     int priorityTriangleCount = priorityTriangleCounts[10];
-    jvm::JArray<int> triangles = priorityTriangles[10];
-    jvm::JArray<int> priorities = normalTrianglePriority;
+    JArray<int> triangles = priorityTriangles[10];
+    JArray<int> priorities = normalTrianglePriority;
     if (priorityTriangleCount == 0) {
         t = 0;
         priorityTriangleCount = priorityTriangleCounts[11];
@@ -1634,7 +1630,7 @@ void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOff
             }
         }
         n = priorityTriangleCounts[p];
-        jvm::JArray<int> tris = priorityTriangles[p];
+        JArray<int> tris = priorityTriangles[p];
         for (m = 0; m < n; m++) {
             drawTriangle(tris[m]);
         }
@@ -1772,7 +1768,7 @@ int SoftwareModel::getMinX() {
     return (int)minX;
 }
 
-void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, jvm::JArray<int> matrix) {
+void SoftwareModel::transformMaskedBone(int transformType, JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, JArray<int> matrix) {
     int labelCount = labels.length();
     int count = 0;
     int i = 0;
@@ -1787,7 +1783,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
         for (i = 0; i < labelCount; i++) {
             label = labels[i];
             if (label < boneVertices.length()) {
-                jvm::JArray<int> vertices = boneVertices[label];
+                JArray<int> vertices = boneVertices[label];
                 for (vertIdx = 0; vertIdx < vertices.length(); vertIdx++) {
                     value = vertices[vertIdx];
                     if ((vertexSources == nullptr) || ((mask & vertexSources[value]) != 0)) {
@@ -1811,7 +1807,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
         }
         return;
     }
-    jvm::JArray<int> boneVerts;
+    JArray<int> boneVerts;
     int k = 0;
     if (transformType == 1) {
         if (matrix != nullptr) {
@@ -1854,7 +1850,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
     int ox = 0;
     int oy = 0;
     int oz = 0;
-    jvm::JArray<int> boneVerts2;
+    JArray<int> boneVerts2;
     int m = 0;
     int vi = 0;
     int rx = 0;
@@ -1919,7 +1915,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
                 originZ = rotB;
                 originValid = false;
             }
-            jvm::JArray<int> rotMatrix = jvm::JArray<int>(9);
+            JArray<int> rotMatrix = JArray<int>(9);
             rotA = MathUtils::cos[transformX] >> 1;
             rotB = MathUtils::sin[transformX] >> 1;
             cosY = MathUtils::cos[transformY] >> 1;
@@ -1943,7 +1939,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
             tx = px + originX;
             int ty = py + originY;
             tz = pz + originZ;
-            jvm::JArray<int> combinedMatrix = jvm::JArray<int>(9);
+            JArray<int> combinedMatrix = JArray<int>(9);
             for (ox = 0; ox < 3; ox++) {
                 for (oy = 0; oy < 3; oy++) {
                     oz = 0;
@@ -1959,7 +1955,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
             ox += tx;
             oy += ty;
             oz += tz;
-            boneVerts2 = jvm::JArray<int>(9);
+            boneVerts2 = JArray<int>(9);
             for (m = 0; m < 3; m++) {
                 for (vi = 0; vi < 3; vi++) {
                     rx = 0;
@@ -1978,7 +1974,7 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
             for (ry = 0; ry < labelCount; ry++) {
                 rz = labels[ry];
                 if (rz < boneVertices.length()) {
-                    jvm::JArray<int> vertArray = boneVertices[rz];
+                    JArray<int> vertArray = boneVertices[rz];
                     for (int n = 0; n < vertArray.length(); n++) {
                         int vIdx = vertArray[n];
                         if ((vertexSources == nullptr) || ((mask & vertexSources[vIdx]) != 0)) {
@@ -2046,14 +2042,14 @@ void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labe
             sinZ = cosY + originX;
             sinXcosZ = sinY + originY;
             sinXsinZ = cosZ + originZ;
-            jvm::JArray<int> scaleMatrix = jvm::JArray<int>{(cosAngle * matrix[0] + 16384) >> 15, (cosAngle * matrix[3] + 16384) >> 15, (cosAngle * matrix[6] + 16384) >> 15, (rotA * matrix[1] + 16384) >> 15, (rotA * matrix[4] + 16384) >> 15, (rotA * matrix[7] + 16384) >> 15, (rotB * matrix[2] + 16384) >> 15, (rotB * matrix[5] + 16384) >> 15, (rotB * matrix[8] + 16384) >> 15};
+            JArray<int> scaleMatrix = JArray<int>{(cosAngle * matrix[0] + 16384) >> 15, (cosAngle * matrix[3] + 16384) >> 15, (cosAngle * matrix[6] + 16384) >> 15, (rotA * matrix[1] + 16384) >> 15, (rotA * matrix[4] + 16384) >> 15, (rotA * matrix[7] + 16384) >> 15, (rotB * matrix[2] + 16384) >> 15, (rotB * matrix[5] + 16384) >> 15, (rotB * matrix[8] + 16384) >> 15};
             py = (cosAngle * k + 16384) >> 15;
             pz = (rotA * vertIdx + 16384) >> 15;
             tx = (rotB * value + 16384) >> 15;
             int offX = py + sinZ;
             int offY = pz + sinXcosZ;
             int offZ = tx + sinXsinZ;
-            jvm::JArray<int> resultMatrix = jvm::JArray<int>(9);
+            JArray<int> resultMatrix = JArray<int>(9);
             int m2 = 0;
             for (tz = 0; tz < 3; tz++) {
                 for (m2 = 0; m2 < 3; m2++) {
@@ -2265,65 +2261,65 @@ void SoftwareModel::translate(int dx, int dy, int dz) {
     boundsValid = false;
 }
 
-jvm::Ref<Model> SoftwareModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
+Ref<Model> SoftwareModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
     if (!shareAlpha && SoftwareModel::locCopyAlpha.length() < triangleCount) {
-        locCopyAlpha = jvm::JArray<int8_t>(triangleCount + 100);
+        locCopyAlpha = JArray<int8_t>(triangleCount + 100);
     }
     if (!shareColors && SoftwareModel::locCopyColors.length() < triangleCount) {
-        locCopyFaceColorA = jvm::JArray<int>(triangleCount + 100);
-        locCopyFaceColorB = jvm::JArray<int>(triangleCount + 100);
-        locCopyFaceColorC = jvm::JArray<int>(triangleCount + 100);
-        locCopyColors = jvm::JArray<int16_t>(triangleCount + 100);
+        locCopyFaceColorA = JArray<int>(triangleCount + 100);
+        locCopyFaceColorB = JArray<int>(triangleCount + 100);
+        locCopyFaceColorC = JArray<int>(triangleCount + 100);
+        locCopyColors = JArray<int16_t>(triangleCount + 100);
     }
     return copy(shareAlpha, shareColors, locCopyTarget, locCopyAlpha, locCopyColors, locCopyFaceColorA, locCopyFaceColorB, locCopyFaceColorC);
 }
 
 // static initializers, in Java's textual order
 void SoftwareModel::clinit() {
-    locCopyTarget = jvm::jnew<SoftwareModel>();
-    entityCopyTarget = jvm::jnew<SoftwareModel>();
-    animCopyTarget = jvm::jnew<SoftwareModel>();
-    projectTriangle = jvm::JArray<bool>(4096);
-    priorityTriangleCounts = jvm::JArray<int>(12);
-    clippedScreenX = jvm::JArray<int>(10);
-    vertexDepth = jvm::JArray<int>(4096);
-    projectSceneZ = jvm::JArray<int>(4096);
-    normalTrianglePriority = jvm::JArray<int>(4096);
-    clippedScreenY = jvm::JArray<int>(10);
-    projectSceneY = jvm::JArray<int>(4096);
-    vertexScreenY = jvm::JArray<int>(4096);
-    clippedLightness = jvm::JArray<int>(10);
-    testTriangleX = jvm::JArray<bool>(4096);
-    priorityTriangles = jvm::newArray2D<int>(12, 4096);
-    highTrianglePriority = jvm::JArray<int>(4096);
-    vertexScreenX = jvm::JArray<int>(4096);
-    lowTrianglePriority = jvm::JArray<int>(12);
-    projectSceneX = jvm::JArray<int>(4096);
-    deferredTriangles = jvm::JArray<int>(8192);
-    locCopyFaceColorA = jvm::JArray<int>(1);
-    locCopyColors = jvm::JArray<int16_t>(1);
-    locCopyAlpha = jvm::JArray<int8_t>(1);
-    locCopyFaceColorB = jvm::JArray<int>(1);
-    locCopyFaceColorC = jvm::JArray<int>(1);
-    entityCopyFaceColorC = jvm::JArray<int>(1);
-    entityCopyFaceColorA = jvm::JArray<int>(1);
-    entityCopyAlpha = jvm::JArray<int8_t>(1);
-    entityCopyFaceColorB = jvm::JArray<int>(1);
-    entityCopyColors = jvm::JArray<int16_t>(1);
-    animCopyFaceColorC = jvm::JArray<int>(1);
-    animCopyColors = jvm::JArray<int16_t>(1);
-    animCopyFaceColorA = jvm::JArray<int>(1);
-    animCopyAlpha = jvm::JArray<int8_t>(1);
-    animCopyFaceColorB = jvm::JArray<int>(1);
+    locCopyTarget = jnew<SoftwareModel>();
+    entityCopyTarget = jnew<SoftwareModel>();
+    animCopyTarget = jnew<SoftwareModel>();
+    projectTriangle = JArray<bool>(4096);
+    priorityTriangleCounts = JArray<int>(12);
+    clippedScreenX = JArray<int>(10);
+    vertexDepth = JArray<int>(4096);
+    projectSceneZ = JArray<int>(4096);
+    normalTrianglePriority = JArray<int>(4096);
+    clippedScreenY = JArray<int>(10);
+    projectSceneY = JArray<int>(4096);
+    vertexScreenY = JArray<int>(4096);
+    clippedLightness = JArray<int>(10);
+    testTriangleX = JArray<bool>(4096);
+    priorityTriangles = newArray2D<int>(12, 4096);
+    highTrianglePriority = JArray<int>(4096);
+    vertexScreenX = JArray<int>(4096);
+    lowTrianglePriority = JArray<int>(12);
+    projectSceneX = JArray<int>(4096);
+    deferredTriangles = JArray<int>(8192);
+    locCopyFaceColorA = JArray<int>(1);
+    locCopyColors = JArray<int16_t>(1);
+    locCopyAlpha = JArray<int8_t>(1);
+    locCopyFaceColorB = JArray<int>(1);
+    locCopyFaceColorC = JArray<int>(1);
+    entityCopyFaceColorC = JArray<int>(1);
+    entityCopyFaceColorA = JArray<int>(1);
+    entityCopyAlpha = JArray<int8_t>(1);
+    entityCopyFaceColorB = JArray<int>(1);
+    entityCopyColors = JArray<int16_t>(1);
+    animCopyFaceColorC = JArray<int>(1);
+    animCopyColors = JArray<int16_t>(1);
+    animCopyFaceColorA = JArray<int>(1);
+    animCopyAlpha = JArray<int8_t>(1);
+    animCopyFaceColorB = JArray<int>(1);
     {
         if (useDepthSort) {
-            triangleDepths = jvm::JArray<int>(4096);
-            depthTriangles = jvm::JArray<int>(4096);
+            triangleDepths = JArray<int>(4096);
+            depthTriangles = JArray<int>(4096);
         } else {
-            bucketCounts = jvm::JArray<int>(1600);
-            bucketTriangles = jvm::newArray2D<int>(1600, 64);
-            overflowBucketCounts = jvm::JArray<int>(32);
-            overflowBucketTriangles = jvm::newArray2D<int>(32, 512);
+            bucketCounts = JArray<int>(1600);
+            bucketTriangles = newArray2D<int>(1600, 64);
+            overflowBucketCounts = JArray<int>(32);
+            overflowBucketTriangles = newArray2D<int>(32, 512);
         }
     }
 }

@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpSquareGrid::TextureOpSquareGrid() : TextureOp(0, true) {
 }
 
 TextureOpSquareGrid::~TextureOpSquareGrid() {
 }
 
-void TextureOpSquareGrid::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpSquareGrid::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         repeatX = buffer->g1();
     } else if (opcode == 1) {
@@ -28,8 +24,8 @@ void TextureOpSquareGrid::decode(int opcode, jvm::Ref<Buffer> buffer) {
     }
 }
 
-jvm::JArray<int> TextureOpSquareGrid::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpSquareGrid::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         for (int i = 0; i < Texture::width; i++) {
             int colFraction = Texture::widthFractions[i];

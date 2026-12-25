@@ -12,15 +12,15 @@ class JagString;
 
 class StructType : public SecondaryNode {
 public:
-    jvm::Ref<HashTable> params;
+    Ref<HashTable> params;
 
     StructType();
     virtual ~StructType();
 
     int getParam(int paramId, int defaultValue);
-    void decode(jvm::Ref<Buffer> buf, int opcode);
-    jvm::Ref<JagString> getParam(jvm::Ref<JagString> defaultValue, int paramId);
-    void decode(jvm::Ref<Buffer> buf);
+    void decode(Ref<Buffer> buf, int opcode);
+    Ref<JagString> getParam(Ref<JagString> defaultValue, int paramId);
+    void decode(Ref<Buffer> buf);
 };
 
 } // namespace rt4

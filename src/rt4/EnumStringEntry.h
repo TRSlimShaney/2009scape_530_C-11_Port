@@ -10,9 +10,9 @@ class JagString;
 
 class EnumStringEntry : public Node {
 public:
-    jvm::Ref<JagString> value;
+    Ref<JagString> value;
 
-    EnumStringEntry(jvm::Ref<JagString> value, int unused);
+    EnumStringEntry(Ref<JagString> value, int unused);
     virtual ~EnumStringEntry();
 
 };

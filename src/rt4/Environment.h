@@ -20,7 +20,7 @@ public:
     int lightX{};
 
     Environment();
-    explicit Environment(jvm::Ref<Buffer> buffer);
+    explicit Environment(Ref<Buffer> buffer);
     virtual ~Environment();
 
 };

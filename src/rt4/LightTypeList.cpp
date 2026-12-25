@@ -8,12 +8,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> LightTypeList::types;
-jvm::Ref<Js5> LightTypeList::archive;
+Ref<SoftLruHashTable> LightTypeList::types;
+Ref<Js5> LightTypeList::archive;
 
 LightTypeList::LightTypeList() {
 }
@@ -21,19 +17,19 @@ LightTypeList::LightTypeList() {
 LightTypeList::~LightTypeList() {
 }
 
-void LightTypeList::init(jvm::Ref<Js5> js5) {
+void LightTypeList::init(Ref<Js5> js5) {
     archive = js5;
 }
 
-jvm::Ref<LightType> LightTypeList::get(int id) {
-    jvm::Ref<LightType> type = jvm::jcast<LightType>(types->get((int64_t)id));
+Ref<LightType> LightTypeList::get(int id) {
+    Ref<LightType> type = jcast<LightType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(31, id);
-    type = jvm::jnew<LightType>();
+    JArray<int8_t> data = archive->fetchFile(31, id);
+    type = jnew<LightType>();
     if (data != nullptr) {
-        type->decode(jvm::jnew<Buffer>(data), id);
+        type->decode(jnew<Buffer>(data), id);
     }
     types->put(type, (int64_t)id);
     return type;
@@ -53,7 +49,7 @@ void LightTypeList::removeSoft() {
 
 // static initializers, in Java's textual order
 void LightTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
+    types = jnew<SoftLruHashTable>(64);
 }
 
 } // namespace rt4

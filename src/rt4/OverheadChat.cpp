@@ -10,20 +10,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> OverheadChat::COLORS;
+JArray<int> OverheadChat::COLORS;
 constexpr int OverheadChat::CAPACITY;
-jvm::JArray<int> OverheadChat::textHalfWidths;
-jvm::JArray<int> OverheadChat::textHeights;
-jvm::JArray<int> OverheadChat::effects;
-jvm::JArray<int> OverheadChat::loops;
-jvm::JArray<int> OverheadChat::colors;
-jvm::JArray<int> OverheadChat::screenY;
-jvm::JArray<int> OverheadChat::screenX;
-jvm::JArray<jvm::Ref<JagString> > OverheadChat::messages;
+JArray<int> OverheadChat::textHalfWidths;
+JArray<int> OverheadChat::textHeights;
+JArray<int> OverheadChat::effects;
+JArray<int> OverheadChat::loops;
+JArray<int> OverheadChat::colors;
+JArray<int> OverheadChat::screenY;
+JArray<int> OverheadChat::screenX;
+JArray<Ref<JagString>> OverheadChat::messages;
 int OverheadChat::size = 0;
 
 OverheadChat::OverheadChat() {
@@ -41,7 +37,7 @@ void OverheadChat::loop() {
         } else {
             id = PlayerList::ids[i];
         }
-        jvm::Ref<Player> player = PlayerList::players[id];
+        Ref<Player> player = PlayerList::players[id];
         if (player != nullptr && player->chatLoops > 0) {
             player->chatLoops--;
             if (player->chatLoops == 0) {
@@ -51,7 +47,7 @@ void OverheadChat::loop() {
     }
     for (i = 0; i < NpcList::size; i++) {
         int id = NpcList::ids[i];
-        jvm::Ref<Npc> npc = NpcList::npcs[id];
+        Ref<Npc> npc = NpcList::npcs[id];
         if (npc != nullptr && npc->chatLoops > 0) {
             npc->chatLoops--;
             if (npc->chatLoops == 0) {
@@ -63,15 +59,15 @@ void OverheadChat::loop() {
 
 // static initializers, in Java's textual order
 void OverheadChat::clinit() {
-    COLORS = jvm::JArray<int>{16776960, 16711680, 65280, 65535, 16711935, 16777215};
-    textHalfWidths = jvm::JArray<int>(50);
-    textHeights = jvm::JArray<int>(50);
-    effects = jvm::JArray<int>(50);
-    loops = jvm::JArray<int>(50);
-    colors = jvm::JArray<int>(50);
-    screenY = jvm::JArray<int>(50);
-    screenX = jvm::JArray<int>(50);
-    messages = jvm::JArray<jvm::Ref<JagString> >(50);
+    COLORS = JArray<int>{16776960, 16711680, 65280, 65535, 16711935, 16777215};
+    textHalfWidths = JArray<int>(50);
+    textHeights = JArray<int>(50);
+    effects = JArray<int>(50);
+    loops = JArray<int>(50);
+    colors = JArray<int>(50);
+    screenY = JArray<int>(50);
+    screenX = JArray<int>(50);
+    messages = JArray<Ref<JagString>>(50);
 }
 
 } // namespace rt4

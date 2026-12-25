@@ -12,10 +12,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 StructType::StructType() {
 }
 
@@ -26,12 +22,12 @@ int StructType::getParam(int paramId, int defaultValue) {
     if (params == nullptr) {
         return defaultValue;
     } else {
-        jvm::Ref<IntNode> node = jvm::jcast<IntNode>(params->get((int64_t)paramId));
+        Ref<IntNode> node = jcast<IntNode>(params->get((int64_t)paramId));
         return node == nullptr ? defaultValue : node->value;
     }
 }
 
-void StructType::decode(jvm::Ref<Buffer> buf, int opcode) {
+void StructType::decode(Ref<Buffer> buf, int opcode) {
     if (opcode != 249) {
         return;
     }
@@ -39,31 +35,31 @@ void StructType::decode(jvm::Ref<Buffer> buf, int opcode) {
     int i = 0;
     if (params == nullptr) {
         i = IntUtils::clp2(count);
-        params = jvm::jnew<HashTable>(i);
+        params = jnew<HashTable>(i);
     }
     for (i = 0; i < count; i++) {
         bool isString = buf->g1() == 1;
         int key = buf->g3();
-        jvm::Ref<Node> node;
+        Ref<Node> node;
         if (isString) {
-            node = jvm::jnew<StringNode>(buf->gjstr());
+            node = jnew<StringNode>(buf->gjstr());
         } else {
-            node = jvm::jnew<IntNode>(buf->g4());
+            node = jnew<IntNode>(buf->g4());
         }
         params->put(node, (int64_t)key);
     }
 }
 
-jvm::Ref<JagString> StructType::getParam(jvm::Ref<JagString> defaultValue, int paramId) {
+Ref<JagString> StructType::getParam(Ref<JagString> defaultValue, int paramId) {
     if (params == nullptr) {
         return defaultValue;
     } else {
-        jvm::Ref<StringNode> node = jvm::jcast<StringNode>(params->get((int64_t)paramId));
+        Ref<StringNode> node = jcast<StringNode>(params->get((int64_t)paramId));
         return node == nullptr ? defaultValue : node->value;
     }
 }
 
-void StructType::decode(jvm::Ref<Buffer> buf) {
+void StructType::decode(Ref<Buffer> buf) {
     while (true) {
         int opcode = buf->g1();
         if (opcode == 0) {

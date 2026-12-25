@@ -7,12 +7,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> WordPack::CABBAGE;
-jvm::Ref<HuffmanCodec> WordPack::codec;
+Ref<JagString> WordPack::CABBAGE;
+Ref<HuffmanCodec> WordPack::codec;
 
 WordPack::WordPack() {
 }
@@ -20,13 +16,13 @@ WordPack::WordPack() {
 WordPack::~WordPack() {
 }
 
-void WordPack::init(jvm::Ref<HuffmanCodec> huffmanCodec) {
+void WordPack::init(Ref<HuffmanCodec> huffmanCodec) {
     codec = huffmanCodec;
 }
 
-int WordPack::encode(jvm::Ref<Buffer> buffer, jvm::Ref<JagString> string) {
+int WordPack::encode(Ref<Buffer> buffer, Ref<JagString> string) {
     int startOffset = buffer->offset;
-    jvm::JArray<int8_t> bytes = string->toByteArray();
+    JArray<int8_t> bytes = string->toByteArray();
     buffer->psmarts(bytes.length());
     buffer->offset += codec->encode(bytes.length(), buffer->data, bytes, 0, buffer->offset);
     return buffer->offset - startOffset;

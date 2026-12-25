@@ -11,11 +11,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int64_t> Model::pickResults;
+JArray<int64_t> Model::pickResults;
 
 Model::Model() {
 }
@@ -23,7 +19,7 @@ Model::Model() {
 Model::~Model() {
 }
 
-int Model::interpolateHeight(jvm::JArray<jvm::JArray<int> > heightMap, int xFine, int yFine) {
+int Model::interpolateHeight(JArray<JArray<int>> heightMap, int xFine, int yFine) {
     int tileX = xFine >> 7;
     int tileY = yFine >> 7;
     if ((tileX < 0) || (tileY < 0) || (tileX >= heightMap.length()) || (tileY >= heightMap[0].length())) {
@@ -36,7 +32,7 @@ int Model::interpolateHeight(jvm::JArray<jvm::JArray<int> > heightMap, int xFine
     return (nearHeight * (128 - yFrac) + farHeight * yFrac) >> 7;
 }
 
-void Model::applyAnimationBlend(jvm::Ref<AnimBase> base, jvm::Ref<AnimFrame> frame1, jvm::Ref<AnimFrame> frame2, int tweenDelta, int tweenLength, jvm::JArray<bool> mask, bool maskValue, bool applyVertices, int partMask, jvm::JArray<int> partLabels) {
+void Model::applyAnimationBlend(Ref<AnimBase> base, Ref<AnimFrame> frame1, Ref<AnimFrame> frame2, int tweenDelta, int tweenLength, JArray<bool> mask, bool maskValue, bool applyVertices, int partMask, JArray<int> partLabels) {
     int idx1 = 0;
     if ((frame2 == nullptr) || (tweenDelta == 0)) {
         for (idx1 = 0; idx1 < frame1->length; idx1++) {
@@ -182,12 +178,12 @@ void Model::applyAnimationBlend(jvm::Ref<AnimBase> base, jvm::Ref<AnimFrame> fra
     }
 }
 
-void Model::applyShadowAnimation(jvm::Ref<AnimFrameset> frameset, int frameIndex) {
+void Model::applyShadowAnimation(Ref<AnimFrameset> frameset, int frameIndex) {
     if ((frameIndex == -1) || !hasAnimationBones()) {
         return;
     }
-    jvm::Ref<AnimFrame> frame = frameset->frames[frameIndex];
-    jvm::Ref<AnimBase> base = frame->base;
+    Ref<AnimFrame> frame = frameset->frames[frameIndex];
+    Ref<AnimBase> base = frame->base;
     for (int i = 0; i < frame->length; i++) {
         int16_t transformIndex = frame->indices[i];
         if (base->shadow[transformIndex]) {
@@ -200,13 +196,13 @@ void Model::applyShadowAnimation(jvm::Ref<AnimFrameset> frameset, int frameIndex
     resetAfterAnimation();
 }
 
-void Model::applyAnimation(jvm::Ref<AnimFrameset> frameset1, int frameIndex1, jvm::Ref<AnimFrameset> frameset2, int frameIndex2, int tweenDelta, int tweenLength, bool applyVertices) {
+void Model::applyAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> frameset2, int frameIndex2, int tweenDelta, int tweenLength, bool applyVertices) {
     if ((frameIndex1 == -1) || !hasAnimationBones()) {
         return;
     }
-    jvm::Ref<AnimFrame> frame1 = frameset1->frames[frameIndex1];
-    jvm::Ref<AnimBase> base = frame1->base;
-    jvm::Ref<AnimFrame> frame2 = nullptr;
+    Ref<AnimFrame> frame1 = frameset1->frames[frameIndex1];
+    Ref<AnimBase> base = frame1->base;
+    Ref<AnimFrame> frame2 = nullptr;
     if (frameset2 != nullptr) {
         frame2 = frameset2->frames[frameIndex2];
         if (frame2->base != base) {
@@ -217,13 +213,13 @@ void Model::applyAnimation(jvm::Ref<AnimFrameset> frameset1, int frameIndex1, jv
     resetAfterAnimation();
 }
 
-void Model::applyMaskedAnimation(jvm::Ref<AnimFrameset> frameset1, int frameIndex1, jvm::Ref<AnimFrameset> frameset2, int frameIndex2, int tweenDelta, int tweenLength, int partMask, bool applyVertices, jvm::JArray<int> partLabels) {
+void Model::applyMaskedAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> frameset2, int frameIndex2, int tweenDelta, int tweenLength, int partMask, bool applyVertices, JArray<int> partLabels) {
     if ((frameIndex1 == -1) || !hasAnimationBones()) {
         return;
     }
-    jvm::Ref<AnimFrame> frame1 = frameset1->frames[frameIndex1];
-    jvm::Ref<AnimBase> base = frame1->base;
-    jvm::Ref<AnimFrame> frame2 = nullptr;
+    Ref<AnimFrame> frame1 = frameset1->frames[frameIndex1];
+    Ref<AnimBase> base = frame1->base;
+    Ref<AnimFrame> frame2 = nullptr;
     if (frameset2 != nullptr) {
         frame2 = frameset2->frames[frameIndex2];
         if (frame2->base != base) {
@@ -234,24 +230,24 @@ void Model::applyMaskedAnimation(jvm::Ref<AnimFrameset> frameset1, int frameInde
     resetAfterAnimation();
 }
 
-void Model::applyDualAnimation(jvm::Ref<AnimFrameset> frameset1, int frameIndex1, jvm::Ref<AnimFrameset> tweenFrameset1, int tweenIndex1, int tweenDelta1, int tweenLength1, jvm::Ref<AnimFrameset> frameset2, int frameIndex2, jvm::Ref<AnimFrameset> tweenFrameset2, int tweenIndex2, int tweenDelta2, int tweenLength2, jvm::JArray<bool> mask, bool applyVertices) {
+void Model::applyDualAnimation(Ref<AnimFrameset> frameset1, int frameIndex1, Ref<AnimFrameset> tweenFrameset1, int tweenIndex1, int tweenDelta1, int tweenLength1, Ref<AnimFrameset> frameset2, int frameIndex2, Ref<AnimFrameset> tweenFrameset2, int tweenIndex2, int tweenDelta2, int tweenLength2, JArray<bool> mask, bool applyVertices) {
     if (frameIndex1 == -1) {
         return;
     }
     if ((mask == nullptr) || (frameIndex2 == -1)) {
         applyAnimation(frameset1, frameIndex1, tweenFrameset1, tweenIndex1, tweenDelta1, tweenLength1, applyVertices);
     } else if (hasAnimationBones()) {
-        jvm::Ref<AnimFrame> frame1 = frameset1->frames[frameIndex1];
-        jvm::Ref<AnimBase> base = frame1->base;
-        jvm::Ref<AnimFrame> tweenFrame1 = nullptr;
+        Ref<AnimFrame> frame1 = frameset1->frames[frameIndex1];
+        Ref<AnimBase> base = frame1->base;
+        Ref<AnimFrame> tweenFrame1 = nullptr;
         if (tweenFrameset1 != nullptr) {
             tweenFrame1 = tweenFrameset1->frames[tweenIndex1];
             if (tweenFrame1->base != base) {
                 tweenFrame1 = nullptr;
             }
         }
-        jvm::Ref<AnimFrame> frame2 = frameset2->frames[frameIndex2];
-        jvm::Ref<AnimFrame> tweenFrame2 = nullptr;
+        Ref<AnimFrame> frame2 = frameset2->frames[frameIndex2];
+        Ref<AnimFrame> tweenFrame2 = nullptr;
         if (tweenFrameset2 != nullptr) {
             tweenFrame2 = tweenFrameset2->frames[tweenIndex2];
             if (tweenFrame2->base != base) {
@@ -259,13 +255,13 @@ void Model::applyDualAnimation(jvm::Ref<AnimFrameset> frameset1, int frameIndex1
             }
         }
         applyAnimationBlend(base, frame1, tweenFrame1, tweenDelta1, tweenLength1, mask, false, applyVertices, 65535, nullptr);
-        transformBone(0, jvm::JArray<int>(0), 0, 0, 0, applyVertices);
+        transformBone(0, JArray<int>(0), 0, 0, 0, applyVertices);
         applyAnimationBlend(base, frame2, tweenFrame2, tweenDelta2, tweenLength2, mask, true, applyVertices, 65535, nullptr);
         resetAfterAnimation();
     }
 }
 
-void Model::alignToTerrain(jvm::JArray<jvm::JArray<int> > heightMap, int xFine, int height, int yFine, int sizeX, int sizeY) {
+void Model::alignToTerrain(JArray<JArray<int>> heightMap, int xFine, int height, int yFine, int sizeX, int sizeY) {
     int halfNegX = -sizeX / 2;
     int halfNegY = -sizeY / 2;
     int heightSW = interpolateHeight(heightMap, xFine + halfNegX, yFine + halfNegY);
@@ -309,7 +305,7 @@ void Model::updateModel(int pitch, int yaw, int roll, int x, int z) {
 
 // static initializers, in Java's textual order
 void Model::clinit() {
-    pickResults = jvm::JArray<int64_t>(1000);
+    pickResults = JArray<int64_t>(1000);
 }
 
 } // namespace rt4

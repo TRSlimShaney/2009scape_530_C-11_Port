@@ -8,9 +8,9 @@ namespace rt4 {
 
 class ByteArrayNode : public Node {
 public:
-    jvm::JArray<int8_t> value;
+    JArray<int8_t> value;
 
-    explicit ByteArrayNode(jvm::JArray<int8_t> value);
+    explicit ByteArrayNode(JArray<int8_t> value);
     virtual ~ByteArrayNode();
 
 };

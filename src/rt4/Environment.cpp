@@ -6,10 +6,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Environment::Environment() {
     screenColorRgb = FogManager::defaultLightColorRgb;
     light1Diffuse = 1.2f;
@@ -22,7 +18,7 @@ Environment::Environment() {
     lightX = -50;
 }
 
-Environment::Environment(jvm::Ref<Buffer> buffer) {
+Environment::Environment(Ref<Buffer> buffer) {
     int flag = buffer->g1();
     if ((flag & 0x1) == 0) {
         screenColorRgb = FogManager::defaultLightColorRgb;

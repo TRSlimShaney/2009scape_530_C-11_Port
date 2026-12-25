@@ -10,7 +10,7 @@ class Buffer;
 
 class TextureOpShapeLine : public TextureOpShape {
 public:
-    static jvm::JArray<jvm::JArray<int> > canvas;
+    static JArray<JArray<int>> canvas;
     int top{};
     int right{};
     int left{};
@@ -25,7 +25,7 @@ public:
     static void fillSolidRect(int left, int color, int bottom, int right, int top);
     static void fillSolidRectUnclamped(int bottom, int right, int top, int left, int color);
     static void fillSolidRectClipped(int color, int right, int top, int left, int bottom);
-    static jvm::Ref<TextureOpShapeLine> create(jvm::Ref<Buffer> buf);
+    static Ref<TextureOpShapeLine> create(Ref<Buffer> buf);
     static void fillCircle(int cx, int radius, int color, int cy);
     static void fillRange(int color, int row, int x2, int x1);
     static void fillVerticalLine(int y1, int x, int y2, int color);
@@ -35,7 +35,7 @@ public:
     static void drawThickRectOutlineFast(int right, int top, int color, int bottom, int lineWidth, int left);
     static void drawRectOutline1pxClipped(int color, int left, int bottom, int right, int top);
     static void drawThickRectOutlineClipped(int bottom, int lineWidth, int right, int left, int color, int top);
-    static void setCanvas(jvm::JArray<jvm::JArray<int> > data);
+    static void setCanvas(JArray<JArray<int>> data);
     virtual void renderOutlinedShape(int h, int w) override;
     virtual void renderFilledShape(int w, int h) override;
     virtual void renderBorderedShape(int h, int w) override;

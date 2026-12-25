@@ -7,31 +7,27 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 MapElementList::MapElementList(int count) {
     this->count = count;
-    names = jvm::JArray<jvm::Ref<JagString> >(this->count);
-    coordY = jvm::JArray<int16_t>(this->count);
-    colors = jvm::JArray<int>(this->count);
-    flags = jvm::JArray<int8_t>(this->count);
-    coordX = jvm::JArray<int16_t>(this->count);
+    names = JArray<Ref<JagString>>(this->count);
+    coordY = JArray<int16_t>(this->count);
+    colors = JArray<int>(this->count);
+    flags = JArray<int8_t>(this->count);
+    coordX = JArray<int16_t>(this->count);
 }
 
 MapElementList::~MapElementList() {
 }
 
-jvm::Ref<MapElementList> MapElementList::create(jvm::Ref<JagString> name, jvm::Ref<Js5> archive) {
+Ref<MapElementList> MapElementList::create(Ref<JagString> name, Ref<Js5> archive) {
     int groupId = archive->getGroupId(name);
     if (groupId == -1) {
-        return jvm::jnew<MapElementList>(0);
+        return jnew<MapElementList>(0);
     }
-    jvm::JArray<int> fileIds = archive->getFileIds(groupId);
-    jvm::Ref<MapElementList> list = jvm::jnew<MapElementList>(fileIds.length());
+    JArray<int> fileIds = archive->getFileIds(groupId);
+    Ref<MapElementList> list = jnew<MapElementList>(fileIds.length());
     for (int i = 0; i < list->count; i++) {
-        jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]));
+        Ref<Buffer> buf = jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]));
         list->names[i] = buf->gjstr();
         list->flags[i] = buf->g1b();
         list->coordX[i] = (int16_t)buf->g2();

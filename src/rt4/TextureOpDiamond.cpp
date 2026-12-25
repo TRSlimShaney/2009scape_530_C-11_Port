@@ -8,18 +8,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpDiamond::TextureOpDiamond() : TextureOp(0, true) {
 }
 
 TextureOpDiamond::~TextureOpDiamond() {
 }
 
-jvm::JArray<int> TextureOpDiamond::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpDiamond::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int y = Texture::heightFractions[row];
         for (int col = 0; col < Texture::width; col++) {
@@ -57,7 +53,7 @@ jvm::JArray<int> TextureOpDiamond::getMonochromeOutput(int row) {
     return output;
 }
 
-void TextureOpDiamond::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpDiamond::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         borderWidth = buf->g2();
     }

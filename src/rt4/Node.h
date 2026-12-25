@@ -8,7 +8,7 @@ namespace rt4 {
 class Node : public jvm::JObject {
 public:
     int64_t key{};
-    jvm::Ref<Node> nextNode;  // owns the next node of the ring
+    Ref<Node> nextNode;  // owns the next node of the ring
     Node* previousNode = nullptr;  // raw: breaks the ring's reference cycle (PORTING_PLAN 4.3)
 
     Node();

@@ -20,12 +20,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::Ref<Npc> > NpcList::npcs;
-jvm::JArray<int> NpcList::ids;
+JArray<Ref<Npc>> NpcList::npcs;
+JArray<int> NpcList::ids;
 int NpcList::size = 0;
 
 NpcList::NpcList() {
@@ -37,14 +33,14 @@ NpcList::~NpcList() {
 void NpcList::processAllNpcs() {
     for (int i = 0; i < size; i++) {
         int npcId = ids[i];
-        jvm::Ref<Npc> npc = npcs[npcId];
+        Ref<Npc> npc = npcs[npcId];
         if (npc != nullptr) {
             processEntity(npc->type->size, npc);
         }
     }
 }
 
-void NpcList::processEntity(int entitySize, jvm::Ref<PathingEntity> entity) {
+void NpcList::processEntity(int entitySize, Ref<PathingEntity> entity) {
     if (client::loop < entity->forceMoveCyclesToStart) {
         lerpToForceMoveStart(entity);
     } else if (entity->forceMoveCyclesToDest >= client::loop) {
@@ -74,7 +70,7 @@ void NpcList::processEntity(int entitySize, jvm::Ref<PathingEntity> entity) {
     processAnimations(entity);
 }
 
-void NpcList::lerpToForceMoveStart(jvm::Ref<PathingEntity> entity) {
+void NpcList::lerpToForceMoveStart(Ref<PathingEntity> entity) {
     int toStartCyclesLeft = entity->forceMoveCyclesToStart - client::loop;
     int startXFine = entity->forceMoveStartX * 128 + entity->getSize() * 64;
     int startYFine = entity->forceMoveStartY * 128 + entity->getSize() * 64;
@@ -95,7 +91,7 @@ void NpcList::lerpToForceMoveStart(jvm::Ref<PathingEntity> entity) {
     }
 }
 
-void NpcList::lerpToForceMoveDest(jvm::Ref<PathingEntity> entity) {
+void NpcList::lerpToForceMoveDest(Ref<PathingEntity> entity) {
     if ((client::loop == entity->forceMoveCyclesToDest) || (entity->seqId == -1) || (entity->seqDelay != 0) || (entity->seqDelayClock + 1 > SeqTypeList::get(entity->seqId)->frameDelay[entity->seqFrame])) {
         int cyclesDiff = entity->forceMoveCyclesToDest - entity->forceMoveCyclesToStart;
         int lerpCyclesRemaining = client::loop - entity->forceMoveCyclesToStart;
@@ -122,15 +118,15 @@ void NpcList::lerpToForceMoveDest(jvm::Ref<PathingEntity> entity) {
     entity->currentAngle = entity->targetAngle;
 }
 
-void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
-    jvm::Ref<BasType> bas = entity->getBasType();
+void NpcList::processMovement(Ref<PathingEntity> entity) {
+    Ref<BasType> bas = entity->getBasType();
     entity->movementSeqId = bas->idleAnimationId;
     if (entity->movementQueueSize == 0) {
         entity->movementCatchupTicks = 0;
         return;
     }
     if (entity->seqId != -1 && entity->seqDelay == 0) {
-        jvm::Ref<SeqType> seq = SeqTypeList::get(entity->seqId);
+        Ref<SeqType> seq = SeqTypeList::get(entity->seqId);
         if (entity->seqMovementSteps > 0 && seq->looptype == 0) {
             entity->movementCatchupTicks++;
             return;
@@ -189,8 +185,8 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
         walkAnimId = bas->walkAnimation;
     }
     entity->movementSeqId = walkAnimId;
-    if (jvm::instanceOf<Npc>(entity)) {
-        rotateOnMove = (jvm::jcast<Npc>(entity))->type->rotationflag;
+    if (instanceOf<Npc>(entity)) {
+        rotateOnMove = (jcast<Npc>(entity))->type->rotationflag;
     }
     if (rotateOnMove) {
         if (entity->currentAngle != entity->targetAngle && entity->faceEntity == -1 && entity->turnSpeed != 0) {
@@ -313,15 +309,15 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     }
 }
 
-void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
+void NpcList::processFacing(Ref<PathingEntity> entity) {
     if (entity->turnSpeed == 0) {
         return;
     }
-    jvm::Ref<BasType> bas = entity->getBasType();
+    Ref<BasType> bas = entity->getBasType();
     int dx = 0;
     int dy = 0;
     if (entity->faceEntity != -1 && entity->faceEntity < 32768) {
-        jvm::Ref<Npc> npc = npcs[entity->faceEntity];
+        Ref<Npc> npc = npcs[entity->faceEntity];
         if (npc != nullptr) {
             dy = entity->yFine - npc->yFine;
             dx = entity->xFine - npc->xFine;
@@ -337,7 +333,7 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
         if (idx == PlayerList::selfId) {
             idx = 2047;
         }
-        jvm::Ref<Player> player = PlayerList::players[idx];
+        Ref<Player> player = PlayerList::players[idx];
         if (player != nullptr) {
             dy2 = entity->yFine - player->yFine;
             dy = entity->xFine - player->xFine;
@@ -492,9 +488,9 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
     }
 }
 
-void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
+void NpcList::processAnimations(Ref<PathingEntity> entity) {
     entity->seqStretches = false;
-    jvm::Ref<SeqType> seq;
+    Ref<SeqType> seq;
     if (entity->movementSeqId != -1) {
         seq = SeqTypeList::get(entity->movementSeqId);
         if ((seq == nullptr) || (seq->frames == nullptr)) {
@@ -524,7 +520,7 @@ void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
         if (i == -1) {
             entity->spotAnimId = -1;
         } else {
-            jvm::Ref<SeqType> spotSeq = SeqTypeList::get(i);
+            Ref<SeqType> spotSeq = SeqTypeList::get(i);
             if ((spotSeq == nullptr) || (spotSeq->frames == nullptr)) {
                 entity->spotAnimId = -1;
             } else {
@@ -593,12 +589,12 @@ void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
         entity->seqDelay--;
     }
     for (i = 0; i < entity->slotAnimations.length(); i++) {
-        jvm::Ref<SlotAnimation> slotAnim = entity->slotAnimations[i];
+        Ref<SlotAnimation> slotAnim = entity->slotAnimations[i];
         if (slotAnim != nullptr) {
             if (slotAnim->startDelay > 0) {
                 slotAnim->startDelay--;
             } else {
-                jvm::Ref<SeqType> slotSeq = SeqTypeList::get(slotAnim->seqId);
+                Ref<SeqType> slotSeq = SeqTypeList::get(slotAnim->seqId);
                 if ((slotSeq == nullptr) || (slotSeq->frames == nullptr)) {
                     entity->slotAnimations[i] = nullptr;
                 } else {
@@ -636,8 +632,8 @@ void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
 
 // static initializers, in Java's textual order
 void NpcList::clinit() {
-    npcs = jvm::JArray<jvm::Ref<Npc> >(32768);
-    ids = jvm::JArray<int>(32768);
+    npcs = JArray<Ref<Npc>>(32768);
+    ids = JArray<int>(32768);
 }
 
 } // namespace rt4

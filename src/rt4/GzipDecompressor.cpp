@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 GzipDecompressor::GzipDecompressor() : GzipDecompressor(-1, 1000000, 1000000) {
 }
 
@@ -18,7 +14,7 @@ GzipDecompressor::GzipDecompressor(int windowBits, int inputBufferSize, int outp
 GzipDecompressor::~GzipDecompressor() {
 }
 
-void GzipDecompressor::decompress(jvm::JArray<int8_t> output, jvm::Ref<Buffer> input) {
+void GzipDecompressor::decompress(JArray<int8_t> output, Ref<Buffer> input) {
     if (input->data[input->offset] != 31 || input->data[input->offset + 1] != -117) {
         throw jvm::RuntimeException("Invalid GZIP header!");
     }

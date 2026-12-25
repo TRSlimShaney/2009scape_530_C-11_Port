@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 RandomUtils::RandomUtils() {
 }
 
@@ -20,7 +16,7 @@ int RandomUtils::shuffle(int value, int range) {
     return correction + jvm::irem((value + (jvm::iushr(value, 31))), range);
 }
 
-int RandomUtils::nextInt(int bound, jvm::Ref<jvm::JRandom> random_) {
+int RandomUtils::nextInt(int bound, Ref<jvm::JRandom> random_) {
     if (bound <= 0) {
         throw jvm::IllegalArgumentException();
     } else if (IntUtils::isPowerOfTwo(bound)) {

@@ -10,15 +10,15 @@ class LinkedList;
 class GlCleaner : public jvm::JObject {
 public:
     static int onCardTexture;
-    static jvm::Ref<LinkedList> pendingBufferDeletes;
+    static Ref<LinkedList> pendingBufferDeletes;
     static int contextId;
     static int64_t lastGcTime;
     static int onCard2d;
     static int onCardGeometry;
-    static jvm::Ref<LinkedList> pendingTexture2dDeletes;
-    static jvm::Ref<LinkedList> pendingTextureDeletes;
-    static jvm::Ref<LinkedList> pendingListDeletes;
-    static jvm::JArray<int> deleteIdBatch;
+    static Ref<LinkedList> pendingTexture2dDeletes;
+    static Ref<LinkedList> pendingTextureDeletes;
+    static Ref<LinkedList> pendingListDeletes;
+    static JArray<int> deleteIdBatch;
 
     GlCleaner();
     virtual ~GlCleaner();

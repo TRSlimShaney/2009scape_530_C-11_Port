@@ -74,7 +74,7 @@ bool fits(Kind kind) {
     return (MiniMenu::targetMask & bit) != 0;
 }
 
-bool hasOption(const jvm::JArray<jvm::Ref<JagString> >& ops, const jvm::Ref<JagString>& which = nullptr) {
+bool hasOption(const JArray<Ref<JagString>>& ops, const Ref<JagString>& which = nullptr) {
     if (ops == nullptr) return false;
     for (int i = 0; i < ops.length(); i++)
         if (ops[i] != nullptr && (which == nullptr || ops[i]->equalsIgnoreCase(which))) return true;
@@ -115,23 +115,23 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
     if (key == 0 || (((int)key >> 29) & 3) != LOC) return;
     // scenery is on each of its tiles
     if (((int)key & 0x7F) != x || ((int)key >> 7 & 0x7F) != y) return;
-    jvm::Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
+    Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
     if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
     if (type == nullptr) return;
-    static const jvm::Ref<JagString> CLOSE = JagString::parse("Close");
+    static const Ref<JagString> CLOSE = JagString::parse("Close");
     if (!hasOption(type->ops) && !(usingSomething() && type->interactable != 0)) return;
     add(key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, hasOption(type->ops, CLOSE) ? 3.0 : 0.5);
 }
 
 void addLocs(int x, int y) {
-    const jvm::Ref<Tile> tile = SceneGraph::tiles[Player::plane][x][y];
+    const Ref<Tile> tile = SceneGraph::tiles[Player::plane][x][y];
     if (tile == nullptr) return;
     const int middleX = x * 128 + 64, middleY = y * 128 + 64;
     if (tile->wall != nullptr) addLoc(tile->wall->key, x, y, middleX, middleY, 180, x, y, x + 1, y + 1);
     if (tile->wallDecor != nullptr) addLoc(tile->wallDecor->key, x, y, middleX, middleY, 160, x, y, x + 1, y + 1);
     if (tile->groundDecor != nullptr) addLoc(tile->groundDecor->key, x, y, middleX, middleY, 40, x, y, x + 1, y + 1);
     for (int i = 0; i < tile->sceneryLen; i++) {
-        const jvm::Ref<Scenery> s = tile->scenery[i];
+        const Ref<Scenery> s = tile->scenery[i];
         if (s != nullptr) addLoc(s->key, x, y, (s->xMin + s->xMax + 1) * 64, (s->yMin + s->yMax + 1) * 64, 130, s->xMin, s->yMin, s->xMax + 1, s->yMax + 1);
     }
 }
@@ -143,32 +143,32 @@ void look() {
     for (int x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(x, y);
-            const jvm::Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
+            const Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
             if (stack != nullptr && stack->tail() != nullptr)
                 add((int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0);
         }
     }
-    auto entity = [](const jvm::Ref<PathingEntity>& e, int64_t key, Kind kind, bool enemy, double extra) {
+    auto entity = [](const Ref<PathingEntity>& e, int64_t key, Kind kind, bool enemy, double extra) {
         const int size = e->getSize(), x = (e->xFine - size * 64) >> 7, y = (e->yFine - size * 64) >> 7;
         if (x < 0 || y < 0 || x > 103 || y > 103) return;
         add(key | (int64_t)((x + (size >> 1)) & 0x7F) | (int64_t)((y + (size >> 1)) & 0x7F) << 7, kind, x, y, x + size, y + size, e->xFine, e->yFine, e->getModelHeight() + 40, enemy, extra);
     };
     for (int i = 0; i < NpcList::size; i++) {
-        const jvm::Ref<Npc> npc = NpcList::npcs[NpcList::ids[i]];
+        const Ref<Npc> npc = NpcList::npcs[NpcList::ids[i]];
         if (npc == nullptr || !npc->isVisible()) continue;
-        jvm::Ref<NpcType> type = npc->type;
+        Ref<NpcType> type = npc->type;
         if (type->multiNpcs != nullptr) type = type->getMultiNpc();
         if (type == nullptr || !type->interactive || (!hasOption(type->ops) && !usingSomething())) continue;
         const bool enemy = hasOption(type->ops, LocalizedText::ATTACK);
-        entity(jvm::Ref<PathingEntity>(npc), (int64_t)NpcList::ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
+        entity(Ref<PathingEntity>(npc), (int64_t)NpcList::ids[i] << 32 | (int64_t)NPC << 29, NPC, enemy, enemy && fighting ? -4.0 : 0.0);
     }
     if (hasOption(Player::options) || usingSomething()) {
         for (int i = 0; i < PlayerList::size; i++) {
-            const jvm::Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
+            const Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
             if (player == nullptr || player == PlayerList::self || !player->isVisible()) continue;
             const bool enemy = hasOption(Player::options, LocalizedText::ATTACK);
             // behind everything else: they stand about where one is busy
-            entity(jvm::Ref<PathingEntity>(player), (int64_t)PlayerList::ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
+            entity(Ref<PathingEntity>(player), (int64_t)PlayerList::ids[i] << 32, PLAYER, enemy, enemy && fighting ? -4.0 : 2.5);
         }
     }
     std::sort(s_near.begin(), s_near.end());
@@ -250,9 +250,9 @@ void outline(const Target& t, bool faint = false) {
 }
 
 void label() {
-    static const jvm::Ref<JagString> MORE = JagString::parse("More"), LATER = JagString::parse("queue");
+    static const Ref<JagString> MORE = JagString::parse("More"), LATER = JagString::parse("queue");
     const bool later = PadQueue::busy();
-    const jvm::Ref<JagString> what = MiniMenu::getOp(MiniMenu::size - 1);
+    const Ref<JagString> what = MiniMenu::getOp(MiniMenu::size - 1);
     // more than its first option and Examine
     const bool more = MiniMenu::size > 3;
     const int gap = 5, width = PadDraw::buttonWidth(Gamepad::A) + gap + PadDraw::textWidth(what)
@@ -380,7 +380,7 @@ bool PadTargets::perform(const PadQueue::Entry& e) {
     return done;
 }
 
-void PadTargets::markWaiting(const PadQueue::Entry& e, const jvm::Ref<JagString>& number) {
+void PadTargets::markWaiting(const PadQueue::Entry& e, const Ref<JagString>& number) {
     int x = (e.x0 + e.x1) * 64, y = (e.y0 + e.y1) * 64;
     if (!e.walk) {
         const Target* t = find(e.key);

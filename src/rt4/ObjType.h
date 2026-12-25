@@ -62,16 +62,16 @@ public:
 
     };
 
-    jvm::JArray<int16_t> retex_d;
+    JArray<int16_t> retex_d;
     int model{};
-    jvm::JArray<int16_t> retex_s;
-    jvm::JArray<int> countco;
-    jvm::JArray<int16_t> recol_d;
-    jvm::JArray<int16_t> recol_s;
-    jvm::JArray<int8_t> recol_p;
+    JArray<int16_t> retex_s;
+    JArray<int> countco;
+    JArray<int16_t> recol_d;
+    JArray<int16_t> recol_s;
+    JArray<int8_t> recol_p;
     int id{};
-    jvm::Ref<HashTable> params;
-    jvm::JArray<int> countobj;
+    Ref<HashTable> params;
+    JArray<int> countobj;
     int cursor2 = -1;
     int womanwear3 = -1;
     int cost = 1;
@@ -79,8 +79,8 @@ public:
     int manWearXOff = 0;
     int womanhead = -1;
     int team = 0;
-    static jvm::Ref<JagString> DEFAULT_NAME;
-    jvm::Ref<JagString> name;
+    static Ref<JagString> DEFAULT_NAME;
+    Ref<JagString> name;
     int manWearZOff = 0;
     int ambient = 0;
     int manwear3 = -1;
@@ -110,31 +110,31 @@ public:
     int manhead = -1;
     int womanWearYOff = 0;
     int manwear = -1;
-    jvm::JArray<jvm::Ref<JagString> > ops;
+    JArray<Ref<JagString>> ops;
     int resizeX = 128;
     int contrast = 0;
     int manWearYOff = 0;
-    jvm::JArray<jvm::Ref<JagString> > iops;
+    JArray<Ref<JagString>> iops;
     int zoom2d = 2000;
     bool stockMarket = false;
 
     ObjType();
     virtual ~ObjType();
 
-    jvm::Ref<ObjType> getCountVariant(int count);
-    void decode(jvm::Ref<Buffer> buffer);
+    Ref<ObjType> getCountVariant(int count);
+    void decode(Ref<Buffer> buffer);
     void postDecode();
-    void decode(jvm::Ref<Buffer> buffer, int opcode);
+    void decode(Ref<Buffer> buffer, int opcode);
     int getParam(int defaultValue, int id);
-    jvm::Ref<JagString> getParam(jvm::Ref<JagString> defaultValue, int id);
-    void generateCertificate(jvm::Ref<ObjType> link, jvm::Ref<ObjType> template_);
-    void generateLent(jvm::Ref<ObjType> link, jvm::Ref<ObjType> template_);
+    Ref<JagString> getParam(Ref<JagString> defaultValue, int id);
+    void generateCertificate(Ref<ObjType> link, Ref<ObjType> template_);
+    void generateLent(Ref<ObjType> link, Ref<ObjType> template_);
     bool isHeadModelReady(bool female);
     bool isWearModelReady(bool female);
-    jvm::Ref<Model> getModel(int nextFrame, int tweenDelta, jvm::Ref<SeqType> seqType, int count, int frame);
-    jvm::Ref<SoftwareModel> getInvModel();
-    jvm::Ref<RawModel> getHeadModel(bool female);
-    jvm::Ref<RawModel> getBodyModel(bool female);
+    Ref<Model> getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType, int count, int frame);
+    Ref<SoftwareModel> getInvModel();
+    Ref<RawModel> getHeadModel(bool female);
+    Ref<RawModel> getBodyModel(bool female);
 
     static void clinit();
 };

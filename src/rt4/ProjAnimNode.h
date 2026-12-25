@@ -10,9 +10,9 @@ class ProjAnim;
 
 class ProjAnimNode : public SecondaryNode {
 public:
-    jvm::Ref<ProjAnim> value;
+    Ref<ProjAnim> value;
 
-    explicit ProjAnimNode(jvm::Ref<ProjAnim> value);
+    explicit ProjAnimNode(Ref<ProjAnim> value);
     virtual ~ProjAnimNode();
 
 };

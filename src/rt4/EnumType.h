@@ -14,23 +14,23 @@ class EnumType : public SecondaryNode {
 public:
     int valueType{};
     int keyType{};
-    jvm::Ref<HashTable> table;
-    jvm::Ref<HashTable> inverseTable;
+    Ref<HashTable> table;
+    Ref<HashTable> inverseTable;
     int defaultInt{};
-    static jvm::Ref<JagString> NULL_;
-    jvm::Ref<JagString> defaultString;
+    static Ref<JagString> NULL_;
+    Ref<JagString> defaultString;
 
     EnumType();
     virtual ~EnumType();
 
-    void decode(int opcode, jvm::Ref<Buffer> buf);
-    jvm::Ref<JagString> getString(int key);
-    bool containsValue(jvm::Ref<JagString> value);
+    void decode(int opcode, Ref<Buffer> buf);
+    Ref<JagString> getString(int key);
+    bool containsValue(Ref<JagString> value);
     void inverseStrings();
     int getInt(int key);
     bool containsValue(int value);
     void inverseInts();
-    void decode(jvm::Ref<Buffer> buf);
+    void decode(Ref<Buffer> buf);
 
     static void clinit();
 };

@@ -15,8 +15,8 @@ public:
     TextureOpDiamond();
     virtual ~TextureOpDiamond();
 
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
 };
 
 } // namespace rt4

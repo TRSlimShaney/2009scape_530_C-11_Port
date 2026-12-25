@@ -6,17 +6,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 PcmStream::PcmStream() {
 }
 
 PcmStream::~PcmStream() {
 }
 
-void PcmStream::readIfActive(jvm::JArray<int> buffer, int offset, int length) {
+void PcmStream::readIfActive(JArray<int> buffer, int offset, int length) {
     if (active) {
         read(buffer, offset, length);
     } else {

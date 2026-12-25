@@ -21,10 +21,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 constexpr int SmaaMenu::OP_SET;
 constexpr int SmaaMenu::OP_GET;
 constexpr int SmaaMenu::OP_SUPPORTED;
@@ -74,7 +70,7 @@ int copyOf(const Menu& m, int file) {
     return -1;
 }
 
-typedef std::vector<std::pair<int, int> > Code;  // opcode, int operand
+typedef std::vector<std::pair<int, int>> Code;  // opcode, int operand
 
 Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
     Ref<ClientScript> s = jnew<ClientScript>();
@@ -83,7 +79,7 @@ Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
     const int n = (int)code.size();
     s->opcodes = JArray<int>(n);
     s->intOperands = JArray<int>(n);
-    s->stringOperands = JArray<Ref<JagString> >(n);
+    s->stringOperands = JArray<Ref<JagString>>(n);
     for (int i = 0; i < n; i++) {
         s->opcodes[i] = code[(size_t)i].first;
         s->intOperands[i] = code[(size_t)i].second;
@@ -182,7 +178,7 @@ void SmaaMenu::addComponents(int interfaceId) {
     if (!enabled) return;
     for (const Menu& m : MENUS) {
         if (m.interfaceId != interfaceId || !known(m)) continue;
-        std::vector<Ref<Component> > copies;
+        std::vector<Ref<Component>> copies;
         for (int file : m.copied) {
             JArray<int8_t> data = InterfaceList::interfaceProvider->fetchFile(interfaceId, file);
             if (data == nullptr || data[0] != -1) return;
@@ -195,10 +191,10 @@ void SmaaMenu::addComponents(int interfaceId) {
         // the list's choice goes to our script
         int handlers = 0;
         Component& list = copy(m.list);
-        for (JArray<Ref<jvm::JObject> >* h : {&list.onClickRepeat, &list.onDrag, &list.onHold, &list.onRelease, &list.onMouseOver,
+        for (JArray<Ref<jvm::JObject>>* h : {&list.onClickRepeat, &list.onDrag, &list.onHold, &list.onRelease, &list.onMouseOver,
                                               &list.onMouseRepeat, &list.onMouseLeave, &list.onDragStart, &list.onDragRelease, &list.onOptionClick}) {
             if (*h == nullptr || h->length() == 0) continue;
-            Ref<jvm::JInteger> script = jvm::jcast<jvm::JInteger>((*h)[0]);
+            Ref<jvm::JInteger> script = jcast<jvm::JInteger>((*h)[0]);
             if (script->value != m.select) continue;
             (*h)[0] = jvm::boxInt(ownScript(m, SELECT));
             handlers++;
@@ -230,8 +226,8 @@ void SmaaMenu::addComponents(int interfaceId) {
         list.baseHeight = LIST;
         list.baseY = copy(m.frame).baseY + 1;
 
-        JArray<Ref<Component> > own = InterfaceList::components[interfaceId];
-        JArray<Ref<Component> > all(m.fileCount + (int)copies.size());
+        JArray<Ref<Component>> own = InterfaceList::components[interfaceId];
+        JArray<Ref<Component>> all(m.fileCount + (int)copies.size());
         for (int i = 0; i < m.fileCount; i++) all[i] = own[i];
         for (size_t i = 0; i < copies.size(); i++) all[m.fileCount + (int)i] = copies[i];
         InterfaceList::components[interfaceId] = all;
@@ -263,7 +259,7 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
             retarget(m, *turn);
             const int n = cached->opcodes.length();
             JArray<int> opcodes(TURN + n), ints(TURN + n);
-            JArray<Ref<JagString> > strings(TURN + n);
+            JArray<Ref<JagString>> strings(TURN + n);
             for (int i = 0; i < TURN + n; i++) {
                 opcodes[i] = i < TURN ? turn->opcodes[i] : cached->opcodes[i - TURN];
                 ints[i] = i < TURN ? turn->intOperands[i] : cached->intOperands[i - TURN];

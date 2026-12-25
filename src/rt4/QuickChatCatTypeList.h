@@ -11,15 +11,15 @@ class QuickChatCatType;
 
 class QuickChatCatTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<LruHashTable> types;
-    static jvm::Ref<Js5> archive1;
-    static jvm::Ref<Js5> archive2;
+    static Ref<LruHashTable> types;
+    static Ref<Js5> archive1;
+    static Ref<Js5> archive2;
 
     QuickChatCatTypeList();
     virtual ~QuickChatCatTypeList();
 
-    static void init(jvm::Ref<Js5> quickChatArchive2, jvm::Ref<Js5> quickChatArchive1);
-    static jvm::Ref<QuickChatCatType> get(int id);
+    static void init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatArchive1);
+    static Ref<QuickChatCatType> get(int id);
 
     static void clinit();
 };

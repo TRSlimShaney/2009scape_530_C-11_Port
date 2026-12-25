@@ -11,12 +11,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftwareIndexedSprite> ShadowManager::shadowMapImage;
-jvm::JArray<jvm::JArray<jvm::Ref<Shadow> > > ShadowManager::shadows;
+Ref<SoftwareIndexedSprite> ShadowManager::shadowMapImage;
+JArray<JArray<Ref<Shadow>>> ShadowManager::shadows;
 int ShadowManager::gridRows;
 int ShadowManager::gridColumns;
 
@@ -26,7 +22,7 @@ ShadowManager::ShadowManager() {
 ShadowManager::~ShadowManager() {
 }
 
-void ShadowManager::addShadowSprite(jvm::Ref<SoftwareIndexedSprite> src, jvm::Ref<SoftwareIndexedSprite> dest, int x, int y) {
+void ShadowManager::addShadowSprite(Ref<SoftwareIndexedSprite> src, Ref<SoftwareIndexedSprite> dest, int x, int y) {
     x += src->xOffset;
     y += src->yOffset;
     int destOff = x + y * dest->width;
@@ -68,7 +64,7 @@ void ShadowManager::addShadowSprite(jvm::Ref<SoftwareIndexedSprite> src, jvm::Re
     }
 }
 
-void ShadowManager::subtractPixels(jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
+void ShadowManager::subtractPixels(JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
     int quads = -(width >> 2);
     int remainder = -(width & 0x3);
     for (int row = -height; row < 0; row++) {
@@ -121,8 +117,8 @@ void ShadowManager::addFloorShadow(int shape, int orientation, bool flag1, bool 
     }
 }
 
-void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int unused, jvm::JArray<jvm::JArray<bool> > visibility, jvm::JArray<jvm::JArray<int> > heightmap) {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int unused, JArray<JArray<bool>> visibility, JArray<JArray<int>> heightmap) {
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureCombineRgbMode(1);
     GlRenderer::setTextureCombineAlphaMode(1);
     GlRenderer::resetTextureMatrix();
@@ -136,7 +132,7 @@ void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int 
                     if (tileX - centerX >= -radius && tileX - centerX <= radius) {
                         for (int tileY = row * 8; tileY < row * 8 + 8; tileY++) {
                             if (tileY - centerY >= -radius && tileY - centerY <= radius && visibility[tileX + radius - centerX][tileY + radius - centerY]) {
-                                jvm::Ref<Shadow> shadow = shadows[col][row];
+                                Ref<Shadow> shadow = shadows[col][row];
                                 if (shadow->outputToSprite) {
                                     shadow->updateShadowTexture(shadowMapImage, col, row);
                                     shadow->outputToSprite = false;
@@ -159,7 +155,7 @@ void ShadowManager::renderShadowMapGL(int centerX, int centerY, int radius, int 
     GlRenderer::restoreLighting();
 }
 
-bool ShadowManager::hasShadowPixel(jvm::JArray<int8_t> pixels, int offset, int width, int height, int rowPad) {
+bool ShadowManager::hasShadowPixel(JArray<int8_t> pixels, int offset, int width, int height, int rowPad) {
     int align = width % 8;
     int alignPad = 0;
     if (align == 0) {
@@ -185,7 +181,7 @@ bool ShadowManager::hasShadowPixel(jvm::JArray<int8_t> pixels, int offset, int w
     return false;
 }
 
-bool ShadowManager::testSpriteOverlap(jvm::Ref<SoftwareIndexedSprite> src, jvm::Ref<SoftwareIndexedSprite> dest, int x, int y) {
+bool ShadowManager::testSpriteOverlap(Ref<SoftwareIndexedSprite> src, Ref<SoftwareIndexedSprite> dest, int x, int y) {
     x += src->xOffset;
     y += src->yOffset;
     int destOff = x + y * dest->width;
@@ -227,16 +223,16 @@ bool ShadowManager::testSpriteOverlap(jvm::Ref<SoftwareIndexedSprite> src, jvm::
 void ShadowManager::init() {
     gridColumns = 13;
     gridRows = 13;
-    shadowMapImage = jvm::jnew<SoftwareIndexedSprite>(gridColumns * 128 + 2, gridRows * 128 + 2, 0);
-    shadows = jvm::newArray2D<jvm::Ref<Shadow>>(gridColumns, gridRows);
+    shadowMapImage = jnew<SoftwareIndexedSprite>(gridColumns * 128 + 2, gridRows * 128 + 2, 0);
+    shadows = newArray2D<Ref<Shadow>>(gridColumns, gridRows);
     for (int col = 0; col < gridColumns; col++) {
         for (int row = 0; row < gridRows; row++) {
-            shadows[col][row] = jvm::jnew<Shadow>();
+            shadows[col][row] = jnew<Shadow>();
         }
     }
 }
 
-void ShadowManager::removeShadowSprite(jvm::Ref<SoftwareIndexedSprite> src, jvm::Ref<SoftwareIndexedSprite> dest, int x, int y) {
+void ShadowManager::removeShadowSprite(Ref<SoftwareIndexedSprite> src, Ref<SoftwareIndexedSprite> dest, int x, int y) {
     x += src->xOffset;
     y += src->yOffset;
     int destOff = x + y * dest->width;
@@ -284,7 +280,7 @@ void ShadowManager::destroy() {
     shadows = nullptr;
 }
 
-void ShadowManager::addPixels(jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
+void ShadowManager::addPixels(JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
     int quads = -(width >> 2);
     int remainder = -(width & 0x3);
     for (int row = -height; row < 0; row++) {
@@ -309,7 +305,7 @@ void ShadowManager::addPixels(jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src,
     }
 }
 
-void ShadowManager::subtractRotatedPixels(jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff, int destRowPad, int srcStride, int srcRowPad) {
+void ShadowManager::subtractRotatedPixels(JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff, int destRowPad, int srcStride, int srcRowPad) {
     for (int row = -16; row < 0; row++) {
         for (int q = -4; q < 0; q++) {
             int idx = destOff++;
@@ -330,7 +326,7 @@ void ShadowManager::subtractRotatedPixels(jvm::JArray<int8_t> dest, jvm::JArray<
     }
 }
 
-void ShadowManager::removeObjectShadow(jvm::Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
+void ShadowManager::removeObjectShadow(Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
     if (sprite != nullptr) {
         int shadowX = (fineX - ((height * FogManager::lightX) >> 8)) >> 3;
         int shadowZ = (fineZ - ((height * FogManager::lightZ) >> 8)) >> 3;
@@ -338,7 +334,7 @@ void ShadowManager::removeObjectShadow(jvm::Ref<SoftwareIndexedSprite> sprite, i
     }
 }
 
-void ShadowManager::addRotatedPixels(jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff, int destRowPad, int srcStride, int srcRowPad) {
+void ShadowManager::addRotatedPixels(JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff, int destRowPad, int srcStride, int srcRowPad) {
     for (int row = -16; row < 0; row++) {
         for (int q = -4; q < 0; q++) {
             int idx = destOff++;
@@ -359,7 +355,7 @@ void ShadowManager::addRotatedPixels(jvm::JArray<int8_t> dest, jvm::JArray<int8_
     }
 }
 
-bool ShadowManager::isObjectInShadow(jvm::Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
+bool ShadowManager::isObjectInShadow(Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
     if (sprite == nullptr) {
         return false;
     } else {
@@ -369,7 +365,7 @@ bool ShadowManager::isObjectInShadow(jvm::Ref<SoftwareIndexedSprite> sprite, int
     }
 }
 
-void ShadowManager::addRotatedFloorShadow(jvm::Ref<SoftwareIndexedSprite> src, jvm::Ref<SoftwareIndexedSprite> dest, int x, int y, int rotation, bool subtract) {
+void ShadowManager::addRotatedFloorShadow(Ref<SoftwareIndexedSprite> src, Ref<SoftwareIndexedSprite> dest, int x, int y, int rotation, bool subtract) {
     if ((x <= 0) || (y <= 0) || (x + 16 >= dest->width) || (y + 16 >= dest->height)) {
         return;
     }
@@ -403,7 +399,7 @@ void ShadowManager::addRotatedFloorShadow(jvm::Ref<SoftwareIndexedSprite> src, j
     markDirtyRegion(x, y, 16, 16);
 }
 
-void ShadowManager::addObjectShadow(jvm::Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
+void ShadowManager::addObjectShadow(Ref<SoftwareIndexedSprite> sprite, int fineX, int height, int fineZ) {
     if (sprite != nullptr) {
         int shadowX = (fineX - ((height * FogManager::lightX) >> 8)) >> 3;
         int shadowZ = (fineZ - ((height * FogManager::lightZ) >> 8)) >> 3;

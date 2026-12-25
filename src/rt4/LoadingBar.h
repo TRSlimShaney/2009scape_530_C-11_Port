@@ -12,7 +12,7 @@ public:
     LoadingBar();
     virtual ~LoadingBar();
 
-    static void render(bool drawBackground, jvm::Ref<Font> font);
+    static void render(bool drawBackground, Ref<Font> font);
 };
 
 } // namespace rt4

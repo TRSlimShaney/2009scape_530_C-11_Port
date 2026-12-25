@@ -17,19 +17,15 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 bool AudioChannel::stereo;
 int AudioChannel::threadPriority;
-jvm::Ref<AudioThread> AudioChannel::thread;
+Ref<AudioThread> AudioChannel::thread;
 int AudioChannel::sampleRate;
 
 AudioChannel::AudioChannel() {
     time_ = MonotonicClock::currentTimeMillis();
-    priorityBucketHeads = jvm::JArray<jvm::Ref<PcmStream> >(8);
-    priorityBucketTails = jvm::JArray<jvm::Ref<PcmStream> >(8);
+    priorityBucketHeads = JArray<Ref<PcmStream>>(8);
+    priorityBucketTails = JArray<Ref<PcmStream>>(8);
 }
 
 AudioChannel::~AudioChannel() {
@@ -41,14 +37,14 @@ void AudioChannel::init(bool stereo) {
     sampleRate = GlobalConfig::AUDIO_SAMPLE_RATE;
 }
 
-jvm::Ref<AudioChannel> AudioChannel::create(int bufferSize, jvm::Ref<SignLink> signLink, jvm::Ref<jext::java_awt_Component> component, int channelId) {
+Ref<AudioChannel> AudioChannel::create(int bufferSize, Ref<SignLink> signLink, Ref<jext::java_awt_Component> component, int channelId) {
     if (sampleRate == 0) {
         throw jvm::IllegalStateException();
     }
     try {
-        jvm::Ref<AudioChannel> audioChannel = jvm::jnew<JavaAudioChannel>();
+        Ref<AudioChannel> audioChannel = jnew<JavaAudioChannel>();
         audioChannel->sampleRate2 = bufferSize;
-        audioChannel->samples = jvm::JArray<int>((stereo ? 2 : 1) * 256);
+        audioChannel->samples = JArray<int>((stereo ? 2 : 1) * 256);
         audioChannel->init(component);
         audioChannel->bufferCapacity = (bufferSize & -1024) + 1024;
         if (audioChannel->bufferCapacity > 16384) {
@@ -56,7 +52,7 @@ jvm::Ref<AudioChannel> AudioChannel::create(int bufferSize, jvm::Ref<SignLink> s
         }
         audioChannel->open(audioChannel->bufferCapacity);
         if (threadPriority > 0 && AudioChannel::thread == nullptr) {
-            thread = jvm::jnew<AudioThread>();
+            thread = jnew<AudioThread>();
             thread->signLink = signLink;
             signLink->startThread(threadPriority, thread);
         }
@@ -70,14 +66,14 @@ jvm::Ref<AudioChannel> AudioChannel::create(int bufferSize, jvm::Ref<SignLink> s
     } catch (const jvm::Throwable& ex1) {
         jvm::printStackTrace(ex1);
         try {
-            jvm::Ref<SignLinkAudioChannel> fallbackChannel = jvm::jnew<SignLinkAudioChannel>(signLink, channelId);
-            fallbackChannel->samples = jvm::JArray<int>((stereo ? 2 : 1) * 256);
+            Ref<SignLinkAudioChannel> fallbackChannel = jnew<SignLinkAudioChannel>(signLink, channelId);
+            fallbackChannel->samples = JArray<int>((stereo ? 2 : 1) * 256);
             fallbackChannel->sampleRate2 = bufferSize;
             fallbackChannel->init(component);
             fallbackChannel->bufferCapacity = 16384;
             fallbackChannel->open(fallbackChannel->bufferCapacity);
             if (threadPriority > 0 && AudioChannel::thread == nullptr) {
-                thread = jvm::jnew<AudioThread>();
+                thread = jnew<AudioThread>();
                 thread->signLink = signLink;
                 signLink->startThread(threadPriority, thread);
             }
@@ -90,17 +86,17 @@ jvm::Ref<AudioChannel> AudioChannel::create(int bufferSize, jvm::Ref<SignLink> s
             return fallbackChannel;
         } catch (const jvm::Throwable& ex2) {
             jvm::printStackTrace(ex2);
-            return jvm::jnew<AudioChannel>();
+            return jnew<AudioChannel>();
         }
     }
 }
 
-void AudioChannel::setInactive(jvm::Ref<PcmStream> stream) {
+void AudioChannel::setInactive(Ref<PcmStream> stream) {
     if (stream->sound != nullptr) {
         stream->sound->position = 0;
     }
     stream->active = false;
-    for (jvm::Ref<PcmStream> subStream = stream->firstSubStream(); subStream != nullptr; subStream = stream->nextSubStream()) {
+    for (Ref<PcmStream> subStream = stream->firstSubStream(); subStream != nullptr; subStream = stream->nextSubStream()) {
         setInactive(subStream);
     }
 }
@@ -114,7 +110,7 @@ void AudioChannel::open(int capacity) {
 void AudioChannel::close() {
 }
 
-void AudioChannel::read(jvm::JArray<int> buf) {
+void AudioChannel::read(JArray<int> buf) {
     int16_t bufSize = (int16_t)256;
     if (stereo) {
         bufSize = (int16_t)512;
@@ -141,14 +137,14 @@ void AudioChannel::read(jvm::JArray<int> buf) {
             for (int mask = (jvm::iushr(bucketMask, bucketIdx)) & 0x11111111; mask != 0; mask = jvm::iushr(mask, 0x4)) {
                 if ((mask & 0x1) != 0) {
                     bucketMask &= ~(jvm::ishl(0x1, bucketIdx));
-                    jvm::Ref<PcmStream> prev = nullptr;
-                    jvm::Ref<PcmStream> current = priorityBucketHeads[bucketIdx];
+                    Ref<PcmStream> prev = nullptr;
+                    Ref<PcmStream> current = priorityBucketHeads[bucketIdx];
                     while (true) {
                         while (true) {
                             if (current == nullptr) {
                                 goto processStream_break2;
                             }
-                            jvm::Ref<Sound> sound = current->sound;
+                            Ref<Sound> sound = current->sound;
                             if ((sound == nullptr) || (sound->position <= positionThreshold)) {
                                 current->active = true;
                                 int channelCount = current->getActiveChannelCount();
@@ -159,7 +155,7 @@ void AudioChannel::read(jvm::JArray<int> buf) {
                                 if (activeCount >= maxActiveChannels) {
                                     goto fillChannels_break1;
                                 }
-                                jvm::Ref<PcmStream> subStream = current->firstSubStream();
+                                Ref<PcmStream> subStream = current->firstSubStream();
                                 if (subStream != nullptr) {
                                     int parentPriority = current->effectivePriority;
                                     while (subStream != nullptr) {
@@ -167,7 +163,7 @@ void AudioChannel::read(jvm::JArray<int> buf) {
                                         subStream = current->nextSubStream();
                                     }
                                 }
-                                jvm::Ref<PcmStream> next = current->nextPriorityStream;
+                                Ref<PcmStream> next = current->nextPriorityStream;
                                 current->nextPriorityStream = nullptr;
                                 if (prev == nullptr) {
                                     priorityBucketHeads[bucketIdx] = next;
@@ -194,10 +190,10 @@ void AudioChannel::read(jvm::JArray<int> buf) {
         }
         fillChannels_break1:;
         for (priority = 0; priority < 8; priority++) {
-            jvm::Ref<PcmStream> head = priorityBucketHeads[priority];
+            Ref<PcmStream> head = priorityBucketHeads[priority];
             priorityBucketHeads[priority] = priorityBucketTails[priority] = nullptr;
             while (head != nullptr) {
-                jvm::Ref<PcmStream> next = head->nextPriorityStream;
+                Ref<PcmStream> next = head->nextPriorityStream;
                 head->nextPriorityStream = nullptr;
                 head = next;
             }
@@ -288,14 +284,14 @@ void AudioChannel::loop() {
     }
 }
 
-void AudioChannel::setStream(jvm::Ref<PcmStream> stream) {
+void AudioChannel::setStream(Ref<PcmStream> stream) {
     JSYNCHRONIZED(monitor);
     this->stream = stream;
 }
 
-void AudioChannel::insertStreamByPriority(jvm::Ref<PcmStream> stream, int priority) {
+void AudioChannel::insertStreamByPriority(Ref<PcmStream> stream, int priority) {
     int bucket = priority >> 5;
-    jvm::Ref<PcmStream> tail = priorityBucketTails[bucket];
+    Ref<PcmStream> tail = priorityBucketTails[bucket];
     if (tail == nullptr) {
         priorityBucketHeads[bucket] = stream;
     } else {
@@ -362,7 +358,7 @@ void AudioChannel::quit() {
     samples = nullptr;
 }
 
-void AudioChannel::init(jvm::Ref<jext::java_awt_Component> component) {
+void AudioChannel::init(Ref<jext::java_awt_Component> component) {
 }
 
 } // namespace rt4

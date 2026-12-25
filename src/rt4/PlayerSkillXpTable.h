@@ -7,12 +7,12 @@ namespace rt4 {
 
 class PlayerSkillXpTable : public jvm::JObject {
 public:
-    static jvm::JArray<int> updatedStats;
-    static jvm::JArray<int> baseLevels;
-    static jvm::JArray<int> boostedLevels;
-    static jvm::JArray<int> experience;
-    static jvm::JArray<int> xpLevelLookup;
-    static jvm::JArray<bool> ENABLED_SKILLS;
+    static JArray<int> updatedStats;
+    static JArray<int> baseLevels;
+    static JArray<int> boostedLevels;
+    static JArray<int> experience;
+    static JArray<int> xpLevelLookup;
+    static JArray<bool> ENABLED_SKILLS;
     static int updatedStatsWriterIndex;
 
     PlayerSkillXpTable();

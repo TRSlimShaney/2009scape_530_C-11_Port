@@ -11,7 +11,7 @@ public:
     TextureOpTiledSprite();
     virtual ~TextureOpTiledSprite();
 
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

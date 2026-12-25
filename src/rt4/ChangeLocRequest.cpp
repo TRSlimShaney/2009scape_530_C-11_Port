@@ -9,11 +9,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LinkedList> ChangeLocRequest::queue;
+Ref<LinkedList> ChangeLocRequest::queue;
 
 ChangeLocRequest::ChangeLocRequest() {
 }
@@ -22,7 +18,7 @@ ChangeLocRequest::~ChangeLocRequest() {
 }
 
 void ChangeLocRequest::loop() {
-    for (jvm::Ref<ChangeLocRequest> request = jvm::jcast<ChangeLocRequest>(queue->head()); request != nullptr; request = jvm::jcast<ChangeLocRequest>(queue->next())) {
+    for (Ref<ChangeLocRequest> request = jcast<ChangeLocRequest>(queue->head()); request != nullptr; request = jcast<ChangeLocRequest>(queue->next())) {
         if (request->resetLoops > 0) {
             request->resetLoops--;
         }
@@ -47,15 +43,15 @@ void ChangeLocRequest::loop() {
 }
 
 void ChangeLocRequest::push(int level, int y, int newAngle, int x, int resetLoops, int newId, int layer, int newShape, int setLoops) {
-    jvm::Ref<ChangeLocRequest> loc = nullptr;
-    for (jvm::Ref<ChangeLocRequest> l = jvm::jcast<ChangeLocRequest>(queue->head()); l != nullptr; l = jvm::jcast<ChangeLocRequest>(queue->next())) {
+    Ref<ChangeLocRequest> loc = nullptr;
+    for (Ref<ChangeLocRequest> l = jcast<ChangeLocRequest>(queue->head()); l != nullptr; l = jcast<ChangeLocRequest>(queue->next())) {
         if (l->level == level && x == l->x && l->y == y && layer == l->layer) {
             loc = l;
             break;
         }
     }
     if (loc == nullptr) {
-        loc = jvm::jnew<ChangeLocRequest>();
+        loc = jnew<ChangeLocRequest>();
         loc->x = x;
         loc->y = y;
         loc->level = level;
@@ -70,7 +66,7 @@ void ChangeLocRequest::push(int level, int y, int newAngle, int x, int resetLoop
     loc->newAngle = newAngle;
 }
 
-void ChangeLocRequest::init(jvm::Ref<ChangeLocRequest> loc) {
+void ChangeLocRequest::init(Ref<ChangeLocRequest> loc) {
     int64_t key = INT64_C(0);
     int originalId = -1;
     int originalShape = 0;
@@ -98,7 +94,7 @@ void ChangeLocRequest::init(jvm::Ref<ChangeLocRequest> loc) {
 }
 
 void ChangeLocRequest::flush() {
-    for (jvm::Ref<ChangeLocRequest> loc = jvm::jcast<ChangeLocRequest>(queue->head()); loc != nullptr; loc = jvm::jcast<ChangeLocRequest>(queue->next())) {
+    for (Ref<ChangeLocRequest> loc = jcast<ChangeLocRequest>(queue->head()); loc != nullptr; loc = jcast<ChangeLocRequest>(queue->next())) {
         if (loc->resetLoops == -1) {
             loc->setLoops = 0;
             ChangeLocRequest::init(loc);
@@ -115,13 +111,13 @@ bool ChangeLocRequest::isLocModelReady(int locId, int shape) {
     if (shape >= 5 && shape <= 8) {
         shape = 4;
     }
-    jvm::Ref<LocType> type = LocTypeList::get(locId);
+    Ref<LocType> type = LocTypeList::get(locId);
     return type->isReady(shape);
 }
 
 // static initializers, in Java's textual order
 void ChangeLocRequest::clinit() {
-    queue = jvm::jnew<LinkedList>();
+    queue = jnew<LinkedList>();
 }
 
 } // namespace rt4

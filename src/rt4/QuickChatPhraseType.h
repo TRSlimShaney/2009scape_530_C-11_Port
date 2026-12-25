@@ -12,30 +12,30 @@ class QuickChatPhrase;
 
 class QuickChatPhraseType : public SecondaryNode {
 public:
-    static jvm::JArray<int> DYNAMIC_COMMAND_ENCODE_BYTES;
-    static jvm::Ref<JagString> DYNAMIC_VALUE_PLACEHOLDER;
-    static jvm::JArray<int> DYNAMIC_COMMAND_DECODE_BYTES;
-    static jvm::Ref<JagString> EMPTY_TEXT;
-    static jvm::JArray<int> DYNAMIC_COMMAND_PARAM_COUNTS;
-    jvm::JArray<int> dynamicCommandTypes;
-    jvm::JArray<int> automaticResponses;
-    jvm::JArray<jvm::JArray<int> > dynamicCommandParams;
-    jvm::JArray<jvm::Ref<JagString> > textSegments;
+    static JArray<int> DYNAMIC_COMMAND_ENCODE_BYTES;
+    static Ref<JagString> DYNAMIC_VALUE_PLACEHOLDER;
+    static JArray<int> DYNAMIC_COMMAND_DECODE_BYTES;
+    static Ref<JagString> EMPTY_TEXT;
+    static JArray<int> DYNAMIC_COMMAND_PARAM_COUNTS;
+    JArray<int> dynamicCommandTypes;
+    JArray<int> automaticResponses;
+    JArray<JArray<int>> dynamicCommandParams;
+    JArray<Ref<JagString>> textSegments;
     bool searchable = true;
 
     QuickChatPhraseType();
     virtual ~QuickChatPhraseType();
 
-    static jvm::Ref<QuickChatPhrase> decodePhrase(jvm::Ref<Buffer> buf);
-    void encodeMessage(jvm::Ref<Buffer> buf, jvm::JArray<int> values);
-    void decode(jvm::Ref<Buffer> buffer);
+    static Ref<QuickChatPhrase> decodePhrase(Ref<Buffer> buf);
+    void encodeMessage(Ref<Buffer> buf, JArray<int> values);
+    void decode(Ref<Buffer> buffer);
     void postDecode();
     int getDynamicCommandParam(int paramIndex, int commandIndex);
     int getDynamicCommand(int index);
     int getDynamicCommandCount();
-    void decode(jvm::Ref<Buffer> buffer, int opcode);
-    jvm::Ref<JagString> getText();
-    jvm::Ref<JagString> decodeMessage(jvm::Ref<Buffer> buf);
+    void decode(Ref<Buffer> buffer, int opcode);
+    Ref<JagString> getText();
+    Ref<JagString> decodeMessage(Ref<Buffer> buf);
 
     static void clinit();
 };

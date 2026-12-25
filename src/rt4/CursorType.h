@@ -17,9 +17,9 @@ public:
     CursorType();
     virtual ~CursorType();
 
-    jvm::Ref<SoftwareSprite> getSprite();
-    void decode(jvm::Ref<Buffer> buf, int id);
-    void decode(int id, int opcode, jvm::Ref<Buffer> buf);
+    Ref<SoftwareSprite> getSprite();
+    void decode(Ref<Buffer> buf, int id);
+    void decode(int id, int opcode, Ref<Buffer> buf);
 };
 
 } // namespace rt4

@@ -8,19 +8,15 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 MixerPcmStream::MixerPcmStream() {
-    subStreams = jvm::jnew<LinkedList>();
-    listeners = jvm::jnew<LinkedList>();
+    subStreams = jnew<LinkedList>();
+    listeners = jnew<LinkedList>();
 }
 
 MixerPcmStream::~MixerPcmStream() {
 }
 
-void MixerPcmStream::insertBefore(jvm::Ref<Node> node, jvm::Ref<Node> before) {
+void MixerPcmStream::insertBefore(Ref<Node> node, Ref<Node> before) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -30,23 +26,23 @@ void MixerPcmStream::insertBefore(jvm::Ref<Node> node, jvm::Ref<Node> before) {
     node->nextNode->previousNode = jvm::rawPtr(node);
 }
 
-void MixerPcmStream::removeListener(jvm::Ref<MixerListener> listener) {
+void MixerPcmStream::removeListener(Ref<MixerListener> listener) {
     listener->unlink();
     listener->onRemoved();
-    jvm::Ref<Node> first = listeners->sentinel->nextNode;
+    Ref<Node> first = listeners->sentinel->nextNode;
     if (first == listeners->sentinel) {
         nextListenerTime = -1;
     } else {
-        nextListenerTime = (jvm::jcast<MixerListener>(first))->delay;
+        nextListenerTime = (jcast<MixerListener>(first))->delay;
     }
 }
 
-void MixerPcmStream::addSubStream(jvm::Ref<PcmStream> stream) {
+void MixerPcmStream::addSubStream(Ref<PcmStream> stream) {
     JSYNCHRONIZED(monitor);
     subStreams->addHead(stream);
 }
 
-void MixerPcmStream::read(jvm::JArray<int> buf, int offset, int len) {
+void MixerPcmStream::read(JArray<int> buf, int offset, int len) {
     JSYNCHRONIZED(monitor);
     do {
         if (nextListenerTime < 0) {
@@ -64,10 +60,10 @@ void MixerPcmStream::read(jvm::JArray<int> buf, int offset, int len) {
         len -= samplesUntilListener;
         samplePosition += samplesUntilListener;
         advanceListeners();
-        jvm::Ref<MixerListener> listener = jvm::jcast<MixerListener>(listeners->head());
+        Ref<MixerListener> listener = jcast<MixerListener>(listeners->head());
         {
             JSYNCHRONIZED(jvm::monitorOf(listener));
-            int result = listener->process(jvm::Ref<MixerPcmStream>(this));
+            int result = listener->process(Ref<MixerPcmStream>(this));
             if (result < 0) {
                 listener->delay = 0;
                 removeListener(listener);
@@ -83,30 +79,30 @@ void MixerPcmStream::advanceListeners() {
     if (samplePosition <= 0) {
         return;
     }
-    for (jvm::Ref<MixerListener> listener = jvm::jcast<MixerListener>(listeners->head()); listener != nullptr; listener = jvm::jcast<MixerListener>(listeners->next())) {
+    for (Ref<MixerListener> listener = jcast<MixerListener>(listeners->head()); listener != nullptr; listener = jcast<MixerListener>(listeners->next())) {
         listener->delay -= samplePosition;
     }
     nextListenerTime -= samplePosition;
     samplePosition = 0;
 }
 
-jvm::Ref<PcmStream> MixerPcmStream::firstSubStream() {
-    return jvm::jcast<PcmStream>(subStreams->head());
+Ref<PcmStream> MixerPcmStream::firstSubStream() {
+    return jcast<PcmStream>(subStreams->head());
 }
 
 void MixerPcmStream::skipSubStreams(int len) {
-    for (jvm::Ref<PcmStream> stream = jvm::jcast<PcmStream>(subStreams->head()); stream != nullptr; stream = jvm::jcast<PcmStream>(subStreams->next())) {
+    for (Ref<PcmStream> stream = jcast<PcmStream>(subStreams->head()); stream != nullptr; stream = jcast<PcmStream>(subStreams->next())) {
         stream->skip(len);
     }
 }
 
-void MixerPcmStream::readSubStreams(jvm::JArray<int> buf, int offset, int len) {
-    for (jvm::Ref<PcmStream> stream = jvm::jcast<PcmStream>(subStreams->head()); stream != nullptr; stream = jvm::jcast<PcmStream>(subStreams->next())) {
+void MixerPcmStream::readSubStreams(JArray<int> buf, int offset, int len) {
+    for (Ref<PcmStream> stream = jcast<PcmStream>(subStreams->head()); stream != nullptr; stream = jcast<PcmStream>(subStreams->next())) {
         stream->readIfActive(buf, offset, len);
     }
 }
 
-void MixerPcmStream::removeSubStream(jvm::Ref<PcmStream> stream) {
+void MixerPcmStream::removeSubStream(Ref<PcmStream> stream) {
     JSYNCHRONIZED(monitor);
     stream->unlink();
 }
@@ -132,10 +128,10 @@ void MixerPcmStream::skip(int len) {
         len -= samplesUntilListener;
         samplePosition += samplesUntilListener;
         advanceListeners();
-        jvm::Ref<MixerListener> listener = jvm::jcast<MixerListener>(listeners->head());
+        Ref<MixerListener> listener = jcast<MixerListener>(listeners->head());
         {
             JSYNCHRONIZED(jvm::monitorOf(listener));
-            int result = listener->process(jvm::Ref<MixerPcmStream>(this));
+            int result = listener->process(Ref<MixerPcmStream>(this));
             if (result < 0) {
                 listener->delay = 0;
                 removeListener(listener);
@@ -147,16 +143,16 @@ void MixerPcmStream::skip(int len) {
     } while (len != 0);
 }
 
-jvm::Ref<PcmStream> MixerPcmStream::nextSubStream() {
-    return jvm::jcast<PcmStream>(subStreams->next());
+Ref<PcmStream> MixerPcmStream::nextSubStream() {
+    return jcast<PcmStream>(subStreams->next());
 }
 
-void MixerPcmStream::insertListenerSorted(jvm::Ref<Node> cursor, jvm::Ref<MixerListener> listener) {
-    while (cursor != listeners->sentinel && (jvm::jcast<MixerListener>(cursor))->delay <= listener->delay) {
+void MixerPcmStream::insertListenerSorted(Ref<Node> cursor, Ref<MixerListener> listener) {
+    while (cursor != listeners->sentinel && (jcast<MixerListener>(cursor))->delay <= listener->delay) {
         cursor = cursor->nextNode;
     }
     insertBefore(listener, cursor);
-    nextListenerTime = (jvm::jcast<MixerListener>(listeners->sentinel->nextNode))->delay;
+    nextListenerTime = (jcast<MixerListener>(listeners->sentinel->nextNode))->delay;
 }
 
 } // namespace rt4

@@ -10,17 +10,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpNormalMap::TextureOpNormalMap() : TextureOp(1, false) {
 }
 
 TextureOpNormalMap::~TextureOpNormalMap() {
 }
 
-void TextureOpNormalMap::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpNormalMap::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         strength = buf->g2();
     } else if (opcode == 1) {
@@ -28,15 +24,15 @@ void TextureOpNormalMap::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpNormalMap::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpNormalMap::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
-        jvm::JArray<int> curRow = getChildMonochromeOutput(0, row);
-        jvm::JArray<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
-        jvm::JArray<int> destR = output[0];
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> destB = output[2];
+        JArray<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
+        JArray<int> curRow = getChildMonochromeOutput(0, row);
+        JArray<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
+        JArray<int> destR = output[0];
+        JArray<int> destG = output[1];
+        JArray<int> destB = output[2];
         for (int col = 0; col < Texture::width; col++) {
             int dy = strength * (nextRow[col] - prevRow[col]);
             int dx = strength * (curRow[(col + 1) & Texture::widthMask] - curRow[Texture::widthMask & (col - 1)]);

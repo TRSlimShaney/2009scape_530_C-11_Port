@@ -10,8 +10,8 @@ class Entity;
 class Wall : public jvm::JObject {
 public:
     int zFine{};
-    jvm::Ref<Entity> primary;
-    jvm::Ref<Entity> secondary;
+    Ref<Entity> primary;
+    Ref<Entity> secondary;
     int xFine{};
     int primaryFlags{};
     int yFine{};

@@ -5,11 +5,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-FileOnDisk::FileOnDisk(jvm::Ref<jvm::File> file, jvm::String mode, int64_t maxLength) {
+FileOnDisk::FileOnDisk(Ref<jvm::File> file, jvm::String mode, int64_t maxLength) {
     if (maxLength == -1LL) {
         maxLength = INT64_MAX;
     }
@@ -48,7 +44,7 @@ void FileOnDisk::finalize() {
     }
 }
 
-void FileOnDisk::write(jvm::JArray<int8_t> src, int len, int off) {
+void FileOnDisk::write(JArray<int8_t> src, int len, int off) {
     if (offset + (int64_t)len > maxLength) {
         randomAccessFile->seek(maxLength + 1LL);
         randomAccessFile->write(1);
@@ -59,7 +55,7 @@ void FileOnDisk::write(jvm::JArray<int8_t> src, int len, int off) {
     }
 }
 
-int FileOnDisk::read(int off, int len, jvm::JArray<int8_t> bytes) {
+int FileOnDisk::read(int off, int len, JArray<int8_t> bytes) {
     int n = randomAccessFile->read(bytes, off, len);
     if (n > 0) {
         offset += n;
@@ -78,7 +74,7 @@ int64_t FileOnDisk::length() {
     return randomAccessFile->length();
 }
 
-jvm::Ref<jvm::File> FileOnDisk::getFile() {
+Ref<jvm::File> FileOnDisk::getFile() {
     return file;
 }
 

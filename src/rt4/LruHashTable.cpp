@@ -8,10 +8,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 LruHashTable::LruHashTable(int capacity) {
     sentinel = jnew<SecondaryNode>();
     queue = jnew<SecondaryLinkedList>();
@@ -27,19 +23,19 @@ LruHashTable::LruHashTable(int capacity) {
 LruHashTable::~LruHashTable() {
 }
 
-jvm::Ref<SecondaryNode> LruHashTable::get(int64_t key) {
-    Ref<SecondaryNode> node = jvm::jcast<SecondaryNode>(table->get(key));
+Ref<SecondaryNode> LruHashTable::get(int64_t key) {
+    Ref<SecondaryNode> node = jcast<SecondaryNode>(table->get(key));
     if (node != nullptr) {
         queue->addTail(node);
     }
     return node;
 }
 
-jvm::Ref<Node> LruHashTable::head() {
+Ref<Node> LruHashTable::head() {
     return table->head();
 }
 
-void LruHashTable::put(jvm::Ref<SecondaryNode> node, int64_t key) {
+void LruHashTable::put(Ref<SecondaryNode> node, int64_t key) {
     if (available == 0) {
         Ref<SecondaryNode> evicted = queue->removeHead();
         evicted->unlink();
@@ -56,7 +52,7 @@ void LruHashTable::put(jvm::Ref<SecondaryNode> node, int64_t key) {
     queue->addTail(node);
 }
 
-jvm::Ref<Node> LruHashTable::next() {
+Ref<Node> LruHashTable::next() {
     return table->next();
 }
 

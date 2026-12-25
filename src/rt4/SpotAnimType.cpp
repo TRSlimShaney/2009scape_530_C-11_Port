@@ -12,17 +12,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SpotAnimType::SpotAnimType() {
 }
 
 SpotAnimType::~SpotAnimType() {
 }
 
-void SpotAnimType::decode(jvm::Ref<Buffer> buffer) {
+void SpotAnimType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -32,7 +28,7 @@ void SpotAnimType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void SpotAnimType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void SpotAnimType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == 1) {
         modelId = buffer->g2();
     } else if (opcode == 2) {
@@ -54,16 +50,16 @@ void SpotAnimType::decode(jvm::Ref<Buffer> buffer, int opcode) {
         int count = 0;
         if (opcode == 40) {
             size = buffer->g1();
-            recol_s = jvm::JArray<int16_t>(size);
-            recol_d = jvm::JArray<int16_t>(size);
+            recol_s = JArray<int16_t>(size);
+            recol_d = JArray<int16_t>(size);
             for (count = 0; count < size; count++) {
                 recol_s[count] = (int16_t)buffer->g2();
                 recol_d[count] = (int16_t)buffer->g2();
             }
         } else if (opcode == 41) {
             size = buffer->g1();
-            retex_s = jvm::JArray<int16_t>(size);
-            retex_d = jvm::JArray<int16_t>(size);
+            retex_s = JArray<int16_t>(size);
+            retex_d = JArray<int16_t>(size);
             for (count = 0; count < size; count++) {
                 retex_s[count] = (int16_t)buffer->g2();
                 retex_d[count] = (int16_t)buffer->g2();
@@ -72,10 +68,10 @@ void SpotAnimType::decode(jvm::Ref<Buffer> buffer, int opcode) {
     }
 }
 
-jvm::Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frameClock) {
-    jvm::Ref<Model> cachedModel = jvm::jcast<Model>(SpotAnimTypeList::models->get((int64_t)id));
+Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frameClock) {
+    Ref<Model> cachedModel = jcast<Model>(SpotAnimTypeList::models->get((int64_t)id));
     if (cachedModel == nullptr) {
-        jvm::Ref<RawModel> rawModel = RawModel::create(SpotAnimTypeList::modelsArchive, modelId);
+        Ref<RawModel> rawModel = RawModel::create(SpotAnimTypeList::modelsArchive, modelId);
         if (rawModel == nullptr) {
             return nullptr;
         }
@@ -93,7 +89,7 @@ jvm::Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frame
         cachedModel = rawModel->createModel(ambient + 64, contrast + 850, -30, -50, -30);
         SpotAnimTypeList::models->put(cachedModel, (int64_t)id);
     }
-    jvm::Ref<Model> model;
+    Ref<Model> model;
     if ((seqId == -1) || (frame == -1)) {
         model = cachedModel->copyForAnimation(true, true, true);
     } else {

@@ -9,31 +9,27 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpInterpolate::TextureOpInterpolate() : TextureOp(3, false) {
 }
 
 TextureOpInterpolate::~TextureOpInterpolate() {
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpInterpolate::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpInterpolate::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<int> mask = getChildMonochromeOutput(2, row);
-        jvm::JArray<jvm::JArray<int> > inputA = getChildColorOutput(row, 0);
-        jvm::JArray<jvm::JArray<int> > inputB = getChildColorOutput(row, 1);
-        jvm::JArray<int> destB = output[2];
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> srcAR = inputA[0];
-        jvm::JArray<int> srcAG = inputA[1];
-        jvm::JArray<int> destR = output[0];
-        jvm::JArray<int> srcBR = inputB[0];
-        jvm::JArray<int> srcAB = inputA[2];
-        jvm::JArray<int> srcBB = inputB[2];
-        jvm::JArray<int> srcBG = inputB[1];
+        JArray<int> mask = getChildMonochromeOutput(2, row);
+        JArray<JArray<int>> inputA = getChildColorOutput(row, 0);
+        JArray<JArray<int>> inputB = getChildColorOutput(row, 1);
+        JArray<int> destB = output[2];
+        JArray<int> destG = output[1];
+        JArray<int> srcAR = inputA[0];
+        JArray<int> srcAG = inputA[1];
+        JArray<int> destR = output[0];
+        JArray<int> srcBR = inputB[0];
+        JArray<int> srcAB = inputA[2];
+        JArray<int> srcBB = inputB[2];
+        JArray<int> srcBG = inputB[1];
         for (int col = 0; col < Texture::width; col++) {
             int blend = mask[col];
             if (blend == 4096) {
@@ -55,18 +51,18 @@ jvm::JArray<jvm::JArray<int> > TextureOpInterpolate::getColorOutput(int row) {
     return output;
 }
 
-void TextureOpInterpolate::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpInterpolate::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         monochrome = buf->g1() == 1;
     }
 }
 
-jvm::JArray<int> TextureOpInterpolate::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpInterpolate::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> inputA = getChildMonochromeOutput(0, row);
-        jvm::JArray<int> inputB = getChildMonochromeOutput(1, row);
-        jvm::JArray<int> mask = getChildMonochromeOutput(2, row);
+        JArray<int> inputA = getChildMonochromeOutput(0, row);
+        JArray<int> inputB = getChildMonochromeOutput(1, row);
+        JArray<int> mask = getChildMonochromeOutput(2, row);
         for (int col = 0; col < Texture::width; col++) {
             int blend = mask[col];
             if (blend == 4096) {

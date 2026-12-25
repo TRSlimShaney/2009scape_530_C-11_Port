@@ -22,7 +22,7 @@ public:
     // Examine, or while an item or a spell is used on something.
     static bool describe(int row, PadQueue::Entry& e);
     static bool perform(const PadQueue::Entry& e);  // false when it is gone, or can't be done to it now
-    static void markWaiting(const PadQueue::Entry& e, const jvm::Ref<JagString>& number);
+    static void markWaiting(const PadQueue::Entry& e, const Ref<JagString>& number);
     static void next(int by);  // to another near: 1 further along the order, -1 back
     static void forget();
     // Where the target is, in fine units: 128 to a tile. False for none.

@@ -8,20 +8,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<int> > SynthFilter::coefficients;
-jvm::JArray<jvm::JArray<float> > SynthFilter::floatingCoefficients;
+JArray<JArray<int>> SynthFilter::coefficients;
+JArray<JArray<float>> SynthFilter::floatingCoefficients;
 float SynthFilter::floatingInverseA0;
 int SynthFilter::inverseA0;
 
 SynthFilter::SynthFilter() {
-    pairs = jvm::JArray<int>(2);
-    gain = jvm::newArray3D<int>(2, 2, 4);
-    octaves = jvm::newArray3D<int>(2, 2, 4);
-    inverseGain = jvm::JArray<int>(2);
+    pairs = JArray<int>(2);
+    gain = newArray3D<int>(2, 2, 4);
+    octaves = newArray3D<int>(2, 2, 4);
+    inverseGain = JArray<int>(2);
 }
 
 SynthFilter::~SynthFilter() {
@@ -32,7 +28,7 @@ float SynthFilter::getOctavePhase(float pitch) {
     return freq * 3.1415927f / 11025.0f;
 }
 
-void SynthFilter::decode(jvm::Ref<Buffer> buf, jvm::Ref<SynthEnvelope> envelope) {
+void SynthFilter::decode(Ref<Buffer> buf, Ref<SynthEnvelope> envelope) {
     int pairByte = buf->g1();
     pairs[0] = pairByte >> 4;
     pairs[1] = pairByte & 0xF;
@@ -119,8 +115,8 @@ float SynthFilter::getInterpolatedPhase(int channel, int pair, float t) {
 
 // static initializers, in Java's textual order
 void SynthFilter::clinit() {
-    coefficients = jvm::newArray2D<int>(2, 8);
-    floatingCoefficients = jvm::newArray2D<float>(2, 8);
+    coefficients = newArray2D<int>(2, 8);
+    floatingCoefficients = newArray2D<float>(2, 8);
 }
 
 } // namespace rt4

@@ -15,17 +15,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> VarpDomain::updatedVarps;
-jvm::JArray<int> VarpDomain::varp;
-jvm::JArray<int> VarpDomain::activeVarps;
-jvm::Ref<JagString> VarpDomain::NULL_STRING;
-jvm::JArray<int> VarpDomain::BIT_MASKS;
+JArray<int> VarpDomain::updatedVarps;
+JArray<int> VarpDomain::varp;
+JArray<int> VarpDomain::activeVarps;
+Ref<JagString> VarpDomain::NULL_STRING;
+JArray<int> VarpDomain::BIT_MASKS;
 int VarpDomain::updatedVarpsWriterIndex = 0;
-jvm::Ref<HashTable> VarpDomain::pendingVarpTimers;
+Ref<HashTable> VarpDomain::pendingVarpTimers;
 int VarpDomain::chatEffectsDisabled = 0;
 int VarpDomain::mouseButtons = 0;
 int VarpDomain::inserting = 0;
@@ -42,9 +38,9 @@ void VarpDomain::set(int value, int id) {
         return;
     }
     varp[id] = value;
-    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
+    Ref<LongNode> node = jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
     if (node == nullptr) {
-        node = jvm::jnew<LongNode>(INT64_C(4611686018427387905));
+        node = jnew<LongNode>(INT64_C(4611686018427387905));
         pendingVarpTimers->put(node, (int64_t)id);
     } else if (node->value != INT64_C(4611686018427387905)) {
         node->value = (MonotonicClock::currentTimeMillis() + INT64_C(500)) | INT64_C(4611686018427387904);
@@ -53,20 +49,20 @@ void VarpDomain::set(int value, int id) {
 
 void VarpDomain::reset() {
     for (int i = 0; i < VarpTypeList::count; i++) {
-        jvm::Ref<VarpType> type = VarpTypeList::get(i);
+        Ref<VarpType> type = VarpTypeList::get(i);
         if (type != nullptr && type->clientCode == 0) {
             varp[i] = 0;
             activeVarps[i] = 0;
         }
     }
-    pendingVarpTimers = jvm::jnew<HashTable>(16);
+    pendingVarpTimers = jnew<HashTable>(16);
 }
 
 void VarpDomain::setVarp(int id, int value) {
     activeVarps[id] = value;
-    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
+    Ref<LongNode> node = jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
     if (node == nullptr) {
-        node = jvm::jnew<LongNode>(MonotonicClock::currentTimeMillis() + INT64_C(500));
+        node = jnew<LongNode>(MonotonicClock::currentTimeMillis() + INT64_C(500));
         pendingVarpTimers->put(node, (int64_t)id);
     } else {
         node->value = MonotonicClock::currentTimeMillis() + INT64_C(500);
@@ -74,7 +70,7 @@ void VarpDomain::setVarp(int id, int value) {
 }
 
 int VarpDomain::getVarbit(int id) {
-    jvm::Ref<VarbitType> type = VarbitTypeList::get(id);
+    Ref<VarbitType> type = VarbitTypeList::get(id);
     int baseVar = type->baseVar;
     int endBit = type->endBit;
     int startBit = type->startBit;
@@ -83,7 +79,7 @@ int VarpDomain::getVarbit(int id) {
 }
 
 void VarpDomain::setVarbitClient(int id, int value) {
-    jvm::Ref<VarbitType> type = VarbitTypeList::get(id);
+    Ref<VarbitType> type = VarbitTypeList::get(id);
     int endBit = type->endBit;
     int startBit = type->startBit;
     int baseVar = type->baseVar;
@@ -96,7 +92,7 @@ void VarpDomain::setVarbitClient(int id, int value) {
 }
 
 void VarpDomain::setVarbit(int value, int id) {
-    jvm::Ref<VarbitType> type = VarbitTypeList::get(id);
+    Ref<VarbitType> type = VarbitTypeList::get(id);
     int baseVar = type->baseVar;
     int endBit = type->endBit;
     int startBit = type->startBit;
@@ -129,7 +125,7 @@ void VarpDomain::refreshMagicVarp(int id) {
 
 int VarpDomain::poll(bool first) {
     int64_t now = MonotonicClock::currentTimeMillis();
-    for (jvm::Ref<LongNode> node = first ? jvm::jcast<LongNode>(pendingVarpTimers->head()) : jvm::jcast<LongNode>(pendingVarpTimers->next()); node != nullptr; node = jvm::jcast<LongNode>(pendingVarpTimers->next())) {
+    for (Ref<LongNode> node = first ? jcast<LongNode>(pendingVarpTimers->head()) : jcast<LongNode>(pendingVarpTimers->next()); node != nullptr; node = jcast<LongNode>(pendingVarpTimers->next())) {
         if ((node->value & INT64_C(4611686018427387903)) < now) {
             if ((node->value & INT64_C(4611686018427387904)) != INT64_C(0)) {
                 int id = (int)node->key;
@@ -145,12 +141,12 @@ int VarpDomain::poll(bool first) {
 
 // static initializers, in Java's textual order
 void VarpDomain::clinit() {
-    updatedVarps = jvm::JArray<int>(32);
-    varp = jvm::JArray<int>(3500);
-    activeVarps = jvm::JArray<int>(3500);
+    updatedVarps = JArray<int>(32);
+    varp = JArray<int>(3500);
+    activeVarps = JArray<int>(3500);
     NULL_STRING = JagString::parse(jvm::String("null"));
-    BIT_MASKS = jvm::JArray<int>(32);
-    pendingVarpTimers = jvm::jnew<HashTable>(16);
+    BIT_MASKS = JArray<int>(32);
+    pendingVarpTimers = jnew<HashTable>(16);
     {
         int value = 2;
         for (int i = 0; i < 32; i++) {

@@ -6,16 +6,12 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> Chat::types;
-jvm::JArray<jvm::Ref<JagString> > Chat::clans;
-jvm::JArray<jvm::Ref<JagString> > Chat::messages;
-jvm::JArray<int> Chat::phraseIds;
-jvm::JArray<jvm::Ref<JagString> > Chat::names;
-jvm::JArray<int64_t> Chat::recentMessages;
+JArray<int> Chat::types;
+JArray<Ref<JagString>> Chat::clans;
+JArray<Ref<JagString>> Chat::messages;
+JArray<int> Chat::phraseIds;
+JArray<Ref<JagString>> Chat::names;
+JArray<int64_t> Chat::recentMessages;
 int Chat::transmitAt = 0;
 int Chat::size = 0;
 int Chat::tradeFilter = 0;
@@ -29,7 +25,7 @@ Chat::Chat() {
 Chat::~Chat() {
 }
 
-void Chat::add(int phraseId, int type, jvm::Ref<JagString> message, jvm::Ref<JagString> clan, jvm::Ref<JagString> name) {
+void Chat::add(int phraseId, int type, Ref<JagString> message, Ref<JagString> clan, Ref<JagString> name) {
     for (int i = 99; i > 0; i--) {
         types[i] = types[i - 1];
         names[i] = names[i - 1];
@@ -46,22 +42,22 @@ void Chat::add(int phraseId, int type, jvm::Ref<JagString> message, jvm::Ref<Jag
     clans[0] = clan;
 }
 
-void Chat::add(jvm::Ref<JagString> name, int type, jvm::Ref<JagString> message) {
+void Chat::add(Ref<JagString> name, int type, Ref<JagString> message) {
     add(-1, type, message, nullptr, name);
 }
 
-void Chat::addClanChannelMessage(jvm::Ref<JagString> message, jvm::Ref<JagString> name, jvm::Ref<JagString> clan) {
+void Chat::addClanChannelMessage(Ref<JagString> message, Ref<JagString> name, Ref<JagString> clan) {
     add(-1, 9, message, clan, name);
 }
 
 // static initializers, in Java's textual order
 void Chat::clinit() {
-    types = jvm::JArray<int>(100);
-    clans = jvm::JArray<jvm::Ref<JagString> >(100);
-    messages = jvm::JArray<jvm::Ref<JagString> >(100);
-    phraseIds = jvm::JArray<int>(100);
-    names = jvm::JArray<jvm::Ref<JagString> >(100);
-    recentMessages = jvm::JArray<int64_t>(100);
+    types = JArray<int>(100);
+    clans = JArray<Ref<JagString>>(100);
+    messages = JArray<Ref<JagString>>(100);
+    phraseIds = JArray<int>(100);
+    names = JArray<Ref<JagString>>(100);
+    recentMessages = JArray<int64_t>(100);
 }
 
 } // namespace rt4

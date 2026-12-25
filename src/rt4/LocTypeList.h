@@ -11,21 +11,21 @@ class SoftLruHashTable;
 
 class LocTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<SoftLruHashTable> rawModelCache;
-    static jvm::Ref<SoftLruHashTable> staticEntityCache;
-    static jvm::Ref<SoftLruHashTable> animatedEntityCache;
+    static Ref<SoftLruHashTable> types;
+    static Ref<SoftLruHashTable> rawModelCache;
+    static Ref<SoftLruHashTable> staticEntityCache;
+    static Ref<SoftLruHashTable> animatedEntityCache;
     static bool allowMembers;
-    static jvm::Ref<Js5> locsArchive;
-    static jvm::Ref<Js5> modelsArchive;
+    static Ref<Js5> locsArchive;
+    static Ref<Js5> modelsArchive;
 
     LocTypeList();
     virtual ~LocTypeList();
 
-    static jvm::Ref<LocType> get(int id);
+    static Ref<LocType> get(int id);
     static int getGroupId(int id);
     static int getFileId(int id);
-    static void init(jvm::Ref<Js5> locsJs5, jvm::Ref<Js5> modelsJs5);
+    static void init(Ref<Js5> locsJs5, Ref<Js5> modelsJs5);
     static void removeSoft();
     static void clean();
     static void clear();

@@ -8,21 +8,17 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 // One Latin-1 byte per char, not UTF-8: a glyph is found by its position in it
 jvm::String WorldMapFont::ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"\243$%^&*()-_=+[{]};:'@#~,<.>/\077\\| \304\313\317\326\334\344\353\357\366\374\377\337\301\300\311\310\315\314\323\322\332\331\341\340\351\350\355\354\363\362\372\371\302\312\316\324\333\342\352\356\364\373\306\346";
 int WorldMapFont::ALPHABET_SIZE;
-jvm::JArray<int> WorldMapFont::CHAR_INDEXES;
+JArray<int> WorldMapFont::CHAR_INDEXES;
 
-WorldMapFont::WorldMapFont(int size, bool bold, jvm::Ref<jext::java_awt_Component> component) {
-    data = jvm::JArray<int8_t>(100000);
+WorldMapFont::WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> component) {
+    data = JArray<int8_t>(100000);
     dataIndex = ALPHABET_SIZE * 9;
     grayscale = false;
-    jvm::Ref<jext::java_awt_Font> font = jvm::jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::BOLD, size);
-    jvm::Ref<jext::java_awt_FontMetrics> boldMetrics = component->getFontMetrics(font);
+    Ref<jext::java_awt_Font> font = jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::BOLD, size);
+    Ref<jext::java_awt_FontMetrics> boldMetrics = component->getFontMetrics(font);
     int i = 0;
     for (i = 0; i < ALPHABET_SIZE; i++) {
         preRenderGlyph(font, boldMetrics, jvm::charAt(ALPHABET, i), i, false);
@@ -30,7 +26,7 @@ WorldMapFont::WorldMapFont(int size, bool bold, jvm::Ref<jext::java_awt_Componen
     if (grayscale) {
         dataIndex = ALPHABET_SIZE * 9;
         grayscale = false;
-        font = jvm::jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::PLAIN, size);
+        font = jnew<jext::java_awt_Font>(jvm::String("Helvetica"), jext::java_awt_Font::PLAIN, size);
         boldMetrics = component->getFontMetrics(font);
         for (i = 0; i < ALPHABET_SIZE; i++) {
             preRenderGlyph(font, boldMetrics, jvm::charAt(ALPHABET, i), i, false);
@@ -43,7 +39,7 @@ WorldMapFont::WorldMapFont(int size, bool bold, jvm::Ref<jext::java_awt_Componen
             }
         }
     }
-    jvm::JArray<int8_t> trimmedData = jvm::JArray<int8_t>(dataIndex);
+    JArray<int8_t> trimmedData = JArray<int8_t>(dataIndex);
     for (int j = 0; j < dataIndex; j++) {
         trimmedData[j] = data[j];
     }
@@ -53,7 +49,7 @@ WorldMapFont::WorldMapFont(int size, bool bold, jvm::Ref<jext::java_awt_Componen
 WorldMapFont::~WorldMapFont() {
 }
 
-void WorldMapFont::renderString(jvm::Ref<JagString> s, int x, int y, int color, bool shadow) {
+void WorldMapFont::renderString(Ref<JagString> s, int x, int y, int color, bool shadow) {
     if (grayscale || (color == 0)) {
         shadow = false;
     }
@@ -72,7 +68,7 @@ int WorldMapFont::getLineHeight() {
     return data[8] - 1;
 }
 
-void WorldMapFont::renderGlyphGrayscale(jvm::JArray<int> dest, jvm::JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
+void WorldMapFont::renderGlyphGrayscale(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
     for (int y = -h; y < 0; y++) {
         for (int x = -w; x < 0; x++) {
             int intensity = src[srcIndex++] & 0xFF;
@@ -90,7 +86,7 @@ void WorldMapFont::renderGlyphGrayscale(jvm::JArray<int> dest, jvm::JArray<int8_
     }
 }
 
-void WorldMapFont::renderGlyph(int index, int x, int y, int color, jvm::JArray<int8_t> src) {
+void WorldMapFont::renderGlyph(int index, int x, int y, int color, JArray<int8_t> src) {
     int drawX = x + src[index + 5];
     int drawY = y - src[index + 6];
     int width = (int)src[index + 3];
@@ -135,7 +131,7 @@ void WorldMapFont::renderGlyph(int index, int x, int y, int color, jvm::JArray<i
     }
 }
 
-void WorldMapFont::renderGlyphMono(jvm::JArray<int> dest, jvm::JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
+void WorldMapFont::renderGlyphMono(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride) {
     int widthQuads = -(w >> 2);
     int widthRemainder = -(w & 0x3);
     for (int y = -h; y < 0; y++) {
@@ -174,7 +170,7 @@ void WorldMapFont::renderGlyphMono(jvm::JArray<int> dest, jvm::JArray<int8_t> sr
     }
 }
 
-void WorldMapFont::renderStringCenter(jvm::Ref<JagString> text, int x, int y, int color) {
+void WorldMapFont::renderStringCenter(Ref<JagString> text, int x, int y, int color) {
     int halfWidth = getStringWidth(text) / 2;
     int ascent = getAscent();
     if (x - halfWidth <= SoftwareRaster::clipRight && (x + halfWidth >= SoftwareRaster::clipLeft && (y - ascent <= SoftwareRaster::clipBottom && y >= 0))) {
@@ -182,7 +178,7 @@ void WorldMapFont::renderStringCenter(jvm::Ref<JagString> text, int x, int y, in
     }
 }
 
-void WorldMapFont::preRenderGlyph(jvm::Ref<jext::java_awt_Font> font, jvm::Ref<jext::java_awt_FontMetrics> metrics, uint16_t ch, int glyphIndex, bool doubleRender) {
+void WorldMapFont::preRenderGlyph(Ref<jext::java_awt_Font> font, Ref<jext::java_awt_FontMetrics> metrics, uint16_t ch, int glyphIndex, bool doubleRender) {
     int charWidth = metrics->charWidth(ch);
     int advanceWidth = charWidth;
     if (doubleRender) {
@@ -280,7 +276,7 @@ foundMaxX:
     }
 }
 
-int WorldMapFont::getStringWidth(jvm::Ref<JagString> text) {
+int WorldMapFont::getStringWidth(Ref<JagString> text) {
     int width = 0;
     for (int i = 0; i < text->length(); i++) {
         if (text->charAt(i) == 64 && i + 4 < text->length() && text->charAt(i + 4) == 64) {
@@ -301,7 +297,7 @@ int WorldMapFont::getAscent() {
 // static initializers, in Java's textual order
 void WorldMapFont::clinit() {
     ALPHABET_SIZE = jvm::length(ALPHABET);
-    CHAR_INDEXES = jvm::JArray<int>(256);
+    CHAR_INDEXES = JArray<int>(256);
     {
         for (int i = 0; i < 256; i++) {
             int charIndex = jvm::indexOfChar(ALPHABET, i);

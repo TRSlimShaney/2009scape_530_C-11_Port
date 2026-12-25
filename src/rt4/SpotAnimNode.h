@@ -10,9 +10,9 @@ class SpotAnim;
 
 class SpotAnimNode : public SecondaryNode {
 public:
-    jvm::Ref<SpotAnim> spotAnim;
+    Ref<SpotAnim> spotAnim;
 
-    explicit SpotAnimNode(jvm::Ref<SpotAnim> spotAnim);
+    explicit SpotAnimNode(Ref<SpotAnim> spotAnim);
     virtual ~SpotAnimNode();
 
 };

@@ -12,7 +12,7 @@ public:
     static int clickY;
     static int lastMouseY;
     static int lastMouseX;
-    static jvm::Ref<Mouse> instance;
+    static Ref<Mouse> instance;
     static std::atomic<int> idleLoops;
     static int clickButton;
     static int pressedButton;
@@ -31,21 +31,21 @@ public:
     Mouse();
     virtual ~Mouse();
 
-    static void stop(jvm::Ref<jext::java_awt_Component> component);
+    static void stop(Ref<jext::java_awt_Component> component);
     static void quit();
     static void loop();
-    static void start(jvm::Ref<jext::java_awt_Component> component);
+    static void start(Ref<jext::java_awt_Component> component);
     static int getIdleLoops();
     static void setIdleLoops(int value);
-    void mouseMoved(jvm::Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event);  // synchronized
-    void mouseDragged(jvm::Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseReleased(jvm::Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseClicked(jvm::Ref<jext::java_awt_event_MouseEvent> event);
-    void focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event);
-    void mousePressed(jvm::Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseExited(jvm::Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
-    void mouseEntered(jvm::Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    void mouseMoved(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    void focusLost(Ref<jext::java_awt_event_FocusEvent> event);  // synchronized
+    void mouseDragged(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    void mouseReleased(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    void mouseClicked(Ref<jext::java_awt_event_MouseEvent> event);
+    void focusGained(Ref<jext::java_awt_event_FocusEvent> event);
+    void mousePressed(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    void mouseExited(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
+    void mouseEntered(Ref<jext::java_awt_event_MouseEvent> event);  // synchronized
 
     static void clinit();
     jvm::Monitor monitor;       // synchronized methods

@@ -19,24 +19,20 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 jvm::String GlRenderer::vendor;
 jvm::String GlRenderer::renderer;
 float GlRenderer::vFOV = 0.0f;
 float GlRenderer::hFOV = 0.0f;
-jvm::Ref<jext::java_nio_ByteBuffer> GlRenderer::pixelByteBuffer;
-jvm::Ref<jext::java_nio_IntBuffer> GlRenderer::pixelIntBuffer;
-jvm::JArray<int> GlRenderer::pixelData;
+Ref<jext::java_nio_ByteBuffer> GlRenderer::pixelByteBuffer;
+Ref<jext::java_nio_IntBuffer> GlRenderer::pixelIntBuffer;
+JArray<int> GlRenderer::pixelData;
 float GlRenderer::projectionZScale;
 int GlRenderer::maxTextureUnits;
 bool GlRenderer::bigEndian;
 float GlRenderer::projectionZOffset;
-jvm::Ref<jext::com_jogamp_opengl_GLContext> GlRenderer::context;
+Ref<jext::com_jogamp_opengl_GLContext> GlRenderer::context;
 bool GlRenderer::extTexture3dSupported;
-jvm::Ref<jext::com_jogamp_opengl_GL2> GlRenderer::gl;
+Ref<jext::com_jogamp_opengl_GL2> GlRenderer::gl;
 int GlRenderer::maxTextureImageUnits;
 bool GlRenderer::arbMultisampleSupported;
 int GlRenderer::defaultTextureId;
@@ -44,7 +40,7 @@ int GlRenderer::canvasHeight;
 int GlRenderer::version;
 bool GlRenderer::arbVboSupported;
 int GlRenderer::maxTextureCoords;
-jvm::Ref<jext::com_jogamp_opengl_GLDrawable> GlRenderer::drawable;
+Ref<jext::com_jogamp_opengl_GLDrawable> GlRenderer::drawable;
 bool GlRenderer::arbVertexProgramSupported;
 int GlRenderer::canvasWidth;
 bool GlRenderer::arbTextureCubeMapSupported;
@@ -61,10 +57,10 @@ constexpr float GlRenderer::NEAR_PLANE_SCALE;
 int GlRenderer::textureId = -1;
 bool GlRenderer::depthTestEnabled = true;
 bool GlRenderer::enabled = false;
-jvm::JArray<float> GlRenderer::matrix;
+JArray<float> GlRenderer::matrix;
 bool GlRenderer::fogEnabled = true;
-jvm::Ref<JagString> GlRenderer::RADEON;
-jvm::Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
+Ref<JagString> GlRenderer::RADEON;
+Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
 int GlRenderer::leftMargin;
 int GlRenderer::topMargin;
 int GlRenderer::viewportWidth;
@@ -76,8 +72,8 @@ GlRenderer::GlRenderer() {
 GlRenderer::~GlRenderer() {
 }
 
-jvm::Ref<JagString> GlRenderer::toJagString(jvm::String str) {
-    jvm::JArray<int8_t> bytes;
+Ref<JagString> GlRenderer::toJagString(jvm::String str) {
+    JArray<int8_t> bytes;
     bytes = jvm::getBytesLatin1(str);
     return JagString::decodeString(bytes, bytes.length(), 0);
 }
@@ -148,16 +144,16 @@ void GlRenderer::swapBuffers() {
 }
 
 void GlRenderer::initializePixelBuffer(int width, int height) {
-    pixelByteBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+    pixelByteBuffer = [&]() -> Ref<jext::java_nio_ByteBuffer> { Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
     pixelIntBuffer = pixelByteBuffer->asIntBuffer();
-    pixelData = jvm::JArray<int>(width * height);
+    pixelData = JArray<int>(width * height);
 }
 
 void GlRenderer::readPixels() {
     if ((pixelByteBuffer == nullptr) || (pixelIntBuffer->capacity() != canvasWidth * canvasHeight)) {
         initializePixelBuffer(canvasWidth, canvasHeight);
     }
-    gl->glReadPixels(0, 0, canvasWidth, canvasHeight, 32993, bigEndian ? 33639 : 5121, jvm::Ref<jext::java_nio_Buffer>(pixelByteBuffer));
+    gl->glReadPixels(0, 0, canvasWidth, canvasHeight, 32993, bigEndian ? 33639 : 5121, Ref<jext::java_nio_Buffer>(pixelByteBuffer));
     pixelIntBuffer->rewind();
     pixelIntBuffer->get(pixelData, 0, pixelData.length());
 }
@@ -253,7 +249,7 @@ void GlRenderer::setDepthLayer(float layer) {
 }
 
 void GlRenderer::draw() {
-    jvm::JArray<int> buffers = jvm::JArray<int>(2);
+    JArray<int> buffers = JArray<int>(2);
     gl->glGetIntegerv(3073, buffers, 0);
     gl->glGetIntegerv(3074, buffers, 1);
     gl->glDrawBuffer(1026);
@@ -271,7 +267,7 @@ void GlRenderer::draw() {
     gl->glReadBuffer(buffers[1]);
 }
 
-void GlRenderer::createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas) {
+void GlRenderer::createAndDestroyContext(Ref<jext::java_awt_Canvas> canvas) {
     // JOGL: GLProfile.getDefault(), GLCapabilities, AWTGraphicsConfiguration, NewtFactoryAWT and the
     // drawable factory collapse into GLDrawable::create (platform/jogl.h). Java asks for the default
     // capabilities; -1 keeps the window's pixel format instead, since a different sample count
@@ -280,9 +276,9 @@ void GlRenderer::createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas)
         if (!canvas->isDisplayable()) {
             return;
         }
-        jvm::Ref<jext::com_jogamp_opengl_GLDrawable> glDrawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, -1);
+        Ref<jext::com_jogamp_opengl_GLDrawable> glDrawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, -1);
         glDrawable->setRealized(true);
-        jvm::Ref<jext::com_jogamp_opengl_GLContext> glContext = glDrawable->createContext(nullptr);
+        Ref<jext::com_jogamp_opengl_GLContext> glContext = glDrawable->createContext(nullptr);
         glContext->makeCurrent();
         glContext->release();
         glContext->destroy();
@@ -378,7 +374,7 @@ int GlRenderer::checkContext() {
     if (!gl->isExtensionAvailable("GL_ARB_texture_env_combine")) {
         result |= 0x20;
     }
-    jvm::JArray<int> data(1);
+    JArray<int> data(1);
     gl->glGetIntegerv(34018, data, 0);
     maxTextureUnits = data[0];
     gl->glGetIntegerv(34929, data, 0);
@@ -397,12 +393,12 @@ int GlRenderer::checkContext() {
     arbTextureCubeMapSupported = gl->isExtensionAvailable("GL_ARB_texture_cube_map");
     arbVertexProgramSupported = gl->isExtensionAvailable("GL_ARB_vertex_program");
     extTexture3dSupported = gl->isExtensionAvailable("GL_EXT_texture3D");
-    jvm::Ref<JagString> renderer = toJagString(GlRenderer::renderer)->toLowerCase();
+    Ref<JagString> renderer = toJagString(GlRenderer::renderer)->toLowerCase();
     if (renderer->indexOf(RADEON) != -1) {
         int v = 0;
-        jvm::JArray<jvm::Ref<JagString> > rendererParts = renderer->replaceSlashWithSpace()->split(32);
+        JArray<Ref<JagString>> rendererParts = renderer->replaceSlashWithSpace()->split(32);
         for (int i = 0; i < rendererParts.length(); i++) {
-            jvm::Ref<JagString> part = rendererParts[i];
+            Ref<JagString> part = rendererParts[i];
             if (part->length() >= 4 && part->substring(4, 0)->isInt()) {
                 v = part->substring(4, 0)->parseInt();
                 break;
@@ -418,7 +414,7 @@ int GlRenderer::checkContext() {
     }
     if (arbVboSupported) {
         try {
-            jvm::JArray<int> temp(1);
+            JArray<int> temp(1);
             gl->glGenBuffers(1, temp, 0);
         } catch (const jvm::Throwable&) {
             return -4;
@@ -599,7 +595,7 @@ float GlRenderer::getProjectionDistance() {
     return projectionDistance;
 }
 
-int GlRenderer::init(jvm::Ref<jext::java_awt_Canvas> canvas, int numSamples) {
+int GlRenderer::init(Ref<jext::java_awt_Canvas> canvas, int numSamples) {
     // JOGL's GLProfile(GL3bc)/GLCapabilities/AWTGraphicsConfiguration/NewtFactoryAWT/drawable factory
     // chain is GLDrawable::create (platform/jogl.h); the JAWTWindow has no surface lock to take, so
     // window is only a marker that a drawable exists.
@@ -730,11 +726,11 @@ void GlRenderer::setTextureCombineRgbMode(int mode) {
 }
 
 void GlRenderer::initDefaultTexture() {
-    jvm::JArray<int> texId = jvm::JArray<int>(1);
+    JArray<int> texId = JArray<int>(1);
     gl->glGenTextures(1, texId, 0);
     defaultTextureId = texId[0];
     gl->glBindTexture(3553, defaultTextureId);
-    gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(jvm::JArray<int>{-1})));
+    gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(JArray<int>{-1})));
     LightingManager::allocateLightArrays();
     MaterialManager::init();
 }
@@ -745,7 +741,7 @@ void GlRenderer::resetMaterial() {
 
 // static initializers, in Java's textual order
 void GlRenderer::clinit() {
-    matrix = jvm::JArray<float>(16);
+    matrix = JArray<float>(16);
     RADEON = JagString::parse(jvm::String("radeon"));
 }
 

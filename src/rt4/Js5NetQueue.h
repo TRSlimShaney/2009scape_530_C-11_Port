@@ -13,18 +13,18 @@ class SecondaryLinkedList;
 class Js5NetQueue : public jvm::JObject {
 public:
     int64_t previousLoop{};
-    jvm::Ref<BufferedSocket> socket;
+    Ref<BufferedSocket> socket;
     int latency{};
-    jvm::Ref<Js5NetRequest> current;
-    jvm::Ref<SecondaryLinkedList> pendingUrgentRequests;
-    jvm::Ref<SecondaryLinkedList> inFlightUrgentRequests;
-    jvm::Ref<SecondaryLinkedList> pendingPrefetchRequests;
-    jvm::Ref<SecondaryLinkedList> inFlightPrefetchRequests;
-    jvm::Ref<Buffer> outBuffer;
+    Ref<Js5NetRequest> current;
+    Ref<SecondaryLinkedList> pendingUrgentRequests;
+    Ref<SecondaryLinkedList> inFlightUrgentRequests;
+    Ref<SecondaryLinkedList> pendingPrefetchRequests;
+    Ref<SecondaryLinkedList> inFlightPrefetchRequests;
+    Ref<Buffer> outBuffer;
     int8_t encryptionKey = (int8_t)0;
     std::atomic<int> errors{0};
     std::atomic<int> response{0};
-    jvm::Ref<Buffer> inBuffer;
+    Ref<Buffer> inBuffer;
 
     Js5NetQueue();
     virtual ~Js5NetQueue();
@@ -35,12 +35,12 @@ public:
     int getPrefetchRequestCount();
     void writeLoggedIn(bool loggedIn);
     void breakConnection();
-    void start(bool loggedIn, jvm::Ref<BufferedSocket> socket);
+    void start(bool loggedIn, Ref<BufferedSocket> socket);
     bool isUrgentRequestQueueFull();
     void rekey();
     int getUrgentRequestCount();
     void quit();
-    jvm::Ref<Js5NetRequest> read(int archive, int8_t trailerLen, int group, bool urgent);
+    Ref<Js5NetRequest> read(int archive, int8_t trailerLen, int group, bool urgent);
     void sendPing();
 };
 

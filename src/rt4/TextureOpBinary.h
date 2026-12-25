@@ -16,8 +16,8 @@ public:
     TextureOpBinary();
     virtual ~TextureOpBinary();
 
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
 };
 
 } // namespace rt4

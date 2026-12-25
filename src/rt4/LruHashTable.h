@@ -12,19 +12,19 @@ class SecondaryNode;
 
 class LruHashTable : public jvm::JObject {
 public:
-    jvm::Ref<SecondaryNode> sentinel;
-    jvm::Ref<SecondaryLinkedList> queue;
+    Ref<SecondaryNode> sentinel;
+    Ref<SecondaryLinkedList> queue;
     int available{};
     int capacity{};
-    jvm::Ref<HashTable> table;
+    Ref<HashTable> table;
 
     explicit LruHashTable(int capacity);
     virtual ~LruHashTable();
 
-    jvm::Ref<SecondaryNode> get(int64_t key);
-    jvm::Ref<Node> head();
-    void put(jvm::Ref<SecondaryNode> node, int64_t key);
-    jvm::Ref<Node> next();
+    Ref<SecondaryNode> get(int64_t key);
+    Ref<Node> head();
+    void put(Ref<SecondaryNode> node, int64_t key);
+    Ref<Node> next();
     void clear();
 };
 

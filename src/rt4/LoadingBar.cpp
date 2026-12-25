@@ -15,17 +15,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 LoadingBar::LoadingBar() {
 }
 
 LoadingBar::~LoadingBar() {
 }
 
-void LoadingBar::render(bool drawBackground, jvm::Ref<Font> font) {
+void LoadingBar::render(bool drawBackground, Ref<Font> font) {
     int y = 0;
     if (GlRenderer::enabled || drawBackground) {
         y = GameShell::canvasHeight;

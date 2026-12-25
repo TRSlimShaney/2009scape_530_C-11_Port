@@ -11,16 +11,16 @@ class Js5;
 class MapElementList : public jvm::JObject {
 public:
     int count{};
-    jvm::JArray<jvm::Ref<JagString> > names;
-    jvm::JArray<int16_t> coordY;
-    jvm::JArray<int> colors;
-    jvm::JArray<int8_t> flags;
-    jvm::JArray<int16_t> coordX;
+    JArray<Ref<JagString>> names;
+    JArray<int16_t> coordY;
+    JArray<int> colors;
+    JArray<int8_t> flags;
+    JArray<int16_t> coordX;
 
     explicit MapElementList(int count);
     virtual ~MapElementList();
 
-    static jvm::Ref<MapElementList> create(jvm::Ref<JagString> name, jvm::Ref<Js5> archive);
+    static Ref<MapElementList> create(Ref<JagString> name, Ref<Js5> archive);
     bool isTextLabel(int index);
     bool isMinimapLabelVisible(int index);
     int getLabelSize(int index);

@@ -8,12 +8,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpCurve::TextureOpCurve() : TextureOp(1, true) {
-    lookupTable = jvm::JArray<int16_t>(257);
+    lookupTable = JArray<int16_t>(257);
 }
 
 TextureOpCurve::~TextureOpCurve() {
@@ -23,8 +19,8 @@ void TextureOpCurve::buildLookupTable() {
     int mode = interpolationMode;
     int markerIdx = 0;
     int value = 0;
-    jvm::JArray<int> prev;
-    jvm::JArray<int> cur;
+    JArray<int> prev;
+    JArray<int> cur;
     int t = 0;
     int weight = 0;
     int result = 0;
@@ -97,10 +93,10 @@ void TextureOpCurve::buildLookupTable() {
     }
 }
 
-jvm::JArray<int> TextureOpCurve::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpCurve::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> input = getChildMonochromeOutput(0, row);
+        JArray<int> input = getChildMonochromeOutput(0, row);
         for (int i = 0; i < Texture::width; i++) {
             int idx = input[i] >> 4;
             if (idx < 0) {
@@ -117,7 +113,7 @@ jvm::JArray<int> TextureOpCurve::getMonochromeOutput(int row) {
 
 void TextureOpCurve::postDecode() {
     if (markers == nullptr) {
-        markers = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 0}, jvm::JArray<int>{4096, 4096}};
+        markers = JArray<JArray<int>>{JArray<int>{0, 0}, JArray<int>{4096, 4096}};
     }
     if (markers.length() < 2) {
         throw jvm::RuntimeException(jvm::String("Curve operation requires at least two markers"));
@@ -130,27 +126,27 @@ void TextureOpCurve::postDecode() {
 }
 
 void TextureOpCurve::initExtrapolationMarkers() {
-    jvm::JArray<int> first = markers[0];
-    jvm::JArray<int> second = markers[1];
-    jvm::JArray<int> secondLast = markers[markers.length() - 2];
-    jvm::JArray<int> last = markers[markers.length() - 1];
-    lastMarker = jvm::JArray<int>{first[0] + first[0] - second[0], -second[1] + first[1] + first[1]};
-    firstMarker = jvm::JArray<int>{secondLast[0] + secondLast[0] - last[0], -last[1] - -secondLast[1] + secondLast[1]};
+    JArray<int> first = markers[0];
+    JArray<int> second = markers[1];
+    JArray<int> secondLast = markers[markers.length() - 2];
+    JArray<int> last = markers[markers.length() - 1];
+    lastMarker = JArray<int>{first[0] + first[0] - second[0], -second[1] + first[1] + first[1]};
+    firstMarker = JArray<int>{secondLast[0] + secondLast[0] - last[0], -last[1] - -secondLast[1] + secondLast[1]};
 }
 
-void TextureOpCurve::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpCurve::decode(int opcode, Ref<Buffer> buf) {
     if (opcode != 0) {
         return;
     }
     interpolationMode = buf->g1();
-    markers = jvm::newArray2D<int>(buf->g1(), 2);
+    markers = newArray2D<int>(buf->g1(), 2);
     for (int i = 0; i < markers.length(); i++) {
         markers[i][0] = buf->g2();
         markers[i][1] = buf->g2();
     }
 }
 
-jvm::JArray<int> TextureOpCurve::getMarker(int index) {
+JArray<int> TextureOpCurve::getMarker(int index) {
     if (index >= 0) {
         return index >= markers.length() ? firstMarker : markers[index];
     } else {

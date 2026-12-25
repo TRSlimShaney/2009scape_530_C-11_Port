@@ -7,23 +7,19 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpTiledSprite::TextureOpTiledSprite() {
 }
 
 TextureOpTiledSprite::~TextureOpTiledSprite() {
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpTiledSprite::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpTiledSprite::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid && loadSprite()) {
-        jvm::JArray<int> redChannel = output[0];
+        JArray<int> redChannel = output[0];
         int srcRowOffset = jvm::irem(row, height) * height;
-        jvm::JArray<int> greenChannel = output[1];
-        jvm::JArray<int> blueChannel = output[2];
+        JArray<int> greenChannel = output[1];
+        JArray<int> blueChannel = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int pixel = pixels[srcRowOffset + jvm::irem(i, width)];
             blueChannel[i] = (pixel & 0xFF) << 4;

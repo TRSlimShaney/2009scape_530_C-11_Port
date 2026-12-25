@@ -11,14 +11,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> QuickChatPhraseTypeList::types;
-jvm::Ref<Js5> QuickChatPhraseTypeList::archive2;
-jvm::Ref<QuickChatCommandDecoder> QuickChatPhraseTypeList::decoder;
-jvm::Ref<Js5> QuickChatPhraseTypeList::archive1;
+Ref<LruHashTable> QuickChatPhraseTypeList::types;
+Ref<Js5> QuickChatPhraseTypeList::archive2;
+Ref<QuickChatCommandDecoder> QuickChatPhraseTypeList::decoder;
+Ref<Js5> QuickChatPhraseTypeList::archive1;
 int QuickChatPhraseTypeList::archive1PhraseCount = 0;
 int QuickChatPhraseTypeList::archive2PhraseCount = 0;
 
@@ -28,7 +24,7 @@ QuickChatPhraseTypeList::QuickChatPhraseTypeList() {
 QuickChatPhraseTypeList::~QuickChatPhraseTypeList() {
 }
 
-void QuickChatPhraseTypeList::init(jvm::Ref<Js5> js5Archive2, jvm::Ref<Js5> js5Archive1, jvm::Ref<QuickChatCommandDecoder> commandDecoder) {
+void QuickChatPhraseTypeList::init(Ref<Js5> js5Archive2, Ref<Js5> js5Archive1, Ref<QuickChatCommandDecoder> commandDecoder) {
     archive2 = js5Archive2;
     decoder = commandDecoder;
     archive1 = js5Archive1;
@@ -40,20 +36,20 @@ void QuickChatPhraseTypeList::init(jvm::Ref<Js5> js5Archive2, jvm::Ref<Js5> js5A
     }
 }
 
-jvm::Ref<QuickChatPhraseType> QuickChatPhraseTypeList::get(int id) {
-    jvm::Ref<QuickChatPhraseType> quickChatPhrase = jvm::jcast<QuickChatPhraseType>(types->get((int64_t)id));
+Ref<QuickChatPhraseType> QuickChatPhraseTypeList::get(int id) {
+    Ref<QuickChatPhraseType> quickChatPhrase = jcast<QuickChatPhraseType>(types->get((int64_t)id));
     if (quickChatPhrase != nullptr) {
         return quickChatPhrase;
     }
-    jvm::JArray<int8_t> data;
+    JArray<int8_t> data;
     if (id < 32768) {
         data = archive1->fetchFile(1, id);
     } else {
         data = archive2->fetchFile(1, id & 0x7FFF);
     }
-    quickChatPhrase = jvm::jnew<QuickChatPhraseType>();
+    quickChatPhrase = jnew<QuickChatPhraseType>();
     if (data != nullptr) {
-        quickChatPhrase->decode(jvm::jnew<Buffer>(data));
+        quickChatPhrase->decode(jnew<Buffer>(data));
     }
     if (id >= 32768) {
         quickChatPhrase->postDecode();
@@ -62,9 +58,9 @@ jvm::Ref<QuickChatPhraseType> QuickChatPhraseTypeList::get(int id) {
     return quickChatPhrase;
 }
 
-jvm::Ref<JagString> QuickChatPhraseTypeList::formatDynamicValue(jvm::JArray<int> params, int64_t value, int commandType) {
+Ref<JagString> QuickChatPhraseTypeList::formatDynamicValue(JArray<int> params, int64_t value, int commandType) {
     if (decoder != nullptr) {
-        jvm::Ref<JagString> decoded = decoder->decode(commandType, params, value);
+        Ref<JagString> decoded = decoder->decode(commandType, params, value);
         if (decoded != nullptr) {
             return decoded;
         }
@@ -74,7 +70,7 @@ jvm::Ref<JagString> QuickChatPhraseTypeList::formatDynamicValue(jvm::JArray<int>
 
 // static initializers, in Java's textual order
 void QuickChatPhraseTypeList::clinit() {
-    types = jvm::jnew<LruHashTable>(64);
+    types = jnew<LruHashTable>(64);
 }
 
 } // namespace rt4

@@ -11,24 +11,24 @@ class SignLink;
 
 class BufferedSocket : public jext::java_lang_Runnable {
 public:
-    jvm::JArray<int8_t> buffer;
-    jvm::Ref<PrivilegedRequest> thread;
+    JArray<int8_t> buffer;
+    Ref<PrivilegedRequest> thread;
     int readPointer = 0;
     int writePointer = 0;
     bool closed = false;
     bool error = false;
-    jvm::Ref<SignLink> signLink;
-    jvm::Ref<jext::java_net_Socket> socket;
-    jvm::Ref<jext::java_io_InputStream> in;
-    jvm::Ref<jext::java_io_OutputStream> out;
+    Ref<SignLink> signLink;
+    Ref<jext::java_net_Socket> socket;
+    Ref<jext::java_io_InputStream> in;
+    Ref<jext::java_io_OutputStream> out;
 
-    BufferedSocket(jvm::Ref<jext::java_net_Socket> socket, jvm::Ref<SignLink> signLink);
+    BufferedSocket(Ref<jext::java_net_Socket> socket, Ref<SignLink> signLink);
     virtual ~BufferedSocket();
 
     void run();
-    void read(int off, int len, jvm::JArray<int8_t> b);
+    void read(int off, int len, JArray<int8_t> b);
     int read();
-    void write(jvm::JArray<int8_t> src, int len);
+    void write(JArray<int8_t> src, int len);
     void finalize();
     int available();
     void checkError();

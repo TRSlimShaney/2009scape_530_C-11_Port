@@ -11,20 +11,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> ObjTypeList::types;
-jvm::Ref<SoftLruHashTable> ObjTypeList::models;
-jvm::Ref<SoftLruHashTable> ObjTypeList::objectSpriteCache;
+Ref<SoftLruHashTable> ObjTypeList::types;
+Ref<SoftLruHashTable> ObjTypeList::models;
+Ref<SoftLruHashTable> ObjTypeList::objectSpriteCache;
 bool ObjTypeList::allowMembers;
-jvm::Ref<Js5> ObjTypeList::modelsArchive;
-jvm::Ref<SoftwareFont> ObjTypeList::font;
-jvm::JArray<jvm::Ref<JagString> > ObjTypeList::defaultOps;
-jvm::JArray<jvm::Ref<JagString> > ObjTypeList::defaultIops;
+Ref<Js5> ObjTypeList::modelsArchive;
+Ref<SoftwareFont> ObjTypeList::font;
+JArray<Ref<JagString>> ObjTypeList::defaultOps;
+JArray<Ref<JagString>> ObjTypeList::defaultIops;
 int ObjTypeList::capacity;
-jvm::Ref<Js5> ObjTypeList::archive;
+Ref<Js5> ObjTypeList::archive;
 
 ObjTypeList::ObjTypeList() {
 }
@@ -32,34 +28,34 @@ ObjTypeList::ObjTypeList() {
 ObjTypeList::~ObjTypeList() {
 }
 
-void ObjTypeList::init(jvm::Ref<Js5> objArchive, jvm::Ref<SoftwareFont> softwareFont, jvm::Ref<Js5> modelsJs5) {
+void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5) {
     allowMembers = true;
     modelsArchive = modelsJs5;
     archive = objArchive;
     int lastGroup = archive->capacity() - 1;
     capacity = archive->getGroupCapacity(lastGroup) + lastGroup * 256;
-    defaultIops = jvm::JArray<jvm::Ref<JagString> >{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
-    defaultOps = jvm::JArray<jvm::Ref<JagString> >{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
+    defaultIops = JArray<Ref<JagString>>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
+    defaultOps = JArray<Ref<JagString>>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
     font = softwareFont;
 }
 
-jvm::Ref<ObjType> ObjTypeList::get(int id) {
-    jvm::Ref<ObjType> obj = jvm::jcast<ObjType>(types->get((int64_t)id));
+Ref<ObjType> ObjTypeList::get(int id) {
+    Ref<ObjType> obj = jcast<ObjType>(types->get((int64_t)id));
     if (obj != nullptr) {
         return obj;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
-    obj = jvm::jnew<ObjType>();
+    JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
+    obj = jnew<ObjType>();
     obj->id = id;
     if (data != nullptr) {
-        obj->decode(jvm::jnew<Buffer>(data));
+        obj->decode(jnew<Buffer>(data));
     }
     obj->postDecode();
     if (obj->certtemplate != -1) {
-        [&]() { jvm::Ref<ObjType> seq1 = ObjTypeList::get(obj->certlink); obj->generateCertificate(seq1, ObjTypeList::get(obj->certtemplate)); }();
+        [&]() { Ref<ObjType> seq1 = ObjTypeList::get(obj->certlink); obj->generateCertificate(seq1, ObjTypeList::get(obj->certtemplate)); }();
     }
     if (obj->lentTemplate != -1) {
-        [&]() { jvm::Ref<ObjType> seq2 = ObjTypeList::get(obj->lentLink); obj->generateLent(seq2, ObjTypeList::get(obj->lentTemplate)); }();
+        [&]() { Ref<ObjType> seq2 = ObjTypeList::get(obj->lentLink); obj->generateLent(seq2, ObjTypeList::get(obj->lentTemplate)); }();
     }
     if (!allowMembers && obj->members) {
         obj->name = LocalizedText::MEMBERS_OBJECT;
@@ -115,9 +111,9 @@ int ObjTypeList::getGroupId(int id) {
 
 // static initializers, in Java's textual order
 void ObjTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
-    models = jvm::jnew<SoftLruHashTable>(50);
-    objectSpriteCache = jvm::jnew<SoftLruHashTable>(100);
+    types = jnew<SoftLruHashTable>(64);
+    models = jnew<SoftLruHashTable>(50);
+    objectSpriteCache = jnew<SoftLruHashTable>(100);
 }
 
 } // namespace rt4

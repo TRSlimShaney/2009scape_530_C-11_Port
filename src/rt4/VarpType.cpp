@@ -5,17 +5,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 VarpType::VarpType() {
 }
 
 VarpType::~VarpType() {
 }
 
-void VarpType::decode(jvm::Ref<Buffer> buffer) {
+void VarpType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -25,7 +21,7 @@ void VarpType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void VarpType::decode(jvm::Ref<Buffer> buffer, int opcode) {
+void VarpType::decode(Ref<Buffer> buffer, int opcode) {
     if (opcode == 5) {
         clientCode = buffer->g2();
     }

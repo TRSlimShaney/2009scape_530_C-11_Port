@@ -4,15 +4,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-HuffmanCodec::HuffmanCodec(jvm::JArray<int8_t> bits) {
-    jvm::JArray<int> nextCodewords = jvm::JArray<int>(33);
+HuffmanCodec::HuffmanCodec(JArray<int8_t> bits) {
+    JArray<int> nextCodewords = JArray<int>(33);
     int symbols = bits.length();
-    symbolTree = jvm::JArray<int>(8);
-    codewords = jvm::JArray<int>(symbols);
+    symbolTree = JArray<int>(8);
+    codewords = JArray<int>(symbols);
     this->bits = bits;
     int nextNode = 0;
     for (int symbol = 0; symbol < symbols; symbol++) {
@@ -60,7 +56,7 @@ HuffmanCodec::HuffmanCodec(jvm::JArray<int8_t> bits) {
                     i = symbolTree[i];
                 }
                 if (symbolTree.length() <= i) {
-                    jvm::JArray<int> newTree = jvm::JArray<int>(symbolTree.length() * 2);
+                    JArray<int> newTree = JArray<int>(symbolTree.length() * 2);
                     for (int k = 0; k < symbolTree.length(); k++) {
                         newTree[k] = symbolTree[k];
                     }
@@ -78,7 +74,7 @@ HuffmanCodec::HuffmanCodec(jvm::JArray<int8_t> bits) {
 HuffmanCodec::~HuffmanCodec() {
 }
 
-int HuffmanCodec::encode(int srcEnd, jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff) {
+int HuffmanCodec::encode(int srcEnd, JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff) {
     int end = srcEnd;
     int carry = 0;
     int bitPos = destOff << 3;
@@ -121,7 +117,7 @@ int HuffmanCodec::encode(int srcEnd, jvm::JArray<int8_t> dest, jvm::JArray<int8_
     return ((bitPos + 7) >> 3) - destOff;
 }
 
-int HuffmanCodec::decode(int destOff, int count, jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff) {
+int HuffmanCodec::decode(int destOff, int count, JArray<int8_t> dest, JArray<int8_t> src, int srcOff) {
     if (count == 0) {
         return 0;
     }

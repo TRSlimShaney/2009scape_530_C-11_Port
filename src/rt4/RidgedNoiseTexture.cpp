@@ -5,18 +5,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 RidgedNoiseTexture::RidgedNoiseTexture() : RidgedNoiseGenerator(8, 5, 8, 8, 2, 0.1f, 0.55f, 3.0f) {
 }
 
 RidgedNoiseTexture::~RidgedNoiseTexture() {
 }
 
-jvm::JArray<int8_t> RidgedNoiseTexture::generateTexture() {
-    textureData = jvm::JArray<int8_t>(524288);
+JArray<int8_t> RidgedNoiseTexture::generateTexture() {
+    textureData = JArray<int8_t>(524288);
     generate();
     return textureData;
 }

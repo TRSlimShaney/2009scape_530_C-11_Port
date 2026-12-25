@@ -5,12 +5,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<Bzip2DState> Bzip2Decompressor::state;
-jvm::JArray<int> Bzip2Decompressor::tt;
+Ref<Bzip2DState> Bzip2Decompressor::state;
+JArray<int> Bzip2Decompressor::tt;
 jvm::Monitor Bzip2Decompressor::stateMonitor;
 
 Bzip2Decompressor::Bzip2Decompressor() {
@@ -19,7 +15,7 @@ Bzip2Decompressor::Bzip2Decompressor() {
 Bzip2Decompressor::~Bzip2Decompressor() {
 }
 
-int Bzip2Decompressor::getBits(int nBits, jvm::Ref<Bzip2DState> state) {
+int Bzip2Decompressor::getBits(int nBits, Ref<Bzip2DState> state) {
     while (state->bsLive < nBits) {
         state->bsBuff = jvm::ishl(state->bsBuff, 8) | (state->strmNextIn[state->strmNextInPtr] & 0xFF);
         state->bsLive += 8;
@@ -31,7 +27,7 @@ int Bzip2Decompressor::getBits(int nBits, jvm::Ref<Bzip2DState> state) {
     return result;
 }
 
-void Bzip2Decompressor::unRleObufToOutputFast(jvm::Ref<Bzip2DState> state) {
+void Bzip2Decompressor::unRleObufToOutputFast(Ref<Bzip2DState> state) {
     int8_t ch = state->stateOutCh;
     int len = state->stateOutLen;
     int nblockused = state->nblockused;
@@ -146,7 +142,7 @@ returnNotr:
     state->strmAvailOut = availOut;
 }
 
-void Bzip2Decompressor::hbCreateDecodeTables(jvm::JArray<int> limit, jvm::JArray<int> base, jvm::JArray<int> perm, jvm::JArray<int8_t> len, int minLen, int maxLen, int alphaSize) {
+void Bzip2Decompressor::hbCreateDecodeTables(JArray<int> limit, JArray<int> base, JArray<int> perm, JArray<int8_t> len, int minLen, int maxLen, int alphaSize) {
     int pp = 0;
     int i;
     for (i = minLen; i <= maxLen; i++) {
@@ -180,7 +176,7 @@ void Bzip2Decompressor::hbCreateDecodeTables(jvm::JArray<int> limit, jvm::JArray
     }
 }
 
-void Bzip2Decompressor::makeMapsD(jvm::Ref<Bzip2DState> state) {
+void Bzip2Decompressor::makeMapsD(Ref<Bzip2DState> state) {
     state->nInUse = 0;
     for (int i = 0; i < 256; i++) {
         if (state->inUse[i]) {
@@ -190,11 +186,11 @@ void Bzip2Decompressor::makeMapsD(jvm::Ref<Bzip2DState> state) {
     }
 }
 
-int8_t Bzip2Decompressor::getUchar(jvm::Ref<Bzip2DState> state) {
+int8_t Bzip2Decompressor::getUchar(Ref<Bzip2DState> state) {
     return jvm::i2b(getBits(8, state));
 }
 
-void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
+void Bzip2Decompressor::decompress(Ref<Bzip2DState> state) {
     state->blockSize100k = 1;
     if (tt == nullptr) {
         tt = JArray<int>(state->blockSize100k * 100000);
@@ -477,11 +473,11 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
     }
 }
 
-int8_t Bzip2Decompressor::getBit(jvm::Ref<Bzip2DState> state) {
+int8_t Bzip2Decompressor::getBit(Ref<Bzip2DState> state) {
     return jvm::i2b(getBits(1, state));
 }
 
-int Bzip2Decompressor::bunzip2(jvm::JArray<int8_t> outBuf, int outLen, jvm::JArray<int8_t> inBuf, int inLen) {
+int Bzip2Decompressor::bunzip2(JArray<int8_t> outBuf, int outLen, JArray<int8_t> inBuf, int inLen) {
     JSYNCHRONIZED(stateMonitor);
     state->strmNextIn = inBuf;
     state->strmNextInPtr = 9;
@@ -501,7 +497,7 @@ int Bzip2Decompressor::bunzip2(jvm::JArray<int8_t> outBuf, int outLen, jvm::JArr
 
 // static initializers, in Java's textual order
 void Bzip2Decompressor::clinit() {
-    state = jvm::jnew<Bzip2DState>();
+    state = jnew<Bzip2DState>();
 }
 
 } // namespace rt4

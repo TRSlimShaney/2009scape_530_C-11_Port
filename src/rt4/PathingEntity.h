@@ -14,7 +14,7 @@ class SlotAnimation;
 
 class PathingEntity : public Entity {  // Java abstract class
 public:
-    static jvm::JArray<int> ANGLES;
+    static JArray<int> ANGLES;
     static int terrainRollAngle;
     static int terrainPitchAngle;
     static int terrainYOffset;
@@ -26,11 +26,11 @@ public:
     int currentAngle{};
     int atachmentX0{};
     int forceMoveCyclesToDest{};
-    jvm::Ref<jvm::JObject> attachment;
+    Ref<jvm::JObject> attachment;
     int forceMoveDestY{};
     int spotAnimY{};
     int forceMoveCyclesToStart{};
-    jvm::Ref<ParticleSystem> particleSystem;
+    Ref<ParticleSystem> particleSystem;
     int targetAngle{};
     int attachmentY{};
     int attachmentY1{};
@@ -42,11 +42,11 @@ public:
     int attachmentYFine{};
     int forceMoveStartY{};
     int forceMoveDirection{};
-    jvm::JArray<int> movementQueueY;
+    JArray<int> movementQueueY;
     int movementSpeed = 0;
     int pitchTarget = 0;
-    jvm::JArray<int> hitVisibleUntil;
-    jvm::JArray<int> movementQueueX;
+    JArray<int> hitVisibleUntil;
+    JArray<int> movementQueueX;
     int seqDelayClock = 0;
     int seqId = -1;
     bool pitchAccelerating = false;
@@ -58,14 +58,14 @@ public:
     int basTypeId = -1;
     int standingTurnCounter = 0;
     int attachmentSetAt = 0;
-    jvm::JArray<int8_t> movementQueueSpeed;
+    JArray<int8_t> movementQueueSpeed;
     int turnSpeed = 32;
     int faceEntity = -1;
     bool rollAccelerating = false;
     int rollAngle = 0;
     int yawDistanceTraveled = 0;
     int preciseYaw = 0;
-    jvm::JArray<jvm::Ref<SlotAnimation> > slotAnimations;
+    JArray<Ref<SlotAnimation>> slotAnimations;
     int chatLoops = 100;
     int attachmentResetAt = 0;
     int hitpointsBarVisibleUntil = -1000;
@@ -76,7 +76,7 @@ public:
     int spotAnimDelayClock = 0;
     int rollTarget = 0;
     int rollVelocity = 0;
-    jvm::JArray<int> hitTypes;
+    JArray<int> hitTypes;
     int spotAnimFrame = 0;
     int preciseTargetYaw = 0;
     int movementCatchupTicks = 0;
@@ -90,27 +90,27 @@ public:
     int pitchAngle = 0;
     int size = 1;
     int movementSeqFrame = 0;
-    jvm::JArray<int> hitDamages;
+    JArray<int> hitDamages;
     int seqMovementSteps = 0;
     int pitchMidpoint = 0;
     int movementSeqDelayClock = 0;
     int chatColor = 0;
     int lastSeenLoop = 0;
     int seqFrame = 0;
-    jvm::Ref<JagString> chatMessage;
+    Ref<JagString> chatMessage;
     int spotAnimId = -1;
     int spotAnimNextFrame = -1;
 
     PathingEntity();
     virtual ~PathingEntity();
 
-    jvm::Ref<BasType> getBasType();
+    Ref<BasType> getBasType();
     virtual bool isVisible();
     void teleport(int sizeOffset, int tileX, int tileY, bool teleporting);
     void move(int speed, int direction);
-    void alignToTerrain(jvm::Ref<Model> model, int yaw);
+    void alignToTerrain(Ref<Model> model, int yaw);
     void addHit(int type, int loop, int damage);
-    void applyBodyLean(jvm::Ref<Model> model);
+    void applyBodyLean(Ref<Model> model);
     virtual int getBasId() = 0;
     void resetMovementQueue();
     int getModelHeight();

@@ -16,11 +16,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> HintArrowManager::models;
+Ref<SoftLruHashTable> HintArrowManager::models;
 
 HintArrowManager::HintArrowManager() {
 }
@@ -40,11 +36,11 @@ void HintArrowManager::clear() {
     models->clear();
 }
 
-jvm::Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, jvm::Ref<Model> baseModel, int baseHeight) {
+Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, Ref<Model> baseModel, int baseHeight) {
     int64_t cacheKey = (int64_t)modelId;
-    jvm::Ref<Model> model = jvm::jcast<Model>(models->get(cacheKey));
+    Ref<Model> model = jcast<Model>(models->get(cacheKey));
     if (model == nullptr) {
-        jvm::Ref<RawModel> rawModel = RawModel::create(client::js5Archive7, modelId);
+        Ref<RawModel> rawModel = RawModel::create(client::js5Archive7, modelId);
         if (rawModel == nullptr) {
             return nullptr;
         }
@@ -61,7 +57,7 @@ jvm::Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int
     }
     int i = 0;
     if (GlRenderer::enabled) {
-        jvm::Ref<GlModel> glModel = jvm::jcast<GlModel>(model);
+        Ref<GlModel> glModel = jcast<GlModel>(model);
         if ((baseHeight != SceneGraph::getTileHeight(Player::plane, x + minX, y + minZ)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
             for (i = 0; i < glModel->vertexCount; i++) {
                 glModel->vertexY[i] += SceneGraph::getTileHeight(Player::plane, glModel->vertexX[i] + x, glModel->vertexZ[i] + y) - baseHeight;
@@ -70,7 +66,7 @@ jvm::Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int
             glModel->bounds->valid = false;
         }
     } else {
-        jvm::Ref<SoftwareModel> swModel = jvm::jcast<SoftwareModel>(model);
+        Ref<SoftwareModel> swModel = jcast<SoftwareModel>(model);
         if ((baseHeight != SceneGraph::getTileHeight(Player::plane, minX + x, minZ + y)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
             for (i = 0; i < swModel->vertexCount; i++) {
                 swModel->vertexY[i] += SceneGraph::getTileHeight(Player::plane, x + swModel->vertexX[i], swModel->vertexZ[i] + y) - baseHeight;
@@ -83,7 +79,7 @@ jvm::Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int
 
 // static initializers, in Java's textual order
 void HintArrowManager::clinit() {
-    models = jvm::jnew<SoftLruHashTable>(4);
+    models = jnew<SoftLruHashTable>(4);
 }
 
 } // namespace rt4

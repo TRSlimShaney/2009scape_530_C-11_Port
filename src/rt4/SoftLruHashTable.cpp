@@ -9,10 +9,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 SoftLruHashTable::SoftLruHashTable(int capacity) {
     queue = jnew<SecondaryLinkedList>();
     this->capacity = capacity;
@@ -26,10 +22,10 @@ SoftLruHashTable::SoftLruHashTable(int capacity) {
 SoftLruHashTable::~SoftLruHashTable() {
 }
 
-void SoftLruHashTable::put(jvm::Ref<jvm::JObject> value, int64_t key) {
+void SoftLruHashTable::put(Ref<jvm::JObject> value, int64_t key) {
     remove(key);
     if (available == 0) {
-        Ref<ReferenceNode> evicted = jvm::jcast<ReferenceNode>(queue->removeHead());
+        Ref<ReferenceNode> evicted = jcast<ReferenceNode>(queue->removeHead());
         evicted->unlink();
         evicted->unlinkSecondary();
     } else {
@@ -42,7 +38,7 @@ void SoftLruHashTable::put(jvm::Ref<jvm::JObject> value, int64_t key) {
 }
 
 void SoftLruHashTable::remove(int64_t key) {
-    Ref<ReferenceNode> node = jvm::jcast<ReferenceNode>(table->get(key));
+    Ref<ReferenceNode> node = jcast<ReferenceNode>(table->get(key));
     if (node != nullptr) {
         node->unlink();
         node->unlinkSecondary();
@@ -52,7 +48,7 @@ void SoftLruHashTable::remove(int64_t key) {
 
 int SoftLruHashTable::size() {
     int count = 0;
-    for (Ref<ReferenceNode> node = jvm::jcast<ReferenceNode>(queue->head()); node != nullptr; node = jvm::jcast<ReferenceNode>(queue->next())) {
+    for (Ref<ReferenceNode> node = jcast<ReferenceNode>(queue->head()); node != nullptr; node = jcast<ReferenceNode>(queue->next())) {
         if (!node->isSoft()) {
             count++;
         }
@@ -64,7 +60,7 @@ void SoftLruHashTable::clean(int maxAge) {
     if (ReferenceNodeFactory::SOFT_REFERENCE_NODE_FACTORY == nullptr) {
         return;
     }
-    for (Ref<ReferenceNode> node = jvm::jcast<ReferenceNode>(queue->head()); node != nullptr; node = jvm::jcast<ReferenceNode>(queue->next())) {
+    for (Ref<ReferenceNode> node = jcast<ReferenceNode>(queue->head()); node != nullptr; node = jcast<ReferenceNode>(queue->next())) {
         if (node->isSoft()) {
             if (node->get() == nullptr) {
                 node->unlink();
@@ -82,7 +78,7 @@ void SoftLruHashTable::clean(int maxAge) {
 }
 
 void SoftLruHashTable::removeSoft() {
-    for (Ref<ReferenceNode> node = jvm::jcast<ReferenceNode>(queue->head()); node != nullptr; node = jvm::jcast<ReferenceNode>(queue->next())) {
+    for (Ref<ReferenceNode> node = jcast<ReferenceNode>(queue->head()); node != nullptr; node = jcast<ReferenceNode>(queue->next())) {
         if (node->isSoft()) {
             node->unlink();
             node->unlinkSecondary();
@@ -97,8 +93,8 @@ void SoftLruHashTable::clear() {
     available = capacity;
 }
 
-jvm::Ref<jvm::JObject> SoftLruHashTable::get(int64_t key) {
-    Ref<ReferenceNode> node = jvm::jcast<ReferenceNode>(table->get(key));
+Ref<jvm::JObject> SoftLruHashTable::get(int64_t key) {
+    Ref<ReferenceNode> node = jcast<ReferenceNode>(table->get(key));
     if (node == nullptr) {
         return nullptr;
     }

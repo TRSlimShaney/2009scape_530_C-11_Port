@@ -9,19 +9,15 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::Ref<Buffer> > PlayerList::appearanceCache;
-jvm::JArray<jvm::Ref<Player> > PlayerList::players;
-jvm::JArray<int> PlayerList::ids;
-jvm::JArray<int> PlayerList::nameSlotCounts;
-jvm::Ref<Player> PlayerList::self;
+JArray<Ref<Buffer>> PlayerList::appearanceCache;
+JArray<Ref<Player>> PlayerList::players;
+JArray<int> PlayerList::ids;
+JArray<int> PlayerList::nameSlotCounts;
+Ref<Player> PlayerList::self;
 int PlayerList::selfId = -1;
 int PlayerList::size = 0;
-jvm::JArray<jvm::Ref<JagString> > PlayerList::playerNames;
-jvm::JArray<jvm::Ref<JagString> > PlayerList::playerNames2;
+JArray<Ref<JagString>> PlayerList::playerNames;
+JArray<Ref<JagString>> PlayerList::playerNames2;
 
 PlayerList::PlayerList() {
 }
@@ -37,7 +33,7 @@ void PlayerList::processAllPlayers() {
         } else {
             playerId = ids[i];
         }
-        jvm::Ref<Player> player = players[playerId];
+        Ref<Player> player = players[playerId];
         if (player != nullptr) {
             NpcList::processEntity(player->getSize(), player);
         }
@@ -46,10 +42,10 @@ void PlayerList::processAllPlayers() {
 
 // static initializers, in Java's textual order
 void PlayerList::clinit() {
-    appearanceCache = jvm::JArray<jvm::Ref<Buffer> >(2048);
-    players = jvm::JArray<jvm::Ref<Player> >(2048);
-    ids = jvm::JArray<int>(2048);
-    nameSlotCounts = jvm::JArray<int>{1, 4};
+    appearanceCache = JArray<Ref<Buffer>>(2048);
+    players = JArray<Ref<Player>>(2048);
+    ids = JArray<int>(2048);
+    nameSlotCounts = JArray<int>{1, 4};
 }
 
 } // namespace rt4

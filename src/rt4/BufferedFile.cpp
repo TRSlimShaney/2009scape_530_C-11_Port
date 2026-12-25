@@ -7,11 +7,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-BufferedFile::BufferedFile(jvm::Ref<FileOnDisk> file, int readBufferSize, int writeBufferSize) {
+BufferedFile::BufferedFile(Ref<FileOnDisk> file, int readBufferSize, int writeBufferSize) {
     this->file = file;
     virtualLength = physicalLength = file->length();
     writeBuffer = JArray<int8_t>(writeBufferSize);
@@ -59,11 +55,11 @@ int64_t BufferedFile::length() {
     return virtualLength;
 }
 
-jvm::Ref<jvm::File> BufferedFile::getFile() {
+Ref<jvm::File> BufferedFile::getFile() {
     return file->getFile();
 }
 
-void BufferedFile::read(int off, jvm::JArray<int8_t> b, int len) {
+void BufferedFile::read(int off, JArray<int8_t> b, int len) {
     try {
         if (len > b.length()) {
             throw jvm::ArrayIndexOutOfBoundsException(jvm::toString(len - b.length()));
@@ -179,11 +175,11 @@ void BufferedFile::fill() {
     }
 }
 
-void BufferedFile::read(jvm::JArray<int8_t> b) {
+void BufferedFile::read(JArray<int8_t> b) {
     read(0, b, b.length());
 }
 
-void BufferedFile::write(jvm::JArray<int8_t> b, int off, int len) {
+void BufferedFile::write(JArray<int8_t> b, int off, int len) {
     try {
         if (virtualLength < (int64_t)len + virtualPosition) {
             virtualLength = (int64_t)len + virtualPosition;

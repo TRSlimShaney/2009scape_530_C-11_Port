@@ -7,12 +7,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 MillisTimer::MillisTimer() {
-    sampleTimes = jvm::JArray<int64_t>(10);
+    sampleTimes = JArray<int64_t>(10);
     currentTime = MonotonicClock::currentTimeMillis();
     for (int i = 0; i < 10; i++) {
         sampleTimes[i] = currentTime;

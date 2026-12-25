@@ -7,11 +7,11 @@ namespace rt4 {
 
 class Camera : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::JArray<jvm::JArray<int> > > cameraPathData;
-    static jvm::JArray<int> cameraJitter;
-    static jvm::JArray<int> cameraAmplitude;
-    static jvm::JArray<int> cameraFrequency;
-    static jvm::JArray<bool> customCameraActive;
+    static JArray<JArray<JArray<int>>> cameraPathData;
+    static JArray<int> cameraJitter;
+    static JArray<int> cameraAmplitude;
+    static JArray<int> cameraFrequency;
+    static JArray<bool> customCameraActive;
     static double pitchTarget;
     static double yawTarget;
     static double pitchAccel;

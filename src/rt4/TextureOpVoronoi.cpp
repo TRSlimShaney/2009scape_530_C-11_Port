@@ -14,29 +14,25 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> TextureOpVoronoi::permutationTableCache;
+Ref<LruHashTable> TextureOpVoronoi::permutationTableCache;
 int TextureOpVoronoi::fourthNearest;
 int TextureOpVoronoi::thirdNearest;
 int TextureOpVoronoi::nearestDistance;
 int TextureOpVoronoi::secondNearest;
 
 TextureOpVoronoi::TextureOpVoronoi() : TextureOp(0, true) {
-    permutationTable = jvm::JArray<int8_t>(512);
-    cellOffsets = jvm::JArray<int16_t>(512);
+    permutationTable = JArray<int8_t>(512);
+    cellOffsets = JArray<int16_t>(512);
 }
 
 TextureOpVoronoi::~TextureOpVoronoi() {
 }
 
-jvm::JArray<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
-    jvm::Ref<ByteArrayNodeSecondary> cached = jvm::jcast<ByteArrayNodeSecondary>(permutationTableCache->get((int64_t)seed));
+JArray<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
+    Ref<ByteArrayNodeSecondary> cached = jcast<ByteArrayNodeSecondary>(permutationTableCache->get((int64_t)seed));
     if (cached == nullptr) {
-        jvm::Ref<jvm::JRandom> rng = jvm::jnew<jvm::JRandom>((int64_t)seed);
-        jvm::JArray<int8_t> table = jvm::JArray<int8_t>(512);
+        Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
+        JArray<int8_t> table = JArray<int8_t>(512);
         int i = 0;
         for (i = 0; i < 255; i++) {
             table[i] = (int8_t)i;
@@ -48,15 +44,15 @@ jvm::JArray<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
             table[swapIdx] = table[remaining];
             table[remaining] = table[511 - i] = tmp;
         }
-        cached = jvm::jnew<ByteArrayNodeSecondary>(table);
+        cached = jnew<ByteArrayNodeSecondary>(table);
         permutationTableCache->put(cached, (int64_t)seed);
     }
     return cached->value;
 }
 
 void TextureOpVoronoi::initRandomOffsets() {
-    jvm::Ref<jvm::JRandom> rng = jvm::jnew<jvm::JRandom>((int64_t)seed);
-    cellOffsets = jvm::JArray<int16_t>(512);
+    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
+    cellOffsets = JArray<int16_t>(512);
     if (jitter > 0) {
         for (int i = 0; i < 512; i++) {
             cellOffsets[i] = (int16_t)RandomUtils::nextInt(jitter, rng);
@@ -69,8 +65,8 @@ void TextureOpVoronoi::postDecode() {
     initRandomOffsets();
 }
 
-jvm::JArray<int> TextureOpVoronoi::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpVoronoi::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int scaledY = cellCountY * Texture::heightFractions[row] + 2048;
         int cellY = scaledY >> 12;
@@ -148,7 +144,7 @@ jvm::JArray<int> TextureOpVoronoi::getMonochromeOutput(int row) {
     return output;
 }
 
-void TextureOpVoronoi::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpVoronoi::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         cellCountX = cellCountY = buf->g1();
     } else if (opcode == 1) {
@@ -168,7 +164,7 @@ void TextureOpVoronoi::decode(int opcode, jvm::Ref<Buffer> buf) {
 
 // static initializers, in Java's textual order
 void TextureOpVoronoi::clinit() {
-    permutationTableCache = jvm::jnew<LruHashTable>(16);
+    permutationTableCache = jnew<LruHashTable>(16);
 }
 
 } // namespace rt4

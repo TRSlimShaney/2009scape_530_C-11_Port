@@ -34,11 +34,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::cachedDisplayModes;
+JArray<Ref<DisplayMode>> DisplayMode::cachedDisplayModes;
 bool DisplayMode::start_GLRenderer = false;
 bool DisplayMode::resizable = false;
 int64_t DisplayMode::canvasReplaceTime = INT64_C(0);
@@ -50,9 +46,9 @@ DisplayMode::DisplayMode() {
 DisplayMode::~DisplayMode() {
 }
 
-void DisplayMode::exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame, jvm::Ref<SignLink> signLink) {
+void DisplayMode::exitFullScreen(Ref<jext::java_awt_Frame> frame, Ref<SignLink> signLink) {
     while (true) {
-        jvm::Ref<PrivilegedRequest> request = signLink->exitFullScreen(frame);
+        Ref<PrivilegedRequest> request = signLink->exitFullScreen(frame);
         while (request->status == 0) {
             ThreadUtils::sleep(INT64_C(10));
         }
@@ -110,7 +106,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         setWindowMode(true, Preferences::favoriteWorlds, true, currentMode, -1, -1);
         return;
     }
-    jvm::Ref<jext::java_awt_Container> container;
+    Ref<jext::java_awt_Container> container;
     if (GameShell::fullScreenFrame != nullptr) {
         container = GameShell::fullScreenFrame;
     } else if (GameShell::frame == nullptr) {
@@ -120,7 +116,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     }
     GameShell::frameWidth = container->getSize()->width;
     GameShell::frameHeight = container->getSize()->height;
-    jvm::Ref<jext::java_awt_Insets> insets;
+    Ref<jext::java_awt_Insets> insets;
     if (static_cast<const jvm::JObject*>(GameShell::frame.get()) == static_cast<const jvm::JObject*>(container.get())) {
         insets = GameShell::frame->getInsets();
         GameShell::frameWidth -= insets->right + insets->left;
@@ -178,7 +174,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
                 Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
             }
             try {
-                jvm::Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
+                Ref<jext::java_awt_Graphics> graphics = GameShell::canvas->getGraphics();
                 SoftwareRaster::frameBuffer->draw(graphics);
             } catch (const jvm::Exception&) {
             }
@@ -206,7 +202,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         GameShell::thread->setPriority(5);
         SoftwareRaster::frameBuffer = nullptr;
         SoftwareModel::enableDepthSortMode();
-        (jvm::jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(200);
+        (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(200);
         if (Preferences::highDetailLighting) {
             Rasteriser::setBrightness(0.7f);
         }
@@ -220,7 +216,7 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
         }
         SoftwareModel::enableBucketSortMode();
         ParticleSystem::quit();
-        (jvm::jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(20);
+        (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->setCapacity(20);
         if (Preferences::highDetailLighting) {
             if (Preferences::brightness == 1) {
                 Rasteriser::setBrightness(0.9f);
@@ -256,17 +252,17 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     (void)0;
 }
 
-jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getDisplayModes() {
+JArray<Ref<DisplayMode>> DisplayMode::getDisplayModes() {
     if (cachedDisplayModes == nullptr) {
-        jvm::JArray<jvm::Ref<DisplayMode> > available = getAvailableDisplayModes(GameShell::signLink);
-        jvm::JArray<jvm::Ref<DisplayMode> > filtered = jvm::JArray<jvm::Ref<DisplayMode> >(available.length());
+        JArray<Ref<DisplayMode>> available = getAvailableDisplayModes(GameShell::signLink);
+        JArray<Ref<DisplayMode>> filtered = JArray<Ref<DisplayMode>>(available.length());
         int count = 0;
         for (int i = 0; i < available.length(); i++) {
             {
-                jvm::Ref<DisplayMode> mode = available[i];
+                Ref<DisplayMode> mode = available[i];
                 if (((mode->bitDepth <= 0) || (mode->bitDepth >= 24)) && mode->width >= 800 && mode->height >= 600) {
                     for (int j = 0; j < count; j++) {
-                        jvm::Ref<DisplayMode> existing = filtered[j];
+                        Ref<DisplayMode> existing = filtered[j];
                         if (mode->width == existing->width && existing->height == mode->height) {
                             if (mode->bitDepth > existing->bitDepth) {
                                 filtered[j] = mode;
@@ -280,11 +276,11 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getDisplayModes() {
             }
             nextMode_continue1:;
         }
-        cachedDisplayModes = jvm::JArray<jvm::Ref<DisplayMode> >(count);
+        cachedDisplayModes = JArray<Ref<DisplayMode>>(count);
         ArrayUtils::copy(jvm::CovariantArray<DisplayMode>(filtered), 0, jvm::CovariantArray<DisplayMode>(cachedDisplayModes), 0, count);
-        jvm::JArray<int> sortKeys = jvm::JArray<int>(cachedDisplayModes.length());
+        JArray<int> sortKeys = JArray<int>(cachedDisplayModes.length());
         for (int i = 0; i < cachedDisplayModes.length(); i++) {
-            jvm::Ref<DisplayMode> mode = cachedDisplayModes[i];
+            Ref<DisplayMode> mode = cachedDisplayModes[i];
             sortKeys[i] = mode->height * mode->width;
         }
         ArrayUtils::sort(sortKeys, jvm::CovariantArray<DisplayMode>(cachedDisplayModes));
@@ -292,21 +288,21 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getDisplayModes() {
     return cachedDisplayModes;
 }
 
-jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getAvailableDisplayModes(jvm::Ref<SignLink> signLink) {
+JArray<Ref<DisplayMode>> DisplayMode::getAvailableDisplayModes(Ref<SignLink> signLink) {
     if (!signLink->isFullScreenSupported()) {
-        return jvm::JArray<jvm::Ref<DisplayMode> >(0);
+        return JArray<Ref<DisplayMode>>(0);
     }
-    jvm::Ref<PrivilegedRequest> request = signLink->getDisplayModes();
+    Ref<PrivilegedRequest> request = signLink->getDisplayModes();
     while (request->status == 0) {
         ThreadUtils::sleep(INT64_C(10));
     }
     if (request->status == 2) {
-        return jvm::JArray<jvm::Ref<DisplayMode> >(0);
+        return JArray<Ref<DisplayMode>>(0);
     }
-    jvm::JArray<int> data = jvm::JArray<int>::fromObject(request->result);
-    jvm::JArray<jvm::Ref<DisplayMode> > modes = jvm::JArray<jvm::Ref<DisplayMode> >(data.length() >> 2);
+    JArray<int> data = JArray<int>::fromObject(request->result);
+    JArray<Ref<DisplayMode>> modes = JArray<Ref<DisplayMode>>(data.length() >> 2);
     for (int i = 0; i < modes.length(); i++) {
-        jvm::Ref<DisplayMode> mode = jvm::jnew<DisplayMode>();
+        Ref<DisplayMode> mode = jnew<DisplayMode>();
         modes[i] = mode;
         mode->width = data[i << 2];
         mode->height = data[(i << 2) + 1];
@@ -316,11 +312,11 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getAvailableDisplayModes(jvm::R
     return modes;
 }
 
-jvm::Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, int height, int width, jvm::Ref<SignLink> signLink) {
+Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, int height, int width, Ref<SignLink> signLink) {
     if (!signLink->isFullScreenSupported()) {
         return nullptr;
     }
-    jvm::JArray<jvm::Ref<DisplayMode> > displayModes = getAvailableDisplayModes(signLink);
+    JArray<Ref<DisplayMode>> displayModes = getAvailableDisplayModes(signLink);
     if (displayModes == nullptr) {
         return nullptr;
     }
@@ -334,11 +330,11 @@ jvm::Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, 
     if (!found) {
         return nullptr;
     }
-    jvm::Ref<PrivilegedRequest> request = signLink->enterFullScreen(bitDepth, height, width);
+    Ref<PrivilegedRequest> request = signLink->enterFullScreen(bitDepth, height, width);
     while (request->status == 0) {
         ThreadUtils::sleep(INT64_C(10));
     }
-    jvm::Ref<jext::java_awt_Frame> frame = jvm::jcast<jext::java_awt_Frame>(request->result);
+    Ref<jext::java_awt_Frame> frame = jcast<jext::java_awt_Frame>(request->result);
     if (frame == nullptr) {
         return nullptr;
     } else if (request->status == 2) {

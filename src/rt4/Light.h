@@ -10,7 +10,7 @@ class LightMesh;
 
 class Light : public jvm::JObject {
 public:
-    static jvm::JArray<int> NOISE;
+    static JArray<int> NOISE;
     bool extendsDown{};
     int alphaMax{};
     int flickerType{};
@@ -20,24 +20,24 @@ public:
     int x{};
     int level{};
     int animationPreset{};
-    jvm::JArray<int16_t> spanProfile;
+    JArray<int16_t> spanProfile;
     float alpha{};
     int y{};
     int flickerSpeed{};
     float quadraticAttenuation{};
     bool extendsUp{};
-    jvm::Ref<LightMesh> mesh;
+    Ref<LightMesh> mesh;
     int color{};
     int animationPhase{};
     bool onBridge = false;
     bool matchesStaticLightOverride = false;
-    jvm::JArray<float> diffuse;
+    JArray<float> diffuse;
 
-    explicit Light(jvm::Ref<Buffer> buf);
+    explicit Light(Ref<Buffer> buf);
     virtual ~Light();
 
     static void init();
-    static jvm::JArray<int> craeteNoise(float persistence);
+    static JArray<int> craeteNoise(float persistence);
     void setFlickerParams(int type, int speed, int min_, int max_);
     void computeAttenuation();
     void updateAnimation(bool disableFlicker, int time_);

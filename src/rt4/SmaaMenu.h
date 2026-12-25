@@ -32,9 +32,9 @@ public:
     // InterfaceList::load, with the interface's own components in place.
     static void addComponents(int interfaceId);
     // ClientScriptList::get: the script to use for the cache's (null if it has none).
-    static jvm::Ref<ClientScript> script(int id, const jvm::Ref<ClientScript>& cached);
+    static Ref<ClientScript> script(int id, const Ref<ClientScript>& cached);
     // EnumTypeList::get: the settings' names; null for any other enum.
-    static jvm::Ref<EnumType> names(int id);
+    static Ref<EnumType> names(int id);
 };
 
 } // namespace rt4

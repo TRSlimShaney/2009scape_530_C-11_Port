@@ -16,7 +16,7 @@ public:
         bool walk = false;  // to x0, y0; otherwise an option of a target:
         int64_t key = 0;      // its pick key
         int action = 0;    // MiniMenu's
-        jvm::Ref<JagString> op;
+        Ref<JagString> op;
         bool fight = false;
         int x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // the tiles it is on, the last not included
         int originX = 0, originY = 0;        // of the loaded map these are on

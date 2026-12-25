@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 VorbisMapping::VorbisMapping() {
     VorbisSound::readBits(16);
     submaps = VorbisSound::readBit() == 0 ? 1 : VorbisSound::readBits(4) + 1;
@@ -19,8 +15,8 @@ VorbisMapping::VorbisMapping() {
     if (submaps > 1) {
         mux = VorbisSound::readBits(4);
     }
-    submapFloor = jvm::JArray<int>(submaps);
-    submapResidue = jvm::JArray<int>(submaps);
+    submapFloor = JArray<int>(submaps);
+    submapResidue = JArray<int>(submaps);
     for (int i = 0; i < submaps; i++) {
         VorbisSound::readBits(8);
         submapFloor[i] = VorbisSound::readBits(8);

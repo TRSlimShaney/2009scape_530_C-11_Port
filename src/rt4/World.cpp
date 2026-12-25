@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 World::World() {
 }
 
 World::~World() {
 }
 
-jvm::Ref<WorldInfo> World::getWorldInfo() {
+Ref<WorldInfo> World::getWorldInfo() {
     return WorldList::countries[country];
 }
 

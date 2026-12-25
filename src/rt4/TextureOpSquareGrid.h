@@ -17,8 +17,8 @@ public:
     TextureOpSquareGrid();
     virtual ~TextureOpSquareGrid();
 
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

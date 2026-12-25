@@ -46,24 +46,20 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> WorldMap::UNDERLAY;
-jvm::Ref<JagString> WorldMap::LABELS;
-jvm::Ref<JagString> WorldMap::OVERLAY;
-jvm::Ref<JagString> WorldMap::OVERLAY2;
-jvm::Ref<JagString> WorldMap::LOC;
+Ref<JagString> WorldMap::UNDERLAY;
+Ref<JagString> WorldMap::LABELS;
+Ref<JagString> WorldMap::OVERLAY;
+Ref<JagString> WorldMap::OVERLAY2;
+Ref<JagString> WorldMap::LOC;
 int WorldMap::randomLightOffset;
 int WorldMap::randomHueOffset;
-jvm::Ref<LinkedList> WorldMap::mapElements;
-jvm::Ref<JagString> WorldMap::EMPTY_STRING;
-jvm::Ref<JagString> WorldMap::SPACE;
-jvm::Ref<JagString> WorldMap::LINE_BREAK;
-jvm::Ref<LinkedList> WorldMap::highlightedElements;
-jvm::JArray<jvm::Ref<JagString> > WorldMap::labelLines;
-jvm::Ref<Map> WorldMap::currentMap;
+Ref<LinkedList> WorldMap::mapElements;
+Ref<JagString> WorldMap::EMPTY_STRING;
+Ref<JagString> WorldMap::SPACE;
+Ref<JagString> WorldMap::LINE_BREAK;
+Ref<LinkedList> WorldMap::highlightedElements;
+JArray<Ref<JagString>> WorldMap::labelLines;
+Ref<Map> WorldMap::currentMap;
 int WorldMap::loadPercentage = 0;
 float WorldMap::zoom;
 float WorldMap::targetZoom;
@@ -71,32 +67,32 @@ int WorldMap::originX;
 int WorldMap::originY;
 int WorldMap::length;
 int WorldMap::width;
-jvm::JArray<int> WorldMap::overlayColors;
-jvm::Ref<WorldMapFont> WorldMap::font26;
-jvm::Ref<WorldMapFont> WorldMap::font30;
-jvm::Ref<WorldMapFont> WorldMap::font22;
-jvm::Ref<WorldMapFont> WorldMap::font19;
-jvm::Ref<WorldMapFont> WorldMap::font17;
-jvm::Ref<WorldMapFont> WorldMap::font14;
-jvm::Ref<WorldMapFont> WorldMap::font12;
-jvm::Ref<WorldMapFont> WorldMap::font11;
+JArray<int> WorldMap::overlayColors;
+Ref<WorldMapFont> WorldMap::font26;
+Ref<WorldMapFont> WorldMap::font30;
+Ref<WorldMapFont> WorldMap::font22;
+Ref<WorldMapFont> WorldMap::font19;
+Ref<WorldMapFont> WorldMap::font17;
+Ref<WorldMapFont> WorldMap::font14;
+Ref<WorldMapFont> WorldMap::font12;
+Ref<WorldMapFont> WorldMap::font11;
 int WorldMap::viewX;
 int WorldMap::panTargetY = -1;
 int WorldMap::panTargetX = -1;
 int WorldMap::viewY;
-jvm::Ref<MapElementList> WorldMap::labels;
-jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::overlayIds;
-jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::wallData;
-jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::overlayShapes;
-jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::secondaryOverlayIds;
-jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::secondaryOverlayShapes;
-jvm::JArray<jvm::JArray<jvm::JArray<int> > > WorldMap::scenery;
-jvm::JArray<jvm::JArray<jvm::JArray<int> > > WorldMap::underlayColors;
-jvm::JArray<jvm::JArray<jvm::JArray<int> > > WorldMap::blendedUnderlayColors;
-jvm::Ref<Component> WorldMap::component;
-jvm::Ref<JagString> WorldMap::previousMapName;
-jvm::Ref<Sprite> WorldMap::overviewSprite;
-jvm::Ref<SoftwareSprite> WorldMap::renderBuffer;
+Ref<MapElementList> WorldMap::labels;
+JArray<JArray<JArray<int8_t>>> WorldMap::overlayIds;
+JArray<JArray<JArray<int8_t>>> WorldMap::wallData;
+JArray<JArray<JArray<int8_t>>> WorldMap::overlayShapes;
+JArray<JArray<JArray<int8_t>>> WorldMap::secondaryOverlayIds;
+JArray<JArray<JArray<int8_t>>> WorldMap::secondaryOverlayShapes;
+JArray<JArray<JArray<int>>> WorldMap::scenery;
+JArray<JArray<JArray<int>>> WorldMap::underlayColors;
+JArray<JArray<JArray<int>>> WorldMap::blendedUnderlayColors;
+Ref<Component> WorldMap::component;
+Ref<JagString> WorldMap::previousMapName;
+Ref<Sprite> WorldMap::overviewSprite;
+Ref<SoftwareSprite> WorldMap::renderBuffer;
 int WorldMap::viewportWidth;
 int WorldMap::viewportHeight;
 int WorldMap::labelIterIndex;
@@ -157,87 +153,87 @@ void WorldMap::load() {
             viewX = currentMap->originX * 64 - originX;
         }
         clampViewPosition();
-        overlayColors = jvm::JArray<int>(FloTypeList::capacity + 1);
+        overlayColors = JArray<int>(FloTypeList::capacity + 1);
         int length = WorldMap::length >> 6;
         int width = WorldMap::width >> 6;
-        overlayShapes = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        overlayShapes = newArray2D<JArray<int8_t>>(width, length);
         int lightJitter = (SceneGraph::lightnessJitter >> 2) << 10;
-        wallData = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
-        underlayColors = jvm::newArray2D<jvm::JArray<int>>(width, length);
-        overlayIds = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
-        blendedUnderlayColors = jvm::newArray2D<jvm::JArray<int>>(width, length);
-        secondaryOverlayIds = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        wallData = newArray2D<JArray<int8_t>>(width, length);
+        underlayColors = newArray2D<JArray<int>>(width, length);
+        overlayIds = newArray2D<JArray<int8_t>>(width, length);
+        blendedUnderlayColors = newArray2D<JArray<int>>(width, length);
+        secondaryOverlayIds = newArray2D<JArray<int8_t>>(width, length);
         int hueJitter = SceneGraph::hueJitter >> 1;
-        secondaryOverlayShapes = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
-        scenery = jvm::newArray2D<jvm::JArray<int>>(width, length);
+        secondaryOverlayShapes = newArray2D<JArray<int8_t>>(width, length);
+        scenery = newArray2D<JArray<int>>(width, length);
         loadOverlayColors(hueJitter, lightJitter);
         loadPercentage = 20;
     } else if (loadPercentage == 20) {
-        readUnderlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(UNDERLAY, currentMap->group)));
+        readUnderlay(jnew<Buffer>(MapList::archive->fetchFile(UNDERLAY, currentMap->group)));
         loadPercentage = 30;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 30) {
-        readOverlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(OVERLAY, currentMap->group)));
+        readOverlay(jnew<Buffer>(MapList::archive->fetchFile(OVERLAY, currentMap->group)));
         loadPercentage = 40;
         GameShell::resetTimer();
     } else if (loadPercentage == 40) {
-        readOverlay2(jvm::jnew<Buffer>(MapList::archive->fetchFile(OVERLAY2, currentMap->group)));
+        readOverlay2(jnew<Buffer>(MapList::archive->fetchFile(OVERLAY2, currentMap->group)));
         loadPercentage = 50;
         GameShell::resetTimer();
     } else if (loadPercentage == 50) {
-        readLocs(jvm::jnew<Buffer>(MapList::archive->fetchFile(LOC, currentMap->group)));
+        readLocs(jnew<Buffer>(MapList::archive->fetchFile(LOC, currentMap->group)));
         loadPercentage = 60;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 60) {
-        if (MapList::archive->isGroupNameValid(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{currentMap->group, LABELS}))) {
-            if (!MapList::archive->isGroupReady(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{currentMap->group, LABELS}))) {
+        if (MapList::archive->isGroupNameValid(JagString::concatenate(JArray<Ref<JagString>>{currentMap->group, LABELS}))) {
+            if (!MapList::archive->isGroupReady(JagString::concatenate(JArray<Ref<JagString>>{currentMap->group, LABELS}))) {
                 return;
             }
-            labels = MapElementList::create(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{currentMap->group, LABELS}), MapList::archive);
+            labels = MapElementList::create(JagString::concatenate(JArray<Ref<JagString>>{currentMap->group, LABELS}), MapList::archive);
         } else {
-            labels = jvm::jnew<MapElementList>(0);
+            labels = jnew<MapElementList>(0);
         }
         loadPercentage = 70;
         GameShell::resetTimer();
     } else if (loadPercentage == 70) {
-        font11 = jvm::jnew<WorldMapFont>(11, true, GameShell::canvas);
+        font11 = jnew<WorldMapFont>(11, true, GameShell::canvas);
         loadPercentage = 73;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 73) {
-        font12 = jvm::jnew<WorldMapFont>(12, true, GameShell::canvas);
+        font12 = jnew<WorldMapFont>(12, true, GameShell::canvas);
         loadPercentage = 76;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 76) {
-        font14 = jvm::jnew<WorldMapFont>(14, true, GameShell::canvas);
+        font14 = jnew<WorldMapFont>(14, true, GameShell::canvas);
         loadPercentage = 79;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 79) {
-        font17 = jvm::jnew<WorldMapFont>(17, true, GameShell::canvas);
+        font17 = jnew<WorldMapFont>(17, true, GameShell::canvas);
         loadPercentage = 82;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 82) {
-        font19 = jvm::jnew<WorldMapFont>(19, true, GameShell::canvas);
+        font19 = jnew<WorldMapFont>(19, true, GameShell::canvas);
         loadPercentage = 85;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 85) {
-        font22 = jvm::jnew<WorldMapFont>(22, true, GameShell::canvas);
+        font22 = jnew<WorldMapFont>(22, true, GameShell::canvas);
         loadPercentage = 88;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 88) {
-        font26 = jvm::jnew<WorldMapFont>(26, true, GameShell::canvas);
+        font26 = jnew<WorldMapFont>(26, true, GameShell::canvas);
         loadPercentage = 91;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else {
-        font30 = jvm::jnew<WorldMapFont>(30, true, GameShell::canvas);
+        font30 = jnew<WorldMapFont>(30, true, GameShell::canvas);
         loadPercentage = 100;
         ClientProt::ping(true);
         GameShell::resetTimer();
@@ -268,10 +264,10 @@ void WorldMap::clampViewPosition() {
     }
 }
 
-void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
+void WorldMap::readUnderlay(Ref<Buffer> data) {
     int lightOffset = randomLightOffset >> 1;
     int hueOffset = (randomHueOffset >> 2) << 10;
-    jvm::JArray<jvm::JArray<int8_t> > underlays = jvm::newArray2D<int8_t>(width, length);
+    JArray<JArray<int8_t>> underlays = newArray2D<int8_t>(width, length);
     int chunkY = 0;
     int x = 0;
     int y = 0;
@@ -290,7 +286,7 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
         int baseY = length + originY - chunkIdY * 64 - 1;
         if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && WorldMap::length > baseY) {
             for (x = 0; x < 64; x++) {
-                jvm::JArray<int8_t> underlay = underlays[baseX + x];
+                JArray<int8_t> underlay = underlays[baseX + x];
                 for (y = 0; y < 64; y++) {
                     if (!hasSubChunk || (x >= chunkY * 8 && chunkY * 8 + 8 > x && y >= subChunkX * 8 && y < subChunkX * 8 + 8)) {
                         underlay[baseY - y] = data->g1b();
@@ -305,11 +301,11 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
     }
     int mapWidth = width;
     chunkY = length;
-    jvm::JArray<int> satAccum = jvm::JArray<int>(chunkY);
-    jvm::JArray<int> hueAccum = jvm::JArray<int>(chunkY);
-    jvm::JArray<int> lightAccum = jvm::JArray<int>(chunkY);
-    jvm::JArray<int> chromaAccum = jvm::JArray<int>(chunkY);
-    jvm::JArray<int> countAccum = jvm::JArray<int>(chunkY);
+    JArray<int> satAccum = JArray<int>(chunkY);
+    JArray<int> hueAccum = JArray<int>(chunkY);
+    JArray<int> lightAccum = JArray<int>(chunkY);
+    JArray<int> chromaAccum = JArray<int>(chunkY);
+    JArray<int> countAccum = JArray<int>(chunkY);
     for (x = -5; x < mapWidth; x++) {
         int right = 0;
         int left = 0;
@@ -319,7 +315,7 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
             if (mapWidth > y) {
                 right = underlays[y][row] & 0xFF;
                 if (right > 0) {
-                    jvm::Ref<FluType> fluType = FluTypeList::get(right - 1);
+                    Ref<FluType> fluType = FluTypeList::get(right - 1);
                     hueAccum[row] += fluType->weightedHue;
                     satAccum[row] += fluType->saturation;
                     lightAccum[row] += fluType->lightness;
@@ -331,7 +327,7 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
             if (right >= 0) {
                 left = underlays[right][row] & 0xFF;
                 if (left > 0) {
-                    jvm::Ref<FluType> fluType2 = FluTypeList::get(left - 1);
+                    Ref<FluType> fluType2 = FluTypeList::get(left - 1);
                     hueAccum[row] -= fluType2->weightedHue;
                     satAccum[row] -= fluType2->saturation;
                     lightAccum[row] -= fluType2->lightness;
@@ -341,7 +337,7 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
             }
         }
         if (x >= 0) {
-            jvm::JArray<jvm::JArray<int> > colorChunks = blendedUnderlayColors[x >> 6];
+            JArray<JArray<int>> colorChunks = blendedUnderlayColors[x >> 6];
             y = 0;
             right = 0;
             int sumChroma = 0;
@@ -365,11 +361,11 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
                     right -= satAccum[subIdx];
                 }
                 if (col >= 0 && sumCount > 0) {
-                    jvm::JArray<int> colorChunk = colorChunks[col >> 6];
+                    JArray<int> colorChunk = colorChunks[col >> 6];
                     int hsl = sumChroma == 0 ? 0 : ColorUtils::packHsl(jvm::idiv(left, sumCount), jvm::idiv(right, sumCount), jvm::idiv(y * 256, sumChroma));
                     if (underlays[x][col] != 0) {
                         if (colorChunk == nullptr) {
-                            colorChunk = colorChunks[col >> 6] = jvm::JArray<int>(4096);
+                            colorChunk = colorChunks[col >> 6] = JArray<int>(4096);
                         }
                         int adjustedLight = lightOffset + (hsl & 0x7F);
                         if (adjustedLight < 0) {
@@ -388,7 +384,7 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
     }
 }
 
-void WorldMap::readOverlay(jvm::Ref<Buffer> data) {
+void WorldMap::readOverlay(Ref<Buffer> data) {
     while (true) {
         {
             if (data->offset < data->data.length()) {
@@ -419,12 +415,12 @@ void WorldMap::readOverlay(jvm::Ref<Buffer> data) {
                                 overlayId = data->g1b();
                                 if (overlayId != 0) {
                                     if (overlayIds[x][chunkX] == nullptr) {
-                                        overlayIds[x][chunkX] = jvm::JArray<int8_t>(4096);
+                                        overlayIds[x][chunkX] = JArray<int8_t>(4096);
                                     }
                                     overlayIds[x][chunkX][col + ((63 - row) << 6)] = overlayId;
                                     int8_t shape = data->g1b();
                                     if (overlayShapes[x][chunkX] == nullptr) {
-                                        overlayShapes[x][chunkX] = jvm::JArray<int8_t>(4096);
+                                        overlayShapes[x][chunkX] = JArray<int8_t>(4096);
                                     }
                                     overlayShapes[x][chunkX][col + ((63 - row) << 6)] = shape;
                                 }
@@ -451,7 +447,7 @@ void WorldMap::readOverlay(jvm::Ref<Buffer> data) {
     }
 }
 
-void WorldMap::readOverlay2(jvm::Ref<Buffer> data) {
+void WorldMap::readOverlay2(Ref<Buffer> data) {
     while (true) {
         {
             if (data->offset < data->data.length()) {
@@ -482,12 +478,12 @@ void WorldMap::readOverlay2(jvm::Ref<Buffer> data) {
                                 overlayId = data->g1b();
                                 if (overlayId != 0) {
                                     if (secondaryOverlayIds[x][chunkY] == nullptr) {
-                                        secondaryOverlayIds[x][chunkY] = jvm::JArray<int8_t>(4096);
+                                        secondaryOverlayIds[x][chunkY] = JArray<int8_t>(4096);
                                     }
                                     secondaryOverlayIds[x][chunkY][((63 - row) << 6) + col] = overlayId;
                                     int8_t shape = data->g1b();
                                     if (secondaryOverlayShapes[x][chunkY] == nullptr) {
-                                        secondaryOverlayShapes[x][chunkY] = jvm::JArray<int8_t>(4096);
+                                        secondaryOverlayShapes[x][chunkY] = JArray<int8_t>(4096);
                                     }
                                     secondaryOverlayShapes[x][chunkY][col + ((63 - row) << 6)] = shape;
                                 }
@@ -514,7 +510,7 @@ void WorldMap::readOverlay2(jvm::Ref<Buffer> data) {
     }
 }
 
-void WorldMap::readLocs(jvm::Ref<Buffer> data) {
+void WorldMap::readLocs(Ref<Buffer> data) {
     while (true) {
         {
             if (data->data.length() > data->offset) {
@@ -548,24 +544,24 @@ void WorldMap::readLocs(jvm::Ref<Buffer> data) {
                                     if ((flags & 0x1) == 1) {
                                         id = data->g1();
                                         if (wallData[chunkX][chunkY] == nullptr) {
-                                            wallData[chunkX][chunkY] = jvm::JArray<int8_t>(4096);
+                                            wallData[chunkX][chunkY] = JArray<int8_t>(4096);
                                         }
                                         wallData[chunkX][chunkY][col + ((63 - row) << 6)] = (int8_t)id;
                                     }
                                     if ((flags & 0x2) == 2) {
                                         id = data->g3();
                                         if (scenery[chunkX][chunkY] == nullptr) {
-                                            scenery[chunkX][chunkY] = jvm::JArray<int>(4096);
+                                            scenery[chunkX][chunkY] = JArray<int>(4096);
                                         }
                                         scenery[chunkX][chunkY][((63 - row) << 6) + col] = id;
                                     }
                                     if ((flags & 0x4) == 4) {
                                         id = data->g3();
                                         if (underlayColors[chunkX][chunkY] == nullptr) {
-                                            underlayColors[chunkX][chunkY] = jvm::JArray<int>(4096);
+                                            underlayColors[chunkX][chunkY] = JArray<int>(4096);
                                         }
                                         id--;
-                                        jvm::Ref<LocType> locType = LocTypeList::get(id);
+                                        Ref<LocType> locType = LocTypeList::get(id);
                                         if (locType->multiLocs != nullptr) {
                                             locType = locType->getMultiLoc();
                                             if ((locType == nullptr) || (locType->mapfunction == -1)) {
@@ -573,7 +569,7 @@ void WorldMap::readLocs(jvm::Ref<Buffer> data) {
                                             }
                                         }
                                         underlayColors[chunkX][chunkY][((63 - row) << 6) + col] = locType->id + 1;
-                                        jvm::Ref<MapElement> element = jvm::jnew<MapElement>();
+                                        Ref<MapElement> element = jnew<MapElement>();
                                         element->id = locType->mapfunction;
                                         element->mapX = baseX;
                                         element->mapY = baseY;
@@ -637,7 +633,7 @@ void WorldMap::renderMapTiles(int dstY, int srcBottom, int srcTop, int srcRight,
     int tileIdx = 0;
     int color = 0;
     int ovlColor = 0;
-    jvm::JArray<jvm::JArray<int> > chunk2d;
+    JArray<JArray<int>> chunk2d;
     for (tx = 0; tx < tilesX; tx++) {
         pixelLeft = (tx * scaleX) >> 16;
         pixelRight = ((tx + 1) * scaleX) >> 16;
@@ -647,12 +643,12 @@ void WorldMap::renderMapTiles(int dstY, int srcBottom, int srcTop, int srcRight,
             if (chunkX >= 0 && WorldMap::blendedUnderlayColors.length() - 1 >= chunkX) {
                 pixelLeft += dstX;
                 chunk2d = blendedUnderlayColors[chunkX];
-                jvm::JArray<jvm::JArray<int8_t> > ovlIds = overlayIds[chunkX];
-                jvm::JArray<jvm::JArray<int8_t> > ovlShapes = overlayShapes[chunkX];
-                jvm::JArray<jvm::JArray<int8_t> > walls = wallData[chunkX];
-                jvm::JArray<jvm::JArray<int8_t> > secOvlShapes = secondaryOverlayShapes[chunkX];
+                JArray<JArray<int8_t>> ovlIds = overlayIds[chunkX];
+                JArray<JArray<int8_t>> ovlShapes = overlayShapes[chunkX];
+                JArray<JArray<int8_t>> walls = wallData[chunkX];
+                JArray<JArray<int8_t>> secOvlShapes = secondaryOverlayShapes[chunkX];
                 pixelRight += dstX;
-                jvm::JArray<jvm::JArray<int8_t> > secOvlIds = secondaryOverlayIds[chunkX];
+                JArray<JArray<int8_t>> secOvlIds = secondaryOverlayIds[chunkX];
                 for (ty = 0; ty < tilesY; ty++) {
                     mapScene = (scaleY * ty) >> 16;
                     mapSceneId = ((ty + 1) * scaleY) >> 16;
@@ -823,8 +819,8 @@ void WorldMap::renderMapTiles(int dstY, int srcBottom, int srcTop, int srcRight,
                                 mapSceneId = mapScene & 0x3FFF;
                                 if (mapSceneId != 0) {
                                     angle = (mapScene >> 14) & 0x3;
-                                    jvm::Ref<MsiType> type = MsiTypeList::get(mapSceneId - 1);
-                                    jvm::Ref<SoftwareIndexedSprite> sprite = type->getSprite(angle);
+                                    Ref<MsiType> type = MsiTypeList::get(mapSceneId - 1);
+                                    Ref<SoftwareIndexedSprite> sprite = type->getSprite(angle);
                                     if (sprite != nullptr) {
                                         tileIdx = tileH * sprite->height / 4;
                                         localX = tileW * sprite->width / 4;
@@ -927,13 +923,13 @@ int WorldMap::getTargetZoom() {
     }
 }
 
-void WorldMap::switchMap(jvm::Ref<JagString> name) {
+void WorldMap::switchMap(Ref<JagString> name) {
     clear(false);
     setMapByName(name);
 }
 
-void WorldMap::setMapByName(jvm::Ref<JagString> name) {
-    for (jvm::Ref<Map> map = jvm::jcast<Map>(MapList::maps->head()); map != nullptr; map = jvm::jcast<Map>(MapList::maps->next())) {
+void WorldMap::setMapByName(Ref<JagString> name) {
+    for (Ref<Map> map = jcast<Map>(MapList::maps->head()); map != nullptr; map = jcast<Map>(MapList::maps->next())) {
         if (map->group->strEquals(name)) {
             currentMap = map;
             return;
@@ -1010,19 +1006,19 @@ void WorldMap::highlightMapElement(int mapFunction) {
     highlightPulseCount = 3;
 }
 
-void WorldMap::panToLabelByPrefix(jvm::Ref<JagString> prefix) {
+void WorldMap::panToLabelByPrefix(Ref<JagString> prefix) {
     int idx = findLabelByPrefix(prefix);
     if (idx != -1) {
         panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
     }
 }
 
-jvm::Ref<JagString> WorldMap::getLabelTextByPrefix(jvm::Ref<JagString> prefix) {
+Ref<JagString> WorldMap::getLabelTextByPrefix(Ref<JagString> prefix) {
     int idx = findLabelByPrefix(prefix);
     return idx == -1 ? EMPTY_STRING : labels->names[idx]->replaceAll(SPACE, LINE_BREAK);
 }
 
-jvm::Ref<Map> WorldMap::getCurrentMap() {
+Ref<Map> WorldMap::getCurrentMap() {
     return currentMap;
 }
 
@@ -1065,14 +1061,14 @@ void WorldMap::panToCoords(int coordX, int coordY) {
     }
 }
 
-void WorldMap::panToLabelByExactName(jvm::Ref<JagString> name) {
+void WorldMap::panToLabelByExactName(Ref<JagString> name) {
     int idx = findLabelByExactName(name);
     if (idx != -1) {
         panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
     }
 }
 
-int WorldMap::findLabelByExactName(jvm::Ref<JagString> name) {
+int WorldMap::findLabelByExactName(Ref<JagString> name) {
     if ((labels == nullptr) || (name->length() == 0)) {
         return -1;
     }
@@ -1084,7 +1080,7 @@ int WorldMap::findLabelByExactName(jvm::Ref<JagString> name) {
     return -1;
 }
 
-void WorldMap::fillOverlayShape(jvm::JArray<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay) {
+void WorldMap::fillOverlayShape(JArray<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay) {
     int clippedX = x;
     if (SoftwareRaster::clipRight <= x) {
         return;
@@ -1616,7 +1612,7 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
     if (GlRenderer::enabled) {
         if ((renderBuffer == nullptr) || (renderBuffer->width != dstH) || (renderBuffer->height != dstW)) {
             renderBuffer = nullptr;
-            renderBuffer = jvm::jnew<SoftwareSprite>(dstH, dstW);
+            renderBuffer = jnew<SoftwareSprite>(dstH, dstW);
         }
         SoftwareRaster::setSize(renderBuffer->pixels, dstH, dstW);
         renderMapViewport(dstH, 0, centerY, centerX, 0, srcBottom, dstW, srcLeft);
@@ -1639,15 +1635,15 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
     if (Cheat::displayFps) {
         int debugY = dstY + dstW - 8;
         int debugX = dstX + dstH - 5;
-        Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_FPS, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), debugX, debugY, 16776960, -1);
-        jvm::Ref<jext::java_lang_Runtime> runtime = nullptr;
+        Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_FPS, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), debugX, debugY, 16776960, -1);
+        Ref<jext::java_lang_Runtime> runtime = nullptr;
         int memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
         int color = 16776960;
         int nextLine = debugY - 15;
         if (memory > 95) {
             color = 16711680;
         }
-        Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_MEMORY, JagString::parseInt(memory), Cheat::DEBUG_MEMORY_UNIT}), debugX, nextLine, color, -1);
+        Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_MEMORY, JagString::parseInt(memory), Cheat::DEBUG_MEMORY_UNIT}), debugX, nextLine, color, -1);
         debugY = nextLine - 15;
     }
 }
@@ -1681,7 +1677,7 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
             int chunkX = (srcLeft + tx) >> 6;
             pixelLeft += dstLeft;
             if (chunkX >= 0 && chunkX <= underlayColors.length() - 1) {
-                jvm::JArray<jvm::JArray<int> > locChunks = underlayColors[chunkX];
+                JArray<JArray<int>> locChunks = underlayColors[chunkX];
                 for (int ty = -marginY; ty < rangeY + marginY; ty++) {
                     int pixelBottom = (scaleY * (ty + 1)) >> 16;
                     int pixelTop = (ty * scaleY) >> 16;
@@ -1693,10 +1689,10 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
                             int tileIdx = ((tx + srcLeft) & 0x3F) + (((srcTop + ty) & 0x3F) << 6);
                             int locId = locChunks[chunkY][tileIdx];
                             if (locId != 0) {
-                                jvm::Ref<LocType> locType = LocTypeList::get(locId - 1);
+                                Ref<LocType> locType = LocTypeList::get(locId - 1);
                                 if (!MapList::visibility[locType->mapfunction]) {
                                     if (highlightAlpha != -1 && locType->mapfunction == highlightedMapFunction) {
-                                        jvm::Ref<MapElement> element = jvm::jnew<MapElement>();
+                                        Ref<MapElement> element = jnew<MapElement>();
                                         element->mapX = pixelLeft;
                                         element->mapY = pixelTop;
                                         element->id = locType->mapfunction;
@@ -1712,7 +1708,7 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
             }
         }
     }
-    for (jvm::Ref<MapElement> element = jvm::jcast<MapElement>(highlightedElements->head()); element != nullptr; element = jvm::jcast<MapElement>(highlightedElements->next())) {
+    for (Ref<MapElement> element = jcast<MapElement>(highlightedElements->head()); element != nullptr; element = jcast<MapElement>(highlightedElements->next())) {
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 15, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 13, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 11, highlightAlpha);
@@ -1724,7 +1720,7 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
 
 void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
     for (int i = 0; i < FloTypeList::capacity; i++) {
-        jvm::Ref<FloType> floType = FloTypeList::get(i);
+        Ref<FloType> floType = FloTypeList::get(i);
         if (floType != nullptr) {
             int texture = floType->texture;
             if (texture >= 0 && !Rasteriser::textureProvider->isTextureRepeating(texture)) {
@@ -1764,7 +1760,7 @@ void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
     }
 }
 
-int WorldMap::findLabelByPrefix(jvm::Ref<JagString> prefix) {
+int WorldMap::findLabelByPrefix(Ref<JagString> prefix) {
     if ((labels == nullptr) || (prefix->length() == 0)) {
         return -1;
     }
@@ -1785,7 +1781,7 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
             int labelSize = labels->getLabelSize(i);
             int screenY = jvm::idiv((dstBottom - dstTop) * (mapY - srcTop), (srcBottom - srcTop)) + dstTop;
             int color = 16777215;
-            jvm::Ref<WorldMapFont> font = nullptr;
+            Ref<WorldMapFont> font = nullptr;
             if (labelSize == 0) {
                 if ((double)zoom == 3.0) {
                     font = font11;
@@ -1837,7 +1833,7 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
                 screenY -= font->getLineHeight() * (lineCount - 1) / 2;
                 screenY += font->getAscent() / 2;
                 for (int line = 0; line < lineCount; line++) {
-                    jvm::Ref<JagString> text = labelLines[line];
+                    Ref<JagString> text = labelLines[line];
                     if (lineCount - 1 > line) {
                         text->setLength(text->length() - 4);
                     }
@@ -1858,12 +1854,12 @@ void WorldMap::clinit() {
     LOC = JagString::parse(jvm::String("loc"));
     randomLightOffset = jvm::d2i((jvm::mathRandom() * 33.0)) - 16;
     randomHueOffset = jvm::d2i((jvm::mathRandom() * 17.0)) - 8;
-    mapElements = jvm::jnew<LinkedList>();
+    mapElements = jnew<LinkedList>();
     EMPTY_STRING = JagString::parse(jvm::String(""));
     SPACE = JagString::parse(jvm::String(" "));
     LINE_BREAK = JagString::parse(jvm::String("<br>"));
-    highlightedElements = jvm::jnew<LinkedList>();
-    labelLines = jvm::JArray<jvm::Ref<JagString> >(5);
+    highlightedElements = jnew<LinkedList>();
+    labelLines = JArray<Ref<JagString>>(5);
 }
 
 } // namespace rt4

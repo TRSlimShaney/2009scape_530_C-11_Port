@@ -10,20 +10,20 @@ class SynthEnvelope;
 
 class SynthFilter : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::JArray<int> > coefficients;
-    static jvm::JArray<jvm::JArray<float> > floatingCoefficients;
+    static JArray<JArray<int>> coefficients;
+    static JArray<JArray<float>> floatingCoefficients;
     static float floatingInverseA0;
     static int inverseA0;
-    jvm::JArray<int> pairs;
-    jvm::JArray<jvm::JArray<jvm::JArray<int> > > gain;
-    jvm::JArray<jvm::JArray<jvm::JArray<int> > > octaves;
-    jvm::JArray<int> inverseGain;
+    JArray<int> pairs;
+    JArray<JArray<JArray<int>>> gain;
+    JArray<JArray<JArray<int>>> octaves;
+    JArray<int> inverseGain;
 
     SynthFilter();
     virtual ~SynthFilter();
 
     static float getOctavePhase(float pitch);
-    void decode(jvm::Ref<Buffer> buf, jvm::Ref<SynthEnvelope> envelope);
+    void decode(Ref<Buffer> buf, Ref<SynthEnvelope> envelope);
     int compute(int channel, float t);
     float getAmplitude(int channel, int pair, float t);
     float getInterpolatedPhase(int channel, int pair, float t);

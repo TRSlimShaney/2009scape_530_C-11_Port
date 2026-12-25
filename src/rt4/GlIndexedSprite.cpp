@@ -9,11 +9,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-GlIndexedSprite::GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, jvm::JArray<int8_t> pixels, jvm::JArray<int> palette) {
+GlIndexedSprite::GlIndexedSprite(int innerWidth, int innerHeight, int offsetX, int offsetY, int width, int height, JArray<int8_t> pixels, JArray<int> palette) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     xOffset = offsetX;
@@ -30,10 +26,10 @@ GlIndexedSprite::~GlIndexedSprite() {
     GlIndexedSprite::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-void GlIndexedSprite::uploadPixels(jvm::JArray<int8_t> pixels, jvm::JArray<int> palette) {
+void GlIndexedSprite::uploadPixels(JArray<int8_t> pixels, JArray<int> palette) {
     powerOfTwoWidth = IntUtils::clp2(width);
     powerOfTwoHeight = IntUtils::clp2(height);
-    jvm::JArray<int8_t> rgba = jvm::JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
+    JArray<int8_t> rgba = JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destIdx = 0;
     int srcIdx = 0;
     for (int y = 0; y < height; y++) {
@@ -51,16 +47,16 @@ void GlIndexedSprite::uploadPixels(jvm::JArray<int8_t> pixels, jvm::JArray<int> 
         }
         destIdx += (powerOfTwoWidth - width) * 4;
     }
-    jvm::Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::java_nio_ByteBuffer> buf = jext::java_nio_ByteBuffer::wrap(rgba);
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (textureId == -1) {
-        jvm::JArray<int> texIds = jvm::JArray<int>(1);
+        JArray<int> texIds = JArray<int>(1);
         gl->glGenTextures(1, texIds, 0);
         textureId = texIds[0];
         contextId = GlCleaner::contextId;
     }
     GlRenderer::setTextureId(textureId);
-    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(buf));
+    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(buf));
     GlCleaner::onCard2d += buf->limit() - textureDataSize;
     textureDataSize = buf->limit();
 }
@@ -69,7 +65,7 @@ void GlIndexedSprite::renderAlpha(int x, int y, int alpha) {
     GlRenderer::begin2DModulateAlt();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setNearestFilter();
     const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
@@ -82,7 +78,7 @@ void GlIndexedSprite::renderAlpha(int x, int y, int alpha) {
 void GlIndexedSprite::setNearestFilter() {
     if (filterMode != 1) {
         filterMode = 1;
-        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glTexParameteri(3553, 10241, 9728);
         gl->glTexParameteri(3553, 10240, 9728);
     }
@@ -92,7 +88,7 @@ void GlIndexedSprite::renderTransparent(int x, int y) {
     GlRenderer::begin2DReplace();
     int drawX = x + xOffset;
     int drawY = y + yOffset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     GlRenderer::setTextureId(textureId);
     setNearestFilter();
     const HudFilter filter(0, 0, width, height, 0);
@@ -117,7 +113,7 @@ void GlIndexedSprite::finalize() {
 void GlIndexedSprite::compileDisplayList() {
     float maxU = (float)width / (float)powerOfTwoWidth;
     float maxV = (float)height / (float)powerOfTwoHeight;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (displayListId == -1) {
         displayListId = gl->glGenLists(1);
         contextId = GlCleaner::contextId;

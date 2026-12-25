@@ -11,18 +11,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpBumpMap::TextureOpBumpMap() : TextureOp(1, true) {
-    lightDirection = jvm::JArray<int>(3);
+    lightDirection = JArray<int>(3);
 }
 
 TextureOpBumpMap::~TextureOpBumpMap() {
 }
 
-void TextureOpBumpMap::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpBumpMap::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         bumpStrength = buf->g2();
     } else if (opcode == 1) {
@@ -36,13 +32,13 @@ void TextureOpBumpMap::postDecode() {
     computeDirectionVector();
 }
 
-jvm::JArray<int> TextureOpBumpMap::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpBumpMap::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int bumpScale = (Texture::widthScale * bumpStrength) >> 12;
-        jvm::JArray<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
-        jvm::JArray<int> curRow = getChildMonochromeOutput(0, row);
-        jvm::JArray<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
+        JArray<int> prevRow = getChildMonochromeOutput(0, Texture::heightMask & (row - 1));
+        JArray<int> curRow = getChildMonochromeOutput(0, row);
+        JArray<int> nextRow = getChildMonochromeOutput(0, (row + 1) & Texture::heightMask);
         for (int i = 0; i < Texture::width; i++) {
             int dx = ((curRow[Texture::widthMask & (i - 1)] - curRow[(i + 1) & Texture::widthMask]) * bumpScale) >> 12;
             int dy = (bumpScale * (nextRow[i] - prevRow[i])) >> 12;

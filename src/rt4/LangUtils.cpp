@@ -5,15 +5,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> LangUtils::LANG_PT;
-jvm::Ref<JagString> LangUtils::LANG_EN;
-jvm::Ref<JagString> LangUtils::LANG_DE;
-jvm::Ref<JagString> LangUtils::LANG_FR;
-jvm::JArray<jvm::Ref<JagString> > LangUtils::LANGUAGES;
+Ref<JagString> LangUtils::LANG_PT;
+Ref<JagString> LangUtils::LANG_EN;
+Ref<JagString> LangUtils::LANG_DE;
+Ref<JagString> LangUtils::LANG_FR;
+JArray<Ref<JagString>> LangUtils::LANGUAGES;
 
 LangUtils::LangUtils() {
 }
@@ -21,7 +17,7 @@ LangUtils::LangUtils() {
 LangUtils::~LangUtils() {
 }
 
-int LangUtils::getLanguageId(jvm::Ref<JagString> language) {
+int LangUtils::getLanguageId(Ref<JagString> language) {
     for (int i = 0; i < LANGUAGES.length(); i++) {
         if (LANGUAGES[i]->equalsIgnoreCase(language)) {
             return i;
@@ -36,7 +32,7 @@ void LangUtils::clinit() {
     LANG_EN = JagString::parse(jvm::String("en"));
     LANG_DE = JagString::parse(jvm::String("de"));
     LANG_FR = JagString::parse(jvm::String("fr"));
-    LANGUAGES = jvm::JArray<jvm::Ref<JagString> >{LangUtils::LANG_EN, LangUtils::LANG_DE, LangUtils::LANG_FR, LangUtils::LANG_PT};
+    LANGUAGES = JArray<Ref<JagString>>{LangUtils::LANG_EN, LangUtils::LANG_DE, LangUtils::LANG_FR, LangUtils::LANG_PT};
 }
 
 } // namespace rt4

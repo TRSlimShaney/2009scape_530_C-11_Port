@@ -10,8 +10,8 @@ class Buffer;
 
 class TextureOpStripes : public TextureOp {
 public:
-    jvm::JArray<int> stripeStarts;
-    jvm::JArray<int> stripeEnds;
+    JArray<int> stripeStarts;
+    JArray<int> stripeEnds;
     int direction = 0;
     int stripeCount = 10;
     int stripeWidth = 2048;
@@ -21,8 +21,8 @@ public:
 
     virtual void postDecode() override;
     void initStripes();
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4

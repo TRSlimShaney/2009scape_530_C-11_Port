@@ -13,46 +13,46 @@ class Sprite;
 
 class SpriteLoader : public jvm::JObject {
 public:
-    static jvm::JArray<int> innerWidths;
-    static jvm::JArray<int> yOffsets;
-    static jvm::JArray<int> innerHeights;
-    static jvm::JArray<jvm::JArray<int8_t> > pixels;
-    static jvm::JArray<int> xOffsets;
-    static jvm::JArray<int> palette;
+    static JArray<int> innerWidths;
+    static JArray<int> yOffsets;
+    static JArray<int> innerHeights;
+    static JArray<JArray<int8_t>> pixels;
+    static JArray<int> xOffsets;
+    static JArray<int> palette;
     static int frames;
-    static jvm::JArray<jvm::JArray<int8_t> > alpha;
-    static jvm::JArray<bool> hasAlpha;
+    static JArray<JArray<int8_t>> alpha;
+    static JArray<bool> hasAlpha;
     static int width;
     static int height;
 
     SpriteLoader();
     virtual ~SpriteLoader();
 
-    static jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > loadSoftwareIndexedSprites(int fileId, jvm::Ref<Js5> js5);
-    static bool decode(jvm::Ref<Js5> js5, int archive, int fileId);
-    static jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > createSoftwareIndexedSprites();
-    static void decode(jvm::JArray<int8_t> data);
+    static JArray<Ref<SoftwareIndexedSprite>> loadSoftwareIndexedSprites(int fileId, Ref<Js5> js5);
+    static bool decode(Ref<Js5> js5, int archive, int fileId);
+    static JArray<Ref<SoftwareIndexedSprite>> createSoftwareIndexedSprites();
+    static void decode(JArray<int8_t> data);
     static void clear();
-    static jvm::JArray<jvm::Ref<Sprite> > loadAlphaSprites(int fileId, jvm::Ref<Js5> js5);
-    static jvm::JArray<jvm::Ref<SoftwareSprite> > loadSoftwareSprites(int fileId, jvm::Ref<Js5> js5);
-    static jvm::Ref<SoftwareSprite> loadSoftwareSprite(int archive, jvm::Ref<Js5> js5, int fileId);
-    static jvm::JArray<jvm::Ref<IndexedSprite> > loadIndexedSprites(jvm::Ref<Js5> js5, int fileId);
-    static jvm::JArray<jvm::Ref<Sprite> > loadOpaqueSprites(int fileId, jvm::Ref<Js5> js5);
-    static jvm::Ref<Sprite> loadSprites(int fileId, jvm::Ref<Js5> js5);
-    static jvm::JArray<jvm::Ref<Sprite> > createAlphaSprites();
-    static jvm::JArray<jvm::Ref<SoftwareSprite> > createSoftwareSprites();
-    static jvm::Ref<SoftwareSprite> createSingleSoftwareSprite();
-    static jvm::JArray<jvm::Ref<IndexedSprite> > createIndexedSprites();
-    static jvm::JArray<jvm::Ref<Sprite> > createOpaqueSprites();
-    static jvm::Ref<Sprite> createSingleSprite();
-    static bool decode(jvm::Ref<Js5> js5, int fileId);
-    static jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > loadSoftwareIndexedSpritesAutoDetect(int fileId, jvm::Ref<Js5> js5);
-    static jvm::Ref<IndexedSprite> loadIndexedSpriteAutoDetect(int fileId, jvm::Ref<Js5> js5);
-    static jvm::Ref<Sprite> loadSpriteAutoDetect(jvm::Ref<Js5> js5, int fileId);
-    static jvm::Ref<IndexedSprite> createSingleIndexedSprite();
-    static jvm::Ref<SoftwareIndexedSprite> loadSoftwareIndexedSprite(int fileId, jvm::Ref<Js5> js5);
-    static jvm::Ref<SoftwareSprite> loadSoftwareSpriteAutoDetect(jvm::Ref<Js5> js5, int fileId);
-    static jvm::Ref<SoftwareIndexedSprite> createSingleSoftwareIndexedSprite();
+    static JArray<Ref<Sprite>> loadAlphaSprites(int fileId, Ref<Js5> js5);
+    static JArray<Ref<SoftwareSprite>> loadSoftwareSprites(int fileId, Ref<Js5> js5);
+    static Ref<SoftwareSprite> loadSoftwareSprite(int archive, Ref<Js5> js5, int fileId);
+    static JArray<Ref<IndexedSprite>> loadIndexedSprites(Ref<Js5> js5, int fileId);
+    static JArray<Ref<Sprite>> loadOpaqueSprites(int fileId, Ref<Js5> js5);
+    static Ref<Sprite> loadSprites(int fileId, Ref<Js5> js5);
+    static JArray<Ref<Sprite>> createAlphaSprites();
+    static JArray<Ref<SoftwareSprite>> createSoftwareSprites();
+    static Ref<SoftwareSprite> createSingleSoftwareSprite();
+    static JArray<Ref<IndexedSprite>> createIndexedSprites();
+    static JArray<Ref<Sprite>> createOpaqueSprites();
+    static Ref<Sprite> createSingleSprite();
+    static bool decode(Ref<Js5> js5, int fileId);
+    static JArray<Ref<SoftwareIndexedSprite>> loadSoftwareIndexedSpritesAutoDetect(int fileId, Ref<Js5> js5);
+    static Ref<IndexedSprite> loadIndexedSpriteAutoDetect(int fileId, Ref<Js5> js5);
+    static Ref<Sprite> loadSpriteAutoDetect(Ref<Js5> js5, int fileId);
+    static Ref<IndexedSprite> createSingleIndexedSprite();
+    static Ref<SoftwareIndexedSprite> loadSoftwareIndexedSprite(int fileId, Ref<Js5> js5);
+    static Ref<SoftwareSprite> loadSoftwareSpriteAutoDetect(Ref<Js5> js5, int fileId);
+    static Ref<SoftwareIndexedSprite> createSingleSoftwareIndexedSprite();
 };
 
 } // namespace rt4

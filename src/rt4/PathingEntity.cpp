@@ -21,29 +21,25 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> PathingEntity::ANGLES;
+JArray<int> PathingEntity::ANGLES;
 int PathingEntity::terrainRollAngle = 0;
 int PathingEntity::terrainPitchAngle = 0;
 int PathingEntity::terrainYOffset = 0;
 
 PathingEntity::PathingEntity() {
-    movementQueueY = jvm::JArray<int>(10);
-    hitVisibleUntil = jvm::JArray<int>(4);
-    movementQueueX = jvm::JArray<int>(10);
-    movementQueueSpeed = jvm::JArray<int8_t>(10);
-    slotAnimations = jvm::JArray<jvm::Ref<SlotAnimation> >(12);
-    hitTypes = jvm::JArray<int>(4);
-    hitDamages = jvm::JArray<int>(4);
+    movementQueueY = JArray<int>(10);
+    hitVisibleUntil = JArray<int>(4);
+    movementQueueX = JArray<int>(10);
+    movementQueueSpeed = JArray<int8_t>(10);
+    slotAnimations = JArray<Ref<SlotAnimation>>(12);
+    hitTypes = JArray<int>(4);
+    hitDamages = JArray<int>(4);
 }
 
 PathingEntity::~PathingEntity() {
 }
 
-jvm::Ref<BasType> PathingEntity::getBasType() {
+Ref<BasType> PathingEntity::getBasType() {
     int basId = getBasId();
     return basId == -1 ? BasType::DEFAULT : BasTypeList::get(basId);
 }
@@ -133,11 +129,11 @@ void PathingEntity::move(int speed, int direction) {
     movementQueueY[0] = tileY;
 }
 
-void PathingEntity::alignToTerrain(jvm::Ref<Model> model, int yaw) {
+void PathingEntity::alignToTerrain(Ref<Model> model, int yaw) {
     terrainRollAngle = 0;
     terrainPitchAngle = 0;
     terrainYOffset = 0;
-    jvm::Ref<BasType> type = getBasType();
+    Ref<BasType> type = getBasType();
     int alignWidth = type->terrainAlignWidth;
     int alignDepth = type->terrainAlignDepth;
     if ((alignWidth == 0) || (alignDepth == 0)) {
@@ -198,8 +194,8 @@ void PathingEntity::addHit(int type, int loop, int damage) {
     }
 }
 
-void PathingEntity::applyBodyLean(jvm::Ref<Model> model) {
-    jvm::Ref<BasType> basType = getBasType();
+void PathingEntity::applyBodyLean(Ref<Model> model) {
+    Ref<BasType> basType = getBasType();
     if (basType->rollTargetAngle == 0 && basType->pitchTargetAngle == 0) {
         return;
     }
@@ -416,7 +412,7 @@ int PathingEntity::getSize() {
 
 // static initializers, in Java's textual order
 void PathingEntity::clinit() {
-    ANGLES = jvm::JArray<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
+    ANGLES = JArray<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
 }
 
 } // namespace rt4

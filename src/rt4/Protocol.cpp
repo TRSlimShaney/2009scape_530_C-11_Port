@@ -106,41 +106,37 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<Packet> Protocol::inboundBuffer;
-jvm::Ref<Buffer> Protocol::chatBuffer;
-jvm::Ref<Packet> Protocol::outboundBuffer;
-jvm::JArray<int> Protocol::removedIds;
-jvm::JArray<int> Protocol::extendedIds;
-jvm::JArray<int> Protocol::PACKET_LENGTHS;
-jvm::Ref<JagString> Protocol::ASSIST;
-jvm::Ref<JagString> Protocol::TRADEREQ;
-jvm::Ref<JagString> Protocol::CLAN;
-jvm::Ref<JagString> Protocol::DUELFRIEND;
-jvm::Ref<JagString> Protocol::TRADE;
-jvm::JArray<jvm::JArray<jvm::JArray<int> > > Protocol::buildAreaChunks;
-jvm::Ref<JagString> Protocol::IMG0;
-jvm::Ref<JagString> Protocol::CHALREQ;
-jvm::Ref<JagString> Protocol::DUELSTAKE;
-jvm::Ref<JagString> Protocol::COOKIE_PREFIX_KEY;
-jvm::Ref<JagString> Protocol::COOKIE_HOST_KEY;
-jvm::Ref<JagString> Protocol::COOKIE_SETTINGS_PREFIX;
-jvm::Ref<JagString> Protocol::COOKIE_PATH_DOMAIN;
-jvm::Ref<JagString> Protocol::COOKIE_EXPIRE_IMMEDIATELY;
-jvm::Ref<JagString> Protocol::COOKIE_EXPIRES_PREFIX;
-jvm::Ref<JagString> Protocol::COOKIE_SET_JS;
-jvm::Ref<JagString> Protocol::COOKIE_SUFFIX;
-jvm::Ref<JagString> Protocol::COOKIE_MAX_AGE_PREFIX;
-jvm::JArray<int> Protocol::cameraShakePhase;
-jvm::Ref<JagString> Protocol::ASSISTREQ;
-jvm::Ref<JagString> Protocol::CLAN_REQUEST_SUFFIX;
-jvm::Ref<JagString> Protocol::ALLY_REQUEST_SUFFIX;
-jvm::Ref<JagString> Protocol::IMG1;
-jvm::Ref<BufferedSocket> Protocol::socket;
-jvm::Ref<PrivilegedRequest> Protocol::socketRequest;
+Ref<Packet> Protocol::inboundBuffer;
+Ref<Buffer> Protocol::chatBuffer;
+Ref<Packet> Protocol::outboundBuffer;
+JArray<int> Protocol::removedIds;
+JArray<int> Protocol::extendedIds;
+JArray<int> Protocol::PACKET_LENGTHS;
+Ref<JagString> Protocol::ASSIST;
+Ref<JagString> Protocol::TRADEREQ;
+Ref<JagString> Protocol::CLAN;
+Ref<JagString> Protocol::DUELFRIEND;
+Ref<JagString> Protocol::TRADE;
+JArray<JArray<JArray<int>>> Protocol::buildAreaChunks;
+Ref<JagString> Protocol::IMG0;
+Ref<JagString> Protocol::CHALREQ;
+Ref<JagString> Protocol::DUELSTAKE;
+Ref<JagString> Protocol::COOKIE_PREFIX_KEY;
+Ref<JagString> Protocol::COOKIE_HOST_KEY;
+Ref<JagString> Protocol::COOKIE_SETTINGS_PREFIX;
+Ref<JagString> Protocol::COOKIE_PATH_DOMAIN;
+Ref<JagString> Protocol::COOKIE_EXPIRE_IMMEDIATELY;
+Ref<JagString> Protocol::COOKIE_EXPIRES_PREFIX;
+Ref<JagString> Protocol::COOKIE_SET_JS;
+Ref<JagString> Protocol::COOKIE_SUFFIX;
+Ref<JagString> Protocol::COOKIE_MAX_AGE_PREFIX;
+JArray<int> Protocol::cameraShakePhase;
+Ref<JagString> Protocol::ASSISTREQ;
+Ref<JagString> Protocol::CLAN_REQUEST_SUFFIX;
+Ref<JagString> Protocol::ALLY_REQUEST_SUFFIX;
+Ref<JagString> Protocol::IMG1;
+Ref<BufferedSocket> Protocol::socket;
+Ref<PrivilegedRequest> Protocol::socketRequest;
 int Protocol::verifyId = 0;
 int Protocol::opcode = 0;
 int Protocol::length = 0;
@@ -152,18 +148,18 @@ int Protocol::opcode4 = 0;
 int Protocol::opcode3 = 0;
 int Protocol::opcode2 = 0;
 int Protocol::cameraYOffsetDelta = 2;
-jvm::Ref<Component> Protocol::tooltipComponent;
+Ref<Component> Protocol::tooltipComponent;
 int Protocol::cameraJitterTimer = 0;
 int Protocol::tooltipTimer = 0;
 bool Protocol::cameraPositionChanged = true;
 int Protocol::logoutOnDisconnectTimer = 0;
-jvm::Ref<BufferedSocket> Protocol::previousSocket;
+Ref<BufferedSocket> Protocol::previousSocket;
 int Protocol::sceneDelta = 0;
 int Protocol::cameraSendCooldown = 0;
 int Protocol::viewportWalkState = 0;
 bool Protocol::prevFocus = true;
 int Protocol::yawDriftDelta = 1;
-jvm::Ref<PrivilegedRequest> Protocol::openUrlRequest;
+Ref<PrivilegedRequest> Protocol::openUrlRequest;
 bool Protocol::newTab;
 int Protocol::ticksSinceWrite = 0;
 
@@ -192,13 +188,13 @@ void Protocol::readZonePacket() {
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int amount = inboundBuffer->g2add();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            jvm::Ref<ObjStack> obj = jvm::jnew<ObjStack>();
+            Ref<ObjStack> obj = jnew<ObjStack>();
             obj->amount = amount;
             obj->type = objId;
             if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = jvm::jnew<LinkedList>();
+                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList>();
             }
-            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jvm::jnew<ObjStackNode>(obj));
+            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jnew<ObjStackNode>(obj));
             spawnGroundObject(tileY, tileX);
         }
     } else if (opcode == ServerProt::MAP_PROJANIM_3) {
@@ -223,9 +219,9 @@ void Protocol::readZonePacket() {
             dstX = dstX * 64;
             srcY = srcY * 64;
             srcX = srcX * 64;
-            jvm::Ref<ProjAnim> proj = jvm::jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, client::loop + startDelay, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
+            Ref<ProjAnim> proj = jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, client::loop + startDelay, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
             proj->setTarget(dstY, client::loop + startDelay, -dstHeight + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(jvm::jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
         }
     } else if (opcode == ServerProt::SPOTANIM_SPECIFIC) {
         int coords = inboundBuffer->g1();
@@ -237,8 +233,8 @@ void Protocol::readZonePacket() {
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
             tileX = tileX * 128 + 64;
             tileY = tileY * 128 + 64;
-            jvm::Ref<SpotAnim> spotAnim = jvm::jnew<SpotAnim>(spotAnimId, Player::plane, tileX, tileY, SceneGraph::getTileHeight(Player::plane, tileX, tileY) - height, delay, client::loop);
-            SceneGraph::spotanims->addTail(jvm::jnew<SpotAnimNode>(spotAnim));
+            Ref<SpotAnim> spotAnim = jnew<SpotAnim>(spotAnimId, Player::plane, tileX, tileY, SceneGraph::getTileHeight(Player::plane, tileX, tileY) - height, delay, client::loop);
+            SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
         }
     } else if (opcode == ServerProt::LOC_ADD) {
         int packed = inboundBuffer->g1add();
@@ -291,10 +287,10 @@ void Protocol::readZonePacket() {
         int oldAmount = inboundBuffer->g2();
         int newAmount = inboundBuffer->g2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            jvm::Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
+            Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
             if (stack != nullptr) {
-                for (jvm::Ref<ObjStackNode> node = jvm::jcast<ObjStackNode>(stack->head()); node != nullptr; node = jvm::jcast<ObjStackNode>(stack->next())) {
-                    jvm::Ref<ObjStack> obj = node->value;
+                for (Ref<ObjStackNode> node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+                    Ref<ObjStack> obj = node->value;
                     if ((objId & 0x7FFF) == obj->type && oldAmount == obj->amount) {
                         obj->amount = newAmount;
                         break;
@@ -311,13 +307,13 @@ void Protocol::readZonePacket() {
         int amount = inboundBuffer->ig2();
         int objId = inboundBuffer->ig2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104 && PlayerList::selfId != ownerId) {
-            jvm::Ref<ObjStack> obj = jvm::jnew<ObjStack>();
+            Ref<ObjStack> obj = jnew<ObjStack>();
             obj->amount = amount;
             obj->type = objId;
             if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = jvm::jnew<LinkedList>();
+                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList>();
             }
-            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jvm::jnew<ObjStackNode>(obj));
+            SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jnew<ObjStackNode>(obj));
             spawnGroundObject(tileY, tileX);
         }
     } else if (opcode == ServerProt::MAP_PROJANIM_2) {
@@ -342,9 +338,9 @@ void Protocol::readZonePacket() {
             srcY = srcY * 128 + 64;
             srcX = srcX * 128 + 64;
             dstX = dstX * 128 + 64;
-            jvm::Ref<ProjAnim> proj = jvm::jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
+            Ref<ProjAnim> proj = jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, targetId, dstHeight);
             proj->setTarget(dstY, client::loop + startDelay, SceneGraph::getTileHeight(Player::plane, dstX, dstY) - dstHeight, dstX);
-            SceneGraph::projectiles->addTail(jvm::jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
         }
     } else if (opcode == ServerProt::MAP_PROJANIM) {
         int coords = inboundBuffer->g1();
@@ -371,7 +367,7 @@ void Protocol::readZonePacket() {
             srcY *= 64;
             if (targetId != 0) {
                 int slotIdx = 0;
-                jvm::Ref<PathingEntity> entity;
+                Ref<PathingEntity> entity;
                 int entityData = 0;
                 int entityIdx = 0;
                 if (targetId >= 0) {
@@ -390,7 +386,7 @@ void Protocol::readZonePacket() {
                     }
                 }
                 if (entity != nullptr) {
-                    jvm::Ref<BasType> basType = entity->getBasType();
+                    Ref<BasType> basType = entity->getBasType();
                     if (basType->modelRotateTranslate != nullptr && basType->modelRotateTranslate[slotIdx] != nullptr) {
                         entityIdx = basType->modelRotateTranslate[slotIdx][0];
                         srcHeight -= basType->modelRotateTranslate[slotIdx][1];
@@ -404,9 +400,9 @@ void Protocol::readZonePacket() {
                     }
                 }
             }
-            jvm::Ref<ProjAnim> proj = jvm::jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, srcTargetId, dstHeight);
+            Ref<ProjAnim> proj = jnew<ProjAnim>(spotAnimId, Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - srcHeight, startDelay + client::loop, endDelay + client::loop, startAngle, arc, srcTargetId, dstHeight);
             proj->setTarget(dstY, startDelay + client::loop, -dstHeight + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
-            SceneGraph::projectiles->addTail(jvm::jnew<ProjAnimNode>(proj));
+            SceneGraph::projectiles->addTail(jnew<ProjAnimNode>(proj));
         }
     } else if (opcode == ServerProt::SOUND_AREA) {
         int coords = inboundBuffer->g1();
@@ -437,9 +433,9 @@ void Protocol::readZonePacket() {
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int objId = inboundBuffer->g2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            jvm::Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
+            Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
             if (stack != nullptr) {
-                for (jvm::Ref<ObjStackNode> node = jvm::jcast<ObjStackNode>(stack->head()); node != nullptr; node = jvm::jcast<ObjStackNode>(stack->next())) {
+                for (Ref<ObjStackNode> node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
                     if (node->value->type == (objId & 0x7FFF)) {
                         node->unlink();
                         break;
@@ -468,7 +464,7 @@ void Protocol::readRebuildPacket(bool dynamic) {
     if (!SceneGraph::dynamicMapRegion) {
         var1 = inboundBuffer->g2add();
         var2 = (length - inboundBuffer->offset) / 16;
-        LoginManager::regionsXteaKeys = jvm::newArray2D<int>(var2, 4);
+        LoginManager::regionsXteaKeys = newArray2D<int>(var2, 4);
         for (var3 = 0; var3 < var2; var3++) {
             for (var4 = 0; var4 < 4; var4++) {
                 LoginManager::regionsXteaKeys[var3][var4] = inboundBuffer->mg4();
@@ -478,17 +474,17 @@ void Protocol::readRebuildPacket(bool dynamic) {
         var4 = inboundBuffer->g2();
         var5 = inboundBuffer->g2add();
         var6 = inboundBuffer->g2add();
-        LoginManager::regionBitPacked = jvm::JArray<int>(var2);
-        LoginManager::mapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var2);
+        LoginManager::regionBitPacked = JArray<int>(var2);
+        LoginManager::mapFilesBuffer = JArray<JArray<int8_t>>(var2);
         LoginManager::npcSpawnsFilesBuffer = nullptr;
-        LoginManager::underWaterMapFileIds = jvm::JArray<int>(var2);
-        LoginManager::locationMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var2);
-        LoginManager::underWaterLocationsMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var2);
+        LoginManager::underWaterMapFileIds = JArray<int>(var2);
+        LoginManager::locationMapFilesBuffer = JArray<JArray<int8_t>>(var2);
+        LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t>>(var2);
         LoginManager::npcSpawnsFileIds = nullptr;
-        LoginManager::mapFileIds = jvm::JArray<int>(var2);
-        LoginManager::underWaterMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var2);
-        LoginManager::locationsMapFileIds = jvm::JArray<int>(var2);
-        LoginManager::underWaterLocationsMapFileIds = jvm::JArray<int>(var2);
+        LoginManager::mapFileIds = JArray<int>(var2);
+        LoginManager::underWaterMapFilesBuffer = JArray<JArray<int8_t>>(var2);
+        LoginManager::locationsMapFileIds = JArray<int>(var2);
+        LoginManager::underWaterLocationsMapFileIds = JArray<int>(var2);
         var2 = 0;
         bool isBlacklisted = ((var4 / 8 == 48) || (var4 / 8 == 49)) && var5 / 8 == 48;
         if (var4 / 8 == 48 && var5 / 8 == 148) {
@@ -505,10 +501,10 @@ void Protocol::readRebuildPacket(bool dynamic) {
                     LoginManager::underWaterLocationsMapFileIds[var2] = -1;
                 } else {
                     LoginManager::regionBitPacked[var2] = var9;
-                    LoginManager::mapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::MAP_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
-                    LoginManager::locationsMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::LOC_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
-                    LoginManager::underWaterMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::UNDERWATER_MAP_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
-                    LoginManager::underWaterLocationsMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::UNDERWATER_LOC_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
+                    LoginManager::mapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::MAP_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
+                    LoginManager::locationsMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::LOC_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
+                    LoginManager::underWaterMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_MAP_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
+                    LoginManager::underWaterLocationsMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_LOC_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
                 }
                 var2++;
             }
@@ -536,24 +532,24 @@ void Protocol::readRebuildPacket(bool dynamic) {
     }
     inboundBuffer->accessBytes();
     var5 = (length - inboundBuffer->offset) / 16;
-    LoginManager::regionsXteaKeys = jvm::newArray2D<int>(var5, 4);
+    LoginManager::regionsXteaKeys = newArray2D<int>(var5, 4);
     for (var6 = 0; var6 < var5; var6++) {
         for (k = 0; k < 4; k++) {
             LoginManager::regionsXteaKeys[var6][k] = inboundBuffer->mg4();
         }
     }
     var6 = inboundBuffer->g2();
-    LoginManager::underWaterLocationsMapFileIds = jvm::JArray<int>(var5);
-    LoginManager::locationsMapFileIds = jvm::JArray<int>(var5);
-    LoginManager::mapFileIds = jvm::JArray<int>(var5);
-    LoginManager::underWaterLocationsMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var5);
+    LoginManager::underWaterLocationsMapFileIds = JArray<int>(var5);
+    LoginManager::locationsMapFileIds = JArray<int>(var5);
+    LoginManager::mapFileIds = JArray<int>(var5);
+    LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t>>(var5);
     LoginManager::npcSpawnsFileIds = nullptr;
-    LoginManager::underWaterMapFileIds = jvm::JArray<int>(var5);
-    LoginManager::locationMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var5);
-    LoginManager::mapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var5);
-    LoginManager::regionBitPacked = jvm::JArray<int>(var5);
+    LoginManager::underWaterMapFileIds = JArray<int>(var5);
+    LoginManager::locationMapFilesBuffer = JArray<JArray<int8_t>>(var5);
+    LoginManager::mapFilesBuffer = JArray<JArray<int8_t>>(var5);
+    LoginManager::regionBitPacked = JArray<int>(var5);
     LoginManager::npcSpawnsFilesBuffer = nullptr;
-    LoginManager::underWaterMapFilesBuffer = jvm::JArray<jvm::JArray<int8_t> >(var5);
+    LoginManager::underWaterMapFilesBuffer = JArray<JArray<int8_t>>(var5);
     var5 = 0;
     for (k = 0; k < 4; k++) {
         for (var7 = 0; var7 < 13; var7++) {
@@ -574,10 +570,10 @@ void Protocol::readRebuildPacket(bool dynamic) {
                         LoginManager::regionBitPacked[var5] = regionId;
                         int rcy = regionId & 0xFF;
                         m = (regionId >> 8) & 0xFF;
-                        LoginManager::mapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::MAP_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
-                        LoginManager::locationsMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::LOC_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
-                        LoginManager::underWaterMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::UNDERWATER_MAP_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
-                        LoginManager::underWaterLocationsMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{LoginManager::UNDERWATER_LOC_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
+                        LoginManager::mapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::MAP_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
+                        LoginManager::locationsMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::LOC_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
+                        LoginManager::underWaterMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_MAP_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
+                        LoginManager::underWaterLocationsMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_LOC_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
                         var5++;
                     }
                 }
@@ -587,7 +583,7 @@ void Protocol::readRebuildPacket(bool dynamic) {
     LoginManager::loadRegion(var3, var6, var2, var4, false, var1);
 }
 
-void Protocol::readExtendedPlayerInfo(int flags, int id, jvm::Ref<Player> player) {
+void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
     int int1 = 0;
     int int2 = 0;
     int savedOffset = 0;
@@ -617,9 +613,9 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, jvm::Ref<Player> player
                 inboundBuffer->igdata(chatLen, chatBuffer->data);
                 chatBuffer->offset = 0;
                 int phraseId = -1;
-                jvm::Ref<JagString> message;
+                Ref<JagString> message;
                 if (isQuickChat) {
-                    jvm::Ref<QuickChatPhrase> phrase = QuickChatPhraseType::decodePhrase(chatBuffer);
+                    Ref<QuickChatPhrase> phrase = QuickChatPhraseType::decodePhrase(chatBuffer);
                     int1 &= 0x7FFF;
                     phraseId = phrase->id;
                     message = phrase->type->decodeMessage(chatBuffer);
@@ -631,9 +627,9 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, jvm::Ref<Player> player
                 player->chatLoops = 150;
                 player->chatColor = int1 >> 8;
                 if (int2 == 2) {
-                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG1, player->getName()}));
+                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG1, player->getName()}));
                 } else if (int2 == 1) {
-                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG0, player->getName()}));
+                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG0, player->getName()}));
                 } else {
                     Chat::add(phraseId, isQuickChat ? 17 : 2, message, nullptr, player->getName());
                 }
@@ -659,8 +655,8 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, jvm::Ref<Player> player
     }
     if ((flags & 0x4) != 0) {
         int1 = inboundBuffer->g1add();
-        jvm::JArray<int8_t> bytes = jvm::JArray<int8_t>(int1);
-        jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(bytes);
+        JArray<int8_t> bytes = JArray<int8_t>(int1);
+        Ref<Buffer> buffer = jnew<Buffer>(bytes);
         inboundBuffer->gdata(int1, bytes);
         PlayerList::appearanceCache[id] = buffer;
         player->decodeAppearance(buffer);
@@ -702,9 +698,9 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, jvm::Ref<Player> player
     }
     if ((flags & 0x800) != 0) {
         int1 = inboundBuffer->g1neg();
-        jvm::JArray<int> seqIds = jvm::JArray<int>(int1);
-        jvm::JArray<int> delays = jvm::JArray<int>(int1);
-        jvm::JArray<int> slotMasks = jvm::JArray<int>(int1);
+        JArray<int> seqIds = JArray<int>(int1);
+        JArray<int> delays = JArray<int>(int1);
+        JArray<int> slotMasks = JArray<int>(int1);
         for (int i = 0; i < int1; i++) {
             int seqId = inboundBuffer->ig2();
             if (seqId == 65535) {
@@ -736,7 +732,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, jvm::Ref<Player> player
             if (player->spotAnimId != -1 && client::loop == player->spotAnimStart) {
                 savedOffset = SpotAnimTypeList::get(player->spotAnimId)->seqId;
                 if (savedOffset != -1) {
-                    jvm::Ref<SeqType> seq = SeqTypeList::get(savedOffset);
+                    Ref<SeqType> seq = SeqTypeList::get(savedOffset);
                     if (seq != nullptr && seq->frames != nullptr) {
                         SoundPlayer::playSeqSound(player->yFine, seq, player->xFine, player == PlayerList::self, 0);
                     }
@@ -838,7 +834,7 @@ void Protocol::readPlayerInfo() {
     PlayerList::size = 0;
     for (i = 0; i < count; i++) {
         int playerId = PlayerList::ids[i];
-        jvm::Ref<Player> player = PlayerList::players[playerId];
+        Ref<Player> player = PlayerList::players[playerId];
         int updated = inboundBuffer->gBits(1);
         if (updated == 0) {
             PlayerList::ids[PlayerList::size++] = playerId;
@@ -892,14 +888,14 @@ void Protocol::readNewPlayerInfo() {
             if (playerId != 2047) {
                 bool isNew = false;
                 if (PlayerList::players[playerId] == nullptr) {
-                    PlayerList::players[playerId] = jvm::jnew<Player>();
+                    PlayerList::players[playerId] = jnew<Player>();
                     isNew = true;
                     if (PlayerList::appearanceCache[playerId] != nullptr) {
                         PlayerList::players[playerId]->decodeAppearance(PlayerList::appearanceCache[playerId]);
                     }
                 }
                 PlayerList::ids[PlayerList::size++] = playerId;
-                jvm::Ref<Player> player = PlayerList::players[playerId];
+                Ref<Player> player = PlayerList::players[playerId];
                 player->lastSeenLoop = client::loop;
                 int hasExtended = inboundBuffer->gBits(1);
                 if (hasExtended == 1) {
@@ -930,7 +926,7 @@ void Protocol::readNewPlayerInfo() {
 void Protocol::readExtendedPlayerInfo() {
     for (int i = 0; i < extendedCount; i++) {
         int id = extendedIds[i];
-        jvm::Ref<Player> player = PlayerList::players[id];
+        Ref<Player> player = PlayerList::players[id];
         int flags = inboundBuffer->g1();
         if ((flags & 0x10) != 0) {
             flags += inboundBuffer->g1() << 8;
@@ -987,27 +983,27 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::RUN_CS2) {
         int tracknum = inboundBuffer->g2();
-        jvm::Ref<JagString> argTypes = inboundBuffer->gjstr();
-        jvm::JArray<jvm::Ref<jvm::JObject> > scriptArgs = jvm::JArray<jvm::Ref<jvm::JObject> >(argTypes->length() + 1);
+        Ref<JagString> argTypes = inboundBuffer->gjstr();
+        JArray<Ref<jvm::JObject>> scriptArgs = JArray<Ref<jvm::JObject>>(argTypes->length() + 1);
         for (int i = argTypes->length() - 1; i >= 0; i--) {
             if (argTypes->charAt(i) == 115) {
                 scriptArgs[i + 1] = inboundBuffer->gjstr();
             } else {
-                scriptArgs[i + 1] = jvm::Ref<jvm::JObject>(jvm::boxInt(inboundBuffer->g4()));
+                scriptArgs[i + 1] = Ref<jvm::JObject>(jvm::boxInt(inboundBuffer->g4()));
             }
         }
-        scriptArgs[0] = jvm::Ref<jvm::JObject>(jvm::boxInt(inboundBuffer->g4()));
+        scriptArgs[0] = Ref<jvm::JObject>(jvm::boxInt(inboundBuffer->g4()));
         setVerifyId(tracknum);
-        jvm::Ref<HookRequest> request = jvm::jnew<HookRequest>();
+        Ref<HookRequest> request = jnew<HookRequest>();
         request->arguments = scriptArgs;
         ScriptRunner::run(request);
-        PadKeys::script(jvm::jcast<jvm::JInteger>(scriptArgs[0])->value);  // not in Java
+        PadKeys::script(jcast<jvm::JInteger>(scriptArgs[0])->value);  // not in Java
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::MESSAGE_GAME) {
-        jvm::Ref<JagString> message = inboundBuffer->gjstr();
+        Ref<JagString> message = inboundBuffer->gjstr();
         if (message->endsWith(TRADEREQ)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1020,7 +1016,7 @@ bool Protocol::readPacketInternal() {
                 Chat::add(name, 4, LocalizedText::TRADEREQ);
             }
         } else if (message->endsWith(CHALREQ)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1030,11 +1026,11 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                jvm::Ref<JagString> detail = [&]() -> jvm::Ref<JagString> { int seq1 = message->length() - 9; return message->substring(seq1, message->indexOf(JagString::COLON) + 1); }();
+                Ref<JagString> detail = [&]() -> Ref<JagString> { int seq1 = message->length() - 9; return message->substring(seq1, message->indexOf(JagString::COLON) + 1); }();
                 Chat::add(name, 8, detail);
             }
         } else if (message->endsWith(ASSISTREQ)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1047,20 +1043,20 @@ bool Protocol::readPacketInternal() {
                 Chat::add(name, 10, JagString::EMPTY);
             }
         } else if (message->endsWith(CLAN)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(CLAN), 0);
+            Ref<JagString> name = message->substring(message->indexOf(CLAN), 0);
             Chat::add(JagString::EMPTY, 11, name);
         } else if (message->endsWith(TRADE)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(TRADE), 0);
+            Ref<JagString> name = message->substring(message->indexOf(TRADE), 0);
             if (Player::inTutorialIsland == 0) {
                 Chat::add(JagString::EMPTY, 12, name);
             }
         } else if (message->endsWith(ASSIST)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(ASSIST), 0);
+            Ref<JagString> name = message->substring(message->indexOf(ASSIST), 0);
             if (Player::inTutorialIsland == 0) {
                 Chat::add(JagString::EMPTY, 13, name);
             }
         } else if (message->endsWith(DUELSTAKE)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1073,7 +1069,7 @@ bool Protocol::readPacketInternal() {
                 Chat::add(name, 14, JagString::EMPTY);
             }
         } else if (message->endsWith(DUELFRIEND)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1086,7 +1082,7 @@ bool Protocol::readPacketInternal() {
                 Chat::add(name, 15, JagString::EMPTY);
             }
         } else if (message->endsWith(CLAN_REQUEST_SUFFIX)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1099,7 +1095,7 @@ bool Protocol::readPacketInternal() {
                 Chat::add(name, 16, JagString::EMPTY);
             }
         } else if (message->endsWith(ALLY_REQUEST_SUFFIX)) {
-            jvm::Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
+            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
             int64_t name37 = name->encode37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
@@ -1109,7 +1105,7 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                jvm::Ref<JagString> detail = [&]() -> jvm::Ref<JagString> { int seq2 = message->length() - 9; return message->substring(seq2, message->indexOf(JagString::COLON) + 1); }();
+                Ref<JagString> detail = [&]() -> Ref<JagString> { int seq2 = message->length() - 9; return message->substring(seq2, message->indexOf(JagString::COLON) + 1); }();
                 Chat::add(name, 21, detail);
             }
         } else {
@@ -1120,7 +1116,7 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::IF_SETTEXT3) {
         int id = inboundBuffer->ig2();
         int tracknum = inboundBuffer->g2add();
-        jvm::Ref<JagString> value = inboundBuffer->gjstr();
+        Ref<JagString> value = inboundBuffer->gjstr();
         setVerifyId(tracknum);
         DelayedStateChange::setVarcStrServer(value, id);
         opcode = -1;
@@ -1180,13 +1176,13 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            jvm::Ref<JagString> message = QuickChatPhraseTypeList::get(quickchatId)->decodeMessage(inboundBuffer);
+            Ref<JagString> message = QuickChatPhraseTypeList::get(quickchatId)->decodeMessage(inboundBuffer);
             if ((rights == 2) || (rights == 3)) {
-                [&]() { jvm::Ref<JagString> seq3 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq3, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG1, Base37::decode37(name37)->toTitleCase()})); }();
+                [&]() { Ref<JagString> seq3 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq3, JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name37)->toTitleCase()})); }();
             } else if (rights == 1) {
-                [&]() { jvm::Ref<JagString> seq4 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq4, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG0, Base37::decode37(name37)->toTitleCase()})); }();
+                [&]() { Ref<JagString> seq4 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq4, JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name37)->toTitleCase()})); }();
             } else {
-                [&]() { jvm::Ref<JagString> seq5 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq5, Base37::decode37(name37)->toTitleCase()); }();
+                [&]() { Ref<JagString> seq5 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq5, Base37::decode37(name37)->toTitleCase()); }();
             }
         }
         opcode = -1;
@@ -1212,9 +1208,9 @@ bool Protocol::readPacketInternal() {
             return true;
         }
         ClanChat::size = clanSize;
-        jvm::JArray<jvm::Ref<ClanMember> > members = jvm::JArray<jvm::Ref<ClanMember> >(100);
+        JArray<Ref<ClanMember>> members = JArray<Ref<ClanMember>>(100);
         for (int i = 0; i < ClanChat::size; i++) {
-            members[i] = jvm::jnew<ClanMember>();
+            members[i] = jnew<ClanMember>();
             members[i]->key = inboundBuffer->g8();
             members[i]->username = Base37::decode37(members[i]->key);
             members[i]->world = inboundBuffer->g2();
@@ -1231,7 +1227,7 @@ bool Protocol::readPacketInternal() {
             for (int i = 0; i < count; i++) {
                 if (members[i]->username->compareTo(members[i + 1]->username) > 0) {
                     sorted = false;
-                    jvm::Ref<ClanMember> member = members[i];
+                    Ref<ClanMember> member = members[i];
                     members[i] = members[i + 1];
                     members[i + 1] = member;
                 }
@@ -1254,7 +1250,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT2) {
         int tracknum = inboundBuffer->g2();
-        jvm::Ref<JagString> text = inboundBuffer->gjstr();
+        Ref<JagString> text = inboundBuffer->gjstr();
         int id = inboundBuffer->ig2add();
         setVerifyId(tracknum);
         DelayedStateChange::setVarcStrServer(text, id);
@@ -1273,7 +1269,7 @@ bool Protocol::readPacketInternal() {
         }
         int top = inboundBuffer->g1();
         int optId = inboundBuffer->g1();
-        jvm::Ref<JagString> option = inboundBuffer->gjstr();
+        Ref<JagString> option = inboundBuffer->gjstr();
         if (optId >= 1 && optId <= 8) {
             if (option->equalsIgnoreCase(MiniMenu::NULL_)) {
                 option = nullptr;
@@ -1326,7 +1322,7 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::MESSAGE_QUICKCHAT_PRIVATE_ECHO) {
         int64_t name37 = inboundBuffer->g8();
         int chatId = inboundBuffer->g2();
-        jvm::Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
+        Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
         Chat::add(chatId, 19, message, nullptr, Base37::decode37(name37)->toTitleCase());
         opcode = -1;
         return true;
@@ -1372,17 +1368,17 @@ bool Protocol::readPacketInternal() {
             start = -1;
         }
         setVerifyId(tracknum);
-        jvm::Ref<ServerActiveProperties> properties;
+        Ref<ServerActiveProperties> properties;
         for (int slot = start; slot <= end; slot++) {
             int64_t ptr = (int64_t)slot + ((int64_t)parent << 32);
-            jvm::Ref<ServerActiveProperties> prev = jvm::jcast<ServerActiveProperties>(InterfaceList::properties->get(ptr));
+            Ref<ServerActiveProperties> prev = jcast<ServerActiveProperties>(InterfaceList::properties->get(ptr));
             if (prev != nullptr) {
-                properties = jvm::jnew<ServerActiveProperties>(prev->events, value);
+                properties = jnew<ServerActiveProperties>(prev->events, value);
                 prev->unlink();
             } else if (slot == -1) {
-                properties = jvm::jnew<ServerActiveProperties>(InterfaceList::getComponent(parent)->properties->events, value);
+                properties = jnew<ServerActiveProperties>(InterfaceList::getComponent(parent)->properties->events, value);
             } else {
-                properties = jvm::jnew<ServerActiveProperties>(0, value);
+                properties = jnew<ServerActiveProperties>(0, value);
             }
             InterfaceList::properties->put(properties, ptr);
         }
@@ -1394,10 +1390,10 @@ bool Protocol::readPacketInternal() {
         int target = inboundBuffer->img4();
         int gfxId = inboundBuffer->ig2add();
         if (target >> 30 == 0) {
-            jvm::Ref<SeqType> seq;
+            Ref<SeqType> seq;
             if (target >> 29 != 0) {
                 int npcId = target & 0xFFFF;
-                jvm::Ref<Npc> npc = NpcList::npcs[npcId];
+                Ref<Npc> npc = NpcList::npcs[npcId];
                 if (npc != nullptr) {
                     if (gfxId == 65535) {
                         gfxId = -1;
@@ -1426,7 +1422,7 @@ bool Protocol::readPacketInternal() {
                 }
             } else if (target >> 28 != 0) {
                 int playerId = target & 0xFFFF;
-                jvm::Ref<Player> player;
+                Ref<Player> player;
                 if (PlayerList::selfId == playerId) {
                     player = PlayerList::self;
                 } else {
@@ -1466,8 +1462,8 @@ bool Protocol::readPacketInternal() {
             if (posX >= 0 && posY >= 0 && posX < 104 && posY < 104) {
                 posY = posY * 128 + 64;
                 posX = posX * 128 + 64;
-                jvm::Ref<SpotAnim> spotAnim = jvm::jnew<SpotAnim>(gfxId, plane, posX, posY, SceneGraph::getTileHeight(plane, posX, posY) - height, delay, client::loop);
-                SceneGraph::spotanims->addTail(jvm::jnew<SpotAnimNode>(spotAnim));
+                Ref<SpotAnim> spotAnim = jnew<SpotAnim>(gfxId, plane, posX, posY, SceneGraph::getTileHeight(plane, posX, posY) - height, delay, client::loop);
+                SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
             }
         }
         opcode = -1;
@@ -1506,7 +1502,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2();
         int id = inboundBuffer->g4();
         setVerifyId(tracknum);
-        jvm::Ref<ComponentPointer> pointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)id));
+        Ref<ComponentPointer> pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)id));
         if (pointer != nullptr) {
             InterfaceList::closeInterface(true, pointer);
         }
@@ -1551,7 +1547,7 @@ bool Protocol::readPacketInternal() {
                 }
             }
         }
-        for (jvm::Ref<ChangeLocRequest> loc = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); loc != nullptr; loc = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+        for (Ref<ChangeLocRequest> loc = jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); loc != nullptr; loc = jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
             if (loc->x >= SceneGraph::currentChunkX && SceneGraph::currentChunkX + 8 > loc->x && loc->y >= SceneGraph::currentChunkY && loc->y < SceneGraph::currentChunkY + 8 && loc->level == Player::plane) {
                 loc->resetLoops = 0;
             }
@@ -1560,7 +1556,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::UPDATE_INV_CLEAR) {
         int id = inboundBuffer->mg4();
-        jvm::Ref<Component> component = InterfaceList::getComponent(id);
+        Ref<Component> component = InterfaceList::getComponent(id);
         for (int i = 0; i < component->objTypes.length(); i++) {
             component->objTypes[i] = -1;
             component->objTypes[i] = 0;
@@ -1600,20 +1596,20 @@ bool Protocol::readPacketInternal() {
             name37 &= INT64_C(9223372036854775807);
             ignored = false;
         }
-        jvm::Ref<JagString> worldName = JagString::EMPTY;
+        Ref<JagString> worldName = JagString::EMPTY;
         if (worldId > 0) {
             worldName = inboundBuffer->gjstr();
         }
-        jvm::Ref<JagString> name = Base37::decode37(name37)->toTitleCase();
+        Ref<JagString> name = Base37::decode37(name37)->toTitleCase();
         for (int i = 0; i < FriendsList::size; i++) {
             if (name37 == FriendsList::encodedUsernames[i]) {
                 if (worldId != FriendsList::worlds[i]) {
                     FriendsList::worlds[i] = worldId;
                     if (worldId > 0) {
-                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::FRIENDLOGIN}));
+                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::FRIENDLOGIN}));
                     }
                     if (worldId == 0) {
-                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::FRIENDLOGOUT}));
+                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::FRIENDLOGOUT}));
                     }
                 }
                 FriendsList::worldNames[i] = worldName;
@@ -1643,10 +1639,10 @@ bool Protocol::readPacketInternal() {
                     int tmpWorld = FriendsList::worlds[i];
                     FriendsList::worlds[i] = FriendsList::worlds[i + 1];
                     FriendsList::worlds[i + 1] = tmpWorld;
-                    jvm::Ref<JagString> tmpWorldName = FriendsList::worldNames[i];
+                    Ref<JagString> tmpWorldName = FriendsList::worldNames[i];
                     FriendsList::worldNames[i] = FriendsList::worldNames[i + 1];
                     FriendsList::worldNames[i + 1] = tmpWorldName;
-                    jvm::Ref<JagString> tmpUsername = FriendsList::usernames[i];
+                    Ref<JagString> tmpUsername = FriendsList::usernames[i];
                     FriendsList::usernames[i] = FriendsList::usernames[i + 1];
                     FriendsList::usernames[i + 1] = tmpUsername;
                     int64_t tmpEncoded = FriendsList::encodedUsernames[i];
@@ -1727,11 +1723,11 @@ bool Protocol::readPacketInternal() {
         if (!ignore && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            jvm::Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
+            Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
             if (rights == 2) {
-                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG1, Base37::decode37(name)->toTitleCase()}));
+                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name)->toTitleCase()}));
             } else if (rights == 1) {
-                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG0, Base37::decode37(name)->toTitleCase()}));
+                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name)->toTitleCase()}));
             } else {
                 Chat::add(chatId, 18, message, nullptr, Base37::decode37(name)->toTitleCase());
             }
@@ -1743,8 +1739,8 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2add();
         int target = inboundBuffer->img4();
         setVerifyId(tracknum);
-        jvm::Ref<ComponentPointer> src = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)source));
-        jvm::Ref<ComponentPointer> tgt = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)target));
+        Ref<ComponentPointer> src = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)source));
+        Ref<ComponentPointer> tgt = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)target));
         if (tgt != nullptr) {
             InterfaceList::closeInterface((src == nullptr) || (tgt->interfaceId != src->interfaceId), tgt);
         }
@@ -1752,7 +1748,7 @@ bool Protocol::readPacketInternal() {
             src->unlink();
             InterfaceList::openInterfaces->put(src, (int64_t)target);
         }
-        jvm::Ref<Component> component = InterfaceList::getComponent(source);
+        Ref<Component> component = InterfaceList::getComponent(source);
         if (component != nullptr) {
             InterfaceList::redraw(component);
         }
@@ -1828,7 +1824,7 @@ bool Protocol::readPacketInternal() {
         int npcId = inboundBuffer->ig2();
         int value = inboundBuffer->g1sub();
         int seqId = inboundBuffer->g2();
-        jvm::Ref<Npc> npc = NpcList::npcs[npcId];
+        Ref<Npc> npc = NpcList::npcs[npcId];
         if (npc != nullptr) {
             animateNpc(value, seqId, npc);
         }
@@ -1842,7 +1838,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::MESSAGE_PRIVATE_ECHO) {
         int64_t name37 = inboundBuffer->g8();
-        jvm::Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
+        Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
         Chat::add(Base37::decode37(name37)->toTitleCase(), 6, message);
         opcode = -1;
         return true;
@@ -1850,9 +1846,9 @@ bool Protocol::readPacketInternal() {
         if (GameShell::fullScreenFrame != nullptr) {
             DisplayMode::setWindowMode(false, Preferences::favoriteWorlds, -1, -1);
         }
-        jvm::JArray<int8_t> data = jvm::JArray<int8_t>(length);
+        JArray<int8_t> data = JArray<int8_t>(length);
         inboundBuffer->gBytesIsaac(data, length);
-        jvm::Ref<JagString> url = JagString::decodeString(data, length, 0);
+        Ref<JagString> url = JagString::decodeString(data, length, 0);
         if (GameShell::frame == nullptr && ((SignLink::clientMode == 3) || !jvm::startsWith(SignLink::osName, jvm::String("win")) || client::haveIe6)) {
             ScriptRunner::openUrl(url, true);
         } else {
@@ -1884,7 +1880,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2add();
         int component = inboundBuffer->g2();
         setVerifyId(tracknum);
-        jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)pointer));
+        Ref<ComponentPointer> ptr = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)pointer));
         if (ptr != nullptr) {
             InterfaceList::closeInterface(ptr->interfaceId != component, ptr);
         }
@@ -1906,7 +1902,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::HINT_ARROW) {
         int flags = inboundBuffer->g1();
-        jvm::Ref<MapMarker> mapMarker = jvm::jnew<MapMarker>();
+        Ref<MapMarker> mapMarker = jnew<MapMarker>();
         int slot = flags >> 6;
         mapMarker->type = flags & 0x3F;
         mapMarker->arrowSpriteId = inboundBuffer->g1();
@@ -2022,11 +2018,11 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            jvm::Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
+            Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
             if ((rights == 2) || (rights == 3)) {
-                Chat::add(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG1, Base37::decode37(name37)->toTitleCase()}), 7, message);
+                Chat::add(JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name37)->toTitleCase()}), 7, message);
             } else if (rights == 1) {
-                Chat::add(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG0, Base37::decode37(name37)->toTitleCase()}), 7, message);
+                Chat::add(JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name37)->toTitleCase()}), 7, message);
             } else {
                 Chat::add(Base37::decode37(name37)->toTitleCase(), 3, message);
             }
@@ -2069,13 +2065,13 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            jvm::Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
+            Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
             if ((rights == 2) || (rights == 3)) {
-                [&]() { jvm::Ref<JagString> seq8 = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG1, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq8, Base37::decode37(chat37)->toTitleCase()); }();
+                [&]() { Ref<JagString> seq8 = JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq8, Base37::decode37(chat37)->toTitleCase()); }();
             } else if (rights == 1) {
-                [&]() { jvm::Ref<JagString> seq9 = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{IMG0, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq9, Base37::decode37(chat37)->toTitleCase()); }();
+                [&]() { Ref<JagString> seq9 = JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq9, Base37::decode37(chat37)->toTitleCase()); }();
             } else {
-                [&]() { jvm::Ref<JagString> seq10 = Base37::decode37(name37)->toTitleCase(); Chat::addClanChannelMessage(message, seq10, Base37::decode37(chat37)->toTitleCase()); }();
+                [&]() { Ref<JagString> seq10 = Base37::decode37(name37)->toTitleCase(); Chat::addClanChannelMessage(message, seq10, Base37::decode37(chat37)->toTitleCase()); }();
             }
         }
         opcode = -1;
@@ -2107,7 +2103,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT1) {
         int id = inboundBuffer->mg4();
-        jvm::Ref<JagString> text = inboundBuffer->gjstr();
+        Ref<JagString> text = inboundBuffer->gjstr();
         int tracknum = inboundBuffer->g2add();
         setVerifyId(tracknum);
         DelayedStateChange::setComponentTextServer(text, id);
@@ -2125,7 +2121,7 @@ bool Protocol::readPacketInternal() {
         if (componentHash < -70000) {
             containerId += 32768;
         }
-        jvm::Ref<Component> component;
+        Ref<Component> component;
         if (componentHash < 0) {
             component = nullptr;
         } else {
@@ -2167,10 +2163,10 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::GRAND_EXCHANGE_OFFERS) {
         int offer = inboundBuffer->g1();
         if (inboundBuffer->g1() == 0) {
-            StockMarketManager::offers[offer] = jvm::jnew<StockMarketOffer>();
+            StockMarketManager::offers[offer] = jnew<StockMarketOffer>();
         } else {
             inboundBuffer->offset--;
-            StockMarketManager::offers[offer] = jvm::jnew<StockMarketOffer>(jvm::Ref<Buffer>(inboundBuffer));
+            StockMarketManager::offers[offer] = jnew<StockMarketOffer>(Ref<Buffer>(inboundBuffer));
         }
         opcode = -1;
         StockMarketManager::transmitAt = InterfaceList::transmitTimer;
@@ -2205,15 +2201,15 @@ bool Protocol::readPacketInternal() {
         setVerifyId(tracknum);
         for (int slot = start; slot <= end; slot++) {
             int64_t key = ((int64_t)pointer << 32) + ((int64_t)slot);
-            jvm::Ref<ServerActiveProperties> properties = jvm::jcast<ServerActiveProperties>(InterfaceList::properties->get(key));
-            jvm::Ref<ServerActiveProperties> target;
+            Ref<ServerActiveProperties> properties = jcast<ServerActiveProperties>(InterfaceList::properties->get(key));
+            Ref<ServerActiveProperties> target;
             if (properties != nullptr) {
-                target = jvm::jnew<ServerActiveProperties>(accessMask, properties->targetParam);
+                target = jnew<ServerActiveProperties>(accessMask, properties->targetParam);
                 properties->unlink();
             } else if (slot == -1) {
-                target = jvm::jnew<ServerActiveProperties>(accessMask, InterfaceList::getComponent(pointer)->properties->targetParam);
+                target = jnew<ServerActiveProperties>(accessMask, InterfaceList::getComponent(pointer)->properties->targetParam);
             } else {
-                target = jvm::jnew<ServerActiveProperties>(accessMask, -1);
+                target = jnew<ServerActiveProperties>(accessMask, -1);
             }
             InterfaceList::properties->put(target, key);
         }
@@ -2247,8 +2243,8 @@ bool Protocol::readPacketInternal() {
                 ClanChat::members[ClanChat::size] = nullptr;
             }
         } else {
-            jvm::Ref<JagString> worldName = inboundBuffer->gjstr();
-            jvm::Ref<ClanMember> member = jvm::jnew<ClanMember>();
+            Ref<JagString> worldName = inboundBuffer->gjstr();
+            Ref<ClanMember> member = jnew<ClanMember>();
             member->key = name37;
             member->username = Base37::decode37(member->key);
             member->rank = rights;
@@ -2280,7 +2276,7 @@ bool Protocol::readPacketInternal() {
                 ClanChat::members[i + 1] = ClanChat::members[i];
             }
             if (ClanChat::size == 0) {
-                ClanChat::members = jvm::JArray<jvm::Ref<ClanMember> >(100);
+                ClanChat::members = JArray<Ref<ClanMember>>(100);
             }
             ClanChat::members[n + 1] = member;
             if (Player::name37 == name37) {
@@ -2300,8 +2296,8 @@ bool Protocol::readPacketInternal() {
         }
         int tracknum = inboundBuffer->ig2();
         setVerifyId(tracknum);
-        jvm::Ref<Component> component = InterfaceList::getComponent(id);
-        jvm::Ref<ObjType> objType;
+        Ref<Component> component = InterfaceList::getComponent(id);
+        Ref<ObjType> objType;
         if (component->if3) {
             DelayedStateChange::setComponentObjServer(id, slot, itemId);
             objType = ObjTypeList::get(itemId);
@@ -2328,7 +2324,7 @@ bool Protocol::readPacketInternal() {
         if (componentHash < -70000) {
             containerId += 32768;
         }
-        jvm::Ref<Component> component;
+        Ref<Component> component;
         if (componentHash >= 0) {
             component = InterfaceList::getComponent(componentHash);
         } else {
@@ -2432,7 +2428,7 @@ void Protocol::loop() {
         return;
     }
     ReflectionCheck::loop(outboundBuffer);
-    jvm::Ref<jvm::JObject> mouseRecorder = MouseRecorder::instance->lock;
+    Ref<jvm::JObject> mouseRecorder = MouseRecorder::instance->lock;
     int offset = 0;
     int type = 0;
     int i = 0;
@@ -2604,7 +2600,7 @@ void Protocol::loop() {
         VarpDomain::updatedVarps[VarpDomain::updatedVarpsWriterIndex++ & 0x1F] = i;
     }
     int modelId = 0;
-    for (jvm::Ref<DelayedStateChange> change = DelayedStateChange::poll(); change != nullptr; change = DelayedStateChange::poll()) {
+    for (Ref<DelayedStateChange> change = DelayedStateChange::poll(); change != nullptr; change = DelayedStateChange::poll()) {
         type = change->getType();
         i = change->getId();
         if (type == 1) {
@@ -2614,7 +2610,7 @@ void Protocol::loop() {
             VarcDomain::varcstrs[i] = change->stringArg;
             VarcDomain::updatedVarcstrs[VarcDomain::updatedVarcstrsWriterIndex++ & 0x1F] = i;
         } else {
-            jvm::Ref<Component> component;
+            Ref<Component> component;
             if (type == 3) {
                 component = InterfaceList::getComponent(i);
                 if (!change->stringArg->strEquals(component->text)) {
@@ -2646,7 +2642,7 @@ void Protocol::loop() {
                 x = (y >> 10) & 0x1F;
                 dx = y & 0x1F;
                 modelId = (y >> 5) & 0x1F;
-                jvm::Ref<Component> comp = InterfaceList::getComponent(i);
+                Ref<Component> comp = InterfaceList::getComponent(i);
                 dy = (dx << 3) + (modelId << 11) + (x << 19);
                 if (dy != comp->color) {
                     comp->color = dy;
@@ -2731,7 +2727,7 @@ void Protocol::loop() {
             MiniMenu::pressedInventoryComponent = nullptr;
         }
     }
-    jvm::Ref<Component> component;
+    Ref<Component> component;
     if (InterfaceList::clickedInventoryComponent != nullptr) {
         InterfaceList::redraw(InterfaceList::clickedInventoryComponent);
         if ((InterfaceList::clickedInventoryComponentX + 5 < Mouse::lastMouseX) || (Mouse::lastMouseX < InterfaceList::clickedInventoryComponentX - 5) || (InterfaceList::clickedInventoryComponentY + 5 < Mouse::lastMouseY) || (InterfaceList::clickedInventoryComponentY - 5 > Mouse::lastMouseY)) {
@@ -2793,7 +2789,7 @@ void Protocol::loop() {
     InterfaceList::keyQueueSize = 0;
     component = InterfaceList::hoveredComponent;
     InterfaceList::hoveredComponent = nullptr;
-    jvm::Ref<Component> prevTooltip = tooltipComponent;
+    Ref<Component> prevTooltip = tooltipComponent;
     tooltipComponent = nullptr;
     while (Keyboard::nextKey() && InterfaceList::keyQueueSize < 128) {
         InterfaceList::keyCodes[InterfaceList::keyQueueSize] = Keyboard::keyCode;
@@ -2806,19 +2802,19 @@ void Protocol::loop() {
     }
     InterfaceList::transmitTimer++;
     while (true) {
-        jvm::Ref<Component> priorityComponent;
-        jvm::Ref<Component> prioritySource;
-        jvm::Ref<HookRequest> priorityRequest;
+        Ref<Component> priorityComponent;
+        Ref<Component> prioritySource;
+        Ref<HookRequest> priorityRequest;
         do {
-            priorityRequest = jvm::jcast<HookRequest>(InterfaceList::highPriorityRequests->removeHead());
+            priorityRequest = jcast<HookRequest>(InterfaceList::highPriorityRequests->removeHead());
             if (priorityRequest == nullptr) {
                 while (true) {
                     do {
-                        priorityRequest = jvm::jcast<HookRequest>(InterfaceList::mediumPriorityRequests->removeHead());
+                        priorityRequest = jcast<HookRequest>(InterfaceList::mediumPriorityRequests->removeHead());
                         if (priorityRequest == nullptr) {
                             while (true) {
                                 do {
-                                    priorityRequest = jvm::jcast<HookRequest>(InterfaceList::lowPriorityRequests->removeHead());
+                                    priorityRequest = jcast<HookRequest>(InterfaceList::lowPriorityRequests->removeHead());
                                     if (priorityRequest == nullptr) {
                                         if (WorldMap::component == nullptr) {
                                             InterfaceList::worldMapDragState = 0;
@@ -3032,7 +3028,7 @@ void Protocol::loop() {
 void Protocol::npcCombat() {
     for (int i = 0; i < extendedCount; i++) {
         int extendedId = extendedIds[i];
-        jvm::Ref<Npc> npc = NpcList::npcs[extendedId];
+        Ref<Npc> npc = NpcList::npcs[extendedId];
         int flags = inboundBuffer->g1();
         int val1 = 0;
         int val2 = 0;
@@ -3091,7 +3087,7 @@ void Protocol::npcCombat() {
                 if (npc->spotAnimId != -1 && npc->spotAnimStart == client::loop) {
                     int seqId = SpotAnimTypeList::get(npc->spotAnimId)->seqId;
                     if (seqId != -1) {
-                        jvm::Ref<SeqType> seqType = SeqTypeList::get(seqId);
+                        Ref<SeqType> seqType = SeqTypeList::get(seqId);
                         if (seqType->frames != nullptr) {
                             SoundPlayer::playSeqSound(npc->yFine, seqType, npc->xFine, false, 0);
                         }
@@ -3118,9 +3114,9 @@ void Protocol::npcCombat() {
         }
         if ((flags & 0x100) != 0) {
             val1 = inboundBuffer->g1neg();
-            jvm::JArray<int> seqIds = jvm::JArray<int>(val1);
-            jvm::JArray<int> delays = jvm::JArray<int>(val1);
-            jvm::JArray<int> slotMasks = jvm::JArray<int>(val1);
+            JArray<int> seqIds = JArray<int>(val1);
+            JArray<int> delays = JArray<int>(val1);
+            JArray<int> slotMasks = JArray<int>(val1);
             for (int i1 = 0; i1 < val1; i1++) {
                 int seqId = inboundBuffer->ig2();
                 if (seqId == 65535) {
@@ -3182,7 +3178,7 @@ void Protocol::clearAreaNPCs() {
     NpcList::size = 0;
     for (i = 0; i < npcsInArea; i++) {
         int id = NpcList::ids[i];
-        jvm::Ref<Npc> npc = NpcList::npcs[id];
+        Ref<Npc> npc = NpcList::npcs[id];
         int updated = inboundBuffer->gBits(1);
         if (updated == 0) {
             NpcList::ids[NpcList::size++] = id;
@@ -3237,9 +3233,9 @@ void Protocol::loadAreaNPCs() {
                 bool isNew = false;
                 if (NpcList::npcs[npcIndex] == nullptr) {
                     isNew = true;
-                    NpcList::npcs[npcIndex] = jvm::jnew<Npc>();
+                    NpcList::npcs[npcIndex] = jnew<Npc>();
                 }
-                jvm::Ref<Npc> npc = NpcList::npcs[npcIndex];
+                Ref<Npc> npc = NpcList::npcs[npcIndex];
                 NpcList::ids[NpcList::size++] = npcIndex;
                 npc->lastSeenLoop = client::loop;
                 if (npc->type != nullptr && npc->type->hasAreaSound()) {
@@ -3292,7 +3288,7 @@ void Protocol::transmitVerifyId() {
     outboundBuffer->p2(verifyId);
 }
 
-void Protocol::writeRandom(jvm::Ref<Buffer> buffer) {
+void Protocol::writeRandom(Ref<Buffer> buffer) {
     if (client::uid != nullptr) {
         try {
             client::uid->seek(INT64_C(0));
@@ -3313,17 +3309,17 @@ void Protocol::handleConnectionLost() {
     }
 }
 
-jvm::Ref<JagString> Protocol::formatChatMessage(jvm::Ref<Buffer> buffer) {
+Ref<JagString> Protocol::formatChatMessage(Ref<Buffer> buffer) {
     return decodeHuffmanMessage(buffer);
 }
 
-jvm::Ref<JagString> Protocol::decodeHuffmanMessage(jvm::Ref<Buffer> buffer) {
+Ref<JagString> Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
     try {
         int msgLen = buffer->gsmarts();
         if (msgLen > 32767) {
             msgLen = 32767;
         }
-        jvm::JArray<int8_t> decoded = jvm::JArray<int8_t>(msgLen);
+        JArray<int8_t> decoded = JArray<int8_t>(msgLen);
         buffer->offset += WordPack::codec->decode(0, msgLen, decoded, buffer->data, buffer->offset);
         return JagString::decodeString(decoded, msgLen, 0);
     } catch (const jvm::Exception&) {
@@ -3331,7 +3327,7 @@ jvm::Ref<JagString> Protocol::decodeHuffmanMessage(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void Protocol::updateNpcSlotAnimations(jvm::JArray<int> seqIds, jvm::Ref<Npc> npc, jvm::JArray<int> delays, jvm::JArray<int> masks) {
+void Protocol::updateNpcSlotAnimations(JArray<int> seqIds, Ref<Npc> npc, JArray<int> delays, JArray<int> masks) {
     for (int i = 0; i < masks.length(); i++) {
         int seqId = masks[i];
         int mask = seqIds[i];
@@ -3341,8 +3337,8 @@ void Protocol::updateNpcSlotAnimations(jvm::JArray<int> seqIds, jvm::Ref<Npc> np
                 if (seqId == -1) {
                     npc->slotAnimations[slot] = nullptr;
                 } else {
-                    jvm::Ref<SeqType> seq = SeqTypeList::get(seqId);
-                    jvm::Ref<SlotAnimation> slotAnim = npc->slotAnimations[slot];
+                    Ref<SeqType> seq = SeqTypeList::get(seqId);
+                    Ref<SlotAnimation> slotAnim = npc->slotAnimations[slot];
                     int exactMove = seq->exactmove;
                     if (slotAnim != nullptr) {
                         if (seqId == slotAnim->seqId) {
@@ -3363,7 +3359,7 @@ void Protocol::updateNpcSlotAnimations(jvm::JArray<int> seqIds, jvm::Ref<Npc> np
                         }
                     }
                     if (slotAnim == nullptr) {
-                        slotAnim = npc->slotAnimations[slot] = jvm::jnew<SlotAnimation>();
+                        slotAnim = npc->slotAnimations[slot] = jnew<SlotAnimation>();
                         slotAnim->nextFrame = 1;
                         slotAnim->delayClock = 0;
                         slotAnim->startDelay = delay;
@@ -3379,9 +3375,9 @@ void Protocol::updateNpcSlotAnimations(jvm::JArray<int> seqIds, jvm::Ref<Npc> np
     }
 }
 
-void Protocol::animateNpc(int delay, int animationId, jvm::Ref<Npc> npc) {
+void Protocol::animateNpc(int delay, int animationId, Ref<Npc> npc) {
     if (npc->seqId == animationId && animationId != -1) {
-        jvm::Ref<SeqType> seqType = SeqTypeList::get(animationId);
+        Ref<SeqType> seqType = SeqTypeList::get(animationId);
         int exactMove = seqType->exactmove;
         if (exactMove == 1) {
             npc->seqNextFrame = 1;
@@ -3408,36 +3404,36 @@ void Protocol::animateNpc(int delay, int animationId, jvm::Ref<Npc> npc) {
     }
 }
 
-void Protocol::saveSettingsCookie(jvm::Ref<JagString> value) {
+void Protocol::saveSettingsCookie(Ref<JagString> value) {
     client::settings = value;
     if (GameShell::signLink->applet == nullptr) {
         return;
     }
     try {
-        jvm::Ref<JagString> prefix = COOKIE_PREFIX_KEY->fromParameters(GameShell::signLink->applet);
-        jvm::Ref<JagString> host = COOKIE_HOST_KEY->fromParameters(GameShell::signLink->applet);
-        jvm::Ref<JagString> cookie = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{prefix, COOKIE_SETTINGS_PREFIX, value, COOKIE_PATH_DOMAIN, host});
+        Ref<JagString> prefix = COOKIE_PREFIX_KEY->fromParameters(GameShell::signLink->applet);
+        Ref<JagString> host = COOKIE_HOST_KEY->fromParameters(GameShell::signLink->applet);
+        Ref<JagString> cookie = JagString::concatenate(JArray<Ref<JagString>>{prefix, COOKIE_SETTINGS_PREFIX, value, COOKIE_PATH_DOMAIN, host});
         if (value->length() == 0) {
-            cookie = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{cookie, COOKIE_EXPIRE_IMMEDIATELY});
+            cookie = JagString::concatenate(JArray<Ref<JagString>>{cookie, COOKIE_EXPIRE_IMMEDIATELY});
         } else {
-            cookie = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{cookie, COOKIE_EXPIRES_PREFIX, DateUtil::getDateString(MonotonicClock::currentTimeMillis() + INT64_C(94608000000)), COOKIE_MAX_AGE_PREFIX, JagString::parseLong(INT64_C(94608000))});
+            cookie = JagString::concatenate(JArray<Ref<JagString>>{cookie, COOKIE_EXPIRES_PREFIX, DateUtil::getDateString(MonotonicClock::currentTimeMillis() + INT64_C(94608000000)), COOKIE_MAX_AGE_PREFIX, JagString::parseLong(INT64_C(94608000))});
         }
-        JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{COOKIE_SET_JS, cookie, COOKIE_SUFFIX})->evalInBrowser(GameShell::signLink->applet);
+        JagString::concatenate(JArray<Ref<JagString>>{COOKIE_SET_JS, cookie, COOKIE_SUFFIX})->evalInBrowser(GameShell::signLink->applet);
     } catch (const jvm::Throwable&) {
     }
 }
 
 void Protocol::spawnGroundObject(int tileX, int tileY) {
-    jvm::Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileY][tileX];
+    Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileY][tileX];
     if (stack == nullptr) {
         SceneGraph::removeObjStack(Player::plane, tileY, tileX);
         return;
     }
     int bestValue = -99999999;
-    jvm::Ref<ObjStackNode> bestNode = nullptr;
-    jvm::Ref<ObjStackNode> node;
-    for (node = jvm::jcast<ObjStackNode>(stack->head()); node != nullptr; node = jvm::jcast<ObjStackNode>(stack->next())) {
-        jvm::Ref<ObjType> objType = ObjTypeList::get(node->value->type);
+    Ref<ObjStackNode> bestNode = nullptr;
+    Ref<ObjStackNode> node;
+    for (node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+        Ref<ObjType> objType = ObjTypeList::get(node->value->type);
         int value = objType->cost;
         if (objType->stackable == 1) {
             value *= node->value->amount + 1;
@@ -3452,10 +3448,10 @@ void Protocol::spawnGroundObject(int tileX, int tileY) {
         return;
     }
     stack->addHead(bestNode);
-    jvm::Ref<ObjStack> secondObj = nullptr;
-    jvm::Ref<ObjStack> thirdObj = nullptr;
-    for (node = jvm::jcast<ObjStackNode>(stack->head()); node != nullptr; node = jvm::jcast<ObjStackNode>(stack->next())) {
-        jvm::Ref<ObjStack> obj = node->value;
+    Ref<ObjStack> secondObj = nullptr;
+    Ref<ObjStack> thirdObj = nullptr;
+    for (node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+        Ref<ObjStack> obj = node->value;
         if (obj->type != bestNode->value->type) {
             if (secondObj == nullptr) {
                 secondObj = obj;
@@ -3469,13 +3465,13 @@ void Protocol::spawnGroundObject(int tileX, int tileY) {
     SceneGraph::setObjStack(Player::plane, tileY, tileX, SceneGraph::getTileHeight(Player::plane, tileY * 128 + 64, tileX * 128 + 64), bestNode->value, key, secondObj, thirdObj);
 }
 
-jvm::Ref<ComponentPointer> Protocol::openTopLevelInterface(int interfaceId, int parentComponentId, int type) {
-    jvm::Ref<ComponentPointer> ptr = jvm::jnew<ComponentPointer>();
+Ref<ComponentPointer> Protocol::openTopLevelInterface(int interfaceId, int parentComponentId, int type) {
+    Ref<ComponentPointer> ptr = jnew<ComponentPointer>();
     ptr->type = type;
     ptr->interfaceId = interfaceId;
     InterfaceList::openInterfaces->put(ptr, (int64_t)parentComponentId);
     InterfaceList::resetAnimations(interfaceId);
-    jvm::Ref<Component> parent = InterfaceList::getComponent(parentComponentId);
+    Ref<Component> parent = InterfaceList::getComponent(parentComponentId);
     if (parent != nullptr) {
         InterfaceList::redraw(parent);
     }
@@ -3528,8 +3524,8 @@ void Protocol::processDefaultAction() {
             if ((action == 25) || (action == 23) || (action == 48) || (action == 7) || (action == 13) || (action == 47) || (action == 5) || (action == 43) || (action == 35) || (action == 58) || (action == 22) || (action == 1006)) {
                 mouseY = MiniMenu::intArgs1[MiniMenu::size - 1];
                 menuW = MiniMenu::intArgs2[MiniMenu::size - 1];
-                jvm::Ref<Component> comp = InterfaceList::getComponent(menuW);
-                jvm::Ref<ServerActiveProperties> props = InterfaceList::getServerActiveProperties(comp);
+                Ref<Component> comp = InterfaceList::getComponent(menuW);
+                Ref<ServerActiveProperties> props = InterfaceList::getServerActiveProperties(comp);
                 if (props->isObjSwapEnabled() || props->isObjReplaceEnabled()) {
                     InterfaceList::clickedInventoryComponentCycle = 0;
                     InterfaceList::draggingClickedInventoryObject = false;
@@ -3594,12 +3590,12 @@ void Protocol::processDefaultAction() {
 
 // static initializers, in Java's textual order
 void Protocol::clinit() {
-    inboundBuffer = jvm::jnew<Packet>(65536);
-    chatBuffer = jvm::jnew<Buffer>(jvm::JArray<int8_t>(5000));
-    outboundBuffer = jvm::jnew<Packet>(5000);
-    removedIds = jvm::JArray<int>(1000);
-    extendedIds = jvm::JArray<int>(2048);
-    PACKET_LENGTHS = jvm::JArray<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
+    inboundBuffer = jnew<Packet>(65536);
+    chatBuffer = jnew<Buffer>(JArray<int8_t>(5000));
+    outboundBuffer = jnew<Packet>(5000);
+    removedIds = JArray<int>(1000);
+    extendedIds = JArray<int>(2048);
+    PACKET_LENGTHS = JArray<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
         -2, 5, 0, 0, 8, 3, 6, 0, 0, 0, -1, 0, -1, 0, 0, 6, -2, 0, 12, 0, 0, 0, -1, -2, 10, 0, 0, 0, 3, 0, -1,
         0, 0, 5, 6, 0, 0, 8, -1, -1, 0, 8, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
         0, 5, 0, 0, 0, 0, 5, 0, 0, -2, 0, 0, 0, 0, 0, 12, 2, 0, -2, -2, 20, 0, 0, 10, 0, 15, 0, -1, 0, 8, -2,
@@ -3612,7 +3608,7 @@ void Protocol::clinit() {
     CLAN = JagString::parse(jvm::String(":clan:"));
     DUELFRIEND = JagString::parse(jvm::String(":duelfriend:"));
     TRADE = JagString::parse(jvm::String(":trade:"));
-    buildAreaChunks = jvm::newArray3D<int>(4, 13, 13);
+    buildAreaChunks = newArray3D<int>(4, 13, 13);
     IMG0 = JagString::parse(jvm::String("<img=0>"));
     CHALREQ = JagString::parse(jvm::String(":chalreq:"));
     DUELSTAKE = JagString::parse(jvm::String(":duelstake:"));
@@ -3625,7 +3621,7 @@ void Protocol::clinit() {
     COOKIE_SET_JS = JagString::parse(jvm::String("document)3cookie=(R"));
     COOKIE_SUFFIX = JagString::parse(jvm::String("(R"));
     COOKIE_MAX_AGE_PREFIX = JagString::parse(jvm::String("; Max)2Age="));
-    cameraShakePhase = jvm::JArray<int>(5);
+    cameraShakePhase = JArray<int>(5);
     ASSISTREQ = JagString::parse(jvm::String(":assistreq:"));
     CLAN_REQUEST_SUFFIX = JagString::parse(jvm::String(":clanreq:"));
     ALLY_REQUEST_SUFFIX = JagString::parse(jvm::String(":allyreq:"));

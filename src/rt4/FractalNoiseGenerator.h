@@ -9,9 +9,9 @@ namespace rt4 {
 class FractalNoiseGenerator : public PerlinNoiseGenerator {
 public:
     int accumulator{};
-    jvm::JArray<int8_t> output;
+    JArray<int8_t> output;
     int writePos{};
-    jvm::JArray<int> octaveWeights;  // initializer not ported
+    JArray<int> octaveWeights;  // initializer not ported
 
     FractalNoiseGenerator(int seed, int width, int height, int octaves, int amplitude, float persistence);
     virtual ~FractalNoiseGenerator();

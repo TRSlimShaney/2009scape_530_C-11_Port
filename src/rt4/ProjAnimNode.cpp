@@ -6,11 +6,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-ProjAnimNode::ProjAnimNode(jvm::Ref<ProjAnim> value) {
+ProjAnimNode::ProjAnimNode(Ref<ProjAnim> value) {
     this->value = value;
 }
 

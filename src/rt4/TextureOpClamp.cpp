@@ -9,17 +9,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpClamp::TextureOpClamp() : TextureOp(1, false) {
 }
 
 TextureOpClamp::~TextureOpClamp() {
 }
 
-void TextureOpClamp::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpClamp::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         lowerBound = buf->g2();
     } else if (opcode == 1) {
@@ -29,16 +25,16 @@ void TextureOpClamp::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpClamp::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpClamp::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<int> > input = getChildColorOutput(row, 0);
-        jvm::JArray<int> srcG = input[1];
-        jvm::JArray<int> srcB = input[2];
-        jvm::JArray<int> srcR = input[0];
-        jvm::JArray<int> destR = output[0];
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> destB = output[2];
+        JArray<JArray<int>> input = getChildColorOutput(row, 0);
+        JArray<int> srcG = input[1];
+        JArray<int> srcB = input[2];
+        JArray<int> srcR = input[0];
+        JArray<int> destR = output[0];
+        JArray<int> destG = output[1];
+        JArray<int> destB = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int g = srcG[i];
             int r = srcR[i];
@@ -69,10 +65,10 @@ jvm::JArray<jvm::JArray<int> > TextureOpClamp::getColorOutput(int row) {
     return output;
 }
 
-jvm::JArray<int> TextureOpClamp::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpClamp::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> input = getChildMonochromeOutput(0, row);
+        JArray<int> input = getChildMonochromeOutput(0, row);
         for (int i = 0; i < Texture::width; i++) {
             int value = input[i];
             if (lowerBound > value) {

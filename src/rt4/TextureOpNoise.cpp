@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpNoise::TextureOpNoise() : TextureOp(0, true) {
 }
 
@@ -23,8 +19,8 @@ int TextureOpNoise::hashNoise(int x, int y) {
     return 4096 - ((shifted * (shifted * shifted * 15731 + 789221) + 1376312589) & 2147483647) / 262144;
 }
 
-jvm::JArray<int> TextureOpNoise::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpNoise::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int rowFraction = Texture::heightFractions[row];
         for (int i = 0; i < Texture::width; i++) {

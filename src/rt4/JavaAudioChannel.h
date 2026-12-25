@@ -11,7 +11,7 @@ class JavaAudioChannel : public AudioChannel {
 public:
     int bufferSize{};
     intptr_t dataLine = 0;  // (a platform audio line; 0: none)
-    jvm::JArray<int8_t> outputBuffer;
+    JArray<int8_t> outputBuffer;
     bool isSoundMax = false;
 
     JavaAudioChannel();
@@ -19,7 +19,7 @@ public:
 
     using AudioChannel::init;
     virtual void flush() override;
-    virtual void init(jvm::Ref<jext::java_awt_Component> parent) override;
+    virtual void init(Ref<jext::java_awt_Component> parent) override;
     virtual void open(int size) override;
     virtual void close() override;
     virtual int getBufferSize() override;

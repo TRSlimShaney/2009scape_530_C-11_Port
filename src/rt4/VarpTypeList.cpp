@@ -8,12 +8,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> VarpTypeList::types;
-jvm::Ref<Js5> VarpTypeList::archive;
+Ref<SoftLruHashTable> VarpTypeList::types;
+Ref<Js5> VarpTypeList::archive;
 int VarpTypeList::count;
 
 VarpTypeList::VarpTypeList() {
@@ -22,20 +18,20 @@ VarpTypeList::VarpTypeList() {
 VarpTypeList::~VarpTypeList() {
 }
 
-void VarpTypeList::init(jvm::Ref<Js5> varpArchive) {
+void VarpTypeList::init(Ref<Js5> varpArchive) {
     archive = varpArchive;
     VarpTypeList::count = archive->getGroupCapacity(16);
 }
 
-jvm::Ref<VarpType> VarpTypeList::get(int id) {
-    jvm::Ref<VarpType> varp = jvm::jcast<VarpType>(types->get((int64_t)id));
+Ref<VarpType> VarpTypeList::get(int id) {
+    Ref<VarpType> varp = jcast<VarpType>(types->get((int64_t)id));
     if (varp != nullptr) {
         return varp;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(16, id);
-    varp = jvm::jnew<VarpType>();
+    JArray<int8_t> data = archive->fetchFile(16, id);
+    varp = jnew<VarpType>();
     if (data != nullptr) {
-        varp->decode(jvm::jnew<Buffer>(data));
+        varp->decode(jnew<Buffer>(data));
     }
     types->put(varp, (int64_t)id);
     return varp;
@@ -55,7 +51,7 @@ void VarpTypeList::clean() {
 
 // static initializers, in Java's textual order
 void VarpTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
+    types = jnew<SoftLruHashTable>(64);
 }
 
 } // namespace rt4

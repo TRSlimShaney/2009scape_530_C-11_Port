@@ -12,13 +12,13 @@ class Js5NetRequest : public Js5Request {
 public:
     int8_t trailerLen{};
     int blockPosition{};
-    jvm::Ref<Buffer> buffer;
+    Ref<Buffer> buffer;
 
     Js5NetRequest();
     virtual ~Js5NetRequest();
 
     virtual int getPercentageComplete() override;
-    virtual jvm::JArray<int8_t> getData() override;
+    virtual JArray<int8_t> getData() override;
 };
 
 } // namespace rt4

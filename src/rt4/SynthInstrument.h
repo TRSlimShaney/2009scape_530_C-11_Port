@@ -11,38 +11,38 @@ class SynthFilter;
 
 class SynthInstrument : public jvm::JObject {
 public:
-    static jvm::JArray<int> samples;  // initializer not ported
-    static jvm::JArray<int> oscillatorIntervalRanges;
-    static jvm::JArray<int> oscillatorMinIntervals;
-    static jvm::JArray<int> oscillatorTimes;
-    static jvm::JArray<int> oscillatorStartSamples;
-    static jvm::JArray<int> scaledOscillatorAmplitudes;
-    static jvm::JArray<int> NOISE;
-    static jvm::JArray<int> SINE;
-    jvm::Ref<SynthEnvelope> amplitudeModulationAmplitudeEnvelope;
-    jvm::Ref<SynthEnvelope> gateClosedPhaseEnvelope;
-    jvm::Ref<SynthEnvelope> amplitudeEnvelope;
-    jvm::Ref<SynthEnvelope> gateOpenPhaseEnvelope;
-    jvm::Ref<SynthEnvelope> phaseEnvelope;
-    jvm::Ref<SynthEnvelope> filterEnvelope;
-    jvm::Ref<SynthEnvelope> amplitudeModulationEnvelope;
-    jvm::Ref<SynthFilter> filter;
-    jvm::Ref<SynthEnvelope> phaseModulationAmplitudeEnvelope;
-    jvm::Ref<SynthEnvelope> phaseModulationEnvelope;
+    static JArray<int> samples;  // initializer not ported
+    static JArray<int> oscillatorIntervalRanges;
+    static JArray<int> oscillatorMinIntervals;
+    static JArray<int> oscillatorTimes;
+    static JArray<int> oscillatorStartSamples;
+    static JArray<int> scaledOscillatorAmplitudes;
+    static JArray<int> NOISE;
+    static JArray<int> SINE;
+    Ref<SynthEnvelope> amplitudeModulationAmplitudeEnvelope;
+    Ref<SynthEnvelope> gateClosedPhaseEnvelope;
+    Ref<SynthEnvelope> amplitudeEnvelope;
+    Ref<SynthEnvelope> gateOpenPhaseEnvelope;
+    Ref<SynthEnvelope> phaseEnvelope;
+    Ref<SynthEnvelope> filterEnvelope;
+    Ref<SynthEnvelope> amplitudeModulationEnvelope;
+    Ref<SynthFilter> filter;
+    Ref<SynthEnvelope> phaseModulationAmplitudeEnvelope;
+    Ref<SynthEnvelope> phaseModulationEnvelope;
     int length = 500;
     int reverbDelay = 0;
     int start = 0;
-    jvm::JArray<int> harmonicVolume;
-    jvm::JArray<int> harmonicDelay;
+    JArray<int> harmonicVolume;
+    JArray<int> harmonicDelay;
     int reverbVolume = 100;
-    jvm::JArray<int> harmonicSemitone;
+    JArray<int> harmonicSemitone;
 
     SynthInstrument();
     virtual ~SynthInstrument();
 
     int evaluateWaveform(int phase, int amplitude, int waveform);
-    jvm::JArray<int> getSamples(int sampleCount, int duration);
-    void decode(jvm::Ref<Buffer> buffer);
+    JArray<int> getSamples(int sampleCount, int duration);
+    void decode(Ref<Buffer> buffer);
 
     static void clinit();
 };

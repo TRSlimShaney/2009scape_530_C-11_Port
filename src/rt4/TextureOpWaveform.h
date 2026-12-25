@@ -17,9 +17,9 @@ public:
     TextureOpWaveform();
     virtual ~TextureOpWaveform();
 
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
     virtual void postDecode() override;
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
 };
 
 } // namespace rt4

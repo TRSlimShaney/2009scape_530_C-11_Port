@@ -12,10 +12,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpBarkPattern::TextureOpBarkPattern() : TextureOp(0, true) {
 }
 
@@ -25,12 +21,12 @@ TextureOpBarkPattern::~TextureOpBarkPattern() {
 void TextureOpBarkPattern::postDecode() {
 }
 
-jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (!monochromeImageCache->invalid) {
         return output;
     }
-    jvm::JArray<jvm::JArray<int> > allRows = monochromeImageCache->getAll();
+    JArray<JArray<int>> allRows = monochromeImageCache->getAll();
     int curX = 0;
     int prevRowOffset = 0;
     int rowDelta = 0;
@@ -49,9 +45,9 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
     }
     int maxBands = jvm::idiv(Texture::width, minW) + 1;
     cornerSize = (Texture::width / 8 * roundness) >> 12;
-    jvm::JArray<jvm::JArray<int> > prevBands = jvm::newArray2D<int>(maxBands, 3);
-    jvm::JArray<jvm::JArray<int> > curBands = jvm::newArray2D<int>(maxBands, 3);
-    jvm::Ref<jvm::JRandom> rng = jvm::jnew<jvm::JRandom>((int64_t)seed);
+    JArray<JArray<int>> prevBands = newArray2D<int>(maxBands, 3);
+    JArray<JArray<int>> curBands = newArray2D<int>(maxBands, 3);
+    Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
     while (true) {
         while (true) {
             int width = minW + RandomUtils::nextInt(maxW - minW, rng);
@@ -67,7 +63,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                 startY = 0;
             } else {
                 int scanIdx = prevBandIdx;
-                jvm::JArray<int> band = prevBands[prevBandIdx];
+                JArray<int> band = prevBands[prevBandIdx];
                 startY = band[2];
                 spanCount = 0;
                 int wrappedEnd = rowDelta + endX;
@@ -78,7 +74,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                     wrappedEnd -= Texture::width;
                 }
                 while (true) {
-                    jvm::JArray<int> scanBand = prevBands[scanIdx];
+                    JArray<int> scanBand = prevBands[scanIdx];
                     if (wrappedEnd >= scanBand[0] && scanBand[1] >= wrappedEnd) {
                         if (prevBandIdx != scanIdx) {
                             int wrappedStart = rowDelta + curX;
@@ -89,7 +85,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                                 wrappedStart -= Texture::width;
                             }
                             int j = 0;
-                            jvm::JArray<int> gapBand;
+                            JArray<int> gapBand;
                             for (j = 1; j <= spanCount; j++) {
                                 gapBand = prevBands[jvm::irem((prevBandIdx + j), prevBandCount)];
                                 startY = std::max<int>(startY, gapBand[2]);
@@ -131,7 +127,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
             } else {
                 height = Texture::height - startY;
             }
-            jvm::JArray<int> entry;
+            JArray<int> entry;
             if (endX == Texture::width) {
                 renderBranch(startY, rng, rowOffset + curX, width, height, allRows);
                 if (lastRow) {
@@ -149,7 +145,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                 entry[1] = endX;
                 rowOffset = RandomUtils::nextInt(Texture::width, rng);
                 rowDelta = rowOffset - prevRowOffset;
-                jvm::JArray<jvm::JArray<int> > tmp = prevBands;
+                JArray<JArray<int>> tmp = prevBands;
                 curX = 0;
                 prevBands = curBands;
                 spanCount = rowDelta;
@@ -161,7 +157,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                     spanCount -= Texture::width;
                 }
                 while (true) {
-                    jvm::JArray<int> prevEntry = prevBands[prevBandIdx];
+                    JArray<int> prevEntry = prevBands[prevBandIdx];
                     if (prevEntry[0] <= spanCount && prevEntry[1] >= spanCount) {
                         break;
                     }
@@ -182,7 +178,7 @@ jvm::JArray<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
     }
 }
 
-void TextureOpBarkPattern::renderBranch(int startY, jvm::Ref<jvm::JRandom> rng, int x, int width, int height, jvm::JArray<jvm::JArray<int> > allRows) {
+void TextureOpBarkPattern::renderBranch(int startY, Ref<jvm::JRandom> rng, int x, int width, int height, JArray<JArray<int>> allRows) {
     int brightness = brightnessVariation > 0 ? 4096 - RandomUtils::nextInt(brightnessVariation, rng) : 4096;
     int cornerVariation = (roundnessVariation * cornerSize) >> 12;
     int corner = cornerSize - (cornerVariation > 0 ? RandomUtils::nextInt(cornerVariation, rng) : 0);
@@ -202,7 +198,7 @@ void TextureOpBarkPattern::renderBranch(int startY, jvm::Ref<jvm::JRandom> rng, 
         int innerWidth = width - cornerW * 2;
         int innerX = cornerW + x;
         for (int row = 0; row < height; row++) {
-            jvm::JArray<int> rowData = allRows[startY + row];
+            JArray<int> rowData = allRows[startY + row];
             int fade = 0;
             int col = 0;
             int colFade = 0;
@@ -270,14 +266,14 @@ void TextureOpBarkPattern::renderBranch(int startY, jvm::Ref<jvm::JRandom> rng, 
     } else {
         i = Texture::width - x;
         for (j = 0; j < height; j++) {
-            jvm::JArray<int> rowData = allRows[j + startY];
+            JArray<int> rowData = allRows[j + startY];
             ArrayUtils::fill(rowData, x, i, brightness);
             ArrayUtils::fill(rowData, 0, width - i, brightness);
         }
     }
 }
 
-void TextureOpBarkPattern::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpBarkPattern::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         seed = buf->g1();
     } else if (opcode == 1) {

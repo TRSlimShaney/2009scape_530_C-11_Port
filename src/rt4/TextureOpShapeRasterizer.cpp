@@ -16,10 +16,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int TextureOpShapeRasterizer::clipRight = 100;
 int TextureOpShapeRasterizer::clipBottom = 100;
 int TextureOpShapeRasterizer::clipLeft = 0;
@@ -145,7 +141,7 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
     int xRight = 0;
     int xLeft = 0;
     if (cy >= clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
-        jvm::JArray<int> row = TextureOpShapeLine::canvas[cy];
+        JArray<int> row = TextureOpShapeLine::canvas[cy];
         yTop = IntUtils::clamp(clipRight, cx - outerRadiusX, clipLeft);
         yBottom = IntUtils::clamp(clipRight, cx + outerRadiusX, clipLeft);
         xRight = IntUtils::clamp(clipRight, cx - innerRadiusX, clipLeft);
@@ -207,7 +203,7 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
             if (hasInner) {
                 int innerRight = IntUtils::clamp(clipRight, cx + innerX, clipLeft);
                 int innerLeft = IntUtils::clamp(clipRight, cx - innerX, clipLeft);
-                jvm::JArray<int> scanline;
+                JArray<int> scanline;
                 if (clipTop <= yTop) {
                     scanline = TextureOpShapeLine::canvas[yTop];
                     ArrayUtils::fillRange(scanline, xLeft, innerLeft, borderColor);
@@ -232,15 +228,15 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
     }
 }
 
-jvm::JArray<int> TextureOpShapeRasterizer::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpShapeRasterizer::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         rasterizeShapes(monochromeImageCache->getAll());
     }
     return output;
 }
 
-void TextureOpShapeRasterizer::rasterizeShapes(jvm::JArray<jvm::JArray<int> > canvas) {
+void TextureOpShapeRasterizer::rasterizeShapes(JArray<JArray<int>> canvas) {
     int h = Texture::height;
     int w = Texture::width;
     TextureOpShapeLine::setCanvas(canvas);
@@ -249,7 +245,7 @@ void TextureOpShapeRasterizer::rasterizeShapes(jvm::JArray<jvm::JArray<int> > ca
         return;
     }
     for (int i = 0; i < shapes.length(); i++) {
-        jvm::Ref<TextureOpShape> shape = shapes[i];
+        Ref<TextureOpShape> shape = shapes[i];
         int fill = shape->fillColor;
         int outline = shape->outlineColor;
         if (fill >= 0) {
@@ -264,9 +260,9 @@ void TextureOpShapeRasterizer::rasterizeShapes(jvm::JArray<jvm::JArray<int> > ca
     }
 }
 
-void TextureOpShapeRasterizer::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpShapeRasterizer::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
-        shapes = jvm::JArray<jvm::Ref<TextureOpShape> >(buf->g1());
+        shapes = JArray<Ref<TextureOpShape>>(buf->g1());
         for (int i = 0; i < shapes.length(); i++) {
             int type = buf->g1();
             if (type == 0) {
@@ -284,20 +280,20 @@ void TextureOpShapeRasterizer::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpShapeRasterizer::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpShapeRasterizer::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
         int w = Texture::width;
         int h = Texture::height;
-        jvm::JArray<jvm::JArray<int> > packedCanvas = jvm::newArray2D<int>(h, w);
-        jvm::JArray<jvm::JArray<jvm::JArray<int> > > colorCache = colorImageCache->get();
+        JArray<JArray<int>> packedCanvas = newArray2D<int>(h, w);
+        JArray<JArray<JArray<int>>> colorCache = colorImageCache->get();
         rasterizeShapes(packedCanvas);
         for (int y = 0; y < Texture::height; y++) {
-            jvm::JArray<int> packed = packedCanvas[y];
-            jvm::JArray<jvm::JArray<int> > channels = colorCache[y];
-            jvm::JArray<int> destR = channels[0];
-            jvm::JArray<int> destG = channels[1];
-            jvm::JArray<int> destB = channels[2];
+            JArray<int> packed = packedCanvas[y];
+            JArray<JArray<int>> channels = colorCache[y];
+            JArray<int> destR = channels[0];
+            JArray<int> destG = channels[1];
+            JArray<int> destB = channels[2];
             for (int x = 0; x < Texture::width; x++) {
                 int color = packed[x];
                 destB[x] = (color & 0xFF) << 4;

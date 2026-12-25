@@ -4,14 +4,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 VertexNormal::VertexNormal() {
 }
 
-VertexNormal::VertexNormal(jvm::Ref<VertexNormal> other) {
+VertexNormal::VertexNormal(Ref<VertexNormal> other) {
     magnitude = other->magnitude;
     x = other->x;
     y = other->y;

@@ -11,10 +11,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 jvm::String SignLink::javaVersion;
 jvm::String SignLink::osName;
 jvm::String SignLink::osNameRaw;
@@ -22,14 +18,14 @@ jvm::String SignLink::homeDir;
 jvm::String SignLink::osVersion;
 jvm::String SignLink::javaVendor;
 jvm::String SignLink::osArch;
-jvm::Ref<jext::java_lang_reflect_Method> SignLink::setFocusCycleRoot;
-jvm::Ref<jext::java_lang_reflect_Method> SignLink::setFocusTraversalKeysEnabled;
+Ref<jext::java_lang_reflect_Method> SignLink::setFocusCycleRoot;
+Ref<jext::java_lang_reflect_Method> SignLink::setFocusTraversalKeysEnabled;
 constexpr int SignLink::clientMode;
-std::map<jvm::String, jvm::Ref<jvm::File> >* SignLink::fileCache;
+std::map<jvm::String, Ref<jvm::File>>* SignLink::fileCache;
 std::mutex* SignLink::fileCacheLock;
 std::atomic<int64_t> SignLink::breakConnectionsUntil(INT64_C(0));
 
-SignLink::SignLink(jvm::Ref<jext::java_applet_Applet> applet, int cacheId, jvm::String cacheSubDir, int archiveCount) {
+SignLink::SignLink(Ref<jext::java_applet_Applet> applet, int cacheId, jvm::String cacheSubDir, int archiveCount) {
     jvm::CtorGuard guard(this);  // the request thread below holds `this`
     javaVersion = "1.1";
     this->cacheSubDir = cacheSubDir;
@@ -64,7 +60,7 @@ SignLink::SignLink(jvm::Ref<jext::java_applet_Applet> applet, int cacheId, jvm::
     uid = jnew<FileOnDisk>(getFile(jvm::String(), this->cacheId, "random.dat"), "rw", INT64_C(25));
     cacheData = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.dat2"), "rw", INT64_C(104857600));
     cacheMasterIndex = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx255"), "rw", INT64_C(1048576));
-    cacheIndexes = JArray<Ref<FileOnDisk> >(archiveCount);
+    cacheIndexes = JArray<Ref<FileOnDisk>>(archiveCount);
     for (int i = 0; i < archiveCount; i++) {
         cacheIndexes[i] = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx" + jvm::str(i)), "rw", INT64_C(1048576));
     }
@@ -92,7 +88,7 @@ SignLink::SignLink() {
 SignLink::~SignLink() {
 }
 
-jvm::Ref<FileOnDisk> SignLink::openPreferencesInternal(jvm::String cacheSubDir) {
+Ref<FileOnDisk> SignLink::openPreferencesInternal(jvm::String cacheSubDir) {
     const char* fixed[] = {"c:/rscache/", "/rscache/", nullptr, "c:/windows/", "c:/winnt/", "c:/", "/tmp/", ""};
     for (int i = 0; i < 8; i++) {
         jvm::String cacheLocation = fixed[i] ? jvm::String(fixed[i]) : homeDir;
@@ -107,10 +103,10 @@ jvm::Ref<FileOnDisk> SignLink::openPreferencesInternal(jvm::String cacheSubDir) 
 }
 
 // cacheSubDir: empty where Java passed null.
-jvm::Ref<jvm::File> SignLink::getFile(jvm::String cacheSubDir, int storeId, jvm::String name) {
+Ref<jvm::File> SignLink::getFile(jvm::String cacheSubDir, int storeId, jvm::String name) {
     {
         std::lock_guard<std::mutex> l(*fileCacheLock);
-        std::map<jvm::String, Ref<jvm::File> >::const_iterator it = fileCache->find(name);
+        std::map<jvm::String, Ref<jvm::File>>::const_iterator it = fileCache->find(name);
         if (it != fileCache->end()) return it->second;
     }
     jvm::String cacheLocations[] = {homeDir, "c:/rscache/", "/rscache/", "c:/windows/", "c:/winnt/", "c:/", "/tmp/", ""};
@@ -160,7 +156,7 @@ bool SignLink::isFullScreenSupported() {
     return fullScreenManager != nullptr;
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::openPreferences(jvm::String cacheSubDir) {
+Ref<PrivilegedRequest> SignLink::openPreferences(jvm::String cacheSubDir) {
     return enqueue(12, 0, cacheSubDir, 0);
 }
 
@@ -174,7 +170,7 @@ public:
 };
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::setCursor(jvm::JArray<int> pixels, int width, jvm::Ref<jext::java_awt_Component> component, jvm::Ref<jext::java_awt_Point> hotSpot, int height) {
+Ref<PrivilegedRequest> SignLink::setCursor(JArray<int> pixels, int width, Ref<jext::java_awt_Component> component, Ref<jext::java_awt_Point> hotSpot, int height) {
     Ref<CursorArgs> args = jnew<CursorArgs>();
     args->component = component;
     args->pixels = pixels;
@@ -182,7 +178,7 @@ jvm::Ref<PrivilegedRequest> SignLink::setCursor(jvm::JArray<int> pixels, int wid
     return enqueue(17, height, Ref<jvm::JObject>(args), width);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, jvm::Ref<jvm::JObject> objectArg, int intArg2) {
+Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, Ref<jvm::JObject> objectArg, int intArg2) {
     Ref<PrivilegedRequest> request = jnew<PrivilegedRequest>();
     request->intArg1 = intArg1;
     request->intArg2 = intArg2;
@@ -199,7 +195,7 @@ jvm::Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, jvm::Ref<jv
     return request;
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2) {
+Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2) {
     Ref<PrivilegedRequest> request = jnew<PrivilegedRequest>();
     request->intArg1 = intArg1;
     request->intArg2 = intArg2;
@@ -216,24 +212,24 @@ jvm::Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, const jvm::
     return request;
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame) {
+Ref<PrivilegedRequest> SignLink::exitFullScreen(Ref<jext::java_awt_Frame> frame) {
     return enqueue(7, 0, Ref<jvm::JObject>(frame), 0);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::openUrlStream(jvm::Ref<jext::java_net_URL> url) {
+Ref<PrivilegedRequest> SignLink::openUrlStream(Ref<jext::java_net_URL> url) {
     return enqueue(4, 0, Ref<jvm::JObject>(url), 0);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::openSocket(jvm::String hostname, int port) {
+Ref<PrivilegedRequest> SignLink::openSocket(jvm::String hostname, int port) {
     jvm::println("openSocket(" + hostname + ":" + jvm::str(port) + ")");
     return enqueue(1, 0, hostname, port);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::unloadGlNatives(jvm::Ref<jext::java_lang_Class> targetClass) {
+Ref<PrivilegedRequest> SignLink::unloadGlNatives(Ref<jext::java_lang_Class> targetClass) {
     return enqueue(11, 0, Ref<jvm::JObject>(targetClass), 0);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::getDeclaredMethod(jvm::Ref<jext::java_lang_Class> targetClass, jvm::JArray<jvm::Ref<jext::java_lang_Class> > parameterTypes, jvm::String name) {
+Ref<PrivilegedRequest> SignLink::getDeclaredMethod(Ref<jext::java_lang_Class> targetClass, JArray<Ref<jext::java_lang_Class>> parameterTypes, jvm::String name) {
     return enqueue(8, 0, name, 0);
 }
 
@@ -265,7 +261,7 @@ void SignLink::run() {
                 }
                 request->result = Ref<jvm::JObject>(jext::java_net_Socket::connect(request->stringArg, request->intArg2));
             } else if (type == 2) {
-                Ref<jext::java_lang_Thread> t = jnew<jext::java_lang_Thread>(jvm::jcast<jext::java_lang_Runnable>(request->objectArg));
+                Ref<jext::java_lang_Thread> t = jnew<jext::java_lang_Thread>(jcast<jext::java_lang_Runnable>(request->objectArg));
                 t->setDaemon(true);
                 t->start();
                 t->setPriority(request->intArg2);
@@ -305,10 +301,10 @@ void SignLink::run() {
                 cursorManager->setPosition(y, x);
             } else if (type == 15) {
                 bool reset = request->intArg2 != 0;
-                Ref<jext::java_awt_Component> component = jvm::jcast<jext::java_awt_Component>(request->objectArg);
+                Ref<jext::java_awt_Component> component = jcast<jext::java_awt_Component>(request->objectArg);
                 cursorManager->setComponent(component, reset);
             } else if (type == 17) {
-                Ref<CursorArgs> args = jvm::jcast<CursorArgs>(request->objectArg);
+                Ref<CursorArgs> args = jcast<CursorArgs>(request->objectArg);
                 cursorManager->setCursor(args->hotSpot, request->intArg2, args->component, request->intArg1, args->pixels);
             } else if (type == 16) {
                 try {
@@ -342,7 +338,7 @@ void SignLink::run() {
     }
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::loadGlNatives(jvm::Ref<jext::java_lang_Class> targetClass) {
+Ref<PrivilegedRequest> SignLink::loadGlNatives(Ref<jext::java_lang_Class> targetClass) {
     return enqueue(10, 0, Ref<jvm::JObject>(targetClass), 0);
 }
 
@@ -383,36 +379,36 @@ void SignLink::stop() {
     }
 }
 
-jvm::Ref<AudioSource> SignLink::getAudioSource() {
+Ref<AudioSource> SignLink::getAudioSource() {
     return audioSource;
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::getDeclaredField(jvm::String name, jvm::Ref<jext::java_lang_Class> targetClass) {
+Ref<PrivilegedRequest> SignLink::getDeclaredField(jvm::String name, Ref<jext::java_lang_Class> targetClass) {
     return enqueue(9, 0, name, 0);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::getReverseDns(int ip) {
+Ref<PrivilegedRequest> SignLink::getReverseDns(int ip) {
     return enqueue(3, 0, Ref<jvm::JObject>(), ip);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::enterFullScreen(int bitDepth, int height, int width) {
+Ref<PrivilegedRequest> SignLink::enterFullScreen(int bitDepth, int height, int width) {
     return enqueue(6, bitDepth << 16, Ref<jvm::JObject>(), (width << 16) + height);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::startThread(int priority, jvm::Ref<jext::java_lang_Runnable> runnable) {
+Ref<PrivilegedRequest> SignLink::startThread(int priority, Ref<jext::java_lang_Runnable> runnable) {
     return enqueue(2, 0, Ref<jvm::JObject>(runnable), priority);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::openUrl(jvm::String url) {
+Ref<PrivilegedRequest> SignLink::openUrl(jvm::String url) {
     return enqueue(16, 0, url, 0);
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::getDisplayModes() {
+Ref<PrivilegedRequest> SignLink::getDisplayModes() {
     return enqueue(5, 0, Ref<jvm::JObject>(), 0);
 }
 
 void SignLink::clinit() {
-    fileCache = new std::map<jvm::String, Ref<jvm::File> >();
+    fileCache = new std::map<jvm::String, Ref<jvm::File>>();
     fileCacheLock = new std::mutex();
 }
 

@@ -8,20 +8,16 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpBinary::TextureOpBinary() : TextureOp(1, true) {
 }
 
 TextureOpBinary::~TextureOpBinary() {
 }
 
-jvm::JArray<int> TextureOpBinary::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpBinary::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> childOutput = getChildMonochromeOutput(0, row);
+        JArray<int> childOutput = getChildMonochromeOutput(0, row);
         for (int i = 0; i < Texture::width; i++) {
             int value = childOutput[i];
             output[i] = minValue <= value && value <= maxValue ? 4096 : 0;
@@ -30,7 +26,7 @@ jvm::JArray<int> TextureOpBinary::getMonochromeOutput(int row) {
     return output;
 }
 
-void TextureOpBinary::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpBinary::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         minValue = buffer->g2();
     } else if (opcode == 1) {

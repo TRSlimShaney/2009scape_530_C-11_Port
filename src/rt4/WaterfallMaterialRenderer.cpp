@@ -7,12 +7,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 WaterfallMaterialRenderer::WaterfallMaterialRenderer() {
-    texGenParams = jvm::JArray<float>(4);
+    texGenParams = JArray<float>(4);
     initDisplayLists();
 }
 
@@ -24,7 +20,7 @@ int WaterfallMaterialRenderer::getFlags() {
 }
 
 void WaterfallMaterialRenderer::setArgument(int flags) {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     float animSpeed = (float)(((flags >> 3) & 0x3) + 1) * 0.01f;
     float scrollSpeed = -0.01f * (float)((flags & 0x3) + 1);
     float texScale = (flags & 0x40) == 0 ? 4.8828125E-4f : 9.765625E-4f;
@@ -69,17 +65,17 @@ void WaterfallMaterialRenderer::setArgument(int flags) {
 }
 
 void WaterfallMaterialRenderer::unbind() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glCallList(displayListId + 1);
 }
 
 void WaterfallMaterialRenderer::bind() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glCallList(displayListId);
 }
 
 void WaterfallMaterialRenderer::initDisplayLists() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     displayListId = gl->glGenLists(2);
     gl->glNewList(displayListId, 4864);
     gl->glActiveTexture(33985);

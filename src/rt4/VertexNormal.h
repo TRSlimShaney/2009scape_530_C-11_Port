@@ -13,7 +13,7 @@ public:
     int x{};
 
     VertexNormal();
-    explicit VertexNormal(jvm::Ref<VertexNormal> other);
+    explicit VertexNormal(Ref<VertexNormal> other);
     virtual ~VertexNormal();
 
 };

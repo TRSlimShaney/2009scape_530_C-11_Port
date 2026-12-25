@@ -6,17 +6,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Js5CacheRequest::Js5CacheRequest() {
 }
 
 Js5CacheRequest::~Js5CacheRequest() {
 }
 
-jvm::JArray<int8_t> Js5CacheRequest::getData() {
+JArray<int8_t> Js5CacheRequest::getData() {
     if (incomplete) {
         throw jvm::RuntimeException();
     }

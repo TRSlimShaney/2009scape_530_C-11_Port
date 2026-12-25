@@ -7,13 +7,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+Ref<AudioSource> SignLinkAudioChannel::audioSource;
 
-jvm::Ref<AudioSource> SignLinkAudioChannel::audioSource;
-
-SignLinkAudioChannel::SignLinkAudioChannel(jvm::Ref<SignLink> signLink, int channel) {
+SignLinkAudioChannel::SignLinkAudioChannel(Ref<SignLink> signLink, int channel) {
     audioSource = signLink->getAudioSource();
     this->channel = channel;
 }
@@ -29,7 +25,7 @@ void SignLinkAudioChannel::write() {
     audioSource->write(channel, samples);
 }
 
-void SignLinkAudioChannel::init(jvm::Ref<jext::java_awt_Component> component) {
+void SignLinkAudioChannel::init(Ref<jext::java_awt_Component> component) {
     audioSource->init(AudioChannel::sampleRate, component, AudioChannel::stereo);
 }
 

@@ -7,18 +7,18 @@ namespace rt4 {
 
 class VorbisCodebook : public jvm::JObject {
 public:
-    jvm::JArray<int> entryTree;
+    JArray<int> entryTree;
     int dimensions{};
     int entries{};
-    jvm::JArray<int> lengths;
-    jvm::JArray<int> multiplicands;
-    jvm::JArray<jvm::JArray<float> > valueVector;
+    JArray<int> lengths;
+    JArray<int> multiplicands;
+    JArray<JArray<float>> valueVector;
 
     VorbisCodebook();
     virtual ~VorbisCodebook();
 
     static int lookup1Values(int entries, int dimensions);
-    jvm::JArray<float> decodeVq();
+    JArray<float> decodeVq();
     void createEntryTree();
     int decodeScalar();
 };

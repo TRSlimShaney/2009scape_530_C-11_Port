@@ -8,11 +8,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<jvm::Ref<Environment> > > FogManager::chunksAtmosphere;
+JArray<JArray<Ref<Environment>>> FogManager::chunksAtmosphere;
 int FogManager::lightX;
 int FogManager::lightZ;
 int FogManager::targetScreenColor;
@@ -39,13 +35,13 @@ int FogManager::currentLightZ;
 int FogManager::currentLightY;
 int FogManager::currentLightX;
 float FogManager::lightModelAmbient;
-jvm::JArray<float> FogManager::light0Position;
+JArray<float> FogManager::light0Position;
 int FogManager::lightColor = -1;
 int FogManager::defaulFogColorRgb = 13156520;
 float FogManager::light0Diffuse = -1.0f;
 float FogManager::light1Diffuse = -1.0f;
-jvm::JArray<float> FogManager::fogColor;
-jvm::JArray<float> FogManager::light1Position;
+JArray<float> FogManager::fogColor;
+JArray<float> FogManager::light1Position;
 int FogManager::defaultLightColorRgb = 16777215;
 int FogManager::fogOffset = -1;
 int FogManager::fogColorRGB = -1;
@@ -57,7 +53,7 @@ FogManager::~FogManager() {
 }
 
 void FogManager::applyLightPosition() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glLightfv(16384, 4611, light0Position, 0);
     gl->glLightfv(16385, 4611, light1Position, 0);
 }
@@ -74,15 +70,15 @@ void FogManager::setLightParams(int color, float ambientMod, float l0Diffuse, fl
     lightModelAmbient = ambientMod;
     light0Diffuse = l0Diffuse;
     light1Diffuse = l1Diffuse;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     float red = (float)((color >> 16) & 0xFF) / 255.0f;
     float green = (float)((color >> 8) & 0xFF) / 255.0f;
     float blue = (float)(color & 0xFF) / 255.0f;
-    jvm::JArray<float> lightModelAmbientParams = jvm::JArray<float>{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0f};
+    JArray<float> lightModelAmbientParams = JArray<float>{ambientMod * red, ambientMod * green, ambientMod * blue, 1.0f};
     gl->glLightModelfv(2899, lightModelAmbientParams, 0);
-    jvm::JArray<float> light0Params = jvm::JArray<float>{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0f};
+    JArray<float> light0Params = JArray<float>{l0Diffuse * red, l0Diffuse * green, l0Diffuse * blue, 1.0f};
     gl->glLightfv(16384, 4609, light0Params, 0);
-    jvm::JArray<float> light1Params = jvm::JArray<float>{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0f};
+    JArray<float> light1Params = JArray<float>{-l1Diffuse * red, -l1Diffuse * green, -l1Diffuse * blue, 1.0f};
     gl->glLightfv(16385, 4609, light1Params, 0);
 }
 
@@ -92,7 +88,7 @@ void FogManager::setFogParams(int color, int offset) {
     }
     fogColorRGB = color;
     fogOffset = offset;
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     fogColor[0] = (float)((color >> 16) & 0xFF) / 255.0f;
     fogColor[1] = (float)((color >> 8) & 0xFF) / 255.0f;
     fogColor[2] = (float)(color & 0xFF) / 255.0f;
@@ -128,13 +124,13 @@ int FogManager::getLightColor() {
 }
 
 void FogManager::setup() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glColorMaterial(1028, 5634);
     gl->glEnable(2903);
-    jvm::JArray<float> light0Params = jvm::JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
+    JArray<float> light0Params = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
     gl->glLightfv(16384, 4608, light0Params, 0);
     gl->glEnable(16384);
-    jvm::JArray<float> light1Params = jvm::JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
+    JArray<float> light1Params = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
     gl->glLightfv(16385, 4608, light1Params, 0);
     gl->glEnable(16385);
     lightColor = -1;
@@ -142,11 +138,11 @@ void FogManager::setup() {
     initDefaults();
 }
 
-void FogManager::setFogColor(jvm::JArray<float> params) {
+void FogManager::setFogColor(JArray<float> params) {
     if (params == nullptr) {
         params = fogColor;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glFogfv(2918, params, 0);
 }
 
@@ -172,7 +168,7 @@ int FogManager::updateAtmosphere(int delta, int chunkZ, int brightness, int chun
         delta = 1000000;
         instantScreenFade = false;
     }
-    jvm::Ref<Environment> env = chunksAtmosphere[chunkX][chunkZ];
+    Ref<Environment> env = chunksAtmosphere[chunkX][chunkZ];
     float ambient = ((float)brightness * 0.1f + 0.7f) * env->lightModelAmbient;
     float l0Diffuse = env->light0Diffuse;
     int screenColor = env->screenColorRgb;
@@ -232,7 +228,7 @@ void FogManager::setLightPosition(int chunkX, int chunkZ) {
 }
 
 void FogManager::setDefaultChunksAtmosphere() {
-    jvm::Ref<Environment> defaultEnv = jvm::jnew<Environment>();
+    Ref<Environment> defaultEnv = jnew<Environment>();
     for (int x = 0; x < 13; x++) {
         for (int z = 0; z < 13; z++) {
             chunksAtmosphere[x][z] = defaultEnv;
@@ -242,10 +238,10 @@ void FogManager::setDefaultChunksAtmosphere() {
 
 // static initializers, in Java's textual order
 void FogManager::clinit() {
-    chunksAtmosphere = jvm::newArray2D<jvm::Ref<Environment> >(13, 13);
-    light0Position = jvm::JArray<float>(4);
-    fogColor = jvm::JArray<float>(4);
-    light1Position = jvm::JArray<float>(4);
+    chunksAtmosphere = newArray2D<Ref<Environment>>(13, 13);
+    light0Position = JArray<float>(4);
+    fogColor = JArray<float>(4);
+    light1Position = JArray<float>(4);
 }
 
 } // namespace rt4

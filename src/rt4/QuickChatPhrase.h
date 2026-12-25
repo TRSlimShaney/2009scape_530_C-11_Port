@@ -10,8 +10,8 @@ class QuickChatPhraseType;
 class QuickChatPhrase : public jvm::JObject {
 public:
     int id{};
-    jvm::Ref<QuickChatPhraseType> type;
-    jvm::JArray<int> values;
+    Ref<QuickChatPhraseType> type;
+    JArray<int> values;
 
     QuickChatPhrase();
     virtual ~QuickChatPhrase();

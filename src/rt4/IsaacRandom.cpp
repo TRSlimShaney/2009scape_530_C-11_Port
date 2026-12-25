@@ -5,13 +5,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 constexpr int IsaacRandom::GOLDEN_RATIO;
 
-IsaacRandom::IsaacRandom(jvm::JArray<int> seed) {
+IsaacRandom::IsaacRandom(JArray<int> seed) {
     rsl = JArray<int>(256);
     mem = JArray<int>(256);
     for (int i = 0; i < seed.length(); i++) {

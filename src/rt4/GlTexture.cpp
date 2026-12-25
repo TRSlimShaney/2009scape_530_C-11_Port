@@ -13,14 +13,10 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+JArray<int> GlTexture::scrollBuffer;
 
-jvm::JArray<int> GlTexture::scrollBuffer;
-
-GlTexture::GlTexture(jvm::Ref<Buffer> buf) {
-    texture = jvm::jnew<Texture>(buf);
+GlTexture::GlTexture(Ref<Buffer> buf) {
+    texture = jnew<Texture>(buf);
     blurred = buf->g1() == 1;
     mirrored = buf->g1() == 1;
     wrapS = buf->g1() == 1;
@@ -46,7 +42,7 @@ GlTexture::~GlTexture() {
     GlTexture::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-jvm::JArray<int> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provider, float progress, jvm::Ref<Js5> archive, bool lowDetail) {
+JArray<int> GlTexture::getAnimatedPixels(Ref<TextureProvider> provider, float progress, Ref<Js5> archive, bool lowDetail) {
     if ((animatedPixels == nullptr) || (animationProgress != progress)) {
         if (!texture->isReady(provider, archive)) {
             return nullptr;
@@ -55,10 +51,10 @@ jvm::JArray<int> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provider
         animatedPixels = texture->generateArgbPixels(size, mirrored, size, (double)progress, archive, provider, true);
         animationProgress = progress;
         if (blurred) {
-            jvm::JArray<int> redSums = jvm::JArray<int>(size);
-            jvm::JArray<int> blurredPixels = jvm::JArray<int>(size * size);
-            jvm::JArray<int> greenSums = jvm::JArray<int>(size);
-            jvm::JArray<int> blueSums = jvm::JArray<int>(size);
+            JArray<int> redSums = JArray<int>(size);
+            JArray<int> blurredPixels = JArray<int>(size * size);
+            JArray<int> greenSums = JArray<int>(size);
+            JArray<int> blueSums = JArray<int>(size);
             int leadPos = 0;
             int trailPos = leadPos = size;
             int totalPixels = size * size;
@@ -134,11 +130,11 @@ jvm::JArray<int> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provider
     return animatedPixels;
 }
 
-bool GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, bool lowDetail) {
+bool GlTexture::bind(Ref<Js5> archive, Ref<TextureProvider> provider, bool lowDetail) {
     if (!texture->isReady(provider, archive)) {
         return false;
     }
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     int size = lowDetail ? 64 : 128;
     int flags = MaterialManager::getFlags();
     if ((flags & 0x1) == 0) {
@@ -148,23 +144,23 @@ bool GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, 
             textureId = -1;
         }
         if (textureId == -1) {
-            jvm::JArray<int> temp = jvm::JArray<int>(1);
+            JArray<int> temp = JArray<int>(1);
             gl->glGenTextures(1, temp, 0);
             contextId = GlCleaner::contextId;
             textureId = temp[0];
             GlRenderer::setTextureId(textureId);
             // Not in Java: the texture detail setting, which makes the image larger
-            jvm::JArray<int8_t> rgba;
+            JArray<int8_t> rgba;
             int scale = mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
             if (scale == 1 && rgba == nullptr) {
                 rgba = texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive);
             }
-            jvm::Ref<jext::java_nio_ByteBuffer> pixels = scale == 1 ? jext::java_nio_ByteBuffer::wrap(rgba) : nullptr;
+            Ref<jext::java_nio_ByteBuffer> pixels = scale == 1 ? jext::java_nio_ByteBuffer::wrap(rgba) : nullptr;
             if (mipmapMode == 2) {
                 int num_mipmaps = 4;
                 if (scale == 1) {
                     gl->glTexStorage2D(3553, num_mipmaps, 32856, size, size);
-                    gl->glTexSubImage2D(3553, 0, 0, 0, size, size, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
+                    gl->glTexSubImage2D(3553, 0, 0, 0, size, size, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
                     gl->glGenerateMipmap(3553);
                 }
                 gl->glTexParameteri(3553, 10242, 10497);
@@ -177,7 +173,7 @@ bool GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, 
             } else if (mipmapMode == 1) {
                 int level = 0;
                 while (true) {
-                    gl->glTexImage2D(3553, level++, 6408, size, size, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
+                    gl->glTexImage2D(3553, level++, 6408, size, size, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
                     size >>= 1;
                     if (size == 0) {
                         gl->glTexParameteri(3553, 10241, 9987);
@@ -189,7 +185,7 @@ bool GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, 
                     pixels = jext::java_nio_ByteBuffer::wrap(texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive));
                 }
             } else {
-                gl->glTexImage2D(3553, 0, 6408, size, size, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
+                gl->glTexImage2D(3553, 0, 6408, size, size, 0, 6408, 5121, Ref<jext::java_nio_Buffer>(pixels));
                 gl->glTexParameteri(3553, 10241, 9729);
                 gl->glTexParameteri(3553, 10240, 9729);
                 GlCleaner::onCardTexture += pixels->limit() - textureSize;
@@ -219,7 +215,7 @@ bool GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, 
     return true;
 }
 
-jvm::JArray<int> GlTexture::getPixels(bool lowDetail, jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive) {
+JArray<int> GlTexture::getPixels(bool lowDetail, Ref<TextureProvider> provider, Ref<Js5> archive) {
     if (texture->isReady(provider, archive)) {
         int size = lowDetail ? 64 : 128;
         return texture->generateArgbPixels(size, mirrored, size, 1.0, archive, provider, false);
@@ -228,7 +224,7 @@ jvm::JArray<int> GlTexture::getPixels(bool lowDetail, jvm::Ref<TextureProvider> 
     }
 }
 
-bool GlTexture::isReady(jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive) {
+bool GlTexture::isReady(Ref<TextureProvider> provider, Ref<Js5> archive) {
     return texture->isReady(provider, archive);
 }
 
@@ -237,7 +233,7 @@ void GlTexture::scrollAnimation(int clock_) {
         return;
     }
     if ((scrollBuffer == nullptr) || (scrollBuffer.length() < animatedPixels.length())) {
-        scrollBuffer = jvm::JArray<int>(animatedPixels.length());
+        scrollBuffer = JArray<int>(animatedPixels.length());
     }
     int scrollU = clock_ * scrollSpeedU;
     int size = animatedPixels.length() == 4096 ? 64 : 128;
@@ -253,7 +249,7 @@ void GlTexture::scrollAnimation(int clock_) {
             scrollBuffer[destIdx] = animatedPixels[srcIdx];
         }
     }
-    jvm::JArray<int> temp = animatedPixels;
+    JArray<int> temp = animatedPixels;
     animatedPixels = scrollBuffer;
     scrollBuffer = temp;
 }

@@ -29,16 +29,12 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> Component::sprites;
-jvm::Ref<SoftLruHashTable> Component::models;
-jvm::Ref<SoftLruHashTable> Component::fonts;
+Ref<SoftLruHashTable> Component::sprites;
+Ref<SoftLruHashTable> Component::models;
+Ref<SoftLruHashTable> Component::fonts;
 bool Component::loadFailed = false;
-jvm::Ref<JagString> Component::EMPTY_STRING;
-jvm::Ref<ServerActiveProperties> Component::DEFAULT_SERVER_ACTIVE_PROPERTIES;
+Ref<JagString> Component::EMPTY_STRING;
+Ref<ServerActiveProperties> Component::DEFAULT_SERVER_ACTIVE_PROPERTIES;
 
 Component::Component() {
     optionSuffix = EMPTY_STRING;
@@ -73,7 +69,7 @@ void Component::removeSoft() {
 
 void Component::setDragTarget(int index, int target) {
     if ((dragTargets == nullptr) || (dragTargets.length() <= index)) {
-        jvm::JArray<int> newTargets = jvm::JArray<int>(index + 1);
+        JArray<int> newTargets = JArray<int>(index + 1);
         if (dragTargets != nullptr) {
             int i = 0;
             for (i = 0; i < dragTargets.length(); i++) {
@@ -92,13 +88,13 @@ bool Component::buildClickMask() {
     if (clickMaskStart != nullptr) {
         return true;
     }
-    jvm::Ref<SoftwareIndexedSprite> sprite = SpriteLoader::loadSoftwareIndexedSprite(spriteId, InterfaceList::spriteProvider);
+    Ref<SoftwareIndexedSprite> sprite = SpriteLoader::loadSoftwareIndexedSprite(spriteId, InterfaceList::spriteProvider);
     if (sprite == nullptr) {
         return false;
     }
     sprite->trim();
-    clickMaskStart = jvm::JArray<int>(sprite->height);
-    clickMaskWidth = jvm::JArray<int>(sprite->height);
+    clickMaskStart = JArray<int>(sprite->height);
+    clickMaskWidth = JArray<int>(sprite->height);
     for (int y = 0; y < sprite->height; y++) {
         int startX = 0;
         int endX = sprite->width;
@@ -121,9 +117,9 @@ bool Component::buildClickMask() {
     return true;
 }
 
-void Component::setOp(jvm::Ref<JagString> op, int index) {
+void Component::setOp(Ref<JagString> op, int index) {
     if ((ops == nullptr) || (ops.length() <= index)) {
-        jvm::JArray<jvm::Ref<JagString> > newOps = jvm::JArray<jvm::Ref<JagString> >(index + 1);
+        JArray<Ref<JagString>> newOps = JArray<Ref<JagString>>(index + 1);
         if (ops != nullptr) {
             for (int i = 0; i < ops.length(); i++) {
                 newOps[i] = ops[i];
@@ -134,7 +130,7 @@ void Component::setOp(jvm::Ref<JagString> op, int index) {
     ops[index] = op;
 }
 
-void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
+void Component::decodeIf1(Ref<Buffer> buffer) {
     if3 = false;
     type = buffer->g1();
     buttonType = buffer->g1();
@@ -161,8 +157,8 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
     int numComparisons = buffer->g1();
     int numScripts = 0;
     if (numComparisons > 0) {
-        cs1ComparisonOperands = jvm::JArray<int>(numComparisons);
-        cs1ComparisonOpcodes = jvm::JArray<int>(numComparisons);
+        cs1ComparisonOperands = JArray<int>(numComparisons);
+        cs1ComparisonOpcodes = JArray<int>(numComparisons);
         for (numScripts = 0; numScripts < numComparisons; numScripts++) {
             cs1ComparisonOpcodes[numScripts] = buffer->g1();
             cs1ComparisonOperands[numScripts] = buffer->g2();
@@ -173,10 +169,10 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
     int scriptLen = 0;
     int j = 0;
     if (numScripts > 0) {
-        cs1Scripts = jvm::JArray<jvm::JArray<int> >(numScripts);
+        cs1Scripts = JArray<JArray<int>>(numScripts);
         for (scriptIdx = 0; scriptIdx < numScripts; scriptIdx++) {
             scriptLen = buffer->g2();
-            cs1Scripts[scriptIdx] = jvm::JArray<int>(scriptLen);
+            cs1Scripts[scriptIdx] = JArray<int>(scriptLen);
             for (j = 0; j < scriptLen; j++) {
                 cs1Scripts[scriptIdx][j] = buffer->g2();
                 if (cs1Scripts[scriptIdx][j] == 65535) {
@@ -196,8 +192,8 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
     scriptIdx = 0;
     if (type == 2) {
         dynamicHeightValue = (int8_t)3;
-        objCounts = jvm::JArray<int>(baseWidth * baseHeight);
-        objTypes = jvm::JArray<int>(baseHeight * baseWidth);
+        objCounts = JArray<int>(baseWidth * baseHeight);
+        objTypes = JArray<int>(baseHeight * baseWidth);
         dynamicWidthValue = (int8_t)3;
         scriptLen = buffer->g1();
         j = buffer->g1();
@@ -217,9 +213,9 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
         }
         invMarginX = buffer->g1();
         invMarginY = buffer->g1();
-        invOffsetY = jvm::JArray<int>(20);
-        invOffsetX = jvm::JArray<int>(20);
-        invSprite = jvm::JArray<int>(20);
+        invOffsetY = JArray<int>(20);
+        invOffsetX = JArray<int>(20);
+        invSprite = JArray<int>(20);
         int i = 0;
         for (i = 0; i < 20; i++) {
             int hasSprite = buffer->g1();
@@ -231,9 +227,9 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
                 invSprite[i] = -1;
             }
         }
-        invOptions = jvm::JArray<jvm::Ref<JagString> >(5);
+        invOptions = JArray<Ref<JagString>>(5);
         for (i = 0; i < 5; i++) {
-            jvm::Ref<JagString> invOption = buffer->gjstr();
+            Ref<JagString> invOption = buffer->gjstr();
             if (invOption->length() > 0) {
                 invOptions[i] = invOption;
                 scriptIdx |= jvm::ishl(0x1, (i + 23));
@@ -295,8 +291,8 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
     if (type == 7) {
         dynamicHeightValue = (int8_t)3;
         dynamicWidthValue = (int8_t)3;
-        objCounts = jvm::JArray<int>(baseHeight * baseWidth);
-        objTypes = jvm::JArray<int>(baseWidth * baseHeight);
+        objCounts = JArray<int>(baseHeight * baseWidth);
+        objTypes = JArray<int>(baseWidth * baseHeight);
         halign = buffer->g1();
         font = buffer->g2();
         if (font == 65535) {
@@ -310,9 +306,9 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
         if (invHasOptions == 1) {
             scriptIdx |= 0x40000000;
         }
-        invOptions = jvm::JArray<jvm::Ref<JagString> >(5);
+        invOptions = JArray<Ref<JagString>>(5);
         for (int i = 0; i < 5; i++) {
-            jvm::Ref<JagString> invOption = buffer->gjstr();
+            Ref<JagString> invOption = buffer->gjstr();
             if (invOption->length() > 0) {
                 invOptions[i] = invOption;
                 scriptIdx |= jvm::ishl(0x1, (i + 23));
@@ -351,10 +347,10 @@ void Component::decodeIf1(jvm::Ref<Buffer> buffer) {
     if (buttonType == 6) {
         scriptIdx |= 0x1;
     }
-    properties = jvm::jnew<ServerActiveProperties>(scriptIdx, -1);
+    properties = jnew<ServerActiveProperties>(scriptIdx, -1);
 }
 
-jvm::Ref<Sprite> Component::getInvSprite(int index) {
+Ref<Sprite> Component::getInvSprite(int index) {
     loadFailed = false;
     if ((index < 0) || (index >= invSprite.length())) {
         return nullptr;
@@ -363,7 +359,7 @@ jvm::Ref<Sprite> Component::getInvSprite(int index) {
     if (spriteId == -1) {
         return nullptr;
     }
-    jvm::Ref<Sprite> sprite = jvm::jcast<Sprite>(sprites->get((int64_t)spriteId));
+    Ref<Sprite> sprite = jcast<Sprite>(sprites->get((int64_t)spriteId));
     if (sprite != nullptr) {
         return sprite;
     }
@@ -376,12 +372,12 @@ jvm::Ref<Sprite> Component::getInvSprite(int index) {
     return sprite;
 }
 
-jvm::JArray<jvm::Ref<jvm::JObject> > Component::decodeEventHandler(jvm::Ref<Buffer> buffer) {
+JArray<Ref<jvm::JObject>> Component::decodeEventHandler(Ref<Buffer> buffer) {
     int count = buffer->g1();
     if (count == 0) {
         return nullptr;
     }
-    jvm::JArray<jvm::Ref<jvm::JObject> > result = jvm::JArray<jvm::Ref<jvm::JObject> >(count);
+    JArray<Ref<jvm::JObject>> result = JArray<Ref<jvm::JObject>>(count);
     for (int i = 0; i < count; i++) {
         int valueType = buffer->g1();
         if (valueType == 0) {
@@ -394,12 +390,12 @@ jvm::JArray<jvm::Ref<jvm::JObject> > Component::decodeEventHandler(jvm::Ref<Buff
     return result;
 }
 
-jvm::JArray<int> Component::decodeTriggers(jvm::Ref<Buffer> buffer) {
+JArray<int> Component::decodeTriggers(Ref<Buffer> buffer) {
     int count = buffer->g1();
     if (count == 0) {
         return nullptr;
     }
-    jvm::JArray<int> triggers = jvm::JArray<int>(count);
+    JArray<int> triggers = JArray<int>(count);
     for (int i = 0; i < count; i++) {
         triggers[i] = buffer->g4();
     }
@@ -415,7 +411,7 @@ void Component::swapObjs(int oldIndex, int newIndex) {
     objCounts[oldIndex] = tmpCount;
 }
 
-jvm::Ref<Model> Component::getModel(int frame, jvm::Ref<SeqType> seq, int nextFrame, int tweenDelta, bool active, jvm::Ref<PlayerAppearance> appearance) {
+Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int tweenDelta, bool active, Ref<PlayerAppearance> appearance) {
     loadFailed = false;
     int mType = 0;
     int mId = 0;
@@ -431,11 +427,11 @@ jvm::Ref<Model> Component::getModel(int frame, jvm::Ref<SeqType> seq, int nextFr
     } else if (mType == 1 && mId == -1) {
         return nullptr;
     } else {
-        jvm::Ref<Model> model;
+        Ref<Model> model;
         if (mType == 1) {
-            model = jvm::jcast<Model>(models->get((int64_t)((mType << 16) + mId)));
+            model = jcast<Model>(models->get((int64_t)((mType << 16) + mId)));
             if (model == nullptr) {
-                jvm::Ref<RawModel> rawModel = RawModel::create(InterfaceList::modelProvider, mId);
+                Ref<RawModel> rawModel = RawModel::create(InterfaceList::modelProvider, mId);
                 if (rawModel == nullptr) {
                     loadFailed = true;
                     return nullptr;
@@ -467,8 +463,8 @@ jvm::Ref<Model> Component::getModel(int frame, jvm::Ref<SeqType> seq, int nextFr
                 return model;
             }
         } else if (mType == 4) {
-            jvm::Ref<ObjType> objType = ObjTypeList::get(mId);
-            jvm::Ref<Model> objModel = objType->getModel(frame, tweenDelta, seq, 10, nextFrame);
+            Ref<ObjType> objType = ObjTypeList::get(mId);
+            Ref<Model> objModel = objType->getModel(frame, tweenDelta, seq, 10, nextFrame);
             if (objModel == nullptr) {
                 loadFailed = true;
                 return nullptr;
@@ -491,7 +487,7 @@ jvm::Ref<Model> Component::getModel(int frame, jvm::Ref<SeqType> seq, int nextFr
             int upper = jvm::iushr(modelId, 16);
             int lower = modelId & 0xFFFF;
             int frameCycle = modelFrameCycle;
-            jvm::Ref<Model> partialModel = appearance->getPartialHeadModel(frame, frameCycle, upper, tweenDelta, seq, nextFrame, lower);
+            Ref<Model> partialModel = appearance->getPartialHeadModel(frame, frameCycle, upper, tweenDelta, seq, nextFrame, lower);
             if (partialModel == nullptr) {
                 loadFailed = true;
                 return nullptr;
@@ -502,7 +498,7 @@ jvm::Ref<Model> Component::getModel(int frame, jvm::Ref<SeqType> seq, int nextFr
     }
 }
 
-jvm::Ref<Sprite> Component::getSprite(bool active) {
+Ref<Sprite> Component::getSprite(bool active) {
     loadFailed = false;
     int spriteId = 0;
     if (active) {
@@ -514,11 +510,11 @@ jvm::Ref<Sprite> Component::getSprite(bool active) {
         return nullptr;
     }
     int64_t hash = ((vFlip ? INT64_C(1) : INT64_C(0)) << 38) + ((hasAlpha ? INT64_C(1) : INT64_C(0)) << 35) + (int64_t)spriteId + ((int64_t)outlineThickness << 36) + ((hFlip ? INT64_C(1) : INT64_C(0)) << 39) + ((int64_t)shadowColor << 40);
-    jvm::Ref<Sprite> sprite = jvm::jcast<Sprite>(sprites->get(hash));
+    Ref<Sprite> sprite = jcast<Sprite>(sprites->get(hash));
     if (sprite != nullptr) {
         return sprite;
     }
-    jvm::Ref<SoftwareSprite> swSprite;
+    Ref<SoftwareSprite> swSprite;
     if (hasAlpha) {
         swSprite = SoftwareSprite::loadSoftwareAlphaSprite(InterfaceList::spriteProvider, spriteId);
     } else {
@@ -548,16 +544,16 @@ jvm::Ref<Sprite> Component::getSprite(bool active) {
     }
     if (!GlRenderer::enabled) {
         sprite = swSprite;
-    } else if (jvm::instanceOf<SoftwareAlphaSprite>(swSprite)) {
-        sprite = jvm::jnew<GlAlphaSprite>(swSprite);
+    } else if (instanceOf<SoftwareAlphaSprite>(swSprite)) {
+        sprite = jnew<GlAlphaSprite>(swSprite);
     } else {
-        sprite = jvm::jnew<GlSprite>(swSprite);
+        sprite = jnew<GlSprite>(swSprite);
     }
     sprites->put(sprite, hash);
     return sprite;
 }
 
-void Component::decodeIf3(jvm::Ref<Buffer> buffer) {
+void Component::decodeIf3(Ref<Buffer> buffer) {
     if3 = true;
     buffer->offset++;
     type = buffer->g1();
@@ -652,9 +648,9 @@ void Component::decodeIf3(jvm::Ref<Buffer> buffer) {
     int keyData = buffer->g1();
     int opFlags = 0;
     if (keyData != 0) {
-        keyRepeatDelays = jvm::JArray<int>(10);
-        keyCodes = jvm::JArray<int8_t>(10);
-        keyModifiers = jvm::JArray<int8_t>(10);
+        keyRepeatDelays = JArray<int>(10);
+        keyCodes = JArray<int8_t>(10);
+        keyModifiers = JArray<int8_t>(10);
         while (keyData != 0) {
             opFlags = (keyData >> 4) - 1;
             keyData = buffer->g1() | (keyData << 8);
@@ -674,7 +670,7 @@ void Component::decodeIf3(jvm::Ref<Buffer> buffer) {
     int opCount = opFlags & 0xF;
     int targetOverride = 0;
     if (opCount > 0) {
-        ops = jvm::JArray<jvm::Ref<JagString> >(opCount);
+        ops = JArray<Ref<JagString>>(opCount);
         for (targetOverride = 0; targetOverride < opCount; targetOverride++) {
             ops[targetOverride] = buffer->gjstr();
         }
@@ -682,7 +678,7 @@ void Component::decodeIf3(jvm::Ref<Buffer> buffer) {
     int dragOpCount = opFlags >> 4;
     if (dragOpCount > 0) {
         targetOverride = buffer->g1();
-        dragTargets = jvm::JArray<int>(targetOverride + 1);
+        dragTargets = JArray<int>(targetOverride + 1);
         for (int i = 0; i < dragTargets.length(); i++) {
             dragTargets[i] = -1;
         }
@@ -711,7 +707,7 @@ void Component::decodeIf3(jvm::Ref<Buffer> buffer) {
             defaultTargetCursor = -1;
         }
     }
-    properties = jvm::jnew<ServerActiveProperties>(flags, targetOverride);
+    properties = jnew<ServerActiveProperties>(flags, targetOverride);
     onLoad = decodeEventHandler(buffer);
     onMouseOver = decodeEventHandler(buffer);
     onMouseLeave = decodeEventHandler(buffer);
@@ -739,12 +735,12 @@ void Component::decodeIf3(jvm::Ref<Buffer> buffer) {
     varcstrTriggers = decodeTriggers(buffer);
 }
 
-jvm::Ref<Font> Component::getFont(jvm::JArray<jvm::Ref<IndexedSprite> > nameIcons) {
+Ref<Font> Component::getFont(JArray<Ref<IndexedSprite>> nameIcons) {
     loadFailed = false;
     if (font == -1) {
         return nullptr;
     }
-    jvm::Ref<Font> cachedFont = jvm::jcast<Font>(fonts->get((int64_t)font));
+    Ref<Font> cachedFont = jcast<Font>(fonts->get((int64_t)font));
     if (cachedFont != nullptr) {
         return cachedFont;
     }
@@ -760,11 +756,11 @@ jvm::Ref<Font> Component::getFont(jvm::JArray<jvm::Ref<IndexedSprite> > nameIcon
 
 // static initializers, in Java's textual order
 void Component::clinit() {
-    sprites = jvm::jnew<SoftLruHashTable>(200);
-    models = jvm::jnew<SoftLruHashTable>(50);
-    fonts = jvm::jnew<SoftLruHashTable>(20);
+    sprites = jnew<SoftLruHashTable>(200);
+    models = jnew<SoftLruHashTable>(50);
+    fonts = jnew<SoftLruHashTable>(20);
     EMPTY_STRING = JagString::parse(jvm::String(""));
-    DEFAULT_SERVER_ACTIVE_PROPERTIES = jvm::jnew<ServerActiveProperties>(0, -1);
+    DEFAULT_SERVER_ACTIVE_PROPERTIES = jnew<ServerActiveProperties>(0, -1);
 }
 
 } // namespace rt4

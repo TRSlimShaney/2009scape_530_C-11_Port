@@ -8,17 +8,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoftwareAlphaSprite::SoftwareAlphaSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels) : SoftwareSprite(innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
+SoftwareAlphaSprite::SoftwareAlphaSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int> pixels) : SoftwareSprite(innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
 }
 
 SoftwareAlphaSprite::~SoftwareAlphaSprite() {
 }
 
-void SoftwareAlphaSprite::blitAlphaScaledWithOpacity(jvm::JArray<int> dst, jvm::JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int opacity) {
+void SoftwareAlphaSprite::blitAlphaScaledWithOpacity(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth, int opacity) {
     int startSrcX = srcX;
     for (int row = -h; row < 0; row++) {
         int srcRow = (srcY >> 16) * srcWidth;
@@ -36,7 +32,7 @@ void SoftwareAlphaSprite::blitAlphaScaledWithOpacity(jvm::JArray<int> dst, jvm::
     }
 }
 
-void SoftwareAlphaSprite::blitAlphaFlipped(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareAlphaSprite::blitAlphaFlipped(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int negW = -w;
     for (int row = -h; row < 0; row++) {
         for (int col = negW; col < 0; col++) {
@@ -55,7 +51,7 @@ void SoftwareAlphaSprite::blitAlphaFlipped(jvm::JArray<int> dst, jvm::JArray<int
     }
 }
 
-void SoftwareAlphaSprite::blitAlpha(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
+void SoftwareAlphaSprite::blitAlpha(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep) {
     int negW = -w;
     for (int row = -h; row < 0; row++) {
         for (int col = negW; col < 0; col++) {
@@ -74,7 +70,7 @@ void SoftwareAlphaSprite::blitAlpha(jvm::JArray<int> dst, jvm::JArray<int> src, 
     }
 }
 
-void SoftwareAlphaSprite::blitAlphaWithOpacity(jvm::JArray<int> dst, jvm::JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep, int opacity) {
+void SoftwareAlphaSprite::blitAlphaWithOpacity(JArray<int> dst, JArray<int> src, int srcOff, int dstOff, int w, int h, int dstStep, int srcStep, int opacity) {
     for (int row = -h; row < 0; row++) {
         for (int col = -w; col < 0; col++) {
             int alpha = ((jvm::iushr(src[srcOff], 24)) * opacity) >> 8;
@@ -88,7 +84,7 @@ void SoftwareAlphaSprite::blitAlphaWithOpacity(jvm::JArray<int> dst, jvm::JArray
     }
 }
 
-void SoftwareAlphaSprite::blitAlphaScaled(jvm::JArray<int> dst, jvm::JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth) {
+void SoftwareAlphaSprite::blitAlphaScaled(JArray<int> dst, JArray<int> src, int srcX, int srcY, int dstOff, int dstStep, int w, int h, int xStep, int yStep, int srcWidth) {
     int startSrcX = srcX;
     for (int row = -h; row < 0; row++) {
         int srcRow = (srcY >> 16) * srcWidth;
@@ -660,7 +656,7 @@ void SoftwareAlphaSprite::drawRotatedScaled(int x, int y, int pivotX, int pivotY
     }
 }
 
-void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, jvm::JArray<int> lineStarts, jvm::JArray<int> lineWidths) {
+void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, int zoom, JArray<int> lineStarts, JArray<int> lineWidths) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;
@@ -693,7 +689,7 @@ void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX,
     }
 }
 
-void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, jvm::JArray<int> lineStart, jvm::JArray<int> lineWidth) {
+void SoftwareAlphaSprite::renderRotated(int x, int y, int w, int h, int anchorX, int anchorY, int theta, JArray<int> lineStart, JArray<int> lineWidth) {
     try {
         int centerX = -w / 2;
         int centerY = -h / 2;

@@ -11,14 +11,14 @@ class StructType;
 
 class StructTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<LruHashTable> types;
-    static jvm::Ref<Js5> archive;
+    static Ref<LruHashTable> types;
+    static Ref<Js5> archive;
 
     StructTypeList();
     virtual ~StructTypeList();
 
-    static void init(jvm::Ref<Js5> js5);
-    static jvm::Ref<StructType> get(int id);
+    static void init(Ref<Js5> js5);
+    static Ref<StructType> get(int id);
 
     static void clinit();
 };

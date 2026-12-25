@@ -11,14 +11,14 @@ class SoftLruHashTable;
 
 class BasTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<Js5> archive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<Js5> archive;
 
     BasTypeList();
     virtual ~BasTypeList();
 
-    static void init(jvm::Ref<Js5> js5);
-    static jvm::Ref<BasType> get(int id);
+    static void init(Ref<Js5> js5);
+    static Ref<BasType> get(int id);
     static void clear();
     static void clean();
     static void removeSoft();

@@ -9,10 +9,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpLineScatter::TextureOpLineScatter() : TextureOp(0, true) {
 }
 
@@ -23,7 +19,7 @@ void TextureOpLineScatter::postDecode() {
     TextureOp::createTrigonometryTables();
 }
 
-void TextureOpLineScatter::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpLineScatter::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         seed = buf->g1();
     } else if (opcode == 1) {
@@ -37,12 +33,12 @@ void TextureOpLineScatter::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<int> TextureOpLineScatter::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpLineScatter::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int halfSpread = angleSpread >> 1;
-        jvm::JArray<jvm::JArray<int> > allRows = monochromeImageCache->getAll();
-        jvm::Ref<jvm::JRandom> rng = jvm::jnew<jvm::JRandom>((int64_t)seed);
+        JArray<JArray<int>> allRows = monochromeImageCache->getAll();
+        Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
         for (int i = 0; i < lineCount; i++) {
             int angle = angleSpread > 0 ? baseAngle + RandomUtils::nextInt(angleSpread, rng) - halfSpread : baseAngle;
             int x0 = RandomUtils::nextInt(Texture::width, rng);

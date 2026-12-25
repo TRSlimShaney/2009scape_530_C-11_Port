@@ -15,26 +15,22 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 bool UnderwaterMaterialRenderer::use3DTexture = false;
 int UnderwaterMaterialRenderer::underwaterDepthRange = 128;
 
 UnderwaterMaterialRenderer::UnderwaterMaterialRenderer() {
-    texGenParams = jvm::JArray<float>(4);
+    texGenParams = JArray<float>(4);
     if (GlRenderer::maxTextureUnits >= 2) {
-        jvm::JArray<int> texIds = jvm::JArray<int>(1);
-        jvm::JArray<int8_t> alphaData = jvm::JArray<int8_t>(8);
+        JArray<int> texIds = JArray<int>(1);
+        JArray<int8_t> alphaData = JArray<int8_t>(8);
         int i = 0;
         while (i < 8) {
             [&]() -> int8_t { int seq1 = i++; return alphaData[seq1] = (int8_t)(i * 159 / 8 + 96); }();
         }
-        jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+        Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glGenTextures(1, texIds, 0);
         gl->glBindTexture(3552, texIds[0]);
-        gl->glTexImage1D(3552, 0, 6406, 8, 0, 6406, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(alphaData)));
+        gl->glTexImage1D(3552, 0, 6406, 8, 0, 6406, 5121, Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(alphaData)));
         gl->glTexParameteri(3552, 10241, 9729);
         gl->glTexParameteri(3552, 10240, 9729);
         gl->glTexParameteri(3552, 10242, 33071);
@@ -52,21 +48,21 @@ int UnderwaterMaterialRenderer::getSecondaryTextureUnit() {
 }
 
 void UnderwaterMaterialRenderer::disableSecondaryTexCoordArray() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glClientActiveTexture(getSecondaryTextureUnit());
     gl->glDisableClientState(32888);
     gl->glClientActiveTexture(33984);
 }
 
 void UnderwaterMaterialRenderer::enableSecondaryTexCoordArray() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glClientActiveTexture(getSecondaryTextureUnit());
     gl->glEnableClientState(32888);
     gl->glClientActiveTexture(33984);
 }
 
 void UnderwaterMaterialRenderer::applyFogFade() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glDisableClientState(32886);
     GlRenderer::setLightingEnabled(false);
     gl->glDisable(2929);
@@ -75,7 +71,7 @@ void UnderwaterMaterialRenderer::applyFogFade() {
     GlRenderer::disableDepthMask();
     try {
         for (int i = 0; i < SceneGraph::surfaceHdTiles[0].length(); i++) {
-            jvm::Ref<GlTile> tile = SceneGraph::surfaceHdTiles[0][i];
+            Ref<GlTile> tile = SceneGraph::surfaceHdTiles[0][i];
             if (tile->texture >= 0 && Rasteriser::textureProvider->getMaterialType(tile->texture) == MaterialManager::WATER) {
                 gl->glColor4fv(ColorUtils::getRgbFloat(tile->underwaterColor), 0);
                 float f = 201.5f - (tile->blend ? 1.0f : 0.5f);
@@ -92,7 +88,7 @@ void UnderwaterMaterialRenderer::applyFogFade() {
 }
 
 void UnderwaterMaterialRenderer::initDisplayLists() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     displayListId = gl->glGenLists(2);
     gl->glNewList(displayListId, 4864);
     gl->glActiveTexture(33985);
@@ -106,7 +102,7 @@ void UnderwaterMaterialRenderer::initDisplayLists() {
         gl->glTexGeni(8194, 9472, 9216);
         gl->glTexGeni(8193, 9472, 9216);
         gl->glTexGeni(8195, 9472, 9217);
-        gl->glTexGenfv(8195, 9473, jvm::JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
+        gl->glTexGenfv(8195, 9473, JArray<float>{0.0f, 0.0f, 0.0f, 1.0f}, 0);
         gl->glEnable(3168);
         gl->glEnable(3169);
         gl->glEnable(3170);
@@ -141,7 +137,7 @@ void UnderwaterMaterialRenderer::initDisplayLists() {
         gl->glActiveTexture(33986);
         gl->glTexEnvi(8960, 8704, 8448);
     }
-    gl->glTexEnvfv(8960, 8705, jvm::JArray<float>{0.0f, 1.0f, 0.0f, 1.0f}, 0);
+    gl->glTexEnvfv(8960, 8705, JArray<float>{0.0f, 1.0f, 0.0f, 1.0f}, 0);
     gl->glTexEnvi(8960, 34161, 8448);
     gl->glTexEnvi(8960, 34176, 5890);
     gl->glTexEnvi(8960, 34178, 34166);
@@ -154,7 +150,7 @@ void UnderwaterMaterialRenderer::initDisplayLists() {
 }
 
 void UnderwaterMaterialRenderer::bind() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glCallList(displayListId);
 }
 
@@ -163,12 +159,12 @@ int UnderwaterMaterialRenderer::getFlags() {
 }
 
 void UnderwaterMaterialRenderer::unbind() {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glCallList(displayListId + 1);
 }
 
 void UnderwaterMaterialRenderer::setArgument(int waterHeight) {
-    jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
+    Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glActiveTexture(33985);
     if (use3DTexture || (waterHeight >= 0)) {
         gl->glPushMatrix();

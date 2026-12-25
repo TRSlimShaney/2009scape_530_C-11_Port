@@ -9,8 +9,8 @@ class VorbisMapping : public jvm::JObject {
 public:
     int submaps{};
     int mux{};
-    jvm::JArray<int> submapFloor;
-    jvm::JArray<int> submapResidue;
+    JArray<int> submapFloor;
+    JArray<int> submapResidue;
 
     VorbisMapping();
     virtual ~VorbisMapping();

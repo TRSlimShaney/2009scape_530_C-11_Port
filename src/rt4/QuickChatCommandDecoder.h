@@ -11,7 +11,7 @@ class QuickChatCommandDecoder : public virtual jvm::JObject {
 public:
     virtual ~QuickChatCommandDecoder();
 
-    virtual jvm::Ref<JagString> decode(int commandId, jvm::JArray<int> args, int64_t value) = 0;
+    virtual Ref<JagString> decode(int commandId, JArray<int> args, int64_t value) = 0;
 };
 
 } // namespace rt4

@@ -10,17 +10,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpFlip::TextureOpFlip() : TextureOp(1, false) {
 }
 
 TextureOpFlip::~TextureOpFlip() {
 }
 
-void TextureOpFlip::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpFlip::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         flipHorizontal = buf->g1() == 1;
     } else if (opcode == 1) {
@@ -30,16 +26,16 @@ void TextureOpFlip::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpFlip::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpFlip::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<int> > srcColor = getChildColorOutput(flipVertical ? Texture::heightMask - row : row, 0);
-        jvm::JArray<int> srcR = srcColor[0];
-        jvm::JArray<int> srcB = srcColor[2];
-        jvm::JArray<int> srcG = srcColor[1];
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> destB = output[2];
-        jvm::JArray<int> destR = output[0];
+        JArray<JArray<int>> srcColor = getChildColorOutput(flipVertical ? Texture::heightMask - row : row, 0);
+        JArray<int> srcR = srcColor[0];
+        JArray<int> srcB = srcColor[2];
+        JArray<int> srcG = srcColor[1];
+        JArray<int> destG = output[1];
+        JArray<int> destB = output[2];
+        JArray<int> destR = output[0];
         int col = 0;
         if (flipHorizontal) {
             for (col = 0; col < Texture::width; col++) {
@@ -58,10 +54,10 @@ jvm::JArray<jvm::JArray<int> > TextureOpFlip::getColorOutput(int row) {
     return output;
 }
 
-jvm::JArray<int> TextureOpFlip::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpFlip::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> srcRow = getChildMonochromeOutput(0, flipVertical ? Texture::heightMask - row : row);
+        JArray<int> srcRow = getChildMonochromeOutput(0, flipVertical ? Texture::heightMask - row : row);
         if (flipHorizontal) {
             for (int col = 0; col < Texture::width; col++) {
                 output[col] = srcRow[Texture::widthMask - col];

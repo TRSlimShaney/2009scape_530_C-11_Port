@@ -12,16 +12,16 @@ class SynthInstrument;
 
 class SynthSound : public jvm::JObject {
 public:
-    jvm::JArray<jvm::Ref<SynthInstrument> > instruments;
+    JArray<Ref<SynthInstrument>> instruments;
     int start{};
     int end{};
 
-    explicit SynthSound(jvm::Ref<Buffer> buf);
+    explicit SynthSound(Ref<Buffer> buf);
     virtual ~SynthSound();
 
-    static jvm::Ref<SynthSound> create(jvm::Ref<Js5> js5, int archive, int file);
-    jvm::JArray<int8_t> getSamples();
-    jvm::Ref<PcmSound> toPcmSound();
+    static Ref<SynthSound> create(Ref<Js5> js5, int archive, int file);
+    JArray<int8_t> getSamples();
+    Ref<PcmSound> toPcmSound();
     int getStart();
 };
 

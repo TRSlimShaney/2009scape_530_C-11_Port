@@ -26,4 +26,16 @@ struct Uninit {};
 
 } // namespace jvm
 
+// The game's code uses these all the time, so it gets them without the prefix.
+namespace rt4 {
+using jvm::Ref;
+using jvm::JArray;
+using jvm::Borrowed;
+using jvm::jnew;
+using jvm::jcast;
+using jvm::instanceOf;
+using jvm::newArray2D;
+using jvm::newArray3D;
+} // namespace rt4
+
 #endif

@@ -13,21 +13,21 @@ class MixerPcmStream;
 
 class MidiNoteStream : public PcmStream {
 public:
-    jvm::Ref<LinkedList> notes;
-    jvm::Ref<MixerPcmStream> mixer;
-    jvm::Ref<MidiPcmStream> parent;
+    Ref<LinkedList> notes;
+    Ref<MixerPcmStream> mixer;
+    Ref<MidiPcmStream> parent;
 
-    explicit MidiNoteStream(jvm::Ref<MidiPcmStream> parent);
+    explicit MidiNoteStream(Ref<MidiPcmStream> parent);
     virtual ~MidiNoteStream();
 
     using PcmStream::skip;
-    virtual jvm::Ref<PcmStream> nextSubStream() override;
-    virtual jvm::Ref<PcmStream> firstSubStream() override;
-    void skip(jvm::Ref<MidiNote> instrument, int len);
+    virtual Ref<PcmStream> nextSubStream() override;
+    virtual Ref<PcmStream> firstSubStream() override;
+    void skip(Ref<MidiNote> instrument, int len);
     virtual int getActiveChannelCount() override;
     virtual void skip(int len) override;
-    virtual void read(jvm::JArray<int> buf, int offset, int len) override;
-    void readNoteWithRetrigger(jvm::JArray<int> buf, jvm::Ref<MidiNote> note, int offset, int len, int end);
+    virtual void read(JArray<int> buf, int offset, int len) override;
+    void readNoteWithRetrigger(JArray<int> buf, Ref<MidiNote> note, int offset, int len, int end);
 };
 
 } // namespace rt4

@@ -9,24 +9,24 @@ class Node;
 
 class HashTable : public jvm::JObject {
 public:
-    jvm::Ref<Node> getCursor;
+    Ref<Node> getCursor;
     int64_t lastGetKey{};
-    jvm::Ref<Node> iteratorCursor;
+    Ref<Node> iteratorCursor;
     int iteratorIndex = 0;
-    jvm::JArray<jvm::Ref<Node> > nodes;
+    JArray<Ref<Node>> nodes;
     int bucketCount{};
 
     explicit HashTable(int size);
     virtual ~HashTable();
 
     void clear();
-    jvm::Ref<Node> head();
-    jvm::Ref<Node> next();
-    void put(jvm::Ref<Node> node, int64_t key);
-    jvm::Ref<Node> get(int64_t key);
+    Ref<Node> head();
+    Ref<Node> next();
+    void put(Ref<Node> node, int64_t key);
+    Ref<Node> get(int64_t key);
     int size();
-    int toArray(jvm::JArray<jvm::Ref<Node> > dest);
-    jvm::Ref<Node> nextWithKey();
+    int toArray(JArray<Ref<Node>> dest);
+    Ref<Node> nextWithKey();
     int getBucketCount();
 };
 

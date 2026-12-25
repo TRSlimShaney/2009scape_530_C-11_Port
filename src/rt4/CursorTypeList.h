@@ -11,16 +11,16 @@ class SoftLruHashTable;
 
 class CursorTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<SoftLruHashTable> sprites;
-    static jvm::Ref<Js5> archive;
-    static jvm::Ref<Js5> spritesArchive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<SoftLruHashTable> sprites;
+    static Ref<Js5> archive;
+    static Ref<Js5> spritesArchive;
 
     CursorTypeList();
     virtual ~CursorTypeList();
 
-    static void init(jvm::Ref<Js5> cursorArchive, jvm::Ref<Js5> spriteArchive);
-    static jvm::Ref<CursorType> get(int id);
+    static void init(Ref<Js5> cursorArchive, Ref<Js5> spriteArchive);
+    static Ref<CursorType> get(int id);
     static void clear();
     static void clean();
     static void removeSoft();

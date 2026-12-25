@@ -10,17 +10,17 @@ class IsaacRandom;
 
 class Packet : public Buffer {
 public:
-    static jvm::JArray<int> BIT_MASKS;
-    jvm::Ref<IsaacRandom> isaac;
+    static JArray<int> BIT_MASKS;
+    Ref<IsaacRandom> isaac;
     int bitOffset{};
 
     explicit Packet(int size);
     virtual ~Packet();
 
     void accessBits();
-    void gBytesIsaac(jvm::JArray<int8_t> dest, int len);
+    void gBytesIsaac(JArray<int8_t> dest, int len);
     int gBits(int numBits);
-    void setKey(jvm::JArray<int> key);
+    void setKey(JArray<int> key);
     int availableBits(int byteLength);
     void p1isaac(int value);
     int g1isaac();

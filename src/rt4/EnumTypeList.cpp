@@ -10,12 +10,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> EnumTypeList::types;
-jvm::Ref<Js5> EnumTypeList::archive;
+Ref<LruHashTable> EnumTypeList::types;
+Ref<Js5> EnumTypeList::archive;
 
 EnumTypeList::EnumTypeList() {
 }
@@ -23,12 +19,12 @@ EnumTypeList::EnumTypeList() {
 EnumTypeList::~EnumTypeList() {
 }
 
-void EnumTypeList::init(jvm::Ref<Js5> js5) {
+void EnumTypeList::init(Ref<Js5> js5) {
     archive = js5;
 }
 
-jvm::Ref<EnumType> EnumTypeList::get(int id) {
-    jvm::Ref<EnumType> type = jvm::jcast<EnumType>(types->get((int64_t)id));
+Ref<EnumType> EnumTypeList::get(int id) {
+    Ref<EnumType> type = jcast<EnumType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
@@ -37,10 +33,10 @@ jvm::Ref<EnumType> EnumTypeList::get(int id) {
         types->put(type, (int64_t)id);
         return type;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
-    type = jvm::jnew<EnumType>();
+    JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
+    type = jnew<EnumType>();
     if (data != nullptr) {
-        type->decode(jvm::jnew<Buffer>(data));
+        type->decode(jnew<Buffer>(data));
     }
     types->put(type, (int64_t)id);
     return type;
@@ -56,7 +52,7 @@ int EnumTypeList::getGroupId(int id) {
 
 // static initializers, in Java's textual order
 void EnumTypeList::clinit() {
-    types = jvm::jnew<LruHashTable>(128);
+    types = jnew<LruHashTable>(128);
 }
 
 } // namespace rt4

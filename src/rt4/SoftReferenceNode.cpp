@@ -5,11 +5,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoftReferenceNode::SoftReferenceNode(jvm::Ref<jvm::JObject> referent) {
+SoftReferenceNode::SoftReferenceNode(Ref<jvm::JObject> referent) {
     // new SoftReference(referent): held strongly (PORTING_PLAN 4.3)
     reference = referent;
 }
@@ -17,7 +13,7 @@ SoftReferenceNode::SoftReferenceNode(jvm::Ref<jvm::JObject> referent) {
 SoftReferenceNode::~SoftReferenceNode() {
 }
 
-jvm::Ref<jvm::JObject> SoftReferenceNode::get() {
+Ref<jvm::JObject> SoftReferenceNode::get() {
     return reference;
 }
 

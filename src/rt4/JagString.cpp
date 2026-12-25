@@ -10,31 +10,27 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> JagString::EMPTY;
-jvm::Ref<JagString> JagString::NULL_STRING;
-jvm::Ref<JagString> JagString::PERIOD;
-jvm::JArray<int> JagString::CHAR_SORT_ORDER;
+Ref<JagString> JagString::EMPTY;
+Ref<JagString> JagString::NULL_STRING;
+Ref<JagString> JagString::PERIOD;
+JArray<int> JagString::CHAR_SORT_ORDER;
 jvm::Monitor JagString::classMonitor;
-jvm::Ref<JagString> JagString::EMPTY_NAME;
-jvm::Ref<JagString> JagString::PERCENT_SIGN;
-jvm::Ref<JagString> JagString::LINE_BREAK;
-jvm::Ref<JagString> JagString::CLOSE_COLOR_TIMES;
-jvm::Ref<JagString> JagString::WHITE_COLOR_PREFIX;
-jvm::Ref<JagString> JagString::GREEN_COLOR_PREFIX;
-jvm::Ref<JagString> JagString::YELLOW_COLOR_PREFIX;
-jvm::Ref<JagString> JagString::COMMA;
-jvm::Ref<JagString> JagString::CLOSE_COLOR;
-jvm::Ref<JagString> JagString::CLOSE_PAREN_CLOSE_COLOR;
-jvm::Ref<JagString> JagString::COMMA_SPACE;
-jvm::Ref<JagString> JagString::HYPHEN;
-jvm::Ref<JagString> JagString::SPACE;
-jvm::Ref<JagString> JagString::COLON;
-jvm::Ref<JagString> JagString::TIMEZONE;
-jvm::Ref<HashTable> JagString::internCache;
+Ref<JagString> JagString::EMPTY_NAME;
+Ref<JagString> JagString::PERCENT_SIGN;
+Ref<JagString> JagString::LINE_BREAK;
+Ref<JagString> JagString::CLOSE_COLOR_TIMES;
+Ref<JagString> JagString::WHITE_COLOR_PREFIX;
+Ref<JagString> JagString::GREEN_COLOR_PREFIX;
+Ref<JagString> JagString::YELLOW_COLOR_PREFIX;
+Ref<JagString> JagString::COMMA;
+Ref<JagString> JagString::CLOSE_COLOR;
+Ref<JagString> JagString::CLOSE_PAREN_CLOSE_COLOR;
+Ref<JagString> JagString::COMMA_SPACE;
+Ref<JagString> JagString::HYPHEN;
+Ref<JagString> JagString::SPACE;
+Ref<JagString> JagString::COLON;
+Ref<JagString> JagString::TIMEZONE;
+Ref<HashTable> JagString::internCache;
 
 JagString::JagString() {
 }
@@ -42,14 +38,14 @@ JagString::JagString() {
 JagString::~JagString() {
 }
 
-jvm::Ref<JagString> JagString::concatenate(jvm::JArray<jvm::Ref<JagString> > parts) {
+Ref<JagString> JagString::concatenate(JArray<Ref<JagString>> parts) {
     if (parts.length() < 2) {
         throw jvm::IllegalArgumentException();
     }
     return concatenateRange(0, parts.length(), parts);
 }
 
-jvm::Ref<JagString> JagString::concatenateRange(int start, int count, jvm::JArray<jvm::Ref<JagString> > parts) {
+Ref<JagString> JagString::concatenateRange(int start, int count, JArray<Ref<JagString>> parts) {
     int totalLen = 0;
     for (int i = 0; i < count; i++) {
         if (parts[start + i] == nullptr) {
@@ -70,7 +66,7 @@ jvm::Ref<JagString> JagString::concatenateRange(int start, int count, jvm::JArra
     return result;
 }
 
-void JagString::copy(jvm::JArray<int8_t> src, int srcOff, jvm::JArray<int8_t> dst, int dstOff, int len) {
+void JagString::copy(JArray<int8_t> src, int srcOff, JArray<int8_t> dst, int dstOff, int len) {
     int end;
     if (src == dst) {
         if (srcOff == dstOff) {
@@ -117,7 +113,7 @@ void JagString::copy(jvm::JArray<int8_t> src, int srcOff, jvm::JArray<int8_t> ds
     }
 }
 
-jvm::Ref<JagString> JagString::parse(jvm::String str) {
+Ref<JagString> JagString::parse(jvm::String str) {
     // str.getBytes(): the default charset, UTF-8 on Java 18+ (the oracle's JVM). Game literals are ASCII.
     int len = (int)str.size();
     Ref<JagString> result = jnew<JagString>();
@@ -139,11 +135,11 @@ jvm::Ref<JagString> JagString::parse(jvm::String str) {
     return result->intern();
 }
 
-jvm::Ref<JagString> JagString::parseInt(int value) {
+Ref<JagString> JagString::parseInt(int value) {
     return parseInt(false, value);
 }
 
-jvm::Ref<JagString> JagString::parseInt(bool showSign, int value) {
+Ref<JagString> JagString::parseInt(bool showSign, int value) {
     int digitCount = 1;
     int tmp = value / 10;
     while (tmp != 0) {
@@ -177,7 +173,7 @@ jvm::Ref<JagString> JagString::parseInt(bool showSign, int value) {
     return result;
 }
 
-jvm::Ref<JagString> JagString::decodeString(jvm::JArray<int8_t> data, int len, int off) {
+Ref<JagString> JagString::decodeString(JArray<int8_t> data, int len, int off) {
     Ref<JagString> result = jnew<JagString>();
     result->chars = JArray<int8_t>(len);
     result->length_ = 0;
@@ -193,15 +189,15 @@ bool JagString::isLigature(int ch) {
     return ch == 198 || ch == 230 || ch == 156 || ch == 140 || ch == 223;
 }
 
-jvm::Ref<JagString> JagString::parseIntTrue(int value) {
+Ref<JagString> JagString::parseIntTrue(int value) {
     return parseInt(true, value);
 }
 
-jvm::Ref<JagString> JagString::formatIp(int ip) {
-    return concatenate(JArray<Ref<JagString> >{parseInt((ip >> 24) & 0xFF), PERIOD, parseInt((ip >> 16) & 0xFF), PERIOD, parseInt((ip >> 8) & 0xFF), PERIOD, parseInt(ip & 0xFF)});
+Ref<JagString> JagString::formatIp(int ip) {
+    return concatenate(JArray<Ref<JagString>>{parseInt((ip >> 24) & 0xFF), PERIOD, parseInt((ip >> 16) & 0xFF), PERIOD, parseInt((ip >> 8) & 0xFF), PERIOD, parseInt(ip & 0xFF)});
 }
 
-jvm::Ref<JagString> JagString::getNbsp() {
+Ref<JagString> JagString::getNbsp() {
     Ref<JagString> str = jnew<JagString>();
     str->length_ = 1;
     str->chars = JArray<int8_t>(1);
@@ -209,7 +205,7 @@ jvm::Ref<JagString> JagString::getNbsp() {
     return str;
 }
 
-jvm::Ref<JagString> JagString::of(jvm::String string) {
+Ref<JagString> JagString::of(jvm::String string) {
     std::string latin1 = jvm::toLatin1(string);
     JArray<int8_t> bytes((int)latin1.size());
     for (int i = 0; i < bytes.length(); i++) bytes[i] = (int8_t)(uint8_t)latin1[i];
@@ -224,18 +220,18 @@ jvm::Ref<JagString> JagString::of(jvm::String string) {
     return js;
 }
 
-jvm::Ref<JagString> JagString::allocate(int capacity) {
+Ref<JagString> JagString::allocate(int capacity) {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = 0;
     result->chars = JArray<int8_t>(capacity);
     return result;
 }
 
-jvm::Ref<JagString> JagString::parseLong(int64_t value) {
+Ref<JagString> JagString::parseLong(int64_t value) {
     return parseLongImpl(value);
 }
 
-jvm::Ref<JagString> JagString::parseLongImpl(int64_t value) {
+Ref<JagString> JagString::parseLongImpl(int64_t value) {
     int64_t tmp = value / (int64_t)10;
     int digitCount = 1;
     while (tmp != 0LL) {
@@ -267,7 +263,7 @@ jvm::Ref<JagString> JagString::parseLongImpl(int64_t value) {
     return result;
 }
 
-bool JagString::strEquals(jvm::Ref<JagString> other) {
+bool JagString::strEquals(Ref<JagString> other) {
     if (other == nullptr) {
         return false;
     } else if (other == this) {
@@ -329,7 +325,7 @@ int JagString::parseHexString(int radix) {
     return result;
 }
 
-bool JagString::equalsIgnoreCase(jvm::Ref<JagString> other) {
+bool JagString::equalsIgnoreCase(Ref<JagString> other) {
     if (other == nullptr) {
         return false;
     } else if (length_ == other->length_) {
@@ -352,12 +348,12 @@ bool JagString::equalsIgnoreCase(jvm::Ref<JagString> other) {
     }
 }
 
-void JagString::drawString(int y, int x, jvm::Ref<jext::java_awt_Graphics> g) {
+void JagString::drawString(int y, int x, Ref<jext::java_awt_Graphics> g) {
     jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     g->drawString(str, x, y);
 }
 
-jvm::Ref<JagString> JagString::appendString(jvm::Ref<JagString> other) {
+Ref<JagString> JagString::appendString(Ref<JagString> other) {
     if (!mutable_) {
         throw jvm::IllegalArgumentException();
     }
@@ -374,7 +370,7 @@ jvm::Ref<JagString> JagString::appendString(jvm::Ref<JagString> other) {
     return Ref<JagString>(this);
 }
 
-jvm::Ref<JagString> JagString::toLowerCase() {
+Ref<JagString> JagString::toLowerCase() {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = length_;
     result->chars = JArray<int8_t>(length_);
@@ -388,7 +384,7 @@ jvm::Ref<JagString> JagString::toLowerCase() {
     return result;
 }
 
-jvm::Ref<JagString> JagString::encodeMessage() {
+Ref<JagString> JagString::encodeMessage() {
     int8_t state = 2;
     Ref<JagString> result = jnew<JagString>();
     result->length_ = length_;
@@ -429,7 +425,7 @@ int JagString::length() {
     return length_;
 }
 
-jvm::Ref<JagString> JagString::appendSubstring(jvm::Ref<JagString> src, int from, int to) {
+Ref<JagString> JagString::appendSubstring(Ref<JagString> src, int from, int to) {
     if (!mutable_) {
         throw jvm::IllegalArgumentException();
     } else if (from >= 0 && from <= to && to <= src->length_) {
@@ -453,7 +449,7 @@ bool JagString::isInt() {
     return isValidInt();
 }
 
-jvm::Ref<JagString> JagString::reverse() {
+Ref<JagString> JagString::reverse() {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = length_;
     result->chars = JArray<int8_t>(result->length_);
@@ -463,7 +459,7 @@ jvm::Ref<JagString> JagString::reverse() {
     return result;
 }
 
-jvm::Ref<JagString> JagString::toTitleCase() {
+Ref<JagString> JagString::toTitleCase() {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = length_;
     result->chars = JArray<int8_t>(length_);
@@ -484,7 +480,7 @@ jvm::Ref<JagString> JagString::toTitleCase() {
     return result;
 }
 
-int JagString::compare(jvm::Ref<JagString> other) {
+int JagString::compare(Ref<JagString> other) {
     int c1 = 0;
     int c2 = 0;
     int otherLen = other->length_;
@@ -538,7 +534,7 @@ int JagString::compare(jvm::Ref<JagString> other) {
     }
 }
 
-jvm::Ref<JagString> JagString::concatChar(int ch) {
+Ref<JagString> JagString::concatChar(int ch) {
     if (ch <= 0 || ch > 255) {
         throw jvm::IllegalArgumentException("invalid char");
     }
@@ -554,7 +550,7 @@ void JagString::print() {
     std::printf("%s\n", toString().c_str());
 }
 
-bool JagString::endsWith(jvm::Ref<JagString> suffix) {
+bool JagString::endsWith(Ref<JagString> suffix) {
     if (suffix->length_ > length_) {
         return false;
     }
@@ -567,7 +563,7 @@ bool JagString::endsWith(jvm::Ref<JagString> suffix) {
     return true;
 }
 
-int JagString::indexOf(jvm::Ref<JagString> needle) {
+int JagString::indexOf(Ref<JagString> needle) {
     return indexOf(needle, 0);
 }
 
@@ -600,7 +596,7 @@ jvm::String JagString::toString() {
     return jvm::fromLatin1(chars.data(), length_);
 }
 
-void JagString::evalInBrowser(jvm::Ref<jext::java_applet_Applet> applet) {
+void JagString::evalInBrowser(Ref<jext::java_applet_Applet> applet) {
     jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     BrowserControl::eval(applet, str);
 }
@@ -615,11 +611,11 @@ int JagString::indexOf(int ch, int fromIndex) {
     return -1;
 }
 
-jvm::Ref<JagString> JagString::substring(int from) {
+Ref<JagString> JagString::substring(int from) {
     return substring(length_, from);
 }
 
-jvm::Ref<JagString> JagString::substring(int to, int from) {
+Ref<JagString> JagString::substring(int to, int from) {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = to - from;
     result->chars = JArray<int8_t>(to - from);
@@ -627,7 +623,7 @@ jvm::Ref<JagString> JagString::substring(int to, int from) {
     return result;
 }
 
-bool JagString::startsWith(jvm::Ref<JagString> prefix) {
+bool JagString::startsWith(Ref<JagString> prefix) {
     if (length_ < prefix->length_) {
         return false;
     }
@@ -639,14 +635,14 @@ bool JagString::startsWith(jvm::Ref<JagString> prefix) {
     return true;
 }
 
-bool JagString::equals(jvm::Ref<jvm::JObject> obj) {
-    if (!jvm::instanceOf<JagString>(obj)) {
+bool JagString::equals(Ref<jvm::JObject> obj) {
+    if (!instanceOf<JagString>(obj)) {
         throw jvm::IllegalArgumentException();
     }
-    return strEquals(jvm::jcast<JagString>(obj));
+    return strEquals(jcast<JagString>(obj));
 }
 
-int JagString::compareTo(jvm::Ref<JagString> other) {
+int JagString::compareTo(Ref<JagString> other) {
     int minLen;
     if (other->length_ < length_) {
         minLen = other->length_;
@@ -670,7 +666,7 @@ int JagString::compareTo(jvm::Ref<JagString> other) {
     }
 }
 
-jvm::Ref<JagString> JagString::replaceAll(jvm::Ref<JagString> replacement, jvm::Ref<JagString> search) {
+Ref<JagString> JagString::replaceAll(Ref<JagString> replacement, Ref<JagString> search) {
     int newLen = length_;
     int lenDiff = replacement->length_ - search->length_;
     int pos = 0;
@@ -743,7 +739,7 @@ bool JagString::isValidInt() {
     return hasDigit;
 }
 
-bool JagString::startsWithIgnoreCase(jvm::Ref<JagString> prefix) {
+bool JagString::startsWithIgnoreCase(Ref<JagString> prefix) {
     if (length_ < prefix->length_) {
         return false;
     }
@@ -763,11 +759,11 @@ bool JagString::startsWithIgnoreCase(jvm::Ref<JagString> prefix) {
     return true;
 }
 
-jvm::Ref<JagString> JagString::asString() {
+Ref<JagString> JagString::asString() {
     return Ref<JagString>(this);
 }
 
-jvm::Ref<JagString> JagString::trim() {
+Ref<JagString> JagString::trim() {
     int start;
     for (start = 0; start < length_ && ((chars[start] >= 0 && chars[start] <= 32) || (chars[start] & 0xFF) == 160); start++) {
     }
@@ -786,7 +782,7 @@ jvm::Ref<JagString> JagString::trim() {
     return result;
 }
 
-jvm::Ref<JagString> JagString::replaceSlashWithSpace() {
+Ref<JagString> JagString::replaceSlashWithSpace() {
     Ref<JagString> str = jnew<JagString>();
     str->length_ = length_;
     str->chars = JArray<int8_t>(length_);
@@ -801,7 +797,7 @@ jvm::Ref<JagString> JagString::replaceSlashWithSpace() {
     return str;
 }
 
-int JagString::indexOf(jvm::Ref<JagString> needle, int fromIndex) {
+int JagString::indexOf(Ref<JagString> needle, int fromIndex) {
     int needleLen = needle->length_;
     if (fromIndex >= length_) {
         return needleLen == 0 ? length_ : -1;
@@ -840,14 +836,14 @@ int JagString::indexOf(jvm::Ref<JagString> needle, int fromIndex) {
     return -1;
 }
 
-jvm::JArray<jvm::Ref<JagString> > JagString::split(int delim) {
+JArray<Ref<JagString>> JagString::split(int delim) {
     int matches = 0;
     for (int i = 0; i < length_; i++) {
         if (delim == chars[i]) {
             matches++;
         }
     }
-    JArray<Ref<JagString> > parts(matches + 1);
+    JArray<Ref<JagString>> parts(matches + 1);
     if (matches == 0) {
         parts[0] = Ref<JagString>(this);
         return parts;
@@ -865,7 +861,7 @@ jvm::JArray<jvm::Ref<JagString> > JagString::split(int delim) {
     return parts;
 }
 
-jvm::JArray<int8_t> JagString::toByteArray() {
+JArray<int8_t> JagString::toByteArray() {
     JArray<int8_t> bytes(length_);
     copy(chars, 0, bytes, 0, length_);
     return bytes;
@@ -875,14 +871,14 @@ int JagString::charAt(int index) {
     return chars[index] & 0xFF;
 }
 
-jvm::Ref<JagString> JagString::intern() {
+Ref<JagString> JagString::intern() {
     int64_t hash = longHashCode();
     JSYNCHRONIZED(classMonitor);
     Ref<StringNode> node;
     if (internCache == nullptr) {
         internCache = jnew<HashTable>(4096);
     } else {
-        for (node = jvm::jcast<StringNode>(internCache->get(hash)); node != nullptr; node = jvm::jcast<StringNode>(internCache->nextWithKey())) {
+        for (node = jcast<StringNode>(internCache->get(hash)); node != nullptr; node = jcast<StringNode>(internCache->nextWithKey())) {
             if (strEquals(node->value)) {
                 return node->value;
             }
@@ -895,7 +891,7 @@ jvm::Ref<JagString> JagString::intern() {
     return Ref<JagString>(this);
 }
 
-jvm::Ref<JagString> JagString::append(int ch) {
+Ref<JagString> JagString::append(int ch) {
     if (ch <= 0 || ch > 255) {
         throw jvm::IllegalArgumentException("invalid char:" + jvm::toString(ch));
     } else if (mutable_) {
@@ -914,7 +910,7 @@ jvm::Ref<JagString> JagString::append(int ch) {
     }
 }
 
-jvm::Ref<JagString> JagString::fromParameters(jvm::Ref<jext::java_applet_Applet> applet) {
+Ref<JagString> JagString::fromParameters(Ref<jext::java_applet_Applet> applet) {
     // Java: applet.getParameter(key), which asks the page's AppletStub. The application has no page,
     // so there is no stub, and java.applet.Applet.getParameter throws this. (The one caller,
     // Protocol.saveSettingsCookie, returns first: the SignLink has no applet.)
@@ -929,12 +925,12 @@ int JagString::getHash() {
     return hash;
 }
 
-int JagString::stringWidth(jvm::Ref<jext::java_awt_FontMetrics> metrics) {
+int JagString::stringWidth(Ref<jext::java_awt_FontMetrics> metrics) {
     jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     return metrics->stringWidth(str);
 }
 
-jvm::Ref<JagString> JagString::compact() {
+Ref<JagString> JagString::compact() {
     if (!mutable_) {
         throw jvm::IllegalArgumentException();
     }
@@ -946,11 +942,11 @@ jvm::Ref<JagString> JagString::compact() {
     return Ref<JagString>(this);
 }
 
-jvm::Ref<jvm::JObject> JagString::browserControlCall(jvm::Ref<jext::java_applet_Applet> applet) {
+Ref<jvm::JObject> JagString::browserControlCall(Ref<jext::java_applet_Applet> applet) {
     jvm::String str = jvm::newStringLatin1(chars, 0, length_);
-    jvm::Ref<jvm::JObject> result = BrowserControl::call(str, applet);
-    if (jvm::instanceOf<jvm::JStringBox>(result)) {
-        jvm::JArray<int8_t> bytes = jvm::getBytesLatin1(jvm::jcast<jvm::JStringBox>(result)->value);
+    Ref<jvm::JObject> result = BrowserControl::call(str, applet);
+    if (instanceOf<jvm::JStringBox>(result)) {
+        JArray<int8_t> bytes = jvm::getBytesLatin1(jcast<jvm::JStringBox>(result)->value);
         result = Ref<jvm::JObject>(decodeString(bytes, bytes.length(), 0));
     }
     return result;
@@ -975,12 +971,12 @@ int64_t JagString::encode37() {
     return hash;
 }
 
-jvm::Ref<JagString> JagString::toBase37Name() {
+Ref<JagString> JagString::toBase37Name() {
     Ref<JagString> name = Base37::decode37(encode37());
     return name == nullptr ? EMPTY_NAME : name;
 }
 
-int JagString::encodeString(jvm::JArray<int8_t> dest, int destOff, int len) {
+int JagString::encodeString(JArray<int8_t> dest, int destOff, int len) {
     copy(chars, 0, dest, destOff, len);
     return len;
 }
@@ -990,7 +986,7 @@ void JagString::clinit() {
     EMPTY = parse(jvm::String(""));
     NULL_STRING = parse(jvm::String("null"));
     PERIOD = parse(jvm::String(")3"));
-    CHAR_SORT_ORDER = jvm::JArray<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+    CHAR_SORT_ORDER = JArray<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
         28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
         54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 73, 74, 76, 78, 83, 84, 85, 86, 91, 92, 93, 94, 95, 97,
         103, 104, 105, 106, 107, 108, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 124, 125, 133, 134, 136,

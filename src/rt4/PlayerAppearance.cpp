@@ -23,35 +23,31 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
-jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
-jvm::JArray<int16_t> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
-jvm::JArray<int16_t> PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
-jvm::JArray<int16_t> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS;
-jvm::JArray<int16_t> PlayerAppearance::GAME1_SOURCE_BODY_COLORS;
-jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS;
-jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
-jvm::JArray<int> PlayerAppearance::BASE_PART_MAP;
-jvm::JArray<jvm::Ref<SeqType> > PlayerAppearance::slotSeqTypes;
-jvm::JArray<int> PlayerAppearance::slotTweenFrames;
-jvm::Ref<SoftLruHashTable> PlayerAppearance::bodyModels;
-jvm::Ref<SoftLruHashTable> PlayerAppearance::headModels;
-jvm::JArray<int> PlayerAppearance::MALE_FEATURES;
-jvm::Ref<PlayerAppearance> PlayerAppearance::DEFAULT;
-jvm::JArray<int> PlayerAppearance::FEMALE_FEATURES;
-jvm::JArray<jvm::Ref<AnimFrameset> > PlayerAppearance::slotCurrentFramesets;
-jvm::JArray<int> PlayerAppearance::slotFrameDelays;
-jvm::JArray<jvm::Ref<AnimFrameset> > PlayerAppearance::slotTweenFramesets;
-jvm::JArray<int> PlayerAppearance::slotDelayClocks;
-jvm::JArray<int> PlayerAppearance::slotCurrentFrames;
-jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::destinationBodyColors;
-jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::destinationSkinColors;
-jvm::JArray<int16_t> PlayerAppearance::sourceBodyColors;
-jvm::JArray<int16_t> PlayerAppearance::sourceSkinColors;
+JArray<JArray<int16_t>> PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
+JArray<JArray<int16_t>> PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
+JArray<int16_t> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
+JArray<int16_t> PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
+JArray<int16_t> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS;
+JArray<int16_t> PlayerAppearance::GAME1_SOURCE_BODY_COLORS;
+JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS;
+JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
+JArray<int> PlayerAppearance::BASE_PART_MAP;
+JArray<Ref<SeqType>> PlayerAppearance::slotSeqTypes;
+JArray<int> PlayerAppearance::slotTweenFrames;
+Ref<SoftLruHashTable> PlayerAppearance::bodyModels;
+Ref<SoftLruHashTable> PlayerAppearance::headModels;
+JArray<int> PlayerAppearance::MALE_FEATURES;
+Ref<PlayerAppearance> PlayerAppearance::DEFAULT;
+JArray<int> PlayerAppearance::FEMALE_FEATURES;
+JArray<Ref<AnimFrameset>> PlayerAppearance::slotCurrentFramesets;
+JArray<int> PlayerAppearance::slotFrameDelays;
+JArray<Ref<AnimFrameset>> PlayerAppearance::slotTweenFramesets;
+JArray<int> PlayerAppearance::slotDelayClocks;
+JArray<int> PlayerAppearance::slotCurrentFrames;
+JArray<JArray<int16_t>> PlayerAppearance::destinationBodyColors;
+JArray<JArray<int16_t>> PlayerAppearance::destinationSkinColors;
+JArray<int16_t> PlayerAppearance::sourceBodyColors;
+JArray<int16_t> PlayerAppearance::sourceSkinColors;
 
 PlayerAppearance::PlayerAppearance() {
 }
@@ -78,16 +74,16 @@ int PlayerAppearance::getModelCacheSize() {
     return bodyModels->size();
 }
 
-jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, jvm::Ref<SeqType> seqType, int delayDelta, int beardId) {
+Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, Ref<SeqType> seqType, int delayDelta, int beardId) {
     int64_t cacheKey = (int64_t)jawId | ((int64_t)beardId << 16) | ((int64_t)hairId << 32);
-    jvm::Ref<Model> model = jvm::jcast<Model>(headModels->get(cacheKey));
+    Ref<Model> model = jcast<Model>(headModels->get(cacheKey));
     if (model == nullptr) {
-        jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(3);
+        JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(3);
         int modelCount = 0;
         if (!IdkTypeList::get(jawId)->isHeadModelReady() || !IdkTypeList::get(beardId)->isHeadModelReady() || !IdkTypeList::get(hairId)->isHeadModelReady()) {
             return nullptr;
         }
-        jvm::Ref<RawModel> rawModel = IdkTypeList::get(jawId)->getHeadModel();
+        Ref<RawModel> rawModel = IdkTypeList::get(jawId)->getHeadModel();
         if (rawModel != nullptr) {
             modelCount++;
             models[0] = rawModel;
@@ -100,7 +96,7 @@ jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId,
         if (rawModel != nullptr) {
             models[modelCount++] = rawModel;
         }
-        rawModel = jvm::jnew<RawModel>(models, modelCount);
+        rawModel = jnew<RawModel>(models, modelCount);
         for (int i = 0; i < 5; i++) {
             if (colors[i] < destinationBodyColors[i].length()) {
                 rawModel->recolor(sourceBodyColors[i], destinationBodyColors[i][colors[i]]);
@@ -121,7 +117,7 @@ jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId,
 void PlayerAppearance::updateChecksum() {
     int64_t previousChecksum = checksum;
     checksum = INT64_C(-1);
-    jvm::JArray<int64_t> CRC64_TABLE = Buffer::CRC64_TABLE;
+    JArray<int64_t> CRC64_TABLE = Buffer::CRC64_TABLE;
     checksum = CRC64_TABLE[(int)(((int64_t)(basId >> 8) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
     checksum = CRC64_TABLE[(int)((checksum ^ (int64_t)basId) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
     for (int body = 0; body < 12; body++) {
@@ -144,16 +140,16 @@ void PlayerAppearance::setGender(bool female) {
     updateChecksum();
 }
 
-void PlayerAppearance::set(jvm::JArray<int> colors, int npcId, bool female, jvm::JArray<int> identikit, int basId) {
+void PlayerAppearance::set(JArray<int> colors, int npcId, bool female, JArray<int> identikit, int basId) {
     if (basId != this->basId) {
         this->basId = basId;
         modelTransformCache = nullptr;
     }
     if (identikit == nullptr) {
-        identikit = jvm::JArray<int>(12);
+        identikit = JArray<int>(12);
         for (int i = 0; i < 8; i++) {
             for (int id = 0; id < IdkTypeList::count; id++) {
-                jvm::Ref<IdkType> type = IdkTypeList::get(id);
+                Ref<IdkType> type = IdkTypeList::get(id);
                 if (type != nullptr && !type->disable && type->feature == (female ? FEMALE_FEATURES[i] : MALE_FEATURES[i])) {
                     identikit[BASE_PART_MAP[i]] = INT32_MIN | id;
                     break;
@@ -185,14 +181,14 @@ void PlayerAppearance::setIdentikit(int featureIndex, int identikit) {
     }
 }
 
-jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimation> > slotAnims, int seqNextFrame, jvm::Ref<SeqType> movementSeq, jvm::Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame) {
+Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, int seqNextFrame, Ref<SeqType> movementSeq, Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame) {
     if (npcId != -1) {
         return NpcTypeList::get(npcId)->getBodyModel(slotAnims, seqTweenFrame, movementFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementDelayClock, seq);
     }
-    jvm::JArray<int> activeIdentikit = identikit;
+    JArray<int> activeIdentikit = identikit;
     int64_t cacheKey = checksum;
     if (seq != nullptr && ((seq->mainhand >= 0) || (seq->offhand >= 0))) {
-        activeIdentikit = jvm::JArray<int>(12);
+        activeIdentikit = JArray<int>(12);
         for (int i = 0; i < 12; i++) {
             activeIdentikit[i] = identikit[i];
         }
@@ -215,7 +211,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             }
         }
     }
-    jvm::Ref<Model> model = jvm::jcast<Model>(bodyModels->get(cacheKey));
+    Ref<Model> model = jcast<Model>(bodyModels->get(cacheKey));
     bool notReady = false;
     int translateY = 0;
     int translateZ = 0;
@@ -243,18 +239,18 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
         }
         if (notReady) {
             if (prevChecksum != INT64_C(-1)) {
-                model = jvm::jcast<Model>(bodyModels->get(prevChecksum));
+                model = jcast<Model>(bodyModels->get(prevChecksum));
             }
             if (model == nullptr) {
                 return nullptr;
             }
         }
         if (model == nullptr) {
-            jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(12);
+            JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(12);
             int slotIndex = 0;
             for (slot = 0; slot < 12; slot++) {
                 slotIndex = activeIdentikit[slot];
-                jvm::Ref<RawModel> rawModel;
+                Ref<RawModel> rawModel;
                 if ((slotIndex & 0x40000000) != 0) {
                     rawModel = ObjTypeList::get(slotIndex & 0x3FFFFFFF)->getBodyModel(gender);
                     if (rawModel != nullptr) {
@@ -267,7 +263,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                     }
                 }
             }
-            jvm::Ref<BasType> basType = nullptr;
+            Ref<BasType> basType = nullptr;
             if (basId != -1) {
                 basType = BasTypeList::get(basId);
             }
@@ -281,10 +277,10 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                         rotateY = basType->modelRotateTranslate[slotIndex][3];
                         rotateZ = basType->modelRotateTranslate[slotIndex][5];
                         if (modelTransformCache == nullptr) {
-                            modelTransformCache = jvm::JArray<jvm::JArray<int> >(basType->modelRotateTranslate.length());
+                            modelTransformCache = JArray<JArray<int>>(basType->modelRotateTranslate.length());
                         }
                         if (modelTransformCache[slotIndex] == nullptr) {
-                            jvm::JArray<int> matrix = modelTransformCache[slotIndex] = jvm::JArray<int>(15);
+                            JArray<int> matrix = modelTransformCache[slotIndex] = JArray<int>(15);
                             if (rotateY == 0 && rotateX == 0 && rotateZ == 0) {
                                 matrix[12] = -translateX;
                                 matrix[13] = -translateY;
@@ -325,7 +321,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                     }
                 }
             }
-            jvm::Ref<RawModel> combined = jvm::jnew<RawModel>(models, models.length());
+            Ref<RawModel> combined = jnew<RawModel>(models, models.length());
             for (translateX = 0; translateX < 5; translateX++) {
                 if (destinationBodyColors[translateX].length() > colors[translateX]) {
                     combined->recolor(sourceBodyColors[translateX], destinationBodyColors[translateX][colors[translateX]]);
@@ -336,7 +332,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             }
             model = combined->createModel(64, 850, -30, -50, -30);
             if (GlRenderer::enabled) {
-                (jvm::jcast<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
+                (jcast<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
             }
             bodyModels->put(model, cacheKey);
             prevChecksum = cacheKey;
@@ -350,7 +346,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
     int packed = 0;
     for (translateY = 0; translateY < translateX; translateY++) {
         if (slotAnims[translateY] != nullptr) {
-            jvm::Ref<SeqType> slotSeqType = SeqTypeList::get(slotAnims[translateY]->seqId);
+            Ref<SeqType> slotSeqType = SeqTypeList::get(slotAnims[translateY]->seqId);
             if (slotSeqType->frames != nullptr) {
                 notReady = true;
                 slotSeqTypes[translateY] = slotSeqType;
@@ -391,8 +387,8 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
     translateY = -1;
     translateZ = -1;
     rotateY = 0;
-    jvm::Ref<AnimFrameset> seqTweenFrameset = nullptr;
-    jvm::Ref<AnimFrameset> seqFrameset = nullptr;
+    Ref<AnimFrameset> seqTweenFrameset = nullptr;
+    Ref<AnimFrameset> seqFrameset = nullptr;
     if (seq != nullptr) {
         translateY = seq->frames[seqFrame];
         packed = jvm::iushr(translateY, 16);
@@ -421,8 +417,8 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
     }
     packed = -1;
     cosRotY = -1;
-    jvm::Ref<AnimFrameset> movementFrameset = nullptr;
-    jvm::Ref<AnimFrameset> movementTweenFrameset = nullptr;
+    Ref<AnimFrameset> movementFrameset = nullptr;
+    Ref<AnimFrameset> movementTweenFrameset = nullptr;
     sinRotY = 0;
     if (movementSeq != nullptr) {
         packed = movementSeq->frames[movementFrame];
@@ -450,7 +446,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             }
         }
     }
-    jvm::Ref<Model> animatedModel = model->copyForEntity(!hasAlphaTransform, !hasColorTransform, !hasModelTransform);
+    Ref<Model> animatedModel = model->copyForEntity(!hasAlphaTransform, !hasColorTransform, !hasModelTransform);
     sinRotZ = 0;
     intermediate = 1;
     while (sinRotZ < translateX) {
@@ -475,11 +471,11 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
     return animatedModel;
 }
 
-jvm::Ref<Model> PlayerAppearance::getHeadModel(int frame, jvm::Ref<SeqType> seqType, int nextFrame, int delayDelta) {
+Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int nextFrame, int delayDelta) {
     if (npcId != -1) {
         return NpcTypeList::get(npcId)->getHeadModel(seqType, frame, delayDelta, nextFrame);
     }
-    jvm::Ref<Model> model = jvm::jcast<Model>(headModels->get(checksum));
+    Ref<Model> model = jcast<Model>(headModels->get(checksum));
     if (model == nullptr) {
         bool notReady = false;
         int slotId = 0;
@@ -496,12 +492,12 @@ jvm::Ref<Model> PlayerAppearance::getHeadModel(int frame, jvm::Ref<SeqType> seqT
         if (notReady) {
             return nullptr;
         }
-        jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(12);
+        JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(12);
         slotId = 0;
         int slot = 0;
         for (int i = 0; i < 12; i++) {
             slot = identikit[i];
-            jvm::Ref<RawModel> rawModel;
+            Ref<RawModel> rawModel;
             if ((slot & 0x40000000) != 0) {
                 rawModel = ObjTypeList::get(slot & 0x3FFFFFFF)->getHeadModel(gender);
                 if (rawModel != nullptr) {
@@ -514,7 +510,7 @@ jvm::Ref<Model> PlayerAppearance::getHeadModel(int frame, jvm::Ref<SeqType> seqT
                 }
             }
         }
-        jvm::Ref<RawModel> combined = jvm::jnew<RawModel>(models, slotId);
+        Ref<RawModel> combined = jnew<RawModel>(models, slotId);
         for (slot = 0; slot < 5; slot++) {
             if (destinationBodyColors[slot].length() > colors[slot]) {
                 combined->recolor(sourceBodyColors[slot], destinationBodyColors[slot][colors[slot]]);
@@ -534,36 +530,36 @@ jvm::Ref<Model> PlayerAppearance::getHeadModel(int frame, jvm::Ref<SeqType> seqT
 
 // static initializers, in Java's textual order
 void PlayerAppearance::clinit() {
-    GAME0_DESTINATION_BODY_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)6798, (int16_t)107, (int16_t)10283, (int16_t)16, (int16_t)4797, (int16_t)7744, (int16_t)5799, (int16_t)4634,
+    GAME0_DESTINATION_BODY_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{(int16_t)6798, (int16_t)107, (int16_t)10283, (int16_t)16, (int16_t)4797, (int16_t)7744, (int16_t)5799, (int16_t)4634,
         (int16_t)(-31839), (int16_t)22433, (int16_t)2983, (int16_t)(-11343), (int16_t)8, (int16_t)5281, (int16_t)10438,
         (int16_t)3650, (int16_t)(-27322), (int16_t)(-21845), (int16_t)200, (int16_t)571, (int16_t)908, (int16_t)21830,
         (int16_t)28946, (int16_t)(-15701), (int16_t)(-14010)},
-        jvm::JArray<int16_t>{(int16_t)8741, (int16_t)12, (int16_t)(-1506), (int16_t)(-22374), (int16_t)7735, (int16_t)8404, (int16_t)1701,
+        JArray<int16_t>{(int16_t)8741, (int16_t)12, (int16_t)(-1506), (int16_t)(-22374), (int16_t)7735, (int16_t)8404, (int16_t)1701,
         (int16_t)(-27106), (int16_t)24094, (int16_t)10153, (int16_t)(-8915), (int16_t)4783, (int16_t)1341, (int16_t)16578,
         (int16_t)(-30533), (int16_t)25239, (int16_t)8, (int16_t)5281, (int16_t)10438, (int16_t)3650, (int16_t)(-27322),
         (int16_t)(-21845), (int16_t)200, (int16_t)571, (int16_t)908, (int16_t)21830, (int16_t)28946, (int16_t)(-15701),
         (int16_t)(-14010)},
-        jvm::JArray<int16_t>{(int16_t)25238, (int16_t)8742, (int16_t)12, (int16_t)(-1506), (int16_t)(-22374), (int16_t)7735, (int16_t)8404,
+        JArray<int16_t>{(int16_t)25238, (int16_t)8742, (int16_t)12, (int16_t)(-1506), (int16_t)(-22374), (int16_t)7735, (int16_t)8404,
         (int16_t)1701, (int16_t)(-27106), (int16_t)24094, (int16_t)10153, (int16_t)(-8915), (int16_t)4783, (int16_t)1341,
         (int16_t)16578, (int16_t)(-30533), (int16_t)8, (int16_t)5281, (int16_t)10438, (int16_t)3650, (int16_t)(-27322),
         (int16_t)(-21845), (int16_t)200, (int16_t)571, (int16_t)908, (int16_t)21830, (int16_t)28946, (int16_t)(-15701),
         (int16_t)(-14010)},
-        jvm::JArray<int16_t>{(int16_t)4626, (int16_t)11146, (int16_t)6439, (int16_t)12, (int16_t)4758, (int16_t)10270},
-        jvm::JArray<int16_t>{(int16_t)4550, (int16_t)4537, (int16_t)5681, (int16_t)5673, (int16_t)5790, (int16_t)6806, (int16_t)8076, (int16_t)4574}};
-    GAME0_DESTINATION_SKIN_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)6554, (int16_t)115, (int16_t)10304, (int16_t)28, (int16_t)5702, (int16_t)7756, (int16_t)5681, (int16_t)4510,
+        JArray<int16_t>{(int16_t)4626, (int16_t)11146, (int16_t)6439, (int16_t)12, (int16_t)4758, (int16_t)10270},
+        JArray<int16_t>{(int16_t)4550, (int16_t)4537, (int16_t)5681, (int16_t)5673, (int16_t)5790, (int16_t)6806, (int16_t)8076, (int16_t)4574}};
+    GAME0_DESTINATION_SKIN_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{(int16_t)6554, (int16_t)115, (int16_t)10304, (int16_t)28, (int16_t)5702, (int16_t)7756, (int16_t)5681, (int16_t)4510,
         (int16_t)(-31835), (int16_t)22437, (int16_t)2859, (int16_t)(-11339), (int16_t)16, (int16_t)5157, (int16_t)10446,
         (int16_t)3658, (int16_t)(-27314), (int16_t)(-21965), (int16_t)472, (int16_t)580, (int16_t)784, (int16_t)21966,
         (int16_t)28950, (int16_t)(-15697), (int16_t)(-14002)},
-        jvm::JArray<int16_t>{(int16_t)9104, (int16_t)10275, (int16_t)7595, (int16_t)3610, (int16_t)7975, (int16_t)8526, (int16_t)918, (int16_t)(-26734),
+        JArray<int16_t>{(int16_t)9104, (int16_t)10275, (int16_t)7595, (int16_t)3610, (int16_t)7975, (int16_t)8526, (int16_t)918, (int16_t)(-26734),
         (int16_t)24466, (int16_t)10145, (int16_t)(-6882), (int16_t)5027, (int16_t)1457, (int16_t)16565, (int16_t)(-30545),
         (int16_t)25486, (int16_t)24, (int16_t)5392, (int16_t)10429, (int16_t)3673, (int16_t)(-27335), (int16_t)(-21957),
         (int16_t)192, (int16_t)687, (int16_t)412, (int16_t)21821, (int16_t)28835, (int16_t)(-15460), (int16_t)(-14019)},
-        jvm::JArray<int16_t>(0), jvm::JArray<int16_t>(0), jvm::JArray<int16_t>(0)};
-    GAME0_SOURCE_SKIN_COLORS = jvm::JArray<int16_t>{(int16_t)(-10304), (int16_t)9104, (int16_t)(-1), (int16_t)(-1), (int16_t)(-1)};
-    GAME0_SOURCE_BODY_COLORS = jvm::JArray<int16_t>{(int16_t)6798, (int16_t)8741, (int16_t)25238, (int16_t)4626, (int16_t)4550};
-    GAME1_SOURCE_SKIN_COLORS = jvm::JArray<int16_t>{(int16_t)(-4160), (int16_t)(-4163), (int16_t)(-8256), (int16_t)(-8259), (int16_t)22461};
-    GAME1_SOURCE_BODY_COLORS = jvm::JArray<int16_t>{(int16_t)960, (int16_t)957, (int16_t)(-21568), (int16_t)(-21571), (int16_t)22464};
-    GAME1_DESTINATION_SKIN_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        JArray<int16_t>(0), JArray<int16_t>(0), JArray<int16_t>(0)};
+    GAME0_SOURCE_SKIN_COLORS = JArray<int16_t>{(int16_t)(-10304), (int16_t)9104, (int16_t)(-1), (int16_t)(-1), (int16_t)(-1)};
+    GAME0_SOURCE_BODY_COLORS = JArray<int16_t>{(int16_t)6798, (int16_t)8741, (int16_t)25238, (int16_t)4626, (int16_t)4550};
+    GAME1_SOURCE_SKIN_COLORS = JArray<int16_t>{(int16_t)(-4160), (int16_t)(-4163), (int16_t)(-8256), (int16_t)(-8259), (int16_t)22461};
+    GAME1_SOURCE_BODY_COLORS = JArray<int16_t>{(int16_t)960, (int16_t)957, (int16_t)(-21568), (int16_t)(-21571), (int16_t)22464};
+    GAME1_DESTINATION_SKIN_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
@@ -592,7 +588,7 @@ void PlayerAppearance::clinit() {
         (int16_t)516, (int16_t)536, (int16_t)6788, (int16_t)6808, (int16_t)11012, (int16_t)11032, (int16_t)14980, (int16_t)15000,
         (int16_t)21124, (int16_t)21144, (int16_t)(-28924), (int16_t)(-28904), (int16_t)(-22012), (int16_t)(-21992),
         (int16_t)(-12924), (int16_t)(-12904)},
-        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
@@ -618,7 +614,7 @@ void PlayerAppearance::clinit() {
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
-        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
@@ -647,7 +643,7 @@ void PlayerAppearance::clinit() {
         (int16_t)516, (int16_t)536, (int16_t)6788, (int16_t)6808, (int16_t)11012, (int16_t)11032, (int16_t)14980, (int16_t)15000,
         (int16_t)21124, (int16_t)21144, (int16_t)(-28924), (int16_t)(-28904), (int16_t)(-22012), (int16_t)(-21992),
         (int16_t)(-12924), (int16_t)(-12904)},
-        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
@@ -674,7 +670,7 @@ void PlayerAppearance::clinit() {
         (int16_t)3346, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
-        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
@@ -703,7 +699,7 @@ void PlayerAppearance::clinit() {
         (int16_t)516, (int16_t)536, (int16_t)6788, (int16_t)6808, (int16_t)11012, (int16_t)11032, (int16_t)14980, (int16_t)15000,
         (int16_t)21124, (int16_t)21144, (int16_t)(-28924), (int16_t)(-28904), (int16_t)(-22012), (int16_t)(-21992),
         (int16_t)(-12924), (int16_t)(-12904)}};
-    GAME1_DESTINATION_BODY_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+    GAME1_DESTINATION_BODY_COLORS = JArray<JArray<int16_t>>{JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
         (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
         (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
         (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
@@ -739,7 +735,7 @@ void PlayerAppearance::clinit() {
         (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
         (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
         (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898)},
-        jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
         (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
         (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
         (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
@@ -773,7 +769,7 @@ void PlayerAppearance::clinit() {
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
-        jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
         (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
         (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
         (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
@@ -809,7 +805,7 @@ void PlayerAppearance::clinit() {
         (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
         (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
         (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898)},
-        jvm::JArray<int16_t>{(int16_t)4300, (int16_t)3294, (int16_t)3303, (int16_t)3264, (int16_t)4506, (int16_t)4382, (int16_t)4387, (int16_t)5293,
+        JArray<int16_t>{(int16_t)4300, (int16_t)3294, (int16_t)3303, (int16_t)3264, (int16_t)4506, (int16_t)4382, (int16_t)4387, (int16_t)5293,
         (int16_t)7622, (int16_t)7384, (int16_t)8412, (int16_t)7496, (int16_t)86, (int16_t)123, (int16_t)111, (int16_t)99,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
@@ -842,7 +838,7 @@ void PlayerAppearance::clinit() {
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
         (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
-        jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
         (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
         (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
         (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
@@ -878,19 +874,19 @@ void PlayerAppearance::clinit() {
         (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
         (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
         (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898)}};
-    BASE_PART_MAP = jvm::JArray<int>{8, 11, 4, 6, 9, 7, 10, 0};
-    slotSeqTypes = jvm::JArray<jvm::Ref<SeqType> >(14);
-    slotTweenFrames = jvm::JArray<int>(14);
-    bodyModels = jvm::jnew<SoftLruHashTable>(260);
-    headModels = jvm::jnew<SoftLruHashTable>(5);
-    MALE_FEATURES = jvm::JArray<int>{0, 1, 2, 3, 4, 5, 6, 14};
-    DEFAULT = jvm::jnew<PlayerAppearance>();
-    FEMALE_FEATURES = jvm::JArray<int>{7, 8, 9, 10, 11, 12, 13, 15};
-    slotCurrentFramesets = jvm::JArray<jvm::Ref<AnimFrameset> >(14);
-    slotFrameDelays = jvm::JArray<int>(14);
-    slotTweenFramesets = jvm::JArray<jvm::Ref<AnimFrameset> >(14);
-    slotDelayClocks = jvm::JArray<int>(14);
-    slotCurrentFrames = jvm::JArray<int>(14);
+    BASE_PART_MAP = JArray<int>{8, 11, 4, 6, 9, 7, 10, 0};
+    slotSeqTypes = JArray<Ref<SeqType>>(14);
+    slotTweenFrames = JArray<int>(14);
+    bodyModels = jnew<SoftLruHashTable>(260);
+    headModels = jnew<SoftLruHashTable>(5);
+    MALE_FEATURES = JArray<int>{0, 1, 2, 3, 4, 5, 6, 14};
+    DEFAULT = jnew<PlayerAppearance>();
+    FEMALE_FEATURES = JArray<int>{7, 8, 9, 10, 11, 12, 13, 15};
+    slotCurrentFramesets = JArray<Ref<AnimFrameset>>(14);
+    slotFrameDelays = JArray<int>(14);
+    slotTweenFramesets = JArray<Ref<AnimFrameset>>(14);
+    slotDelayClocks = JArray<int>(14);
+    slotCurrentFrames = JArray<int>(14);
 }
 
 } // namespace rt4

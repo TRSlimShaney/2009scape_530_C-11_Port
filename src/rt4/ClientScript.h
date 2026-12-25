@@ -14,12 +14,12 @@ public:
     int intArgs{};
     int intLocals{};
     int stringArgs{};
-    jvm::JArray<int> opcodes;
-    jvm::JArray<jvm::Ref<HashTable> > switchTables;
-    jvm::Ref<JagString> name;
+    JArray<int> opcodes;
+    JArray<Ref<HashTable>> switchTables;
+    Ref<JagString> name;
     int stringLocals{};
-    jvm::JArray<jvm::Ref<JagString> > stringOperands;
-    jvm::JArray<int> intOperands;
+    JArray<Ref<JagString>> stringOperands;
+    JArray<int> intOperands;
 
     ClientScript();
     virtual ~ClientScript();

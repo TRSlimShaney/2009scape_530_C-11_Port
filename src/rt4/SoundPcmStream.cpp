@@ -10,11 +10,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoundPcmStream::SoundPcmStream(jvm::Ref<PcmSound> sound, int sampleRate, int volume) {
+SoundPcmStream::SoundPcmStream(Ref<PcmSound> sound, int sampleRate, int volume) {
     this->sound = sound;
     start = sound->start;
     end = sound->end;
@@ -26,7 +22,7 @@ SoundPcmStream::SoundPcmStream(jvm::Ref<PcmSound> sound, int sampleRate, int vol
     recalculateChannelVolumes();
 }
 
-SoundPcmStream::SoundPcmStream(jvm::Ref<PcmSound> sound, int sampleRate, int volume, int pan) {
+SoundPcmStream::SoundPcmStream(Ref<PcmSound> sound, int sampleRate, int volume, int pan) {
     this->sound = sound;
     start = sound->start;
     end = sound->end;
@@ -41,11 +37,11 @@ SoundPcmStream::SoundPcmStream(jvm::Ref<PcmSound> sound, int sampleRate, int vol
 SoundPcmStream::~SoundPcmStream() {
 }
 
-jvm::Ref<SoundPcmStream> SoundPcmStream::create(jvm::Ref<PcmSound> sound, int volume) {
-    return (sound->samples == nullptr) || (sound->samples.length() == 0) ? jvm::Ref<SoundPcmStream>() : jvm::jnew<SoundPcmStream>(sound, (int)(jvm::ldiv((int64_t)sound->rate * INT64_C(256) * (int64_t)100, (AudioChannel::sampleRate * INT64_C(100)))), volume << 6);
+Ref<SoundPcmStream> SoundPcmStream::create(Ref<PcmSound> sound, int volume) {
+    return (sound->samples == nullptr) || (sound->samples.length() == 0) ? Ref<SoundPcmStream>() : jnew<SoundPcmStream>(sound, (int)(jvm::ldiv((int64_t)sound->rate * INT64_C(256) * (int64_t)100, (AudioChannel::sampleRate * INT64_C(100)))), volume << 6);
 }
 
-int SoundPcmStream::mixForwardStereo(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixForwardStereo(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     int scaledLeftVol = leftVol << 2;
@@ -97,7 +93,7 @@ int SoundPcmStream::mixForwardStereo(jvm::JArray<int8_t> samples, jvm::JArray<in
     return outPos >> 1;
 }
 
-int SoundPcmStream::mixForwardStereoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixForwardStereoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     stream->currentVolume -= stream->volumeDelta * outPos;
     int limit = 0;
     if ((rate == 0) || ((limit = outPos + jvm::idiv((sampleEnd + rate - samplePos - 257), rate)) > maxOutPos)) {
@@ -148,7 +144,7 @@ int SoundPcmStream::mixForwardStereoResampledFading(jvm::JArray<int8_t> samples,
     return outIdxR;
 }
 
-int SoundPcmStream::mixForwardMonoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixForwardMonoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     stream->leftVolume -= stream->leftVolumeDelta * outPos;
     stream->rightVolume -= stream->rightVolumeDelta * outPos;
     int limit = 0;
@@ -182,7 +178,7 @@ int SoundPcmStream::mixForwardMonoResampledFading(jvm::JArray<int8_t> samples, j
     return outPos;
 }
 
-int SoundPcmStream::mixBackwardMonoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixBackwardMonoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     int limit = 0;
     if ((rate == 0) || ((limit = outPos + jvm::idiv((sampleEnd + rate + 256 - samplePos), rate)) > maxOutPos)) {
         limit = maxOutPos;
@@ -207,7 +203,7 @@ int SoundPcmStream::mixBackwardMonoResampled(jvm::JArray<int8_t> samples, jvm::J
     return outPos;
 }
 
-int SoundPcmStream::mixForwardMono(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixForwardMono(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     int scaledVol = vol << 2;
@@ -244,7 +240,7 @@ int SoundPcmStream::mixForwardMono(jvm::JArray<int8_t> samples, jvm::JArray<int>
     return outPos;
 }
 
-int SoundPcmStream::mixForwardStereoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixForwardStereoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     leftVol <<= 2;
@@ -311,7 +307,7 @@ int SoundPcmStream::mixForwardStereoFading(jvm::JArray<int8_t> samples, jvm::JAr
     return outPos >> 1;
 }
 
-int SoundPcmStream::mixBackwardMonoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixBackwardMonoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     vol <<= 2;
@@ -357,7 +353,7 @@ int SoundPcmStream::mixBackwardMonoFading(jvm::JArray<int8_t> samples, jvm::JArr
     return outPos;
 }
 
-int SoundPcmStream::mixForwardMonoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixForwardMonoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     vol <<= 2;
@@ -403,11 +399,11 @@ int SoundPcmStream::mixForwardMonoFading(jvm::JArray<int8_t> samples, jvm::JArra
     return outPos;
 }
 
-jvm::Ref<SoundPcmStream> SoundPcmStream::create(jvm::Ref<PcmSound> sound, int sampleRate, int volume, int pan) {
-    return (sound->samples == nullptr) || (sound->samples.length() == 0) ? jvm::Ref<SoundPcmStream>() : jvm::jnew<SoundPcmStream>(sound, sampleRate, volume, pan);
+Ref<SoundPcmStream> SoundPcmStream::create(Ref<PcmSound> sound, int sampleRate, int volume, int pan) {
+    return (sound->samples == nullptr) || (sound->samples.length() == 0) ? Ref<SoundPcmStream>() : jnew<SoundPcmStream>(sound, sampleRate, volume, pan);
 }
 
-int SoundPcmStream::mixForwardStereoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixForwardStereoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     int limit = 0;
     if ((rate == 0) || ((limit = outPos + jvm::idiv((sampleEnd + rate - samplePos - 257), rate)) > maxOutPos)) {
         limit = maxOutPos;
@@ -449,7 +445,7 @@ int SoundPcmStream::mixForwardStereoResampled(jvm::JArray<int8_t> samples, jvm::
     return outPos >> 1;
 }
 
-int SoundPcmStream::mixForwardMonoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixForwardMonoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     int limit = 0;
     if ((rate == 0) || ((limit = outPos + jvm::idiv((sampleEnd + rate - samplePos - 257), rate)) > maxOutPos)) {
         limit = maxOutPos;
@@ -484,7 +480,7 @@ int SoundPcmStream::calculateLeftVolume(int volume, int pan) {
     return pan < 0 ? volume : jvm::d2i(((double)volume * std::sqrt((double)(16384 - pan) * 1.220703125E-4) + 0.5));
 }
 
-int SoundPcmStream::mixBackwardStereoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixBackwardStereoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     int limit = 0;
     if ((rate == 0) || ((limit = outPos + jvm::idiv((sampleEnd + rate + 256 - samplePos), rate)) > maxOutPos)) {
         limit = maxOutPos;
@@ -524,7 +520,7 @@ int SoundPcmStream::mixBackwardStereoResampled(jvm::JArray<int8_t> samples, jvm:
     return outPos >> 1;
 }
 
-int SoundPcmStream::mixBackwardMono(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixBackwardMono(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     int scaledVol = vol << 2;
@@ -561,7 +557,7 @@ int SoundPcmStream::mixBackwardMono(jvm::JArray<int8_t> samples, jvm::JArray<int
     return outPos;
 }
 
-int SoundPcmStream::mixBackwardMonoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixBackwardMonoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     stream->leftVolume -= stream->leftVolumeDelta * outPos;
     stream->rightVolume -= stream->rightVolumeDelta * outPos;
     int limit = 0;
@@ -593,7 +589,7 @@ int SoundPcmStream::mixBackwardMonoResampledFading(jvm::JArray<int8_t> samples, 
     return outPos;
 }
 
-int SoundPcmStream::mixBackwardStereo(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixBackwardStereo(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     int scaledLeftVol = leftVol << 2;
@@ -645,7 +641,7 @@ int SoundPcmStream::mixBackwardStereo(jvm::JArray<int8_t> samples, jvm::JArray<i
     return outPos >> 1;
 }
 
-int SoundPcmStream::mixBackwardStereoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample) {
+int SoundPcmStream::mixBackwardStereoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample) {
     stream->currentVolume -= stream->volumeDelta * outPos;
     int limit = 0;
     if ((rate == 0) || ((limit = outPos + jvm::idiv((sampleEnd + rate + 256 - samplePos), rate)) > maxOutPos)) {
@@ -694,7 +690,7 @@ int SoundPcmStream::mixBackwardStereoResampledFading(jvm::JArray<int8_t> samples
     return outIdxR;
 }
 
-int SoundPcmStream::mixBackwardStereoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream) {
+int SoundPcmStream::mixBackwardStereoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream) {
     samplePos >>= 8;
     int endSampleIdx = sampleEnd >> 8;
     leftVol <<= 2;
@@ -761,13 +757,13 @@ int SoundPcmStream::mixBackwardStereoFading(jvm::JArray<int8_t> samples, jvm::JA
     return outPos >> 1;
 }
 
-void SoundPcmStream::read(jvm::JArray<int> buffer, int offset, int length) {
+void SoundPcmStream::read(JArray<int> buffer, int offset, int length) {
     JSYNCHRONIZED(monitor);
     if (volume == 0 && fadeRemaining == 0) {
         skip(length);
         return;
     }
-    jvm::Ref<PcmSound> sound = jvm::jcast<PcmSound>(this->sound);
+    Ref<PcmSound> sound = jcast<PcmSound>(this->sound);
     int loopStart = start << 8;
     int loopEnd = end << 8;
     int sampleLength = sound->samples.length() << 8;
@@ -1017,7 +1013,7 @@ void SoundPcmStream::fadeOutAndRelease(int duration) {
     }
 }
 
-int SoundPcmStream::readForward(jvm::JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample) {
+int SoundPcmStream::readForward(JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample) {
     while (true) {
         if (fadeRemaining > 0) {
             int fadeEnd = outPos + fadeRemaining;
@@ -1027,14 +1023,14 @@ int SoundPcmStream::readForward(jvm::JArray<int> output, int outPos, int sampleE
             fadeRemaining += outPos;
             if (sampleRate == 256 && (samplePosition & 0xFF) == 0) {
                 if (AudioChannel::stereo) {
-                    outPos = mixForwardStereoFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+                    outPos = mixForwardStereoFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this));
                 } else {
-                    outPos = mixForwardMonoFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+                    outPos = mixForwardMonoFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this));
                 }
             } else if (AudioChannel::stereo) {
-                outPos = mixForwardStereoResampledFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+                outPos = mixForwardStereoResampledFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
             } else {
-                outPos = mixForwardMonoResampledFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+                outPos = mixForwardMonoResampledFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
             }
             fadeRemaining -= outPos;
             if (fadeRemaining != 0) {
@@ -1047,14 +1043,14 @@ int SoundPcmStream::readForward(jvm::JArray<int> output, int outPos, int sampleE
         }
         if (sampleRate == 256 && (samplePosition & 0xFF) == 0) {
             if (AudioChannel::stereo) {
-                return mixForwardStereo((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+                return mixForwardStereo((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this));
             }
-            return mixForwardMono((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+            return mixForwardMono((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this));
         }
         if (AudioChannel::stereo) {
-            return mixForwardStereoResampled((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+            return mixForwardStereoResampled((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
         }
-        return mixForwardMonoResampled((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+        return mixForwardMonoResampled((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
     }
 }
 
@@ -1067,9 +1063,9 @@ int SoundPcmStream::getEffectiveVolume() {
     int effectiveVol = (currentVolume * 3) >> 6;
     effectiveVol = (effectiveVol ^ (effectiveVol >> 31)) + (jvm::iushr(effectiveVol, 31));
     if (loopCount == 0) {
-        effectiveVol -= jvm::idiv(effectiveVol * samplePosition, ((jvm::jcast<PcmSound>(sound))->samples.length() << 8));
+        effectiveVol -= jvm::idiv(effectiveVol * samplePosition, ((jcast<PcmSound>(sound))->samples.length() << 8));
     } else if (loopCount >= 0) {
-        effectiveVol -= jvm::idiv(effectiveVol * start, (jvm::jcast<PcmSound>(sound))->samples.length());
+        effectiveVol -= jvm::idiv(effectiveVol * start, (jcast<PcmSound>(sound))->samples.length());
     }
     return effectiveVol > 255 ? 255 : effectiveVol;
 }
@@ -1102,7 +1098,7 @@ void SoundPcmStream::skip(int length) {
             fadeRemaining -= length;
         }
     }
-    jvm::Ref<PcmSound> sound = jvm::jcast<PcmSound>(this->sound);
+    Ref<PcmSound> sound = jcast<PcmSound>(this->sound);
     int loopStart = start << 8;
     int loopEnd = end << 8;
     int sampleLength = sound->samples.length() << 8;
@@ -1245,13 +1241,13 @@ void SoundPcmStream::fadeToVolume(int volume, int pan) {
     fadeToVolumeAndPan(volume, pan, getPan());
 }
 
-jvm::Ref<PcmStream> SoundPcmStream::firstSubStream() {
-    return jvm::Ref<PcmStream>();
+Ref<PcmStream> SoundPcmStream::firstSubStream() {
+    return Ref<PcmStream>();
 }
 
 void SoundPcmStream::setSamplePosition(int position) {
     JSYNCHRONIZED(monitor);
-    int maxPosition = (jvm::jcast<PcmSound>(sound))->samples.length() << 8;
+    int maxPosition = (jcast<PcmSound>(sound))->samples.length() << 8;
     if (position < -1) {
         position = -1;
     }
@@ -1261,7 +1257,7 @@ void SoundPcmStream::setSamplePosition(int position) {
     samplePosition = position;
 }
 
-int SoundPcmStream::readBackward(jvm::JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample) {
+int SoundPcmStream::readBackward(JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample) {
     while (true) {
         if (fadeRemaining > 0) {
             int fadeEnd = outPos + fadeRemaining;
@@ -1271,14 +1267,14 @@ int SoundPcmStream::readBackward(jvm::JArray<int> output, int outPos, int sample
             fadeRemaining += outPos;
             if (sampleRate == -256 && (samplePosition & 0xFF) == 0) {
                 if (AudioChannel::stereo) {
-                    outPos = mixBackwardStereoFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+                    outPos = mixBackwardStereoFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this));
                 } else {
-                    outPos = mixBackwardMonoFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+                    outPos = mixBackwardMonoFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this));
                 }
             } else if (AudioChannel::stereo) {
-                outPos = mixBackwardStereoResampledFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+                outPos = mixBackwardStereoResampledFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, leftVolumeDelta, rightVolumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
             } else {
-                outPos = mixBackwardMonoResampledFading((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+                outPos = mixBackwardMonoResampledFading((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, volumeDelta, fadeEnd, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
             }
             fadeRemaining -= outPos;
             if (fadeRemaining != 0) {
@@ -1291,14 +1287,14 @@ int SoundPcmStream::readBackward(jvm::JArray<int> output, int outPos, int sample
         }
         if (sampleRate == -256 && (samplePosition & 0xFF) == 0) {
             if (AudioChannel::stereo) {
-                return mixBackwardStereo((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+                return mixBackwardStereo((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this));
             }
-            return mixBackwardMono((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this));
+            return mixBackwardMono((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this));
         }
         if (AudioChannel::stereo) {
-            return mixBackwardStereoResampled((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+            return mixBackwardStereoResampled((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, leftVolume, rightVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
         }
-        return mixBackwardMonoResampled((jvm::jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, jvm::Ref<SoundPcmStream>(this), sampleRate, boundarySample);
+        return mixBackwardMonoResampled((jcast<PcmSound>(sound))->samples, output, samplePosition, outPos, currentVolume, maxOutPos, sampleEnd, Ref<SoundPcmStream>(this), sampleRate, boundarySample);
     }
 }
 
@@ -1342,7 +1338,7 @@ void SoundPcmStream::setRate(int rate) {
 }
 
 bool SoundPcmStream::isOutOfBounds() {
-    return (samplePosition < 0) || (samplePosition >= (jvm::jcast<PcmSound>(sound))->samples.length() << 8);
+    return (samplePosition < 0) || (samplePosition >= (jcast<PcmSound>(sound))->samples.length() << 8);
 }
 
 bool SoundPcmStream::isTransitioning() {
@@ -1399,8 +1395,8 @@ int SoundPcmStream::getPan() {
     return pan < 0 ? -1 : pan;
 }
 
-jvm::Ref<PcmStream> SoundPcmStream::nextSubStream() {
-    return jvm::Ref<PcmStream>();
+Ref<PcmStream> SoundPcmStream::nextSubStream() {
+    return Ref<PcmStream>();
 }
 
 } // namespace rt4

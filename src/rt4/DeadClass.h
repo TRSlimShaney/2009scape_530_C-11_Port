@@ -10,9 +10,9 @@ class LruHashTable;
 
 class DeadClass : public jvm::JObject {
 public:
-    static jvm::Ref<LruHashTable> cache;
-    static jvm::Ref<JagString> DISCARD_TEXT;
-    static jvm::Ref<JagString> LOADED_WORLD_LIST_TEXT;
+    static Ref<LruHashTable> cache;
+    static Ref<JagString> DISCARD_TEXT;
+    static Ref<JagString> LOADED_WORLD_LIST_TEXT;
     static double yawAccel;
     static bool unknownDeadBoolean;
 

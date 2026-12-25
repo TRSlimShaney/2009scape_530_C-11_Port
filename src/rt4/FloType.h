@@ -25,8 +25,8 @@ public:
     virtual ~FloType();
 
     static int decodeColor(int color);
-    void decode(jvm::Ref<Buffer> buffer, int id);
-    void decode(int opcode, jvm::Ref<Buffer> buffer, int id);
+    void decode(Ref<Buffer> buffer, int id);
+    void decode(int opcode, Ref<Buffer> buffer, int id);
 };
 
 } // namespace rt4

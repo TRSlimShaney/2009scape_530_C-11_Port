@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 FluType::FluType() {
 }
 
@@ -75,7 +71,7 @@ void FluType::rgbToHsl(int rgb) {
     }
 }
 
-void FluType::decode(int id, jvm::Ref<Buffer> buffer) {
+void FluType::decode(int id, Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -85,7 +81,7 @@ void FluType::decode(int id, jvm::Ref<Buffer> buffer) {
     }
 }
 
-void FluType::decode(int opcode, jvm::Ref<Buffer> buffer, int id) {
+void FluType::decode(int opcode, Ref<Buffer> buffer, int id) {
     if (opcode == 1) {
         color = buffer->g3();
         rgbToHsl(color);

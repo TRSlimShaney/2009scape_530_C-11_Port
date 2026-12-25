@@ -9,7 +9,7 @@ class Environment;
 
 class FogManager : public jvm::JObject {
 public:
-    static jvm::JArray<jvm::JArray<jvm::Ref<Environment> > > chunksAtmosphere;
+    static JArray<JArray<Ref<Environment>>> chunksAtmosphere;
     static int lightX;
     static int lightZ;
     static int targetScreenColor;
@@ -36,13 +36,13 @@ public:
     static int currentLightY;
     static int currentLightX;
     static float lightModelAmbient;
-    static jvm::JArray<float> light0Position;
+    static JArray<float> light0Position;
     static int lightColor;
     static int defaulFogColorRgb;
     static float light0Diffuse;
     static float light1Diffuse;
-    static jvm::JArray<float> fogColor;
-    static jvm::JArray<float> light1Position;
+    static JArray<float> fogColor;
+    static JArray<float> light1Position;
     static int defaultLightColorRgb;
     static int fogOffset;
     static int fogColorRGB;
@@ -57,7 +57,7 @@ public:
     static void setLightPosition(float x, float y, float z);
     static int getLightColor();
     static void setup();
-    static void setFogColor(jvm::JArray<float> params);
+    static void setFogColor(JArray<float> params);
     static void initDefaults();
     static float getLightingModelAmbient();
     static void init(int brightness);

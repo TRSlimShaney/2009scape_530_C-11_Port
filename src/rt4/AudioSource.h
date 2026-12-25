@@ -14,8 +14,8 @@ public:
     virtual int getBufferSize(int channel) = 0;
     virtual void open(int channel, int bufferCapacity) = 0;
     virtual void flush(int channel) = 0;
-    virtual void init(int sampleRate, jvm::Ref<jext::java_awt_Component> component, bool stereo) = 0;
-    virtual void write(int channel, jvm::JArray<int> samples) = 0;
+    virtual void init(int sampleRate, Ref<jext::java_awt_Component> component, bool stereo) = 0;
+    virtual void write(int channel, JArray<int> samples) = 0;
 };
 
 } // namespace rt4

@@ -10,15 +10,15 @@ class Node;
 
 class HashTableIterator : public jvm::JObject {
 public:
-    jvm::Ref<Node> cursor;
+    Ref<Node> cursor;
     int bucketIndex = 0;
-    jvm::Ref<HashTable> table;
+    Ref<HashTable> table;
 
-    explicit HashTableIterator(jvm::Ref<HashTable> table);
+    explicit HashTableIterator(Ref<HashTable> table);
     virtual ~HashTableIterator();
 
-    jvm::Ref<Node> next();
-    jvm::Ref<Node> first();
+    Ref<Node> next();
+    Ref<Node> first();
 };
 
 } // namespace rt4

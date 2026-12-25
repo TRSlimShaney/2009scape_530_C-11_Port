@@ -10,7 +10,7 @@ public:
     Timer();
     virtual ~Timer();
 
-    static jvm::Ref<Timer> create();
+    static Ref<Timer> create();
     virtual int sleep(int minSleep, int tickInterval) = 0;
     virtual void reset() = 0;
     virtual int count(int minSleep, int tickInterval) = 0;

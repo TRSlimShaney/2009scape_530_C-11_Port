@@ -12,10 +12,10 @@ public:
     Js5ResourceProvider();
     virtual ~Js5ResourceProvider();
 
-    virtual jvm::Ref<Js5Index> fetchIndex() = 0;
+    virtual Ref<Js5Index> fetchIndex() = 0;
     virtual void prefetchGroup(int group) = 0;
     virtual int getPercentageComplete(int group) = 0;
-    virtual jvm::JArray<int8_t> fetchGroup(int group) = 0;
+    virtual JArray<int8_t> fetchGroup(int group) = 0;
 };
 
 } // namespace rt4

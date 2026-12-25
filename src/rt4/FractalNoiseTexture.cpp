@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 FractalNoiseTexture::FractalNoiseTexture() : FractalNoiseGenerator(12, 5, 16, 2, 2, 0.45f) {
 }
 
@@ -24,8 +20,8 @@ void FractalNoiseTexture::writeSample(int index, int8_t sample) {
     textureData[odd] = value;
 }
 
-jvm::JArray<int8_t> FractalNoiseTexture::generateTexture() {
-    textureData = jvm::JArray<int8_t>(524288);
+JArray<int8_t> FractalNoiseTexture::generateTexture() {
+    textureData = JArray<int8_t>(524288);
     generate();
     return textureData;
 }

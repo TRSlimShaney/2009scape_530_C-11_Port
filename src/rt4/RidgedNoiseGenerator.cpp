@@ -7,10 +7,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 RidgedNoiseGenerator::RidgedNoiseGenerator(int seed, int octaves, int freqX, int freqY, int freqZ, float gain, float threshold, float decay) : PerlinNoiseGenerator(seed, octaves, freqX, freqY, freqZ) {
     this->decay = jvm::f2i((decay * 4096.0f));
     this->threshold = jvm::f2i((threshold * 4096.0f));

@@ -20,15 +20,15 @@ public:
     bool valid = true;
     int defaultZoom = -1;
     int originY{};
-    jvm::Ref<JagString> group;
-    jvm::Ref<JagString> name;
+    Ref<JagString> group;
+    Ref<JagString> name;
     int originX{};
-    jvm::Ref<LinkedList> chunks;
+    Ref<LinkedList> chunks;
 
-    Map(jvm::Ref<JagString> group, jvm::Ref<JagString> name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom);
+    Map(Ref<JagString> group, Ref<JagString> name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom);
     virtual ~Map();
 
-    static jvm::Ref<Map> create(jvm::Ref<Buffer> buffer);
+    static Ref<Map> create(Ref<Buffer> buffer);
     bool containsDisplayCoordinate(int displayY, int displayX);
     void computeBounds();
 };

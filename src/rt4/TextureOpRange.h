@@ -17,9 +17,9 @@ public:
     TextureOpRange();
     virtual ~TextureOpRange();
 
-    virtual void decode(int opcode, jvm::Ref<Buffer> buffer) override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buffer) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
     virtual void postDecode() override;
 };
 

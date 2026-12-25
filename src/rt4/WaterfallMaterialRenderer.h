@@ -9,7 +9,7 @@ namespace rt4 {
 class WaterfallMaterialRenderer : public MaterialRenderer {
 public:
     int displayListId{};
-    jvm::JArray<float> texGenParams;
+    JArray<float> texGenParams;
 
     WaterfallMaterialRenderer();
     virtual ~WaterfallMaterialRenderer();

@@ -9,18 +9,18 @@ class Buffer;
 
 class MidiDecoder : public jvm::JObject {
 public:
-    static jvm::JArray<int8_t> STATUS_LENGTHS;
-    jvm::JArray<int> times;
-    jvm::JArray<int> positions;
+    static JArray<int8_t> STATUS_LENGTHS;
+    JArray<int> times;
+    JArray<int> positions;
     int division{};
-    jvm::JArray<int> startPositions;
+    JArray<int> startPositions;
     int64_t startMillis{};
-    jvm::JArray<int> statuses;
+    JArray<int> statuses;
     int tempo{};
-    jvm::Ref<Buffer> buffer;  // initializer not ported
+    Ref<Buffer> buffer;  // initializer not ported
 
     MidiDecoder();
-    explicit MidiDecoder(jvm::JArray<int8_t> bytes);
+    explicit MidiDecoder(JArray<int8_t> bytes);
     virtual ~MidiDecoder();
 
     int64_t getTimeMillis(int time_);
@@ -33,7 +33,7 @@ public:
     void addDeltaTime(int track);
     int getNextEvent(int track, int status);
     int getNextEventInternal(int track);
-    void init(jvm::JArray<int8_t> bytes);
+    void init(JArray<int8_t> bytes);
     void saveTrackPosition(int track);
     int getNextTrack();
     void release();

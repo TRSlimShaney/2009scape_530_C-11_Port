@@ -18,16 +18,16 @@ public:
     int nextTime{};
     int time_{};
     int stages = 2;
-    jvm::JArray<int> times;
-    jvm::JArray<int> levels;
+    JArray<int> times;
+    JArray<int> levels;
 
     SynthEnvelope();
     virtual ~SynthEnvelope();
 
     int nextLevel(int duration);
     void reset();
-    void decodeStages(jvm::Ref<Buffer> buf);
-    void decode(jvm::Ref<Buffer> buf);
+    void decodeStages(Ref<Buffer> buf);
+    void decode(Ref<Buffer> buf);
 };
 
 } // namespace rt4

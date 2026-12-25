@@ -11,17 +11,17 @@ class SoftLruHashTable;
 
 class NpcTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<SoftLruHashTable> models;
-    static jvm::Ref<SoftLruHashTable> headModels;
-    static jvm::Ref<Js5> modelsArchive;
-    static jvm::Ref<Js5> archive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<SoftLruHashTable> models;
+    static Ref<SoftLruHashTable> headModels;
+    static Ref<Js5> modelsArchive;
+    static Ref<Js5> archive;
 
     NpcTypeList();
     virtual ~NpcTypeList();
 
-    static void init(jvm::Ref<Js5> modelsJs5, jvm::Ref<Js5> npcJs5);
-    static jvm::Ref<NpcType> get(int id);
+    static void init(Ref<Js5> modelsJs5, Ref<Js5> npcJs5);
+    static Ref<NpcType> get(int id);
     static void removeSoft();
     static void clear();
     static void clean();

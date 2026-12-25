@@ -27,57 +27,53 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> Cheat::JS5DROP;
-jvm::Ref<JagString> Cheat::CLIENTDROP;
-jvm::Ref<JagString> Cheat::MSG_SHIFTCLICK_ENABLED;
-jvm::Ref<JagString> Cheat::COMMAND_FPS;
-jvm::Ref<JagString> Cheat::BREAKCON;
-jvm::Ref<JagString> Cheat::MSG_TWEENING_DISABLED;
-jvm::Ref<JagString> Cheat::ERROR_TEST;
-jvm::Ref<JagString> Cheat::MSG_MEMORY_AFTER_CLEANUP;
-jvm::Ref<JagString> Cheat::PARTICLES;
-jvm::Ref<JagString> Cheat::RECT_DEBUG;
-jvm::Ref<JagString> Cheat::TELE;
-jvm::Ref<JagString> Cheat::WM0;
-jvm::Ref<JagString> Cheat::PCACHESIZE;
-jvm::Ref<JagString> Cheat::NOCLIP;
-jvm::Ref<JagString> Cheat::FPSOFF;
-jvm::Ref<JagString> Cheat::DEBUG_FPS;
-jvm::Ref<JagString> Cheat::DEBUG_MEMORY;
-jvm::Ref<JagString> Cheat::DEBUG_MEMORY_UNIT;
-jvm::Ref<JagString> Cheat::DEBUG_CAHE;
-jvm::Ref<JagString> Cheat::DEBUG_FPS2;
-jvm::Ref<JagString> Cheat::DEBUG_MEM;
-jvm::Ref<JagString> Cheat::DEBUG_MEM_UNIT;
-jvm::Ref<JagString> Cheat::DEBUG_CARD;
-jvm::Ref<JagString> Cheat::QA_OP_TEST;
-jvm::Ref<JagString> Cheat::TWEENING;
-jvm::Ref<JagString> Cheat::SHIFTCLICK;
-jvm::Ref<JagString> Cheat::CARDMEM;
-jvm::Ref<JagString> Cheat::MSG_TWEENING_ENABLED;
-jvm::Ref<JagString> Cheat::MSG_SHIFTCLICK_DISABLED;
-jvm::Ref<JagString> Cheat::RECT_DEBUG_EQUALS;
-jvm::Ref<JagString> Cheat::MSG_MODEL_CACHE_SIZE;
-jvm::Ref<JagString> Cheat::MSG_MEMORY_BEFORE_CLEANUP;
-jvm::Ref<JagString> Cheat::MSG_MEMORY;
-jvm::Ref<JagString> Cheat::GC;
-jvm::Ref<JagString> Cheat::CLIENTJS5DROP;
-jvm::Ref<JagString> Cheat::FPSON;
-jvm::Ref<JagString> Cheat::MM;
-jvm::Ref<JagString> Cheat::REPLACECANVAS;
-jvm::Ref<JagString> Cheat::REBUILD;
-jvm::Ref<JagString> Cheat::WM1;
-jvm::Ref<JagString> Cheat::WM2;
-jvm::Ref<JagString> Cheat::WM3;
+Ref<JagString> Cheat::JS5DROP;
+Ref<JagString> Cheat::CLIENTDROP;
+Ref<JagString> Cheat::MSG_SHIFTCLICK_ENABLED;
+Ref<JagString> Cheat::COMMAND_FPS;
+Ref<JagString> Cheat::BREAKCON;
+Ref<JagString> Cheat::MSG_TWEENING_DISABLED;
+Ref<JagString> Cheat::ERROR_TEST;
+Ref<JagString> Cheat::MSG_MEMORY_AFTER_CLEANUP;
+Ref<JagString> Cheat::PARTICLES;
+Ref<JagString> Cheat::RECT_DEBUG;
+Ref<JagString> Cheat::TELE;
+Ref<JagString> Cheat::WM0;
+Ref<JagString> Cheat::PCACHESIZE;
+Ref<JagString> Cheat::NOCLIP;
+Ref<JagString> Cheat::FPSOFF;
+Ref<JagString> Cheat::DEBUG_FPS;
+Ref<JagString> Cheat::DEBUG_MEMORY;
+Ref<JagString> Cheat::DEBUG_MEMORY_UNIT;
+Ref<JagString> Cheat::DEBUG_CAHE;
+Ref<JagString> Cheat::DEBUG_FPS2;
+Ref<JagString> Cheat::DEBUG_MEM;
+Ref<JagString> Cheat::DEBUG_MEM_UNIT;
+Ref<JagString> Cheat::DEBUG_CARD;
+Ref<JagString> Cheat::QA_OP_TEST;
+Ref<JagString> Cheat::TWEENING;
+Ref<JagString> Cheat::SHIFTCLICK;
+Ref<JagString> Cheat::CARDMEM;
+Ref<JagString> Cheat::MSG_TWEENING_ENABLED;
+Ref<JagString> Cheat::MSG_SHIFTCLICK_DISABLED;
+Ref<JagString> Cheat::RECT_DEBUG_EQUALS;
+Ref<JagString> Cheat::MSG_MODEL_CACHE_SIZE;
+Ref<JagString> Cheat::MSG_MEMORY_BEFORE_CLEANUP;
+Ref<JagString> Cheat::MSG_MEMORY;
+Ref<JagString> Cheat::GC;
+Ref<JagString> Cheat::CLIENTJS5DROP;
+Ref<JagString> Cheat::FPSON;
+Ref<JagString> Cheat::MM;
+Ref<JagString> Cheat::REPLACECANVAS;
+Ref<JagString> Cheat::REBUILD;
+Ref<JagString> Cheat::WM1;
+Ref<JagString> Cheat::WM2;
+Ref<JagString> Cheat::WM3;
 bool Cheat::displayFps = false;
 bool Cheat::shiftClick;
 int Cheat::rectDebug = 0;
 bool Cheat::qaOpTest = false;
-jvm::Ref<JagString> Cheat::RELOADPLUGINS;
+Ref<JagString> Cheat::RELOADPLUGINS;
 
 Cheat::Cheat() {
 }
@@ -86,12 +82,12 @@ Cheat::~Cheat() {
 }
 
 void Cheat::teleport(int tileX, int tileY, int plane) {
-    jvm::Ref<JagString> command = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{TELE, JagString::parseInt(plane), JagString::COMMA, JagString::parseInt(tileX >> 6), JagString::COMMA, JagString::parseInt(tileY >> 6), JagString::COMMA, JagString::parseInt(tileX & 0x3F), JagString::COMMA, JagString::parseInt(tileY & 0x3F)});
+    Ref<JagString> command = JagString::concatenate(JArray<Ref<JagString>>{TELE, JagString::parseInt(plane), JagString::COMMA, JagString::parseInt(tileX >> 6), JagString::COMMA, JagString::parseInt(tileY >> 6), JagString::COMMA, JagString::parseInt(tileX & 0x3F), JagString::COMMA, JagString::parseInt(tileY & 0x3F)});
     command->print();
     execute(command);
 }
 
-void Cheat::execute(jvm::Ref<JagString> command) {
+void Cheat::execute(Ref<JagString> command) {
     // This port's own, so the server isn't told: "::smaa" shows the setting, "::smaa high" changes and
     // saves it, as the graphics options do.
     std::string own = command->toLowerCase()->toString();
@@ -111,7 +107,7 @@ void Cheat::execute(jvm::Ref<JagString> command) {
     (void)0;
     int i = 0;
     int memory = 0;
-    jvm::Ref<jext::java_lang_Runtime> runtime;
+    Ref<jext::java_lang_Runtime> runtime;
     if (command->equalsIgnoreCase(GC)) {
         client::unloadSoft();
         for (i = 0; i < 10; i++) {
@@ -119,7 +115,7 @@ void Cheat::execute(jvm::Ref<JagString> command) {
         }
         runtime = nullptr;
         memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MEMORY, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
+        Chat::add(nullptr, 0, JagString::concatenate(JArray<Ref<JagString>>{MSG_MEMORY, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
     }
     int j = 0;
     if (command->equalsIgnoreCase(MM)) {
@@ -129,17 +125,17 @@ void Cheat::execute(jvm::Ref<JagString> command) {
         }
         runtime = nullptr;
         memory = (int)(([&]() -> int64_t { int64_t seq2 = jvm::runtimeTotalMemory(); return seq2 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MEMORY_BEFORE_CLEANUP, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
+        Chat::add(nullptr, 0, JagString::concatenate(JArray<Ref<JagString>>{MSG_MEMORY_BEFORE_CLEANUP, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
         Player::invalidateGlModels();
         client::unloadSoft();
         for (j = 0; j < 10; j++) {
             (void)0;
         }
         memory = (int)(([&]() -> int64_t { int64_t seq3 = jvm::runtimeTotalMemory(); return seq3 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MEMORY_AFTER_CLEANUP, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
+        Chat::add(nullptr, 0, JagString::concatenate(JArray<Ref<JagString>>{MSG_MEMORY_AFTER_CLEANUP, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
     }
     if (command->equalsIgnoreCase(PCACHESIZE)) {
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MODEL_CACHE_SIZE, JagString::parseInt(PlayerAppearance::getModelCacheSize())}));
+        Chat::add(nullptr, 0, JagString::concatenate(JArray<Ref<JagString>>{MSG_MODEL_CACHE_SIZE, JagString::parseInt(PlayerAppearance::getModelCacheSize())}));
     }
     if (GlRenderer::enabled && command->equalsIgnoreCase(CARDMEM)) {
         jvm::println((jvm::String("oncard_geometry:") + jvm::str(GlCleaner::onCardGeometry)));
@@ -206,7 +202,7 @@ void Cheat::execute(jvm::Ref<JagString> command) {
     }
     if (command->startsWith(RECT_DEBUG)) {
         rectDebug = command->substring(12)->trim()->parseInt();
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{RECT_DEBUG_EQUALS, JagString::parseInt(rectDebug)}));
+        Chat::add(nullptr, 0, JagString::concatenate(JArray<Ref<JagString>>{RECT_DEBUG_EQUALS, JagString::parseInt(rectDebug)}));
     }
     if (command->equalsIgnoreCase(QA_OP_TEST)) {
         qaOpTest = true;
@@ -235,7 +231,7 @@ void Cheat::execute(jvm::Ref<JagString> command) {
     sendCheatPacket(command);
 }
 
-void Cheat::sendCheatPacket(jvm::Ref<JagString> commandLine) {
+void Cheat::sendCheatPacket(Ref<JagString> commandLine) {
     Protocol::outboundBuffer->p1isaac(ClientProt::CLIENT_CHEAT);
     Protocol::outboundBuffer->p1(commandLine->length() - 1);
     Protocol::outboundBuffer->pjstr(commandLine->substring(2));

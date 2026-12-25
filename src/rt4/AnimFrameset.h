@@ -11,12 +11,12 @@ class Js5;
 
 class AnimFrameset : public SecondaryNode {
 public:
-    jvm::JArray<jvm::Ref<AnimFrame> > frames;
+    JArray<Ref<AnimFrame>> frames;
 
-    AnimFrameset(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchive, int id, bool unused);
+    AnimFrameset(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id, bool unused);
     virtual ~AnimFrameset();
 
-    static jvm::Ref<AnimFrameset> create(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchive, int id);
+    static Ref<AnimFrameset> create(Ref<Js5> animsArchive, Ref<Js5> basesArchive, int id);
     bool isAlphaTransformed(int frame);
     bool isColorTransformed(int frame);
 };

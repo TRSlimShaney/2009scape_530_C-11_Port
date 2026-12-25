@@ -11,11 +11,11 @@ class SoftwareIndexedSprite;
 
 class Shadow : public jvm::JObject {
 public:
-    static jvm::JArray<int8_t> pixels;
-    jvm::Ref<GlVertexBufferObject> indexVbo;
-    jvm::Ref<jext::java_nio_ByteBuffer> indexBuffer;
-    jvm::Ref<jext::java_nio_ByteBuffer> vertexBuffer;
-    jvm::Ref<GlVertexBufferObject> vertexVbo;
+    static JArray<int8_t> pixels;
+    Ref<GlVertexBufferObject> indexVbo;
+    Ref<jext::java_nio_ByteBuffer> indexBuffer;
+    Ref<jext::java_nio_ByteBuffer> vertexBuffer;
+    Ref<GlVertexBufferObject> vertexVbo;
     bool outputToSprite = true;
     int pixelHash = -1;
     int textureId{};
@@ -23,8 +23,8 @@ public:
     Shadow();
     virtual ~Shadow();
 
-    void buildShadowMesh(jvm::JArray<jvm::JArray<int> > heightmap, int tileX, int tileY);
-    bool updateShadowTexture(jvm::Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY);
+    void buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY);
+    bool updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY);
     void renderShadow();
 
     static void clinit();

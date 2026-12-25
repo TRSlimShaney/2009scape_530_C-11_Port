@@ -6,21 +6,17 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Timer::Timer() {
 }
 
 Timer::~Timer() {
 }
 
-jvm::Ref<Timer> Timer::create() {
+Ref<Timer> Timer::create() {
     try {
-        return jvm::jnew<NanoTimer>();
+        return jnew<NanoTimer>();
     } catch (const jvm::Throwable&) {
-        return jvm::jnew<MillisTimer>();
+        return jnew<MillisTimer>();
     }
 }
 

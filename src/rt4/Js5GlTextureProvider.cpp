@@ -14,33 +14,29 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-Js5GlTextureProvider::Js5GlTextureProvider(jvm::Ref<Js5> textureDefs, jvm::Ref<Js5> textureConfig, jvm::Ref<Js5> sprites, int capacity, bool lowDetail) {
+Js5GlTextureProvider::Js5GlTextureProvider(Ref<Js5> textureDefs, Ref<Js5> textureConfig, Ref<Js5> sprites, int capacity, bool lowDetail) {
     this->sprites = sprites;
     this->lowDetail = lowDetail;
     this->capacity = capacity;
     this->textureDefs = textureDefs;
-    glTextures = jvm::jnew<LruHashTable>(this->capacity);
+    glTextures = jnew<LruHashTable>(this->capacity);
     if (GlRenderer::enabled) {
-        solidColorSprites = jvm::jnew<LruHashTable>(this->capacity);
+        solidColorSprites = jnew<LruHashTable>(this->capacity);
     } else {
         solidColorSprites = nullptr;
     }
-    jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(textureConfig->fetchFile(0, 0));
+    Ref<Buffer> buffer = jnew<Buffer>(textureConfig->fetchFile(0, 0));
     int textureCount = buffer->g2();
-    animationTypes = jvm::JArray<int8_t>(textureCount);
-    brightnessValues = jvm::JArray<int8_t>(textureCount);
-    scrollSpeeds = jvm::JArray<int8_t>(textureCount);
-    averageColors = jvm::JArray<int16_t>(textureCount);
-    materialTypes = jvm::JArray<int8_t>(textureCount);
-    opaque = jvm::JArray<bool>(textureCount);
-    forceLowDetail = jvm::JArray<bool>(textureCount);
-    repeating = jvm::JArray<bool>(textureCount);
-    defined = jvm::JArray<bool>(textureCount);
-    flipped = jvm::JArray<bool>(textureCount);
+    animationTypes = JArray<int8_t>(textureCount);
+    brightnessValues = JArray<int8_t>(textureCount);
+    scrollSpeeds = JArray<int8_t>(textureCount);
+    averageColors = JArray<int16_t>(textureCount);
+    materialTypes = JArray<int8_t>(textureCount);
+    opaque = JArray<bool>(textureCount);
+    forceLowDetail = JArray<bool>(textureCount);
+    repeating = JArray<bool>(textureCount);
+    defined = JArray<bool>(textureCount);
+    flipped = JArray<bool>(textureCount);
     int i = 0;
     for (i = 0; i < textureCount; i++) {
         defined[i] = buffer->g1() == 1;
@@ -96,7 +92,7 @@ Js5GlTextureProvider::~Js5GlTextureProvider() {
 }
 
 void Js5GlTextureProvider::resetAnimatedTextures(int deltaTime) {
-    for (jvm::Ref<GlTexture> texture = jvm::jcast<GlTexture>(glTextures->head()); texture != nullptr; texture = jvm::jcast<GlTexture>(glTextures->next())) {
+    for (Ref<GlTexture> texture = jcast<GlTexture>(glTextures->head()); texture != nullptr; texture = jcast<GlTexture>(glTextures->next())) {
         if (texture->animationDirty) {
             texture->scrollAnimation(deltaTime);
             texture->animationDirty = false;
@@ -104,35 +100,35 @@ void Js5GlTextureProvider::resetAnimatedTextures(int deltaTime) {
     }
 }
 
-jvm::JArray<int> Js5GlTextureProvider::getPixels(int textureId) {
-    jvm::Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
-    return texture == nullptr ? jvm::JArray<int>() : texture->getPixels(lowDetail || forceLowDetail[textureId], jvm::Ref<TextureProvider>(this), sprites);
+JArray<int> Js5GlTextureProvider::getPixels(int textureId) {
+    Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
+    return texture == nullptr ? JArray<int>() : texture->getPixels(lowDetail || forceLowDetail[textureId], Ref<TextureProvider>(this), sprites);
 }
 
 void Js5GlTextureProvider::bindTexture(int textureId) {
     MaterialManager::setMaterial(animationTypes[textureId] & 0xFF, materialTypes[textureId] & 0xFF);
     bool bound = false;
-    jvm::Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
+    Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
     if (texture != nullptr) {
-        bound = texture->bind(sprites, jvm::Ref<TextureProvider>(this), lowDetail || forceLowDetail[textureId]);
+        bound = texture->bind(sprites, Ref<TextureProvider>(this), lowDetail || forceLowDetail[textureId]);
     }
     if (!bound) {
-        jvm::Ref<GlSolidColorTexture> fallback = getOrCreateSolidColorTexture(textureId);
+        Ref<GlSolidColorTexture> fallback = getOrCreateSolidColorTexture(textureId);
         fallback->bind();
     }
 }
 
-jvm::Ref<GlTexture> Js5GlTextureProvider::getOrLoadGlTexture(int textureId) {
-    jvm::Ref<GlTexture> texture = jvm::jcast<GlTexture>(glTextures->get((int64_t)textureId));
+Ref<GlTexture> Js5GlTextureProvider::getOrLoadGlTexture(int textureId) {
+    Ref<GlTexture> texture = jcast<GlTexture>(glTextures->get((int64_t)textureId));
     if (texture != nullptr) {
         return texture;
     }
-    jvm::JArray<int8_t> data = textureDefs->fetchFile(textureId, 0);
+    JArray<int8_t> data = textureDefs->fetchFile(textureId, 0);
     if (data == nullptr) {
         return nullptr;
     } else {
-        jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(data);
-        texture = jvm::jnew<GlTexture>(buffer);
+        Ref<Buffer> buffer = jnew<Buffer>(data);
+        texture = jnew<GlTexture>(buffer);
         glTextures->put(texture, (int64_t)textureId);
         return texture;
     }
@@ -154,10 +150,10 @@ bool Js5GlTextureProvider::isOpaque(int textureId) {
     return opaque[textureId];
 }
 
-jvm::Ref<GlSolidColorTexture> Js5GlTextureProvider::getOrCreateSolidColorTexture(int textureId) {
-    jvm::Ref<GlSolidColorTexture> texture = jvm::jcast<GlSolidColorTexture>(solidColorSprites->get((int64_t)textureId));
+Ref<GlSolidColorTexture> Js5GlTextureProvider::getOrCreateSolidColorTexture(int textureId) {
+    Ref<GlSolidColorTexture> texture = jcast<GlSolidColorTexture>(solidColorSprites->get((int64_t)textureId));
     if (texture == nullptr) {
-        texture = jvm::jnew<GlSolidColorTexture>(averageColors[textureId] & 0xFFFF);
+        texture = jnew<GlSolidColorTexture>(averageColors[textureId] & 0xFFFF);
         solidColorSprites->put(texture, (int64_t)textureId);
         return texture;
     } else {
@@ -166,8 +162,8 @@ jvm::Ref<GlSolidColorTexture> Js5GlTextureProvider::getOrCreateSolidColorTexture
 }
 
 bool Js5GlTextureProvider::isTextureLoaded(int textureId) {
-    jvm::Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
-    return texture != nullptr && texture->isReady(jvm::Ref<TextureProvider>(this), sprites);
+    Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
+    return texture != nullptr && texture->isReady(Ref<TextureProvider>(this), sprites);
 }
 
 void Js5GlTextureProvider::setLowDetail(bool lowDetail) {
@@ -200,9 +196,9 @@ bool Js5GlTextureProvider::isLowDetail(int textureId) {
 
 void Js5GlTextureProvider::setCapacity(int capacity) {
     this->capacity = capacity;
-    glTextures = jvm::jnew<LruHashTable>(this->capacity);
+    glTextures = jnew<LruHashTable>(this->capacity);
     if (GlRenderer::enabled) {
-        solidColorSprites = jvm::jnew<LruHashTable>(this->capacity);
+        solidColorSprites = jnew<LruHashTable>(this->capacity);
     } else {
         solidColorSprites = nullptr;
     }
@@ -212,13 +208,13 @@ bool Js5GlTextureProvider::isTextureRepeating(int textureId) {
     return repeating[textureId];
 }
 
-jvm::JArray<int> Js5GlTextureProvider::getAnimatedPixels(int textureId, float animationProgress) {
-    jvm::Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
+JArray<int> Js5GlTextureProvider::getAnimatedPixels(int textureId, float animationProgress) {
+    Ref<GlTexture> texture = getOrLoadGlTexture(textureId);
     if (texture == nullptr) {
         return nullptr;
     } else {
         texture->animationDirty = true;
-        return texture->getAnimatedPixels(jvm::Ref<TextureProvider>(this), animationProgress, sprites, lowDetail || forceLowDetail[textureId]);
+        return texture->getAnimatedPixels(Ref<TextureProvider>(this), animationProgress, sprites, lowDetail || forceLowDetail[textureId]);
     }
 }
 

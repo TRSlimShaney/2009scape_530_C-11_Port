@@ -26,34 +26,34 @@ public:
     int pan{};
     int samplePosition{};
 
-    SoundPcmStream(jvm::Ref<PcmSound> sound, int sampleRate, int volume);
-    SoundPcmStream(jvm::Ref<PcmSound> sound, int sampleRate, int volume, int pan);
+    SoundPcmStream(Ref<PcmSound> sound, int sampleRate, int volume);
+    SoundPcmStream(Ref<PcmSound> sound, int sampleRate, int volume, int pan);
     virtual ~SoundPcmStream();
 
-    static jvm::Ref<SoundPcmStream> create(jvm::Ref<PcmSound> sound, int volume);
-    static int mixForwardStereo(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static int mixForwardStereoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixForwardMonoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixBackwardMonoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixForwardMono(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static int mixForwardStereoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static int mixBackwardMonoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static int mixForwardMonoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static jvm::Ref<SoundPcmStream> create(jvm::Ref<PcmSound> sound, int sampleRate, int volume, int pan);
-    static int mixForwardStereoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixForwardMonoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static Ref<SoundPcmStream> create(Ref<PcmSound> sound, int volume);
+    static int mixForwardStereo(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static int mixForwardStereoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixForwardMonoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixBackwardMonoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixForwardMono(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static int mixForwardStereoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static int mixBackwardMonoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static int mixForwardMonoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static Ref<SoundPcmStream> create(Ref<PcmSound> sound, int sampleRate, int volume, int pan);
+    static int mixForwardStereoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixForwardMonoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
     static int calculateRightVolume(int volume, int pan);
     static int calculateLeftVolume(int volume, int pan);
-    static int mixBackwardStereoResampled(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixBackwardMono(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static int mixBackwardMonoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixBackwardStereo(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    static int mixBackwardStereoResampledFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream, int rate, int lastSample);
-    static int mixBackwardStereoFading(jvm::JArray<int8_t> samples, jvm::JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, jvm::Ref<SoundPcmStream> stream);
-    virtual void read(jvm::JArray<int> buffer, int offset, int length) override;  // ([III)V; synchronized
+    static int mixBackwardStereoResampled(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixBackwardMono(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static int mixBackwardMonoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int vol, int volDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixBackwardStereo(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    static int mixBackwardStereoResampledFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream, int rate, int lastSample);
+    static int mixBackwardStereoFading(JArray<int8_t> samples, JArray<int> output, int samplePos, int outPos, int leftVol, int rightVol, int leftVolDelta, int rightVolDelta, int maxOutPos, int sampleEnd, Ref<SoundPcmStream> stream);
+    virtual void read(JArray<int> buffer, int offset, int length) override;  // ([III)V; synchronized
     bool applyVolumeTransition();
     void fadeOutAndRelease(int duration);  // synchronized
-    int readForward(jvm::JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample);
+    int readForward(JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample);
     void setVolume(int volume);  // synchronized
     virtual int getEffectiveVolume() override;
     virtual int getActiveChannelCount() override;
@@ -62,9 +62,9 @@ public:
     void setLoops(int loops);  // synchronized
     void resetVolume();  // synchronized
     void fadeToVolume(int volume, int pan);  // (II)V; synchronized
-    virtual jvm::Ref<PcmStream> firstSubStream() override;
+    virtual Ref<PcmStream> firstSubStream() override;
     void setSamplePosition(int position);  // synchronized
-    int readBackward(jvm::JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample);
+    int readBackward(JArray<int> output, int outPos, int sampleEnd, int maxOutPos, int boundarySample);
     int getAbsoluteRate();  // synchronized
     void cancelTransition();
     void setVolumeAndPan(int volume, int pan);  // (II)V; synchronized
@@ -75,7 +75,7 @@ public:
     void recalculateChannelVolumes();
     void fadeToVolumeAndPan(int duration, int targetVolume, int targetPan);  // (III)V; synchronized
     int getPan();  // synchronized
-    virtual jvm::Ref<PcmStream> nextSubStream() override;
+    virtual Ref<PcmStream> nextSubStream() override;
     jvm::Monitor monitor;       // synchronized methods
 };
 

@@ -17,8 +17,8 @@ public:
     LightType();
     virtual ~LightType();
 
-    void decode(jvm::Ref<Buffer> buf, int id);
-    void decode(int opcode, jvm::Ref<Buffer> buf, int id);
+    void decode(Ref<Buffer> buf, int id);
+    void decode(int opcode, Ref<Buffer> buf, int id);
 };
 
 } // namespace rt4

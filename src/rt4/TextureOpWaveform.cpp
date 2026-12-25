@@ -10,18 +10,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpWaveform::TextureOpWaveform() : TextureOp(0, true) {
 }
 
 TextureOpWaveform::~TextureOpWaveform() {
 }
 
-jvm::JArray<int> TextureOpWaveform::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpWaveform::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         int rowFraction = Texture::heightFractions[row];
         int halfRow = (rowFraction - 2048) >> 1;
@@ -56,7 +52,7 @@ void TextureOpWaveform::postDecode() {
     TextureOp::createTrigonometryTables();
 }
 
-void TextureOpWaveform::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpWaveform::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         shape = buffer->g1();
     } else if (opcode == 1) {

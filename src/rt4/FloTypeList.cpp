@@ -8,13 +8,9 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<SoftLruHashTable> FloTypeList::types;
+Ref<SoftLruHashTable> FloTypeList::types;
 int FloTypeList::capacity;
-jvm::Ref<Js5> FloTypeList::archive;
+Ref<Js5> FloTypeList::archive;
 
 FloTypeList::FloTypeList() {
 }
@@ -22,20 +18,20 @@ FloTypeList::FloTypeList() {
 FloTypeList::~FloTypeList() {
 }
 
-void FloTypeList::init(jvm::Ref<Js5> floArchive) {
+void FloTypeList::init(Ref<Js5> floArchive) {
     archive = floArchive;
     capacity = archive->getGroupCapacity(4);
 }
 
-jvm::Ref<FloType> FloTypeList::get(int id) {
-    jvm::Ref<FloType> floorOverlay = jvm::jcast<FloType>(types->get((int64_t)id));
+Ref<FloType> FloTypeList::get(int id) {
+    Ref<FloType> floorOverlay = jcast<FloType>(types->get((int64_t)id));
     if (floorOverlay != nullptr) {
         return floorOverlay;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(4, id);
-    floorOverlay = jvm::jnew<FloType>();
+    JArray<int8_t> data = archive->fetchFile(4, id);
+    floorOverlay = jnew<FloType>();
     if (data != nullptr) {
-        floorOverlay->decode(jvm::jnew<Buffer>(data), id);
+        floorOverlay->decode(jnew<Buffer>(data), id);
     }
     types->put(floorOverlay, (int64_t)id);
     return floorOverlay;
@@ -55,7 +51,7 @@ void FloTypeList::clean() {
 
 // static initializers, in Java's textual order
 void FloTypeList::clinit() {
-    types = jvm::jnew<SoftLruHashTable>(64);
+    types = jnew<SoftLruHashTable>(64);
 }
 
 } // namespace rt4

@@ -59,48 +59,44 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LinkedList> InterfaceList::lowPriorityRequests;
-jvm::JArray<bool> InterfaceList::rectangleRedraw;
-jvm::JArray<int> InterfaceList::keyChars;
-jvm::JArray<int> InterfaceList::keyCodes;
-jvm::Ref<HashTable> InterfaceList::properties;
-jvm::JArray<int> InterfaceList::rectangleX;
-jvm::JArray<int> InterfaceList::rectangleY;
-jvm::JArray<int> InterfaceList::rectangleWidth;
-jvm::JArray<int> InterfaceList::rectangleHeight;
-jvm::JArray<bool> InterfaceList::rectangleDirty;
-jvm::Ref<JagString> InterfaceList::HIDDEN_OPTION_PREFIX;
-jvm::Ref<LinkedList> InterfaceList::mediumPriorityRequests;
-jvm::Ref<LinkedList> InterfaceList::highPriorityRequests;
-jvm::JArray<bool> InterfaceList::rectangleDirtySnapshot;
+Ref<LinkedList> InterfaceList::lowPriorityRequests;
+JArray<bool> InterfaceList::rectangleRedraw;
+JArray<int> InterfaceList::keyChars;
+JArray<int> InterfaceList::keyCodes;
+Ref<HashTable> InterfaceList::properties;
+JArray<int> InterfaceList::rectangleX;
+JArray<int> InterfaceList::rectangleY;
+JArray<int> InterfaceList::rectangleWidth;
+JArray<int> InterfaceList::rectangleHeight;
+JArray<bool> InterfaceList::rectangleDirty;
+Ref<JagString> InterfaceList::HIDDEN_OPTION_PREFIX;
+Ref<LinkedList> InterfaceList::mediumPriorityRequests;
+Ref<LinkedList> InterfaceList::highPriorityRequests;
+JArray<bool> InterfaceList::rectangleDirtySnapshot;
 int InterfaceList::rectangles = 0;
 int InterfaceList::topLevelInterface = -1;
-jvm::Ref<Js5> InterfaceList::spriteProvider;
-jvm::Ref<Js5> InterfaceList::fontProvider;
-jvm::Ref<Js5> InterfaceList::interfaceProvider;
-jvm::Ref<Js5> InterfaceList::modelProvider;
-jvm::JArray<jvm::JArray<jvm::Ref<Component> > > InterfaceList::components;
-jvm::JArray<bool> InterfaceList::interfaceLoaded;
+Ref<Js5> InterfaceList::spriteProvider;
+Ref<Js5> InterfaceList::fontProvider;
+Ref<Js5> InterfaceList::interfaceProvider;
+Ref<Js5> InterfaceList::modelProvider;
+JArray<JArray<Ref<Component>>> InterfaceList::components;
+JArray<bool> InterfaceList::interfaceLoaded;
 int InterfaceList::keyQueueSize = 0;
 int InterfaceList::transmitTimer = 1;
 int InterfaceList::miscTransmitAt = 0;
-jvm::Ref<HashTable> InterfaceList::openInterfaces;
-jvm::Ref<Component> InterfaceList::gameViewportComponent;
-jvm::Ref<Component> InterfaceList::clickedInventoryComponent;
-jvm::Ref<Component> InterfaceList::mouseOverInventoryInterface;
+Ref<HashTable> InterfaceList::openInterfaces;
+Ref<Component> InterfaceList::gameViewportComponent;
+Ref<Component> InterfaceList::clickedInventoryComponent;
+Ref<Component> InterfaceList::mouseOverInventoryInterface;
 int InterfaceList::clickedInventoryComponentY = 0;
-jvm::Ref<Component> InterfaceList::dragTargetComponent;
+Ref<Component> InterfaceList::dragTargetComponent;
 int InterfaceList::menuWidth;
 int InterfaceList::menuHeight;
 int InterfaceList::menuY;
 int InterfaceList::dragParentY = -1;
 int InterfaceList::clickedInventoryComponentCycle = 0;
 int InterfaceList::clickedInventoryComponentX = 0;
-jvm::Ref<Component> InterfaceList::hoveredComponent;
+Ref<Component> InterfaceList::hoveredComponent;
 int InterfaceList::menuX;
 bool InterfaceList::dragParentFound = false;
 int InterfaceList::mouseOverInventoryObjectIndex = 0;
@@ -125,13 +121,13 @@ InterfaceList::InterfaceList() {
 InterfaceList::~InterfaceList() {
 }
 
-void InterfaceList::init(jvm::Ref<Js5> fontProvider, jvm::Ref<Js5> spriteProvider, jvm::Ref<Js5> interfaceProvider, jvm::Ref<Js5> modelProvider) {
+void InterfaceList::init(Ref<Js5> fontProvider, Ref<Js5> spriteProvider, Ref<Js5> interfaceProvider, Ref<Js5> modelProvider) {
     InterfaceList::spriteProvider = spriteProvider;
     InterfaceList::fontProvider = fontProvider;
     InterfaceList::interfaceProvider = interfaceProvider;
     InterfaceList::modelProvider = modelProvider;
-    components = jvm::JArray<jvm::JArray<jvm::Ref<Component> > >(interfaceProvider->capacity());
-    interfaceLoaded = jvm::JArray<bool>(interfaceProvider->capacity());
+    components = JArray<JArray<Ref<Component>>>(interfaceProvider->capacity());
+    interfaceLoaded = JArray<bool>(interfaceProvider->capacity());
 }
 
 void InterfaceList::unload(int interfaceId) {
@@ -169,18 +165,18 @@ bool InterfaceList::load(int interfaceId) {
             return true;
         }
         if (components[interfaceId] == nullptr) {
-            components[interfaceId] = jvm::JArray<jvm::Ref<Component> >(fileCount);
+            components[interfaceId] = JArray<Ref<Component>>(fileCount);
         }
         for (int i = 0; i < fileCount; i++) {
             if (components[interfaceId][i] == nullptr) {
-                jvm::JArray<int8_t> data = interfaceProvider->fetchFile(interfaceId, i);
+                JArray<int8_t> data = interfaceProvider->fetchFile(interfaceId, i);
                 if (data != nullptr) {
-                    jvm::Ref<Component> component = components[interfaceId][i] = jvm::jnew<Component>();
+                    Ref<Component> component = components[interfaceId][i] = jnew<Component>();
                     component->id = i + (interfaceId << 16);
                     if (data[0] == -1) {
-                        component->decodeIf3(jvm::jnew<Buffer>(data));
+                        component->decodeIf3(jnew<Buffer>(data));
                     } else {
-                        component->decodeIf1(jvm::jnew<Buffer>(data));
+                        component->decodeIf1(jnew<Buffer>(data));
                     }
                 }
             }
@@ -194,16 +190,16 @@ bool InterfaceList::load(int interfaceId) {
 }
 
 void InterfaceList::reset() {
-    components = jvm::JArray<jvm::JArray<jvm::Ref<Component> > >(interfaceProvider->capacity());
-    interfaceLoaded = jvm::JArray<bool>(interfaceProvider->capacity());
+    components = JArray<JArray<Ref<Component>>>(interfaceProvider->capacity());
+    interfaceLoaded = JArray<bool>(interfaceProvider->capacity());
 }
 
 void InterfaceList::redrawActiveInterfaces() {
-    for (jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(openInterfaces->head()); ptr != nullptr; ptr = jvm::jcast<ComponentPointer>(openInterfaces->next())) {
+    for (Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->head()); ptr != nullptr; ptr = jcast<ComponentPointer>(openInterfaces->next())) {
         int interfaceId = ptr->interfaceId;
         if (load(interfaceId)) {
             bool isIf3 = true;
-            jvm::JArray<jvm::Ref<Component> > comps = components[interfaceId];
+            JArray<Ref<Component>> comps = components[interfaceId];
             int parentId = 0;
             for (parentId = 0; parentId < comps.length(); parentId++) {
                 if (comps[parentId] != nullptr) {
@@ -213,7 +209,7 @@ void InterfaceList::redrawActiveInterfaces() {
             }
             if (!isIf3) {
                 parentId = (int)ptr->key;
-                jvm::Ref<Component> parent = getComponent(parentId);
+                Ref<Component> parent = getComponent(parentId);
                 if (parent != nullptr) {
                     redraw(parent);
                 }
@@ -238,7 +234,7 @@ void InterfaceList::fullRedrawAllInterfaces() {
     }
 }
 
-jvm::Ref<Component> InterfaceList::getComponent(int id) {
+Ref<Component> InterfaceList::getComponent(int id) {
     try {
         int parent = id >> 16;
         int child = id & 0xFFFF;
@@ -261,29 +257,29 @@ jvm::Ref<Component> InterfaceList::getComponent(int id) {
     }
 }
 
-jvm::Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(jvm::Ref<Component> component) {
-    jvm::Ref<ServerActiveProperties> props = jvm::jcast<ServerActiveProperties>(properties->get(((int64_t)component->id << 32) + (int64_t)component->createdComponentId));
+Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(Ref<Component> component) {
+    Ref<ServerActiveProperties> props = jcast<ServerActiveProperties>(properties->get(((int64_t)component->id << 32) + (int64_t)component->createdComponentId));
     return props == nullptr ? component->properties : props;
 }
 
-void InterfaceList::redraw(jvm::Ref<Component> component) {
+void InterfaceList::redraw(Ref<Component> component) {
     if (currentRenderLoop == component->rectangleLoop) {
         rectangleDirty[component->rectangle] = true;
     }
 }
 
-jvm::Ref<JagString> InterfaceList::getOp(jvm::Ref<Component> component, int opIndex) {
+Ref<JagString> InterfaceList::getOp(Ref<Component> component, int opIndex) {
     if (!getServerActiveProperties(component)->isButtonEnabled(opIndex) && component->onOptionClick == nullptr) {
         return nullptr;
     } else if ((component->ops == nullptr) || (component->ops.length() <= opIndex) || (component->ops[opIndex] == nullptr) || (component->ops[opIndex]->trim()->length() == 0)) {
-        return Cheat::qaOpTest ? JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{HIDDEN_OPTION_PREFIX, JagString::parseInt(opIndex)}) : jvm::Ref<JagString>();
+        return Cheat::qaOpTest ? JagString::concatenate(JArray<Ref<JagString>>{HIDDEN_OPTION_PREFIX, JagString::parseInt(opIndex)}) : Ref<JagString>();
     } else {
         return component->ops[opIndex];
     }
 }
 
-jvm::Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
-    jvm::Ref<Component> parent = getComponent(parentId);
+Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
+    Ref<Component> parent = getComponent(parentId);
     if (childId == -1) {
         return parent;
     } else if ((parent == nullptr) || (parent->createdComponents == nullptr) || (parent->createdComponents.length() <= childId)) {
@@ -297,9 +293,9 @@ void InterfaceList::resetAnimations(int interfaceId) {
     if (!load(interfaceId)) {
         return;
     }
-    jvm::JArray<jvm::Ref<Component> > children = components[interfaceId];
+    JArray<Ref<Component>> children = components[interfaceId];
     for (int i = 0; i < children.length(); i++) {
-        jvm::Ref<Component> child = children[i];
+        Ref<Component> child = children[i];
         if (child != nullptr) {
             child->seqNextFrame = 1;
             child->seqFrame = 0;
@@ -318,22 +314,22 @@ void InterfaceList::layoutInterface(int height, bool forceResize, int interfaceI
     }
 }
 
-void InterfaceList::layoutComponent(jvm::Ref<Component> component, bool forceResize) {
+void InterfaceList::layoutComponent(Ref<Component> component, bool forceResize) {
     int scrollW = component->scrollMaxH == 0 ? component->width : component->scrollMaxH;
     int scrollH = component->scrollMaxV == 0 ? component->height : component->scrollMaxV;
     layoutComponents(component->id, forceResize, scrollW, scrollH, components[component->id >> 16]);
     if (component->createdComponents != nullptr) {
         layoutComponents(component->id, forceResize, scrollW, scrollH, component->createdComponents);
     }
-    jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(openInterfaces->get((int64_t)component->id));
+    Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->get((int64_t)component->id));
     if (ptr != nullptr) {
         layoutInterface(scrollH, forceResize, ptr->interfaceId, scrollW);
     }
 }
 
-void InterfaceList::layoutComponents(int overlayerId, bool forceResize, int width, int height, jvm::JArray<jvm::Ref<Component> > children) {
+void InterfaceList::layoutComponents(int overlayerId, bool forceResize, int width, int height, JArray<Ref<Component>> children) {
     for (int i = 0; i < children.length(); i++) {
-        jvm::Ref<Component> child = children[i];
+        Ref<Component> child = children[i];
         if (child != nullptr && child->overlayer == overlayerId) {
             calculateSize(height, width, child, forceResize);
             calculatePosition(child, height, width);
@@ -360,11 +356,11 @@ void InterfaceList::runOnLoadScripts(int interfaceId) {
     if ((interfaceId == -1) || !load(interfaceId)) {
         return;
     }
-    jvm::JArray<jvm::Ref<Component> > children = components[interfaceId];
+    JArray<Ref<Component>> children = components[interfaceId];
     for (int i = 0; i < children.length(); i++) {
-        jvm::Ref<Component> child = children[i];
+        Ref<Component> child = children[i];
         if (child->onLoad != nullptr) {
-            jvm::Ref<HookRequest> hookRequest = jvm::jnew<HookRequest>();
+            Ref<HookRequest> hookRequest = jnew<HookRequest>();
             hookRequest->arguments = child->onLoad;
             hookRequest->source = child;
             ScriptRunner::run(2000000, hookRequest);
@@ -372,7 +368,7 @@ void InterfaceList::runOnLoadScripts(int interfaceId) {
     }
 }
 
-void InterfaceList::closeInterface(bool shouldUnload, jvm::Ref<ComponentPointer> pointer) {
+void InterfaceList::closeInterface(bool shouldUnload, Ref<ComponentPointer> pointer) {
     int componentId = (int)pointer->key;
     int interfaceId = pointer->interfaceId;
     pointer->unlink();
@@ -380,7 +376,7 @@ void InterfaceList::closeInterface(bool shouldUnload, jvm::Ref<ComponentPointer>
         unload(interfaceId);
     }
     removeProperties(interfaceId);
-    jvm::Ref<Component> component = getComponent(componentId);
+    Ref<Component> component = getComponent(componentId);
     if (component != nullptr) {
         redraw(component);
     }
@@ -411,7 +407,7 @@ void InterfaceList::closeInterface(bool shouldUnload, jvm::Ref<ComponentPointer>
     }
 }
 
-void InterfaceList::calculatePosition(jvm::Ref<Component> component, int parentH, int parentW) {
+void InterfaceList::calculatePosition(Ref<Component> component, int parentH, int parentW) {
     if (component->xMode == 0) {
         component->y = component->baseY;
     } else if (component->xMode == 1) {
@@ -453,8 +449,8 @@ void InterfaceList::calculatePosition(jvm::Ref<Component> component, int parentH
     }
 }
 
-void InterfaceList::update(jvm::Ref<Component> component) {
-    jvm::Ref<Component> parent = getParent(component);
+void InterfaceList::update(Ref<Component> component) {
+    Ref<Component> parent = getParent(component);
     int parentW = 0;
     int parentH = 0;
     if (parent == nullptr) {
@@ -468,7 +464,7 @@ void InterfaceList::update(jvm::Ref<Component> component) {
     calculatePosition(component, parentH, parentW);
 }
 
-void InterfaceList::calculateSize(int parentH, int parentW, jvm::Ref<Component> component, bool triggerResize) {
+void InterfaceList::calculateSize(int parentH, int parentW, Ref<Component> component, bool triggerResize) {
     int oldW = component->width;
     int oldH = component->height;
     if (component->dynamicWidthValue == 0) {
@@ -520,20 +516,20 @@ void InterfaceList::calculateSize(int parentH, int parentW, jvm::Ref<Component> 
         gameViewportComponent = component;
     }
     if (triggerResize && component->onResize != nullptr && ((oldW != component->width) || (component->height != oldH))) {
-        jvm::Ref<HookRequest> hookRequest = jvm::jnew<HookRequest>();
+        Ref<HookRequest> hookRequest = jnew<HookRequest>();
         hookRequest->arguments = component->onResize;
         hookRequest->source = component;
         lowPriorityRequests->addTail(hookRequest);
     }
 }
 
-jvm::Ref<Component> InterfaceList::getParent(jvm::Ref<Component> component) {
+Ref<Component> InterfaceList::getParent(Ref<Component> component) {
     if (component->overlayer != -1) {
         return getComponent(component->overlayer);
     }
     int interfaceId = jvm::iushr(component->id, 16);
-    jvm::Ref<HashTableIterator> iter = jvm::jnew<HashTableIterator>(openInterfaces);
-    for (jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(iter->first()); ptr != nullptr; ptr = jvm::jcast<ComponentPointer>(iter->next())) {
+    Ref<HashTableIterator> iter = jnew<HashTableIterator>(openInterfaces);
+    for (Ref<ComponentPointer> ptr = jcast<ComponentPointer>(iter->first()); ptr != nullptr; ptr = jcast<ComponentPointer>(iter->next())) {
         if (interfaceId == ptr->interfaceId) {
             return getComponent((int)ptr->key);
         }
@@ -550,7 +546,7 @@ void InterfaceList::redrawScreen(int x, int w, int y, int h) {
 }
 
 void InterfaceList::removeProperties(int interfaceId) {
-    for (jvm::Ref<Node> node = properties->head(); node != nullptr; node = properties->next()) {
+    for (Ref<Node> node = properties->head(); node != nullptr; node = properties->next()) {
         if (((node->key >> 48) & INT64_C(65535)) == (int64_t)interfaceId) {
             node->unlink();
         }
@@ -563,34 +559,34 @@ void InterfaceList::runScripts(int scriptId, int interfaceId) {
     }
 }
 
-void InterfaceList::runScriptsRecursive(jvm::JArray<jvm::Ref<Component> > children, int scriptId) {
+void InterfaceList::runScriptsRecursive(JArray<Ref<Component>> children, int scriptId) {
     for (int i = 0; i < children.length(); i++) {
-        jvm::Ref<Component> child = children[i];
+        Ref<Component> child = children[i];
         if (child != nullptr) {
             if (child->type == 0) {
                 if (child->createdComponents != nullptr) {
                     runScriptsRecursive(child->createdComponents, scriptId);
                 }
-                jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(openInterfaces->get((int64_t)child->id));
+                Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->get((int64_t)child->id));
                 if (ptr != nullptr) {
                     runScripts(scriptId, ptr->interfaceId);
                 }
             }
-            jvm::Ref<HookRequest> hookRequest;
+            Ref<HookRequest> hookRequest;
             if (scriptId == 0 && child->onDialogAbort != nullptr) {
-                hookRequest = jvm::jnew<HookRequest>();
+                hookRequest = jnew<HookRequest>();
                 hookRequest->arguments = child->onDialogAbort;
                 hookRequest->source = child;
                 ScriptRunner::run(hookRequest);
             }
             if (scriptId == 1 && child->onWidgetsOpenClose != nullptr) {
                 if (child->createdComponentId >= 0) {
-                    jvm::Ref<Component> parent = getComponent(child->id);
+                    Ref<Component> parent = getComponent(child->id);
                     if ((parent == nullptr) || (parent->createdComponents == nullptr) || (child->createdComponentId >= parent->createdComponents.length()) || (parent->createdComponents[child->createdComponentId] != child)) {
                         continue;
                     }
                 }
-                hookRequest = jvm::jnew<HookRequest>();
+                hookRequest = jnew<HookRequest>();
                 hookRequest->arguments = child->onWidgetsOpenClose;
                 hookRequest->source = child;
                 ScriptRunner::run(hookRequest);
@@ -605,9 +601,9 @@ void InterfaceList::processSubInterface(int scrollY, int y, int scrollX, int h, 
     }
 }
 
-void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
+void InterfaceList::processComponents(JArray<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
     for (int i = 0; i < children.length(); i++) {
-        jvm::Ref<Component> component = children[i];
+        Ref<Component> component = children[i];
         if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(component)->events != 0) || (component == Cs1ScriptRunner::dragParentComponent) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
             int absX = component->x + parentX;
             int absY = component->y + parentY;
@@ -643,7 +639,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         continue;
                     }
                     if (component->noClickThrough && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
-                        for (jvm::Ref<HookRequest> req = jvm::jcast<HookRequest>(lowPriorityRequests->head()); req != nullptr; req = jvm::jcast<HookRequest>(lowPriorityRequests->next())) {
+                        for (Ref<HookRequest> req = jcast<HookRequest>(lowPriorityRequests->head()); req != nullptr; req = jcast<HookRequest>(lowPriorityRequests->next())) {
                             if (req->cancelOnMouseExit) {
                                 req->unlink();
                                 req->source->mouseOver = false;
@@ -672,7 +668,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                                         ClientProt::sendButtonClick(JagString::EMPTY, -1, j + 1, component->id);
                                         k = component->keyRepeatDelays[j];
                                         if (component->keyRepeatTimers == nullptr) {
-                                            component->keyRepeatTimers = jvm::JArray<int>(component->keyCodes.length());
+                                            component->keyRepeatTimers = JArray<int>(component->keyCodes.length());
                                         }
                                         if (k == 0) {
                                             component->keyRepeatTimers[j] = 2147483647;
@@ -698,9 +694,9 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         dragParentY = absY;
                     }
                     if (component->hasEventHandlers || (component->clientCode != 0)) {
-                        jvm::Ref<HookRequest> request;
+                        Ref<HookRequest> request;
                         if (isHovered && MouseWheel::wheelRotation != 0 && component->onScroll != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseY = MouseWheel::wheelRotation;
@@ -776,7 +772,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         if (!component->dragging && isClicked) {
                             component->dragging = true;
                             if (component->onClickRepeat != nullptr) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::clickX - absX;
@@ -786,7 +782,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                             }
                         }
                         if (component->dragging && isPressed && component->onDrag != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseX = Mouse::lastMouseX - absX;
@@ -797,7 +793,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         if (component->dragging && !isPressed) {
                             component->dragging = false;
                             if (component->onRelease != nullptr) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::lastMouseX - absX;
@@ -807,7 +803,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                             }
                         }
                         if (isPressed && component->onHold != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseX = Mouse::lastMouseX - absX;
@@ -818,7 +814,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         if (!component->mouseOver && isHovered) {
                             component->mouseOver = true;
                             if (component->onMouseOver != nullptr) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::lastMouseX - absX;
@@ -828,7 +824,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                             }
                         }
                         if (component->mouseOver && isHovered && component->onMouseRepeat != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->cancelOnMouseExit = true;
                             request->source = component;
                             request->mouseX = Mouse::lastMouseX - absX;
@@ -839,7 +835,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         if (component->mouseOver && !isHovered) {
                             component->mouseOver = false;
                             if (component->onMouseLeave != nullptr) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->cancelOnMouseExit = true;
                                 request->source = component;
                                 request->mouseX = Mouse::lastMouseX - absX;
@@ -849,15 +845,15 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                             }
                         }
                         if (component->onTimer != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onTimer;
                             highPriorityRequests->addTail(request);
                         }
-                        jvm::Ref<HookRequest> request2;
+                        Ref<HookRequest> request2;
                         if (component->onVarcTransmit != nullptr && VarcDomain::updatedVarcsWriterIndex > component->updatedVarcsReaderIndex) {
                             if ((component->varcTriggers == nullptr) || (VarcDomain::updatedVarcsWriterIndex - component->updatedVarcsReaderIndex > 32)) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->source = component;
                                 request->arguments = component->onVarcTransmit;
                                 lowPriorityRequests->addTail(request);
@@ -866,7 +862,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                                     skill = VarcDomain::updatedVarcs[j & 0x1F];
                                     for (k = 0; k < component->varcTriggers.length(); k++) {
                                         if (component->varcTriggers[k] == skill) {
-                                            request2 = jvm::jnew<HookRequest>();
+                                            request2 = jnew<HookRequest>();
                                             request2->source = component;
                                             request2->arguments = component->onVarcTransmit;
                                             lowPriorityRequests->addTail(request2);
@@ -880,7 +876,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         }
                         if (component->onVarcstrTransmit != nullptr && VarcDomain::updatedVarcstrsWriterIndex > component->updatedVarcstrsReaderIndex) {
                             if ((component->varcstrTriggers == nullptr) || (VarcDomain::updatedVarcstrsWriterIndex - component->updatedVarcstrsReaderIndex > 32)) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->source = component;
                                 request->arguments = component->onVarcstrTransmit;
                                 lowPriorityRequests->addTail(request);
@@ -889,7 +885,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                                     skill = VarcDomain::updatedVarcstrs[j & 0x1F];
                                     for (k = 0; k < component->varcstrTriggers.length(); k++) {
                                         if (component->varcstrTriggers[k] == skill) {
-                                            request2 = jvm::jnew<HookRequest>();
+                                            request2 = jnew<HookRequest>();
                                             request2->source = component;
                                             request2->arguments = component->onVarcstrTransmit;
                                             lowPriorityRequests->addTail(request2);
@@ -903,7 +899,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         }
                         if (component->onVarpTransmit != nullptr && VarpDomain::updatedVarpsWriterIndex > component->updatedVarpsReaderIndex) {
                             if ((component->varpTriggers == nullptr) || (VarpDomain::updatedVarpsWriterIndex - component->updatedVarpsReaderIndex > 32)) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->source = component;
                                 request->arguments = component->onVarpTransmit;
                                 lowPriorityRequests->addTail(request);
@@ -912,7 +908,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                                     skill = VarpDomain::updatedVarps[j & 0x1F];
                                     for (k = 0; k < component->varpTriggers.length(); k++) {
                                         if (component->varpTriggers[k] == skill) {
-                                            request2 = jvm::jnew<HookRequest>();
+                                            request2 = jnew<HookRequest>();
                                             request2->source = component;
                                             request2->arguments = component->onVarpTransmit;
                                             lowPriorityRequests->addTail(request2);
@@ -926,7 +922,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         }
                         if (component->onInvTransmit != nullptr && Inv::updatedInventoriesWriterIndex > component->updatedInventoriesReaderIndex) {
                             if ((component->inventoryTriggers == nullptr) || (Inv::updatedInventoriesWriterIndex - component->updatedInventoriesReaderIndex > 32)) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->source = component;
                                 request->arguments = component->onInvTransmit;
                                 lowPriorityRequests->addTail(request);
@@ -935,7 +931,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                                     skill = Inv::updatedInventories[j & 0x1F];
                                     for (k = 0; k < component->inventoryTriggers.length(); k++) {
                                         if (component->inventoryTriggers[k] == skill) {
-                                            request2 = jvm::jnew<HookRequest>();
+                                            request2 = jnew<HookRequest>();
                                             request2->source = component;
                                             request2->arguments = component->onInvTransmit;
                                             lowPriorityRequests->addTail(request2);
@@ -949,7 +945,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         }
                         if (component->onStatTransmit != nullptr && PlayerSkillXpTable::updatedStatsWriterIndex > component->updatedStatsReaderIndex) {
                             if ((component->statTriggers == nullptr) || (PlayerSkillXpTable::updatedStatsWriterIndex - component->updatedStatsReaderIndex > 32)) {
-                                request = jvm::jnew<HookRequest>();
+                                request = jnew<HookRequest>();
                                 request->source = component;
                                 request->arguments = component->onStatTransmit;
                                 lowPriorityRequests->addTail(request);
@@ -958,7 +954,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                                     skill = PlayerSkillXpTable::updatedStats[j & 0x1F];
                                     for (k = 0; k < component->statTriggers.length(); k++) {
                                         if (component->statTriggers[k] == skill) {
-                                            request2 = jvm::jnew<HookRequest>();
+                                            request2 = jnew<HookRequest>();
                                             request2->source = component;
                                             request2->arguments = component->onStatTransmit;
                                             lowPriorityRequests->addTail(request2);
@@ -971,31 +967,31 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                             component->updatedStatsReaderIndex = PlayerSkillXpTable::updatedStatsWriterIndex;
                         }
                         if (Chat::transmitAt > component->lastTransmitTimer && component->onMsg != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onMsg;
                             lowPriorityRequests->addTail(request);
                         }
                         if (FriendsList::transmitAt > component->lastTransmitTimer && component->onFriendTransmit != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onFriendTransmit;
                             lowPriorityRequests->addTail(request);
                         }
                         if (ClanChat::transmitAt > component->lastTransmitTimer && component->onClanTransmit != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onClanTransmit;
                             lowPriorityRequests->addTail(request);
                         }
                         if (StockMarketManager::transmitAt > component->lastTransmitTimer && component->onStockTransmit != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onStockTransmit;
                             lowPriorityRequests->addTail(request);
                         }
                         if (miscTransmitAt > component->lastTransmitTimer && component->onMiscTransmit != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onMiscTransmit;
                             lowPriorityRequests->addTail(request);
@@ -1003,7 +999,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                         component->lastTransmitTimer = transmitTimer;
                         if (component->onKey != nullptr) {
                             for (j = 0; j < keyQueueSize; j++) {
-                                jvm::Ref<HookRequest> keyRequest = jvm::jnew<HookRequest>();
+                                Ref<HookRequest> keyRequest = jnew<HookRequest>();
                                 keyRequest->source = component;
                                 keyRequest->keyCode = keyCodes[j];
                                 keyRequest->keyChar = keyChars[j];
@@ -1012,7 +1008,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                             }
                         }
                         if (Camera::splineJustFinished && component->onMinimapUnlock != nullptr) {
-                            request = jvm::jnew<HookRequest>();
+                            request = jnew<HookRequest>();
                             request->source = component;
                             request->arguments = component->onMinimapUnlock;
                             lowPriorityRequests->addTail(request);
@@ -1039,7 +1035,7 @@ void InterfaceList::processComponents(jvm::JArray<jvm::Ref<Component> > children
                     if (component->createdComponents != nullptr) {
                         processComponents(component->createdComponents, component->id, left, top, right, bottom, absX - component->scrollX, absY - component->scrollY);
                     }
-                    jvm::Ref<ComponentPointer> subPtr = jvm::jcast<ComponentPointer>(openInterfaces->get((int64_t)component->id));
+                    Ref<ComponentPointer> subPtr = jcast<ComponentPointer>(openInterfaces->get((int64_t)component->id));
                     if (subPtr != nullptr) {
                         processSubInterface(absX, top, absY, right, subPtr->interfaceId, left, bottom);
                     }
@@ -1066,11 +1062,11 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         if (topLevelInterface != -1) {
             unload(topLevelInterface);
         }
-        for (jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(openInterfaces->head()); ptr != nullptr; ptr = jvm::jcast<ComponentPointer>(openInterfaces->next())) {
+        for (Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->head()); ptr != nullptr; ptr = jcast<ComponentPointer>(openInterfaces->next())) {
             closeInterface(true, ptr);
         }
         topLevelInterface = -1;
-        openInterfaces = jvm::jnew<HashTable>(8);
+        openInterfaces = jnew<HashTable>(8);
         InterfaceList::reset();
         topLevelInterface = LoginManager::loginScreenId;
         layoutTopLevel(false);
@@ -1079,7 +1075,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
     }
     MiniMenu::defaultCursorId = -1;
     setCursor(ScriptRunner::scriptCursorId);
-    PlayerList::self = jvm::jnew<Player>();
+    PlayerList::self = jnew<Player>();
     PlayerList::self->yFine = 3000;
     PlayerList::self->xFine = 3000;
     if (!GlRenderer::enabled) {
@@ -1137,7 +1133,7 @@ void InterfaceList::updateLoginScreen() {
     Protocol::sceneDelta = 0;
 }
 
-jvm::Ref<Component> InterfaceList::getDragRenderParent(jvm::Ref<Component> component) {
+Ref<Component> InterfaceList::getDragRenderParent(Ref<Component> component) {
     int depth = getServerActiveProperties(component)->getDragDepth();
     if (depth == 0) {
         return nullptr;
@@ -1151,7 +1147,7 @@ jvm::Ref<Component> InterfaceList::getDragRenderParent(jvm::Ref<Component> compo
     return component;
 }
 
-bool InterfaceList::isHidden(jvm::Ref<Component> component) {
+bool InterfaceList::isHidden(Ref<Component> component) {
     if (Cheat::qaOpTest) {
         if (getServerActiveProperties(component)->events != 0) {
             return false;
@@ -1163,7 +1159,7 @@ bool InterfaceList::isHidden(jvm::Ref<Component> component) {
     return component->hidden;
 }
 
-void InterfaceList::handleScrollbar(int mouseY, int scrollbarH, jvm::Ref<Component> component, int mouseX, int barX, int barY, int scrollRange) {
+void InterfaceList::handleScrollbar(int mouseY, int scrollbarH, Ref<Component> component, int mouseX, int barX, int barY, int scrollRange) {
     if (scrollbarDragging) {
         scrollbarDragMargin = 32;
     } else {
@@ -1206,9 +1202,9 @@ void InterfaceList::updateAnimations(int interfaceId) {
     }
 }
 
-void InterfaceList::updateAnimationsRecursive(int overlayerId, jvm::JArray<jvm::Ref<Component> > children) {
+void InterfaceList::updateAnimationsRecursive(int overlayerId, JArray<Ref<Component>> children) {
     for (int i = 0; i < children.length(); i++) {
-        jvm::Ref<Component> child = children[i];
+        Ref<Component> child = children[i];
         if (child != nullptr && child->overlayer == overlayerId && (!child->if3 || !isHidden(child))) {
             if (child->type == 0) {
                 if (!child->if3 && InterfaceList::isHidden(child) && child != hoveredComponent) {
@@ -1218,7 +1214,7 @@ void InterfaceList::updateAnimationsRecursive(int overlayerId, jvm::JArray<jvm::
                 if (child->createdComponents != nullptr) {
                     updateAnimationsRecursive(child->id, child->createdComponents);
                 }
-                jvm::Ref<ComponentPointer> ptr = jvm::jcast<ComponentPointer>(openInterfaces->get((int64_t)child->id));
+                Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->get((int64_t)child->id));
                 if (ptr != nullptr) {
                     updateAnimations(ptr->interfaceId);
                 }
@@ -1233,7 +1229,7 @@ void InterfaceList::updateAnimationsRecursive(int overlayerId, jvm::JArray<jvm::
                         seqId = child->modelSeqId;
                     }
                     if (seqId != -1) {
-                        jvm::Ref<SeqType> seq = SeqTypeList::get(seqId);
+                        Ref<SeqType> seq = SeqTypeList::get(seqId);
                         if (seq != nullptr) {
                             child->seqCycle += Protocol::sceneDelta;
                             while (child->seqCycle > seq->frameDelay[child->seqFrame]) {
@@ -1279,38 +1275,38 @@ void InterfaceList::setCursor(int cursorId) {
         return;
     }
     if (cursorId != -1) {
-        jvm::Ref<CursorType> cursorType = CursorTypeList::get(cursorId);
-        jvm::Ref<SoftwareSprite> sprite = cursorType->getSprite();
+        Ref<CursorType> cursorType = CursorTypeList::get(cursorId);
+        Ref<SoftwareSprite> sprite = cursorType->getSprite();
         if (sprite == nullptr) {
             cursorId = -1;
         } else {
-            [&]() -> jvm::Ref<PrivilegedRequest> { jvm::Ref<SignLink> seq1 = GameShell::signLink; jvm::JArray<int> seq2 = sprite->toFullImage(); return seq1->setCursor(seq2, sprite->innerWidth, GameShell::canvas, jvm::jnew<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight); }();
+            [&]() -> Ref<PrivilegedRequest> { Ref<SignLink> seq1 = GameShell::signLink; JArray<int> seq2 = sprite->toFullImage(); return seq1->setCursor(seq2, sprite->innerWidth, GameShell::canvas, jnew<jext::java_awt_Point>(cursorType->hotSpotX, cursorType->hotSpotY), sprite->innerHeight); }();
             currentCursorId = cursorId;
         }
     }
     if (cursorId == -1 && InterfaceList::currentCursorId != -1) {
-        GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, jvm::jnew<jext::java_awt_Point>(), -1);
+        GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, jnew<jext::java_awt_Point>(), -1);
         currentCursorId = -1;
     }
 }
 
 // static initializers, in Java's textual order
 void InterfaceList::clinit() {
-    lowPriorityRequests = jvm::jnew<LinkedList>();
-    rectangleRedraw = jvm::JArray<bool>(100);
-    keyChars = jvm::JArray<int>(128);
-    keyCodes = jvm::JArray<int>(128);
-    properties = jvm::jnew<HashTable>(512);
-    rectangleX = jvm::JArray<int>(100);
-    rectangleY = jvm::JArray<int>(100);
-    rectangleWidth = jvm::JArray<int>(100);
-    rectangleHeight = jvm::JArray<int>(100);
-    rectangleDirty = jvm::JArray<bool>(100);
+    lowPriorityRequests = jnew<LinkedList>();
+    rectangleRedraw = JArray<bool>(100);
+    keyChars = JArray<int>(128);
+    keyCodes = JArray<int>(128);
+    properties = jnew<HashTable>(512);
+    rectangleX = JArray<int>(100);
+    rectangleY = JArray<int>(100);
+    rectangleWidth = JArray<int>(100);
+    rectangleHeight = JArray<int>(100);
+    rectangleDirty = JArray<bool>(100);
     HIDDEN_OPTION_PREFIX = JagString::parse(jvm::String("Hidden)2"));
-    mediumPriorityRequests = jvm::jnew<LinkedList>();
-    highPriorityRequests = jvm::jnew<LinkedList>();
-    rectangleDirtySnapshot = jvm::JArray<bool>(100);
-    openInterfaces = jvm::jnew<HashTable>(8);
+    mediumPriorityRequests = jnew<LinkedList>();
+    highPriorityRequests = jnew<LinkedList>();
+    rectangleDirtySnapshot = JArray<bool>(100);
+    openInterfaces = jnew<HashTable>(8);
 }
 
 } // namespace rt4

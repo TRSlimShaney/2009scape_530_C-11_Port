@@ -11,10 +11,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int TextureOpKaleidoscope::mappedY = 0;
 int TextureOpKaleidoscope::mappedX = 0;
 
@@ -57,33 +53,33 @@ void TextureOpKaleidoscope::mapPolarSector(int row, int col) {
     mappedY &= Texture::heightMask;
 }
 
-void TextureOpKaleidoscope::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpKaleidoscope::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         monochrome = buf->g1() == 1;
     }
 }
 
-jvm::JArray<int> TextureOpKaleidoscope::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpKaleidoscope::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
         for (int i = 0; i < Texture::width; i++) {
             mapPolarSector(row, i);
-            jvm::JArray<int> input = getChildMonochromeOutput(0, mappedY);
+            JArray<int> input = getChildMonochromeOutput(0, mappedY);
             output[i] = input[mappedX];
         }
     }
     return output;
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpKaleidoscope::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpKaleidoscope::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<int> destR = output[0];
-        jvm::JArray<int> destB = output[2];
-        jvm::JArray<int> destG = output[1];
+        JArray<int> destR = output[0];
+        JArray<int> destB = output[2];
+        JArray<int> destG = output[1];
         for (int i = 0; i < Texture::width; i++) {
             mapPolarSector(row, i);
-            jvm::JArray<jvm::JArray<int> > input = getChildColorOutput(mappedY, 0);
+            JArray<JArray<int>> input = getChildColorOutput(mappedY, 0);
             destR[i] = input[0][mappedX];
             destG[i] = input[1][mappedX];
             destB[i] = input[2][mappedX];

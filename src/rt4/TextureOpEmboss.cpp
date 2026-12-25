@@ -10,22 +10,18 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpEmboss::TextureOpEmboss() : TextureOp(1, true) {
 }
 
 TextureOpEmboss::~TextureOpEmboss() {
 }
 
-jvm::JArray<int> TextureOpEmboss::getMonochromeOutput(int row) {
-    jvm::JArray<int> output = monochromeImageCache->get(row);
+JArray<int> TextureOpEmboss::getMonochromeOutput(int row) {
+    JArray<int> output = monochromeImageCache->get(row);
     if (monochromeImageCache->invalid) {
-        jvm::JArray<int> prevRow = getChildMonochromeOutput(0, (row - 1) & Texture::heightMask);
-        jvm::JArray<int> currRow = getChildMonochromeOutput(0, row);
-        jvm::JArray<int> nextRow = getChildMonochromeOutput(0, Texture::heightMask & (row + 1));
+        JArray<int> prevRow = getChildMonochromeOutput(0, (row - 1) & Texture::heightMask);
+        JArray<int> currRow = getChildMonochromeOutput(0, row);
+        JArray<int> nextRow = getChildMonochromeOutput(0, Texture::heightMask & (row + 1));
         for (int i = 0; i < Texture::width; i++) {
             int dy = (nextRow[i] - prevRow[i]) * bumpStrength;
             int dx = bumpStrength * (currRow[Texture::widthMask & (i + 1)] - currRow[(i - 1) & Texture::widthMask]);
@@ -41,7 +37,7 @@ jvm::JArray<int> TextureOpEmboss::getMonochromeOutput(int row) {
     return output;
 }
 
-void TextureOpEmboss::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpEmboss::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 0) {
         bumpStrength = buffer->g2();
     }

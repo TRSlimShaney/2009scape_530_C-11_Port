@@ -11,14 +11,14 @@ class WorldInfo;
 
 class World : public AbstractWorld {
 public:
-    jvm::Ref<JagString> activity;
+    Ref<JagString> activity;
     int id{};
-    jvm::Ref<JagString> hostname;
+    Ref<JagString> hostname;
 
     World();
     virtual ~World();
 
-    jvm::Ref<WorldInfo> getWorldInfo();
+    Ref<WorldInfo> getWorldInfo();
 };
 
 } // namespace rt4

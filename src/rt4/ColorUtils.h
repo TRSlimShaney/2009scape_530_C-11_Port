@@ -7,13 +7,13 @@ namespace rt4 {
 
 class ColorUtils : public jvm::JObject {
 public:
-    static jvm::JArray<float> rgbaBuffer;
+    static JArray<float> rgbaBuffer;
 
     ColorUtils();
     virtual ~ColorUtils();
 
     static int rgbToHsl(int rgb);
-    static jvm::JArray<float> getRgbFloat(int color);
+    static JArray<float> getRgbFloat(int color);
     static int multiplyLightnessSafe(int multiplier, int hsl);
     static int multiplyLightnessGrayscale(int hsl, int lightness);
     static int clampLightness(int lightness);

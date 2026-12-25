@@ -8,12 +8,12 @@ namespace rt4 {
 
 class RidgedNoiseTexture : public RidgedNoiseGenerator {
 public:
-    jvm::JArray<int8_t> textureData;
+    JArray<int8_t> textureData;
 
     RidgedNoiseTexture();
     virtual ~RidgedNoiseTexture();
 
-    jvm::JArray<int8_t> generateTexture();
+    JArray<int8_t> generateTexture();
     virtual void writeSample(int index, int8_t sample) override;
 };
 

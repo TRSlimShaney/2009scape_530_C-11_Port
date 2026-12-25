@@ -24,21 +24,17 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::JArray<int> Inv::updatedInventories;
-jvm::Ref<JagString> Inv::COL_WHITE;
-jvm::Ref<JagString> Inv::COL_GREEN;
-jvm::Ref<JagString> Inv::COL_YELLOW;
-jvm::Ref<JagString> Inv::COL_END;
+JArray<int> Inv::updatedInventories;
+Ref<JagString> Inv::COL_WHITE;
+Ref<JagString> Inv::COL_GREEN;
+Ref<JagString> Inv::COL_YELLOW;
+Ref<JagString> Inv::COL_END;
 int Inv::updatedInventoriesWriterIndex = 0;
-jvm::Ref<HashTable> Inv::objectContainerCache;
+Ref<HashTable> Inv::objectContainerCache;
 
 Inv::Inv() {
-    objectIds = jvm::JArray<int>{-1};
-    objectStackSizes = jvm::JArray<int>{0};
+    objectIds = JArray<int>{-1};
+    objectStackSizes = JArray<int>{0};
 }
 
 Inv::~Inv() {
@@ -48,7 +44,7 @@ int Inv::getFreeSpace(int invId) {
     if (invId < 0) {
         return 0;
     }
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv == nullptr) {
         return InvTypeList::get(invId)->size;
     }
@@ -62,16 +58,16 @@ int Inv::getFreeSpace(int invId) {
 }
 
 int Inv::getTotalParam(bool multiplyByStack, int invId, int paramId) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv == nullptr) {
         return 0;
     }
     int total = 0;
     for (int i = 0; i < inv->objectIds.length(); i++) {
         if (inv->objectIds[i] >= 0 && ObjTypeList::capacity > inv->objectIds[i]) {
-            jvm::Ref<ObjType> objType = ObjTypeList::get(inv->objectIds[i]);
+            Ref<ObjType> objType = ObjTypeList::get(inv->objectIds[i]);
             if (objType->params != nullptr) {
-                jvm::Ref<IntNode> param = jvm::jcast<IntNode>(objType->params->get((int64_t)paramId));
+                Ref<IntNode> param = jcast<IntNode>(objType->params->get((int64_t)paramId));
                 if (param != nullptr) {
                     if (multiplyByStack) {
                         total += inv->objectStackSizes[i] * param->value;
@@ -86,7 +82,7 @@ int Inv::getTotalParam(bool multiplyByStack, int invId, int paramId) {
 }
 
 int Inv::getSlotTotal(int invId, int objId) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv == nullptr) {
         return 0;
     } else if (objId == -1) {
@@ -103,7 +99,7 @@ int Inv::getSlotTotal(int invId, int objId) {
 }
 
 int Inv::getItemCount(int invId, int slot) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv == nullptr) {
         return 0;
     } else if (slot >= 0 && slot < inv->objectStackSizes.length()) {
@@ -114,7 +110,7 @@ int Inv::getItemCount(int invId, int slot) {
 }
 
 int Inv::getItemType(int invId, int slot) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv == nullptr) {
         return -1;
     } else if (slot >= 0 && slot < inv->objectIds.length()) {
@@ -125,25 +121,25 @@ int Inv::getItemType(int invId, int slot) {
 }
 
 void Inv::delete_(int invId) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv != nullptr) {
         inv->unlink();
     }
 }
 
 void Inv::clear() {
-    objectContainerCache = jvm::jnew<HashTable>(32);
+    objectContainerCache = jnew<HashTable>(32);
 }
 
 void Inv::updateContainer(int objId, int slot, int count, int invId) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv == nullptr) {
-        inv = jvm::jnew<Inv>();
+        inv = jnew<Inv>();
         objectContainerCache->put(inv, (int64_t)invId);
     }
     if (slot >= inv->objectIds.length()) {
-        jvm::JArray<int> newIds = jvm::JArray<int>(slot + 1);
-        jvm::JArray<int> newCounts = jvm::JArray<int>(slot + 1);
+        JArray<int> newIds = JArray<int>(slot + 1);
+        JArray<int> newCounts = JArray<int>(slot + 1);
         int i = 0;
         for (i = 0; i < inv->objectIds.length(); i++) {
             newIds[i] = inv->objectIds[i];
@@ -160,10 +156,10 @@ void Inv::updateContainer(int objId, int slot, int count, int invId) {
     inv->objectStackSizes[slot] = count;
 }
 
-jvm::Ref<Sprite> Inv::getObjectSprite(int selected, int id, bool drawText, int count, int shadow) {
+Ref<Sprite> Inv::getObjectSprite(int selected, int id, bool drawText, int count, int shadow) {
     int key = (drawText ? 65536 : 0) + id + (selected << 17) + (shadow << 19);
     int64_t uid = (int64_t)key * INT64_C(3849834839) + (int64_t)count * INT64_C(3147483667);
-    jvm::Ref<Sprite> sprite = jvm::jcast<Sprite>(ObjTypeList::objectSpriteCache->get(uid));
+    Ref<Sprite> sprite = jcast<Sprite>(ObjTypeList::objectSpriteCache->get(uid));
     if (sprite != nullptr) {
         return sprite;
     }
@@ -175,8 +171,8 @@ jvm::Ref<Sprite> Inv::getObjectSprite(int selected, int id, bool drawText, int c
     return sprite;
 }
 
-jvm::Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert) {
-    jvm::Ref<ObjType> objType = ObjTypeList::get(id);
+Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert) {
+    Ref<ObjType> objType = ObjTypeList::get(id);
     if (stack > 1 && objType->countobj != nullptr) {
         int stackId = -1;
         for (int i = 0; i < 10; i++) {
@@ -188,30 +184,30 @@ jvm::Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool d
             objType = ObjTypeList::get(stackId);
         }
     }
-    jvm::Ref<SoftwareModel> model = objType->getInvModel();
+    Ref<SoftwareModel> model = objType->getInvModel();
     if (model == nullptr) {
         return nullptr;
     }
-    jvm::Ref<SoftwareSprite> linkedSprite = nullptr;
+    Ref<SoftwareSprite> linkedSprite = nullptr;
     if (objType->certtemplate != -1) {
-        linkedSprite = jvm::jcast<SoftwareSprite>(renderObjectSprite(0, true, objType->certlink, false, 1, 10, true));
+        linkedSprite = jcast<SoftwareSprite>(renderObjectSprite(0, true, objType->certlink, false, 1, 10, true));
         if (linkedSprite == nullptr) {
             return nullptr;
         }
     } else if (objType->lentTemplate != -1) {
-        linkedSprite = jvm::jcast<SoftwareSprite>(renderObjectSprite(shadow, true, objType->lentLink, false, state, stack, false));
+        linkedSprite = jcast<SoftwareSprite>(renderObjectSprite(shadow, true, objType->lentLink, false, state, stack, false));
         if (linkedSprite == nullptr) {
             return nullptr;
         }
     }
-    jvm::JArray<int> pixels = SoftwareRaster::pixels;
+    JArray<int> pixels = SoftwareRaster::pixels;
     int width = SoftwareRaster::width;
     int height = SoftwareRaster::height;
-    jvm::JArray<int> clip = jvm::JArray<int>(4);
+    JArray<int> clip = JArray<int>(4);
     SoftwareRaster::saveClip(clip);
     int canvasWidth = 36;
     int canvasHeight = 32;
-    jvm::Ref<SoftwareSprite> canvas = jvm::jnew<SoftwareSprite>(canvasWidth, canvasHeight);
+    Ref<SoftwareSprite> canvas = jnew<SoftwareSprite>(canvasWidth, canvasHeight);
     SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
     Rasteriser::prepare();
     Rasteriser::setBounds(16, 16);
@@ -249,21 +245,21 @@ jvm::Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool d
     SoftwareRaster::restoreClip(clip);
     Rasteriser::prepare();
     Rasteriser::jagged = true;
-    return GlRenderer::enabled && !linked ? jvm::Ref<Sprite>(jvm::jnew<GlSprite>(canvas)) : jvm::Ref<Sprite>(canvas);
+    return GlRenderer::enabled && !linked ? Ref<Sprite>(jnew<GlSprite>(canvas)) : Ref<Sprite>(canvas);
 }
 
-jvm::Ref<JagString> Inv::formatObjAmount(int amount) {
+Ref<JagString> Inv::formatObjAmount(int amount) {
     if (amount < 100000) {
-        return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{COL_YELLOW, JagString::parseInt(amount), COL_END});
+        return JagString::concatenate(JArray<Ref<JagString>>{COL_YELLOW, JagString::parseInt(amount), COL_END});
     } else if (amount >= 10000000) {
-        return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{COL_GREEN, JagString::parseInt(amount / 1000000), LocalizedText::MILLION, COL_END});
+        return JagString::concatenate(JArray<Ref<JagString>>{COL_GREEN, JagString::parseInt(amount / 1000000), LocalizedText::MILLION, COL_END});
     } else {
-        return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{COL_WHITE, JagString::parseInt(amount / 1000), LocalizedText::THOUSAND, COL_END});
+        return JagString::concatenate(JArray<Ref<JagString>>{COL_WHITE, JagString::parseInt(amount / 1000), LocalizedText::THOUSAND, COL_END});
     }
 }
 
 void Inv::clearContainer(int invId) {
-    jvm::Ref<Inv> inv = jvm::jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
     if (inv != nullptr) {
         for (int i = 0; i < inv->objectIds.length(); i++) {
             inv->objectIds[i] = -1;
@@ -274,12 +270,12 @@ void Inv::clearContainer(int invId) {
 
 // static initializers, in Java's textual order
 void Inv::clinit() {
-    updatedInventories = jvm::JArray<int>(32);
+    updatedInventories = JArray<int>(32);
     COL_WHITE = JagString::parse(jvm::String("<col=ffffff>"));
     COL_GREEN = JagString::parse(jvm::String("<col=00ff80>"));
     COL_YELLOW = JagString::parse(jvm::String("<col=ffff00>"));
     COL_END = JagString::parse(jvm::String("<)4col>"));
-    objectContainerCache = jvm::jnew<HashTable>(32);
+    objectContainerCache = jnew<HashTable>(32);
 }
 
 } // namespace rt4

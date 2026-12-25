@@ -10,12 +10,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int Rasteriser::centerY;
-jvm::Ref<TextureProvider> Rasteriser::textureProvider;
+Ref<TextureProvider> Rasteriser::textureProvider;
 int Rasteriser::screenLowerX;
 int Rasteriser::screenUpperX;
 int Rasteriser::screenLowerY;
@@ -23,8 +19,8 @@ int Rasteriser::screenUpperY;
 int Rasteriser::height;
 int Rasteriser::centerX;
 int Rasteriser::width;
-jvm::JArray<int> Rasteriser::palette;
-jvm::JArray<int> Rasteriser::offsets;
+JArray<int> Rasteriser::palette;
+JArray<int> Rasteriser::offsets;
 bool Rasteriser::textureHasTransparency = false;
 bool Rasteriser::opaque = false;
 bool Rasteriser::jagged = true;
@@ -44,7 +40,7 @@ void Rasteriser::prepare() {
 }
 
 void Rasteriser::fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
-    jvm::JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
     if (texels == nullptr) {
         int averageColor = textureProvider->getAverageColor(textureId);
         fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(averageColor, colorA), ColorUtils::multiplyLightness(averageColor, colorB), ColorUtils::multiplyLightness(averageColor, colorC));
@@ -612,7 +608,7 @@ void Rasteriser::setBrightness(float brightness) {
 }
 
 void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
-    jvm::JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
     if ((texels == nullptr) || (alpha > 10)) {
         int average = textureProvider->getAverageColor(textureId);
         textureHasTransparency = true;
@@ -1179,7 +1175,7 @@ int Rasteriser::getOffsetRemainder() {
     return jvm::irem(offsets[0], SoftwareRaster::width);
 }
 
-void Rasteriser::unpackTextures(jvm::Ref<TextureProvider> provider) {
+void Rasteriser::unpackTextures(Ref<TextureProvider> provider) {
     textureProvider = provider;
 }
 
@@ -1192,7 +1188,7 @@ void Rasteriser::prepareOffsets() {
     screenUpperY = height - centerY;
 }
 
-void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<int> dst, jvm::JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
+void Rasteriser::drawTexturedAlphaScanline(JArray<int> dst, JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -1537,7 +1533,7 @@ void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<int> dst, jvm::JArray<int
     } while (length > 0);
 }
 
-void Rasteriser::drawTexturedScanline(jvm::JArray<int> dst, jvm::JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
+void Rasteriser::drawTexturedScanline(JArray<int> dst, JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -2234,7 +2230,7 @@ void Rasteriser::setBounds(int right, int bottom) {
     screenUpperY = height - centerY;
 }
 
-void Rasteriser::drawGouraudScanline(jvm::JArray<int> pixels, int offset, int xA, int xB, int colorA, int colorStep) {
+void Rasteriser::drawGouraudScanline(JArray<int> pixels, int offset, int xA, int xB, int colorA, int colorStep) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -2330,7 +2326,7 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<int> pixels, int offset, int xA
     }
 }
 
-void Rasteriser::fillSpriteTriangle(jvm::JArray<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride) {
+void Rasteriser::fillSpriteTriangle(JArray<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride) {
     int xStepAB = 0;
     if (yB != yA) {
         xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
@@ -2708,7 +2704,7 @@ void Rasteriser::testPoints(int a, int b, int c) {
     testX = (a < 0) || (a > width) || (b < 0) || (b > width) || (c < 0) || (c > width);
 }
 
-void Rasteriser::drawScanline(jvm::JArray<int> pixels, int offset, int color, int xA, int xB) {
+void Rasteriser::drawScanline(JArray<int> pixels, int offset, int color, int xA, int xB) {
     if (testX) {
         if (xB > width) {
             xB = width;
@@ -2862,7 +2858,7 @@ void Rasteriser::prepareOffsets(int left, int top, int right, int bottom) {
     height = bottom - top;
     prepareOffsets();
     if (offsets.length() < height) {
-        offsets = jvm::JArray<int>(IntUtils::clp2(height));
+        offsets = JArray<int>(IntUtils::clp2(height));
     }
     int x = top * SoftwareRaster::width + left;
     for (int y = 0; y < height; y++) {
@@ -3329,7 +3325,7 @@ void Rasteriser::fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int
     }
 }
 
-void Rasteriser::drawSpriteScanline(jvm::JArray<int8_t> dst, int off, int yB, int yC) {
+void Rasteriser::drawSpriteScanline(JArray<int8_t> dst, int off, int yB, int yC) {
     if (yB >= yC) {
         return;
     }
@@ -3356,8 +3352,8 @@ void Rasteriser::drawSpriteScanline(jvm::JArray<int8_t> dst, int off, int yB, in
 
 // static initializers, in Java's textual order
 void Rasteriser::clinit() {
-    palette = jvm::JArray<int>(65536);
-    offsets = jvm::JArray<int>(1024);
+    palette = JArray<int>(65536);
+    offsets = JArray<int>(1024);
 }
 
 } // namespace rt4

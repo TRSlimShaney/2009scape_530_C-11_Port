@@ -11,14 +11,14 @@ class SoftLruHashTable;
 
 class LightTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<Js5> archive;
+    static Ref<SoftLruHashTable> types;
+    static Ref<Js5> archive;
 
     LightTypeList();
     virtual ~LightTypeList();
 
-    static void init(jvm::Ref<Js5> js5);
-    static jvm::Ref<LightType> get(int id);
+    static void init(Ref<Js5> js5);
+    static Ref<LightType> get(int id);
     static void clean();
     static void clear();
     static void removeSoft();

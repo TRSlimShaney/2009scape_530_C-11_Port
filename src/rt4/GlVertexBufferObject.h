@@ -17,12 +17,12 @@ public:
     explicit GlVertexBufferObject(bool stream);
     virtual ~GlVertexBufferObject();
 
-    void updateArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);
+    void updateArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer);
     void finalize();
     void bindArray();
-    void setElementArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);
+    void setElementArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer);
     void bindElementArray();
-    void setArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);
+    void setArrayBuffer(Ref<jext::java_nio_ByteBuffer> buffer);
 };
 
 } // namespace rt4

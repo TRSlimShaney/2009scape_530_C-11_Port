@@ -37,10 +37,10 @@ public:
     ClientProt();
     virtual ~ClientProt();
 
-    static void sendButtonClick(jvm::Ref<JagString> opBase, int childId, int op, int componentId);
+    static void sendButtonClick(Ref<JagString> opBase, int childId, int op, int componentId);
     static void sendMovePacket(int pathLength, int moveType);
     static void closeWidget();
-    static void clickPlayerOption(int option, jvm::Ref<JagString> playerName);
+    static void clickPlayerOption(int option, Ref<JagString> playerName);
     static void sendWindowDetails();
     static void ping(bool force);
 };

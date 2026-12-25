@@ -10,12 +10,12 @@ public:
     int c{};
     int b{};
     int count{};
-    jvm::JArray<int> rsl;
-    jvm::JArray<int> mem;
+    JArray<int> rsl;
+    JArray<int> mem;
     int a{};
     static constexpr int GOLDEN_RATIO = -1640531527;
 
-    explicit IsaacRandom(jvm::JArray<int> seed);
+    explicit IsaacRandom(JArray<int> seed);
     virtual ~IsaacRandom();
 
     void init();

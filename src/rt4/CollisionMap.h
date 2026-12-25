@@ -11,7 +11,7 @@ public:
     int yOffset{};
     int xOffset{};
     int width{};
-    jvm::JArray<jvm::JArray<int> > flags;
+    JArray<JArray<int>> flags;
 
     CollisionMap(int width, int length);
     virtual ~CollisionMap();

@@ -8,12 +8,12 @@ namespace rt4 {
 
 class HardReferenceNode : public ReferenceNode {
 public:
-    jvm::Ref<jvm::JObject> referent;
+    Ref<jvm::JObject> referent;
 
-    explicit HardReferenceNode(jvm::Ref<jvm::JObject> referent);
+    explicit HardReferenceNode(Ref<jvm::JObject> referent);
     virtual ~HardReferenceNode();
 
-    virtual jvm::Ref<jvm::JObject> get() override;
+    virtual Ref<jvm::JObject> get() override;
     virtual bool isSoft() override;
 };
 

@@ -13,7 +13,7 @@ public:
     static int loops;
     static int errors;
     static int reply;
-    static jvm::JArray<jvm::Ref<JagString> > suggestedNames;
+    static JArray<Ref<JagString>> suggestedNames;
 
     CreateManager();
     virtual ~CreateManager();
@@ -21,7 +21,7 @@ public:
     static void loop();
     static void checkName(int64_t name);
     static void checkInfo(int year, int country, int day, int month);
-    static void createAccount(int day, int country, int month, jvm::Ref<JagString> password, int64_t name, int year);
+    static void createAccount(int day, int country, int month, Ref<JagString> password, int64_t name, int year);
 };
 
 } // namespace rt4

@@ -16,28 +16,24 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> Sprites::P11_FULL;
-jvm::Ref<JagString> Sprites::P12_FULL;
-jvm::Ref<JagString> Sprites::B12_FULL;
-jvm::Ref<JagString> Sprites::MAPFUNCTION;
-jvm::Ref<JagString> Sprites::HITMARKS;
-jvm::Ref<JagString> Sprites::HITBAR_DEFAULT;
-jvm::Ref<JagString> Sprites::HEADICONS_PK;
-jvm::Ref<JagString> Sprites::HEADICONS_PRAYER;
-jvm::Ref<JagString> Sprites::HINT_HEADICONS;
-jvm::Ref<JagString> Sprites::HINT_MAPMARKERS;
-jvm::Ref<JagString> Sprites::MAPFLAG;
-jvm::Ref<JagString> Sprites::CROSS;
-jvm::Ref<JagString> Sprites::MAPDOTS;
-jvm::Ref<JagString> Sprites::SCROLLBAR;
-jvm::Ref<JagString> Sprites::NAME_ICONS;
-jvm::Ref<JagString> Sprites::FLOORSHADOWS;
-jvm::Ref<JagString> Sprites::COMPASS;
-jvm::Ref<JagString> Sprites::HINT_MAPEDGE;
+Ref<JagString> Sprites::P11_FULL;
+Ref<JagString> Sprites::P12_FULL;
+Ref<JagString> Sprites::B12_FULL;
+Ref<JagString> Sprites::MAPFUNCTION;
+Ref<JagString> Sprites::HITMARKS;
+Ref<JagString> Sprites::HITBAR_DEFAULT;
+Ref<JagString> Sprites::HEADICONS_PK;
+Ref<JagString> Sprites::HEADICONS_PRAYER;
+Ref<JagString> Sprites::HINT_HEADICONS;
+Ref<JagString> Sprites::HINT_MAPMARKERS;
+Ref<JagString> Sprites::MAPFLAG;
+Ref<JagString> Sprites::CROSS;
+Ref<JagString> Sprites::MAPDOTS;
+Ref<JagString> Sprites::SCROLLBAR;
+Ref<JagString> Sprites::NAME_ICONS;
+Ref<JagString> Sprites::FLOORSHADOWS;
+Ref<JagString> Sprites::COMPASS;
+Ref<JagString> Sprites::HINT_MAPEDGE;
 int Sprites::p11FullId;
 int Sprites::p12FullId;
 int Sprites::b12FullId;
@@ -56,22 +52,22 @@ int Sprites::nameIconsId;
 int Sprites::floorShadowsId;
 int Sprites::compassId;
 int Sprites::hintMapEdgeId;
-jvm::JArray<jvm::Ref<SoftwareIndexedSprite> > Sprites::floorShadows;
-jvm::JArray<jvm::Ref<SoftwareSprite> > Sprites::mapfunctions;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::hitmarks;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::hitbars;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::headiconPks;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::headiconPrayers;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::headhints;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::mapmarkhints;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::crosses;
-jvm::Ref<Sprite> Sprites::mapflags;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::mapdots;
-jvm::JArray<jvm::Ref<IndexedSprite> > Sprites::nameIcons;
-jvm::JArray<jvm::Ref<IndexedSprite> > Sprites::scrollbars;
-jvm::Ref<Sprite> Sprites::compass;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::hintMapEdge;
-jvm::JArray<jvm::Ref<Sprite> > Sprites::mapfuncs;
+JArray<Ref<SoftwareIndexedSprite>> Sprites::floorShadows;
+JArray<Ref<SoftwareSprite>> Sprites::mapfunctions;
+JArray<Ref<Sprite>> Sprites::hitmarks;
+JArray<Ref<Sprite>> Sprites::hitbars;
+JArray<Ref<Sprite>> Sprites::headiconPks;
+JArray<Ref<Sprite>> Sprites::headiconPrayers;
+JArray<Ref<Sprite>> Sprites::headhints;
+JArray<Ref<Sprite>> Sprites::mapmarkhints;
+JArray<Ref<Sprite>> Sprites::crosses;
+Ref<Sprite> Sprites::mapflags;
+JArray<Ref<Sprite>> Sprites::mapdots;
+JArray<Ref<IndexedSprite>> Sprites::nameIcons;
+JArray<Ref<IndexedSprite>> Sprites::scrollbars;
+Ref<Sprite> Sprites::compass;
+JArray<Ref<Sprite>> Sprites::hintMapEdge;
+JArray<Ref<Sprite>> Sprites::mapfuncs;
 
 Sprites::Sprites() {
 }
@@ -79,7 +75,7 @@ Sprites::Sprites() {
 Sprites::~Sprites() {
 }
 
-void Sprites::init(jvm::Ref<Js5> archive) {
+void Sprites::init(Ref<Js5> archive) {
     p11FullId = archive->getGroupId(P11_FULL);
     p12FullId = archive->getGroupId(P12_FULL);
     b12FullId = archive->getGroupId(B12_FULL);
@@ -100,7 +96,7 @@ void Sprites::init(jvm::Ref<Js5> archive) {
     hintMapEdgeId = archive->getGroupId(HINT_MAPEDGE);
 }
 
-int Sprites::getReady(jvm::Ref<Js5> archive) {
+int Sprites::getReady(Ref<Js5> archive) {
     int ready = 0;
     if (archive->isFileReady(mapfunctionId)) {
         ready++;
@@ -150,7 +146,7 @@ int Sprites::getReady(jvm::Ref<Js5> archive) {
     return ready;
 }
 
-void Sprites::load(jvm::Ref<Js5> archive) {
+void Sprites::load(Ref<Js5> archive) {
     mapfunctions = SpriteLoader::loadSoftwareSprites(mapfunctionId, archive);
     hitmarks = SpriteLoader::loadAlphaSprites(hitmarksId, archive);
     hitbars = SpriteLoader::loadAlphaSprites(hitbarId, archive);
@@ -179,13 +175,13 @@ void Sprites::load(jvm::Ref<Js5> archive) {
     } else {
         compass = newCompass;
     }
-    JArray<Ref<SoftwareSprite> > edgeSprites = SpriteLoader::loadSoftwareSprites(hintMapEdgeId, archive);
+    JArray<Ref<SoftwareSprite>> edgeSprites = SpriteLoader::loadSoftwareSprites(hintMapEdgeId, archive);
     int i;
     for (i = 0; i < edgeSprites.length(); i++) {
         edgeSprites[i]->trim();
     }
     if (GlRenderer::enabled) {
-        hintMapEdge = JArray<Ref<Sprite> >(edgeSprites.length());
+        hintMapEdge = JArray<Ref<Sprite>>(edgeSprites.length());
         for (i = 0; i < edgeSprites.length(); i++) {
             hintMapEdge[i] = jnew<GlSprite>(edgeSprites[i]);
         }
@@ -203,7 +199,7 @@ void Sprites::load(jvm::Ref<Js5> archive) {
         mapfunctions[j]->adjustRgb(i + baseOffset, baseOffset + redOffset, baseOffset + blueOffset);
     }
     if (GlRenderer::enabled) {
-        mapfuncs = JArray<Ref<Sprite> >(mapfunctions.length());
+        mapfuncs = JArray<Ref<Sprite>>(mapfunctions.length());
         for (j = 0; j < mapfunctions.length(); j++) {
             mapfuncs[j] = jnew<GlSprite>(mapfunctions[j]);
         }

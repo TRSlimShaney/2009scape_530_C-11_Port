@@ -11,17 +11,13 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int ClanChat::transmitAt = 0;
 int8_t ClanChat::rank;
 int8_t ClanChat::minKick;
-jvm::Ref<JagString> ClanChat::owner;
-jvm::Ref<JagString> ClanChat::name;
+Ref<JagString> ClanChat::owner;
+Ref<JagString> ClanChat::name;
 int ClanChat::size;
-jvm::JArray<jvm::Ref<ClanMember> > ClanChat::members;
+JArray<Ref<ClanMember>> ClanChat::members;
 
 ClanChat::ClanChat() {
 }
@@ -41,7 +37,7 @@ void ClanChat::join(int64_t encodedUsername) {
     }
 }
 
-void ClanChat::kick(jvm::Ref<JagString> username) {
+void ClanChat::kick(Ref<JagString> username) {
     if (members == nullptr) {
         return;
     }

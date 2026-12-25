@@ -5,22 +5,18 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 BufferedImageFrameBuffer::BufferedImageFrameBuffer() {
 }
 
 BufferedImageFrameBuffer::~BufferedImageFrameBuffer() {
 }
 
-void BufferedImageFrameBuffer::draw(jvm::Ref<jext::java_awt_Graphics> graphics) {
+void BufferedImageFrameBuffer::draw(Ref<jext::java_awt_Graphics> graphics) {
     // Java: graphics.drawImage(this.image, 0, 0, this.component), the image being a view of pixels
     graphics->drawPixels(pixels.data(), width, height, 0, 0);
 }
 
-void BufferedImageFrameBuffer::init(int height, int width, jvm::Ref<jext::java_awt_Component> component) {
+void BufferedImageFrameBuffer::init(int height, int width, Ref<jext::java_awt_Component> component) {
     pixels = JArray<int>(width * height + 1);
     this->height = height;
     this->width = width;
@@ -30,7 +26,7 @@ void BufferedImageFrameBuffer::init(int height, int width, jvm::Ref<jext::java_a
     makeTarget();
 }
 
-void BufferedImageFrameBuffer::drawAt(int width, int x, int height, jvm::Ref<jext::java_awt_Graphics> graphics, int y) {
+void BufferedImageFrameBuffer::drawAt(int width, int x, int height, Ref<jext::java_awt_Graphics> graphics, int y) {
     Ref<jext::java_awt_Rectangle> clip = graphics->getClipBounds();
     graphics->clipRect(x, y, width, height);
     graphics->drawPixels(pixels.data(), this->width, this->height, 0, 0);

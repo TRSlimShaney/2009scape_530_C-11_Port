@@ -7,11 +7,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-Js5Index::Js5Index(jvm::JArray<int8_t> data, int expectedChecksum) {
+Js5Index::Js5Index(JArray<int8_t> data, int expectedChecksum) {
     checksum = Buffer::crc32(data, data.length());
     if (expectedChecksum != checksum) {
         throw jvm::RuntimeException();
@@ -22,7 +18,7 @@ Js5Index::Js5Index(jvm::JArray<int8_t> data, int expectedChecksum) {
 Js5Index::~Js5Index() {
 }
 
-void Js5Index::decode(jvm::JArray<int8_t> data) {
+void Js5Index::decode(JArray<int8_t> data) {
     Ref<Buffer> buffer = jnew<Buffer>(Js5Compression::uncompress(data));
     int formatVersion = buffer->g1();
     if (formatVersion != 5 && formatVersion != 6) {
@@ -48,7 +44,7 @@ void Js5Index::decode(jvm::JArray<int8_t> data) {
     }
     capacity = maxGroupId + 1;
     groupVersions = JArray<int>(capacity);
-    fileIds = JArray<JArray<int> >(capacity);
+    fileIds = JArray<JArray<int>>(capacity);
     groupChecksums = JArray<int>(capacity);
     groupCapacities = JArray<int>(capacity);
     groupSizes = JArray<int>(capacity);
@@ -96,8 +92,8 @@ void Js5Index::decode(jvm::JArray<int8_t> data) {
     if (flags == 0) {
         return;
     }
-    fileNameHashTables = JArray<Ref<IntHashTable> >(maxGroupId + 1);
-    fileNameHashes = JArray<JArray<int> >(maxGroupId + 1);
+    fileNameHashTables = JArray<Ref<IntHashTable>>(maxGroupId + 1);
+    fileNameHashes = JArray<JArray<int>>(maxGroupId + 1);
     for (i = 0; i < size; i++) {
         groupId = groupIds[i];
         groupSize = groupSizes[groupId];

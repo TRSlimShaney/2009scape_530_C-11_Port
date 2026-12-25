@@ -8,18 +8,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpColorReplace::TextureOpColorReplace() : TextureOp(1, false) {
-    targetColor = jvm::JArray<int>(3);
+    targetColor = JArray<int>(3);
 }
 
 TextureOpColorReplace::~TextureOpColorReplace() {
 }
 
-void TextureOpColorReplace::decode(int opcode, jvm::Ref<Buffer> buf) {
+void TextureOpColorReplace::decode(int opcode, Ref<Buffer> buf) {
     if (opcode == 0) {
         tolerance = buf->g2();
     } else if (opcode == 1) {
@@ -36,16 +32,16 @@ void TextureOpColorReplace::decode(int opcode, jvm::Ref<Buffer> buf) {
     }
 }
 
-jvm::JArray<jvm::JArray<int> > TextureOpColorReplace::getColorOutput(int row) {
-    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+JArray<JArray<int>> TextureOpColorReplace::getColorOutput(int row) {
+    JArray<JArray<int>> output = colorImageCache->get(row);
     if (colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<int> > input = getChildColorOutput(row, 0);
-        jvm::JArray<int> srcR = input[0];
-        jvm::JArray<int> srcG = input[1];
-        jvm::JArray<int> srcB = input[2];
-        jvm::JArray<int> destR = output[0];
-        jvm::JArray<int> destG = output[1];
-        jvm::JArray<int> destB = output[2];
+        JArray<JArray<int>> input = getChildColorOutput(row, 0);
+        JArray<int> srcR = input[0];
+        JArray<int> srcG = input[1];
+        JArray<int> srcB = input[2];
+        JArray<int> destR = output[0];
+        JArray<int> destG = output[1];
+        JArray<int> destB = output[2];
         for (int i = 0; i < Texture::width; i++) {
             int r = srcR[i];
             int diff = r - targetColor[0];

@@ -17,9 +17,9 @@ public:
     virtual ~TextureOpKaleidoscope();
 
     void mapPolarSector(int row, int col);
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
-    virtual jvm::JArray<jvm::JArray<int> > getColorOutput(int row) override;
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<JArray<int>> getColorOutput(int row) override;
 };
 
 } // namespace rt4

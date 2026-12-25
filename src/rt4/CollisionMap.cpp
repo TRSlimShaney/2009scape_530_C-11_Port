@@ -4,16 +4,12 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 CollisionMap::CollisionMap(int width, int length) {
     this->length = length;
     yOffset = 0;
     xOffset = 0;
     this->width = width;
-    flags = jvm::newArray2D<int>(this->width, this->length);
+    flags = newArray2D<int>(this->width, this->length);
     clear();
 }
 

@@ -10,10 +10,10 @@ class JagString;
 
 class StringNode : public Node {
 public:
-    jvm::Ref<JagString> value;
+    Ref<JagString> value;
 
     StringNode();
-    explicit StringNode(jvm::Ref<JagString> value);
+    explicit StringNode(Ref<JagString> value);
     virtual ~StringNode();
 
 };

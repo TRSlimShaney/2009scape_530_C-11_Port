@@ -17,9 +17,9 @@ public:
     MsiType();
     virtual ~MsiType();
 
-    void decode(jvm::Ref<Buffer> buf, int id);
-    jvm::Ref<SoftwareIndexedSprite> getSprite(int rotation);
-    void decodeOpcode(int opcode, jvm::Ref<Buffer> buf, int id);
+    void decode(Ref<Buffer> buf, int id);
+    Ref<SoftwareIndexedSprite> getSprite(int rotation);
+    void decodeOpcode(int opcode, Ref<Buffer> buf, int id);
 };
 
 } // namespace rt4

@@ -4,10 +4,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 PlainTile::PlainTile(int colorSW, int colorSE, int colorNE, int colorNW, int textureId, int flatColor, bool flat) {
     this->colorSE = colorSE;
     this->colorNE = colorNE;

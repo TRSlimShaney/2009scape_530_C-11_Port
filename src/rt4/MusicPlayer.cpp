@@ -8,10 +8,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 int MusicPlayer::groupId = -1;
 int MusicPlayer::titleSong;
 

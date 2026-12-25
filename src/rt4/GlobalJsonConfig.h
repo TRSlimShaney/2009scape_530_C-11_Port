@@ -7,7 +7,7 @@ namespace rt4 {
 
 class GlobalJsonConfig : public jvm::JObject {
 public:
-    static jvm::Ref<GlobalJsonConfig> instance;
+    static Ref<GlobalJsonConfig> instance;
     jvm::String ip_management;
     jvm::String ip_address;
     int world{};

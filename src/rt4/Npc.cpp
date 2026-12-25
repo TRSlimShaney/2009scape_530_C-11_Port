@@ -19,10 +19,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 Npc::Npc() {
 }
 
@@ -30,8 +26,8 @@ Npc::~Npc() {
     Npc::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-int Npc::getSound(jvm::Ref<Npc> npc) {
-    jvm::Ref<NpcType> npcType = npc->type;
+int Npc::getSound(Ref<Npc> npc) {
+    Ref<NpcType> npcType = npc->type;
     if (npcType->multiNpcs != nullptr) {
         npcType = npcType->getMultiNpc();
         if (npcType == nullptr) {
@@ -39,7 +35,7 @@ int Npc::getSound(jvm::Ref<Npc> npc) {
         }
     }
     int sound = npcType->walkSound;
-    jvm::Ref<BasType> npcBas = npc->getBasType();
+    Ref<BasType> npcBas = npc->getBasType();
     if (npcBas->idleAnimationId == npc->movementSeqId) {
         sound = npcType->idleSound;
     } else if ((npc->movementSeqId == npcBas->runAnimationId) || (npcBas->runFullTurnAnimationId == npc->movementSeqId) || (npc->movementSeqId == npcBas->runCWTurnAnimationId) || (npc->movementSeqId == npcBas->runCCWTurnAnimationId)) {
@@ -57,22 +53,22 @@ int Npc::getMinY() {
     return minY;
 }
 
-void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, jvm::Ref<ParticleSystem> particles) {
+void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) {
     if (type == nullptr) {
         return;
     }
-    jvm::Ref<SeqType> seq = seqId != -1 && seqDelay == 0 ? SeqTypeList::get(seqId) : jvm::Ref<SeqType>();
-    jvm::Ref<SeqType> movementSeq = (movementSeqId == -1) || (movementSeqId == getBasType()->idleAnimationId && seq != nullptr) ? jvm::Ref<SeqType>() : SeqTypeList::get(movementSeqId);
-    jvm::Ref<Model> body = type->getBodyModel(slotAnimations, movementSeqNextFrame, movementSeqFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementSeqDelayClock, seq);
+    Ref<SeqType> seq = seqId != -1 && seqDelay == 0 ? SeqTypeList::get(seqId) : Ref<SeqType>();
+    Ref<SeqType> movementSeq = (movementSeqId == -1) || (movementSeqId == getBasType()->idleAnimationId && seq != nullptr) ? Ref<SeqType>() : SeqTypeList::get(movementSeqId);
+    Ref<Model> body = type->getBodyModel(slotAnimations, movementSeqNextFrame, movementSeqFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementSeqDelayClock, seq);
     if (body == nullptr) {
         return;
     }
     minY = body->getMinY();
-    jvm::Ref<NpcType> resolvedType = type;
+    Ref<NpcType> resolvedType = type;
     if (resolvedType->multiNpcs != nullptr) {
         resolvedType = resolvedType->getMultiNpc();
     }
-    jvm::Ref<Model> model;
+    Ref<Model> model;
     if (Preferences::characterShadowsOn && resolvedType->hasshadow) {
         model = ShadowModelList::getOrCreateShadow((int)type->shadowcolormodifier1, seqStretches, movementSeq == nullptr ? seq : movementSeq, xFine, (int)type->shadowcolor2, yFine, (int)type->shadowcolor1, type->size, body, orientation, movementSeq == nullptr ? seqFrame : movementSeqFrame, tileHeight, (int)type->shadowcolormodifier2);
         if (GlRenderer::enabled) {
@@ -91,7 +87,7 @@ void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int co
     alignToTerrain(body, orientation);
     model = nullptr;
     if (spotAnimId != -1 && spotAnimFrame != -1) {
-        jvm::Ref<SpotAnimType> spotAnimType = SpotAnimTypeList::get(spotAnimId);
+        Ref<SpotAnimType> spotAnimType = SpotAnimTypeList::get(spotAnimId);
         model = spotAnimType->constructModel(spotAnimNextFrame, spotAnimFrame, spotAnimDelayClock);
         if (model != nullptr) {
             model->translate(0, -spotAnimY, 0);
@@ -110,7 +106,7 @@ void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int co
     }
     if (!GlRenderer::enabled) {
         if (model != nullptr) {
-            body = (jvm::jcast<SoftwareModel>(body))->mergeWith(model);
+            body = (jcast<SoftwareModel>(body))->mergeWith(model);
         }
         if (type->size == 1) {
             body->pickable = true;
@@ -132,7 +128,7 @@ void Npc::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int co
 
 int Npc::getBasId() {
     if (client::game != 0 && type->multiNpcs != nullptr) {
-        jvm::Ref<NpcType> multiNpc = type->getMultiNpc();
+        Ref<NpcType> multiNpc = type->getMultiNpc();
         if (multiNpc != nullptr && multiNpc->bastypeid != -1) {
             return multiNpc->bastypeid;
         }
@@ -149,7 +145,7 @@ bool Npc::isVisible() {
     return type != nullptr;
 }
 
-void Npc::setNpcType(jvm::Ref<NpcType> npcType) {
+void Npc::setNpcType(Ref<NpcType> npcType) {
     type = npcType;
     if (particleSystem != nullptr) {
         particleSystem->update();

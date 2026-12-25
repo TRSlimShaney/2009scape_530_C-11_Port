@@ -16,11 +16,11 @@ public:
     int attackEnvelopeIndex{};
     int pitchModifier{};
     int pan{};
-    jvm::Ref<MidiTrackState> trackState;
+    Ref<MidiTrackState> trackState;
     int releaseTimer{};
-    jvm::Ref<SoundPcmStream> stream;
+    Ref<SoundPcmStream> stream;
     int vibratoPhase{};
-    jvm::Ref<PcmSound> sound;
+    Ref<PcmSound> sound;
     int basePitch{};
     int attackEnvelopePos{};
     int retriggerDelay{};
@@ -33,7 +33,7 @@ public:
     int noteKey{};
     int pitchDelta{};
     int sustainTimer{};
-    jvm::Ref<MidiInstrument> instrument;
+    Ref<MidiInstrument> instrument;
 
     MidiNote();
     virtual ~MidiNote();

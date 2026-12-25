@@ -26,9 +26,9 @@ public:
     virtual ~TextureOpBarkPattern();
 
     virtual void postDecode() override;
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
-    void renderBranch(int startY, jvm::Ref<jvm::JRandom> rng, int x, int width, int height, jvm::JArray<jvm::JArray<int> > allRows);
-    virtual void decode(int opcode, jvm::Ref<Buffer> buf) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
+    void renderBranch(int startY, Ref<jvm::JRandom> rng, int x, int width, int height, JArray<JArray<int>> allRows);
+    virtual void decode(int opcode, Ref<Buffer> buf) override;
 };
 
 } // namespace rt4

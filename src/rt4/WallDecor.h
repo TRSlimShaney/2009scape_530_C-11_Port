@@ -10,12 +10,12 @@ class Entity;
 class WallDecor : public jvm::JObject {
 public:
     int zFine{};
-    jvm::Ref<Entity> secondary;
+    Ref<Entity> secondary;
     int xFine{};
     int orientation{};
     int yOffset{};
     int yFine{};
-    jvm::Ref<Entity> primary;
+    Ref<Entity> primary;
     int xOffset{};
     int flags{};
     int64_t key = INT64_C(0);

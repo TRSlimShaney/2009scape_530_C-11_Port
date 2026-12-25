@@ -13,22 +13,22 @@ class SoftwareFont;
 
 class ObjTypeList : public jvm::JObject {
 public:
-    static jvm::Ref<SoftLruHashTable> types;
-    static jvm::Ref<SoftLruHashTable> models;
-    static jvm::Ref<SoftLruHashTable> objectSpriteCache;
+    static Ref<SoftLruHashTable> types;
+    static Ref<SoftLruHashTable> models;
+    static Ref<SoftLruHashTable> objectSpriteCache;
     static bool allowMembers;
-    static jvm::Ref<Js5> modelsArchive;
-    static jvm::Ref<SoftwareFont> font;
-    static jvm::JArray<jvm::Ref<JagString> > defaultOps;
-    static jvm::JArray<jvm::Ref<JagString> > defaultIops;
+    static Ref<Js5> modelsArchive;
+    static Ref<SoftwareFont> font;
+    static JArray<Ref<JagString>> defaultOps;
+    static JArray<Ref<JagString>> defaultIops;
     static int capacity;
-    static jvm::Ref<Js5> archive;
+    static Ref<Js5> archive;
 
     ObjTypeList();
     virtual ~ObjTypeList();
 
-    static void init(jvm::Ref<Js5> objArchive, jvm::Ref<SoftwareFont> softwareFont, jvm::Ref<Js5> modelsJs5);
-    static jvm::Ref<ObjType> get(int id);
+    static void init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5);
+    static Ref<ObjType> get(int id);
     static void removeSoft();
     static void clear();
     static void clean();

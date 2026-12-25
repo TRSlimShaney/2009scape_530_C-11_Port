@@ -10,9 +10,9 @@ class JagString;
 
 class GoSubFrame : public jvm::JObject {
 public:
-    jvm::JArray<int> intLocals;
-    jvm::JArray<jvm::Ref<JagString> > stringLocals;
-    jvm::Ref<ClientScript> script;
+    JArray<int> intLocals;
+    JArray<Ref<JagString>> stringLocals;
+    Ref<ClientScript> script;
     int pc = -1;
 
     GoSubFrame();

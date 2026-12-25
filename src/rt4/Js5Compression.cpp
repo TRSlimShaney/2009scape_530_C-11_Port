@@ -7,11 +7,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<GzipDecompressor> Js5Compression::GZIP_DECOMPRESSOR;
+Ref<GzipDecompressor> Js5Compression::GZIP_DECOMPRESSOR;
 constexpr int Js5Compression::MAX_LENGTH;
 
 Js5Compression::Js5Compression() {
@@ -20,7 +16,7 @@ Js5Compression::Js5Compression() {
 Js5Compression::~Js5Compression() {
 }
 
-jvm::JArray<int8_t> Js5Compression::uncompress(jvm::JArray<int8_t> in) {
+JArray<int8_t> Js5Compression::uncompress(JArray<int8_t> in) {
     Ref<Buffer> buffer = jnew<Buffer>(in);
     int type = buffer->g1();
     int len = buffer->g4();
@@ -47,7 +43,7 @@ jvm::JArray<int8_t> Js5Compression::uncompress(jvm::JArray<int8_t> in) {
 
 // static initializers, in Java's textual order
 void Js5Compression::clinit() {
-    GZIP_DECOMPRESSOR = jvm::jnew<GzipDecompressor>();
+    GZIP_DECOMPRESSOR = jnew<GzipDecompressor>();
 }
 
 } // namespace rt4

@@ -13,10 +13,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 ProjAnim::ProjAnim(int spotanimId, int plane, int sourceX, int sourceY, int sourceZ, int firstCycle, int lastCycle, int elevationPitch, int arcScale, int targetIndex, int baseZ) {
     this->lastCycle = lastCycle;
     this->sourceX = sourceX;
@@ -44,9 +40,9 @@ ProjAnim::~ProjAnim() {
 void ProjAnim::updateModel(int x, int z, int y, int yaw, int pitch) {
 }
 
-jvm::Ref<Model> ProjAnim::getModel() {
-    jvm::Ref<SpotAnimType> seq = SpotAnimTypeList::get(spotanimId);
-    jvm::Ref<Model> model = seq->constructModel(seqNextFrame, seqFrame, frameCycle);
+Ref<Model> ProjAnim::getModel() {
+    Ref<SpotAnimType> seq = SpotAnimTypeList::get(spotanimId);
+    Ref<Model> model = seq->constructModel(seqNextFrame, seqFrame, frameCycle);
     if (model == nullptr) {
         return nullptr;
     } else {
@@ -117,8 +113,8 @@ void ProjAnim::setTarget(int targetY, int cycle, int targetZ, int targetX) {
     }
 }
 
-void ProjAnim::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, jvm::Ref<ParticleSystem> particles) {
-    jvm::Ref<Model> model = getModel();
+void ProjAnim::render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) {
+    Ref<Model> model = getModel();
     if (model != nullptr) {
         model->render(orientation, sinPitch, cosPitch, sinYaw, cosYaw, x, z, y, key, bitset, particleSystem);
         minY = model->getMinY();

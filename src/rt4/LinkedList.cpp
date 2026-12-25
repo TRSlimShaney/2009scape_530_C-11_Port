@@ -5,10 +5,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 LinkedList::LinkedList() {
     sentinel = jnew<Node>();
     sentinel->previousNode = sentinel.get();
@@ -34,7 +30,7 @@ void LinkedList::clear() {
     }
 }
 
-jvm::Ref<Node> LinkedList::tail() {
+Ref<Node> LinkedList::tail() {
     Ref<Node> node(sentinel->previousNode);
     if (sentinel == node) {
         iteratorCursor = nullptr;
@@ -45,7 +41,7 @@ jvm::Ref<Node> LinkedList::tail() {
     }
 }
 
-void LinkedList::addTail(jvm::Ref<Node> node) {
+void LinkedList::addTail(Ref<Node> node) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -58,7 +54,7 @@ void LinkedList::addTail(jvm::Ref<Node> node) {
     sentinel->previousNode = added;
 }
 
-void LinkedList::addHead(jvm::Ref<Node> node) {
+void LinkedList::addHead(Ref<Node> node) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -68,7 +64,7 @@ void LinkedList::addHead(jvm::Ref<Node> node) {
     node->nextNode->previousNode = node.get();
 }
 
-jvm::Ref<Node> LinkedList::prev() {
+Ref<Node> LinkedList::prev() {
     Ref<Node> node = iteratorCursor;
     if (sentinel == node) {
         iteratorCursor = nullptr;
@@ -79,7 +75,7 @@ jvm::Ref<Node> LinkedList::prev() {
     }
 }
 
-jvm::Ref<Node> LinkedList::removeHead() {
+Ref<Node> LinkedList::removeHead() {
     Ref<Node> node = sentinel->nextNode;
     if (sentinel == node) {
         return nullptr;
@@ -89,7 +85,7 @@ jvm::Ref<Node> LinkedList::removeHead() {
     }
 }
 
-jvm::Ref<Node> LinkedList::next() {
+Ref<Node> LinkedList::next() {
     Ref<Node> node = iteratorCursor;
     if (node == sentinel) {
         iteratorCursor = nullptr;
@@ -100,7 +96,7 @@ jvm::Ref<Node> LinkedList::next() {
     }
 }
 
-jvm::Ref<Node> LinkedList::head() {
+Ref<Node> LinkedList::head() {
     Ref<Node> node = sentinel->nextNode;
     if (sentinel == node) {
         iteratorCursor = nullptr;

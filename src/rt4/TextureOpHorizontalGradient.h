@@ -11,7 +11,7 @@ public:
     TextureOpHorizontalGradient();
     virtual ~TextureOpHorizontalGradient();
 
-    virtual jvm::JArray<int> getMonochromeOutput(int y) override;
+    virtual JArray<int> getMonochromeOutput(int y) override;
 };
 
 } // namespace rt4

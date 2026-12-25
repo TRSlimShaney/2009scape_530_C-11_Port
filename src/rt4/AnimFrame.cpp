@@ -6,21 +6,17 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
+JArray<int16_t> AnimFrame::tempIndices;
+JArray<int16_t> AnimFrame::tempX;
+JArray<int16_t> AnimFrame::tempY;
+JArray<int16_t> AnimFrame::tempZ;
+JArray<int8_t> AnimFrame::tempFlags;
+JArray<int16_t> AnimFrame::tempPrevOriginIndices;
 
-jvm::JArray<int16_t> AnimFrame::tempIndices;
-jvm::JArray<int16_t> AnimFrame::tempX;
-jvm::JArray<int16_t> AnimFrame::tempY;
-jvm::JArray<int16_t> AnimFrame::tempZ;
-jvm::JArray<int8_t> AnimFrame::tempFlags;
-jvm::JArray<int16_t> AnimFrame::tempPrevOriginIndices;
-
-AnimFrame::AnimFrame(jvm::JArray<int8_t> bytes, jvm::Ref<AnimBase> base) {
+AnimFrame::AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base) {
     this->base = base;
-    jvm::Ref<Buffer> headerBuffer = jvm::jnew<Buffer>(bytes);
-    jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(bytes);
+    Ref<Buffer> headerBuffer = jnew<Buffer>(bytes);
+    Ref<Buffer> buffer = jnew<Buffer>(bytes);
     headerBuffer->offset = 2;
     int headerLen = headerBuffer->g1();
     int len = 0;
@@ -82,12 +78,12 @@ AnimFrame::AnimFrame(jvm::JArray<int8_t> bytes, jvm::Ref<AnimBase> base) {
         throw jvm::RuntimeException();
     }
     length = len;
-    indices = jvm::JArray<int16_t>(len);
-    x = jvm::JArray<int16_t>(len);
-    y = jvm::JArray<int16_t>(len);
-    z = jvm::JArray<int16_t>(len);
-    prevOriginIndices = jvm::JArray<int16_t>(len);
-    flags = jvm::JArray<int8_t>(len);
+    indices = JArray<int16_t>(len);
+    x = JArray<int16_t>(len);
+    y = JArray<int16_t>(len);
+    z = JArray<int16_t>(len);
+    prevOriginIndices = JArray<int16_t>(len);
+    flags = JArray<int8_t>(len);
     for (i = 0; i < len; i++) {
         indices[i] = tempIndices[i];
         x[i] = tempX[i];
@@ -103,12 +99,12 @@ AnimFrame::~AnimFrame() {
 
 // static initializers, in Java's textual order
 void AnimFrame::clinit() {
-    tempIndices = jvm::JArray<int16_t>(500);
-    tempX = jvm::JArray<int16_t>(500);
-    tempY = jvm::JArray<int16_t>(500);
-    tempZ = jvm::JArray<int16_t>(500);
-    tempFlags = jvm::JArray<int8_t>(500);
-    tempPrevOriginIndices = jvm::JArray<int16_t>(500);
+    tempIndices = JArray<int16_t>(500);
+    tempX = JArray<int16_t>(500);
+    tempY = JArray<int16_t>(500);
+    tempZ = JArray<int16_t>(500);
+    tempFlags = JArray<int8_t>(500);
+    tempPrevOriginIndices = JArray<int16_t>(500);
 }
 
 } // namespace rt4

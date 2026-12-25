@@ -7,15 +7,15 @@ namespace rt4 {
 
 class HuffmanCodec : public jvm::JObject {
 public:
-    jvm::JArray<int> symbolTree;
-    jvm::JArray<int> codewords;
-    jvm::JArray<int8_t> bits;
+    JArray<int> symbolTree;
+    JArray<int> codewords;
+    JArray<int8_t> bits;
 
-    explicit HuffmanCodec(jvm::JArray<int8_t> bits);
+    explicit HuffmanCodec(JArray<int8_t> bits);
     virtual ~HuffmanCodec();
 
-    int encode(int srcEnd, jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff);
-    int decode(int destOff, int count, jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff);
+    int encode(int srcEnd, JArray<int8_t> dest, JArray<int8_t> src, int srcOff, int destOff);
+    int decode(int destOff, int count, JArray<int8_t> dest, JArray<int8_t> src, int srcOff);
 };
 
 } // namespace rt4

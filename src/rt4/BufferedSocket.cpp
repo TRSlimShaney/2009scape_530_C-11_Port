@@ -10,11 +10,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-BufferedSocket::BufferedSocket(jvm::Ref<jext::java_net_Socket> socket, jvm::Ref<SignLink> signLink) {
+BufferedSocket::BufferedSocket(Ref<jext::java_net_Socket> socket, Ref<SignLink> signLink) {
     this->signLink = signLink;
     this->socket = socket;
     this->socket->setSoTimeout(30000);
@@ -92,7 +88,7 @@ void BufferedSocket::run() {
     }
 }
 
-void BufferedSocket::read(int off, int len, jvm::JArray<int8_t> b) {
+void BufferedSocket::read(int off, int len, JArray<int8_t> b) {
     if (closed) {
         return;
     }
@@ -110,7 +106,7 @@ int BufferedSocket::read() {
     return closed ? 0 : in->read();
 }
 
-void BufferedSocket::write(jvm::JArray<int8_t> src, int len) {
+void BufferedSocket::write(JArray<int8_t> src, int len) {
     if (closed) {
         return;
     }
@@ -119,7 +115,7 @@ void BufferedSocket::write(jvm::JArray<int8_t> src, int len) {
         throw jvm::IOException();
     }
     if (buffer == nullptr) {
-        buffer = jvm::JArray<int8_t>(5000);
+        buffer = JArray<int8_t>(5000);
     }
     {
         JSYNCHRONIZED(javaMonitor());
@@ -131,7 +127,7 @@ void BufferedSocket::write(jvm::JArray<int8_t> src, int len) {
             }
         }
         if (thread == nullptr) {
-            thread = signLink->startThread(3, jvm::Ref<jext::java_lang_Runnable>(this));
+            thread = signLink->startThread(3, Ref<jext::java_lang_Runnable>(this));
         }
         javaMonitor().notifyAll();
     }
@@ -154,8 +150,8 @@ void BufferedSocket::checkError() {
 
 void BufferedSocket::breakConnection() {
     if (!closed) {
-        in = jvm::jnew<BrokenInputStream>();
-        out = jvm::jnew<BrokenOutputStream>();
+        in = jnew<BrokenInputStream>();
+        out = jnew<BrokenOutputStream>();
     }
 }
 
@@ -174,7 +170,7 @@ void BufferedSocket::close() {
         }
         if (thread->status == 1) {
             try {
-                (jvm::jcast<jext::java_lang_Thread>(thread->result))->join();
+                (jcast<jext::java_lang_Thread>(thread->result))->join();
             } catch (const jvm::InterruptedException&) {
             }
         }

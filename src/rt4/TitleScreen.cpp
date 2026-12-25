@@ -13,15 +13,11 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<JagString> TitleScreen::TITLEBG;
-jvm::Ref<JagString> TitleScreen::LOGO;
+Ref<JagString> TitleScreen::TITLEBG;
+Ref<JagString> TitleScreen::LOGO;
 bool TitleScreen::loaded;
-jvm::Ref<Sprite> TitleScreen::titleBg;
-jvm::Ref<IndexedSprite> TitleScreen::logo;
+Ref<Sprite> TitleScreen::titleBg;
+Ref<IndexedSprite> TitleScreen::logo;
 int TitleScreen::bgId = -1;
 int TitleScreen::logoId = -1;
 
@@ -31,7 +27,7 @@ TitleScreen::TitleScreen() {
 TitleScreen::~TitleScreen() {
 }
 
-void TitleScreen::load(jvm::Ref<Js5> archive) {
+void TitleScreen::load(Ref<Js5> archive) {
     if (loaded) {
         return;
     }
@@ -57,12 +53,12 @@ void TitleScreen::clear() {
     }
 }
 
-void TitleScreen::init(jvm::Ref<Js5> archive) {
+void TitleScreen::init(Ref<Js5> archive) {
     bgId = archive->getGroupId(TITLEBG);
     logoId = archive->getGroupId(LOGO);
 }
 
-int TitleScreen::getReady(jvm::Ref<Js5> archive) {
+int TitleScreen::getReady(Ref<Js5> archive) {
     int ready = 0;
     if (archive->isFileReady(bgId)) {
         ready++;

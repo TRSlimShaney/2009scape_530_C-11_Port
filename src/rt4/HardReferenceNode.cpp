@@ -5,18 +5,14 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-HardReferenceNode::HardReferenceNode(jvm::Ref<jvm::JObject> referent) {
+HardReferenceNode::HardReferenceNode(Ref<jvm::JObject> referent) {
     this->referent = referent;
 }
 
 HardReferenceNode::~HardReferenceNode() {
 }
 
-jvm::Ref<jvm::JObject> HardReferenceNode::get() {
+Ref<jvm::JObject> HardReferenceNode::get() {
     return referent;
 }
 

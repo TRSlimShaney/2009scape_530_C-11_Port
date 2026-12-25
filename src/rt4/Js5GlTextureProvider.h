@@ -15,33 +15,33 @@ class Js5GlTextureProvider : public TextureProvider {
 public:
     bool lowDetail = false;
     int capacity = 50;
-    jvm::Ref<Js5> sprites;
-    jvm::Ref<Js5> textureDefs;
-    jvm::Ref<LruHashTable> glTextures;
-    jvm::Ref<LruHashTable> solidColorSprites;
-    jvm::JArray<int8_t> animationTypes;
-    jvm::JArray<int8_t> brightnessValues;
-    jvm::JArray<int8_t> scrollSpeeds;
-    jvm::JArray<int16_t> averageColors;
-    jvm::JArray<int8_t> materialTypes;
-    jvm::JArray<bool> opaque;
-    jvm::JArray<bool> forceLowDetail;
-    jvm::JArray<bool> repeating;
-    jvm::JArray<bool> defined;
-    jvm::JArray<bool> flipped;
+    Ref<Js5> sprites;
+    Ref<Js5> textureDefs;
+    Ref<LruHashTable> glTextures;
+    Ref<LruHashTable> solidColorSprites;
+    JArray<int8_t> animationTypes;
+    JArray<int8_t> brightnessValues;
+    JArray<int8_t> scrollSpeeds;
+    JArray<int16_t> averageColors;
+    JArray<int8_t> materialTypes;
+    JArray<bool> opaque;
+    JArray<bool> forceLowDetail;
+    JArray<bool> repeating;
+    JArray<bool> defined;
+    JArray<bool> flipped;
 
-    Js5GlTextureProvider(jvm::Ref<Js5> textureDefs, jvm::Ref<Js5> textureConfig, jvm::Ref<Js5> sprites, int capacity, bool lowDetail);
+    Js5GlTextureProvider(Ref<Js5> textureDefs, Ref<Js5> textureConfig, Ref<Js5> sprites, int capacity, bool lowDetail);
     virtual ~Js5GlTextureProvider();
 
     void resetAnimatedTextures(int deltaTime);
-    virtual jvm::JArray<int> getPixels(int textureId) override;
+    virtual JArray<int> getPixels(int textureId) override;
     virtual void bindTexture(int textureId) override;
-    jvm::Ref<GlTexture> getOrLoadGlTexture(int textureId);
+    Ref<GlTexture> getOrLoadGlTexture(int textureId);
     virtual int getAnimationType(int textureId) override;
     virtual int getMaterialType(int textureId) override;
     virtual int getTextureSpeed(int textureId) override;
     virtual bool isOpaque(int textureId) override;
-    jvm::Ref<GlSolidColorTexture> getOrCreateSolidColorTexture(int textureId);
+    Ref<GlSolidColorTexture> getOrCreateSolidColorTexture(int textureId);
     virtual bool isTextureLoaded(int textureId) override;
     void setLowDetail(bool lowDetail);
     virtual bool isTextureFlipped(int textureId) override;
@@ -51,7 +51,7 @@ public:
     virtual bool isLowDetail(int textureId) override;
     void setCapacity(int capacity);
     virtual bool isTextureRepeating(int textureId) override;
-    virtual jvm::JArray<int> getAnimatedPixels(int textureId, float animationProgress) override;
+    virtual JArray<int> getAnimatedPixels(int textureId, float animationProgress) override;
 };
 
 } // namespace rt4

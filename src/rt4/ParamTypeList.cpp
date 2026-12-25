@@ -9,12 +9,8 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<LruHashTable> ParamTypeList::types;
-jvm::Ref<Js5> ParamTypeList::archive;
+Ref<LruHashTable> ParamTypeList::types;
+Ref<Js5> ParamTypeList::archive;
 
 ParamTypeList::ParamTypeList() {
 }
@@ -22,19 +18,19 @@ ParamTypeList::ParamTypeList() {
 ParamTypeList::~ParamTypeList() {
 }
 
-void ParamTypeList::init(jvm::Ref<Js5> paramArchive) {
+void ParamTypeList::init(Ref<Js5> paramArchive) {
     archive = paramArchive;
 }
 
-jvm::Ref<ParamType> ParamTypeList::get(int id) {
-    jvm::Ref<ParamType> paramType = jvm::jcast<ParamType>(types->get((int64_t)id));
+Ref<ParamType> ParamTypeList::get(int id) {
+    Ref<ParamType> paramType = jcast<ParamType>(types->get((int64_t)id));
     if (paramType != nullptr) {
         return paramType;
     }
-    jvm::JArray<int8_t> data = archive->fetchFile(11, id);
-    paramType = jvm::jnew<ParamType>();
+    JArray<int8_t> data = archive->fetchFile(11, id);
+    paramType = jnew<ParamType>();
     if (data != nullptr) {
-        paramType->decode(jvm::jnew<Buffer>(data));
+        paramType->decode(jnew<Buffer>(data));
     }
     types->put(paramType, (int64_t)id);
     return paramType;
@@ -42,7 +38,7 @@ jvm::Ref<ParamType> ParamTypeList::get(int id) {
 
 // static initializers, in Java's textual order
 void ParamTypeList::clinit() {
-    types = jvm::jnew<LruHashTable>(64);
+    types = jnew<LruHashTable>(64);
 }
 
 } // namespace rt4

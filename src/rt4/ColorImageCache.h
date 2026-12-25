@@ -10,22 +10,22 @@ class LinkedList;
 
 class ColorImageCache : public jvm::JObject {
 public:
-    static jvm::Ref<ColorImageCacheEntry> VALID;
+    static Ref<ColorImageCacheEntry> VALID;
     int size = 0;
     int singleRow = -1;
-    jvm::Ref<LinkedList> recentlyUsed;
+    Ref<LinkedList> recentlyUsed;
     bool invalid = false;
     int height{};
-    jvm::JArray<jvm::Ref<ColorImageCacheEntry> > entries;
+    JArray<Ref<ColorImageCacheEntry>> entries;
     int capacity{};
-    jvm::JArray<jvm::JArray<int> > pixels;
+    JArray<JArray<int>> pixels;
 
     ColorImageCache(int capacity, int height, int width);
     virtual ~ColorImageCache();
 
     void clear();
-    jvm::JArray<int> get(int row);
-    jvm::JArray<jvm::JArray<int> > getAll();
+    JArray<int> get(int row);
+    JArray<JArray<int>> getAll();
 
     static void clinit();
 };

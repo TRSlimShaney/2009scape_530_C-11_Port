@@ -8,10 +8,6 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
 TextureOpShapeBezier::TextureOpShapeBezier(int startX, int startY, int controlX1, int controlY2, int controlX2, int controlY1, int endX, int endY, int outlineColor, int lineWidth) : TextureOpShape(-1, outlineColor, lineWidth) {
     this->startY = startY;
     this->endX = endX;
@@ -26,8 +22,8 @@ TextureOpShapeBezier::TextureOpShapeBezier(int startX, int startY, int controlX1
 TextureOpShapeBezier::~TextureOpShapeBezier() {
 }
 
-jvm::Ref<TextureOpShapeBezier> TextureOpShapeBezier::create(jvm::Ref<Buffer> buf) {
-    return [&]() -> jvm::Ref<TextureOpShapeBezier> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g2b(); int seq6 = buf->g2b(); int seq7 = buf->g2b(); int seq8 = buf->g2b(); int seq9 = buf->g3(); return jvm::jnew<TextureOpShapeBezier>(seq1, seq2, seq3, seq4, seq5, seq6, seq7, seq8, seq9, buf->g1()); }();
+Ref<TextureOpShapeBezier> TextureOpShapeBezier::create(Ref<Buffer> buf) {
+    return [&]() -> Ref<TextureOpShapeBezier> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g2b(); int seq6 = buf->g2b(); int seq7 = buf->g2b(); int seq8 = buf->g2b(); int seq9 = buf->g3(); return jnew<TextureOpShapeBezier>(seq1, seq2, seq3, seq4, seq5, seq6, seq7, seq8, seq9, buf->g1()); }();
 }
 
 void TextureOpShapeBezier::drawCurve(int cx1, int ex, int cy1, int ey, int sy, int sx, int cx2, int cy2, int color) {

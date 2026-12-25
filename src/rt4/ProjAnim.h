@@ -15,7 +15,7 @@ public:
     double velocityX{};
     double y{};
     double accelerationZ{};
-    jvm::Ref<ParticleSystem> particleSystem;
+    Ref<ParticleSystem> particleSystem;
     double velocityZ{};
     double z{};
     int pitch{};
@@ -39,16 +39,16 @@ public:
     int arcScale{};
     int firstCycle{};
     int sourceZ{};
-    jvm::Ref<SeqType> seq;
+    Ref<SeqType> seq;
 
     ProjAnim(int spotanimId, int plane, int sourceX, int sourceY, int sourceZ, int firstCycle, int lastCycle, int elevationPitch, int arcScale, int targetIndex, int baseZ);
     virtual ~ProjAnim();
 
     virtual void updateModel(int x, int z, int y, int yaw, int pitch) override;
-    jvm::Ref<Model> getModel();
+    Ref<Model> getModel();
     void update(int delta);
     void setTarget(int targetY, int cycle, int targetZ, int targetX);
-    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, jvm::Ref<ParticleSystem> particles) override;
+    virtual void render(int orientation, int sinPitch, int cosPitch, int sinYaw, int cosYaw, int x, int z, int y, int64_t key, int bitset, Ref<ParticleSystem> particles) override;
     virtual int getMinY() override;
 };
 

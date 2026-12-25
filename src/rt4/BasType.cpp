@@ -5,11 +5,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-jvm::Ref<BasType> BasType::DEFAULT;
+Ref<BasType> BasType::DEFAULT;
 
 BasType::BasType() {
 }
@@ -20,7 +16,7 @@ BasType::~BasType() {
 void BasType::postDecode() {
 }
 
-void BasType::decode(jvm::Ref<Buffer> buffer) {
+void BasType::decode(Ref<Buffer> buffer) {
     while (true) {
         int opcode = buffer->g1();
         if (opcode == 0) {
@@ -30,7 +26,7 @@ void BasType::decode(jvm::Ref<Buffer> buffer) {
     }
 }
 
-void BasType::decode(int opcode, jvm::Ref<Buffer> buffer) {
+void BasType::decode(int opcode, Ref<Buffer> buffer) {
     if (opcode == 1) {
         idleAnimationId = buffer->g2();
         walkAnimation = buffer->g2();
@@ -61,10 +57,10 @@ void BasType::decode(int opcode, jvm::Ref<Buffer> buffer) {
         terrainAlignDepth = (int)(int16_t)(buffer->g1() * 4);
     } else if (opcode == 27) {
         if (modelRotateTranslate == nullptr) {
-            modelRotateTranslate = jvm::JArray<jvm::JArray<int> >(12);
+            modelRotateTranslate = JArray<JArray<int>>(12);
         }
         int bodyId = buffer->g1();
-        modelRotateTranslate[bodyId] = jvm::JArray<int>(6);
+        modelRotateTranslate[bodyId] = JArray<int>(6);
         for (int type = 0; type < 6; type++) {
             modelRotateTranslate[bodyId][type] = buffer->g2b();
         }
@@ -107,7 +103,7 @@ void BasType::decode(int opcode, jvm::Ref<Buffer> buffer) {
 
 // static initializers, in Java's textual order
 void BasType::clinit() {
-    DEFAULT = jvm::jnew<BasType>();
+    DEFAULT = jnew<BasType>();
 }
 
 } // namespace rt4

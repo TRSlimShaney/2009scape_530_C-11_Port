@@ -13,7 +13,7 @@ public:
     SoftReferenceNodeFactory();
     virtual ~SoftReferenceNodeFactory();
 
-    virtual jvm::Ref<ReferenceNode> create(jvm::Ref<ReferenceNode> node) override;
+    virtual Ref<ReferenceNode> create(Ref<ReferenceNode> node) override;
 };
 
 } // namespace rt4

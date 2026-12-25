@@ -6,11 +6,7 @@
 
 namespace rt4 {
 
-using jvm::JArray;
-using jvm::Ref;
-using jvm::jnew;
-
-SoftwareIndexedSprite::SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int8_t> pixels, jvm::JArray<int> pallet) {
+SoftwareIndexedSprite::SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, JArray<int8_t> pixels, JArray<int> pallet) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -25,14 +21,14 @@ SoftwareIndexedSprite::SoftwareIndexedSprite(int width, int height, int palletSi
     innerWidth = this->width = width;
     innerHeight = this->height = height;
     xOffset = yOffset = 0;
-    pixels = jvm::JArray<int8_t>(width * height);
-    pallet = jvm::JArray<int>(palletSize);
+    pixels = JArray<int8_t>(width * height);
+    pallet = JArray<int>(palletSize);
 }
 
 SoftwareIndexedSprite::~SoftwareIndexedSprite() {
 }
 
-void SoftwareIndexedSprite::blitScaledIndexed(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth) {
+void SoftwareIndexedSprite::blitScaledIndexed(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth) {
     int srcXReset = srcX;
     for (int row = -scaledHeight; row < 0; row++) {
         int srcRowOff = (srcY >> 16) * srcWidth;
@@ -51,7 +47,7 @@ void SoftwareIndexedSprite::blitScaledIndexed(jvm::JArray<int> dest, jvm::JArray
     }
 }
 
-void SoftwareIndexedSprite::blitIndexed(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
+void SoftwareIndexedSprite::blitIndexed(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
     int quads = -(width >> 2);
     int remainder = -(width & 0x3);
     for (int row = -height; row < 0; row++) {
@@ -96,7 +92,7 @@ void SoftwareIndexedSprite::blitIndexed(jvm::JArray<int> dest, jvm::JArray<int8_
     }
 }
 
-void SoftwareIndexedSprite::blitScaledIndexedTinted(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint) {
+void SoftwareIndexedSprite::blitScaledIndexedTinted(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint) {
     int srcXReset = srcX;
     int tintR = (tint >> 16) & 0xFF;
     int tintG = (tint >> 8) & 0xFF;
@@ -122,7 +118,7 @@ void SoftwareIndexedSprite::blitScaledIndexedTinted(jvm::JArray<int> dest, jvm::
     }
 }
 
-void SoftwareIndexedSprite::blitAlphaBlended(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha) {
+void SoftwareIndexedSprite::blitAlphaBlended(JArray<int> dest, JArray<int8_t> src, JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha) {
     int invAlpha = 256 - alpha;
     for (int row = -height; row < 0; row++) {
         for (int col = -width; col < 0; col++) {
@@ -240,7 +236,7 @@ void SoftwareIndexedSprite::clear() {
 }
 
 void SoftwareIndexedSprite::flipVertical() {
-    jvm::JArray<int8_t> rotated = jvm::JArray<int8_t>(width * height);
+    JArray<int8_t> rotated = JArray<int8_t>(width * height);
     int destOff = 0;
     int col = 0;
     for (col = 0; col < width; col++) {
@@ -304,7 +300,7 @@ void SoftwareIndexedSprite::trim() {
     if (width == innerWidth && height == innerHeight) {
         return;
     }
-    jvm::JArray<int8_t> trimmed = jvm::JArray<int8_t>(innerWidth * innerHeight);
+    JArray<int8_t> trimmed = JArray<int8_t>(innerWidth * innerHeight);
     int srcOff = 0;
     for (int row = 0; row < height; row++) {
         for (int col = 0; col < width; col++) {

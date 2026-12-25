@@ -11,7 +11,7 @@ public:
     TextureOpMonochrome();
     virtual ~TextureOpMonochrome();
 
-    virtual jvm::JArray<int> getMonochromeOutput(int row) override;
+    virtual JArray<int> getMonochromeOutput(int row) override;
 };
 
 } // namespace rt4
