@@ -8,7 +8,7 @@ reaches the goldens only if the oracle digests it.
 
 | Class | Skeleton | Bodies | Compiles | Tested | Reviewed |
 |---|---|---|---|---|---|
-| AbstractWorld | yes | 6/6 | yes |  |  |
+| AbstractWorld | yes | 6/6 | yes | 1/5 fn |  |
 | AnimBase | yes | 2/2 | yes | 1/1 fn |  |
 | AnimFrame | yes | 3/3 | yes | 2/2 fn |  |
 | AnimFrameset | yes | 5/5 | yes | 4/4 fn |  |
@@ -24,7 +24,7 @@ reaches the goldens only if the oracle digests it.
 | Base37 | yes | 4/4 | yes | yes |  |
 | BrokenInputStream | yes | 3/3 | yes |  |  |
 | BrokenOutputStream | yes | 3/3 | yes |  |  |
-| BrowserControl | yes | 5/5 | yes |  | yes |
+| BrowserControl | yes | 5/5 | yes | 1/3 fn | yes |
 | Buffer | yes | 66/66 | yes | yes |  |
 | BufferedFile | yes | 11/11 | yes | yes |  |
 | BufferedImageFrameBuffer | yes | 5/5 | yes |  |  |
@@ -37,23 +37,23 @@ reaches the goldens only if the oracle digests it.
 | Cache | yes | 7/7 | yes | yes |  |
 | Camera | yes | 12/12 | yes | 7/11 fn |  |
 | ChangeLocRequest | yes | 8/8 | yes | 7/7 fn |  |
-| CharUtils | yes | 8/8 | yes |  |  |
+| CharUtils | yes | 8/8 | yes | 1/7 fn |  |
 | Chat | yes | 6/6 | yes | 3/4 fn |  |
-| Cheat | yes | 6/6 | yes | 1/5 fn |  |
+| Cheat | yes | 6/6 | yes | 4/5 fn |  |
 | ClanChat | yes | 5/5 | yes |  |  |
 | ClanMember | yes | 2/2 | yes | 1/1 fn |  |
 | ClientProt | yes | 8/8 | yes | 4/7 fn |  |
 | ClientScript | yes | 2/2 | yes | 1/1 fn |  |
-| ClientScriptList | yes | 4/4 | yes | 2/3 fn |  |
+| ClientScriptList | yes | 4/4 | yes | 3/4 fn |  |
 | CollisionMap | yes | 18/18 | yes | 10/17 fn |  |
 | ColorImageCache | yes | 6/6 | yes | 5/5 fn |  |
 | ColorImageCacheEntry | yes | 2/2 | yes | 1/1 fn |  |
 | ColorUtils | yes | 12/12 | yes | 9/11 fn |  |
-| Component | yes | 18/18 | yes | 13/17 fn |  |
+| Component | yes | 18/18 | yes | 14/17 fn |  |
 | ComponentPointer | yes | 2/2 | yes | 1/1 fn |  |
 | CreateManager | yes | 6/6 | yes |  |  |
 | Cross | yes | 2/2 | yes |  |  |
-| Cs1ScriptRunner | yes | 17/17 | yes | 8/16 fn |  |
+| Cs1ScriptRunner | yes | 17/17 | yes | 11/16 fn |  |
 | CursorManager | yes | 5/5 | yes | test_platform |  |
 | CursorType | yes | 5/5 | yes |  |  |
 | CursorTypeList | yes | 8/8 | yes | 3/7 fn |  |
@@ -85,7 +85,7 @@ reaches the goldens only if the oracle digests it.
 | FriendsList | yes | 8/8 | yes | 2/7 fn |  |
 | FullScreenManager | yes | 6/6 | yes | test_platform |  |
 | GameCanvas | yes | 4/4 | yes |  |  |
-| GameShell | yes | 43/43 | yes | 2/42 fn |  |
+| GameShell | yes | 43/43 | yes | 9/50 fn |  |
 | GlAlphaSprite | yes | 3/3 | yes | 2/2 fn |  |
 | GlBoundingBox | yes | 2/2 | yes | 1/1 fn |  |
 | GlBuffer | yes | 2/2 | yes | 1/1 fn |  |
@@ -94,8 +94,8 @@ reaches the goldens only if the oracle digests it.
 | GlIndexedSprite | yes | 8/8 | yes | 6/7 fn |  |
 | GlModel | yes | 61/61 | yes | 56/59 fn |  |
 | GlModelRecoloring | yes | 2/2 | yes | 1/1 fn |  |
-| GlRaster | yes | 15/15 | yes | 12/14 fn |  |
-| GlRenderer | yes | 45/45 | yes | 36/44 fn |  |
+| GlRaster | yes | 15/15 | yes | 13/14 fn |  |
+| GlRenderer | yes | 45/45 | yes | 38/45 fn |  |
 | GlSolidColorTexture | yes | 4/4 | yes |  |  |
 | GlSprite | yes | 21/21 | yes | 15/17 fn |  |
 | GlTexture | yes | 8/8 | yes | 7/7 fn |  |
@@ -113,7 +113,7 @@ reaches the goldens only if the oracle digests it.
 | HitBarList | yes | 3/3 | yes | 1/2 fn |  |
 | HookRequest | yes | 2/2 | yes | 1/1 fn |  |
 | HuffmanCodec | yes | 4/4 | yes | 2/3 fn |  |
-| IdkType | yes | 8/8 | yes | 4/6 fn |  |
+| IdkType | yes | 8/8 | yes | 6/6 fn |  |
 | IdkTypeList | yes | 8/8 | yes | 4/7 fn |  |
 | IgnoreList | yes | 6/6 | yes | 2/5 fn |  |
 | ImageProducerFrameBuffer | yes | 13/13 | yes |  |  |
@@ -121,7 +121,7 @@ reaches the goldens only if the oracle digests it.
 | IntHashTable | yes | 3/3 | yes | yes |  |
 | IntNode | yes | 3/3 | yes | 1/1 fn |  |
 | IntUtils | yes | 9/9 | yes | 6/8 fn |  |
-| InterfaceList | yes | 41/41 | yes | 34/39 fn |  |
+| InterfaceList | yes | 41/41 | yes | 35/39 fn |  |
 | Inv | yes | 15/15 | yes | 12/14 fn |  |
 | InvType | yes | 4/4 | yes | 2/2 fn |  |
 | InvTypeList | yes | 5/5 | yes | 3/4 fn |  |
@@ -142,7 +142,7 @@ reaches the goldens only if the oracle digests it.
 | Js5QuickChatCommandDecoder | yes | 3/3 | yes | 2/2 fn |  |
 | Js5Request | yes | 2/2 | yes |  |  |
 | Js5ResourceProvider | yes | 2/2 | yes | 1/1 fn |  |
-| Keyboard | yes | 17/17 | yes | 4/16 fn |  |
+| Keyboard | yes | 17/17 | yes | 5/17 fn |  |
 | LangUtils | yes | 4/4 | yes | 1/3 fn |  |
 | Light | yes | 8/8 | yes | 6/7 fn |  |
 | LightMesh | yes | 7/7 | yes | 2/6 fn |  |
@@ -158,14 +158,14 @@ reaches the goldens only if the oracle digests it.
 | LocType | yes | 16/16 | yes | 11/12 fn |  |
 | LocTypeList | yes | 11/11 | yes | 7/10 fn |  |
 | LocalizedText | yes | 6/6 | yes | 1/5 fn |  |
-| LoginManager | yes | 25/25 | yes | 17/24 fn |  |
+| LoginManager | yes | 25/25 | yes | 20/24 fn |  |
 | LongNode | yes | 2/2 | yes | 1/1 fn |  |
 | LruHashTable | yes | 7/7 | yes | yes |  |
-| Map | yes | 5/5 | yes |  |  |
-| MapChunk | yes | 3/3 | yes |  |  |
-| MapElement | yes | 2/2 | yes |  |  |
-| MapElementList | yes | 7/7 | yes | 1/6 fn |  |
-| MapList | yes | 8/8 | yes | 2/7 fn |  |
+| Map | yes | 5/5 | yes | 4/4 fn |  |
+| MapChunk | yes | 3/3 | yes | 1/2 fn |  |
+| MapElement | yes | 2/2 | yes | 1/1 fn |  |
+| MapElementList | yes | 7/7 | yes | 4/6 fn |  |
+| MapList | yes | 8/8 | yes | 3/7 fn |  |
 | MapMarker | yes | 2/2 | yes | 1/1 fn |  |
 | MaterialManager | yes | 14/14 | yes | 10/13 fn |  |
 | MaterialRenderer | yes | 1/1 | yes | 1/1 fn |  |
@@ -196,7 +196,7 @@ reaches the goldens only if the oracle digests it.
 | Node | yes | 4/4 | yes | yes |  |
 | Npc | yes | 10/10 | yes | 8/9 fn |  |
 | NpcList | yes | 10/10 | yes | 7/9 fn |  |
-| NpcType | yes | 13/13 | yes | 7/10 fn |  |
+| NpcType | yes | 13/13 | yes | 8/10 fn |  |
 | NpcTypeList | yes | 12/12 | yes | 6/11 fn |  |
 | ObjStack | yes | 5/5 | yes | 2/4 fn |  |
 | ObjStackEntity | yes | 2/2 | yes | 1/1 fn |  |
@@ -205,8 +205,8 @@ reaches the goldens only if the oracle digests it.
 | ObjTypeList | yes | 13/13 | yes | 7/12 fn |  |
 | Occluder | yes | 3/3 | yes | 2/2 fn |  |
 | OverheadChat | yes | 4/4 | yes | 2/3 fn |  |
-| Packet | yes | 11/11 | yes | 9/10 fn |  |
-| ParamType | yes | 5/5 | yes | 2/3 fn |  |
+| Packet | yes | 11/11 | yes | 10/10 fn |  |
+| ParamType | yes | 5/5 | yes | 3/3 fn |  |
 | ParamTypeList | yes | 5/5 | yes | 3/4 fn |  |
 | ParticleNode | yes | 2/2 | yes |  |  |
 | ParticleSystem | yes | 6/6 | yes | 2/5 fn |  |
@@ -219,10 +219,10 @@ reaches the goldens only if the oracle digests it.
 | PerlinNoiseGenerator | yes | 6/6 | yes | 5/5 fn |  |
 | PlainTile | yes | 2/2 | yes | 1/1 fn |  |
 | Player | yes | 21/21 | yes | 16/20 fn |  |
-| PlayerAppearance | yes | 16/16 | yes | 8/15 fn |  |
+| PlayerAppearance | yes | 16/16 | yes | 9/15 fn |  |
 | PlayerList | yes | 4/4 | yes | 2/3 fn |  |
 | PlayerSkillXpTable | yes | 3/3 | yes | 1/2 fn |  |
-| Preferences | yes | 10/10 | yes | 2/9 fn |  |
+| Preferences | yes | 10/10 | yes | 6/9 fn |  |
 | PrivilegedRequest | yes | 2/2 | yes | 1/1 fn |  |
 | ProjAnim | yes | 8/8 | yes | 7/7 fn |  |
 | ProjAnimNode | yes | 2/2 | yes | 1/1 fn |  |
@@ -241,21 +241,21 @@ reaches the goldens only if the oracle digests it.
 | ReflectionCheck | yes | 7/7 | yes | yes |  |
 | RidgedNoiseGenerator | yes | 6/6 | yes | 4/5 fn |  |
 | RidgedNoiseTexture | yes | 4/4 | yes | 3/3 fn |  |
-| SceneGraph | yes | 81/81 | yes | 67/78 fn |  |
+| SceneGraph | yes | 81/81 | yes | 68/79 fn |  |
 | Scenery | yes | 2/2 | yes | 1/1 fn |  |
-| ScriptRunner | yes | 38/38 | yes | 23/34 fn |  |
+| ScriptRunner | yes | 38/38 | yes | 25/34 fn |  |
 | SecondaryHashTable | yes | 2/2 | yes | 1/1 fn |  |
 | SecondaryLinkedList | yes | 9/9 | yes | yes |  |
 | SecondaryNode | yes | 3/3 | yes | yes |  |
-| SeqType | yes | 10/10 | yes | 8/8 fn |  |
+| SeqType | yes | 10/10 | yes | 11/11 fn |  |
 | SeqTypeList | yes | 11/11 | yes | 7/10 fn |  |
-| ServerActiveProperties | yes | 13/13 | yes | 6/11 fn |  |
+| ServerActiveProperties | yes | 13/13 | yes | 10/11 fn |  |
 | ServerProt | yes | 2/2 | yes |  |  |
 | Shadow | yes | 6/6 | yes | 5/5 fn |  |
 | ShadowManager | yes | 19/19 | yes | 15/18 fn |  |
 | ShadowModelList | yes | 7/7 | yes | 3/6 fn |  |
 | ShapedTile | yes | 3/3 | yes | 2/2 fn |  |
-| SignLink | yes | 27/27 | yes | 1/24 fn |  |
+| SignLink | yes | 27/27 | yes | 9/24 fn |  |
 | SignLinkAudioChannel | yes | 8/8 | yes |  |  |
 | SlotAnimation | yes | 2/2 | yes | 1/1 fn |  |
 | SoftLruHashTable | yes | 9/9 | yes | 6/8 fn |  |
@@ -264,9 +264,9 @@ reaches the goldens only if the oracle digests it.
 | SoftwareAlphaSprite | yes | 17/17 | yes | 3/14 fn |  |
 | SoftwareFont | yes | 10/10 | yes | 7/8 fn |  |
 | SoftwareIndexedSprite | yes | 15/15 | yes | 10/13 fn |  |
-| SoftwareModel | yes | 41/41 | yes | 34/38 fn |  |
+| SoftwareModel | yes | 41/41 | yes | 35/38 fn |  |
 | SoftwareRaster | yes | 26/26 | yes | 19/24 fn |  |
-| SoftwareSprite | yes | 31/31 | yes | 24/27 fn |  |
+| SoftwareSprite | yes | 31/31 | yes | 25/27 fn |  |
 | Song | yes | 5/5 | yes | sound530 |  |
 | Sound | yes | 2/2 | yes | 1/1 fn |  |
 | SoundBank | yes | 6/6 | yes | sound530 |  |
@@ -284,8 +284,8 @@ reaches the goldens only if the oracle digests it.
 | StockMarketOffer | yes | 5/5 | yes | 1/3 fn |  |
 | StringInterface | yes | 1/1 | yes | 1/1 fn |  |
 | StringNode | yes | 3/3 | yes | yes |  |
-| StringUtils | yes | 5/5 | yes | 1/4 fn |  |
-| StructType | yes | 6/6 | yes | 2/3 fn |  |
+| StringUtils | yes | 5/5 | yes | 2/4 fn |  |
+| StructType | yes | 6/6 | yes | 3/3 fn |  |
 | StructTypeList | yes | 5/5 | yes | 3/4 fn |  |
 | SynthEnvelope | yes | 6/6 | yes | 5/5 fn |  |
 | SynthFilter | yes | 8/8 | yes | 7/7 fn |  |
@@ -339,7 +339,7 @@ reaches the goldens only if the oracle digests it.
 | TextureOpWaveInterference | yes | 7/7 | yes |  |  |
 | TextureOpWaveform | yes | 5/5 | yes | 4/4 fn |  |
 | TextureProvider | yes | 1/1 | yes | 1/1 fn |  |
-| ThreadUtils | yes | 4/4 | yes |  |  |
+| ThreadUtils | yes | 4/4 | yes | 2/3 fn |  |
 | Tile | yes | 2/2 | yes | 1/1 fn |  |
 | Timer | yes | 3/3 | yes | 2/2 fn |  |
 | TitleScreen | yes | 8/8 | yes | 2/7 fn |  |
@@ -364,12 +364,12 @@ reaches the goldens only if the oracle digests it.
 | WaterMaterialRenderer | yes | 11/11 | yes | 10/10 fn |  |
 | WaterfallMaterialRenderer | yes | 7/7 | yes | 2/6 fn |  |
 | WordPack | yes | 5/5 | yes | 2/4 fn |  |
-| World | yes | 3/3 | yes |  |  |
-| WorldInfo | yes | 2/2 | yes |  |  |
-| WorldList | yes | 15/15 | yes | 1/14 fn |  |
-| WorldMap | yes | 38/38 | yes | 3/37 fn |  |
+| World | yes | 3/3 | yes | 2/2 fn |  |
+| WorldInfo | yes | 2/2 | yes | 1/1 fn |  |
+| WorldList | yes | 15/15 | yes | 6/14 fn |  |
+| WorldMap | yes | 38/38 | yes | 26/37 fn |  |
 | WorldMapFont | yes | 12/12 | yes | test_mapfont |  |
-| client | yes | 29/29 | yes | 7/29 fn |  |
+| client | yes | 29/29 | yes | 8/28 fn |  |
 
 ## Verification notes
 

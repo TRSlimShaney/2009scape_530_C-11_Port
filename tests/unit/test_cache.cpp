@@ -4,6 +4,7 @@
 //
 //   test_cache <cache dir> <golden.txt>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -85,6 +86,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     std::string dir = argv[1];
+    // "<part> <parts>": checks every parts-th group from the part-th on, so that ctest can run them side by side
+    int part = argc > 4 ? std::atoi(argv[3]) : 0, parts = argc > 4 ? std::atoi(argv[4]) : 1;
     std::ifstream golden(argv[2], std::ios::binary);
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
 
@@ -96,7 +99,7 @@ int main(int argc, char** argv) {
     Cache::clinit();
     ReferenceNodeFactory::clinit();
 
-    int line = 0, mismatches = 0;
+    int line = 0, mismatches = 0, skipped = 0;
     auto check = [&](const std::string& actual) {
         std::string expected;
         if (!std::getline(golden, expected)) expected = "<end of golden file>";
@@ -104,6 +107,13 @@ int main(int argc, char** argv) {
         ++line;
         if (expected != actual && ++mismatches <= 8)
             std::fprintf(stderr, "line %d\n  java: %.400s\n  c++ : %.400s\n", line, expected.c_str(), actual.c_str());
+    };
+
+    auto skip = [&]() {
+        std::string other;
+        if (!std::getline(golden, other)) ++mismatches;
+        ++line;
+        ++skipped;
     };
 
     try {
@@ -142,6 +152,10 @@ int main(int argc, char** argv) {
                   " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcInts(ix->groupSizes)) + " caps=" + S(crcInts(ix->groupCapacities)) +
                   " name=" + S(ix->groupNameHashTable == nullptr ? -2 : ix->groupNameHashTable->get(ix->groupNameHashes == nullptr ? 0 : ix->groupNameHashes[ix->groupIds[0]])));
             for (jint gi = 0; gi < ix->groupIds.length(); gi++) {
+                if (gi % parts != part) {
+                    skip();
+                    continue;
+                }
                 jint g = ix->groupIds[gi];
                 std::string s = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
                                 " fids=" + S(crcInts(ix->fileIds[g])) + " fnames=" + S(ix->fileNameHashes == nullptr ? -1 : crcInts(ix->fileNameHashes[g]));
@@ -172,6 +186,6 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "golden file has more lines than the port produced\n");
         ++mismatches;
     }
-    std::printf("cache: %d lines compared, %d mismatches\n", line, mismatches);
+    std::printf("cache: %d lines compared, %d mismatches\n", line - skipped, mismatches);
     return mismatches ? 1 : 0;
 }

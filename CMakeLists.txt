@@ -78,6 +78,7 @@ endif()
 
 # ---- tests -------------------------------------------------------------------
 enable_testing()
+
 add_executable(test_jvm_shim tests/unit/test_jvm_shim.cpp)
 target_link_libraries(test_jvm_shim PRIVATE rt4_jvm)
 add_test(NAME jvm_shim COMMAND test_jvm_shim ${CMAKE_SOURCE_DIR}/tests/golden/jvm_shim.txt)
@@ -111,6 +112,11 @@ target_link_libraries(rt4 PRIVATE rt4_game)
 add_executable(test_platform tests/unit/test_platform.cpp)
 target_link_libraries(test_platform PRIVATE rt4_game SDL2::SDL2)
 add_test(NAME platform COMMAND test_platform)
+
+# The download queue against a server in memory.
+add_executable(test_download tests/unit/test_download.cpp)
+target_link_libraries(test_download PRIVATE rt4_game)
+add_test(NAME download COMMAND test_download)
 
 # SMAA on a real GL context; skipped where there is none.
 add_executable(test_smaa tests/unit/test_smaa.cpp)
@@ -149,7 +155,9 @@ add_test(NAME phase1 COMMAND test_phase1 ${CMAKE_SOURCE_DIR}/tests/golden/phase1
 add_executable(test_cache tests/unit/test_cache.cpp)
 target_link_libraries(test_cache PRIVATE rt4_game)
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
-  add_test(NAME cache530 COMMAND test_cache ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
+  foreach(part 0 1 2 3)
+    add_test(NAME cache530-${part} COMMAND test_cache ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt ${part} 4)
+  endforeach()
 endif()
 
 # Phase 2: every config type of the cache against the Java client (local only, like cache530:
@@ -220,4 +228,17 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530.txt)
 endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530-hd.txt)
   add_test(NAME interfaces530-hd COMMAND test_interfaces ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/interfaces530-hd.txt --hd)
+endif()
+
+# Finds use after free, double frees, overruns and leaks (tests/support/CheckedHeap.cpp). Slower.
+option(RT4_CHECKED_HEAP "Link a checking heap into every program" OFF)
+if(RT4_CHECKED_HEAP)
+  get_property(RT4_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+  foreach(target ${RT4_TARGETS})
+    get_target_property(type ${target} TYPE)
+    if(type STREQUAL "EXECUTABLE")
+      target_sources(${target} PRIVATE tests/support/CheckedHeap.cpp)
+      target_compile_definitions(${target} PRIVATE RT4_CHECKED_HEAP=1)
+    endif()
+  endforeach()
 endif()

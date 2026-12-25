@@ -149,6 +149,15 @@ A fresh clone runs the tests that need no game data. The rest compare against th
 revision 530 cache in `testdata/cache530` and golden files written by the scripts in
 `tools/java-oracle`. The cache is not included in this repository.
 
+Three more checks help when changing the code (the first and last need the local cache):
+
+- `python tools/smoke.py <build folder>` starts the client against a file server on your computer and
+  checks that it reaches the login screen.
+- A build configured with `-DRT4_CHECKED_HEAP=ON` stops at the first use of freed memory, double free
+  or overrun.
+- `python tools/measure.py <build folder>` times the heavier tests and their memory, and compares two
+  builds with `--save` and `--against`.
+
 ## Layout
 
 | Path | Contents |

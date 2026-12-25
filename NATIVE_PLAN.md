@@ -23,8 +23,8 @@
 Changing one type everywhere at once would touch 565 files with nothing to test in between. Instead each area is converted fully, with small adapters where it meets code still in the old style. The client builds and runs after every commit.
 
 ## Steps, each tested and committed separately
-1. **Safety net.** Record frame times, memory and load time. Add tests for what is thinly covered: `WorldMap` (3 of 37 functions run by tests), `client` (7 of 29), `Js5NetQueue` (3 of 14), and `Protocol`, by replaying recorded server traffic.
-2. **Clear out.** Remove code that only makes sense in Java (`BrowserControl`, `DeadClass`, `LoadingBarAwt`). Move files into folders, with no other change.
+1. **Safety net.** *(Done)* A fresh count found 2,002 of 2,880 functions run by tests, and the world map and `Protocol` already covered. New: a test of the download queue against a server in memory (`test_download`), a check that the real client starts and reaches the login screen (`tools/smoke.py`), a build that finds memory errors (`-DRT4_CHECKED_HEAP=ON`), and speed and memory measurements (`tools/measure.py`). The 11 texture operations no texture uses get a test before step 6 changes them.
+2. **Clear out.** Scripted tidying of all the code at once where it can be proved harmless: the compiled code must stay byte for byte the same (C++ type names, needless `this->` and `Class::`, notes of original names). Then remove code that only makes sense in Java (`BrowserControl`, `DeadClass`, `LoadingBarAwt`). Move files into folders, with no other change.
 3. **Core.** Text, byte buffers, containers, random numbers, and the adapters.
 4. **Cache and config.** Archives, downloads, and the item, NPC, object and other config types.
 5. **Audio.** Decoders, synth, MIDI and mixer. Fairly separate, and a good trial for the thread changes.
@@ -37,7 +37,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 ## How I'll know nothing broke
 - The Java comparison files stay as they are. Test code may change to call the new code, but **an expected result is never regenerated to make a step pass**.
 - Both suites run before each commit. Steps 4 to 10 also get a live session on the server copy, never your real server.
-- Memory-error and leak checks after each area, if our compiler supports them on Windows; I'll find out in step 1.
+- The memory-error build runs after each area. Our compiler has no address checker on Windows, so it uses a checking heap of our own.
 - A step that makes frames slower isn't finished.
 
 ## Risks
@@ -48,6 +48,4 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
 
 ## Decided
 - The code stays on C++11.
-
-## Question for you
-- **Try your controller first?** I suggest yes: gamepad fixes are easier before the code moves.
+- Start now; gamepad fixes from trying the controller are made in the new code as they come.
