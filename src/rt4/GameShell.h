@@ -107,6 +107,7 @@ public:
     void startApplication(jint cacheId, jvm::String cacheSubDir);  // client!rc.a (IIZILjava/lang/String;III)V
     void setWindowTitle();
     void configureTargetFPS();
+    static jint displayFps();  // not in Java: the display's refresh rate
     void windowOpened(jvm::Ref<jext::java_awt_event_WindowEvent> event);  // client!rc.windowOpened (Ljava/awt/event/WindowEvent;)V
     void start();  // client!rc.start ()V
     void startApplet(jint cacheId);  // client!rc.a (BIIII)V

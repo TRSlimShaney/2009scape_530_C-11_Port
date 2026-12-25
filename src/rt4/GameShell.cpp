@@ -17,6 +17,8 @@
 #include "rt4/Keyboard.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/PlayerList.h"
+#include "rt4/PortMenu.h"
+#include "rt4/Preferences.h"
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/SignLink.h"
 #include "rt4/SoftwareRaster.h"
@@ -393,6 +395,7 @@ jvm::Ref<jext::java_awt_GraphicsDevice> GameShell::getCurrentDevice() {
 
 // client!rc.e (I)V
 void GameShell::mainRedrawWrapper() {
+    PortMenu::frame();  // not in Java
     jlong now = jvm::currentTimeMillis();
     if (now - this->lastFpsUpdate > INT64_C(1000)) {
         this->lastFps[this->lastFpsIndex++] = 1000000000.0 / (jdouble)renderDelta;
@@ -528,7 +531,10 @@ void GameShell::run() {
             if (renderDelta >= VARIABLE_RENDER_RATE_NS) {
                 this->mainInputLoop();
                 this->mainRedrawWrapper();
-                lastDrawTime = currentTime;
+                // Java: lastDrawTime = currentTime, which starts each frame's wait from however late the
+                // last one was, so the rate fell short of the limit and wandered. A late frame now
+                // shortens the next wait, unless it is so late that there is nothing to catch up with.
+                lastDrawTime = renderDelta < 2 * VARIABLE_RENDER_RATE_NS ? lastDrawTime + VARIABLE_RENDER_RATE_NS : currentTime;
                 jext::java_lang_Thread::yield_();
             }
         }
@@ -614,12 +620,18 @@ void GameShell::configureTargetFPS() {
         targetFps = jvm::parseInt(clientFps); // if invalid number, we're happy to get the exception
     }
     if (targetFps == 0) {
-        targetFps = platform::displayRefreshRate();
-        if (targetFps == 0) {  // java.awt.DisplayMode.REFRESH_RATE_UNKNOWN
-            targetFps = 60; // just assume 60hz and call it a day.
-        }
+        targetFps = Preferences::frameLimit;  // not in Java: the port menu's
+    }
+    if (targetFps == 0) {
+        targetFps = GameShell::displayFps();
     }
     GameShell::setFpsTarget(targetFps);
+}
+
+jint GameShell::displayFps() {
+    jint rate = platform::displayRefreshRate();
+    // java.awt.DisplayMode.REFRESH_RATE_UNKNOWN: just assume 60hz and call it a day.
+    return rate == 0 ? 60 : rate;
 }
 
 // client!rc.windowOpened (Ljava/awt/event/WindowEvent;)V

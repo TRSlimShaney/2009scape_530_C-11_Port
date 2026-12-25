@@ -32,6 +32,8 @@ void mouseMoveGlobal(int x, int y);
 
 // Display information for DisplayMode/FullScreenManager and the FPS target.
 jint displayRefreshRate();
+// The size of the first display without its taskbar (0 x 0 if unknown). Not in Java.
+void displayArea(int& width, int& height);
 
 // java.awt.GraphicsDevice for the first display (FullScreenManager). A display mode is width,
 // height, bit depth and refresh rate; the bit depth is AWT's (32 for 4-byte pixels).

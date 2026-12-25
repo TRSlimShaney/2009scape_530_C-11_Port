@@ -17,6 +17,7 @@
 #include <vector>
 #include "jvm/jdk.h"
 #include "platform/jext.h"
+#include "platform/Overlay.h"
 #include "platform/Text.h"
 
 namespace platform {
@@ -28,6 +29,7 @@ struct WindowState {
     SDL_Renderer* renderer = nullptr;
     SDL_Texture* texture = nullptr;
     int texW = 0, texH = 0;
+    SDL_Texture* overlay = nullptr;  // platform/Overlay.h's picture
     // The window's pixels (0x00RRGGBB), written by any thread under `lock`, shown by the platform thread.
     std::mutex lock;
     std::vector<uint32_t> pixels;
@@ -41,7 +43,7 @@ struct WindowState {
     // the count last asked for (the driver may give fewer).
     int samples = 0;
     int requestedSamples = 0;
-    // -Drt4.screenshot while GL owns the window: the next GLDrawable.swapBuffers writes this PNG.
+    // -Drt4.screenshot: the next presentWindow or GLDrawable.swapBuffers writes this PNG.
     std::mutex captureLock;
     std::string capturePath;
 };
@@ -53,6 +55,8 @@ Uint32 g_wakeEvent = (Uint32)-1;
 std::mutex g_postLock;
 std::deque<std::function<void()> > g_posted;
 std::atomic<bool> g_wakePending(false);
+
+bool writePng(const char* path, const uint32_t* px, int w, int h);
 std::mutex g_windowsLock;
 std::vector<WindowState*> g_windows;
 WindowState* g_fullScreen = nullptr;  // (platform thread) the window GraphicsDevice made full screen
@@ -96,9 +100,11 @@ void createRenderer(WindowState* ws) {
 }
 
 void destroyRenderer(WindowState* ws) {
+    if (ws->overlay) SDL_DestroyTexture(ws->overlay);
     if (ws->texture) SDL_DestroyTexture(ws->texture);
     if (ws->renderer) SDL_DestroyRenderer(ws->renderer);
     ws->texture = nullptr;
+    ws->overlay = nullptr;
     ws->renderer = nullptr;
     ws->texW = ws->texH = 0;
 }
@@ -178,6 +184,29 @@ int recreateWindow(WindowState* ws, int samples) {
     return got;
 }
 
+// The port's own menu, over the software renderer's picture.
+void presentOverlay(WindowState* ws) {
+    Overlay::Picture p;
+    if (!Overlay::current(p)) return;
+    SDL_SetRenderDrawBlendMode(ws->renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(ws->renderer, 0, 0, 0, (Uint8)(Overlay::DIM >> 24));
+    SDL_RenderFillRect(ws->renderer, nullptr);
+    SDL_SetRenderDrawColor(ws->renderer, 0, 0, 0, 255);
+    int w = 0, h = 0;
+    if (ws->overlay && (SDL_QueryTexture(ws->overlay, nullptr, nullptr, &w, &h) != 0 || w != p.width || h != p.height)) {
+        SDL_DestroyTexture(ws->overlay);
+        ws->overlay = nullptr;
+    }
+    if (!ws->overlay) {
+        ws->overlay = SDL_CreateTexture(ws->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, p.width, p.height);
+        if (!ws->overlay) return;
+        SDL_SetTextureBlendMode(ws->overlay, SDL_BLENDMODE_BLEND);
+    }
+    SDL_UpdateTexture(ws->overlay, nullptr, p.pixels.data(), p.width * 4);
+    const SDL_Rect to = {p.x, p.y, p.width, p.height};
+    SDL_RenderCopy(ws->renderer, ws->overlay, nullptr, &to);
+}
+
 void presentWindow(WindowState* ws) {
     if (!ws->window || ws->gl) return;
     if (!ws->renderer) createRenderer(ws);
@@ -196,6 +225,20 @@ void presentWindow(WindowState* ws) {
     }
     SDL_RenderClear(ws->renderer);
     if (ws->texture) SDL_RenderCopy(ws->renderer, ws->texture, nullptr, nullptr);
+    presentOverlay(ws);
+    std::string capture;
+    {
+        std::lock_guard<std::mutex> l(ws->captureLock);
+        capture.swap(ws->capturePath);
+    }
+    if (!capture.empty()) {
+        int w = 0, h = 0;
+        SDL_GetRendererOutputSize(ws->renderer, &w, &h);
+        std::vector<uint32_t> px((size_t)w * h);
+        if (SDL_RenderReadPixels(ws->renderer, nullptr, SDL_PIXELFORMAT_RGB888, px.data(), w * 4) == 0) writePng(capture.c_str(), px.data(), w, h);
+        std::printf("platform: screenshot %s (%dx%d)\n", capture.c_str(), w, h);
+        std::fflush(stdout);
+    }
     SDL_RenderPresent(ws->renderer);
 }
 
@@ -390,6 +433,7 @@ void mouseMotion(WindowState* ws, int wx, int wy) {
 }
 
 void handleEvent(const SDL_Event& e) {
+    if (Overlay::capture(e)) return;
     switch (e.type) {
         case SDL_WINDOWEVENT: {
             WindowState* ws = stateOf(e.window.windowID);
@@ -655,15 +699,13 @@ void testScreenshot(const std::string& path) {
     std::lock_guard<std::mutex> l(g_windowsLock);
     WindowState* ws = testWindow();
     if (!ws) return;
-    if (ws->gl) {
+    // written as the window is next shown, by either renderer
+    {
         std::lock_guard<std::mutex> cl(ws->captureLock);
         ws->capturePath = path;
-        return;
     }
     std::lock_guard<std::mutex> wl(ws->lock);
-    if (!ws->pixels.empty()) writePng(path.c_str(), ws->pixels.data(), ws->width, ws->height);
-    std::printf("platform: screenshot %s (%dx%d)\n", path.c_str(), ws->width, ws->height);
-    std::fflush(stdout);
+    ws->dirty = true;
 }
 
 // -Drt4.control=<file>: plays the commands appended to a file while the client runs, one a line, in
@@ -890,6 +932,24 @@ jint displayRefreshRate() {
     SDL_DisplayMode m;
     if (SDL_GetCurrentDisplayMode(0, &m) == 0 && m.refresh_rate > 0) return m.refresh_rate;
     return 0;
+}
+
+void displayArea(int& width, int& height) {
+    SDL_Rect r;
+    const bool ok = SDL_GetDisplayUsableBounds(0, &r) == 0;
+    width = ok ? r.w : 0;
+    height = ok ? r.h : 0;
+}
+
+void overlayChanged() {
+    {
+        std::lock_guard<std::mutex> l(g_windowsLock);
+        for (WindowState* ws : g_windows) {
+            std::lock_guard<std::mutex> wl(ws->lock);
+            ws->dirty = true;
+        }
+    }
+    wake();
 }
 
 // ---- audio lines ---------------------------------------------------------------------------
@@ -1603,6 +1663,11 @@ jvm::Ref<com_jogamp_opengl_GLContext> com_jogamp_opengl_GLDrawable::createContex
 
 void com_jogamp_opengl_GLDrawable::swapBuffers() {
     if (!realized_ || !ws_->window) throw jvm::RuntimeException("GLException: drawable not realized");
+    if (platform::Overlay::isOpen()) {
+        int w = 0, h = 0;
+        SDL_GL_GetDrawableSize(ws_->window, &w, &h);
+        platform::Overlay::drawGl(w, h);
+    }
     std::string capture;
     {
         std::lock_guard<std::mutex> cl(ws_->captureLock);

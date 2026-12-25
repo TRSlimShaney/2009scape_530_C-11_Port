@@ -107,6 +107,7 @@
 #include "rt4/PlayerAppearance.h"
 #include "rt4/PlayerList.h"
 #include "rt4/PlayerSkillXpTable.h"
+#include "rt4/PortMenu.h"
 #include "rt4/Preferences.h"
 #include "rt4/PrivilegedRequest.h"
 #include "rt4/Protocol.h"
@@ -973,6 +974,7 @@ void client::mainInit() {
         Player::glPaddingBuffers = jvm::JArray<jvm::JArray<jbyte> >(50);
     }
     Preferences::read(GameShell::signLink);
+    PortMenu::applySaved();  // not in Java
     if (client::modeWhere == 0) {
         client::worldListHostname = GlobalConfig::DEFAULT_HOSTNAME;
         client::worldListAlternatePort = GlobalConfig::ALTERNATE_PORT + 1;

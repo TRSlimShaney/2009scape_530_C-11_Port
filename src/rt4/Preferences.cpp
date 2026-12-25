@@ -27,6 +27,9 @@ jboolean Preferences::stereo = true;
 jboolean Preferences::highWaterDetail = true;
 jint Preferences::windowMode = 0;
 jint Preferences::smaa = -1;
+jint Preferences::frameLimit = 0;
+jint Preferences::windowWidth = 0;
+jint Preferences::windowHeight = 0;
 jint Preferences::fullScreenHeight = 0;
 jboolean Preferences::showGroundDecorations = true;
 jboolean Preferences::flickeringEffectsOn = true;
@@ -273,7 +276,8 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
     if (version >= 11) {
         Preferences::cursorsEnabled = buffer->g1() != 0;
     }
-    // Not in Java, whose client ignores the extra byte. -Drt4.smaa goes over the saved setting.
+    // Not in Java, whose client ignores the extra bytes: SMAA's (255 for none chosen), then the
+    // port menu's. -Drt4.smaa and -DclientFps go over the saved settings.
     if (version == 11 && buffer->offset < buffer->data.length()) {
         jint preset = buffer->g1();
         if (preset <= platform::Smaa::ULTRA) {
@@ -282,12 +286,19 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
                 platform::Smaa::setPreset((platform::Smaa::Preset)preset);
             }
         }
+        if (buffer->data.length() - buffer->offset >= 6) {
+            Preferences::frameLimit = buffer->g2();
+            Preferences::windowWidth = buffer->g2();
+            Preferences::windowHeight = buffer->g2();
+        }
     }
 }
 
 // client!dl.a (B)Lclient!wa;
 jvm::Ref<Buffer> Preferences::encode() {
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(Preferences::smaa == -1 ? 34 : 35);
+    // Java's 34 bytes until one of the port's own settings is chosen
+    const jboolean menu = Preferences::frameLimit != 0 || Preferences::windowWidth != 0;
+    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(Preferences::brightness);
     buf->p1(Preferences::allLevelsVisible ? 1 : 0);
@@ -317,8 +328,13 @@ jvm::Ref<Buffer> Preferences::encode() {
     buf->p1(Preferences::buildArea);
     buf->p1(Preferences::hdr ? 1 : 0);
     buf->p1(Preferences::cursorsEnabled ? 1 : 0);
-    if (Preferences::smaa != -1) {
+    if (menu || Preferences::smaa != -1) {
         buf->p1(Preferences::smaa);
+    }
+    if (menu) {
+        buf->p2(Preferences::frameLimit);
+        buf->p2(Preferences::windowWidth);
+        buf->p2(Preferences::windowHeight);
     }
     return buf;
 }

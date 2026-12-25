@@ -43,6 +43,10 @@ public:
     static jint particles;  // client!ga.e I
     static jint smaa;  // not in Java: platform::Smaa's preset, -1 until one is chosen
 
+    static jint frameLimit;  // not in Java: frames a second, 0 the display's rate, PortMenu::UNLIMITED
+    static jint windowWidth;  // not in Java: the window's size, 0 until one is chosen
+    static jint windowHeight;
+
     Preferences();
     virtual ~Preferences();
 

@@ -66,6 +66,10 @@ of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under
 and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
+Press F10 on any screen for the port's own settings: SMAA, a frame rate limit and the window size. The
+arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's
+refresh rate until you choose one; `-DclientFps=<n>` goes over it.
+
 `tools/js5server.py` serves a local copy of a revision 530 cache, enough to reach the login screen
 offline:
 

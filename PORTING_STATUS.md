@@ -904,6 +904,11 @@ reaches the goldens only if the oracle digests it.
   choice, 1146 closes 742's other lists. The calls are added to 1845/1174 as those load. If a cache's
   interface or scripts differ from the ones expected, that screen is left alone. It is only on in the
   client itself; `test_interfaces` turns it on after the goldens and checks it.
+- The port's own menu on F10 (`PortMenu.cpp`), after slim_platform's `menu.c`. The game's thread draws
+  it as a bitmap and `platform/Overlay.cpp` lays that over the finished frame, in `presentWindow` (SD)
+  or `GLDrawable.swapBuffers` (HD), and takes the input while it is open. The cache's interfaces bind
+  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 41 of the
+  preferences file. Screenshots (`-Drt4.screenshot`, `shot`) are of the window as presented.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
   desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

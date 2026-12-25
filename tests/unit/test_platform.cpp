@@ -4,6 +4,7 @@
 // output to compare, so this checks what the client relies on.
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -11,10 +12,13 @@
 #include <SDL.h>
 
 #include "jvm/QuickExit.h"
+#include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/jext.h"
+#include "rt4/Buffer.h"
 #include "rt4/CursorManager.h"
 #include "rt4/FullScreenManager.h"
+#include "rt4/Preferences.h"
 
 using jvm::JArray;
 using jvm::Ref;
@@ -27,6 +31,56 @@ int failures = 0;
 void expect(bool ok, const std::string& what) {
     std::printf("%s %s\n", ok ? "ok  " : "FAIL", what.c_str());
     if (!ok) failures++;
+}
+
+// The port menu's input: the game sees nothing pressed while it is open, but does see releases.
+void overlay() {
+    using platform::Overlay;
+    auto key = [](Uint32 type, SDL_Keycode code) {
+        SDL_Event e;
+        std::memset(&e, 0, sizeof e);
+        e.type = type;
+        e.key.keysym.sym = code;
+        return Overlay::capture(e);
+    };
+    auto button = [](Uint32 type, int x, int y) {
+        SDL_Event e;
+        std::memset(&e, 0, sizeof e);
+        e.type = type;
+        e.button.button = SDL_BUTTON_LEFT;
+        e.button.x = x;
+        e.button.y = y;
+        return Overlay::capture(e);
+    };
+    Overlay::Input in;
+    expect(!key(SDL_KEYDOWN, SDLK_a) && !key(SDL_KEYDOWN, SDLK_ESCAPE) && !button(SDL_MOUSEBUTTONDOWN, 1, 2), "closed: input is the game's");
+    expect(key(SDL_KEYDOWN, SDLK_F10) && Overlay::isOpen() && key(SDL_KEYUP, SDLK_F10), "F10 opens it");
+    expect(!button(SDL_MOUSEBUTTONUP, 1, 2) && !key(SDL_KEYUP, SDLK_a), "open: releases of what was held are the game's");
+    expect(key(SDL_KEYDOWN, SDLK_a) && !Overlay::next(in), "open: other keys go nowhere");
+    expect(key(SDL_KEYDOWN, SDLK_DOWN) && Overlay::next(in) && in.kind == Overlay::Input::KEY && in.x == Overlay::DOWN, "open: its keys");
+    expect(button(SDL_MOUSEBUTTONDOWN, 3, 4) && Overlay::next(in) && in.kind == Overlay::Input::CLICK && in.x == 3 && in.y == 4, "open: clicks");
+    Overlay::close();
+    expect(button(SDL_MOUSEBUTTONUP, 3, 4), "a click that closed it is all its own");
+    expect(!key(SDL_KEYDOWN, SDLK_a) && !button(SDL_MOUSEBUTTONDOWN, 1, 2), "closed again");
+}
+
+// The preferences file is Java's until one of the port's settings is chosen, and those survive it.
+void portPreferences() {
+    using rt4::Preferences;
+    expect(Preferences::encode()->data.length() == 34, "Java's preferences file");
+    Preferences::smaa = 2;
+    expect(Preferences::encode()->data.length() == 35, "with SMAA");
+    Preferences::smaa = -1;
+    Preferences::frameLimit = 144;
+    Preferences::windowWidth = 1600;
+    Preferences::windowHeight = 900;
+    Ref<rt4::Buffer> file = Preferences::encode();
+    Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
+    expect(file->data.length() == 41 && file->offset == 41, "with the port menu's");
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(Preferences::smaa == -1 && Preferences::frameLimit == 144 && Preferences::windowWidth == 1600 && Preferences::windowHeight == 900,
+           "the port menu's settings read back");
+    Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
 }
 
 int run() {
@@ -110,6 +164,9 @@ int run() {
         npe = true;
     }
     expect(npe, "a cursor for no component throws NullPointerException");
+
+    overlay();
+    portPreferences();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;
