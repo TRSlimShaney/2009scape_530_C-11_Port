@@ -64,6 +64,7 @@ std::string s_note;
 double s_noteFor = 0.0;
 bool s_pressed = false;
 double s_pressedFor = 0.0;
+std::vector<jint> s_windows;  // the interfaces that are in windows
 double s_wheel = 0.0;
 struct Area { PadFocus::Rect rect; jint id; bool window; };
 std::vector<Area> s_areas, s_foundAreas;  // that scroll
@@ -171,15 +172,21 @@ bool canScroll(const Spot& s, int way) {
 
 void move(int way, bool mayScroll) {
     std::vector<PadFocus::Rect> all;
-    for (const Spot& s : s_spots) all.push_back(s.rect);
+    std::vector<const Spot*> spots;
+    for (const Spot& s : s_spots) {
+        // in a window, not out to the buttons round the screen: only it and, for a bank or a shop, the items
+        if (s_windowMode && !s.window && !inPanel(s)) continue;
+        all.push_back(s.rect);
+        spots.push_back(&s);
+    }
     const int to = PadFocus::nearest(all, s_at.rect, way);
     // to the end of a list before out of it
-    if (mayScroll && canScroll(s_at, way) && (to == -1 || s_spots[(size_t)to].scroller != s_at.scroller)) {
+    if (mayScroll && canScroll(s_at, way) && (to == -1 || spots[(size_t)to]->scroller != s_at.scroller)) {
         s_wheel += way == Overlay::UP ? -1.0 : 1.0;
         s_afterScroll = way;
         return;
     }
-    if (to != -1) s_at = s_spots[(size_t)to];
+    if (to != -1) s_at = *spots[(size_t)to];
 }
 
 void zoomMap(int by) {
@@ -346,7 +353,15 @@ void PadFocus::end() {
     s_map = map;
     s_inventoryShown = s_foundInventory;
     bool window = false;
-    for (const Spot& s : s_spots) window = window || s.window;
+    std::vector<jint> windows;
+    jint opened = -1;  // one that wasn't there: it takes the focus, as a message over a shop
+    for (const Spot& s : s_spots) {
+        window = window || s.window;
+        if (!s.window || std::find(windows.begin(), windows.end(), s.id >> 16) != windows.end()) continue;
+        windows.push_back(s.id >> 16);
+        if (std::find(s_windows.begin(), s_windows.end(), s.id >> 16) == s_windows.end()) opened = s.id >> 16;
+    }
+    s_windows.swap(windows);
     if (login()) {
         if (!s_active || !find(s_at)) {
             const Spot* at = s_active ? closest(false) : first(false, -1);
@@ -359,6 +374,8 @@ void PadFocus::end() {
         leave();
     } else if (window && !s_windowMode && !s_dismissed) {
         enter(*first(true, -1), true);
+    } else if (s_windowMode && opened != -1) {
+        enter(*first(true, opened), true);
     } else if (!window) {
         s_dismissed = false;
         if (s_windowMode) leave();
