@@ -6,15 +6,15 @@
 
 namespace rt4 {
 
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
-class SecondaryLinkedList;
+template <typename T> class SecondaryLinkedList;
 
 class DelayedStateChange : public SecondaryNode {
 public:
-    static Ref<HashTable> changes;
-    static Ref<SecondaryLinkedList> clientQueue;
-    static Ref<SecondaryLinkedList> serverQueue;
+    static Ref<HashTable<DelayedStateChange>> changes;
+    static Ref<SecondaryLinkedList<DelayedStateChange>> clientQueue;
+    static Ref<SecondaryLinkedList<DelayedStateChange>> serverQueue;
     int intArg2{};
     int intArg3{};
     int intArg1{};

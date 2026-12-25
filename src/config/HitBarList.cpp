@@ -1,14 +1,10 @@
 #include "config/HitBarList.h"
 
-#include "core/SoftLruHashTable.h"
+#include "graphics/Sprite.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> HitBarList::hitBars;
-
-void HitBarList::clinit() {
-    hitBars = jnew<SoftLruHashTable>(4);
-}
+ObjectCache<JArray<Ref<Sprite>>> HitBarList::hitBars(4);
 
 } // namespace rt4

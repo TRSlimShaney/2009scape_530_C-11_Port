@@ -13,7 +13,6 @@
 #include "config/SlotAnimation.h"
 #include "core/Buffer.h"
 #include "core/MathUtils.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -34,8 +33,8 @@ JArray<JArray<int16_t>> PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
 JArray<int> PlayerAppearance::BASE_PART_MAP;
 JArray<Ref<SeqType>> PlayerAppearance::slotSeqTypes;
 JArray<int> PlayerAppearance::slotTweenFrames;
-Ref<SoftLruHashTable> PlayerAppearance::bodyModels;
-Ref<SoftLruHashTable> PlayerAppearance::headModels;
+ObjectCache<Ref<Model>> PlayerAppearance::bodyModels(260);
+ObjectCache<Ref<Model>> PlayerAppearance::headModels(5);
 JArray<int> PlayerAppearance::MALE_FEATURES;
 Ref<PlayerAppearance> PlayerAppearance::DEFAULT;
 JArray<int> PlayerAppearance::FEMALE_FEATURES;
@@ -50,27 +49,27 @@ JArray<int16_t> PlayerAppearance::sourceBodyColors;
 JArray<int16_t> PlayerAppearance::sourceSkinColors;
 
 void PlayerAppearance::clean() {
-    bodyModels->clean(5);
-    headModels->clean(5);
+    bodyModels.clean(5);
+    headModels.clean(5);
 }
 
-void PlayerAppearance::removeSoft() {
-    bodyModels->removeSoft();
-    headModels->removeSoft();
+void PlayerAppearance::removeOld() {
+    bodyModels.removeOld();
+    headModels.removeOld();
 }
 
 void PlayerAppearance::clear() {
-    bodyModels->clear();
-    headModels->clear();
+    bodyModels.clear();
+    headModels.clear();
 }
 
 int PlayerAppearance::getModelCacheSize() {
-    return bodyModels->size();
+    return bodyModels.size();
 }
 
 Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, Ref<SeqType> seqType, int delayDelta, int beardId) {
     int64_t cacheKey = (int64_t)jawId | ((int64_t)beardId << 16) | ((int64_t)hairId << 32);
-    Ref<Model> model = jcast<Model>(headModels->get(cacheKey));
+    Ref<Model> model = headModels.get(cacheKey);
     if (model == nullptr) {
         JArray<Ref<RawModel>> models = JArray<Ref<RawModel>>(3);
         int modelCount = 0;
@@ -100,7 +99,7 @@ Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int 
             }
         }
         model = rawModel->createModel(64, 768, -50, -10, -50);
-        headModels->put(model, cacheKey);
+        headModels.put(model, cacheKey);
     }
     if (seqType != nullptr) {
         model = seqType->animateEntity(model, animFrame, nextFrame, delayDelta);
@@ -125,7 +124,7 @@ void PlayerAppearance::updateChecksum() {
     }
     checksum = CRC64_TABLE[(int)(((int64_t)(gender ? 1 : 0) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
     if (previousChecksum != INT64_C(0) && checksum != previousChecksum) {
-        bodyModels->remove(previousChecksum);
+        bodyModels.remove(previousChecksum);
     }
 }
 
@@ -205,7 +204,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
             }
         }
     }
-    Ref<Model> model = jcast<Model>(bodyModels->get(cacheKey));
+    Ref<Model> model = bodyModels.get(cacheKey);
     bool notReady = false;
     int translateY = 0;
     int translateZ = 0;
@@ -233,7 +232,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
         }
         if (notReady) {
             if (prevChecksum != INT64_C(-1)) {
-                model = jcast<Model>(bodyModels->get(prevChecksum));
+                model = bodyModels.get(prevChecksum);
             }
             if (model == nullptr) {
                 return nullptr;
@@ -328,7 +327,7 @@ Ref<Model> PlayerAppearance::getBodyModel(JArray<Ref<SlotAnimation>> slotAnims, 
             if (GlRenderer::enabled) {
                 (jcast<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
             }
-            bodyModels->put(model, cacheKey);
+            bodyModels.put(model, cacheKey);
             prevChecksum = cacheKey;
         }
     }
@@ -469,7 +468,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int n
     if (npcId != -1) {
         return NpcTypeList::get(npcId)->getHeadModel(seqType, frame, delayDelta, nextFrame);
     }
-    Ref<Model> model = jcast<Model>(headModels->get(checksum));
+    Ref<Model> model = headModels.get(checksum);
     if (model == nullptr) {
         bool notReady = false;
         int slotId = 0;
@@ -514,7 +513,7 @@ Ref<Model> PlayerAppearance::getHeadModel(int frame, Ref<SeqType> seqType, int n
             }
         }
         model = combined->createModel(64, 768, -50, -10, -50);
-        headModels->put(model, checksum);
+        headModels.put(model, checksum);
     }
     if (seqType != nullptr) {
         model = seqType->animateEntity(model, delayDelta, frame, nextFrame);
@@ -870,8 +869,6 @@ void PlayerAppearance::clinit() {
     BASE_PART_MAP = JArray<int>{8, 11, 4, 6, 9, 7, 10, 0};
     slotSeqTypes = JArray<Ref<SeqType>>(14);
     slotTweenFrames = JArray<int>(14);
-    bodyModels = jnew<SoftLruHashTable>(260);
-    headModels = jnew<SoftLruHashTable>(5);
     MALE_FEATURES = JArray<int>{0, 1, 2, 3, 4, 5, 6, 14};
     DEFAULT = jnew<PlayerAppearance>();
     FEMALE_FEATURES = JArray<int>{7, 8, 9, 10, 11, 12, 13, 15};

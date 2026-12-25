@@ -9,10 +9,10 @@
 
 namespace rt4 {
 
-Ref<LinkedList> ChangeLocRequest::queue;
+Ref<LinkedList<ChangeLocRequest>> ChangeLocRequest::queue;
 
 void ChangeLocRequest::loop() {
-    for (Ref<ChangeLocRequest> request = jcast<ChangeLocRequest>(queue->head()); request != nullptr; request = jcast<ChangeLocRequest>(queue->next())) {
+    for (Ref<ChangeLocRequest> request = queue->head(); request != nullptr; request = queue->next()) {
         if (request->resetLoops > 0) {
             request->resetLoops--;
         }
@@ -38,7 +38,7 @@ void ChangeLocRequest::loop() {
 
 void ChangeLocRequest::push(int level, int y, int newAngle, int x, int resetLoops, int newId, int layer, int newShape, int setLoops) {
     Ref<ChangeLocRequest> loc = nullptr;
-    for (Ref<ChangeLocRequest> l = jcast<ChangeLocRequest>(queue->head()); l != nullptr; l = jcast<ChangeLocRequest>(queue->next())) {
+    for (Ref<ChangeLocRequest> l = queue->head(); l != nullptr; l = queue->next()) {
         if (l->level == level && x == l->x && l->y == y && layer == l->layer) {
             loc = l;
             break;
@@ -88,7 +88,7 @@ void ChangeLocRequest::init(Ref<ChangeLocRequest> loc) {
 }
 
 void ChangeLocRequest::flush() {
-    for (Ref<ChangeLocRequest> loc = jcast<ChangeLocRequest>(queue->head()); loc != nullptr; loc = jcast<ChangeLocRequest>(queue->next())) {
+    for (Ref<ChangeLocRequest> loc = queue->head(); loc != nullptr; loc = queue->next()) {
         if (loc->resetLoops == -1) {
             loc->setLoops = 0;
             ChangeLocRequest::init(loc);
@@ -110,7 +110,7 @@ bool ChangeLocRequest::isLocModelReady(int locId, int shape) {
 }
 
 void ChangeLocRequest::clinit() {
-    queue = jnew<LinkedList>();
+    queue = jnew<LinkedList<ChangeLocRequest>>();
 }
 
 } // namespace rt4

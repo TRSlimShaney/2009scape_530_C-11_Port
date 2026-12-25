@@ -7,13 +7,13 @@ namespace rt4 {
 
 class JagString;
 class Js5;
-class LruHashTable;
+template <typename T> class LruHashTable;
 class QuickChatCommandDecoder;
 class QuickChatPhraseType;
 
 class QuickChatPhraseTypeList {
 public:
-    static Ref<LruHashTable> types;
+    static Ref<LruHashTable<QuickChatPhraseType>> types;
     static Ref<Js5> archive2;
     static Ref<QuickChatCommandDecoder> decoder;
     static Ref<Js5> archive1;

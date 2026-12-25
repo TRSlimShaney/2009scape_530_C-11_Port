@@ -1287,9 +1287,9 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                 addPlayerEntries(entityId, y, player, x);
             }
             if (entityType == 3) {
-                Ref<LinkedList> objStacks = SceneGraph::objStacks[Player::plane][x][y];
+                Ref<LinkedList<ObjStackNode>> objStacks = SceneGraph::objStacks[Player::plane][x][y];
                 if (objStacks != nullptr) {
-                    for (Ref<ObjStackNode> node = jcast<ObjStackNode>(objStacks->tail()); node != nullptr; node = jcast<ObjStackNode>(objStacks->prev())) {
+                    for (Ref<ObjStackNode> node = objStacks->tail(); node != nullptr; node = objStacks->prev()) {
                         j = node->value->type;
                         Ref<ObjType> objType = ObjTypeList::get(j);
                         if (itemTargetMode == 1) {

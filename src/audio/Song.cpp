@@ -312,7 +312,7 @@ void Song::createPrograms() {
     if (this->programs != nullptr) {
         return;
     }
-    this->programs = jnew<HashTable>(16);
+    this->programs = jnew<HashTable<ByteArrayNode>>(16);
     JArray<int> banks = JArray<int>(16);
     JArray<int> programs = JArray<int>(16);
     banks[9] = programs[9] = 128;
@@ -363,7 +363,7 @@ void Song::createPrograms() {
                         data2 = (event >> 16) & 0x7F;
                         if (data2 > 0) {
                             int program = programs[controller];
-                            Ref<ByteArrayNode> node = jcast<ByteArrayNode>(this->programs->get((int64_t)program));
+                            Ref<ByteArrayNode> node = this->programs->get((int64_t)program);
                             if (node == nullptr) {
                                 node = jnew<ByteArrayNode>(JArray<int8_t>(128));
                                 this->programs->put(node, (int64_t)program);

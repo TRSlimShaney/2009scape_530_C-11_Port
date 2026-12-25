@@ -21,7 +21,6 @@
 #include "core/LinkedList.h"
 #include "core/LruHashTable.h"
 #include "core/Node.h"
-#include "core/ReferenceNodeFactory.h"
 #include "core/SecondaryLinkedList.h"
 #include "core/SecondaryNode.h"
 #include "../support/JavaText.h"
@@ -270,7 +269,7 @@ static int indexOf(const std::vector<Ref<T> >& arr, const Ref<Node>& o) {
 static void collections() {
     p("# collections");
     jvm::JRandom r(1234);
-    Ref<HashTable> t = jnew<HashTable>(16);
+    Ref<HashTable<Node>> t = jnew<HashTable<Node>>(16);
     std::vector<Ref<Node> > nodes;
     for (int i = 0; i < 40; i++) nodes.push_back(jnew<Node>());
     for (int step = 0; step < 400; step++) {
@@ -289,14 +288,14 @@ static void collections() {
         } else {
             std::string s = "iter " + S(t->size());
             for (Ref<Node> f = t->head(); f != nullptr; f = t->next()) s += " " + S(indexOf(nodes, f)) + ":" + S(f->key);
-            Ref<HashTableIterator> it = jnew<HashTableIterator>(t);
+            Ref<HashTableIterator<Node>> it = jnew<HashTableIterator<Node>>(t);
             int c = 0;
             for (Ref<Node> f = it->first(); f != nullptr; f = it->next()) c++;
             s += " it=" + S(c);
             p(s);
         }
     }
-    Ref<LinkedList> list = jnew<LinkedList>();
+    Ref<LinkedList<Node>> list = jnew<LinkedList<Node>>();
     for (int step = 0; step < 300; step++) {
         int op = r.nextInt(6);
         int n = r.nextInt((int)nodes.size());
@@ -316,7 +315,7 @@ static void collections() {
     }
     list->clear();
     p("cleared " + B(list->head() == nullptr));
-    Ref<LruHashTable> lru = jnew<LruHashTable>(8);
+    Ref<LruHashTable<SecondaryNode>> lru = jnew<LruHashTable<SecondaryNode>>(8);
     std::vector<Ref<SecondaryNode> > sn;
     for (int i = 0; i < 30; i++) sn.push_back(jnew<SecondaryNode>());
     for (int step = 0; step < 300; step++) {
@@ -330,9 +329,9 @@ static void collections() {
             p(s);
         }
     }
-    Ref<SecondaryLinkedList> sl = jnew<SecondaryLinkedList>();
+    Ref<SecondaryLinkedList<SecondaryNode>> sl = jnew<SecondaryLinkedList<SecondaryNode>>();
     for (int i = 0; i < 10; i++) sl->addTail(sn[i]);
-    SecondaryLinkedList::insertAfter(sn[3], sn[20]);
+    SecondaryNodeList::insertAfter(sn[3], sn[20]);
     std::string s = "slist " + S(sl->size());
     for (Ref<SecondaryNode> f = sl->head(); f != nullptr; f = sl->next()) s += " " + S(indexOf(sn, f));
     p(s);
@@ -405,7 +404,6 @@ int main(int argc, char** argv) {
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     Cache::clinit();
-    ReferenceNodeFactory::clinit();
 
     try {
         buffers();

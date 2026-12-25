@@ -7,13 +7,14 @@
 
 namespace rt4 {
 
+class Node;
 class Cache;
-class HashTable;
+template <typename T> class HashTable;
 class Js5CacheQueue;
 class Js5Index;
 class Js5NetQueue;
 class Js5Request;
-class LinkedList;
+template <typename T> class LinkedList;
 
 class Js5CachedResourceProvider : public Js5ResourceProvider {
 public:
@@ -22,14 +23,14 @@ public:
     JArray<int8_t> groupStatus;
     bool prefetchAll_{};
     int verifiedGroups = 0;
-    Ref<HashTable> requests;
+    Ref<HashTable<Js5Request>> requests;
     int group = 0;
-    Ref<LinkedList> prefetchQueue;
+    Ref<LinkedList<Node>> prefetchQueue;
     int64_t orphanCheckTime = INT64_C(0);
     int archive{};
     Ref<Cache> cache;
     bool verifyAll{};
-    Ref<LinkedList> groupQueue;
+    Ref<LinkedList<Node>> groupQueue;
     Ref<Js5CacheQueue> cacheQueue;
     int expectedChecksum{};
     bool discardOrphans{};

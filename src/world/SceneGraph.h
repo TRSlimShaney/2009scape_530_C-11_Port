@@ -5,16 +5,20 @@
 
 namespace rt4 {
 
+class SpotAnimNode;
+class ProjAnimNode;
+class ObjStackNode;
+class Node;
 class Buffer;
 class CollisionMap;
 class Entity;
 class FloType;
 class GlTile;
 class GroundDecor;
-class HashTable;
+template <typename T> class HashTable;
 class Light;
 class LightMesh;
-class LinkedList;
+template <typename T> class LinkedList;
 class ObjStackEntity;
 class Occluder;
 class PlainTile;
@@ -27,14 +31,14 @@ class WallDecor;
 class SceneGraph {
 public:
     static JArray<JArray<JArray<int8_t>>> renderFlags;
-    static JArray<JArray<JArray<Ref<LinkedList>>>> objStacks;
+    static JArray<JArray<JArray<Ref<LinkedList<ObjStackNode>>>>> objStacks;
     static JArray<int> WALL_DECO_ROT_SIZE_Y_DIR;
     static JArray<int> WALL_OFFSET_Y;
     static JArray<int> WALL_OFFSET_X;
     static JArray<int> WALL_ROTATION_TYPE1;
     static JArray<int> WALL_DRAW_FLAGS;
-    static Ref<LinkedList> projectiles;
-    static Ref<LinkedList> spotanims;
+    static Ref<LinkedList<ProjAnimNode>> projectiles;
+    static Ref<LinkedList<SpotAnimNode>> spotanims;
     static JArray<JArray<int>> OVERLAY_SHAPE_VERTICES;
     static JArray<int> WALL_DECO_ROT_SIZE_X_DIR;
     static JArray<int> WALL_SCENERY_DIR_TYPE1;
@@ -49,7 +53,7 @@ public:
     static JArray<int> screenX;
     static JArray<int> projectedZ;
     static JArray<int> projectedY;
-    static Ref<LinkedList> tileQueue;
+    static Ref<LinkedList<Node>> tileQueue;
     static JArray<JArray<int>> UNDERLAY_SHAPE_VERTICES;
     static JArray<int> SHAPE_BLEND_VERTEX_COUNT;
     static JArray<int> overlayEdgeLookup;
@@ -186,7 +190,7 @@ public:
     static bool isRectVisible(int pointX, int pointY, int y0, int y1, int y2, int x0, int x1, int x2);
     static void drawShapedTile(Ref<ShapedTile> tile, int sinPitch, int cosPitch, int cosYaw, int sinYaw, int tileX, int tileY, int level, bool glEnabled);
     static JArray<Ref<GlTile>> buildGlShapedTiles(JArray<JArray<float>> normalsX, JArray<JArray<float>> normalsZ, JArray<JArray<int>> heights, int level, JArray<JArray<float>> normalsY, JArray<JArray<int8_t>> rotations, JArray<JArray<int>> tileColors, JArray<JArray<int8_t>> shapes, JArray<JArray<int8_t>> underlays, JArray<JArray<int8_t>> overlays, JArray<JArray<JArray<int8_t>>> renderFlags3D);
-    static Ref<GlTile> getOrCreateGlTile(Ref<HashTable> table, Ref<FloType> floType);
+    static Ref<GlTile> getOrCreateGlTile(Ref<HashTable<GlTile>> table, Ref<FloType> floType);
     static int getTexturedColor(int texture, int color, int lightness);
     static void addGlPlainTile(int colorSW, JArray<JArray<int>> heights, JArray<JArray<float>> normalsX, int x, JArray<JArray<float>> normalsZ, int colorSE, int8_t rotation, int y, int colorNE, bool blendTexture, int8_t shape, int colorNW, JArray<JArray<float>> normalsY, int colorBase, Ref<GlTile> glTile);
     static int computeGlTileVertex(int colorNW, float depthScale, int colorSW, int colorSE, JArray<JArray<int>> underwaterHeights, JArray<JArray<int>> heights, int x, JArray<JArray<float>> normalsY, int colorNE, int rotation, bool isBlendVertex, Ref<GlTile> glTile, JArray<JArray<float>> normalsX, int y, int vx, JArray<JArray<float>> normalsZ, int vy);

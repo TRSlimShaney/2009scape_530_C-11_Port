@@ -6,9 +6,10 @@
 
 namespace rt4 {
 
+class MapChunk;
 class Buffer;
 class JagString;
-class LinkedList;
+template <typename T> class LinkedList;
 
 class Map : public SecondaryNode {
 public:
@@ -23,7 +24,7 @@ public:
     Ref<JagString> group;
     Ref<JagString> name;
     int originX{};
-    Ref<LinkedList> chunks;
+    Ref<LinkedList<MapChunk>> chunks;
 
     Map(Ref<JagString> group, Ref<JagString> name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom);
     virtual ~Map();

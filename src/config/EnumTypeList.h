@@ -7,11 +7,11 @@ namespace rt4 {
 
 class EnumType;
 class Js5;
-class LruHashTable;
+template <typename T> class LruHashTable;
 
 class EnumTypeList {
 public:
-    static Ref<LruHashTable> types;
+    static Ref<LruHashTable<EnumType>> types;
     static Ref<Js5> archive;
 
     static void init(Ref<Js5> js5);

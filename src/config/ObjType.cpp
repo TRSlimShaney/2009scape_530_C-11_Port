@@ -11,7 +11,6 @@
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
-#include "core/SoftLruHashTable.h"
 #include "core/StringNode.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -196,7 +195,7 @@ void ObjType::decode(Ref<Buffer> buffer, int opcode) {
             int size = buffer->g1();
             if (params == nullptr) {
                 i = IntUtils::clp2(size);
-                params = jnew<HashTable>(i);
+                params = jnew<HashTable<Node>>(i);
             }
             for (i = 0; i < size; i++) {
                 bool isString = buffer->g1() == 1;
@@ -345,7 +344,7 @@ Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType
             return ObjTypeList::get(countId)->getModel(nextFrame, tweenDelta, seqType, 1, frame);
         }
     }
-    Ref<Model> model = jcast<Model>(ObjTypeList::models->get((int64_t)id));
+    Ref<Model> model = ObjTypeList::models.get((int64_t)id);
     if (model == nullptr) {
         Ref<RawModel> model2 = RawModel::create(ObjTypeList::modelsArchive, this->model);
         if (model2 == nullptr) {
@@ -374,7 +373,7 @@ Ref<Model> ObjType::getModel(int nextFrame, int tweenDelta, Ref<SeqType> seqType
         if (GlRenderer::enabled) {
             (jcast<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
         }
-        ObjTypeList::models->put(model, (int64_t)id);
+        ObjTypeList::models.put(model, (int64_t)id);
     }
     if (seqType != nullptr) {
         model = seqType->animateEntity(model, nextFrame, tweenDelta, frame);

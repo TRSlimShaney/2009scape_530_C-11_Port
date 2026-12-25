@@ -26,6 +26,7 @@
 #include "world/GroundDecor.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
+#include "world/ObjStackNode.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
@@ -143,7 +144,7 @@ void look() {
     for (int x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
         for (int y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(x, y);
-            const Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
+            const Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][x][y];
             if (stack != nullptr && stack->tail() != nullptr)
                 add((int64_t)(x | y << 7 | ITEM << 29), ITEM, x, y, x + 1, y + 1, x * 128 + 64, y * 128 + 64, 30, false, 0.0);
         }

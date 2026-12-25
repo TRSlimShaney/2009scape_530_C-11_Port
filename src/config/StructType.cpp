@@ -32,7 +32,7 @@ void StructType::decode(Ref<Buffer> buf, int opcode) {
     int i = 0;
     if (params == nullptr) {
         i = IntUtils::clp2(count);
-        params = jnew<HashTable>(i);
+        params = jnew<HashTable<Node>>(i);
     }
     for (i = 0; i < count; i++) {
         bool isString = buf->g1() == 1;

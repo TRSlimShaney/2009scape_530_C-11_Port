@@ -6,8 +6,9 @@
 
 namespace rt4 {
 
+class IntNode;
 class GlVertexBufferObject;
-class HashTable;
+template <typename T> class HashTable;
 class Light;
 
 class LightMesh : public jvm::JObject {
@@ -26,7 +27,7 @@ public:
     int vertexCount{};
     JArray<int8_t> colorR;
     int indexCount{};
-    Ref<HashTable> vertexCache;
+    Ref<HashTable<IntNode>> vertexCache;
     int vertexCapacity{};
 
     LightMesh();

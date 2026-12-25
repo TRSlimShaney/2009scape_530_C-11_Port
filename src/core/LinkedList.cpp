@@ -5,13 +5,13 @@
 
 namespace rt4 {
 
-LinkedList::LinkedList() {
+NodeList::NodeList() {
     sentinel = jnew<Node>();
     sentinel->previousNode = sentinel.get();
     sentinel->nextNode = sentinel;
 }
 
-LinkedList::~LinkedList() {
+NodeList::~NodeList() {
     // Java lets the GC collect the ring; here the ring owns itself, so take it apart.
     // Nodes still in the list end up unlinked (Java would leave them linked to a dead list).
     clear();
@@ -19,7 +19,7 @@ LinkedList::~LinkedList() {
     sentinel->previousNode = nullptr;
 }
 
-void LinkedList::clear() {
+void NodeList::clear() {
     while (true) {
         Ref<Node> node = sentinel->nextNode;
         if (node == sentinel) {
@@ -30,7 +30,7 @@ void LinkedList::clear() {
     }
 }
 
-Ref<Node> LinkedList::tail() {
+Ref<Node> NodeList::tail() {
     Ref<Node> node(sentinel->previousNode);
     if (sentinel == node) {
         iteratorCursor = nullptr;
@@ -41,7 +41,7 @@ Ref<Node> LinkedList::tail() {
     }
 }
 
-void LinkedList::addTail(Ref<Node> node) {
+void NodeList::addTail(Ref<Node> node) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -54,7 +54,7 @@ void LinkedList::addTail(Ref<Node> node) {
     sentinel->previousNode = added;
 }
 
-void LinkedList::addHead(Ref<Node> node) {
+void NodeList::addHead(Ref<Node> node) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -64,7 +64,7 @@ void LinkedList::addHead(Ref<Node> node) {
     node->nextNode->previousNode = node.get();
 }
 
-Ref<Node> LinkedList::prev() {
+Ref<Node> NodeList::prev() {
     Ref<Node> node = iteratorCursor;
     if (sentinel == node) {
         iteratorCursor = nullptr;
@@ -75,7 +75,7 @@ Ref<Node> LinkedList::prev() {
     }
 }
 
-Ref<Node> LinkedList::removeHead() {
+Ref<Node> NodeList::removeHead() {
     Ref<Node> node = sentinel->nextNode;
     if (sentinel == node) {
         return nullptr;
@@ -85,7 +85,7 @@ Ref<Node> LinkedList::removeHead() {
     }
 }
 
-Ref<Node> LinkedList::next() {
+Ref<Node> NodeList::next() {
     Ref<Node> node = iteratorCursor;
     if (node == sentinel) {
         iteratorCursor = nullptr;
@@ -96,7 +96,7 @@ Ref<Node> LinkedList::next() {
     }
 }
 
-Ref<Node> LinkedList::head() {
+Ref<Node> NodeList::head() {
     Ref<Node> node = sentinel->nextNode;
     if (sentinel == node) {
         iteratorCursor = nullptr;

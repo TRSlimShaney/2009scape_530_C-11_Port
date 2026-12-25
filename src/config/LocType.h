@@ -5,9 +5,10 @@
 
 namespace rt4 {
 
+class Node;
 class Buffer;
 class GlModel;
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 class LocEntity;
 class RawModel;
@@ -45,7 +46,7 @@ public:
     JArray<int16_t> recol_s;
     JArray<int> shapes;
     JArray<int16_t> retex_d;
-    Ref<HashTable> params;
+    Ref<HashTable<Node>> params;
     JArray<int16_t> recol_d;
     JArray<int8_t> recol_p;
     JArray<int> models;

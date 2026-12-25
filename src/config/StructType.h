@@ -6,13 +6,14 @@
 
 namespace rt4 {
 
+class Node;
 class Buffer;
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 
 class StructType : public SecondaryNode {
 public:
-    Ref<HashTable> params;
+    Ref<HashTable<Node>> params;
 
     StructType();
     virtual ~StructType();

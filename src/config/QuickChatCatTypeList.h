@@ -6,12 +6,12 @@
 namespace rt4 {
 
 class Js5;
-class LruHashTable;
+template <typename T> class LruHashTable;
 class QuickChatCatType;
 
 class QuickChatCatTypeList {
 public:
-    static Ref<LruHashTable> types;
+    static Ref<LruHashTable<QuickChatCatType>> types;
     static Ref<Js5> archive1;
     static Ref<Js5> archive2;
 

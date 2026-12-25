@@ -32,7 +32,7 @@ void EnumType::decode(int opcode, Ref<Buffer> buf) {
         defaultInt = buf->g4();
     } else if ((opcode == 5) || (opcode == 6)) {
         int size = buf->g2();
-        table = jnew<HashTable>(IntUtils::clp2(size));
+        table = jnew<HashTable<Node>>(IntUtils::clp2(size));
         for (int i = 0; i < size; i++) {
             int key = buf->g4();
             Ref<Node> node;
@@ -71,7 +71,7 @@ bool EnumType::containsValue(Ref<JagString> value) {
 }
 
 void EnumType::inverseStrings() {
-    inverseTable = jnew<HashTable>(table->getBucketCount());
+    inverseTable = jnew<HashTable<Node>>(table->getBucketCount());
     for (Ref<StringNode> node = jcast<StringNode>(table->head()); node != nullptr; node = jcast<StringNode>(table->next())) {
         Ref<EnumStringEntry> entry = jnew<EnumStringEntry>(node->value, (int)node->key);
         inverseTable->put(entry, node->value->longHashCode());
@@ -99,7 +99,7 @@ bool EnumType::containsValue(int value) {
 }
 
 void EnumType::inverseInts() {
-    inverseTable = jnew<HashTable>(table->getBucketCount());
+    inverseTable = jnew<HashTable<Node>>(table->getBucketCount());
     for (Ref<IntNode> node = jcast<IntNode>(table->head()); node != nullptr; node = jcast<IntNode>(table->next())) {
         Ref<IntNode> inverseNode = jnew<IntNode>((int)node->key);
         inverseTable->put(inverseNode, (int64_t)node->value);

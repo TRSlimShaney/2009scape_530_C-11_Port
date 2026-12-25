@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-HashTable::HashTable(int size) {
+NodeTable::NodeTable(int size) {
     nodes = JArray<Ref<Node>>(size);
     bucketCount = size;
     for (int i = 0; i < size; i++) {
@@ -15,8 +15,8 @@ HashTable::HashTable(int size) {
     }
 }
 
-HashTable::~HashTable() {
-    // break each bucket's ring (see LinkedList::~LinkedList)
+NodeTable::~NodeTable() {
+    // break each bucket's ring (see NodeList::~NodeList)
     clear();
     for (int i = 0; i < bucketCount; i++) {
         nodes[i]->nextNode = nullptr;
@@ -24,7 +24,7 @@ HashTable::~HashTable() {
     }
 }
 
-void HashTable::clear() {
+void NodeTable::clear() {
     for (int i = 0; i < bucketCount; i++) {
         Ref<Node> sentinel = nodes[i];
         while (true) {
@@ -39,12 +39,12 @@ void HashTable::clear() {
     getCursor = nullptr;
 }
 
-Ref<Node> HashTable::head() {
+Ref<Node> NodeTable::head() {
     iteratorIndex = 0;
     return next();
 }
 
-Ref<Node> HashTable::next() {
+Ref<Node> NodeTable::next() {
     Ref<Node> node;
     if (iteratorIndex > 0 && iteratorCursor != nodes[iteratorIndex - 1]) {
         node = iteratorCursor;
@@ -61,7 +61,7 @@ Ref<Node> HashTable::next() {
     return node;
 }
 
-void HashTable::put(Ref<Node> node, int64_t key) {
+void NodeTable::put(Ref<Node> node, int64_t key) {
     if (node->previousNode != nullptr) {
         node->unlink();
     }
@@ -73,7 +73,7 @@ void HashTable::put(Ref<Node> node, int64_t key) {
     node->nextNode->previousNode = node.get();
 }
 
-Ref<Node> HashTable::get(int64_t key) {
+Ref<Node> NodeTable::get(int64_t key) {
     lastGetKey = key;
     Ref<Node> bucket = nodes[(int)(key & (int64_t)(bucketCount - 1))];
     for (getCursor = bucket->nextNode; getCursor != bucket; getCursor = getCursor->nextNode) {
@@ -87,7 +87,7 @@ Ref<Node> HashTable::get(int64_t key) {
     return nullptr;
 }
 
-int HashTable::size() {
+int NodeTable::size() {
     int count = 0;
     for (int i = 0; i < bucketCount; i++) {
         Ref<Node> sentinel = nodes[i];
@@ -100,7 +100,7 @@ int HashTable::size() {
     return count;
 }
 
-int HashTable::toArray(JArray<Ref<Node>> dest) {
+int NodeTable::toArray(JArray<Ref<Node>> dest) {
     int count = 0;
     for (int i = 0; i < bucketCount; i++) {
         Ref<Node> sentinel = nodes[i];
@@ -111,7 +111,7 @@ int HashTable::toArray(JArray<Ref<Node>> dest) {
     return count;
 }
 
-Ref<Node> HashTable::nextWithKey() {
+Ref<Node> NodeTable::nextWithKey() {
     if (getCursor == nullptr) {
         return nullptr;
     }
@@ -128,7 +128,7 @@ Ref<Node> HashTable::nextWithKey() {
     return nullptr;
 }
 
-int HashTable::getBucketCount() {
+int NodeTable::getBucketCount() {
     return bucketCount;
 }
 

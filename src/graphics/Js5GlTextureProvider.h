@@ -9,7 +9,7 @@ namespace rt4 {
 class GlSolidColorTexture;
 class GlTexture;
 class Js5;
-class LruHashTable;
+template <typename T> class LruHashTable;
 
 class Js5GlTextureProvider : public TextureProvider {
 public:
@@ -17,8 +17,8 @@ public:
     int capacity = 50;
     Ref<Js5> sprites;
     Ref<Js5> textureDefs;
-    Ref<LruHashTable> glTextures;
-    Ref<LruHashTable> solidColorSprites;
+    Ref<LruHashTable<GlTexture>> glTextures;
+    Ref<LruHashTable<GlSolidColorTexture>> solidColorSprites;
     JArray<int8_t> animationTypes;
     JArray<int8_t> brightnessValues;
     JArray<int8_t> scrollSpeeds;

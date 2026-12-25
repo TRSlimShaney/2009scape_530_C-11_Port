@@ -8,14 +8,14 @@
 namespace rt4 {
 
 class Buffer;
-class LinkedList;
+template <typename T> class LinkedList;
 class Packet;
 class PrivilegedRequest;
 class SignLink;
 
 class ReflectionCheck : public Node {
 public:
-    static Ref<LinkedList> queue;
+    static Ref<LinkedList<ReflectionCheck>> queue;
     int size{};
     JArray<Ref<PrivilegedRequest>> methodRequests;
     JArray<int> fieldValues;

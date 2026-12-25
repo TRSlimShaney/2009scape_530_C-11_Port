@@ -122,6 +122,10 @@ add_executable(test_download tests/unit/test_download.cpp)
 target_link_libraries(test_download PRIVATE rt4_game)
 add_test(NAME download COMMAND test_download)
 
+add_executable(test_core tests/unit/test_core.cpp)
+target_link_libraries(test_core PRIVATE rt4_game)
+add_test(NAME core COMMAND test_core)
+
 # SMAA on a real GL context; skipped where there is none.
 add_executable(test_smaa tests/unit/test_smaa.cpp)
 target_link_libraries(test_smaa PRIVATE rt4_platform SDL2::SDL2)

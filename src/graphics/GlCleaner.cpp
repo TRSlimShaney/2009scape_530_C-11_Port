@@ -10,14 +10,14 @@
 namespace rt4 {
 
 int GlCleaner::onCardTexture = 0;
-Ref<LinkedList> GlCleaner::pendingBufferDeletes;
+Ref<LinkedList<IntNode>> GlCleaner::pendingBufferDeletes;
 int GlCleaner::contextId = 0;
 int64_t GlCleaner::lastGcTime = INT64_C(0);
 int GlCleaner::onCard2d = 0;
 int GlCleaner::onCardGeometry = 0;
-Ref<LinkedList> GlCleaner::pendingTexture2dDeletes;
-Ref<LinkedList> GlCleaner::pendingTextureDeletes;
-Ref<LinkedList> GlCleaner::pendingListDeletes;
+Ref<LinkedList<IntNode>> GlCleaner::pendingTexture2dDeletes;
+Ref<LinkedList<IntNode>> GlCleaner::pendingTextureDeletes;
+Ref<LinkedList<IntNode>> GlCleaner::pendingListDeletes;
 JArray<int> GlCleaner::deleteIdBatch;
 jvm::Monitor GlCleaner::classMonitor;
 
@@ -65,23 +65,23 @@ void GlCleaner::process() {
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     int count = 0;
     while (true) {
-        Ref<IntNode> node = jcast<IntNode>(pendingBufferDeletes->removeHead());
+        Ref<IntNode> node = pendingBufferDeletes->removeHead();
         if (node == nullptr) {
             if (count > 0) {
                 gl->glDeleteBuffers(count, deleteIdBatch, 0);
                 count = 0;
             }
             while (true) {
-                node = jcast<IntNode>(pendingTexture2dDeletes->removeHead());
+                node = pendingTexture2dDeletes->removeHead();
                 if (node == nullptr) {
                     while (true) {
-                        node = jcast<IntNode>(pendingTextureDeletes->removeHead());
+                        node = pendingTextureDeletes->removeHead();
                         if (node == nullptr) {
                             if (count > 0) {
                                 gl->glDeleteTextures(count, deleteIdBatch, 0);
                             }
                             while (true) {
-                                node = jcast<IntNode>(pendingListDeletes->removeHead());
+                                node = pendingListDeletes->removeHead();
                                 if (node == nullptr) {
                                     if (onCardGeometry + onCard2d + onCardTexture > 100663296 && MonotonicClock::currentTimeMillis() > lastGcTime + INT64_C(60000)) {
                                         lastGcTime = MonotonicClock::currentTimeMillis();
@@ -127,10 +127,10 @@ void GlCleaner::deleteTexture2d(int id, int size, int context) {
 }
 
 void GlCleaner::clinit() {
-    pendingBufferDeletes = jnew<LinkedList>();
-    pendingTexture2dDeletes = jnew<LinkedList>();
-    pendingTextureDeletes = jnew<LinkedList>();
-    pendingListDeletes = jnew<LinkedList>();
+    pendingBufferDeletes = jnew<LinkedList<IntNode>>();
+    pendingTexture2dDeletes = jnew<LinkedList<IntNode>>();
+    pendingTextureDeletes = jnew<LinkedList<IntNode>>();
+    pendingListDeletes = jnew<LinkedList<IntNode>>();
     deleteIdBatch = JArray<int>(1000);
 }
 

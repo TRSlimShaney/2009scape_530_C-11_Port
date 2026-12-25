@@ -68,7 +68,6 @@
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
-#include "core/ReferenceNodeFactory.h"
 #include "core/StringNode.h"
 #include "graphics/SoftwareFont.h"
 
@@ -143,7 +142,7 @@ inline void fmt(std::string& s, const Ref<JagString>& j) {
     s += '"';
 }
 
-inline void fmt(std::string& s, const Ref<HashTable>& t) {
+inline void fmt(std::string& s, const Ref<HashTable<Node>>& t) {
     if (t == nullptr) { s += "null"; return; }
     s += '{';
     bool first = true;
@@ -254,13 +253,12 @@ int run(int argc, char** argv) {
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     Cache::clinit();
-    ReferenceNodeFactory::clinit();
-    BasType::clinit(); BasTypeList::clinit(); CursorTypeList::clinit(); EnumType::clinit(); EnumTypeList::clinit();
-    FloTypeList::clinit(); FluTypeList::clinit(); IdkTypeList::clinit(); InvTypeList::clinit(); LightTypeList::clinit();
-    LocType::clinit(); LocTypeList::clinit(); MsiTypeList::clinit(); NpcType::clinit(); NpcTypeList::clinit();
-    ObjType::clinit(); ObjTypeList::clinit(); ParamTypeList::clinit(); QuickChatCatTypeList::clinit();
-    QuickChatPhraseType::clinit(); QuickChatPhraseTypeList::clinit(); SeqType::clinit(); SeqTypeList::clinit();
-    SpotAnimTypeList::clinit(); StructTypeList::clinit(); VarbitTypeList::clinit(); VarpTypeList::clinit();
+    BasType::clinit(); EnumType::clinit(); EnumTypeList::clinit();
+    InvTypeList::clinit();
+    LocType::clinit(); NpcType::clinit();
+    ObjType::clinit(); ParamTypeList::clinit(); QuickChatCatTypeList::clinit();
+    QuickChatPhraseType::clinit(); QuickChatPhraseTypeList::clinit(); SeqType::clinit();
+    StructTypeList::clinit();
 
     step = "open";
     dat = open(dir + "/main_file_cache.dat2", 5200);

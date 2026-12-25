@@ -3,12 +3,11 @@
 #include "cache/Js5.h"
 #include "config/IdkType.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> IdkTypeList::types;
+ObjectCache<Ref<IdkType>> IdkTypeList::types(64);
 Ref<Js5> IdkTypeList::modelsArchive;
 Ref<Js5> IdkTypeList::archive;
 int IdkTypeList::count;
@@ -20,7 +19,7 @@ void IdkTypeList::init(Ref<Js5> modelsJs5, Ref<Js5> idkJs5) {
 }
 
 Ref<IdkType> IdkTypeList::get(int id) {
-    Ref<IdkType> type = jcast<IdkType>(types->get((int64_t)id));
+    Ref<IdkType> type = types.get((int64_t)id);
     if (type != nullptr) {
         return type;
     }
@@ -29,24 +28,20 @@ Ref<IdkType> IdkTypeList::get(int id) {
     if (src != nullptr) {
         type->decode(jnew<Buffer>(src));
     }
-    types->put(type, (int64_t)id);
+    types.put(type, (int64_t)id);
     return type;
 }
 
-void IdkTypeList::removeSoft() {
-    types->removeSoft();
+void IdkTypeList::removeOld() {
+    types.removeOld();
 }
 
 void IdkTypeList::clear() {
-    types->clear();
+    types.clear();
 }
 
 void IdkTypeList::clean() {
-    types->clean(5);
-}
-
-void IdkTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
+    types.clean(5);
 }
 
 } // namespace rt4

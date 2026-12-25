@@ -7,9 +7,10 @@
 
 namespace rt4 {
 
+class IntNode;
 class Buffer;
 class GlVertexBufferObject;
-class HashTable;
+template <typename T> class HashTable;
 class Tile;
 
 class GlTile : public Node {
@@ -24,7 +25,7 @@ public:
     JArray<int> faceTileY;
     JArray<int> faceTileX;
     JArray<int> vertexZ;
-    Ref<HashTable> vertexDedup;
+    Ref<HashTable<IntNode>> vertexDedup;
     JArray<float> vertexNormalZ;
     JArray<JArray<int>> faceVertexIndices;
     JArray<int> vertexY;

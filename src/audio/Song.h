@@ -6,13 +6,14 @@
 
 namespace rt4 {
 
+class ByteArrayNode;
 class Buffer;
-class HashTable;
+template <typename T> class HashTable;
 class Js5;
 
 class Song : public Node {
 public:
-    Ref<HashTable> programs;
+    Ref<HashTable<ByteArrayNode>> programs;
     JArray<int8_t> midiBytes;
 
     explicit Song(Ref<Buffer> in);

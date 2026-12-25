@@ -3,12 +3,11 @@
 #include "cache/Js5.h"
 #include "config/LightType.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> LightTypeList::types;
+ObjectCache<Ref<LightType>> LightTypeList::types(64);
 Ref<Js5> LightTypeList::archive;
 
 void LightTypeList::init(Ref<Js5> js5) {
@@ -16,7 +15,7 @@ void LightTypeList::init(Ref<Js5> js5) {
 }
 
 Ref<LightType> LightTypeList::get(int id) {
-    Ref<LightType> type = jcast<LightType>(types->get((int64_t)id));
+    Ref<LightType> type = types.get((int64_t)id);
     if (type != nullptr) {
         return type;
     }
@@ -25,24 +24,20 @@ Ref<LightType> LightTypeList::get(int id) {
     if (data != nullptr) {
         type->decode(jnew<Buffer>(data), id);
     }
-    types->put(type, (int64_t)id);
+    types.put(type, (int64_t)id);
     return type;
 }
 
 void LightTypeList::clean() {
-    types->clean(5);
+    types.clean(5);
 }
 
 void LightTypeList::clear() {
-    types->clear();
+    types.clear();
 }
 
-void LightTypeList::removeSoft() {
-    types->removeSoft();
-}
-
-void LightTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
+void LightTypeList::removeOld() {
+    types.removeOld();
 }
 
 } // namespace rt4

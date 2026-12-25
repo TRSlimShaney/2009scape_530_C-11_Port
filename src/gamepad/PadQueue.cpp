@@ -52,7 +52,7 @@ bool fighting() {
 // A dialogue, a bank and so on: what the client closes as one.
 bool windowOpen() {
     if (InterfaceList::openInterfaces == nullptr) return false;
-    for (Ref<ComponentPointer> p = jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); p != nullptr; p = jcast<ComponentPointer>(InterfaceList::openInterfaces->next()))
+    for (Ref<ComponentPointer> p = InterfaceList::openInterfaces->head(); p != nullptr; p = InterfaceList::openInterfaces->next())
         if (p->type == 0) return true;
     return false;
 }

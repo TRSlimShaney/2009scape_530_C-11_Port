@@ -279,7 +279,7 @@ Ref<EnumType> SmaaMenu::names(int id) {
     Ref<EnumType> e = jnew<EnumType>();
     e->keyType = 'i';
     e->valueType = 's';
-    e->table = jnew<HashTable>(8);
+    e->table = jnew<HashTable<Node>>(8);
     for (int i = 0; i < PRESETS; i++) e->table->put(jnew<StringNode>(JagString::text(text[i])), (int64_t)i);
     return e;
 }

@@ -177,7 +177,7 @@ void Protocol::readZonePacket() {
             obj->amount = amount;
             obj->type = objId;
             if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList>();
+                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList<ObjStackNode>>();
             }
             SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jnew<ObjStackNode>(obj));
             spawnGroundObject(tileY, tileX);
@@ -272,9 +272,9 @@ void Protocol::readZonePacket() {
         int oldAmount = inboundBuffer->g2();
         int newAmount = inboundBuffer->g2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
+            Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
             if (stack != nullptr) {
-                for (Ref<ObjStackNode> node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+                for (Ref<ObjStackNode> node = stack->head(); node != nullptr; node = stack->next()) {
                     Ref<ObjStack> obj = node->value;
                     if ((objId & 0x7FFF) == obj->type && oldAmount == obj->amount) {
                         obj->amount = newAmount;
@@ -296,7 +296,7 @@ void Protocol::readZonePacket() {
             obj->amount = amount;
             obj->type = objId;
             if (SceneGraph::objStacks[Player::plane][tileX][tileY] == nullptr) {
-                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList>();
+                SceneGraph::objStacks[Player::plane][tileX][tileY] = jnew<LinkedList<ObjStackNode>>();
             }
             SceneGraph::objStacks[Player::plane][tileX][tileY]->addTail(jnew<ObjStackNode>(obj));
             spawnGroundObject(tileY, tileX);
@@ -418,9 +418,9 @@ void Protocol::readZonePacket() {
         int tileX = ((coords >> 4) & 0x7) + SceneGraph::currentChunkX;
         int objId = inboundBuffer->g2();
         if (tileX >= 0 && tileY >= 0 && tileX < 104 && tileY < 104) {
-            Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
+            Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][tileX][tileY];
             if (stack != nullptr) {
-                for (Ref<ObjStackNode> node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+                for (Ref<ObjStackNode> node = stack->head(); node != nullptr; node = stack->next()) {
                     if (node->value->type == (objId & 0x7FFF)) {
                         node->unlink();
                         break;
@@ -1356,7 +1356,7 @@ bool Protocol::readPacketInternal() {
         Ref<ServerActiveProperties> properties;
         for (int slot = start; slot <= end; slot++) {
             int64_t ptr = (int64_t)slot + ((int64_t)parent << 32);
-            Ref<ServerActiveProperties> prev = jcast<ServerActiveProperties>(InterfaceList::properties->get(ptr));
+            Ref<ServerActiveProperties> prev = InterfaceList::properties->get(ptr);
             if (prev != nullptr) {
                 properties = jnew<ServerActiveProperties>(prev->events, value);
                 prev->unlink();
@@ -1486,7 +1486,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2();
         int id = inboundBuffer->g4();
         setVerifyId(tracknum);
-        Ref<ComponentPointer> pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)id));
+        Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->get((int64_t)id);
         if (pointer != nullptr) {
             InterfaceList::closeInterface(true, pointer);
         }
@@ -1531,7 +1531,7 @@ bool Protocol::readPacketInternal() {
                 }
             }
         }
-        for (Ref<ChangeLocRequest> loc = jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); loc != nullptr; loc = jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+        for (Ref<ChangeLocRequest> loc = ChangeLocRequest::queue->head(); loc != nullptr; loc = ChangeLocRequest::queue->next()) {
             if (loc->x >= SceneGraph::currentChunkX && SceneGraph::currentChunkX + 8 > loc->x && loc->y >= SceneGraph::currentChunkY && loc->y < SceneGraph::currentChunkY + 8 && loc->level == Player::plane) {
                 loc->resetLoops = 0;
             }
@@ -1723,8 +1723,8 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2add();
         int target = inboundBuffer->img4();
         setVerifyId(tracknum);
-        Ref<ComponentPointer> src = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)source));
-        Ref<ComponentPointer> tgt = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)target));
+        Ref<ComponentPointer> src = InterfaceList::openInterfaces->get((int64_t)source);
+        Ref<ComponentPointer> tgt = InterfaceList::openInterfaces->get((int64_t)target);
         if (tgt != nullptr) {
             InterfaceList::closeInterface((src == nullptr) || (tgt->interfaceId != src->interfaceId), tgt);
         }
@@ -1864,7 +1864,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2add();
         int component = inboundBuffer->g2();
         setVerifyId(tracknum);
-        Ref<ComponentPointer> ptr = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)pointer));
+        Ref<ComponentPointer> ptr = InterfaceList::openInterfaces->get((int64_t)pointer);
         if (ptr != nullptr) {
             InterfaceList::closeInterface(ptr->interfaceId != component, ptr);
         }
@@ -2185,7 +2185,7 @@ bool Protocol::readPacketInternal() {
         setVerifyId(tracknum);
         for (int slot = start; slot <= end; slot++) {
             int64_t key = ((int64_t)pointer << 32) + ((int64_t)slot);
-            Ref<ServerActiveProperties> properties = jcast<ServerActiveProperties>(InterfaceList::properties->get(key));
+            Ref<ServerActiveProperties> properties = InterfaceList::properties->get(key);
             Ref<ServerActiveProperties> target;
             if (properties != nullptr) {
                 target = jnew<ServerActiveProperties>(accessMask, properties->targetParam);
@@ -2790,15 +2790,15 @@ void Protocol::loop() {
         Ref<Component> prioritySource;
         Ref<HookRequest> priorityRequest;
         do {
-            priorityRequest = jcast<HookRequest>(InterfaceList::highPriorityRequests->removeHead());
+            priorityRequest = InterfaceList::highPriorityRequests->removeHead();
             if (priorityRequest == nullptr) {
                 while (true) {
                     do {
-                        priorityRequest = jcast<HookRequest>(InterfaceList::mediumPriorityRequests->removeHead());
+                        priorityRequest = InterfaceList::mediumPriorityRequests->removeHead();
                         if (priorityRequest == nullptr) {
                             while (true) {
                                 do {
-                                    priorityRequest = jcast<HookRequest>(InterfaceList::lowPriorityRequests->removeHead());
+                                    priorityRequest = InterfaceList::lowPriorityRequests->removeHead();
                                     if (priorityRequest == nullptr) {
                                         if (WorldMap::component == nullptr) {
                                             InterfaceList::worldMapDragState = 0;
@@ -3392,7 +3392,7 @@ void Protocol::saveSettingsCookie(Ref<JagString> value) {
 }
 
 void Protocol::spawnGroundObject(int tileX, int tileY) {
-    Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][tileY][tileX];
+    Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][tileY][tileX];
     if (stack == nullptr) {
         SceneGraph::removeObjStack(Player::plane, tileY, tileX);
         return;
@@ -3400,7 +3400,7 @@ void Protocol::spawnGroundObject(int tileX, int tileY) {
     int bestValue = -99999999;
     Ref<ObjStackNode> bestNode = nullptr;
     Ref<ObjStackNode> node;
-    for (node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+    for (node = stack->head(); node != nullptr; node = stack->next()) {
         Ref<ObjType> objType = ObjTypeList::get(node->value->type);
         int value = objType->cost;
         if (objType->stackable == 1) {
@@ -3418,7 +3418,7 @@ void Protocol::spawnGroundObject(int tileX, int tileY) {
     stack->addHead(bestNode);
     Ref<ObjStack> secondObj = nullptr;
     Ref<ObjStack> thirdObj = nullptr;
-    for (node = jcast<ObjStackNode>(stack->head()); node != nullptr; node = jcast<ObjStackNode>(stack->next())) {
+    for (node = stack->head(); node != nullptr; node = stack->next()) {
         Ref<ObjStack> obj = node->value;
         if (obj->type != bestNode->value->type) {
             if (secondObj == nullptr) {

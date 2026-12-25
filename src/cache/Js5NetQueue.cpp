@@ -12,10 +12,10 @@
 namespace rt4 {
 
 Js5NetQueue::Js5NetQueue() {
-    pendingUrgentRequests = jnew<SecondaryLinkedList>();
-    inFlightUrgentRequests = jnew<SecondaryLinkedList>();
-    pendingPrefetchRequests = jnew<SecondaryLinkedList>();
-    inFlightPrefetchRequests = jnew<SecondaryLinkedList>();
+    pendingUrgentRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
+    inFlightUrgentRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
+    pendingPrefetchRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
+    inFlightPrefetchRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
     outBuffer = jnew<Buffer>(4);
     inBuffer = jnew<Buffer>(8);
 }
@@ -50,14 +50,14 @@ bool Js5NetQueue::loop() {
     try {
         socket->checkError();
         Ref<Js5NetRequest> request;
-        for (request = jcast<Js5NetRequest>(pendingUrgentRequests->head()); request != nullptr; request = jcast<Js5NetRequest>(pendingUrgentRequests->next())) {
+        for (request = pendingUrgentRequests->head(); request != nullptr; request = pendingUrgentRequests->next()) {
             outBuffer->offset = 0;
             outBuffer->p1(1);
             outBuffer->p3((int)request->secondaryKey);
             socket->write(outBuffer->data, 4);
             inFlightUrgentRequests->addTail(request);
         }
-        for (request = jcast<Js5NetRequest>(pendingPrefetchRequests->head()); request != nullptr; request = jcast<Js5NetRequest>(pendingPrefetchRequests->next())) {
+        for (request = pendingPrefetchRequests->head(); request != nullptr; request = pendingPrefetchRequests->next()) {
             outBuffer->offset = 0;
             outBuffer->p1(0);
             outBuffer->p3((int)request->secondaryKey);
@@ -130,10 +130,10 @@ bool Js5NetQueue::loop() {
                         int64_t requestKey = (int64_t)((readLen << 16) + j);
                         Ref<Js5NetRequest> matched;
                         if (isPrefetch) {
-                            for (matched = jcast<Js5NetRequest>(inFlightPrefetchRequests->head()); matched != nullptr && matched->secondaryKey != requestKey; matched = jcast<Js5NetRequest>(inFlightPrefetchRequests->next())) {
+                            for (matched = inFlightPrefetchRequests->head(); matched != nullptr && matched->secondaryKey != requestKey; matched = inFlightPrefetchRequests->next()) {
                             }
                         } else {
-                            for (matched = jcast<Js5NetRequest>(inFlightUrgentRequests->head()); matched != nullptr && requestKey != matched->secondaryKey; matched = jcast<Js5NetRequest>(inFlightUrgentRequests->next())) {
+                            for (matched = inFlightUrgentRequests->head(); matched != nullptr && requestKey != matched->secondaryKey; matched = inFlightUrgentRequests->next()) {
                             }
                         }
                         if (matched == nullptr) {
@@ -234,10 +234,10 @@ void Js5NetQueue::start(bool loggedIn, Ref<BufferedSocket> socket) {
     inBuffer->offset = 0;
     current = nullptr;
     while (true) {
-        Ref<Js5NetRequest> pending = jcast<Js5NetRequest>(inFlightUrgentRequests->removeHead());
+        Ref<Js5NetRequest> pending = inFlightUrgentRequests->removeHead();
         if (pending == nullptr) {
             while (true) {
-                pending = jcast<Js5NetRequest>(inFlightPrefetchRequests->removeHead());
+                pending = inFlightPrefetchRequests->removeHead();
                 if (pending == nullptr) {
                     if (encryptionKey != 0) {
                         try {

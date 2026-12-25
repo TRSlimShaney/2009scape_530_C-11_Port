@@ -2,17 +2,18 @@
 #define RT4_MSITYPELIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
+class SoftwareIndexedSprite;
 class Js5;
 class MsiType;
-class SoftLruHashTable;
 
 class MsiTypeList {
 public:
-    static Ref<SoftLruHashTable> types;
-    static Ref<SoftLruHashTable> sprites;
+    static ObjectCache<Ref<MsiType>> types;
+    static ObjectCache<Ref<SoftwareIndexedSprite>> sprites;
     static Ref<Js5> archive;
     static Ref<Js5> spritesArchive;
     static int blueDelta;
@@ -22,10 +23,8 @@ public:
     static Ref<MsiType> get(int id);
     static void init(Ref<Js5> js5, Ref<Js5> spriteJs5);
     static void clear();
-    static void removeSoft();
+    static void removeOld();
     static void clean();
-
-    static void clinit();
 };
 
 } // namespace rt4

@@ -29,7 +29,7 @@ Ref<JagString> JagString::HYPHEN;
 Ref<JagString> JagString::SPACE;
 Ref<JagString> JagString::COLON;
 Ref<JagString> JagString::TIMEZONE;
-Ref<HashTable> JagString::internCache;
+Ref<HashTable<StringNode>> JagString::internCache;
 
 Ref<JagString> JagString::concatenate(JArray<Ref<JagString>> parts) {
     if (parts.length() < 2) {
@@ -852,9 +852,9 @@ Ref<JagString> JagString::intern() {
     JSYNCHRONIZED(classMonitor);
     Ref<StringNode> node;
     if (internCache == nullptr) {
-        internCache = jnew<HashTable>(4096);
+        internCache = jnew<HashTable<StringNode>>(4096);
     } else {
-        for (node = jcast<StringNode>(internCache->get(hash)); node != nullptr; node = jcast<StringNode>(internCache->nextWithKey())) {
+        for (node = internCache->get(hash); node != nullptr; node = internCache->nextWithKey()) {
             if (strEquals(node->value)) {
                 return node->value;
             }

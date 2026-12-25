@@ -41,6 +41,7 @@
 #include "world/CollisionMap.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
+#include "world/ObjStackNode.h"
 #include "world/PathFinder.h"
 #include "world/PathingEntity.h"
 #include "world/PlainTile.h"
@@ -331,7 +332,7 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
         }
         for (i = 0; i < 104; i++) {
             for (j = 0; j < 104; j++) {
-                Ref<LinkedList> objStack = SceneGraph::objStacks[Player::plane][i][j];
+                Ref<LinkedList<ObjStackNode>> objStack = SceneGraph::objStacks[Player::plane][i][j];
                 if (objStack != nullptr) {
                     cosAngle = i * 4 + 2 - PlayerList::self->xFine / 32;
                     screenDX = j * 4 + 2 - PlayerList::self->yFine / 32;

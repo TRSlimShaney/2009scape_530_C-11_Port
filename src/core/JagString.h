@@ -7,7 +7,8 @@
 
 namespace rt4 {
 
-class HashTable;
+class StringNode;
+template <typename T> class HashTable;
 
 class JagString : public StringInterface {
 public:
@@ -30,7 +31,7 @@ public:
     static Ref<JagString> SPACE;
     static Ref<JagString> COLON;
     static Ref<JagString> TIMEZONE;
-    static Ref<HashTable> internCache;
+    static Ref<HashTable<StringNode>> internCache;
     JArray<int8_t> chars;
     int length_{};
     bool mutable_ = true;

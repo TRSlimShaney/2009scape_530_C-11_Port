@@ -6,14 +6,14 @@
 
 namespace rt4 {
 
-class LinkedList;
+template <typename T> class LinkedList;
 class MixerListener;
 class Node;
 
 class MixerPcmStream : public PcmStream {
 public:
-    Ref<LinkedList> subStreams;
-    Ref<LinkedList> listeners;
+    Ref<LinkedList<PcmStream>> subStreams;
+    Ref<LinkedList<MixerListener>> listeners;
     int samplePosition = 0;
     int nextListenerTime = -1;
 

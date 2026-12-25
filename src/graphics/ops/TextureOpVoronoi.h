@@ -6,12 +6,13 @@
 
 namespace rt4 {
 
+class ByteArrayNodeSecondary;
 class Buffer;
-class LruHashTable;
+template <typename T> class LruHashTable;
 
 class TextureOpVoronoi : public TextureOp {
 public:
-    static Ref<LruHashTable> permutationTableCache;
+    static Ref<LruHashTable<ByteArrayNodeSecondary>> permutationTableCache;
     static int fourthNearest;
     static int thirdNearest;
     static int nearestDistance;

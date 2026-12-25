@@ -6,17 +6,17 @@
 namespace rt4 {
 
 class AreaSound;
-class HashTable;
-class LinkedList;
+template <typename T> class HashTable;
+template <typename T> class LinkedList;
 class LocType;
 class Npc;
 class Player;
 
 class AreaSoundManager {
 public:
-    static Ref<HashTable> playerSounds;
-    static Ref<LinkedList> locSounds;
-    static Ref<LinkedList> npcSounds;
+    static Ref<HashTable<AreaSound>> playerSounds;
+    static Ref<LinkedList<AreaSound>> locSounds;
+    static Ref<LinkedList<AreaSound>> npcSounds;
 
     static void remove(Ref<Player> player);
     static void add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, int x, int level, Ref<Player> player);

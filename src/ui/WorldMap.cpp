@@ -53,11 +53,11 @@ Ref<JagString> WorldMap::OVERLAY2;
 Ref<JagString> WorldMap::LOC;
 int WorldMap::randomLightOffset;
 int WorldMap::randomHueOffset;
-Ref<LinkedList> WorldMap::mapElements;
+Ref<LinkedList<MapElement>> WorldMap::mapElements;
 Ref<JagString> WorldMap::EMPTY_STRING;
 Ref<JagString> WorldMap::SPACE;
 Ref<JagString> WorldMap::LINE_BREAK;
-Ref<LinkedList> WorldMap::highlightedElements;
+Ref<LinkedList<MapElement>> WorldMap::highlightedElements;
 JArray<Ref<JagString>> WorldMap::labelLines;
 Ref<Map> WorldMap::currentMap;
 int WorldMap::loadPercentage = 0;
@@ -922,7 +922,7 @@ void WorldMap::switchMap(Ref<JagString> name) {
 }
 
 void WorldMap::setMapByName(Ref<JagString> name) {
-    for (Ref<Map> map = jcast<Map>(MapList::maps->head()); map != nullptr; map = jcast<Map>(MapList::maps->next())) {
+    for (Ref<Map> map = MapList::maps->head(); map != nullptr; map = MapList::maps->next()) {
         if (map->group->strEquals(name)) {
             currentMap = map;
             return;
@@ -1699,7 +1699,7 @@ void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, in
             }
         }
     }
-    for (Ref<MapElement> element = jcast<MapElement>(highlightedElements->head()); element != nullptr; element = jcast<MapElement>(highlightedElements->next())) {
+    for (Ref<MapElement> element = highlightedElements->head(); element != nullptr; element = highlightedElements->next()) {
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 15, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 13, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 11, highlightAlpha);
@@ -1844,11 +1844,11 @@ void WorldMap::clinit() {
     LOC = JagString::text("loc");
     randomLightOffset = jvm::d2i((jvm::mathRandom() * 33.0)) - 16;
     randomHueOffset = jvm::d2i((jvm::mathRandom() * 17.0)) - 8;
-    mapElements = jnew<LinkedList>();
+    mapElements = jnew<LinkedList<MapElement>>();
     EMPTY_STRING = JagString::text("");
     SPACE = JagString::text(" ");
     LINE_BREAK = JagString::text("<br>");
-    highlightedElements = jnew<LinkedList>();
+    highlightedElements = jnew<LinkedList<MapElement>>();
     labelLines = JArray<Ref<JagString>>(5);
 }
 

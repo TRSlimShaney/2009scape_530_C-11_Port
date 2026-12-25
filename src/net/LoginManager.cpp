@@ -64,9 +64,11 @@
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/ProjAnimNode.h"
 #include "world/SceneGraph.h"
 #include "world/Shadow.h"
 #include "world/ShadowManager.h"
+#include "world/SpotAnimNode.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -759,7 +761,7 @@ void LoginManager::loadRegion(int plane, int zoneY, int zoneX, int localTileY, b
             }
         }
     }
-    for (Ref<ChangeLocRequest> locRequest = jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); locRequest != nullptr; locRequest = jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+    for (Ref<ChangeLocRequest> locRequest = ChangeLocRequest::queue->head(); locRequest != nullptr; locRequest = ChangeLocRequest::queue->next()) {
         locRequest->y -= deltaY;
         locRequest->x -= deltaX;
         if ((locRequest->x < 0) || (locRequest->y < 0) || (locRequest->x >= 104) || (locRequest->y >= 104)) {

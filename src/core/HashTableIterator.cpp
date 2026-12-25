@@ -6,13 +6,13 @@
 
 namespace rt4 {
 
-HashTableIterator::HashTableIterator(Ref<HashTable> table) {
+NodeTableIterator::NodeTableIterator(Ref<NodeTable> table) {
     this->table = table;
 }
 
-HashTableIterator::~HashTableIterator() = default;
+NodeTableIterator::~NodeTableIterator() = default;
 
-Ref<Node> HashTableIterator::next() {
+Ref<Node> NodeTableIterator::next() {
     Ref<Node> node;
     if (bucketIndex > 0 && table->nodes[bucketIndex - 1] != cursor) {
         node = cursor;
@@ -29,7 +29,7 @@ Ref<Node> HashTableIterator::next() {
     return node;
 }
 
-Ref<Node> HashTableIterator::first() {
+Ref<Node> NodeTableIterator::first() {
     bucketIndex = 0;
     return next();
 }

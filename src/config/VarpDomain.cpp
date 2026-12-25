@@ -21,7 +21,7 @@ JArray<int> VarpDomain::activeVarps;
 Ref<JagString> VarpDomain::NULL_STRING;
 JArray<int> VarpDomain::BIT_MASKS;
 int VarpDomain::updatedVarpsWriterIndex = 0;
-Ref<HashTable> VarpDomain::pendingVarpTimers;
+Ref<HashTable<LongNode>> VarpDomain::pendingVarpTimers;
 int VarpDomain::chatEffectsDisabled = 0;
 int VarpDomain::mouseButtons = 0;
 int VarpDomain::inserting = 0;
@@ -31,7 +31,7 @@ void VarpDomain::set(int value, int id) {
         return;
     }
     varp[id] = value;
-    Ref<LongNode> node = jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
+    Ref<LongNode> node = pendingVarpTimers->get((int64_t)id);
     if (node == nullptr) {
         node = jnew<LongNode>(INT64_C(4611686018427387905));
         pendingVarpTimers->put(node, (int64_t)id);
@@ -48,12 +48,12 @@ void VarpDomain::reset() {
             activeVarps[i] = 0;
         }
     }
-    pendingVarpTimers = jnew<HashTable>(16);
+    pendingVarpTimers = jnew<HashTable<LongNode>>(16);
 }
 
 void VarpDomain::setVarp(int id, int value) {
     activeVarps[id] = value;
-    Ref<LongNode> node = jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
+    Ref<LongNode> node = pendingVarpTimers->get((int64_t)id);
     if (node == nullptr) {
         node = jnew<LongNode>(MonotonicClock::currentTimeMillis() + INT64_C(500));
         pendingVarpTimers->put(node, (int64_t)id);
@@ -118,7 +118,7 @@ void VarpDomain::refreshMagicVarp(int id) {
 
 int VarpDomain::poll(bool first) {
     int64_t now = MonotonicClock::currentTimeMillis();
-    for (Ref<LongNode> node = first ? jcast<LongNode>(pendingVarpTimers->head()) : jcast<LongNode>(pendingVarpTimers->next()); node != nullptr; node = jcast<LongNode>(pendingVarpTimers->next())) {
+    for (Ref<LongNode> node = first ? pendingVarpTimers->head() : pendingVarpTimers->next(); node != nullptr; node = pendingVarpTimers->next()) {
         if ((node->value & INT64_C(4611686018427387903)) < now) {
             if ((node->value & INT64_C(4611686018427387904)) != INT64_C(0)) {
                 int id = (int)node->key;
@@ -138,7 +138,7 @@ void VarpDomain::clinit() {
     activeVarps = JArray<int>(3500);
     NULL_STRING = JagString::text("null");
     BIT_MASKS = JArray<int>(32);
-    pendingVarpTimers = jnew<HashTable>(16);
+    pendingVarpTimers = jnew<HashTable<LongNode>>(16);
     {
         int value = 2;
         for (int i = 0; i < 32; i++) {

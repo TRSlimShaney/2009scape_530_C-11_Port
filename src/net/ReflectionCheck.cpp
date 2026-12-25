@@ -13,7 +13,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList> ReflectionCheck::queue;
+Ref<LinkedList<ReflectionCheck>> ReflectionCheck::queue;
 
 ReflectionCheck::ReflectionCheck() = default;
 ReflectionCheck::~ReflectionCheck() = default;
@@ -24,7 +24,7 @@ ReflectionCheck::~ReflectionCheck() = default;
 // not know leaves types[i] at 0) fails as Java's does, on a null request: -19.
 void ReflectionCheck::loop(Ref<Packet> out) {
     while (true) {
-        Ref<ReflectionCheck> check = jcast<ReflectionCheck>(queue->head());
+        Ref<ReflectionCheck> check = queue->head();
         if (check == nullptr) {
             return;
         }
@@ -138,7 +138,7 @@ void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
 }
 
 void ReflectionCheck::clear() {
-    queue = jnew<LinkedList>();
+    queue = jnew<LinkedList<ReflectionCheck>>();
 }
 
 // Java: the primitive classes for B, I, S, J, Z, F, D and C, otherwise Class.forName. Native code
@@ -160,7 +160,7 @@ Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) {
 }
 
 void ReflectionCheck::clinit() {
-    queue = jnew<LinkedList>();
+    queue = jnew<LinkedList<ReflectionCheck>>();
 }
 
 } // namespace rt4

@@ -17,7 +17,6 @@
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Node.h"
-#include "core/SoftLruHashTable.h"
 #include "core/StringNode.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/GlModel.h"
@@ -106,7 +105,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         Ref<NpcType> multiNpc = getMultiNpc();
         return multiNpc == nullptr ? Ref<Model>() : multiNpc->getBodyModel(seqs, tweenFrame1, currentFrame1, tweenFrame2, delayClock2, currentFrame2, primarySeqType, delayClock1, secondarySeqType);
     }
-    Ref<Model> model = jcast<Model>(NpcTypeList::models->get((int64_t)id));
+    Ref<Model> model = NpcTypeList::models.get((int64_t)id);
     bool hasSlotAnim = false;
     int i = 0;
     int frame = 0;
@@ -220,7 +219,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
         if (GlRenderer::enabled) {
             (jcast<GlModel>(model))->uploadBuffers(false, false, false, false, false, true);
         }
-        NpcTypeList::models->put(model, (int64_t)id);
+        NpcTypeList::models.put(model, (int64_t)id);
     }
     hasSlotAnim = false;
     bool hasAlphaTransform = false;
@@ -389,7 +388,7 @@ Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int curre
     } else if (headmodels == nullptr) {
         return nullptr;
     } else {
-        Ref<Model> model = jcast<Model>(NpcTypeList::headModels->get((int64_t)id));
+        Ref<Model> model = NpcTypeList::headModels.get((int64_t)id);
         if (model == nullptr) {
             bool notReady = false;
             for (int i = 0; i < headmodels.length(); i++) {
@@ -426,7 +425,7 @@ Ref<Model> NpcType::getHeadModel(Ref<SeqType> seqType, int tweenFrame, int curre
                 }
             }
             model = rawModel->createModel(64, 768, -50, -10, -50);
-            NpcTypeList::headModels->put(model, (int64_t)id);
+            NpcTypeList::headModels.put(model, (int64_t)id);
         }
         if (seqType != nullptr) {
             model = seqType->animateEntity(model, currentFrame, tweenFrame, delayClock);
@@ -598,7 +597,7 @@ void NpcType::decode(int opcode, Ref<Buffer> buffer) {
             count = buffer->g1();
             if (params == nullptr) {
                 i = IntUtils::clp2(count);
-                params = jnew<HashTable>(i);
+                params = jnew<HashTable<Node>>(i);
             }
             for (i = 0; i < count; i++) {
                 bool isString = buffer->g1() == 1;

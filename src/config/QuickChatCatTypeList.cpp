@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> QuickChatCatTypeList::types;
+Ref<LruHashTable<QuickChatCatType>> QuickChatCatTypeList::types;
 Ref<Js5> QuickChatCatTypeList::archive1;
 Ref<Js5> QuickChatCatTypeList::archive2;
 
@@ -19,7 +19,7 @@ void QuickChatCatTypeList::init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatAr
 }
 
 Ref<QuickChatCatType> QuickChatCatTypeList::get(int id) {
-    Ref<QuickChatCatType> quickChatCat = jcast<QuickChatCatType>(types->get((int64_t)id));
+    Ref<QuickChatCatType> quickChatCat = types->get((int64_t)id);
     if (quickChatCat != nullptr) {
         return quickChatCat;
     }
@@ -41,7 +41,7 @@ Ref<QuickChatCatType> QuickChatCatTypeList::get(int id) {
 }
 
 void QuickChatCatTypeList::clinit() {
-    types = jnew<LruHashTable>(64);
+    types = jnew<LruHashTable<QuickChatCatType>>(64);
 }
 
 } // namespace rt4

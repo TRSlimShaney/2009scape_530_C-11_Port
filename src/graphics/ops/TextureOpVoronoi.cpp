@@ -14,7 +14,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> TextureOpVoronoi::permutationTableCache;
+Ref<LruHashTable<ByteArrayNodeSecondary>> TextureOpVoronoi::permutationTableCache;
 int TextureOpVoronoi::fourthNearest;
 int TextureOpVoronoi::thirdNearest;
 int TextureOpVoronoi::nearestDistance;
@@ -26,7 +26,7 @@ TextureOpVoronoi::TextureOpVoronoi() : TextureOp(0, true) {
 }
 
 JArray<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
-    Ref<ByteArrayNodeSecondary> cached = jcast<ByteArrayNodeSecondary>(permutationTableCache->get((int64_t)seed));
+    Ref<ByteArrayNodeSecondary> cached = permutationTableCache->get((int64_t)seed);
     if (cached == nullptr) {
         Ref<jvm::JRandom> rng = jnew<jvm::JRandom>((int64_t)seed);
         JArray<int8_t> table = JArray<int8_t>(512);
@@ -160,7 +160,7 @@ void TextureOpVoronoi::decode(int opcode, Ref<Buffer> buf) {
 }
 
 void TextureOpVoronoi::clinit() {
-    permutationTableCache = jnew<LruHashTable>(16);
+    permutationTableCache = jnew<LruHashTable<ByteArrayNodeSecondary>>(16);
 }
 
 } // namespace rt4

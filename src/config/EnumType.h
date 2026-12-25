@@ -6,16 +6,17 @@
 
 namespace rt4 {
 
+class Node;
 class Buffer;
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 
 class EnumType : public SecondaryNode {
 public:
     int valueType{};
     int keyType{};
-    Ref<HashTable> table;
-    Ref<HashTable> inverseTable;
+    Ref<HashTable<Node>> table;
+    Ref<HashTable<Node>> inverseTable;
     int defaultInt{};
     static Ref<JagString> NULL_;
     Ref<JagString> defaultString;

@@ -6,14 +6,14 @@
 
 namespace rt4 {
 
-class LinkedList;
+template <typename T> class LinkedList;
 class MidiNote;
 class MidiPcmStream;
 class MixerPcmStream;
 
 class MidiNoteStream : public PcmStream {
 public:
-    Ref<LinkedList> notes;
+    Ref<LinkedList<MidiNote>> notes;
     Ref<MixerPcmStream> mixer;
     Ref<MidiPcmStream> parent;
 

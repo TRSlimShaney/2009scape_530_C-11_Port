@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 class Sprite;
 
@@ -18,7 +18,7 @@ public:
     static Ref<JagString> COL_YELLOW;
     static Ref<JagString> COL_END;
     static int updatedInventoriesWriterIndex;
-    static Ref<HashTable> objectContainerCache;
+    static Ref<HashTable<Inv>> objectContainerCache;
     JArray<int> objectIds;
     JArray<int> objectStackSizes;
 

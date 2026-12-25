@@ -19,9 +19,9 @@ Js5GlTextureProvider::Js5GlTextureProvider(Ref<Js5> textureDefs, Ref<Js5> textur
     this->lowDetail = lowDetail;
     this->capacity = capacity;
     this->textureDefs = textureDefs;
-    glTextures = jnew<LruHashTable>(this->capacity);
+    glTextures = jnew<LruHashTable<GlTexture>>(this->capacity);
     if (GlRenderer::enabled) {
-        solidColorSprites = jnew<LruHashTable>(this->capacity);
+        solidColorSprites = jnew<LruHashTable<GlSolidColorTexture>>(this->capacity);
     } else {
         solidColorSprites = nullptr;
     }
@@ -91,7 +91,7 @@ Js5GlTextureProvider::Js5GlTextureProvider(Ref<Js5> textureDefs, Ref<Js5> textur
 Js5GlTextureProvider::~Js5GlTextureProvider() = default;
 
 void Js5GlTextureProvider::resetAnimatedTextures(int deltaTime) {
-    for (Ref<GlTexture> texture = jcast<GlTexture>(glTextures->head()); texture != nullptr; texture = jcast<GlTexture>(glTextures->next())) {
+    for (Ref<GlTexture> texture = glTextures->head(); texture != nullptr; texture = glTextures->next()) {
         if (texture->animationDirty) {
             texture->scrollAnimation(deltaTime);
             texture->animationDirty = false;
@@ -118,7 +118,7 @@ void Js5GlTextureProvider::bindTexture(int textureId) {
 }
 
 Ref<GlTexture> Js5GlTextureProvider::getOrLoadGlTexture(int textureId) {
-    Ref<GlTexture> texture = jcast<GlTexture>(glTextures->get((int64_t)textureId));
+    Ref<GlTexture> texture = glTextures->get((int64_t)textureId);
     if (texture != nullptr) {
         return texture;
     }
@@ -150,7 +150,7 @@ bool Js5GlTextureProvider::isOpaque(int textureId) {
 }
 
 Ref<GlSolidColorTexture> Js5GlTextureProvider::getOrCreateSolidColorTexture(int textureId) {
-    Ref<GlSolidColorTexture> texture = jcast<GlSolidColorTexture>(solidColorSprites->get((int64_t)textureId));
+    Ref<GlSolidColorTexture> texture = solidColorSprites->get((int64_t)textureId);
     if (texture == nullptr) {
         texture = jnew<GlSolidColorTexture>(averageColors[textureId] & 0xFFFF);
         solidColorSprites->put(texture, (int64_t)textureId);
@@ -195,9 +195,9 @@ bool Js5GlTextureProvider::isLowDetail(int textureId) {
 
 void Js5GlTextureProvider::setCapacity(int capacity) {
     this->capacity = capacity;
-    glTextures = jnew<LruHashTable>(this->capacity);
+    glTextures = jnew<LruHashTable<GlTexture>>(this->capacity);
     if (GlRenderer::enabled) {
-        solidColorSprites = jnew<LruHashTable>(this->capacity);
+        solidColorSprites = jnew<LruHashTable<GlSolidColorTexture>>(this->capacity);
     } else {
         solidColorSprites = nullptr;
     }

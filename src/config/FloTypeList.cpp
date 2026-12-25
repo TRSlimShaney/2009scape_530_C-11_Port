@@ -3,12 +3,11 @@
 #include "cache/Js5.h"
 #include "config/FloType.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> FloTypeList::types;
+ObjectCache<Ref<FloType>> FloTypeList::types(64);
 int FloTypeList::capacity;
 Ref<Js5> FloTypeList::archive;
 
@@ -18,7 +17,7 @@ void FloTypeList::init(Ref<Js5> floArchive) {
 }
 
 Ref<FloType> FloTypeList::get(int id) {
-    Ref<FloType> floorOverlay = jcast<FloType>(types->get((int64_t)id));
+    Ref<FloType> floorOverlay = types.get((int64_t)id);
     if (floorOverlay != nullptr) {
         return floorOverlay;
     }
@@ -27,24 +26,20 @@ Ref<FloType> FloTypeList::get(int id) {
     if (data != nullptr) {
         floorOverlay->decode(jnew<Buffer>(data), id);
     }
-    types->put(floorOverlay, (int64_t)id);
+    types.put(floorOverlay, (int64_t)id);
     return floorOverlay;
 }
 
-void FloTypeList::removeSoft() {
-    types->removeSoft();
+void FloTypeList::removeOld() {
+    types.removeOld();
 }
 
 void FloTypeList::clear() {
-    types->clear();
+    types.clear();
 }
 
 void FloTypeList::clean() {
-    types->clean(5);
-}
-
-void FloTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
+    types.clean(5);
 }
 
 } // namespace rt4

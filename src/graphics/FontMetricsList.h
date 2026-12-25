@@ -2,19 +2,17 @@
 #define RT4_FONTMETRICSLIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
-class SoftLruHashTable;
 class SoftwareFont;
 
 class FontMetricsList {
 public:
-    static Ref<SoftLruHashTable> fontMetrics;
+    static ObjectCache<Ref<SoftwareFont>> fontMetrics;
 
     static Ref<SoftwareFont> get(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

@@ -16,10 +16,10 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> ClientScriptList::scripts;
+Ref<LruHashTable<ClientScript>> ClientScriptList::scripts;
 
 Ref<ClientScript> ClientScriptList::get(int id) {
-    Ref<ClientScript> script = jcast<ClientScript>(scripts->get((int64_t)id));
+    Ref<ClientScript> script = scripts->get((int64_t)id);
     if (script != nullptr) {
         return script;
     }
@@ -51,10 +51,10 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     script->stringArgs = buffer->g2();
     int switches = buffer->g1();
     if (switches > 0) {
-        script->switchTables = JArray<Ref<HashTable>>(switches);
+        script->switchTables = JArray<Ref<HashTable<IntNode>>>(switches);
         for (int i = 0; i < switches; i++) {
             int cases = buffer->g2();
-            Ref<HashTable> table = jnew<HashTable>(IntUtils::clp2(cases));
+            Ref<HashTable<IntNode>> table = jnew<HashTable<IntNode>>(IntUtils::clp2(cases));
             script->switchTables[i] = table;
             while (cases-- > 0) {
                 int value = buffer->g4();
@@ -84,7 +84,7 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
 }
 
 void ClientScriptList::clinit() {
-    scripts = jnew<LruHashTable>(128);
+    scripts = jnew<LruHashTable<ClientScript>>(128);
 }
 
 } // namespace rt4

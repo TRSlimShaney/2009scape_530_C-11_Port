@@ -5,7 +5,8 @@
 
 namespace rt4 {
 
-class HashTable;
+class LongNode;
+template <typename T> class HashTable;
 class JagString;
 
 class VarpDomain {
@@ -16,7 +17,7 @@ public:
     static Ref<JagString> NULL_STRING;
     static JArray<int> BIT_MASKS;
     static int updatedVarpsWriterIndex;
-    static Ref<HashTable> pendingVarpTimers;
+    static Ref<HashTable<LongNode>> pendingVarpTimers;
     static int chatEffectsDisabled;
     static int mouseButtons;
     static int inserting;

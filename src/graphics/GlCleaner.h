@@ -5,19 +5,20 @@
 
 namespace rt4 {
 
-class LinkedList;
+class IntNode;
+template <typename T> class LinkedList;
 
 class GlCleaner {
 public:
     static int onCardTexture;
-    static Ref<LinkedList> pendingBufferDeletes;
+    static Ref<LinkedList<IntNode>> pendingBufferDeletes;
     static int contextId;
     static int64_t lastGcTime;
     static int onCard2d;
     static int onCardGeometry;
-    static Ref<LinkedList> pendingTexture2dDeletes;
-    static Ref<LinkedList> pendingTextureDeletes;
-    static Ref<LinkedList> pendingListDeletes;
+    static Ref<LinkedList<IntNode>> pendingTexture2dDeletes;
+    static Ref<LinkedList<IntNode>> pendingTextureDeletes;
+    static Ref<LinkedList<IntNode>> pendingListDeletes;
     static JArray<int> deleteIdBatch;
 
     static void deleteTexture(int id, int size, int context);  // (III)V; synchronized

@@ -64,7 +64,6 @@
 #include "core/MonotonicClock.h"
 #include "core/Node.h"
 #include "core/Packet.h"
-#include "core/SoftLruHashTable.h"
 #include "core/TracingException.h"
 #include "core/WordPack.h"
 #include "gamepad/PadFocus.h"
@@ -98,6 +97,7 @@
 #include "net/ServerList.h"
 #include "net/SignLink.h"
 #include "net/WorldList.h"
+#include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
 #include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
@@ -143,9 +143,11 @@
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
+#include "world/ProjAnimNode.h"
 #include "world/SceneGraph.h"
 #include "world/ShadowManager.h"
 #include "world/ShadowModelList.h"
+#include "world/SpotAnimNode.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -371,8 +373,8 @@ void client::clean() {
     Component::clean();
     HintArrowManager::clean();
     ShadowModelList::clean();
-    HitBarList::hitBars->clean(5);
-    FontMetricsList::fontMetrics->clean(5);
+    HitBarList::hitBars.clean(5);
+    FontMetricsList::fontMetrics.clean(5);
 }
 
 void client::setGameState(int state) {
@@ -439,26 +441,26 @@ Ref<Js5> client::createJs5(bool discardPacked, bool prefetchAll, bool discardUnp
 }
 
 void client::unloadSoft() {
-    FloTypeList::removeSoft();
-    FluTypeList::removeSoft();
-    IdkTypeList::removeSoft();
-    LocTypeList::removeSoft();
-    NpcTypeList::removeSoft();
-    ObjTypeList::removeSoft();
-    SeqTypeList::removeSoft();
-    SpotAnimTypeList::removeSoft();
-    VarbitTypeList::removeSoft();
-    VarpTypeList::removeSoft();
-    BasTypeList::removeSoft();
-    MsiTypeList::removeSoft();
-    LightTypeList::removeSoft();
-    CursorTypeList::removeSoft();
-    PlayerAppearance::removeSoft();
-    Component::removeSoft();
-    HintArrowManager::removeSoft();
-    ShadowModelList::removeSoft();
-    HitBarList::hitBars->removeSoft();
-    FontMetricsList::fontMetrics->removeSoft();
+    FloTypeList::removeOld();
+    FluTypeList::removeOld();
+    IdkTypeList::removeOld();
+    LocTypeList::removeOld();
+    NpcTypeList::removeOld();
+    ObjTypeList::removeOld();
+    SeqTypeList::removeOld();
+    SpotAnimTypeList::removeOld();
+    VarbitTypeList::removeOld();
+    VarpTypeList::removeOld();
+    BasTypeList::removeOld();
+    MsiTypeList::removeOld();
+    LightTypeList::removeOld();
+    CursorTypeList::removeOld();
+    PlayerAppearance::removeOld();
+    Component::removeOld();
+    HintArrowManager::removeOld();
+    ShadowModelList::removeOld();
+    HitBarList::hitBars.removeOld();
+    FontMetricsList::fontMetrics.removeOld();
 }
 
 void client::unload() {
@@ -486,7 +488,7 @@ void client::unload() {
     }
     HintArrowManager::clear();
     ShadowModelList::clear();
-    FontMetricsList::fontMetrics->clear();
+    FontMetricsList::fontMetrics.clear();
     if (!GlRenderer::enabled) {
         (jcast<Js5GlTextureProvider>(Rasteriser::textureProvider))->clear();
     }
@@ -502,7 +504,7 @@ void client::unload() {
     js5Archive10->discardUnpacked();
     js5Archive11->discardUnpacked();
     js5Archive12->discardUnpacked();
-    HitBarList::hitBars->clear();
+    HitBarList::hitBars.clear();
 }
 
 void client::audioLoop() {
@@ -638,7 +640,7 @@ void client::resetGameSessionState() {
             }
         }
     }
-    ChangeLocRequest::queue = jnew<LinkedList>();
+    ChangeLocRequest::queue = jnew<LinkedList<ChangeLocRequest>>();
     FriendsList::state = 0;
     FriendsList::size = 0;
     VarpDomain::reset();
@@ -659,11 +661,11 @@ void client::resetGameSessionState() {
     if (InterfaceList::topLevelInterface != -1) {
         InterfaceList::unload(InterfaceList::topLevelInterface);
     }
-    for (Ref<ComponentPointer> pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); pointer != nullptr; pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->next())) {
+    for (Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->head(); pointer != nullptr; pointer = InterfaceList::openInterfaces->next()) {
         InterfaceList::closeInterface(true, pointer);
     }
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = jnew<HashTable>(8);
+    InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     Cs1ScriptRunner::pleaseWaitComponent = nullptr;
     Cs1ScriptRunner::isMenuOpen = false;
@@ -1066,15 +1068,15 @@ void client::mainUpdate() {
         Ref<Component> prioritySource;
         Ref<Component> priorityComponent;
         do {
-            priorityRequest = jcast<HookRequest>(InterfaceList::highPriorityRequests->removeHead());
+            priorityRequest = InterfaceList::highPriorityRequests->removeHead();
             if (priorityRequest == nullptr) {
                 while (true) {
                     do {
-                        priorityRequest = jcast<HookRequest>(InterfaceList::mediumPriorityRequests->removeHead());
+                        priorityRequest = InterfaceList::mediumPriorityRequests->removeHead();
                         if (priorityRequest == nullptr) {
                             while (true) {
                                 do {
-                                    priorityRequest = jcast<HookRequest>(InterfaceList::lowPriorityRequests->removeHead());
+                                    priorityRequest = InterfaceList::lowPriorityRequests->removeHead();
                                     if (priorityRequest == nullptr) {
                                         if (Cs1ScriptRunner::draggedComponent != nullptr) {
                                             Cs1ScriptRunner::updateComponentDrag();

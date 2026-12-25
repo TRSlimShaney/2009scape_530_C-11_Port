@@ -10,9 +10,9 @@
 
 namespace rt4 {
 
-Ref<HashTable> DelayedStateChange::changes;
-Ref<SecondaryLinkedList> DelayedStateChange::clientQueue;
-Ref<SecondaryLinkedList> DelayedStateChange::serverQueue;
+Ref<HashTable<DelayedStateChange>> DelayedStateChange::changes;
+Ref<SecondaryLinkedList<DelayedStateChange>> DelayedStateChange::clientQueue;
+Ref<SecondaryLinkedList<DelayedStateChange>> DelayedStateChange::serverQueue;
 
 DelayedStateChange::DelayedStateChange(int type, int id) {
     key = ((int64_t)type << 32) | (int64_t)id;
@@ -107,7 +107,7 @@ void DelayedStateChange::setComponentModelOffsetClient(int componentId) {
 }
 
 Ref<DelayedStateChange> DelayedStateChange::create(int type, int id) {
-    Ref<DelayedStateChange> change = jcast<DelayedStateChange>(changes->get((int64_t)id | ((int64_t)type << 32)));
+    Ref<DelayedStateChange> change = changes->get((int64_t)id | ((int64_t)type << 32));
     if (change == nullptr) {
         change = jnew<DelayedStateChange>(type, id);
         changes->put(change, change->key);
@@ -126,14 +126,14 @@ void DelayedStateChange::setComponentScrollClient(int componentId) {
 }
 
 Ref<DelayedStateChange> DelayedStateChange::poll() {
-    Ref<DelayedStateChange> change = jcast<DelayedStateChange>(serverQueue->head());
+    Ref<DelayedStateChange> change = serverQueue->head();
     if (change != nullptr) {
         change->unlink();
         change->unlinkSecondary();
         return change;
     }
     do {
-        change = jcast<DelayedStateChange>(clientQueue->head());
+        change = clientQueue->head();
         if (change == nullptr) {
             return nullptr;
         }
@@ -204,7 +204,7 @@ void DelayedStateChange::setComponentHiddenClient(int componentId) {
 
 void DelayedStateChange::pushClient() {
     secondaryKey = (MonotonicClock::currentTimeMillis() + INT64_C(500)) | (INT64_MIN & secondaryKey);
-    clientQueue->addTail(Ref<SecondaryNode>(this));
+    clientQueue->addTail(Ref<DelayedStateChange>(this));
 }
 
 int64_t DelayedStateChange::getTime() {
@@ -222,14 +222,14 @@ int DelayedStateChange::getId() {
 void DelayedStateChange::pushServer() {
     secondaryKey |= INT64_MIN;
     if (getTime() == INT64_C(0)) {
-        serverQueue->addTail(Ref<SecondaryNode>(this));
+        serverQueue->addTail(Ref<DelayedStateChange>(this));
     }
 }
 
 void DelayedStateChange::clinit() {
-    changes = jnew<HashTable>(16);
-    clientQueue = jnew<SecondaryLinkedList>();
-    serverQueue = jnew<SecondaryLinkedList>();
+    changes = jnew<HashTable<DelayedStateChange>>(16);
+    clientQueue = jnew<SecondaryLinkedList<DelayedStateChange>>();
+    serverQueue = jnew<SecondaryLinkedList<DelayedStateChange>>();
 }
 
 } // namespace rt4

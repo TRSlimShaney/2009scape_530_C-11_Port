@@ -5,14 +5,15 @@
 
 namespace rt4 {
 
-class HashTable;
+class VorbisSound;
+template <typename T> class HashTable;
 class Js5;
 class PcmSound;
 
 class SoundBank : public jvm::JObject {
 public:
-    Ref<HashTable> vorbisCache;
-    Ref<HashTable> cache;
+    Ref<HashTable<VorbisSound>> vorbisCache;
+    Ref<HashTable<PcmSound>> cache;
     Ref<Js5> synthArchive;
     Ref<Js5> vorbisArchive;
 

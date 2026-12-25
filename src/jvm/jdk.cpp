@@ -41,7 +41,6 @@ void java_io_OutputStream::write(const jvm::JArray<int8_t>& b, int off, int len)
     for (int i = 0; i < len; i++) write(b[off + i]);
 }
 
-
 void java_util_zip_CRC32::update(int b) {
     unsigned char c = (unsigned char)b;
     crc_ = (uint32_t)::crc32(crc_, &c, 1);
@@ -52,7 +51,6 @@ void java_util_zip_CRC32::update(const jvm::JArray<int8_t>& data, int off, int l
     if (len == 0) return;
     crc_ = (uint32_t)::crc32(crc_, reinterpret_cast<const Bytef*>(data.data() + off), (uInt)len);
 }
-
 
 namespace {
 typedef std::vector<uint32_t> Mag;

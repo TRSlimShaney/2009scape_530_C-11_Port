@@ -3,7 +3,6 @@
 #include "cache/Js5.h"
 #include "config/MsiTypeList.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/IndexedSprite.h"
 #include "graphics/SoftwareIndexedSprite.h"
 #include "graphics/SpriteLoader.h"
@@ -22,7 +21,7 @@ void MsiType::decode(Ref<Buffer> buf, int id) {
 }
 
 Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
-    Ref<SoftwareIndexedSprite> sprite = jcast<SoftwareIndexedSprite>(MsiTypeList::sprites->get((int64_t)((rotation << 16) | spriteId)));
+    Ref<SoftwareIndexedSprite> sprite = MsiTypeList::sprites.get((int64_t)((rotation << 16) | spriteId));
     if (sprite != nullptr) {
         return sprite;
     }
@@ -35,7 +34,7 @@ Ref<SoftwareIndexedSprite> MsiType::getSprite(int rotation) {
         for (int i = 0; i < rotation; i++) {
             sprite->flipVertical();
         }
-        MsiTypeList::sprites->put(sprite, (int64_t)((rotation << 16) | spriteId));
+        MsiTypeList::sprites.put(sprite, (int64_t)((rotation << 16) | spriteId));
     }
     return sprite;
 }

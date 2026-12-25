@@ -5,15 +5,16 @@
 #include "core/Buffer.h"
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
-#include "core/SoftLruHashTable.h"
+#include "graphics/Model.h"
 #include "graphics/SoftwareFont.h"
+#include "graphics/Sprite.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> ObjTypeList::types;
-Ref<SoftLruHashTable> ObjTypeList::models;
-Ref<SoftLruHashTable> ObjTypeList::objectSpriteCache;
+ObjectCache<Ref<ObjType>> ObjTypeList::types(64);
+ObjectCache<Ref<Model>> ObjTypeList::models(50);
+ObjectCache<Ref<Sprite>> ObjTypeList::objectSpriteCache(100);
 bool ObjTypeList::allowMembers;
 Ref<Js5> ObjTypeList::modelsArchive;
 Ref<SoftwareFont> ObjTypeList::font;
@@ -34,7 +35,7 @@ void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<
 }
 
 Ref<ObjType> ObjTypeList::get(int id) {
-    Ref<ObjType> obj = jcast<ObjType>(types->get((int64_t)id));
+    Ref<ObjType> obj = types.get((int64_t)id);
     if (obj != nullptr) {
         return obj;
     }
@@ -58,26 +59,26 @@ Ref<ObjType> ObjTypeList::get(int id) {
         obj->stockMarket = false;
         obj->ops = defaultOps;
     }
-    types->put(obj, (int64_t)id);
+    types.put(obj, (int64_t)id);
     return obj;
 }
 
-void ObjTypeList::removeSoft() {
-    types->removeSoft();
-    models->removeSoft();
-    objectSpriteCache->removeSoft();
+void ObjTypeList::removeOld() {
+    types.removeOld();
+    models.removeOld();
+    objectSpriteCache.removeOld();
 }
 
 void ObjTypeList::clear() {
-    types->clear();
-    models->clear();
-    objectSpriteCache->clear();
+    types.clear();
+    models.clear();
+    objectSpriteCache.clear();
 }
 
 void ObjTypeList::clean() {
-    types->clean(5);
-    models->clean(5);
-    objectSpriteCache->clean(5);
+    types.clean(5);
+    models.clean(5);
+    objectSpriteCache.clean(5);
 }
 
 void ObjTypeList::setAllowMembers(bool allow) {
@@ -88,11 +89,11 @@ void ObjTypeList::setAllowMembers(bool allow) {
 }
 
 void ObjTypeList::clearModels() {
-    models->clear();
+    models.clear();
 }
 
 void ObjTypeList::clearSprites() {
-    objectSpriteCache->clear();
+    objectSpriteCache.clear();
 }
 
 int ObjTypeList::getFileId(int id) {
@@ -101,12 +102,6 @@ int ObjTypeList::getFileId(int id) {
 
 int ObjTypeList::getGroupId(int id) {
     return jvm::iushr(id, 8);
-}
-
-void ObjTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
-    models = jnew<SoftLruHashTable>(50);
-    objectSpriteCache = jnew<SoftLruHashTable>(100);
 }
 
 } // namespace rt4

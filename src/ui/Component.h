@@ -2,6 +2,7 @@
 #define RT4_COMPONENT_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
@@ -13,14 +14,13 @@ class Model;
 class PlayerAppearance;
 class SeqType;
 class ServerActiveProperties;
-class SoftLruHashTable;
 class Sprite;
 
 class Component : public jvm::JObject {
 public:
-    static Ref<SoftLruHashTable> sprites;
-    static Ref<SoftLruHashTable> models;
-    static Ref<SoftLruHashTable> fonts;
+    static ObjectCache<Ref<Sprite>> sprites;
+    static ObjectCache<Ref<Model>> models;
+    static ObjectCache<Ref<Font>> fonts;
     static bool loadFailed;
     JArray<Ref<jvm::JObject>> onFriendTransmit;
     JArray<Ref<jvm::JObject>> onStatTransmit;
@@ -187,7 +187,7 @@ public:
 
     static void clean();
     static void clear();
-    static void removeSoft();
+    static void removeOld();
     void setDragTarget(int index, int target);
     bool buildClickMask();
     void setOp(Ref<JagString> op, int index);

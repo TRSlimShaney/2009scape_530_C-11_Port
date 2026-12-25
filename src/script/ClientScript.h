@@ -6,7 +6,8 @@
 
 namespace rt4 {
 
-class HashTable;
+class IntNode;
+template <typename T> class HashTable;
 class JagString;
 
 class ClientScript : public SecondaryNode {
@@ -15,7 +16,7 @@ public:
     int intLocals{};
     int stringArgs{};
     JArray<int> opcodes;
-    JArray<Ref<HashTable>> switchTables;
+    JArray<Ref<HashTable<IntNode>>> switchTables;
     Ref<JagString> name;
     int stringLocals{};
     JArray<Ref<JagString>> stringOperands;

@@ -163,7 +163,7 @@ void ClientProt::sendMovePacket(int pathLength, int moveType) {
 
 void ClientProt::closeWidget() {
     Protocol::outboundBuffer->p1isaac(CLOSE_MODAL);
-    for (Ref<ComponentPointer> pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); pointer != nullptr; pointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->next())) {
+    for (Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->head(); pointer != nullptr; pointer = InterfaceList::openInterfaces->next()) {
         if (pointer->type == 0) {
             InterfaceList::closeInterface(true, pointer);
         }

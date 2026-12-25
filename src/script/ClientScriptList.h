@@ -6,11 +6,11 @@
 namespace rt4 {
 
 class ClientScript;
-class LruHashTable;
+template <typename T> class LruHashTable;
 
 class ClientScriptList {
 public:
-    static Ref<LruHashTable> scripts;
+    static Ref<LruHashTable<ClientScript>> scripts;
 
     static Ref<ClientScript> get(int id);
     static Ref<ClientScript> decode(int id);  // the part of get that reads the cache

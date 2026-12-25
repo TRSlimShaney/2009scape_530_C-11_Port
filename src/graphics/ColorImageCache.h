@@ -6,14 +6,14 @@
 namespace rt4 {
 
 class ColorImageCacheEntry;
-class LinkedList;
+template <typename T> class LinkedList;
 
 class ColorImageCache : public jvm::JObject {
 public:
     static Ref<ColorImageCacheEntry> VALID;
     int size = 0;
     int singleRow = -1;
-    Ref<LinkedList> recentlyUsed;
+    Ref<LinkedList<ColorImageCacheEntry>> recentlyUsed;
     bool invalid = false;
     int height{};
     JArray<Ref<ColorImageCacheEntry>> entries;

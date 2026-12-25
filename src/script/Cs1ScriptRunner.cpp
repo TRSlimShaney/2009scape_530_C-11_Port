@@ -582,7 +582,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                         if (component->createdComponents != nullptr) {
                             renderComponent(drawLeft, componentY - component->scrollY, -component->scrollX + componentX, component->createdComponents, drawRight, component->id, drawTop, drawBottom, rectangle);
                         }
-                        Ref<ComponentPointer> openInterface = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)component->id));
+                        Ref<ComponentPointer> openInterface = InterfaceList::openInterfaces->get((int64_t)component->id);
                         if (openInterface != nullptr) {
                             if (openInterface->type == 0 && !isMenuOpen && ScriptRunner::interfaceMouseX >= drawLeft && drawTop <= ScriptRunner::interfaceMouseY && drawRight > ScriptRunner::interfaceMouseX && ScriptRunner::interfaceMouseY < drawBottom && !Cheat::qaOpTest) {
                                 MiniMenu::ops[0] = LocalizedText::CANCEL;
@@ -1285,7 +1285,7 @@ void Cs1ScriptRunner::renderWorldMapOverview(int x, int height, int width, int y
     } else {
         alpha = mapHighlightPulseCounter * 25;
     }
-    for (Ref<MapElement> element = jcast<MapElement>(WorldMap::mapElements->head()); element != nullptr; element = jcast<MapElement>(WorldMap::mapElements->next())) {
+    for (Ref<MapElement> element = WorldMap::mapElements->head(); element != nullptr; element = WorldMap::mapElements->next()) {
         if (element->id == WorldMap::highlightedMapFunction) {
             int dotY = y + jvm::idiv(element->mapY * height, WorldMap::length);
             int dotX = jvm::idiv(width * element->mapX, WorldMap::width) + x;

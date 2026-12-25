@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> EnumTypeList::types;
+Ref<LruHashTable<EnumType>> EnumTypeList::types;
 Ref<Js5> EnumTypeList::archive;
 
 void EnumTypeList::init(Ref<Js5> js5) {
@@ -18,7 +18,7 @@ void EnumTypeList::init(Ref<Js5> js5) {
 }
 
 Ref<EnumType> EnumTypeList::get(int id) {
-    Ref<EnumType> type = jcast<EnumType>(types->get((int64_t)id));
+    Ref<EnumType> type = types->get((int64_t)id);
     if (type != nullptr) {
         return type;
     }
@@ -45,7 +45,7 @@ int EnumTypeList::getGroupId(int id) {
 }
 
 void EnumTypeList::clinit() {
-    types = jnew<LruHashTable>(128);
+    types = jnew<LruHashTable<EnumType>>(128);
 }
 
 } // namespace rt4

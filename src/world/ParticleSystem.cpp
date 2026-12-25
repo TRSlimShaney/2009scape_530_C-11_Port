@@ -1,7 +1,6 @@
 #include "world/ParticleSystem.h"
 
 #include "core/Buffer.h"
-#include "core/SecondaryHashTable.h"
 #include "graphics/GlRenderer.h"
 #include "world/ParticleNode.h"
 #include "jvm/JavaExternals.h"
@@ -34,7 +33,6 @@ void ParticleSystem::update() {
 
 void ParticleSystem::clinit() {
     {
-        jnew<SecondaryHashTable>(8);
         jnew<Buffer>(131056);
     }
 }

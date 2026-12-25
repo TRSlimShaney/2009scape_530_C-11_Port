@@ -21,7 +21,7 @@ Map::Map(Ref<JagString> group, Ref<JagString> name, int originX, int originY, in
     if (this->defaultZoom == 255) {
         this->defaultZoom = 0;
     }
-    chunks = jnew<LinkedList>();
+    chunks = jnew<LinkedList<MapChunk>>();
 }
 
 Map::~Map() = default;
@@ -40,7 +40,7 @@ bool Map::containsDisplayCoordinate(int displayY, int displayX) {
     if ((displayMinX > displayX) || (displayX > displayMaxZ) || (displayY < displayMaxX) || (displayY > displayMinZ)) {
         return false;
     }
-    for (Ref<MapChunk> chunk = jcast<MapChunk>(chunks->head()); chunk != nullptr; chunk = jcast<MapChunk>(chunks->next())) {
+    for (Ref<MapChunk> chunk = chunks->head(); chunk != nullptr; chunk = chunks->next()) {
         if (chunk->containsDisplay(displayY, displayX)) {
             return true;
         }
@@ -53,7 +53,7 @@ void Map::computeBounds() {
     displayMaxZ = 0;
     displayMinZ = 0;
     displayMinX = 12800;
-    for (Ref<MapChunk> chunk = jcast<MapChunk>(chunks->head()); chunk != nullptr; chunk = jcast<MapChunk>(chunks->next())) {
+    for (Ref<MapChunk> chunk = chunks->head(); chunk != nullptr; chunk = chunks->next()) {
         if (chunk->displayMaxX < displayMaxX) {
             displayMaxX = chunk->displayMaxX;
         }

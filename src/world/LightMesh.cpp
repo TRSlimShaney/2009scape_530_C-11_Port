@@ -21,7 +21,7 @@ int LightMesh::addVertex(Ref<Light> light, int x, int y, int z, float normalX, f
     int64_t key = INT64_C(0);
     if (((x & 0x7F) == 0) || ((z & 0x7F) == 0)) {
         key = (int64_t)(x + (z << 16));
-        Ref<IntNode> cached = jcast<IntNode>(vertexCache->get(key));
+        Ref<IntNode> cached = vertexCache->get(key);
         if (cached != nullptr) {
             return cached->value;
         }
@@ -134,7 +134,7 @@ void LightMesh::allocate() {
     colorR = JArray<int8_t>(vertexCapacity);
     colorG = JArray<int8_t>(vertexCapacity);
     colorB = JArray<int8_t>(vertexCapacity);
-    vertexCache = jnew<HashTable>(IntUtils::clp2(vertexCapacity));
+    vertexCache = jnew<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
 }
 
 void LightMesh::draw() {

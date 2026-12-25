@@ -7,13 +7,13 @@ namespace rt4 {
 
 class JagString;
 class Js5;
-class LinkedList;
+template <typename T> class LinkedList;
 class Map;
 class SoftwareSprite;
 
 class MapList {
 public:
-    static Ref<LinkedList> maps;
+    static Ref<LinkedList<Map>> maps;
     static Ref<JagString> DETAILS_GROUP;
     static Ref<Js5> archive;
     static JArray<Ref<SoftwareSprite>> sprites;

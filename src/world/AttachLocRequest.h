@@ -6,11 +6,11 @@
 
 namespace rt4 {
 
-class LinkedList;
+template <typename T> class LinkedList;
 
 class AttachLocRequest : public Node {
 public:
-    static Ref<LinkedList> queue;
+    static Ref<LinkedList<AttachLocRequest>> queue;
     int setLoops{};
     int x0Delta{};
     int locId{};

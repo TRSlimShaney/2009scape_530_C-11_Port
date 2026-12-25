@@ -10,7 +10,6 @@
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Node.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/Font.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlSprite.h"
@@ -30,7 +29,7 @@ Ref<JagString> Inv::COL_GREEN;
 Ref<JagString> Inv::COL_YELLOW;
 Ref<JagString> Inv::COL_END;
 int Inv::updatedInventoriesWriterIndex = 0;
-Ref<HashTable> Inv::objectContainerCache;
+Ref<HashTable<Inv>> Inv::objectContainerCache;
 
 Inv::Inv() {
     objectIds = JArray<int>{-1};
@@ -41,7 +40,7 @@ int Inv::getFreeSpace(int invId) {
     if (invId < 0) {
         return 0;
     }
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
         return InvTypeList::get(invId)->size;
     }
@@ -55,7 +54,7 @@ int Inv::getFreeSpace(int invId) {
 }
 
 int Inv::getTotalParam(bool multiplyByStack, int invId, int paramId) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
         return 0;
     }
@@ -79,7 +78,7 @@ int Inv::getTotalParam(bool multiplyByStack, int invId, int paramId) {
 }
 
 int Inv::getSlotTotal(int invId, int objId) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
         return 0;
     } else if (objId == -1) {
@@ -96,7 +95,7 @@ int Inv::getSlotTotal(int invId, int objId) {
 }
 
 int Inv::getItemCount(int invId, int slot) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
         return 0;
     } else if (slot >= 0 && slot < inv->objectStackSizes.length()) {
@@ -107,7 +106,7 @@ int Inv::getItemCount(int invId, int slot) {
 }
 
 int Inv::getItemType(int invId, int slot) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
         return -1;
     } else if (slot >= 0 && slot < inv->objectIds.length()) {
@@ -118,18 +117,18 @@ int Inv::getItemType(int invId, int slot) {
 }
 
 void Inv::delete_(int invId) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv != nullptr) {
         inv->unlink();
     }
 }
 
 void Inv::clear() {
-    objectContainerCache = jnew<HashTable>(32);
+    objectContainerCache = jnew<HashTable<Inv>>(32);
 }
 
 void Inv::updateContainer(int objId, int slot, int count, int invId) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv == nullptr) {
         inv = jnew<Inv>();
         objectContainerCache->put(inv, (int64_t)invId);
@@ -156,14 +155,14 @@ void Inv::updateContainer(int objId, int slot, int count, int invId) {
 Ref<Sprite> Inv::getObjectSprite(int selected, int id, bool drawText, int count, int shadow) {
     int key = (drawText ? 65536 : 0) + id + (selected << 17) + (shadow << 19);
     int64_t uid = (int64_t)key * INT64_C(3849834839) + (int64_t)count * INT64_C(3147483667);
-    Ref<Sprite> sprite = jcast<Sprite>(ObjTypeList::objectSpriteCache->get(uid));
+    Ref<Sprite> sprite = ObjTypeList::objectSpriteCache.get(uid);
     if (sprite != nullptr) {
         return sprite;
     }
     Rasteriser::textureHasTransparency = false;
     sprite = renderObjectSprite(shadow, false, id, drawText, selected, count, false);
     if (sprite != nullptr && !Rasteriser::textureHasTransparency) {
-        ObjTypeList::objectSpriteCache->put(sprite, uid);
+        ObjTypeList::objectSpriteCache.put(sprite, uid);
     }
     return sprite;
 }
@@ -256,7 +255,7 @@ Ref<JagString> Inv::formatObjAmount(int amount) {
 }
 
 void Inv::clearContainer(int invId) {
-    Ref<Inv> inv = jcast<Inv>(objectContainerCache->get((int64_t)invId));
+    Ref<Inv> inv = objectContainerCache->get((int64_t)invId);
     if (inv != nullptr) {
         for (int i = 0; i < inv->objectIds.length(); i++) {
             inv->objectIds[i] = -1;
@@ -271,7 +270,7 @@ void Inv::clinit() {
     COL_GREEN = JagString::text("<col=00ff80>");
     COL_YELLOW = JagString::text("<col=ffff00>");
     COL_END = JagString::text("</col>");
-    objectContainerCache = jnew<HashTable>(32);
+    objectContainerCache = jnew<HashTable<Inv>>(32);
 }
 
 } // namespace rt4

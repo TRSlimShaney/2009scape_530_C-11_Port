@@ -5,20 +5,20 @@
 
 namespace rt4 {
 
-SecondaryLinkedList::SecondaryLinkedList() {
+SecondaryNodeList::SecondaryNodeList() {
     sentinel = jnew<SecondaryNode>();
     sentinel->secondaryNext = sentinel;
     sentinel->secondaryPrev = sentinel.get();
 }
 
-SecondaryLinkedList::~SecondaryLinkedList() {
-    // see LinkedList::~LinkedList
+SecondaryNodeList::~SecondaryNodeList() {
+    // see NodeList::~NodeList
     clear();
     sentinel->secondaryNext = nullptr;
     sentinel->secondaryPrev = nullptr;
 }
 
-void SecondaryLinkedList::insertAfter(Ref<SecondaryNode> after, Ref<SecondaryNode> node) {
+void SecondaryNodeList::insertAfter(Ref<SecondaryNode> after, Ref<SecondaryNode> node) {
     if (node->secondaryPrev != nullptr) {
         node->unlinkSecondary();
     }
@@ -28,7 +28,7 @@ void SecondaryLinkedList::insertAfter(Ref<SecondaryNode> after, Ref<SecondaryNod
     node->secondaryNext->secondaryPrev = node.get();
 }
 
-int SecondaryLinkedList::size() {
+int SecondaryNodeList::size() {
     int count = 0;
     Ref<SecondaryNode> node = sentinel->secondaryNext;
     while (node != sentinel) {
@@ -38,7 +38,7 @@ int SecondaryLinkedList::size() {
     return count;
 }
 
-Ref<SecondaryNode> SecondaryLinkedList::head() {
+Ref<SecondaryNode> SecondaryNodeList::head() {
     Ref<SecondaryNode> node = sentinel->secondaryNext;
     if (sentinel == node) {
         cursor = nullptr;
@@ -49,7 +49,7 @@ Ref<SecondaryNode> SecondaryLinkedList::head() {
     }
 }
 
-Ref<SecondaryNode> SecondaryLinkedList::removeHead() {
+Ref<SecondaryNode> SecondaryNodeList::removeHead() {
     Ref<SecondaryNode> node = sentinel->secondaryNext;
     if (node == sentinel) {
         return nullptr;
@@ -59,7 +59,7 @@ Ref<SecondaryNode> SecondaryLinkedList::removeHead() {
     }
 }
 
-Ref<SecondaryNode> SecondaryLinkedList::next() {
+Ref<SecondaryNode> SecondaryNodeList::next() {
     Ref<SecondaryNode> node = cursor;
     if (node == sentinel) {
         cursor = nullptr;
@@ -70,7 +70,7 @@ Ref<SecondaryNode> SecondaryLinkedList::next() {
     }
 }
 
-void SecondaryLinkedList::addTail(Ref<SecondaryNode> node) {
+void SecondaryNodeList::addTail(Ref<SecondaryNode> node) {
     if (node->secondaryPrev != nullptr) {
         node->unlinkSecondary();
     }
@@ -80,7 +80,7 @@ void SecondaryLinkedList::addTail(Ref<SecondaryNode> node) {
     node->secondaryNext->secondaryPrev = node.get();
 }
 
-void SecondaryLinkedList::clear() {
+void SecondaryNodeList::clear() {
     while (true) {
         Ref<SecondaryNode> node = sentinel->secondaryNext;
         if (sentinel == node) {

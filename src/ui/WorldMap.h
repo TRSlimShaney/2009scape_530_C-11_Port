@@ -5,10 +5,11 @@
 
 namespace rt4 {
 
+class MapElement;
 class Buffer;
 class Component;
 class JagString;
-class LinkedList;
+template <typename T> class LinkedList;
 class Map;
 class MapElementList;
 class SoftwareSprite;
@@ -24,11 +25,11 @@ public:
     static Ref<JagString> LOC;
     static int randomLightOffset;  // initializer not ported
     static int randomHueOffset;  // initializer not ported
-    static Ref<LinkedList> mapElements;
+    static Ref<LinkedList<MapElement>> mapElements;
     static Ref<JagString> EMPTY_STRING;
     static Ref<JagString> SPACE;
     static Ref<JagString> LINE_BREAK;
-    static Ref<LinkedList> highlightedElements;
+    static Ref<LinkedList<MapElement>> highlightedElements;
     static JArray<Ref<JagString>> labelLines;
     static Ref<Map> currentMap;
     static int loadPercentage;

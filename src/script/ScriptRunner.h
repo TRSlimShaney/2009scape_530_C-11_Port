@@ -6,6 +6,7 @@
 
 namespace rt4 {
 
+class Map;
 class Component;
 class Entity;
 class GoSubFrame;
@@ -13,7 +14,7 @@ class HookRequest;
 class JagString;
 class PathingEntity;
 class QuickChatPhrase;
-class SecondaryLinkedList;
+template <typename T> class SecondaryLinkedList;
 class Tile;
 class World;
 
@@ -408,7 +409,7 @@ public:
     static int getRoofRemovalMode();
     static int getBaseRoofMode();
     static bool canUseSelectiveRoofHiding();
-    static Ref<SecondaryLinkedList> findMapsAtCoordinate(int displayX, int displayY);
+    static Ref<SecondaryLinkedList<Map>> findMapsAtCoordinate(int displayX, int displayY);
     static void fillRoofVisibility(int8_t value);
     static void allocateRoofVisibilityGroupArrays(int size);
     static void buildAllRoofVisibilityGroups();

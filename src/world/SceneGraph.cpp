@@ -47,6 +47,7 @@
 #include "world/LocEntity.h"
 #include "world/Npc.h"
 #include "world/ObjStackEntity.h"
+#include "world/ObjStackNode.h"
 #include "world/Occluder.h"
 #include "world/ParticleSystem.h"
 #include "world/PathFinder.h"
@@ -54,9 +55,11 @@
 #include "world/PlainTile.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
+#include "world/ProjAnimNode.h"
 #include "world/Scenery.h"
 #include "world/ShadowManager.h"
 #include "world/ShapedTile.h"
+#include "world/SpotAnimNode.h"
 #include "world/Tile.h"
 #include "world/Wall.h"
 #include "world/WallDecor.h"
@@ -65,14 +68,14 @@
 namespace rt4 {
 
 JArray<JArray<JArray<int8_t>>> SceneGraph::renderFlags;
-JArray<JArray<JArray<Ref<LinkedList>>>> SceneGraph::objStacks;
+JArray<JArray<JArray<Ref<LinkedList<ObjStackNode>>>>> SceneGraph::objStacks;
 JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR;
 JArray<int> SceneGraph::WALL_OFFSET_Y;
 JArray<int> SceneGraph::WALL_OFFSET_X;
 JArray<int> SceneGraph::WALL_ROTATION_TYPE1;
 JArray<int> SceneGraph::WALL_DRAW_FLAGS;
-Ref<LinkedList> SceneGraph::projectiles;
-Ref<LinkedList> SceneGraph::spotanims;
+Ref<LinkedList<ProjAnimNode>> SceneGraph::projectiles;
+Ref<LinkedList<SpotAnimNode>> SceneGraph::spotanims;
 JArray<JArray<int>> SceneGraph::OVERLAY_SHAPE_VERTICES;
 JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_X_DIR;
 JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE1;
@@ -87,7 +90,7 @@ JArray<int> SceneGraph::screenY;
 JArray<int> SceneGraph::screenX;
 JArray<int> SceneGraph::projectedZ;
 JArray<int> SceneGraph::projectedY;
-Ref<LinkedList> SceneGraph::tileQueue;
+Ref<LinkedList<Node>> SceneGraph::tileQueue;
 JArray<JArray<int>> SceneGraph::UNDERLAY_SHAPE_VERTICES;
 JArray<int> SceneGraph::SHAPE_BLEND_VERTEX_COUNT;
 JArray<int> SceneGraph::overlayEdgeLookup;
@@ -3492,7 +3495,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
             }
         }
     }
-    Ref<HashTable> tileTable = jnew<HashTable>(128);
+    Ref<HashTable<GlTile>> tileTable = jnew<HashTable<GlTile>>(128);
     int renderLevel = 0;
     int waterColor = 0;
     int texKeyNE = 0;
@@ -3521,7 +3524,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
                 int64_t hashNW = ((int64_t)texKeyNW << 32) | (int64_t)renderLevel;
                 int vertCount = shapeVerts.length() / 2;
                 int64_t hashSW = (int64_t)renderLevel | ((int64_t)waterColor << 32);
-                Ref<GlTile> glTile = jcast<GlTile>(tileTable->get(hashSW));
+                Ref<GlTile> glTile = tileTable->get(hashSW);
                 if (glTile == nullptr) {
                     glTile = jnew<GlTile>((waterColor >> 16) - 1, (float)(waterColor & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                     tileTable->put(glTile, hashSW);
@@ -3529,7 +3532,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
                 glTile->faceCapacity++;
                 glTile->vertexCapacity += vertCount;
                 if (hashNE != hashSW) {
-                    glTile = jcast<GlTile>(tileTable->get(hashNE));
+                    glTile = tileTable->get(hashNE);
                     if (glTile == nullptr) {
                         glTile = jnew<GlTile>((texKeyNE >> 16) - 1, (float)(texKeyNE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashNE);
@@ -3539,7 +3542,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
                 }
                 int64_t hashSE = ((int64_t)texKeySE << 32) | (int64_t)renderLevel;
                 if (hashSE != hashSW && hashSE != hashNE) {
-                    glTile = jcast<GlTile>(tileTable->get(hashSE));
+                    glTile = tileTable->get(hashSE);
                     if (glTile == nullptr) {
                         glTile = jnew<GlTile>((texKeySE >> 16) - 1, (float)(texKeySE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashSE);
@@ -3548,7 +3551,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
                     glTile->faceCapacity++;
                 }
                 if (hashNW != hashSW && hashNE != hashNW && hashNW != hashSE) {
-                    glTile = jcast<GlTile>(tileTable->get(hashNW));
+                    glTile = tileTable->get(hashNW);
                     if (glTile == nullptr) {
                         glTile = jnew<GlTile>((texKeyNW >> 16) - 1, (float)(texKeyNW & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashNW);
@@ -3560,7 +3563,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
         }
     }
     Ref<GlTile> iter;
-    for (iter = jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jcast<GlTile>(tileTable->next())) {
+    for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
         iter->allocateBuffers();
     }
     for (tx = 1; tx <= 102; tx++) {
@@ -3658,25 +3661,25 @@ JArray<Ref<GlTile>> SceneGraph::buildGlPlainTiles(JArray<JArray<JArray<int8_t>>>
                 int texNE = (keyNE >> 16) - 1;
                 int texSW = (keySW >> 16) - 1;
                 int texSE = (keySE >> 16) - 1;
-                Ref<GlTile> target = jcast<GlTile>(tileTable->get(tilHashSW));
+                Ref<GlTile> target = tileTable->get(tilHashSW);
                 [&]() { bool seq1 = keySW <= keySW; int seq2 = getTexturedColor(texSW, colorSW, lightSW); bool seq3 = keySW <= keySE; bool seq4 = keyNW >= keySW; int seq5 = getTexturedColor(texSW, colorNW, lightNW); int seq6 = getTexturedColor(texSW, colorNE, lightNE); addGlTileVertices(waterTileColors, seq1, seq2, target, verts, ty, renderLevel, tx, seq3, normalsY, seq4, normalsX, texKeyNE, seq5, seq6, keySW <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texSW, colorSE, lightSE), triFlags); }();
                 int texNW = (keyNW >> 16) - 1;
                 if (tilHashNE != tilHashSW) {
-                    target = jcast<GlTile>(tileTable->get(tilHashNE));
+                    target = tileTable->get(tilHashNE);
                     [&]() { bool seq7 = keyNE <= keySW; int seq8 = getTexturedColor(texNE, colorSW, lightSW); bool seq9 = keySE >= keyNE; bool seq10 = keyNE <= keyNW; int seq11 = getTexturedColor(texNE, colorNW, lightNW); int seq12 = getTexturedColor(texNE, colorNE, lightNE); addGlTileVertices(waterTileColors, seq7, seq8, target, verts, ty, renderLevel, tx, seq9, normalsY, seq10, normalsX, texKeyNE, seq11, seq12, keyNE <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texNE, colorSE, lightSE), triFlags); }();
                 }
                 if (tilHashSE != tilHashSW && tilHashSE != tilHashNE) {
-                    target = jcast<GlTile>(tileTable->get(tilHashSE));
+                    target = tileTable->get(tilHashSE);
                     [&]() { bool seq13 = keySW >= keySE; int seq14 = getTexturedColor(texSE, colorSW, lightSW); bool seq15 = keySE <= keySE; bool seq16 = keySE <= keyNW; int seq17 = getTexturedColor(texSE, colorNW, lightNW); int seq18 = getTexturedColor(texSE, colorNE, lightNE); addGlTileVertices(waterTileColors, seq13, seq14, target, verts, ty, renderLevel, tx, seq15, normalsY, seq16, normalsX, texKeyNE, seq17, seq18, keyNE >= keySE, colorsSE, normalsZ, rotation, getTexturedColor(texSE, colorSE, lightSE), triFlags); }();
                 }
                 if (tilHashNW != tilHashSW && tilHashNW != tilHashNE && tilHashNW != tilHashSE) {
-                    target = jcast<GlTile>(tileTable->get(tilHashNW));
+                    target = tileTable->get(tilHashNW);
                     [&]() { bool seq19 = keyNW <= keySW; int seq20 = getTexturedColor(texNW, colorSW, lightSW); bool seq21 = keyNW <= keySE; bool seq22 = keyNW >= keyNW; int seq23 = getTexturedColor(texNW, colorNW, lightNW); int seq24 = getTexturedColor(texNW, colorNE, lightNE); addGlTileVertices(waterTileColors, seq19, seq20, target, verts, ty, renderLevel, tx, seq21, normalsY, seq22, normalsX, texKeyNE, seq23, seq24, keyNE >= keyNW, colorsSE, normalsZ, rotation, getTexturedColor(texNW, colorSE, lightSE), triFlags); }();
                 }
             }
         }
     }
-    for (iter = jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jcast<GlTile>(tileTable->next())) {
+    for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
         if (iter->vertexCount == 0) {
             iter->unlink();
         } else {
@@ -4192,7 +4195,7 @@ void SceneGraph::drawShapedTile(Ref<ShapedTile> tile, int sinPitch, int cosPitch
 }
 
 JArray<Ref<GlTile>> SceneGraph::buildGlShapedTiles(JArray<JArray<float>> normalsX, JArray<JArray<float>> normalsZ, JArray<JArray<int>> heights, int level, JArray<JArray<float>> normalsY, JArray<JArray<int8_t>> rotations, JArray<JArray<int>> tileColors, JArray<JArray<int8_t>> shapes, JArray<JArray<int8_t>> underlays, JArray<JArray<int8_t>> overlays, JArray<JArray<JArray<int8_t>>> renderFlags3D) {
-    Ref<HashTable> tileTable = jnew<HashTable>(128);
+    Ref<HashTable<GlTile>> tileTable = jnew<HashTable<GlTile>>(128);
     int x = 0;
     int y = 0;
     int underlayId = 0;
@@ -4413,7 +4416,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlShapedTiles(JArray<JArray<float>> normals
         }
     }
     Ref<GlTile> iter;
-    for (iter = jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jcast<GlTile>(tileTable->next())) {
+    for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
         iter->allocateBuffers();
     }
     for (x = 1; x <= 102; x++) {
@@ -4678,7 +4681,7 @@ JArray<Ref<GlTile>> SceneGraph::buildGlShapedTiles(JArray<JArray<float>> normals
             }
         }
     }
-    for (iter = jcast<GlTile>(tileTable->head()); iter != nullptr; iter = jcast<GlTile>(tileTable->next())) {
+    for (iter = tileTable->head(); iter != nullptr; iter = tileTable->next()) {
         if (iter->vertexCount == 0) {
             iter->unlink();
         } else {
@@ -4696,9 +4699,9 @@ JArray<Ref<GlTile>> SceneGraph::buildGlShapedTiles(JArray<JArray<float>> normals
     return result;
 }
 
-Ref<GlTile> SceneGraph::getOrCreateGlTile(Ref<HashTable> table, Ref<FloType> floType) {
+Ref<GlTile> SceneGraph::getOrCreateGlTile(Ref<HashTable<GlTile>> table, Ref<FloType> floType) {
     int64_t hashKey = (((int64_t)floType->texture + 1) << 16) + floType->textureScale + ((int64_t)floType->textureBrightness << 56) + ((int64_t)floType->waterColor << 32);
-    Ref<GlTile> tile = jcast<GlTile>(table->get(hashKey));
+    Ref<GlTile> tile = table->get(hashKey);
     if (tile == nullptr) {
         tile = jnew<GlTile>(floType->texture, (float)floType->textureScale, true, false, floType->waterColor);
         table->put(tile, hashKey);
@@ -5406,14 +5409,14 @@ int SceneGraph::rotateYFine(int x, int rotation, int y) {
 
 void SceneGraph::clinit() {
     renderFlags = newArray3D<int8_t>(4, 104, 104);
-    objStacks = newArray3D<Ref<LinkedList>>(4, 104, 104);
+    objStacks = newArray3D<Ref<LinkedList<ObjStackNode>>>(4, 104, 104);
     WALL_DECO_ROT_SIZE_Y_DIR = JArray<int>{0, -1, 0, 1};
     WALL_OFFSET_Y = JArray<int>{-1, -1, 1, 1};
     WALL_OFFSET_X = JArray<int>{1, -1, -1, 1};
     WALL_ROTATION_TYPE1 = JArray<int>{1, 2, 4, 8};
     WALL_DRAW_FLAGS = JArray<int>{76, 8, 137, 4, 0, 1, 38, 2, 19};
-    projectiles = jnew<LinkedList>();
-    spotanims = jnew<LinkedList>();
+    projectiles = jnew<LinkedList<ProjAnimNode>>();
+    spotanims = jnew<LinkedList<SpotAnimNode>>();
     OVERLAY_SHAPE_VERTICES = JArray<JArray<int>>{JArray<int>(0), JArray<int>{128, 0, 128, 128, 0, 128}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 128},
         JArray<int>{0, 128, 0, 0, 128, 0, 64, 128}, JArray<int>{0, 0, 64, 128, 0, 128}, JArray<int>{128, 128, 64, 128, 128, 0},
         JArray<int>{64, 0, 128, 0, 128, 128, 64, 128}, JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
@@ -5436,7 +5439,7 @@ void SceneGraph::clinit() {
     screenX = JArray<int>(6);
     projectedZ = JArray<int>(6);
     projectedY = JArray<int>(6);
-    tileQueue = jnew<LinkedList>();
+    tileQueue = jnew<LinkedList<Node>>();
     UNDERLAY_SHAPE_VERTICES = JArray<JArray<int>>{JArray<int>{0, 128, 0, 0, 128, 0, 128, 128}, JArray<int>{0, 128, 0, 0, 128, 0}, JArray<int>{0, 0, 64, 128, 0, 128},
         JArray<int>{128, 128, 64, 128, 128, 0}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 128}, JArray<int>{0, 128, 0, 0, 128, 0, 64, 128},
         JArray<int>{64, 128, 0, 128, 0, 0, 64, 0}, JArray<int>{0, 0, 64, 0, 0, 64}, JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},

@@ -3,7 +3,6 @@
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "core/MathUtils.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/GlBoundingBox.h"
 #include "graphics/GlBuffer.h"
@@ -18,19 +17,19 @@
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> ShadowModelList::SHADOWS;
+ObjectCache<Ref<Model>> ShadowModelList::SHADOWS(32);
 
 void ShadowModelList::clean() {
-    SHADOWS->clean(5);
+    SHADOWS.clean(5);
 }
 
-void ShadowModelList::removeSoft() {
-    SHADOWS->removeSoft();
+void ShadowModelList::removeOld() {
+    SHADOWS.removeOld();
 }
 
 Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngle, Ref<SeqType> seq, int fineX, int innerColor, int fineZ, int outerColor, int radius, Ref<Model> model, int angle, int frame, int centerHeight, int outerAlpha) {
     int64_t hashKey = ((int64_t)innerColor << 48) + (int64_t)(radius + (innerAlpha << 16) + (outerAlpha << 24)) + ((int64_t)outerColor << 32);
-    Ref<Model> shadowModel = jcast<Model>(SHADOWS->get(hashKey));
+    Ref<Model> shadowModel = SHADOWS.get(hashKey);
     int maxZ = 0;
     int maxX = 0;
     int minZ = 0;
@@ -78,7 +77,7 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
             }
         }
         shadowModel = rawModel->createModel(64, 768, -50, -10, -50);
-        SHADOWS->put(shadowModel, hashKey);
+        SHADOWS.put(shadowModel, hashKey);
     }
     int halfExtent = radius * 64 - 1;
     int minX = -halfExtent;
@@ -156,11 +155,7 @@ Ref<Model> ShadowModelList::getOrCreateShadow(int innerAlpha, bool adjustForAngl
 }
 
 void ShadowModelList::clear() {
-    SHADOWS->clear();
-}
-
-void ShadowModelList::clinit() {
-    SHADOWS = jnew<SoftLruHashTable>(32);
+    SHADOWS.clear();
 }
 
 } // namespace rt4

@@ -16,7 +16,7 @@ namespace rt4 {
 
 Js5CacheQueue::Js5CacheQueue() {
     jvm::CtorGuard ctorGuard_(this);  // `this` escapes during construction
-    queue = jnew<SecondaryLinkedList>();
+    queue = jnew<SecondaryLinkedList<Js5CacheRequest>>();
     Ref<PrivilegedRequest> request = GameShell::signLink->startThread(5, Ref<jext::java_lang_Runnable>(this));
     while (request->status == 0) {
         ThreadUtils::sleep(INT64_C(10));
@@ -77,7 +77,7 @@ Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(Ref<Cache> cache, int group)
     request->type = 1;
     {
         JSYNCHRONIZED(jvm::monitorOf(queue));
-        Ref<Js5CacheRequest> queued = jcast<Js5CacheRequest>(queue->head());
+        Ref<Js5CacheRequest> queued = queue->head();
         while (true) {
             if (queued == nullptr) {
                 break;
@@ -87,7 +87,7 @@ Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(Ref<Cache> cache, int group)
                 request->incomplete = false;
                 return request;
             }
-            queued = jcast<Js5CacheRequest>(queue->next());
+            queued = queue->next();
         }
     }
     request->data = cache->read(group);
@@ -101,7 +101,7 @@ void Js5CacheQueue::run() {
         Ref<Js5CacheRequest> request;
         {
             JSYNCHRONIZED(jvm::monitorOf(queue));
-            request = jcast<Js5CacheRequest>(queue->removeHead());
+            request = queue->removeHead();
             if (request == nullptr) {
                 try {
                     jvm::monitorOf(queue).wait();

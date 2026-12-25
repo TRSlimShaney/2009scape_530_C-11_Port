@@ -15,7 +15,7 @@
 namespace rt4 {
 
 MidiNoteStream::MidiNoteStream(Ref<MidiPcmStream> parent) {
-    notes = jnew<LinkedList>();
+    notes = jnew<LinkedList<MidiNote>>();
     mixer = jnew<MixerPcmStream>();
     this->parent = parent;
 }
@@ -25,7 +25,7 @@ MidiNoteStream::~MidiNoteStream() = default;
 Ref<PcmStream> MidiNoteStream::nextSubStream() {
     Ref<MidiNote> note;
     do {
-        note = jcast<MidiNote>(notes->next());
+        note = notes->next();
         if (note == nullptr) {
             return nullptr;
         }
@@ -34,7 +34,7 @@ Ref<PcmStream> MidiNoteStream::nextSubStream() {
 }
 
 Ref<PcmStream> MidiNoteStream::firstSubStream() {
-    Ref<MidiNote> note = jcast<MidiNote>(notes->head());
+    Ref<MidiNote> note = notes->head();
     if (note == nullptr) {
         return nullptr;
     } else if (note->stream == nullptr) {
@@ -71,7 +71,7 @@ int MidiNoteStream::getActiveChannelCount() {
 
 void MidiNoteStream::skip(int len) {
     mixer->skip(len);
-    for (Ref<MidiNote> note = jcast<MidiNote>(notes->head()); note != nullptr; note = jcast<MidiNote>(notes->next())) {
+    for (Ref<MidiNote> note = notes->head(); note != nullptr; note = notes->next()) {
         if (!parent->isNoteFinished(note)) {
             int len2 = len;
             do {
@@ -89,7 +89,7 @@ void MidiNoteStream::skip(int len) {
 
 void MidiNoteStream::read(JArray<int> buf, int offset, int len) {
     mixer->read(buf, offset, len);
-    for (Ref<MidiNote> note = jcast<MidiNote>(notes->head()); note != nullptr; note = jcast<MidiNote>(notes->next())) {
+    for (Ref<MidiNote> note = notes->head(); note != nullptr; note = notes->next()) {
         if (!parent->isNoteFinished(note)) {
             int remaining = len;
             int pos = offset;

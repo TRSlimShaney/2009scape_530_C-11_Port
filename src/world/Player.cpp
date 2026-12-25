@@ -187,7 +187,7 @@ void Player::setTutorialIsland() {
 }
 
 void Player::updateAreaSound(Ref<Player> player) {
-    Ref<AreaSound> areaSound = jcast<AreaSound>(AreaSoundManager::playerSounds->get(player->username->encode37()));
+    Ref<AreaSound> areaSound = AreaSoundManager::playerSounds->get(player->username->encode37());
     if (areaSound == nullptr) {
         AreaSoundManager::add(player->movementQueueY[0], nullptr, 0, nullptr, player->movementQueueX[0], plane, player);
     } else {

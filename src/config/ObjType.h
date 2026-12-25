@@ -5,8 +5,9 @@
 
 namespace rt4 {
 
+class Node;
 class Buffer;
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 class Model;
 class RawModel;
@@ -70,7 +71,7 @@ public:
     JArray<int16_t> recol_s;
     JArray<int8_t> recol_p;
     int id{};
-    Ref<HashTable> params;
+    Ref<HashTable<Node>> params;
     JArray<int> countobj;
     int cursor2 = -1;
     int womanwear3 = -1;

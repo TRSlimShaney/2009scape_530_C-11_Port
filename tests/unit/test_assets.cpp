@@ -28,13 +28,11 @@
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
-#include "core/ReferenceNodeFactory.h"
 #include "graphics/AnimBase.h"
 #include "graphics/AnimFrame.h"
 #include "graphics/AnimFrameset.h"
 #include "graphics/ColorImageCache.h"
 #include "graphics/Font.h"
-#include "graphics/FontMetricsList.h"
 #include "graphics/Fonts.h"
 #include "graphics/Js5GlTextureProvider.h"
 #include "graphics/Model.h"
@@ -251,7 +249,6 @@ int run(int argc, char** argv) {
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     Cache::clinit();
-    ReferenceNodeFactory::clinit();
     LocalizedText::clinit();
     ColorUtils::clinit();
     MathUtils::clinit();
@@ -260,14 +257,12 @@ int run(int argc, char** argv) {
     SoftwareModel::clinit();
     AnimFrame::clinit();
     Font::clinit();
-    FontMetricsList::clinit();
     Texture::clinit();
     ColorImageCache::clinit();
     MonochromeImageCache::clinit();
     Rasteriser::clinit();
     TextureOpVoronoi::clinit();
     Sprites::clinit();
-    SeqTypeList::clinit();
 
     step = "open";
     dat = open(dir + "/main_file_cache.dat2", 5200);

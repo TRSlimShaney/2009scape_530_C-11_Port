@@ -8,7 +8,7 @@ namespace rt4 {
 class Buffer;
 class BufferedSocket;
 class Js5NetRequest;
-class SecondaryLinkedList;
+template <typename T> class SecondaryLinkedList;
 
 class Js5NetQueue : public jvm::JObject {
 public:
@@ -16,10 +16,10 @@ public:
     Ref<BufferedSocket> socket;
     int latency{};
     Ref<Js5NetRequest> current;
-    Ref<SecondaryLinkedList> pendingUrgentRequests;
-    Ref<SecondaryLinkedList> inFlightUrgentRequests;
-    Ref<SecondaryLinkedList> pendingPrefetchRequests;
-    Ref<SecondaryLinkedList> inFlightPrefetchRequests;
+    Ref<SecondaryLinkedList<Js5NetRequest>> pendingUrgentRequests;
+    Ref<SecondaryLinkedList<Js5NetRequest>> inFlightUrgentRequests;
+    Ref<SecondaryLinkedList<Js5NetRequest>> pendingPrefetchRequests;
+    Ref<SecondaryLinkedList<Js5NetRequest>> inFlightPrefetchRequests;
     Ref<Buffer> outBuffer;
     int8_t encryptionKey = (int8_t)0;
     std::atomic<int> errors{0};

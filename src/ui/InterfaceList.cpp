@@ -59,19 +59,19 @@
 
 namespace rt4 {
 
-Ref<LinkedList> InterfaceList::lowPriorityRequests;
+Ref<LinkedList<HookRequest>> InterfaceList::lowPriorityRequests;
 JArray<bool> InterfaceList::rectangleRedraw;
 JArray<int> InterfaceList::keyChars;
 JArray<int> InterfaceList::keyCodes;
-Ref<HashTable> InterfaceList::properties;
+Ref<HashTable<ServerActiveProperties>> InterfaceList::properties;
 JArray<int> InterfaceList::rectangleX;
 JArray<int> InterfaceList::rectangleY;
 JArray<int> InterfaceList::rectangleWidth;
 JArray<int> InterfaceList::rectangleHeight;
 JArray<bool> InterfaceList::rectangleDirty;
 Ref<JagString> InterfaceList::HIDDEN_OPTION_PREFIX;
-Ref<LinkedList> InterfaceList::mediumPriorityRequests;
-Ref<LinkedList> InterfaceList::highPriorityRequests;
+Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests;
+Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests;
 JArray<bool> InterfaceList::rectangleDirtySnapshot;
 int InterfaceList::rectangles = 0;
 int InterfaceList::topLevelInterface = -1;
@@ -84,7 +84,7 @@ JArray<bool> InterfaceList::interfaceLoaded;
 int InterfaceList::keyQueueSize = 0;
 int InterfaceList::transmitTimer = 1;
 int InterfaceList::miscTransmitAt = 0;
-Ref<HashTable> InterfaceList::openInterfaces;
+Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces;
 Ref<Component> InterfaceList::gameViewportComponent;
 Ref<Component> InterfaceList::clickedInventoryComponent;
 Ref<Component> InterfaceList::mouseOverInventoryInterface;
@@ -189,7 +189,7 @@ void InterfaceList::reset() {
 }
 
 void InterfaceList::redrawActiveInterfaces() {
-    for (Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->head()); ptr != nullptr; ptr = jcast<ComponentPointer>(openInterfaces->next())) {
+    for (Ref<ComponentPointer> ptr = openInterfaces->head(); ptr != nullptr; ptr = openInterfaces->next()) {
         int interfaceId = ptr->interfaceId;
         if (load(interfaceId)) {
             bool isIf3 = true;
@@ -252,7 +252,7 @@ Ref<Component> InterfaceList::getComponent(int id) {
 }
 
 Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(Ref<Component> component) {
-    Ref<ServerActiveProperties> props = jcast<ServerActiveProperties>(properties->get(((int64_t)component->id << 32) + (int64_t)component->createdComponentId));
+    Ref<ServerActiveProperties> props = properties->get(((int64_t)component->id << 32) + (int64_t)component->createdComponentId);
     return props == nullptr ? component->properties : props;
 }
 
@@ -315,7 +315,7 @@ void InterfaceList::layoutComponent(Ref<Component> component, bool forceResize) 
     if (component->createdComponents != nullptr) {
         layoutComponents(component->id, forceResize, scrollW, scrollH, component->createdComponents);
     }
-    Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->get((int64_t)component->id));
+    Ref<ComponentPointer> ptr = openInterfaces->get((int64_t)component->id);
     if (ptr != nullptr) {
         layoutInterface(scrollH, forceResize, ptr->interfaceId, scrollW);
     }
@@ -522,8 +522,8 @@ Ref<Component> InterfaceList::getParent(Ref<Component> component) {
         return getComponent(component->overlayer);
     }
     int interfaceId = jvm::iushr(component->id, 16);
-    Ref<HashTableIterator> iter = jnew<HashTableIterator>(openInterfaces);
-    for (Ref<ComponentPointer> ptr = jcast<ComponentPointer>(iter->first()); ptr != nullptr; ptr = jcast<ComponentPointer>(iter->next())) {
+    Ref<HashTableIterator<ComponentPointer>> iter = jnew<HashTableIterator<ComponentPointer>>(openInterfaces);
+    for (Ref<ComponentPointer> ptr = iter->first(); ptr != nullptr; ptr = iter->next()) {
         if (interfaceId == ptr->interfaceId) {
             return getComponent((int)ptr->key);
         }
@@ -561,7 +561,7 @@ void InterfaceList::runScriptsRecursive(JArray<Ref<Component>> children, int scr
                 if (child->createdComponents != nullptr) {
                     runScriptsRecursive(child->createdComponents, scriptId);
                 }
-                Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->get((int64_t)child->id));
+                Ref<ComponentPointer> ptr = openInterfaces->get((int64_t)child->id);
                 if (ptr != nullptr) {
                     runScripts(scriptId, ptr->interfaceId);
                 }
@@ -633,7 +633,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                         continue;
                     }
                     if (component->noClickThrough && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
-                        for (Ref<HookRequest> req = jcast<HookRequest>(lowPriorityRequests->head()); req != nullptr; req = jcast<HookRequest>(lowPriorityRequests->next())) {
+                        for (Ref<HookRequest> req = lowPriorityRequests->head(); req != nullptr; req = lowPriorityRequests->next()) {
                             if (req->cancelOnMouseExit) {
                                 req->unlink();
                                 req->source->mouseOver = false;
@@ -1029,7 +1029,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                     if (component->createdComponents != nullptr) {
                         processComponents(component->createdComponents, component->id, left, top, right, bottom, absX - component->scrollX, absY - component->scrollY);
                     }
-                    Ref<ComponentPointer> subPtr = jcast<ComponentPointer>(openInterfaces->get((int64_t)component->id));
+                    Ref<ComponentPointer> subPtr = openInterfaces->get((int64_t)component->id);
                     if (subPtr != nullptr) {
                         processSubInterface(absX, top, absY, right, subPtr->interfaceId, left, bottom);
                     }
@@ -1056,11 +1056,11 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         if (topLevelInterface != -1) {
             unload(topLevelInterface);
         }
-        for (Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->head()); ptr != nullptr; ptr = jcast<ComponentPointer>(openInterfaces->next())) {
+        for (Ref<ComponentPointer> ptr = openInterfaces->head(); ptr != nullptr; ptr = openInterfaces->next()) {
             closeInterface(true, ptr);
         }
         topLevelInterface = -1;
-        openInterfaces = jnew<HashTable>(8);
+        openInterfaces = jnew<HashTable<ComponentPointer>>(8);
         InterfaceList::reset();
         topLevelInterface = LoginManager::loginScreenId;
         layoutTopLevel(false);
@@ -1208,7 +1208,7 @@ void InterfaceList::updateAnimationsRecursive(int overlayerId, JArray<Ref<Compon
                 if (child->createdComponents != nullptr) {
                     updateAnimationsRecursive(child->id, child->createdComponents);
                 }
-                Ref<ComponentPointer> ptr = jcast<ComponentPointer>(openInterfaces->get((int64_t)child->id));
+                Ref<ComponentPointer> ptr = openInterfaces->get((int64_t)child->id);
                 if (ptr != nullptr) {
                     updateAnimations(ptr->interfaceId);
                 }
@@ -1285,21 +1285,21 @@ void InterfaceList::setCursor(int cursorId) {
 }
 
 void InterfaceList::clinit() {
-    lowPriorityRequests = jnew<LinkedList>();
+    lowPriorityRequests = jnew<LinkedList<HookRequest>>();
     rectangleRedraw = JArray<bool>(100);
     keyChars = JArray<int>(128);
     keyCodes = JArray<int>(128);
-    properties = jnew<HashTable>(512);
+    properties = jnew<HashTable<ServerActiveProperties>>(512);
     rectangleX = JArray<int>(100);
     rectangleY = JArray<int>(100);
     rectangleWidth = JArray<int>(100);
     rectangleHeight = JArray<int>(100);
     rectangleDirty = JArray<bool>(100);
     HIDDEN_OPTION_PREFIX = JagString::text("Hidden-");
-    mediumPriorityRequests = jnew<LinkedList>();
-    highPriorityRequests = jnew<LinkedList>();
+    mediumPriorityRequests = jnew<LinkedList<HookRequest>>();
+    highPriorityRequests = jnew<LinkedList<HookRequest>>();
     rectangleDirtySnapshot = JArray<bool>(100);
-    openInterfaces = jnew<HashTable>(8);
+    openInterfaces = jnew<HashTable<ComponentPointer>>(8);
 }
 
 } // namespace rt4

@@ -46,7 +46,7 @@ MidiPcmStream::MidiPcmStream() {
     channelPortamentoTime = JArray<int>(16);
     midiDecoder = jnew<MidiDecoder>();
     noteStream = jnew<MidiNoteStream>(Ref<MidiPcmStream>(this));
-    instrumentCache = jnew<HashTable>(128);
+    instrumentCache = jnew<HashTable<MidiInstrument>>(128);
     initChannelVolumeScalars();
     stopAllNotes(true);
 }
@@ -58,9 +58,9 @@ bool MidiPcmStream::isSongReady(Ref<Song> song, Ref<Js5> js5, Ref<SoundBank> sou
     song->createPrograms();
     bool ready = true;
     JArray<int> sampleRates = JArray<int>{GlobalConfig::AUDIO_SAMPLE_RATE};
-    for (Ref<ByteArrayNode> programNode = jcast<ByteArrayNode>(song->programs->head()); programNode != nullptr; programNode = jcast<ByteArrayNode>(song->programs->next())) {
+    for (Ref<ByteArrayNode> programNode = song->programs->head(); programNode != nullptr; programNode = song->programs->next()) {
         int programId = (int)programNode->key;
-        Ref<MidiInstrument> instrument = jcast<MidiInstrument>(instrumentCache->get((int64_t)programId));
+        Ref<MidiInstrument> instrument = instrumentCache->get((int64_t)programId);
         if (instrument == nullptr) {
             instrument = MidiInstrument::loadInstrument(js5, programId);
             if (instrument == nullptr) {
@@ -81,7 +81,7 @@ bool MidiPcmStream::isSongReady(Ref<Song> song, Ref<Js5> js5, Ref<SoundBank> sou
 
 void MidiPcmStream::releaseInstruments() {
     JSYNCHRONIZED(monitor);
-    for (Ref<MidiInstrument> instrument = jcast<MidiInstrument>(instrumentCache->head()); instrument != nullptr; instrument = jcast<MidiInstrument>(instrumentCache->next())) {
+    for (Ref<MidiInstrument> instrument = instrumentCache->head(); instrument != nullptr; instrument = instrumentCache->next()) {
         instrument->freeSoundTable();
     }
 }
@@ -154,7 +154,7 @@ void MidiPcmStream::resetAllControllers(int channel) {
 }
 
 void MidiPcmStream::allSoundOff(int channel) {
-    for (Ref<MidiNote> note = jcast<MidiNote>(noteStream->notes->head()); note != nullptr; note = jcast<MidiNote>(noteStream->notes->next())) {
+    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
         if ((channel < 0) || (note->channel == channel)) {
             if (note->stream != nullptr) {
                 note->stream->fadeOutAndRelease(AudioChannel::sampleRate / 100);
@@ -194,7 +194,7 @@ void MidiPcmStream::programChange(int program, int channel) {
 
 void MidiPcmStream::clearInstruments() {
     JSYNCHRONIZED(monitor);
-    for (Ref<MidiInstrument> instrument = jcast<MidiInstrument>(instrumentCache->head()); instrument != nullptr; instrument = jcast<MidiInstrument>(instrumentCache->next())) {
+    for (Ref<MidiInstrument> instrument = instrumentCache->head(); instrument != nullptr; instrument = instrumentCache->next()) {
         instrument->unlink();
     }
 }
@@ -202,7 +202,7 @@ void MidiPcmStream::clearInstruments() {
 void MidiPcmStream::noteOn(int velocity, int channel, int key) {
     noteOff(key, 64, channel);
     if ((channelFlags[channel] & 0x2) != 0) {
-        for (Ref<MidiNote> portaNote = jcast<MidiNote>(noteStream->notes->tail()); portaNote != nullptr; portaNote = jcast<MidiNote>(noteStream->notes->prev())) {
+        for (Ref<MidiNote> portaNote = noteStream->notes->tail(); portaNote != nullptr; portaNote = noteStream->notes->prev()) {
             if (channel == portaNote->channel && portaNote->releaseTimer < 0) {
                 activeNotes[channel][portaNote->noteKey] = nullptr;
                 activeNotes[channel][key] = portaNote;
@@ -215,7 +215,7 @@ void MidiPcmStream::noteOn(int velocity, int channel, int key) {
             }
         }
     }
-    Ref<MidiInstrument> instrument = jcast<MidiInstrument>(instrumentCache->get((int64_t)channelProgram[channel]));
+    Ref<MidiInstrument> instrument = instrumentCache->get((int64_t)channelProgram[channel]);
     if (instrument == nullptr) {
         return;
     }
@@ -413,7 +413,7 @@ void MidiPcmStream::dispatchMidiEvent(int event) {
 }
 
 void MidiPcmStream::allNotesOff(int channel) {
-    for (Ref<MidiNote> note = jcast<MidiNote>(noteStream->notes->head()); note != nullptr; note = jcast<MidiNote>(noteStream->notes->next())) {
+    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
         if (((channel < 0) || (channel == note->channel)) && note->releaseTimer < 0) {
             activeNotes[note->channel][note->noteKey] = nullptr;
             note->releaseTimer = 0;
@@ -545,7 +545,7 @@ void MidiPcmStream::noteOff(int key, int velocity, int channel) {
         note->releaseTimer = 0;
         return;
     }
-    for (Ref<MidiNote> other = jcast<MidiNote>(noteStream->notes->head()); other != nullptr; other = jcast<MidiNote>(noteStream->notes->next())) {
+    for (Ref<MidiNote> other = noteStream->notes->head(); other != nullptr; other = noteStream->notes->next()) {
         if (other->channel == note->channel && other->releaseTimer < 0 && other != note) {
             note->releaseTimer = 0;
             break;
@@ -636,7 +636,7 @@ void MidiPcmStream::releaseCustomHoldPedal(int channel) {
     if ((channelFlags[channel] & 0x4) == 0) {
         return;
     }
-    for (Ref<MidiNote> note = jcast<MidiNote>(noteStream->notes->head()); note != nullptr; note = jcast<MidiNote>(noteStream->notes->next())) {
+    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
         if (note->channel == channel) {
             note->portamentoPos = 0;
         }
@@ -703,7 +703,7 @@ void MidiPcmStream::releaseOrphanedPortamentoNotes(int channel) {
     if ((channelFlags[channel] & 0x2) == 0) {
         return;
     }
-    for (Ref<MidiNote> note = jcast<MidiNote>(noteStream->notes->head()); note != nullptr; note = jcast<MidiNote>(noteStream->notes->next())) {
+    for (Ref<MidiNote> note = noteStream->notes->head(); note != nullptr; note = noteStream->notes->next()) {
         if (channel == note->channel && activeNotes[channel][note->noteKey] == nullptr && note->releaseTimer < 0) {
             note->releaseTimer = 0;
         }

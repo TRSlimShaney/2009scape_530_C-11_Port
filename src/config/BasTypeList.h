@@ -2,25 +2,23 @@
 #define RT4_BASTYPELIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
 class BasType;
 class Js5;
-class SoftLruHashTable;
 
 class BasTypeList {
 public:
-    static Ref<SoftLruHashTable> types;
+    static ObjectCache<Ref<BasType>> types;
     static Ref<Js5> archive;
 
     static void init(Ref<Js5> js5);
     static Ref<BasType> get(int id);
     static void clear();
     static void clean();
-    static void removeSoft();
-
-    static void clinit();
+    static void removeOld();
 };
 
 } // namespace rt4

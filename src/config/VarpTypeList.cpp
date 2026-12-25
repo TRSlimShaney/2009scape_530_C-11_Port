@@ -3,12 +3,11 @@
 #include "cache/Js5.h"
 #include "config/VarpType.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> VarpTypeList::types;
+ObjectCache<Ref<VarpType>> VarpTypeList::types(64);
 Ref<Js5> VarpTypeList::archive;
 int VarpTypeList::count;
 
@@ -18,7 +17,7 @@ void VarpTypeList::init(Ref<Js5> varpArchive) {
 }
 
 Ref<VarpType> VarpTypeList::get(int id) {
-    Ref<VarpType> varp = jcast<VarpType>(types->get((int64_t)id));
+    Ref<VarpType> varp = types.get((int64_t)id);
     if (varp != nullptr) {
         return varp;
     }
@@ -27,24 +26,20 @@ Ref<VarpType> VarpTypeList::get(int id) {
     if (data != nullptr) {
         varp->decode(jnew<Buffer>(data));
     }
-    types->put(varp, (int64_t)id);
+    types.put(varp, (int64_t)id);
     return varp;
 }
 
 void VarpTypeList::clear() {
-    types->clear();
+    types.clear();
 }
 
-void VarpTypeList::removeSoft() {
-    types->removeSoft();
+void VarpTypeList::removeOld() {
+    types.removeOld();
 }
 
 void VarpTypeList::clean() {
-    types->clean(5);
-}
-
-void VarpTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
+    types.clean(5);
 }
 
 } // namespace rt4

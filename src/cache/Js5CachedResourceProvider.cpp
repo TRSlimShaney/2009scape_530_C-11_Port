@@ -19,15 +19,15 @@ namespace rt4 {
 Ref<jext::java_util_zip_CRC32> Js5CachedResourceProvider::crc32;
 
 Js5CachedResourceProvider::Js5CachedResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache, Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue, int expectedChecksum, int expectedVersion, bool discardOrphans) {
-    requests = jnew<HashTable>(16);
-    prefetchQueue = jnew<LinkedList>();
+    requests = jnew<HashTable<Js5Request>>(16);
+    prefetchQueue = jnew<LinkedList<Node>>();
     this->archive = archive;
     this->cache = cache;
     if (this->cache == nullptr) {
         verifyAll = false;
     } else {
         verifyAll = true;
-        groupQueue = jnew<LinkedList>();
+        groupQueue = jnew<LinkedList<Node>>();
     }
     this->cacheQueue = cacheQueue;
     this->expectedChecksum = expectedChecksum;
@@ -121,7 +121,7 @@ void Js5CachedResourceProvider::prefetchAll() {
     if (cache != nullptr) {
         prefetchAll_ = true;
         if (groupQueue == nullptr) {
-            groupQueue = jnew<LinkedList>();
+            groupQueue = jnew<LinkedList<Node>>();
         }
     }
 }
@@ -230,7 +230,7 @@ void Js5CachedResourceProvider::loop() {
     if (!discardOrphans || (orphanCheckTime > MonotonicClock::currentTimeMillis())) {
         return;
     }
-    for (Ref<Js5Request> request = jcast<Js5Request>(requests->head()); request != nullptr; request = jcast<Js5Request>(requests->next())) {
+    for (Ref<Js5Request> request = requests->head(); request != nullptr; request = requests->next()) {
         if (!request->incomplete) {
             if (request->orphan) {
                 if (!request->urgent) {
@@ -246,7 +246,7 @@ void Js5CachedResourceProvider::loop() {
 }
 
 int Js5CachedResourceProvider::getPercentageComplete(int group) {
-    Ref<Js5Request> request = jcast<Js5Request>(requests->get((int64_t)group));
+    Ref<Js5Request> request = requests->get((int64_t)group);
     return request == nullptr ? 0 : request->getPercentageComplete();
 }
 
@@ -255,7 +255,7 @@ int Js5CachedResourceProvider::getIndexSize() {
 }
 
 Ref<Js5Request> Js5CachedResourceProvider::fetchGroupInner(int mode, int group) {
-    Ref<Js5Request> request = jcast<Js5Request>(requests->get((int64_t)group));
+    Ref<Js5Request> request = requests->get((int64_t)group);
     if (request != nullptr && mode == 0 && !request->urgent && request->incomplete) {
         request->unlink();
         request = nullptr;

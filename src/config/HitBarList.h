@@ -2,16 +2,15 @@
 #define RT4_HITBARLIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
-class SoftLruHashTable;
+class Sprite;
 
 class HitBarList {
 public:
-    static Ref<SoftLruHashTable> hitBars;
-
-    static void clinit();
+    static ObjectCache<JArray<Ref<Sprite>>> hitBars;
 };
 
 } // namespace rt4

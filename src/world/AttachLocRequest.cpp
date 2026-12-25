@@ -22,11 +22,11 @@
 
 namespace rt4 {
 
-Ref<LinkedList> AttachLocRequest::queue;
+Ref<LinkedList<AttachLocRequest>> AttachLocRequest::queue;
 
 void AttachLocRequest::loop() {
     while (true) {
-        Ref<AttachLocRequest> request = jcast<AttachLocRequest>(queue->removeHead());
+        Ref<AttachLocRequest> request = queue->removeHead();
         if (request == nullptr) {
             return;
         }
@@ -135,7 +135,7 @@ void AttachLocRequest::push(int x1Delta, int setLoops, int entityId, int resetLo
 }
 
 void AttachLocRequest::clinit() {
-    queue = jnew<LinkedList>();
+    queue = jnew<LinkedList<AttachLocRequest>>();
 }
 
 } // namespace rt4

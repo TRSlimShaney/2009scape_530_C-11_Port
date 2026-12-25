@@ -24,12 +24,12 @@
 
 namespace rt4 {
 
-Ref<HashTable> AreaSoundManager::playerSounds;
-Ref<LinkedList> AreaSoundManager::locSounds;
-Ref<LinkedList> AreaSoundManager::npcSounds;
+Ref<HashTable<AreaSound>> AreaSoundManager::playerSounds;
+Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds;
+Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds;
 
 void AreaSoundManager::remove(Ref<Player> player) {
-    Ref<AreaSound> areaSound = jcast<AreaSound>(playerSounds->get(player->username->encode37()));
+    Ref<AreaSound> areaSound = playerSounds->get(player->username->encode37());
     if (areaSound == nullptr) {
         return;
     }
@@ -93,7 +93,7 @@ void AreaSoundManager::add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, 
 }
 
 void AreaSoundManager::remove(Ref<Npc> npc) {
-    for (Ref<AreaSound> areaSound = jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(npcSounds->next())) {
+    for (Ref<AreaSound> areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
         if (npc == areaSound->npc) {
             if (areaSound->primaryStream != nullptr) {
                 client::soundStream->removeSubStream(areaSound->primaryStream);
@@ -107,13 +107,13 @@ void AreaSoundManager::remove(Ref<Npc> npc) {
 
 void AreaSoundManager::redraw(int loops, int x, int y, int level) {
     Ref<AreaSound> areaSound;
-    for (areaSound = jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(locSounds->next())) {
+    for (areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
         redraw(x, areaSound, level, loops, y);
     }
     int8_t movementSpeed = 0;
     Ref<BasType> basType;
     int sound = 0;
-    for (areaSound = jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(npcSounds->next())) {
+    for (areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
         movementSpeed = (int8_t)1;
         basType = areaSound->npc->getBasType();
         if (basType->idleAnimationId == areaSound->npc->movementSeqId) {
@@ -140,7 +140,7 @@ void AreaSoundManager::redraw(int loops, int x, int y, int level) {
         areaSound->maxYFine = areaSound->npc->yFine + areaSound->npc->getSize() * 64;
         redraw(x, areaSound, level, loops, y);
     }
-    for (areaSound = jcast<AreaSound>(playerSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(playerSounds->next())) {
+    for (areaSound = playerSounds->head(); areaSound != nullptr; areaSound = playerSounds->next()) {
         movementSpeed = (int8_t)1;
         basType = areaSound->player->getBasType();
         if (areaSound->player->movementSeqId == basType->idleAnimationId) {
@@ -171,12 +171,12 @@ void AreaSoundManager::redraw(int loops, int x, int y, int level) {
 
 void AreaSoundManager::updateMulti() {
     Ref<AreaSound> areaSound;
-    for (areaSound = jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(locSounds->next())) {
+    for (areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
         if (areaSound->multiLocOrNpc) {
             areaSound->update();
         }
     }
-    for (areaSound = jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(npcSounds->next())) {
+    for (areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
         if (areaSound->multiLocOrNpc) {
             areaSound->update();
         }
@@ -184,7 +184,7 @@ void AreaSoundManager::updateMulti() {
 }
 
 void AreaSoundManager::remove(int x, Ref<LocType> locType, int y, int level) {
-    for (Ref<AreaSound> areaSound = jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(locSounds->next())) {
+    for (Ref<AreaSound> areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
         if (level == areaSound->level && areaSound->minXFine == x * 128 && areaSound->minYFine == y * 128 && locType->id == areaSound->locType->id) {
             if (areaSound->primaryStream != nullptr) {
                 client::soundStream->removeSubStream(areaSound->primaryStream);
@@ -202,7 +202,7 @@ void AreaSoundManager::remove(int x, Ref<LocType> locType, int y, int level) {
 
 void AreaSoundManager::clear(bool pathingEntities) {
     Ref<AreaSound> areaSound;
-    for (areaSound = jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(locSounds->next())) {
+    for (areaSound = locSounds->head(); areaSound != nullptr; areaSound = locSounds->next()) {
         if (areaSound->primaryStream != nullptr) {
             client::soundStream->removeSubStream(areaSound->primaryStream);
             areaSound->primaryStream = nullptr;
@@ -216,14 +216,14 @@ void AreaSoundManager::clear(bool pathingEntities) {
     if (!pathingEntities) {
         return;
     }
-    for (areaSound = jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(npcSounds->next())) {
+    for (areaSound = npcSounds->head(); areaSound != nullptr; areaSound = npcSounds->next()) {
         if (areaSound->primaryStream != nullptr) {
             client::soundStream->removeSubStream(areaSound->primaryStream);
             areaSound->primaryStream = nullptr;
         }
         areaSound->unlink();
     }
-    for (areaSound = jcast<AreaSound>(playerSounds->head()); areaSound != nullptr; areaSound = jcast<AreaSound>(playerSounds->next())) {
+    for (areaSound = playerSounds->head(); areaSound != nullptr; areaSound = playerSounds->next()) {
         if (areaSound->primaryStream != nullptr) {
             client::soundStream->removeSubStream(areaSound->primaryStream);
             areaSound->primaryStream = nullptr;
@@ -295,9 +295,9 @@ void AreaSoundManager::redraw(int x, Ref<AreaSound> areaSound, int level, int lo
 }
 
 void AreaSoundManager::clinit() {
-    playerSounds = jnew<HashTable>(16);
-    locSounds = jnew<LinkedList>();
-    npcSounds = jnew<LinkedList>();
+    playerSounds = jnew<HashTable<AreaSound>>(16);
+    locSounds = jnew<LinkedList<AreaSound>>();
+    npcSounds = jnew<LinkedList<AreaSound>>();
 }
 
 } // namespace rt4

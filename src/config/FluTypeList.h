@@ -2,25 +2,23 @@
 #define RT4_FLUTYPELIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
 class FluType;
 class Js5;
-class SoftLruHashTable;
 
 class FluTypeList {
 public:
-    static Ref<SoftLruHashTable> types;
+    static ObjectCache<Ref<FluType>> types;
     static Ref<Js5> archive;
 
     static Ref<FluType> get(int id);
     static void init(Ref<Js5> fluArchive);
-    static void removeSoft();
+    static void removeOld();
     static void clear();
     static void clean();
-
-    static void clinit();
 };
 
 } // namespace rt4

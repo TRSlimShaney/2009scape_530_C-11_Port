@@ -15,39 +15,24 @@
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/BasType.h"
-#include "config/BasTypeList.h"
-#include "config/CursorTypeList.h"
 #include "config/DelayedStateChange.h"
 #include "config/EnumType.h"
 #include "config/EnumTypeList.h"
-#include "config/FloTypeList.h"
-#include "config/FluTypeList.h"
 #include "config/GlobalConfig.h"
-#include "config/HitBarList.h"
-#include "config/IdkTypeList.h"
 #include "config/Inv.h"
 #include "config/InvTypeList.h"
-#include "config/LightTypeList.h"
 #include "config/LocType.h"
-#include "config/LocTypeList.h"
-#include "config/MsiTypeList.h"
 #include "config/NpcType.h"
-#include "config/NpcTypeList.h"
 #include "config/ObjType.h"
-#include "config/ObjTypeList.h"
 #include "config/ParamTypeList.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/QuickChatCatTypeList.h"
 #include "config/QuickChatPhraseType.h"
 #include "config/QuickChatPhraseTypeList.h"
 #include "config/SeqType.h"
-#include "config/SeqTypeList.h"
-#include "config/SpotAnimTypeList.h"
 #include "config/StructTypeList.h"
-#include "config/VarbitTypeList.h"
 #include "config/VarcDomain.h"
 #include "config/VarpDomain.h"
-#include "config/VarpTypeList.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
@@ -57,7 +42,6 @@
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Packet.h"
-#include "core/ReferenceNodeFactory.h"
 #include "core/StringUtils.h"
 #include "core/WordPack.h"
 #include "graphics/AnimFrame.h"
@@ -65,7 +49,6 @@
 #include "graphics/Flames.h"
 #include "graphics/FogManager.h"
 #include "graphics/Font.h"
-#include "graphics/FontMetricsList.h"
 #include "graphics/GlCleaner.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -106,7 +89,6 @@
 #include "world/AttachLocRequest.h"
 #include "world/Camera.h"
 #include "world/ChangeLocRequest.h"
-#include "world/HintArrowManager.h"
 #include "world/LightingManager.h"
 #include "world/Loc.h"
 #include "world/NpcList.h"
@@ -118,7 +100,6 @@
 #include "world/PlayerList.h"
 #include "world/SceneGraph.h"
 #include "world/Shadow.h"
-#include "world/ShadowModelList.h"
 #include "world/ShapedTile.h"
 
 namespace rt4 {
@@ -128,7 +109,6 @@ void clinitAll() {
     AreaSoundManager::clinit();
     AttachLocRequest::clinit();
     BasType::clinit();
-    BasTypeList::clinit();
     Base37::clinit();
     Buffer::clinit();
     Bzip2Decompressor::clinit();
@@ -142,26 +122,19 @@ void clinitAll() {
     ColorUtils::clinit();
     Component::clinit();
     Cs1ScriptRunner::clinit();
-    CursorTypeList::clinit();
     DateUtil::clinit();
     DelayedStateChange::clinit();
     EnumType::clinit();
     EnumTypeList::clinit();
     Flames::clinit();
-    FloTypeList::clinit();
-    FluTypeList::clinit();
     FogManager::clinit();
     Font::clinit();
-    FontMetricsList::clinit();
     FriendsList::clinit();
     GameShell::clinit();
     GlCleaner::clinit();
     GlModel::clinit();
     GlRenderer::clinit();
     GlobalConfig::clinit();
-    HintArrowManager::clinit();
-    HitBarList::clinit();
-    IdkTypeList::clinit();
     IgnoreList::clinit();
     InterfaceList::clinit();
     Inv::clinit();
@@ -171,12 +144,10 @@ void clinitAll() {
     Js5Compression::clinit();
     Keyboard::clinit();
     LangUtils::clinit();
-    LightTypeList::clinit();
     LightingManager::clinit();
     LiquidMaterialRenderer::clinit();
     Loc::clinit();
     LocType::clinit();
-    LocTypeList::clinit();
     LocalizedText::clinit();
     LoginManager::clinit();
     MapList::clinit();
@@ -187,12 +158,9 @@ void clinitAll() {
     Model::clinit();
     MonochromeImageCache::clinit();
     Mouse::clinit();
-    MsiTypeList::clinit();
     NpcList::clinit();
     NpcType::clinit();
-    NpcTypeList::clinit();
     ObjType::clinit();
-    ObjTypeList::clinit();
     OverheadChat::clinit();
     Packet::clinit();
     ParamTypeList::clinit();
@@ -209,19 +177,15 @@ void clinitAll() {
     QuickChatPhraseTypeList::clinit();
     Rasteriser::clinit();
     RawModel::clinit();
-    ReferenceNodeFactory::clinit();
     ReflectionCheck::clinit();
     SceneGraph::clinit();
     ScriptRunner::clinit();
     SeqType::clinit();
-    SeqTypeList::clinit();
     Shadow::clinit();
-    ShadowModelList::clinit();
     ShapedTile::clinit();
     SignLink::clinit();
     SoftwareModel::clinit();
     SoundPlayer::clinit();
-    SpotAnimTypeList::clinit();
     Sprites::clinit();
     StockMarketManager::clinit();
     StringUtils::clinit();
@@ -231,10 +195,8 @@ void clinitAll() {
     Texture::clinit();
     TextureOpVoronoi::clinit();
     TitleScreen::clinit();
-    VarbitTypeList::clinit();
     VarcDomain::clinit();
     VarpDomain::clinit();
-    VarpTypeList::clinit();
     VorbisFloor::clinit();
     WaterMaterialRenderer::clinit();
     WordPack::clinit();

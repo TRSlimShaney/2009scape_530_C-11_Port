@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> InvTypeList::types;
+Ref<LruHashTable<InvType>> InvTypeList::types;
 Ref<Js5> InvTypeList::archive;
 
 void InvTypeList::init(Ref<Js5> invArchive) {
@@ -17,7 +17,7 @@ void InvTypeList::init(Ref<Js5> invArchive) {
 }
 
 Ref<InvType> InvTypeList::get(int id) {
-    Ref<InvType> invType = jcast<InvType>(types->get((int64_t)id));
+    Ref<InvType> invType = types->get((int64_t)id);
     if (invType != nullptr) {
         return invType;
     }
@@ -31,7 +31,7 @@ Ref<InvType> InvTypeList::get(int id) {
 }
 
 void InvTypeList::clinit() {
-    types = jnew<LruHashTable>(64);
+    types = jnew<LruHashTable<InvType>>(64);
 }
 
 } // namespace rt4

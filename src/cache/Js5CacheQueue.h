@@ -8,11 +8,11 @@ namespace rt4 {
 
 class Cache;
 class Js5CacheRequest;
-class SecondaryLinkedList;
+template <typename T> class SecondaryLinkedList;
 
 class Js5CacheQueue : public jext::java_lang_Runnable {
 public:
-    Ref<SecondaryLinkedList> queue;
+    Ref<SecondaryLinkedList<Js5CacheRequest>> queue;
     int size = 0;
     bool stop = false;
     Ref<jext::java_lang_Thread> thread;

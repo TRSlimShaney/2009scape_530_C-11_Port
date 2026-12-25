@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> StructTypeList::types;
+Ref<LruHashTable<StructType>> StructTypeList::types;
 Ref<Js5> StructTypeList::archive;
 
 void StructTypeList::init(Ref<Js5> js5) {
@@ -17,7 +17,7 @@ void StructTypeList::init(Ref<Js5> js5) {
 }
 
 Ref<StructType> StructTypeList::get(int id) {
-    Ref<StructType> type = jcast<StructType>(types->get((int64_t)id));
+    Ref<StructType> type = types->get((int64_t)id);
     if (type != nullptr) {
         return type;
     }
@@ -31,7 +31,7 @@ Ref<StructType> StructTypeList::get(int id) {
 }
 
 void StructTypeList::clinit() {
-    types = jnew<LruHashTable>(64);
+    types = jnew<LruHashTable<StructType>>(64);
 }
 
 } // namespace rt4

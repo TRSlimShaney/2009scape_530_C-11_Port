@@ -6,12 +6,12 @@
 namespace rt4 {
 
 class Js5;
-class LruHashTable;
+template <typename T> class LruHashTable;
 class StructType;
 
 class StructTypeList {
 public:
-    static Ref<LruHashTable> types;
+    static Ref<LruHashTable<StructType>> types;
     static Ref<Js5> archive;
 
     static void init(Ref<Js5> js5);

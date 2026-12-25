@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList> MapList::maps;
+Ref<LinkedList<Map>> MapList::maps;
 Ref<JagString> MapList::DETAILS_GROUP;
 Ref<Js5> MapList::archive;
 JArray<Ref<SoftwareSprite>> MapList::sprites;
@@ -30,7 +30,7 @@ void MapList::init(JArray<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5) {
 }
 
 Ref<Map> MapList::get(Ref<JagString> name) {
-    for (Ref<Map> map = jcast<Map>(maps->head()); map != nullptr; map = jcast<Map>(maps->next())) {
+    for (Ref<Map> map = maps->head(); map != nullptr; map = maps->next()) {
         if (map->group->strEquals(name)) {
             return map;
         }
@@ -39,7 +39,7 @@ Ref<Map> MapList::get(Ref<JagString> name) {
 }
 
 Ref<Map> MapList::getContainingSource(int displayX, int displayY) {
-    for (Ref<Map> map = jcast<Map>(maps->head()); map != nullptr; map = jcast<Map>(maps->next())) {
+    for (Ref<Map> map = maps->head(); map != nullptr; map = maps->next()) {
         if (map->valid && map->containsDisplayCoordinate(displayY, displayX)) {
             return map;
         }
@@ -58,7 +58,7 @@ void MapList::toggleMapVisibility(int index) {
 }
 
 void MapList::clinit() {
-    maps = jnew<LinkedList>();
+    maps = jnew<LinkedList<Map>>();
     DETAILS_GROUP = JagString::text("details");
 }
 

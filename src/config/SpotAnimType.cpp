@@ -5,7 +5,6 @@
 #include "config/SeqTypeList.h"
 #include "config/SpotAnimTypeList.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/Model.h"
 #include "graphics/RawModel.h"
 #include "jvm/JavaExternals.h"
@@ -63,7 +62,7 @@ void SpotAnimType::decode(Ref<Buffer> buffer, int opcode) {
 }
 
 Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frameClock) {
-    Ref<Model> cachedModel = jcast<Model>(SpotAnimTypeList::models->get((int64_t)id));
+    Ref<Model> cachedModel = SpotAnimTypeList::models.get((int64_t)id);
     if (cachedModel == nullptr) {
         Ref<RawModel> rawModel = RawModel::create(SpotAnimTypeList::modelsArchive, modelId);
         if (rawModel == nullptr) {
@@ -81,7 +80,7 @@ Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frameClock
             }
         }
         cachedModel = rawModel->createModel(ambient + 64, contrast + 850, -30, -50, -30);
-        SpotAnimTypeList::models->put(cachedModel, (int64_t)id);
+        SpotAnimTypeList::models.put(cachedModel, (int64_t)id);
     }
     Ref<Model> model;
     if ((seqId == -1) || (frame == -1)) {

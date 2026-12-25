@@ -12,7 +12,6 @@
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
-#include "core/SoftLruHashTable.h"
 #include "core/StringNode.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -118,7 +117,7 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
             if (mirrored) {
                 modelId += 65536;
             }
-            rawModel = jcast<RawModel>(LocTypeList::rawModelCache->get((int64_t)modelId));
+            rawModel = jcast<RawModel>(LocTypeList::rawModelCache.get((int64_t)modelId));
             if (rawModel == nullptr) {
                 rawModel = RawModel::create(LocTypeList::modelsArchive, modelId & 0xFFFF);
                 if (rawModel == nullptr) {
@@ -127,7 +126,7 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
                 if (mirrored) {
                     rawModel->negateZAndReverseFaces();
                 }
-                LocTypeList::rawModelCache->put(rawModel, (int64_t)modelId);
+                LocTypeList::rawModelCache.put(rawModel, (int64_t)modelId);
             }
             if (modelCount > 1) {
                 tempModels[i] = rawModel;
@@ -151,7 +150,7 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
         if (mirrored) {
             i += 65536;
         }
-        rawModel = jcast<RawModel>(LocTypeList::rawModelCache->get((int64_t)i));
+        rawModel = jcast<RawModel>(LocTypeList::rawModelCache.get((int64_t)i));
         if (rawModel == nullptr) {
             rawModel = RawModel::create(LocTypeList::modelsArchive, i & 0xFFFF);
             if (rawModel == nullptr) {
@@ -160,7 +159,7 @@ Ref<RawModel> LocType::getRawModel(int rotation, int shape) {
             if (mirrored) {
                 rawModel->negateZAndReverseFaces();
             }
-            LocTypeList::rawModelCache->put(rawModel, (int64_t)i);
+            LocTypeList::rawModelCache.put(rawModel, (int64_t)i);
         }
     }
     bool resized = false;
@@ -448,7 +447,7 @@ void LocType::decode(Ref<Buffer> buffer, int opcode) {
         count = buffer->g1();
         if (params == nullptr) {
             len = IntUtils::clp2(count);
-            params = jnew<HashTable>(len);
+            params = jnew<HashTable<Node>>(len);
         }
         for (len = 0; len < count; len++) {
             bool isString = buffer->g1() == 1;
@@ -499,7 +498,7 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
         if (animated) {
             cacheKey = ~cacheKey;
         }
-        glModel = jcast<GlModel>(LocTypeList::rawModelCache->get(cacheKey));
+        glModel = jcast<GlModel>(LocTypeList::rawModelCache.get(cacheKey));
         if (glModel == nullptr) {
             Ref<RawModel> rawModel = nullptr;
             for (i = 0; i < modelIndex; i++) {
@@ -515,7 +514,7 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
                 rawModel = jnew<RawModel>(tempModels, modelIndex);
             }
             glModel = jnew<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
-            LocTypeList::rawModelCache->put(glModel, cacheKey);
+            LocTypeList::rawModelCache.put(glModel, cacheKey);
         }
     } else {
         modelIndex = -1;
@@ -533,14 +532,14 @@ Ref<GlModel> LocType::getGlModel(int rotation, bool animated, int shape) {
         if (animated) {
             modelId += 65536;
         }
-        glModel = jcast<GlModel>(LocTypeList::rawModelCache->get((int64_t)modelId));
+        glModel = jcast<GlModel>(LocTypeList::rawModelCache.get((int64_t)modelId));
         if (glModel == nullptr) {
             Ref<RawModel> rawModel = RawModel::create(LocTypeList::modelsArchive, modelId & 0xFFFF);
             if (rawModel == nullptr) {
                 return nullptr;
             }
             glModel = jnew<GlModel>(rawModel, ambientIntensity, diffuseIntensity, animated);
-            LocTypeList::rawModelCache->put(glModel, (int64_t)modelId);
+            LocTypeList::rawModelCache.put(glModel, (int64_t)modelId);
         }
     }
     bool mirrored = mirror;
@@ -598,7 +597,7 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, JArray<JArray<i
         } else {
             cacheKey = (int64_t)(rotation + (id << 10) + (shape << 3));
         }
-        Ref<LocEntity> entity = jcast<LocEntity>(LocTypeList::staticEntityCache->get(cacheKey));
+        Ref<LocEntity> entity = jcast<LocEntity>(LocTypeList::staticEntityCache.get(cacheKey));
         Ref<GlModel> glModel;
         Ref<SoftwareIndexedSprite> shadow;
         if (entity == nullptr) {
@@ -619,7 +618,7 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, JArray<JArray<i
             entity = jnew<LocEntity>();
             entity->model = glModel;
             entity->sprite = shadow;
-            LocTypeList::staticEntityCache->put(entity, cacheKey);
+            LocTypeList::staticEntityCache.put(entity, cacheKey);
         } else {
             glModel = jcast<GlModel>(entity->model);
             shadow = entity->sprite;
@@ -647,7 +646,7 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, JArray<JArray<i
     } else {
         sharedLight = false;
     }
-    Ref<Entity> cachedEntity = jcast<Entity>(LocTypeList::staticEntityCache->get(cacheKey));
+    Ref<Entity> cachedEntity = jcast<Entity>(LocTypeList::staticEntityCache.get(cacheKey));
     if (cachedEntity == nullptr) {
         Ref<RawModel> rawModel = getRawModel(rotation, shape);
         if (rawModel == nullptr) {
@@ -666,7 +665,7 @@ Ref<LocEntity> LocType::getStaticEntity(int rotation, int tileX, JArray<JArray<i
         } else {
             cachedEntity = jnew<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
         }
-        LocTypeList::staticEntityCache->put(cachedEntity, cacheKey);
+        LocTypeList::staticEntityCache.put(cachedEntity, cacheKey);
     }
     if (sharedLight) {
         cachedEntity = (jcast<RawModel>(cachedEntity))->shallowCopy();
@@ -690,14 +689,14 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
         } else {
             cacheKey = (int64_t)(rotation + (id << 10) + (shape << 3));
         }
-        Ref<SoftwareModel> softModel = jcast<SoftwareModel>(LocTypeList::animatedEntityCache->get(cacheKey));
+        Ref<SoftwareModel> softModel = jcast<SoftwareModel>(LocTypeList::animatedEntityCache.get(cacheKey));
         if (softModel == nullptr) {
             Ref<RawModel> rawModel = getRawModel(rotation, shape);
             if (rawModel == nullptr) {
                 return nullptr;
             }
             softModel = jnew<SoftwareModel>(rawModel, ambient + 64, contrast * 5 + 768, -50, -10, -50);
-            LocTypeList::animatedEntityCache->put(softModel, cacheKey);
+            LocTypeList::animatedEntityCache.put(softModel, cacheKey);
         }
         bool copied = false;
         if (seqType != nullptr) {
@@ -725,7 +724,7 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
     } else {
         cacheKey = (int64_t)((shape << 3) + ((id << 10) + rotation));
     }
-    Ref<GlModel> cachedModel = jcast<GlModel>(LocTypeList::animatedEntityCache->get(cacheKey));
+    Ref<GlModel> cachedModel = jcast<GlModel>(LocTypeList::animatedEntityCache.get(cacheKey));
     if (cachedModel == nullptr) {
         cachedModel = getGlModel(rotation, true, shape);
         if (cachedModel == nullptr) {
@@ -733,7 +732,7 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
         }
         cachedModel->createBones();
         cachedModel->uploadBuffers(false, false, false, false, false, true);
-        LocTypeList::animatedEntityCache->put(cachedModel, cacheKey);
+        LocTypeList::animatedEntityCache.put(cachedModel, cacheKey);
     }
     bool copied = false;
     Ref<GlModel> glModel = cachedModel;

@@ -59,6 +59,7 @@
 #include "script/Cs1ScriptRunner.h"
 #include "script/ScriptRunner.h"
 #include "ui/Component.h"
+#include "ui/ComponentPointer.h"
 #include "ui/InterfaceList.h"
 #include "ui/SmaaMenu.h"
 #include "world/Equipment.h"
@@ -366,7 +367,7 @@ int run(int argc, char** argv) {
         jvm::seedMathRandom(id);
         client::loop = 0;
         InterfaceList::topLevelInterface = -1;
-        InterfaceList::openInterfaces = jnew<HashTable>(8);
+        InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
         InterfaceList::reset();
         InterfaceList::topLevelInterface = id;
         std::string result = "ok";

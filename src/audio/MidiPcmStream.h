@@ -6,7 +6,8 @@
 
 namespace rt4 {
 
-class HashTable;
+class MidiInstrument;
+template <typename T> class HashTable;
 class Js5;
 class MidiDecoder;
 class MidiNote;
@@ -46,7 +47,7 @@ public:
     JArray<int> channelPortamentoTime;
     Ref<MidiDecoder> midiDecoder;
     Ref<MidiNoteStream> noteStream;  // initializer not ported
-    Ref<HashTable> instrumentCache;
+    Ref<HashTable<MidiInstrument>> instrumentCache;
 
     MidiPcmStream();
     virtual ~MidiPcmStream();

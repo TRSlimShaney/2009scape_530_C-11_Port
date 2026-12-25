@@ -2,6 +2,7 @@
 #define RT4_PLAYERAPPEARANCE_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
@@ -9,7 +10,6 @@ class AnimFrameset;
 class Model;
 class SeqType;
 class SlotAnimation;
-class SoftLruHashTable;
 
 class PlayerAppearance : public jvm::JObject {
 public:
@@ -24,8 +24,8 @@ public:
     static JArray<int> BASE_PART_MAP;
     static JArray<Ref<SeqType>> slotSeqTypes;
     static JArray<int> slotTweenFrames;
-    static Ref<SoftLruHashTable> bodyModels;
-    static Ref<SoftLruHashTable> headModels;
+    static ObjectCache<Ref<Model>> bodyModels;
+    static ObjectCache<Ref<Model>> headModels;
     static JArray<int> MALE_FEATURES;
     static Ref<PlayerAppearance> DEFAULT;
     static JArray<int> FEMALE_FEATURES;
@@ -48,7 +48,7 @@ public:
     bool gender{};
 
     static void clean();
-    static void removeSoft();
+    static void removeOld();
     static void clear();
     static int getModelCacheSize();
     Ref<Model> getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, Ref<SeqType> seqType, int delayDelta, int beardId);

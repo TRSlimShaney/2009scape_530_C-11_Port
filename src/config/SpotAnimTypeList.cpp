@@ -3,13 +3,13 @@
 #include "cache/Js5.h"
 #include "config/SpotAnimType.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
+#include "graphics/Model.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> SpotAnimTypeList::types;
-Ref<SoftLruHashTable> SpotAnimTypeList::models;
+ObjectCache<Ref<SpotAnimType>> SpotAnimTypeList::types(64);
+ObjectCache<Ref<Model>> SpotAnimTypeList::models(30);
 Ref<Js5> SpotAnimTypeList::modelsArchive;
 Ref<Js5> SpotAnimTypeList::archive;
 
@@ -19,7 +19,7 @@ void SpotAnimTypeList::init(Ref<Js5> modelsJs5, Ref<Js5> spotAnimJs5) {
 }
 
 Ref<SpotAnimType> SpotAnimTypeList::get(int id) {
-    Ref<SpotAnimType> spotAnim = jcast<SpotAnimType>(types->get((int64_t)id));
+    Ref<SpotAnimType> spotAnim = types.get((int64_t)id);
     if (spotAnim != nullptr) {
         return spotAnim;
     }
@@ -29,7 +29,7 @@ Ref<SpotAnimType> SpotAnimTypeList::get(int id) {
     if (src != nullptr) {
         spotAnim->decode(jnew<Buffer>(src));
     }
-    types->put(spotAnim, (int64_t)id);
+    types.put(spotAnim, (int64_t)id);
     return spotAnim;
 }
 
@@ -42,23 +42,18 @@ int SpotAnimTypeList::getFileId(int id) {
 }
 
 void SpotAnimTypeList::clean() {
-    types->clean(5);
-    models->clean(5);
+    types.clean(5);
+    models.clean(5);
 }
 
 void SpotAnimTypeList::clear() {
-    types->clear();
-    models->clear();
+    types.clear();
+    models.clear();
 }
 
-void SpotAnimTypeList::removeSoft() {
-    types->removeSoft();
-    models->removeSoft();
-}
-
-void SpotAnimTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
-    models = jnew<SoftLruHashTable>(30);
+void SpotAnimTypeList::removeOld() {
+    types.removeOld();
+    models.removeOld();
 }
 
 } // namespace rt4

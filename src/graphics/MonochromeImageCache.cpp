@@ -14,7 +14,7 @@ JArray<int> MonochromeImageCache::smoothstepLookup;
 Ref<MonochromeImageCacheEntry> MonochromeImageCache::entry;
 
 MonochromeImageCache::MonochromeImageCache(int capacity, int height, int width) {
-    recentlyUsed = jnew<LinkedList>();
+    recentlyUsed = jnew<LinkedList<MonochromeImageCacheEntry>>();
     this->height = height;
     this->capacity = capacity;
     entries = JArray<Ref<MonochromeImageCacheEntry>>(this->height);
@@ -70,7 +70,7 @@ JArray<JArray<int>> MonochromeImageCache::get(int row) {
                 cacheEntry = jnew<MonochromeImageCacheEntry>(row, size);
                 size++;
             } else {
-                Ref<MonochromeImageCacheEntry> evicted = jcast<MonochromeImageCacheEntry>(recentlyUsed->tail());
+                Ref<MonochromeImageCacheEntry> evicted = recentlyUsed->tail();
                 cacheEntry = jnew<MonochromeImageCacheEntry>(row, evicted->row);
                 entries[evicted->index] = nullptr;
                 evicted->unlink();

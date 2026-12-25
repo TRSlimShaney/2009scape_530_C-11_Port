@@ -54,7 +54,7 @@ void GlTile::allocateBuffers() {
     faceTileY = JArray<int>(faceCapacity);
     facePlane = JArray<int>(faceCapacity);
     faceVertexIndices = JArray<JArray<int>>(faceCapacity);
-    vertexDedup = jnew<HashTable>(IntUtils::clp2(vertexCapacity));
+    vertexDedup = jnew<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
     if (blend) {
         faceBlendIndices = JArray<JArray<int>>(faceCapacity);
         faceBlend = JArray<bool>(faceCapacity);
@@ -65,7 +65,7 @@ int GlTile::addVertex(int x, int y, int z, float normalX, float normalY, float n
     int64_t dedupKey = INT64_C(0);
     if (((x & 0x7F) == 0) || ((z & 0x7F) == 0)) {
         dedupKey = (int64_t)(x + (z << 16)) + ((int64_t)color << 32);
-        Ref<IntNode> existing = jcast<IntNode>(vertexDedup->get(dedupKey));
+        Ref<IntNode> existing = vertexDedup->get(dedupKey);
         if (existing != nullptr) {
             if (y < vertexY[existing->value]) {
                 vertexY[existing->value] = y;

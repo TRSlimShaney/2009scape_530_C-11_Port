@@ -8,21 +8,21 @@
 
 namespace rt4 {
 
-LruHashTable::LruHashTable(int capacity) {
+LruNodeTable::LruNodeTable(int capacity) {
     sentinel = jnew<SecondaryNode>();
-    queue = jnew<SecondaryLinkedList>();
+    queue = jnew<SecondaryNodeList>();
     int bucketCount = 1;
     available = capacity;
     while (capacity > bucketCount + bucketCount) {
         bucketCount += bucketCount;
     }
     this->capacity = capacity;
-    table = jnew<HashTable>(bucketCount);
+    table = jnew<NodeTable>(bucketCount);
 }
 
-LruHashTable::~LruHashTable() = default;
+LruNodeTable::~LruNodeTable() = default;
 
-Ref<SecondaryNode> LruHashTable::get(int64_t key) {
+Ref<SecondaryNode> LruNodeTable::get(int64_t key) {
     Ref<SecondaryNode> node = jcast<SecondaryNode>(table->get(key));
     if (node != nullptr) {
         queue->addTail(node);
@@ -30,11 +30,11 @@ Ref<SecondaryNode> LruHashTable::get(int64_t key) {
     return node;
 }
 
-Ref<Node> LruHashTable::head() {
+Ref<Node> LruNodeTable::head() {
     return table->head();
 }
 
-void LruHashTable::put(Ref<SecondaryNode> node, int64_t key) {
+void LruNodeTable::put(Ref<SecondaryNode> node, int64_t key) {
     if (available == 0) {
         Ref<SecondaryNode> evicted = queue->removeHead();
         evicted->unlink();
@@ -51,11 +51,11 @@ void LruHashTable::put(Ref<SecondaryNode> node, int64_t key) {
     queue->addTail(node);
 }
 
-Ref<Node> LruHashTable::next() {
+Ref<Node> LruNodeTable::next() {
     return table->next();
 }
 
-void LruHashTable::clear() {
+void LruNodeTable::clear() {
     queue->clear();
     table->clear();
     sentinel = jnew<SecondaryNode>();

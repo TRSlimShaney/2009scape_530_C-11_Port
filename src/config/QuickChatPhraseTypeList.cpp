@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable> QuickChatPhraseTypeList::types;
+Ref<LruHashTable<QuickChatPhraseType>> QuickChatPhraseTypeList::types;
 Ref<Js5> QuickChatPhraseTypeList::archive2;
 Ref<QuickChatCommandDecoder> QuickChatPhraseTypeList::decoder;
 Ref<Js5> QuickChatPhraseTypeList::archive1;
@@ -31,7 +31,7 @@ void QuickChatPhraseTypeList::init(Ref<Js5> js5Archive2, Ref<Js5> js5Archive1, R
 }
 
 Ref<QuickChatPhraseType> QuickChatPhraseTypeList::get(int id) {
-    Ref<QuickChatPhraseType> quickChatPhrase = jcast<QuickChatPhraseType>(types->get((int64_t)id));
+    Ref<QuickChatPhraseType> quickChatPhrase = types->get((int64_t)id);
     if (quickChatPhrase != nullptr) {
         return quickChatPhrase;
     }
@@ -63,7 +63,7 @@ Ref<JagString> QuickChatPhraseTypeList::formatDynamicValue(JArray<int> params, i
 }
 
 void QuickChatPhraseTypeList::clinit() {
-    types = jnew<LruHashTable>(64);
+    types = jnew<LruHashTable<QuickChatPhraseType>>(64);
 }
 
 } // namespace rt4

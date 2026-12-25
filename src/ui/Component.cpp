@@ -10,7 +10,6 @@
 #include "core/Buffer.h"
 #include "core/JagString.h"
 #include "core/LocalizedText.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/Font.h"
 #include "graphics/GlAlphaSprite.h"
 #include "graphics/GlRenderer.h"
@@ -29,9 +28,9 @@
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> Component::sprites;
-Ref<SoftLruHashTable> Component::models;
-Ref<SoftLruHashTable> Component::fonts;
+ObjectCache<Ref<Sprite>> Component::sprites(200);
+ObjectCache<Ref<Model>> Component::models(50);
+ObjectCache<Ref<Font>> Component::fonts(20);
 bool Component::loadFailed = false;
 Ref<JagString> Component::EMPTY_STRING;
 Ref<ServerActiveProperties> Component::DEFAULT_SERVER_ACTIVE_PROPERTIES;
@@ -49,21 +48,21 @@ Component::Component() {
 Component::~Component() = default;
 
 void Component::clean() {
-    sprites->clean(50);
-    models->clean(50);
-    fonts->clean(50);
+    sprites.clean(50);
+    models.clean(50);
+    fonts.clean(50);
 }
 
 void Component::clear() {
-    sprites->clear();
-    models->clear();
-    fonts->clear();
+    sprites.clear();
+    models.clear();
+    fonts.clear();
 }
 
-void Component::removeSoft() {
-    sprites->removeSoft();
-    models->removeSoft();
-    fonts->removeSoft();
+void Component::removeOld() {
+    sprites.removeOld();
+    models.removeOld();
+    fonts.removeOld();
 }
 
 void Component::setDragTarget(int index, int target) {
@@ -358,7 +357,7 @@ Ref<Sprite> Component::getInvSprite(int index) {
     if (spriteId == -1) {
         return nullptr;
     }
-    Ref<Sprite> sprite = jcast<Sprite>(sprites->get((int64_t)spriteId));
+    Ref<Sprite> sprite = sprites.get((int64_t)spriteId);
     if (sprite != nullptr) {
         return sprite;
     }
@@ -366,7 +365,7 @@ Ref<Sprite> Component::getInvSprite(int index) {
     if (sprite == nullptr) {
         loadFailed = true;
     } else {
-        sprites->put(sprite, (int64_t)spriteId);
+        sprites.put(sprite, (int64_t)spriteId);
     }
     return sprite;
 }
@@ -428,7 +427,7 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
     } else {
         Ref<Model> model;
         if (mType == 1) {
-            model = jcast<Model>(models->get((int64_t)((mType << 16) + mId)));
+            model = models.get((int64_t)((mType << 16) + mId));
             if (model == nullptr) {
                 Ref<RawModel> rawModel = RawModel::create(InterfaceList::modelProvider, mId);
                 if (rawModel == nullptr) {
@@ -436,7 +435,7 @@ Ref<Model> Component::getModel(int frame, Ref<SeqType> seq, int nextFrame, int t
                     return nullptr;
                 }
                 model = rawModel->createModel(64, 768, -50, -10, -50);
-                models->put(model, (int64_t)(mId + (mType << 16)));
+                models.put(model, (int64_t)(mId + (mType << 16)));
             }
             if (seq != nullptr) {
                 model = seq->animateEntity(model, frame, tweenDelta, nextFrame);
@@ -509,7 +508,7 @@ Ref<Sprite> Component::getSprite(bool active) {
         return nullptr;
     }
     int64_t hash = ((vFlip ? INT64_C(1) : INT64_C(0)) << 38) + ((hasAlpha ? INT64_C(1) : INT64_C(0)) << 35) + (int64_t)spriteId + ((int64_t)outlineThickness << 36) + ((hFlip ? INT64_C(1) : INT64_C(0)) << 39) + ((int64_t)shadowColor << 40);
-    Ref<Sprite> sprite = jcast<Sprite>(sprites->get(hash));
+    Ref<Sprite> sprite = sprites.get(hash);
     if (sprite != nullptr) {
         return sprite;
     }
@@ -548,7 +547,7 @@ Ref<Sprite> Component::getSprite(bool active) {
     } else {
         sprite = jnew<GlSprite>(swSprite);
     }
-    sprites->put(sprite, hash);
+    sprites.put(sprite, hash);
     return sprite;
 }
 
@@ -739,7 +738,7 @@ Ref<Font> Component::getFont(JArray<Ref<IndexedSprite>> nameIcons) {
     if (font == -1) {
         return nullptr;
     }
-    Ref<Font> cachedFont = jcast<Font>(fonts->get((int64_t)font));
+    Ref<Font> cachedFont = fonts.get((int64_t)font);
     if (cachedFont != nullptr) {
         return cachedFont;
     }
@@ -748,15 +747,12 @@ Ref<Font> Component::getFont(JArray<Ref<IndexedSprite>> nameIcons) {
         loadFailed = true;
     } else {
         cachedFont->setNameIcons(nameIcons, nullptr);
-        fonts->put(cachedFont, (int64_t)font);
+        fonts.put(cachedFont, (int64_t)font);
     }
     return cachedFont;
 }
 
 void Component::clinit() {
-    sprites = jnew<SoftLruHashTable>(200);
-    models = jnew<SoftLruHashTable>(50);
-    fonts = jnew<SoftLruHashTable>(20);
     EMPTY_STRING = JagString::text("");
     DEFAULT_SERVER_ACTIVE_PROPERTIES = jnew<ServerActiveProperties>(0, -1);
 }

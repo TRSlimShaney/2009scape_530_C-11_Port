@@ -5,9 +5,10 @@
 
 namespace rt4 {
 
+class Node;
 class AnimFrameset;
 class Buffer;
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 class Model;
 class SeqType;
@@ -30,7 +31,7 @@ public:
     JArray<JArray<int>> modelTransformCache;
     JArray<JArray<int>> modeloffsets;
     JArray<int16_t> retex_s;
-    Ref<HashTable> params;
+    Ref<HashTable<Node>> params;
     int id{};
     JArray<int> modelIndices;
     JArray<int> multiNpcs;

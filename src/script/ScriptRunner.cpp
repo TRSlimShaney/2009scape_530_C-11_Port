@@ -55,7 +55,6 @@
 #include "core/Packet.h"
 #include "core/SecondaryLinkedList.h"
 #include "core/SecondaryNode.h"
-#include "core/SoftLruHashTable.h"
 #include "core/StringUtils.h"
 #include "core/TracingException.h"
 #include "core/WordPack.h"
@@ -531,11 +530,11 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                 Ref<Sprite> filledBarSprite = Sprites::hitbars[1];
                 if (instanceOf<Npc>(entity)) {
                     Ref<Npc> npc = jcast<Npc>(entity);
-                    JArray<Ref<Sprite>> customBarSprites = JArray<Ref<Sprite>>::fromObject(HitBarList::hitBars->get((int64_t)npc->type->hitBarId));
+                    JArray<Ref<Sprite>> customBarSprites = HitBarList::hitBars.get((int64_t)npc->type->hitBarId);
                     if (customBarSprites == nullptr) {
                         customBarSprites = SpriteLoader::loadAlphaSprites(npc->type->hitBarId, client::js5Archive8);
                         if (customBarSprites != nullptr) {
-                            HitBarList::hitBars->put(customBarSprites.toObject(), (int64_t)npc->type->hitBarId);
+                            HitBarList::hitBars.put(customBarSprites, (int64_t)npc->type->hitBarId);
                         }
                     }
                     if (customBarSprites != nullptr && customBarSprites.length() == 2) {
@@ -982,7 +981,7 @@ void ScriptRunner::addNpcsToScene(bool topRenderPriority) {
 }
 
 void ScriptRunner::updateSceneProjectiles() {
-    for (Ref<ProjAnimNode> node = jcast<ProjAnimNode>(SceneGraph::projectiles->head()); node != nullptr; node = jcast<ProjAnimNode>(SceneGraph::projectiles->next())) {
+    for (Ref<ProjAnimNode> node = SceneGraph::projectiles->head(); node != nullptr; node = SceneGraph::projectiles->next()) {
         Ref<ProjAnim> projAnim = node->value;
         if ((Player::plane != projAnim->currentPlane) || (projAnim->lastCycle < client::loop)) {
             node->unlink();
@@ -1012,7 +1011,7 @@ void ScriptRunner::updateSceneProjectiles() {
 }
 
 void ScriptRunner::updateSceneSpotAnims() {
-    for (Ref<SpotAnimNode> node = jcast<SpotAnimNode>(SceneGraph::spotanims->head()); node != nullptr; node = jcast<SpotAnimNode>(SceneGraph::spotanims->next())) {
+    for (Ref<SpotAnimNode> node = SceneGraph::spotanims->head(); node != nullptr; node = SceneGraph::spotanims->next()) {
         Ref<SpotAnim> spotAnim = node->spotAnim;
         if ((spotAnim->plane != Player::plane) || spotAnim->finished) {
             node->unlink();
@@ -1060,9 +1059,9 @@ bool ScriptRunner::canUseSelectiveRoofHiding() {
     return getBaseRoofMode() == 2;
 }
 
-Ref<SecondaryLinkedList> ScriptRunner::findMapsAtCoordinate(int displayX, int displayY) {
-    Ref<SecondaryLinkedList> result = jnew<SecondaryLinkedList>();
-    for (Ref<Map> map = jcast<Map>(MapList::maps->head()); map != nullptr; map = jcast<Map>(MapList::maps->next())) {
+Ref<SecondaryLinkedList<Map>> ScriptRunner::findMapsAtCoordinate(int displayX, int displayY) {
+    Ref<SecondaryLinkedList<Map>> result = jnew<SecondaryLinkedList<Map>>();
+    for (Ref<Map> map = MapList::maps->head(); map != nullptr; map = MapList::maps->next()) {
         if (map->valid && map->containsDisplayCoordinate(displayY, displayX)) {
             result->addTail(map);
         }
@@ -1845,9 +1844,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                         continue;
                     }
                     if (opcode == 51) {
-                        Ref<HashTable> switchTable = script->switchTables[intOperands[pc]];
+                        Ref<HashTable<IntNode>> switchTable = script->switchTables[intOperands[pc]];
                         isp--;
-                        Ref<IntNode> switchEntry = jcast<IntNode>(switchTable->get((int64_t)intStack[isp]));
+                        Ref<IntNode> switchEntry = switchTable->get((int64_t)intStack[isp]);
                         if (switchEntry != nullptr) {
                             pc += switchEntry->value;
                         }
@@ -2685,7 +2684,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::hasChild) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        Ref<ComponentPointer> componentPointer = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)int1));
+                                        Ref<ComponentPointer> componentPointer = InterfaceList::openInterfaces->get((int64_t)int1);
                                         if (componentPointer == nullptr) {
                                             intStack[isp++] = 0;
                                         } else {
@@ -2714,7 +2713,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp -= 2;
                                         int1 = intStack[isp];
                                         int3 = intStack[isp + 1];
-                                        Ref<ComponentPointer> componentPointer2 = jcast<ComponentPointer>(InterfaceList::openInterfaces->get((int64_t)int1));
+                                        Ref<ComponentPointer> componentPointer2 = InterfaceList::openInterfaces->get((int64_t)int1);
                                         if (componentPointer2 != nullptr && componentPointer2->interfaceId == int3) {
                                             intStack[isp++] = 1;
                                             continue;
@@ -4293,8 +4292,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         ssp--;
                                                         str1 = stringStack[ssp];
                                                         found = false;
-                                                        Ref<SecondaryLinkedList> mapsAtCoord = findMapsAtCoordinate((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
-                                                        for (Ref<Map> mapEntry = jcast<Map>(mapsAtCoord->head()); mapEntry != nullptr; mapEntry = jcast<Map>(mapsAtCoord->next())) {
+                                                        Ref<SecondaryLinkedList<Map>> mapsAtCoord = findMapsAtCoordinate((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
+                                                        for (Ref<Map> mapEntry = mapsAtCoord->head(); mapEntry != nullptr; mapEntry = mapsAtCoord->next()) {
                                                             if (mapEntry->group->equalsIgnoreCase(str1)) {
                                                                 found = true;
                                                                 break;

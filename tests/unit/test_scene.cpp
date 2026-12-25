@@ -151,6 +151,7 @@
 #include "ui/MiniMap.h"
 #include "ui/MouseRecorder.h"
 #include "ui/StockMarketManager.h"
+#include "config/MapElement.h"
 #include "ui/WorldMap.h"
 #include "world/ChangeLocRequest.h"
 #include "world/ObjStack.h"
@@ -288,8 +289,8 @@ void setOverheads() {
 
 // SceneOracle.runHookRequests
 void runHookRequests() {
-    Ref<LinkedList> lists[] = {InterfaceList::highPriorityRequests, InterfaceList::mediumPriorityRequests, InterfaceList::lowPriorityRequests};
-    for (const Ref<LinkedList>& list : lists) {
+    Ref<LinkedList<HookRequest>> lists[] = {InterfaceList::highPriorityRequests, InterfaceList::mediumPriorityRequests, InterfaceList::lowPriorityRequests};
+    for (const Ref<LinkedList<HookRequest>>& list : lists) {
         for (Ref<HookRequest> request = jvm::jcast<HookRequest>(list->removeHead()); request != nullptr; request = jvm::jcast<HookRequest>(list->removeHead())) {
             Ref<Component> source = request->source;
             if (source->createdComponentId >= 0) {
@@ -615,7 +616,7 @@ void writePpm(const std::string& path, const JArray<int>& px) {
 void setUpFrame(int iface) {
     jvm::seedMathRandom(iface);
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = jnew<HashTable>(8);
+    InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     InterfaceList::topLevelInterface = iface;
     InterfaceList::layoutTopLevel(false);
@@ -724,7 +725,7 @@ int64_t strHash(const Ref<JagString>& s) {
     return (int64_t)h;
 }
 
-int countList(const Ref<LinkedList>& list) {
+template <typename T> int countList(const Ref<LinkedList<T>>& list) {
     int n = 0;
     for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
     return n;
@@ -807,10 +808,10 @@ void printProtocolState() {
                         + " locreq=" + std::to_string(countList(ChangeLocRequest::queue));
     for (int x = 16; x < 24; x++) {
         for (int y = 16; y < 24; y++) {
-            Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
+            Ref<LinkedList<ObjStackNode>> stack = SceneGraph::objStacks[Player::plane][x][y];
             if (stack == nullptr) continue;
             world += " obj@" + std::to_string(x) + "," + std::to_string(y);
-            for (Ref<ObjStackNode> node = jvm::jcast<ObjStackNode>(stack->head()); node != nullptr; node = jvm::jcast<ObjStackNode>(stack->next()))
+            for (Ref<ObjStackNode> node = stack->head(); node != nullptr; node = stack->next())
                 world += ":" + std::to_string(node->value->type) + "x" + std::to_string(node->value->amount);
         }
     }
@@ -1298,7 +1299,7 @@ Ref<Component> worldMapComponent(int clientCode) {
     return nullptr;
 }
 
-int countNodes(const Ref<LinkedList>& list) {
+template <typename T> int countNodes(const Ref<LinkedList<T>>& list) {
     int n = 0;
     for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
     return n;
@@ -1368,7 +1369,7 @@ void runWorldMap(bool hd, const std::string& images, JArray<int>& pixels) {
     Keyboard::pressedKeys[Keyboard::KEY_CTRL] = false;
     Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = false;
     InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = jnew<HashTable>(8);
+    InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     InterfaceList::topLevelInterface = WORLD_MAP;
     InterfaceList::layoutTopLevel(false);

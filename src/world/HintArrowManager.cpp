@@ -2,7 +2,6 @@
 
 #include "cache/Js5.h"
 #include "client/client.h"
-#include "core/SoftLruHashTable.h"
 #include "graphics/GlBoundingBox.h"
 #include "graphics/GlBuffer.h"
 #include "graphics/GlModel.h"
@@ -16,30 +15,30 @@
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> HintArrowManager::models;
+ObjectCache<Ref<Model>> HintArrowManager::models(4);
 
 void HintArrowManager::clean() {
-    models->clean(5);
+    models.clean(5);
 }
 
-void HintArrowManager::removeSoft() {
-    models->removeSoft();
+void HintArrowManager::removeOld() {
+    models.removeOld();
 }
 
 void HintArrowManager::clear() {
-    models->clear();
+    models.clear();
 }
 
 Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, Ref<Model> baseModel, int baseHeight) {
     int64_t cacheKey = (int64_t)modelId;
-    Ref<Model> model = jcast<Model>(models->get(cacheKey));
+    Ref<Model> model = models.get(cacheKey);
     if (model == nullptr) {
         Ref<RawModel> rawModel = RawModel::create(client::js5Archive7, modelId);
         if (rawModel == nullptr) {
             return nullptr;
         }
         model = rawModel->createModel(64, 768, -50, -10, -50);
-        models->put(model, cacheKey);
+        models.put(model, cacheKey);
     }
     int minX = baseModel->getMinX();
     int maxX = baseModel->getMaxX();
@@ -69,10 +68,6 @@ Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, R
         }
     }
     return model;
-}
-
-void HintArrowManager::clinit() {
-    models = jnew<SoftLruHashTable>(4);
 }
 
 } // namespace rt4

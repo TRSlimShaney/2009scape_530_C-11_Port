@@ -2,17 +2,18 @@
 #define RT4_CURSORTYPELIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
+class SoftwareSprite;
 class CursorType;
 class Js5;
-class SoftLruHashTable;
 
 class CursorTypeList {
 public:
-    static Ref<SoftLruHashTable> types;
-    static Ref<SoftLruHashTable> sprites;
+    static ObjectCache<Ref<CursorType>> types;
+    static ObjectCache<Ref<SoftwareSprite>> sprites;
     static Ref<Js5> archive;
     static Ref<Js5> spritesArchive;
 
@@ -20,9 +21,7 @@ public:
     static Ref<CursorType> get(int id);
     static void clear();
     static void clean();
-    static void removeSoft();
-
-    static void clinit();
+    static void removeOld();
 };
 
 } // namespace rt4

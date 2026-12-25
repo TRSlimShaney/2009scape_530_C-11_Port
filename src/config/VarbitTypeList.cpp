@@ -3,12 +3,11 @@
 #include "cache/Js5.h"
 #include "config/VarbitType.h"
 #include "core/Buffer.h"
-#include "core/SoftLruHashTable.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<SoftLruHashTable> VarbitTypeList::types;
+ObjectCache<Ref<VarbitType>> VarbitTypeList::types(64);
 Ref<Js5> VarbitTypeList::archive;
 
 void VarbitTypeList::init(Ref<Js5> varbitArchive) {
@@ -16,7 +15,7 @@ void VarbitTypeList::init(Ref<Js5> varbitArchive) {
 }
 
 Ref<VarbitType> VarbitTypeList::get(int id) {
-    Ref<VarbitType> varbit = jcast<VarbitType>(types->get((int64_t)id));
+    Ref<VarbitType> varbit = types.get((int64_t)id);
     if (varbit != nullptr) {
         return varbit;
     }
@@ -25,20 +24,20 @@ Ref<VarbitType> VarbitTypeList::get(int id) {
     if (data != nullptr) {
         varbit->decode(jnew<Buffer>(data));
     }
-    types->put(varbit, (int64_t)id);
+    types.put(varbit, (int64_t)id);
     return varbit;
 }
 
 void VarbitTypeList::clean() {
-    types->clean(5);
+    types.clean(5);
 }
 
-void VarbitTypeList::removeSoft() {
-    types->removeSoft();
+void VarbitTypeList::removeOld() {
+    types.removeOld();
 }
 
 void VarbitTypeList::clear() {
-    types->clear();
+    types.clear();
 }
 
 int VarbitTypeList::getFileId(int id) {
@@ -47,10 +46,6 @@ int VarbitTypeList::getFileId(int id) {
 
 int VarbitTypeList::getGroupId(int id) {
     return jvm::iushr(id, 10);
-}
-
-void VarbitTypeList::clinit() {
-    types = jnew<SoftLruHashTable>(64);
 }
 
 } // namespace rt4

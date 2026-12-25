@@ -3,16 +3,17 @@
 // tools/java-oracle/CacheOracle.java wrote from the Java client. Mirrors that program.
 //
 //   test_cache <cache dir> <golden.txt>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <thread>
 
 #include "jvm/jvm.h"
 #include "cache/BufferedFile.h"
 #include "cache/Bzip2Decompressor.h"
-#include "cache/Cache.h"
 #include "cache/Cache.h"
 #include "cache/FileOnDisk.h"
 #include "cache/Js5.h"
@@ -23,7 +24,6 @@
 #include "core/Buffer.h"
 #include "core/IntHashTable.h"
 #include "core/JagString.h"
-#include "core/ReferenceNodeFactory.h"
 
 using namespace rt4;
 using jvm::JArray;
@@ -97,7 +97,6 @@ int main(int argc, char** argv) {
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     Cache::clinit();
-    ReferenceNodeFactory::clinit();
 
     int line = 0, mismatches = 0, skipped = 0;
     auto check = [&](const std::string& actual) {
@@ -157,19 +156,32 @@ int main(int argc, char** argv) {
                     continue;
                 }
                 int g = ix->groupIds[gi];
-                std::string s = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
+                const std::string start = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
                                 " fids=" + S(crcInts(ix->fileIds[g])) + " fnames=" + S(ix->fileNameHashes == nullptr ? -1 : crcInts(ix->fileNameHashes[g]));
-                try {
-                    JArray<int> fileIds = js5->getFileIds(g);
-                    for (int fi = 0; fi < fileIds.length(); fi++) {
-                        int file = fileIds[fi];
-                        JArray<int8_t> data = js5->fetchFile(g, file);
-                        s += " " + S(file) + ":";
-                        if (data == nullptr) s += "null";
-                        else s += S(data.length()) + ":" + S(crc(data));
+                std::string s;
+                for (int attempt = 0;; attempt++) {
+                    s = start;
+                    try {
+                        JArray<int> fileIds = js5->getFileIds(g);
+                        for (int fi = 0; fi < fileIds.length(); fi++) {
+                            int file = fileIds[fi];
+                            JArray<int8_t> data = js5->fetchFile(g, file);
+                            s += " " + S(file) + ":";
+                            if (data == nullptr) s += "null";
+                            else s += S(data.length()) + ":" + S(crc(data));
+                        }
+                    } catch (const jvm::OutOfMemoryError&) {
+                        // A group whose key is unknown can claim to be up to 2 GB: the parts running side by
+                        // side may not all have room at once. The Java client ran out for none of them.
+                        if (attempt < 40) {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                            continue;
+                        }
+                        s += " ERR OutOfMemoryError";
+                    } catch (const jvm::Throwable& t) {
+                        s += std::string(" ERR ") + t.getClassName();
                     }
-                } catch (const jvm::Throwable& t) {
-                    s += std::string(" ERR ") + t.getClassName();
+                    break;
                 }
                 check(s);
             }

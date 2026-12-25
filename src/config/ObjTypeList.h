@@ -2,20 +2,22 @@
 #define RT4_OBJTYPELIST_H
 
 #include "jvm/jvm.h"
+#include "core/ObjectCache.h"
 
 namespace rt4 {
 
+class Sprite;
+class Model;
 class JagString;
 class Js5;
 class ObjType;
-class SoftLruHashTable;
 class SoftwareFont;
 
 class ObjTypeList {
 public:
-    static Ref<SoftLruHashTable> types;
-    static Ref<SoftLruHashTable> models;
-    static Ref<SoftLruHashTable> objectSpriteCache;
+    static ObjectCache<Ref<ObjType>> types;
+    static ObjectCache<Ref<Model>> models;
+    static ObjectCache<Ref<Sprite>> objectSpriteCache;
     static bool allowMembers;
     static Ref<Js5> modelsArchive;
     static Ref<SoftwareFont> font;
@@ -26,7 +28,7 @@ public:
 
     static void init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<Js5> modelsJs5);
     static Ref<ObjType> get(int id);
-    static void removeSoft();
+    static void removeOld();
     static void clear();
     static void clean();
     static void setAllowMembers(bool allow);
@@ -34,8 +36,6 @@ public:
     static void clearSprites();
     static int getFileId(int id);
     static int getGroupId(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

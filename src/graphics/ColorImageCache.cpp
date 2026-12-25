@@ -10,7 +10,7 @@ namespace rt4 {
 Ref<ColorImageCacheEntry> ColorImageCache::VALID;
 
 ColorImageCache::ColorImageCache(int capacity, int height, int width) {
-    recentlyUsed = jnew<LinkedList>();
+    recentlyUsed = jnew<LinkedList<ColorImageCacheEntry>>();
     this->height = height;
     entries = JArray<Ref<ColorImageCacheEntry>>(this->height);
     this->capacity = capacity;
@@ -46,7 +46,7 @@ JArray<int> ColorImageCache::get(int row) {
                 entry = jnew<ColorImageCacheEntry>(row, size);
                 size++;
             } else {
-                Ref<ColorImageCacheEntry> evicted = jcast<ColorImageCacheEntry>(recentlyUsed->tail());
+                Ref<ColorImageCacheEntry> evicted = recentlyUsed->tail();
                 entry = jnew<ColorImageCacheEntry>(row, evicted->index);
                 entries[evicted->row] = nullptr;
                 evicted->unlink();

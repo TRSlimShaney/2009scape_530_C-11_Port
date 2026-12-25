@@ -7,11 +7,11 @@ namespace rt4 {
 
 class InvType;
 class Js5;
-class LruHashTable;
+template <typename T> class LruHashTable;
 
 class InvTypeList {
 public:
-    static Ref<LruHashTable> types;
+    static Ref<LruHashTable<InvType>> types;
     static Ref<Js5> archive;
 
     static void init(Ref<Js5> invArchive);

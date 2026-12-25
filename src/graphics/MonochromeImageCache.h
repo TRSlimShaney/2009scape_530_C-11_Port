@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-class LinkedList;
+template <typename T> class LinkedList;
 class MonochromeImageCacheEntry;
 
 class MonochromeImageCache : public jvm::JObject {
@@ -15,7 +15,7 @@ public:
     static Ref<MonochromeImageCacheEntry> entry;
     int singleRow = -1;
     int size = 0;
-    Ref<LinkedList> recentlyUsed;
+    Ref<LinkedList<MonochromeImageCacheEntry>> recentlyUsed;
     bool invalid = false;
     int height{};
     int capacity{};

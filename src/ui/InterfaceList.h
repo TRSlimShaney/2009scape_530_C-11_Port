@@ -5,29 +5,30 @@
 
 namespace rt4 {
 
+class HookRequest;
 class Component;
 class ComponentPointer;
-class HashTable;
+template <typename T> class HashTable;
 class JagString;
 class Js5;
-class LinkedList;
+template <typename T> class LinkedList;
 class ServerActiveProperties;
 
 class InterfaceList {
 public:
-    static Ref<LinkedList> lowPriorityRequests;
+    static Ref<LinkedList<HookRequest>> lowPriorityRequests;
     static JArray<bool> rectangleRedraw;
     static JArray<int> keyChars;
     static JArray<int> keyCodes;
-    static Ref<HashTable> properties;
+    static Ref<HashTable<ServerActiveProperties>> properties;
     static JArray<int> rectangleX;
     static JArray<int> rectangleY;
     static JArray<int> rectangleWidth;
     static JArray<int> rectangleHeight;
     static JArray<bool> rectangleDirty;
     static Ref<JagString> HIDDEN_OPTION_PREFIX;
-    static Ref<LinkedList> mediumPriorityRequests;
-    static Ref<LinkedList> highPriorityRequests;
+    static Ref<LinkedList<HookRequest>> mediumPriorityRequests;
+    static Ref<LinkedList<HookRequest>> highPriorityRequests;
     static JArray<bool> rectangleDirtySnapshot;
     static int rectangles;
     static int topLevelInterface;
@@ -40,7 +41,7 @@ public:
     static int keyQueueSize;
     static int transmitTimer;
     static int miscTransmitAt;
-    static Ref<HashTable> openInterfaces;
+    static Ref<HashTable<ComponentPointer>> openInterfaces;
     static Ref<Component> gameViewportComponent;
     static Ref<Component> clickedInventoryComponent;
     static Ref<Component> mouseOverInventoryInterface;
