@@ -1,5 +1,6 @@
 // rt4/GlRenderer.java -> C++11. Hand-ported.
 #include "rt4/GlRenderer.h"
+#include "platform/Smaa.h"
 
 #include <cmath>
 #include <vector>
@@ -707,6 +708,11 @@ void GlRenderer::setViewportBounds(jint x, jint y, jint width, jint height) {
     GlRenderer::viewportWidth = width;
     GlRenderer::viewportHeight = height;
     GlRenderer::resizeViewport();
+}
+
+void GlRenderer::antiAliasViewport() {
+    // resizeViewport's rectangle
+    platform::Smaa::apply(GlRenderer::gl, jvm::d2i((GlRenderer::leftMargin * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i((GlRenderer::topMargin * GameShell::canvasScale + GameShell::subpixelY)), jvm::d2i((GlRenderer::viewportWidth * GameShell::canvasScale + GameShell::subpixelX)), jvm::d2i((GlRenderer::viewportHeight * GameShell::canvasScale + GameShell::subpixelY)));
 }
 
 // client!gi.b ()V

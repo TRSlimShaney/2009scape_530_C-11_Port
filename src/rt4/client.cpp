@@ -2,6 +2,7 @@
 #include "rt4/client.h"
 
 #include "platform/Platform.h"
+#include "platform/Smaa.h"
 
 #include "rt4/AudioChannel.h"
 #include "rt4/BasTypeList.h"
@@ -287,6 +288,12 @@ void client::main_(jvm::JArray<jvm::String> args) {
 
         jvm::println("Loading config path " + configPath);
         GlobalJsonConfig::load(configPath);
+        // This port's own: "smaa" in config.json, or -Drt4.smaa=<preset> over it.
+        jvm::String smaa = jvm::getPropertyOrEmpty("rt4.smaa");
+        if (smaa.empty() && GlobalJsonConfig::instance != nullptr) smaa = GlobalJsonConfig::instance->smaa;
+        platform::Smaa::Preset smaaPreset = platform::Smaa::OFF;
+        if (!smaa.empty() && !platform::Smaa::parse(smaa, smaaPreset)) jvm::eprintln("smaa: expected off, low, medium, high or ultra, not " + smaa);
+        platform::Smaa::setPreset(smaaPreset);
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
     }

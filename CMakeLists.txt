@@ -62,8 +62,14 @@ else()
   endif()
 endif()
 
-add_library(rt4_platform STATIC src/platform/Platform.cpp src/platform/Net.cpp src/platform/Text.cpp src/platform/jgl.cpp)
-target_include_directories(rt4_platform PRIVATE third_party/stb)
+# SMAA.hlsl goes into the program as bytes (a string literal would be too long for some compilers)
+file(READ third_party/smaa/SMAA.hlsl RT4_SMAA_HEX HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," RT4_SMAA_HEX "${RT4_SMAA_HEX}")
+file(WRITE ${CMAKE_BINARY_DIR}/smaa/smaa_source.h.new "static const unsigned char kSmaaSource[] = {${RT4_SMAA_HEX}0};\n")
+configure_file(${CMAKE_BINARY_DIR}/smaa/smaa_source.h.new ${CMAKE_BINARY_DIR}/smaa/smaa_source.h COPYONLY)
+
+add_library(rt4_platform STATIC src/platform/Platform.cpp src/platform/Net.cpp src/platform/Text.cpp src/platform/jgl.cpp src/platform/Smaa.cpp)
+target_include_directories(rt4_platform PRIVATE third_party/stb third_party/smaa ${CMAKE_BINARY_DIR}/smaa)
 target_link_libraries(rt4_platform PUBLIC rt4_jvm PRIVATE SDL2::SDL2 rt4_zlib)
 target_compile_definitions(rt4_platform PRIVATE SDL_MAIN_HANDLED)
 if(WIN32)
@@ -105,6 +111,13 @@ target_link_libraries(rt4 PRIVATE rt4_game)
 add_executable(test_platform tests/unit/test_platform.cpp)
 target_link_libraries(test_platform PRIVATE rt4_game SDL2::SDL2)
 add_test(NAME platform COMMAND test_platform)
+
+# SMAA on a real GL context; skipped where there is none.
+add_executable(test_smaa tests/unit/test_smaa.cpp)
+target_link_libraries(test_smaa PRIVATE rt4_platform SDL2::SDL2)
+target_compile_definitions(test_smaa PRIVATE SDL_MAIN_HANDLED)
+add_test(NAME smaa COMMAND test_smaa)
+set_tests_properties(smaa PROPERTIES SKIP_RETURN_CODE 77)
 
 # The world map's fonts, drawn with the system's Arial (local only; golden from
 # tools/java-oracle/font-golden.sh, which only holds for the machine that wrote it).

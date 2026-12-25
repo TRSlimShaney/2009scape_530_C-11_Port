@@ -67,6 +67,7 @@ public:
     static void resetTextureMatrix();  // client!tf.b ()V
     static void begin2DModulate();  // client!tf.c ()V
     static void setDepthBias(jfloat distance, jfloat bias);  // client!tf.a (FF)V
+    static void antiAliasViewport();  // not in Java: SMAA over the viewport (platform/Smaa.h)
     static void swapBuffers();  // client!tf.d ()V
     static void initializePixelBuffer(jint width, jint height);
     static void readPixels();

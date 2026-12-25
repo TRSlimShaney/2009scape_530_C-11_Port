@@ -1,4 +1,5 @@
 // rt4/Cheat.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
+#include "platform/Smaa.h"
 #include "rt4/Cheat.h"
 
 #include "rt4/Buffer.h"
@@ -95,6 +96,22 @@ void Cheat::teleport(jint tileX, jint tileY, jint plane) {
 
 // client!k.a (Lclient!na;Z)V
 void Cheat::execute(jvm::Ref<JagString> command) {
+    // This port's own, so the server isn't told: "::smaa" shows the setting, "::smaa high" changes it
+    // until the client closes (config.json's "smaa" is what it starts with).
+    std::string own = command->toLowerCase()->toString();
+    if (own == "::smaa" || own.compare(0, 7, "::smaa ") == 0) {
+        platform::Smaa::Preset preset = platform::Smaa::preset();
+        std::string reply;
+        if (own.size() > 7 && !platform::Smaa::parse(own.substr(7), preset)) {
+            reply = "Use ::smaa with off or low or medium or high or ultra";  // JagString::parse takes , ( and ) as escapes
+        } else {
+            platform::Smaa::setPreset(preset);
+            reply = std::string("SMAA: ") + platform::Smaa::name(preset);
+            if (!GlRenderer::enabled) reply += " but only high detail uses it";
+        }
+        Chat::add(nullptr, 0, JagString::parse(jvm::String(reply)));
+        return;
+    }
     (void)0;
     jint i = 0;
     jint memory = 0;

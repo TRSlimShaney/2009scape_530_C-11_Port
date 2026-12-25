@@ -389,6 +389,8 @@ void ScriptRunner::renderGameScene(jint height, jboolean minimapOnly, jint left,
         ScriptRunner::glSceneNeedsRender = true;
         LightingManager::resetActiveLights();
         MaterialManager::setCameraTransform(0, 0, 0, 0, 0);
+        // This port's own (off by default): the scene is done, what follows is drawn over it.
+        GlRenderer::antiAliasViewport();
         client::audioLoop();
         ScriptRunner::clearSceneScenery();
         ScriptRunner::drawOverheads(top, width, left, ScriptRunner::viewportZoom, height, ScriptRunner::viewportZoom);

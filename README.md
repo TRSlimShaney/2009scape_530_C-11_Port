@@ -58,6 +58,13 @@ The client connects to port `server_port` + `world`. Java system properties are 
 `-Dkey=value`; for example, `-DclientHomeOverride=<dir>/` sets where the client keeps its cache and
 preferences.
 
+### Anti-aliasing
+
+High detail has the original client's multisampling (Graphics Options, Anti-aliasing) and, as an addition
+of this port, SMAA. SMAA is off by default. To turn it on, add `"smaa": "high"` to `config.json`, or type
+`::smaa high` in the chat box to change it until the client closes. The settings are `off`, `low`,
+`medium`, `high` and `ultra`. It smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
+
 `tools/js5server.py` serves a local copy of a revision 530 cache, enough to reach the login screen
 offline:
 
@@ -86,11 +93,12 @@ revision 530 cache in `testdata/cache530` and golden files written by the script
 | `tools/java2cpp` | The Java to C++ translator |
 | `tools/java-oracle` | Runs the Java client to produce the golden files |
 | `tests` | Tests and the golden files that contain no game data |
-| `third_party` | zlib and stb_truetype |
+| `third_party` | zlib, stb_truetype and SMAA |
 
 ## License
 
 The port is a derivative of the Java client and is licensed under the same terms, the
 [GNU Affero General Public License v3](LICENSE). Third-party code keeps its own license: see
-`third_party/zlib/LICENSE` and the notice in `third_party/stb/stb_truetype.h`. The license covers the
+`third_party/zlib/LICENSE`, `third_party/smaa/LICENSE.txt` and the notice in
+`third_party/stb/stb_truetype.h`. The license covers the
 code only and grants no rights to Jagex's trademarks or game assets.

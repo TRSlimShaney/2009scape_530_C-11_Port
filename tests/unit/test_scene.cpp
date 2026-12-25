@@ -11,6 +11,7 @@
 // --hd draws with GlRenderer into an offscreen framebuffer instead (golden scene530-hd.txt, which
 // only holds for the GL driver that wrote it).
 //
+// --smaa with --hd --game turns SMAA on, for looking at the pictures: the golden is without it.
 // With an image directory, writes every view as [hd-]<pass>-view<N>.ppm (compare with the oracle's).
 #include <cstdio>
 #include <cstdlib>
@@ -69,6 +70,7 @@
 #include "rt4/FogManager.h"
 #include "rt4/GlobalConfig.h"
 #include "rt4/GlRaster.h"
+#include "platform/Smaa.h"
 #include "rt4/GlRenderer.h"
 #include "rt4/LightingManager.h"
 #include "rt4/MaterialManager.h"
@@ -1602,6 +1604,7 @@ int run(int argc, char** argv) {
     for (int i = 3; i < argc; i++) {
         if (std::string(argv[i]) == "--hd") hd = true;
         else if (std::string(argv[i]) == "--game") game = true;
+        else if (std::string(argv[i]) == "--smaa") platform::Smaa::setPreset(platform::Smaa::HIGH);
         else images = argv[i];
     }
 

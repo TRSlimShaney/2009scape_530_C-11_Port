@@ -890,6 +890,13 @@ reaches the goldens only if the oracle digests it.
   - `JagString.fromParameters` throws NullPointerException, as an Applet without a page does.
   - Left out on purpose, with a note in the header: `JagString.toUrl` and `toRelativeUrl` (applet
     page links) and `client.saveScreenshot` (plugin API). Nothing in the port calls them.
+- SMAA, which the Java client does not have (`platform/Smaa.cpp`, `third_party/smaa`), off by default so
+  that HD still matches the goldens. `ScriptRunner.renderGameScene` calls
+  `GlRenderer::antiAliasViewport` after the scene and before the overheads; the passes work on a copy of
+  the viewport and put the GL state back. Set by `"smaa"` in `config.json`, `-Drt4.smaa=<preset>` or
+  `::smaa <preset>` (not sent to the server). Models drawn in interfaces are not smoothed. It needs GLSL
+  3.30 in the compatibility context, so macOS's legacy 2.1 context will not have it. `test_smaa` checks
+  it; `test_scene --hd --game --smaa <image dir>` writes pictures to compare.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
   desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

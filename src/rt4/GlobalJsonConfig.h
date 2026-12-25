@@ -17,6 +17,7 @@ public:
     jint js5_port{};
     jboolean mouseWheelZoom{};
     jvm::String pluginsFolder = "plugins";
+    jvm::String smaa;  // this port's own: off, low, medium, high, ultra (platform/Smaa.h)
 
     GlobalJsonConfig();
     virtual ~GlobalJsonConfig();

@@ -59,6 +59,7 @@ private:
             if (key == "ip_management") c.ip_management = v;
             else if (key == "ip_address") c.ip_address = v;
             else if (key == "pluginsFolder") c.pluginsFolder = v;
+            else if (key == "smaa") c.smaa = v;
             else if (key == "world" || key == "server_port" || key == "wl_port" || key == "js5_port") setInt(c, key, number(v));
             else if (key == "mouseWheelZoom") c.mouseWheelZoom = v == "true";
         } else if (ch == 't' || ch == 'f') {
