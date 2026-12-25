@@ -21,7 +21,7 @@
 #include "client/GameShell.h"
 #include "config/BasTypeList.h"
 #include "config/CursorTypeList.h"
-#include "config/DelayedStateChange.h"
+#include "ui/DelayedStateChange.h"
 #include "config/EnumTypeList.h"
 #include "config/FloTypeList.h"
 #include "config/FluTypeList.h"

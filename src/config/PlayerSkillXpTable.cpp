@@ -6,14 +6,13 @@
 
 namespace rt4 {
 
-JArray<int> PlayerSkillXpTable::updatedStats = JArray<int>(32);
+UpdateLog PlayerSkillXpTable::updates;
 JArray<int> PlayerSkillXpTable::baseLevels = JArray<int>(25);
 JArray<int> PlayerSkillXpTable::boostedLevels = JArray<int>(25);
 JArray<int> PlayerSkillXpTable::experience = JArray<int>(25);
 JArray<int> PlayerSkillXpTable::xpLevelLookup = JArray<int>(99);
 JArray<bool> PlayerSkillXpTable::ENABLED_SKILLS = JArray<bool>{true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
     true, true, true, true, true, true, true, false};
-int PlayerSkillXpTable::updatedStatsWriterIndex = 0;
 
 void PlayerSkillXpTable::clinit() {
     {

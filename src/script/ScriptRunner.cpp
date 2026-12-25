@@ -11,7 +11,7 @@
 #include "client/GameShell.h"
 #include "config/AbstractWorld.h"
 #include "config/BasType.h"
-#include "config/DelayedStateChange.h"
+#include "ui/DelayedStateChange.h"
 #include "config/EnumType.h"
 #include "config/EnumTypeList.h"
 #include "config/HitBarList.h"
@@ -1764,7 +1764,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                         id = intOperands[pc];
                         isp--;
                         VarcDomain::varcs[id] = intStack[isp];
-                        DelayedStateChange::setVarpClient(id);
+                        DelayedStateChange::fromClient(DelayedStateChange::VARC, id);
                         continue;
                     }
                     if (opcode == 44) {
@@ -1821,7 +1821,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                         id = intOperands[pc];
                         ssp--;
                         VarcDomain::varcstrs[id] = stringStack[ssp];
-                        DelayedStateChange::setVarcStrClient(id);
+                        DelayedStateChange::fromClient(DelayedStateChange::VARC_STRING, id);
                         continue;
                     }
                     if (opcode == 51) {
@@ -2000,7 +2000,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     }
                                     InterfaceList::redraw(component);
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentScrollClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::SCROLL, component->id);
                                     }
                                     continue;
                                 }
@@ -2009,7 +2009,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     component->color = intStack[isp];
                                     InterfaceList::redraw(component);
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentColorClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::COLOR, component->id);
                                     }
                                     continue;
                                 }
@@ -2055,7 +2055,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     component->modelId = intStack[isp];
                                     InterfaceList::redraw(component);
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL, component->id);
                                     }
                                     continue;
                                 }
@@ -2069,8 +2069,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     component->modelZoom = intStack[isp + 5];
                                     InterfaceList::redraw(component);
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelAngleClient(component->id);
-                                        DelayedStateChange::setComponentModelOffsetClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::VIEW, component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL_OFFSET, component->id);
                                     }
                                     continue;
                                 }
@@ -2085,7 +2085,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         InterfaceList::redraw(component);
                                     }
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentAnimClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::ANIMATION, component->id);
                                     }
                                     continue;
                                 }
@@ -2103,7 +2103,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         InterfaceList::redraw(component);
                                     }
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentTextClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::TEXT, component->id);
                                     }
                                     continue;
                                 }
@@ -2179,7 +2179,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     component->modelZoom = intStack[isp];
                                     InterfaceList::redraw(component);
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelAngleClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::VIEW, component->id);
                                     }
                                     continue;
                                 }
@@ -2197,9 +2197,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     int2 = intStack[isp + 1];
                                     int3 = intStack[isp];
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentObjClient(component->id);
-                                        DelayedStateChange::setComponentModelAngleClient(component->id);
-                                        DelayedStateChange::setComponentModelOffsetClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::OBJECT, component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::VIEW, component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL_OFFSET, component->id);
                                     }
                                     if (int3 == -1) {
                                         component->modelId = -1;
@@ -2229,7 +2229,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     isp--;
                                     component->modelId = intStack[isp];
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL, component->id);
                                     }
                                     continue;
                                 }
@@ -2237,7 +2237,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     component->modelType = 3;
                                     component->modelId = PlayerList::self->appearance->getAppearanceHash();
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL, component->id);
                                     }
                                     continue;
                                 }
@@ -2246,7 +2246,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     isp--;
                                     component->modelId = intStack[isp];
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL, component->id);
                                     }
                                     continue;
                                 }
@@ -2255,7 +2255,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     isp--;
                                     component->modelId = intStack[isp];
                                     if (component->createdComponentId == -1) {
-                                        DelayedStateChange::setComponentModelClient(component->id);
+                                        DelayedStateChange::fromClient(DelayedStateChange::MODEL, component->id);
                                     }
                                     continue;
                                 }
@@ -5568,7 +5568,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                 InterfaceList::redraw(component);
                                 InterfaceList::update(component);
                                 if (component->createdComponentId == -1) {
-                                    DelayedStateChange::setComponentPositionClient(component->id);
+                                    DelayedStateChange::fromClient(DelayedStateChange::POSITION, component->id);
                                 }
                                 continue;
                             }
@@ -5607,7 +5607,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     InterfaceList::redraw(component);
                                 }
                                 if (component->createdComponentId == -1) {
-                                    DelayedStateChange::setComponentHiddenClient(component->id);
+                                    DelayedStateChange::fromClient(DelayedStateChange::HIDDEN, component->id);
                                 }
                                 continue;
                             }

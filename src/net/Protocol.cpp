@@ -9,7 +9,7 @@
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/BasType.h"
-#include "config/DelayedStateChange.h"
+#include "ui/DelayedStateChange.h"
 #include "config/Inv.h"
 #include "config/LocType.h"
 #include "config/NpcType.h"
@@ -1098,7 +1098,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2add();
         Text value = inboundBuffer->gjstr();
         setVerifyId(tracknum);
-        DelayedStateChange::setVarcStrServer(value, id);
+        DelayedStateChange::fromServer(DelayedStateChange::VARC_STRING, id, value);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_ZONE_PARTIAL_ENCLOSED) {
@@ -1119,7 +1119,7 @@ bool Protocol::readPacketInternal() {
         int pos = inboundBuffer->ig2();
         int tracknum = inboundBuffer->g2();
         setVerifyId(tracknum);
-        DelayedStateChange::setComponentScrollServer(pos, id);
+        DelayedStateChange::fromServer(DelayedStateChange::SCROLL, id, pos);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::CLAN_QUICK_CHAT) {
@@ -1233,7 +1233,7 @@ bool Protocol::readPacketInternal() {
         Text text = inboundBuffer->gjstr();
         int id = inboundBuffer->ig2add();
         setVerifyId(tracknum);
-        DelayedStateChange::setVarcStrServer(text, id);
+        DelayedStateChange::fromServer(DelayedStateChange::VARC_STRING, id, text);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::CHAT_FILTER_SETTINGS) {
@@ -1267,11 +1267,11 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETHIDE) {
-        int parent = inboundBuffer->g1neg();
+        int hidden = inboundBuffer->g1neg();
         int tracknum = inboundBuffer->g2();
-        int reset = inboundBuffer->ig4();
+        int id = inboundBuffer->ig4();
         setVerifyId(tracknum);
-        DelayedStateChange::setComponentHiddenServer(reset, parent);
+        DelayedStateChange::fromServer(DelayedStateChange::HIDDEN, id, hidden);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_OPENSUB) {
@@ -1296,7 +1296,7 @@ bool Protocol::readPacketInternal() {
         int value = inboundBuffer->g4();
         int id = inboundBuffer->g2add();
         setVerifyId(tracknum);
-        DelayedStateChange::updateVarC(id, value);
+        DelayedStateChange::fromServer(DelayedStateChange::VARC, id, value);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::MESSAGE_QUICKCHAT_PRIVATE_ECHO) {
@@ -1313,7 +1313,7 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::RESET_CLIENT_VARCACHE) {
         VarpDomain::reset();
         InterfaceList::redrawActiveInterfaces();
-        VarpDomain::updatedVarpsWriterIndex += 32;
+        VarpDomain::updates.addAll();
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::CAM_LOOKAT) {
@@ -1332,7 +1332,7 @@ bool Protocol::readPacketInternal() {
         int value = inboundBuffer->ig2b();
         int tracknum = inboundBuffer->g2add();
         setVerifyId(tracknum);
-        DelayedStateChange::setComponentAnimServer(id, value);
+        DelayedStateChange::fromServer(DelayedStateChange::ANIMATION, id, value);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::WIDGETSTRUCT_SETTING) {
@@ -1454,7 +1454,7 @@ bool Protocol::readPacketInternal() {
         int pitchStep = inboundBuffer->g2();
         int yawStep = inboundBuffer->g2add();
         setVerifyId(tracknum);
-        DelayedStateChange::setComponentModelRotationSpeedServer(yawStep + (pitchStep << 16), ptr);
+        DelayedStateChange::fromServer(DelayedStateChange::ROTATION, ptr, yawStep + (pitchStep << 16));
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_STAT) {
@@ -1470,7 +1470,7 @@ bool Protocol::readPacketInternal() {
                 PlayerSkillXpTable::baseLevels[skill] = i + 2;
             }
         }
-        PlayerSkillXpTable::updatedStats[PlayerSkillXpTable::updatedStatsWriterIndex++ & 0x1F] = skill;
+        PlayerSkillXpTable::updates.add(skill);
         opcode = -1;
         return true;
     } else if ((opcode == ServerProt::MAP_PROJANIM) || (opcode == ServerProt::MAP_PROJANIM_3) || (opcode == ServerProt::SOUND_AREA) || (opcode == ServerProt::OBJ_COUNT) || (opcode == ServerProt::LOC_ADD_CHANGE) || (opcode == ServerProt::OBJ_ADD) || (opcode == ServerProt::SPOTANIM_SPECIFIC) || (opcode == ServerProt::MAP_PROJANIM_2) || (opcode == ServerProt::OBJ_DEL) || (opcode == ServerProt::OBJ_REVEAL) || (opcode == ServerProt::LOC_ANIM) || (opcode == ServerProt::LOC_DEL) || (opcode == ServerProt::LOC_ADD)) {
@@ -1512,7 +1512,7 @@ bool Protocol::readPacketInternal() {
         int yaw = inboundBuffer->ig2add();
         int ptr = inboundBuffer->g4();
         setVerifyId(tracknum);
-        DelayedStateChange::updateView(scale, ptr, yaw, pitch);
+        DelayedStateChange::fromServer(DelayedStateChange::VIEW, ptr, pitch, yaw, scale);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_ZONE_FULL_FOLLOWS) {
@@ -1551,7 +1551,7 @@ bool Protocol::readPacketInternal() {
             modelId = -1;
         }
         setVerifyId(tracknum);
-        DelayedStateChange::updateComponentModel(-1, 1, id, modelId);
+        DelayedStateChange::fromServer(DelayedStateChange::MODEL, id, 1, -1, modelId);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::SET_MINIMAP_STATE) {
@@ -1650,13 +1650,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::FORCE_VARP_REFRESH) {
-        for (int i = 0; i < VarpDomain::activeVarps.length(); i++) {
-            if (VarpDomain::varp[i] != VarpDomain::activeVarps[i]) {
-                VarpDomain::activeVarps[i] = VarpDomain::varp[i];
-                VarpDomain::refreshMagicVarp(i);
-                VarpDomain::updatedVarps[VarpDomain::updatedVarpsWriterIndex++ & 0x1F] = i;
-            }
-        }
+        VarpDomain::restoreAll();
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::CAMERA_DETACH) {
@@ -1761,7 +1755,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2add();
         int color = inboundBuffer->ig2add();
         setVerifyId(tracknum);
-        DelayedStateChange::setColor(color, id);
+        DelayedStateChange::fromServer(DelayedStateChange::COLOR, id, color);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_REBOOT_TIMER) {
@@ -1778,7 +1772,7 @@ bool Protocol::readPacketInternal() {
         int value = inboundBuffer->g1neg();
         int id = inboundBuffer->ig2add();
         setVerifyId(tracknum);
-        DelayedStateChange::updateVarC(id, value);
+        DelayedStateChange::fromServer(DelayedStateChange::VARC, id, value);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_RUNENERGY) {
@@ -1796,7 +1790,7 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::DELETE_INVENTORY) {
         int id = inboundBuffer->ig2();
         Inv::delete_(id);
-        Inv::updatedInventories[Inv::updatedInventoriesWriterIndex++ & 0x1F] = id & 0x7FFF;
+        Inv::updates.add(id & 0x7FFF);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::NPC_ANIM_SPECIFIC) {
@@ -1844,7 +1838,7 @@ bool Protocol::readPacketInternal() {
         int value2 = inboundBuffer->ig2();
         int value3 = inboundBuffer->ig2add();
         setVerifyId(tracknum);
-        DelayedStateChange::updateComponentModel(value1, 7, id, (value2 << 16) | value3);
+        DelayedStateChange::fromServer(DelayedStateChange::MODEL, id, 7, value1, (value2 << 16) | value3);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::VARBIT_SMALL) {
@@ -1942,7 +1936,7 @@ bool Protocol::readPacketInternal() {
         int x = inboundBuffer->g2b();
         int y = inboundBuffer->g2badd();
         setVerifyId(tracknum);
-        DelayedStateChange::setComponentPositionServer(x, ptr, y);
+        DelayedStateChange::fromServer(DelayedStateChange::POSITION, ptr, x, y);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::LOC_ANIM_SPECIFIC) {
@@ -2077,7 +2071,7 @@ bool Protocol::readPacketInternal() {
         if (PlayerList::self->appearance != nullptr) {
             set = PlayerList::self->appearance->getAppearanceHash();
         }
-        DelayedStateChange::updateComponentModel(-1, 3, id, set);
+        DelayedStateChange::fromServer(DelayedStateChange::MODEL, id, 3, -1, set);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT1) {
@@ -2085,7 +2079,7 @@ bool Protocol::readPacketInternal() {
         Text text = inboundBuffer->gjstr();
         int tracknum = inboundBuffer->g2add();
         setVerifyId(tracknum);
-        DelayedStateChange::setComponentTextServer(text, id);
+        DelayedStateChange::fromServer(DelayedStateChange::TEXT, id, text);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::VARBIT_LARGE) {
@@ -2126,7 +2120,7 @@ bool Protocol::readPacketInternal() {
             InterfaceList::redraw(component);
         }
         InterfaceList::redrawActiveInterfaces();
-        Inv::updatedInventories[Inv::updatedInventoriesWriterIndex++ & 0x1F] = containerId & 0x7FFF;
+        Inv::updates.add(containerId & 0x7FFF);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::CAM_RESET) {
@@ -2158,7 +2152,7 @@ bool Protocol::readPacketInternal() {
         }
         int tracknum = inboundBuffer->ig2();
         setVerifyId(tracknum);
-        DelayedStateChange::updateComponentModel(-1, 2, id, npcId);
+        DelayedStateChange::fromServer(DelayedStateChange::MODEL, id, 2, -1, npcId);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::REBUILD_NORMAL) {
@@ -2278,10 +2272,10 @@ bool Protocol::readPacketInternal() {
         Ref<Component> component = InterfaceList::getComponent(id);
         Ref<ObjType> objType;
         if (component->if3) {
-            DelayedStateChange::setComponentObjServer(id, slot, itemId);
+            DelayedStateChange::fromServer(DelayedStateChange::OBJECT, id, itemId, slot);
             objType = ObjTypeList::get(itemId);
-            DelayedStateChange::updateView(objType->zoom2d, id, objType->yAngle2D, objType->xAngle2D);
-            DelayedStateChange::setComponentModelOffsetServer(id, objType->zAngle2D, objType->yOffset2D, objType->xOffset2D);
+            DelayedStateChange::fromServer(DelayedStateChange::VIEW, id, objType->xAngle2D, objType->yAngle2D, objType->zoom2d);
+            DelayedStateChange::fromServer(DelayedStateChange::MODEL_OFFSET, id, objType->xOffset2D, objType->zAngle2D, objType->yOffset2D);
         } else if (itemId == -1) {
             component->modelType = 0;
             opcode = -1;
@@ -2333,7 +2327,7 @@ bool Protocol::readPacketInternal() {
             InterfaceList::redraw(component);
         }
         InterfaceList::redrawActiveInterfaces();
-        Inv::updatedInventories[Inv::updatedInventoriesWriterIndex++ & 0x1F] = containerId & 0x7FFF;
+        Inv::updates.add(containerId & 0x7FFF);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::SET_SETTINGS_STRING) {
@@ -2574,124 +2568,8 @@ void Protocol::loop() {
     if (WorldMap::component != nullptr) {
         WorldMap::updateZoomAndScroll();
     }
-    for (i = VarpDomain::poll(true); i != -1; i = VarpDomain::poll(false)) {
-        VarpDomain::refreshMagicVarp(i);
-        VarpDomain::updatedVarps[VarpDomain::updatedVarpsWriterIndex++ & 0x1F] = i;
-    }
-    int modelId = 0;
-    for (Ref<DelayedStateChange> change = DelayedStateChange::poll(); change != nullptr; change = DelayedStateChange::poll()) {
-        type = change->getType();
-        i = change->getId();
-        if (type == 1) {
-            VarcDomain::varcs[i] = change->intArg1;
-            VarcDomain::updatedVarcs[VarcDomain::updatedVarcsWriterIndex++ & 0x1F] = i;
-        } else if (type == 2) {
-            VarcDomain::varcstrs[i] = change->stringArg;
-            VarcDomain::updatedVarcstrs[VarcDomain::updatedVarcstrsWriterIndex++ & 0x1F] = i;
-        } else {
-            Ref<Component> component;
-            if (type == 3) {
-                component = InterfaceList::getComponent(i);
-                if (change->stringArg != component->text) {
-                    component->text = change->stringArg;
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 4) {
-                component = InterfaceList::getComponent(i);
-                x = change->intArg1;
-                dx = change->intArg2;
-                modelId = change->intArg3;
-                if ((component->modelType != x) || (component->modelId != modelId) || (dx != component->modelFrameCycle)) {
-                    component->modelId = modelId;
-                    component->modelFrameCycle = dx;
-                    component->modelType = x;
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 5) {
-                component = InterfaceList::getComponent(i);
-                if ((component->modelSeqId != change->intArg1) || (change->intArg1 == -1)) {
-                    component->seqNextFrame = 1;
-                    component->seqCycle = 0;
-                    component->modelSeqId = change->intArg1;
-                    component->seqFrame = 0;
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 6) {
-                y = change->intArg1;
-                x = (y >> 10) & 0x1F;
-                dx = y & 0x1F;
-                modelId = (y >> 5) & 0x1F;
-                Ref<Component> comp = InterfaceList::getComponent(i);
-                dy = (dx << 3) + (modelId << 11) + (x << 19);
-                if (dy != comp->color) {
-                    comp->color = dy;
-                    InterfaceList::redraw(comp);
-                }
-            } else if (type == 7) {
-                component = InterfaceList::getComponent(i);
-                bool hidden = change->intArg1 == 1;
-                if (component != nullptr && hidden != component->hidden) {
-                    component->hidden = hidden;
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 8) {
-                component = InterfaceList::getComponent(i);
-                if ((change->intArg1 != component->modelXAngle) || (component->modelYAngle != change->intArg3) || (change->intArg2 != component->modelZoom)) {
-                    component->modelXAngle = change->intArg1;
-                    component->modelZoom = change->intArg2;
-                    component->modelYAngle = change->intArg3;
-                    if (component->objId != -1) {
-                        if (component->modelViewportWidth > 0) {
-                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->modelViewportWidth);
-                        } else if (component->baseWidth > 0) {
-                            component->modelZoom = jvm::idiv(component->modelZoom * 32, component->baseWidth);
-                        }
-                    }
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 9) {
-                component = InterfaceList::getComponent(i);
-                if ((change->intArg1 != component->objId) || (component->objCount != change->intArg3)) {
-                    component->objId = change->intArg1;
-                    component->objCount = change->intArg3;
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 10) {
-                component = InterfaceList::getComponent(i);
-                if ((component->modelXOffset != change->intArg1) || (change->intArg3 != component->modelZOffset) || (component->modelYOffset != change->intArg2)) {
-                    component->modelZOffset = change->intArg3;
-                    component->modelYOffset = change->intArg2;
-                    component->modelXOffset = change->intArg1;
-                    InterfaceList::redraw(component);
-                }
-            } else if (type == 11) {
-                component = InterfaceList::getComponent(i);
-                component->x = component->baseX = change->intArg1;
-                component->yMode = (int8_t)0;
-                component->xMode = (int8_t)0;
-                component->y = component->baseY = change->intArg3;
-                InterfaceList::redraw(component);
-            } else if (type == 12) {
-                component = InterfaceList::getComponent(i);
-                int scrollY = change->intArg1;
-                if (component != nullptr && component->type == 0) {
-                    if (scrollY > component->scrollMaxV - component->height) {
-                        scrollY = component->scrollMaxV - component->height;
-                    }
-                    if (scrollY < 0) {
-                        scrollY = 0;
-                    }
-                    if (scrollY != component->scrollY) {
-                        component->scrollY = scrollY;
-                        InterfaceList::redraw(component);
-                    }
-                }
-            } else if (type == 13) {
-                component = InterfaceList::getComponent(i);
-                component->modelRotationSpeed = change->intArg1;
-            }
-        }
-    }
+    VarpDomain::update();
+    DelayedStateChange::applyAll();
     if (Cross::type != 0) {
         Cross::milliseconds += 20;
         if (Cross::milliseconds >= 400) {
@@ -2907,24 +2785,24 @@ void Protocol::loop() {
                                         cameraJitterTimer++;
                                         if (cameraJitterTimer > 500) {
                                             cameraJitterTimer = 0;
-                                            modelId = jvm::d2i((jvm::mathRandom() * 8.0));
-                                            if ((modelId & 0x4) == 4) {
+                                            const int which = (int)(jvm::mathRandom() * 8.0);
+                                            if ((which & 0x4) == 4) {
                                                 Camera::yawDrift += yawDriftDelta;
                                             }
-                                            if ((modelId & 0x2) == 2) {
+                                            if ((which & 0x2) == 2) {
                                                 Camera::cameraOffsetY += cameraYOffsetDelta;
                                             }
-                                            if ((modelId & 0x1) == 1) {
+                                            if ((which & 0x1) == 1) {
                                                 Camera::cameraOffsetX += Camera::offsetXDelta;
                                             }
                                         }
                                         if (MiniMap::jitterTimer > 500) {
                                             MiniMap::jitterTimer = 0;
-                                            modelId = jvm::d2i((jvm::mathRandom() * 8.0));
-                                            if ((modelId & 0x1) == 1) {
+                                            const int which = (int)(jvm::mathRandom() * 8.0);
+                                            if ((which & 0x1) == 1) {
                                                 MiniMap::compassAngleOffset += MiniMap::angleJitterStep;
                                             }
-                                            if ((modelId & 0x2) == 2) {
+                                            if ((which & 0x2) == 2) {
                                                 MiniMap::zoomOffset += MiniMap::zoomJitterStep;
                                             }
                                         }

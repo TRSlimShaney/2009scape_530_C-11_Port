@@ -10,7 +10,6 @@
 #include "config/LocType.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/SeqType.h"
-#include "config/VarpDomain.h"
 #include "core/Buffer.h"
 #include "core/DateUtil.h"
 #include "core/Text.h"
@@ -66,7 +65,6 @@ void clinitAll() {
     SignLink::clinit();
     SoftwareModel::clinit();
     SynthInstrument::clinit();
-    VarpDomain::clinit();
     WorldMap::clinit();
     WorldMapFont::clinit();
 }

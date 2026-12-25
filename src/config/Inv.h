@@ -3,6 +3,7 @@
 
 #include "core/Text.h"
 #include "jvm/jvm.h"
+#include "config/UpdateLog.h"
 #include "core/Node.h"
 
 namespace rt4 {
@@ -12,8 +13,7 @@ class Sprite;
 
 class Inv : public Node {
 public:
-    static JArray<int> updatedInventories;
-    static int updatedInventoriesWriterIndex;
+    static UpdateLog updates;
     static Ref<HashTable<Inv>> objectContainerCache;
     JArray<int> objectIds;
     JArray<int> objectStackSizes;

@@ -1,36 +1,37 @@
 #ifndef RT4_VARPDOMAIN_H
 #define RT4_VARPDOMAIN_H
 
-#include "core/Text.h"
+#include "config/UpdateLog.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class LongNode;
-template <typename T> class HashTable;
-
+// The player's variables, as the server keeps them, and the varbits that are some bits of one.
 class VarpDomain {
 public:
-    static JArray<int> updatedVarps;
-    static JArray<int> varp;
-    static JArray<int> activeVarps;
-    static JArray<int> BIT_MASKS;
-    static int updatedVarpsWriterIndex;
-    static Ref<HashTable<LongNode>> pendingVarpTimers;
+    static JArray<int> varp;         // what the server said last
+    static JArray<int> activeVarps;  // what the client goes by
+    static UpdateLog updates;
+    // Three that the client itself has a use for:
     static int chatEffectsDisabled;
     static int mouseButtons;
     static int inserting;
 
-    static void set(int value, int id);
     static void reset();
-    static void setVarp(int id, int value);
     static int getVarbit(int id);
-    static void setVarbitClient(int id, int value);
-    static void setVarbit(int value, int id);
-    static void refreshMagicVarp(int id);
-    static int poll(bool first);
 
-    static void clinit();
+    // The client changes one before the server does: for a moment, only an answer that comes after
+    // it counts, and without one the server's old value comes back.
+    static void setVarp(int id, int value);
+    static void setVarbitClient(int id, int value);
+
+    // The server's changes; update() takes them over.
+    static void set(int value, int id);
+    static void setVarbit(int value, int id);
+    static void restoreAll();  // goes back to what the server said last
+
+    static void update();
+    static void refreshMagicVarp(int id);
 };
 
 } // namespace rt4

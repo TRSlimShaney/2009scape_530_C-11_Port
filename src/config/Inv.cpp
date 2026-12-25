@@ -22,8 +22,7 @@
 
 namespace rt4 {
 
-JArray<int> Inv::updatedInventories = JArray<int>(32);
-int Inv::updatedInventoriesWriterIndex = 0;
+UpdateLog Inv::updates;
 Ref<HashTable<Inv>> Inv::objectContainerCache = jnew<HashTable<Inv>>(32);
 
 Inv::Inv() {

@@ -837,158 +837,33 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                                 mediumPriorityRequests->addTail(request);
                             }
                         }
-                        if (component->onTimer != nullptr) {
-                            request = jnew<HookRequest>();
+                        const auto enqueue = [&component](const Ref<LinkedList<HookRequest>>& requests, const JArray<ScriptValue>& arguments) {
+                            Ref<HookRequest> request = jnew<HookRequest>();
                             request->source = component;
-                            request->arguments = component->onTimer;
-                            highPriorityRequests->addTail(request);
+                            request->arguments = arguments;
+                            requests->addTail(request);
+                        };
+                        if (component->onTimer != nullptr) enqueue(highPriorityRequests, component->onTimer);
+                        if (component->onVarcTransmit != nullptr && VarcDomain::updates.isNewTo(component->updatedVarcsReaderIndex) && VarcDomain::updates.read(component->updatedVarcsReaderIndex, component->varcTriggers)) {
+                            enqueue(lowPriorityRequests, component->onVarcTransmit);
                         }
-                        Ref<HookRequest> request2;
-                        if (component->onVarcTransmit != nullptr && VarcDomain::updatedVarcsWriterIndex > component->updatedVarcsReaderIndex) {
-                            if ((component->varcTriggers == nullptr) || (VarcDomain::updatedVarcsWriterIndex - component->updatedVarcsReaderIndex > 32)) {
-                                request = jnew<HookRequest>();
-                                request->source = component;
-                                request->arguments = component->onVarcTransmit;
-                                lowPriorityRequests->addTail(request);
-                            } else {
-                                for (j = component->updatedVarcsReaderIndex; j < VarcDomain::updatedVarcsWriterIndex; j++) {
-                                    skill = VarcDomain::updatedVarcs[j & 0x1F];
-                                    for (k = 0; k < component->varcTriggers.length(); k++) {
-                                        if (component->varcTriggers[k] == skill) {
-                                            request2 = jnew<HookRequest>();
-                                            request2->source = component;
-                                            request2->arguments = component->onVarcTransmit;
-                                            lowPriorityRequests->addTail(request2);
-                                            goto checkVarcs_break1;
-                                        }
-                                    }
-                                }
-                                checkVarcs_break1:;
-                            }
-                            component->updatedVarcsReaderIndex = VarcDomain::updatedVarcsWriterIndex;
+                        if (component->onVarcstrTransmit != nullptr && VarcDomain::stringUpdates.isNewTo(component->updatedVarcstrsReaderIndex) && VarcDomain::stringUpdates.read(component->updatedVarcstrsReaderIndex, component->varcstrTriggers)) {
+                            enqueue(lowPriorityRequests, component->onVarcstrTransmit);
                         }
-                        if (component->onVarcstrTransmit != nullptr && VarcDomain::updatedVarcstrsWriterIndex > component->updatedVarcstrsReaderIndex) {
-                            if ((component->varcstrTriggers == nullptr) || (VarcDomain::updatedVarcstrsWriterIndex - component->updatedVarcstrsReaderIndex > 32)) {
-                                request = jnew<HookRequest>();
-                                request->source = component;
-                                request->arguments = component->onVarcstrTransmit;
-                                lowPriorityRequests->addTail(request);
-                            } else {
-                                for (j = component->updatedVarcstrsReaderIndex; j < VarcDomain::updatedVarcstrsWriterIndex; j++) {
-                                    skill = VarcDomain::updatedVarcstrs[j & 0x1F];
-                                    for (k = 0; k < component->varcstrTriggers.length(); k++) {
-                                        if (component->varcstrTriggers[k] == skill) {
-                                            request2 = jnew<HookRequest>();
-                                            request2->source = component;
-                                            request2->arguments = component->onVarcstrTransmit;
-                                            lowPriorityRequests->addTail(request2);
-                                            goto checkVarcstrs_break2;
-                                        }
-                                    }
-                                }
-                                checkVarcstrs_break2:;
-                            }
-                            component->updatedVarcstrsReaderIndex = VarcDomain::updatedVarcstrsWriterIndex;
+                        if (component->onVarpTransmit != nullptr && VarpDomain::updates.isNewTo(component->updatedVarpsReaderIndex) && VarpDomain::updates.read(component->updatedVarpsReaderIndex, component->varpTriggers)) {
+                            enqueue(lowPriorityRequests, component->onVarpTransmit);
                         }
-                        if (component->onVarpTransmit != nullptr && VarpDomain::updatedVarpsWriterIndex > component->updatedVarpsReaderIndex) {
-                            if ((component->varpTriggers == nullptr) || (VarpDomain::updatedVarpsWriterIndex - component->updatedVarpsReaderIndex > 32)) {
-                                request = jnew<HookRequest>();
-                                request->source = component;
-                                request->arguments = component->onVarpTransmit;
-                                lowPriorityRequests->addTail(request);
-                            } else {
-                                for (j = component->updatedVarpsReaderIndex; j < VarpDomain::updatedVarpsWriterIndex; j++) {
-                                    skill = VarpDomain::updatedVarps[j & 0x1F];
-                                    for (k = 0; k < component->varpTriggers.length(); k++) {
-                                        if (component->varpTriggers[k] == skill) {
-                                            request2 = jnew<HookRequest>();
-                                            request2->source = component;
-                                            request2->arguments = component->onVarpTransmit;
-                                            lowPriorityRequests->addTail(request2);
-                                            goto checkVarps_break3;
-                                        }
-                                    }
-                                }
-                                checkVarps_break3:;
-                            }
-                            component->updatedVarpsReaderIndex = VarpDomain::updatedVarpsWriterIndex;
+                        if (component->onInvTransmit != nullptr && Inv::updates.isNewTo(component->updatedInventoriesReaderIndex) && Inv::updates.read(component->updatedInventoriesReaderIndex, component->inventoryTriggers)) {
+                            enqueue(lowPriorityRequests, component->onInvTransmit);
                         }
-                        if (component->onInvTransmit != nullptr && Inv::updatedInventoriesWriterIndex > component->updatedInventoriesReaderIndex) {
-                            if ((component->inventoryTriggers == nullptr) || (Inv::updatedInventoriesWriterIndex - component->updatedInventoriesReaderIndex > 32)) {
-                                request = jnew<HookRequest>();
-                                request->source = component;
-                                request->arguments = component->onInvTransmit;
-                                lowPriorityRequests->addTail(request);
-                            } else {
-                                for (j = component->updatedInventoriesReaderIndex; j < Inv::updatedInventoriesWriterIndex; j++) {
-                                    skill = Inv::updatedInventories[j & 0x1F];
-                                    for (k = 0; k < component->inventoryTriggers.length(); k++) {
-                                        if (component->inventoryTriggers[k] == skill) {
-                                            request2 = jnew<HookRequest>();
-                                            request2->source = component;
-                                            request2->arguments = component->onInvTransmit;
-                                            lowPriorityRequests->addTail(request2);
-                                            goto outer_break4;
-                                        }
-                                    }
-                                }
-                                outer_break4:;
-                            }
-                            component->updatedInventoriesReaderIndex = Inv::updatedInventoriesWriterIndex;
+                        if (component->onStatTransmit != nullptr && PlayerSkillXpTable::updates.isNewTo(component->updatedStatsReaderIndex) && PlayerSkillXpTable::updates.read(component->updatedStatsReaderIndex, component->statTriggers)) {
+                            enqueue(lowPriorityRequests, component->onStatTransmit);
                         }
-                        if (component->onStatTransmit != nullptr && PlayerSkillXpTable::updatedStatsWriterIndex > component->updatedStatsReaderIndex) {
-                            if ((component->statTriggers == nullptr) || (PlayerSkillXpTable::updatedStatsWriterIndex - component->updatedStatsReaderIndex > 32)) {
-                                request = jnew<HookRequest>();
-                                request->source = component;
-                                request->arguments = component->onStatTransmit;
-                                lowPriorityRequests->addTail(request);
-                            } else {
-                                for (j = component->updatedStatsReaderIndex; j < PlayerSkillXpTable::updatedStatsWriterIndex; j++) {
-                                    skill = PlayerSkillXpTable::updatedStats[j & 0x1F];
-                                    for (k = 0; k < component->statTriggers.length(); k++) {
-                                        if (component->statTriggers[k] == skill) {
-                                            request2 = jnew<HookRequest>();
-                                            request2->source = component;
-                                            request2->arguments = component->onStatTransmit;
-                                            lowPriorityRequests->addTail(request2);
-                                            goto outer_break5;
-                                        }
-                                    }
-                                }
-                                outer_break5:;
-                            }
-                            component->updatedStatsReaderIndex = PlayerSkillXpTable::updatedStatsWriterIndex;
-                        }
-                        if (Chat::transmitAt > component->lastTransmitTimer && component->onMsg != nullptr) {
-                            request = jnew<HookRequest>();
-                            request->source = component;
-                            request->arguments = component->onMsg;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (FriendsList::transmitAt > component->lastTransmitTimer && component->onFriendTransmit != nullptr) {
-                            request = jnew<HookRequest>();
-                            request->source = component;
-                            request->arguments = component->onFriendTransmit;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (ClanChat::transmitAt > component->lastTransmitTimer && component->onClanTransmit != nullptr) {
-                            request = jnew<HookRequest>();
-                            request->source = component;
-                            request->arguments = component->onClanTransmit;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (StockMarketManager::transmitAt > component->lastTransmitTimer && component->onStockTransmit != nullptr) {
-                            request = jnew<HookRequest>();
-                            request->source = component;
-                            request->arguments = component->onStockTransmit;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (miscTransmitAt > component->lastTransmitTimer && component->onMiscTransmit != nullptr) {
-                            request = jnew<HookRequest>();
-                            request->source = component;
-                            request->arguments = component->onMiscTransmit;
-                            lowPriorityRequests->addTail(request);
-                        }
+                        if (component->onMsg != nullptr && Chat::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onMsg);
+                        if (component->onFriendTransmit != nullptr && FriendsList::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onFriendTransmit);
+                        if (component->onClanTransmit != nullptr && ClanChat::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onClanTransmit);
+                        if (component->onStockTransmit != nullptr && StockMarketManager::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onStockTransmit);
+                        if (component->onMiscTransmit != nullptr && miscTransmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onMiscTransmit);
                         component->lastTransmitTimer = transmitTimer;
                         if (component->onKey != nullptr) {
                             for (j = 0; j < keyQueueSize; j++) {
