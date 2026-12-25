@@ -380,7 +380,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                     hasAlphaTransform |= PlayerAppearance::slotCurrentFramesets[translateY]->isAlphaTransformed(rotateZ);
                     hasModelTransform |= slotSeqType->hasModelTransforms;
                 }
-                if ((slotSeqType->tween || SeqType::applyTweening) && rotateX != -1 && rotateX < slotSeqType->frames.length()) {
+                if (slotSeqType->tweens() && rotateX != -1 && rotateX < slotSeqType->frames.length()) {
                     PlayerAppearance::slotFrameDelays[translateY] = slotSeqType->frameDelay[rotateY];
                     PlayerAppearance::slotDelayClocks[translateY] = slotAnims[translateY]->delayClock;
                     packed = slotSeqType->frames[rotateX];
@@ -418,7 +418,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             hasAlphaTransform |= seqFrameset->isAlphaTransformed(translateY);
             hasModelTransform |= seq->hasModelTransforms;
         }
-        if ((seq->tween || SeqType::applyTweening) && seqNextFrame != -1 && seq->frames.length() > seqNextFrame) {
+        if (seq->tweens() && seqNextFrame != -1 && seq->frames.length() > seqNextFrame) {
             translateZ = seq->frames[seqNextFrame];
             cosRotY = jvm::iushr(translateZ, 16);
             translateZ &= 0xFFFF;
@@ -449,7 +449,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             hasAlphaTransform |= movementFrameset->isAlphaTransformed(packed);
             hasModelTransform |= movementSeq->hasModelTransforms;
         }
-        if ((movementSeq->tween || SeqType::applyTweening) && seqTweenFrame != -1 && movementSeq->frames.length() > seqTweenFrame) {
+        if (movementSeq->tweens() && seqTweenFrame != -1 && movementSeq->frames.length() > seqTweenFrame) {
             sinRotY = movementSeq->frameDelay[movementFrame];
             cosRotY = movementSeq->frames[seqTweenFrame];
             sinRotZ = jvm::iushr(cosRotY, 16);

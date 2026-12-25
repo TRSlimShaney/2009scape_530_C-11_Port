@@ -12,6 +12,14 @@ class Model;
 // client!tk
 class SeqType : public jvm::JObject {  // Java class
 public:
+    // Not in Java, which has applyTweening alone (on: every animation): GAME leaves the ones the cache marks,
+    // OFF none.
+    enum Tweening { ALL, GAME, OFF };
+    static void setTweening(jint tweening);
+    static jint tweening();
+    static jboolean neverTween;
+    jboolean tweens() const { return applyTweening || (tween && !neverTween); }
+
     static jboolean applyTweening;  // client!qi.v Z
     jvm::JArray<jint> frames;  // client!tk.g [I
     jvm::JArray<jboolean> framegroup;  // client!tk.n [Z

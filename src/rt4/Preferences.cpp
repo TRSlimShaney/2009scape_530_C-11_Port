@@ -31,6 +31,7 @@ jint Preferences::frameLimit = 0;
 jint Preferences::textureDetail = 1;
 jboolean Preferences::sdScaling = true;
 jint Preferences::hudScale = 100;
+jint Preferences::tweening = 0;
 jint Preferences::windowWidth = 0;
 jint Preferences::windowHeight = 0;
 jint Preferences::fullScreenHeight = 0;
@@ -305,15 +306,19 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
             jint scale = buffer->g1() * 5;
             Preferences::hudScale = scale >= 100 && scale <= 400 ? scale : 100;
         }
+        if (buffer->offset < buffer->data.length()) {
+            jint tweening = buffer->g1();
+            Preferences::tweening = tweening <= 2 ? tweening : 0;
+        }
     }
 }
 
 // client!dl.a (B)Lclient!wa;
 jvm::Ref<Buffer> Preferences::encode(jlong atLeast) {
     // Java's 34 bytes until one of the port's own settings is chosen
-    const jboolean hud = Preferences::hudScale != 100 || atLeast > 43, scaling = hud || !Preferences::sdScaling || atLeast > 42, detail = scaling || Preferences::textureDetail != 1 || atLeast > 41;
+    const jboolean animation = Preferences::tweening != 0 || atLeast > 44, hud = animation || Preferences::hudScale != 100 || atLeast > 43, scaling = hud || !Preferences::sdScaling || atLeast > 42, detail = scaling || Preferences::textureDetail != 1 || atLeast > 41;
     const jboolean menu = detail || atLeast > 35 || Preferences::frameLimit != 0 || Preferences::windowWidth != 0;
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
+    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(animation ? 45 : hud ? 44 : scaling ? 43 : detail ? 42 : menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(Preferences::brightness);
     buf->p1(Preferences::allLevelsVisible ? 1 : 0);
@@ -359,6 +364,9 @@ jvm::Ref<Buffer> Preferences::encode(jlong atLeast) {
     }
     if (hud) {
         buf->p1(Preferences::hudScale / 5);
+    }
+    if (animation) {
+        buf->p1(Preferences::tweening);
     }
     return buf;
 }

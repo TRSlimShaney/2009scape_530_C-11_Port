@@ -257,7 +257,7 @@ jvm::Ref<Model> NpcType::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimation> > seqs
                     hasAlphaTransform |= NpcType::slotCurrentFramesets[frame]->isAlphaTransformed(rotateY);
                     hasModelTransform |= slotSeqType->hasModelTransforms;
                 }
-                if ((slotSeqType->tween || SeqType::applyTweening) && rotateX != -1 && slotSeqType->frames.length() > rotateX) {
+                if (slotSeqType->tweens() && rotateX != -1 && slotSeqType->frames.length() > rotateX) {
                     NpcType::slotFrameDelays[frame] = slotSeqType->frameDelay[translateZ];
                     NpcType::slotDelayClocks[frame] = seqs[frame]->delayClock;
                     frameGroupId = slotSeqType->frames[rotateX];
@@ -300,7 +300,7 @@ jvm::Ref<Model> NpcType::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimation> > seqs
             hasAlphaTransform |= secondaryFrameset->isAlphaTransformed(frame);
             hasModelTransform |= secondarySeqType->hasModelTransforms;
         }
-        if ((secondarySeqType->tween || SeqType::applyTweening) && tweenFrame2 != -1 && secondarySeqType->frames.length() > tweenFrame2) {
+        if (secondarySeqType->tweens() && tweenFrame2 != -1 && secondarySeqType->frames.length() > tweenFrame2) {
             translateZ = secondarySeqType->frameDelay[currentFrame2];
             tweenFrame = secondarySeqType->frames[tweenFrame2];
             primaryFrame = jvm::iushr(tweenFrame, 16);
@@ -331,7 +331,7 @@ jvm::Ref<Model> NpcType::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimation> > seqs
             hasAlphaTransform |= primaryFrameset->isAlphaTransformed(frameGroupId);
             hasModelTransform |= primarySeqType->hasModelTransforms;
         }
-        if ((primarySeqType->tween || SeqType::applyTweening) && tweenFrame1 != -1 && tweenFrame1 < primarySeqType->frames.length()) {
+        if (primarySeqType->tweens() && tweenFrame1 != -1 && tweenFrame1 < primarySeqType->frames.length()) {
             frameDelay = primarySeqType->frameDelay[currentFrame1];
             primaryFrame = primarySeqType->frames[tweenFrame1];
             slot = jvm::iushr(primaryFrame, 16);

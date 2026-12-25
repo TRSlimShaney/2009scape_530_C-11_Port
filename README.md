@@ -67,9 +67,9 @@ and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is ch
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
 Press F10 on any screen for the port's own settings: SMAA, texture detail, the SD picture's size, the HUD's
-scale, a frame rate limit, the window size and the server. The arrows, Enter and Esc or the mouse work it,
-and what you choose is saved. The limit is the display's refresh rate until you choose one;
-`-DclientFps=<n>` goes over it.
+scale, animation smoothing, a frame rate limit, the window size and the server. The arrows, Enter and Esc or
+the mouse work it, and what you choose is saved. The limit is the display's refresh rate until you choose
+one; `-DclientFps=<n>` goes over it.
 
 ### Servers
 
@@ -94,6 +94,12 @@ In high detail with a resizable or full screen window, HUD scale in the F10 menu
 text, from 110% up to what the window has room for: 175% at 1600 x 900. The 3D scene keeps the window's full
 detail. Sprites and text are drawn with sharp-bilinear filtering. In a smaller window a saved scale is reduced
 to what fits.
+
+### Animation smoothing
+
+The client blends every animation between its frames. Animation smoothing in the F10 menu can leave that to
+the animations the game's data marks for it ("Game's own"), or turn it off, so that all step from frame to
+frame. The `::tween` command still switches between the first two, until the client closes.
 
 ### Texture detail
 

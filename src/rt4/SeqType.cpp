@@ -19,6 +19,14 @@ using jvm::jnew;
 // ---- SeqType ---------------------------------------------------------------
 
 jboolean SeqType::applyTweening;
+jboolean SeqType::neverTween = false;
+
+void SeqType::setTweening(jint tweening) {
+    applyTweening = tweening == ALL;
+    neverTween = tweening == OFF;
+}
+
+jint SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; }
 
 SeqType::SeqType() {
 }
@@ -48,7 +56,7 @@ jvm::Ref<Model> SeqType::animateLocSoftware(jint frame, jint nextFrame, jvm::Ref
     }
     jint rotation = locInfo & 0x3;
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if ((this->tween || SeqType::applyTweening) && nextFrame != -1 && this->frames.length() > nextFrame) {
+    if (this->tweens() && nextFrame != -1 && this->frames.length() > nextFrame) {
         jint nextFrameId = this->frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
@@ -103,7 +111,7 @@ jvm::Ref<Model> SeqType::animateEntity(jvm::Ref<Model> model, jint nextFrame, ji
         return model->copyForEntity(true, true, true);
     }
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if ((this->tween || SeqType::applyTweening) && nextFrame != -1 && nextFrame < this->frames.length()) {
+    if (this->tweens() && nextFrame != -1 && nextFrame < this->frames.length()) {
         jint nextFrameId = this->frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
@@ -120,7 +128,7 @@ jvm::Ref<Model> SeqType::animateEntity(jvm::Ref<Model> model, jint nextFrame, ji
                 secondaryFrameIdx &= 0xFFFF;
             }
         }
-        if ((this->tween || SeqType::applyTweening) && nextFrame != -1 && this->frameset.length() > nextFrame) {
+        if (this->tweens() && nextFrame != -1 && this->frameset.length() > nextFrame) {
             secondaryNextFrameIdx = this->frameset[nextFrame];
             if (secondaryNextFrameIdx != 65535) {
                 secondaryNextFrameset = SeqTypeList::getAnimFrameset(secondaryNextFrameIdx >> 16);
@@ -161,7 +169,7 @@ jvm::Ref<Model> SeqType::animateLocGl(jint nextFrame, jint frame, jint tweenDelt
     }
     jint rotation = locInfo & 0x3;
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if ((this->tween || SeqType::applyTweening) && nextFrame != -1 && nextFrame < this->frames.length()) {
+    if (this->tweens() && nextFrame != -1 && nextFrame < this->frames.length()) {
         jint nextFrameId = this->frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
@@ -234,7 +242,7 @@ jvm::Ref<Model> SeqType::animateSpotAnim(jint nextFrame, jint tweenDelta, jint f
         return model->copyForAnimation(true, true, true);
     }
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if ((this->tween || SeqType::applyTweening) && nextFrame != -1 && this->frames.length() > nextFrame) {
+    if (this->tweens() && nextFrame != -1 && this->frames.length() > nextFrame) {
         jint nextFrameId = this->frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;

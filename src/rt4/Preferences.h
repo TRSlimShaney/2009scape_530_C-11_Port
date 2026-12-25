@@ -46,6 +46,7 @@ public:
     static jint frameLimit;  // not in Java: frames a second, 0 the display's rate, PortMenu::UNLIMITED
     static jint windowWidth;  // not in Java: the window's size, 0 until one is chosen
     static jint windowHeight;
+    static jint tweening;  // not in Java: SeqType::Tweening
     static jint hudScale;  // not in Java: HD's interfaces, in percent (GameShell::fitCanvas)
     static jboolean sdScaling;  // not in Java: the SD picture enlarged to the window (platform/Scaling.h)
     static jint textureDetail;  // not in Java: how many times larger, 1 for the textures as they are

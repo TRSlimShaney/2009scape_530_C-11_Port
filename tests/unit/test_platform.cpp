@@ -21,6 +21,7 @@
 #include "rt4/FullScreenManager.h"
 #include "rt4/GameShell.h"
 #include "rt4/Preferences.h"
+#include "rt4/SeqType.h"
 #include "rt4/ServerList.h"
 
 using jvm::JArray;
@@ -121,6 +122,25 @@ void hudScale() {
     Preferences::decode(jnew<rt4::Buffer>(file->data));
     expect(file->data.length() == 44 && Preferences::hudScale == 150, "the HUD's scale read back");
     Preferences::hudScale = 100;
+}
+
+void tweening() {
+    using rt4::Preferences;
+    using rt4::SeqType;
+    Ref<SeqType> plain = jnew<SeqType>(), marked = jnew<SeqType>();
+    marked->tween = true;
+    SeqType::setTweening(SeqType::OFF);
+    expect(!plain->tweens() && !marked->tweens() && SeqType::tweening() == SeqType::OFF, "no smoothing");
+    SeqType::setTweening(SeqType::GAME);
+    expect(!plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::GAME, "the game's own smoothing");
+    SeqType::setTweening(SeqType::ALL);
+    expect(plain->tweens() && marked->tweens() && SeqType::tweening() == SeqType::ALL, "all smoothed");
+    Preferences::tweening = SeqType::OFF;
+    Ref<rt4::Buffer> file = Preferences::encode();
+    Preferences::tweening = 0;
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(file->data.length() == 45 && file->offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
+    Preferences::tweening = 0;
 }
 
 void serverList() {
@@ -271,6 +291,7 @@ int run() {
     serverList();
     scaling();
     hudScale();
+    tweening();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

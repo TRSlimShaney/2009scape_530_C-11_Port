@@ -16,6 +16,7 @@
 #include "rt4/GlRenderer.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/Preferences.h"
+#include "rt4/SeqType.h"
 #include "rt4/ServerList.h"
 #include "rt4/SignLink.h"
 #include "rt4/SmaaMenu.h"
@@ -38,7 +39,7 @@ const Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 
 
 const jint HUD_SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
 
-enum SettingsRow { SMAA, TEXTURES, SCALING, HUD, LIMIT, SIZE, SERVER };  // in the order of rows()
+enum SettingsRow { SMAA, TEXTURES, SCALING, HUD, ANIMATION, LIMIT, SIZE, SERVER };  // in the order of rows()
 enum Page { SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER };
 enum Action { NONE, USE_SERVER, ADD_SERVER, RESTART, EDIT_NAME, EDIT_ADDRESS, EDIT_PORT, SAVE_SERVER, REMOVE_SERVER };
 
@@ -155,6 +156,10 @@ std::vector<Row> rows() {
     const bool resizable = hd && DisplayMode::getWindowMode() >= 2, room = hudScales().size() > 1;
     r.push_back(Row{"HUD scale", !hd ? "High Detail only" : !resizable ? "Resizable only" : !room ? "Needs a larger window" : std::to_string(std::min(Preferences::hudScale, (jint)(GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0))) + "%",
                     "Larger interfaces and text; the scene keeps its detail", resizable && room, true, false, NONE, 0});
+    const jint tweening = SeqType::tweening();  // ::tween changes it too
+    r.push_back(Row{"Animation smoothing", tweening == SeqType::ALL ? "All" : tweening == SeqType::GAME ? "Game's own" : "Off",
+                    tweening == SeqType::ALL ? "Every animation is blended between its frames" : tweening == SeqType::GAME ? "Only the animations the game marks for it" : "Animations step from frame to frame",
+                    true, true, false, NONE, 0});
     std::string limit = std::to_string(Preferences::frameLimit);
     if (Preferences::frameLimit == 0) limit = "Display (" + std::to_string(GameShell::displayFps()) + ")";
     if (Preferences::frameLimit == PortMenu::UNLIMITED) limit = "Unlimited";
@@ -213,6 +218,10 @@ void step(int by) {
         Preferences::hudScale = scales[(at + by + scales.size()) % scales.size()];
         GameShell::updateCanvasSize();
         DisplayMode::canvasReplaceTime = MonotonicClock::currentTimeMillis() + INT64_C(500);  // as for a new window size
+        Preferences::write(GameShell::signLink);
+    } else if (s_row == ANIMATION) {
+        Preferences::tweening = (SeqType::tweening() + by + 3) % 3;
+        SeqType::setTweening(Preferences::tweening);
         Preferences::write(GameShell::signLink);
     } else if (s_row == LIMIT) {
         const int count = (int)(sizeof LIMITS / sizeof *LIMITS);
@@ -452,6 +461,7 @@ void PortMenu::frame() {
 void PortMenu::applySaved() {
     TextureDetail::apply();
     platform::Scaling::enable(Preferences::sdScaling);
+    if (Preferences::tweening != 0) SeqType::setTweening(Preferences::tweening);
     if (Preferences::frameLimit != 0) GameShell::instance->configureTargetFPS();
     if (Preferences::windowWidth == 0 || GameShell::frame == nullptr) return;
     int width = 0, height = 0;

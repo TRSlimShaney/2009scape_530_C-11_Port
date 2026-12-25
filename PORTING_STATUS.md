@@ -907,7 +907,7 @@ reaches the goldens only if the oracle digests it.
 - The port's own menu on F10 (`PortMenu.cpp`), after slim_platform's `menu.c`. The game's thread draws
   it as a bitmap and `platform/Overlay.cpp` lays that over the finished frame, in `presentWindow` (SD)
   or `GLDrawable.swapBuffers` (HD), and takes the input while it is open. The cache's interfaces bind
-  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 44 of the
+  F1 to F8 and its scripts Esc, so those stay the game's. Its settings are bytes 36 to 45 of the
   preferences file. Screenshots (`-Drt4.screenshot`, `shot`) are of the window as presented.
 - Texture detail (`TextureDetail.cpp`), which the Java client does not have, off by default. Mipmapped HD
   textures (all but 6 of 680) get an FSR 1 image 2 or 4 times their size above Java's own images, which
