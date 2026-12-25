@@ -10,15 +10,15 @@
 namespace rt4 {
 
 int GlCleaner::onCardTexture = 0;
-Ref<LinkedList<IntNode>> GlCleaner::pendingBufferDeletes;
+Ref<LinkedList<IntNode>> GlCleaner::pendingBufferDeletes = jnew<LinkedList<IntNode>>();
 int GlCleaner::contextId = 0;
 int64_t GlCleaner::lastGcTime = INT64_C(0);
 int GlCleaner::onCard2d = 0;
 int GlCleaner::onCardGeometry = 0;
-Ref<LinkedList<IntNode>> GlCleaner::pendingTexture2dDeletes;
-Ref<LinkedList<IntNode>> GlCleaner::pendingTextureDeletes;
-Ref<LinkedList<IntNode>> GlCleaner::pendingListDeletes;
-JArray<int> GlCleaner::deleteIdBatch;
+Ref<LinkedList<IntNode>> GlCleaner::pendingTexture2dDeletes = jnew<LinkedList<IntNode>>();
+Ref<LinkedList<IntNode>> GlCleaner::pendingTextureDeletes = jnew<LinkedList<IntNode>>();
+Ref<LinkedList<IntNode>> GlCleaner::pendingListDeletes = jnew<LinkedList<IntNode>>();
+JArray<int> GlCleaner::deleteIdBatch = JArray<int>(1000);
 jvm::Monitor GlCleaner::classMonitor;
 
 void GlCleaner::deleteTexture(int id, int size, int context) {
@@ -124,14 +124,6 @@ void GlCleaner::deleteTexture2d(int id, int size, int context) {
         node->key = (int64_t)id;
         pendingTexture2dDeletes->addTail(node);
     }
-}
-
-void GlCleaner::clinit() {
-    pendingBufferDeletes = jnew<LinkedList<IntNode>>();
-    pendingTexture2dDeletes = jnew<LinkedList<IntNode>>();
-    pendingTextureDeletes = jnew<LinkedList<IntNode>>();
-    pendingListDeletes = jnew<LinkedList<IntNode>>();
-    deleteIdBatch = JArray<int>(1000);
 }
 
 } // namespace rt4

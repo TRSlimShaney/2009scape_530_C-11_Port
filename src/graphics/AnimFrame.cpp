@@ -6,12 +6,12 @@
 
 namespace rt4 {
 
-JArray<int16_t> AnimFrame::tempIndices;
-JArray<int16_t> AnimFrame::tempX;
-JArray<int16_t> AnimFrame::tempY;
-JArray<int16_t> AnimFrame::tempZ;
-JArray<int8_t> AnimFrame::tempFlags;
-JArray<int16_t> AnimFrame::tempPrevOriginIndices;
+JArray<int16_t> AnimFrame::tempIndices = JArray<int16_t>(500);
+JArray<int16_t> AnimFrame::tempX = JArray<int16_t>(500);
+JArray<int16_t> AnimFrame::tempY = JArray<int16_t>(500);
+JArray<int16_t> AnimFrame::tempZ = JArray<int16_t>(500);
+JArray<int8_t> AnimFrame::tempFlags = JArray<int8_t>(500);
+JArray<int16_t> AnimFrame::tempPrevOriginIndices = JArray<int16_t>(500);
 
 AnimFrame::AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base) {
     this->base = base;
@@ -95,14 +95,5 @@ AnimFrame::AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base) {
 }
 
 AnimFrame::~AnimFrame() = default;
-
-void AnimFrame::clinit() {
-    tempIndices = JArray<int16_t>(500);
-    tempX = JArray<int16_t>(500);
-    tempY = JArray<int16_t>(500);
-    tempZ = JArray<int16_t>(500);
-    tempFlags = JArray<int8_t>(500);
-    tempPrevOriginIndices = JArray<int16_t>(500);
-}
 
 } // namespace rt4

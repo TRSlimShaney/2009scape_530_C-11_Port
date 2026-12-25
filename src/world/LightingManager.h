@@ -50,8 +50,6 @@ public:
     static void renderLightMeshes(int plane, int cycle, JArray<JArray<JArray<Ref<Tile>>>> tiles);
     static void enableGlLight(int slot, Ref<Light> light, int cameraX, int cameraY, int cameraZ);
     static void clearLightGrid();
-
-    static void clinit();
 };
 
 } // namespace rt4

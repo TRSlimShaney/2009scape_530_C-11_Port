@@ -29,8 +29,6 @@ public:
     int renderPoint(int x0, int y0, int x1, int y1, int x);
     void synthesize(JArray<float> output, int blockSize);
     bool decodePacket();
-
-    static void clinit();
 };
 
 } // namespace rt4

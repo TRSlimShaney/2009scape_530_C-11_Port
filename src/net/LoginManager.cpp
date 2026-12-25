@@ -74,8 +74,8 @@
 namespace rt4 {
 
 Ref<Packet> LoginManager::buffer;
-JArray<int> LoginManager::WALL_ROTATION_FLAGS;
-JArray<int> LoginManager::decodedNpcRegions;
+JArray<int> LoginManager::WALL_ROTATION_FLAGS = JArray<int>{16, 32, 64, 128};
+JArray<int> LoginManager::decodedNpcRegions = JArray<int>(64);
 int LoginManager::hopStep = 0;
 bool LoginManager::pingFailed = false;
 int LoginManager::hopTime = 0;
@@ -1484,8 +1484,6 @@ void LoginManager::clearLoginScreenSprites() {
 
 void LoginManager::clinit() {
     buffer = jnew<Packet>(5000);
-    WALL_ROTATION_FLAGS = JArray<int>{16, 32, 64, 128};
-    decodedNpcRegions = JArray<int>(64);
 }
 
 } // namespace rt4

@@ -42,8 +42,6 @@ public:
     static bool renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation);
     static void renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoomFactor, int viewDepth, int viewY);
     static bool renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane);
-
-    static void clinit();
 };
 
 } // namespace rt4

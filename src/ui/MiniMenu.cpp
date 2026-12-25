@@ -62,20 +62,20 @@
 
 namespace rt4 {
 
-Text MiniMenu::ARROW_ORANGE;
-JArray<Text> MiniMenu::ops;
-JArray<Text> MiniMenu::opBases;
-JArray<int16_t> MiniMenu::actions;
-JArray<int> MiniMenu::cursors;
-JArray<int64_t> MiniMenu::keys;
-JArray<int> MiniMenu::intArgs1;
-JArray<int> MiniMenu::intArgs2;
-Text MiniMenu::COLOR_YELLOW;
+Text MiniMenu::ARROW_ORANGE = " -> <col=ff9040>";
+JArray<Text> MiniMenu::ops = JArray<Text>(500);
+JArray<Text> MiniMenu::opBases = JArray<Text>(500);
+JArray<int16_t> MiniMenu::actions = JArray<int16_t>(500);
+JArray<int> MiniMenu::cursors = JArray<int>(500);
+JArray<int64_t> MiniMenu::keys = JArray<int64_t>(500);
+JArray<int> MiniMenu::intArgs1 = JArray<int>(500);
+JArray<int> MiniMenu::intArgs2 = JArray<int>(500);
+Text MiniMenu::COLOR_YELLOW = "<col=ffff00>";
 constexpr bool MiniMenu::DEBUG_OPS;
-Text MiniMenu::COLOR_ITEM_ORANGE;
-Text MiniMenu::COLOR_WHITE;
-JArray<int> MiniMenu::tooltipBounds;
-JArray<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES;
+Text MiniMenu::COLOR_ITEM_ORANGE = "<col=ff9040>";
+Text MiniMenu::COLOR_WHITE = "<col=ffffff>";
+JArray<int> MiniMenu::tooltipBounds = JArray<int>(4);
+JArray<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES = JArray<int16_t>{30, 6, 31, 29, 10, 44, 37, 57};
 Text MiniMenu::selectedObjText;
 Text MiniMenu::targetVerb;
 int MiniMenu::size = 0;
@@ -1755,22 +1755,6 @@ void MiniMenu::drawB() {
         Fonts::b12Full->renderLeft(getOp(i), menuX + 3, entryY, textColor, 0);
     }
     InterfaceList::forceRedrawScreen(InterfaceList::menuX, InterfaceList::menuY, InterfaceList::menuHeight, InterfaceList::menuWidth);
-}
-
-void MiniMenu::clinit() {
-    ARROW_ORANGE = " -> <col=ff9040>";
-    ops = JArray<Text>(500);
-    opBases = JArray<Text>(500);
-    actions = JArray<int16_t>(500);
-    cursors = JArray<int>(500);
-    keys = JArray<int64_t>(500);
-    intArgs1 = JArray<int>(500);
-    intArgs2 = JArray<int>(500);
-    COLOR_YELLOW = "<col=ffff00>";
-    COLOR_ITEM_ORANGE = "<col=ff9040>";
-    COLOR_WHITE = "<col=ffffff>";
-    tooltipBounds = JArray<int>(4);
-    PLAYER_OPTION_ACTION_CODES = JArray<int16_t>{(int16_t)30, (int16_t)6, (int16_t)31, (int16_t)29, (int16_t)10, (int16_t)44, (int16_t)37, (int16_t)57};
 }
 
 } // namespace rt4

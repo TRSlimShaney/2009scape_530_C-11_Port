@@ -116,8 +116,6 @@ public:
     int getModelHeight();
     void setSize(int size);
     virtual int getSize();
-
-    static void clinit();
 };
 
 } // namespace rt4

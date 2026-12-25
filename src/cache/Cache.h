@@ -22,8 +22,6 @@ public:
     bool write(int group, int len, JArray<int8_t> src);
     JArray<int8_t> read(int group);
     bool write(int len, int group, JArray<int8_t> src, bool overwrite);
-
-    static void clinit();
 };
 
 } // namespace rt4

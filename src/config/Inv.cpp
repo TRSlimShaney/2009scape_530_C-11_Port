@@ -23,9 +23,9 @@
 
 namespace rt4 {
 
-JArray<int> Inv::updatedInventories;
+JArray<int> Inv::updatedInventories = JArray<int>(32);
 int Inv::updatedInventoriesWriterIndex = 0;
-Ref<HashTable<Inv>> Inv::objectContainerCache;
+Ref<HashTable<Inv>> Inv::objectContainerCache = jnew<HashTable<Inv>>(32);
 
 Inv::Inv() {
     objectIds = JArray<int>{-1};
@@ -258,11 +258,6 @@ void Inv::clearContainer(int invId) {
             inv->objectStackSizes[i] = 0;
         }
     }
-}
-
-void Inv::clinit() {
-    updatedInventories = JArray<int>(32);
-    objectContainerCache = jnew<HashTable<Inv>>(32);
 }
 
 } // namespace rt4

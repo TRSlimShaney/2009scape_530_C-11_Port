@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<EnumType>> EnumTypeList::types;
+Ref<LruHashTable<EnumType>> EnumTypeList::types = jnew<LruHashTable<EnumType>>(128);
 Ref<Js5> EnumTypeList::archive;
 
 void EnumTypeList::init(Ref<Js5> js5) {
@@ -42,10 +42,6 @@ int EnumTypeList::getFileId(int id) {
 
 int EnumTypeList::getGroupId(int id) {
     return jvm::iushr(id, 8);
-}
-
-void EnumTypeList::clinit() {
-    types = jnew<LruHashTable<EnumType>>(128);
 }
 
 } // namespace rt4

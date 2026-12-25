@@ -48,9 +48,9 @@ namespace rt4 {
 
 int WorldMap::randomLightOffset;
 int WorldMap::randomHueOffset;
-Ref<LinkedList<MapElement>> WorldMap::mapElements;
-Ref<LinkedList<MapElement>> WorldMap::highlightedElements;
-JArray<Text> WorldMap::labelLines;
+Ref<LinkedList<MapElement>> WorldMap::mapElements = jnew<LinkedList<MapElement>>();
+Ref<LinkedList<MapElement>> WorldMap::highlightedElements = jnew<LinkedList<MapElement>>();
+JArray<Text> WorldMap::labelLines = JArray<Text>(5);
 Ref<Map> WorldMap::currentMap;
 int WorldMap::loadPercentage = 0;
 float WorldMap::zoom;
@@ -1831,9 +1831,6 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
 void WorldMap::clinit() {
     randomLightOffset = jvm::d2i((jvm::mathRandom() * 33.0)) - 16;
     randomHueOffset = jvm::d2i((jvm::mathRandom() * 17.0)) - 8;
-    mapElements = jnew<LinkedList<MapElement>>();
-    highlightedElements = jnew<LinkedList<MapElement>>();
-    labelLines = JArray<Text>(5);
 }
 
 } // namespace rt4

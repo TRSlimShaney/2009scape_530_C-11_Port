@@ -86,8 +86,6 @@ public:
     void postDecode();
     Ref<Model> getHeadModel(Ref<SeqType> seqType, int tweenFrame, int currentFrame, int delayClock);
     void decode(int opcode, Ref<Buffer> buffer);
-
-    static void clinit();
 };
 
 } // namespace rt4

@@ -56,8 +56,6 @@ public:
     int getType();
     int getId();
     void pushServer();
-
-    static void clinit();
 };
 
 } // namespace rt4

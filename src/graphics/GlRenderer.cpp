@@ -57,7 +57,7 @@ constexpr float GlRenderer::NEAR_PLANE_SCALE;
 int GlRenderer::textureId = -1;
 bool GlRenderer::depthTestEnabled = true;
 bool GlRenderer::enabled = false;
-JArray<float> GlRenderer::matrix;
+JArray<float> GlRenderer::matrix = JArray<float>(16);
 bool GlRenderer::fogEnabled = true;
 Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
 int GlRenderer::leftMargin;
@@ -730,10 +730,6 @@ void GlRenderer::initDefaultTexture() {
 
 void GlRenderer::resetMaterial() {
     MaterialManager::setMaterial(0, 0);
-}
-
-void GlRenderer::clinit() {
-    matrix = JArray<float>(16);
 }
 
 } // namespace rt4

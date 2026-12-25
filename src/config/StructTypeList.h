@@ -16,8 +16,6 @@ public:
 
     static void init(Ref<Js5> js5);
     static Ref<StructType> get(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

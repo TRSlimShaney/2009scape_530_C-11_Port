@@ -18,8 +18,6 @@ public:
     static int multiplyLightness2(int a, int b);
     static int multiplyLightness3(int a, int b);
     static int packHsl(int lightness, int saturation, int hue);
-
-    static void clinit();
 };
 
 } // namespace rt4

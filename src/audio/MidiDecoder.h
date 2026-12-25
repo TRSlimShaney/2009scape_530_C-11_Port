@@ -38,8 +38,6 @@ public:
     int getNextTrack();
     void release();
     void loadEndOfTrackPosition();
-
-    static void clinit();
 };
 
 } // namespace rt4

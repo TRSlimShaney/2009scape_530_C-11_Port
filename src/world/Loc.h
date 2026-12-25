@@ -49,8 +49,6 @@ public:
     Ref<Entity> getOrBuildEntity(bool updateShadow);
     Ref<Entity> getEntity();
     virtual int getMinY() override;
-
-    static void clinit();
 };
 
 } // namespace rt4

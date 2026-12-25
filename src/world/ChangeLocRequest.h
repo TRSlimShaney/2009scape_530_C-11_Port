@@ -29,8 +29,6 @@ public:
     static void init(Ref<ChangeLocRequest> loc);
     static void flush();
     static bool isLocModelReady(int locId, int shape);
-
-    static void clinit();
 };
 
 } // namespace rt4

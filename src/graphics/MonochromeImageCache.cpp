@@ -9,8 +9,8 @@
 
 namespace rt4 {
 
-JArray<int8_t> MonochromeImageCache::normalBrightnessLookup;
-JArray<int> MonochromeImageCache::smoothstepLookup;
+JArray<int8_t> MonochromeImageCache::normalBrightnessLookup = JArray<int8_t>(32896);
+JArray<int> MonochromeImageCache::smoothstepLookup = JArray<int>(4096);
 Ref<MonochromeImageCacheEntry> MonochromeImageCache::entry;
 
 MonochromeImageCache::MonochromeImageCache(int capacity, int height, int width) {
@@ -85,8 +85,6 @@ JArray<JArray<int>> MonochromeImageCache::get(int row) {
 }
 
 void MonochromeImageCache::clinit() {
-    normalBrightnessLookup = JArray<int8_t>(32896);
-    smoothstepLookup = JArray<int>(4096);
     entry = jnew<MonochromeImageCacheEntry>(0, 0);
     {
         int offset = 0;

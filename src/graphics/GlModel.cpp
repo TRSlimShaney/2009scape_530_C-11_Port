@@ -38,8 +38,8 @@ Ref<GlModel> GlModel::animCopyScratch;
 Ref<GlModel> GlModel::animCopyTarget;
 Ref<GlModel> GlModel::locCopyScratch;
 Ref<GlModel> GlModel::locCopyTarget;
-JArray<int> GlModel::pickVertexScreenY;
-JArray<int> GlModel::pickVertexScreenX;
+JArray<int> GlModel::pickVertexScreenY = JArray<int>(1);
+JArray<int> GlModel::pickVertexScreenX = JArray<int>(1);
 bool GlModel::originValid = false;
 float GlModel::sphericalU;
 JArray<int64_t> GlModel::aLongArray10;
@@ -3347,8 +3347,6 @@ void GlModel::clinit() {
     animCopyTarget = jnew<GlModel>();
     locCopyScratch = jnew<GlModel>();
     locCopyTarget = jnew<GlModel>();
-    pickVertexScreenY = JArray<int>(1);
-    pickVertexScreenX = JArray<int>(1);
 }
 
 } // namespace rt4

@@ -49,8 +49,6 @@ public:
     static int getOffset();
     static void fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC);
     static void drawSpriteScanline(JArray<int8_t> dst, int off, int yB, int yC);
-
-    static void clinit();
 };
 
 } // namespace rt4

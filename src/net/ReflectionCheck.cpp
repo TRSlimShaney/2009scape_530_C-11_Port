@@ -13,7 +13,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList<ReflectionCheck>> ReflectionCheck::queue;
+Ref<LinkedList<ReflectionCheck>> ReflectionCheck::queue = jnew<LinkedList<ReflectionCheck>>();
 
 ReflectionCheck::ReflectionCheck() = default;
 ReflectionCheck::~ReflectionCheck() = default;
@@ -157,10 +157,6 @@ Ref<jext::java_lang_Class> ReflectionCheck::classForName(jvm::String name) {
         return jnew<jext::java_lang_Class>();
     }
     throw jvm::ClassNotFoundException(name);
-}
-
-void ReflectionCheck::clinit() {
-    queue = jnew<LinkedList<ReflectionCheck>>();
 }
 
 } // namespace rt4

@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-JArray<float> LightingManager::lightPositionTemp;
+JArray<float> LightingManager::lightPositionTemp = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
 int LightingManager::lightCount = 0;
 JArray<Ref<Light>> LightingManager::lights;
 int LightingManager::visibleMaxY;
@@ -32,7 +32,7 @@ JArray<bool> LightingManager::lightSlotRetained;
 int LightingManager::cachedEndTileX;
 int LightingManager::length;
 int LightingManager::width;
-JArray<JArray<int>> LightingManager::STATIC_LIGHT_OVERRIDES;
+JArray<JArray<int>> LightingManager::STATIC_LIGHT_OVERRIDES = JArray<JArray<int>>{JArray<int>{8005, 3063, 3046, 2}};
 
 void LightingManager::updateLightsForWallPiece(int wallFlags, int cameraX, int cameraY, int cameraZ, int plane, int tileX, int tileY) {
     if (!Preferences::highDetailLighting) {
@@ -448,11 +448,6 @@ void LightingManager::clearLightGrid() {
             }
         }
     }
-}
-
-void LightingManager::clinit() {
-    lightPositionTemp = JArray<float>{0.0f, 0.0f, 0.0f, 1.0f};
-    STATIC_LIGHT_OVERRIDES = JArray<JArray<int>>{JArray<int>{8005, 3063, 3046, 2}};
 }
 
 } // namespace rt4

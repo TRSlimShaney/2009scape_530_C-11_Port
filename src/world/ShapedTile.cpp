@@ -4,8 +4,16 @@
 
 namespace rt4 {
 
-JArray<JArray<int>> ShapedTile::VERTEX_INDICES;
-JArray<JArray<int>> ShapedTile::TRIANGLE_INDICES;
+JArray<JArray<int>> ShapedTile::VERTEX_INDICES = JArray<JArray<int>>{JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7, 6},
+    JArray<int>{1, 3, 5, 7, 6}, JArray<int>{1, 3, 5, 7, 6}, JArray<int>{1, 3, 5, 7, 6},
+    JArray<int>{1, 3, 5, 7, 2, 6}, JArray<int>{1, 3, 5, 7, 2, 8}, JArray<int>{1, 3, 5, 7, 2, 8},
+    JArray<int>{1, 3, 5, 7, 11, 12}, JArray<int>{1, 3, 5, 7, 11, 12}, JArray<int>{1, 3, 5, 7, 13, 14}};
+JArray<JArray<int>> ShapedTile::TRIANGLE_INDICES = JArray<JArray<int>>{JArray<int>{0, 1, 2, 3, 0, 0, 1, 3}, JArray<int>{1, 1, 2, 3, 1, 0, 1, 3}, JArray<int>{0, 1, 2, 3, 1, 0, 1, 3},
+    JArray<int>{0, 0, 1, 2, 0, 0, 2, 4, 1, 0, 4, 3}, JArray<int>{0, 0, 1, 4, 0, 0, 4, 3, 1, 1, 2, 4},
+    JArray<int>{0, 0, 4, 3, 1, 0, 1, 2, 1, 0, 2, 4}, JArray<int>{0, 1, 2, 4, 1, 0, 1, 4, 1, 0, 4, 3},
+    JArray<int>{0, 4, 1, 2, 0, 4, 2, 5, 1, 0, 4, 5, 1, 0, 5, 3}, JArray<int>{0, 4, 1, 2, 0, 4, 2, 3, 0, 4, 3, 5, 1, 0, 4, 5},
+    JArray<int>{0, 0, 4, 5, 1, 4, 1, 2, 1, 4, 2, 3, 1, 4, 3, 5}, JArray<int>{0, 0, 1, 5, 0, 1, 4, 5, 0, 1, 2, 4, 1, 0, 5, 3, 1, 5, 4, 3, 1, 4, 2, 3},
+    JArray<int>{1, 0, 1, 5, 1, 1, 4, 5, 1, 1, 2, 4, 0, 0, 5, 3, 0, 5, 4, 3, 0, 4, 2, 3}, JArray<int>{1, 0, 5, 4, 1, 0, 1, 5, 0, 0, 4, 3, 0, 4, 5, 3, 0, 5, 2, 3, 0, 1, 2, 5}};
 
 ShapedTile::ShapedTile(int shape, int rotation, int overlayTexture, int tileX, int tileY, int heightSW, int heightSE, int heightNE, int heightNW, int colorSW, int colorSE, int colorNE, int colorNW, int overlayColorSW, int overlayColorSE, int overlayColorNE, int overlayColorNW, int textureId, int flatColor) {
     if ((heightSW != heightSE) || (heightSW != heightNE) || (heightSW != heightNW)) {
@@ -212,19 +220,6 @@ ShapedTile::ShapedTile(int shape, int rotation, int overlayTexture, int tileX, i
     }
     if (heightNW > vy) {
     }
-}
-
-void ShapedTile::clinit() {
-    VERTEX_INDICES = JArray<JArray<int>>{JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7}, JArray<int>{1, 3, 5, 7, 6},
-        JArray<int>{1, 3, 5, 7, 6}, JArray<int>{1, 3, 5, 7, 6}, JArray<int>{1, 3, 5, 7, 6},
-        JArray<int>{1, 3, 5, 7, 2, 6}, JArray<int>{1, 3, 5, 7, 2, 8}, JArray<int>{1, 3, 5, 7, 2, 8},
-        JArray<int>{1, 3, 5, 7, 11, 12}, JArray<int>{1, 3, 5, 7, 11, 12}, JArray<int>{1, 3, 5, 7, 13, 14}};
-    TRIANGLE_INDICES = JArray<JArray<int>>{JArray<int>{0, 1, 2, 3, 0, 0, 1, 3}, JArray<int>{1, 1, 2, 3, 1, 0, 1, 3}, JArray<int>{0, 1, 2, 3, 1, 0, 1, 3},
-        JArray<int>{0, 0, 1, 2, 0, 0, 2, 4, 1, 0, 4, 3}, JArray<int>{0, 0, 1, 4, 0, 0, 4, 3, 1, 1, 2, 4},
-        JArray<int>{0, 0, 4, 3, 1, 0, 1, 2, 1, 0, 2, 4}, JArray<int>{0, 1, 2, 4, 1, 0, 1, 4, 1, 0, 4, 3},
-        JArray<int>{0, 4, 1, 2, 0, 4, 2, 5, 1, 0, 4, 5, 1, 0, 5, 3}, JArray<int>{0, 4, 1, 2, 0, 4, 2, 3, 0, 4, 3, 5, 1, 0, 4, 5},
-        JArray<int>{0, 0, 4, 5, 1, 4, 1, 2, 1, 4, 2, 3, 1, 4, 3, 5}, JArray<int>{0, 0, 1, 5, 0, 1, 4, 5, 0, 1, 2, 4, 1, 0, 5, 3, 1, 5, 4, 3, 1, 4, 2, 3},
-        JArray<int>{1, 0, 1, 5, 1, 1, 4, 5, 1, 1, 2, 4, 0, 0, 5, 3, 0, 5, 4, 3, 0, 4, 2, 3}, JArray<int>{1, 0, 5, 4, 1, 0, 1, 5, 0, 0, 4, 3, 0, 4, 5, 3, 0, 5, 2, 3, 0, 1, 2, 5}};
 }
 
 } // namespace rt4

@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-JArray<int64_t> Model::pickResults;
+JArray<int64_t> Model::pickResults = JArray<int64_t>(1000);
 
 Model::Model() {
 }
@@ -301,10 +301,6 @@ void Model::alignToTerrain(JArray<JArray<int>> heightMap, int xFine, int height,
 }
 
 void Model::updateModel(int pitch, int yaw, int roll, int x, int z) {
-}
-
-void Model::clinit() {
-    pickResults = JArray<int64_t>(1000);
 }
 
 } // namespace rt4

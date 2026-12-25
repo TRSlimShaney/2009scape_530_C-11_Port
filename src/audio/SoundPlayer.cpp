@@ -23,11 +23,11 @@
 
 namespace rt4 {
 
-JArray<int> SoundPlayer::ids;
-JArray<int> SoundPlayer::loops;
-JArray<int> SoundPlayer::delays;
-JArray<Ref<SynthSound>> SoundPlayer::sounds;
-JArray<int> SoundPlayer::positions;
+JArray<int> SoundPlayer::ids = JArray<int>(50);
+JArray<int> SoundPlayer::loops = JArray<int>(50);
+JArray<int> SoundPlayer::delays = JArray<int>(50);
+JArray<Ref<SynthSound>> SoundPlayer::sounds = JArray<Ref<SynthSound>>(50);
+JArray<int> SoundPlayer::positions = JArray<int>(50);
 int SoundPlayer::size = 0;
 
 void SoundPlayer::playSeqSound(int yFine, Ref<SeqType> seqType, int xFine, bool self, int index) {
@@ -145,14 +145,6 @@ void SoundPlayer::sendTrackEndPacket() {
     Protocol::outboundBuffer->p1isaac(ClientProt::SOUND_SONGEND);
     Protocol::outboundBuffer->p4(MusicPlayer::groupId);
     MusicPlayer::groupId = -1;
-}
-
-void SoundPlayer::clinit() {
-    ids = JArray<int>(50);
-    loops = JArray<int>(50);
-    delays = JArray<int>(50);
-    sounds = JArray<Ref<SynthSound>>(50);
-    positions = JArray<int>(50);
 }
 
 } // namespace rt4

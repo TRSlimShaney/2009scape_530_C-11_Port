@@ -11,8 +11,6 @@ public:
     static JArray<Text> LANGUAGES;
 
     static int getLanguageId(Text language);
-
-    static void clinit();
 };
 
 } // namespace rt4

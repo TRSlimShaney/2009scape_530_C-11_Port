@@ -5,18 +5,11 @@
 
 namespace rt4 {
 
-JArray<int> VarcDomain::updatedVarcstrs;
-JArray<int> VarcDomain::updatedVarcs;
-JArray<int> VarcDomain::varcs;
-JArray<Text> VarcDomain::varcstrs;
+JArray<int> VarcDomain::updatedVarcstrs = JArray<int>(32);
+JArray<int> VarcDomain::updatedVarcs = JArray<int>(32);
+JArray<int> VarcDomain::varcs = JArray<int>(2000);
+JArray<Text> VarcDomain::varcstrs = JArray<Text>(1000);
 int VarcDomain::updatedVarcstrsWriterIndex = 0;
 int VarcDomain::updatedVarcsWriterIndex = 0;
-
-void VarcDomain::clinit() {
-    updatedVarcstrs = JArray<int>(32);
-    updatedVarcs = JArray<int>(32);
-    varcs = JArray<int>(2000);
-    varcstrs = JArray<Text>(1000);
-}
 
 } // namespace rt4

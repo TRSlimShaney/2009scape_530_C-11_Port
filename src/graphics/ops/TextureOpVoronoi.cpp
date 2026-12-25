@@ -14,7 +14,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<ByteArrayNodeSecondary>> TextureOpVoronoi::permutationTableCache;
+Ref<LruHashTable<ByteArrayNodeSecondary>> TextureOpVoronoi::permutationTableCache = jnew<LruHashTable<ByteArrayNodeSecondary>>(16);
 int TextureOpVoronoi::fourthNearest;
 int TextureOpVoronoi::thirdNearest;
 int TextureOpVoronoi::nearestDistance;
@@ -157,10 +157,6 @@ void TextureOpVoronoi::decode(int opcode, Ref<Buffer> buf) {
     } else if (opcode == 6) {
         cellCountY = buf->g1();
     }
-}
-
-void TextureOpVoronoi::clinit() {
-    permutationTableCache = jnew<LruHashTable<ByteArrayNodeSecondary>>(16);
 }
 
 } // namespace rt4

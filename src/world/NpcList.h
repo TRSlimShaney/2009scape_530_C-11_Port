@@ -21,8 +21,6 @@ public:
     static void processMovement(Ref<PathingEntity> entity);
     static void processFacing(Ref<PathingEntity> entity);
     static void processAnimations(Ref<PathingEntity> entity);
-
-    static void clinit();
 };
 
 } // namespace rt4

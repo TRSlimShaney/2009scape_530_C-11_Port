@@ -7,20 +7,16 @@
 
 namespace rt4 {
 
-JArray<int> MathUtils::sin;
-JArray<int> MathUtils::reciprical16;
-JArray<int> MathUtils::reciprical15;
-JArray<int> MathUtils::cos;
+JArray<int> MathUtils::sin = JArray<int>(2048);
+JArray<int> MathUtils::reciprical16 = JArray<int>(2048);
+JArray<int> MathUtils::reciprical15 = JArray<int>(512);
+JArray<int> MathUtils::cos = JArray<int>(2048);
 
 int MathUtils::clamp(int min_, int max_, int value) {
     return std::max<int>(min_, std::min<int>(max_, value));
 }
 
 void MathUtils::clinit() {
-    sin = JArray<int>(2048);
-    reciprical16 = JArray<int>(2048);
-    reciprical15 = JArray<int>(512);
-    cos = JArray<int>(2048);
     {
         int i = 0;
         for (i = 1; i < 512; i++) {

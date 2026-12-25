@@ -26,8 +26,6 @@ public:
     int compute(int channel, float t);
     float getAmplitude(int channel, int pair, float t);
     float getInterpolatedPhase(int channel, int pair, float t);
-
-    static void clinit();
 };
 
 } // namespace rt4

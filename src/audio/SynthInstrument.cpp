@@ -12,12 +12,12 @@
 namespace rt4 {
 
 JArray<int> SynthInstrument::samples;
-JArray<int> SynthInstrument::oscillatorIntervalRanges;
-JArray<int> SynthInstrument::oscillatorMinIntervals;
-JArray<int> SynthInstrument::oscillatorTimes;
-JArray<int> SynthInstrument::oscillatorStartSamples;
-JArray<int> SynthInstrument::scaledOscillatorAmplitudes;
-JArray<int> SynthInstrument::NOISE;
+JArray<int> SynthInstrument::oscillatorIntervalRanges = JArray<int>(5);
+JArray<int> SynthInstrument::oscillatorMinIntervals = JArray<int>(5);
+JArray<int> SynthInstrument::oscillatorTimes = JArray<int>(5);
+JArray<int> SynthInstrument::oscillatorStartSamples = JArray<int>(5);
+JArray<int> SynthInstrument::scaledOscillatorAmplitudes = JArray<int>(5);
+JArray<int> SynthInstrument::NOISE = JArray<int>(32768);
 JArray<int> SynthInstrument::SINE;
 
 SynthInstrument::SynthInstrument() {
@@ -259,12 +259,6 @@ void SynthInstrument::decode(Ref<Buffer> buffer) {
 
 void SynthInstrument::clinit() {
     samples = JArray<int>(GlobalConfig::AUDIO_SAMPLE_RATE * 10);
-    oscillatorIntervalRanges = JArray<int>(5);
-    oscillatorMinIntervals = JArray<int>(5);
-    oscillatorTimes = JArray<int>(5);
-    oscillatorStartSamples = JArray<int>(5);
-    scaledOscillatorAmplitudes = JArray<int>(5);
-    NOISE = JArray<int>(32768);
     {
         Ref<jvm::JRandom> rand = jnew<jvm::JRandom>((int64_t)INT64_C(0));
         int i = 0;

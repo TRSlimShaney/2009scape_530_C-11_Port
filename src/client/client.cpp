@@ -152,11 +152,11 @@
 
 namespace rt4 {
 
-JArray<Ref<BufferedFile>> client::cacheIndexes;
-JArray<Ref<Js5CachedResourceProvider>> client::js5Providers;
-Ref<jvm::JRandom> client::aRandom1;
-JArray<int> client::JS5_ARCHIVE_WEIGHTS;
-Text client::mainLoadSecondaryText;
+JArray<Ref<BufferedFile>> client::cacheIndexes = JArray<Ref<BufferedFile>>(28);
+JArray<Ref<Js5CachedResourceProvider>> client::js5Providers = JArray<Ref<Js5CachedResourceProvider>>(28);
+Ref<jvm::JRandom> client::aRandom1 = jnew<jvm::JRandom>();
+JArray<int> client::JS5_ARCHIVE_WEIGHTS = JArray<int>{4, 4, 1, 2, 6, 4, 2, 49, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+Text client::mainLoadSecondaryText = "";
 Ref<Js5> client::js5Archive23;
 int client::worldListId = 1;
 int client::modeWhere = 0;
@@ -225,9 +225,9 @@ jvm::String client::worldListHostname;
 int client::worldListAlternatePort;
 jvm::String client::hostname;
 JArray<int16_t> client::scriptRecolorPalette;
-JArray<int16_t> client::locRecolorPalette;
-JArray<int16_t> client::npcRecolorPalette;
-JArray<int16_t> client::objRecolorPalette;
+JArray<int16_t> client::locRecolorPalette = JArray<int16_t>(256);
+JArray<int16_t> client::npcRecolorPalette = JArray<int16_t>(256);
+JArray<int16_t> client::objRecolorPalette = JArray<int16_t>(256);
 Ref<PrivilegedRequest> client::js5SocketRequest;
 Ref<BufferedSocket> client::js5Socket;
 int client::js5ConnectState = 0;
@@ -1580,17 +1580,6 @@ void client::mainLoop() {
             }
         }
     }
-}
-
-void client::clinit() {
-    cacheIndexes = JArray<Ref<BufferedFile>>(28);
-    js5Providers = JArray<Ref<Js5CachedResourceProvider>>(28);
-    aRandom1 = jnew<jvm::JRandom>();
-    JS5_ARCHIVE_WEIGHTS = JArray<int>{4, 4, 1, 2, 6, 4, 2, 49, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-    mainLoadSecondaryText = "";
-    locRecolorPalette = JArray<int16_t>(256);
-    npcRecolorPalette = JArray<int16_t>(256);
-    objRecolorPalette = JArray<int16_t>(256);
 }
 
 } // namespace rt4

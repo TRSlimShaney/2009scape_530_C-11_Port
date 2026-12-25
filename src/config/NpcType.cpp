@@ -27,13 +27,13 @@
 
 namespace rt4 {
 
-JArray<int> NpcType::slotCurrentFrames;
-JArray<Ref<SeqType>> NpcType::slotSeqTypes;
-JArray<Ref<AnimFrameset>> NpcType::slotCurrentFramesets;
-JArray<int> NpcType::slotFrameDelays;
-JArray<int> NpcType::slotDelayClocks;
-JArray<Ref<AnimFrameset>> NpcType::slotTweenFramesets;
-JArray<int> NpcType::slotTweenFrames;
+JArray<int> NpcType::slotCurrentFrames = JArray<int>(14);
+JArray<Ref<SeqType>> NpcType::slotSeqTypes = JArray<Ref<SeqType>>(14);
+JArray<Ref<AnimFrameset>> NpcType::slotCurrentFramesets = JArray<Ref<AnimFrameset>>(14);
+JArray<int> NpcType::slotFrameDelays = JArray<int>(14);
+JArray<int> NpcType::slotDelayClocks = JArray<int>(14);
+JArray<Ref<AnimFrameset>> NpcType::slotTweenFramesets = JArray<Ref<AnimFrameset>>(14);
+JArray<int> NpcType::slotTweenFrames = JArray<int>(14);
 
 NpcType::NpcType() {
     name = "null";
@@ -611,16 +611,6 @@ void NpcType::decode(int opcode, Ref<Buffer> buffer) {
             }
         }
     }
-}
-
-void NpcType::clinit() {
-    slotCurrentFrames = JArray<int>(14);
-    slotSeqTypes = JArray<Ref<SeqType>>(14);
-    slotCurrentFramesets = JArray<Ref<AnimFrameset>>(14);
-    slotFrameDelays = JArray<int>(14);
-    slotDelayClocks = JArray<int>(14);
-    slotTweenFramesets = JArray<Ref<AnimFrameset>>(14);
-    slotTweenFrames = JArray<int>(14);
 }
 
 } // namespace rt4

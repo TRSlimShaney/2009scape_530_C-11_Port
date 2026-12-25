@@ -398,10 +398,8 @@ int main(int argc, char** argv) {
 
     // The Phase 1 classes' static initializers (the rest of clinitAll is not ported yet).
     Buffer::clinit();
-    Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
-    Cache::clinit();
 
     try {
         buffers();

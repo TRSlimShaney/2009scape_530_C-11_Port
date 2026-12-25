@@ -57,11 +57,11 @@
 
 namespace rt4 {
 
-JArray<Text> Player::options;
-JArray<int> Player::cursors;
-JArray<bool> Player::secondaryOptions;
-Text Player::password;
-Text Player::usernameInput;
+JArray<Text> Player::options = JArray<Text>(8);
+JArray<int> Player::cursors = JArray<int>(8);
+JArray<bool> Player::secondaryOptions = JArray<bool>(8);
+Text Player::password = "";
+Text Player::usernameInput = "";
 int Player::inTutorialIsland = 0;
 int Player::plane;
 int Player::runEnergy = 0;
@@ -578,14 +578,6 @@ void Player::finalize() {
 
 int Player::getMinY() {
     return minY;
-}
-
-void Player::clinit() {
-    options = JArray<Text>(8);
-    cursors = JArray<int>(8);
-    secondaryOptions = JArray<bool>(8);
-    password = "";
-    usernameInput = "";
 }
 
 } // namespace rt4

@@ -40,8 +40,6 @@ public:
     JArray<int> generateArgbPixels(int texHeight, bool transpose, int texWidth, double brightnessValue, Ref<Js5> sprites, Ref<TextureProvider> texProvider, bool flipX);
     JArray<int8_t> generateRgbaBytes(int texHeight, int texWidth, bool transpose, Ref<TextureProvider> texProvider, double brightnessValue, Ref<Js5> sprites);
     bool isReady(Ref<TextureProvider> texProvider, Ref<Js5> sprites);
-
-    static void clinit();
 };
 
 } // namespace rt4

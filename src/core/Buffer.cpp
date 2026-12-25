@@ -6,9 +6,9 @@
 
 namespace rt4 {
 
-JArray<JArray<int8_t>> Buffer::allocatedMin;
-JArray<JArray<int8_t>> Buffer::allocatedMid;
-JArray<JArray<int8_t>> Buffer::allocatedMax;
+JArray<JArray<int8_t>> Buffer::allocatedMin = JArray<JArray<int8_t>>(1000);
+JArray<JArray<int8_t>> Buffer::allocatedMid = JArray<JArray<int8_t>>(250);
+JArray<JArray<int8_t>> Buffer::allocatedMax = JArray<JArray<int8_t>>(50);
 JArray<int> Buffer::CRC32_TABLE;
 JArray<int64_t> Buffer::CRC64_TABLE;
 int Buffer::allocatedMinCount = 0;
@@ -472,9 +472,6 @@ void Buffer::psmarts(int value) {
 }
 
 void Buffer::clinit() {
-    allocatedMin = JArray<JArray<int8_t>>(1000);
-    allocatedMid = JArray<JArray<int8_t>>(250);
-    allocatedMax = JArray<JArray<int8_t>>(50);
     CRC32_TABLE = JArray<int>(256);
     CRC64_TABLE = JArray<int64_t>(256);
     for (int i = 0; i < 256; i++) {

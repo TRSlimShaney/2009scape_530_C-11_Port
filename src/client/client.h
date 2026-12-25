@@ -139,8 +139,6 @@ public:
     void js5Connect();
     void mainLoad();
     virtual void mainLoop() override;
-
-    static void clinit();
 };
 
 } // namespace rt4

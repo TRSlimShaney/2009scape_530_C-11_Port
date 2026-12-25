@@ -109,11 +109,18 @@ namespace rt4 {
 Ref<Packet> Protocol::inboundBuffer;
 Ref<Buffer> Protocol::chatBuffer;
 Ref<Packet> Protocol::outboundBuffer;
-JArray<int> Protocol::removedIds;
-JArray<int> Protocol::extendedIds;
-JArray<int> Protocol::PACKET_LENGTHS;
-JArray<JArray<JArray<int>>> Protocol::buildAreaChunks;
-JArray<int> Protocol::cameraShakePhase;
+JArray<int> Protocol::removedIds = JArray<int>(1000);
+JArray<int> Protocol::extendedIds = JArray<int>(2048);
+JArray<int> Protocol::PACKET_LENGTHS = JArray<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
+    -2, 5, 0, 0, 8, 3, 6, 0, 0, 0, -1, 0, -1, 0, 0, 6, -2, 0, 12, 0, 0, 0, -1, -2, 10, 0, 0, 0, 3, 0, -1,
+    0, 0, 5, 6, 0, 0, 8, -1, -1, 0, 8, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+    0, 5, 0, 0, 0, 0, 5, 0, 0, -2, 0, 0, 0, 0, 0, 12, 2, 0, -2, -2, 20, 0, 0, 10, 0, 15, 0, -1, 0, 8, -2,
+    0, 0, 0, 8, 0, 12, 0, 0, 7, 0, 0, 0, 0, 0, -1, -1, 0, 4, 5, 0, 0, 0, 6, 0, 0, 0, 0, 8, 9, 0, 0, 0, 2,
+    -1, 0, -2, 0, 4, 14, 0, 0, 0, 24, 0, -2, 5, 0, 0, 0, 10, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2,
+    1, 0, 0, 2, -1, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 10, 5, 0, 0, 0, 0, 0, -2, 0, 0, 9, 0, 0, 8, 0, 0, 0, 0,
+    -2, 6, 0, 0, 0, -2, 0, 3, 0, 1, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 3, 0, 0};
+JArray<JArray<JArray<int>>> Protocol::buildAreaChunks = newArray3D<int>(4, 13, 13);
+JArray<int> Protocol::cameraShakePhase = JArray<int>(5);
 Ref<BufferedSocket> Protocol::socket;
 Ref<PrivilegedRequest> Protocol::socketRequest;
 int Protocol::verifyId = 0;
@@ -3548,18 +3555,6 @@ void Protocol::clinit() {
     inboundBuffer = jnew<Packet>(65536);
     chatBuffer = jnew<Buffer>(JArray<int8_t>(5000));
     outboundBuffer = jnew<Packet>(5000);
-    removedIds = JArray<int>(1000);
-    extendedIds = JArray<int>(2048);
-    PACKET_LENGTHS = JArray<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12, 0, 1, 0, 3, 7, 0, 15, 6, 0, 0, 4, 7, -2, -1, 2, 0, 2, 8, 0, 0, 0, 0,
-        -2, 5, 0, 0, 8, 3, 6, 0, 0, 0, -1, 0, -1, 0, 0, 6, -2, 0, 12, 0, 0, 0, -1, -2, 10, 0, 0, 0, 3, 0, -1,
-        0, 0, 5, 6, 0, 0, 8, -1, -1, 0, 8, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
-        0, 5, 0, 0, 0, 0, 5, 0, 0, -2, 0, 0, 0, 0, 0, 12, 2, 0, -2, -2, 20, 0, 0, 10, 0, 15, 0, -1, 0, 8, -2,
-        0, 0, 0, 8, 0, 12, 0, 0, 7, 0, 0, 0, 0, 0, -1, -1, 0, 4, 5, 0, 0, 0, 6, 0, 0, 0, 0, 8, 9, 0, 0, 0, 2,
-        -1, 0, -2, 0, 4, 14, 0, 0, 0, 24, 0, -2, 5, 0, 0, 0, 10, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2,
-        1, 0, 0, 2, -1, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 10, 5, 0, 0, 0, 0, 0, -2, 0, 0, 9, 0, 0, 8, 0, 0, 0, 0,
-        -2, 6, 0, 0, 0, -2, 0, 3, 0, 1, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 3, 0, 0};
-    buildAreaChunks = newArray3D<int>(4, 13, 13);
-    cameraShakePhase = JArray<int>(5);
 }
 
 } // namespace rt4

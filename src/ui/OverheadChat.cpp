@@ -10,16 +10,16 @@
 
 namespace rt4 {
 
-JArray<int> OverheadChat::COLORS;
+JArray<int> OverheadChat::COLORS = JArray<int>{16776960, 16711680, 65280, 65535, 16711935, 16777215};
 constexpr int OverheadChat::CAPACITY;
-JArray<int> OverheadChat::textHalfWidths;
-JArray<int> OverheadChat::textHeights;
-JArray<int> OverheadChat::effects;
-JArray<int> OverheadChat::loops;
-JArray<int> OverheadChat::colors;
-JArray<int> OverheadChat::screenY;
-JArray<int> OverheadChat::screenX;
-JArray<Text> OverheadChat::messages;
+JArray<int> OverheadChat::textHalfWidths = JArray<int>(50);
+JArray<int> OverheadChat::textHeights = JArray<int>(50);
+JArray<int> OverheadChat::effects = JArray<int>(50);
+JArray<int> OverheadChat::loops = JArray<int>(50);
+JArray<int> OverheadChat::colors = JArray<int>(50);
+JArray<int> OverheadChat::screenY = JArray<int>(50);
+JArray<int> OverheadChat::screenX = JArray<int>(50);
+JArray<Text> OverheadChat::messages = JArray<Text>(50);
 int OverheadChat::size = 0;
 
 void OverheadChat::loop() {
@@ -49,18 +49,6 @@ void OverheadChat::loop() {
             }
         }
     }
-}
-
-void OverheadChat::clinit() {
-    COLORS = JArray<int>{16776960, 16711680, 65280, 65535, 16711935, 16777215};
-    textHalfWidths = JArray<int>(50);
-    textHeights = JArray<int>(50);
-    effects = JArray<int>(50);
-    loops = JArray<int>(50);
-    colors = JArray<int>(50);
-    screenY = JArray<int>(50);
-    screenX = JArray<int>(50);
-    messages = JArray<Text>(50);
 }
 
 } // namespace rt4

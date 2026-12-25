@@ -16,8 +16,6 @@ public:
 
     static void init(Ref<Js5> paramArchive);
     static Ref<ParamType> get(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

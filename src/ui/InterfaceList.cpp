@@ -59,19 +59,19 @@
 
 namespace rt4 {
 
-Ref<LinkedList<HookRequest>> InterfaceList::lowPriorityRequests;
-JArray<bool> InterfaceList::rectangleRedraw;
-JArray<int> InterfaceList::keyChars;
-JArray<int> InterfaceList::keyCodes;
-Ref<HashTable<ServerActiveProperties>> InterfaceList::properties;
-JArray<int> InterfaceList::rectangleX;
-JArray<int> InterfaceList::rectangleY;
-JArray<int> InterfaceList::rectangleWidth;
-JArray<int> InterfaceList::rectangleHeight;
-JArray<bool> InterfaceList::rectangleDirty;
-Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests;
-Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests;
-JArray<bool> InterfaceList::rectangleDirtySnapshot;
+Ref<LinkedList<HookRequest>> InterfaceList::lowPriorityRequests = jnew<LinkedList<HookRequest>>();
+JArray<bool> InterfaceList::rectangleRedraw = JArray<bool>(100);
+JArray<int> InterfaceList::keyChars = JArray<int>(128);
+JArray<int> InterfaceList::keyCodes = JArray<int>(128);
+Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = jnew<HashTable<ServerActiveProperties>>(512);
+JArray<int> InterfaceList::rectangleX = JArray<int>(100);
+JArray<int> InterfaceList::rectangleY = JArray<int>(100);
+JArray<int> InterfaceList::rectangleWidth = JArray<int>(100);
+JArray<int> InterfaceList::rectangleHeight = JArray<int>(100);
+JArray<bool> InterfaceList::rectangleDirty = JArray<bool>(100);
+Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests = jnew<LinkedList<HookRequest>>();
+Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests = jnew<LinkedList<HookRequest>>();
+JArray<bool> InterfaceList::rectangleDirtySnapshot = JArray<bool>(100);
 int InterfaceList::rectangles = 0;
 int InterfaceList::topLevelInterface = -1;
 Ref<Js5> InterfaceList::spriteProvider;
@@ -83,7 +83,7 @@ JArray<bool> InterfaceList::interfaceLoaded;
 int InterfaceList::keyQueueSize = 0;
 int InterfaceList::transmitTimer = 1;
 int InterfaceList::miscTransmitAt = 0;
-Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces;
+Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = jnew<HashTable<ComponentPointer>>(8);
 Ref<Component> InterfaceList::gameViewportComponent;
 Ref<Component> InterfaceList::clickedInventoryComponent;
 Ref<Component> InterfaceList::mouseOverInventoryInterface;
@@ -1281,23 +1281,6 @@ void InterfaceList::setCursor(int cursorId) {
         GameShell::signLink->setCursor(nullptr, -1, GameShell::canvas, jnew<jext::java_awt_Point>(), -1);
         currentCursorId = -1;
     }
-}
-
-void InterfaceList::clinit() {
-    lowPriorityRequests = jnew<LinkedList<HookRequest>>();
-    rectangleRedraw = JArray<bool>(100);
-    keyChars = JArray<int>(128);
-    keyCodes = JArray<int>(128);
-    properties = jnew<HashTable<ServerActiveProperties>>(512);
-    rectangleX = JArray<int>(100);
-    rectangleY = JArray<int>(100);
-    rectangleWidth = JArray<int>(100);
-    rectangleHeight = JArray<int>(100);
-    rectangleDirty = JArray<bool>(100);
-    mediumPriorityRequests = jnew<LinkedList<HookRequest>>();
-    highPriorityRequests = jnew<LinkedList<HookRequest>>();
-    rectangleDirtySnapshot = JArray<bool>(100);
-    openInterfaces = jnew<HashTable<ComponentPointer>>(8);
 }
 
 } // namespace rt4

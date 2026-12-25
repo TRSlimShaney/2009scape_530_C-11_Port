@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-JArray<Text> LangUtils::LANGUAGES;
+JArray<Text> LangUtils::LANGUAGES = JArray<Text>{"en", "de", "fr", "pt"};
 
 int LangUtils::getLanguageId(Text language) {
     for (int i = 0; i < LANGUAGES.length(); i++) {
@@ -14,10 +14,6 @@ int LangUtils::getLanguageId(Text language) {
         }
     }
     return -1;
-}
-
-void LangUtils::clinit() {
-    LANGUAGES = JArray<Text>{"en", "de", "fr", "pt"};
 }
 
 } // namespace rt4

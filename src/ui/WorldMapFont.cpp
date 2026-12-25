@@ -11,7 +11,7 @@ namespace rt4 {
 // One Latin-1 byte per char, not UTF-8: a glyph is found by its position in it
 jvm::String WorldMapFont::ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"\243$%^&*()-_=+[{]};:'@#~,<.>/\077\\| \304\313\317\326\334\344\353\357\366\374\377\337\301\300\311\310\315\314\323\322\332\331\341\340\351\350\355\354\363\362\372\371\302\312\316\324\333\342\352\356\364\373\306\346";
 int WorldMapFont::ALPHABET_SIZE;
-JArray<int> WorldMapFont::CHAR_INDEXES;
+JArray<int> WorldMapFont::CHAR_INDEXES = JArray<int>(256);
 
 WorldMapFont::WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> component) {
     data = JArray<int8_t>(100000);
@@ -293,7 +293,6 @@ int WorldMapFont::getAscent() {
 
 void WorldMapFont::clinit() {
     ALPHABET_SIZE = jvm::length(ALPHABET);
-    CHAR_INDEXES = JArray<int>(256);
     {
         for (int i = 0; i < 256; i++) {
             int charIndex = jvm::indexOfChar(ALPHABET, i);

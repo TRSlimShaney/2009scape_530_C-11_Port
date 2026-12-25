@@ -21,8 +21,6 @@ public:
     static int size;
 
     static void loop();
-
-    static void clinit();
 };
 
 } // namespace rt4

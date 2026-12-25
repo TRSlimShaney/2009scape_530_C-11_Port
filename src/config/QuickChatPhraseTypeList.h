@@ -23,8 +23,6 @@ public:
     static void init(Ref<Js5> js5Archive2, Ref<Js5> js5Archive1, Ref<QuickChatCommandDecoder> commandDecoder);
     static Ref<QuickChatPhraseType> get(int id);
     static Text formatDynamicValue(JArray<int> params, int64_t value, int commandType);
-
-    static void clinit();
 };
 
 } // namespace rt4

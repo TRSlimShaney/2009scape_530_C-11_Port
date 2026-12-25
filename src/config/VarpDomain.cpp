@@ -15,12 +15,12 @@
 
 namespace rt4 {
 
-JArray<int> VarpDomain::updatedVarps;
-JArray<int> VarpDomain::varp;
-JArray<int> VarpDomain::activeVarps;
-JArray<int> VarpDomain::BIT_MASKS;
+JArray<int> VarpDomain::updatedVarps = JArray<int>(32);
+JArray<int> VarpDomain::varp = JArray<int>(3500);
+JArray<int> VarpDomain::activeVarps = JArray<int>(3500);
+JArray<int> VarpDomain::BIT_MASKS = JArray<int>(32);
 int VarpDomain::updatedVarpsWriterIndex = 0;
-Ref<HashTable<LongNode>> VarpDomain::pendingVarpTimers;
+Ref<HashTable<LongNode>> VarpDomain::pendingVarpTimers = jnew<HashTable<LongNode>>(16);
 int VarpDomain::chatEffectsDisabled = 0;
 int VarpDomain::mouseButtons = 0;
 int VarpDomain::inserting = 0;
@@ -132,11 +132,6 @@ int VarpDomain::poll(bool first) {
 }
 
 void VarpDomain::clinit() {
-    updatedVarps = JArray<int>(32);
-    varp = JArray<int>(3500);
-    activeVarps = JArray<int>(3500);
-    BIT_MASKS = JArray<int>(32);
-    pendingVarpTimers = jnew<HashTable<LongNode>>(16);
     {
         int value = 2;
         for (int i = 0; i < 32; i++) {

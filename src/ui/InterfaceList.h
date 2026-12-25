@@ -109,8 +109,6 @@ public:
     static void updateAnimations(int interfaceId);
     static void updateAnimationsRecursive(int overlayerId, JArray<Ref<Component>> children);
     static void setCursor(int cursorId);
-
-    static void clinit();
 };
 
 } // namespace rt4

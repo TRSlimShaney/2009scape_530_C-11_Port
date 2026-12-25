@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList<Map>> MapList::maps;
+Ref<LinkedList<Map>> MapList::maps = jnew<LinkedList<Map>>();
 Ref<Js5> MapList::archive;
 JArray<Ref<SoftwareSprite>> MapList::sprites;
 JArray<bool> MapList::visibility;
@@ -54,10 +54,6 @@ void MapList::toggleMapVisibility(int index) {
     if (index >= 0 && MapList::visibility.length() > index) {
         visibility[index] = !visibility[index];
     }
-}
-
-void MapList::clinit() {
-    maps = jnew<LinkedList<Map>>();
 }
 
 } // namespace rt4

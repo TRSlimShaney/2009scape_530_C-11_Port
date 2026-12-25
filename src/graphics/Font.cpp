@@ -16,8 +16,8 @@
 
 namespace rt4 {
 
-Text Font::buffer;
-JArray<Text> Font::lines;
+Text Font::buffer = "";
+JArray<Text> Font::lines = JArray<Text>(100);
 int Font::strikethroughColor = -1;
 int Font::underlineColor = -1;
 int Font::extraSpaceWidth = 0;
@@ -877,11 +877,6 @@ void Font::renderOffset(Text text, int x, int y, JArray<int> xOffsets, JArray<in
             }
         }
     }
-}
-
-void Font::clinit() {
-    buffer = "";
-    lines = JArray<Text>(100);
 }
 
 } // namespace rt4

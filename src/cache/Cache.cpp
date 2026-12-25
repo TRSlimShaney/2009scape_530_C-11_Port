@@ -6,7 +6,7 @@
 
 namespace rt4 {
 
-JArray<int8_t> Cache::buffer;
+JArray<int8_t> Cache::buffer = JArray<int8_t>(520);
 
 Cache::Cache(int archive, Ref<BufferedFile> data, Ref<BufferedFile> index, int maxLen) {
     this->maxLen = maxLen;
@@ -178,10 +178,6 @@ bool Cache::write(int len, int group, JArray<int8_t> src, bool overwrite) {
     } catch (const jvm::IOException&) {
         return false;
     }
-}
-
-void Cache::clinit() {
-    buffer = JArray<int8_t>(520);
 }
 
 } // namespace rt4

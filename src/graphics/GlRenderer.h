@@ -98,8 +98,6 @@ public:
     static void setTextureCombineRgbMode(int mode);
     static void initDefaultTexture();
     static void resetMaterial();
-
-    static void clinit();
 };
 
 } // namespace rt4

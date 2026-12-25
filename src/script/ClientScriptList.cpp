@@ -16,7 +16,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<ClientScript>> ClientScriptList::scripts;
+Ref<LruHashTable<ClientScript>> ClientScriptList::scripts = jnew<LruHashTable<ClientScript>>(128);
 
 Ref<ClientScript> ClientScriptList::get(int id) {
     Ref<ClientScript> script = scripts->get((int64_t)id);
@@ -81,10 +81,6 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
         script->opcodes[i++] = cases;
     }
     return script;
-}
-
-void ClientScriptList::clinit() {
-    scripts = jnew<LruHashTable<ClientScript>>(128);
 }
 
 } // namespace rt4

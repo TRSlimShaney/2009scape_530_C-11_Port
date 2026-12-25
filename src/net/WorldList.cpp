@@ -28,7 +28,7 @@ bool WorldList::loaded = false;
 int WorldList::bufferLen = 0;
 JArray<int8_t> WorldList::buffer;
 int WorldList::bufferOff = 0;
-JArray<Ref<World>> WorldList::sorted;
+JArray<Ref<World>> WorldList::sorted = JArray<Ref<World>>(0);
 int WorldList::size;
 int WorldList::checksum;
 JArray<Ref<WorldInfo>> WorldList::countries;
@@ -320,10 +320,6 @@ int WorldList::compareWorldField(Ref<World> a, int field, Ref<World> b, bool rev
     } else {
         return a->id - b->id;
     }
-}
-
-void WorldList::clinit() {
-    sorted = JArray<Ref<World>>(0);
 }
 
 } // namespace rt4

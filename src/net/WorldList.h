@@ -41,8 +41,6 @@ public:
     static bool hopWorld(int worldId);
     static int compareWorlds(Ref<World> a, Ref<World> b, int primaryField, int secondaryField, bool secondaryReverse, bool primaryReverse);
     static int compareWorldField(Ref<World> a, int field, Ref<World> b, bool reverse);
-
-    static void clinit();
 };
 
 } // namespace rt4

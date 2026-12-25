@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<ParamType>> ParamTypeList::types;
+Ref<LruHashTable<ParamType>> ParamTypeList::types = jnew<LruHashTable<ParamType>>(64);
 Ref<Js5> ParamTypeList::archive;
 
 void ParamTypeList::init(Ref<Js5> paramArchive) {
@@ -28,10 +28,6 @@ Ref<ParamType> ParamTypeList::get(int id) {
     }
     types->put(paramType, (int64_t)id);
     return paramType;
-}
-
-void ParamTypeList::clinit() {
-    types = jnew<LruHashTable<ParamType>>(64);
 }
 
 } // namespace rt4

@@ -20,8 +20,8 @@
 
 namespace rt4 {
 
-JArray<Ref<Npc>> NpcList::npcs;
-JArray<int> NpcList::ids;
+JArray<Ref<Npc>> NpcList::npcs = JArray<Ref<Npc>>(32768);
+JArray<int> NpcList::ids = JArray<int>(32768);
 int NpcList::size = 0;
 
 void NpcList::processAllNpcs() {
@@ -622,11 +622,6 @@ void NpcList::processAnimations(Ref<PathingEntity> entity) {
             }
         }
     }
-}
-
-void NpcList::clinit() {
-    npcs = JArray<Ref<Npc>>(32768);
-    ids = JArray<int>(32768);
 }
 
 } // namespace rt4

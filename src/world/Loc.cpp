@@ -18,7 +18,7 @@
 
 namespace rt4 {
 
-JArray<int> Loc::LAYERS;
+JArray<int> Loc::LAYERS = JArray<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
 Ref<SoftwareIndexedSprite> Loc::sprite1;
 
 Loc::Loc(int locId, int shape, int orientation, int level, int tileX, int tileY, int seqId, bool randomizeAnim, Ref<Entity> previous) {
@@ -324,10 +324,6 @@ Ref<Entity> Loc::getEntity() {
 
 int Loc::getMinY() {
     return MIN_Y;
-}
-
-void Loc::clinit() {
-    LAYERS = JArray<int>{0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3};
 }
 
 } // namespace rt4

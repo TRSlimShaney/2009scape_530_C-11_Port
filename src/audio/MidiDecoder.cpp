@@ -5,7 +5,11 @@
 
 namespace rt4 {
 
-JArray<int8_t> MidiDecoder::STATUS_LENGTHS;
+JArray<int8_t> MidiDecoder::STATUS_LENGTHS = JArray<int8_t>{
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1,
+    2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 MidiDecoder::MidiDecoder() {
     buffer = jnew<Buffer>(JArray<int8_t>());
@@ -175,21 +179,6 @@ void MidiDecoder::release() {
 
 void MidiDecoder::loadEndOfTrackPosition() {
     buffer->offset = -1;
-}
-
-void MidiDecoder::clinit() {
-    STATUS_LENGTHS = JArray<int8_t>{(int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)1, (int8_t)1,
-        (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1,
-        (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1,
-        (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)1, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2, (int8_t)2,
-        (int8_t)2, (int8_t)2, (int8_t)0, (int8_t)1, (int8_t)2, (int8_t)1, (int8_t)0, (int8_t)0, (int8_t)0, (int8_t)0, (int8_t)0,
-        (int8_t)0, (int8_t)0, (int8_t)0, (int8_t)0, (int8_t)0, (int8_t)0, (int8_t)0};
 }
 
 } // namespace rt4

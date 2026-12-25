@@ -17,8 +17,6 @@ public:
 
     static void init(Ref<Js5> quickChatArchive2, Ref<Js5> quickChatArchive1);
     static Ref<QuickChatCatType> get(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

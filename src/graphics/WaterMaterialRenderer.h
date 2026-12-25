@@ -25,8 +25,6 @@ public:
     virtual void setArgument(int flags) override;
     virtual void bind() override;
     virtual int getFlags() override;
-
-    static void clinit();
 };
 
 } // namespace rt4

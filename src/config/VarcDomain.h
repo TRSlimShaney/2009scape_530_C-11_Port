@@ -14,8 +14,6 @@ public:
     static JArray<Text> varcstrs;
     static int updatedVarcstrsWriterIndex;
     static int updatedVarcsWriterIndex;
-
-    static void clinit();
 };
 
 } // namespace rt4

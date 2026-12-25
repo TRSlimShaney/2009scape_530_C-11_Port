@@ -8,8 +8,8 @@
 
 namespace rt4 {
 
-JArray<JArray<int>> SynthFilter::coefficients;
-JArray<JArray<float>> SynthFilter::floatingCoefficients;
+JArray<JArray<int>> SynthFilter::coefficients = newArray2D<int>(2, 8);
+JArray<JArray<float>> SynthFilter::floatingCoefficients = newArray2D<float>(2, 8);
 float SynthFilter::floatingInverseA0;
 int SynthFilter::inverseA0;
 
@@ -108,11 +108,6 @@ float SynthFilter::getInterpolatedPhase(int channel, int pair, float t) {
     float interpolated = (float)octaves[channel][0][pair] + t * (float)(octaves[channel][1][pair] - octaves[channel][0][pair]);
     float octave = interpolated * 1.2207031E-4f;
     return getOctavePhase(octave);
-}
-
-void SynthFilter::clinit() {
-    coefficients = newArray2D<int>(2, 8);
-    floatingCoefficients = newArray2D<float>(2, 8);
 }
 
 } // namespace rt4

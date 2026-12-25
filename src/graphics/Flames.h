@@ -34,8 +34,6 @@ public:
     static void updateFlames(int delta);
     static void setRune(Ref<SoftwareIndexedSprite> sprite);
     static void render(int x, int y);
-
-    static void clinit();
 };
 
 } // namespace rt4

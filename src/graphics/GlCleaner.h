@@ -28,7 +28,6 @@ public:
     static void process();  // synchronized
     static void deleteTexture2d(int id, int size, int context);  // (III)V; synchronized
 
-    static void clinit();
     static jvm::Monitor classMonitor;  // static synchronized methods
 };
 

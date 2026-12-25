@@ -69,8 +69,6 @@ public:
     void teleport(int tileX, bool teleporting, int tileY);
     void finalize();
     virtual int getMinY() override;
-
-    static void clinit();
 };
 
 } // namespace rt4

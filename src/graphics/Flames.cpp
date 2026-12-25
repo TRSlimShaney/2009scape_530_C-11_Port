@@ -17,8 +17,8 @@
 
 namespace rt4 {
 
-JArray<int> Flames::flameGradientSource;
-JArray<int> Flames::flameShiftX;
+JArray<int> Flames::flameGradientSource = JArray<int>{12543016, 15504954, 15914854, 16773818};
+JArray<int> Flames::flameShiftX = JArray<int>(256);
 int Flames::runesId;
 int Flames::flameCycle = 0;
 JArray<int> Flames::flameBuffer1;
@@ -248,11 +248,6 @@ void Flames::render(int x, int y) {
     } else {
         imageFlames->drawPixels(x, y);
     }
-}
-
-void Flames::clinit() {
-    flameGradientSource = JArray<int>{12543016, 15504954, 15914854, 16773818};
-    flameShiftX = JArray<int>(256);
 }
 
 } // namespace rt4

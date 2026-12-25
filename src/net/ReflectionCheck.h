@@ -32,8 +32,6 @@ public:
     static void push(Ref<SignLink> signLink, Ref<Buffer> buf, int id);
     static void clear();
     static Ref<jext::java_lang_Class> classForName(jvm::String name);
-
-    static void clinit();
 };
 
 } // namespace rt4

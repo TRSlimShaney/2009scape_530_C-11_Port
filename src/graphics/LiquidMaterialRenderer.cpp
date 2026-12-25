@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-JArray<float> LiquidMaterialRenderer::ambientLightTemp;
+JArray<float> LiquidMaterialRenderer::ambientLightTemp = JArray<float>(4);
 
 LiquidMaterialRenderer::LiquidMaterialRenderer() {
     if (displayListId < 0 && (GlRenderer::arbVertexProgramSupported && GlRenderer::maxTextureUnits >= 2)) {
@@ -181,10 +181,6 @@ void LiquidMaterialRenderer::setArgument(int flags) {
     } else {
         gl->glProgramLocalParameter4fARB(34336, 64, 0.025f, 1.0f, 1.0f, 1.0f);
     }
-}
-
-void LiquidMaterialRenderer::clinit() {
-    ambientLightTemp = JArray<float>(4);
 }
 
 } // namespace rt4

@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LinkedList<ChangeLocRequest>> ChangeLocRequest::queue;
+Ref<LinkedList<ChangeLocRequest>> ChangeLocRequest::queue = jnew<LinkedList<ChangeLocRequest>>();
 
 void ChangeLocRequest::loop() {
     for (Ref<ChangeLocRequest> request = queue->head(); request != nullptr; request = queue->next()) {
@@ -107,10 +107,6 @@ bool ChangeLocRequest::isLocModelReady(int locId, int shape) {
     }
     Ref<LocType> type = LocTypeList::get(locId);
     return type->isReady(shape);
-}
-
-void ChangeLocRequest::clinit() {
-    queue = jnew<LinkedList<ChangeLocRequest>>();
 }
 
 } // namespace rt4

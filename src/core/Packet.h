@@ -25,8 +25,6 @@ public:
     void p1isaac(int value);
     int g1isaac();
     void accessBytes();
-
-    static void clinit();
 };
 
 } // namespace rt4

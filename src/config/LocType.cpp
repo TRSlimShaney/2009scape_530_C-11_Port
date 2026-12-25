@@ -49,7 +49,7 @@ constexpr int LocType::ROOFEDGE_SQUARECORNER;
 constexpr int LocType::CENTREPIECE_STRAIGHT;
 constexpr int LocType::CENTREPIECE_DIAGONAL;
 constexpr int LocType::GROUNDDECOR;
-JArray<Ref<RawModel>> LocType::tempModels;
+JArray<Ref<RawModel>> LocType::tempModels = JArray<Ref<RawModel>>(4);
 Ref<LocEntity> LocType::tempLocEntity;
 
 LocType::LocType() {
@@ -771,7 +771,6 @@ Text LocType::getParam(Text defaultValue, int key) {
 }
 
 void LocType::clinit() {
-    tempModels = JArray<Ref<RawModel>>(4);
     tempLocEntity = jnew<LocEntity>();
 }
 

@@ -26,8 +26,6 @@ public:
     void buildShadowMesh(JArray<JArray<int>> heightmap, int tileX, int tileY);
     bool updateShadowTexture(Ref<SoftwareIndexedSprite> sprite, int offsetX, int offsetY);
     void renderShadow();
-
-    static void clinit();
 };
 
 } // namespace rt4

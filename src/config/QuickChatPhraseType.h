@@ -34,8 +34,6 @@ public:
     void decode(Ref<Buffer> buffer, int opcode);
     Text getText();
     Text decodeMessage(Ref<Buffer> buf);
-
-    static void clinit();
 };
 
 } // namespace rt4

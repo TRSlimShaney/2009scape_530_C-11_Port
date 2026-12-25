@@ -24,9 +24,9 @@
 
 namespace rt4 {
 
-Ref<HashTable<AreaSound>> AreaSoundManager::playerSounds;
-Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds;
-Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds;
+Ref<HashTable<AreaSound>> AreaSoundManager::playerSounds = jnew<HashTable<AreaSound>>(16);
+Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds = jnew<LinkedList<AreaSound>>();
+Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds = jnew<LinkedList<AreaSound>>();
 
 void AreaSoundManager::remove(Ref<Player> player) {
     Ref<AreaSound> areaSound = playerSounds->get(player->username.toBase37());
@@ -292,12 +292,6 @@ void AreaSoundManager::redraw(int x, Ref<AreaSound> areaSound, int level, int lo
             areaSound->secondaryStream = stream;
         }
     }
-}
-
-void AreaSoundManager::clinit() {
-    playerSounds = jnew<HashTable<AreaSound>>(16);
-    locSounds = jnew<LinkedList<AreaSound>>();
-    npcSounds = jnew<LinkedList<AreaSound>>();
 }
 
 } // namespace rt4

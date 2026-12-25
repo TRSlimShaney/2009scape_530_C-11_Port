@@ -21,8 +21,6 @@ public:
     static void play(int loops, int id, int delay);
     static void loop();
     static void sendTrackEndPacket();
-
-    static void clinit();
 };
 
 } // namespace rt4

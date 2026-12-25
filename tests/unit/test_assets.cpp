@@ -244,23 +244,14 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     Buffer::clinit();
-    Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
-    Cache::clinit();
     LocalizedText::setLanguage(0);
-    ColorUtils::clinit();
     MathUtils::clinit();
     RawModel::clinit();
-    Model::clinit();
     SoftwareModel::clinit();
-    AnimFrame::clinit();
-    Font::clinit();
-    Texture::clinit();
     ColorImageCache::clinit();
     MonochromeImageCache::clinit();
-    Rasteriser::clinit();
-    TextureOpVoronoi::clinit();
 
     step = "open";
     dat = open(dir + "/main_file_cache.dat2", 5200);

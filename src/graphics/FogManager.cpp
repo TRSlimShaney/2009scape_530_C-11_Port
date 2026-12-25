@@ -35,13 +35,13 @@ int FogManager::currentLightZ;
 int FogManager::currentLightY;
 int FogManager::currentLightX;
 float FogManager::lightModelAmbient;
-JArray<float> FogManager::light0Position;
+JArray<float> FogManager::light0Position = JArray<float>(4);
 int FogManager::lightColor = -1;
 int FogManager::defaulFogColorRgb = 13156520;
 float FogManager::light0Diffuse = -1.0f;
 float FogManager::light1Diffuse = -1.0f;
-JArray<float> FogManager::fogColor;
-JArray<float> FogManager::light1Position;
+JArray<float> FogManager::fogColor = JArray<float>(4);
+JArray<float> FogManager::light1Position = JArray<float>(4);
 int FogManager::defaultLightColorRgb = 16777215;
 int FogManager::fogOffset = -1;
 int FogManager::fogColorRGB = -1;
@@ -232,9 +232,6 @@ void FogManager::setDefaultChunksAtmosphere() {
 
 void FogManager::clinit() {
     chunksAtmosphere = newArray2D<Ref<Environment>>(13, 13);
-    light0Position = JArray<float>(4);
-    fogColor = JArray<float>(4);
-    light1Position = JArray<float>(4);
 }
 
 } // namespace rt4

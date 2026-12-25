@@ -20,8 +20,8 @@ namespace rt4 {
 
 JArray<int> RawModel::SIN;
 JArray<int> RawModel::COS;
-JArray<int> RawModel::mergedVertexTagsA;
-JArray<int> RawModel::mergedVertexTagsB;
+JArray<int> RawModel::mergedVertexTagsA = JArray<int>(10000);
+JArray<int> RawModel::mergedVertexTagsB = JArray<int>(10000);
 int RawModel::mergeGeneration = 0;
 int RawModel::pickScreenY = 0;
 bool RawModel::allowInput = false;
@@ -1533,8 +1533,6 @@ void RawModel::rotateCounterClockwiseXY() {
 void RawModel::clinit() {
     SIN = MathUtils::sin;
     COS = MathUtils::cos;
-    mergedVertexTagsA = JArray<int>(10000);
-    mergedVertexTagsB = JArray<int>(10000);
 }
 
 } // namespace rt4

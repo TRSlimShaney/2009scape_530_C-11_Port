@@ -137,13 +137,13 @@
 
 namespace rt4 {
 
-JArray<Text> ScriptRunner::stringStack;
-JArray<int> ScriptRunner::intStack;
+JArray<Text> ScriptRunner::stringStack = JArray<Text>(1000);
+JArray<int> ScriptRunner::intStack = JArray<int>(1000);
 Ref<jext::java_util_Calendar> ScriptRunner::aCalendar2;
-JArray<Ref<GoSubFrame>> ScriptRunner::callStack;
-JArray<int> ScriptRunner::globalArrayLengths;
-JArray<JArray<int>> ScriptRunner::globalArrays;
-JArray<JArray<int>> ScriptRunner::tileEntityCounts;
+JArray<Ref<GoSubFrame>> ScriptRunner::callStack = JArray<Ref<GoSubFrame>>(50);
+JArray<int> ScriptRunner::globalArrayLengths = JArray<int>(5);
+JArray<JArray<int>> ScriptRunner::globalArrays = newArray2D<int>(5, 5000);
+JArray<JArray<int>> ScriptRunner::tileEntityCounts = newArray2D<int>(104, 104);
 Ref<QuickChatPhrase> ScriptRunner::activePhrase;
 Ref<Component> ScriptRunner::staticActiveComponent1;
 Ref<Component> ScriptRunner::staticActiveComponent2;
@@ -168,11 +168,11 @@ bool ScriptRunner::neverRemoveRoofs = false;
 JArray<JArray<JArray<int8_t>>> ScriptRunner::roofVisibility;
 int16_t ScriptRunner::minViewDistance = (int16_t)256;
 bool ScriptRunner::glSceneNeedsRender = false;
-JArray<int> ScriptRunner::roofGroupMinX;
-JArray<int> ScriptRunner::roofGroupMaxX;
-JArray<int> ScriptRunner::roofGroupMinZ;
-JArray<int> ScriptRunner::roofGroupMaxZ;
-JArray<int> ScriptRunner::roofGroupMaxHeight;
+JArray<int> ScriptRunner::roofGroupMinX = JArray<int>(8);
+JArray<int> ScriptRunner::roofGroupMaxX = JArray<int>(8);
+JArray<int> ScriptRunner::roofGroupMinZ = JArray<int>(8);
+JArray<int> ScriptRunner::roofGroupMaxZ = JArray<int>(8);
+JArray<int> ScriptRunner::roofGroupMaxHeight = JArray<int>(8);
 Text ScriptRunner::url;
 int ScriptRunner::screenY = -1;
 int16_t ScriptRunner::maxViewDistance = (int16_t)320;
@@ -5662,18 +5662,7 @@ void ScriptRunner::run(Ref<HookRequest> request) {
 }
 
 void ScriptRunner::clinit() {
-    stringStack = JArray<Text>(1000);
-    intStack = JArray<int>(1000);
     aCalendar2 = jext::java_util_Calendar::getInstance();
-    callStack = JArray<Ref<GoSubFrame>>(50);
-    globalArrayLengths = JArray<int>(5);
-    globalArrays = newArray2D<int>(5, 5000);
-    tileEntityCounts = newArray2D<int>(104, 104);
-    roofGroupMinX = JArray<int>(8);
-    roofGroupMaxX = JArray<int>(8);
-    roofGroupMinZ = JArray<int>(8);
-    roofGroupMaxZ = JArray<int>(8);
-    roofGroupMaxHeight = JArray<int>(8);
 }
 
 // ---- ScriptRunner.Cs2Opcodes -----------------------------------------------

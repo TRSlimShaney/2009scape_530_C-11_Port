@@ -9,9 +9,9 @@
 
 namespace rt4 {
 
-JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES;
-JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES;
-JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS;
+JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_ENCODE_BYTES = JArray<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
+JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_DECODE_BYTES = JArray<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
+JArray<int> QuickChatPhraseType::DYNAMIC_COMMAND_PARAM_COUNTS = JArray<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
 
 QuickChatPhraseType::QuickChatPhraseType() = default;
 QuickChatPhraseType::~QuickChatPhraseType() = default;
@@ -124,12 +124,6 @@ Text QuickChatPhraseType::decodeMessage(Ref<Buffer> buf) {
     }
     result += textSegments[textSegments.length() - 1];
     return result;
-}
-
-void QuickChatPhraseType::clinit() {
-    DYNAMIC_COMMAND_ENCODE_BYTES = JArray<int>{2, 2, 4, 0, 1, 8, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0};
-    DYNAMIC_COMMAND_DECODE_BYTES = JArray<int>{2, 2, 4, 2, 1, 8, 4, 1, 4, 4, 2, 1, 1, 1, 4, 1};
-    DYNAMIC_COMMAND_PARAM_COUNTS = JArray<int>{1, 0, 0, 0, 1, 0, 2, 1, 1, 1, 0, 2, 0, 0, 1, 0};
 }
 
 } // namespace rt4

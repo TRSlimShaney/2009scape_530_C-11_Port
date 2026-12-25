@@ -23,8 +23,6 @@ public:
     static Ref<Map> getContainingSource(int displayX, int displayY);
     static bool isMapVisible(int index);
     static void toggleMapVisibility(int index);
-
-    static void clinit();
 };
 
 } // namespace rt4

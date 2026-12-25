@@ -17,12 +17,12 @@
 
 namespace rt4 {
 
-JArray<int64_t> FriendsList::encodedUsernames;
-JArray<Text> FriendsList::worldNames;
-JArray<int> FriendsList::ranks;
-JArray<int> FriendsList::worlds;
-JArray<Text> FriendsList::usernames;
-JArray<bool> FriendsList::sameGame;
+JArray<int64_t> FriendsList::encodedUsernames = JArray<int64_t>(200);
+JArray<Text> FriendsList::worldNames = JArray<Text>(200);
+JArray<int> FriendsList::ranks = JArray<int>(200);
+JArray<int> FriendsList::worlds = JArray<int>(200);
+JArray<Text> FriendsList::usernames = JArray<Text>(200);
+JArray<bool> FriendsList::sameGame = JArray<bool>(200);
 int FriendsList::transmitAt = 0;
 int FriendsList::state = 0;
 int FriendsList::size = 0;
@@ -116,15 +116,6 @@ int FriendsList::indexOf(Text username) {
         }
     }
     return -1;
-}
-
-void FriendsList::clinit() {
-    encodedUsernames = JArray<int64_t>(200);
-    worldNames = JArray<Text>(200);
-    ranks = JArray<int>(200);
-    worlds = JArray<int>(200);
-    usernames = JArray<Text>(200);
-    sameGame = JArray<bool>(200);
 }
 
 } // namespace rt4

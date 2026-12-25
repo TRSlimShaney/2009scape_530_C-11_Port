@@ -15,8 +15,6 @@ public:
     static bool contains(Text username);
     static void add(int64_t encodedUsername);
     static void remove(int64_t encodedUsername);
-
-    static void clinit();
 };
 
 } // namespace rt4

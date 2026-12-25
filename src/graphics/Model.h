@@ -51,8 +51,6 @@ public:
     virtual void render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneZ, int sceneY, int64_t key, int plane, Ref<ParticleSystem> particleSystem) override = 0;
     virtual void transformMaskedBone(int type, JArray<int> bones, int x, int y, int z, bool applyVertices, int partBits, JArray<int> partLabels) = 0;
     virtual void rotateClockwise() = 0;
-
-    static void clinit();
 };
 
 } // namespace rt4

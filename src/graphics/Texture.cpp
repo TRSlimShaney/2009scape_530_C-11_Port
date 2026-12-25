@@ -50,7 +50,7 @@
 
 namespace rt4 {
 
-JArray<int> Texture::brightnessMap;
+JArray<int> Texture::brightnessMap = JArray<int>(256);
 constexpr int Texture::spriteGroupId;
 double Texture::brightness = -1.0;
 Ref<TextureProvider> Texture::provider;
@@ -438,10 +438,6 @@ bool Texture::isReady(Ref<TextureProvider> texProvider, Ref<Js5> sprites) {
         }
     }
     return true;
-}
-
-void Texture::clinit() {
-    brightnessMap = JArray<int>(256);
 }
 
 } // namespace rt4

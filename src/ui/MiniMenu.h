@@ -140,8 +140,6 @@ public:
     static void sendComponentClickPacket(int slot, int componentId);
     static void drawA();
     static void drawB();
-
-    static void clinit();
 };
 
 } // namespace rt4

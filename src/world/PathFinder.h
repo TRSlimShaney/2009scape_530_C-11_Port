@@ -21,8 +21,6 @@ public:
     static bool findPathN(int destX, int blockAccessFlags, int srcX, int destY, int moveType, int locSizeY, int locAngle, bool approx, int locShape, int srcY, int locSizeX);
     static bool findPath1(int destY, int locSizeX, int moveType, int locAngle, int entitySize, int destX, int locShape, int blockAccessFlags, int srcX, int locSizeY, bool approx, int srcY);
     static bool findPathToLoc(int64_t key, int destY, int destX);
-
-    static void clinit();
 };
 
 } // namespace rt4

@@ -17,11 +17,11 @@
 
 namespace rt4 {
 
-JArray<JArray<JArray<int>>> Camera::cameraPathData;
-JArray<int> Camera::cameraJitter;
-JArray<int> Camera::cameraAmplitude;
-JArray<int> Camera::cameraFrequency;
-JArray<bool> Camera::customCameraActive;
+JArray<JArray<JArray<int>>> Camera::cameraPathData = JArray<JArray<JArray<int>>>(2);
+JArray<int> Camera::cameraJitter = JArray<int>(5);
+JArray<int> Camera::cameraAmplitude = JArray<int>(5);
+JArray<int> Camera::cameraFrequency = JArray<int>(5);
+JArray<bool> Camera::customCameraActive = JArray<bool>(5);
 double Camera::pitchTarget = 128.0;
 double Camera::yawTarget = 0.0;
 int Camera::cameraY;
@@ -385,14 +385,6 @@ void Camera::calculateRenderPosition(int x, int pitch, int z, int distance, int 
     renderY = y - offsetZ;
     renderX = x - offsetX;
     renderZ = z - offsetY;
-}
-
-void Camera::clinit() {
-    cameraPathData = JArray<JArray<JArray<int>>>(2);
-    cameraJitter = JArray<int>(5);
-    cameraAmplitude = JArray<int>(5);
-    cameraFrequency = JArray<int>(5);
-    customCameraActive = JArray<bool>(5);
 }
 
 } // namespace rt4

@@ -6,12 +6,12 @@
 
 namespace rt4 {
 
-JArray<int> Chat::types;
-JArray<Text> Chat::clans;
-JArray<Text> Chat::messages;
-JArray<int> Chat::phraseIds;
-JArray<Text> Chat::names;
-JArray<int64_t> Chat::recentMessages;
+JArray<int> Chat::types = JArray<int>(100);
+JArray<Text> Chat::clans = JArray<Text>(100);
+JArray<Text> Chat::messages = JArray<Text>(100);
+JArray<int> Chat::phraseIds = JArray<int>(100);
+JArray<Text> Chat::names = JArray<Text>(100);
+JArray<int64_t> Chat::recentMessages = JArray<int64_t>(100);
 int Chat::transmitAt = 0;
 int Chat::size = 0;
 int Chat::tradeFilter = 0;
@@ -42,15 +42,6 @@ void Chat::add(Text name, int type, Text message) {
 
 void Chat::addClanChannelMessage(Text message, Text name, Text clan) {
     add(-1, 9, message, clan, name);
-}
-
-void Chat::clinit() {
-    types = JArray<int>(100);
-    clans = JArray<Text>(100);
-    messages = JArray<Text>(100);
-    phraseIds = JArray<int>(100);
-    names = JArray<Text>(100);
-    recentMessages = JArray<int64_t>(100);
 }
 
 } // namespace rt4

@@ -248,16 +248,11 @@ int run(int argc, char** argv) {
     step = "clinit";
     Buffer::clinit();
     LocalizedText::setLanguage(0);
-    Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
-    Cache::clinit();
-    BasType::clinit(); EnumTypeList::clinit();
-    InvTypeList::clinit();
-    LocType::clinit(); NpcType::clinit();
-    ParamTypeList::clinit(); QuickChatCatTypeList::clinit();
-    QuickChatPhraseType::clinit(); QuickChatPhraseTypeList::clinit(); SeqType::clinit();
-    StructTypeList::clinit();
+    BasType::clinit();
+    LocType::clinit();
+    SeqType::clinit();
 
     step = "open";
     dat = open(dir + "/main_file_cache.dat2", 5200);

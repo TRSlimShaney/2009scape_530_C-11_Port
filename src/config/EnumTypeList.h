@@ -18,8 +18,6 @@ public:
     static Ref<EnumType> get(int id);
     static int getFileId(int id);
     static int getGroupId(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

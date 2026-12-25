@@ -24,8 +24,6 @@ public:
     static void add(int phraseId, int type, Text message, Text clan, Text name);
     static void add(Text name, int type, Text message);
     static void addClanChannelMessage(Text message, Text name, Text clan);
-
-    static void clinit();
 };
 
 } // namespace rt4

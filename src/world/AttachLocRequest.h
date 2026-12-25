@@ -26,8 +26,6 @@ public:
 
     static void loop();
     static void push(int x1Delta, int setLoops, int entityId, int resetLoops, int y, int y1Delta, int angle, int x0Delta, int x, int shape, int y0Delta, int locId);
-
-    static void clinit();
 };
 
 } // namespace rt4

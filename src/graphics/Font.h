@@ -70,8 +70,6 @@ public:
     void setColors(int rgb, int shadow, int a);
     int renderWavyTextAligned(Text text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, Ref<jvm::JRandom> random_, int seed, JArray<int> bounds);
     void renderOffset(Text text, int x, int y, JArray<int> xOffsets, JArray<int> yOffsets);
-
-    static void clinit();
 };
 
 } // namespace rt4

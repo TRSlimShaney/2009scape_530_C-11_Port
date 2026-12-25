@@ -11,8 +11,6 @@ class StockMarketManager {
 public:
     static JArray<Ref<StockMarketOffer>> offers;
     static int transmitAt;
-
-    static void clinit();
 };
 
 } // namespace rt4

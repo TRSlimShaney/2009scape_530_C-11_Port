@@ -6,9 +6,11 @@
 namespace rt4 {
 
 Ref<jext::java_util_Calendar> DateUtil::calendar;
-JArray<Text> DateUtil::MONTHS;
-JArray<Text> DateUtil::DAYS;
-JArray<Text> DateUtil::SCRIPT_MONTHS;
+JArray<Text> DateUtil::MONTHS = JArray<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
+    "Aug", "Sep", "Oct", "Nov", "Dec"};
+JArray<Text> DateUtil::DAYS = JArray<Text>{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+JArray<Text> DateUtil::SCRIPT_MONTHS = JArray<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 Text DateUtil::getDateString(int64_t date) {
     calendar->setTime(jnew<jext::java_util_Date>(date));
@@ -24,11 +26,6 @@ Text DateUtil::getDateString(int64_t date) {
 
 void DateUtil::clinit() {
     calendar = jext::java_util_Calendar::getInstance(jext::java_util_TimeZone::getTimeZone(jvm::String("GMT")));
-    MONTHS = JArray<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
-        "Aug", "Sep", "Oct", "Nov", "Dec"};
-    DAYS = JArray<Text>{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    SCRIPT_MONTHS = JArray<Text>{"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 }
 
 } // namespace rt4

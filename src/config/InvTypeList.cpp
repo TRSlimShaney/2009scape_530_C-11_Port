@@ -9,7 +9,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<InvType>> InvTypeList::types;
+Ref<LruHashTable<InvType>> InvTypeList::types = jnew<LruHashTable<InvType>>(64);
 Ref<Js5> InvTypeList::archive;
 
 void InvTypeList::init(Ref<Js5> invArchive) {
@@ -28,10 +28,6 @@ Ref<InvType> InvTypeList::get(int id) {
     }
     types->put(invType, (int64_t)id);
     return invType;
-}
-
-void InvTypeList::clinit() {
-    types = jnew<LruHashTable<InvType>>(64);
 }
 
 } // namespace rt4

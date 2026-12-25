@@ -13,11 +13,11 @@
 
 namespace rt4 {
 
-JArray<Ref<CollisionMap>> PathFinder::collisionMaps;
-JArray<JArray<int>> PathFinder::parents;
-JArray<JArray<int>> PathFinder::costs;
-JArray<int> PathFinder::queueX;
-JArray<int> PathFinder::queueY;
+JArray<Ref<CollisionMap>> PathFinder::collisionMaps = JArray<Ref<CollisionMap>>(4);
+JArray<JArray<int>> PathFinder::parents = newArray2D<int>(104, 104);
+JArray<JArray<int>> PathFinder::costs = newArray2D<int>(104, 104);
+JArray<int> PathFinder::queueX = JArray<int>(4096);
+JArray<int> PathFinder::queueY = JArray<int>(4096);
 int PathFinder::approximateDestination = 0;
 
 bool PathFinder::findPath(int srcY, int locAngle, int locSizeY, bool approx, int blockAccessFlags, int destX, int locSizeX, int locShape, int moveType, int destY, int srcX) {
@@ -655,14 +655,6 @@ bool PathFinder::findPathToLoc(int64_t key, int destY, int destX) {
     Cross::type = 2;
     Cross::x = Mouse::clickX;
     return true;
-}
-
-void PathFinder::clinit() {
-    collisionMaps = JArray<Ref<CollisionMap>>(4);
-    parents = newArray2D<int>(104, 104);
-    costs = newArray2D<int>(104, 104);
-    queueX = JArray<int>(4096);
-    queueY = JArray<int>(4096);
 }
 
 } // namespace rt4

@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-JArray<int8_t> Shadow::pixels;
+JArray<int8_t> Shadow::pixels = JArray<int8_t>(16384);
 
 Shadow::Shadow() {
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
@@ -164,10 +164,6 @@ void Shadow::renderShadow() {
         indexVbo->bindElementArray();
         gl->glDrawElements(4, 384, 5125, INT64_C(0));
     }
-}
-
-void Shadow::clinit() {
-    pixels = JArray<int8_t>(16384);
 }
 
 } // namespace rt4

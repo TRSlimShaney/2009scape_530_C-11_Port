@@ -33,8 +33,6 @@ public:
     virtual void postDecode() override;
     virtual JArray<int> getMonochromeOutput(int row) override;
     virtual void decode(int opcode, Ref<Buffer> buf) override;
-
-    static void clinit();
 };
 
 } // namespace rt4

@@ -32,8 +32,8 @@
 
 namespace rt4 {
 
-JArray<int64_t> GameShell::logicTimes;
-JArray<int64_t> GameShell::redrawTimes;
+JArray<int64_t> GameShell::logicTimes = JArray<int64_t>(32);
+JArray<int64_t> GameShell::redrawTimes = JArray<int64_t>(32);
 Ref<SignLink> GameShell::signLink;
 Ref<jext::java_awt_Frame> GameShell::frame;
 std::atomic<bool> GameShell::focusIn(true);
@@ -644,8 +644,6 @@ void GameShell::startApplet(int cacheId) {
 }
 
 void GameShell::clinit() {
-    logicTimes = JArray<int64_t>(32);
-    redrawTimes = JArray<int64_t>(32);
     VARIABLE_RENDER_RATE_NS = jvm::d2l((VARIABLE_RENDER_RATE * 1000000.0));
 }
 

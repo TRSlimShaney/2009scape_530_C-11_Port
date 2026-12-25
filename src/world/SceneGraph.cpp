@@ -67,34 +67,49 @@
 
 namespace rt4 {
 
-JArray<JArray<JArray<int8_t>>> SceneGraph::renderFlags;
-JArray<JArray<JArray<Ref<LinkedList<ObjStackNode>>>>> SceneGraph::objStacks;
-JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR;
-JArray<int> SceneGraph::WALL_OFFSET_Y;
-JArray<int> SceneGraph::WALL_OFFSET_X;
-JArray<int> SceneGraph::WALL_ROTATION_TYPE1;
-JArray<int> SceneGraph::WALL_DRAW_FLAGS;
-Ref<LinkedList<ProjAnimNode>> SceneGraph::projectiles;
-Ref<LinkedList<SpotAnimNode>> SceneGraph::spotanims;
-JArray<JArray<int>> SceneGraph::OVERLAY_SHAPE_VERTICES;
-JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_X_DIR;
-JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE1;
-JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE2;
-JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE3;
-JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE4;
-JArray<int> SceneGraph::WALL_UNCULL_FLAGS;
-JArray<int> SceneGraph::WALL_VISIBILITY_FLAGS;
-JArray<JArray<bool>> SceneGraph::OVERLAY_TRIANGLE_FLAGS;
-JArray<int> SceneGraph::projectedX;
-JArray<int> SceneGraph::screenY;
-JArray<int> SceneGraph::screenX;
-JArray<int> SceneGraph::projectedZ;
-JArray<int> SceneGraph::projectedY;
-Ref<LinkedList<Node>> SceneGraph::tileQueue;
-JArray<JArray<int>> SceneGraph::UNDERLAY_SHAPE_VERTICES;
-JArray<int> SceneGraph::SHAPE_BLEND_VERTEX_COUNT;
-JArray<int> SceneGraph::overlayEdgeLookup;
-JArray<JArray<bool>> SceneGraph::tileEdgeMasks;
+JArray<JArray<JArray<int8_t>>> SceneGraph::renderFlags = newArray3D<int8_t>(4, 104, 104);
+JArray<JArray<JArray<Ref<LinkedList<ObjStackNode>>>>> SceneGraph::objStacks = newArray3D<Ref<LinkedList<ObjStackNode>>>(4, 104, 104);
+JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR = JArray<int>{0, -1, 0, 1};
+JArray<int> SceneGraph::WALL_OFFSET_Y = JArray<int>{-1, -1, 1, 1};
+JArray<int> SceneGraph::WALL_OFFSET_X = JArray<int>{1, -1, -1, 1};
+JArray<int> SceneGraph::WALL_ROTATION_TYPE1 = JArray<int>{1, 2, 4, 8};
+JArray<int> SceneGraph::WALL_DRAW_FLAGS = JArray<int>{76, 8, 137, 4, 0, 1, 38, 2, 19};
+Ref<LinkedList<ProjAnimNode>> SceneGraph::projectiles = jnew<LinkedList<ProjAnimNode>>();
+Ref<LinkedList<SpotAnimNode>> SceneGraph::spotanims = jnew<LinkedList<SpotAnimNode>>();
+JArray<JArray<int>> SceneGraph::OVERLAY_SHAPE_VERTICES = JArray<JArray<int>>{JArray<int>(0), JArray<int>{128, 0, 128, 128, 0, 128}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 128},
+    JArray<int>{0, 128, 0, 0, 128, 0, 64, 128}, JArray<int>{0, 0, 64, 128, 0, 128}, JArray<int>{128, 128, 64, 128, 128, 0},
+    JArray<int>{64, 0, 128, 0, 128, 128, 64, 128}, JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
+    JArray<int>{0, 0, 64, 0, 0, 64}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64}, JArray<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128},
+    JArray<int>{0, 128, 0, 0, 32, 32, 96, 32, 128, 0, 128, 128}};
+JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_X_DIR = JArray<int>{1, 0, -1, 0};
+JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE1 = JArray<int>{0, 0, 2, 0, 0, 2, 1, 1, 0};
+JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE2 = JArray<int>{2, 0, 0, 2, 0, 0, 0, 4, 4};
+JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE3 = JArray<int>{0, 4, 4, 8, 0, 0, 8, 0, 0};
+JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE4 = JArray<int>{1, 1, 0, 0, 0, 8, 0, 0, 8};
+JArray<int> SceneGraph::WALL_UNCULL_FLAGS = JArray<int>{160, 192, 80, 96, 0, 144, 80, 48, 160};
+JArray<int> SceneGraph::WALL_VISIBILITY_FLAGS = JArray<int>{19, 55, 38, 155, 255, 110, 137, 205, 76};
+JArray<JArray<bool>> SceneGraph::OVERLAY_TRIANGLE_FLAGS = JArray<JArray<bool>>{JArray<bool>(0), JArray<bool>{true, false, true}, JArray<bool>{true, false, false, true},
+    JArray<bool>{false, false, true, true}, JArray<bool>{true, true, false}, JArray<bool>{false, true, true},
+    JArray<bool>{true, false, false, true}, JArray<bool>{false, false, false, true, true},
+    JArray<bool>{false, true, true}, JArray<bool>{true, false, true, true, true}, JArray<bool>{false, true, true, true, true},
+    JArray<bool>{false, true, true, true, true, false}};
+JArray<int> SceneGraph::projectedX = JArray<int>(6);
+JArray<int> SceneGraph::screenY = JArray<int>(6);
+JArray<int> SceneGraph::screenX = JArray<int>(6);
+JArray<int> SceneGraph::projectedZ = JArray<int>(6);
+JArray<int> SceneGraph::projectedY = JArray<int>(6);
+Ref<LinkedList<Node>> SceneGraph::tileQueue = jnew<LinkedList<Node>>();
+JArray<JArray<int>> SceneGraph::UNDERLAY_SHAPE_VERTICES = JArray<JArray<int>>{JArray<int>{0, 128, 0, 0, 128, 0, 128, 128}, JArray<int>{0, 128, 0, 0, 128, 0}, JArray<int>{0, 0, 64, 128, 0, 128},
+    JArray<int>{128, 128, 64, 128, 128, 0}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 128}, JArray<int>{0, 128, 0, 0, 128, 0, 64, 128},
+    JArray<int>{64, 128, 0, 128, 0, 0, 64, 0}, JArray<int>{0, 0, 64, 0, 0, 64}, JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
+    JArray<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64},
+    JArray<int>{0, 0, 128, 0, 96, 32, 32, 32}};
+JArray<int> SceneGraph::SHAPE_BLEND_VERTEX_COUNT = JArray<int>{0, 2, 2, 2, 1, 1, 2, 2, 1, 3, 1, 1};
+JArray<int> SceneGraph::overlayEdgeLookup = JArray<int>{1, 1, 1, 1, 4, 1, 1, 5, 6, 1, 5, 0, 7, 0, 4, 1, 7, 2, 1, 1, 6, 1, 1, 3, 6, 1, 7, 0, 0, 6, 7, 0, 1, 7,
+    6, 1, 1, 1, 5, 4, 3, 2, 1, 1, 0, 4, 1, 5};
+JArray<JArray<bool>> SceneGraph::tileEdgeMasks = JArray<JArray<bool>>{JArray<bool>{true, true, true}, JArray<bool>{false, false}, JArray<bool>{false, true},
+    JArray<bool>{true, false}, JArray<bool>{false, true, true}, JArray<bool>{true, false, true},
+    JArray<bool>{false, true, false}, JArray<bool>{true, false, false}};
 JArray<JArray<JArray<Ref<Tile>>>> SceneGraph::tiles;
 JArray<JArray<JArray<int>>> SceneGraph::tileHeights;
 JArray<JArray<JArray<int>>> SceneGraph::surfaceTileHeights;
@@ -5408,49 +5423,6 @@ int SceneGraph::rotateYFine(int x, int rotation, int y) {
 }
 
 void SceneGraph::clinit() {
-    renderFlags = newArray3D<int8_t>(4, 104, 104);
-    objStacks = newArray3D<Ref<LinkedList<ObjStackNode>>>(4, 104, 104);
-    WALL_DECO_ROT_SIZE_Y_DIR = JArray<int>{0, -1, 0, 1};
-    WALL_OFFSET_Y = JArray<int>{-1, -1, 1, 1};
-    WALL_OFFSET_X = JArray<int>{1, -1, -1, 1};
-    WALL_ROTATION_TYPE1 = JArray<int>{1, 2, 4, 8};
-    WALL_DRAW_FLAGS = JArray<int>{76, 8, 137, 4, 0, 1, 38, 2, 19};
-    projectiles = jnew<LinkedList<ProjAnimNode>>();
-    spotanims = jnew<LinkedList<SpotAnimNode>>();
-    OVERLAY_SHAPE_VERTICES = JArray<JArray<int>>{JArray<int>(0), JArray<int>{128, 0, 128, 128, 0, 128}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 128},
-        JArray<int>{0, 128, 0, 0, 128, 0, 64, 128}, JArray<int>{0, 0, 64, 128, 0, 128}, JArray<int>{128, 128, 64, 128, 128, 0},
-        JArray<int>{64, 0, 128, 0, 128, 128, 64, 128}, JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
-        JArray<int>{0, 0, 64, 0, 0, 64}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64}, JArray<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128},
-        JArray<int>{0, 128, 0, 0, 32, 32, 96, 32, 128, 0, 128, 128}};
-    WALL_DECO_ROT_SIZE_X_DIR = JArray<int>{1, 0, -1, 0};
-    WALL_SCENERY_DIR_TYPE1 = JArray<int>{0, 0, 2, 0, 0, 2, 1, 1, 0};
-    WALL_SCENERY_DIR_TYPE2 = JArray<int>{2, 0, 0, 2, 0, 0, 0, 4, 4};
-    WALL_SCENERY_DIR_TYPE3 = JArray<int>{0, 4, 4, 8, 0, 0, 8, 0, 0};
-    WALL_SCENERY_DIR_TYPE4 = JArray<int>{1, 1, 0, 0, 0, 8, 0, 0, 8};
-    WALL_UNCULL_FLAGS = JArray<int>{160, 192, 80, 96, 0, 144, 80, 48, 160};
-    WALL_VISIBILITY_FLAGS = JArray<int>{19, 55, 38, 155, 255, 110, 137, 205, 76};
-    OVERLAY_TRIANGLE_FLAGS = JArray<JArray<bool>>{JArray<bool>(0), JArray<bool>{true, false, true}, JArray<bool>{true, false, false, true},
-        JArray<bool>{false, false, true, true}, JArray<bool>{true, true, false}, JArray<bool>{false, true, true},
-        JArray<bool>{true, false, false, true}, JArray<bool>{false, false, false, true, true},
-        JArray<bool>{false, true, true}, JArray<bool>{true, false, true, true, true}, JArray<bool>{false, true, true, true, true},
-        JArray<bool>{false, true, true, true, true, false}};
-    projectedX = JArray<int>(6);
-    screenY = JArray<int>(6);
-    screenX = JArray<int>(6);
-    projectedZ = JArray<int>(6);
-    projectedY = JArray<int>(6);
-    tileQueue = jnew<LinkedList<Node>>();
-    UNDERLAY_SHAPE_VERTICES = JArray<JArray<int>>{JArray<int>{0, 128, 0, 0, 128, 0, 128, 128}, JArray<int>{0, 128, 0, 0, 128, 0}, JArray<int>{0, 0, 64, 128, 0, 128},
-        JArray<int>{128, 128, 64, 128, 128, 0}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 128}, JArray<int>{0, 128, 0, 0, 128, 0, 64, 128},
-        JArray<int>{64, 128, 0, 128, 0, 0, 64, 0}, JArray<int>{0, 0, 64, 0, 0, 64}, JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
-        JArray<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128}, JArray<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64},
-        JArray<int>{0, 0, 128, 0, 96, 32, 32, 32}};
-    SHAPE_BLEND_VERTEX_COUNT = JArray<int>{0, 2, 2, 2, 1, 1, 2, 2, 1, 3, 1, 1};
-    overlayEdgeLookup = JArray<int>{1, 1, 1, 1, 4, 1, 1, 5, 6, 1, 5, 0, 7, 0, 4, 1, 7, 2, 1, 1, 6, 1, 1, 3, 6, 1, 7, 0, 0, 6, 7, 0, 1, 7,
-        6, 1, 1, 1, 5, 4, 3, 2, 1, 1, 0, 4, 1, 5};
-    tileEdgeMasks = JArray<JArray<bool>>{JArray<bool>{true, true, true}, JArray<bool>{false, false}, JArray<bool>{false, true},
-        JArray<bool>{true, false}, JArray<bool>{false, true, true}, JArray<bool>{true, false, true},
-        JArray<bool>{false, true, false}, JArray<bool>{true, false, false}};
     lightnessJitter = jvm::d2i((jvm::mathRandom() * 17.0)) - 8;
     hueJitter = jvm::d2i((jvm::mathRandom() * 33.0)) - 16;
 }

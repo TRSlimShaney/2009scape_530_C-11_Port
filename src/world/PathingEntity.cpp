@@ -21,7 +21,7 @@
 
 namespace rt4 {
 
-JArray<int> PathingEntity::ANGLES;
+JArray<int> PathingEntity::ANGLES = JArray<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
 int PathingEntity::terrainRollAngle = 0;
 int PathingEntity::terrainPitchAngle = 0;
 int PathingEntity::terrainYOffset = 0;
@@ -408,10 +408,6 @@ void PathingEntity::setSize(int size) {
 
 int PathingEntity::getSize() {
     return size;
-}
-
-void PathingEntity::clinit() {
-    ANGLES = JArray<int>{768, 1024, 1280, 512, 1536, 256, 0, 1792};
 }
 
 } // namespace rt4

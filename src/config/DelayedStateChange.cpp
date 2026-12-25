@@ -10,9 +10,9 @@
 
 namespace rt4 {
 
-Ref<HashTable<DelayedStateChange>> DelayedStateChange::changes;
-Ref<SecondaryLinkedList<DelayedStateChange>> DelayedStateChange::clientQueue;
-Ref<SecondaryLinkedList<DelayedStateChange>> DelayedStateChange::serverQueue;
+Ref<HashTable<DelayedStateChange>> DelayedStateChange::changes = jnew<HashTable<DelayedStateChange>>(16);
+Ref<SecondaryLinkedList<DelayedStateChange>> DelayedStateChange::clientQueue = jnew<SecondaryLinkedList<DelayedStateChange>>();
+Ref<SecondaryLinkedList<DelayedStateChange>> DelayedStateChange::serverQueue = jnew<SecondaryLinkedList<DelayedStateChange>>();
 
 DelayedStateChange::DelayedStateChange(int type, int id) {
     key = ((int64_t)type << 32) | (int64_t)id;
@@ -224,12 +224,6 @@ void DelayedStateChange::pushServer() {
     if (getTime() == INT64_C(0)) {
         serverQueue->addTail(Ref<DelayedStateChange>(this));
     }
-}
-
-void DelayedStateChange::clinit() {
-    changes = jnew<HashTable<DelayedStateChange>>(16);
-    clientQueue = jnew<SecondaryLinkedList<DelayedStateChange>>();
-    serverQueue = jnew<SecondaryLinkedList<DelayedStateChange>>();
 }
 
 } // namespace rt4

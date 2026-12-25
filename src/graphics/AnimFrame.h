@@ -28,8 +28,6 @@ public:
 
     AnimFrame(JArray<int8_t> bytes, Ref<AnimBase> base);
     virtual ~AnimFrame();
-
-    static void clinit();
 };
 
 } // namespace rt4

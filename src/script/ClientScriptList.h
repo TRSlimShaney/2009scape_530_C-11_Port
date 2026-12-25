@@ -14,8 +14,6 @@ public:
 
     static Ref<ClientScript> get(int id);
     static Ref<ClientScript> decode(int id);  // the part of get that reads the cache
-
-    static void clinit();
 };
 
 } // namespace rt4

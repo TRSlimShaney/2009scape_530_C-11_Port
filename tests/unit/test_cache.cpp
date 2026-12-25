@@ -92,10 +92,8 @@ int main(int argc, char** argv) {
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
 
     Buffer::clinit();
-    Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
-    Cache::clinit();
 
     int line = 0, mismatches = 0, skipped = 0;
     auto check = [&](const std::string& actual) {

@@ -19,8 +19,8 @@ int Rasteriser::screenUpperY;
 int Rasteriser::height;
 int Rasteriser::centerX;
 int Rasteriser::width;
-JArray<int> Rasteriser::palette;
-JArray<int> Rasteriser::offsets;
+JArray<int> Rasteriser::palette = JArray<int>(65536);
+JArray<int> Rasteriser::offsets = JArray<int>(1024);
 bool Rasteriser::textureHasTransparency = false;
 bool Rasteriser::opaque = false;
 bool Rasteriser::jagged = true;
@@ -3343,11 +3343,6 @@ void Rasteriser::drawSpriteScanline(JArray<int8_t> dst, int off, int yB, int yC)
         dst[off++] = (int8_t)1;
         dst[off++] = (int8_t)1;
     }
-}
-
-void Rasteriser::clinit() {
-    palette = JArray<int>(65536);
-    offsets = JArray<int>(1024);
 }
 
 } // namespace rt4

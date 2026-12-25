@@ -23,8 +23,6 @@ public:
     static void remove(int64_t encodedUsername);
     static void setRank(Text username, int rank);
     static int indexOf(Text username);
-
-    static void clinit();
 };
 
 } // namespace rt4

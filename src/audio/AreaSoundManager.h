@@ -26,8 +26,6 @@ public:
     static void remove(int x, Ref<LocType> locType, int y, int level);
     static void clear(bool pathingEntities);
     static void redraw(int x, Ref<AreaSound> areaSound, int level, int loops, int y);
-
-    static void clinit();
 };
 
 } // namespace rt4

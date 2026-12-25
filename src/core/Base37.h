@@ -11,8 +11,6 @@ public:
     static JArray<int8_t> DECODE_CHARS;
 
     static Text decode37(int64_t value);
-
-    static void clinit();
 };
 
 } // namespace rt4

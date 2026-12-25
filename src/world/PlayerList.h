@@ -22,8 +22,6 @@ public:
     static JArray<Text> playerNames2;
 
     static void processAllPlayers();
-
-    static void clinit();
 };
 
 } // namespace rt4

@@ -16,8 +16,6 @@ public:
 
     static void init(Ref<Js5> invArchive);
     static Ref<InvType> get(int id);
-
-    static void clinit();
 };
 
 } // namespace rt4

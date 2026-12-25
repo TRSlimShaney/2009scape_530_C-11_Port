@@ -14,11 +14,11 @@ constexpr int Keyboard::KEY_LEFT;
 constexpr int Keyboard::KEY_RIGHT;
 constexpr int Keyboard::KEY_UP;
 constexpr int Keyboard::KEY_DOWN;
-JArray<int> Keyboard::eventQueue;
-JArray<int> Keyboard::CODE_MAP;
-JArray<int> Keyboard::typedCodeQueue;
-JArray<int> Keyboard::typedCharQueue;
-JArray<bool> Keyboard::pressedKeys;
+JArray<int> Keyboard::eventQueue = JArray<int>(128);
+JArray<int> Keyboard::CODE_MAP = JArray<int>(521);
+JArray<int> Keyboard::typedCodeQueue = JArray<int>(128);
+JArray<int> Keyboard::typedCharQueue = JArray<int>(128);
+JArray<bool> Keyboard::pressedKeys = JArray<bool>(112);
 int Keyboard::eventQueueWriterIndex = 0;
 int Keyboard::eventQueueReaderIndex = 0;
 int Keyboard::typedQueueWriterIndex = 0;
@@ -245,8 +245,6 @@ void Keyboard::focusGained(Ref<jext::java_awt_event_FocusEvent> event) {
 }
 
 void Keyboard::clinit() {
-    eventQueue = JArray<int>(128);
-    CODE_MAP = JArray<int>(521);
     {
         jvm::fill<int>(Keyboard::CODE_MAP, -1);
         Keyboard::CODE_MAP[8] = 85;
@@ -332,9 +330,6 @@ void Keyboard::clinit() {
         Keyboard::CODE_MAP[127] = 101;
         Keyboard::CODE_MAP[155] = 100;
     }
-    typedCodeQueue = JArray<int>(128);
-    typedCharQueue = JArray<int>(128);
-    pressedKeys = JArray<bool>(112);
     instance = jnew<Keyboard>();
 }
 

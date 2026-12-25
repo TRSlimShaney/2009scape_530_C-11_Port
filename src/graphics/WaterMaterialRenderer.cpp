@@ -10,8 +10,8 @@
 
 namespace rt4 {
 
-JArray<float> WaterMaterialRenderer::waterColor;
-JArray<float> WaterMaterialRenderer::waterSpecularColor;
+JArray<float> WaterMaterialRenderer::waterColor = JArray<float>{0.073f, 0.169f, 0.24f, 1.0f};
+JArray<float> WaterMaterialRenderer::waterSpecularColor = JArray<float>{0.1f, 0.1f, 0.15f, 0.1f};
 
 WaterMaterialRenderer::WaterMaterialRenderer() {
     texGenParams = JArray<float>(4);
@@ -42,7 +42,7 @@ void WaterMaterialRenderer::setUnderwaterColor(int color) {
 }
 
 void WaterMaterialRenderer::createAlphaTexture() {
-    JArray<int8_t> alphaData = JArray<int8_t>{(int8_t)0, (int8_t)-1};
+    JArray<int8_t> alphaData = JArray<int8_t>{0, (int8_t)-1};
     Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     JArray<int> texIds = JArray<int>(1);
     gl->glGenTextures(1, texIds, 0);
@@ -171,11 +171,6 @@ void WaterMaterialRenderer::bind() {
 
 int WaterMaterialRenderer::getFlags() {
     return 15;
-}
-
-void WaterMaterialRenderer::clinit() {
-    waterColor = JArray<float>{0.073f, 0.169f, 0.24f, 1.0f};
-    waterSpecularColor = JArray<float>{0.1f, 0.1f, 0.15f, 0.1f};
 }
 
 } // namespace rt4

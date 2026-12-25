@@ -61,8 +61,6 @@ public:
     static void resetCameraEffects();
     static void updatePlayerCamera();
     static void calculateRenderPosition(int x, int pitch, int z, int distance, int yaw, int y, int camPitch);
-
-    static void clinit();
 };
 
 } // namespace rt4

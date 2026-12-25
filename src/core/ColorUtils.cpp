@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-JArray<float> ColorUtils::rgbaBuffer;
+JArray<float> ColorUtils::rgbaBuffer = JArray<float>(4);
 
 int ColorUtils::rgbToHsl(int rgb) {
     double r = (double)((rgb >> 16) & 0xFF) / 256.0;
@@ -167,10 +167,6 @@ int ColorUtils::packHsl(int lightness, int saturation, int hue) {
         saturation >>= 1;
     }
     return (lightness >> 1) + ((saturation >> 5) << 7) + ((hue >> 2) << 10);
-}
-
-void ColorUtils::clinit() {
-    rgbaBuffer = JArray<float>(4);
 }
 
 } // namespace rt4

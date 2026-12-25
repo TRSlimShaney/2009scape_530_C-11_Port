@@ -25,8 +25,6 @@ public:
     void initDisplayLists();
     void uploadVertexProgram();
     virtual void setArgument(int flags) override;
-
-    static void clinit();
 };
 
 } // namespace rt4

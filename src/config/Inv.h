@@ -32,8 +32,6 @@ public:
     static Ref<Sprite> renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert);
     static Text formatObjAmount(int amount);
     static void clearContainer(int invId);
-
-    static void clinit();
 };
 
 } // namespace rt4

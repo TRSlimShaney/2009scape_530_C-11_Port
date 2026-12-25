@@ -26,8 +26,6 @@ public:
     JArray<int> triangleTextureId;
 
     ShapedTile(int shape, int rotation, int overlayTexture, int tileX, int tileY, int heightSW, int heightSE, int heightNE, int heightNW, int colorSW, int colorSE, int colorNE, int colorNW, int overlayColorSW, int overlayColorSE, int overlayColorNE, int overlayColorNW, int textureId, int flatColor);
-
-    static void clinit();
 };
 
 } // namespace rt4
