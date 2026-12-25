@@ -17,6 +17,7 @@
 #include <vector>
 #include "jvm/jdk.h"
 #include "platform/jext.h"
+#include "platform/Gamepad.h"
 #include "platform/Overlay.h"
 #include "platform/Scaling.h"
 #include "platform/Text.h"
@@ -489,6 +490,7 @@ void mouseMotion(WindowState* ws, int wx, int wy) {
 }
 
 void handleEvent(const SDL_Event& e) {
+    Gamepad::handle(e);
     if (Overlay::capture(e)) return;
     switch (e.type) {
         case SDL_WINDOWEVENT: {
@@ -771,6 +773,7 @@ void testScreenshot(const std::string& path) {
 // -Drt4.control=<file>: plays the commands appended to a file while the client runs, one a line, in
 // order. Each is given time to reach the game (a click needs the mouse there a cycle before).
 //   move x y | click x y [right] | drag x1 y1 x2 y2 | key <SDL key name> [ms] | text <words>
+//   pad <button> [ms] | stick left|right <x> <y> <ms> (-1 to 1, up positive)
 //   wait <ms> | shot <file.png> | quit
 struct TestStep { Uint32 delay; std::function<void(Uint32 window)> run; };
 
@@ -851,6 +854,22 @@ void queueCommand(const std::string& line, std::deque<TestStep>& steps) {
                 handleEvent(e);
             }});
         }
+    } else if (name == "pad") {
+        int ms = 80;
+        const std::string::size_type last = rest.rfind(' ');
+        if (last != std::string::npos && std::sscanf(rest.c_str() + last, "%d", &ms) == 1) rest.resize(last);
+        steps.push_back(TestStep{20, [rest](Uint32) {
+            if (!Gamepad::press(rest, true)) std::printf("platform: unknown button %s\n", rest.c_str());
+        }});
+        steps.push_back(TestStep{(Uint32)ms, [rest](Uint32) { Gamepad::press(rest, false); }});
+    } else if (name == "stick") {
+        char side[8] = "";
+        float sx = 0, sy = 0;
+        int ms = 0;
+        if (std::sscanf(rest.c_str(), "%7s %f %f %d", side, &sx, &sy, &ms) != 4) std::printf("platform: bad command: %s\n", line.c_str());
+        const std::string stick = side;
+        steps.push_back(TestStep{20, [stick, sx, sy](Uint32) { Gamepad::move(stick, sx, sy); }});
+        steps.push_back(TestStep{(Uint32)ms, [stick](Uint32) { Gamepad::move(stick, 0, 0); }});
     } else if (name == "wait") {
         steps.push_back(TestStep{(Uint32)std::atoi(rest.c_str()), [](Uint32) {}});
     } else if (name == "shot") {
@@ -939,6 +958,7 @@ bool init() {
         std::fprintf(stderr, "platform: SDL_Init failed: %s\n", SDL_GetError());
         return false;
     }
+    Gamepad::init();
     g_wakeEvent = SDL_RegisterEvents(1);
     SDL_StartTextInput();
     return true;

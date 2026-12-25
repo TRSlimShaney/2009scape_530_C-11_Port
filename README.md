@@ -95,6 +95,12 @@ text, from 110% up to what the window has room for: 175% at 1600 x 900. The 3D s
 detail. Sprites and text are drawn with sharp-bilinear filtering. In a smaller window a saved scale is reduced
 to what fits.
 
+### Gamepad
+
+Any controller SDL knows works, and can be plugged in at any time. So far: the right stick turns and tilts the
+camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
+the arrows, Enter and Esc do. The rest is planned in GAMEPAD_PLAN.md.
+
 ### Animation smoothing
 
 The client blends every animation between its frames. Animation smoothing in the F10 menu can leave that to

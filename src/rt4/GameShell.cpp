@@ -18,6 +18,7 @@
 #include "rt4/Keyboard.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/PlayerList.h"
+#include "rt4/PadControls.h"
 #include "rt4/PortMenu.h"
 #include "rt4/TextureDetail.h"
 #include "rt4/Preferences.h"
@@ -469,6 +470,7 @@ jdouble GameShell::calcRenderDelta(jdouble value) {
 }
 
 void GameShell::mainInputLoop() {
+    PadControls::frame((jdouble)GameShell::renderDelta / 1.0E9);  // not in Java
     if (Keyboard::pressedKeys[Keyboard::KEY_UP] || Keyboard::pressedKeys[Keyboard::KEY_DOWN] || Keyboard::pressedKeys[Keyboard::KEY_LEFT] || Keyboard::pressedKeys[Keyboard::KEY_RIGHT]) {
         jdouble vertical = this->calcRenderDelta(18.0);
         if (Keyboard::pressedKeys[Keyboard::KEY_UP]) {
@@ -558,12 +560,18 @@ void GameShell::run() {
 
             // Render update
             if (renderDelta >= VARIABLE_RENDER_RATE_NS) {
+                const jlong sinceDue = renderDelta;
+                // Not in Java, where the two are the same: what moves with the frame's time needs the real
+                // one, since the last frame was drawn rather than since it was due (see below).
+                static jlong lastFrameTime = lastDrawTime;
+                renderDelta = currentTime - lastFrameTime;
+                lastFrameTime = currentTime;
                 this->mainInputLoop();
                 this->mainRedrawWrapper();
                 // Java: lastDrawTime = currentTime, which starts each frame's wait from however late the
                 // last one was, so the rate fell short of the limit and wandered. A late frame now
                 // shortens the next wait, unless it is so late that there is nothing to catch up with.
-                lastDrawTime = renderDelta < 2 * VARIABLE_RENDER_RATE_NS ? lastDrawTime + VARIABLE_RENDER_RATE_NS : currentTime;
+                lastDrawTime = sinceDue < 2 * VARIABLE_RENDER_RATE_NS ? lastDrawTime + VARIABLE_RENDER_RATE_NS : currentTime;
                 jext::java_lang_Thread::yield_();
             }
         }

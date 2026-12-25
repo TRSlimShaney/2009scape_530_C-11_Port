@@ -151,6 +151,12 @@ bool Overlay::current(Picture& picture) {
 }
 
 // Releases still go to the game, so that a key or button held as the overlay opens does not stay down.
+void Overlay::toggle() { setOpen(!g_open); }
+
+void Overlay::press(Key key) {
+    if (g_open) push(Input::KEY, key, 0);
+}
+
 bool Overlay::capture(const SDL_Event& e) {
     if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) && e.key.keysym.sym == SDLK_F10) {
         if (e.type == SDL_KEYDOWN && !e.key.repeat) setOpen(!g_open);

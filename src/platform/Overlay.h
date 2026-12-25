@@ -30,6 +30,9 @@ public:
 
     static bool isOpen();
     static void close();
+    static void toggle();
+    // A key from elsewhere than the keyboard, while it is open.
+    static void press(Key key);
     // The next input since it opened, for the game's thread. False when there is none.
     static bool next(Input& input);
     // What to show while it is open. The rest of the window is darkened.

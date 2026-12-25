@@ -12,6 +12,7 @@
 #include <SDL.h>
 
 #include "jvm/QuickExit.h"
+#include "platform/Gamepad.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
@@ -20,6 +21,7 @@
 #include "rt4/CursorManager.h"
 #include "rt4/FullScreenManager.h"
 #include "rt4/GameShell.h"
+#include "rt4/PadControls.h"
 #include "rt4/Preferences.h"
 #include "rt4/SeqType.h"
 #include "rt4/ServerList.h"
@@ -141,6 +143,104 @@ void tweening() {
     Preferences::decode(jnew<rt4::Buffer>(file->data));
     expect(file->data.length() == 45 && file->offset == 45 && Preferences::tweening == SeqType::OFF, "smoothing read back");
     Preferences::tweening = 0;
+}
+
+// A controller of SDL's own making, plugged in and out.
+void gamepad() {
+    using platform::Gamepad;
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");  // the dummy driver's window has no focus
+    auto pump = []() {
+        SDL_Event e;
+        SDL_GameControllerUpdate();
+        SDL_PumpEvents();
+        while (SDL_PeepEvents(&e, 1, SDL_GETEVENT, SDL_CONTROLLERAXISMOTION, SDL_CONTROLLERDEVICEREMOVED) > 0) Gamepad::handle(e);
+    };
+    Gamepad::init();
+    pump();
+    const bool others = Gamepad::connected();  // a real one
+    const int index = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0);
+    expect(index >= 0, "a virtual controller");
+    if (index < 0) return;
+    pump();
+    SDL_Joystick* pad = SDL_JoystickOpen(index);
+    expect(pad && Gamepad::connected(), "plugged in");
+    Gamepad::Button b;
+    while (Gamepad::next(b)) {}
+    // a trigger rests at the low end of a joystick's axis
+    SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT, -32768);
+    SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, -32768);
+    pump();
+    expect(!Gamepad::held(Gamepad::LT) && !Gamepad::next(b), "nothing pressed");
+    SDL_JoystickSetVirtualButton(pad, SDL_CONTROLLER_BUTTON_START, 1);
+    pump();
+    expect(Gamepad::held(Gamepad::MENU) && Gamepad::next(b) && b == Gamepad::MENU && !Gamepad::next(b), "a button, once");
+    SDL_Event moved;
+    std::memset(&moved, 0, sizeof moved);
+    moved.type = SDL_MOUSEMOTION;
+    bool was = Gamepad::inUse();
+    moved.motion.x = 500;
+    Gamepad::handle(moved);
+    moved.motion.x = 503;
+    Gamepad::handle(moved);
+    was = was && Gamepad::inUse();
+    moved.motion.x = 520;
+    Gamepad::handle(moved);
+    expect(was && !Gamepad::inUse(), "in use until the mouse moves, more than a twitch");
+    SDL_JoystickSetVirtualButton(pad, SDL_CONTROLLER_BUTTON_START, 0);
+    SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 32767);
+    SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_LEFTY, -32768);
+    SDL_JoystickSetVirtualAxis(pad, SDL_CONTROLLER_AXIS_RIGHTX, 3000);
+    pump();
+    expect(!Gamepad::held(Gamepad::MENU) && Gamepad::held(Gamepad::RT) && Gamepad::next(b) && b == Gamepad::RT, "a trigger");
+    expect(Gamepad::leftStick().x == 0 && Gamepad::leftStick().y == 1 && Gamepad::rightStick().x == 0, "a stick up, and one at rest off centre");
+    SDL_JoystickClose(pad);
+    SDL_JoystickDetachVirtual(index);
+    pump();
+    expect(Gamepad::connected() == others && !Gamepad::held(Gamepad::RT) && Gamepad::leftStick().y == 0, "pulled out: nothing stays held");
+    const Gamepad::Stick s = Gamepad::shape(0.8f, 0.8f);
+    expect(s.x == s.y && s.x > 0.70f && s.x < 0.71f, "a stick in a corner is no further than 1");
+    expect(Gamepad::press("lt", true) && Gamepad::held(Gamepad::LT) && Gamepad::press("LT", false) && !Gamepad::press("Z", true), "by name");
+    while (Gamepad::next(b)) {}
+
+    using platform::Overlay;
+    Overlay::Input in;
+    Overlay::press(Overlay::DOWN);
+    Overlay::toggle();
+    expect(Overlay::isOpen() && !Overlay::next(in), "a press before the menu is open isn't its");
+    Overlay::press(Overlay::DOWN);
+    expect(Overlay::next(in) && in.kind == Overlay::Input::KEY && in.x == Overlay::DOWN, "the controller's keys in the menu");
+    auto keys = [&in]() {
+        std::string all;
+        while (Overlay::next(in)) all += in.kind == Overlay::Input::KEY ? "UDLREBX"[in.x] : '?';
+        return all;
+    };
+    const float FRAME = 1 / 30.0f;
+    for (int i = 0; i < 2; i++) {
+        Gamepad::press("Down", true);
+        Gamepad::press("Down", false);
+    }
+    rt4::PadControls::frame(FRAME);
+    rt4::PadControls::frame(FRAME);
+    expect(keys() == "DD", "two taps between frames are two");
+    Gamepad::press("Up", true);
+    for (int i = 0; i < 10; i++) rt4::PadControls::frame(FRAME);
+    expect(keys() == "U", "a press is one");
+    for (int i = 0; i < 6; i++) rt4::PadControls::frame(FRAME);
+    expect(keys().size() >= 2, "and repeats when held");
+    Gamepad::press("Up", false);
+    Gamepad::move("left", 0, -1);
+    rt4::PadControls::frame(FRAME);
+    Gamepad::move("left", 0, 0);
+    Gamepad::press("A", true);
+    Gamepad::press("A", false);
+    Gamepad::press("B", true);
+    Gamepad::press("B", false);
+    rt4::PadControls::frame(FRAME);
+    expect(keys() == "DEB", "the stick, A and B");
+    Gamepad::press("Menu", true);
+    Gamepad::press("Menu", false);
+    rt4::PadControls::frame(FRAME);
+    expect(!Overlay::isOpen(), "closed by Menu");
 }
 
 void serverList() {
@@ -292,6 +392,7 @@ int run() {
     scaling();
     hudScale();
     tweening();
+    gamepad();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

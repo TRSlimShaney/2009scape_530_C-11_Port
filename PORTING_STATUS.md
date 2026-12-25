@@ -928,6 +928,12 @@ reaches the goldens only if the oracle digests it.
 - The server list (`ServerList.cpp`, F10), which the Java client does not have. `client.mainInit` calls
   `ServerList::apply`, which puts a chosen server into `GlobalJsonConfig::instance`, where the connections
   take it from; the world is the port less 43594. Restarting is `platform/Restart.cpp`, as the program exits.
+- Game controllers, which the Java client does not have (`platform/Gamepad.cpp` over SDL's game controllers,
+  `PadControls.cpp` for what they do; `GAMEPAD_PLAN.md`). `GameShell::mainInputLoop` calls `PadControls::frame`
+  before each frame. The camera's position is sent as for the arrow keys, and any use counts against the idle
+  logout. `-Drt4.control` has `pad <button> [ms]` and `stick left|right <x> <y> <ms>`.
+- `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
+  catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
   desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

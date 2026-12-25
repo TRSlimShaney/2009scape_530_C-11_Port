@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "platform/Gamepad.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
 #include "platform/Scaling.h"
@@ -391,6 +392,16 @@ void write(Overlay::Picture& p, const std::string& s, int style, int size, int x
     }
 }
 
+// A hint's keys by the controller's names for them.
+std::string forPad(std::string hint) {
+    const char* const names[][2] = {{"Enter:", "A:"}, {"Esc:", "B:"}, {"F10:", "Menu:"}};
+    for (const auto& name : names) {
+        const std::string::size_type at = hint.find(name[0]);
+        if (at != std::string::npos) hint.replace(at, std::string(name[0]).size(), name[1]);
+    }
+    return hint;
+}
+
 } // namespace
 
 void PortMenu::draw() {
@@ -398,7 +409,7 @@ void PortMenu::draw() {
     const Size window = windowSize();
     const std::string title = s_page == SETTINGS ? "Port settings" : s_page == WINDOW_SIZE ? "Window size" : s_page == SERVERS ? "Server"
                               : s_server == ServerList::DEFAULT ? "Add a server" : "Change a server";
-    std::string state = title + text(window) + "/" + std::to_string(s_row);
+    std::string state = title + text(window) + "/" + std::to_string(s_row) + (platform::Gamepad::inUse() ? "pad" : "");
     for (const Row& row : r) state += "/" + row.label + "=" + row.value + (row.usable ? "" : "!");
     if (state == s_drawn) return;
     s_drawn = state;
@@ -433,7 +444,8 @@ void PortMenu::draw() {
         if (picked && row.steps) write(p, "<", 1, size, valueX + size / 2, textY, colour);
         if ((picked && row.steps) || row.opens) write(p, ">", 1, size, p.width - pad - size, textY, colour);
     }
-    const std::string hint = r[s_row].hint.empty() ? "Esc: back    F10: close" : r[s_row].hint;
+    std::string hint = r[s_row].hint.empty() ? "Esc: back    F10: close" : r[s_row].hint;
+    if (platform::Gamepad::inUse()) hint = forPad(hint);
     write(p, hint, 0, std::max(11, size * 4 / 5), pad, p.height - foot + size * 3 / 4, GREY);
     Overlay::show(p);
 }
