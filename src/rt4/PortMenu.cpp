@@ -13,6 +13,7 @@
 #include "rt4/GameShell.h"
 #include "rt4/GlRenderer.h"
 #include "rt4/Preferences.h"
+#include "rt4/ServerList.h"
 #include "rt4/SignLink.h"
 #include "rt4/SmaaMenu.h"
 #include "rt4/TextureDetail.h"
@@ -32,17 +33,22 @@ const jint LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMIT
 const Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900},
                       {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}};
 
-enum SettingsRow { SMAA, TEXTURES, LIMIT, SIZE };  // in the order of rows()
-enum Page { SETTINGS, WINDOW_SIZE };
+enum SettingsRow { SMAA, TEXTURES, LIMIT, SIZE, SERVER };  // in the order of rows()
+enum Page { SETTINGS, WINDOW_SIZE, SERVERS, EDIT_SERVER };
+enum Action { NONE, USE_SERVER, ADD_SERVER, RESTART, EDIT_NAME, EDIT_ADDRESS, EDIT_PORT, SAVE_SERVER, REMOVE_SERVER };
 
 struct Row {
     std::string label, value, hint;
     bool usable, steps, opens;  // steps: left and right change it. opens: leads to a page
+    Action action;  // the server pages'
+    int server;     // USE_SERVER's
 };
 
 Page s_page = SETTINGS;
 int s_row = 0;
 bool s_wasOpen = false;
+int s_server = ServerList::DEFAULT;              // the one being changed; DEFAULT for a new one
+std::string s_name, s_address, s_port;           // as typed
 std::string s_drawn;  // what the picture shows, to draw it only when that changes
 // where the rows are in the window, for the mouse
 int s_left, s_right, s_valueX, s_top, s_rowHeight;
@@ -66,32 +72,78 @@ std::vector<Size> sizes() {
     return r;
 }
 
+// At most so many characters: the first ones, or the last for what is being typed.
+std::string cut(const std::string& s, size_t most, bool last = false) {
+    if (s.size() <= most) return s;
+    return last ? s.substr(s.size() - most) : s.substr(0, most - 3) + "...";
+}
+
+const size_t LABEL = 28, VALUE_TEXT = 24;
+
+std::string* field(Action action) {
+    return action == EDIT_NAME ? &s_name : action == EDIT_ADDRESS ? &s_address : action == EDIT_PORT ? &s_port : nullptr;
+}
+
+std::vector<Row> serverRows() {
+    std::vector<Row> r;
+    const jint chosen = ServerList::chosen();
+    auto mark = [chosen](jint i) { return i == chosen ? std::string("* ") : std::string(); };
+    r.push_back(Row{mark(ServerList::DEFAULT) + "Default", cut(ServerList::defaultServer().toString(), VALUE_TEXT), "Enter: use it. From config.json, or built in",
+                    true, false, false, USE_SERVER, ServerList::DEFAULT});
+    const std::vector<ServerList::Server>& servers = ServerList::servers();
+    for (size_t i = 0; i < servers.size(); i++)
+        r.push_back(Row{mark((jint)i) + cut(servers[i].name, LABEL - 2), cut(servers[i].toString(), VALUE_TEXT), "Enter: use it    Right: change or remove it",
+                        true, false, true, USE_SERVER, (int)i});
+    r.push_back(Row{"Add a server", "", "Its address and port", true, false, true, ADD_SERVER, 0});
+    if (ServerList::restartNeeded())
+        r.push_back(Row{"Restart now to switch", "", "Closes the game and starts it on the server chosen", true, false, false, RESTART, 0});
+    r.push_back(Row{"Back", "", "* is the server in use", true, false, false, NONE, 0});
+    return r;
+}
+
+std::vector<Row> editRows() {
+    std::vector<Row> r;
+    ServerList::Server server;
+    const bool good = ServerList::parse(s_name, s_address, s_port, server);
+    r.push_back(Row{"Name", s_name, "Type a name, or leave it empty", true, false, false, EDIT_NAME, 0});
+    r.push_back(Row{"Address", s_address, "Type or paste (Ctrl+V) an IP address or a host name", true, false, false, EDIT_ADDRESS, 0});
+    r.push_back(Row{"Port", s_port, "43594 + the server's world: 43595 for world 1", true, false, false, EDIT_PORT, 0});
+    r.push_back(Row{"Save", good ? "" : s_address.empty() ? "Needs an address" : "Check address and port", "Keeps it in the list", good, false, false, SAVE_SERVER, 0});
+    if (s_server != ServerList::DEFAULT) r.push_back(Row{"Remove", "", "Takes it off the list", true, false, false, REMOVE_SERVER, 0});
+    r.push_back(Row{"Cancel", "", "", true, false, false, NONE, 0});
+    return r;
+}
+
 std::vector<Row> rows() {
     std::vector<Row> r;
+    if (s_page == SERVERS) return serverRows();
+    if (s_page == EDIT_SERVER) return editRows();
     if (s_page == WINDOW_SIZE) {
         const Size now = windowSize();
         for (const Size& s : sizes())
-            r.push_back(Row{text(s), s.width == now.width && s.height == now.height ? "Current" : "", "Enter: use this size", true, false, false});
-        r.push_back(Row{"Back", "", "", true, false, false});
+            r.push_back(Row{text(s), s.width == now.width && s.height == now.height ? "Current" : "", "Enter: use this size", true, false, false, NONE, 0});
+        r.push_back(Row{"Back", "", "", true, false, false, NONE, 0});
         return r;
     }
     std::string smaa = platform::Smaa::name(platform::Smaa::preset());
     smaa[0] = (char)std::toupper((unsigned char)smaa[0]);
     const bool hd = GlRenderer::enabled, can = SmaaMenu::supported();
     r.push_back(Row{"SMAA anti-aliasing", !hd ? "High Detail only" : can ? smaa : "Not supported",
-                    "Smooths the edges of the 3D view", can, true, false});
+                    "Smooths the edges of the 3D view", can, true, false, NONE, 0});
     std::string detail = "High Detail only";
     if (hd) {
         detail = Preferences::textureDetail == 1 ? "Original" : std::to_string(Preferences::textureDetail) + "x (FSR)";
         if (Preferences::textureDetail != 1 && TextureDetail::percentage() < 100) detail += " - " + std::to_string(TextureDetail::percentage()) + "%";
     }
-    r.push_back(Row{"Texture detail", detail, "Sharper textures up close, kept on disk once made", hd, true, false});
+    r.push_back(Row{"Texture detail", detail, "Sharper textures up close, kept on disk once made", hd, true, false, NONE, 0});
     std::string limit = std::to_string(Preferences::frameLimit);
     if (Preferences::frameLimit == 0) limit = "Display (" + std::to_string(GameShell::displayFps()) + ")";
     if (Preferences::frameLimit == PortMenu::UNLIMITED) limit = "Unlimited";
-    r.push_back(Row{"Frame rate limit", limit, "The most frames drawn each second", true, true, false});
-    r.push_back(Row{"Window size", fullScreen() ? "Full screen" : text(windowSize()), "Enter: choose a size", !fullScreen(), false, true});
-    r.push_back(Row{"Close", "", "", true, false, false});
+    r.push_back(Row{"Frame rate limit", limit, "The most frames drawn each second", true, true, false, NONE, 0});
+    r.push_back(Row{"Window size", fullScreen() ? "Full screen" : text(windowSize()), "Enter: choose a size", !fullScreen(), false, true, NONE, 0});
+    const std::string server = ServerList::chosen() == ServerList::DEFAULT ? "Default" : ServerList::servers()[(size_t)ServerList::chosen()].name;
+    r.push_back(Row{"Server", ServerList::restartNeeded() ? "After a restart" : cut(server, VALUE_TEXT), "Enter: choose or add a server", true, false, true, NONE, 0});
+    r.push_back(Row{"Close", "", "", true, false, false, NONE, 0});
     return r;
 }
 
@@ -102,6 +154,8 @@ void open(Page page) {
         const std::vector<Row> r = rows();
         for (size_t i = 0; i < r.size(); i++)
             if (!r[i].value.empty()) s_row = (int)i;
+    } else if (page == SERVERS) {
+        s_row = ServerList::chosen() + 1;  // the default is first
     }
 }
 
@@ -110,8 +164,12 @@ void back() {
         Overlay::close();
         return;
     }
+    if (s_page == EDIT_SERVER) {
+        open(SERVERS);
+        return;
+    }
+    s_row = s_page == SERVERS ? SERVER : SIZE;
     s_page = SETTINGS;
-    s_row = SIZE;
 }
 
 void step(int by) {
@@ -133,15 +191,87 @@ void step(int by) {
     }
 }
 
+void edit(int server) {
+    s_server = server;
+    const bool added = server == ServerList::DEFAULT;
+    s_name = added ? "" : ServerList::servers()[(size_t)server].name;
+    s_address = added ? "" : ServerList::servers()[(size_t)server].address;
+    s_port = added ? "43595" : std::to_string(ServerList::servers()[(size_t)server].port);
+    open(EDIT_SERVER);
+}
+
+// Enter on the server pages.
+void chooseServer(const Row& row) {
+    switch (row.action) {
+        case USE_SERVER:
+            ServerList::choose(row.server);
+            if (ServerList::restartNeeded()) s_row = (int)rows().size() - 2;  // the row that does it
+            break;
+        case ADD_SERVER:
+            edit(ServerList::DEFAULT);
+            break;
+        case RESTART:
+            platform::restartOnExit();
+            Overlay::close();
+            GameShell::killTime = 1;  // leaves as closing the window does
+            break;
+        case SAVE_SERVER: {
+            ServerList::Server server;
+            if (!ServerList::parse(s_name, s_address, s_port, server)) break;
+            const int at = s_server == ServerList::DEFAULT ? (int)ServerList::servers().size() : s_server;
+            ServerList::put(s_server, server);
+            open(SERVERS);
+            s_row = at + 1;
+            break;
+        }
+        case REMOVE_SERVER:
+            ServerList::remove(s_server);
+            open(SERVERS);
+            break;
+        case NONE:
+            back();
+            break;
+        default:  // a field: on to the next
+            s_row++;
+            if (!rows()[s_row].usable) s_row = 0;
+            break;
+    }
+}
+
+void type(char c) {
+    const Action action = rows()[s_row].action;
+    std::string* text = s_page == EDIT_SERVER ? field(action) : nullptr;
+    if (!text) return;
+    if (action == EDIT_PORT ? c >= '0' && c <= '9' && text->size() < 5 : action == EDIT_ADDRESS ? c != ' ' && text->size() < 260 : text->size() < 40) *text += c;
+}
+
+void erase() {
+    std::string* text = s_page == EDIT_SERVER ? field(rows()[s_row].action) : nullptr;
+    if (!text) {
+        if (s_page != EDIT_SERVER) back();
+    } else if (!text->empty()) {
+        text->pop_back();
+    }
+}
+
+// Right, or a click on the arrow, of a row that leads to a page.
+void follow(const Row& row) {
+    if (row.action == USE_SERVER) edit(row.server);
+    else if (row.action == ADD_SERVER) edit(ServerList::DEFAULT);
+    else open(s_row == SERVER ? SERVERS : WINDOW_SIZE);
+}
+
 // Enter, or a click on the row.
 void choose() {
     const std::vector<Row> r = rows();
     const Row& row = r[s_row];
     if (!row.usable) return;
-    if (row.steps) {
+    if (s_page == SERVERS || s_page == EDIT_SERVER) {
+        chooseServer(row);
+    } else if (row.steps) {
         step(1);
     } else if (row.opens) {
-        open(WINDOW_SIZE);
+        follow(row);
     } else if (s_row == (int)r.size() - 1) {
         back();
     } else {
@@ -170,10 +300,15 @@ void input(const Overlay::Input& in) {
             else if (in.x == Overlay::DOWN) move(1);
             else if (in.x == Overlay::ENTER) choose();
             else if (in.x == Overlay::BACK) back();
+            else if (in.x == Overlay::ERASE) erase();
             else {
                 const Row row = rows()[s_row];
                 if (row.steps && row.usable) step(in.x == Overlay::LEFT ? -1 : 1);
+                else if (row.opens && row.usable && in.x == Overlay::RIGHT) follow(row);
             }
+            return;
+        case Overlay::Input::TEXT:
+            type((char)in.x);
             return;
         case Overlay::Input::WHEEL:
             if (in.y != 0) move(in.y > 0 ? -1 : 1);
@@ -188,7 +323,8 @@ void input(const Overlay::Input& in) {
     s_row = at;
     if (in.kind == Overlay::Input::MOVE) return;
     if (r[at].steps) step(in.kind == Overlay::Input::RIGHT_CLICK || (in.x >= s_valueX && in.x < s_valueX + s_rowHeight) ? -1 : 1);
-    else if (in.kind == Overlay::Input::CLICK) choose();
+    else if (r[at].opens && (in.kind == Overlay::Input::RIGHT_CLICK || in.x >= s_right - 2 * s_rowHeight)) follow(r[at]);
+    else if (in.kind == Overlay::Input::CLICK && !field(r[at].action)) choose();
 }
 
 // ---- drawing ----
@@ -218,7 +354,8 @@ void write(Overlay::Picture& p, const std::string& s, int style, int size, int x
 void PortMenu::draw() {
     const std::vector<Row> r = rows();
     const Size window = windowSize();
-    const std::string title = s_page == SETTINGS ? "Port settings" : "Window size";
+    const std::string title = s_page == SETTINGS ? "Port settings" : s_page == WINDOW_SIZE ? "Window size" : s_page == SERVERS ? "Server"
+                              : s_server == ServerList::DEFAULT ? "Add a server" : "Change a server";
     std::string state = title + text(window) + "/" + std::to_string(s_row);
     for (const Row& row : r) state += "/" + row.label + "=" + row.value + (row.usable ? "" : "!");
     if (state == s_drawn) return;
@@ -249,7 +386,8 @@ void PortMenu::draw() {
         if (picked) fill(p, pad / 2, y, p.width - pad, rowHeight - 2, LINE);
         write(p, row.label, 0, size, pad, textY, picked ? DARK : row.usable ? TEXT : GREY);
         const uint32_t colour = picked ? DARK : row.usable ? VALUE : GREY;
-        write(p, row.value, 0, size, valueX + rowHeight, textY, colour);
+        const bool typing = picked && field(row.action);
+        write(p, field(row.action) ? cut(row.value, VALUE_TEXT, true) + (typing ? "_" : "") : row.value, 0, size, valueX + rowHeight, textY, colour);
         if (picked && row.steps) write(p, "<", 1, size, valueX + size / 2, textY, colour);
         if ((picked && row.steps) || row.opens) write(p, ">", 1, size, p.width - pad - size, textY, colour);
     }

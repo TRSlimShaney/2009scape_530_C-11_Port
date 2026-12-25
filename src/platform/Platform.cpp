@@ -925,6 +925,7 @@ void exit(int code) {
     jvm::runBeforeQuickExit();
     std::fflush(stdout);
     std::fflush(stderr);
+    startAgainIfAsked();
     std::_Exit(code);
 }
 

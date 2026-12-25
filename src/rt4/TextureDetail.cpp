@@ -70,7 +70,7 @@ jboolean prepareOne(const jvm::Ref<Js5GlTextureProvider>& from, jint id) {
 } // namespace
 
 void TextureDetail::apply() {
-    TextureCache::setFolder(SignLink::homeDir.empty() ? std::string() : SignLink::homeDir + "textures/");
+    if (Preferences::textureDetail != 1) TextureCache::setFolder(SignLink::homeDir.empty() ? std::string() : SignLink::homeDir + "textures/");
     if (provider() != nullptr) provider()->clear();  // they are made again as they are next drawn
 }
 

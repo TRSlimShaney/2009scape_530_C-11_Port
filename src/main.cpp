@@ -23,6 +23,7 @@
 namespace rt4 { void clinitAll(); }
 
 int main(int argc, char** argv) {
+    platform::keepArguments(argv);
     std::vector<std::string> rest;
     for (int i = 1; i < argc; ++i) {
         if (std::strncmp(argv[i], "-D", 2) == 0) {

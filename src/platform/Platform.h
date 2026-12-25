@@ -26,6 +26,10 @@ bool onPlatformThread();
 
 // System.exit(code): flushes stdio and terminates the process.
 [[noreturn]] void exit(int code);
+// From now on exit() starts the program again, as it was started. Not in Java.
+void restartOnExit();
+void keepArguments(char** argv);  // main's, for that
+void startAgainIfAsked();         // exit()'s
 
 // java.awt.Robot.mouseMove: moves the pointer to (x, y) on the screen.
 void mouseMoveGlobal(int x, int y);

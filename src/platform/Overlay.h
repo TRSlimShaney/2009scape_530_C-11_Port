@@ -15,10 +15,11 @@ namespace platform {
 
 class Overlay {
 public:
-    enum Key { UP, DOWN, LEFT, RIGHT, ENTER, BACK };
+    enum Key { UP, DOWN, LEFT, RIGHT, ENTER, BACK, ERASE };
     struct Input {
-        enum Kind { KEY, MOVE, CLICK, RIGHT_CLICK, WHEEL } kind;
-        int x, y;  // MOVE and the clicks: in the window. KEY: x is a Key. WHEEL: y, up positive
+        enum Kind { KEY, TEXT, MOVE, CLICK, RIGHT_CLICK, WHEEL } kind;
+        int x, y;  // MOVE and the clicks: in the window. KEY: x is a Key.
+                   // TEXT: x is a character typed or pasted, of ASCII's printable ones. WHEEL: y, up positive
     };
     // 0xAARRGGBB, the alpha not multiplied in, with its top left corner's place in the window.
     struct Picture {

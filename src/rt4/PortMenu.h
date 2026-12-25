@@ -2,7 +2,8 @@
 // Its layout and controls follow slim_platform's menu.c (MIT).
 //
 // It is drawn by the client itself (platform/Overlay.h), so unlike the graphics options it does not
-// depend on the server's cache and can hold settings the original game has no place for.
+// depend on the server's cache and can hold settings the original game has no place for. It also works when the client can't reach its
+// server.
 #ifndef RT4_PORTMENU_H
 #define RT4_PORTMENU_H
 

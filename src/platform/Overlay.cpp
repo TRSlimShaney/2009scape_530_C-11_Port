@@ -38,6 +38,11 @@ void setOpen(bool open) {
     overlayChanged();
 }
 
+void pushText(const char* text) {
+    for (const char* c = text; *c; c++)
+        if (*c >= 32 && *c < 127) push(Overlay::Input::TEXT, *c, 0);
+}
+
 int keyOf(SDL_Keycode code) {
     switch (code) {
         case SDLK_UP: return Overlay::UP;
@@ -45,7 +50,8 @@ int keyOf(SDL_Keycode code) {
         case SDLK_LEFT: return Overlay::LEFT;
         case SDLK_RIGHT: return Overlay::RIGHT;
         case SDLK_RETURN: case SDLK_KP_ENTER: return Overlay::ENTER;
-        case SDLK_ESCAPE: case SDLK_BACKSPACE: return Overlay::BACK;
+        case SDLK_ESCAPE: return Overlay::BACK;
+        case SDLK_BACKSPACE: return Overlay::ERASE;
         default: return -1;
     }
 }
@@ -159,9 +165,16 @@ bool Overlay::capture(const SDL_Event& e) {
         case SDL_KEYDOWN: {
             const int key = keyOf(e.key.keysym.sym);
             if (key != -1) push(Input::KEY, key, 0);
+            if (e.key.keysym.sym == SDLK_v && (e.key.keysym.mod & (KMOD_CTRL | KMOD_GUI))) {
+                if (char* text = SDL_GetClipboardText()) {
+                    pushText(text);
+                    SDL_free(text);
+                }
+            }
             return true;
         }
         case SDL_TEXTINPUT:
+            pushText(e.text.text);
             return true;
         case SDL_MOUSEMOTION:
             push(Input::MOVE, e.motion.x, e.motion.y);

@@ -66,9 +66,20 @@ of this port, SMAA. SMAA is off by default. Choose it in Graphics Options, under
 and `ultra`. `"smaa": "high"` in `config.json` sets what is used until one is chosen in the game. SMAA
 smooths the 3D view only, not text or interfaces, and needs OpenGL 3.3.
 
-Press F10 on any screen for the port's own settings: SMAA, texture detail, a frame rate limit and the
-window size. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's
+Press F10 on any screen for the port's own settings: SMAA, texture detail, a frame rate limit, the window
+size and the server. The arrows, Enter and Esc or the mouse work it, and what you choose is saved. The limit is the display's
 refresh rate until you choose one; `-DclientFps=<n>` goes over it.
+
+### Servers
+
+The client connects to the server in `config.json`, or without one to 2009scape's test server. To play on
+another, press F10 and choose Server, then Add a server, and give its address and port. The port is the one
+the server listens on: 43594 plus its world number, so 43595 for world 1. Enter on a server uses it, Right
+changes or removes it. The game loads from its server as it starts, so a change needs a restart, which the
+menu offers. F10 also works while the client can't connect.
+
+The list is kept in `servers.txt` beside the preferences, a line for each: `address:port name`, with a `*`
+before the one in use.
 
 ### Texture detail
 

@@ -19,6 +19,7 @@
 #include "rt4/CursorManager.h"
 #include "rt4/FullScreenManager.h"
 #include "rt4/Preferences.h"
+#include "rt4/ServerList.h"
 
 using jvm::JArray;
 using jvm::Ref;
@@ -58,6 +59,12 @@ void overlay() {
     expect(!button(SDL_MOUSEBUTTONUP, 1, 2) && !key(SDL_KEYUP, SDLK_a), "open: releases of what was held are the game's");
     expect(key(SDL_KEYDOWN, SDLK_a) && !Overlay::next(in), "open: other keys go nowhere");
     expect(key(SDL_KEYDOWN, SDLK_DOWN) && Overlay::next(in) && in.kind == Overlay::Input::KEY && in.x == Overlay::DOWN, "open: its keys");
+    SDL_Event typed;
+    std::memset(&typed, 0, sizeof typed);
+    typed.type = SDL_TEXTINPUT;
+    std::strcpy(typed.text.text, "a\xC3\xA9.");
+    expect(Overlay::capture(typed) && Overlay::next(in) && in.kind == Overlay::Input::TEXT && in.x == 'a' && Overlay::next(in) && in.x == '.' && !Overlay::next(in), "open: ASCII text");
+    expect(key(SDL_KEYDOWN, SDLK_BACKSPACE) && Overlay::next(in) && in.kind == Overlay::Input::KEY && in.x == Overlay::ERASE, "open: Backspace");
     expect(button(SDL_MOUSEBUTTONDOWN, 3, 4) && Overlay::next(in) && in.kind == Overlay::Input::CLICK && in.x == 3 && in.y == 4, "open: clicks");
     Overlay::close();
     expect(button(SDL_MOUSEBUTTONUP, 3, 4), "a click that closed it is all its own");
@@ -65,6 +72,26 @@ void overlay() {
 }
 
 // The preferences file is Java's until one of the port's settings is chosen, and those survive it.
+void serverList() {
+    using rt4::ServerList;
+    ServerList::Server s;
+    expect(ServerList::parse(" Home ", " 192.168.1.5 ", "43595", s) && s.name == "Home" && s.toString() == "192.168.1.5:43595", "a server");
+    expect(ServerList::parse("", "play.example.org:43600", "43595", s) && s.name == "play.example.org" && s.port == 43600, "a port with the address");
+    expect(!ServerList::parse("a", "", "43595", s) && !ServerList::parse("a", "host", "", s) && !ServerList::parse("a", "host", "65536", s)
+               && !ServerList::parse("a", "host", "1", s) && !ServerList::parse("a", "http://host", "43595", s) && !ServerList::parse("a", "ho st", "43595", s),
+           "not servers");
+    std::vector<ServerList::Server> servers;
+    jint chosen = 7;
+    ServerList::parseFile("# note\r\n\r\nhost.one:43595 First one\r\nnonsense: x\r\n* 10.0.0.2:43644\r\nhost.three Third", servers, chosen);
+    expect(servers.size() == 3 && chosen == 1 && servers[0].name == "First one" && servers[1].name == "10.0.0.2" && servers[1].port == 43644
+               && servers[2].port == 43595, "the servers' file");
+    std::vector<ServerList::Server> again;
+    ServerList::parseFile(ServerList::format(servers, chosen), again, chosen);
+    expect(again.size() == 3 && chosen == 1 && again[0].name == "First one" && again[2].toString() == "host.three:43595", "written and read back");
+    ServerList::parseFile("", again, chosen);
+    expect(again.empty() && chosen == ServerList::DEFAULT, "an empty one");
+}
+
 void portPreferences() {
     using rt4::Preferences;
     expect(Preferences::encode()->data.length() == 34, "Java's preferences file");
@@ -177,6 +204,7 @@ int run() {
 
     overlay();
     portPreferences();
+    serverList();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

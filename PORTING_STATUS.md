@@ -917,6 +917,9 @@ reaches the goldens only if the oracle digests it.
   drawn as Java does until it is. Making the textures larger
   by running their operations at 256 or 512 was tried and dropped: they are designed for their size, and
   get double lines and shards. `test_fsr` checks all but the client's part.
+- The server list (`ServerList.cpp`, F10), which the Java client does not have. `client.mainInit` calls
+  `ServerList::apply`, which puts a chosen server into `GlobalJsonConfig::instance`, where the connections
+  take it from; the world is the port less 43594. Restarting is `platform/Restart.cpp`, as the program exits.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the
   desktop's, the custom cursors in game, and a session on a real server.
 - `test_sound` also renders every song of archive 6 with `MidiPcmStream` (the title song for 30 s,

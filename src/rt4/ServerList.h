@@ -1,0 +1,48 @@
+// Not in Java: the servers the port's menu offers. The default is the one Java's client would use, from
+// config.json or built in; the others are the player's own, kept in servers.txt beside the preferences.
+//
+// Everything the client loads comes from its server as it starts, so a choice counts from the next start.
+#ifndef RT4_SERVERLIST_H
+#define RT4_SERVERLIST_H
+
+#include <string>
+#include <vector>
+#include "jvm/jvm.h"
+
+namespace rt4 {
+
+class ServerList {
+public:
+    struct Server {
+        std::string name, address;
+        jint port;  // the one it listens on: 43594 + its world, as servers for this client have it
+        std::string toString() const { return address + ":" + std::to_string(port); }
+    };
+    static constexpr jint DEFAULT = -1;
+
+    // As the client starts, before it uses config.json's server: reads the file and puts the chosen
+    // server in its place.
+    static void apply();
+
+    static const std::vector<Server>& servers();
+    static const Server& defaultServer();
+    // The chosen one: DEFAULT or a place in servers().
+    static jint chosen();
+    static void choose(jint index);
+    // Puts a server at index, or at the end for DEFAULT.
+    static void put(jint index, const Server& server);
+    static void remove(jint index);
+    // Whether the chosen server isn't the one this run of the client uses.
+    static jboolean restartNeeded();
+
+    // Fills in a server from what was typed: an address may have its port with it ("host:43595").
+    // False if it can't be one.
+    static jboolean parse(const std::string& name, const std::string& address, const std::string& port, Server& server);
+    // The file's text.
+    static std::string format(const std::vector<Server>& servers, jint chosen);
+    static void parseFile(const std::string& text, std::vector<Server>& servers, jint& chosen);
+};
+
+} // namespace rt4
+
+#endif
