@@ -11,7 +11,6 @@
 #include "audio/PcmResampler.h"
 #include "audio/PcmStream.h"
 #include "audio/SoundPlayer.h"
-#include "cache/BufferedFile.h"
 #include "cache/Cache.h"
 #include "cache/FileOnDisk.h"
 #include "cache/Js5.h"
@@ -152,7 +151,7 @@
 
 namespace rt4 {
 
-JArray<Ref<BufferedFile>> client::cacheIndexes = JArray<Ref<BufferedFile>>(28);
+JArray<Ref<FileOnDisk>> client::cacheIndexes = JArray<Ref<FileOnDisk>>(28);
 JArray<Ref<Js5CachedResourceProvider>> client::js5Providers = JArray<Ref<Js5CachedResourceProvider>>(28);
 Ref<jvm::JRandom> client::aRandom1 = jnew<jvm::JRandom>();
 JArray<int> client::JS5_ARCHIVE_WEIGHTS = JArray<int>{4, 4, 1, 2, 6, 4, 2, 49, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
@@ -175,9 +174,9 @@ Ref<MouseWheel> client::mouseWheel;
 Ref<AudioChannel> client::soundChannel;
 Ref<Js5NetQueue> client::js5NetQueue;
 Ref<Js5CacheQueue> client::js5CacheQueue;
-Ref<BufferedFile> client::cacheData;
-Ref<BufferedFile> client::cacheMasterIndex;
-Ref<BufferedFile> client::uid;
+Ref<FileOnDisk> client::cacheData;
+Ref<FileOnDisk> client::cacheMasterIndex;
+Ref<FileOnDisk> client::uid;
 int client::gameState = 0;
 bool client::clean_ = false;
 int client::js5ConnectDelay = 0;
@@ -512,8 +511,7 @@ void client::writeUid(Ref<Buffer> buffer) {
     JArray<int8_t> uidBytes = JArray<int8_t>(24);
     if (uid != nullptr) {
         try {
-            uid->seek(INT64_C(0));
-            uid->read(uidBytes);
+            uid->readFully(0, uidBytes.data(), uidBytes.length());
             int i = 0;
             for (i = 0; i < 24 && uidBytes[i] == 0; i++) {
             }
@@ -962,13 +960,13 @@ void client::mainInit() {
     startupClientMode = SignLink::clientMode;
     try {
         if (GameShell::signLink->cacheData != nullptr) {
-            cacheData = jnew<BufferedFile>(GameShell::signLink->cacheData, 5200, 0);
+            cacheData = GameShell::signLink->cacheData;
             for (int i = 0; i < 28; i++) {
-                cacheIndexes[i] = jnew<BufferedFile>(GameShell::signLink->cacheIndexes[i], 6000, 0);
+                cacheIndexes[i] = GameShell::signLink->cacheIndexes[i];
             }
-            cacheMasterIndex = jnew<BufferedFile>(GameShell::signLink->cacheMasterIndex, 6000, 0);
+            cacheMasterIndex = GameShell::signLink->cacheMasterIndex;
             masterCache = jnew<Cache>(255, cacheData, cacheMasterIndex, 500000);
-            uid = jnew<BufferedFile>(GameShell::signLink->uid, 24, 0);
+            uid = GameShell::signLink->uid;
             GameShell::signLink->cacheIndexes = nullptr;
             GameShell::signLink->cacheMasterIndex = nullptr;
             GameShell::signLink->uid = nullptr;

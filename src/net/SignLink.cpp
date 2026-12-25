@@ -57,12 +57,12 @@ SignLink::SignLink(Ref<jext::java_applet_Applet> applet, int cacheId, jvm::Strin
     // Java: reflective lookups of setFocusTraversalKeysEnabled / setFocusCycleRoot (both present)
     setFocusTraversalKeysEnabled = jnew<jext::java_lang_reflect_Method>();
     setFocusCycleRoot = jnew<jext::java_lang_reflect_Method>();
-    uid = jnew<FileOnDisk>(getFile(jvm::String(), this->cacheId, "random.dat"), "rw", INT64_C(25));
-    cacheData = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.dat2"), "rw", INT64_C(104857600));
-    cacheMasterIndex = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx255"), "rw", INT64_C(1048576));
+    uid = jnew<FileOnDisk>(getFile(jvm::String(), this->cacheId, "random.dat")->getPath(), FileOnDisk::READ_WRITE, 25);
+    cacheData = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.dat2")->getPath(), FileOnDisk::READ_WRITE, 104857600);
+    cacheMasterIndex = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx255")->getPath(), FileOnDisk::READ_WRITE, 1048576);
     cacheIndexes = JArray<Ref<FileOnDisk>>(archiveCount);
     for (int i = 0; i < archiveCount; i++) {
-        cacheIndexes[i] = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx" + jvm::str(i)), "rw", INT64_C(1048576));
+        cacheIndexes[i] = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx" + jvm::str(i))->getPath(), FileOnDisk::READ_WRITE, 1048576);
     }
     try {
         fullScreenManager = jnew<FullScreenManager>();
@@ -91,7 +91,7 @@ Ref<FileOnDisk> SignLink::openPreferencesInternal(jvm::String cacheSubDir) {
         jvm::String cacheLocation = fixed[i] ? jvm::String(fixed[i]) : homeDir;
         if (cacheLocation.length() <= 0 || jvm::File(cacheLocation).exists()) {
             try {
-                return jnew<FileOnDisk>(jnew<jvm::File>(cacheLocation, "jagex_" + cacheSubDir + "_preferences.dat"), "rw", INT64_C(10000));
+                return jnew<FileOnDisk>(jvm::File(cacheLocation, "jagex_" + cacheSubDir + "_preferences.dat").getPath(), FileOnDisk::READ_WRITE, 10000);
             } catch (const jvm::Exception& ex) {
             }
         }

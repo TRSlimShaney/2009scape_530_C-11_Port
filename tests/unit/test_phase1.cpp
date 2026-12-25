@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "jvm/jvm.h"
-#include "cache/Bzip2Decompressor.h"
 #include "cache/Cache.h"
 #include "cache/Js5Compression.h"
 #include "config/GlobalConfig.h"
@@ -397,8 +396,6 @@ int main(int argc, char** argv) {
     }
 
     // The Phase 1 classes' static initializers (the rest of clinitAll is not ported yet).
-    Js5Compression::clinit();
-    Bzip2Decompressor::clinit();
 
     try {
         buffers();

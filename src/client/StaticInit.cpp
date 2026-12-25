@@ -3,9 +3,7 @@
 // TODO: replace the alphabetical order with the JVM's real order, recorded once
 // from `java -verbose:class` on the Java client.
 #include "audio/SynthInstrument.h"
-#include "cache/Bzip2Decompressor.h"
 #include "cache/Js5CachedResourceProvider.h"
-#include "cache/Js5Compression.h"
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/BasType.h"
@@ -43,7 +41,6 @@ namespace rt4 {
 
 void clinitAll() {
     BasType::clinit();
-    Bzip2Decompressor::clinit();
     Cheat::clinit();
     ColorImageCache::clinit();
     Component::clinit();
@@ -53,7 +50,6 @@ void clinitAll() {
     GlModel::clinit();
     GlobalConfig::clinit();
     Js5CachedResourceProvider::clinit();
-    Js5Compression::clinit();
     Keyboard::clinit();
     LocType::clinit();
     LocalizedText::setLanguage(0);

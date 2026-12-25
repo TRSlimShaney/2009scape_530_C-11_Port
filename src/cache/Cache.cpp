@@ -1,180 +1,151 @@
 #include "cache/Cache.h"
 
-#include "cache/BufferedFile.h"
-#include "jvm/JavaExternals.h"
+#include <algorithm>
 #include <cstdio>
+#include <mutex>
+
+#include "cache/FileOnDisk.h"
 
 namespace rt4 {
 
-JArray<int8_t> Cache::buffer = JArray<int8_t>(520);
+namespace {
 
-Cache::Cache(int archive, Ref<BufferedFile> data, Ref<BufferedFile> index, int maxLen) {
-    this->maxLen = maxLen;
-    this->index = index;
-    this->archive = archive;
-    this->data = data;
+const int HEADER = 8;
+const int PAYLOAD = 512;
+const int SECTOR = HEADER + PAYLOAD;
+const int INDEX_ENTRY = 6;
+
+int get2(const uint8_t* at) { return at[0] << 8 | at[1]; }
+int get3(const uint8_t* at) { return at[0] << 16 | at[1] << 8 | at[2]; }
+
+void put2(uint8_t* at, int value) {
+    at[0] = (uint8_t)(value >> 8);
+    at[1] = (uint8_t)value;
+}
+
+void put3(uint8_t* at, int value) {
+    at[0] = (uint8_t)(value >> 16);
+    put2(at + 1, value);
+}
+
+} // namespace
+
+struct Cache::Place {
+    int length;
+    int sector;  // 0 if the group has none
+};
+
+struct Cache::Sector {
+    bool belongs;  // to the group and part asked for
+    int next;      // 0 after the last
+};
+
+Cache::Cache(int archive, Ref<FileOnDisk> data, Ref<FileOnDisk> index, int maxLength)
+    : archive_(archive), data_(data), index_(index), maxLength_(maxLength) {
 }
 
 Cache::~Cache() = default;
 
-jvm::String Cache::toString() {
-    return "Cache:" + jvm::toString(archive);
+bool Cache::isSector(int sector) const {
+    return sector > 0 && sector <= data_->length() / SECTOR;
 }
 
-bool Cache::write(int group, int len, JArray<int8_t> src) {
-    JSYNCHRONIZED(data->monitor);
-    if (len < 0 || len > maxLen) {
-        throw jvm::IllegalArgumentException();
-    }
-    bool success = write(len, group, src, true);
-    if (!success) {
-        success = write(len, group, src, false);
-    }
-    return success;
+int Cache::newSector() const {
+    return std::max(1, (int)((data_->length() + SECTOR - 1) / SECTOR));
+}
+
+Cache::Place Cache::findPlace(int group) {
+    Place place = Place();
+    const int64_t at = (int64_t)group * INDEX_ENTRY;
+    if (index_->length() < at + INDEX_ENTRY) return place;
+    uint8_t entry[INDEX_ENTRY];
+    index_->readFully(at, entry, INDEX_ENTRY);
+    place.length = get3(entry);
+    place.sector = get3(entry + 3);
+    if (!isSector(place.sector)) place.sector = 0;
+    return place;
+}
+
+// Reads that much of the sector, its header first.
+Cache::Sector Cache::readHeader(int sector, int group, int part, uint8_t* bytes, int length) {
+    data_->readFully((int64_t)sector * SECTOR, bytes, length);
+    Sector header = Sector();
+    header.next = get3(bytes + 4);
+    header.belongs = get2(bytes) == (group & 0xFFFF) && get2(bytes + 2) == (part & 0xFFFF) && bytes[7] == archive_ &&
+                     (header.next == 0 || isSector(header.next));
+    return header;
 }
 
 JArray<int8_t> Cache::read(int group) {
-    JSYNCHRONIZED(data->monitor);
+    std::lock_guard<std::mutex> lock(data_->mutex);
     try {
-        if (index->length() < (int64_t)(group * 6 + 6)) {
-            return nullptr;
+        const Place place = findPlace(group);
+        if (place.sector == 0 || place.length > maxLength_) return nullptr;
+        JArray<int8_t> result(place.length);
+        uint8_t bytes[SECTOR];
+        int sector = place.sector;
+        for (int done = 0, part = 0; done < place.length; part++) {
+            if (sector == 0) return nullptr;
+            const int length = std::min(PAYLOAD, place.length - done);
+            const Sector header = readHeader(sector, group, part, bytes, HEADER + length);
+            if (!header.belongs) return nullptr;
+            std::copy(bytes + HEADER, bytes + HEADER + length, result.data() + done);
+            done += length;
+            sector = header.next;
         }
-        index->seek(group * 6);
-        index->read(0, buffer, 6);
-        int sector = ((buffer[3] & 0xFF) << 16) - (-((buffer[4] & 0xFF) << 8) - (buffer[5] & 0xFF));
-        int len = (buffer[2] & 0xFF) + ((buffer[1] & 0xFF) << 8) + ((buffer[0] & 0xFF) << 16);
-        if (len < 0 || maxLen < len) {
-            return nullptr;
-        } else if (sector <= 0 || (int64_t)sector > data->length() / 520LL) {
-            return nullptr;
-        } else {
-            JArray<int8_t> result(len);
-            int bytesRead = 0;
-            int chunk = 0;
-            while (bytesRead < len) {
-                if (sector == 0) {
-                    return nullptr;
-                }
-                int chunkLen = len - bytesRead;
-                data->seek(sector * 520);
-                if (chunkLen > 512) {
-                    chunkLen = 512;
-                }
-                data->read(0, buffer, chunkLen + 8);
-                int headerGroup = ((buffer[0] & 0xFF) << 8) + (buffer[1] & 0xFF);
-                int headerChunk = (buffer[3] & 0xFF) + ((buffer[2] & 0xFF) << 8);
-                int headerArchive = buffer[7] & 0xFF;
-                int nextSector = (buffer[6] & 0xFF) + ((buffer[5] & 0xFF) << 8) + ((buffer[4] & 0xFF) << 16);
-                if (group != headerGroup || chunk != headerChunk || archive != headerArchive) {
-                    return nullptr;
-                }
-                if (nextSector < 0 || (int64_t)nextSector > data->length() / 520LL) {
-                    return nullptr;
-                }
-                for (int j = 0; j < chunkLen; j++) {
-                    result[bytesRead++] = buffer[j + 8];
-                }
-                chunk++;
-                sector = nextSector;
-            }
-            return result;
-        }
-    } catch (const jvm::IOException& ex) {
-        std::fprintf(stderr, "%s\n", ex.what());  // ex.printStackTrace()
+        return result;
+    } catch (const jvm::IOException& error) {
+        std::fprintf(stderr, "%s\n", error.what());
         return nullptr;
     }
 }
 
-bool Cache::write(int len, int group, JArray<int8_t> src, bool overwrite) {
-    JSYNCHRONIZED(data->monitor);
+bool Cache::write(int group, const JArray<int8_t>& bytes) {
+    if (bytes.length() > maxLength_) throw jvm::IllegalArgumentException();
+    std::lock_guard<std::mutex> lock(data_->mutex);
+    // over the sectors it has if they are sound, and into new ones otherwise
+    return write(group, bytes, true) || write(group, bytes, false);
+}
+
+bool Cache::write(int group, const JArray<int8_t>& bytes, bool overwrite) {
+    const int length = bytes.length();
     try {
-        int sector;
-        if (overwrite) {
-            if (index->length() < (int64_t)(group * 6 + 6)) {
-                return false;
-            }
-            index->seek(group * 6);
-            index->read(0, buffer, 6);
-            sector = ((buffer[3] & 0xFF) << 16) + (jvm::ishl(buffer[4], 8) & 0xFF00) + (buffer[5] & 0xFF);
-            if (sector <= 0 || data->length() / 520LL < (int64_t)sector) {
-                return false;
-            }
-        } else {
-            sector = (int)((data->length() + 519LL) / 520LL);
-            if (sector == 0) {
-                sector = 1;
-            }
-        }
-        buffer[0] = jvm::i2b(len >> 16);
-        buffer[4] = jvm::i2b(sector >> 8);
-        int bytesWritten = 0;
-        buffer[5] = jvm::i2b(sector);
-        buffer[2] = jvm::i2b(len);
-        buffer[3] = jvm::i2b(sector >> 16);
-        int chunk = 0;
-        buffer[1] = jvm::i2b(len >> 8);
-        index->seek(group * 6);
-        index->write(buffer, 0, 6);
-        while (true) {
-            if (bytesWritten < len) {
-                {  // readChunk:
-                    int nextSector = 0;
-                    int chunkLen;
-                    if (overwrite) {
-                        data->seek(sector * 520);
-                        try {
-                            data->read(0, buffer, 8);
-                        } catch (const jvm::EOFException&) {
-                            goto readChunkEnd;  // break readChunk
-                        }
-                        nextSector = ((buffer[4] & 0xFF) << 16) + ((buffer[5] & 0xFF) << 8) + (buffer[6] & 0xFF);
-                        chunkLen = (buffer[1] & 0xFF) + ((buffer[0] & 0xFF) << 8);
-                        int headerArchive = buffer[7] & 0xFF;
-                        int headerChunk = (buffer[3] & 0xFF) + ((buffer[2] & 0xFF) << 8);
-                        if (chunkLen != group || chunk != headerChunk || archive != headerArchive) {
-                            return false;
-                        }
-                        if (nextSector < 0 || (int64_t)nextSector > data->length() / 520LL) {
-                            return false;
-                        }
-                    }
-                    chunkLen = len - bytesWritten;
-                    if (nextSector == 0) {
-                        overwrite = false;
-                        nextSector = (int)((data->length() + 519LL) / 520LL);
-                        if (nextSector == 0) {
-                            nextSector++;
-                        }
-                        if (nextSector == sector) {
-                            nextSector++;
-                        }
-                    }
-                    buffer[7] = jvm::i2b(archive);
-                    buffer[0] = jvm::i2b(group >> 8);
-                    if (len - bytesWritten <= 512) {
-                        nextSector = 0;
-                    }
-                    buffer[4] = jvm::i2b(nextSector >> 16);
-                    if (chunkLen > 512) {
-                        chunkLen = 512;
-                    }
-                    buffer[1] = jvm::i2b(group);
-                    buffer[6] = jvm::i2b(nextSector);
-                    buffer[2] = jvm::i2b(chunk >> 8);
-                    buffer[3] = jvm::i2b(chunk);
-                    chunk++;
-                    buffer[5] = jvm::i2b(nextSector >> 8);
-                    data->seek(sector * 520);
-                    sector = nextSector;
-                    data->write(buffer, 0, 8);
-                    data->write(src, bytesWritten, chunkLen);
-                    bytesWritten += chunkLen;
-                    continue;
+        int sector = overwrite ? findPlace(group).sector : newSector();
+        if (sector == 0) return false;
+        uint8_t entry[INDEX_ENTRY];
+        put3(entry, length);
+        put3(entry + 3, sector);
+        index_->write((int64_t)group * INDEX_ENTRY, entry, INDEX_ENTRY);
+        for (int done = 0, part = 0; done < length; part++) {
+            uint8_t sectorBytes[SECTOR];
+            int next = 0;
+            if (overwrite) {
+                Sector header;
+                try {
+                    header = readHeader(sector, group, part, sectorBytes, HEADER);
+                } catch (const jvm::EOFException&) {
+                    return true;
                 }
-            readChunkEnd:;
+                if (!header.belongs) return false;
+                next = header.next;
             }
-            return true;
+            if (next == 0) {
+                overwrite = false;
+                next = newSector();
+                if (next == sector) next++;
+            }
+            const int partLength = std::min(PAYLOAD, length - done);
+            if (done + partLength == length) next = 0;
+            put2(sectorBytes, group);
+            put2(sectorBytes + 2, part);
+            put3(sectorBytes + 4, next);
+            sectorBytes[7] = (uint8_t)archive_;
+            std::copy(bytes.data() + done, bytes.data() + done + partLength, sectorBytes + HEADER);
+            data_->write((int64_t)sector * SECTOR, sectorBytes, HEADER + partLength);
+            done += partLength;
+            sector = next;
         }
+        return true;
     } catch (const jvm::IOException&) {
         return false;
     }

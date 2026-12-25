@@ -7,7 +7,6 @@
 #include "Exceptions.h"
 #include "JArray.h"
 #include "JFile.h"
-#include "Inflater.h"
 #include "JObject.h"
 #include "JRandom.h"
 #include "JString.h"

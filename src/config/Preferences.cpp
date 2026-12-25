@@ -61,7 +61,7 @@ void Preferences::write(Ref<SignLink> signLink) {
         if (request->status == 1) {
             file = jcast<FileOnDisk>(request->result);
             Ref<Buffer> buf = encode(file->length());  // the file isn't made shorter: what is past its new end would be read
-            file->write(buf->data, buf->offset, 0);
+            file->write(0, buf->data.data(), buf->offset);
         }
     } catch (const jvm::Exception&) {
     }
@@ -116,13 +116,7 @@ void Preferences::read(Ref<SignLink> signLink) {
         if (request->status == 1) {
             file = jcast<FileOnDisk>(request->result);
             JArray<int8_t> data = JArray<int8_t>((int)file->length());
-            int bytesRead = 0;
-            for (int offset = 0; offset < data.length(); offset += bytesRead) {
-                bytesRead = file->read(offset, data.length() - offset, data);
-                if (bytesRead == -1) {
-                    throw jvm::IOException(jvm::String("EOF"));
-                }
-            }
+            file->readFully(0, data.data(), data.length());
             Preferences::decode(jnew<Buffer>(data));
         }
     } catch (const jvm::Exception&) {

@@ -4,7 +4,7 @@
 #include "audio/MusicPlayer.h"
 #include "audio/SoundPlayer.h"
 #include "audio/SynthSound.h"
-#include "cache/BufferedFile.h"
+#include "cache/FileOnDisk.h"
 #include "cache/Js5.h"
 #include "client/client.h"
 #include "client/GameShell.h"
@@ -3269,8 +3269,7 @@ void Protocol::transmitVerifyId() {
 void Protocol::writeRandom(Ref<Buffer> buffer) {
     if (client::uid != nullptr) {
         try {
-            client::uid->seek(INT64_C(0));
-            client::uid->write(buffer->data, buffer->offset, 24);
+            client::uid->write(0, buffer->data.data() + buffer->offset, 24);
         } catch (const jvm::Exception&) {
         }
     }

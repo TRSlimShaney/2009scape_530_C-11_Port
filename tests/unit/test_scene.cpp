@@ -20,14 +20,11 @@
 #include <thread>
 #include <vector>
 
+#include "DiskCache.h"
 #include "jvm/QuickExit.h"
 #include "jvm/jvm.h"
-#include "cache/BufferedFile.h"
-#include "cache/Cache.h"
-#include "cache/FileOnDisk.h"
 #include "cache/Js5.h"
 #include "cache/Js5Index.h"
-#include "cache/Js5ResourceProvider.h"
 #include "config/BasTypeList.h"
 #include "config/FloTypeList.h"
 #include "config/FluTypeList.h"
@@ -171,45 +168,9 @@ using jvm::jnew;
 
 namespace {
 
-class DiskProvider : public Js5ResourceProvider {
-public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
+DiskCache diskCache;
 
-    Ref<Js5Index> fetchIndex() override {
-        if (index != nullptr) return index;
-        JArray<int8_t> data = master->read(archive);
-        if (data == nullptr) return nullptr;
-        index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
-        return index;
-    }
-    void prefetchGroup(int) override {}
-    int getPercentageComplete(int) override { return 0; }
-    JArray<int8_t> fetchGroup(int group) override {
-        JArray<int8_t> data = cache->read(group);
-        if (data == nullptr || data.length() <= 2) return nullptr;
-        if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
-        if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
-        return data;
-    }
-
-    Ref<Cache> master, cache;
-    int archive;
-    Ref<Js5Index> index;
-};
-
-Ref<BufferedFile> dat;
-Ref<Cache> master;
-std::string dir;
-
-Ref<BufferedFile> open(const std::string& path, int readBuffer) {
-    return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
-}
-
-Ref<Js5> js5(int archive) {
-    Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
-    return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
-}
+Ref<Js5> js5(int archive) { return diskCache.archive(archive); }
 
 const uint64_t FNV0 = 0xcbf29ce484222325ULL;
 
@@ -925,8 +886,8 @@ std::string answerRequests(const Ref<SignLink>& signLink, const Ref<ServerStream
 void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
     std::vector<std::string> lines;
     {
-        std::ifstream in(dir + "/../../tests/data/protocol530.txt");
-        if (!in) throw std::runtime_error("tests/data/protocol530.txt not found next to " + dir);
+        std::ifstream in(diskCache.folder() + "/../../tests/data/protocol530.txt");
+        if (!in) throw std::runtime_error("tests/data/protocol530.txt not found next to " + diskCache.folder());
         std::string line;
         while (std::getline(in, line)) {
             if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -1599,7 +1560,6 @@ int run(int argc, char** argv) {
         std::fprintf(stderr, "usage: %s <cache dir> <golden.txt> [--hd] [--game] [<image dir>]\n", argv[0]);
         return 2;
     }
-    dir = argv[1];
     golden.open(argv[2], std::ios::binary);
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
     bool hd = false;
@@ -1613,9 +1573,7 @@ int run(int argc, char** argv) {
 
     rt4::clinitAll();
 
-    dat = open(dir + "/main_file_cache.dat2", 5200);
-    Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
-    master = jnew<Cache>(255, dat, idx255, 500000);
+    diskCache.open(argv[1]);
     Ref<Js5> a[29];
     if (game) {
         for (int i = 0; i <= 28; i++) a[i] = js5(i);

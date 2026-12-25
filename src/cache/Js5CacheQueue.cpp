@@ -113,7 +113,7 @@ void Js5CacheQueue::run() {
         }
         try {
             if (request->type == 2) {
-                request->cache->write((int)request->secondaryKey, request->data.length(), request->data);
+                request->cache->write((int)request->secondaryKey, request->data);
             } else if (request->type == 3) {
                 request->data = request->cache->read((int)request->secondaryKey);
             }

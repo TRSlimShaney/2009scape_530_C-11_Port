@@ -10,7 +10,7 @@ namespace rt4 {
 
 class AudioChannel;
 class Buffer;
-class BufferedFile;
+class FileOnDisk;
 class BufferedSocket;
 class Cache;
 class Js5;
@@ -26,7 +26,7 @@ class PrivilegedRequest;
 
 class client : public GameShell {
 public:
-    static JArray<Ref<BufferedFile>> cacheIndexes;
+    static JArray<Ref<FileOnDisk>> cacheIndexes;
     static JArray<Ref<Js5CachedResourceProvider>> js5Providers;
     static Ref<jvm::JRandom> aRandom1;  // initializer not ported
     static JArray<int> JS5_ARCHIVE_WEIGHTS;
@@ -49,9 +49,9 @@ public:
     static Ref<AudioChannel> soundChannel;
     static Ref<Js5NetQueue> js5NetQueue;
     static Ref<Js5CacheQueue> js5CacheQueue;
-    static Ref<BufferedFile> cacheData;
-    static Ref<BufferedFile> cacheMasterIndex;
-    static Ref<BufferedFile> uid;
+    static Ref<FileOnDisk> cacheData;
+    static Ref<FileOnDisk> cacheMasterIndex;
+    static Ref<FileOnDisk> uid;
     static int gameState;
     static bool clean_;
     static int js5ConnectDelay;

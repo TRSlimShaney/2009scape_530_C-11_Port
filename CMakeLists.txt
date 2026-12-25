@@ -29,7 +29,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
 endif()
 
 # ---- Java runtime shim -------------------------------------------------------
-add_library(rt4_jvm STATIC src/jvm/jvm.cpp src/jvm/JFile.cpp src/jvm/Inflater.cpp src/jvm/jdk.cpp)
+add_library(rt4_jvm STATIC src/jvm/jvm.cpp src/jvm/JFile.cpp src/jvm/jdk.cpp)
 target_include_directories(rt4_jvm PUBLIC src)
 target_link_libraries(rt4_jvm PRIVATE rt4_zlib)
 if(RT4_CHECKED)
@@ -90,7 +90,7 @@ foreach(folder core cache config audio graphics graphics/ops world net ui script
   list(APPEND RT4_SOURCES ${files})
 endforeach()
 add_library(rt4_game STATIC ${RT4_SOURCES})
-target_link_libraries(rt4_game PUBLIC rt4_jvm rt4_platform)
+target_link_libraries(rt4_game PUBLIC rt4_jvm rt4_platform PRIVATE rt4_zlib)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   # Stubs leave parameters and generated members unused until ported.
   # Java's non-short-circuit & and | on booleans are deliberate in the translated code.
