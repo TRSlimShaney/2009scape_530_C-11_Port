@@ -66,7 +66,6 @@
 #include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
-#include "core/StringNode.h"
 #include "graphics/SoftwareFont.h"
 
 using namespace rt4;
@@ -101,26 +100,9 @@ inline void fmt(std::string& s, const Text& j) {
     s += '"';
 }
 
-inline void fmt(std::string& s, const Ref<HashTable<Node>>& t) {
-    if (t == nullptr) { s += "null"; return; }
-    s += '{';
-    bool first = true;
-    for (Ref<Node> n = t->head(); n != nullptr; n = t->next()) {
-        if (!first) s += ';';
-        first = false;
-        num(s, n->key);
-        s += '=';
-        if (IntNode* in = dynamic_cast<IntNode*>(n.get())) num(s, in->value);
-        else if (StringNode* sn = dynamic_cast<StringNode*>(n.get())) fmt(s, sn->value);
-        else s += "obj";
-    }
-    s += '}';
-}
-
 // As the Java client's hash table lists them: by slot, and in the order given within one.
-inline void fmt(std::string& s, const ParamTable& t) {
-    if (t.entries().empty()) { s += "null"; return; }
-    std::vector<ParamTable::Entry> entries = t.entries();
+inline void listed(std::string& s, std::vector<ParamTable::Entry> entries) {
+    if (entries.empty()) { s += "null"; return; }
     const int slots = IntUtils::clp2((int)entries.size());
     std::stable_sort(entries.begin(), entries.end(), [slots](const ParamTable::Entry& a, const ParamTable::Entry& b) {
         return (a.key & (slots - 1)) < (b.key & (slots - 1));
@@ -134,6 +116,35 @@ inline void fmt(std::string& s, const ParamTable& t) {
         else num(s, entries[i].number);
     }
     s += '}';
+}
+
+inline void fmt(std::string& s, const ParamTable& t) {
+    listed(s, t.entries());
+}
+
+// The type itself doesn't keep the order of the file: that is read again here.
+struct EnumFiles : EnumTypeList {
+    using EnumTypeList::fetch;
+};
+void dumpTable(std::string& s, const rt4::EnumType& type) {
+    std::vector<ParamTable::Entry> entries;
+    Buffer buffer(EnumFiles::fetch(type.id));
+    for (int field = buffer.g1(); field != 0; field = buffer.g1()) {
+        if (field == 1 || field == 2) buffer.g1();
+        else if (field == 3) buffer.gjstr();
+        else if (field == 4) buffer.g4();
+        else for (int count = buffer.g2(); count > 0; count--) {
+            const int key = buffer.g4();
+            if (field == 5) {
+                buffer.gjstr();
+                entries.push_back(ParamTable::Entry{key, true, 0, type.getString(key)});
+            } else {
+                buffer.g4();
+                entries.push_back(ParamTable::Entry{key, false, type.getInt(key), Text()});
+            }
+        }
+    }
+    listed(s, entries);
 }
 
 template <typename T>
@@ -224,9 +235,6 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     LocalizedText::setLanguage(0);
-    BasType::clinit();
-    LocType::clinit();
-    SeqType::clinit();
 
     step = "open";
     diskCache.open(argv[1]);

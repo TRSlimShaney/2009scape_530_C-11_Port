@@ -46,7 +46,7 @@ constexpr int LocType::CENTREPIECE_STRAIGHT;
 constexpr int LocType::CENTREPIECE_DIAGONAL;
 constexpr int LocType::GROUNDDECOR;
 Array<Ref<RawModel>> LocType::tempModels = Array<Ref<RawModel>>(4);
-Ref<LocEntity> LocType::tempLocEntity;
+Ref<LocEntity> LocType::tempLocEntity = makeRef<LocEntity>();
 
 LocType::LocType() {
     name = "null";
@@ -719,10 +719,6 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
     }
     tempLocEntity->model = glModel;
     return tempLocEntity;
-}
-
-void LocType::clinit() {
-    tempLocEntity = makeRef<LocEntity>();
 }
 
 } // namespace rt4

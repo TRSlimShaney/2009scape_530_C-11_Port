@@ -3085,7 +3085,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         int1 = intStack[isp];
                                         Ref<EnumType> enumType4 = EnumTypeList::get(int1);
-                                        intStack[isp++] = enumType4->table->size();
+                                        intStack[isp++] = enumType4->size();
                                         continue;
                                     }
                                 } else if (opcode < 3700) {

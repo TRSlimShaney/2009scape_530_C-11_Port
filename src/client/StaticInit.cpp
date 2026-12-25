@@ -5,11 +5,6 @@
 #include "audio/SynthInstrument.h"
 #include "client/client.h"
 #include "client/GameShell.h"
-#include "config/BasType.h"
-#include "config/GlobalConfig.h"
-#include "config/LocType.h"
-#include "config/PlayerSkillXpTable.h"
-#include "config/SeqType.h"
 #include "core/Buffer.h"
 #include "core/DateUtil.h"
 #include "core/Text.h"
@@ -38,7 +33,6 @@
 namespace rt4 {
 
 void clinitAll() {
-    BasType::clinit();
     Cheat::clinit();
     ColorImageCache::clinit();
     Component::clinit();
@@ -46,9 +40,7 @@ void clinitAll() {
     FogManager::clinit();
     GameShell::clinit();
     GlModel::clinit();
-    GlobalConfig::clinit();
     Keyboard::clinit();
-    LocType::clinit();
     LocalizedText::setLanguage(0);
     LoginManager::clinit();
     MathUtils::clinit();
@@ -56,12 +48,10 @@ void clinitAll() {
     Mouse::clinit();
     ParticleSystem::clinit();
     PlayerAppearance::clinit();
-    PlayerSkillXpTable::clinit();
     Protocol::clinit();
     RawModel::clinit();
     SceneGraph::clinit();
     ScriptRunner::clinit();
-    SeqType::clinit();
     SignLink::clinit();
     SoftwareModel::clinit();
     SynthInstrument::clinit();

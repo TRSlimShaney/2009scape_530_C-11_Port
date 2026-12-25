@@ -1464,12 +1464,7 @@ bool Protocol::readPacketInternal() {
         int skill = inboundBuffer->g1();
         PlayerSkillXpTable::experience[skill] = xp;
         PlayerSkillXpTable::boostedLevels[skill] = level;
-        PlayerSkillXpTable::baseLevels[skill] = 1;
-        for (int i = 0; i < 98; i++) {
-            if (PlayerSkillXpTable::xpLevelLookup[i] <= xp) {
-                PlayerSkillXpTable::baseLevels[skill] = i + 2;
-            }
-        }
+        PlayerSkillXpTable::baseLevels[skill] = PlayerSkillXpTable::levelAt(xp);
         PlayerSkillXpTable::updates.add(skill);
         opcode = -1;
         return true;

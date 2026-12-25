@@ -114,7 +114,6 @@ public:
     Ref<LocEntity> getStaticEntity(int rotation, int tileX, Array<Array<int>> heightmap, int shape, int tileY, Array<Array<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
     Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, Array<Array<int>> heightmap, bool castShadow, int currentFrame, Array<Array<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
 
-    static void clinit();
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

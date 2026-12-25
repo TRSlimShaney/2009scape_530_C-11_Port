@@ -1,5 +1,4 @@
-// JDK library classes the client uses that are not AWT: java.math.BigInteger,
-// java.util.Calendar/Date/TimeZone, Runtime, plus the String/Integer/System helpers that the
+// JDK library classes the client uses that are not AWT: java.util.Calendar/Date/TimeZone, Runtime, plus the String/Integer/System helpers that the
 // translator maps through tools/java2cpp/jdk-api.txt. No platform (SDL) dependency.
 #ifndef RT4_JVM_JDK_H
 #define RT4_JVM_JDK_H
@@ -29,21 +28,6 @@ public:
     virtual void write(const rt4::Array<int8_t>& b, int off, int len);
     virtual void flush() {}
     virtual void close() {}
-};
-
-// Arbitrary-precision integers: just what RSA in Buffer.rsaenc needs.
-class java_math_BigInteger : public virtual rt4::Object {
-public:
-    explicit java_math_BigInteger(const jvm::String& decimal);      // new BigInteger(String)
-    explicit java_math_BigInteger(const rt4::Array<int8_t>& twosComplement);  // new BigInteger(byte[])
-    rt4::Ref<java_math_BigInteger> modPow(const rt4::Ref<java_math_BigInteger>& exponent, const rt4::Ref<java_math_BigInteger>& m) const;
-    rt4::Array<int8_t> toByteArray() const;
-    jvm::String toString() const;
-    // magnitude, least significant 32-bit word first; no leading zero words
-    std::vector<uint32_t> mag;
-    bool negative = false;
-private:
-    java_math_BigInteger() {}
 };
 
 class java_util_TimeZone : public virtual rt4::Object {

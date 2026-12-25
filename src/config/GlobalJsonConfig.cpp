@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <string>
 #include "config/GlobalConfig.h"
+#include "jvm/jdk.h"
 
 namespace rt4 {
 

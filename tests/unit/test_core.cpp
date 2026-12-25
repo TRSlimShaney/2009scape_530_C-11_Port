@@ -2,9 +2,11 @@
 #include <cstdio>
 #include <string>
 
+#include "config/GlobalConfig.h"
 #include "core/IntNode.h"
 #include "core/LocalizedText.h"
 #include "core/ObjectCache.h"
+#include "core/RsaKey.h"
 #include "jvm/jvm.h"
 
 using namespace rt4;
@@ -64,7 +66,29 @@ void languages() {
 
 } // namespace
 
+// Against numbers worked out in Python: pow(message, 65537, modulus).
+void encryption() {
+    const auto hex = [](const std::vector<uint8_t>& bytes) {
+        std::string text;
+        for (const uint8_t byte : bytes) {
+            text += "0123456789abcdef"[byte >> 4];
+            text += "0123456789abcdef"[byte & 15];
+        }
+        return text;
+    };
+    std::vector<uint8_t> message(40);
+    for (int i = 0; i < 40; i++) message[i] = (uint8_t)i;
+    message[0] = 10;
+    expect(hex(GlobalConfig::rsaKey().encrypt(message)) == "772ae62da01ad045f395042c638c3086f546e8268774356b04f3690356f985067d36bb039b0f0beb57759fe83719cb4ab4a2cdebee2955a3497dccc9fac9541fbb5f96c4c1fe5fd999b203f02dc0efb9e8e63ca76a9bbff19a1d2b7a06290eecacfa8c5d2fc3ac715bd0922071484866a5ba20bc7643dd481a3d8f0d9f662674", "encrypting a message");
+    message.assign(101, 0xFF);
+    message[0] = 10;
+    expect(hex(GlobalConfig::rsaKey().encrypt(message)) == "46048214007a9f18b0899e198769a1b982a0133ef199926cc35c60310a8dceec2c3925ad1d39be9fdfe8d9c69947aa7e17f9815bf985ac34c00107219a09aa99d918680d18c9f74898f33a2c7238552fb4626381539603866d2dd179dafe1f319738229da5623b2a565834dc741db85d901226f9459b8bbfd232d5742f1fc737", "encrypting a long message");
+    expect(hex(RsaKey("3233", 17).encrypt({0, 65})) == "0ae6", "a small key");
+    expect(hex(RsaKey("251", 1).encrypt({200})) == "00c8", "a zero before a set first bit");
+}
+
 int main() {
+    encryption();
     objectCache();
     languages();
     std::printf(failures ? "%d FAILED\n" : "PASS\n", failures);

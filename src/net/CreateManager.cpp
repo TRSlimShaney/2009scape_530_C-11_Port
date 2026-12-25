@@ -172,7 +172,7 @@ void CreateManager::createAccount(int day, int country, int month, Text password
     buffer->p2(year);
     buffer->p2(country);
     buffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-    buffer->rsaenc(GlobalConfig::RSA_EXPONENT, GlobalConfig::RSA_MODULUS);
+    buffer->rsaenc(GlobalConfig::rsaKey());
     Protocol::outboundBuffer->offset = 0;
     Protocol::outboundBuffer->p1(36);
     Protocol::outboundBuffer->p1(buffer->offset);

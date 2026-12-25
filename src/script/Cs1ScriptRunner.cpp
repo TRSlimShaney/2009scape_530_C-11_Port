@@ -146,7 +146,7 @@ int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
                 value = VarpDomain::activeVarps[script[pc++]];
             }
             if (opcode == 6) {
-                value = PlayerSkillXpTable::xpLevelLookup[PlayerSkillXpTable::baseLevels[script[pc++]] - 1];
+                value = PlayerSkillXpTable::experienceFor(PlayerSkillXpTable::baseLevels[script[pc++]] + 1);
             }
             if (opcode == 7) {
                 value = VarpDomain::activeVarps[script[pc++]] * 100 / 46875;
@@ -155,10 +155,8 @@ int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
                 value = PlayerList::self->combatLevel;
             }
             if (opcode == 9) {
-                for (pc2 = 0; pc2 < 25; pc2++) {
-                    if (PlayerSkillXpTable::ENABLED_SKILLS[pc2]) {
-                        value += PlayerSkillXpTable::baseLevels[pc2];
-                    }
+                for (pc2 = 0; pc2 < PlayerSkillXpTable::SKILLS; pc2++) {
+                    value += PlayerSkillXpTable::baseLevels[pc2];
                 }
             }
             if (opcode == 10) {

@@ -40,7 +40,6 @@ public:
     int rollTargetAngle = 0;
 
 
-    static void clinit();
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

@@ -5,7 +5,7 @@
 
 namespace rt4 {
 
-Ref<BasType> BasType::DEFAULT;
+Ref<BasType> BasType::DEFAULT = makeRef<BasType>();
 
 void BasType::decodeField(int field, Buffer& buffer) {
     if (field == 1) {
@@ -80,10 +80,6 @@ void BasType::decodeField(int field, Buffer& buffer) {
     } else if (field == 45) {
         buffer.g2();
     }
-}
-
-void BasType::clinit() {
-    DEFAULT = makeRef<BasType>();
 }
 
 } // namespace rt4

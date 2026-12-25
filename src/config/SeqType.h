@@ -47,7 +47,6 @@ public:
     void postDecode() override;
     Ref<Model> animateSpotAnim(int nextFrame, int tweenDelta, int frame, Ref<Model> model);
 
-    static void clinit();
 
 protected:
     void decodeField(int field, Buffer& buffer) override;

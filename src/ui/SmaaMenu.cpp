@@ -11,7 +11,6 @@
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/Text.h"
-#include "core/StringNode.h"
 #include "graphics/GlRenderer.h"
 #include "net/SignLink.h"
 #include "script/ClientScript.h"
@@ -278,8 +277,7 @@ Ref<EnumType> SmaaMenu::names(int id) {
     Ref<EnumType> e = makeRef<EnumType>();
     e->keyType = 'i';
     e->valueType = 's';
-    e->table = makeRef<HashTable<Node>>(8);
-    for (int i = 0; i < PRESETS; i++) e->table->put(makeRef<StringNode>(Text(text[i])), (int64_t)i);
+    for (int i = 0; i < PRESETS; i++) e->texts[i] = text[i];
     return e;
 }
 

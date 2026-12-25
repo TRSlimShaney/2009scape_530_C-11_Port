@@ -1,34 +1,35 @@
 #ifndef RT4_GLOBALCONFIG_H
 #define RT4_GLOBALCONFIG_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
-
 namespace rt4 {
 
+class RsaKey;
+
+// What is fixed for this client, whatever the player's preferences.
 class GlobalConfig {
 public:
-    static Ref<jext::java_math_BigInteger> RSA_MODULUS;  // initializer not ported
-    static Ref<jext::java_math_BigInteger> RSA_EXPONENT;  // initializer not ported
-    static jvm::String EXTENDED_CONFIG_PATH;
-    static jvm::String DEFAULT_HOSTNAME;
-    static int DEFAULT_PORT;
-    static int ALTERNATE_PORT;
-    static bool SELECT_DEFAULT_WORLD;
-    static bool LOGIN_USE_STRINGS;
-    static bool LOGIN_EXTRA_INFO;
-    static bool LOGIN_FAKE_IDX28;
-    static bool USE_ISAAC;
-    static int TILE_DISTANCE;
-    static int VIEW_DISTANCE;  // initializer not ported
-    static float VIEW_FADE_DISTANCE;  // initializer not ported
-    static bool USE_SHIFT_CLICK;
-    static bool USE_TWEENING;
-    static bool BILINEAR_MINIMAP;
-    static bool MOUSEWHEEL_ZOOM;
-    static int AUDIO_SAMPLE_RATE;
+    static const char* const EXTENDED_CONFIG_PATH;
+    static const char* const DEFAULT_HOSTNAME;
+    static const RsaKey& rsaKey();
 
-    static void clinit();
+    enum : int {
+        DEFAULT_PORT = 43594,
+        ALTERNATE_PORT = 43593,
+        TILE_DISTANCE = 56,  // how far HD draws
+        VIEW_DISTANCE = TILE_DISTANCE * 128,
+        AUDIO_SAMPLE_RATE = 22050,
+    };
+    static constexpr float VIEW_FADE_DISTANCE = TILE_DISTANCE / 28.0f * 256.0f;
+
+    static constexpr bool SELECT_DEFAULT_WORLD = true;
+    static constexpr bool LOGIN_USE_STRINGS = true;
+    static constexpr bool LOGIN_EXTRA_INFO = true;
+    static constexpr bool LOGIN_FAKE_IDX28 = true;
+    static constexpr bool USE_SHIFT_CLICK = true;
+    static constexpr bool USE_TWEENING = true;
+    static constexpr bool BILINEAR_MINIMAP = true;
+    static constexpr bool MOUSEWHEEL_ZOOM = true;
+    static bool USE_ISAAC;  // the 2009scape servers don't; the tests do
 };
 
 } // namespace rt4

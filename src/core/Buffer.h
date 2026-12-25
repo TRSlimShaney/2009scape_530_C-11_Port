@@ -14,6 +14,8 @@
 
 namespace rt4 {
 
+class RsaKey;
+
 class Buffer : public Node {
 public:
     explicit Buffer(int size) : data(size) {}
@@ -81,7 +83,7 @@ public:
 
     int addcrc(int from);                             // puts the checksum of everything after from, and returns it
     void tinydec(const Array<int>& key, int length);  // undoes the XTEA encryption of map files
-    void rsaenc(const Ref<jext::java_math_BigInteger>& exponent, const Ref<jext::java_math_BigInteger>& modulus);
+    void rsaenc(const RsaKey& key);  // all that was written so far
 
     static int crc32(const Array<int8_t>& bytes, int size) { return crc32(0, size, bytes); }
     static int crc32(int from, int to, const Array<int8_t>& bytes);

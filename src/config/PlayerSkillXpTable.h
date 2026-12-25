@@ -6,16 +6,18 @@
 
 namespace rt4 {
 
+// The player's skills, by number.
 class PlayerSkillXpTable {
 public:
+    enum { SKILLS = 24, MAX_LEVEL = 99 };
+
     static UpdateLog updates;
     static Array<int> baseLevels;
     static Array<int> boostedLevels;
     static Array<int> experience;
-    static Array<int> xpLevelLookup;
-    static Array<bool> ENABLED_SKILLS;
 
-    static void clinit();
+    static int experienceFor(int level);  // from 2 to MAX_LEVEL + 1
+    static int levelAt(int experience);   // from 1 to MAX_LEVEL
 };
 
 } // namespace rt4

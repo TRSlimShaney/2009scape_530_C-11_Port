@@ -1,8 +1,10 @@
 #include "core/Buffer.h"
 
 #include "core/Arithmetic.h"
+#include "core/RsaKey.h"
 
 #include <cstring>
+#include <vector>
 
 namespace rt4 {
 
@@ -52,15 +54,11 @@ void Buffer::tinydec(const Array<int>& key, int length) {
     offset = start;
 }
 
-void Buffer::rsaenc(const Ref<jext::java_math_BigInteger>& exponent, const Ref<jext::java_math_BigInteger>& modulus) {
-    const int length = offset;
+void Buffer::rsaenc(const RsaKey& key) {
+    const std::vector<uint8_t> encrypted = key.encrypt(std::vector<uint8_t>(data.begin(), data.begin() + offset));
     offset = 0;
-    Array<int8_t> plain(length);
-    gdata(length, plain);
-    const Array<int8_t> encrypted = makeRef<jext::java_math_BigInteger>(plain)->modPow(exponent, modulus)->toByteArray();
-    offset = 0;
-    p1(encrypted.length());
-    pdata(encrypted, encrypted.length());
+    p1((int)encrypted.size());
+    for (const uint8_t byte : encrypted) p1(byte);
 }
 
 int Buffer::g1() { return data[offset++] & 0xFF; }

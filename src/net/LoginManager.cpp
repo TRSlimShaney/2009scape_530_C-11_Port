@@ -344,7 +344,7 @@ void LoginManager::loop() {
                 Protocol::outboundBuffer->pjstr("");
                 Protocol::outboundBuffer->pjstr("");
             }
-            Protocol::outboundBuffer->rsaenc(GlobalConfig::RSA_EXPONENT, GlobalConfig::RSA_MODULUS);
+            Protocol::outboundBuffer->rsaenc(GlobalConfig::rsaKey());
             buffer->offset = 0;
             if (client::gameState == 40) {
                 buffer->p1(18);
@@ -554,7 +554,7 @@ void LoginManager::startLogin(Text username, Text password, int authType) {
         hopBuffer->p4(truncToInt(randomDouble() * 9.9999999E7));
         hopBuffer->pjstr(Player::password);
         hopBuffer->p4(truncToInt(randomDouble() * 9.9999999E7));
-        hopBuffer->rsaenc(GlobalConfig::RSA_EXPONENT, GlobalConfig::RSA_MODULUS);
+        hopBuffer->rsaenc(GlobalConfig::rsaKey());
         Protocol::outboundBuffer->offset = 0;
         Protocol::outboundBuffer->p1(210);
         Protocol::outboundBuffer->p1(hopBuffer->offset);

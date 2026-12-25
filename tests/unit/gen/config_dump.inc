@@ -300,9 +300,9 @@ static void dump_InvType(std::string& s, const rt4::Ref<rt4::InvType>& o) {
 static void dump_EnumType(std::string& s, const rt4::Ref<rt4::EnumType>& o) {
     s += " defaultInt="; fmt(s, o->defaultInt);
     s += " defaultString="; fmt(s, o->defaultString);
-    s += " inverseTable="; fmt(s, o->inverseTable);
+    s += " inverseTable=null";
     s += " keyType="; fmt(s, o->keyType);
-    s += " table="; fmt(s, o->table);
+    s += " table="; dumpTable(s, *o);
     s += " valueType="; fmt(s, o->valueType);
 }
 

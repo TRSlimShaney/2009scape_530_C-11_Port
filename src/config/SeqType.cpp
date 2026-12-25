@@ -11,7 +11,7 @@
 
 namespace rt4 {
 
-bool SeqType::applyTweening;
+bool SeqType::applyTweening = GlobalConfig::USE_TWEENING;
 bool SeqType::neverTween = false;
 
 void SeqType::setTweening(int tweening) {
@@ -300,10 +300,6 @@ void SeqType::decodeField(int field, Buffer& buffer) {
     } else if (field == 16) {
         updateShadows = true;
     }
-}
-
-void SeqType::clinit() {
-    applyTweening = GlobalConfig::USE_TWEENING;
 }
 
 } // namespace rt4
