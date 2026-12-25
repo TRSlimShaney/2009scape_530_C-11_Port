@@ -21,9 +21,9 @@
 ## Action queue (sky cursor mode)
 After The Sims, again in concept only: line up several things and your character does them in turn while you look ahead with the marker. Only in sky cursor mode: in direct mode you are steering your character, so A always acts at once.
 - **Adding:** if your character is idle, A acts at once. While they are busy, a tap of A adds to the queue, and holding A does it now instead. Anything in X's list can be queued the same way, and so can walking to a spot.
-- **Seeing it:** a short row of entries at the top left shows the current action and what follows, with names from the game's own list. Queued targets keep a faint, numbered outline in the world. Up to 8 entries.
+- **Seeing it:** a short list of entries at the top left shows the current action and what follows, with names from the game's own list. Queued targets keep a faint, numbered outline in the world. Up to 8 entries.
 - **Taking back:** a tap of B still brings the marker back. Hold B to remove the last entry; keep holding to clear them all. Doing something "now", or switching to direct mode, also clears the queue.
-- **When one is finished:** the server doesn't say, so the client judges by what it sees: your character has stopped walking, animating and facing the target for about two server steps (1.2 s), or the target is gone. So a fight lasts until the enemy is dead, and chopping until the tree falls or you stop.
+- **When one is finished:** the server doesn't say, so the client judges by what it sees: your character has stopped walking and animating, and in a fight facing the enemy, for about two server steps (1.2 s), or the target is gone. So a fight lasts until the enemy is dead, and chopping until the tree falls or you stop.
 - **Before each one starts:** the target is looked up again and its list built anew. If it is gone or no longer has that action, the entry is skipped, with a short note.
 - **Pausing:** the queue waits while a dialogue, bank, shop or other window is open. It is cleared on death, teleport, a change of area or logout.
 - The queue lives in the client: the server gets one ordinary action at a time, never ahead of time. World actions come first; items and spells (eat, use on, cast on) join once interface focus is there.
@@ -43,7 +43,7 @@ After The Sims, again in concept only: line up several things and your character
 2. *(Done)* Walking and running with the stick, opening doors on the way.
 3. *(Done)* Targets, main action, action list and prompts. *The game is playable outdoors from here.*
 4. *(Done)* Sky cursor mode: marker, following camera, settling on targets, return to character.
-5. Action queue for sky cursor mode: adding, showing, taking back, and going on when one is finished.
+5. *(Done)* Action queue for sky cursor mode: adding, showing, taking back, and going on when one is finished.
 6. Focus in interfaces: dialogue, inventory, tabs, bank, shops, login. Items and spells can be queued from here.
 7. On-screen keyboard, tab wheel, shortcuts, world map.
 8. Settings page, with the queue on or off, remapping, documentation, a full play-through on the server copy.

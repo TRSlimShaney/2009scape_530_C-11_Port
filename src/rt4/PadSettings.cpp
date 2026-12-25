@@ -23,6 +23,7 @@ void PadSettings::save() { PortFile::write(FILE_NAME, format(s_now)); }
 std::string PadSettings::format(const Values& v) {
     std::string s;
     s += std::string("leftStick=") + (v.sky ? "sky" : "direct") + "\n";
+    s += std::string("actionQueue=") + (v.queue ? "on" : "off") + "\n";
     return s;
 }
 
@@ -39,6 +40,7 @@ PadSettings::Values PadSettings::parse(const std::string& text) {
     }
     Values v;
     v.sky = found["leftStick"] == "sky";
+    v.queue = found["actionQueue"] != "off";
     return v;
 }
 

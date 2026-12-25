@@ -23,6 +23,7 @@
 #include "rt4/FullScreenManager.h"
 #include "rt4/GameShell.h"
 #include "rt4/PadControls.h"
+#include "rt4/PadQueue.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PadSky.h"
 #include "rt4/PadTargets.h"
@@ -297,6 +298,26 @@ void padSky() {
     expect(!v.sky && !PadSettings::parse("").sky && !PadSettings::parse("rubbish\n=\nleftStick=\n").sky, "direct unless chosen");
     v.sky = true;
     expect(PadSettings::parse(PadSettings::format(v)).sky, "and kept");
+    v.queue = false;
+    expect(PadSettings::parse("").queue && !PadSettings::parse(PadSettings::format(v)).queue, "the queue is on unless turned off");
+}
+
+// When a queued action counts as finished, and where it is once another part of the map is loaded.
+void padQueue() {
+    using rt4::PadQueue;
+    PadQueue::Judge j;
+    expect(!j.done(false, 1.5) && !j.done(true, 5.0), "time for the server to begin it, and to do it");
+    expect(!j.done(false, 0.9) && !j.done(true, 0.1) && !j.done(false, 0.9), "a short pause isn't the end");
+    expect(j.done(false, 0.4), "a longer one is");
+    PadQueue::Judge never;
+    expect(!never.done(false, 1.7) && never.done(false, 0.2), "nor does it wait for what never begins");
+    PadQueue::Entry e;
+    e.key = (jlong)1234 << 32 | (jlong)2 << 29 | 50 | 60 << 7;
+    e.x0 = 50; e.y0 = 60; e.x1 = 51; e.y1 = 61;
+    e.originX = 3200; e.originY = 3200;
+    expect(e.rebase(3216, 3192) && e.x0 == 34 && e.y0 == 68 && e.x1 == 35 && e.y1 == 69, "moves with the map");
+    expect(e.key == ((jlong)1234 << 32 | (jlong)2 << 29 | 34 | 68 << 7), "and so does its key");
+    expect(!e.rebase(3264, 3192), "gone when off it");
 }
 
 void serverList() {
@@ -452,6 +473,7 @@ int run() {
     padWalking();
     padTargets();
     padSky();
+    padQueue();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

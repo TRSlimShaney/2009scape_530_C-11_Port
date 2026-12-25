@@ -20,6 +20,7 @@
 #include "rt4/MiniMenu.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/Mouse.h"
+#include "rt4/PadQueue.h"
 #include "rt4/PadSettings.h"
 #include "rt4/PadSky.h"
 #include "rt4/PadTargets.h"
@@ -268,18 +269,6 @@ void moveOption(int way) {
     s_option = (s_option + MiniMenu::size) % MiniMenu::size;
 }
 
-void optionsButton(Gamepad::Button button) {
-    moveOption(taken(button));
-    if (button == Gamepad::A) {
-        PadControls::pointAtOption(s_option);
-        click(1);
-    }
-    if (button == Gamepad::B || button == Gamepad::X) {
-        Cs1ScriptRunner::isMenuOpen = false;
-        InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
-    }
-}
-
 // Whether something was being used on the next target. It no longer is.
 bool cancelUse() {
     if (MiniMenu::isTargeting) {
@@ -292,25 +281,109 @@ bool cancelUse() {
     return true;
 }
 
-void walkToCursor() {
-    const jint x = PadSky::x(), y = PadSky::y();
-    if (!PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, x >> 7, 0, 0, 0, y >> 7, PlayerList::self->movementQueueX[0])) return;
-    Cross::type = PadTargets::project(x, y, 0, Cross::x, Cross::y) ? 1 : 0;
-    Cross::milliseconds = 0;
+// A or B, until it is let go or was held for long: which it does is known only then.
+Gamepad::Button s_waitingFor = Gamepad::BUTTONS;
+double s_heldFor = 0.0;
+int s_takenBack = 0;
+PadQueue::Entry s_entry;
+const double HOLD = 0.35, HOLD_LONG = 1.0;
+
+void closeOptions() {
+    Cs1ScriptRunner::isMenuOpen = false;
+    InterfaceList::redrawScreen(InterfaceList::menuX, InterfaceList::menuWidth, InterfaceList::menuY, InterfaceList::menuHeight);
+}
+
+void waitFor(Gamepad::Button button) {
+    s_waitingFor = button;
+    s_heldFor = 0.0;
+    s_takenBack = 0;
+}
+
+void holding(double seconds) {
+    if (s_waitingFor == Gamepad::BUTTONS) return;
+    if (!PadQueue::on()) {
+        s_waitingFor = Gamepad::BUTTONS;
+        return;
+    }
+    const bool held = Gamepad::held(s_waitingFor);
+    s_heldFor += seconds;
+    if (s_waitingFor == Gamepad::A) {
+        if (held && s_heldFor < HOLD) return;
+        if (held) PadQueue::doNow(s_entry);
+        else PadQueue::add(s_entry);
+        if (Cs1ScriptRunner::isMenuOpen) closeOptions();
+        s_waitingFor = Gamepad::BUTTONS;
+        return;
+    }
+    if (held && s_heldFor >= HOLD && s_takenBack == 0) {
+        PadQueue::takeBack();
+        s_takenBack = 1;
+    }
+    if (held && s_heldFor >= HOLD_LONG && s_takenBack == 1) {
+        while (PadQueue::any()) PadQueue::takeBack();
+        s_takenBack = 2;
+    }
+    if (held) return;
+    if (s_takenBack == 0) PadSky::comeBack();
+    s_waitingFor = Gamepad::BUTTONS;
+}
+
+void doMain() {
+    PadQueue::Entry e;
+    const bool target = PadTargets::any();
+    if (!target) {
+        if (!PadSky::away()) return;
+        e.walk = true;
+        e.op = MiniMenu::walkText;
+        e.x0 = PadSky::x() >> 7;
+        e.y0 = PadSky::y() >> 7;
+        e.x1 = e.x0 + 1;
+        e.y1 = e.y0 + 1;
+        e.originX = Camera::originX;
+        e.originY = Camera::originY;
+    }
+    const bool waits = PadQueue::on() && (!target || PadTargets::describe(0, e));
+    if (waits && PadQueue::busy()) {
+        s_entry = e;
+        waitFor(Gamepad::A);
+        return;
+    }
+    if (target) PadTargets::act();
+    else if (!PadControls::walkTowards(e.x0, e.y0)) return;
+    if (waits) PadQueue::begun(e);
+}
+
+
+void optionsButton(Gamepad::Button button) {
+    moveOption(taken(button));
+    if (button == Gamepad::A) {
+        PadQueue::Entry e;
+        const bool waits = PadQueue::on() && PadTargets::describe(s_option, e);
+        if (waits && PadQueue::busy()) {
+            s_entry = e;
+            waitFor(Gamepad::A);
+            return;
+        }
+        PadControls::pointAtOption(s_option);
+        click(1);
+        if (waits) PadQueue::begun(e);
+    }
+    if (button == Gamepad::B || button == Gamepad::X) closeOptions();
 }
 
 void worldButton(Gamepad::Button button) {
     switch (button) {
         case Gamepad::A:
-            if (PadTargets::any()) PadTargets::act();
-            else if (PadSky::away()) walkToCursor();
+            doMain();
             return;
         case Gamepad::X:
             PadTargets::options();
             s_option = 0;
             return;
         case Gamepad::B:
-            if (!cancelUse()) PadSky::comeBack();
+            if (cancelUse()) return;
+            if (PadQueue::any()) waitFor(Gamepad::B);
+            else PadSky::comeBack();
             return;
         case Gamepad::LS: PadSky::toggle(); return;
         case Gamepad::LB: PadTargets::next(-1); return;
@@ -328,6 +401,13 @@ void worldButton(Gamepad::Button button) {
 } // namespace
 
 bool PadControls::inWorld() { return Gamepad::inUse() && client::gameState == 30 && PlayerList::self != nullptr; }
+
+bool PadControls::walkTowards(jint x, jint y) {
+    if (!PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, x, 0, 0, 0, y, PlayerList::self->movementQueueX[0])) return false;
+    Cross::type = PadTargets::project(x * 128 + 64, y * 128 + 64, 0, Cross::x, Cross::y) ? 1 : 0;
+    Cross::milliseconds = 0;
+    return true;
+}
 
 void PadControls::pointAtOption(int row) {
     point(InterfaceList::menuX + InterfaceList::menuWidth / 2, InterfaceList::menuY + row * 15 + (InterfaceList::useStyledMenu ? 30 : 26));
@@ -387,6 +467,7 @@ void PadControls::frame(double seconds) {
         else if (Cs1ScriptRunner::isMenuOpen) optionsButton(button);
         else if (playing) worldButton(button);
     }
+    holding(seconds);
     if (Overlay::isOpen()) {
         s_walking = false;
         const int way = directionPressed(seconds);
@@ -408,6 +489,7 @@ void PadControls::frame(double seconds) {
         if (inWorld() && Mouse::instance != nullptr) point(-1, -1);
         if (!inWorld()) PadTargets::forget();
     }
+    PadQueue::frame(seconds);
     if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen);
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;

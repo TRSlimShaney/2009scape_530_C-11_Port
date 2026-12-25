@@ -15,6 +15,9 @@ public:
     // Whether a controller is in use for the world, rather than the mouse, a menu or an interface.
     static bool inWorld();
 
+    // Walks to a tile, or as near as one can. False when there is no way.
+    static bool walkTowards(jint x, jint y);
+
     // Holds the pointer over a row of the menu of options, from the top.
     static void pointAtOption(int row);
 

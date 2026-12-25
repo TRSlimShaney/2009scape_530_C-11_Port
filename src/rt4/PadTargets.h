@@ -4,8 +4,11 @@
 #define RT4_PADTARGETS_H
 
 #include "jvm/jvm.h"
+#include "rt4/PadQueue.h"
 
 namespace rt4 {
+
+class JagString;
 
 class PadTargets {
 public:
@@ -15,6 +18,11 @@ public:
     static bool any();
     static void act();        // its first option
     static void options();    // opens the menu of all of them
+    // The option in a row of its menu, from the top, to do later. False when it isn't one to wait for: Cancel,
+    // Examine, or while an item or a spell is used on something.
+    static bool describe(int row, PadQueue::Entry& e);
+    static bool perform(const PadQueue::Entry& e);  // false when it is gone, or can't be done to it now
+    static void markWaiting(const PadQueue::Entry& e, const jvm::Ref<JagString>& number);
     static void next(int by);  // to another near: 1 further along the order, -1 back
     static void forget();
     // Where the target is, in fine units: 128 to a tile. False for none.

@@ -52,7 +52,8 @@ struct Target {
 };
 
 // In tiles from the player: as far as the sky cursor goes (FURTHEST in PadSky.cpp) while it is away.
-int range() { return PadSky::away() ? 15 : 10; }
+int s_range = 0;  // instead, while not 0
+int range() { return s_range != 0 ? s_range : PadSky::away() ? 15 : 10; }
 const double REACH = 0.9;    // of the sky cursor, from its middle to their edge
 
 std::vector<Target> s_near;  // as of the last frame, the best first
@@ -212,12 +213,12 @@ void list(const Target& t) {
     MiniMenu::sort();
 }
 
-void outline(const Target& t) {
+void outline(const Target& t, bool faint = false) {
     static const jint STEPS = 4;  // to a side, for the ground's slopes
     const jint x0 = t.kind == NPC || t.kind == PLAYER ? t.xFine - (t.x1 - t.x0) * 64 : t.x0 * 128;
     const jint y0 = t.kind == NPC || t.kind == PLAYER ? t.yFine - (t.y1 - t.y0) * 64 : t.y0 * 128;
     const jint w = (t.x1 - t.x0) * 128, h = (t.y1 - t.y0) * 128;
-    const jint colour = t.enemy ? 0xFF5040 : 0xFFC83C;
+    const jint colour = faint ? 0x907434 : t.enemy ? 0xFF5040 : 0xFFC83C;
     const jint corners[5][2] = {{0, 0}, {w, 0}, {w, h}, {0, h}, {0, 0}};
     jint lastX = 0, lastY = 0;
     bool last = false;
@@ -230,7 +231,7 @@ void outline(const Target& t) {
             if (seen && last && i > 0) {
                 PadDraw::line(lastX, lastY + 1, sx, sy + 1, 0);
                 PadDraw::line(lastX, lastY, sx, sy, colour);
-                PadDraw::line(lastX, lastY - 1, sx, sy - 1, colour);
+                if (!faint) PadDraw::line(lastX, lastY - 1, sx, sy - 1, colour);
             }
             last = seen;
             lastX = sx;
@@ -240,19 +241,26 @@ void outline(const Target& t) {
 }
 
 void label() {
-    static const jvm::Ref<JagString> MORE = JagString::parse("More");
+    static const jvm::Ref<JagString> MORE = JagString::parse("More"), LATER = JagString::parse("queue");
+    const bool later = PadQueue::busy();
     const jvm::Ref<JagString> what = MiniMenu::getOp(MiniMenu::size - 1);
     // more than its first option and Examine
     const bool more = MiniMenu::size > 3;
     const jint gap = 5, width = PadDraw::buttonWidth(Gamepad::A) + gap + PadDraw::textWidth(what)
+                                + (later ? gap + PadDraw::textWidth(LATER) : 0)
                                 + (more ? gap * 3 + PadDraw::buttonWidth(Gamepad::X) + gap + PadDraw::textWidth(MORE) : 0);
     jint x = std::max(s_left + 6, std::min(s_x - width / 2, s_left + s_width - width - 6));
     const jint y = std::max(s_top + 24, std::min(s_y - PadDraw::HEIGHT, s_top + s_height - PadDraw::HEIGHT - 6));
     PadDraw::fill(x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 120);
     x += PadDraw::button(Gamepad::A, x, y) + gap;
     PadDraw::text(what, x, y, 0xFFFFFF);
+    x += PadDraw::textWidth(what);
+    if (later) {
+        PadDraw::text(LATER, x + gap, y, 0xFFC83C);
+        x += gap + PadDraw::textWidth(LATER);
+    }
     if (!more) return;
-    x += PadDraw::textWidth(what) + gap * 3;
+    x += gap * 3;
     x += PadDraw::button(Gamepad::X, x, y) + gap;
     PadDraw::text(MORE, x, y, 0xC8C8C8);
 }
@@ -280,9 +288,12 @@ void PadTargets::scene(jint left, jint top, jint width, jint height) {
     s_height = height;
     if (Cs1ScriptRunner::isMenuOpen) {  // its options are what they were
         if (const Target* t = find(s_key)) outline(*t);
+        PadQueue::draw(left, top);
         return;
     }
+    PadQueue::run();
     look();
+    PadQueue::draw(left, top);
     const Target* t = choose();
     PadSky::draw(left, top, width, height, t != nullptr);
     if (!t) return;
@@ -316,6 +327,62 @@ void PadTargets::act() {
     Mouse::clickX = s_x;
     Mouse::clickY = s_y + PadDraw::HEIGHT;
     MiniMenu::doAction(MiniMenu::size - 1);
+}
+
+bool PadTargets::describe(int row, PadQueue::Entry& e) {
+    const Target* t = find(s_key);
+    const jint i = MiniMenu::size - 1 - row;
+    if (!t || i < 1 || i >= MiniMenu::size || usingSomething()) return false;
+    const jint action = MiniMenu::actions[i] % 2000;  // 2000 more only puts it further down
+    if (action >= 1000) return false;
+    e.walk = false;
+    e.key = t->key;
+    e.action = action;
+    e.op = MiniMenu::getOp(i);
+    e.fight = MiniMenu::ops[i] != nullptr && MiniMenu::ops[i]->equalsIgnoreCase(LocalizedText::ATTACK);
+    e.x0 = t->x0;
+    e.y0 = t->y0;
+    e.x1 = t->x1;
+    e.y1 = t->y1;
+    e.originX = Camera::originX;
+    e.originY = Camera::originY;
+    return true;
+}
+
+bool PadTargets::perform(const PadQueue::Entry& e) {
+    s_range = 40;  // the player may be well away from it by now
+    look();
+    s_range = 0;
+    const Target* t = find(e.key);
+    if (!t) return false;
+    if (!project(t->xFine, t->yFine, 0, s_x, s_y)) s_x = s_y = -100;
+    const jint size = MiniMenu::size;
+    list(*t);
+    bool done = false;
+    for (jint i = MiniMenu::size - 1; i >= 0 && !done; i--) {
+        if (MiniMenu::actions[i] % 2000 != e.action || !MiniMenu::getOp(i)->strEquals(e.op)) continue;
+        Mouse::clickX = s_x;
+        Mouse::clickY = s_y;
+        MiniMenu::doAction(i);
+        done = true;
+    }
+    MiniMenu::size = size;
+    return done;
+}
+
+void PadTargets::markWaiting(const PadQueue::Entry& e, const jvm::Ref<JagString>& number) {
+    jint x = (e.x0 + e.x1) * 64, y = (e.y0 + e.y1) * 64;
+    if (!e.walk) {
+        const Target* t = find(e.key);
+        if (!t) return;  // out of reach for now
+        outline(*t, true);
+        x = t->xFine;
+        y = t->yFine;
+    }
+    jint sx, sy;
+    if (!project(x, y, 0, sx, sy) || sx < s_left || sy < s_top || sx > s_left + s_width || sy > s_top + s_height) return;
+    PadDraw::fill(sx - 7, sy - 9, 15, PadDraw::HEIGHT + 1, 0, 140);
+    PadDraw::text(number, sx - PadDraw::textWidth(number) / 2, sy - 8, 0xFFC83C);
 }
 
 void PadTargets::options() {

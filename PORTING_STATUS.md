@@ -942,6 +942,10 @@ reaches the goldens only if the oracle digests it.
 - The sky cursor (`PadSky.cpp`): `updatePlayerCamera`, the height the camera looks at and the roofs taken away
   go by `PadSky::x()/y()`, which are the player's own place unless the marker is elsewhere. `PadSettings.cpp`
   keeps the mode in `gamepad.txt`; `PortFile.cpp` reads and writes that and `servers.txt`.
+- The action queue (`PadQueue.cpp`), with the sky cursor only: an entry keeps its target's pick key and option,
+  and `PadTargets::perform` finds both again when its turn comes. The server doesn't tell when an action is
+  finished, so it is when the player hasn't moved, been animated or, in a fight, faced the other for 1.2 s. It
+  waits while a window `closeWidget` would close is open.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

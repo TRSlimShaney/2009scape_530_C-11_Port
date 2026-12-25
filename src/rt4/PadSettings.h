@@ -10,7 +10,8 @@ class PadSettings {
 public:
     struct Values {
         bool sky;  // the left stick moves the sky cursor (PadSky.h), rather than the player
-        Values() : sky(false) {}
+        bool queue;  // and with it, what is chosen while the player is busy waits its turn (PadQueue.h)
+        Values() : sky(false), queue(true) {}
     };
 
     static Values& now();
