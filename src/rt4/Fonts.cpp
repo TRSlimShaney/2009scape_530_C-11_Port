@@ -1,4 +1,3 @@
-// rt4/Fonts.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Fonts.h"
 
 #include "rt4/Font.h"
@@ -20,8 +19,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Fonts -----------------------------------------------------------------
-
 jvm::Ref<Font> Fonts::p11Full;
 jvm::Ref<Font> Fonts::p12Full;
 jvm::Ref<Font> Fonts::b12Full;
@@ -33,9 +30,8 @@ Fonts::Fonts() {
 Fonts::~Fonts() {
 }
 
-// client!fn.a (Lclient!ve;Lclient!ve;Z)I
-jint Fonts::getReady(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
-    jint ready = 0;
+int Fonts::getReady(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
+    int ready = 0;
     if (fontArchive->isFileReady(Sprites::p11FullId)) {
         ready++;
     }
@@ -57,27 +53,24 @@ jint Fonts::getReady(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
     return ready;
 }
 
-// client!ld.a (B)I
-jint Fonts::getTotal() {
+int Fonts::getTotal() {
     return 6;
 }
 
-// client!hn.a (Lclient!ve;ILclient!ve;)V
 void Fonts::load(jvm::Ref<Js5> fontArchive, jvm::Ref<Js5> metricsArchive) {
-    Fonts::p11Full = Font::load(Sprites::p11FullId, metricsArchive, fontArchive);
+    p11Full = Font::load(Sprites::p11FullId, metricsArchive, fontArchive);
     if (GlRenderer::enabled) {
-        Fonts::p11FullSoftware = SoftwareFont::load(Sprites::p11FullId, fontArchive, metricsArchive);
+        p11FullSoftware = SoftwareFont::load(Sprites::p11FullId, fontArchive, metricsArchive);
     } else {
-        Fonts::p11FullSoftware = jvm::jcast<SoftwareFont>(Fonts::p11Full);
+        p11FullSoftware = jvm::jcast<SoftwareFont>(p11Full);
     }
-    Fonts::p12Full = Font::load(Sprites::p12FullId, metricsArchive, fontArchive);
-    Fonts::b12Full = Font::load(Sprites::b12FullId, metricsArchive, fontArchive);
+    p12Full = Font::load(Sprites::p12FullId, metricsArchive, fontArchive);
+    b12Full = Font::load(Sprites::b12FullId, metricsArchive, fontArchive);
 }
 
-// client!j.a (BZLclient!na;)V
-void Fonts::drawTextOnScreen(jboolean swapBuffers, jvm::Ref<JagString> text) {
-    jint maxWidth = Fonts::p12Full->getMaxLineWidth(text, 250);
-    jint textHeight = Fonts::p12Full->getParagraphLineCount(text, 250) * 13;
+void Fonts::drawTextOnScreen(bool swapBuffers, jvm::Ref<JagString> text) {
+    int maxWidth = p12Full->getMaxLineWidth(text, 250);
+    int textHeight = p12Full->getParagraphLineCount(text, 250) * 13;
     if (GlRenderer::enabled) {
         GlRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
         GlRaster::drawRect(6, 6, maxWidth + 4 + 4, textHeight + 4 + 4, 16777215);
@@ -85,7 +78,7 @@ void Fonts::drawTextOnScreen(jboolean swapBuffers, jvm::Ref<JagString> text) {
         SoftwareRaster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
         SoftwareRaster::drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
     }
-    Fonts::p12Full->drawInterfaceText(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
+    p12Full->drawInterfaceText(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
     InterfaceList::redrawScreen(6, maxWidth + 8, 6, textHeight + 4 + 4);
     if (!swapBuffers) {
         InterfaceList::forceRedrawScreen(10, 10, textHeight, maxWidth);
@@ -100,6 +93,5 @@ void Fonts::drawTextOnScreen(jboolean swapBuffers, jvm::Ref<JagString> text) {
         }
     }
 }
-
 
 } // namespace rt4

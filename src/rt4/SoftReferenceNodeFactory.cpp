@@ -1,4 +1,3 @@
-// rt4/SoftReferenceNodeFactory.java -> C++11. Hand-ported.
 #include "rt4/SoftReferenceNodeFactory.h"
 
 #include "rt4/ReferenceNode.h"
@@ -12,18 +11,14 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- SoftReferenceNodeFactory ----------------------------------------------
-
 SoftReferenceNodeFactory::SoftReferenceNodeFactory() {
 }
 
 SoftReferenceNodeFactory::~SoftReferenceNodeFactory() {
 }
 
-// client!db.a (Lclient!gf;I)Lclient!gf;
 jvm::Ref<ReferenceNode> SoftReferenceNodeFactory::create(jvm::Ref<ReferenceNode> node) {
     return jnew<SoftReferenceNode>(node->get());
 }
-
 
 } // namespace rt4

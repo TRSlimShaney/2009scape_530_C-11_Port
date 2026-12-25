@@ -7,11 +7,11 @@
 
 namespace jvm {
 
-jlong currentTimeMillis();  // wall clock, ms since the Unix epoch
-jlong nanoTime();           // monotonic, arbitrary origin
+int64_t currentTimeMillis();  // wall clock, ms since the Unix epoch
+int64_t nanoTime();           // monotonic, arbitrary origin
 
 // System.exit(status). Java runs shutdown hooks; the client registers none.
-inline void systemExit(jint status) { std::exit(status); }
+inline void systemExit(int status) { std::exit(status); }
 
 } // namespace jvm
 

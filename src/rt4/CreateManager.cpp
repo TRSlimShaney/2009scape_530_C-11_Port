@@ -1,4 +1,3 @@
-// rt4/CreateManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/CreateManager.h"
 
 #include "rt4/AudioChannel.h"
@@ -21,12 +20,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- CreateManager ---------------------------------------------------------
-
-jint CreateManager::step = 0;
-jint CreateManager::loops = 0;
-jint CreateManager::errors = 0;
-jint CreateManager::reply = -2;
+int CreateManager::step = 0;
+int CreateManager::loops = 0;
+int CreateManager::errors = 0;
+int CreateManager::reply = -2;
 jvm::JArray<jvm::Ref<JagString> > CreateManager::suggestedNames;
 
 CreateManager::CreateManager() {
@@ -35,37 +32,36 @@ CreateManager::CreateManager() {
 CreateManager::~CreateManager() {
 }
 
-// client!mh.f (B)V
 void CreateManager::loop() {
-    if (CreateManager::step == 0) {
+    if (step == 0) {
         return;
     }
     try {
-        if (++CreateManager::loops > 2000) {
+        if (++loops > 2000) {
             if (Protocol::socket != nullptr) {
                 Protocol::socket->close();
                 Protocol::socket = nullptr;
             }
-            if (CreateManager::errors >= 1) {
-                CreateManager::reply = -5;
-                CreateManager::step = 0;
+            if (errors >= 1) {
+                reply = -5;
+                step = 0;
                 return;
             }
-            CreateManager::step = 1;
-            CreateManager::loops = 0;
-            CreateManager::errors++;
+            step = 1;
+            loops = 0;
+            errors++;
             if (client::port == client::defaultPort) {
                 client::port = client::alternatePort;
             } else {
                 client::port = client::defaultPort;
             }
         }
-        if (CreateManager::step == 1) {
+        if (step == 1) {
             Protocol::socketRequest = GameShell::signLink->openSocket(client::hostname, client::port);
-            CreateManager::step = 2;
+            step = 2;
         }
-        jint response = 0;
-        if (CreateManager::step == 2) {
+        int response = 0;
+        if (step == 2) {
             if (Protocol::socketRequest->status == 2) {
                 throw jvm::IOException();
             }
@@ -89,32 +85,32 @@ void CreateManager::loop() {
                 client::soundChannel->pauseConsumptionCheck();
             }
             if (response != 21) {
-                CreateManager::reply = response;
-                CreateManager::step = 0;
+                reply = response;
+                step = 0;
                 Protocol::socket->close();
                 Protocol::socket = nullptr;
                 return;
             }
-            CreateManager::step = 3;
+            step = 3;
         }
-        if (CreateManager::step == 3) {
+        if (step == 3) {
             if (Protocol::socket->available() < 1) {
                 return;
             }
-            CreateManager::suggestedNames = jvm::JArray<jvm::Ref<JagString> >(Protocol::socket->read());
-            CreateManager::step = 4;
+            suggestedNames = jvm::JArray<jvm::Ref<JagString> >(Protocol::socket->read());
+            step = 4;
         }
-        if (CreateManager::step == 4) {
-            if (Protocol::socket->available() < CreateManager::suggestedNames.length() * 8) {
+        if (step == 4) {
+            if (Protocol::socket->available() < suggestedNames.length() * 8) {
                 return;
             }
             Protocol::inboundBuffer->offset = 0;
-            Protocol::socket->read(0, CreateManager::suggestedNames.length() * 8, Protocol::inboundBuffer->data);
-            for (response = 0; response < CreateManager::suggestedNames.length(); response++) {
-                CreateManager::suggestedNames[response] = Base37::decode37(Protocol::inboundBuffer->g8());
+            Protocol::socket->read(0, suggestedNames.length() * 8, Protocol::inboundBuffer->data);
+            for (response = 0; response < suggestedNames.length(); response++) {
+                suggestedNames[response] = Base37::decode37(Protocol::inboundBuffer->g8());
             }
-            CreateManager::reply = 21;
-            CreateManager::step = 0;
+            reply = 21;
+            step = 0;
             Protocol::socket->close();
             Protocol::socket = nullptr;
         }
@@ -123,24 +119,23 @@ void CreateManager::loop() {
             Protocol::socket->close();
             Protocol::socket = nullptr;
         }
-        if (CreateManager::errors < 1) {
-            CreateManager::errors++;
+        if (errors < 1) {
+            errors++;
             if (client::defaultPort == client::port) {
                 client::port = client::alternatePort;
             } else {
                 client::port = client::defaultPort;
             }
-            CreateManager::loops = 0;
-            CreateManager::step = 1;
+            loops = 0;
+            step = 1;
         } else {
-            CreateManager::reply = -4;
-            CreateManager::step = 0;
+            reply = -4;
+            step = 0;
         }
     }
 }
 
-// client!gd.a (JI)V
-void CreateManager::checkName(jlong name) {
+void CreateManager::checkName(int64_t name) {
     Protocol::outboundBuffer->offset = 0;
     Protocol::outboundBuffer->p1(186);
     if (GlobalConfig::LOGIN_USE_STRINGS) {
@@ -148,28 +143,26 @@ void CreateManager::checkName(jlong name) {
     } else {
         Protocol::outboundBuffer->p8(name);
     }
-    CreateManager::step = 1;
-    CreateManager::loops = 0;
-    CreateManager::errors = 0;
-    CreateManager::reply = -3;
+    step = 1;
+    loops = 0;
+    errors = 0;
+    reply = -3;
 }
 
-// client!jl.a (IIIII)V
-void CreateManager::checkInfo(jint year, jint country, jint day, jint month) {
+void CreateManager::checkInfo(int year, int country, int day, int month) {
     Protocol::outboundBuffer->offset = 0;
     Protocol::outboundBuffer->p1(147);
     Protocol::outboundBuffer->p1(day);
     Protocol::outboundBuffer->p1(month);
     Protocol::outboundBuffer->p2(year);
     Protocol::outboundBuffer->p2(country);
-    CreateManager::loops = 0;
-    CreateManager::errors = 0;
-    CreateManager::step = 1;
-    CreateManager::reply = -3;
+    loops = 0;
+    errors = 0;
+    step = 1;
+    reply = -3;
 }
 
-// client!da.a (IIIILclient!na;JI)V
-void CreateManager::createAccount(jint day, jint country, jint month, jvm::Ref<JagString> password, jlong name, jint year) {
+void CreateManager::createAccount(int day, int country, int month, jvm::Ref<JagString> password, int64_t name, int year) {
     jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
     buffer->p1(10);
     buffer->p2(jvm::d2i((jvm::mathRandom() * 99999.0)));
@@ -194,11 +187,10 @@ void CreateManager::createAccount(jint day, jint country, jint month, jvm::Ref<J
     Protocol::outboundBuffer->p1(36);
     Protocol::outboundBuffer->p1(buffer->offset);
     Protocol::outboundBuffer->pdata(buffer->data, buffer->offset);
-    CreateManager::reply = -3;
-    CreateManager::step = 1;
-    CreateManager::loops = 0;
-    CreateManager::errors = 0;
+    reply = -3;
+    step = 1;
+    loops = 0;
+    errors = 0;
 }
-
 
 } // namespace rt4

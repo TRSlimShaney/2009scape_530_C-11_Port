@@ -1,4 +1,3 @@
-// rt4/SeqType.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/SeqType.h"
 
 #include "rt4/AnimFrameset.h"
@@ -16,17 +15,15 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- SeqType ---------------------------------------------------------------
+bool SeqType::applyTweening;
+bool SeqType::neverTween = false;
 
-jboolean SeqType::applyTweening;
-jboolean SeqType::neverTween = false;
-
-void SeqType::setTweening(jint tweening) {
+void SeqType::setTweening(int tweening) {
     applyTweening = tweening == ALL;
     neverTween = tweening == OFF;
 }
 
-jint SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; }
+int SeqType::tweening() { return applyTweening ? ALL : neverTween ? OFF : GAME; }
 
 SeqType::SeqType() {
 }
@@ -34,40 +31,38 @@ SeqType::SeqType() {
 SeqType::~SeqType() {
 }
 
-// client!tk.a (Lclient!wa;B)V
 void SeqType::decode(jvm::Ref<Buffer> buffer) {
     while (true) {
-        jint opcode = buffer->g1();
+        int opcode = buffer->g1();
         if (opcode == 0) {
             return;
         }
-        this->decode(opcode, buffer);
+        decode(opcode, buffer);
     }
 }
 
-// client!tk.a (IIILclient!ak;II)Lclient!ak;
-jvm::Ref<Model> SeqType::animateLocSoftware(jint frame, jint nextFrame, jvm::Ref<Model> model, jint locInfo, jint tweenDelta) {
-    jint delay = this->frameDelay[frame];
-    jint frameId = this->frames[frame];
+jvm::Ref<Model> SeqType::animateLocSoftware(int frame, int nextFrame, jvm::Ref<Model> model, int locInfo, int tweenDelta) {
+    int delay = frameDelay[frame];
+    int frameId = frames[frame];
     jvm::Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    jint frameIdx = frameId & 0xFFFF;
+    int frameIdx = frameId & 0xFFFF;
     if (animFrameset == nullptr) {
         return model->copyForLoc(true, true, true);
     }
-    jint rotation = locInfo & 0x3;
+    int rotation = locInfo & 0x3;
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (this->tweens() && nextFrame != -1 && this->frames.length() > nextFrame) {
-        jint nextFrameId = this->frames[nextFrame];
+    if (tweens() && nextFrame != -1 && frames.length() > nextFrame) {
+        int nextFrameId = frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
     }
     jvm::Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = [&]() -> jvm::Ref<Model> { jboolean seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForLoc(seq1, !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms); }();
+        copy = [&]() -> jvm::Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForLoc(seq1, !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms); }();
     } else {
-        copy = [&]() -> jvm::Ref<Model> { jboolean seq4 = [&]() -> jboolean { jboolean seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForLoc(seq4, [&]() -> jboolean { jboolean seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !this->hasModelTransforms); }();
+        copy = [&]() -> jvm::Ref<Model> { bool seq4 = [&]() -> bool { bool seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForLoc(seq4, [&]() -> bool { bool seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !hasModelTransforms); }();
     }
-    if (GlRenderer::enabled && this->hasModelTransforms) {
+    if (GlRenderer::enabled && hasModelTransforms) {
         if (rotation == 1) {
             (jvm::jcast<GlModel>(copy))->rotateClockwiseAll();
         } else if (rotation == 2) {
@@ -82,8 +77,8 @@ jvm::Ref<Model> SeqType::animateLocSoftware(jint frame, jint nextFrame, jvm::Ref
     } else if (rotation == 3) {
         copy->rotateCounterClockwise();
     }
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, this->hasModelTransforms);
-    if (GlRenderer::enabled && this->hasModelTransforms) {
+    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
+    if (GlRenderer::enabled && hasModelTransforms) {
         if (rotation == 1) {
             (jvm::jcast<GlModel>(copy))->rotateCounterClockwiseAll();
         } else if (rotation == 2) {
@@ -101,43 +96,42 @@ jvm::Ref<Model> SeqType::animateLocSoftware(jint frame, jint nextFrame, jvm::Ref
     return copy;
 }
 
-// client!tk.a (Lclient!ak;BIII)Lclient!ak;
-jvm::Ref<Model> SeqType::animateEntity(jvm::Ref<Model> model, jint nextFrame, jint tweenDelta, jint frame) {
-    jint frameId = this->frames[frame];
-    jint delay = this->frameDelay[frame];
+jvm::Ref<Model> SeqType::animateEntity(jvm::Ref<Model> model, int nextFrame, int tweenDelta, int frame) {
+    int frameId = frames[frame];
+    int delay = frameDelay[frame];
     jvm::Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    jint frameIdx = frameId & 0xFFFF;
+    int frameIdx = frameId & 0xFFFF;
     if (animFrameset == nullptr) {
         return model->copyForEntity(true, true, true);
     }
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (this->tweens() && nextFrame != -1 && nextFrame < this->frames.length()) {
-        jint nextFrameId = this->frames[nextFrame];
+    if (tweens() && nextFrame != -1 && nextFrame < frames.length()) {
+        int nextFrameId = frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
     }
     jvm::Ref<AnimFrameset> secondaryFrameset = nullptr;
     jvm::Ref<AnimFrameset> secondaryNextFrameset = nullptr;
-    jint secondaryFrameIdx = 0;
-    jint secondaryNextFrameIdx = 0;
-    if (this->frameset != nullptr) {
-        if (this->frameset.length() > frame) {
-            secondaryFrameIdx = this->frameset[frame];
+    int secondaryFrameIdx = 0;
+    int secondaryNextFrameIdx = 0;
+    if (frameset != nullptr) {
+        if (frameset.length() > frame) {
+            secondaryFrameIdx = frameset[frame];
             if (secondaryFrameIdx != 65535) {
                 secondaryFrameset = SeqTypeList::getAnimFrameset(secondaryFrameIdx >> 16);
                 secondaryFrameIdx &= 0xFFFF;
             }
         }
-        if (this->tweens() && nextFrame != -1 && this->frameset.length() > nextFrame) {
-            secondaryNextFrameIdx = this->frameset[nextFrame];
+        if (tweens() && nextFrame != -1 && frameset.length() > nextFrame) {
+            secondaryNextFrameIdx = frameset[nextFrame];
             if (secondaryNextFrameIdx != 65535) {
                 secondaryNextFrameset = SeqTypeList::getAnimFrameset(secondaryNextFrameIdx >> 16);
                 secondaryNextFrameIdx &= 0xFFFF;
             }
         }
     }
-    jboolean noAlpha = !animFrameset->isAlphaTransformed(frameIdx);
-    jboolean noColor = !animFrameset->isColorTransformed(frameIdx);
+    bool noAlpha = !animFrameset->isAlphaTransformed(frameIdx);
+    bool noColor = !animFrameset->isColorTransformed(frameIdx);
     if (secondaryFrameset != nullptr) {
         noAlpha &= !secondaryFrameset->isAlphaTransformed(secondaryFrameIdx);
         noColor &= !secondaryFrameset->isColorTransformed(secondaryFrameIdx);
@@ -150,37 +144,36 @@ jvm::Ref<Model> SeqType::animateEntity(jvm::Ref<Model> model, jint nextFrame, ji
         noAlpha &= !secondaryNextFrameset->isAlphaTransformed(secondaryNextFrameIdx);
         noColor &= !secondaryNextFrameset->isColorTransformed(secondaryNextFrameIdx);
     }
-    jvm::Ref<Model> copy = model->copyForEntity(noAlpha, noColor, !this->hasModelTransforms);
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, this->hasModelTransforms);
+    jvm::Ref<Model> copy = model->copyForEntity(noAlpha, noColor, !hasModelTransforms);
+    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
     if (secondaryFrameset != nullptr) {
-        copy->applyAnimation(secondaryFrameset, secondaryFrameIdx, secondaryNextFrameset, secondaryNextFrameIdx, tweenDelta - 1, delay, this->hasModelTransforms);
+        copy->applyAnimation(secondaryFrameset, secondaryFrameIdx, secondaryNextFrameset, secondaryNextFrameIdx, tweenDelta - 1, delay, hasModelTransforms);
     }
     return copy;
 }
 
-// client!tk.a (IIIILclient!ak;I)Lclient!ak;
-jvm::Ref<Model> SeqType::animateLocGl(jint nextFrame, jint frame, jint tweenDelta, jint locInfo, jvm::Ref<Model> model) {
-    jint delay = this->frameDelay[frame];
-    jint frameId = this->frames[frame];
+jvm::Ref<Model> SeqType::animateLocGl(int nextFrame, int frame, int tweenDelta, int locInfo, jvm::Ref<Model> model) {
+    int delay = frameDelay[frame];
+    int frameId = frames[frame];
     jvm::Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    jint frameIdx = frameId & 0xFFFF;
+    int frameIdx = frameId & 0xFFFF;
     if (animFrameset == nullptr) {
         return model->copyForEntity(true, true, true);
     }
-    jint rotation = locInfo & 0x3;
+    int rotation = locInfo & 0x3;
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (this->tweens() && nextFrame != -1 && nextFrame < this->frames.length()) {
-        jint nextFrameId = this->frames[nextFrame];
+    if (tweens() && nextFrame != -1 && nextFrame < frames.length()) {
+        int nextFrameId = frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
     }
     jvm::Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = [&]() -> jvm::Ref<Model> { jboolean seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForEntity(seq1, !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms); }();
+        copy = [&]() -> jvm::Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForEntity(seq1, !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms); }();
     } else {
-        copy = [&]() -> jvm::Ref<Model> { jboolean seq4 = [&]() -> jboolean { jboolean seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForEntity(seq4, [&]() -> jboolean { jboolean seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !this->hasModelTransforms); }();
+        copy = [&]() -> jvm::Ref<Model> { bool seq4 = [&]() -> bool { bool seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForEntity(seq4, [&]() -> bool { bool seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !hasModelTransforms); }();
     }
-    if (this->hasModelTransforms && GlRenderer::enabled) {
+    if (hasModelTransforms && GlRenderer::enabled) {
         if (rotation == 1) {
             (jvm::jcast<GlModel>(copy))->rotateClockwiseAll();
         } else if (rotation == 2) {
@@ -195,8 +188,8 @@ jvm::Ref<Model> SeqType::animateLocGl(jint nextFrame, jint frame, jint tweenDelt
     } else if (rotation == 3) {
         copy->rotateCounterClockwise();
     }
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, this->hasModelTransforms);
-    if (this->hasModelTransforms && GlRenderer::enabled) {
+    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
+    if (hasModelTransforms && GlRenderer::enabled) {
         if (rotation == 1) {
             (jvm::jcast<GlModel>(copy))->rotateCounterClockwiseAll();
         } else if (rotation == 2) {
@@ -214,118 +207,115 @@ jvm::Ref<Model> SeqType::animateLocGl(jint nextFrame, jint frame, jint tweenDelt
     return copy;
 }
 
-// client!tk.b (B)V
 void SeqType::postDecode() {
-    if (this->looptype == -1) {
-        if (this->framegroup == nullptr) {
-            this->looptype = 0;
+    if (looptype == -1) {
+        if (framegroup == nullptr) {
+            looptype = 0;
         } else {
-            this->looptype = 2;
+            looptype = 2;
         }
     }
-    if (this->movetype == -1) {
-        if (this->framegroup == nullptr) {
-            this->movetype = 0;
+    if (movetype == -1) {
+        if (framegroup == nullptr) {
+            movetype = 0;
         } else {
-            this->movetype = 2;
+            movetype = 2;
         }
     }
 }
 
-// client!tk.a (IIIBLclient!ak;)Lclient!ak;
-jvm::Ref<Model> SeqType::animateSpotAnim(jint nextFrame, jint tweenDelta, jint frame, jvm::Ref<Model> model) {
-    jint delay = this->frameDelay[frame];
-    jint frameId = this->frames[frame];
+jvm::Ref<Model> SeqType::animateSpotAnim(int nextFrame, int tweenDelta, int frame, jvm::Ref<Model> model) {
+    int delay = frameDelay[frame];
+    int frameId = frames[frame];
     jvm::Ref<AnimFrameset> animFrameset = SeqTypeList::getAnimFrameset(frameId >> 16);
-    jint frameIdx = frameId & 0xFFFF;
+    int frameIdx = frameId & 0xFFFF;
     if (animFrameset == nullptr) {
         return model->copyForAnimation(true, true, true);
     }
     jvm::Ref<AnimFrameset> nextAnimFrameset = nullptr;
-    if (this->tweens() && nextFrame != -1 && this->frames.length() > nextFrame) {
-        jint nextFrameId = this->frames[nextFrame];
+    if (tweens() && nextFrame != -1 && frames.length() > nextFrame) {
+        int nextFrameId = frames[nextFrame];
         nextAnimFrameset = SeqTypeList::getAnimFrameset(nextFrameId >> 16);
         nextFrame = nextFrameId & 0xFFFF;
     }
     jvm::Ref<Model> copy;
     if (nextAnimFrameset == nullptr) {
-        copy = [&]() -> jvm::Ref<Model> { jboolean seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForAnimation(seq1, !animFrameset->isColorTransformed(frameIdx), !this->hasModelTransforms); }();
+        copy = [&]() -> jvm::Ref<Model> { bool seq1 = !animFrameset->isAlphaTransformed(frameIdx); return model->copyForAnimation(seq1, !animFrameset->isColorTransformed(frameIdx), !hasModelTransforms); }();
     } else {
-        copy = [&]() -> jvm::Ref<Model> { jboolean seq4 = [&]() -> jboolean { jboolean seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForAnimation(seq4, [&]() -> jboolean { jboolean seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !this->hasModelTransforms); }();
+        copy = [&]() -> jvm::Ref<Model> { bool seq4 = [&]() -> bool { bool seq2 = !animFrameset->isAlphaTransformed(frameIdx); return seq2 & !nextAnimFrameset->isAlphaTransformed(nextFrame); }(); return model->copyForAnimation(seq4, [&]() -> bool { bool seq3 = !animFrameset->isColorTransformed(frameIdx); return seq3 & !nextAnimFrameset->isColorTransformed(nextFrame); }(), !hasModelTransforms); }();
     }
-    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, this->hasModelTransforms);
+    copy->applyAnimation(animFrameset, frameIdx, nextAnimFrameset, nextFrame, tweenDelta - 1, delay, hasModelTransforms);
     return copy;
 }
 
-// client!tk.a (IBLclient!wa;)V
-void SeqType::decode(jint opcode, jvm::Ref<Buffer> buffer) {
-    jint count = 0;
-    jint i = 0;
+void SeqType::decode(int opcode, jvm::Ref<Buffer> buffer) {
+    int count = 0;
+    int i = 0;
     if (opcode == 1) {
         count = buffer->g2();
-        this->frameDelay = jvm::JArray<jint>(count);
+        frameDelay = jvm::JArray<int>(count);
         for (i = 0; i < count; i++) {
-            this->frameDelay[i] = buffer->g2();
+            frameDelay[i] = buffer->g2();
         }
-        this->frames = jvm::JArray<jint>(count);
+        frames = jvm::JArray<int>(count);
         for (i = 0; i < count; i++) {
-            this->frames[i] = buffer->g2();
+            frames[i] = buffer->g2();
         }
         for (i = 0; i < count; i++) {
-            this->frames[i] += buffer->g2() << 16;
+            frames[i] += buffer->g2() << 16;
         }
     } else if (opcode == 2) {
-        this->replayoff = buffer->g2();
+        replayoff = buffer->g2();
     } else if (opcode == 3) {
-        this->framegroup = jvm::JArray<jboolean>(256);
+        framegroup = jvm::JArray<bool>(256);
         count = buffer->g1();
         for (i = 0; i < count; i++) {
-            this->framegroup[buffer->g1()] = true;
+            framegroup[buffer->g1()] = true;
         }
     } else if (opcode == 4) {
-        this->stretches = true;
+        stretches = true;
     } else if (opcode == 5) {
-        this->priority = buffer->g1();
+        priority = buffer->g1();
     } else if (opcode == 6) {
-        this->mainhand = buffer->g2();
+        mainhand = buffer->g2();
     } else if (opcode == 7) {
-        this->offhand = buffer->g2();
+        offhand = buffer->g2();
     } else if (opcode == 8) {
-        this->replaycount = buffer->g1();
+        replaycount = buffer->g1();
     } else if (opcode == 9) {
-        this->looptype = buffer->g1();
+        looptype = buffer->g1();
     } else if (opcode == 10) {
-        this->movetype = buffer->g1();
+        movetype = buffer->g1();
     } else if (opcode == 11) {
-        this->exactmove = buffer->g1();
+        exactmove = buffer->g1();
     } else if (opcode == 12) {
         count = buffer->g1();
-        this->frameset = jvm::JArray<jint>(count);
+        frameset = jvm::JArray<int>(count);
         for (i = 0; i < count; i++) {
-            this->frameset[i] = buffer->g2();
+            frameset[i] = buffer->g2();
         }
         for (i = 0; i < count; i++) {
-            this->frameset[i] += buffer->g2() << 16;
+            frameset[i] += buffer->g2() << 16;
         }
     } else if (opcode == 13) {
         count = buffer->g2();
-        this->soundeffect = jvm::JArray<jvm::JArray<jint> >(count);
+        soundeffect = jvm::JArray<jvm::JArray<int> >(count);
         for (i = 0; i < count; i++) {
-            jint soundCount = buffer->g1();
+            int soundCount = buffer->g1();
             if (soundCount > 0) {
-                this->soundeffect[i] = jvm::JArray<jint>(soundCount);
-                this->soundeffect[i][0] = buffer->g3();
-                for (jint j = 1; j < soundCount; j++) {
-                    this->soundeffect[i][j] = buffer->g2();
+                soundeffect[i] = jvm::JArray<int>(soundCount);
+                soundeffect[i][0] = buffer->g3();
+                for (int j = 1; j < soundCount; j++) {
+                    soundeffect[i][j] = buffer->g2();
                 }
             }
         }
     } else if (opcode == 14) {
-        this->hasModelTransforms = true;
+        hasModelTransforms = true;
     } else if (opcode == 15) {
-        this->tween = true;
+        tween = true;
     } else if (opcode == 16) {
-        this->updateShadows = true;
+        updateShadows = true;
     }
 }
 
@@ -333,6 +323,5 @@ void SeqType::decode(jint opcode, jvm::Ref<Buffer> buffer) {
 void SeqType::clinit() {
     applyTweening = GlobalConfig::USE_TWEENING;
 }
-
 
 } // namespace rt4

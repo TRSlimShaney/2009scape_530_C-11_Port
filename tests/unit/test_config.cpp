@@ -81,28 +81,28 @@ namespace {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
 
     Ref<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
-        JArray<jbyte> data = master->read(archive);
+        JArray<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
         index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
-    void prefetchGroup(jint) override {}
-    jint getPercentageComplete(jint) override { return 0; }
-    JArray<jbyte> fetchGroup(jint group) override {
-        JArray<jbyte> data = cache->read(group);
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 0; }
+    JArray<int8_t> fetchGroup(int group) override {
+        JArray<int8_t> data = cache->read(group);
         if (data == nullptr || data.length() <= 2) return nullptr;
         if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
         if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
         return data;
     }
 
     Ref<Cache> master, cache;
-    jint archive;
+    int archive;
     Ref<Js5Index> index;
 };
 
@@ -110,11 +110,11 @@ Ref<BufferedFile> dat, idx255;
 Ref<Cache> master;
 std::string dir;
 
-Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+Ref<BufferedFile> open(const std::string& path, int readBuffer) {
     return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
 }
 
-Ref<Js5> js5(jint archive) {
+Ref<Js5> js5(int archive) {
     Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
     return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
 }
@@ -122,20 +122,20 @@ Ref<Js5> js5(jint archive) {
 // ---- value formatting (ConfigOracle.fmt) ----
 
 inline void num(std::string& s, long long v) { s += std::to_string(v); }
-inline void fmt(std::string& s, jboolean v) { s += v ? '1' : '0'; }
-inline void fmt(std::string& s, jbyte v) { num(s, v); }
-inline void fmt(std::string& s, jshort v) { num(s, v); }
-inline void fmt(std::string& s, jchar v) { num(s, v); }
-inline void fmt(std::string& s, jint v) { num(s, v); }
-inline void fmt(std::string& s, jlong v) { num(s, v); }
-inline void fmt(std::string& s, jfloat v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
-inline void fmt(std::string& s, jdouble v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
+inline void fmt(std::string& s, bool v) { s += v ? '1' : '0'; }
+inline void fmt(std::string& s, int8_t v) { num(s, v); }
+inline void fmt(std::string& s, int16_t v) { num(s, v); }
+inline void fmt(std::string& s, uint16_t v) { num(s, v); }
+inline void fmt(std::string& s, int v) { num(s, v); }
+inline void fmt(std::string& s, int64_t v) { num(s, v); }
+inline void fmt(std::string& s, float v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
+inline void fmt(std::string& s, double v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
 
 inline void fmt(std::string& s, const Ref<JagString>& j) {
     if (j == nullptr) { s += "null"; return; }
     s += '"';
     char buf[8];
-    for (jint i = 0; i < j->length_; i++) {
+    for (int i = 0; i < j->length_; i++) {
         int c = j->chars[i] & 0xFF;
         if (c >= 0x20 && c < 0x7F && c != '"' && c != '\\') s += (char)c;
         else { std::snprintf(buf, sizeof buf, "\\x%02x", c); s += buf; }
@@ -166,7 +166,7 @@ template <typename T>
 inline void fmt(std::string& s, const JArray<T>& a) {
     if (a == nullptr) { s += "null"; return; }
     s += '[';
-    for (jint i = 0; i < a.length(); i++) {
+    for (int i = 0; i < a.length(); i++) {
         if (i > 0) s += ',';
         fmt(s, a[i]);
     }
@@ -193,10 +193,10 @@ void check(const std::string& line) {
 }
 
 template <typename T>
-void list(const char* name, Ref<T> (*get)(jint), const std::vector<jint>& ids, void (*dump)(std::string&, const Ref<T>&)) {
+void list(const char* name, Ref<T> (*get)(int), const std::vector<int>& ids, void (*dump)(std::string&, const Ref<T>&)) {
     check(std::string("# ") + name + " " + std::to_string(ids.size()));
     for (size_t k = 0; k < ids.size(); k++) {
-        jint id = ids[k];
+        int id = ids[k];
         std::string s = std::to_string(id);
         try {
             Ref<T> o = get(id);
@@ -209,16 +209,16 @@ void list(const char* name, Ref<T> (*get)(jint), const std::vector<jint>& ids, v
     }
 }
 
-std::vector<jint> group(const Ref<Js5>& a, jint g) {
-    std::vector<jint> ids;
-    for (jint i = 0; i < a->getGroupCapacity(g); i++) ids.push_back(i);
+std::vector<int> group(const Ref<Js5>& a, int g) {
+    std::vector<int> ids;
+    for (int i = 0; i < a->getGroupCapacity(g); i++) ids.push_back(i);
     return ids;
 }
 
-std::vector<jint> split(const Ref<Js5>& a, jint shift) {
-    std::vector<jint> ids;
-    for (jint g = 0; g < a->capacity(); g++)
-        for (jint f = 0; f < a->getGroupCapacity(g); f++) ids.push_back((g << shift) | f);
+std::vector<int> split(const Ref<Js5>& a, int shift) {
+    std::vector<int> ids;
+    for (int g = 0; g < a->capacity(); g++)
+        for (int f = 0; f < a->getGroupCapacity(g); f++) ids.push_back((g << shift) | f);
     return ids;
 }
 
@@ -267,7 +267,7 @@ int run(int argc, char** argv) {
     idx255 = open(dir + "/main_file_cache.idx255", 6000);
     master = jnew<Cache>(255, dat, idx255, 500000);
     Ref<Js5> a[28];
-    for (jint i : {0, 1, 2, 7, 8, 16, 17, 18, 19, 20, 21, 22, 24, 25}) a[i] = js5(i);
+    for (int i : {0, 1, 2, 7, 8, 16, 17, 18, 19, 20, 21, 22, 24, 25}) a[i] = js5(i);
 
     step = "init";
     step = "init ParamTypeList"; ParamTypeList::init(a[2]);
@@ -307,11 +307,11 @@ int run(int argc, char** argv) {
     list<VarpType>("VarpType", VarpTypeList::get, group(a[2], 16), dump_VarpType);
     list<InvType>("InvType", InvTypeList::get, group(a[2], 5), dump_InvType);
     list<EnumType>("EnumType", EnumTypeList::get, split(a[17], 8), dump_EnumType);
-    std::vector<jint> qp = group(a[24], 1);
-    for (jint i = 0; i < a[25]->getGroupCapacity(1); i++) qp.push_back(0x8000 | i);
+    std::vector<int> qp = group(a[24], 1);
+    for (int i = 0; i < a[25]->getGroupCapacity(1); i++) qp.push_back(0x8000 | i);
     list<QuickChatPhraseType>("QuickChatPhraseType", QuickChatPhraseTypeList::get, qp, dump_QuickChatPhraseType);
-    std::vector<jint> qc = group(a[24], 0);
-    for (jint i = 0; i < a[25]->getGroupCapacity(0); i++) qc.push_back(0x8000 | i);
+    std::vector<int> qc = group(a[24], 0);
+    for (int i = 0; i < a[25]->getGroupCapacity(0); i++) qc.push_back(0x8000 | i);
     list<QuickChatCatType>("QuickChatCatType", QuickChatCatTypeList::get, qc, dump_QuickChatCatType);
     list<LightType>("LightType", LightTypeList::get, group(a[2], 31), dump_LightType);
     list<CursorType>("CursorType", CursorTypeList::get, group(a[2], 33), dump_CursorType);

@@ -51,28 +51,28 @@ namespace {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
 
     Ref<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
-        JArray<jbyte> data = master->read(archive);
+        JArray<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
         index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
-    void prefetchGroup(jint) override {}
-    jint getPercentageComplete(jint) override { return 0; }
-    JArray<jbyte> fetchGroup(jint group) override {
-        JArray<jbyte> data = cache->read(group);
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 0; }
+    JArray<int8_t> fetchGroup(int group) override {
+        JArray<int8_t> data = cache->read(group);
         if (data == nullptr || data.length() <= 2) return nullptr;
         if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
         if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
         return data;
     }
 
     Ref<Cache> master, cache;
-    jint archive;
+    int archive;
     Ref<Js5Index> index;
 };
 
@@ -80,11 +80,11 @@ Ref<BufferedFile> dat;
 Ref<Cache> master;
 std::string dir;
 
-Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+Ref<BufferedFile> open(const std::string& path, int readBuffer) {
     return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
 }
 
-Ref<Js5> js5(jint archive) {
+Ref<Js5> js5(int archive) {
     Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
     return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
 }
@@ -99,8 +99,8 @@ uint64_t fnv(uint64_t h, int64_t v) {
     return h;
 }
 
-const jint W = 512, H = 334;
-const jint BACKGROUND = 0x203040;
+const int W = 512, H = 334;
+const int BACKGROUND = 0x203040;
 
 const char* const TEXTS[] = {
     "The quick brown fox jumps over the lazy dog 0123456789",
@@ -110,7 +110,7 @@ const char* const TEXTS[] = {
 };
 
 bool hd = false;
-JArray<jint> pixels(W * H);
+JArray<int> pixels(W * H);
 
 // UiOracle.initGl, with a hidden window's context and a framebuffer object of the frame size
 void initGl() {
@@ -159,7 +159,7 @@ void initGl() {
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    jint result = GlRenderer::checkContext();
+    int result = GlRenderer::checkContext();
     if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
     GlRenderer::initDefaultTexture();
     GlRenderer::initGlState();
@@ -174,51 +174,51 @@ void readPixels() {
     finish();
     std::vector<uint32_t> buf((size_t)W * H);
     read(0, 0, W, H, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, buf.data());
-    for (jint y = 0; y < H; y++)
-        for (jint x = 0; x < W; x++) pixels[y * W + x] = (jint)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) pixels[y * W + x] = (int)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
 }
 
-void fillRect(jint x, jint y, jint w, jint h, jint color) {
+void fillRect(int x, int y, int w, int h, int color) {
     if (hd) GlRaster::fillRect(x, y, w, h, color);
     else SoftwareRaster::fillRect(x, y, w, h, color);
 }
 
-void fillRectAlpha(jint x, jint y, jint w, jint h, jint color, jint alpha) {
+void fillRectAlpha(int x, int y, int w, int h, int color, int alpha) {
     if (hd) GlRaster::fillRectAlpha(x, y, w, h, color, alpha);
     else SoftwareRaster::fillRectAlpha(x, y, w, h, color, alpha);
 }
 
-void drawRect(jint x, jint y, jint w, jint h, jint color) {
+void drawRect(int x, int y, int w, int h, int color) {
     if (hd) GlRaster::drawRect(x, y, w, h, color);
     else SoftwareRaster::drawRect(x, y, w, h, color);
 }
 
-void drawRectAlpha(jint x, jint y, jint w, jint h, jint color, jint alpha) {
+void drawRectAlpha(int x, int y, int w, int h, int color, int alpha) {
     if (hd) GlRaster::drawRectAlpha(x, y, w, h, color, alpha);
     else SoftwareRaster::drawRectAlpha(x, y, w, h, color, alpha);
 }
 
-void drawHorizontalLine(jint x, jint y, jint length, jint color) {
+void drawHorizontalLine(int x, int y, int length, int color) {
     if (hd) GlRaster::drawHorizontalLine(x, y, length, color);
     else SoftwareRaster::drawHorizontalLine(x, y, length, color);
 }
 
-void drawVerticalLine(jint x, jint y, jint length, jint color) {
+void drawVerticalLine(int x, int y, int length, int color) {
     if (hd) GlRaster::drawVerticalLine(x, y, length, color);
     else SoftwareRaster::drawVerticalLine(x, y, length, color);
 }
 
-void drawLine(jint x1, jint y1, jint x2, jint y2, jint color) {
+void drawLine(int x1, int y1, int x2, int y2, int color) {
     if (hd) GlRaster::drawLine(x1, y1, x2, y2, color);
     else SoftwareRaster::drawLine(x1, y1, x2, y2, color);
 }
 
-void drawThickLine(jint x1, jint y1, jint x2, jint y2, jint color, jint width) {
+void drawThickLine(int x1, int y1, int x2, int y2, int color, int width) {
     if (hd) GlRaster::drawThickLine(x1, y1, x2, y2, color, width);
     else SoftwareRaster::drawThickLine(x1, y1, x2, y2, color, width);
 }
 
-void setClip(jint left, jint top, jint right, jint bottom) {
+void setClip(int left, int top, int right, int bottom) {
     if (hd) GlRaster::setClip(left, top, right, bottom);
     else SoftwareRaster::setClip(left, top, right, bottom);
 }
@@ -259,7 +259,7 @@ void addIndexed(const std::string& name, Ref<IndexedSprite> s) {
 }
 
 void addFont(const std::string& name, Ref<Font> f) {
-    for (jint t = 0; t < (jint)(sizeof TEXTS / sizeof TEXTS[0]); t++) {
+    for (int t = 0; t < (int)(sizeof TEXTS / sizeof TEXTS[0]); t++) {
         Ref<JagString> text = JagString::parse(TEXTS[t]);
         std::string n = name + "-t" + std::to_string(t);
         add(n + "-left", [f, text] { f->renderLeft(text, 3, 20, 0xffff00, 0); });
@@ -284,7 +284,7 @@ void writePpm(const std::string& path) {
     if (!f) return;
     std::fprintf(f, "P6\n%d %d\n255\n", W, H);
     std::vector<unsigned char> rgb((size_t)W * H * 3);
-    for (jint i = 0; i < W * H; i++) {
+    for (int i = 0; i < W * H; i++) {
         rgb[(size_t)i * 3] = (unsigned char)(pixels[i] >> 16);
         rgb[(size_t)i * 3 + 1] = (unsigned char)(pixels[i] >> 8);
         rgb[(size_t)i * 3 + 2] = (unsigned char)pixels[i];
@@ -341,7 +341,7 @@ int run(int argc, char** argv) {
         resetClip();
     });
 
-    for (jint i = 0; i < 3 && i < Sprites::hitmarks.length(); i++) addSprite("hitmark" + std::to_string(i), Sprites::hitmarks[i]);
+    for (int i = 0; i < 3 && i < Sprites::hitmarks.length(); i++) addSprite("hitmark" + std::to_string(i), Sprites::hitmarks[i]);
     addSprite("hitbar0", Sprites::hitbars[0]);
     addSprite("headiconpk0", Sprites::headiconPks[0]);
     addSprite("headiconprayer1", Sprites::headiconPrayers[1]);
@@ -352,8 +352,8 @@ int run(int argc, char** argv) {
     addSprite("mapflag", Sprites::mapflags);
     addSprite("compass", Sprites::compass);
     addSprite("hintmapedge0", Sprites::hintMapEdge[0]);
-    for (jint i = 0; i < 2 && i < Sprites::scrollbars.length(); i++) addIndexed("scrollbar" + std::to_string(i), Sprites::scrollbars[i]);
-    for (jint i = 0; i < 2 && i < Sprites::nameIcons.length(); i++) addIndexed("nameicon" + std::to_string(i), Sprites::nameIcons[i]);
+    for (int i = 0; i < 2 && i < Sprites::scrollbars.length(); i++) addIndexed("scrollbar" + std::to_string(i), Sprites::scrollbars[i]);
+    for (int i = 0; i < 2 && i < Sprites::nameIcons.length(); i++) addIndexed("nameicon" + std::to_string(i), Sprites::nameIcons[i]);
 
     addFont("p11", Fonts::p11Full);
     addFont("p12", Fonts::p12Full);
@@ -367,7 +367,7 @@ int run(int argc, char** argv) {
         draws[c]();
         if (hd) readPixels();
         uint64_t h = FNV0;
-        for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+        for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
         std::string line = names[c] + " " + std::to_string((long long)h), want;
         lineNo++;
         if (!std::getline(golden, want)) want = "<end of golden file>";

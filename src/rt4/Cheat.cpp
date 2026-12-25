@@ -1,4 +1,3 @@
-// rt4/Cheat.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "platform/Smaa.h"
 #include "rt4/Cheat.h"
 
@@ -31,8 +30,6 @@ namespace rt4 {
 using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
-
-// ---- Cheat -----------------------------------------------------------------
 
 jvm::Ref<JagString> Cheat::JS5DROP;
 jvm::Ref<JagString> Cheat::CLIENTDROP;
@@ -76,10 +73,10 @@ jvm::Ref<JagString> Cheat::REBUILD;
 jvm::Ref<JagString> Cheat::WM1;
 jvm::Ref<JagString> Cheat::WM2;
 jvm::Ref<JagString> Cheat::WM3;
-jboolean Cheat::displayFps = false;
-jboolean Cheat::shiftClick;
-jint Cheat::rectDebug = 0;
-jboolean Cheat::qaOpTest = false;
+bool Cheat::displayFps = false;
+bool Cheat::shiftClick;
+int Cheat::rectDebug = 0;
+bool Cheat::qaOpTest = false;
 jvm::Ref<JagString> Cheat::RELOADPLUGINS;
 
 Cheat::Cheat() {
@@ -88,14 +85,12 @@ Cheat::Cheat() {
 Cheat::~Cheat() {
 }
 
-// client!en.a (IIIB)V
-void Cheat::teleport(jint tileX, jint tileY, jint plane) {
-    jvm::Ref<JagString> command = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::TELE, JagString::parseInt(plane), JagString::COMMA, JagString::parseInt(tileX >> 6), JagString::COMMA, JagString::parseInt(tileY >> 6), JagString::COMMA, JagString::parseInt(tileX & 0x3F), JagString::COMMA, JagString::parseInt(tileY & 0x3F)});
+void Cheat::teleport(int tileX, int tileY, int plane) {
+    jvm::Ref<JagString> command = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{TELE, JagString::parseInt(plane), JagString::COMMA, JagString::parseInt(tileX >> 6), JagString::COMMA, JagString::parseInt(tileY >> 6), JagString::COMMA, JagString::parseInt(tileX & 0x3F), JagString::COMMA, JagString::parseInt(tileY & 0x3F)});
     command->print();
-    Cheat::execute(command);
+    execute(command);
 }
 
-// client!k.a (Lclient!na;Z)V
 void Cheat::execute(jvm::Ref<JagString> command) {
     // This port's own, so the server isn't told: "::smaa" shows the setting, "::smaa high" changes and
     // saves it, as the graphics options do.
@@ -114,82 +109,82 @@ void Cheat::execute(jvm::Ref<JagString> command) {
         return;
     }
     (void)0;
-    jint i = 0;
-    jint memory = 0;
+    int i = 0;
+    int memory = 0;
     jvm::Ref<jext::java_lang_Runtime> runtime;
-    if (command->equalsIgnoreCase(Cheat::GC)) {
+    if (command->equalsIgnoreCase(GC)) {
         client::unloadSoft();
         for (i = 0; i < 10; i++) {
             (void)0;
         }
         runtime = nullptr;
-        memory = (jint)(([&]() -> jlong { jlong seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MEMORY, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}));
+        memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MEMORY, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
     }
-    jint j = 0;
-    if (command->equalsIgnoreCase(Cheat::MM)) {
+    int j = 0;
+    if (command->equalsIgnoreCase(MM)) {
         client::unloadSoft();
         for (i = 0; i < 10; i++) {
             (void)0;
         }
         runtime = nullptr;
-        memory = (jint)(([&]() -> jlong { jlong seq2 = jvm::runtimeTotalMemory(); return seq2 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MEMORY_BEFORE_CLEANUP, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}));
+        memory = (int)(([&]() -> int64_t { int64_t seq2 = jvm::runtimeTotalMemory(); return seq2 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MEMORY_BEFORE_CLEANUP, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
         Player::invalidateGlModels();
         client::unloadSoft();
         for (j = 0; j < 10; j++) {
             (void)0;
         }
-        memory = (jint)(([&]() -> jlong { jlong seq3 = jvm::runtimeTotalMemory(); return seq3 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MEMORY_AFTER_CLEANUP, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}));
+        memory = (int)(([&]() -> int64_t { int64_t seq3 = jvm::runtimeTotalMemory(); return seq3 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024));
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MEMORY_AFTER_CLEANUP, JagString::parseInt(memory), DEBUG_MEM_UNIT}));
     }
-    if (command->equalsIgnoreCase(Cheat::PCACHESIZE)) {
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::MSG_MODEL_CACHE_SIZE, JagString::parseInt(PlayerAppearance::getModelCacheSize())}));
+    if (command->equalsIgnoreCase(PCACHESIZE)) {
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{MSG_MODEL_CACHE_SIZE, JagString::parseInt(PlayerAppearance::getModelCacheSize())}));
     }
-    if (GlRenderer::enabled && command->equalsIgnoreCase(Cheat::CARDMEM)) {
+    if (GlRenderer::enabled && command->equalsIgnoreCase(CARDMEM)) {
         jvm::println((jvm::String("oncard_geometry:") + jvm::str(GlCleaner::onCardGeometry)));
         jvm::println((jvm::String("oncard_2d:") + jvm::str(GlCleaner::onCard2d)));
         jvm::println((jvm::String("oncard_texture:") + jvm::str(GlCleaner::onCardTexture)));
     }
-    if (command->equalsIgnoreCase(Cheat::CLIENTDROP)) {
+    if (command->equalsIgnoreCase(CLIENTDROP)) {
         Protocol::handleConnectionLost();
     }
-    if (command->equalsIgnoreCase(Cheat::CLIENTJS5DROP)) {
+    if (command->equalsIgnoreCase(CLIENTJS5DROP)) {
         client::js5NetQueue->quit();
     }
-    if (command->equalsIgnoreCase(Cheat::JS5DROP)) {
+    if (command->equalsIgnoreCase(JS5DROP)) {
         client::js5NetQueue->drop();
     }
-    if (command->equalsIgnoreCase(Cheat::BREAKCON)) {
+    if (command->equalsIgnoreCase(BREAKCON)) {
         GameShell::signLink->breakConnection();
         Protocol::socket->breakConnection();
         client::js5NetQueue->breakConnection();
     }
-    if (command->equalsIgnoreCase(Cheat::REPLACECANVAS)) {
+    if (command->equalsIgnoreCase(REPLACECANVAS)) {
         GameShell::replaceCanvas = true;
     }
-    if (command->equalsIgnoreCase(Cheat::REBUILD)) {
+    if (command->equalsIgnoreCase(REBUILD)) {
         client::setGameState(25);
     }
-    if (command->equalsIgnoreCase(Cheat::FPSON)) {
-        Cheat::displayFps = true;
+    if (command->equalsIgnoreCase(FPSON)) {
+        displayFps = true;
     }
-    if (command->equalsIgnoreCase(Cheat::FPSOFF)) {
-        Cheat::displayFps = false;
+    if (command->equalsIgnoreCase(FPSOFF)) {
+        displayFps = false;
     }
-    if (command->equalsIgnoreCase(Cheat::WM0)) {
+    if (command->equalsIgnoreCase(WM0)) {
         DisplayMode::setWindowMode(false, 0, -1, -1);
     }
-    if (command->equalsIgnoreCase(Cheat::WM1)) {
+    if (command->equalsIgnoreCase(WM1)) {
         DisplayMode::setWindowMode(false, 1, -1, -1);
     }
-    if (command->equalsIgnoreCase(Cheat::WM2)) {
+    if (command->equalsIgnoreCase(WM2)) {
         DisplayMode::setWindowMode(false, 2, -1, -1);
     }
-    if (command->equalsIgnoreCase(Cheat::WM3)) {
+    if (command->equalsIgnoreCase(WM3)) {
         DisplayMode::setWindowMode(false, 3, 1024, 768);
     }
-    if (command->equalsIgnoreCase(Cheat::NOCLIP)) {
+    if (command->equalsIgnoreCase(NOCLIP)) {
         for (i = 0; i < 4; i++) {
             for (memory = 1; memory < 103; memory++) {
                 for (j = 1; j < 103; j++) {
@@ -198,46 +193,46 @@ void Cheat::execute(jvm::Ref<JagString> command) {
             }
         }
     }
-    if (command->startsWith(Cheat::PARTICLES)) {
+    if (command->startsWith(PARTICLES)) {
         Preferences::setParticles(command->substring(15)->parseInt());
         Preferences::write(GameShell::signLink);
         Preferences::sentToServer = false;
     }
-    if (command->startsWith(Cheat::COMMAND_FPS) && client::modeWhere != 0) {
+    if (command->startsWith(COMMAND_FPS) && client::modeWhere != 0) {
         GameShell::setFpsTarget(command->substring(6)->parseInt());
     }
-    if (command->equalsIgnoreCase(Cheat::ERROR_TEST)) {
+    if (command->equalsIgnoreCase(ERROR_TEST)) {
         throw jvm::RuntimeException();
     }
-    if (command->startsWith(Cheat::RECT_DEBUG)) {
-        Cheat::rectDebug = command->substring(12)->trim()->parseInt();
-        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::RECT_DEBUG_EQUALS, JagString::parseInt(Cheat::rectDebug)}));
+    if (command->startsWith(RECT_DEBUG)) {
+        rectDebug = command->substring(12)->trim()->parseInt();
+        Chat::add(nullptr, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{RECT_DEBUG_EQUALS, JagString::parseInt(rectDebug)}));
     }
-    if (command->equalsIgnoreCase(Cheat::QA_OP_TEST)) {
-        Cheat::qaOpTest = true;
+    if (command->equalsIgnoreCase(QA_OP_TEST)) {
+        qaOpTest = true;
     }
-    if (command->equalsIgnoreCase(Cheat::TWEENING)) {
+    if (command->equalsIgnoreCase(TWEENING)) {
         if (SeqType::applyTweening) {
             SeqType::applyTweening = false;
-            Chat::add(nullptr, 0, Cheat::MSG_TWEENING_DISABLED);
+            Chat::add(nullptr, 0, MSG_TWEENING_DISABLED);
         } else {
             SeqType::applyTweening = true;
-            Chat::add(nullptr, 0, Cheat::MSG_TWEENING_ENABLED);
+            Chat::add(nullptr, 0, MSG_TWEENING_ENABLED);
         }
     }
-    if (command->equalsIgnoreCase(Cheat::SHIFTCLICK)) {
-        if (Cheat::shiftClick) {
-            Cheat::MSG_SHIFTCLICK_DISABLED->print();
-            Cheat::shiftClick = false;
+    if (command->equalsIgnoreCase(SHIFTCLICK)) {
+        if (shiftClick) {
+            MSG_SHIFTCLICK_DISABLED->print();
+            shiftClick = false;
         } else {
-            Cheat::MSG_SHIFTCLICK_ENABLED->print();
-            Cheat::shiftClick = true;
+            MSG_SHIFTCLICK_ENABLED->print();
+            shiftClick = true;
         }
     }
-    if (command->equalsIgnoreCase(Cheat::RELOADPLUGINS)) {
+    if (command->equalsIgnoreCase(RELOADPLUGINS)) {
         (void)0;
     }
-    Cheat::sendCheatPacket(command);
+    sendCheatPacket(command);
 }
 
 void Cheat::sendCheatPacket(jvm::Ref<JagString> commandLine) {
@@ -293,6 +288,5 @@ void Cheat::clinit() {
     shiftClick = GlobalConfig::USE_SHIFT_CLICK;
     RELOADPLUGINS = JagString::parse(jvm::String("::reloadplugins"));
 }
-
 
 } // namespace rt4

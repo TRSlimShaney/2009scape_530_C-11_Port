@@ -37,13 +37,13 @@ bool s_isDoing = false, s_now = false;  // now: without waiting for what is bein
 PadQueue::Judge s_judge;
 jvm::Ref<JagString> s_note;
 double s_noteFor = 0.0;
-jint s_playerX = 0, s_playerY = 0, s_plane = -1;
+int s_playerX = 0, s_playerY = 0, s_plane = -1;
 
 bool acting() { return PlayerList::self->movementQueueSize > 0 || PlayerList::self->seqId != -1; }
 
 // Between two blows the player only faces the other.
 bool fighting() {
-    const jint who = PlayerList::self->faceEntity;
+    const int who = PlayerList::self->faceEntity;
     if (who == -1) return false;
     if (who < 32768) return who < NpcList::npcs.length() && NpcList::npcs[who] != nullptr;
     return who - 32768 < PlayerList::players.length() && PlayerList::players[who - 32768] != nullptr;
@@ -76,8 +76,8 @@ bool PadQueue::Judge::done(bool busy, double seconds) {
     return idle >= (begun ? FINISHED : NEVER_BEGAN);
 }
 
-bool PadQueue::Entry::rebase(jint toX, jint toY) {
-    const jint dx = originX - toX, dy = originY - toY;
+bool PadQueue::Entry::rebase(int toX, int toY) {
+    const int dx = originX - toX, dy = originY - toY;
     if (dx == 0 && dy == 0) return true;
     x0 += dx;
     x1 += dx;
@@ -87,7 +87,7 @@ bool PadQueue::Entry::rebase(jint toX, jint toY) {
     originY = toY;
     if (x0 < 0 || y0 < 0 || x0 > 103 || y0 > 103) return false;
     // bits 0 to 13 of a key are its tile
-    if (!walk) key = (key & ~(jlong)0x3FFF) | (jlong)((((jint)key & 0x7F) + dx) & 0x7F) | (jlong)((((jint)key >> 7 & 0x7F) + dy) & 0x7F) << 7;
+    if (!walk) key = (key & ~(int64_t)0x3FFF) | (int64_t)((((int)key & 0x7F) + dx) & 0x7F) | (int64_t)((((int)key >> 7 & 0x7F) + dy) & 0x7F) << 7;
     return true;
 }
 
@@ -131,7 +131,7 @@ void PadQueue::frame(double seconds) {
     }
     s_noteFor = std::max(0.0, s_noteFor - seconds);
     // died, or taken elsewhere: what was planned here is over
-    const jint x = Camera::originX + PlayerList::self->movementQueueX[0], y = Camera::originY + PlayerList::self->movementQueueY[0];
+    const int x = Camera::originX + PlayerList::self->movementQueueX[0], y = Camera::originY + PlayerList::self->movementQueueY[0];
     if (std::max(std::abs(x - s_playerX), std::abs(y - s_playerY)) > 8 || Player::plane != s_plane) clear();
     s_playerX = x;
     s_playerY = y;
@@ -154,12 +154,12 @@ void PadQueue::run() {
     else note(e.op, e.walk ? ": no way there" : ": not there any more");
 }
 
-void PadQueue::draw(jint left, jint top) {
+void PadQueue::draw(int left, int top) {
     if (!on()) return;
-    const jint x = left + 8, step = PadDraw::HEIGHT + 3;
-    jint y = top + 26;
-    auto row = [&](const jvm::Ref<JagString>& number, const jvm::Ref<JagString>& op, jint colour, jint alpha) {
-        const jint indent = number != nullptr ? 14 : 0;
+    const int x = left + 8, step = PadDraw::HEIGHT + 3;
+    int y = top + 26;
+    auto row = [&](const jvm::Ref<JagString>& number, const jvm::Ref<JagString>& op, int colour, int alpha) {
+        const int indent = number != nullptr ? 14 : 0;
         PadDraw::fill(x - 3, y - 1, indent + PadDraw::textWidth(op) + 7, PadDraw::HEIGHT + 2, 0, alpha);
         if (number != nullptr) PadDraw::text(number, x, y, 0xFFC83C);
         PadDraw::text(op, x + indent, y, colour);

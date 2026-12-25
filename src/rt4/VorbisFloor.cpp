@@ -1,4 +1,3 @@
-// rt4/VorbisFloor.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/VorbisFloor.h"
 
 #include "rt4/IntUtils.h"
@@ -12,84 +11,80 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- VorbisFloor -----------------------------------------------------------
+jvm::JArray<int> VorbisFloor::RANGES;
+jvm::JArray<float> VorbisFloor::INVERSE_DB_TABLE;
+jvm::JArray<bool> VorbisFloor::step2Flag;
+jvm::JArray<int> VorbisFloor::currentXList;
+jvm::JArray<int> VorbisFloor::y;
 
-jvm::JArray<jint> VorbisFloor::RANGES;
-jvm::JArray<jfloat> VorbisFloor::INVERSE_DB_TABLE;
-jvm::JArray<jboolean> VorbisFloor::step2Flag;
-jvm::JArray<jint> VorbisFloor::currentXList;
-jvm::JArray<jint> VorbisFloor::y;
-
-// client!ie.<init> ()V
 VorbisFloor::VorbisFloor() {
-    jint type = VorbisSound::readBits(16);
+    int type = VorbisSound::readBits(16);
     if (type != 1) {
         throw jvm::RuntimeException();
     }
-    jint partitionCount = VorbisSound::readBits(5);
-    jint maxClass = 0;
-    this->classList = jvm::JArray<jint>(partitionCount);
-    jint i = 0;
-    jint classNum = 0;
+    int partitionCount = VorbisSound::readBits(5);
+    int maxClass = 0;
+    classList = jvm::JArray<int>(partitionCount);
+    int i = 0;
+    int classNum = 0;
     for (i = 0; i < partitionCount; i++) {
         classNum = VorbisSound::readBits(4);
-        this->classList[i] = classNum;
+        classList[i] = classNum;
         if (classNum >= maxClass) {
             maxClass = classNum + 1;
         }
     }
-    this->classDimensions = jvm::JArray<jint>(maxClass);
-    this->subclasses = jvm::JArray<jint>(maxClass);
-    this->classMasterBooks = jvm::JArray<jint>(maxClass);
-    this->subclassBooks = jvm::JArray<jvm::JArray<jint> >(maxClass);
-    jint j = 0;
+    classDimensions = jvm::JArray<int>(maxClass);
+    subclasses = jvm::JArray<int>(maxClass);
+    classMasterBooks = jvm::JArray<int>(maxClass);
+    subclassBooks = jvm::JArray<jvm::JArray<int> >(maxClass);
+    int j = 0;
     for (i = 0; i < maxClass; i++) {
-        this->classDimensions[i] = VorbisSound::readBits(3) + 1;
-        classNum = this->subclasses[i] = VorbisSound::readBits(2);
+        classDimensions[i] = VorbisSound::readBits(3) + 1;
+        classNum = subclasses[i] = VorbisSound::readBits(2);
         if (classNum != 0) {
-            this->classMasterBooks[i] = VorbisSound::readBits(8);
+            classMasterBooks[i] = VorbisSound::readBits(8);
         }
         classNum = jvm::ishl(0x1, classNum);
-        jvm::JArray<jint> books = jvm::JArray<jint>(classNum);
-        this->subclassBooks[i] = books;
+        jvm::JArray<int> books = jvm::JArray<int>(classNum);
+        subclassBooks[i] = books;
         for (j = 0; j < classNum; j++) {
             books[j] = VorbisSound::readBits(8) - 1;
         }
     }
-    this->multiplier = VorbisSound::readBits(2) + 1;
+    multiplier = VorbisSound::readBits(2) + 1;
     i = VorbisSound::readBits(4);
     classNum = 2;
-    jint partition = 0;
+    int partition = 0;
     for (partition = 0; partition < partitionCount; partition++) {
-        classNum += this->classDimensions[this->classList[partition]];
+        classNum += classDimensions[classList[partition]];
     }
-    this->xList = jvm::JArray<jint>(classNum);
-    this->xList[0] = 0;
-    this->xList[1] = jvm::ishl(0x1, i);
+    xList = jvm::JArray<int>(classNum);
+    xList[0] = 0;
+    xList[1] = jvm::ishl(0x1, i);
     classNum = 2;
     for (partition = 0; partition < partitionCount; partition++) {
-        j = this->classList[partition];
-        for (jint dim = 0; dim < this->classDimensions[j]; dim++) {
-            [&]() -> jint { jvm::JArray<jint> seq1 = this->xList; jint seq2 = classNum++; return seq1[seq2] = VorbisSound::readBits(i); }();
+        j = classList[partition];
+        for (int dim = 0; dim < classDimensions[j]; dim++) {
+            [&]() -> int { jvm::JArray<int> seq1 = xList; int seq2 = classNum++; return seq1[seq2] = VorbisSound::readBits(i); }();
         }
     }
-    if ((VorbisFloor::currentXList == nullptr) || (VorbisFloor::currentXList.length() < classNum)) {
-        VorbisFloor::currentXList = jvm::JArray<jint>(classNum);
-        VorbisFloor::y = jvm::JArray<jint>(classNum);
-        VorbisFloor::step2Flag = jvm::JArray<jboolean>(classNum);
+    if ((currentXList == nullptr) || (currentXList.length() < classNum)) {
+        currentXList = jvm::JArray<int>(classNum);
+        y = jvm::JArray<int>(classNum);
+        step2Flag = jvm::JArray<bool>(classNum);
     }
 }
 
 VorbisFloor::~VorbisFloor() {
 }
 
-// client!ie.a ([II)I
-jint VorbisFloor::lowNeighbour(jvm::JArray<jint> xList, jint index) {
-    jint targetX = xList[index];
-    jint result = -1;
-    jint bestX = JINT_MIN;
-    for (jint i = 0; i < index; i++) {
-        jint x = xList[i];
+int VorbisFloor::lowNeighbour(jvm::JArray<int> xList, int index) {
+    int targetX = xList[index];
+    int result = -1;
+    int bestX = INT32_MIN;
+    for (int i = 0; i < index; i++) {
+        int x = xList[i];
         if (x < targetX && x > bestX) {
             result = i;
             bestX = x;
@@ -98,13 +93,12 @@ jint VorbisFloor::lowNeighbour(jvm::JArray<jint> xList, jint index) {
     return result;
 }
 
-// client!ie.b ([II)I
-jint VorbisFloor::highNeighbour(jvm::JArray<jint> xList, jint index) {
-    jint targetX = xList[index];
-    jint result = -1;
-    jint bestX = 2147483647;
-    for (jint i = 0; i < index; i++) {
-        jint x = xList[i];
+int VorbisFloor::highNeighbour(jvm::JArray<int> xList, int index) {
+    int targetX = xList[index];
+    int result = -1;
+    int bestX = 2147483647;
+    for (int i = 0; i < index; i++) {
+        int x = xList[i];
         if (x > targetX && x < bestX) {
             result = i;
             bestX = x;
@@ -113,21 +107,20 @@ jint VorbisFloor::highNeighbour(jvm::JArray<jint> xList, jint index) {
     return result;
 }
 
-// client!ie.a (IIII[FI)V
-void VorbisFloor::renderLine(jint x0, jint y0, jint x1, jint y1, jvm::JArray<jfloat> output, jint limit) {
-    jint dy = y1 - y0;
-    jint dx = x1 - x0;
-    jint absDy = dy < 0 ? -dy : dy;
-    jint slope = jvm::idiv(dy, dx);
-    jint currentY = y0;
-    jint error = 0;
-    jint slopeAdj = dy < 0 ? slope - 1 : slope + 1;
-    jint errorIncrement = absDy - (slope < 0 ? -slope : slope) * dx;
-    output[x0] *= VorbisFloor::INVERSE_DB_TABLE[y0];
+void VorbisFloor::renderLine(int x0, int y0, int x1, int y1, jvm::JArray<float> output, int limit) {
+    int dy = y1 - y0;
+    int dx = x1 - x0;
+    int absDy = dy < 0 ? -dy : dy;
+    int slope = jvm::idiv(dy, dx);
+    int currentY = y0;
+    int error = 0;
+    int slopeAdj = dy < 0 ? slope - 1 : slope + 1;
+    int errorIncrement = absDy - (slope < 0 ? -slope : slope) * dx;
+    output[x0] *= INVERSE_DB_TABLE[y0];
     if (x1 > limit) {
         x1 = limit;
     }
-    for (jint x = x0 + 1; x < x1; x++) {
+    for (int x = x0 + 1; x < x1; x++) {
         error += errorIncrement;
         if (error >= dx) {
             error -= dx;
@@ -135,86 +128,83 @@ void VorbisFloor::renderLine(jint x0, jint y0, jint x1, jint y1, jvm::JArray<jfl
         } else {
             currentY += slope;
         }
-        output[x] *= VorbisFloor::INVERSE_DB_TABLE[currentY];
+        output[x] *= INVERSE_DB_TABLE[currentY];
     }
 }
 
-// client!ie.a (II)V
-void VorbisFloor::sort(jint low, jint high) {
+void VorbisFloor::sort(int low, int high) {
     if (low >= high) {
         return;
     }
-    jint pivotIdx = low;
-    jint pivotX = VorbisFloor::currentXList[low];
-    jint pivotY = VorbisFloor::y[low];
-    jboolean pivotFlag = VorbisFloor::step2Flag[low];
-    for (jint i = low + 1; i <= high; i++) {
-        jint x = VorbisFloor::currentXList[i];
+    int pivotIdx = low;
+    int pivotX = currentXList[low];
+    int pivotY = y[low];
+    bool pivotFlag = step2Flag[low];
+    for (int i = low + 1; i <= high; i++) {
+        int x = currentXList[i];
         if (x < pivotX) {
-            VorbisFloor::currentXList[pivotIdx] = x;
-            VorbisFloor::y[pivotIdx] = VorbisFloor::y[i];
-            VorbisFloor::step2Flag[pivotIdx] = VorbisFloor::step2Flag[i];
+            currentXList[pivotIdx] = x;
+            y[pivotIdx] = y[i];
+            step2Flag[pivotIdx] = step2Flag[i];
             pivotIdx++;
-            VorbisFloor::currentXList[i] = VorbisFloor::currentXList[pivotIdx];
-            VorbisFloor::y[i] = VorbisFloor::y[pivotIdx];
-            VorbisFloor::step2Flag[i] = VorbisFloor::step2Flag[pivotIdx];
+            currentXList[i] = currentXList[pivotIdx];
+            y[i] = y[pivotIdx];
+            step2Flag[i] = step2Flag[pivotIdx];
         }
     }
-    VorbisFloor::currentXList[pivotIdx] = pivotX;
-    VorbisFloor::y[pivotIdx] = pivotY;
-    VorbisFloor::step2Flag[pivotIdx] = pivotFlag;
-    this->sort(low, pivotIdx - 1);
-    this->sort(pivotIdx + 1, high);
+    currentXList[pivotIdx] = pivotX;
+    y[pivotIdx] = pivotY;
+    step2Flag[pivotIdx] = pivotFlag;
+    sort(low, pivotIdx - 1);
+    sort(pivotIdx + 1, high);
 }
 
-// client!ie.a (IIIII)I
-jint VorbisFloor::renderPoint(jint x0, jint y0, jint x1, jint y1, jint x) {
-    jint dy = y1 - y0;
-    jint dx = x1 - x0;
-    jint absDy = dy < 0 ? -dy : dy;
-    jint scaled = absDy * (x - x0);
-    jint interpolated = jvm::idiv(scaled, dx);
+int VorbisFloor::renderPoint(int x0, int y0, int x1, int y1, int x) {
+    int dy = y1 - y0;
+    int dx = x1 - x0;
+    int absDy = dy < 0 ? -dy : dy;
+    int scaled = absDy * (x - x0);
+    int interpolated = jvm::idiv(scaled, dx);
     return dy < 0 ? y0 - interpolated : y0 + interpolated;
 }
 
-// client!ie.a ([FI)V
-void VorbisFloor::synthesize(jvm::JArray<jfloat> output, jint blockSize) {
-    jint xCount = this->xList.length();
-    jint range = VorbisFloor::RANGES[this->multiplier - 1];
-    VorbisFloor::step2Flag[0] = VorbisFloor::step2Flag[1] = true;
-    jint i = 0;
-    jint lowIdx = 0;
-    jint highIdx = 0;
-    jint predicted = 0;
-    jint actual = 0;
+void VorbisFloor::synthesize(jvm::JArray<float> output, int blockSize) {
+    int xCount = xList.length();
+    int range = RANGES[multiplier - 1];
+    step2Flag[0] = step2Flag[1] = true;
+    int i = 0;
+    int lowIdx = 0;
+    int highIdx = 0;
+    int predicted = 0;
+    int actual = 0;
     for (i = 2; i < xCount; i++) {
-        lowIdx = VorbisFloor::lowNeighbour(VorbisFloor::currentXList, i);
-        highIdx = VorbisFloor::highNeighbour(VorbisFloor::currentXList, i);
-        predicted = this->renderPoint(VorbisFloor::currentXList[lowIdx], VorbisFloor::y[lowIdx], VorbisFloor::currentXList[highIdx], VorbisFloor::y[highIdx], VorbisFloor::currentXList[i]);
-        actual = VorbisFloor::y[i];
-        jint hiRoom = range - predicted;
-        jint loRoom = (hiRoom < predicted ? hiRoom : predicted) << 1;
+        lowIdx = lowNeighbour(currentXList, i);
+        highIdx = highNeighbour(currentXList, i);
+        predicted = renderPoint(currentXList[lowIdx], y[lowIdx], currentXList[highIdx], y[highIdx], currentXList[i]);
+        actual = y[i];
+        int hiRoom = range - predicted;
+        int loRoom = (hiRoom < predicted ? hiRoom : predicted) << 1;
         if (actual == 0) {
-            VorbisFloor::step2Flag[i] = false;
-            VorbisFloor::y[i] = predicted;
+            step2Flag[i] = false;
+            y[i] = predicted;
         } else {
-            VorbisFloor::step2Flag[lowIdx] = VorbisFloor::step2Flag[highIdx] = true;
-            VorbisFloor::step2Flag[i] = true;
+            step2Flag[lowIdx] = step2Flag[highIdx] = true;
+            step2Flag[i] = true;
             if (actual >= loRoom) {
-                VorbisFloor::y[i] = hiRoom > predicted ? actual + predicted - predicted : predicted - actual + hiRoom - 1;
+                y[i] = hiRoom > predicted ? actual + predicted - predicted : predicted - actual + hiRoom - 1;
             } else {
-                VorbisFloor::y[i] = (actual & 0x1) == 0 ? predicted + actual / 2 : predicted - (actual + 1) / 2;
+                y[i] = (actual & 0x1) == 0 ? predicted + actual / 2 : predicted - (actual + 1) / 2;
             }
         }
     }
-    this->sort(0, xCount - 1);
+    sort(0, xCount - 1);
     i = 0;
-    lowIdx = VorbisFloor::y[0] * this->multiplier;
+    lowIdx = y[0] * multiplier;
     for (highIdx = 1; highIdx < xCount; highIdx++) {
-        if (VorbisFloor::step2Flag[highIdx]) {
-            predicted = VorbisFloor::currentXList[highIdx];
-            actual = VorbisFloor::y[highIdx] * this->multiplier;
-            this->renderLine(i, lowIdx, predicted, actual, output, blockSize);
+        if (step2Flag[highIdx]) {
+            predicted = currentXList[highIdx];
+            actual = y[highIdx] * multiplier;
+            renderLine(i, lowIdx, predicted, actual, output, blockSize);
             if (predicted >= blockSize) {
                 return;
             }
@@ -222,41 +212,40 @@ void VorbisFloor::synthesize(jvm::JArray<jfloat> output, jint blockSize) {
             lowIdx = actual;
         }
     }
-    jfloat lastValue = VorbisFloor::INVERSE_DB_TABLE[lowIdx];
+    float lastValue = INVERSE_DB_TABLE[lowIdx];
     for (predicted = i; predicted < blockSize; predicted++) {
         output[predicted] *= lastValue;
     }
 }
 
-// client!ie.b ()Z
-jboolean VorbisFloor::decodePacket() {
-    jboolean nonzero = VorbisSound::readBit() != 0;
+bool VorbisFloor::decodePacket() {
+    bool nonzero = VorbisSound::readBit() != 0;
     if (!nonzero) {
         return false;
     }
-    jint xCount = this->xList.length();
-    jint i = 0;
+    int xCount = xList.length();
+    int i = 0;
     for (i = 0; i < xCount; i++) {
-        VorbisFloor::currentXList[i] = this->xList[i];
+        currentXList[i] = xList[i];
     }
-    i = VorbisFloor::RANGES[this->multiplier - 1];
-    jint bitsPerY = IntUtils::bitCount(i - 1);
-    VorbisFloor::y[0] = VorbisSound::readBits(bitsPerY);
-    VorbisFloor::y[1] = VorbisSound::readBits(bitsPerY);
-    jint offset = 2;
-    for (jint partition = 0; partition < this->classList.length(); partition++) {
-        jint classId = this->classList[partition];
-        jint classDim = this->classDimensions[classId];
-        jint numSubclasses = this->subclasses[classId];
-        jint subclassMask = (jvm::ishl(0x1, numSubclasses)) - 1;
-        jint codeword = 0;
+    i = RANGES[multiplier - 1];
+    int bitsPerY = IntUtils::bitCount(i - 1);
+    y[0] = VorbisSound::readBits(bitsPerY);
+    y[1] = VorbisSound::readBits(bitsPerY);
+    int offset = 2;
+    for (int partition = 0; partition < classList.length(); partition++) {
+        int classId = classList[partition];
+        int classDim = classDimensions[classId];
+        int numSubclasses = subclasses[classId];
+        int subclassMask = (jvm::ishl(0x1, numSubclasses)) - 1;
+        int codeword = 0;
         if (numSubclasses > 0) {
-            codeword = VorbisSound::codebooks[this->classMasterBooks[classId]]->decodeScalar();
+            codeword = VorbisSound::codebooks[classMasterBooks[classId]]->decodeScalar();
         }
-        for (jint dim = 0; dim < classDim; dim++) {
-            jint bookNum = this->subclassBooks[classId][codeword & subclassMask];
+        for (int dim = 0; dim < classDim; dim++) {
+            int bookNum = subclassBooks[classId][codeword & subclassMask];
             codeword = jvm::iushr(codeword, numSubclasses);
-            [&]() -> jint { jvm::JArray<jint> seq1 = VorbisFloor::y; jint seq2 = offset++; return seq1[seq2] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0; }();
+            [&]() -> int { jvm::JArray<int> seq1 = y; int seq2 = offset++; return seq1[seq2] = bookNum >= 0 ? VorbisSound::codebooks[bookNum]->decodeScalar() : 0; }();
         }
     }
     return true;
@@ -264,8 +253,8 @@ jboolean VorbisFloor::decodePacket() {
 
 // static initializers, in Java's textual order
 void VorbisFloor::clinit() {
-    RANGES = jvm::JArray<jint>{256, 128, 86, 64};
-    INVERSE_DB_TABLE = jvm::JArray<jfloat>{1.0649863E-7f, 1.1341951E-7f, 1.2079015E-7f, 1.2863978E-7f, 1.369995E-7f, 1.459025E-7f, 1.5538409E-7f,
+    RANGES = jvm::JArray<int>{256, 128, 86, 64};
+    INVERSE_DB_TABLE = jvm::JArray<float>{1.0649863E-7f, 1.1341951E-7f, 1.2079015E-7f, 1.2863978E-7f, 1.369995E-7f, 1.459025E-7f, 1.5538409E-7f,
         1.6548181E-7f, 1.7623574E-7f, 1.8768856E-7f, 1.998856E-7f, 2.128753E-7f, 2.2670913E-7f, 2.4144197E-7f,
         2.5713223E-7f, 2.7384212E-7f, 2.9163792E-7f, 3.1059022E-7f, 3.307741E-7f, 3.5226967E-7f, 3.7516213E-7f,
         3.995423E-7f, 4.255068E-7f, 4.5315863E-7f, 4.8260745E-7f, 5.1397E-7f, 5.4737063E-7f, 5.829419E-7f, 6.208247E-7f,
@@ -301,6 +290,5 @@ void VorbisFloor::clinit() {
         0.53279793f, 0.5674221f, 0.6042964f, 0.64356697f, 0.6853896f, 0.72993004f, 0.777365f, 0.8278826f, 0.88168305f,
         0.9389798f, 1.0f};
 }
-
 
 } // namespace rt4

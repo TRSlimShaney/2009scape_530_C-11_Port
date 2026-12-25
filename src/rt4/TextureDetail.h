@@ -19,15 +19,15 @@ public:
 
     // GlTexture::bind's image and mipmaps for the bound, empty texture. The scale it has them at: 1
     // if it did nothing. rgba is then the texture's own image if that was made on the way.
-    static jint create(GlTexture& texture, jint size, const jvm::Ref<TextureProvider>& provider, const jvm::Ref<Js5>& sprites, jvm::JArray<jbyte>& rgba);
+    static int create(GlTexture& texture, int size, const jvm::Ref<TextureProvider>& provider, const jvm::Ref<Js5>& sprites, jvm::JArray<int8_t>& rgba);
     // Whether a texture drawn as it was has its larger image now.
-    static jboolean finished(const GlTexture& texture);
+    static bool finished(const GlTexture& texture);
 
     // Prepares textures for about this long, if the setting is on and they aren't yet. False when there
     // are none left but those whose files have yet to be downloaded.
-    static jboolean prepare(jint milliseconds);
+    static bool prepare(int milliseconds);
     // How far that is, 0 to 100.
-    static jint percentage();
+    static int percentage();
     // Once a frame: goes on preparing while the game runs.
     static void frame();
 };

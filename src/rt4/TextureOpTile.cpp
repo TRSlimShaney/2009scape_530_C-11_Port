@@ -1,4 +1,3 @@
-// rt4/TextureOpTile.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpTile.h"
 
 #include "rt4/Buffer.h"
@@ -14,43 +13,38 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpTile ---------------------------------------------------------
-
-// client!gg.<init> ()V
 TextureOpTile::TextureOpTile() : TextureOp(1, false) {
 }
 
 TextureOpTile::~TextureOpTile() {
 }
 
-// client!gg.a (ILclient!wa;Z)V
-void TextureOpTile::decode(jint opcode, jvm::Ref<Buffer> buf) {
+void TextureOpTile::decode(int opcode, jvm::Ref<Buffer> buf) {
     if (opcode == 0) {
-        this->horizontalTiles = buf->g1();
+        horizontalTiles = buf->g1();
     } else if (opcode == 1) {
-        this->verticalTiles = buf->g1();
+        verticalTiles = buf->g1();
     }
 }
 
-// client!gg.a (IB)[I
-jvm::JArray<jint> TextureOpTile::getMonochromeOutput(jint row) {
-    jvm::JArray<jint> output = this->monochromeImageCache->get(row);
-    if (this->monochromeImageCache->invalid) {
-        jint tileWidth = jvm::idiv(Texture::width, this->horizontalTiles);
-        jint tileHeight = jvm::idiv(Texture::height, this->verticalTiles);
-        jvm::JArray<jint> input;
-        jint i = 0;
+jvm::JArray<int> TextureOpTile::getMonochromeOutput(int row) {
+    jvm::JArray<int> output = monochromeImageCache->get(row);
+    if (monochromeImageCache->invalid) {
+        int tileWidth = jvm::idiv(Texture::width, horizontalTiles);
+        int tileHeight = jvm::idiv(Texture::height, verticalTiles);
+        jvm::JArray<int> input;
+        int i = 0;
         if (tileHeight <= 0) {
-            input = this->getChildMonochromeOutput(0, 0);
+            input = getChildMonochromeOutput(0, 0);
         } else {
             i = jvm::irem(row, tileHeight);
-            input = this->getChildMonochromeOutput(0, jvm::idiv(Texture::height * i, tileHeight));
+            input = getChildMonochromeOutput(0, jvm::idiv(Texture::height * i, tileHeight));
         }
         for (i = 0; i < Texture::width; i++) {
             if (tileWidth <= 0) {
                 output[i] = input[0];
             } else {
-                jint tileCol = jvm::irem(i, tileWidth);
+                int tileCol = jvm::irem(i, tileWidth);
                 output[i] = input[jvm::idiv(Texture::width * tileCol, tileWidth)];
             }
         }
@@ -58,31 +52,30 @@ jvm::JArray<jint> TextureOpTile::getMonochromeOutput(jint row) {
     return output;
 }
 
-// client!gg.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOpTile::getColorOutput(jint row) {
-    jvm::JArray<jvm::JArray<jint> > output = this->colorImageCache->get(row);
-    if (this->colorImageCache->invalid) {
-        jint tileWidth = jvm::idiv(Texture::width, this->horizontalTiles);
-        jint tileHeight = jvm::idiv(Texture::height, this->verticalTiles);
-        jvm::JArray<jvm::JArray<jint> > input;
+jvm::JArray<jvm::JArray<int> > TextureOpTile::getColorOutput(int row) {
+    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+    if (colorImageCache->invalid) {
+        int tileWidth = jvm::idiv(Texture::width, horizontalTiles);
+        int tileHeight = jvm::idiv(Texture::height, verticalTiles);
+        jvm::JArray<jvm::JArray<int> > input;
         if (tileHeight > 0) {
-            jint tileRow = jvm::irem(row, tileHeight);
-            input = this->getChildColorOutput(jvm::idiv(tileRow * Texture::height, tileHeight), 0);
+            int tileRow = jvm::irem(row, tileHeight);
+            input = getChildColorOutput(jvm::idiv(tileRow * Texture::height, tileHeight), 0);
         } else {
-            input = this->getChildColorOutput(0, 0);
+            input = getChildColorOutput(0, 0);
         }
-        jvm::JArray<jint> srcR = input[0];
-        jvm::JArray<jint> srcB = input[2];
-        jvm::JArray<jint> destR = output[0];
-        jvm::JArray<jint> srcG = input[1];
-        jvm::JArray<jint> destG = output[1];
-        jvm::JArray<jint> destB = output[2];
-        for (jint i = 0; i < Texture::width; i++) {
-            jint srcIdx = 0;
+        jvm::JArray<int> srcR = input[0];
+        jvm::JArray<int> srcB = input[2];
+        jvm::JArray<int> destR = output[0];
+        jvm::JArray<int> srcG = input[1];
+        jvm::JArray<int> destG = output[1];
+        jvm::JArray<int> destB = output[2];
+        for (int i = 0; i < Texture::width; i++) {
+            int srcIdx = 0;
             if (tileWidth <= 0) {
                 srcIdx = 0;
             } else {
-                jint tileCol = jvm::irem(i, tileWidth);
+                int tileCol = jvm::irem(i, tileWidth);
                 srcIdx = jvm::idiv(tileCol * Texture::width, tileWidth);
             }
             destR[i] = srcR[srcIdx];
@@ -92,6 +85,5 @@ jvm::JArray<jvm::JArray<jint> > TextureOpTile::getColorOutput(jint row) {
     }
     return output;
 }
-
 
 } // namespace rt4

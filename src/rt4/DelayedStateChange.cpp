@@ -1,4 +1,3 @@
-// rt4/DelayedStateChange.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/DelayedStateChange.h"
 
 #include "rt4/HashTable.h"
@@ -15,57 +14,48 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- DelayedStateChange ----------------------------------------------------
-
 jvm::Ref<HashTable> DelayedStateChange::changes;
 jvm::Ref<SecondaryLinkedList> DelayedStateChange::clientQueue;
 jvm::Ref<SecondaryLinkedList> DelayedStateChange::serverQueue;
 
-// client!da.<init> (II)V
-DelayedStateChange::DelayedStateChange(jint type, jint id) {
-    this->key = ((jlong)type << 32) | (jlong)id;
+DelayedStateChange::DelayedStateChange(int type, int id) {
+    key = ((int64_t)type << 32) | (int64_t)id;
 }
 
 DelayedStateChange::~DelayedStateChange() {
 }
 
-// client!bj.d (B)V
 void DelayedStateChange::clear() {
-    DelayedStateChange::changes->clear();
-    DelayedStateChange::clientQueue->clear();
-    DelayedStateChange::serverQueue->clear();
+    changes->clear();
+    clientQueue->clear();
+    serverQueue->clear();
 }
 
-// client!pf.a (III)V
-void DelayedStateChange::setComponentModelRotationSpeedServer(jint speed, jint componentId) {
+void DelayedStateChange::setComponentModelRotationSpeedServer(int speed, int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(13, componentId);
     change->pushServer();
     change->intArg1 = speed;
 }
 
-// client!pi.a (Lclient!na;BI)V
-void DelayedStateChange::setVarcStrServer(jvm::Ref<JagString> value, jint varcId) {
+void DelayedStateChange::setVarcStrServer(jvm::Ref<JagString> value, int varcId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(2, varcId);
     change->pushServer();
     change->stringArg = value;
 }
 
-// client!mc.c (III)V
-void DelayedStateChange::setComponentHiddenServer(jint componentId, jint hidden) {
+void DelayedStateChange::setComponentHiddenServer(int componentId, int hidden) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(7, componentId);
     change->pushServer();
     change->intArg1 = hidden;
 }
 
-// client!ke.c (III)V
-void DelayedStateChange::updateVarC(jint varcId, jint value) {
+void DelayedStateChange::updateVarC(int varcId, int value) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(1, varcId);
     change->pushServer();
     change->intArg1 = value;
 }
 
-// client!ke.a (IIIBI)V
-void DelayedStateChange::updateComponentModel(jint modelType, jint modelId, jint componentId, jint modelArg) {
+void DelayedStateChange::updateComponentModel(int modelType, int modelId, int componentId, int modelArg) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(4, componentId);
     change->pushServer();
     change->intArg3 = modelArg;
@@ -73,15 +63,13 @@ void DelayedStateChange::updateComponentModel(jint modelType, jint modelId, jint
     change->intArg1 = modelId;
 }
 
-// client!se.a (III)V
-void DelayedStateChange::setComponentAnimServer(jint componentId, jint animId) {
+void DelayedStateChange::setComponentAnimServer(int componentId, int animId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(5, componentId);
     change->pushServer();
     change->intArg1 = animId;
 }
 
-// client!ve.a (BIIII)V
-void DelayedStateChange::updateView(jint zoom, jint componentId, jint rotationY, jint rotationX) {
+void DelayedStateChange::updateView(int zoom, int componentId, int rotationY, int rotationX) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(8, componentId);
     change->pushServer();
     change->intArg2 = zoom;
@@ -89,92 +77,81 @@ void DelayedStateChange::updateView(jint zoom, jint componentId, jint rotationY,
     change->intArg3 = rotationY;
 }
 
-// client!kk.a (IIB)V
-void DelayedStateChange::setColor(jint color, jint componentId) {
+void DelayedStateChange::setColor(int color, int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(6, componentId);
     change->pushServer();
     change->intArg1 = color;
 }
 
-// client!wl.a (IIII)V
-void DelayedStateChange::setComponentPositionServer(jint x, jint componentId, jint y) {
+void DelayedStateChange::setComponentPositionServer(int x, int componentId, int y) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(11, componentId);
     change->pushServer();
     change->intArg3 = y;
     change->intArg1 = x;
 }
 
-// client!gf.a (Lclient!na;II)V
-void DelayedStateChange::setComponentTextServer(jvm::Ref<JagString> text, jint componentId) {
+void DelayedStateChange::setComponentTextServer(jvm::Ref<JagString> text, int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(3, componentId);
     change->pushServer();
     change->stringArg = text;
 }
 
-// client!ug.a (IB)V
-void DelayedStateChange::setComponentObjClient(jint componentId) {
+void DelayedStateChange::setComponentObjClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(9, componentId);
     change->pushClient();
 }
 
-// client!mc.a (BI)V
-void DelayedStateChange::setComponentModelAngleClient(jint componentId) {
+void DelayedStateChange::setComponentModelAngleClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(8, componentId);
     change->pushClient();
 }
 
-// client!og.a (II)V
-void DelayedStateChange::setComponentModelOffsetClient(jint componentId) {
+void DelayedStateChange::setComponentModelOffsetClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(10, componentId);
     change->pushClient();
 }
 
-// client!te.a (III)Lclient!da;
-jvm::Ref<DelayedStateChange> DelayedStateChange::create(jint type, jint id) {
-    jvm::Ref<DelayedStateChange> change = jvm::jcast<DelayedStateChange>(DelayedStateChange::changes->get((jlong)id | ((jlong)type << 32)));
+jvm::Ref<DelayedStateChange> DelayedStateChange::create(int type, int id) {
+    jvm::Ref<DelayedStateChange> change = jvm::jcast<DelayedStateChange>(changes->get((int64_t)id | ((int64_t)type << 32)));
     if (change == nullptr) {
         change = jvm::jnew<DelayedStateChange>(type, id);
-        DelayedStateChange::changes->put(change, change->key);
+        changes->put(change, change->key);
     }
     return change;
 }
 
-// client!wc.a (ZI)V
-void DelayedStateChange::setComponentModelClient(jint componentId) {
+void DelayedStateChange::setComponentModelClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(4, componentId);
     change->pushClient();
 }
 
-// client!jd.a (IB)V
-void DelayedStateChange::setComponentScrollClient(jint componentId) {
+void DelayedStateChange::setComponentScrollClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(12, componentId);
     change->pushClient();
 }
 
-// client!k.a (B)Lclient!da;
 jvm::Ref<DelayedStateChange> DelayedStateChange::poll() {
-    jvm::Ref<DelayedStateChange> change = jvm::jcast<DelayedStateChange>(DelayedStateChange::serverQueue->head());
+    jvm::Ref<DelayedStateChange> change = jvm::jcast<DelayedStateChange>(serverQueue->head());
     if (change != nullptr) {
         change->unlink();
         change->unlinkSecondary();
         return change;
     }
     do {
-        change = jvm::jcast<DelayedStateChange>(DelayedStateChange::clientQueue->head());
+        change = jvm::jcast<DelayedStateChange>(clientQueue->head());
         if (change == nullptr) {
             return nullptr;
         }
-        if ([&]() -> jboolean { jlong seq1 = change->getTime(); return seq1 > MonotonicClock::currentTimeMillis(); }()) {
+        if ([&]() -> bool { int64_t seq1 = change->getTime(); return seq1 > MonotonicClock::currentTimeMillis(); }()) {
             return nullptr;
         }
         change->unlink();
         change->unlinkSecondary();
-    } while ((JLONG_MIN & change->secondaryKey) == INT64_C(0));
+    } while ((INT64_MIN & change->secondaryKey) == INT64_C(0));
     return change;
 }
 
-// client!lf.a (IIIIB)V
-void DelayedStateChange::setComponentModelOffsetServer(jint componentId, jint offsetX, jint offsetZ, jint offsetY) {
+void DelayedStateChange::setComponentModelOffsetServer(int componentId, int offsetX, int offsetZ, int offsetY) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(10, componentId);
     change->pushServer();
     change->intArg3 = offsetZ;
@@ -182,89 +159,75 @@ void DelayedStateChange::setComponentModelOffsetServer(jint componentId, jint of
     change->intArg2 = offsetX;
 }
 
-// client!n.a (II)V
-void DelayedStateChange::setComponentTextClient(jint componentId) {
+void DelayedStateChange::setComponentTextClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(3, componentId);
     change->pushClient();
 }
 
-// client!oi.b (II)V
-void DelayedStateChange::setComponentAnimClient(jint componentId) {
+void DelayedStateChange::setComponentAnimClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(5, componentId);
     change->pushClient();
 }
 
-// client!ra.a (BIII)V
-void DelayedStateChange::setComponentObjServer(jint componentId, jint count, jint objId) {
+void DelayedStateChange::setComponentObjServer(int componentId, int count, int objId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(9, componentId);
     change->pushServer();
     change->intArg1 = objId;
     change->intArg3 = count;
 }
 
-// client!si.b (IIB)V
-void DelayedStateChange::setComponentScrollServer(jint scrollHeight, jint componentId) {
+void DelayedStateChange::setComponentScrollServer(int scrollHeight, int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(12, componentId);
     change->pushServer();
     change->intArg1 = scrollHeight;
 }
 
-// client!tm.a (II)V
-void DelayedStateChange::setComponentColorClient(jint componentId) {
+void DelayedStateChange::setComponentColorClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(6, componentId);
     change->pushClient();
 }
 
-// client!wl.a (II)V
-void DelayedStateChange::setComponentPositionClient(jint componentId) {
+void DelayedStateChange::setComponentPositionClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(11, componentId);
     change->pushClient();
 }
 
-// client!ac.a (BI)V
-void DelayedStateChange::setVarpClient(jint varpId) {
+void DelayedStateChange::setVarpClient(int varpId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(1, varpId);
     change->pushClient();
 }
 
-// client!ha.b (II)V
-void DelayedStateChange::setVarcStrClient(jint varcId) {
+void DelayedStateChange::setVarcStrClient(int varcId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(2, varcId);
     change->pushClient();
 }
 
-// client!he.c (II)V
-void DelayedStateChange::setComponentHiddenClient(jint componentId) {
+void DelayedStateChange::setComponentHiddenClient(int componentId) {
     jvm::Ref<DelayedStateChange> change = DelayedStateChange::create(7, componentId);
     change->pushClient();
 }
 
-// client!da.a (Z)V
 void DelayedStateChange::pushClient() {
-    this->secondaryKey = (MonotonicClock::currentTimeMillis() + INT64_C(500)) | (JLONG_MIN & this->secondaryKey);
-    DelayedStateChange::clientQueue->addTail(jvm::Ref<SecondaryNode>(this));
+    secondaryKey = (MonotonicClock::currentTimeMillis() + INT64_C(500)) | (INT64_MIN & secondaryKey);
+    clientQueue->addTail(jvm::Ref<SecondaryNode>(this));
 }
 
-// client!da.b (Z)J
-jlong DelayedStateChange::getTime() {
-    return this->secondaryKey & INT64_C(9223372036854775807);
+int64_t DelayedStateChange::getTime() {
+    return secondaryKey & INT64_C(9223372036854775807);
 }
 
-// client!da.e (I)I
-jint DelayedStateChange::getType() {
-    return (jint)((jvm::lushr(this->key, 32)) & INT64_C(255));
+int DelayedStateChange::getType() {
+    return (int)((jvm::lushr(key, 32)) & INT64_C(255));
 }
 
-// client!da.f (B)I
-jint DelayedStateChange::getId() {
-    return (jint)this->key;
+int DelayedStateChange::getId() {
+    return (int)key;
 }
 
-// client!da.g (B)V
 void DelayedStateChange::pushServer() {
-    this->secondaryKey |= JLONG_MIN;
-    if (this->getTime() == INT64_C(0)) {
-        DelayedStateChange::serverQueue->addTail(jvm::Ref<SecondaryNode>(this));
+    secondaryKey |= INT64_MIN;
+    if (getTime() == INT64_C(0)) {
+        serverQueue->addTail(jvm::Ref<SecondaryNode>(this));
     }
 }
 
@@ -274,6 +237,5 @@ void DelayedStateChange::clinit() {
     clientQueue = jvm::jnew<SecondaryLinkedList>();
     serverQueue = jvm::jnew<SecondaryLinkedList>();
 }
-
 
 } // namespace rt4

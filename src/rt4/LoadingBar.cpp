@@ -1,4 +1,3 @@
-// rt4/LoadingBar.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LoadingBar.h"
 
 #include "rt4/Font.h"
@@ -20,20 +19,17 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- LoadingBar ------------------------------------------------------------
-
 LoadingBar::LoadingBar() {
 }
 
 LoadingBar::~LoadingBar() {
 }
 
-// client!oj.a (BZLclient!rk;)V
-void LoadingBar::render(jboolean drawBackground, jvm::Ref<Font> font) {
-    jint y = 0;
+void LoadingBar::render(bool drawBackground, jvm::Ref<Font> font) {
+    int y = 0;
     if (GlRenderer::enabled || drawBackground) {
         y = GameShell::canvasHeight;
-        jint bgWidth = y * 956 / 503;
+        int bgWidth = y * 956 / 503;
         TitleScreen::titleBg->renderResized((GameShell::canvasWidth - bgWidth) / 2, 0, bgWidth, y);
         TitleScreen::logo->renderTransparent(GameShell::canvasWidth / 2 - TitleScreen::logo->width / 2, 18);
     }
@@ -52,6 +48,5 @@ void LoadingBar::render(jboolean drawBackground, jvm::Ref<Font> font) {
     }
     font->renderCenter(client::mainLoadSecondaryText, GameShell::canvasWidth / 2, GameShell::canvasHeight / 2 + 4, 16777215, -1);
 }
-
 
 } // namespace rt4

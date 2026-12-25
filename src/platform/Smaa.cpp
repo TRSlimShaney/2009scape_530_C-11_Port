@@ -150,7 +150,7 @@ struct Objects {
     GLuint texture[TEXTURES];
     GLuint framebuffer[2];  // EDGES, WEIGHTS
     GLuint vertexArray;
-    jint width, height;
+    int width, height;
 } s;
 
 GLuint shader(GLenum type, const char* prologue, const char* main) {
@@ -210,7 +210,7 @@ bool buildPrograms(Smaa::Preset preset) {
     return true;
 }
 
-void image(int texture, GLint internal, jint width, jint height, GLenum format, const void* pixels) {
+void image(int texture, GLint internal, int width, int height, GLenum format, const void* pixels) {
     g.BindTexture(GL_TEXTURE_2D, s.texture[texture]);
     g.TexImage2D(GL_TEXTURE_2D, 0, internal, width, height, 0, format, GL_UNSIGNED_BYTE, pixels);
     g.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
@@ -232,7 +232,7 @@ bool prepare(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
 }
 
 // The programs, lookup textures and buffers for this preset and size.
-bool build(Smaa::Preset preset, jint width, jint height) {
+bool build(Smaa::Preset preset, int width, int height) {
     if (s.built != preset && !buildPrograms(preset)) return false;
     if (!s.vertexArray) {
         g.GenVertexArrays(1, &s.vertexArray);
@@ -294,7 +294,7 @@ bool Smaa::supported(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) { return p
 
 const char* Smaa::name(Preset preset) { return kNames[preset]; }
 
-void Smaa::apply(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, jint x, jint y, jint width, jint height) {
+void Smaa::apply(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int x, int y, int width, int height) {
     if (preset_ == OFF || width <= 0 || height <= 0 || !prepare(gl)) return;
     if (gl->origin) {
         int32_t ox = 0, oy = 0;

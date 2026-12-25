@@ -14,10 +14,10 @@ public:
     ~Inflater();
 
     // Like the JDK: the array is referenced, not copied; bad bounds throw ArrayIndexOutOfBounds.
-    void setInput(const JArray<jbyte>& b, jint off, jint len);
+    void setInput(const JArray<int8_t>& b, int off, int len);
     // Inflates into b[0..length); returns the byte count. Corrupt data throws DataFormatException.
-    jint inflate(const JArray<jbyte>& b) { return inflate(b, 0, b.length()); }
-    jint inflate(const JArray<jbyte>& b, jint off, jint len);
+    int inflate(const JArray<int8_t>& b) { return inflate(b, 0, b.length()); }
+    int inflate(const JArray<int8_t>& b, int off, int len);
     bool finished() const { return finished_; }
     bool needsInput() const { return inLen_ <= 0; }
     void reset();
@@ -27,8 +27,8 @@ private:
     Inflater(const Inflater&);
     Inflater& operator=(const Inflater&);
     void* strm_;        // z_stream*, kept opaque so zlib.h stays out of this header
-    JArray<jbyte> in_;
-    jint inOff_, inLen_;
+    JArray<int8_t> in_;
+    int inOff_, inLen_;
     bool finished_;
 };
 

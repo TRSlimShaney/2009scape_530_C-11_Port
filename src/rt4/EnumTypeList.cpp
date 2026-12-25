@@ -1,4 +1,3 @@
-// rt4/EnumTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/EnumTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -15,8 +14,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- EnumTypeList ----------------------------------------------------------
-
 jvm::Ref<LruHashTable> EnumTypeList::types;
 jvm::Ref<Js5> EnumTypeList::archive;
 
@@ -26,38 +23,34 @@ EnumTypeList::EnumTypeList() {
 EnumTypeList::~EnumTypeList() {
 }
 
-// client!gl.a (Lclient!ve;I)V
 void EnumTypeList::init(jvm::Ref<Js5> js5) {
-    EnumTypeList::archive = js5;
+    archive = js5;
 }
 
-// client!ui.a (IZ)Lclient!ml;
-jvm::Ref<EnumType> EnumTypeList::get(jint id) {
-    jvm::Ref<EnumType> type = jvm::jcast<EnumType>(EnumTypeList::types->get((jlong)id));
+jvm::Ref<EnumType> EnumTypeList::get(int id) {
+    jvm::Ref<EnumType> type = jvm::jcast<EnumType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
     type = SmaaMenu::names(id);  // not in Java
     if (type != nullptr) {
-        EnumTypeList::types->put(type, (jlong)id);
+        types->put(type, (int64_t)id);
         return type;
     }
-    jvm::JArray<jbyte> data = EnumTypeList::archive->fetchFile(EnumTypeList::getGroupId(id), EnumTypeList::getFileId(id));
+    jvm::JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
     type = jvm::jnew<EnumType>();
     if (data != nullptr) {
         type->decode(jvm::jnew<Buffer>(data));
     }
-    EnumTypeList::types->put(type, (jlong)id);
+    types->put(type, (int64_t)id);
     return type;
 }
 
-// client!i.e (BI)I
-jint EnumTypeList::getFileId(jint id) {
+int EnumTypeList::getFileId(int id) {
     return id & 0xFF;
 }
 
-// client!hi.a (BI)I
-jint EnumTypeList::getGroupId(jint id) {
+int EnumTypeList::getGroupId(int id) {
     return jvm::iushr(id, 8);
 }
 
@@ -65,6 +58,5 @@ jint EnumTypeList::getGroupId(jint id) {
 void EnumTypeList::clinit() {
     types = jvm::jnew<LruHashTable>(128);
 }
-
 
 } // namespace rt4

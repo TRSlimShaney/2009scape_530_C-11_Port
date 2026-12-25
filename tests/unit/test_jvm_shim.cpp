@@ -17,23 +17,23 @@ using namespace jvm;
 
 static std::ostringstream out;
 static void p(const std::string& s) { out << s << '\n'; }
-static std::string S(jlong v) { return std::to_string((long long)v); }
+static std::string S(int64_t v) { return std::to_string((long long)v); }
 
-static const jint IV[] = {0, 1, -1, 2, 7, 31, 32, 33, 63, 64, 65, -33, JINT_MIN, JINT_MAX,
-                          JINT_MIN + 1, 123456789, -987654321, 0x7f, 0x80, 0xff, 0x8000, 0xffff, 0x10000};
-static const jlong LV[] = {0LL, 1LL, -1LL, 2LL, 31LL, 32LL, 63LL, 64LL, 65LL, -65LL, JLONG_MIN, JLONG_MAX,
-                           JLONG_MIN + 1, 0x123456789ABCDEFLL, -0x0FEDCBA987654321LL, 0xFFFFFFFFLL, 0x80000000LL,
-                           (jlong)JINT_MIN};
-static const jlong SEEDS[] = {0LL, 1LL, 42LL, -1LL, 0x123456789ABCDEFLL, JLONG_MIN, JLONG_MAX, 0x5DEECE66DLL};
-static const jint BOUNDS[] = {1, 2, 3, 7, 10, 100, 128, 1000, 1 << 30, 0x40000001, 0x55555555, JINT_MAX};
+static const int IV[] = {0, 1, -1, 2, 7, 31, 32, 33, 63, 64, 65, -33, INT32_MIN, INT32_MAX,
+                          INT32_MIN + 1, 123456789, -987654321, 0x7f, 0x80, 0xff, 0x8000, 0xffff, 0x10000};
+static const int64_t LV[] = {0LL, 1LL, -1LL, 2LL, 31LL, 32LL, 63LL, 64LL, 65LL, -65LL, INT64_MIN, INT64_MAX,
+                           INT64_MIN + 1, 0x123456789ABCDEFLL, -0x0FEDCBA987654321LL, 0xFFFFFFFFLL, 0x80000000LL,
+                           (int64_t)INT32_MIN};
+static const int64_t SEEDS[] = {0LL, 1LL, 42LL, -1LL, 0x123456789ABCDEFLL, INT64_MIN, INT64_MAX, 0x5DEECE66DLL};
+static const int BOUNDS[] = {1, 2, 3, 7, 10, 100, 128, 1000, 1 << 30, 0x40000001, 0x55555555, INT32_MAX};
 
-static std::vector<jdouble> doubles() {
-    std::vector<jdouble> v = {0.0, -0.0, 0.5, -0.5, 1.5, -1.5, 2147483647.0, 2147483647.5, 2147483648.0,
+static std::vector<double> doubles() {
+    std::vector<double> v = {0.0, -0.0, 0.5, -0.5, 1.5, -1.5, 2147483647.0, 2147483647.5, 2147483648.0,
                               -2147483648.0, -2147483648.5, -2147483649.0, 1e10, -1e10, 1e19, -1e19,
                               9.223372036854775807E18, -9.223372036854775808E18};
     v.push_back(longBitsToDouble(0x7ff8000000000000LL));  // NaN
     v.push_back(longBitsToDouble(0x7ff0000000000000LL));  // +inf
-    v.push_back(longBitsToDouble((jlong)0xfff0000000000000ULL));  // -inf
+    v.push_back(longBitsToDouble((int64_t)0xfff0000000000000ULL));  // -inf
     v.push_back(longBitsToDouble(1));                     // Double.MIN_VALUE
     v.push_back(16777217.0);
     v.push_back(3.9999999);
@@ -42,18 +42,18 @@ static std::vector<jdouble> doubles() {
 
 static void generate() {
     p("# random");
-    for (jlong seed : SEEDS) {
+    for (int64_t seed : SEEDS) {
         JRandom r(seed);
         std::string b = "seed " + S(seed) + ":";
         for (int i = 0; i < 4; i++) b += " " + S(r.nextInt());
-        for (jint bound : BOUNDS) for (int i = 0; i < 3; i++) b += " " + S(r.nextInt(bound));
+        for (int bound : BOUNDS) for (int i = 0; i < 3; i++) b += " " + S(r.nextInt(bound));
         b += " " + S(r.nextLong());
         b += " " + S(r.nextBoolean() ? 1 : 0);
         b += " " + S(floatToRawIntBits(r.nextFloat()));
         b += " " + S(doubleToRawLongBits(r.nextDouble()));
-        jbyte bytes[7];
+        int8_t bytes[7];
         r.nextBytes(bytes, 7);
-        for (jbyte x : bytes) b += " " + S(x);
+        for (int8_t x : bytes) b += " " + S(x);
         r.setSeed(seed ^ 0x1234);
         b += " " + S(r.nextInt(1000));
         p(b);
@@ -65,11 +65,11 @@ static void generate() {
                           "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"};
     for (const char* c : strs) {
         std::u16string u = utf8ToUtf16(c);
-        p("hash " + S((jlong)u.size()) + " " + S(stringHashCode(u)));
+        p("hash " + S((int64_t)u.size()) + " " + S(stringHashCode(u)));
     }
 
     p("# int");
-    for (jint a : IV) for (jint b : IV) {
+    for (int a : IV) for (int b : IV) {
         std::string s = "i " + S(a) + " " + S(b) + ":";
         s += " " + S(iadd(a, b)) + " " + S(isub(a, b)) + " " + S(imul(a, b));
         s += " " + (b == 0 ? std::string("x") : S(idiv(a, b)));
@@ -77,26 +77,26 @@ static void generate() {
         s += " " + S(ishl(a, b)) + " " + S(ishr(a, b)) + " " + S(iushr(a, b));
         p(s);
     }
-    for (jint a : IV)
+    for (int a : IV)
         p("ic " + S(a) + ": " + S(ineg(a)) + " " + S(iabs(a)) + " " + S(i2b(a)) + " " + S(i2c(a)) + " " + S(i2s(a)));
 
     p("# long");
-    for (jlong a : LV) for (jlong b : LV) {
+    for (int64_t a : LV) for (int64_t b : LV) {
         std::string s = "l " + S(a) + " " + S(b) + ":";
         s += " " + S(ladd(a, b)) + " " + S(lsub(a, b)) + " " + S(lmul(a, b));
         s += " " + (b == 0 ? std::string("x") : S(ldiv(a, b)));
         s += " " + (b == 0 ? std::string("x") : S(lrem(a, b)));
-        jint n = l2i(b);
+        int n = l2i(b);
         s += " " + S(lshl(a, n)) + " " + S(lshr(a, n)) + " " + S(lushr(a, n));
         p(s);
     }
-    for (jlong a : LV)
+    for (int64_t a : LV)
         p("lc " + S(a) + ": " + S(lneg(a)) + " " + S(labs(a)) + " " + S(l2i(a)) + " " + toString(a, 2) + " " +
           toString(a, 16) + " " + toString(a, 36));
 
     p("# float");
-    for (jdouble d : doubles()) {
-        jfloat f = (jfloat)d;
+    for (double d : doubles()) {
+        float f = (float)d;
         p("d " + S(doubleToRawLongBits(d)) + ": " + S(d2i(d)) + " " + S(d2l(d)) + " " + S(f2i(f)) + " " + S(f2l(f)) +
           " " + S(floatToRawIntBits(f)));
     }
@@ -135,18 +135,18 @@ static void selfChecks() {
     CHECK(Counted::live == 0);
 
     // JArray
-    JArray<jint> a(5);
+    JArray<int> a(5);
     CHECK(a.length() == 5 && a[4] == 0);
-    JArray<jint> b = {1, 2, 3, 4, 5};
+    JArray<int> b = {1, 2, 3, 4, 5};
     arraycopy(b, 0, b, 1, 4);  // overlapping, like Java
     CHECK(b[0] == 1 && b[1] == 1 && b[2] == 2 && b[4] == 4);
     bool threw = false;
     try { a.at(5); } catch (ArrayIndexOutOfBoundsException&) { threw = true; }
     CHECK(threw);
     threw = false;
-    try { JArray<jint> n; n.length(); } catch (NullPointerException&) { threw = true; }
+    try { JArray<int> n; n.length(); } catch (NullPointerException&) { threw = true; }
     CHECK(threw);
-    JArray<JArray<JArray<jint> > > c = newArray3D<jint>(2, 3, 4);
+    JArray<JArray<JArray<int> > > c = newArray3D<int>(2, 3, 4);
     CHECK(c[1][2].length() == 4);
     JArray<Ref<Counted> > objs(3);
     objs[0] = jnew<Counted>();

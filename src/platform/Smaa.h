@@ -28,7 +28,7 @@ public:
 
     // Anti-aliases a rectangle of the bound framebuffer, in the canvas's window coordinates as
     // glViewport takes them (y up). gl is the current context's; the GL state is left as it was.
-    static void apply(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, jint x, jint y, jint width, jint height);
+    static void apply(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int x, int y, int width, int height);
 
 private:
     static Preset preset_;

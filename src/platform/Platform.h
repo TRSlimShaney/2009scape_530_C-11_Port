@@ -35,7 +35,7 @@ void startAgainIfAsked();         // exit()'s
 void mouseMoveGlobal(int x, int y);
 
 // Display information for DisplayMode/FullScreenManager and the FPS target.
-jint displayRefreshRate();
+int displayRefreshRate();
 // The size of the first display without its taskbar (0 x 0 if unknown). Not in Java.
 void displayArea(int& width, int& height);
 

@@ -1,4 +1,3 @@
-// rt4/LightMesh.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LightMesh.h"
 
 #include <cmath>
@@ -19,165 +18,157 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- LightMesh -------------------------------------------------------------
-
 LightMesh::LightMesh() {
 }
 
 LightMesh::~LightMesh() {
 }
 
-// client!fj.a (Lclient!gi;IIIFFF)I
-jint LightMesh::addVertex(jvm::Ref<Light> light, jint x, jint y, jint z, jfloat normalX, jfloat normalY, jfloat normalZ) {
-    jlong key = INT64_C(0);
+int LightMesh::addVertex(jvm::Ref<Light> light, int x, int y, int z, float normalX, float normalY, float normalZ) {
+    int64_t key = INT64_C(0);
     if (((x & 0x7F) == 0) || ((z & 0x7F) == 0)) {
-        key = (jlong)(x + (z << 16));
-        jvm::Ref<IntNode> cached = jvm::jcast<IntNode>(this->vertexCache->get(key));
+        key = (int64_t)(x + (z << 16));
+        jvm::Ref<IntNode> cached = jvm::jcast<IntNode>(vertexCache->get(key));
         if (cached != nullptr) {
             return cached->value;
         }
     }
-    jint color = light->color;
-    jfloat dx = (jfloat)(light->x - x);
-    jfloat dy = (jfloat)(light->y - y);
-    jfloat dz = (jfloat)(light->z - z);
-    jfloat dist = (jfloat)std::sqrt((jdouble)(dx * dx + dy * dy + dz * dz));
-    jfloat invDist = 1.0f / dist;
-    jfloat dirX = dx * invDist;
-    jfloat dirY = dy * invDist;
-    jfloat dirZ = dz * invDist;
-    jfloat attenuation = dist / (jfloat)((light->radius << 7) + 64);
-    jfloat falloff = 1.0f - attenuation * attenuation;
+    int color = light->color;
+    float dx = (float)(light->x - x);
+    float dy = (float)(light->y - y);
+    float dz = (float)(light->z - z);
+    float dist = (float)std::sqrt((double)(dx * dx + dy * dy + dz * dz));
+    float invDist = 1.0f / dist;
+    float dirX = dx * invDist;
+    float dirY = dy * invDist;
+    float dirZ = dz * invDist;
+    float attenuation = dist / (float)((light->radius << 7) + 64);
+    float falloff = 1.0f - attenuation * attenuation;
     if (falloff < 0.0f) {
         falloff = 0.0f;
     }
-    jfloat dot = dirX * normalX + dirY * normalY + dirZ * normalZ;
+    float dot = dirX * normalX + dirY * normalY + dirZ * normalZ;
     if (dot < 0.0f) {
         dot = 0.0f;
     }
-    jfloat intensity = dot * falloff * 2.0f;
+    float intensity = dot * falloff * 2.0f;
     if (intensity > 1.0f) {
         intensity = 1.0f;
     }
-    jint r = jvm::f2i((intensity * (jfloat)((color >> 16) & 0xFF)));
+    int r = jvm::f2i((intensity * (float)((color >> 16) & 0xFF)));
     if (r > 255) {
         r = 255;
     }
-    jint g = jvm::f2i((intensity * (jfloat)((color >> 8) & 0xFF)));
+    int g = jvm::f2i((intensity * (float)((color >> 8) & 0xFF)));
     if (g > 255) {
         g = 255;
     }
-    jint b = jvm::f2i((intensity * (jfloat)(color & 0xFF)));
+    int b = jvm::f2i((intensity * (float)(color & 0xFF)));
     if (b > 255) {
         b = 255;
     }
-    this->colorR[this->vertexCount] = (jbyte)r;
-    this->colorG[this->vertexCount] = (jbyte)g;
-    this->colorB[this->vertexCount] = (jbyte)b;
-    this->vertexX[this->vertexCount] = x;
-    this->vertexY[this->vertexCount] = y;
-    this->vertexZ[this->vertexCount] = z;
-    this->vertexCache->put(jvm::jnew<IntNode>(this->vertexCount), key);
-    return this->vertexCount++;
+    colorR[vertexCount] = (int8_t)r;
+    colorG[vertexCount] = (int8_t)g;
+    colorB[vertexCount] = (int8_t)b;
+    vertexX[vertexCount] = x;
+    vertexY[vertexCount] = y;
+    vertexZ[vertexCount] = z;
+    vertexCache->put(jvm::jnew<IntNode>(vertexCount), key);
+    return vertexCount++;
 }
 
-// client!fj.a ()V
 void LightMesh::upload() {
-    jvm::Ref<Buffer> idxBuf = jvm::jnew<Buffer>(this->indexCount * 4);
-    jvm::Ref<Buffer> vtxBuf = jvm::jnew<Buffer>(this->vertexCount * 16);
-    jint i = 0;
+    jvm::Ref<Buffer> idxBuf = jvm::jnew<Buffer>(indexCount * 4);
+    jvm::Ref<Buffer> vtxBuf = jvm::jnew<Buffer>(vertexCount * 16);
+    int i = 0;
     if (GlRenderer::bigEndian) {
-        for (i = 0; i < this->vertexCount; i++) {
-            vtxBuf->p1((jint)this->colorR[i]);
-            vtxBuf->p1((jint)this->colorG[i]);
-            vtxBuf->p1((jint)this->colorB[i]);
+        for (i = 0; i < vertexCount; i++) {
+            vtxBuf->p1((int)colorR[i]);
+            vtxBuf->p1((int)colorG[i]);
+            vtxBuf->p1((int)colorB[i]);
             vtxBuf->p1(255);
-            vtxBuf->pFloat((jfloat)this->vertexX[i]);
-            vtxBuf->pFloat((jfloat)this->vertexY[i]);
-            vtxBuf->pFloat((jfloat)this->vertexZ[i]);
+            vtxBuf->pFloat((float)vertexX[i]);
+            vtxBuf->pFloat((float)vertexY[i]);
+            vtxBuf->pFloat((float)vertexZ[i]);
         }
-        for (i = 0; i < this->indexCount; i++) {
-            idxBuf->p4(this->indices[i]);
+        for (i = 0; i < indexCount; i++) {
+            idxBuf->p4(indices[i]);
         }
     } else {
-        for (i = 0; i < this->vertexCount; i++) {
-            vtxBuf->p1((jint)this->colorR[i]);
-            vtxBuf->p1((jint)this->colorG[i]);
-            vtxBuf->p1((jint)this->colorB[i]);
+        for (i = 0; i < vertexCount; i++) {
+            vtxBuf->p1((int)colorR[i]);
+            vtxBuf->p1((int)colorG[i]);
+            vtxBuf->p1((int)colorB[i]);
             vtxBuf->p1(255);
-            vtxBuf->gFloat((jfloat)this->vertexX[i]);
-            vtxBuf->gFloat((jfloat)this->vertexY[i]);
-            vtxBuf->gFloat((jfloat)this->vertexZ[i]);
+            vtxBuf->gFloat((float)vertexX[i]);
+            vtxBuf->gFloat((float)vertexY[i]);
+            vtxBuf->gFloat((float)vertexZ[i]);
         }
-        for (i = 0; i < this->indexCount; i++) {
-            idxBuf->ip4(this->indices[i]);
+        for (i = 0; i < indexCount; i++) {
+            idxBuf->ip4(indices[i]);
         }
     }
     if (GlRenderer::arbVboSupported) {
-        this->vertexVbo = jvm::jnew<GlVertexBufferObject>();
+        vertexVbo = jvm::jnew<GlVertexBufferObject>();
         jvm::Ref<jext::java_nio_ByteBuffer> vtxData = jext::java_nio_ByteBuffer::wrap(vtxBuf->data);
-        this->vertexVbo->setArrayBuffer(vtxData);
-        this->indexVbo = jvm::jnew<GlVertexBufferObject>();
+        vertexVbo->setArrayBuffer(vtxData);
+        indexVbo = jvm::jnew<GlVertexBufferObject>();
         jvm::Ref<jext::java_nio_ByteBuffer> idxData = jext::java_nio_ByteBuffer::wrap(idxBuf->data);
-        this->indexVbo->setElementArrayBuffer(idxData);
+        indexVbo->setElementArrayBuffer(idxData);
     } else {
-        this->vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset);
-        this->vertexBuffer->put(vtxBuf->data);
-        this->vertexBuffer->flip();
-        this->indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset);
-        this->indexBuffer->put(idxBuf->data);
-        this->indexBuffer->flip();
+        vertexBuffer = jext::java_nio_ByteBuffer::allocateDirect(vtxBuf->offset);
+        vertexBuffer->put(vtxBuf->data);
+        vertexBuffer->flip();
+        indexBuffer = jext::java_nio_ByteBuffer::allocateDirect(idxBuf->offset);
+        indexBuffer->put(idxBuf->data);
+        indexBuffer->flip();
     }
-    this->vertexX = nullptr;
-    this->vertexY = nullptr;
-    this->vertexZ = nullptr;
-    this->colorR = nullptr;
-    this->colorG = nullptr;
-    this->colorB = nullptr;
-    this->indices = nullptr;
-    this->vertexCache = nullptr;
+    vertexX = nullptr;
+    vertexY = nullptr;
+    vertexZ = nullptr;
+    colorR = nullptr;
+    colorG = nullptr;
+    colorB = nullptr;
+    indices = nullptr;
+    vertexCache = nullptr;
 }
 
-// client!fj.b ()V
 void LightMesh::allocate() {
-    this->indices = jvm::JArray<jint>(this->indexCapacity);
-    this->vertexX = jvm::JArray<jint>(this->vertexCapacity);
-    this->vertexY = jvm::JArray<jint>(this->vertexCapacity);
-    this->vertexZ = jvm::JArray<jint>(this->vertexCapacity);
-    this->colorR = jvm::JArray<jbyte>(this->vertexCapacity);
-    this->colorG = jvm::JArray<jbyte>(this->vertexCapacity);
-    this->colorB = jvm::JArray<jbyte>(this->vertexCapacity);
-    this->vertexCache = jvm::jnew<HashTable>(IntUtils::clp2(this->vertexCapacity));
+    indices = jvm::JArray<int>(indexCapacity);
+    vertexX = jvm::JArray<int>(vertexCapacity);
+    vertexY = jvm::JArray<int>(vertexCapacity);
+    vertexZ = jvm::JArray<int>(vertexCapacity);
+    colorR = jvm::JArray<int8_t>(vertexCapacity);
+    colorG = jvm::JArray<int8_t>(vertexCapacity);
+    colorB = jvm::JArray<int8_t>(vertexCapacity);
+    vertexCache = jvm::jnew<HashTable>(IntUtils::clp2(vertexCapacity));
 }
 
-// client!fj.c ()V
 void LightMesh::draw() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (GlRenderer::arbVboSupported) {
-        this->vertexVbo->bindArray();
+        vertexVbo->bindArray();
         gl->glInterleavedArrays(10787, 16, INT64_C(0));
         GlRenderer::normalArrayEnabled = false;
-        this->indexVbo->bindElementArray();
-        gl->glDrawElements(4, this->indexCount, 5125, INT64_C(0));
+        indexVbo->bindElementArray();
+        gl->glDrawElements(4, indexCount, 5125, INT64_C(0));
         return;
     }
     if (GlRenderer::arbVboSupported) {
         gl->glBindBuffer(34962, 0);
         gl->glBindBuffer(34963, 0);
     }
-    gl->glInterleavedArrays(10787, 16, jvm::Ref<jext::java_nio_Buffer>(this->vertexBuffer));
+    gl->glInterleavedArrays(10787, 16, jvm::Ref<jext::java_nio_Buffer>(vertexBuffer));
     GlRenderer::normalArrayEnabled = false;
-    gl->glDrawElements(4, this->indexCount, 5125, jvm::Ref<jext::java_nio_Buffer>(this->indexBuffer));
+    gl->glDrawElements(4, indexCount, 5125, jvm::Ref<jext::java_nio_Buffer>(indexBuffer));
 }
 
-// client!fj.a ([I)V
-void LightMesh::addFan(jvm::JArray<jint> fan) {
-    for (jint i = 1; i < fan.length() - 1; i++) {
-        this->indices[this->indexCount++] = fan[0];
-        this->indices[this->indexCount++] = fan[i];
-        this->indices[this->indexCount++] = fan[i + 1];
+void LightMesh::addFan(jvm::JArray<int> fan) {
+    for (int i = 1; i < fan.length() - 1; i++) {
+        indices[indexCount++] = fan[0];
+        indices[indexCount++] = fan[i];
+        indices[indexCount++] = fan[i + 1];
     }
 }
-
 
 } // namespace rt4

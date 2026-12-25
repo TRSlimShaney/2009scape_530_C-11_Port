@@ -43,17 +43,17 @@ void ensureNet() {}
 class SocketInputStream : public jext::java_io_InputStream {
 public:
     explicit SocketInputStream(jvm::Ref<jext::java_net_Socket> s) : s_(s) {}
-    jint read() override {
-        jbyte b;
-        jint n = s_->recvSome(&b, 1);
+    int read() override {
+        int8_t b;
+        int n = s_->recvSome(&b, 1);
         return n <= 0 ? -1 : (b & 0xFF);
     }
-    jint read(const jvm::JArray<jbyte>& b, jint off, jint len) override {
+    int read(const jvm::JArray<int8_t>& b, int off, int len) override {
         if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
         if (len == 0) return 0;
         return s_->recvSome(b.data() + off, len);
     }
-    jint available() override { return s_->available(); }
+    int available() override { return s_->available(); }
     void close() override { s_->close(); }
 private:
     jvm::Ref<jext::java_net_Socket> s_;
@@ -62,11 +62,11 @@ private:
 class SocketOutputStream : public jext::java_io_OutputStream {
 public:
     explicit SocketOutputStream(jvm::Ref<jext::java_net_Socket> s) : s_(s) {}
-    void write(jint b) override {
-        jbyte c = (jbyte)b;
+    void write(int b) override {
+        int8_t c = (int8_t)b;
         s_->sendAll(&c, 1);
     }
-    void write(const jvm::JArray<jbyte>& b, jint off, jint len) override {
+    void write(const jvm::JArray<int8_t>& b, int off, int len) override {
         if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
         s_->sendAll(b.data() + off, len);
     }
@@ -79,7 +79,7 @@ private:
 
 namespace jext {
 
-jvm::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, jint port) {
+jvm::Ref<java_net_Socket> java_net_Socket::connect(const jvm::String& host, int port) {
     ensureNet();
     struct addrinfo hints;
     std::memset(&hints, 0, sizeof(hints));
@@ -112,9 +112,9 @@ jvm::Ref<java_net_Socket> java_net_Socket::fromStreams(jvm::Ref<java_io_InputStr
 
 java_net_Socket::~java_net_Socket() { close(); }
 
-void java_net_Socket::setSoTimeout(jint millis) { timeoutMs_ = millis; }
+void java_net_Socket::setSoTimeout(int millis) { timeoutMs_ = millis; }
 
-void java_net_Socket::setTcpNoDelay(jboolean on) {
+void java_net_Socket::setTcpNoDelay(bool on) {
     if (fd_ == -1) return;
     int v = on ? 1 : 0;
     setsockopt((decltype(socket(0, 0, 0)))fd_, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&v), sizeof(v));
@@ -142,7 +142,7 @@ void java_net_Socket::close() {
     }
 }
 
-jint java_net_Socket::recvSome(jbyte* dst, jint len) {
+int java_net_Socket::recvSome(int8_t* dst, int len) {
     if (closed_) throw jvm::IOException("SocketException: Socket closed");
     if (timeoutMs_ > 0) {
 #if defined(_WIN32)
@@ -167,7 +167,7 @@ jint java_net_Socket::recvSome(jbyte* dst, jint len) {
     return n;
 }
 
-void java_net_Socket::sendAll(const jbyte* src, jint len) {
+void java_net_Socket::sendAll(const int8_t* src, int len) {
     if (closed_) throw jvm::IOException("SocketException: Socket closed");
     while (len > 0) {
 #if defined(_WIN32)
@@ -181,7 +181,7 @@ void java_net_Socket::sendAll(const jbyte* src, jint len) {
     }
 }
 
-jint java_net_Socket::available() {
+int java_net_Socket::available() {
     if (closed_) throw jvm::IOException("SocketException: Socket closed");
 #if defined(_WIN32)
     u_long n = 0;
@@ -190,14 +190,14 @@ jint java_net_Socket::available() {
     int n = 0;
     if (ioctl((int)fd_, FIONREAD, &n) != 0) throw jvm::IOException("SocketException");
 #endif
-    return (jint)n;
+    return (int)n;
 }
 
 } // namespace jext
 
 namespace platform {
 
-jvm::String reverseDns(jint ip) {
+jvm::String reverseDns(int ip) {
     ensureNet();
     struct sockaddr_in a;
     std::memset(&a, 0, sizeof(a));

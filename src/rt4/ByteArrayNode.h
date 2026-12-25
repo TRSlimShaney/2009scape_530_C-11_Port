@@ -1,4 +1,3 @@
-// rt4/ByteArrayNode.java -> C++11. Hand-ported.
 #ifndef RT4_BYTEARRAYNODE_H
 #define RT4_BYTEARRAYNODE_H
 
@@ -7,12 +6,11 @@
 
 namespace rt4 {
 
-// client!ea
-class ByteArrayNode : public Node {  // Java class
+class ByteArrayNode : public Node {
 public:
-    jvm::JArray<jbyte> value;  // client!ea.t [B
+    jvm::JArray<int8_t> value;
 
-    explicit ByteArrayNode(jvm::JArray<jbyte> value);  // client!ea.<init> ([B)V
+    explicit ByteArrayNode(jvm::JArray<int8_t> value);
     virtual ~ByteArrayNode();
 
 };

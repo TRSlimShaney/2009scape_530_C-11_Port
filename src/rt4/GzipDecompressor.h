@@ -1,4 +1,3 @@
-// rt4/GzipDecompressor.java -> C++11. Hand-ported.
 #ifndef RT4_GZIPDECOMPRESSOR_H
 #define RT4_GZIPDECOMPRESSOR_H
 
@@ -9,16 +8,15 @@ namespace rt4 {
 
 class Buffer;
 
-// client!ha
-class GzipDecompressor : public jvm::JObject {  // Java class
+class GzipDecompressor : public jvm::JObject {
 public:
-    jvm::Ref<jvm::Inflater> anInflater1;  // client!ha.j Ljava/util/zip/Inflater;
+    jvm::Ref<jvm::Inflater> anInflater1;
 
-    GzipDecompressor();  // client!ha.<init> ()V
-    GzipDecompressor(jint windowBits, jint inputBufferSize, jint outputBufferSize);  // client!ha.<init> (III)V
+    GzipDecompressor();
+    GzipDecompressor(int windowBits, int inputBufferSize, int outputBufferSize);
     virtual ~GzipDecompressor();
 
-    void decompress(jvm::JArray<jbyte> output, jvm::Ref<Buffer> input);  // client!ha.a ([BLclient!wa;Z)V
+    void decompress(jvm::JArray<int8_t> output, jvm::Ref<Buffer> input);
 };
 
 } // namespace rt4

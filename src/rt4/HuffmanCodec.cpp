@@ -1,4 +1,3 @@
-// rt4/HuffmanCodec.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/HuffmanCodec.h"
 
 #include "rt4/gen/JavaExternals.h"
@@ -9,26 +8,23 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- HuffmanCodec ----------------------------------------------------------
-
-// client!fi.<init> ([B)V
-HuffmanCodec::HuffmanCodec(jvm::JArray<jbyte> bits) {
-    jvm::JArray<jint> nextCodewords = jvm::JArray<jint>(33);
-    jint symbols = bits.length();
-    this->symbolTree = jvm::JArray<jint>(8);
-    this->codewords = jvm::JArray<jint>(symbols);
+HuffmanCodec::HuffmanCodec(jvm::JArray<int8_t> bits) {
+    jvm::JArray<int> nextCodewords = jvm::JArray<int>(33);
+    int symbols = bits.length();
+    symbolTree = jvm::JArray<int>(8);
+    codewords = jvm::JArray<int>(symbols);
     this->bits = bits;
-    jint nextNode = 0;
-    for (jint symbol = 0; symbol < symbols; symbol++) {
-        jbyte codewordBits = bits[symbol];
+    int nextNode = 0;
+    for (int symbol = 0; symbol < symbols; symbol++) {
+        int8_t codewordBits = bits[symbol];
         if (codewordBits != 0) {
-            jint bit = jvm::ishl(0x1, (32 - codewordBits));
-            jint codeword = nextCodewords[codewordBits];
-            this->codewords[symbol] = codeword;
-            jint nextCodeword = 0;
-            jint i = 0;
-            jint parentCodeword = 0;
-            jint bitMask = 0;
+            int bit = jvm::ishl(0x1, (32 - codewordBits));
+            int codeword = nextCodewords[codewordBits];
+            codewords[symbol] = codeword;
+            int nextCodeword = 0;
+            int i = 0;
+            int parentCodeword = 0;
+            int bitMask = 0;
             if ((codeword & bit) == 0) {
                 for (i = codewordBits - 1; i >= 1; i--) {
                     parentCodeword = nextCodewords[i];
@@ -54,24 +50,24 @@ HuffmanCodec::HuffmanCodec(jvm::JArray<jbyte> bits) {
             }
             i = 0;
             for (parentCodeword = 0; parentCodeword < codewordBits; parentCodeword++) {
-                bitMask = jvm::iushr(JINT_MIN, parentCodeword);
+                bitMask = jvm::iushr(INT32_MIN, parentCodeword);
                 if ((codeword & bitMask) == 0) {
                     i++;
                 } else {
-                    if (this->symbolTree[i] == 0) {
-                        this->symbolTree[i] = nextNode;
+                    if (symbolTree[i] == 0) {
+                        symbolTree[i] = nextNode;
                     }
-                    i = this->symbolTree[i];
+                    i = symbolTree[i];
                 }
-                if (this->symbolTree.length() <= i) {
-                    jvm::JArray<jint> newTree = jvm::JArray<jint>(this->symbolTree.length() * 2);
-                    for (jint k = 0; k < this->symbolTree.length(); k++) {
-                        newTree[k] = this->symbolTree[k];
+                if (symbolTree.length() <= i) {
+                    jvm::JArray<int> newTree = jvm::JArray<int>(symbolTree.length() * 2);
+                    for (int k = 0; k < symbolTree.length(); k++) {
+                        newTree[k] = symbolTree[k];
                     }
-                    this->symbolTree = newTree;
+                    symbolTree = newTree;
                 }
             }
-            this->symbolTree[i] = ~symbol;
+            symbolTree[i] = ~symbol;
             if (i >= nextNode) {
                 nextNode = i + 1;
             }
@@ -82,41 +78,40 @@ HuffmanCodec::HuffmanCodec(jvm::JArray<jbyte> bits) {
 HuffmanCodec::~HuffmanCodec() {
 }
 
-// client!fi.a (II[B[BII)I
-jint HuffmanCodec::encode(jint srcEnd, jvm::JArray<jbyte> dest, jvm::JArray<jbyte> src, jint srcOff, jint destOff) {
-    jint end = srcEnd;
-    jint carry = 0;
-    jint bitPos = destOff << 3;
+int HuffmanCodec::encode(int srcEnd, jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff, int destOff) {
+    int end = srcEnd;
+    int carry = 0;
+    int bitPos = destOff << 3;
     while (end > srcOff) {
-        jint value = src[srcOff] & 0xFF;
-        jint codeword = this->codewords[value];
-        jbyte codeLen = this->bits[value];
+        int value = src[srcOff] & 0xFF;
+        int codeword = codewords[value];
+        int8_t codeLen = bits[value];
         if (codeLen == 0) {
             throw jvm::RuntimeException(jvm::String("No codeword for data value ") + jvm::str(value));
         }
-        jint bytePos = bitPos >> 3;
-        jint bitShift = bitPos & 0x7;
+        int bytePos = bitPos >> 3;
+        int bitShift = bitPos & 0x7;
         bitPos += codeLen;
-        jint endBytePos = bytePos + ((bitShift + codeLen - 1) >> 3);
+        int endBytePos = bytePos + ((bitShift + codeLen - 1) >> 3);
         carry &= -bitShift >> 31;
-        jint shift = bitShift + 24;
-        dest[bytePos] = (jbyte)(carry |= jvm::iushr(codeword, shift));
+        int shift = bitShift + 24;
+        dest[bytePos] = (int8_t)(carry |= jvm::iushr(codeword, shift));
         if (bytePos < endBytePos) {
             bytePos++;
             bitShift = shift - 8;
-            dest[bytePos] = (jbyte)(carry = jvm::iushr(codeword, bitShift));
+            dest[bytePos] = (int8_t)(carry = jvm::iushr(codeword, bitShift));
             if (bytePos < endBytePos) {
                 bitShift -= 8;
                 bytePos++;
-                dest[bytePos] = (jbyte)(carry = jvm::iushr(codeword, bitShift));
+                dest[bytePos] = (int8_t)(carry = jvm::iushr(codeword, bitShift));
                 if (endBytePos > bytePos) {
                     bitShift -= 8;
                     bytePos++;
-                    dest[bytePos] = (jbyte)(carry = jvm::iushr(codeword, bitShift));
+                    dest[bytePos] = (int8_t)(carry = jvm::iushr(codeword, bitShift));
                     if (endBytePos > bytePos) {
                         bytePos++;
                         bitShift -= 8;
-                        dest[bytePos] = (jbyte)(carry = jvm::ishl(codeword, -bitShift));
+                        dest[bytePos] = (int8_t)(carry = jvm::ishl(codeword, -bitShift));
                     }
                 }
             }
@@ -126,24 +121,23 @@ jint HuffmanCodec::encode(jint srcEnd, jvm::JArray<jbyte> dest, jvm::JArray<jbyt
     return ((bitPos + 7) >> 3) - destOff;
 }
 
-// client!fi.a (II[BI[BI)I
-jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm::JArray<jbyte> src, jint srcOff) {
+int HuffmanCodec::decode(int destOff, int count, jvm::JArray<int8_t> dest, jvm::JArray<int8_t> src, int srcOff) {
     if (count == 0) {
         return 0;
     }
-    jint node = 0;
-    jint destEnd = count;
-    jint srcPos = srcOff;
+    int node = 0;
+    int destEnd = count;
+    int srcPos = srcOff;
     while (true) {
-        jbyte bits = src[srcPos];
+        int8_t bits = src[srcPos];
         if (bits < 0) {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         } else {
             node++;
         }
-        jint sym0 = 0;
-        if ((sym0 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym0);
+        int sym0 = 0;
+        if ((sym0 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym0);
             if (destOff >= destEnd) {
                 break;
             }
@@ -152,11 +146,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x40) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym1 = 0;
-        if ((sym1 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym1);
+        int sym1 = 0;
+        if ((sym1 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym1);
             if (destEnd <= destOff) {
                 break;
             }
@@ -165,11 +159,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x20) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym2 = 0;
-        if ((sym2 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym2);
+        int sym2 = 0;
+        if ((sym2 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym2);
             if (destEnd <= destOff) {
                 break;
             }
@@ -178,11 +172,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x10) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym3 = 0;
-        if ((sym3 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym3);
+        int sym3 = 0;
+        if ((sym3 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym3);
             if (destOff >= destEnd) {
                 break;
             }
@@ -191,11 +185,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x8) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym4 = 0;
-        if ((sym4 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym4);
+        int sym4 = 0;
+        if ((sym4 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym4);
             if (destEnd <= destOff) {
                 break;
             }
@@ -204,11 +198,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x4) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym5 = 0;
-        if ((sym5 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym5);
+        int sym5 = 0;
+        if ((sym5 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym5);
             if (destOff >= destEnd) {
                 break;
             }
@@ -217,11 +211,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x2) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym6 = 0;
-        if ((sym6 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym6);
+        int sym6 = 0;
+        if ((sym6 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym6);
             if (destOff >= destEnd) {
                 break;
             }
@@ -230,11 +224,11 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
         if ((bits & 0x1) == 0) {
             node++;
         } else {
-            node = this->symbolTree[node];
+            node = symbolTree[node];
         }
-        jint sym7 = 0;
-        if ((sym7 = this->symbolTree[node]) < 0) {
-            dest[destOff++] = (jbyte)(~sym7);
+        int sym7 = 0;
+        if ((sym7 = symbolTree[node]) < 0) {
+            dest[destOff++] = (int8_t)(~sym7);
             if (destOff >= destEnd) {
                 break;
             }
@@ -244,6 +238,5 @@ jint HuffmanCodec::decode(jint destOff, jint count, jvm::JArray<jbyte> dest, jvm
     }
     return srcPos + 1 - srcOff;
 }
-
 
 } // namespace rt4

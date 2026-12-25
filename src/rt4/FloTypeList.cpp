@@ -1,4 +1,3 @@
-// rt4/FloTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/FloTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -13,10 +12,8 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- FloTypeList -----------------------------------------------------------
-
 jvm::Ref<SoftLruHashTable> FloTypeList::types;
-jint FloTypeList::capacity;
+int FloTypeList::capacity;
 jvm::Ref<Js5> FloTypeList::archive;
 
 FloTypeList::FloTypeList() {
@@ -25,46 +22,40 @@ FloTypeList::FloTypeList() {
 FloTypeList::~FloTypeList() {
 }
 
-// client!qc.a (ZLclient!ve;)V
 void FloTypeList::init(jvm::Ref<Js5> floArchive) {
-    FloTypeList::archive = floArchive;
-    FloTypeList::capacity = FloTypeList::archive->getGroupCapacity(4);
+    archive = floArchive;
+    capacity = archive->getGroupCapacity(4);
 }
 
-// client!um.a (BI)Lclient!wl;
-jvm::Ref<FloType> FloTypeList::get(jint id) {
-    jvm::Ref<FloType> floorOverlay = jvm::jcast<FloType>(FloTypeList::types->get((jlong)id));
+jvm::Ref<FloType> FloTypeList::get(int id) {
+    jvm::Ref<FloType> floorOverlay = jvm::jcast<FloType>(types->get((int64_t)id));
     if (floorOverlay != nullptr) {
         return floorOverlay;
     }
-    jvm::JArray<jbyte> data = FloTypeList::archive->fetchFile(4, id);
+    jvm::JArray<int8_t> data = archive->fetchFile(4, id);
     floorOverlay = jvm::jnew<FloType>();
     if (data != nullptr) {
         floorOverlay->decode(jvm::jnew<Buffer>(data), id);
     }
-    FloTypeList::types->put(floorOverlay, (jlong)id);
+    types->put(floorOverlay, (int64_t)id);
     return floorOverlay;
 }
 
-// client!uh.e (I)V
 void FloTypeList::removeSoft() {
-    FloTypeList::types->removeSoft();
+    types->removeSoft();
 }
 
-// client!wh.a (I)V
 void FloTypeList::clear() {
-    FloTypeList::types->clear();
+    types->clear();
 }
 
-// client!aj.c (II)V
 void FloTypeList::clean() {
-    FloTypeList::types->clean(5);
+    types->clean(5);
 }
 
 // static initializers, in Java's textual order
 void FloTypeList::clinit() {
     types = jvm::jnew<SoftLruHashTable>(64);
 }
-
 
 } // namespace rt4

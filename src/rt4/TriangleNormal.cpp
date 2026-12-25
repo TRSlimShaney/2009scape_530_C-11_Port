@@ -1,4 +1,3 @@
-// rt4/TriangleNormal.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TriangleNormal.h"
 
 #include "rt4/gen/JavaExternals.h"
@@ -9,13 +8,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TriangleNormal --------------------------------------------------------
-
 TriangleNormal::TriangleNormal() {
 }
 
 TriangleNormal::~TriangleNormal() {
 }
-
 
 } // namespace rt4

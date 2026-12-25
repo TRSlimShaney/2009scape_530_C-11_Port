@@ -18,23 +18,23 @@ class EnumType;
 class SmaaMenu {
 public:
     // Script instructions of the control's own.
-    static constexpr jint OP_SET = 6090;        // (preset)
-    static constexpr jint OP_GET = 6190;        // -> preset
-    static constexpr jint OP_SUPPORTED = 6191;  // -> 1 if the HD renderer can do it
+    static constexpr int OP_SET = 6090;        // (preset)
+    static constexpr int OP_GET = 6190;        // -> preset
+    static constexpr int OP_SUPPORTED = 6191;  // -> 1 if the HD renderer can do it
 
     // Off until the client starts, so that the tests see the cache's own screens.
-    static jboolean enabled;
+    static bool enabled;
 
     // Uses a setting from now on and saves it with the preferences.
     static void set(platform::Smaa::Preset preset);
-    static jboolean supported();
+    static bool supported();
 
     // InterfaceList::load, with the interface's own components in place.
-    static void addComponents(jint interfaceId);
+    static void addComponents(int interfaceId);
     // ClientScriptList::get: the script to use for the cache's (null if it has none).
-    static jvm::Ref<ClientScript> script(jint id, const jvm::Ref<ClientScript>& cached);
+    static jvm::Ref<ClientScript> script(int id, const jvm::Ref<ClientScript>& cached);
     // EnumTypeList::get: the settings' names; null for any other enum.
-    static jvm::Ref<EnumType> names(jint id);
+    static jvm::Ref<EnumType> names(int id);
 };
 
 } // namespace rt4

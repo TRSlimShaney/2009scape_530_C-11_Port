@@ -28,8 +28,8 @@ const int FURTHEST = 15;                         // tiles from the player: the s
 bool s_away = false, s_going = false;
 double s_x = 0.0, s_y = 0.0;        // in fine units, on the whole world's map: the loaded part of it changes
 double s_toX = 0.0, s_toY = 0.0;    // while going
-jint s_playerX = 0, s_playerY = 0;  // tiles
-jint s_plane = -1;
+int s_playerX = 0, s_playerY = 0;  // tiles
+int s_plane = -1;
 double s_time = 0.0;
 
 double originX() { return Camera::originX * 128.0; }
@@ -49,11 +49,11 @@ void PadSky::toggle() {
 
 void PadSky::comeBack() { s_away = s_going = false; }
 
-jint PadSky::x() { return away() ? (jint)(s_x - originX()) : PlayerList::self->xFine; }
+int PadSky::x() { return away() ? (int)(s_x - originX()) : PlayerList::self->xFine; }
 
-jint PadSky::y() { return away() ? (jint)(s_y - originY()) : PlayerList::self->yFine; }
+int PadSky::y() { return away() ? (int)(s_y - originY()) : PlayerList::self->yFine; }
 
-void PadSky::moveTo(jint xFine, jint yFine) {
+void PadSky::moveTo(int xFine, int yFine) {
     if (!s_away) {
         s_x = originX() + PlayerList::self->xFine;
         s_y = originY() + PlayerList::self->yFine;
@@ -72,14 +72,14 @@ void PadSky::frame(double seconds, bool stick) {
     }
     s_time += seconds;
     // taken elsewhere: the marker comes along
-    const jint px = Camera::originX + PlayerList::self->movementQueueX[0], py = Camera::originY + PlayerList::self->movementQueueY[0];
+    const int px = Camera::originX + PlayerList::self->movementQueueX[0], py = Camera::originY + PlayerList::self->movementQueueY[0];
     if (std::max(std::abs(px - s_playerX), std::abs(py - s_playerY)) > 8 || Player::plane != s_plane) s_away = false;
     s_playerX = px;
     s_playerY = py;
     s_plane = Player::plane;
     const Gamepad::Stick s = Gamepad::leftStick();
     const double push = stick ? std::sqrt(s.x * s.x + s.y * s.y) : 0.0;
-    jint targetX, targetY;
+    int targetX, targetY;
     const bool target = PadTargets::where(targetX, targetY);
     if (push > 0.0) {
         if (!s_away) moveTo(PlayerList::self->xFine, PlayerList::self->yFine);
@@ -108,24 +108,24 @@ void PadSky::frame(double seconds, bool stick) {
     s_y = std::max(std::max(middleY - most, originY() + 256.0), std::min(s_y, std::min(middleY + most, originY() + 13000.0)));
 }
 
-void PadSky::draw(jint left, jint top, jint width, jint height, bool target) {
+void PadSky::draw(int left, int top, int width, int height, bool target) {
     if (!on()) return;
-    const jint colour = target ? 0xFFC83C : 0xF4F4F4, atX = x(), atY = y();
+    const int colour = target ? 0xFFC83C : 0xF4F4F4, atX = x(), atY = y();
     // a ring with four ticks pointing in, breathing a little
     const double radius = 50.0 + 4.0 * std::sin(s_time * 3.0);
-    jint lastX = 0, lastY = 0;
+    int lastX = 0, lastY = 0;
     bool last = false;
     for (int i = 0; i <= 24; i++) {
         const double a = i * PI / 12.0;
-        jint sx, sy;
-        const bool seen = PadTargets::project(atX + (jint)(std::cos(a) * radius), atY + (jint)(std::sin(a) * radius), 0, sx, sy);
+        int sx, sy;
+        const bool seen = PadTargets::project(atX + (int)(std::cos(a) * radius), atY + (int)(std::sin(a) * radius), 0, sx, sy);
         if (seen && last) {
             PadDraw::line(lastX, lastY + 1, sx, sy + 1, 0);
             PadDraw::line(lastX, lastY, sx, sy, colour);
             PadDraw::line(lastX, lastY - 1, sx, sy - 1, colour);
         }
-        jint inX, inY;
-        if (i < 24 && i % 6 == 3 && seen && PadTargets::project(atX + (jint)(std::cos(a) * radius * 0.55), atY + (jint)(std::sin(a) * radius * 0.55), 0, inX, inY)) {
+        int inX, inY;
+        if (i < 24 && i % 6 == 3 && seen && PadTargets::project(atX + (int)(std::cos(a) * radius * 0.55), atY + (int)(std::sin(a) * radius * 0.55), 0, inX, inY)) {
             PadDraw::line(inX, inY + 1, sx, sy + 1, 0);
             PadDraw::line(inX, inY, sx, sy, colour);
         }
@@ -134,20 +134,20 @@ void PadSky::draw(jint left, jint top, jint width, jint height, bool target) {
         lastY = sy;
     }
     if (!s_away) return;
-    jint px, py;
+    int px, py;
     if (PadTargets::project(PlayerList::self->xFine, PlayerList::self->yFine, 100, px, py) && px > left && py > top && px < left + width && py < top + height) return;
     // the player is out of sight: an arrow near the edge, their way
     const double yaw = Camera::yawTarget * PI / 1024.0, dx = PlayerList::self->xFine - atX, dy = PlayerList::self->yFine - atY;
     const double right = dx * std::cos(yaw) + dy * std::sin(yaw), up = dy * std::cos(yaw) - dx * std::sin(yaw), far = std::sqrt(right * right + up * up);
     if (far == 0.0) return;
     const double ux = right / far, uy = -up / far;
-    const jint x0 = left + width / 2 + (jint)(ux * width * 0.36), y0 = top + height / 2 + (jint)(uy * height * 0.32);
+    const int x0 = left + width / 2 + (int)(ux * width * 0.36), y0 = top + height / 2 + (int)(uy * height * 0.32);
     for (int i = 0; i < 12; i++) {  // filled, from its point back
         const double w = i * 0.7;
-        PadDraw::line(x0 - (jint)(ux * i + uy * w), y0 - (jint)(uy * i - ux * w), x0 - (jint)(ux * i - uy * w), y0 - (jint)(uy * i + ux * w), 0xFFC83C);
+        PadDraw::line(x0 - (int)(ux * i + uy * w), y0 - (int)(uy * i - ux * w), x0 - (int)(ux * i - uy * w), y0 - (int)(uy * i + ux * w), 0xFFC83C);
     }
     static const jvm::Ref<JagString> YOU = JagString::parse("You");
-    PadDraw::text(YOU, x0 - (jint)(ux * 28) - PadDraw::textWidth(YOU) / 2, y0 - (jint)(uy * 24) - 8, 0xFFFFFF);
+    PadDraw::text(YOU, x0 - (int)(ux * 28) - PadDraw::textWidth(YOU) / 2, y0 - (int)(uy * 24) - 8, 0xFFFFFF);
 }
 
 } // namespace rt4

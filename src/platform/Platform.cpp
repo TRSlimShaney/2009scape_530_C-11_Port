@@ -310,7 +310,7 @@ using jext::java_awt_event_InputEvent;
 using jext::java_awt_event_KeyEvent;
 using jext::java_awt_event_MouseEvent;
 
-jint vkOf(SDL_Keycode k) {
+int vkOf(SDL_Keycode k) {
     if (k >= SDLK_a && k <= SDLK_z) return java_awt_event_KeyEvent::VK_A + (k - SDLK_a);
     if (k >= SDLK_0 && k <= SDLK_9) return java_awt_event_KeyEvent::VK_0 + (k - SDLK_0);
     if (k >= SDLK_F1 && k <= SDLK_F12) return java_awt_event_KeyEvent::VK_F1 + (k - SDLK_F1);
@@ -364,7 +364,7 @@ jint vkOf(SDL_Keycode k) {
 }
 
 // Keys for which AWT also sends KEY_TYPED (SDL sends no text input for them).
-jchar controlCharOf(SDL_Keycode k) {
+uint16_t controlCharOf(SDL_Keycode k) {
     switch (k) {
         case SDLK_BACKSPACE: return 8;
         case SDLK_TAB: return 9;
@@ -377,9 +377,9 @@ jchar controlCharOf(SDL_Keycode k) {
 
 Uint32 g_buttons = 0;  // SDL button mask held
 
-jint keyModsEx() {
+int keyModsEx() {
     SDL_Keymod m = SDL_GetModState();
-    jint ex = 0;
+    int ex = 0;
     if (m & KMOD_SHIFT) ex |= java_awt_event_InputEvent::SHIFT_DOWN_MASK;
     if (m & KMOD_CTRL) ex |= java_awt_event_InputEvent::CTRL_DOWN_MASK;
     if (m & KMOD_ALT) ex |= java_awt_event_InputEvent::ALT_DOWN_MASK;
@@ -387,9 +387,9 @@ jint keyModsEx() {
     return ex;
 }
 
-jint keyMods() {
+int keyMods() {
     SDL_Keymod m = SDL_GetModState();
-    jint o = 0;
+    int o = 0;
     if (m & KMOD_SHIFT) o |= java_awt_event_InputEvent::SHIFT_MASK;
     if (m & KMOD_CTRL) o |= java_awt_event_InputEvent::CTRL_MASK;
     if (m & KMOD_ALT) o |= java_awt_event_InputEvent::ALT_MASK;
@@ -397,8 +397,8 @@ jint keyMods() {
     return o;
 }
 
-jint buttonsEx(Uint32 mask) {
-    jint ex = 0;
+int buttonsEx(Uint32 mask) {
+    int ex = 0;
     if (mask & SDL_BUTTON_LMASK) ex |= java_awt_event_InputEvent::BUTTON1_DOWN_MASK;
     if (mask & SDL_BUTTON_MMASK) ex |= java_awt_event_InputEvent::BUTTON2_DOWN_MASK;
     if (mask & SDL_BUTTON_RMASK) ex |= java_awt_event_InputEvent::BUTTON3_DOWN_MASK;
@@ -406,7 +406,7 @@ jint buttonsEx(Uint32 mask) {
 }
 
 // Old-style getModifiers() of a mouse event: the button that changed (or the held ones for drags).
-jint buttonMods(int sdlButton) {
+int buttonMods(int sdlButton) {
     switch (sdlButton) {
         case SDL_BUTTON_LEFT: return java_awt_event_InputEvent::BUTTON1_MASK;
         case SDL_BUTTON_MIDDLE: return java_awt_event_InputEvent::BUTTON2_MASK;
@@ -415,7 +415,7 @@ jint buttonMods(int sdlButton) {
     return 0;
 }
 
-jint javaButton(int sdlButton) {
+int javaButton(int sdlButton) {
     switch (sdlButton) {
         case SDL_BUTTON_LEFT: return java_awt_event_MouseEvent::BUTTON1;
         case SDL_BUTTON_MIDDLE: return java_awt_event_MouseEvent::BUTTON2;
@@ -479,7 +479,7 @@ void mouseMotion(WindowState* ws, int wx, int wy) {
         int dx = wx, dy = wy;
         for (jext::java_awt_Component* p = t; p && p != ws->owner; p = p->getParent().get()) { dx -= p->getX(); dy -= p->getY(); }
         g_mouse.moved = true;
-        jint mods = keyMods();
+        int mods = keyMods();
         if (g_buttons & SDL_BUTTON_LMASK) mods |= java_awt_event_InputEvent::BUTTON1_MASK;
         if (g_buttons & SDL_BUTTON_MMASK) mods |= java_awt_event_InputEvent::BUTTON2_MASK;
         if (g_buttons & SDL_BUTTON_RMASK) mods |= java_awt_event_InputEvent::BUTTON3_MASK;
@@ -541,10 +541,10 @@ void handleEvent(const SDL_Event& e) {
             WindowState* ws = stateOf(e.key.windowID);
             if (!ws) return;
             jext::java_awt_Component* c = focusOwner(ws->owner);
-            jint vk = vkOf(e.key.keysym.sym);
-            jchar cc = controlCharOf(e.key.keysym.sym);
-            jint id = e.type == SDL_KEYDOWN ? java_awt_event_KeyEvent::KEY_PRESSED : java_awt_event_KeyEvent::KEY_RELEASED;
-            jchar ch = cc != 0 ? cc : java_awt_event_KeyEvent::CHAR_UNDEFINED;
+            int vk = vkOf(e.key.keysym.sym);
+            uint16_t cc = controlCharOf(e.key.keysym.sym);
+            int id = e.type == SDL_KEYDOWN ? java_awt_event_KeyEvent::KEY_PRESSED : java_awt_event_KeyEvent::KEY_RELEASED;
+            uint16_t ch = cc != 0 ? cc : java_awt_event_KeyEvent::CHAR_UNDEFINED;
             if (vk != java_awt_event_KeyEvent::VK_UNDEFINED)
                 c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(id, keyMods(), keyModsEx(), vk, ch));
             if (e.type == SDL_KEYDOWN && cc != 0)
@@ -571,10 +571,10 @@ void handleEvent(const SDL_Event& e) {
                 s += n;
                 if (cp >= 0x10000) {
                     cp -= 0x10000;
-                    c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (jchar)(0xD800 + (cp >> 10))));
+                    c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (uint16_t)(0xD800 + (cp >> 10))));
                     cp = 0xDC00 + (cp & 0x3FF);
                 }
-                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (jchar)cp));
+                c->dispatchKey(jvm::jnew<java_awt_event_KeyEvent>(java_awt_event_KeyEvent::KEY_TYPED, keyMods(), keyModsEx(), 0, (uint16_t)cp));
             }
             break;
         }
@@ -611,9 +611,9 @@ void handleEvent(const SDL_Event& e) {
                 g_buttons &= ~bit;
             }
             // AWT: modifiersEx holds the buttons down *after* the event, getModifiers the button that changed
-            jint mods = keyMods() | buttonMods(e.button.button);
-            jint ex = keyModsEx() | buttonsEx(g_buttons);
-            jint jb = javaButton(e.button.button);
+            int mods = keyMods() | buttonMods(e.button.button);
+            int ex = keyModsEx() | buttonsEx(g_buttons);
+            int jb = javaButton(e.button.button);
             // Windows: the popup trigger is the right button's release
             bool popup = !down && e.button.button == SDL_BUTTON_RIGHT;
             c->dispatchMouse(jvm::jnew<java_awt_event_MouseEvent>(down ? java_awt_event_MouseEvent::MOUSE_PRESSED : java_awt_event_MouseEvent::MOUSE_RELEASED, mods, ex, x, y, jb, popup));
@@ -639,7 +639,6 @@ void handleEvent(const SDL_Event& e) {
         }
     }
 }
-
 
 // ---- test hooks: -Drt4.screenshot=<file.png> -Drt4.screenshotAfter=<ms> -Drt4.exitAfter=<ms> ----
 
@@ -1014,7 +1013,7 @@ void exit(int code) {
     std::_Exit(code);
 }
 
-jint displayRefreshRate() {
+int displayRefreshRate() {
     SDL_DisplayMode m;
     if (SDL_GetCurrentDisplayMode(0, &m) == 0 && m.refresh_rate > 0) return m.refresh_rate;
     return 0;
@@ -1211,91 +1210,91 @@ void mouseMoveGlobal(int x, int y) {
 namespace jext {
 
 // C++11: out-of-line definitions of the constants (they are ODR-used when passed by reference)
-constexpr jint java_awt_Font::PLAIN;
-constexpr jint java_awt_Font::BOLD;
-constexpr jint java_awt_Font::ITALIC;
-constexpr jint java_awt_event_FocusEvent::FOCUS_GAINED;
-constexpr jint java_awt_event_FocusEvent::FOCUS_LOST;
-constexpr jint java_awt_event_WindowEvent::WINDOW_CLOSING;
-constexpr jint java_awt_event_InputEvent::SHIFT_MASK;
-constexpr jint java_awt_event_InputEvent::CTRL_MASK;
-constexpr jint java_awt_event_InputEvent::META_MASK;
-constexpr jint java_awt_event_InputEvent::ALT_MASK;
-constexpr jint java_awt_event_InputEvent::BUTTON1_MASK;
-constexpr jint java_awt_event_InputEvent::BUTTON2_MASK;
-constexpr jint java_awt_event_InputEvent::BUTTON3_MASK;
-constexpr jint java_awt_event_InputEvent::SHIFT_DOWN_MASK;
-constexpr jint java_awt_event_InputEvent::CTRL_DOWN_MASK;
-constexpr jint java_awt_event_InputEvent::META_DOWN_MASK;
-constexpr jint java_awt_event_InputEvent::ALT_DOWN_MASK;
-constexpr jint java_awt_event_InputEvent::BUTTON1_DOWN_MASK;
-constexpr jint java_awt_event_InputEvent::BUTTON2_DOWN_MASK;
-constexpr jint java_awt_event_InputEvent::BUTTON3_DOWN_MASK;
-constexpr jint java_awt_event_KeyEvent::KEY_TYPED;
-constexpr jint java_awt_event_KeyEvent::KEY_PRESSED;
-constexpr jint java_awt_event_KeyEvent::KEY_RELEASED;
-constexpr jchar java_awt_event_KeyEvent::CHAR_UNDEFINED;
-constexpr jint java_awt_event_KeyEvent::VK_UNDEFINED;
-constexpr jint java_awt_event_KeyEvent::VK_BACK_SPACE;
-constexpr jint java_awt_event_KeyEvent::VK_TAB;
-constexpr jint java_awt_event_KeyEvent::VK_ENTER;
-constexpr jint java_awt_event_KeyEvent::VK_SHIFT;
-constexpr jint java_awt_event_KeyEvent::VK_CONTROL;
-constexpr jint java_awt_event_KeyEvent::VK_ALT;
-constexpr jint java_awt_event_KeyEvent::VK_PAUSE;
-constexpr jint java_awt_event_KeyEvent::VK_CAPS_LOCK;
-constexpr jint java_awt_event_KeyEvent::VK_ESCAPE;
-constexpr jint java_awt_event_KeyEvent::VK_SPACE;
-constexpr jint java_awt_event_KeyEvent::VK_PAGE_UP;
-constexpr jint java_awt_event_KeyEvent::VK_PAGE_DOWN;
-constexpr jint java_awt_event_KeyEvent::VK_END;
-constexpr jint java_awt_event_KeyEvent::VK_HOME;
-constexpr jint java_awt_event_KeyEvent::VK_LEFT;
-constexpr jint java_awt_event_KeyEvent::VK_UP;
-constexpr jint java_awt_event_KeyEvent::VK_RIGHT;
-constexpr jint java_awt_event_KeyEvent::VK_DOWN;
-constexpr jint java_awt_event_KeyEvent::VK_COMMA;
-constexpr jint java_awt_event_KeyEvent::VK_MINUS;
-constexpr jint java_awt_event_KeyEvent::VK_PERIOD;
-constexpr jint java_awt_event_KeyEvent::VK_SLASH;
-constexpr jint java_awt_event_KeyEvent::VK_0;
-constexpr jint java_awt_event_KeyEvent::VK_SEMICOLON;
-constexpr jint java_awt_event_KeyEvent::VK_EQUALS;
-constexpr jint java_awt_event_KeyEvent::VK_A;
-constexpr jint java_awt_event_KeyEvent::VK_OPEN_BRACKET;
-constexpr jint java_awt_event_KeyEvent::VK_BACK_SLASH;
-constexpr jint java_awt_event_KeyEvent::VK_CLOSE_BRACKET;
-constexpr jint java_awt_event_KeyEvent::VK_NUMPAD0;
-constexpr jint java_awt_event_KeyEvent::VK_MULTIPLY;
-constexpr jint java_awt_event_KeyEvent::VK_ADD;
-constexpr jint java_awt_event_KeyEvent::VK_SEPARATOR;
-constexpr jint java_awt_event_KeyEvent::VK_SUBTRACT;
-constexpr jint java_awt_event_KeyEvent::VK_DECIMAL;
-constexpr jint java_awt_event_KeyEvent::VK_DIVIDE;
-constexpr jint java_awt_event_KeyEvent::VK_F1;
-constexpr jint java_awt_event_KeyEvent::VK_DELETE;
-constexpr jint java_awt_event_KeyEvent::VK_NUM_LOCK;
-constexpr jint java_awt_event_KeyEvent::VK_SCROLL_LOCK;
-constexpr jint java_awt_event_KeyEvent::VK_PRINTSCREEN;
-constexpr jint java_awt_event_KeyEvent::VK_INSERT;
-constexpr jint java_awt_event_KeyEvent::VK_META;
-constexpr jint java_awt_event_KeyEvent::VK_BACK_QUOTE;
-constexpr jint java_awt_event_KeyEvent::VK_QUOTE;
-constexpr jint java_awt_event_KeyEvent::VK_NUMBER_SIGN;
-constexpr jint java_awt_event_KeyEvent::VK_WINDOWS;
-constexpr jint java_awt_event_KeyEvent::VK_CONTEXT_MENU;
-constexpr jint java_awt_event_MouseEvent::MOUSE_CLICKED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_PRESSED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_RELEASED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_MOVED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_ENTERED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_EXITED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_DRAGGED;
-constexpr jint java_awt_event_MouseEvent::MOUSE_WHEEL;
-constexpr jint java_awt_event_MouseEvent::NOBUTTON;
-constexpr jint java_awt_event_MouseEvent::BUTTON1;
-constexpr jint java_awt_event_MouseEvent::BUTTON2;
-constexpr jint java_awt_event_MouseEvent::BUTTON3;
+constexpr int java_awt_Font::PLAIN;
+constexpr int java_awt_Font::BOLD;
+constexpr int java_awt_Font::ITALIC;
+constexpr int java_awt_event_FocusEvent::FOCUS_GAINED;
+constexpr int java_awt_event_FocusEvent::FOCUS_LOST;
+constexpr int java_awt_event_WindowEvent::WINDOW_CLOSING;
+constexpr int java_awt_event_InputEvent::SHIFT_MASK;
+constexpr int java_awt_event_InputEvent::CTRL_MASK;
+constexpr int java_awt_event_InputEvent::META_MASK;
+constexpr int java_awt_event_InputEvent::ALT_MASK;
+constexpr int java_awt_event_InputEvent::BUTTON1_MASK;
+constexpr int java_awt_event_InputEvent::BUTTON2_MASK;
+constexpr int java_awt_event_InputEvent::BUTTON3_MASK;
+constexpr int java_awt_event_InputEvent::SHIFT_DOWN_MASK;
+constexpr int java_awt_event_InputEvent::CTRL_DOWN_MASK;
+constexpr int java_awt_event_InputEvent::META_DOWN_MASK;
+constexpr int java_awt_event_InputEvent::ALT_DOWN_MASK;
+constexpr int java_awt_event_InputEvent::BUTTON1_DOWN_MASK;
+constexpr int java_awt_event_InputEvent::BUTTON2_DOWN_MASK;
+constexpr int java_awt_event_InputEvent::BUTTON3_DOWN_MASK;
+constexpr int java_awt_event_KeyEvent::KEY_TYPED;
+constexpr int java_awt_event_KeyEvent::KEY_PRESSED;
+constexpr int java_awt_event_KeyEvent::KEY_RELEASED;
+constexpr uint16_t java_awt_event_KeyEvent::CHAR_UNDEFINED;
+constexpr int java_awt_event_KeyEvent::VK_UNDEFINED;
+constexpr int java_awt_event_KeyEvent::VK_BACK_SPACE;
+constexpr int java_awt_event_KeyEvent::VK_TAB;
+constexpr int java_awt_event_KeyEvent::VK_ENTER;
+constexpr int java_awt_event_KeyEvent::VK_SHIFT;
+constexpr int java_awt_event_KeyEvent::VK_CONTROL;
+constexpr int java_awt_event_KeyEvent::VK_ALT;
+constexpr int java_awt_event_KeyEvent::VK_PAUSE;
+constexpr int java_awt_event_KeyEvent::VK_CAPS_LOCK;
+constexpr int java_awt_event_KeyEvent::VK_ESCAPE;
+constexpr int java_awt_event_KeyEvent::VK_SPACE;
+constexpr int java_awt_event_KeyEvent::VK_PAGE_UP;
+constexpr int java_awt_event_KeyEvent::VK_PAGE_DOWN;
+constexpr int java_awt_event_KeyEvent::VK_END;
+constexpr int java_awt_event_KeyEvent::VK_HOME;
+constexpr int java_awt_event_KeyEvent::VK_LEFT;
+constexpr int java_awt_event_KeyEvent::VK_UP;
+constexpr int java_awt_event_KeyEvent::VK_RIGHT;
+constexpr int java_awt_event_KeyEvent::VK_DOWN;
+constexpr int java_awt_event_KeyEvent::VK_COMMA;
+constexpr int java_awt_event_KeyEvent::VK_MINUS;
+constexpr int java_awt_event_KeyEvent::VK_PERIOD;
+constexpr int java_awt_event_KeyEvent::VK_SLASH;
+constexpr int java_awt_event_KeyEvent::VK_0;
+constexpr int java_awt_event_KeyEvent::VK_SEMICOLON;
+constexpr int java_awt_event_KeyEvent::VK_EQUALS;
+constexpr int java_awt_event_KeyEvent::VK_A;
+constexpr int java_awt_event_KeyEvent::VK_OPEN_BRACKET;
+constexpr int java_awt_event_KeyEvent::VK_BACK_SLASH;
+constexpr int java_awt_event_KeyEvent::VK_CLOSE_BRACKET;
+constexpr int java_awt_event_KeyEvent::VK_NUMPAD0;
+constexpr int java_awt_event_KeyEvent::VK_MULTIPLY;
+constexpr int java_awt_event_KeyEvent::VK_ADD;
+constexpr int java_awt_event_KeyEvent::VK_SEPARATOR;
+constexpr int java_awt_event_KeyEvent::VK_SUBTRACT;
+constexpr int java_awt_event_KeyEvent::VK_DECIMAL;
+constexpr int java_awt_event_KeyEvent::VK_DIVIDE;
+constexpr int java_awt_event_KeyEvent::VK_F1;
+constexpr int java_awt_event_KeyEvent::VK_DELETE;
+constexpr int java_awt_event_KeyEvent::VK_NUM_LOCK;
+constexpr int java_awt_event_KeyEvent::VK_SCROLL_LOCK;
+constexpr int java_awt_event_KeyEvent::VK_PRINTSCREEN;
+constexpr int java_awt_event_KeyEvent::VK_INSERT;
+constexpr int java_awt_event_KeyEvent::VK_META;
+constexpr int java_awt_event_KeyEvent::VK_BACK_QUOTE;
+constexpr int java_awt_event_KeyEvent::VK_QUOTE;
+constexpr int java_awt_event_KeyEvent::VK_NUMBER_SIGN;
+constexpr int java_awt_event_KeyEvent::VK_WINDOWS;
+constexpr int java_awt_event_KeyEvent::VK_CONTEXT_MENU;
+constexpr int java_awt_event_MouseEvent::MOUSE_CLICKED;
+constexpr int java_awt_event_MouseEvent::MOUSE_PRESSED;
+constexpr int java_awt_event_MouseEvent::MOUSE_RELEASED;
+constexpr int java_awt_event_MouseEvent::MOUSE_MOVED;
+constexpr int java_awt_event_MouseEvent::MOUSE_ENTERED;
+constexpr int java_awt_event_MouseEvent::MOUSE_EXITED;
+constexpr int java_awt_event_MouseEvent::MOUSE_DRAGGED;
+constexpr int java_awt_event_MouseEvent::MOUSE_WHEEL;
+constexpr int java_awt_event_MouseEvent::NOBUTTON;
+constexpr int java_awt_event_MouseEvent::BUTTON1;
+constexpr int java_awt_event_MouseEvent::BUTTON2;
+constexpr int java_awt_event_MouseEvent::BUTTON3;
 
 // java.lang.Thread
 
@@ -1342,7 +1341,7 @@ void java_lang_Thread::yield_() { std::this_thread::yield(); }
 extern "C" __declspec(dllimport) unsigned __stdcall timeBeginPeriod(unsigned);  // winmm
 #endif
 
-void java_lang_Thread::sleep(jlong millis) {
+void java_lang_Thread::sleep(int64_t millis) {
 #if defined(_WIN32)
     // Windows may wake sleepers only every 15.6 ms unless asked for better, too coarse for pacing frames.
     static const bool fine = timeBeginPeriod(1) == 0;
@@ -1380,7 +1379,7 @@ void java_awt_Component::dispatchKey(const jvm::Ref<java_awt_event_KeyEvent>& e)
 }
 
 void java_awt_Component::dispatchMouse(const jvm::Ref<java_awt_event_MouseEvent>& e) {
-    jint id = e->getID();
+    int id = e->getID();
     if (id == java_awt_event_MouseEvent::MOUSE_WHEEL) {
         jvm::Ref<java_awt_event_MouseWheelEvent> we = jvm::jcast<java_awt_event_MouseWheelEvent>(e);
         std::vector<jvm::Ref<java_awt_event_MouseWheelListener> > ls = snapshot(wheelListeners_);
@@ -1462,7 +1461,7 @@ java_awt_Window::~java_awt_Window() {
     });
 }
 
-void java_awt_Window::setSize(jint width, jint height) {
+void java_awt_Window::setSize(int width, int height) {
     java_awt_Component::setSize(width, height);
     platform::WindowState* ws = state_;
     platform::callOnPlatform([ws, width, height]() {
@@ -1477,7 +1476,7 @@ void java_awt_Window::setSize(jint width, jint height) {
     });
 }
 
-void java_awt_Window::setVisible(jboolean visible) {
+void java_awt_Window::setVisible(bool visible) {
     java_awt_Component::setVisible(visible);
     platform::WindowState* ws = state_;
     platform::callOnPlatform([ws, visible]() {
@@ -1524,20 +1523,20 @@ void java_awt_Frame::setTitle(const jvm::String& title) {
     platform::post([ws, title]() { if (ws->window) SDL_SetWindowTitle(ws->window, title.c_str()); });
 }
 
-void java_awt_Frame::setResizable(jboolean resizable) {
+void java_awt_Frame::setResizable(bool resizable) {
     platform::WindowState* ws = state_;
     ws->resizable = resizable;
     platform::post([ws, resizable]() { if (ws->window) SDL_SetWindowResizable(ws->window, resizable ? SDL_TRUE : SDL_FALSE); });
 }
 
-void java_awt_Frame::setUndecorated(jboolean undecorated) {
+void java_awt_Frame::setUndecorated(bool undecorated) {
     platform::WindowState* ws = state_;
     platform::post([ws, undecorated]() { if (ws->window) SDL_SetWindowBordered(ws->window, undecorated ? SDL_FALSE : SDL_TRUE); });
 }
 
-void java_awt_Frame::setIconImage(const jint* rgb, jint width, jint height) {
+void java_awt_Frame::setIconImage(const int* rgb, int width, int height) {
     platform::WindowState* ws = state_;
-    std::vector<jint> pixels(rgb, rgb + (size_t)width * height);
+    std::vector<int> pixels(rgb, rgb + (size_t)width * height);
     platform::post([ws, pixels, width, height]() mutable {
         if (!ws->window) return;
         SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(pixels.data(), width, height, 32, width * 4, SDL_PIXELFORMAT_RGB888);
@@ -1559,10 +1558,10 @@ void replaceCursor(SDL_Cursor* cursor) {
 }
 } // namespace
 
-void java_awt_Component::setCursor(const jvm::JArray<jint>& argb, jint width, jint height, jint hotX, jint hotY) {
+void java_awt_Component::setCursor(const jvm::JArray<int>& argb, int width, int height, int hotX, int hotY) {
     if (width <= 0 || height <= 0) throw jvm::IllegalArgumentException("Width (" + jvm::str(width) + ") and height (" + jvm::str(height) + ") cannot be <= 0");
     std::vector<uint32_t> pixels((size_t)width * height);
-    for (size_t i = 0; i < pixels.size(); i++) pixels[i] = (uint32_t)argb[(jint)i];
+    for (size_t i = 0; i < pixels.size(); i++) pixels[i] = (uint32_t)argb[(int)i];
     // (AWT moves a hot spot outside the image to its edge)
     int hx = std::max(0, std::min((int)hotX, (int)width - 1)), hy = std::max(0, std::min((int)hotY, (int)height - 1));
     platform::post([pixels, width, height, hx, hy]() mutable {
@@ -1594,20 +1593,20 @@ bool originOf(java_awt_Component* c, java_awt_Window*& w, int& ox, int& oy) {
 }
 }
 
-void java_awt_Graphics::clipRect(jint x, jint y, jint width, jint height) {
+void java_awt_Graphics::clipRect(int x, int y, int width, int height) {
     if (clipW < 0) { setClip(x, y, width, height); return; }
-    jint x0 = std::max(clipX, x), y0 = std::max(clipY, y);
-    jint x1 = std::min(clipX + clipW, x + width), y1 = std::min(clipY + clipH, y + height);
+    int x0 = std::max(clipX, x), y0 = std::max(clipY, y);
+    int x1 = std::min(clipX + clipW, x + width), y1 = std::min(clipY + clipH, y + height);
     setClip(x0, y0, std::max(0, x1 - x0), std::max(0, y1 - y0));
 }
 
-void java_awt_Graphics::drawPixels(const jint* pixels, jint width, jint height, jint x, jint y) {
+void java_awt_Graphics::drawPixels(const int* pixels, int width, int height, int x, int y) {
     java_awt_Window* w = nullptr;
     int ox, oy;
     if (!target_ || !originOf(target_, w, ox, oy)) return;
     platform::WindowState* ws = w->state();
     // clip in target coordinates: the target's bounds and the graphics clip
-    jint cx0 = 0, cy0 = 0, cx1 = target_ == w ? 1 << 30 : target_->getWidth(), cy1 = target_ == w ? 1 << 30 : target_->getHeight();
+    int cx0 = 0, cy0 = 0, cx1 = target_ == w ? 1 << 30 : target_->getWidth(), cy1 = target_ == w ? 1 << 30 : target_->getHeight();
     if (clipW >= 0) {
         cx0 = std::max(cx0, clipX); cy0 = std::max(cy0, clipY);
         cx1 = std::min(cx1, clipX + clipW); cy1 = std::min(cy1, clipY + clipH);
@@ -1620,7 +1619,7 @@ void java_awt_Graphics::drawPixels(const jint* pixels, jint width, jint height, 
     x1 = std::min(x1 + ox, ws->width) - ox; y1 = std::min(y1 + oy, ws->height) - oy;
     if (x0 >= x1 || y0 >= y1) return;
     for (int row = y0; row < y1; ++row) {
-        const jint* src = pixels + (size_t)(row - y) * width + (x0 - x);
+        const int* src = pixels + (size_t)(row - y) * width + (x0 - x);
         uint32_t* dst = ws->pixels.data() + (size_t)(row + oy) * ws->width + (x0 + ox);
         std::memcpy(dst, src, (size_t)(x1 - x0) * 4);
     }
@@ -1629,12 +1628,12 @@ void java_awt_Graphics::drawPixels(const jint* pixels, jint width, jint height, 
 }
 
 // A clipped rectangle fill in the target's coordinates (component bounds, graphics clip, window).
-void java_awt_Graphics::fill(jint x, jint y, jint width, jint height, jint rgb) {
+void java_awt_Graphics::fill(int x, int y, int width, int height, int rgb) {
     java_awt_Window* w = nullptr;
     int ox, oy;
     if (!target_ || !originOf(target_, w, ox, oy) || width <= 0 || height <= 0) return;
     platform::WindowState* ws = w->state();
-    jint cx0 = 0, cy0 = 0, cx1 = target_ == w ? 1 << 30 : target_->getWidth(), cy1 = target_ == w ? 1 << 30 : target_->getHeight();
+    int cx0 = 0, cy0 = 0, cx1 = target_ == w ? 1 << 30 : target_->getWidth(), cy1 = target_ == w ? 1 << 30 : target_->getHeight();
     if (clipW >= 0) {
         cx0 = std::max(cx0, clipX); cy0 = std::max(cy0, clipY);
         cx1 = std::min(cx1, clipX + clipW); cy1 = std::min(cy1, clipY + clipH);
@@ -1649,9 +1648,9 @@ void java_awt_Graphics::fill(jint x, jint y, jint width, jint height, jint rgb) 
     platform::wake();
 }
 
-void java_awt_Graphics::fillRect(jint x, jint y, jint width, jint height) { fill(x, y, width, height, color_); }
+void java_awt_Graphics::fillRect(int x, int y, int width, int height) { fill(x, y, width, height, color_); }
 
-void java_awt_Graphics::drawRect(jint x, jint y, jint width, jint height) {
+void java_awt_Graphics::drawRect(int x, int y, int width, int height) {
     if (width < 0 || height < 0) return;
     fill(x, y, width + 1, 1, color_);
     fill(x, y + height, width + 1, 1, color_);
@@ -1659,7 +1658,7 @@ void java_awt_Graphics::drawRect(jint x, jint y, jint width, jint height) {
     fill(x + width, y + 1, 1, height - 1, color_);
 }
 
-void java_awt_Graphics::drawString(const jvm::String& str, jint x, jint y) {
+void java_awt_Graphics::drawString(const jvm::String& str, int x, int y) {
     if (!font_) return;
     std::vector<uint8_t> mask;
     int mw, mh, base;
@@ -1683,17 +1682,17 @@ void java_awt_Graphics::drawString(const jvm::String& str, jint x, jint y) {
 jvm::Ref<java_awt_Color> java_awt_Color::black() { static jvm::Ref<java_awt_Color> c = jvm::jnew<java_awt_Color>(0, 0, 0); return c; }
 jvm::Ref<java_awt_Color> java_awt_Color::white() { static jvm::Ref<java_awt_Color> c = jvm::jnew<java_awt_Color>(255, 255, 255); return c; }
 
-jint java_awt_FontMetrics::stringWidth(const jvm::String& s) const { return platform::textWidth(font_->name, font_->style, font_->size, s); }
-jint java_awt_FontMetrics::charWidth(jint c) const {
+int java_awt_FontMetrics::stringWidth(const jvm::String& s) const { return platform::textWidth(font_->name, font_->style, font_->size, s); }
+int java_awt_FontMetrics::charWidth(int c) const {
     std::string s;
     if (c < 0x80) s += (char)c;
     else if (c < 0x800) { s += (char)(0xC0 | (c >> 6)); s += (char)(0x80 | (c & 0x3F)); }
     else { s += (char)(0xE0 | (c >> 12)); s += (char)(0x80 | ((c >> 6) & 0x3F)); s += (char)(0x80 | (c & 0x3F)); }
     return platform::textWidth(font_->name, font_->style, font_->size, s);
 }
-jint java_awt_FontMetrics::getAscent() const { return platform::textAscent(font_->name, font_->style, font_->size); }
-jint java_awt_FontMetrics::getDescent() const { return platform::textDescent(font_->name, font_->style, font_->size); }
-jint java_awt_FontMetrics::getLeading() const { return platform::textLeading(font_->name, font_->style, font_->size); }
+int java_awt_FontMetrics::getAscent() const { return platform::textAscent(font_->name, font_->style, font_->size); }
+int java_awt_FontMetrics::getDescent() const { return platform::textDescent(font_->name, font_->style, font_->size); }
+int java_awt_FontMetrics::getLeading() const { return platform::textLeading(font_->name, font_->style, font_->size); }
 
 // com.jogamp.opengl.GLDrawable / GLContext (platform/jogl.h)
 
@@ -1703,7 +1702,7 @@ jint java_awt_FontMetrics::getLeading() const { return platform::textLeading(fon
 #define JGL_SDL_APIENTRY
 #endif
 
-jvm::Ref<com_jogamp_opengl_GLDrawable> com_jogamp_opengl_GLDrawable::create(const jvm::Ref<java_awt_Canvas>& canvas, jint numSamples) {
+jvm::Ref<com_jogamp_opengl_GLDrawable> com_jogamp_opengl_GLDrawable::create(const jvm::Ref<java_awt_Canvas>& canvas, int numSamples) {
     java_awt_Window* w = nullptr;
     int ox, oy;
     if (!canvas || !originOf(canvas.get(), w, ox, oy)) throw jvm::RuntimeException("GLException: the canvas is not in a window");
@@ -1718,12 +1717,12 @@ com_jogamp_opengl_GLDrawable::~com_jogamp_opengl_GLDrawable() {
     if (realized_) setRealized(false);
 }
 
-void com_jogamp_opengl_GLDrawable::setRealized(jboolean realized) {
+void com_jogamp_opengl_GLDrawable::setRealized(bool realized) {
     if (realized == realized_) return;
     platform::WindowState* ws = ws_;
     if (realized) {
         bool ok = false;
-        jint samples = samples_;
+        int samples = samples_;
         platform::callOnPlatform([ws, samples, &ok]() {
             platform::ensureWindow(ws);
             if (ws->window && samples >= 0 && ws->requestedSamples != samples) platform::recreateWindow(ws, samples);
@@ -1805,9 +1804,9 @@ namespace {
 thread_local com_jogamp_opengl_GLContext* t_currentContext = nullptr;
 }
 
-constexpr jint com_jogamp_opengl_GLContext::CONTEXT_NOT_CURRENT;
-constexpr jint com_jogamp_opengl_GLContext::CONTEXT_CURRENT;
-constexpr jint com_jogamp_opengl_GLContext::CONTEXT_CURRENT_NEW;
+constexpr int com_jogamp_opengl_GLContext::CONTEXT_NOT_CURRENT;
+constexpr int com_jogamp_opengl_GLContext::CONTEXT_CURRENT;
+constexpr int com_jogamp_opengl_GLContext::CONTEXT_CURRENT_NEW;
 
 com_jogamp_opengl_GLContext::com_jogamp_opengl_GLContext(const jvm::Ref<com_jogamp_opengl_GLDrawable>& drawable)
     : drawable_(drawable), native_(nullptr) {}
@@ -1816,10 +1815,10 @@ com_jogamp_opengl_GLContext::~com_jogamp_opengl_GLContext() {
     destroy();
 }
 
-jint com_jogamp_opengl_GLContext::makeCurrent() {
+int com_jogamp_opengl_GLContext::makeCurrent() {
     platform::WindowState* ws = drawable_->state();
     if (!drawable_->isRealized() || !ws->window) return CONTEXT_NOT_CURRENT;
-    jint result = CONTEXT_CURRENT;
+    int result = CONTEXT_CURRENT;
     if (!native_) {
         // Created on the platform thread (SDL's GL attributes are global state), then released there
         // so the calling thread can take it.

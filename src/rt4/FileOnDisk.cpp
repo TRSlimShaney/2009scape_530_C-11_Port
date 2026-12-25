@@ -1,4 +1,3 @@
-// rt4/FileOnDisk.java -> C++11. Hand-ported.
 #include "rt4/FileOnDisk.h"
 
 #include "rt4/gen/JavaExternals.h"
@@ -10,88 +9,77 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- FileOnDisk ------------------------------------------------------------
-
-// signlink!qm.<init> (Ljava/io/File;Ljava/lang/String;J)V
-FileOnDisk::FileOnDisk(jvm::Ref<jvm::File> file, jvm::String mode, jlong maxLength) {
+FileOnDisk::FileOnDisk(jvm::Ref<jvm::File> file, jvm::String mode, int64_t maxLength) {
     if (maxLength == -1LL) {
-        maxLength = JLONG_MAX;
+        maxLength = INT64_MAX;
     }
     if (maxLength <= file->length()) {
         file->delete_();
     }
-    this->randomAccessFile = jnew<jvm::RandomAccessFile>(file, mode);
+    randomAccessFile = jnew<jvm::RandomAccessFile>(file, mode);
     this->file = file;
     this->maxLength = maxLength;
-    this->offset = 0LL;
-    jint firstByte = this->randomAccessFile->read();
+    offset = 0LL;
+    int firstByte = randomAccessFile->read();
     if (firstByte != -1 && mode != "r") {
-        this->randomAccessFile->seek(0LL);
-        this->randomAccessFile->write(firstByte);
+        randomAccessFile->seek(0LL);
+        randomAccessFile->write(firstByte);
     }
-    this->randomAccessFile->seek(0LL);
+    randomAccessFile->seek(0LL);
 }
 
 FileOnDisk::~FileOnDisk() {
     // Java's finalizer
     try {
-        this->finalize();
+        finalize();
     } catch (const jvm::Throwable&) {
     }
 }
 
-// signlink!qm.a (BJ)V
-void FileOnDisk::seek(jlong offset) {
-    this->randomAccessFile->seek(offset);
+void FileOnDisk::seek(int64_t offset) {
+    randomAccessFile->seek(offset);
     this->offset = offset;
 }
 
-// signlink!qm.finalize ()V
 void FileOnDisk::finalize() {
-    if (this->randomAccessFile != nullptr) {
-        std::printf("Warning! fileondisk %s not closed correctly using close(). Auto-closing instead. \n", this->file->toString().c_str());
-        this->close();
+    if (randomAccessFile != nullptr) {
+        std::printf("Warning! fileondisk %s not closed correctly using close(). Auto-closing instead. \n", file->toString().c_str());
+        close();
     }
 }
 
-// signlink!qm.a (I[BII)V
-void FileOnDisk::write(jvm::JArray<jbyte> src, jint len, jint off) {
-    if (this->offset + (jlong)len > this->maxLength) {
-        this->randomAccessFile->seek(this->maxLength + 1LL);
-        this->randomAccessFile->write(1);
+void FileOnDisk::write(jvm::JArray<int8_t> src, int len, int off) {
+    if (offset + (int64_t)len > maxLength) {
+        randomAccessFile->seek(maxLength + 1LL);
+        randomAccessFile->write(1);
         throw jvm::EOFException();
     } else {
-        this->randomAccessFile->write(src, off, len);
-        this->offset += len;
+        randomAccessFile->write(src, off, len);
+        offset += len;
     }
 }
 
-// signlink!qm.a (III[B)I
-jint FileOnDisk::read(jint off, jint len, jvm::JArray<jbyte> bytes) {
-    jint n = this->randomAccessFile->read(bytes, off, len);
+int FileOnDisk::read(int off, int len, jvm::JArray<int8_t> bytes) {
+    int n = randomAccessFile->read(bytes, off, len);
     if (n > 0) {
-        this->offset += n;
+        offset += n;
     }
     return n;
 }
 
-// signlink!qm.b (I)V
 void FileOnDisk::close() {
-    if (this->randomAccessFile != nullptr) {
-        this->randomAccessFile->close();
-        this->randomAccessFile = nullptr;
+    if (randomAccessFile != nullptr) {
+        randomAccessFile->close();
+        randomAccessFile = nullptr;
     }
 }
 
-// signlink!qm.c (I)J
-jlong FileOnDisk::length() {
-    return this->randomAccessFile->length();
+int64_t FileOnDisk::length() {
+    return randomAccessFile->length();
 }
 
-// signlink!qm.a (I)Ljava/io/File;
 jvm::Ref<jvm::File> FileOnDisk::getFile() {
-    return this->file;
+    return file;
 }
-
 
 } // namespace rt4

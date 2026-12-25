@@ -1,4 +1,3 @@
-// rt4/StringNode.java -> C++11. Hand-ported.
 #include "rt4/StringNode.h"
 
 #include "rt4/JagString.h"
@@ -11,19 +10,14 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- StringNode ------------------------------------------------------------
-
-// client!sj.<init> ()V
 StringNode::StringNode() {
 }
 
-// client!sj.<init> (Lclient!na;)V
 StringNode::StringNode(jvm::Ref<JagString> value) {
     this->value = value;
 }
 
 StringNode::~StringNode() {
 }
-
 
 } // namespace rt4

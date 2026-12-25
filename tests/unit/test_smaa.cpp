@@ -89,15 +89,15 @@ void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     static const GLenum caps[] = {GL_ALPHA_TEST, GL_BLEND, GL_CULL_FACE, GL_DEPTH_TEST, GL_SCISSOR_TEST, GL_FOG, GL_LIGHTING, GL_TEXTURE_2D,
                                   GL_VERTEX_ARRAY};
     const int nv = sizeof values / sizeof *values, nc = sizeof caps / sizeof *caps;
-    auto snapshot = [&](std::vector<jint>& out) {
+    auto snapshot = [&](std::vector<int>& out) {
         for (int i = 0; i < nv; i++) {
-            jvm::JArray<jint> v(16);
-            gl->glGetIntegerv((jint)values[i], v, 0);
+            jvm::JArray<int> v(16);
+            gl->glGetIntegerv((int)values[i], v, 0);
             for (int k = 0; k < 4; k++) out.push_back(v[k]);
         }
         for (int unit = 0; unit < 3; unit++) {
             gl->glActiveTexture(GL_TEXTURE0 + unit);
-            jvm::JArray<jint> v(16);
+            jvm::JArray<int> v(16);
             gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, v, 0);
             out.push_back(v[0]);
             out.push_back(isEnabled(GL_TEXTURE_2D));
@@ -108,7 +108,7 @@ void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     drawTriangle(*gl);
     Pixels plain = read();
     // the kind of state the scene leaves, and some that would stop the passes drawing
-    jvm::JArray<jint> tex(3);
+    jvm::JArray<int> tex(3);
     gl->glGenTextures(3, tex, 0);
     for (int unit = 0; unit < 3; unit++) {
         gl->glActiveTexture(GL_TEXTURE0 + unit);
@@ -117,14 +117,14 @@ void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     }
     gl->glActiveTexture(GL_TEXTURE1);
     static const GLenum on[] = {GL_ALPHA_TEST, GL_BLEND, GL_CULL_FACE, GL_DEPTH_TEST, GL_SCISSOR_TEST, GL_FOG, GL_LIGHTING};
-    for (GLenum cap : on) gl->glEnable((jint)cap);
+    for (GLenum cap : on) gl->glEnable((int)cap);
     gl->glAlphaFunc(GL_GREATER, 0.9f);
     gl->glBlendFunc(GL_ZERO, GL_ONE);
     gl->glCullFace(GL_FRONT_AND_BACK);
     gl->glDepthMask(false);
     gl->glScissor(3, 4, 5, 6);
     gl->glEnableClientState(GL_VERTEX_ARRAY);
-    std::vector<jint> before, after;
+    std::vector<int> before, after;
     snapshot(before);
     Smaa::setPreset(Smaa::HIGH);
     Smaa::apply(gl, 0, 0, W, H);
@@ -132,7 +132,7 @@ void testState(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl) {
     check(before == after, "the GL state is left as it was");
     check(plain != read(), "it draws whatever the state was");
     check(getError() == GL_NO_ERROR, "no GL error");
-    for (GLenum cap : on) gl->glDisable((jint)cap);
+    for (GLenum cap : on) gl->glDisable((int)cap);
     for (int unit = 2; unit >= 0; unit--) {
         gl->glActiveTexture(GL_TEXTURE0 + unit);
         gl->glDisable(GL_TEXTURE_2D);

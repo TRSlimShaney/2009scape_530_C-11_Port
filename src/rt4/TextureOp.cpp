@@ -1,4 +1,3 @@
-// rt4/TextureOp.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOp.h"
 
 #include <cmath>
@@ -15,97 +14,82 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOp -------------------------------------------------------------
+jvm::JArray<int> TextureOp::COSINE;
+jvm::JArray<int> TextureOp::SINE;
 
-jvm::JArray<jint> TextureOp::COSINE;
-jvm::JArray<jint> TextureOp::SINE;
-
-// client!j.<init> (IZ)V
-TextureOp::TextureOp(jint inputCount, jboolean monochrome) {
-    this->inputs = jvm::JArray<jvm::Ref<TextureOp> >(inputCount);
+TextureOp::TextureOp(int inputCount, bool monochrome) {
+    inputs = jvm::JArray<jvm::Ref<TextureOp> >(inputCount);
     this->monochrome = monochrome;
 }
 
 TextureOp::~TextureOp() {
 }
 
-// client!al.b (B)V
 void TextureOp::createTrigonometryTables() {
-    if (TextureOp::SINE != nullptr && TextureOp::COSINE != nullptr) {
+    if (SINE != nullptr && TextureOp::COSINE != nullptr) {
         return;
     }
-    TextureOp::SINE = jvm::JArray<jint>(256);
-    TextureOp::COSINE = jvm::JArray<jint>(256);
-    for (jint i = 0; i < 256; i++) {
-        jdouble radians = (jdouble)i / 255.0 * 6.283185307179586;
-        TextureOp::SINE[i] = jvm::d2i((std::sin(radians) * 4096.0));
-        TextureOp::COSINE[i] = jvm::d2i((std::cos(radians) * 4096.0));
+    SINE = jvm::JArray<int>(256);
+    COSINE = jvm::JArray<int>(256);
+    for (int i = 0; i < 256; i++) {
+        double radians = (double)i / 255.0 * 6.283185307179586;
+        SINE[i] = jvm::d2i((std::sin(radians) * 4096.0));
+        COSINE[i] = jvm::d2i((std::cos(radians) * 4096.0));
     }
 }
 
-// client!j.a (III)[I
-jvm::JArray<jint> TextureOp::getChildMonochromeOutput(jint inputIndex, jint row) {
-    return this->inputs[inputIndex]->monochrome ? this->inputs[inputIndex]->getMonochromeOutput(row) : this->inputs[inputIndex]->getColorOutput(row)[0];
+jvm::JArray<int> TextureOp::getChildMonochromeOutput(int inputIndex, int row) {
+    return inputs[inputIndex]->monochrome ? inputs[inputIndex]->getMonochromeOutput(row) : inputs[inputIndex]->getColorOutput(row)[0];
 }
 
-// client!j.a (IB)[I
-jvm::JArray<jint> TextureOp::getMonochromeOutput(jint row) {
+jvm::JArray<int> TextureOp::getMonochromeOutput(int row) {
     throw jvm::IllegalStateException(jvm::String("This operation does not have a monochrome output"));
 }
 
-// client!j.d (B)I
-jint TextureOp::getRequiredTextureId() {
+int TextureOp::getRequiredTextureId() {
     return -1;
 }
 
-// client!j.a (ILclient!wa;Z)V
-void TextureOp::decode(jint opcode, jvm::Ref<Buffer> buf) {
+void TextureOp::decode(int opcode, jvm::Ref<Buffer> buf) {
 }
 
-// client!j.e (I)V
 void TextureOp::postDecode() {
 }
 
-// client!j.f (I)I
-jint TextureOp::getRequiredSpriteId() {
+int TextureOp::getRequiredSpriteId() {
     return -1;
 }
 
-// client!j.b (III)V
-void TextureOp::allocateImageCache(jint width, jint height) {
-    jint effectiveHeight = this->cacheHeight == 255 ? width : this->cacheHeight;
-    if (this->monochrome) {
-        this->monochromeImageCache = jvm::jnew<ColorImageCache>(effectiveHeight, width, height);
+void TextureOp::allocateImageCache(int width, int height) {
+    int effectiveHeight = cacheHeight == 255 ? width : cacheHeight;
+    if (monochrome) {
+        monochromeImageCache = jvm::jnew<ColorImageCache>(effectiveHeight, width, height);
     } else {
-        this->colorImageCache = jvm::jnew<MonochromeImageCache>(effectiveHeight, width, height);
+        colorImageCache = jvm::jnew<MonochromeImageCache>(effectiveHeight, width, height);
     }
 }
 
-// client!j.e (B)V
 void TextureOp::clearImageCache() {
-    if (this->monochrome) {
-        this->monochromeImageCache->clear();
-        this->monochromeImageCache = nullptr;
+    if (monochrome) {
+        monochromeImageCache->clear();
+        monochromeImageCache = nullptr;
     } else {
-        this->colorImageCache->clear();
-        this->colorImageCache = nullptr;
+        colorImageCache->clear();
+        colorImageCache = nullptr;
     }
 }
 
-// client!j.a (IIB)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOp::getChildColorOutput(jint row, jint inputIndex) {
-    if (this->inputs[inputIndex]->monochrome) {
-        jvm::JArray<jint> mono = this->inputs[inputIndex]->getMonochromeOutput(row);
-        return jvm::JArray<jvm::JArray<jint> >{mono, mono, mono};
+jvm::JArray<jvm::JArray<int> > TextureOp::getChildColorOutput(int row, int inputIndex) {
+    if (inputs[inputIndex]->monochrome) {
+        jvm::JArray<int> mono = inputs[inputIndex]->getMonochromeOutput(row);
+        return jvm::JArray<jvm::JArray<int> >{mono, mono, mono};
     } else {
-        return this->inputs[inputIndex]->getColorOutput(row);
+        return inputs[inputIndex]->getColorOutput(row);
     }
 }
 
-// client!j.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOp::getColorOutput(jint row) {
+jvm::JArray<jvm::JArray<int> > TextureOp::getColorOutput(int row) {
     throw jvm::IllegalStateException(jvm::String("This operation does not have a colour output"));
 }
-
 
 } // namespace rt4

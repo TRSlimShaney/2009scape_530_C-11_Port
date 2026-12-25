@@ -1,4 +1,3 @@
-// rt4/ByteArray.java -> C++11. Hand-ported.
 #include "rt4/ByteArray.h"
 
 #include "rt4/DirectByteArray.h"
@@ -11,9 +10,7 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ByteArray -------------------------------------------------------------
-
-jboolean ByteArray::directBuffersUnsupported = false;
+bool ByteArray::directBuffersUnsupported = false;
 
 ByteArray::ByteArray() {
 }
@@ -21,12 +18,11 @@ ByteArray::ByteArray() {
 ByteArray::~ByteArray() {
 }
 
-// client!km.a (ILjava/lang/Object;Z)[B
-jvm::JArray<jbyte> ByteArray::unwrap(jvm::Ref<jvm::JObject> in, jboolean copy) {
+jvm::JArray<int8_t> ByteArray::unwrap(jvm::Ref<jvm::JObject> in, bool copy) {
     if (in == nullptr) {
         return nullptr;
-    } else if (JArray<jbyte>::isInstance(in)) {
-        JArray<jbyte> bytes = JArray<jbyte>::fromObject(in);
+    } else if (JArray<int8_t>::isInstance(in)) {
+        JArray<int8_t> bytes = JArray<int8_t>::fromObject(in);
         return copy ? ByteArray::copy(bytes) : bytes;
     } else if (jvm::instanceOf<ByteArray>(in)) {
         Ref<ByteArray> array = jvm::jcast<ByteArray>(in);
@@ -36,16 +32,14 @@ jvm::JArray<jbyte> ByteArray::unwrap(jvm::Ref<jvm::JObject> in, jboolean copy) {
     }
 }
 
-// client!bm.a (B[B)[B
-jvm::JArray<jbyte> ByteArray::copy(jvm::JArray<jbyte> in) {
-    jint len = in.length();
-    JArray<jbyte> out(len);
+jvm::JArray<int8_t> ByteArray::copy(jvm::JArray<int8_t> in) {
+    int len = in.length();
+    JArray<int8_t> out(len);
     JagString::copy(in, 0, out, 0, len);
     return out;
 }
 
-// client!cj.a (ZI[B)Ljava/lang/Object;
-jvm::Ref<jvm::JObject> ByteArray::wrap(jvm::JArray<jbyte> bytes) {
+jvm::Ref<jvm::JObject> ByteArray::wrap(jvm::JArray<int8_t> bytes) {
     if (bytes == nullptr) {
         return nullptr;
     }
@@ -60,6 +54,5 @@ jvm::Ref<jvm::JObject> ByteArray::wrap(jvm::JArray<jbyte> bytes) {
     }
     return bytes.toObject();
 }
-
 
 } // namespace rt4

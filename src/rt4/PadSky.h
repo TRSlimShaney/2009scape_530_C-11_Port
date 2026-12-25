@@ -14,11 +14,11 @@ public:
     static void toggle();
     static void frame(double seconds, bool stick);  // stick: whether it is the marker's now
     static void comeBack();
-    static void moveTo(jint xFine, jint yFine);
+    static void moveTo(int xFine, int yFine);
     // Where the camera looks, and the marker is: in fine units, 128 to a tile. The player's when it isn't away.
-    static jint x();
-    static jint y();
-    static void draw(jint left, jint top, jint width, jint height, bool target);
+    static int x();
+    static int y();
+    static void draw(int left, int top, int width, int height, bool target);
 
     // How far to go in some seconds, in tiles, for how far the stick is pushed; near: over something to use.
     static double glide(double push, bool near, double seconds);

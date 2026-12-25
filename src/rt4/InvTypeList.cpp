@@ -1,4 +1,3 @@
-// rt4/InvTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/InvTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -14,8 +13,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- InvTypeList -----------------------------------------------------------
-
 jvm::Ref<LruHashTable> InvTypeList::types;
 jvm::Ref<Js5> InvTypeList::archive;
 
@@ -25,23 +22,21 @@ InvTypeList::InvTypeList() {
 InvTypeList::~InvTypeList() {
 }
 
-// client!je.a (ILclient!ve;)V
 void InvTypeList::init(jvm::Ref<Js5> invArchive) {
-    InvTypeList::archive = invArchive;
+    archive = invArchive;
 }
 
-// client!u.a (II)Lclient!md;
-jvm::Ref<InvType> InvTypeList::get(jint id) {
-    jvm::Ref<InvType> invType = jvm::jcast<InvType>(InvTypeList::types->get((jlong)id));
+jvm::Ref<InvType> InvTypeList::get(int id) {
+    jvm::Ref<InvType> invType = jvm::jcast<InvType>(types->get((int64_t)id));
     if (invType != nullptr) {
         return invType;
     }
-    jvm::JArray<jbyte> data = InvTypeList::archive->fetchFile(5, id);
+    jvm::JArray<int8_t> data = archive->fetchFile(5, id);
     invType = jvm::jnew<InvType>();
     if (data != nullptr) {
         invType->decode(jvm::jnew<Buffer>(data));
     }
-    InvTypeList::types->put(invType, (jlong)id);
+    types->put(invType, (int64_t)id);
     return invType;
 }
 
@@ -49,6 +44,5 @@ jvm::Ref<InvType> InvTypeList::get(jint id) {
 void InvTypeList::clinit() {
     types = jvm::jnew<LruHashTable>(64);
 }
-
 
 } // namespace rt4

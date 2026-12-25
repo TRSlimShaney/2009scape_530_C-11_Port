@@ -1,4 +1,3 @@
-// rt4/StringNode.java -> C++11. Hand-ported.
 #ifndef RT4_STRINGNODE_H
 #define RT4_STRINGNODE_H
 
@@ -9,13 +8,12 @@ namespace rt4 {
 
 class JagString;
 
-// client!sj
-class StringNode : public Node {  // Java class
+class StringNode : public Node {
 public:
-    jvm::Ref<JagString> value;  // client!sj.A Lclient!na;
+    jvm::Ref<JagString> value;
 
-    StringNode();  // client!sj.<init> ()V
-    explicit StringNode(jvm::Ref<JagString> value);  // client!sj.<init> (Lclient!na;)V
+    StringNode();
+    explicit StringNode(jvm::Ref<JagString> value);
     virtual ~StringNode();
 
 };

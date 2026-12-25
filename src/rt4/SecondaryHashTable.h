@@ -1,4 +1,3 @@
-// rt4/SecondaryHashTable.java -> C++11. Hand-ported.
 #ifndef RT4_SECONDARYHASHTABLE_H
 #define RT4_SECONDARYHASHTABLE_H
 
@@ -8,12 +7,11 @@ namespace rt4 {
 
 class SecondaryNode;
 
-// client!rm
-class SecondaryHashTable : public jvm::JObject {  // Java class
+class SecondaryHashTable : public jvm::JObject {
 public:
-    jvm::JArray<jvm::Ref<SecondaryNode> > buckets;  // client!rm.e [Lclient!rg;
+    jvm::JArray<jvm::Ref<SecondaryNode> > buckets;
 
-    explicit SecondaryHashTable(jint size);  // client!rm.<init> (I)V
+    explicit SecondaryHashTable(int size);
     virtual ~SecondaryHashTable();
 
 };

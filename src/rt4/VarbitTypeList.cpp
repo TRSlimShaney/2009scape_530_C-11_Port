@@ -1,4 +1,3 @@
-// rt4/VarbitTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/VarbitTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -13,8 +12,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- VarbitTypeList --------------------------------------------------------
-
 jvm::Ref<SoftLruHashTable> VarbitTypeList::types;
 jvm::Ref<Js5> VarbitTypeList::archive;
 
@@ -24,48 +21,41 @@ VarbitTypeList::VarbitTypeList() {
 VarbitTypeList::~VarbitTypeList() {
 }
 
-// client!og.a (Lclient!ve;I)V
 void VarbitTypeList::init(jvm::Ref<Js5> varbitArchive) {
-    VarbitTypeList::archive = varbitArchive;
+    archive = varbitArchive;
 }
 
-// client!jl.a (IB)Lclient!kk;
-jvm::Ref<VarbitType> VarbitTypeList::get(jint id) {
-    jvm::Ref<VarbitType> varbit = jvm::jcast<VarbitType>(VarbitTypeList::types->get((jlong)id));
+jvm::Ref<VarbitType> VarbitTypeList::get(int id) {
+    jvm::Ref<VarbitType> varbit = jvm::jcast<VarbitType>(types->get((int64_t)id));
     if (varbit != nullptr) {
         return varbit;
     }
-    jvm::JArray<jbyte> data = VarbitTypeList::archive->fetchFile(VarbitTypeList::getGroupId(id), VarbitTypeList::getFileId(id));
+    jvm::JArray<int8_t> data = archive->fetchFile(getGroupId(id), getFileId(id));
     varbit = jvm::jnew<VarbitType>();
     if (data != nullptr) {
         varbit->decode(jvm::jnew<Buffer>(data));
     }
-    VarbitTypeList::types->put(varbit, (jlong)id);
+    types->put(varbit, (int64_t)id);
     return varbit;
 }
 
-// client!wa.d (BI)V
 void VarbitTypeList::clean() {
-    VarbitTypeList::types->clean(5);
+    types->clean(5);
 }
 
-// client!gd.a (I)V
 void VarbitTypeList::removeSoft() {
-    VarbitTypeList::types->removeSoft();
+    types->removeSoft();
 }
 
-// client!ec.b (I)V
 void VarbitTypeList::clear() {
-    VarbitTypeList::types->clear();
+    types->clear();
 }
 
-// client!wf.a (II)I
-jint VarbitTypeList::getFileId(jint id) {
+int VarbitTypeList::getFileId(int id) {
     return id & 0x3FF;
 }
 
-// client!uj.a (II)I
-jint VarbitTypeList::getGroupId(jint id) {
+int VarbitTypeList::getGroupId(int id) {
     return jvm::iushr(id, 10);
 }
 
@@ -73,6 +63,5 @@ jint VarbitTypeList::getGroupId(jint id) {
 void VarbitTypeList::clinit() {
     types = jvm::jnew<SoftLruHashTable>(64);
 }
-
 
 } // namespace rt4

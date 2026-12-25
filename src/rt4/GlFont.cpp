@@ -1,4 +1,3 @@
-// rt4/GlFont.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/GlFont.h"
 
 #include "rt4/Font.h"
@@ -17,98 +16,91 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- GlFont ----------------------------------------------------------------
-
 jvm::Ref<GlSprite> GlFont::masked;
 
-// client!mb.<init> ([B[I[I[I[I[[B)V
-GlFont::GlFont(jvm::JArray<jbyte> bytes, jvm::JArray<jint> xOffsets, jvm::JArray<jint> yOffsets, jvm::JArray<jint> innerWidths, jvm::JArray<jint> innerHeights, jvm::JArray<jvm::JArray<jbyte> > pixels) : Font(bytes, xOffsets, yOffsets, innerWidths, innerHeights) {
-    this->createTexture(pixels);
-    this->createLists();
+GlFont::GlFont(jvm::JArray<int8_t> bytes, jvm::JArray<int> xOffsets, jvm::JArray<int> yOffsets, jvm::JArray<int> innerWidths, jvm::JArray<int> innerHeights, jvm::JArray<jvm::JArray<int8_t> > pixels) : Font(bytes, xOffsets, yOffsets, innerWidths, innerHeights) {
+    createTexture(pixels);
+    createLists();
 }
 
 GlFont::~GlFont() {
     GlFont::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-// client!dj.a ()V
 void GlFont::clearLineMask() {
-    GlFont::masked = nullptr;
+    masked = nullptr;
 }
 
-// client!dj.a (Lclient!cf;)V
 void GlFont::setLineMask(jvm::Ref<GlSprite> sprite) {
     if (sprite->height != GlRaster::clipBottom - GlRaster::clipTop) {
         throw jvm::IllegalArgumentException();
     }
-    GlFont::masked = sprite;
+    masked = sprite;
 }
 
-// client!mb.finalize ()V
 void GlFont::finalize() {
-    if (this->textureId != -1) {
-        GlCleaner::deleteTexture2d(this->textureId, this->size, this->contextId);
-        this->textureId = -1;
-        this->size = 0;
+    if (textureId != -1) {
+        GlCleaner::deleteTexture2d(textureId, size, contextId);
+        textureId = -1;
+        size = 0;
     }
-    if (this->listIds != nullptr) {
-        for (jint i = 0; i < this->listIds.length(); i++) {
-            GlCleaner::deleteList(this->listIds[i], this->contextId);
+    if (listIds != nullptr) {
+        for (int i = 0; i < listIds.length(); i++) {
+            GlCleaner::deleteList(listIds[i], contextId);
         }
-        this->listIds = nullptr;
+        listIds = nullptr;
     }
     (void)0;
 }
 
-// client!mb.a (IIIIIIZ)V
-void GlFont::renderGlyph(jint glyph, jint x, jint y, jint width, jint height, jint color) {
+void GlFont::renderGlyph(int glyph, int x, int y, int width, int height, int color) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl;
-    if (GlFont::masked == nullptr) {
+    if (masked == nullptr) {
         GlRenderer::begin2DModulate();
         gl = GlRenderer::gl;
-        GlRenderer::setTextureId(this->textureId);
-        const jint cell = this->powerOfTwoSize / 16;
-        const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, this->spriteInnerWidths[glyph], this->spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
-        gl->glColor3ub((jbyte)(color >> 16), (jbyte)(color >> 8), (jbyte)color);
-        gl->glTranslatef((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y), 0.0f);
-        gl->glCallList(this->listIds[glyph]);
+        GlRenderer::setTextureId(textureId);
+        const int cell = powerOfTwoSize / 16;
+        const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
+        gl->glColor3ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color);
+        gl->glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+        gl->glCallList(listIds[glyph]);
         gl->glLoadIdentity();
         return;
     }
     GlRenderer::begin2DModulate();
     gl = GlRenderer::gl;
-    gl->glColor3ub((jbyte)(color >> 16), (jbyte)(color >> 8), (jbyte)color);
-    gl->glTranslatef((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y), 0.0f);
-    jfloat s0 = (jfloat)(glyph % 16) / 16.0f;
-    jfloat t0 = (jfloat)(glyph / 16) / 16.0f;
-    jfloat s1 = s0 + (jfloat)this->spriteInnerWidths[glyph] / (jfloat)this->powerOfTwoSize;
-    jfloat t1 = t0 + (jfloat)this->spriteInnerHeights[glyph] / (jfloat)this->powerOfTwoSize;
-    GlRenderer::setTextureId(this->textureId);
-    const jint cell = this->powerOfTwoSize / 16;
-    const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, this->spriteInnerWidths[glyph], this->spriteInnerHeights[glyph], HudFilter::Sharp::TINT | HudFilter::Sharp::MASK);
-    jvm::Ref<GlSprite> mask = GlFont::masked;
+    gl->glColor3ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color);
+    gl->glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+    float s0 = (float)(glyph % 16) / 16.0f;
+    float t0 = (float)(glyph / 16) / 16.0f;
+    float s1 = s0 + (float)spriteInnerWidths[glyph] / (float)powerOfTwoSize;
+    float t1 = t0 + (float)spriteInnerHeights[glyph] / (float)powerOfTwoSize;
+    GlRenderer::setTextureId(textureId);
+    const int cell = powerOfTwoSize / 16;
+    const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT | HudFilter::Sharp::MASK);
+    jvm::Ref<GlSprite> mask = masked;
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
     gl->glBindTexture(3553, mask->textureId);
     gl->glTexEnvi(8960, 34161, 7681);
     gl->glTexEnvi(8960, 34176, 34168);
-    jfloat maskX0 = (jfloat)(x - GlRaster::clipLeft) / (jfloat)mask->powerOfTwoWidth;
-    jfloat maskY0 = (jfloat)(y - GlRaster::clipTop) / (jfloat)mask->powerOfTwoHeight;
-    jfloat maskX1 = (jfloat)(x + width - GlRaster::clipLeft) / (jfloat)mask->powerOfTwoWidth;
-    jfloat maskY1 = (jfloat)(y + height - GlRaster::clipTop) / (jfloat)mask->powerOfTwoHeight;
+    float maskX0 = (float)(x - GlRaster::clipLeft) / (float)mask->powerOfTwoWidth;
+    float maskY0 = (float)(y - GlRaster::clipTop) / (float)mask->powerOfTwoHeight;
+    float maskX1 = (float)(x + width - GlRaster::clipLeft) / (float)mask->powerOfTwoWidth;
+    float maskY1 = (float)(y + height - GlRaster::clipTop) / (float)mask->powerOfTwoHeight;
     gl->glBegin(6);
     gl->glMultiTexCoord2f(33985, maskX1, maskY0);
     gl->glTexCoord2f(s1, t0);
-    gl->glVertex2f((jfloat)this->spriteInnerWidths[glyph], 0.0f);
+    gl->glVertex2f((float)spriteInnerWidths[glyph], 0.0f);
     gl->glMultiTexCoord2f(33985, maskX0, maskY0);
     gl->glTexCoord2f(s0, t0);
     gl->glVertex2f(0.0f, 0.0f);
     gl->glMultiTexCoord2f(33985, maskX0, maskY1);
     gl->glTexCoord2f(s0, t1);
-    gl->glVertex2f(0.0f, (jfloat)(-this->spriteInnerHeights[glyph]));
+    gl->glVertex2f(0.0f, (float)(-spriteInnerHeights[glyph]));
     gl->glMultiTexCoord2f(33985, maskX1, maskY1);
     gl->glTexCoord2f(s1, t1);
-    gl->glVertex2f((jfloat)this->spriteInnerWidths[glyph], (jfloat)(-this->spriteInnerHeights[glyph]));
+    gl->glVertex2f((float)spriteInnerWidths[glyph], (float)(-spriteInnerHeights[glyph]));
     gl->glEnd();
     gl->glTexEnvi(8960, 34161, 8448);
     gl->glTexEnvi(8960, 34176, 5890);
@@ -117,101 +109,97 @@ void GlFont::renderGlyph(jint glyph, jint x, jint y, jint width, jint height, ji
     gl->glLoadIdentity();
 }
 
-// client!mb.a (IIIIIIIZ)V
-void GlFont::renderGlyphTransparent(jint glyph, jint x, jint y, jint width, jint height, jint color, jint alpha) {
+void GlFont::renderGlyphTransparent(int glyph, int x, int y, int width, int height, int color, int alpha) {
     GlRenderer::begin2DModulate();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    const jint cell = this->powerOfTwoSize / 16;
-    const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, this->spriteInnerWidths[glyph], this->spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
-    gl->glColor4ub((jbyte)(color >> 16), (jbyte)(color >> 8), (jbyte)color, alpha > 255 ? (jbyte)-1 : (jbyte)alpha);
-    gl->glTranslatef((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y), 0.0f);
-    gl->glCallList(this->listIds[glyph]);
+    GlRenderer::setTextureId(textureId);
+    const int cell = powerOfTwoSize / 16;
+    const HudFilter filter(glyph % 16 * cell, glyph / 16 * cell, spriteInnerWidths[glyph], spriteInnerHeights[glyph], HudFilter::Sharp::TINT);
+    gl->glColor4ub((int8_t)(color >> 16), (int8_t)(color >> 8), (int8_t)color, alpha > 255 ? (int8_t)-1 : (int8_t)alpha);
+    gl->glTranslatef((float)x, (float)(GlRenderer::canvasHeight - y), 0.0f);
+    gl->glCallList(listIds[glyph]);
     gl->glLoadIdentity();
 }
 
-// client!mb.b ()V
 void GlFont::createLists() {
-    if (this->listIds != nullptr) {
+    if (listIds != nullptr) {
         return;
     }
-    this->listIds = jvm::JArray<jint>(256);
+    listIds = jvm::JArray<int>(256);
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    for (jint i = 0; i < 256; i++) {
-        jfloat s0 = (jfloat)(i % 16) / 16.0f;
-        jfloat t0 = (jfloat)(i / 16) / 16.0f;
-        jfloat s1 = s0 + (jfloat)this->spriteInnerWidths[i] / (jfloat)this->powerOfTwoSize;
-        jfloat t1 = t0 + (jfloat)this->spriteInnerHeights[i] / (jfloat)this->powerOfTwoSize;
-        this->listIds[i] = gl->glGenLists(1);
-        gl->glNewList(this->listIds[i], 4864);
+    for (int i = 0; i < 256; i++) {
+        float s0 = (float)(i % 16) / 16.0f;
+        float t0 = (float)(i / 16) / 16.0f;
+        float s1 = s0 + (float)spriteInnerWidths[i] / (float)powerOfTwoSize;
+        float t1 = t0 + (float)spriteInnerHeights[i] / (float)powerOfTwoSize;
+        listIds[i] = gl->glGenLists(1);
+        gl->glNewList(listIds[i], 4864);
         gl->glBegin(6);
         gl->glTexCoord2f(s1, t0);
-        gl->glVertex2f((jfloat)this->spriteInnerWidths[i], 0.0f);
+        gl->glVertex2f((float)spriteInnerWidths[i], 0.0f);
         gl->glTexCoord2f(s0, t0);
         gl->glVertex2f(0.0f, 0.0f);
         gl->glTexCoord2f(s0, t1);
-        gl->glVertex2f(0.0f, (jfloat)(-this->spriteInnerHeights[i]));
+        gl->glVertex2f(0.0f, (float)(-spriteInnerHeights[i]));
         gl->glTexCoord2f(s1, t1);
-        gl->glVertex2f((jfloat)this->spriteInnerWidths[i], (jfloat)(-this->spriteInnerHeights[i]));
+        gl->glVertex2f((float)spriteInnerWidths[i], (float)(-spriteInnerHeights[i]));
         gl->glEnd();
         gl->glEndList();
     }
-    this->contextId = GlCleaner::contextId;
+    contextId = GlCleaner::contextId;
 }
 
-// client!mb.a ([[B)V
-void GlFont::createTexture(jvm::JArray<jvm::JArray<jbyte> > pixels) {
-    if (this->textureId != -1) {
+void GlFont::createTexture(jvm::JArray<jvm::JArray<int8_t> > pixels) {
+    if (textureId != -1) {
         return;
     }
-    this->powerOfTwoSize = 0;
-    for (jint i = 0; i < 256; i++) {
-        if (this->spriteInnerHeights[i] > this->powerOfTwoSize) {
-            this->powerOfTwoSize = this->spriteInnerHeights[i];
+    powerOfTwoSize = 0;
+    for (int i = 0; i < 256; i++) {
+        if (spriteInnerHeights[i] > powerOfTwoSize) {
+            powerOfTwoSize = spriteInnerHeights[i];
         }
-        if (this->spriteInnerWidths[i] > this->powerOfTwoSize) {
-            this->powerOfTwoSize = this->spriteInnerWidths[i];
+        if (spriteInnerWidths[i] > powerOfTwoSize) {
+            powerOfTwoSize = spriteInnerWidths[i];
         }
     }
-    this->powerOfTwoSize *= 16;
-    this->powerOfTwoSize = IntUtils::clp2(this->powerOfTwoSize);
-    jint glyphSize = this->powerOfTwoSize / 16;
-    jvm::JArray<jbyte> dest = jvm::JArray<jbyte>(this->powerOfTwoSize * this->powerOfTwoSize * 2);
-    for (jint i = 0; i < 256; i++) {
-        jint s = i % 16 * glyphSize;
-        jint t = i / 16 * glyphSize;
-        jint destIndex = (t * this->powerOfTwoSize + s) * 2;
-        jint srcIndex = 0;
-        jint height = this->spriteInnerHeights[i];
-        jint width = this->spriteInnerWidths[i];
-        jvm::JArray<jbyte> src = pixels[i];
-        for (jint y = 0; y < height; y++) {
-            for (jint x = 0; x < width; x++) {
+    powerOfTwoSize *= 16;
+    powerOfTwoSize = IntUtils::clp2(powerOfTwoSize);
+    int glyphSize = powerOfTwoSize / 16;
+    jvm::JArray<int8_t> dest = jvm::JArray<int8_t>(powerOfTwoSize * powerOfTwoSize * 2);
+    for (int i = 0; i < 256; i++) {
+        int s = i % 16 * glyphSize;
+        int t = i / 16 * glyphSize;
+        int destIndex = (t * powerOfTwoSize + s) * 2;
+        int srcIndex = 0;
+        int height = spriteInnerHeights[i];
+        int width = spriteInnerWidths[i];
+        jvm::JArray<int8_t> src = pixels[i];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
                 if (src[srcIndex++] == 0) {
                     destIndex += 2;
                 } else {
-                    dest[destIndex++] = (jbyte)-1;
-                    dest[destIndex++] = (jbyte)-1;
+                    dest[destIndex++] = (int8_t)-1;
+                    dest[destIndex++] = (int8_t)-1;
                 }
             }
-            destIndex += (this->powerOfTwoSize - width) * 2;
+            destIndex += (powerOfTwoSize - width) * 2;
         }
     }
     jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(dest);
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (this->textureId == -1) {
-        jvm::JArray<jint> temp = jvm::JArray<jint>(1);
+    if (textureId == -1) {
+        jvm::JArray<int> temp = jvm::JArray<int>(1);
         gl->glGenTextures(1, temp, 0);
-        this->textureId = temp[0];
-        this->contextId = GlCleaner::contextId;
+        textureId = temp[0];
+        contextId = GlCleaner::contextId;
     }
-    GlRenderer::setTextureId(this->textureId);
-    gl->glTexImage2D(3553, 0, 6410, this->powerOfTwoSize, this->powerOfTwoSize, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
-    GlCleaner::onCard2d += buffer->limit() - this->size;
-    this->size = buffer->limit();
+    GlRenderer::setTextureId(textureId);
+    gl->glTexImage2D(3553, 0, 6410, powerOfTwoSize, powerOfTwoSize, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
+    GlCleaner::onCard2d += buffer->limit() - size;
+    size = buffer->limit();
     gl->glTexParameteri(3553, 10241, 9728);
     gl->glTexParameteri(3553, 10240, 9728);
 }
-
 
 } // namespace rt4

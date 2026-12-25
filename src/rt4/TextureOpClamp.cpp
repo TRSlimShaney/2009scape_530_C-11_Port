@@ -1,4 +1,3 @@
-// rt4/TextureOpClamp.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpClamp.h"
 
 #include "rt4/Buffer.h"
@@ -14,85 +13,78 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpClamp --------------------------------------------------------
-
-// client!aj.<init> ()V
 TextureOpClamp::TextureOpClamp() : TextureOp(1, false) {
 }
 
 TextureOpClamp::~TextureOpClamp() {
 }
 
-// client!aj.a (ILclient!wa;Z)V
-void TextureOpClamp::decode(jint opcode, jvm::Ref<Buffer> buf) {
+void TextureOpClamp::decode(int opcode, jvm::Ref<Buffer> buf) {
     if (opcode == 0) {
-        this->lowerBound = buf->g2();
+        lowerBound = buf->g2();
     } else if (opcode == 1) {
-        this->upperBound = buf->g2();
+        upperBound = buf->g2();
     } else if (opcode == 2) {
-        this->monochrome = buf->g1() == 1;
+        monochrome = buf->g1() == 1;
     }
 }
 
-// client!aj.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOpClamp::getColorOutput(jint row) {
-    jvm::JArray<jvm::JArray<jint> > output = this->colorImageCache->get(row);
-    if (this->colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<jint> > input = this->getChildColorOutput(row, 0);
-        jvm::JArray<jint> srcG = input[1];
-        jvm::JArray<jint> srcB = input[2];
-        jvm::JArray<jint> srcR = input[0];
-        jvm::JArray<jint> destR = output[0];
-        jvm::JArray<jint> destG = output[1];
-        jvm::JArray<jint> destB = output[2];
-        for (jint i = 0; i < Texture::width; i++) {
-            jint g = srcG[i];
-            jint r = srcR[i];
-            jint b = srcB[i];
-            if (this->lowerBound > r) {
-                destR[i] = this->lowerBound;
-            } else if (r > this->upperBound) {
-                destR[i] = this->upperBound;
+jvm::JArray<jvm::JArray<int> > TextureOpClamp::getColorOutput(int row) {
+    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+    if (colorImageCache->invalid) {
+        jvm::JArray<jvm::JArray<int> > input = getChildColorOutput(row, 0);
+        jvm::JArray<int> srcG = input[1];
+        jvm::JArray<int> srcB = input[2];
+        jvm::JArray<int> srcR = input[0];
+        jvm::JArray<int> destR = output[0];
+        jvm::JArray<int> destG = output[1];
+        jvm::JArray<int> destB = output[2];
+        for (int i = 0; i < Texture::width; i++) {
+            int g = srcG[i];
+            int r = srcR[i];
+            int b = srcB[i];
+            if (lowerBound > r) {
+                destR[i] = lowerBound;
+            } else if (r > upperBound) {
+                destR[i] = upperBound;
             } else {
                 destR[i] = r;
             }
-            if (this->lowerBound > g) {
-                destG[i] = this->lowerBound;
-            } else if (g <= this->upperBound) {
+            if (lowerBound > g) {
+                destG[i] = lowerBound;
+            } else if (g <= upperBound) {
                 destG[i] = g;
             } else {
-                destG[i] = this->upperBound;
+                destG[i] = upperBound;
             }
-            if (b < this->lowerBound) {
-                destB[i] = this->lowerBound;
-            } else if (this->upperBound >= b) {
+            if (b < lowerBound) {
+                destB[i] = lowerBound;
+            } else if (upperBound >= b) {
                 destB[i] = b;
             } else {
-                destB[i] = this->upperBound;
+                destB[i] = upperBound;
             }
         }
     }
     return output;
 }
 
-// client!aj.a (IB)[I
-jvm::JArray<jint> TextureOpClamp::getMonochromeOutput(jint row) {
-    jvm::JArray<jint> output = this->monochromeImageCache->get(row);
-    if (this->monochromeImageCache->invalid) {
-        jvm::JArray<jint> input = this->getChildMonochromeOutput(0, row);
-        for (jint i = 0; i < Texture::width; i++) {
-            jint value = input[i];
-            if (this->lowerBound > value) {
-                output[i] = this->lowerBound;
-            } else if (this->upperBound >= value) {
+jvm::JArray<int> TextureOpClamp::getMonochromeOutput(int row) {
+    jvm::JArray<int> output = monochromeImageCache->get(row);
+    if (monochromeImageCache->invalid) {
+        jvm::JArray<int> input = getChildMonochromeOutput(0, row);
+        for (int i = 0; i < Texture::width; i++) {
+            int value = input[i];
+            if (lowerBound > value) {
+                output[i] = lowerBound;
+            } else if (upperBound >= value) {
                 output[i] = value;
             } else {
-                output[i] = this->upperBound;
+                output[i] = upperBound;
             }
         }
     }
     return output;
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/WaterfallMaterialRenderer.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/WaterfallMaterialRenderer.h"
 
 #include "rt4/GlRenderer.h"
@@ -12,85 +11,77 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- WaterfallMaterialRenderer ---------------------------------------------
-
-// client!ob.<init> ()V
 WaterfallMaterialRenderer::WaterfallMaterialRenderer() {
-    this->texGenParams = jvm::JArray<jfloat>(4);  // field initializer
-    this->initDisplayLists();
+    texGenParams = jvm::JArray<float>(4);
+    initDisplayLists();
 }
 
 WaterfallMaterialRenderer::~WaterfallMaterialRenderer() {
 }
 
-// client!ob.c ()I
-jint WaterfallMaterialRenderer::getFlags() {
+int WaterfallMaterialRenderer::getFlags() {
     return 0;
 }
 
-// client!ob.a (I)V
-void WaterfallMaterialRenderer::setArgument(jint flags) {
+void WaterfallMaterialRenderer::setArgument(int flags) {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    jfloat animSpeed = (jfloat)(((flags >> 3) & 0x3) + 1) * 0.01f;
-    jfloat scrollSpeed = -0.01f * (jfloat)((flags & 0x3) + 1);
-    jfloat texScale = (flags & 0x40) == 0 ? 4.8828125E-4f : 9.765625E-4f;
-    jboolean horizontal = (flags & 0x80) != 0;
+    float animSpeed = (float)(((flags >> 3) & 0x3) + 1) * 0.01f;
+    float scrollSpeed = -0.01f * (float)((flags & 0x3) + 1);
+    float texScale = (flags & 0x40) == 0 ? 4.8828125E-4f : 9.765625E-4f;
+    bool horizontal = (flags & 0x80) != 0;
     if (horizontal) {
-        this->texGenParams[0] = texScale;
-        this->texGenParams[1] = 0.0f;
-        this->texGenParams[2] = 0.0f;
-        this->texGenParams[3] = 0.0f;
+        texGenParams[0] = texScale;
+        texGenParams[1] = 0.0f;
+        texGenParams[2] = 0.0f;
+        texGenParams[3] = 0.0f;
     } else {
-        this->texGenParams[2] = texScale;
-        this->texGenParams[1] = 0.0f;
-        this->texGenParams[3] = 0.0f;
-        this->texGenParams[0] = 0.0f;
+        texGenParams[2] = texScale;
+        texGenParams[1] = 0.0f;
+        texGenParams[3] = 0.0f;
+        texGenParams[0] = 0.0f;
     }
     gl->glActiveTexture(33985);
     gl->glMatrixMode(5888);
     gl->glPushMatrix();
     gl->glLoadIdentity();
     gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-    gl->glRotatef((jfloat)MaterialManager::cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
-    gl->glRotatef((jfloat)MaterialManager::cameraYaw * 360.0f / 2048.0f, 0.0f, 1.0f, 0.0f);
-    gl->glTranslatef((jfloat)(-MaterialManager::cameraRenderX), (jfloat)(-MaterialManager::cameraRenderZ), (jfloat)(-MaterialManager::cameraRenderY));
-    gl->glTexGenfv(8192, 9474, this->texGenParams, 0);
-    this->texGenParams[3] = scrollSpeed * (jfloat)GlRenderer::animationClock;
-    this->texGenParams[0] = 0.0f;
-    this->texGenParams[2] = 0.0f;
-    this->texGenParams[1] = texScale;
-    gl->glTexGenfv(8193, 9474, this->texGenParams, 0);
+    gl->glRotatef((float)MaterialManager::cameraPitch * 360.0f / 2048.0f, 1.0f, 0.0f, 0.0f);
+    gl->glRotatef((float)MaterialManager::cameraYaw * 360.0f / 2048.0f, 0.0f, 1.0f, 0.0f);
+    gl->glTranslatef((float)(-MaterialManager::cameraRenderX), (float)(-MaterialManager::cameraRenderZ), (float)(-MaterialManager::cameraRenderY));
+    gl->glTexGenfv(8192, 9474, texGenParams, 0);
+    texGenParams[3] = scrollSpeed * (float)GlRenderer::animationClock;
+    texGenParams[0] = 0.0f;
+    texGenParams[2] = 0.0f;
+    texGenParams[1] = texScale;
+    gl->glTexGenfv(8193, 9474, texGenParams, 0);
     gl->glPopMatrix();
     if (MaterialManager::allows3DTextureMapping) {
-        this->texGenParams[3] = (jfloat)GlRenderer::animationClock * animSpeed;
-        this->texGenParams[1] = 0.0f;
-        this->texGenParams[0] = 0.0f;
-        this->texGenParams[2] = 0.0f;
-        gl->glTexGenfv(8194, 9473, this->texGenParams, 0);
+        texGenParams[3] = (float)GlRenderer::animationClock * animSpeed;
+        texGenParams[1] = 0.0f;
+        texGenParams[0] = 0.0f;
+        texGenParams[2] = 0.0f;
+        gl->glTexGenfv(8194, 9473, texGenParams, 0);
     } else {
-        jint frameIndex = jvm::f2i(((jfloat)GlRenderer::animationClock * animSpeed * 64.0f));
+        int frameIndex = jvm::f2i(((float)GlRenderer::animationClock * animSpeed * 64.0f));
         gl->glBindTexture(3553, MaterialManager::waterfallTextures[frameIndex % 64]);
     }
     gl->glActiveTexture(33984);
 }
 
-// client!ob.a ()V
 void WaterfallMaterialRenderer::unbind() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glCallList(this->displayListId + 1);
+    gl->glCallList(displayListId + 1);
 }
 
-// client!ob.b ()V
 void WaterfallMaterialRenderer::bind() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    gl->glCallList(this->displayListId);
+    gl->glCallList(displayListId);
 }
 
-// client!ob.b (I)V
 void WaterfallMaterialRenderer::initDisplayLists() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    this->displayListId = gl->glGenLists(2);
-    gl->glNewList(this->displayListId, 4864);
+    displayListId = gl->glGenLists(2);
+    gl->glNewList(displayListId, 4864);
     gl->glActiveTexture(33985);
     if (MaterialManager::allows3DTextureMapping) {
         gl->glBindTexture(32879, MaterialManager::waterfallTextureId);
@@ -106,7 +97,7 @@ void WaterfallMaterialRenderer::initDisplayLists() {
     gl->glEnable(3169);
     gl->glActiveTexture(33984);
     gl->glEndList();
-    gl->glNewList(this->displayListId + 1, 4864);
+    gl->glNewList(displayListId + 1, 4864);
     gl->glActiveTexture(33985);
     if (MaterialManager::allows3DTextureMapping) {
         gl->glDisable(32879);
@@ -119,6 +110,5 @@ void WaterfallMaterialRenderer::initDisplayLists() {
     gl->glActiveTexture(33984);
     gl->glEndList();
 }
-
 
 } // namespace rt4

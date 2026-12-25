@@ -19,7 +19,7 @@ public:
     static void button(platform::Gamepad::Button button);
     static void draw();
     // The server runs a script in the client; some ask for text.
-    static void script(jint id);
+    static void script(int id);
 
     static char key(int row, int column, bool upper, bool symbols);
 };

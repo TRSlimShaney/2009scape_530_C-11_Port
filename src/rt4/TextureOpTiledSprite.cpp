@@ -1,4 +1,3 @@
-// rt4/TextureOpTiledSprite.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpTiledSprite.h"
 
 #include "rt4/MonochromeImageCache.h"
@@ -12,24 +11,21 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpTiledSprite --------------------------------------------------
-
 TextureOpTiledSprite::TextureOpTiledSprite() {
 }
 
 TextureOpTiledSprite::~TextureOpTiledSprite() {
 }
 
-// client!kd.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOpTiledSprite::getColorOutput(jint row) {
-    jvm::JArray<jvm::JArray<jint> > output = this->colorImageCache->get(row);
-    if (this->colorImageCache->invalid && this->loadSprite()) {
-        jvm::JArray<jint> redChannel = output[0];
-        jint srcRowOffset = jvm::irem(row, this->height) * this->height;
-        jvm::JArray<jint> greenChannel = output[1];
-        jvm::JArray<jint> blueChannel = output[2];
-        for (jint i = 0; i < Texture::width; i++) {
-            jint pixel = this->pixels[srcRowOffset + jvm::irem(i, this->width)];
+jvm::JArray<jvm::JArray<int> > TextureOpTiledSprite::getColorOutput(int row) {
+    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+    if (colorImageCache->invalid && loadSprite()) {
+        jvm::JArray<int> redChannel = output[0];
+        int srcRowOffset = jvm::irem(row, height) * height;
+        jvm::JArray<int> greenChannel = output[1];
+        jvm::JArray<int> blueChannel = output[2];
+        for (int i = 0; i < Texture::width; i++) {
+            int pixel = pixels[srcRowOffset + jvm::irem(i, width)];
             blueChannel[i] = (pixel & 0xFF) << 4;
             greenChannel[i] = (pixel >> 4) & 0xFF0;
             redChannel[i] = (pixel >> 12) & 0xFF0;
@@ -37,6 +33,5 @@ jvm::JArray<jvm::JArray<jint> > TextureOpTiledSprite::getColorOutput(jint row) {
     }
     return output;
 }
-
 
 } // namespace rt4

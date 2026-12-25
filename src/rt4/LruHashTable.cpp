@@ -1,4 +1,3 @@
-// rt4/LruHashTable.java -> C++11. Hand-ported.
 #include "rt4/LruHashTable.h"
 
 #include "rt4/HashTable.h"
@@ -13,68 +12,59 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- LruHashTable ----------------------------------------------------------
-
-// client!gn.<init> (I)V
-LruHashTable::LruHashTable(jint capacity) {
-    this->sentinel = jnew<SecondaryNode>();
-    this->queue = jnew<SecondaryLinkedList>();
-    jint bucketCount = 1;
-    this->available = capacity;
+LruHashTable::LruHashTable(int capacity) {
+    sentinel = jnew<SecondaryNode>();
+    queue = jnew<SecondaryLinkedList>();
+    int bucketCount = 1;
+    available = capacity;
     while (capacity > bucketCount + bucketCount) {
         bucketCount += bucketCount;
     }
     this->capacity = capacity;
-    this->table = jnew<HashTable>(bucketCount);
+    table = jnew<HashTable>(bucketCount);
 }
 
 LruHashTable::~LruHashTable() {
 }
 
-// client!gn.a (JI)Lclient!rg;
-jvm::Ref<SecondaryNode> LruHashTable::get(jlong key) {
-    Ref<SecondaryNode> node = jvm::jcast<SecondaryNode>(this->table->get(key));
+jvm::Ref<SecondaryNode> LruHashTable::get(int64_t key) {
+    Ref<SecondaryNode> node = jvm::jcast<SecondaryNode>(table->get(key));
     if (node != nullptr) {
-        this->queue->addTail(node);
+        queue->addTail(node);
     }
     return node;
 }
 
-// client!gn.a (I)Lclient!ab;
 jvm::Ref<Node> LruHashTable::head() {
-    return this->table->head();
+    return table->head();
 }
 
-// client!gn.a (Lclient!rg;JB)V
-void LruHashTable::put(jvm::Ref<SecondaryNode> node, jlong key) {
-    if (this->available == 0) {
-        Ref<SecondaryNode> evicted = this->queue->removeHead();
+void LruHashTable::put(jvm::Ref<SecondaryNode> node, int64_t key) {
+    if (available == 0) {
+        Ref<SecondaryNode> evicted = queue->removeHead();
         evicted->unlink();
         evicted->unlinkSecondary();
-        if (this->sentinel == evicted) {
-            evicted = this->queue->removeHead();
+        if (sentinel == evicted) {
+            evicted = queue->removeHead();
             evicted->unlink();
             evicted->unlinkSecondary();
         }
     } else {
-        this->available--;
+        available--;
     }
-    this->table->put(node, key);
-    this->queue->addTail(node);
+    table->put(node, key);
+    queue->addTail(node);
 }
 
-// client!gn.b (I)Lclient!ab;
 jvm::Ref<Node> LruHashTable::next() {
-    return this->table->next();
+    return table->next();
 }
 
-// client!gn.c (I)V
 void LruHashTable::clear() {
-    this->queue->clear();
-    this->table->clear();
-    this->sentinel = jnew<SecondaryNode>();
-    this->available = this->capacity;
+    queue->clear();
+    table->clear();
+    sentinel = jnew<SecondaryNode>();
+    available = capacity;
 }
-
 
 } // namespace rt4

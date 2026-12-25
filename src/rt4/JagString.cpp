@@ -1,4 +1,3 @@
-// rt4/JagString.java -> C++11. Hand-ported.
 #include "rt4/JagString.h"
 
 #include "rt4/Base37.h"
@@ -15,12 +14,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- JagString -------------------------------------------------------------
-
 jvm::Ref<JagString> JagString::EMPTY;
 jvm::Ref<JagString> JagString::NULL_STRING;
 jvm::Ref<JagString> JagString::PERIOD;
-jvm::JArray<jint> JagString::CHAR_SORT_ORDER;
+jvm::JArray<int> JagString::CHAR_SORT_ORDER;
 jvm::Monitor JagString::classMonitor;
 jvm::Ref<JagString> JagString::EMPTY_NAME;
 jvm::Ref<JagString> JagString::PERCENT_SIGN;
@@ -45,7 +42,6 @@ JagString::JagString() {
 JagString::~JagString() {
 }
 
-// client!ck.a ([Lclient!na;B)Lclient!na;
 jvm::Ref<JagString> JagString::concatenate(jvm::JArray<jvm::Ref<JagString> > parts) {
     if (parts.length() < 2) {
         throw jvm::IllegalArgumentException();
@@ -53,18 +49,17 @@ jvm::Ref<JagString> JagString::concatenate(jvm::JArray<jvm::Ref<JagString> > par
     return concatenateRange(0, parts.length(), parts);
 }
 
-// client!jd.a (II[Lclient!na;I)Lclient!na;
-jvm::Ref<JagString> JagString::concatenateRange(jint start, jint count, jvm::JArray<jvm::Ref<JagString> > parts) {
-    jint totalLen = 0;
-    for (jint i = 0; i < count; i++) {
+jvm::Ref<JagString> JagString::concatenateRange(int start, int count, jvm::JArray<jvm::Ref<JagString> > parts) {
+    int totalLen = 0;
+    for (int i = 0; i < count; i++) {
         if (parts[start + i] == nullptr) {
             parts[i + start] = NULL_STRING;
         }
         totalLen += parts[i + start]->length_;
     }
-    JArray<jbyte> buf(totalLen);
-    jint pos = 0;
-    for (jint i = 0; i < count; i++) {
+    JArray<int8_t> buf(totalLen);
+    int pos = 0;
+    for (int i = 0; i < count; i++) {
         Ref<JagString> part = parts[i + start];
         copy(part->chars, 0, buf, pos, part->length_);
         pos += part->length_;
@@ -75,17 +70,16 @@ jvm::Ref<JagString> JagString::concatenateRange(jint start, jint count, jvm::JAr
     return result;
 }
 
-// client!kg.a ([BI[BII)V
-void JagString::copy(jvm::JArray<jbyte> src, jint srcOff, jvm::JArray<jbyte> dst, jint dstOff, jint len) {
-    jint end;
+void JagString::copy(jvm::JArray<int8_t> src, int srcOff, jvm::JArray<int8_t> dst, int dstOff, int len) {
+    int end;
     if (src == dst) {
         if (srcOff == dstOff) {
             return;
         }
         if (dstOff > srcOff && dstOff < srcOff + len) {
             end = len - 1;
-            jint srcEnd = srcOff + end;
-            jint dstEnd = dstOff + end;
+            int srcEnd = srcOff + end;
+            int dstEnd = dstOff + end;
             end = srcEnd - end;
             end += 7;
             while (srcEnd >= end) {
@@ -106,7 +100,7 @@ void JagString::copy(jvm::JArray<jbyte> src, jint srcOff, jvm::JArray<jbyte> dst
         }
     }
     end = len + srcOff;
-    jint unrolledEnd = end - 7;
+    int unrolledEnd = end - 7;
     while (srcOff < unrolledEnd) {
         dst[dstOff++] = src[srcOff++];
         dst[dstOff++] = src[srcOff++];
@@ -123,20 +117,19 @@ void JagString::copy(jvm::JArray<jbyte> src, jint srcOff, jvm::JArray<jbyte> dst
     }
 }
 
-// client!cd.a (Ljava/lang/String;B)Lclient!na;
 jvm::Ref<JagString> JagString::parse(jvm::String str) {
     // str.getBytes(): the default charset, UTF-8 on Java 18+ (the oracle's JVM). Game literals are ASCII.
-    jint len = (jint)str.size();
+    int len = (int)str.size();
     Ref<JagString> result = jnew<JagString>();
-    jint pos = 0;
-    result->chars = JArray<jbyte>(len);
+    int pos = 0;
+    result->chars = JArray<int8_t>(len);
     while (len > pos) {
-        jint b = (uint8_t)str[pos++];
+        int b = (uint8_t)str[pos++];
         if (b <= 45 && b >= 40) {
             if (pos >= len) {
                 break;
             }
-            jint b2 = (uint8_t)str[pos++];
+            int b2 = (uint8_t)str[pos++];
             result->chars[result->length_++] = jvm::i2b(b2 + (b + -40) * 43 - 48);
         } else if (b != 0) {
             result->chars[result->length_++] = jvm::i2b(b);
@@ -146,31 +139,29 @@ jvm::Ref<JagString> JagString::parse(jvm::String str) {
     return result->intern();
 }
 
-// client!jj.b (BI)Lclient!na;
-jvm::Ref<JagString> JagString::parseInt(jint value) {
+jvm::Ref<JagString> JagString::parseInt(int value) {
     return parseInt(false, value);
 }
 
-// client!q.a (BZII)Lclient!na;
-jvm::Ref<JagString> JagString::parseInt(jboolean showSign, jint value) {
-    jint digitCount = 1;
-    jint tmp = value / 10;
+jvm::Ref<JagString> JagString::parseInt(bool showSign, int value) {
+    int digitCount = 1;
+    int tmp = value / 10;
     while (tmp != 0) {
         tmp /= 10;
         digitCount++;
     }
-    jint bufLen = digitCount;
+    int bufLen = digitCount;
     if (value < 0 || showSign) {
         bufLen = digitCount + 1;
     }
-    JArray<jbyte> buf(bufLen);
+    JArray<int8_t> buf(bufLen);
     if (value < 0) {
         buf[0] = 45;
     } else if (showSign) {
         buf[0] = 43;
     }
-    for (jint i = 0; i < digitCount; i++) {
-        jint digit = value % 10;
+    for (int i = 0; i < digitCount; i++) {
+        int digit = value % 10;
         if (digit < 0) {
             digit = -digit;
         }
@@ -186,12 +177,11 @@ jvm::Ref<JagString> JagString::parseInt(jboolean showSign, jint value) {
     return result;
 }
 
-// client!an.a ([BIII)Lclient!na;
-jvm::Ref<JagString> JagString::decodeString(jvm::JArray<jbyte> data, jint len, jint off) {
+jvm::Ref<JagString> JagString::decodeString(jvm::JArray<int8_t> data, int len, int off) {
     Ref<JagString> result = jnew<JagString>();
-    result->chars = JArray<jbyte>(len);
+    result->chars = JArray<int8_t>(len);
     result->length_ = 0;
-    for (jint i = off; i < len + off; i++) {
+    for (int i = off; i < len + off; i++) {
         if (data[i] != 0) {
             result->chars[result->length_++] = data[i];
         }
@@ -199,39 +189,34 @@ jvm::Ref<JagString> JagString::decodeString(jvm::JArray<jbyte> data, jint len, j
     return result;
 }
 
-// client!bg.d (II)Z
-jboolean JagString::isLigature(jint ch) {
+bool JagString::isLigature(int ch) {
     return ch == 198 || ch == 230 || ch == 156 || ch == 140 || ch == 223;
 }
 
-// client!ih.a (ZII)Lclient!na;
-jvm::Ref<JagString> JagString::parseIntTrue(jint value) {
+jvm::Ref<JagString> JagString::parseIntTrue(int value) {
     return parseInt(true, value);
 }
 
-// client!oi.a (II)Lclient!na;
-jvm::Ref<JagString> JagString::formatIp(jint ip) {
+jvm::Ref<JagString> JagString::formatIp(int ip) {
     return concatenate(JArray<Ref<JagString> >{parseInt((ip >> 24) & 0xFF), PERIOD, parseInt((ip >> 16) & 0xFF), PERIOD, parseInt((ip >> 8) & 0xFF), PERIOD, parseInt(ip & 0xFF)});
 }
 
-// client!nb.a (II)Lclient!na;
 jvm::Ref<JagString> JagString::getNbsp() {
     Ref<JagString> str = jnew<JagString>();
     str->length_ = 1;
-    str->chars = JArray<jbyte>(1);
+    str->chars = JArray<int8_t>(1);
     str->chars[0] = -96;  // 0xA0 - NBSP
     return str;
 }
 
-// client!sj.a (Ljava/lang/String;I)Lclient!na;
 jvm::Ref<JagString> JagString::of(jvm::String string) {
     std::string latin1 = jvm::toLatin1(string);
-    JArray<jbyte> bytes((jint)latin1.size());
-    for (jint i = 0; i < bytes.length(); i++) bytes[i] = (jbyte)(uint8_t)latin1[i];
+    JArray<int8_t> bytes((int)latin1.size());
+    for (int i = 0; i < bytes.length(); i++) bytes[i] = (int8_t)(uint8_t)latin1[i];
     Ref<JagString> js = jnew<JagString>();
     js->chars = bytes;
     js->length_ = 0;
-    for (jint i = 0; i < bytes.length(); i++) {
+    for (int i = 0; i < bytes.length(); i++) {
         if (bytes[i] != 0) {
             bytes[js->length_++] = bytes[i];
         }
@@ -239,37 +224,34 @@ jvm::Ref<JagString> JagString::of(jvm::String string) {
     return js;
 }
 
-// client!gn.a (BI)Lclient!na;
-jvm::Ref<JagString> JagString::allocate(jint capacity) {
+jvm::Ref<JagString> JagString::allocate(int capacity) {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = 0;
-    result->chars = JArray<jbyte>(capacity);
+    result->chars = JArray<int8_t>(capacity);
     return result;
 }
 
-// client!md.a (JB)Lclient!na;
-jvm::Ref<JagString> JagString::parseLong(jlong value) {
+jvm::Ref<JagString> JagString::parseLong(int64_t value) {
     return parseLongImpl(value);
 }
 
-// client!ej.a (IZIJ)Lclient!na;
-jvm::Ref<JagString> JagString::parseLongImpl(jlong value) {
-    jlong tmp = value / (jlong)10;
-    jint digitCount = 1;
+jvm::Ref<JagString> JagString::parseLongImpl(int64_t value) {
+    int64_t tmp = value / (int64_t)10;
+    int digitCount = 1;
     while (tmp != 0LL) {
         digitCount++;
         tmp /= 10;
     }
-    jint bufLen = digitCount;
+    int bufLen = digitCount;
     if (value < 0LL) {
         bufLen = digitCount + 1;
     }
-    JArray<jbyte> buf(bufLen);
+    JArray<int8_t> buf(bufLen);
     if (value < 0LL) {
         buf[0] = 45;
     }
-    for (jint i = 0; i < digitCount; i++) {
-        jint digit = (jint)(value % (jlong)10);
+    for (int i = 0; i < digitCount; i++) {
+        int digit = (int)(value % (int64_t)10);
         value /= 10;
         if (digit < 0) {
             digit = -digit;
@@ -285,16 +267,15 @@ jvm::Ref<JagString> JagString::parseLongImpl(jlong value) {
     return result;
 }
 
-// client!na.a (BLclient!na;)Z
-jboolean JagString::strEquals(jvm::Ref<JagString> other) {
+bool JagString::strEquals(jvm::Ref<JagString> other) {
     if (other == nullptr) {
         return false;
     } else if (other == this) {
         return true;
-    } else if (this->length_ == other->length_) {
-        JArray<jbyte> otherChars = other->chars;
-        JArray<jbyte> thisChars = this->chars;
-        for (jint i = 0; i < this->length_; i++) {
+    } else if (length_ == other->length_) {
+        JArray<int8_t> otherChars = other->chars;
+        JArray<int8_t> thisChars = chars;
+        for (int i = 0; i < length_; i++) {
             if (thisChars[i] != otherChars[i]) {
                 return false;
             }
@@ -305,13 +286,12 @@ jboolean JagString::strEquals(jvm::Ref<JagString> other) {
     }
 }
 
-// client!na.a (BI)I
-jint JagString::parseHexString(jint radix) {
+int JagString::parseHexString(int radix) {
     bool negative = false;
     bool hasDigit = false;
-    jint result = 0;
-    for (jint i = 0; i < this->length_; i++) {
-        jint digit = this->chars[i] & 0xFF;
+    int result = 0;
+    for (int i = 0; i < length_; i++) {
+        int digit = chars[i] & 0xFF;
         if (i == 0) {
             if (digit == 45) {
                 negative = true;
@@ -336,7 +316,7 @@ jint JagString::parseHexString(jint radix) {
         if (negative) {
             digit = -digit;
         }
-        jint next = digit + result * radix;
+        int next = digit + result * radix;
         if (jvm::idiv(next, radix) != result) {
             throw jvm::NumberFormatException();
         }
@@ -349,17 +329,16 @@ jint JagString::parseHexString(jint radix) {
     return result;
 }
 
-// client!na.a (ILclient!na;)Z
-jboolean JagString::equalsIgnoreCase(jvm::Ref<JagString> other) {
+bool JagString::equalsIgnoreCase(jvm::Ref<JagString> other) {
     if (other == nullptr) {
         return false;
-    } else if (this->length_ == other->length_) {
-        for (jint i = 0; i < this->length_; i++) {
-            jbyte c1 = this->chars[i];
+    } else if (length_ == other->length_) {
+        for (int i = 0; i < length_; i++) {
+            int8_t c1 = chars[i];
             if ((c1 >= 65 && c1 <= 90) || (c1 >= -64 && c1 <= -34 && c1 != -41)) {
                 c1 = jvm::i2b(c1 + 32);
             }
-            jbyte c2 = other->chars[i];
+            int8_t c2 = other->chars[i];
             if ((c2 >= 65 && c2 <= 90) || (c2 >= -64 && c2 <= -34 && c2 != -41)) {
                 c2 = jvm::i2b(c2 + 32);
             }
@@ -373,37 +352,34 @@ jboolean JagString::equalsIgnoreCase(jvm::Ref<JagString> other) {
     }
 }
 
-// client!na.a (IILjava/awt/Graphics;B)V
-void JagString::drawString(jint y, jint x, jvm::Ref<jext::java_awt_Graphics> g) {
-    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+void JagString::drawString(int y, int x, jvm::Ref<jext::java_awt_Graphics> g) {
+    jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     g->drawString(str, x, y);
 }
 
-// client!na.a (Lclient!na;Z)Lclient!na;
 jvm::Ref<JagString> JagString::appendString(jvm::Ref<JagString> other) {
-    if (!this->mutable_) {
+    if (!mutable_) {
         throw jvm::IllegalArgumentException();
     }
-    if (other->length_ + this->length_ > this->chars.length()) {
-        jint newCapacity;
-        for (newCapacity = 1; newCapacity < other->length_ + this->length_; newCapacity += newCapacity) {
+    if (other->length_ + length_ > chars.length()) {
+        int newCapacity;
+        for (newCapacity = 1; newCapacity < other->length_ + length_; newCapacity += newCapacity) {
         }
-        JArray<jbyte> newChars(newCapacity);
-        copy(this->chars, 0, newChars, 0, this->length_);
-        this->chars = newChars;
+        JArray<int8_t> newChars(newCapacity);
+        copy(chars, 0, newChars, 0, length_);
+        chars = newChars;
     }
-    copy(other->chars, 0, this->chars, this->length_, other->length_);
-    this->length_ += other->length_;
+    copy(other->chars, 0, chars, length_, other->length_);
+    length_ += other->length_;
     return Ref<JagString>(this);
 }
 
-// client!na.a (I)Lclient!na;
 jvm::Ref<JagString> JagString::toLowerCase() {
     Ref<JagString> result = jnew<JagString>();
-    result->length_ = this->length_;
-    result->chars = JArray<jbyte>(this->length_);
-    for (jint i = 0; i < this->length_; i++) {
-        jbyte c = this->chars[i];
+    result->length_ = length_;
+    result->chars = JArray<int8_t>(length_);
+    for (int i = 0; i < length_; i++) {
+        int8_t c = chars[i];
         if ((c >= 65 && c <= 90) || (c >= -64 && c <= -34 && c != -41)) {
             c = jvm::i2b(c + 32);
         }
@@ -412,14 +388,13 @@ jvm::Ref<JagString> JagString::toLowerCase() {
     return result;
 }
 
-// client!na.b (I)Lclient!na;
 jvm::Ref<JagString> JagString::encodeMessage() {
-    jbyte state = 2;
+    int8_t state = 2;
     Ref<JagString> result = jnew<JagString>();
-    result->length_ = this->length_;
-    result->chars = JArray<jbyte>(this->length_);
-    for (jint i = 0; i < this->length_; i++) {
-        jbyte c = this->chars[i];
+    result->length_ = length_;
+    result->chars = JArray<int8_t>(length_);
+    for (int i = 0; i < length_; i++) {
+        int8_t c = chars[i];
         if ((c >= 97 && c <= 122) || !(c < -32 || c > -2 || c == -9)) {
             if (state == 2) {
                 c = jvm::i2b(c - 32);
@@ -442,65 +417,59 @@ jvm::Ref<JagString> JagString::encodeMessage() {
     return result;
 }
 
-// client!na.c (I)J
-jlong JagString::longHashCode() {
-    jlong hash = 0LL;
-    for (jint i = 0; i < this->length_; i++) {
-        hash = (jlong)(this->chars[i] & 0xFF) + jvm::lshl(hash, 5) - hash;
+int64_t JagString::longHashCode() {
+    int64_t hash = 0LL;
+    for (int i = 0; i < length_; i++) {
+        hash = (int64_t)(chars[i] & 0xFF) + jvm::lshl(hash, 5) - hash;
     }
     return hash;
 }
 
-// client!na.d (I)I
-jint JagString::length() {
-    return this->length_;
+int JagString::length() {
+    return length_;
 }
 
-// client!na.a (ILclient!na;II)Lclient!na;
-jvm::Ref<JagString> JagString::appendSubstring(jvm::Ref<JagString> src, jint from, jint to) {
-    if (!this->mutable_) {
+jvm::Ref<JagString> JagString::appendSubstring(jvm::Ref<JagString> src, int from, int to) {
+    if (!mutable_) {
         throw jvm::IllegalArgumentException();
     } else if (from >= 0 && from <= to && to <= src->length_) {
-        if (this->length_ + to - from > this->chars.length()) {
-            jint newCapacity;
-            for (newCapacity = 1; newCapacity < this->length_ + src->length_; newCapacity += newCapacity) {
+        if (length_ + to - from > chars.length()) {
+            int newCapacity;
+            for (newCapacity = 1; newCapacity < length_ + src->length_; newCapacity += newCapacity) {
             }
-            JArray<jbyte> newChars(newCapacity);
-            copy(this->chars, 0, newChars, 0, this->length_);
-            this->chars = newChars;
+            JArray<int8_t> newChars(newCapacity);
+            copy(chars, 0, newChars, 0, length_);
+            chars = newChars;
         }
-        copy(src->chars, from, this->chars, this->length_, to - from);
-        this->length_ += to - from;
+        copy(src->chars, from, chars, length_, to - from);
+        length_ += to - from;
         return Ref<JagString>(this);
     } else {
         throw jvm::IllegalArgumentException();
     }
 }
 
-// client!na.f (I)Z
-jboolean JagString::isInt() {
-    return this->isValidInt();
+bool JagString::isInt() {
+    return isValidInt();
 }
 
-// client!na.b (Z)Lclient!na;
 jvm::Ref<JagString> JagString::reverse() {
     Ref<JagString> result = jnew<JagString>();
-    result->length_ = this->length_;
-    result->chars = JArray<jbyte>(result->length_);
-    for (jint i = 0; i < this->length_; i++) {
-        result->chars[this->length_ - i - 1] = this->chars[i];
+    result->length_ = length_;
+    result->chars = JArray<int8_t>(result->length_);
+    for (int i = 0; i < length_; i++) {
+        result->chars[length_ - i - 1] = chars[i];
     }
     return result;
 }
 
-// client!na.a (B)Lclient!na;
 jvm::Ref<JagString> JagString::toTitleCase() {
     Ref<JagString> result = jnew<JagString>();
-    result->length_ = this->length_;
-    result->chars = JArray<jbyte>(this->length_);
+    result->length_ = length_;
+    result->chars = JArray<int8_t>(length_);
     bool capitalize = true;
-    for (jint i = 0; i < this->length_; i++) {
-        jbyte c = this->chars[i];
+    for (int i = 0; i < length_; i++) {
+        int8_t c = chars[i];
         if (c == 95) {
             capitalize = true;
             result->chars[i] = 32;
@@ -515,16 +484,15 @@ jvm::Ref<JagString> JagString::toTitleCase() {
     return result;
 }
 
-// client!na.b (BLclient!na;)I
-jint JagString::compare(jvm::Ref<JagString> other) {
-    jint c1 = 0;
-    jint c2 = 0;
-    jint otherLen = other->length_;
-    jint thisLen = this->length_;
-    jint thisTotal = this->length_;
-    jint otherTotal = other->length_;
-    jint thisIdx = 0;
-    jint otherIdx = 0;
+int JagString::compare(jvm::Ref<JagString> other) {
+    int c1 = 0;
+    int c2 = 0;
+    int otherLen = other->length_;
+    int thisLen = length_;
+    int thisTotal = length_;
+    int otherTotal = other->length_;
+    int thisIdx = 0;
+    int otherIdx = 0;
     while (thisLen != 0 && otherLen != 0) {
         if (c1 == 156 || c1 == 230) {
             c1 = 101;
@@ -533,7 +501,7 @@ jint JagString::compare(jvm::Ref<JagString> other) {
         } else if (c1 == 223) {
             c1 = 115;
         } else {
-            c1 = this->chars[thisIdx] & 0xFF;
+            c1 = chars[thisIdx] & 0xFF;
             thisIdx++;
         }
         if (isLigature(c1)) {
@@ -570,172 +538,157 @@ jint JagString::compare(jvm::Ref<JagString> other) {
     }
 }
 
-// client!na.a (ZI)Lclient!na;
-jvm::Ref<JagString> JagString::concatChar(jint ch) {
+jvm::Ref<JagString> JagString::concatChar(int ch) {
     if (ch <= 0 || ch > 255) {
         throw jvm::IllegalArgumentException("invalid char");
     }
     Ref<JagString> result = jnew<JagString>();
-    result->chars = JArray<jbyte>(this->length_ + 1);
-    result->length_ = this->length_ + 1;
-    copy(this->chars, 0, result->chars, 0, this->length_);
-    result->chars[this->length_] = jvm::i2b(ch);
+    result->chars = JArray<int8_t>(length_ + 1);
+    result->length_ = length_ + 1;
+    copy(chars, 0, result->chars, 0, length_);
+    result->chars[length_] = jvm::i2b(ch);
     return result;
 }
 
-// client!na.c (Z)V
 void JagString::print() {
-    std::printf("%s\n", this->toString().c_str());
+    std::printf("%s\n", toString().c_str());
 }
 
-// client!na.c (BLclient!na;)Z
-jboolean JagString::endsWith(jvm::Ref<JagString> suffix) {
-    if (suffix->length_ > this->length_) {
+bool JagString::endsWith(jvm::Ref<JagString> suffix) {
+    if (suffix->length_ > length_) {
         return false;
     }
-    jint start = this->length_ - suffix->length_;
-    for (jint i = 0; i < suffix->length_; i++) {
-        if (this->chars[start + i] != suffix->chars[i]) {
+    int start = length_ - suffix->length_;
+    for (int i = 0; i < suffix->length_; i++) {
+        if (chars[start + i] != suffix->chars[i]) {
             return false;
         }
     }
     return true;
 }
 
-// client!na.a (Lclient!na;I)I
-jint JagString::indexOf(jvm::Ref<JagString> needle) {
-    return this->indexOf(needle, 0);
+int JagString::indexOf(jvm::Ref<JagString> needle) {
+    return indexOf(needle, 0);
 }
 
-// client!na.b (B)I
-jint JagString::parseInt() {
-    return this->parseHexString(10);
+int JagString::parseInt() {
+    return parseHexString(10);
 }
 
-// client!na.a (IZ)V
-void JagString::setLength(jint newLength) {
-    if (!this->mutable_) {
+void JagString::setLength(int newLength) {
+    if (!mutable_) {
         throw jvm::IllegalArgumentException();
     } else if (newLength < 0) {
         throw jvm::IllegalArgumentException();
     } else {
-        jint i;
-        if (newLength > this->chars.length()) {
+        int i;
+        if (newLength > chars.length()) {
             for (i = 1; i < newLength; i += i) {
             }
-            JArray<jbyte> newChars(i);
-            copy(this->chars, 0, newChars, 0, this->length_);
-            this->chars = newChars;
+            JArray<int8_t> newChars(i);
+            copy(chars, 0, newChars, 0, length_);
+            chars = newChars;
         }
-        for (i = this->length_; i < newLength; i++) {
-            this->chars[i] = 32;
+        for (i = length_; i < newLength; i++) {
+            chars[i] = 32;
         }
-        this->length_ = newLength;
+        length_ = newLength;
     }
 }
 
-// client!na.toString ()Ljava/lang/String;
 jvm::String JagString::toString() {
-    return jvm::fromLatin1(this->chars.data(), this->length_);
+    return jvm::fromLatin1(chars.data(), length_);
 }
 
-// client!na.a (ZLjava/applet/Applet;)V
 void JagString::evalInBrowser(jvm::Ref<jext::java_applet_Applet> applet) {
-    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+    jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     BrowserControl::eval(applet, str);
 }
 
-// client!na.a (III)I
-jint JagString::indexOf(jint ch, jint fromIndex) {
-    jbyte b = jvm::i2b(ch);
-    for (jint i = fromIndex; i < this->length_; i++) {
-        if (this->chars[i] == b) {
+int JagString::indexOf(int ch, int fromIndex) {
+    int8_t b = jvm::i2b(ch);
+    for (int i = fromIndex; i < length_; i++) {
+        if (chars[i] == b) {
             return i;
         }
     }
     return -1;
 }
 
-// client!na.a (IB)Lclient!na;
-jvm::Ref<JagString> JagString::substring(jint from) {
-    return this->substring(this->length_, from);
+jvm::Ref<JagString> JagString::substring(int from) {
+    return substring(length_, from);
 }
 
-// client!na.b (III)Lclient!na;
-jvm::Ref<JagString> JagString::substring(jint to, jint from) {
+jvm::Ref<JagString> JagString::substring(int to, int from) {
     Ref<JagString> result = jnew<JagString>();
     result->length_ = to - from;
-    result->chars = JArray<jbyte>(to - from);
-    copy(this->chars, from, result->chars, 0, result->length_);
+    result->chars = JArray<int8_t>(to - from);
+    copy(chars, from, result->chars, 0, result->length_);
     return result;
 }
 
-// client!na.b (Lclient!na;I)Z
-jboolean JagString::startsWith(jvm::Ref<JagString> prefix) {
-    if (this->length_ < prefix->length_) {
+bool JagString::startsWith(jvm::Ref<JagString> prefix) {
+    if (length_ < prefix->length_) {
         return false;
     }
-    for (jint i = 0; i < prefix->length_; i++) {
-        if (this->chars[i] != prefix->chars[i]) {
+    for (int i = 0; i < prefix->length_; i++) {
+        if (chars[i] != prefix->chars[i]) {
             return false;
         }
     }
     return true;
 }
 
-// client!na.equals (Ljava/lang/Object;)Z
-jboolean JagString::equals(jvm::Ref<jvm::JObject> obj) {
+bool JagString::equals(jvm::Ref<jvm::JObject> obj) {
     if (!jvm::instanceOf<JagString>(obj)) {
         throw jvm::IllegalArgumentException();
     }
-    return this->strEquals(jvm::jcast<JagString>(obj));
+    return strEquals(jvm::jcast<JagString>(obj));
 }
 
-// client!na.c (Lclient!na;I)I
-jint JagString::compareTo(jvm::Ref<JagString> other) {
-    jint minLen;
-    if (other->length_ < this->length_) {
+int JagString::compareTo(jvm::Ref<JagString> other) {
+    int minLen;
+    if (other->length_ < length_) {
         minLen = other->length_;
     } else {
-        minLen = this->length_;
+        minLen = length_;
     }
-    for (jint i = 0; i < minLen; i++) {
-        if ((this->chars[i] & 0xFF) < (other->chars[i] & 0xFF)) {
+    for (int i = 0; i < minLen; i++) {
+        if ((chars[i] & 0xFF) < (other->chars[i] & 0xFF)) {
             return -1;
         }
-        if ((other->chars[i] & 0xFF) < (this->chars[i] & 0xFF)) {
+        if ((other->chars[i] & 0xFF) < (chars[i] & 0xFF)) {
             return 1;
         }
     }
-    if (other->length_ > this->length_) {
+    if (other->length_ > length_) {
         return -1;
-    } else if (other->length_ >= this->length_) {
+    } else if (other->length_ >= length_) {
         return 0;
     } else {
         return 1;
     }
 }
 
-// client!na.a (Lclient!na;ZLclient!na;)Lclient!na;
 jvm::Ref<JagString> JagString::replaceAll(jvm::Ref<JagString> replacement, jvm::Ref<JagString> search) {
-    jint newLen = this->length_;
-    jint lenDiff = replacement->length_ - search->length_;
-    jint pos = 0;
+    int newLen = length_;
+    int lenDiff = replacement->length_ - search->length_;
+    int pos = 0;
     while (true) {
-        jint idx = this->indexOf(search, pos);
+        int idx = indexOf(search, pos);
         if (idx < 0) {
             pos = 0;
             Ref<JagString> result = allocate(newLen);
             while (true) {
-                jint foundIdx = this->indexOf(search, pos);
+                int foundIdx = indexOf(search, pos);
                 if (foundIdx < 0) {
-                    while (pos < this->length_) {
-                        result->append(this->chars[pos++] & 0xFF);
+                    while (pos < length_) {
+                        result->append(chars[pos++] & 0xFF);
                     }
                     return result;
                 }
                 while (pos < foundIdx) {
-                    result->append(this->chars[pos++] & 0xFF);
+                    result->append(chars[pos++] & 0xFF);
                 }
                 result->appendString(replacement);
                 pos += search->length_;
@@ -746,18 +699,16 @@ jvm::Ref<JagString> JagString::replaceAll(jvm::Ref<JagString> replacement, jvm::
     }
 }
 
-// client!na.hashCode ()I
-jint JagString::hashCode() {
-    return this->getHash();
+int JagString::hashCode() {
+    return getHash();
 }
 
-// client!na.b (IZ)Z
-jboolean JagString::isValidInt() {
+bool JagString::isValidInt() {
     bool hasDigit = false;
     bool negative = false;
-    jint result = 0;
-    for (jint i = 0; i < this->length_; i++) {
-        jint digit = this->chars[i] & 0xFF;
+    int result = 0;
+    for (int i = 0; i < length_; i++) {
+        int digit = chars[i] & 0xFF;
         if (i == 0) {
             if (digit == 45) {
                 negative = true;
@@ -782,7 +733,7 @@ jboolean JagString::isValidInt() {
         if (negative) {
             digit = -digit;
         }
-        jint next = digit + result * 10;
+        int next = digit + result * 10;
         if (result != next / 10) {
             return false;
         }
@@ -792,14 +743,13 @@ jboolean JagString::isValidInt() {
     return hasDigit;
 }
 
-// client!na.d (BLclient!na;)Z
-jboolean JagString::startsWithIgnoreCase(jvm::Ref<JagString> prefix) {
-    if (this->length_ < prefix->length_) {
+bool JagString::startsWithIgnoreCase(jvm::Ref<JagString> prefix) {
+    if (length_ < prefix->length_) {
         return false;
     }
-    for (jint i = 0; i < prefix->length_; i++) {
-        jbyte c1 = this->chars[i];
-        jbyte c2 = prefix->chars[i];
+    for (int i = 0; i < prefix->length_; i++) {
+        int8_t c1 = chars[i];
+        int8_t c2 = prefix->chars[i];
         if ((c2 >= 65 && c2 <= 90) || (c2 >= -64 && c2 <= -34 && c2 != -41)) {
             c2 = jvm::i2b(c2 + 32);
         }
@@ -813,38 +763,35 @@ jboolean JagString::startsWithIgnoreCase(jvm::Ref<JagString> prefix) {
     return true;
 }
 
-// client!na.g (I)Lclient!na;
 jvm::Ref<JagString> JagString::asString() {
     return Ref<JagString>(this);
 }
 
-// client!na.h (I)Lclient!na;
 jvm::Ref<JagString> JagString::trim() {
-    jint start;
-    for (start = 0; start < this->length_ && ((this->chars[start] >= 0 && this->chars[start] <= 32) || (this->chars[start] & 0xFF) == 160); start++) {
+    int start;
+    for (start = 0; start < length_ && ((chars[start] >= 0 && chars[start] <= 32) || (chars[start] & 0xFF) == 160); start++) {
     }
-    jint end;
-    for (end = this->length_; end > start && ((this->chars[end - 1] >= 0 && this->chars[end - 1] <= 32) || (this->chars[end - 1] & 0xFF) == 160); end--) {
+    int end;
+    for (end = length_; end > start && ((chars[end - 1] >= 0 && chars[end - 1] <= 32) || (chars[end - 1] & 0xFF) == 160); end--) {
     }
-    if (start == 0 && this->length_ == end) {
+    if (start == 0 && length_ == end) {
         return Ref<JagString>(this);
     }
     Ref<JagString> result = jnew<JagString>();
     result->length_ = end - start;
-    result->chars = JArray<jbyte>(result->length_);
-    for (jint i = 0; i < result->length_; i++) {
-        result->chars[i] = this->chars[start + i];
+    result->chars = JArray<int8_t>(result->length_);
+    for (int i = 0; i < result->length_; i++) {
+        result->chars[i] = chars[start + i];
     }
     return result;
 }
 
-// client!na.c (III)Lclient!na;
 jvm::Ref<JagString> JagString::replaceSlashWithSpace() {
     Ref<JagString> str = jnew<JagString>();
-    str->length_ = this->length_;
-    str->chars = JArray<jbyte>(this->length_);
-    for (jint i = 0; i < this->length_; i++) {
-        jbyte c = this->chars[i];
+    str->length_ = length_;
+    str->chars = JArray<int8_t>(length_);
+    for (int i = 0; i < length_; i++) {
+        int8_t c = chars[i];
         if (c == 47) {
             str->chars[i] = 32;
         } else {
@@ -854,11 +801,10 @@ jvm::Ref<JagString> JagString::replaceSlashWithSpace() {
     return str;
 }
 
-// client!na.a (Lclient!na;II)I
-jint JagString::indexOf(jvm::Ref<JagString> needle, jint fromIndex) {
-    jint needleLen = needle->length_;
-    if (fromIndex >= this->length_) {
-        return needleLen == 0 ? this->length_ : -1;
+int JagString::indexOf(jvm::Ref<JagString> needle, int fromIndex) {
+    int needleLen = needle->length_;
+    if (fromIndex >= length_) {
+        return needleLen == 0 ? length_ : -1;
     }
     if (fromIndex < 0) {
         fromIndex = 0;
@@ -866,22 +812,22 @@ jint JagString::indexOf(jvm::Ref<JagString> needle, jint fromIndex) {
     if (needleLen == 0) {
         return fromIndex;
     }
-    jint lastStart = this->length_ - needleLen;
-    JArray<jbyte> needleChars = needle->chars;
-    jbyte firstChar = needleChars[0];
-    for (jint i = fromIndex; i <= lastStart; i++) {
-        if (firstChar != this->chars[i]) {
+    int lastStart = length_ - needleLen;
+    JArray<int8_t> needleChars = needle->chars;
+    int8_t firstChar = needleChars[0];
+    for (int i = fromIndex; i <= lastStart; i++) {
+        if (firstChar != chars[i]) {
             do {
                 i++;
                 if (i > lastStart) {
                     return -1;
                 }
-            } while (firstChar != this->chars[i]);
+            } while (firstChar != chars[i]);
         }
         bool matched = true;
-        jint j = i + 1;
-        for (jint k = 1; k < needleLen; k++) {
-            if (needleChars[k] != this->chars[j]) {
+        int j = i + 1;
+        for (int k = 1; k < needleLen; k++) {
+            if (needleChars[k] != chars[j]) {
                 matched = false;
                 break;
             }
@@ -894,11 +840,10 @@ jint JagString::indexOf(jvm::Ref<JagString> needle, jint fromIndex) {
     return -1;
 }
 
-// client!na.b (IB)[Lclient!na;
-jvm::JArray<jvm::Ref<JagString> > JagString::split(jint delim) {
-    jint matches = 0;
-    for (jint i = 0; i < this->length_; i++) {
-        if (delim == this->chars[i]) {
+jvm::JArray<jvm::Ref<JagString> > JagString::split(int delim) {
+    int matches = 0;
+    for (int i = 0; i < length_; i++) {
+        if (delim == chars[i]) {
             matches++;
         }
     }
@@ -907,73 +852,68 @@ jvm::JArray<jvm::Ref<JagString> > JagString::split(jint delim) {
         parts[0] = Ref<JagString>(this);
         return parts;
     }
-    jint part = 0;
-    jint start = 0;
-    for (jint i = 0; i < matches; i++) {
-        jint end;
-        for (end = 0; delim != this->chars[end + start]; end++) {
+    int part = 0;
+    int start = 0;
+    for (int i = 0; i < matches; i++) {
+        int end;
+        for (end = 0; delim != chars[end + start]; end++) {
         }
-        parts[part++] = this->substring(start + end, start);
+        parts[part++] = substring(start + end, start);
         start += end + 1;
     }
-    parts[matches] = this->substring(this->length_, start);
+    parts[matches] = substring(length_, start);
     return parts;
 }
 
-// client!na.i (I)[B
-jvm::JArray<jbyte> JagString::toByteArray() {
-    JArray<jbyte> bytes(this->length_);
-    copy(this->chars, 0, bytes, 0, this->length_);
+jvm::JArray<int8_t> JagString::toByteArray() {
+    JArray<int8_t> bytes(length_);
+    copy(chars, 0, bytes, 0, length_);
     return bytes;
 }
 
-// client!na.c (IB)I
-jint JagString::charAt(jint index) {
-    return this->chars[index] & 0xFF;
+int JagString::charAt(int index) {
+    return chars[index] & 0xFF;
 }
 
-// client!na.c (B)Lclient!na;
 jvm::Ref<JagString> JagString::intern() {
-    jlong hash = this->longHashCode();
+    int64_t hash = longHashCode();
     JSYNCHRONIZED(classMonitor);
     Ref<StringNode> node;
     if (internCache == nullptr) {
         internCache = jnew<HashTable>(4096);
     } else {
         for (node = jvm::jcast<StringNode>(internCache->get(hash)); node != nullptr; node = jvm::jcast<StringNode>(internCache->nextWithKey())) {
-            if (this->strEquals(node->value)) {
+            if (strEquals(node->value)) {
                 return node->value;
             }
         }
     }
     node = jnew<StringNode>();
     node->value = Ref<JagString>(this);
-    this->mutable_ = false;
+    mutable_ = false;
     internCache->put(node, hash);
     return Ref<JagString>(this);
 }
 
-// client!na.d (IB)Lclient!na;
-jvm::Ref<JagString> JagString::append(jint ch) {
+jvm::Ref<JagString> JagString::append(int ch) {
     if (ch <= 0 || ch > 255) {
         throw jvm::IllegalArgumentException("invalid char:" + jvm::toString(ch));
-    } else if (this->mutable_) {
-        if (this->length_ == this->chars.length()) {
-            jint newCapacity;
-            for (newCapacity = 1; newCapacity <= this->length_; newCapacity += newCapacity) {
+    } else if (mutable_) {
+        if (length_ == chars.length()) {
+            int newCapacity;
+            for (newCapacity = 1; newCapacity <= length_; newCapacity += newCapacity) {
             }
-            JArray<jbyte> newChars(newCapacity);
-            copy(this->chars, 0, newChars, 0, this->length_);
-            this->chars = newChars;
+            JArray<int8_t> newChars(newCapacity);
+            copy(chars, 0, newChars, 0, length_);
+            chars = newChars;
         }
-        this->chars[this->length_++] = jvm::i2b(ch);
+        chars[length_++] = jvm::i2b(ch);
         return Ref<JagString>(this);
     } else {
         throw jvm::IllegalArgumentException();
     }
 }
 
-// client!na.a (BLjava/applet/Applet;)Lclient!na;
 jvm::Ref<JagString> JagString::fromParameters(jvm::Ref<jext::java_applet_Applet> applet) {
     // Java: applet.getParameter(key), which asks the page's AppletStub. The application has no page,
     // so there is no stub, and java.applet.Applet.getParameter throws this. (The one caller,
@@ -981,50 +921,45 @@ jvm::Ref<JagString> JagString::fromParameters(jvm::Ref<jext::java_applet_Applet>
     throw jvm::NullPointerException();
 }
 
-// client!na.d (Z)I
-jint JagString::getHash() {
-    jint hash = 0;
-    for (jint c = 0; c < this->length_; c++) {
-        hash = (this->chars[c] & 0xFF) + jvm::ishl(hash, 5) - hash;
+int JagString::getHash() {
+    int hash = 0;
+    for (int c = 0; c < length_; c++) {
+        hash = (chars[c] & 0xFF) + jvm::ishl(hash, 5) - hash;
     }
     return hash;
 }
 
-// client!na.a (ILjava/awt/FontMetrics;)I
-jint JagString::stringWidth(jvm::Ref<jext::java_awt_FontMetrics> metrics) {
-    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+int JagString::stringWidth(jvm::Ref<jext::java_awt_FontMetrics> metrics) {
+    jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     return metrics->stringWidth(str);
 }
 
-// client!na.d (B)Lclient!na;
 jvm::Ref<JagString> JagString::compact() {
-    if (!this->mutable_) {
+    if (!mutable_) {
         throw jvm::IllegalArgumentException();
     }
-    if (this->chars.length() != this->length_) {
-        JArray<jbyte> newChars(this->length_);
-        copy(this->chars, 0, newChars, 0, this->length_);
-        this->chars = newChars;
+    if (chars.length() != length_) {
+        JArray<int8_t> newChars(length_);
+        copy(chars, 0, newChars, 0, length_);
+        chars = newChars;
     }
     return Ref<JagString>(this);
 }
 
-// client!na.a (ILjava/applet/Applet;)Ljava/lang/Object;
 jvm::Ref<jvm::JObject> JagString::browserControlCall(jvm::Ref<jext::java_applet_Applet> applet) {
-    jvm::String str = jvm::newStringLatin1(this->chars, 0, this->length_);
+    jvm::String str = jvm::newStringLatin1(chars, 0, length_);
     jvm::Ref<jvm::JObject> result = BrowserControl::call(str, applet);
     if (jvm::instanceOf<jvm::JStringBox>(result)) {
-        jvm::JArray<jbyte> bytes = jvm::getBytesLatin1(jvm::jcast<jvm::JStringBox>(result)->value);
+        jvm::JArray<int8_t> bytes = jvm::getBytesLatin1(jvm::jcast<jvm::JStringBox>(result)->value);
         result = Ref<jvm::JObject>(decodeString(bytes, bytes.length(), 0));
     }
     return result;
 }
 
-// client!na.j (I)J
-jlong JagString::encode37() {
-    jlong hash = 0LL;
-    for (jint i = 0; this->length_ > i && i < 12; i++) {
-        jbyte c = this->chars[i];
+int64_t JagString::encode37() {
+    int64_t hash = 0LL;
+    for (int i = 0; length_ > i && i < 12; i++) {
+        int8_t c = chars[i];
         hash *= 37LL;
         if (c >= 65 && c <= 90) {
             hash += c + 1 - 65;
@@ -1040,24 +975,22 @@ jlong JagString::encode37() {
     return hash;
 }
 
-// client!na.k (I)Lclient!na;
 jvm::Ref<JagString> JagString::toBase37Name() {
-    Ref<JagString> name = Base37::decode37(this->encode37());
+    Ref<JagString> name = Base37::decode37(encode37());
     return name == nullptr ? EMPTY_NAME : name;
 }
 
-// client!na.a (Z[BIII)I
-jint JagString::encodeString(jvm::JArray<jbyte> dest, jint destOff, jint len) {
-    copy(this->chars, 0, dest, destOff, len);
+int JagString::encodeString(jvm::JArray<int8_t> dest, int destOff, int len) {
+    copy(chars, 0, dest, destOff, len);
     return len;
 }
 
 // static initializers, in Java's textual order
 void JagString::clinit() {
-    EMPTY = JagString::parse(jvm::String(""));
-    NULL_STRING = JagString::parse(jvm::String("null"));
-    PERIOD = JagString::parse(jvm::String(")3"));
-    CHAR_SORT_ORDER = jvm::JArray<jint>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+    EMPTY = parse(jvm::String(""));
+    NULL_STRING = parse(jvm::String("null"));
+    PERIOD = parse(jvm::String(")3"));
+    CHAR_SORT_ORDER = jvm::JArray<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
         28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
         54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 73, 74, 76, 78, 83, 84, 85, 86, 91, 92, 93, 94, 95, 97,
         103, 104, 105, 106, 107, 108, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 124, 125, 133, 134, 136,
@@ -1069,22 +1002,21 @@ void JagString::clinit() {
         96, 98, 98, 98, 98, 98, 250, 251, 109, 109, 109, 109, 117, 252, 167, 126, 126, 126, 126, 126, 126, 125,
         135, 139, 139, 139, 139, 147, 147, 147, 147, 137, 156, 158, 158, 158, 158, 158, 253, 254, 170, 170, 170,
         170, 178, 255, 178};
-    EMPTY_NAME = JagString::parse(jvm::String(""));
-    PERCENT_SIGN = JagString::parse(jvm::String("(U"));
-    LINE_BREAK = JagString::parse(jvm::String("<br>"));
-    CLOSE_COLOR_TIMES = JagString::parse(jvm::String("<)4col> x"));
-    WHITE_COLOR_PREFIX = JagString::parse(jvm::String(" <col=ffffff>"));
-    GREEN_COLOR_PREFIX = JagString::parse(jvm::String(" <col=00ff80>"));
-    YELLOW_COLOR_PREFIX = JagString::parse(jvm::String(" <col=ffff00>"));
-    COMMA = JagString::parse(jvm::String(")1"));
-    CLOSE_COLOR = JagString::parse(jvm::String("<)4col>"));
-    CLOSE_PAREN_CLOSE_COLOR = JagString::parse(jvm::String("(Y<)4col>"));
-    COMMA_SPACE = JagString::parse(jvm::String(")1 "));
-    HYPHEN = JagString::parse(jvm::String(")2"));
-    SPACE = JagString::parse(jvm::String(" "));
-    COLON = JagString::parse(jvm::String(":"));
-    TIMEZONE = JagString::parse(jvm::String(" GMT"));
+    EMPTY_NAME = parse(jvm::String(""));
+    PERCENT_SIGN = parse(jvm::String("(U"));
+    LINE_BREAK = parse(jvm::String("<br>"));
+    CLOSE_COLOR_TIMES = parse(jvm::String("<)4col> x"));
+    WHITE_COLOR_PREFIX = parse(jvm::String(" <col=ffffff>"));
+    GREEN_COLOR_PREFIX = parse(jvm::String(" <col=00ff80>"));
+    YELLOW_COLOR_PREFIX = parse(jvm::String(" <col=ffff00>"));
+    COMMA = parse(jvm::String(")1"));
+    CLOSE_COLOR = parse(jvm::String("<)4col>"));
+    CLOSE_PAREN_CLOSE_COLOR = parse(jvm::String("(Y<)4col>"));
+    COMMA_SPACE = parse(jvm::String(")1 "));
+    HYPHEN = parse(jvm::String(")2"));
+    SPACE = parse(jvm::String(" "));
+    COLON = parse(jvm::String(":"));
+    TIMEZONE = parse(jvm::String(" GMT"));
 }
-
 
 } // namespace rt4

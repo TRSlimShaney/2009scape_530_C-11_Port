@@ -1,4 +1,3 @@
-// rt4/LangUtils.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LangUtils.h"
 
 #include "rt4/JagString.h"
@@ -9,8 +8,6 @@ namespace rt4 {
 using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
-
-// ---- LangUtils -------------------------------------------------------------
 
 jvm::Ref<JagString> LangUtils::LANG_PT;
 jvm::Ref<JagString> LangUtils::LANG_EN;
@@ -24,10 +21,9 @@ LangUtils::LangUtils() {
 LangUtils::~LangUtils() {
 }
 
-// client!hm.a (Lclient!na;B)I
-jint LangUtils::getLanguageId(jvm::Ref<JagString> language) {
-    for (jint i = 0; i < LangUtils::LANGUAGES.length(); i++) {
-        if (LangUtils::LANGUAGES[i]->equalsIgnoreCase(language)) {
+int LangUtils::getLanguageId(jvm::Ref<JagString> language) {
+    for (int i = 0; i < LANGUAGES.length(); i++) {
+        if (LANGUAGES[i]->equalsIgnoreCase(language)) {
             return i;
         }
     }
@@ -42,6 +38,5 @@ void LangUtils::clinit() {
     LANG_FR = JagString::parse(jvm::String("fr"));
     LANGUAGES = jvm::JArray<jvm::Ref<JagString> >{LangUtils::LANG_EN, LangUtils::LANG_DE, LangUtils::LANG_FR, LangUtils::LANG_PT};
 }
-
 
 } // namespace rt4

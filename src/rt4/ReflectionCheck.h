@@ -1,4 +1,3 @@
-// rt4/ReflectionCheck.java -> C++11. Hand-ported.
 #ifndef RT4_REFLECTIONCHECK_H
 #define RT4_REFLECTIONCHECK_H
 
@@ -14,26 +13,25 @@ class Packet;
 class PrivilegedRequest;
 class SignLink;
 
-// client!ed
-class ReflectionCheck : public Node {  // Java class
+class ReflectionCheck : public Node {
 public:
-    static jvm::Ref<LinkedList> queue;  // client!qi.u Lclient!ih;
-    jint size{};  // client!ed.p I
-    jvm::JArray<jvm::Ref<PrivilegedRequest> > methodRequests;  // client!ed.u [Lsignlink!im;
-    jvm::JArray<jint> fieldValues;  // client!ed.v [I
-    jvm::JArray<jint> errors;  // client!ed.w [I
-    jvm::JArray<jint> types;  // client!ed.y [I
-    jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > methodArguments;  // client!ed.B [[[B
-    jvm::JArray<jvm::Ref<PrivilegedRequest> > fieldRequests;  // client!ed.C [Lsignlink!im;
-    jint id{};  // client!ed.F I
+    static jvm::Ref<LinkedList> queue;
+    int size{};
+    jvm::JArray<jvm::Ref<PrivilegedRequest> > methodRequests;
+    jvm::JArray<int> fieldValues;
+    jvm::JArray<int> errors;
+    jvm::JArray<int> types;
+    jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > methodArguments;
+    jvm::JArray<jvm::Ref<PrivilegedRequest> > fieldRequests;
+    int id{};
 
     ReflectionCheck();
     virtual ~ReflectionCheck();
 
-    static void loop(jvm::Ref<Packet> out);  // client!t.a (Lclient!i;II)V
-    static void push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, jint id);  // client!qg.a (Lsignlink!ll;Lclient!wa;IB)V
-    static void clear();  // client!j.c (I)V
-    static jvm::Ref<jext::java_lang_Class> classForName(jvm::String name);  // client!ag.a (ILjava/lang/String;)Ljava/lang/Class;
+    static void loop(jvm::Ref<Packet> out);
+    static void push(jvm::Ref<SignLink> signLink, jvm::Ref<Buffer> buf, int id);
+    static void clear();
+    static jvm::Ref<jext::java_lang_Class> classForName(jvm::String name);
 
     static void clinit();
 };

@@ -1,4 +1,3 @@
-// rt4/ChangeLocRequest.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ChangeLocRequest.h"
 
 #include "rt4/LinkedList.h"
@@ -14,8 +13,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ChangeLocRequest ------------------------------------------------------
-
 jvm::Ref<LinkedList> ChangeLocRequest::queue;
 
 ChangeLocRequest::ChangeLocRequest() {
@@ -24,9 +21,8 @@ ChangeLocRequest::ChangeLocRequest() {
 ChangeLocRequest::~ChangeLocRequest() {
 }
 
-// client!ug.a (B)V
 void ChangeLocRequest::loop() {
-    for (jvm::Ref<ChangeLocRequest> request = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); request != nullptr; request = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+    for (jvm::Ref<ChangeLocRequest> request = jvm::jcast<ChangeLocRequest>(queue->head()); request != nullptr; request = jvm::jcast<ChangeLocRequest>(queue->next())) {
         if (request->resetLoops > 0) {
             request->resetLoops--;
         }
@@ -34,7 +30,7 @@ void ChangeLocRequest::loop() {
             if (request->setLoops > 0) {
                 request->setLoops--;
             }
-            if (request->setLoops == 0 && request->x >= 1 && request->y >= 1 && request->x <= 102 && request->y <= 102 && ((request->newId < 0) || ChangeLocRequest::isLocModelReady(request->newId, request->newShape))) {
+            if (request->setLoops == 0 && request->x >= 1 && request->y >= 1 && request->x <= 102 && request->y <= 102 && ((request->newId < 0) || isLocModelReady(request->newId, request->newShape))) {
                 SceneGraph::addLocModel(request->newId, request->x, request->level, request->newAngle, request->y, request->newShape, request->layer);
                 request->setLoops = -1;
                 if (request->originalId == request->newId && request->originalId == -1) {
@@ -43,17 +39,16 @@ void ChangeLocRequest::loop() {
                     request->unlink();
                 }
             }
-        } else if ((request->originalId < 0) || ChangeLocRequest::isLocModelReady(request->originalId, request->originalShape)) {
+        } else if ((request->originalId < 0) || isLocModelReady(request->originalId, request->originalShape)) {
             SceneGraph::addLocModel(request->originalId, request->x, request->level, request->originalAngle, request->y, request->originalShape, request->layer);
             request->unlink();
         }
     }
 }
 
-// client!ce.a (IIIIIIIIII)V
-void ChangeLocRequest::push(jint level, jint y, jint newAngle, jint x, jint resetLoops, jint newId, jint layer, jint newShape, jint setLoops) {
+void ChangeLocRequest::push(int level, int y, int newAngle, int x, int resetLoops, int newId, int layer, int newShape, int setLoops) {
     jvm::Ref<ChangeLocRequest> loc = nullptr;
-    for (jvm::Ref<ChangeLocRequest> l = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); l != nullptr; l = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+    for (jvm::Ref<ChangeLocRequest> l = jvm::jcast<ChangeLocRequest>(queue->head()); l != nullptr; l = jvm::jcast<ChangeLocRequest>(queue->next())) {
         if (l->level == level && x == l->x && l->y == y && layer == l->layer) {
             loc = l;
             break;
@@ -66,7 +61,7 @@ void ChangeLocRequest::push(jint level, jint y, jint newAngle, jint x, jint rese
         loc->level = level;
         loc->layer = layer;
         ChangeLocRequest::init(loc);
-        ChangeLocRequest::queue->addTail(loc);
+        queue->addTail(loc);
     }
     loc->newShape = newShape;
     loc->setLoops = setLoops;
@@ -75,15 +70,14 @@ void ChangeLocRequest::push(jint level, jint y, jint newAngle, jint x, jint rese
     loc->newAngle = newAngle;
 }
 
-// client!sf.a (ILclient!cd;)V
 void ChangeLocRequest::init(jvm::Ref<ChangeLocRequest> loc) {
-    jlong key = INT64_C(0);
-    jint originalId = -1;
-    jint originalShape = 0;
+    int64_t key = INT64_C(0);
+    int originalId = -1;
+    int originalShape = 0;
     if (loc->layer == 0) {
         key = SceneGraph::getWallKey(loc->level, loc->x, loc->y);
     }
-    jint originalAngle = 0;
+    int originalAngle = 0;
     if (loc->layer == 1) {
         key = SceneGraph::getWallDecorKey(loc->level, loc->x, loc->y);
     }
@@ -94,18 +88,17 @@ void ChangeLocRequest::init(jvm::Ref<ChangeLocRequest> loc) {
         key = SceneGraph::getGroundDecorKey(loc->level, loc->x, loc->y);
     }
     if (key != INT64_C(0)) {
-        originalId = 2147483647 & (jint)(jvm::lushr(key, 32));
-        originalAngle = ((jint)key >> 20) & 0x3;
-        originalShape = ((jint)key >> 14) & 0x1F;
+        originalId = 2147483647 & (int)(jvm::lushr(key, 32));
+        originalAngle = ((int)key >> 20) & 0x3;
+        originalShape = ((int)key >> 14) & 0x1F;
     }
     loc->originalId = originalId;
     loc->originalShape = originalShape;
     loc->originalAngle = originalAngle;
 }
 
-// client!rl.i (I)V
 void ChangeLocRequest::flush() {
-    for (jvm::Ref<ChangeLocRequest> loc = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->head()); loc != nullptr; loc = jvm::jcast<ChangeLocRequest>(ChangeLocRequest::queue->next())) {
+    for (jvm::Ref<ChangeLocRequest> loc = jvm::jcast<ChangeLocRequest>(queue->head()); loc != nullptr; loc = jvm::jcast<ChangeLocRequest>(queue->next())) {
         if (loc->resetLoops == -1) {
             loc->setLoops = 0;
             ChangeLocRequest::init(loc);
@@ -115,8 +108,7 @@ void ChangeLocRequest::flush() {
     }
 }
 
-// client!il.a (BII)Z
-jboolean ChangeLocRequest::isLocModelReady(jint locId, jint shape) {
+bool ChangeLocRequest::isLocModelReady(int locId, int shape) {
     if (shape == 11) {
         shape = 10;
     }
@@ -131,6 +123,5 @@ jboolean ChangeLocRequest::isLocModelReady(jint locId, jint shape) {
 void ChangeLocRequest::clinit() {
     queue = jvm::jnew<LinkedList>();
 }
-
 
 } // namespace rt4

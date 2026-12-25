@@ -1,4 +1,3 @@
-// rt4/Buffer.java -> C++11. Hand-ported.
 #ifndef RT4_BUFFER_H
 #define RT4_BUFFER_H
 
@@ -10,86 +9,85 @@ namespace rt4 {
 
 class JagString;
 
-// client!wa
-class Buffer : public Node {  // Java class
+class Buffer : public Node {
 public:
-    static jvm::JArray<jvm::JArray<jbyte> > allocatedMin;  // client!wi.X [[B
-    static jvm::JArray<jvm::JArray<jbyte> > allocatedMid;  // client!bb.t [[B
-    static jvm::JArray<jvm::JArray<jbyte> > allocatedMax;  // client!dc.db [[B
-    static jvm::JArray<jint> CRC32_TABLE;  // client!fi.c [I
-    static jvm::JArray<jlong> CRC64_TABLE;  // client!qj.a [J
-    static jint allocatedMinCount;  // client!ja.j I
-    static jint allocatedMidCount;  // client!ug.r I
-    static jint allocatedMaxCount;  // client!sd.T I
-    jvm::JArray<jbyte> data;  // client!wa.y [B
-    jint offset{};  // client!wa.T I
+    static jvm::JArray<jvm::JArray<int8_t> > allocatedMin;
+    static jvm::JArray<jvm::JArray<int8_t> > allocatedMid;
+    static jvm::JArray<jvm::JArray<int8_t> > allocatedMax;
+    static jvm::JArray<int> CRC32_TABLE;
+    static jvm::JArray<int64_t> CRC64_TABLE;
+    static int allocatedMinCount;
+    static int allocatedMidCount;
+    static int allocatedMaxCount;
+    jvm::JArray<int8_t> data;
+    int offset{};
 
-    explicit Buffer(jint size);  // client!wa.<init> (I)V
-    explicit Buffer(jvm::JArray<jbyte> src);  // client!wa.<init> ([B)V
+    explicit Buffer(int size);
+    explicit Buffer(jvm::JArray<int8_t> src);
     virtual ~Buffer();
 
-    static jvm::JArray<jbyte> allocate(jint length);  // client!sh.a (II)[B; synchronized
-    static jint crc32(jint offset, jint size, jvm::JArray<jbyte> src);  // client!nf.a (II[BB)I
-    static jint crc32(jvm::JArray<jbyte> src, jint size);  // client!fk.a ([BIZ)I
-    jint addcrc(jint off);  // client!wa.c (BI)I
-    void tinydec(jvm::JArray<jint> key, jint len);  // client!wa.a ([IIII)V
-    void rsaenc(jvm::Ref<jext::java_math_BigInteger> exp, jvm::Ref<jext::java_math_BigInteger> mod);  // client!wa.a (Ljava/math/BigInteger;Ljava/math/BigInteger;I)V
-    jint g1();  // client!wa.p (B)I
-    jint g1add();  // client!wa.g (B)I
-    jint g1neg();  // client!wa.g (Z)I
-    jbyte g1b();  // client!wa.d (Z)B
-    jint g1sub();  // client!wa.c (Z)I
-    jbyte g1badd();  // client!wa.n (I)B
-    jbyte g1bneg();  // client!wa.i (B)B
-    jbyte g1bsub();  // client!wa.b (Z)B
-    jint g2();  // client!wa.c (I)I
-    jint g2add();  // client!wa.g (I)I
-    jint g2b();  // client!wa.l (B)I
-    jint g2badd();  // client!wa.d (I)I
-    jint ig2();  // client!wa.i (I)I
-    jint ig2b();  // client!wa.m (B)I
-    jint ig2add();  // client!wa.k (B)I
-    jint ig2badd();  // client!wa.m (I)I
-    jint g3();  // client!wa.n (B)I
-    jint ig3();  // client!wa.h (B)I
-    jint g4();  // client!wa.e (I)I
-    jint ig4();  // client!wa.l (I)I
-    jint mg4();  // client!wa.o (B)I
-    jint img4();  // client!wa.k (I)I
-    void gFloat(jfloat value);  // client!wa.a (FB)V
-    jlong g8();  // client!wa.f (I)J
-    jint gsmart();  // client!wa.p (I)I
-    jint gsmarts();  // client!wa.f (Z)I
-    jint gVarSmart();  // client!wa.j (B)I
-    jint gVarInt();  // client!wa.d (B)I
-    jlong gVarLong(jint len);  // client!wa.i (II)J
-    void gdata(jint len, jvm::JArray<jbyte> dest);  // client!wa.a (II[BB)V
-    void igdata(jint offset, jvm::JArray<jbyte> dest);  // client!wa.a (II[BI)V
-    jvm::Ref<JagString> gjstr();  // client!wa.e (Z)Lclient!na;
-    jvm::Ref<JagString> gjstr2();  // client!wa.h (I)Lclient!na;
-    jvm::Ref<JagString> fastgjstr();  // client!wa.f (B)Lclient!na;
-    static jint gjstrlen(jvm::Ref<JagString> str);  // client!si.a (BLclient!na;)I
-    void p1(jint value);  // client!wa.a (BI)V
-    void p1add(jint value);  // client!wa.m (II)V
-    void p1sub(jint value);  // client!wa.d (II)V
-    void psize1(jint length);  // client!wa.b (BI)V
-    void p2(jint value);  // client!wa.o (II)V
-    void p2add(jint value);  // client!wa.l (II)V
-    void ip2(jint value);  // client!wa.n (II)V
-    void ip2add(jint value);  // client!wa.a (IB)V
-    void p3(jint value);  // client!wa.k (II)V
-    void p4(jint value);  // client!wa.b (II)V
-    void ip4(jint value);  // client!wa.e (II)V
-    void mp4(jint value);  // client!wa.f (II)V
-    void imp4(jint value);  // client!wa.j (II)V
-    void psize4(jint len);  // client!wa.c (II)V
-    void pFloat(jfloat value);  // client!wa.a (IF)V
-    void p8(jlong value);  // client!wa.a (JI)V
-    void pVarInt(jint value);  // client!wa.h (II)V
-    void pVarLong(jint size, jlong value);  // client!wa.a (IIJ)V
-    void pjstr(jvm::Ref<JagString> value);  // client!wa.a (ILclient!na;)V
-    void pdata(jvm::JArray<jbyte> src, jint len);  // client!wa.a ([BIII)V
-    void psmarts(jint value);  // client!wa.g (II)V
+    static jvm::JArray<int8_t> allocate(int length);  // (II)[B; synchronized
+    static int crc32(int offset, int size, jvm::JArray<int8_t> src);
+    static int crc32(jvm::JArray<int8_t> src, int size);
+    int addcrc(int off);
+    void tinydec(jvm::JArray<int> key, int len);
+    void rsaenc(jvm::Ref<jext::java_math_BigInteger> exp, jvm::Ref<jext::java_math_BigInteger> mod);
+    int g1();
+    int g1add();
+    int g1neg();
+    int8_t g1b();
+    int g1sub();
+    int8_t g1badd();
+    int8_t g1bneg();
+    int8_t g1bsub();
+    int g2();
+    int g2add();
+    int g2b();
+    int g2badd();
+    int ig2();
+    int ig2b();
+    int ig2add();
+    int ig2badd();
+    int g3();
+    int ig3();
+    int g4();
+    int ig4();
+    int mg4();
+    int img4();
+    void gFloat(float value);
+    int64_t g8();
+    int gsmart();
+    int gsmarts();
+    int gVarSmart();
+    int gVarInt();
+    int64_t gVarLong(int len);
+    void gdata(int len, jvm::JArray<int8_t> dest);
+    void igdata(int offset, jvm::JArray<int8_t> dest);
+    jvm::Ref<JagString> gjstr();
+    jvm::Ref<JagString> gjstr2();
+    jvm::Ref<JagString> fastgjstr();
+    static int gjstrlen(jvm::Ref<JagString> str);
+    void p1(int value);
+    void p1add(int value);
+    void p1sub(int value);
+    void psize1(int length);
+    void p2(int value);
+    void p2add(int value);
+    void ip2(int value);
+    void ip2add(int value);
+    void p3(int value);
+    void p4(int value);
+    void ip4(int value);
+    void mp4(int value);
+    void imp4(int value);
+    void psize4(int len);
+    void pFloat(float value);
+    void p8(int64_t value);
+    void pVarInt(int value);
+    void pVarLong(int size, int64_t value);
+    void pjstr(jvm::Ref<JagString> value);
+    void pdata(jvm::JArray<int8_t> src, int len);
+    void psmarts(int value);
 
     static void clinit();
     static jvm::Monitor classMonitor;  // static synchronized methods

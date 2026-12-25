@@ -1,4 +1,3 @@
-// rt4/DisplayMode.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/DisplayMode.h"
 
 #include "rt4/ArrayUtils.h"
@@ -39,13 +38,11 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- DisplayMode -----------------------------------------------------------
-
 jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::cachedDisplayModes;
-jboolean DisplayMode::start_GLRenderer = false;
-jboolean DisplayMode::resizable = false;
-jlong DisplayMode::canvasReplaceTime = INT64_C(0);
-jboolean DisplayMode::resizableSD = false;
+bool DisplayMode::start_GLRenderer = false;
+bool DisplayMode::resizable = false;
+int64_t DisplayMode::canvasReplaceTime = INT64_C(0);
+bool DisplayMode::resizableSD = false;
 
 DisplayMode::DisplayMode() {
 }
@@ -53,7 +50,6 @@ DisplayMode::DisplayMode() {
 DisplayMode::~DisplayMode() {
 }
 
-// client!c.a (Ljava/awt/Frame;ZLsignlink!ll;)V
 void DisplayMode::exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame, jvm::Ref<SignLink> signLink) {
     while (true) {
         jvm::Ref<PrivilegedRequest> request = signLink->exitFullScreen(frame);
@@ -69,44 +65,41 @@ void DisplayMode::exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame, jvm::Ref<
     }
 }
 
-// client!th.a (ZIIII)V
-void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jint width, jint height) {
-    DisplayMode::canvasReplaceTime = INT64_C(0);
-    jint currentMode = DisplayMode::getWindowMode();
+void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, int width, int height) {
+    canvasReplaceTime = INT64_C(0);
+    int currentMode = getWindowMode();
     if ((newMode == 3) || (currentMode == 3)) {
         replaceCanvas = true;
     }
-    jboolean useHD = currentMode > 0 != newMode > 0;
-    if (replaceCanvas && newMode > 0 && !DisplayMode::resizableSD) {
+    bool useHD = currentMode > 0 != newMode > 0;
+    if (replaceCanvas && newMode > 0 && !resizableSD) {
         useHD = true;
     }
-    DisplayMode::setWindowMode(replaceCanvas, newMode, useHD, currentMode, width, height);
+    setWindowMode(replaceCanvas, newMode, useHD, currentMode, width, height);
 }
 
-// client!le.a (I)I
-jint DisplayMode::getWindowMode() {
+int DisplayMode::getWindowMode() {
     if (GameShell::fullScreenFrame != nullptr) {
         return 3;
-    } else if ((GlRenderer::enabled && DisplayMode::resizable) || DisplayMode::resizableSD) {
+    } else if ((GlRenderer::enabled && DisplayMode::resizable) || resizableSD) {
         return 2;
-    } else if (GlRenderer::enabled && !DisplayMode::resizable) {
+    } else if (GlRenderer::enabled && !resizable) {
         return 1;
     } else {
         return 0;
     }
 }
 
-// client!pm.a (ZIZIZII)V
-void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean useHD, jint currentMode, jint width, jint height) {
+void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int currentMode, int width, int height) {
     if (useHD) {
         GlRenderer::quit();
     }
     if (GameShell::fullScreenFrame != nullptr && ((newMode != 3) || (width != Preferences::fullScreenWidth) || (height != Preferences::fullScreenHeight))) {
-        DisplayMode::exitFullScreen(GameShell::fullScreenFrame, GameShell::signLink);
+        exitFullScreen(GameShell::fullScreenFrame, GameShell::signLink);
         GameShell::fullScreenFrame = nullptr;
     }
     if (newMode == 3 && GameShell::fullScreenFrame == nullptr) {
-        GameShell::fullScreenFrame = DisplayMode::createFullScreenFrame(0, height, width, GameShell::signLink);
+        GameShell::fullScreenFrame = createFullScreenFrame(0, height, width, GameShell::signLink);
         if (GameShell::fullScreenFrame != nullptr) {
             Preferences::fullScreenHeight = height;
             Preferences::fullScreenWidth = width;
@@ -114,7 +107,7 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
         }
     }
     if (newMode == 3 && GameShell::fullScreenFrame == nullptr) {
-        DisplayMode::setWindowMode(true, Preferences::favoriteWorlds, true, currentMode, -1, -1);
+        setWindowMode(true, Preferences::favoriteWorlds, true, currentMode, -1, -1);
         return;
     }
     jvm::Ref<jext::java_awt_Container> container;
@@ -133,7 +126,7 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
         GameShell::frameWidth -= insets->right + insets->left;
         GameShell::frameHeight -= insets->bottom + insets->top;
     }
-    if ((newMode >= 2) || DisplayMode::resizableSD) {
+    if ((newMode >= 2) || resizableSD) {
         GameShell::canvasWidth = GameShell::frameWidth;
         GameShell::canvasHeight = GameShell::frameHeight;
         GameShell::leftMargin = 0;
@@ -174,7 +167,7 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
     }
     if (useHD && newMode > 0) {
         GameShell::canvas->setIgnoreRepaint(true);
-        if (!DisplayMode::start_GLRenderer) {
+        if (!start_GLRenderer) {
             SceneGraph::clear();
             SoftwareRaster::frameBuffer = nullptr;
             SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::canvasHeight, GameShell::canvasWidth, GameShell::canvas);
@@ -191,7 +184,7 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
             }
             GameShell::paintFrameLetterbox();
             if (currentMode == 0) {
-                if (DisplayMode::resizableSD) {
+                if (resizableSD) {
                     SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameHeight, GameShell::frameWidth, GameShell::canvas);
                 } else {
                     SoftwareRaster::frameBuffer = FrameBuffer::create(503, 765, GameShell::canvas);
@@ -199,14 +192,14 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
             } else {
                 SoftwareRaster::frameBuffer = nullptr;
             }
-            DisplayMode::start_GLRenderer = true;
+            start_GLRenderer = true;
         }
-        if (DisplayMode::start_GLRenderer) {
+        if (start_GLRenderer) {
             GlRenderer::init(GameShell::canvas, Preferences::antiAliasingMode * 2);
         }
     }
     if (!GlRenderer::enabled && newMode > 0) {
-        DisplayMode::setWindowMode(true, 0, true, currentMode, -1, -1);
+        setWindowMode(true, 0, true, currentMode, -1, -1);
         return;
     }
     if (newMode > 0 && currentMode == 0) {
@@ -220,7 +213,7 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
         LoginManager::clearLoginScreenSprites();
     } else if (newMode == 0 && currentMode > 0) {
         GameShell::thread->setPriority(1);
-        if (DisplayMode::resizableSD) {
+        if (resizableSD) {
             SoftwareRaster::frameBuffer = FrameBuffer::create(GameShell::frameHeight, GameShell::frameWidth, GameShell::canvas);
         } else {
             SoftwareRaster::frameBuffer = FrameBuffer::create(503, 765, GameShell::canvas);
@@ -249,31 +242,30 @@ void DisplayMode::setWindowMode(jboolean replaceCanvas, jint newMode, jboolean u
     if (useHD) {
         client::reloadResourcesOnDisplayModeChange();
     }
-    DisplayMode::resizable = newMode == 2;
+    resizable = newMode == 2;
     if (InterfaceList::topLevelInterface != -1) {
         InterfaceList::layoutTopLevel(true);
     }
     if (Protocol::socket != nullptr && ((client::gameState == 30) || (client::gameState == 25))) {
         ClientProt::sendWindowDetails();
     }
-    for (jint i = 0; i < 100; i++) {
+    for (int i = 0; i < 100; i++) {
         InterfaceList::rectangleDirty[i] = true;
     }
     GameShell::fullRedraw = true;
     (void)0;
 }
 
-// client!ab.c (B)[Lclient!od;
 jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getDisplayModes() {
-    if (DisplayMode::cachedDisplayModes == nullptr) {
-        jvm::JArray<jvm::Ref<DisplayMode> > available = DisplayMode::getAvailableDisplayModes(GameShell::signLink);
+    if (cachedDisplayModes == nullptr) {
+        jvm::JArray<jvm::Ref<DisplayMode> > available = getAvailableDisplayModes(GameShell::signLink);
         jvm::JArray<jvm::Ref<DisplayMode> > filtered = jvm::JArray<jvm::Ref<DisplayMode> >(available.length());
-        jint count = 0;
-        for (jint i = 0; i < available.length(); i++) {
+        int count = 0;
+        for (int i = 0; i < available.length(); i++) {
             {
                 jvm::Ref<DisplayMode> mode = available[i];
                 if (((mode->bitDepth <= 0) || (mode->bitDepth >= 24)) && mode->width >= 800 && mode->height >= 600) {
-                    for (jint j = 0; j < count; j++) {
+                    for (int j = 0; j < count; j++) {
                         jvm::Ref<DisplayMode> existing = filtered[j];
                         if (mode->width == existing->width && existing->height == mode->height) {
                             if (mode->bitDepth > existing->bitDepth) {
@@ -288,19 +280,18 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getDisplayModes() {
             }
             nextMode_continue1:;
         }
-        DisplayMode::cachedDisplayModes = jvm::JArray<jvm::Ref<DisplayMode> >(count);
-        ArrayUtils::copy(jvm::CovariantArray<DisplayMode>(filtered), 0, jvm::CovariantArray<DisplayMode>(DisplayMode::cachedDisplayModes), 0, count);
-        jvm::JArray<jint> sortKeys = jvm::JArray<jint>(DisplayMode::cachedDisplayModes.length());
-        for (jint i = 0; i < DisplayMode::cachedDisplayModes.length(); i++) {
-            jvm::Ref<DisplayMode> mode = DisplayMode::cachedDisplayModes[i];
+        cachedDisplayModes = jvm::JArray<jvm::Ref<DisplayMode> >(count);
+        ArrayUtils::copy(jvm::CovariantArray<DisplayMode>(filtered), 0, jvm::CovariantArray<DisplayMode>(cachedDisplayModes), 0, count);
+        jvm::JArray<int> sortKeys = jvm::JArray<int>(cachedDisplayModes.length());
+        for (int i = 0; i < cachedDisplayModes.length(); i++) {
+            jvm::Ref<DisplayMode> mode = cachedDisplayModes[i];
             sortKeys[i] = mode->height * mode->width;
         }
-        ArrayUtils::sort(sortKeys, jvm::CovariantArray<DisplayMode>(DisplayMode::cachedDisplayModes));
+        ArrayUtils::sort(sortKeys, jvm::CovariantArray<DisplayMode>(cachedDisplayModes));
     }
-    return DisplayMode::cachedDisplayModes;
+    return cachedDisplayModes;
 }
 
-// client!pm.a (ILsignlink!ll;)[Lclient!od;
 jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getAvailableDisplayModes(jvm::Ref<SignLink> signLink) {
     if (!signLink->isFullScreenSupported()) {
         return jvm::JArray<jvm::Ref<DisplayMode> >(0);
@@ -312,9 +303,9 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getAvailableDisplayModes(jvm::R
     if (request->status == 2) {
         return jvm::JArray<jvm::Ref<DisplayMode> >(0);
     }
-    jvm::JArray<jint> data = jvm::JArray<jint>::fromObject(request->result);
+    jvm::JArray<int> data = jvm::JArray<int>::fromObject(request->result);
     jvm::JArray<jvm::Ref<DisplayMode> > modes = jvm::JArray<jvm::Ref<DisplayMode> >(data.length() >> 2);
-    for (jint i = 0; i < modes.length(); i++) {
+    for (int i = 0; i < modes.length(); i++) {
         jvm::Ref<DisplayMode> mode = jvm::jnew<DisplayMode>();
         modes[i] = mode;
         mode->width = data[i << 2];
@@ -325,17 +316,16 @@ jvm::JArray<jvm::Ref<DisplayMode> > DisplayMode::getAvailableDisplayModes(jvm::R
     return modes;
 }
 
-// client!nf.a (IIIIILsignlink!ll;)Ljava/awt/Frame;
-jvm::Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(jint bitDepth, jint height, jint width, jvm::Ref<SignLink> signLink) {
+jvm::Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(int bitDepth, int height, int width, jvm::Ref<SignLink> signLink) {
     if (!signLink->isFullScreenSupported()) {
         return nullptr;
     }
-    jvm::JArray<jvm::Ref<DisplayMode> > displayModes = DisplayMode::getAvailableDisplayModes(signLink);
+    jvm::JArray<jvm::Ref<DisplayMode> > displayModes = getAvailableDisplayModes(signLink);
     if (displayModes == nullptr) {
         return nullptr;
     }
-    jboolean found = false;
-    for (jint i = 0; i < displayModes.length(); i++) {
+    bool found = false;
+    for (int i = 0; i < displayModes.length(); i++) {
         if (width == displayModes[i]->width && height == displayModes[i]->height && (!found || (displayModes[i]->bitDepth > bitDepth))) {
             bitDepth = displayModes[i]->bitDepth;
             found = true;
@@ -352,12 +342,11 @@ jvm::Ref<jext::java_awt_Frame> DisplayMode::createFullScreenFrame(jint bitDepth,
     if (frame == nullptr) {
         return nullptr;
     } else if (request->status == 2) {
-        DisplayMode::exitFullScreen(frame, signLink);
+        exitFullScreen(frame, signLink);
         return nullptr;
     } else {
         return frame;
     }
 }
-
 
 } // namespace rt4

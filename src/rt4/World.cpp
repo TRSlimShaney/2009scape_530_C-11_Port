@@ -1,4 +1,3 @@
-// rt4/World.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/World.h"
 
 #include "rt4/AbstractWorld.h"
@@ -13,18 +12,14 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- World -----------------------------------------------------------------
-
 World::World() {
 }
 
 World::~World() {
 }
 
-// client!ba.g (I)Lclient!ee;
 jvm::Ref<WorldInfo> World::getWorldInfo() {
-    return WorldList::countries[this->country];
+    return WorldList::countries[country];
 }
-
 
 } // namespace rt4

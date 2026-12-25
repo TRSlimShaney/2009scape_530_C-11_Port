@@ -83,28 +83,28 @@ namespace {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
 
     Ref<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
-        JArray<jbyte> data = master->read(archive);
+        JArray<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
         index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
-    void prefetchGroup(jint) override {}
-    jint getPercentageComplete(jint) override { return 0; }
-    JArray<jbyte> fetchGroup(jint group) override {
-        JArray<jbyte> data = cache->read(group);
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 0; }
+    JArray<int8_t> fetchGroup(int group) override {
+        JArray<int8_t> data = cache->read(group);
         if (data == nullptr || data.length() <= 2) return nullptr;
         if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
         if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
         return data;
     }
 
     Ref<Cache> master, cache;
-    jint archive;
+    int archive;
     Ref<Js5Index> index;
 };
 
@@ -112,11 +112,11 @@ Ref<BufferedFile> dat;
 Ref<Cache> master;
 std::string dir;
 
-Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+Ref<BufferedFile> open(const std::string& path, int readBuffer) {
     return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
 }
 
-Ref<Js5> js5(jint archive) {
+Ref<Js5> js5(int archive) {
     Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
     return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
 }
@@ -131,13 +131,13 @@ uint64_t fnv(uint64_t h, int64_t v) {
     return h;
 }
 
-const jint W = 765, H = 503;
+const int W = 765, H = 503;
 bool hd = false;
-JArray<jint> pixels(W * H);
+JArray<int> pixels(W * H);
 
 // InterfaceOracle.INTERFACES (the login screen goes first, by name)
-const jint INTERFACES[] = {149, 320, 387, 192, 271, 261, 464, 182, 137};
-const jint FRAMES = 3, CYCLES_PER_FRAME = 25;
+const int INTERFACES[] = {149, 320, 387, 192, 271, 261, 464, 182, 137};
+const int FRAMES = 3, CYCLES_PER_FRAME = 25;
 
 // InterfaceOracle.initGl, with a hidden window's context and a framebuffer object of the frame size
 void initGl() {
@@ -186,7 +186,7 @@ void initGl() {
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    jint result = GlRenderer::checkContext();
+    int result = GlRenderer::checkContext();
     if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
     GlRenderer::initDefaultTexture();
     GlRenderer::initGlState();
@@ -201,18 +201,18 @@ void readPixels() {
     finish();
     std::vector<uint32_t> buf((size_t)W * H);
     read(0, 0, W, H, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, buf.data());
-    for (jint y = 0; y < H; y++)
-        for (jint x = 0; x < W; x++) pixels[y * W + x] = (jint)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) pixels[y * W + x] = (int)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
 }
 
 void renderFrame() {
     ScriptRunner::forceRedrawAllRectangles();
-    for (jint i = 0; i < InterfaceList::rectangles; i++) {
+    for (int i = 0; i < InterfaceList::rectangles; i++) {
         if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
         InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
         InterfaceList::rectangleDirty[i] = false;
     }
-    for (jint i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
+    for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
     InterfaceList::currentRenderLoop = client::loop;
     if (hd) {
         GlRaster::clear();
@@ -236,7 +236,7 @@ void writePpm(const std::string& path) {
     if (!f) return;
     std::fprintf(f, "P6\n%d %d\n255\n", W, H);
     std::vector<unsigned char> rgb((size_t)W * H * 3);
-    for (jint i = 0; i < W * H; i++) {
+    for (int i = 0; i < W * H; i++) {
         rgb[(size_t)i * 3] = (unsigned char)(pixels[i] >> 16);
         rgb[(size_t)i * 3 + 1] = (unsigned char)(pixels[i] >> 8);
         rgb[(size_t)i * 3 + 2] = (unsigned char)pixels[i];
@@ -262,7 +262,7 @@ void check(const std::string& line) {
 // The port's own SMAA control (SmaaMenu.cpp) finds the options screens and scripts it knows in this
 // cache, adds itself, and leaves the cache's components alone.
 void checkSmaaMenu() {
-    struct { jint interfaceId, files, added, label, refreshAll, refresh; } menus[] = {{742, 97, 4, 97, 1845, 1118}, {744, 434, 8, 435, 1174, 1359}};
+    struct { int interfaceId, files, added, label, refreshAll, refresh; } menus[] = {{742, 97, 4, 97, 1845, 1118}, {744, 434, 8, 435, 1174, 1359}};
     auto expect = [](bool ok, const std::string& what) {
         if (ok) return;
         failures++;
@@ -276,11 +276,11 @@ void checkSmaaMenu() {
         JArray<Ref<Component> > c = InterfaceList::components[m.interfaceId];
         expect(c.length() == m.files + m.added, id + " has " + std::to_string(c.length()) + " components");
         if (c.length() != m.files + m.added) continue;
-        for (jint i = 0; i < c.length(); i++) expect(c[i] != nullptr && c[i]->id == (m.interfaceId << 16) + i, id + ":" + std::to_string(i) + "'s id");
+        for (int i = 0; i < c.length(); i++) expect(c[i] != nullptr && c[i]->id == (m.interfaceId << 16) + i, id + ":" + std::to_string(i) + "'s id");
         expect(c[m.label]->text->strEquals(JagString::parse(jvm::String("SMAA"))), id + "'s label");
         Ref<ClientScript> s = SmaaMenu::script(m.refreshAll, ClientScriptList::decode(m.refreshAll));
-        jint original = 0, own = 0;
-        for (jint i = 0; i < s->opcodes.length(); i++) {
+        int original = 0, own = 0;
+        for (int i = 0; i < s->opcodes.length(); i++) {
             if (s->opcodes[i] != 40) continue;
             if (s->intOperands[i] == m.refresh) original++;
             if (s->intOperands[i] > 0xFFFFFF) {
@@ -312,7 +312,7 @@ int run(int argc, char** argv) {
     Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
     master = jnew<Cache>(255, dat, idx255, 500000);
     Ref<Js5> a[29];
-    for (jint i = 0; i <= 28; i++) a[i] = js5(i);
+    for (int i = 0; i <= 28; i++) a[i] = js5(i);
     client::js5Archive0 = a[0]; client::js5Archive1 = a[1]; client::js5Archive2 = a[2]; client::js5Archive3 = a[3];
     client::js5Archive4 = a[4]; client::js5Archive5 = a[5]; client::js5Archive6 = a[6]; client::js5Archive7 = a[7];
     client::js5Archive8 = a[8]; client::js5Archive9 = a[9]; client::js5Archive10 = a[10]; client::js5Archive11 = a[11];
@@ -359,10 +359,10 @@ int run(int argc, char** argv) {
     PlayerList::self->xFine = 3000;
     PlayerList::self->yFine = 3000;
 
-    std::vector<jint> ids;
+    std::vector<int> ids;
     ids.push_back(LoginManager::loginScreenId);
-    for (jint id : INTERFACES) ids.push_back(id);
-    for (jint id : ids) {
+    for (int id : INTERFACES) ids.push_back(id);
+    for (int id : ids) {
         jvm::seedMathRandom(id);
         client::loop = 0;
         InterfaceList::topLevelInterface = -1;
@@ -377,12 +377,12 @@ int run(int argc, char** argv) {
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
         }
-        jint count = InterfaceList::components[id] == nullptr ? -1 : InterfaceList::components[id].length();
+        int count = InterfaceList::components[id] == nullptr ? -1 : InterfaceList::components[id].length();
         check("interface " + std::to_string(id) + " components=" + std::to_string(count) + " load=" + result);
-        for (jint f = 0; f < FRAMES; f++) {
+        for (int f = 0; f < FRAMES; f++) {
             std::string r = "ok";
             try {
-                for (jint c = 0; c < (f == 0 ? 0 : CYCLES_PER_FRAME); c++) {
+                for (int c = 0; c < (f == 0 ? 0 : CYCLES_PER_FRAME); c++) {
                     client::loop++;
                     InterfaceList::updateAnimations(id);
                 }
@@ -391,7 +391,7 @@ int run(int argc, char** argv) {
                 r = t.getClassName();
             }
             uint64_t h = FNV0;
-            for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+            for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("frame " + std::to_string(id) + "." + std::to_string(f) + " " + r + " pixels=" + std::to_string((long long)h));
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + std::to_string(id) + "-" + std::to_string(f) + ".ppm");
         }

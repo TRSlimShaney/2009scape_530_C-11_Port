@@ -1,4 +1,3 @@
-// rt4/AttachLocRequest.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/AttachLocRequest.h"
 
 #include "rt4/ChangeLocRequest.h"
@@ -27,8 +26,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- AttachLocRequest ------------------------------------------------------
-
 jvm::Ref<LinkedList> AttachLocRequest::queue;
 
 AttachLocRequest::AttachLocRequest() {
@@ -37,15 +34,14 @@ AttachLocRequest::AttachLocRequest() {
 AttachLocRequest::~AttachLocRequest() {
 }
 
-// client!ph.a (B)V
 void AttachLocRequest::loop() {
     while (true) {
-        jvm::Ref<AttachLocRequest> request = jvm::jcast<AttachLocRequest>(AttachLocRequest::queue->removeHead());
+        jvm::Ref<AttachLocRequest> request = jvm::jcast<AttachLocRequest>(queue->removeHead());
         if (request == nullptr) {
             return;
         }
         jvm::Ref<PathingEntity> entity;
-        jint playerId = 0;
+        int playerId = 0;
         if (request->entityId < 0) {
             playerId = -request->entityId - 1;
             if (playerId == PlayerList::selfId) {
@@ -61,8 +57,8 @@ void AttachLocRequest::loop() {
             jvm::Ref<LocType> type = LocTypeList::get(request->locId);
             if (Player::plane < 3) {
             }
-            jint width = 0;
-            jint length = 0;
+            int width = 0;
+            int length = 0;
             if ((request->angle == 1) || (request->angle == 3)) {
                 length = type->width;
                 width = type->length;
@@ -70,14 +66,14 @@ void AttachLocRequest::loop() {
                 width = type->width;
                 length = type->length;
             }
-            jint centerX1 = ((width + 1) >> 1) + request->x;
-            jint centerX0 = (width >> 1) + request->x;
-            jint centerZ0 = (length >> 1) + request->y;
-            jint centerZ1 = ((length + 1) >> 1) + request->y;
-            jvm::JArray<jvm::JArray<jint> > tileHeights = SceneGraph::tileHeights[Player::plane];
-            jint y = (tileHeights[centerX1][centerZ1] + tileHeights[centerX0][centerZ1] + tileHeights[centerX0][centerZ0] + tileHeights[centerX1][centerZ0]) >> 2;
+            int centerX1 = ((width + 1) >> 1) + request->x;
+            int centerX0 = (width >> 1) + request->x;
+            int centerZ0 = (length >> 1) + request->y;
+            int centerZ1 = ((length + 1) >> 1) + request->y;
+            jvm::JArray<jvm::JArray<int> > tileHeights = SceneGraph::tileHeights[Player::plane];
+            int y = (tileHeights[centerX1][centerZ1] + tileHeights[centerX0][centerZ1] + tileHeights[centerX0][centerZ0] + tileHeights[centerX1][centerZ0]) >> 2;
             jvm::Ref<Entity> attachment = nullptr;
-            jint layer = Loc::LAYERS[request->shape];
+            int layer = Loc::LAYERS[request->shape];
             if (layer == 0) {
                 jvm::Ref<Wall> wall = SceneGraph::getWall(Player::plane, request->x, request->y);
                 if (wall != nullptr) {
@@ -105,13 +101,13 @@ void AttachLocRequest::loop() {
                 entity->attachmentYFine = length * 64 + request->y * 128;
                 entity->attachmentXFine = width * 64 + request->x * 128;
                 entity->attachment = attachment;
-                jint x0Delta = request->x0Delta;
+                int x0Delta = request->x0Delta;
                 entity->attachmentY = y;
                 entity->attachmentSetAt = client::loop + request->setLoops;
-                jint x1Delta = request->x1Delta;
-                jint y0Delta = request->y0Delta;
-                jint y1Delta = request->y1Delta;
-                jint temp = 0;
+                int x1Delta = request->x1Delta;
+                int y0Delta = request->y0Delta;
+                int y1Delta = request->y1Delta;
+                int temp = 0;
                 if (x0Delta > x1Delta) {
                     temp = x0Delta;
                     x0Delta = x1Delta;
@@ -131,8 +127,7 @@ void AttachLocRequest::loop() {
     }
 }
 
-// client!nh.a (IIIIIIIIIIIII)V
-void AttachLocRequest::push(jint x1Delta, jint setLoops, jint entityId, jint resetLoops, jint y, jint y1Delta, jint angle, jint x0Delta, jint x, jint shape, jint y0Delta, jint locId) {
+void AttachLocRequest::push(int x1Delta, int setLoops, int entityId, int resetLoops, int y, int y1Delta, int angle, int x0Delta, int x, int shape, int y0Delta, int locId) {
     jvm::Ref<AttachLocRequest> req = jvm::jnew<AttachLocRequest>();
     req->angle = angle;
     req->resetLoops = resetLoops;
@@ -146,13 +141,12 @@ void AttachLocRequest::push(jint x1Delta, jint setLoops, jint entityId, jint res
     req->x0Delta = x0Delta;
     req->x1Delta = x1Delta;
     req->shape = shape;
-    AttachLocRequest::queue->addTail(req);
+    queue->addTail(req);
 }
 
 // static initializers, in Java's textual order
 void AttachLocRequest::clinit() {
     queue = jvm::jnew<LinkedList>();
 }
-
 
 } // namespace rt4

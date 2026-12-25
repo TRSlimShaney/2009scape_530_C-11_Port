@@ -26,30 +26,30 @@ namespace {
 
 // 12 pixels: an accent moved sideways by one at size 30 is 10
 const size_t MAX_PIXELS = 12, MIN_SAME_PERCENT = 80;
-const jint SIZES[] = {11, 12, 14, 17, 19, 22, 26, 30};
+const int SIZES[] = {11, 12, 14, 17, 19, 22, 26, 30};
 
 std::vector<std::string> dump() {
     std::vector<std::string> out;
     WorldMapFont::clinit();
     std::string indexes = "indexes";
-    for (jint i = 0; i < WorldMapFont::CHAR_INDEXES.length(); i++) indexes += " " + std::to_string(WorldMapFont::CHAR_INDEXES[i]);
+    for (int i = 0; i < WorldMapFont::CHAR_INDEXES.length(); i++) indexes += " " + std::to_string(WorldMapFont::CHAR_INDEXES[i]);
     out.push_back(indexes);
     Ref<jext::java_awt_Canvas> canvas = jnew<jext::java_awt_Canvas>();
-    for (jint size : SIZES) {
+    for (int size : SIZES) {
         Ref<jext::java_awt_FontMetrics> m = canvas->getFontMetrics(jnew<jext::java_awt_Font>("Helvetica", 1, size));
         Ref<WorldMapFont> f = jnew<WorldMapFont>(size, true, canvas);
-        JArray<jbyte> d = f->data;
+        JArray<int8_t> d = f->data;
         out.push_back("font " + std::to_string(size) + " ascent=" + std::to_string(m->getMaxAscent()) + " descent=" + std::to_string(m->getMaxDescent())
                       + " height=" + std::to_string(m->getHeight()) + " grayscale=" + (f->grayscale ? "true" : "false") + " bytes=" + std::to_string(d.length()));
-        for (jint i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {
-            jint at = i * 9, w = d[at + 3], h = d[at + 4];
-            jint src = d[at] * 16384 + d[at + 1] * 128 + d[at + 2];
-            std::string line = "glyph " + std::to_string(size) + " " + std::to_string((jint)jvm::charAt(WorldMapFont::ALPHABET, i)) + " w=" + std::to_string(w)
+        for (int i = 0; i < WorldMapFont::ALPHABET_SIZE; i++) {
+            int at = i * 9, w = d[at + 3], h = d[at + 4];
+            int src = d[at] * 16384 + d[at + 1] * 128 + d[at + 2];
+            std::string line = "glyph " + std::to_string(size) + " " + std::to_string((int)jvm::charAt(WorldMapFont::ALPHABET, i)) + " w=" + std::to_string(w)
                                + " h=" + std::to_string(h) + " x=" + std::to_string(d[at + 5]) + " y=" + std::to_string(d[at + 6]) + " advance="
                                + std::to_string(d[at + 7]) + " line=" + std::to_string(d[at + 8]) + " ";
-            for (jint y = 0; y < h; y++) {
+            for (int y = 0; y < h; y++) {
                 if (y > 0) line += "/";
-                for (jint x = 0; x < w; x++) {
+                for (int x = 0; x < w; x++) {
                     char hex[3];
                     std::snprintf(hex, sizeof(hex), "%02x", d[src++] & 0xFF);
                     line += hex;
@@ -62,9 +62,9 @@ std::vector<std::string> dump() {
 }
 
 struct Glyph {
-    jint w = 0, h = 0, x = 0, y = 0, advance = 0, line = 0;
+    int w = 0, h = 0, x = 0, y = 0, advance = 0, line = 0;
     std::string key;                             // size and character
-    std::set<std::pair<jint, jint> > pixels;     // set pixels, from the pen on the baseline
+    std::set<std::pair<int, int> > pixels;     // set pixels, from the pen on the baseline
 };
 
 bool parse(const std::string& s, Glyph& g) {
@@ -73,8 +73,8 @@ bool parse(const std::string& s, Glyph& g) {
     g.key = std::to_string(size) + " " + std::to_string(ch);
     g.w = w; g.h = h; g.x = x; g.y = y; g.advance = advance; g.line = line;
     if (s.size() - at != (size_t)h * (w * 2 + 1) - 1) return false;
-    for (jint row = 0; row < h; row++)
-        for (jint col = 0; col < w; col++)
+    for (int row = 0; row < h; row++)
+        for (int col = 0; col < w; col++)
             if (s[at + (size_t)row * (w * 2 + 1) + col * 2] == 'f') g.pixels.insert(std::make_pair(x + col, row - y));
     return true;
 }
@@ -97,7 +97,7 @@ int run(const char* golden) {
             if (ok) {
                 same++;
             } else if (parse(want, a) && parse(have, b) && a.key == b.key && a.line == b.line) {
-                std::vector<std::pair<jint, jint> > diff;
+                std::vector<std::pair<int, int> > diff;
                 std::set_symmetric_difference(a.pixels.begin(), a.pixels.end(), b.pixels.begin(), b.pixels.end(), std::back_inserter(diff));
                 if (a.advance != b.advance) advances++;
                 worst = std::max(worst, diff.size());

@@ -1,4 +1,3 @@
-// rt4/AnimFrame.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/AnimFrame.h"
 
 #include "rt4/AnimBase.h"
@@ -11,73 +10,70 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- AnimFrame -------------------------------------------------------------
+jvm::JArray<int16_t> AnimFrame::tempIndices;
+jvm::JArray<int16_t> AnimFrame::tempX;
+jvm::JArray<int16_t> AnimFrame::tempY;
+jvm::JArray<int16_t> AnimFrame::tempZ;
+jvm::JArray<int8_t> AnimFrame::tempFlags;
+jvm::JArray<int16_t> AnimFrame::tempPrevOriginIndices;
 
-jvm::JArray<jshort> AnimFrame::tempIndices;
-jvm::JArray<jshort> AnimFrame::tempX;
-jvm::JArray<jshort> AnimFrame::tempY;
-jvm::JArray<jshort> AnimFrame::tempZ;
-jvm::JArray<jbyte> AnimFrame::tempFlags;
-jvm::JArray<jshort> AnimFrame::tempPrevOriginIndices;
-
-// client!ne.<init> ([BLclient!jm;)V
-AnimFrame::AnimFrame(jvm::JArray<jbyte> bytes, jvm::Ref<AnimBase> base) {
+AnimFrame::AnimFrame(jvm::JArray<int8_t> bytes, jvm::Ref<AnimBase> base) {
     this->base = base;
     jvm::Ref<Buffer> headerBuffer = jvm::jnew<Buffer>(bytes);
     jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(bytes);
     headerBuffer->offset = 2;
-    jint headerLen = headerBuffer->g1();
-    jint len = 0;
-    jint prevOriginIndex = -1;
-    jint prevUsedOriginIndex = -1;
+    int headerLen = headerBuffer->g1();
+    int len = 0;
+    int prevOriginIndex = -1;
+    int prevUsedOriginIndex = -1;
     buffer->offset = headerBuffer->offset + headerLen;
-    jint i = 0;
+    int i = 0;
     for (i = 0; i < headerLen; i++) {
-        jint type = this->base->types[i];
+        int type = this->base->types[i];
         if (type == 0) {
             prevOriginIndex = i;
         }
-        jint attributes = headerBuffer->g1();
+        int attributes = headerBuffer->g1();
         if (attributes > 0) {
             if (type == 0) {
                 prevUsedOriginIndex = i;
             }
-            AnimFrame::tempIndices[len] = (jshort)i;
-            jshort defaultValue = (jshort)0;
+            tempIndices[len] = (int16_t)i;
+            int16_t defaultValue = (int16_t)0;
             if (type == 3) {
-                defaultValue = (jshort)128;
+                defaultValue = (int16_t)128;
             }
             if ((attributes & 0x1) == 0) {
-                AnimFrame::tempX[len] = defaultValue;
+                tempX[len] = defaultValue;
             } else {
-                AnimFrame::tempX[len] = (jshort)buffer->gsmart();
+                tempX[len] = (int16_t)buffer->gsmart();
             }
             if ((attributes & 0x2) == 0) {
-                AnimFrame::tempY[len] = defaultValue;
+                tempY[len] = defaultValue;
             } else {
-                AnimFrame::tempY[len] = (jshort)buffer->gsmart();
+                tempY[len] = (int16_t)buffer->gsmart();
             }
             if ((attributes & 0x4) == 0) {
-                AnimFrame::tempZ[len] = defaultValue;
+                tempZ[len] = defaultValue;
             } else {
-                AnimFrame::tempZ[len] = (jshort)buffer->gsmart();
+                tempZ[len] = (int16_t)buffer->gsmart();
             }
-            AnimFrame::tempFlags[len] = (jbyte)((jvm::iushr(attributes, 3)) & 0x3);
+            tempFlags[len] = (int8_t)((jvm::iushr(attributes, 3)) & 0x3);
             if (type == 2) {
-                AnimFrame::tempX[len] = (jshort)(((AnimFrame::tempX[len] & 0xFF) << 3) + ((AnimFrame::tempX[len] >> 8) & 0x7));
-                AnimFrame::tempY[len] = (jshort)(((AnimFrame::tempY[len] & 0xFF) << 3) + ((AnimFrame::tempY[len] >> 8) & 0x7));
-                AnimFrame::tempZ[len] = (jshort)(((AnimFrame::tempZ[len] & 0xFF) << 3) + ((AnimFrame::tempZ[len] >> 8) & 0x7));
+                tempX[len] = (int16_t)(((tempX[len] & 0xFF) << 3) + ((tempX[len] >> 8) & 0x7));
+                tempY[len] = (int16_t)(((tempY[len] & 0xFF) << 3) + ((tempY[len] >> 8) & 0x7));
+                tempZ[len] = (int16_t)(((tempZ[len] & 0xFF) << 3) + ((tempZ[len] >> 8) & 0x7));
             }
-            AnimFrame::tempPrevOriginIndices[len] = (jshort)-1;
+            tempPrevOriginIndices[len] = (int16_t)-1;
             if ((type == 1) || (type == 2) || (type == 3)) {
                 if (prevOriginIndex > prevUsedOriginIndex) {
-                    AnimFrame::tempPrevOriginIndices[len] = (jshort)prevOriginIndex;
+                    tempPrevOriginIndices[len] = (int16_t)prevOriginIndex;
                     prevUsedOriginIndex = prevOriginIndex;
                 }
             } else if (type == 5) {
-                this->transformsAlpha = true;
+                transformsAlpha = true;
             } else if (type == 7) {
-                this->transformsColor = true;
+                transformsColor = true;
             }
             len++;
         }
@@ -85,20 +81,20 @@ AnimFrame::AnimFrame(jvm::JArray<jbyte> bytes, jvm::Ref<AnimBase> base) {
     if (buffer->offset != bytes.length()) {
         throw jvm::RuntimeException();
     }
-    this->length = len;
-    this->indices = jvm::JArray<jshort>(len);
-    this->x = jvm::JArray<jshort>(len);
-    this->y = jvm::JArray<jshort>(len);
-    this->z = jvm::JArray<jshort>(len);
-    this->prevOriginIndices = jvm::JArray<jshort>(len);
-    this->flags = jvm::JArray<jbyte>(len);
+    length = len;
+    indices = jvm::JArray<int16_t>(len);
+    x = jvm::JArray<int16_t>(len);
+    y = jvm::JArray<int16_t>(len);
+    z = jvm::JArray<int16_t>(len);
+    prevOriginIndices = jvm::JArray<int16_t>(len);
+    flags = jvm::JArray<int8_t>(len);
     for (i = 0; i < len; i++) {
-        this->indices[i] = AnimFrame::tempIndices[i];
-        this->x[i] = AnimFrame::tempX[i];
-        this->y[i] = AnimFrame::tempY[i];
-        this->z[i] = AnimFrame::tempZ[i];
-        this->prevOriginIndices[i] = AnimFrame::tempPrevOriginIndices[i];
-        this->flags[i] = AnimFrame::tempFlags[i];
+        indices[i] = tempIndices[i];
+        x[i] = tempX[i];
+        y[i] = tempY[i];
+        z[i] = tempZ[i];
+        prevOriginIndices[i] = tempPrevOriginIndices[i];
+        flags[i] = tempFlags[i];
     }
 }
 
@@ -107,13 +103,12 @@ AnimFrame::~AnimFrame() {
 
 // static initializers, in Java's textual order
 void AnimFrame::clinit() {
-    tempIndices = jvm::JArray<jshort>(500);
-    tempX = jvm::JArray<jshort>(500);
-    tempY = jvm::JArray<jshort>(500);
-    tempZ = jvm::JArray<jshort>(500);
-    tempFlags = jvm::JArray<jbyte>(500);
-    tempPrevOriginIndices = jvm::JArray<jshort>(500);
+    tempIndices = jvm::JArray<int16_t>(500);
+    tempX = jvm::JArray<int16_t>(500);
+    tempY = jvm::JArray<int16_t>(500);
+    tempZ = jvm::JArray<int16_t>(500);
+    tempFlags = jvm::JArray<int8_t>(500);
+    tempPrevOriginIndices = jvm::JArray<int16_t>(500);
 }
-
 
 } // namespace rt4

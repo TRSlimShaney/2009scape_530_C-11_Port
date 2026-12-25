@@ -1,4 +1,3 @@
-// rt4/LightTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LightTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -13,8 +12,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- LightTypeList ---------------------------------------------------------
-
 jvm::Ref<SoftLruHashTable> LightTypeList::types;
 jvm::Ref<Js5> LightTypeList::archive;
 
@@ -24,45 +21,39 @@ LightTypeList::LightTypeList() {
 LightTypeList::~LightTypeList() {
 }
 
-// client!id.a (Lclient!ve;B)V
 void LightTypeList::init(jvm::Ref<Js5> js5) {
-    LightTypeList::archive = js5;
+    archive = js5;
 }
 
-// client!la.a (II)Lclient!ic;
-jvm::Ref<LightType> LightTypeList::get(jint id) {
-    jvm::Ref<LightType> type = jvm::jcast<LightType>(LightTypeList::types->get((jlong)id));
+jvm::Ref<LightType> LightTypeList::get(int id) {
+    jvm::Ref<LightType> type = jvm::jcast<LightType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
-    jvm::JArray<jbyte> data = LightTypeList::archive->fetchFile(31, id);
+    jvm::JArray<int8_t> data = archive->fetchFile(31, id);
     type = jvm::jnew<LightType>();
     if (data != nullptr) {
         type->decode(jvm::jnew<Buffer>(data), id);
     }
-    LightTypeList::types->put(type, (jlong)id);
+    types->put(type, (int64_t)id);
     return type;
 }
 
-// client!c.c (II)V
 void LightTypeList::clean() {
-    LightTypeList::types->clean(5);
+    types->clean(5);
 }
 
-// client!gd.b (I)V
 void LightTypeList::clear() {
-    LightTypeList::types->clear();
+    types->clear();
 }
 
-// client!hd.a (I)V
 void LightTypeList::removeSoft() {
-    LightTypeList::types->removeSoft();
+    types->removeSoft();
 }
 
 // static initializers, in Java's textual order
 void LightTypeList::clinit() {
     types = jvm::jnew<SoftLruHashTable>(64);
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/TextureOpShapeLine.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpShapeLine.h"
 
 #include "rt4/ArrayUtils.h"
@@ -14,12 +13,9 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpShapeLine ----------------------------------------------------
+jvm::JArray<jvm::JArray<int> > TextureOpShapeLine::canvas;
 
-jvm::JArray<jvm::JArray<jint> > TextureOpShapeLine::canvas;
-
-// client!ta.<init> (IIIIIII)V
-TextureOpShapeLine::TextureOpShapeLine(jint left, jint top, jint right, jint bottom, jint fillColor, jint outlineColor, jint lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
+TextureOpShapeLine::TextureOpShapeLine(int left, int top, int right, int bottom, int fillColor, int outlineColor, int lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
     this->top = top;
     this->right = right;
     this->left = left;
@@ -29,100 +25,92 @@ TextureOpShapeLine::TextureOpShapeLine(jint left, jint top, jint right, jint bot
 TextureOpShapeLine::~TextureOpShapeLine() {
 }
 
-// client!bl.a (IIIIIIII)V
-void TextureOpShapeLine::drawFramedRect(jint lineWidth, jint bottom, jint fillColor, jint outlineColor, jint top, jint right, jint left) {
+void TextureOpShapeLine::drawFramedRect(int lineWidth, int bottom, int fillColor, int outlineColor, int top, int right, int left) {
     if (TextureOpShapeRasterizer::clipLeft <= left && TextureOpShapeRasterizer::clipRight >= right && top >= TextureOpShapeRasterizer::clipTop && bottom <= TextureOpShapeRasterizer::clipBottom) {
-        TextureOpShapeLine::drawFramedRectUnclamped(outlineColor, top, bottom, fillColor, lineWidth, right, left);
+        drawFramedRectUnclamped(outlineColor, top, bottom, fillColor, lineWidth, right, left);
     } else {
-        TextureOpShapeLine::drawFramedRectClipped(right, fillColor, bottom, lineWidth, outlineColor, top, left);
+        drawFramedRectClipped(right, fillColor, bottom, lineWidth, outlineColor, top, left);
     }
 }
 
-// client!mc.a (IIIIIIII)V
-void TextureOpShapeLine::drawFramedRectUnclamped(jint outlineColor, jint top, jint bottom, jint fillColor, jint lineWidth, jint right, jint left) {
-    jint topBorderEnd = lineWidth + top;
-    jint innerLeft = lineWidth + left;
-    jint y = 0;
+void TextureOpShapeLine::drawFramedRectUnclamped(int outlineColor, int top, int bottom, int fillColor, int lineWidth, int right, int left) {
+    int topBorderEnd = lineWidth + top;
+    int innerLeft = lineWidth + left;
+    int y = 0;
     for (y = top; y < topBorderEnd; y++) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], left, right, outlineColor);
+        ArrayUtils::fillRange(canvas[y], left, right, outlineColor);
     }
-    jint bottomBorderStart = bottom - lineWidth;
-    jint innerRight = right - lineWidth;
+    int bottomBorderStart = bottom - lineWidth;
+    int innerRight = right - lineWidth;
     for (y = bottom; y > bottomBorderStart; y--) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], left, right, outlineColor);
+        ArrayUtils::fillRange(canvas[y], left, right, outlineColor);
     }
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<jint> row = TextureOpShapeLine::canvas[y];
+        jvm::JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, left, innerLeft, outlineColor);
         ArrayUtils::fillRange(row, innerLeft, innerRight, fillColor);
         ArrayUtils::fillRange(row, innerRight, right, outlineColor);
     }
 }
 
-// client!tl.a (IIIIIIII)V
-void TextureOpShapeLine::drawFramedRectClipped(jint right, jint fillColor, jint bottom, jint lineWidth, jint outlineColor, jint top, jint left) {
-    jint clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
-    jint clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
-    jint clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
-    jint clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
-    jint topBorderEnd = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, lineWidth + top, TextureOpShapeRasterizer::clipTop);
-    jint bottomBorderStart = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom - lineWidth, TextureOpShapeRasterizer::clipTop);
-    jint y = 0;
+void TextureOpShapeLine::drawFramedRectClipped(int right, int fillColor, int bottom, int lineWidth, int outlineColor, int top, int left) {
+    int clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
+    int clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
+    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
+    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
+    int topBorderEnd = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, lineWidth + top, TextureOpShapeRasterizer::clipTop);
+    int bottomBorderStart = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom - lineWidth, TextureOpShapeRasterizer::clipTop);
+    int y = 0;
     for (y = clampedTop; y < topBorderEnd; y++) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], clampedLeft, clampedRight, outlineColor);
+        ArrayUtils::fillRange(canvas[y], clampedLeft, clampedRight, outlineColor);
     }
     for (y = clampedBottom; y > bottomBorderStart; y--) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], clampedLeft, clampedRight, outlineColor);
+        ArrayUtils::fillRange(canvas[y], clampedLeft, clampedRight, outlineColor);
     }
-    jint innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
-    jint innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
+    int innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
+    int innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<jint> row = TextureOpShapeLine::canvas[y];
+        jvm::JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, clampedLeft, innerLeft, outlineColor);
         ArrayUtils::fillRange(row, innerLeft, innerRight, fillColor);
         ArrayUtils::fillRange(row, innerRight, clampedRight, outlineColor);
     }
 }
 
-// client!sj.a (IIBIII)V
-void TextureOpShapeLine::fillSolidRect(jint left, jint color, jint bottom, jint right, jint top) {
+void TextureOpShapeLine::fillSolidRect(int left, int color, int bottom, int right, int top) {
     if (left >= TextureOpShapeRasterizer::clipLeft && right <= TextureOpShapeRasterizer::clipRight && TextureOpShapeRasterizer::clipTop <= top && TextureOpShapeRasterizer::clipBottom >= bottom) {
-        TextureOpShapeLine::fillSolidRectUnclamped(bottom, right, top, left, color);
+        fillSolidRectUnclamped(bottom, right, top, left, color);
     } else {
-        TextureOpShapeLine::fillSolidRectClipped(color, right, top, left, bottom);
+        fillSolidRectClipped(color, right, top, left, bottom);
     }
 }
 
-// client!ob.a (IIIIII)V
-void TextureOpShapeLine::fillSolidRectUnclamped(jint bottom, jint right, jint top, jint left, jint color) {
-    for (jint y = top; y <= bottom; y++) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], left, right, color);
+void TextureOpShapeLine::fillSolidRectUnclamped(int bottom, int right, int top, int left, int color) {
+    for (int y = top; y <= bottom; y++) {
+        ArrayUtils::fillRange(canvas[y], left, right, color);
     }
 }
 
-// client!n.a (IIIIII)V
-void TextureOpShapeLine::fillSolidRectClipped(jint color, jint right, jint top, jint left, jint bottom) {
-    jint clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
-    jint clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
-    jint clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
-    jint clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
-    for (jint y = clampedTop; y <= clampedBottom; y++) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], clampedLeft, clampedRight, color);
+void TextureOpShapeLine::fillSolidRectClipped(int color, int right, int top, int left, int bottom) {
+    int clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
+    int clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
+    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
+    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
+    for (int y = clampedTop; y <= clampedBottom; y++) {
+        ArrayUtils::fillRange(canvas[y], clampedLeft, clampedRight, color);
     }
 }
 
-// client!mf.a (BLclient!wa;)Lclient!ta;
 jvm::Ref<TextureOpShapeLine> TextureOpShapeLine::create(jvm::Ref<Buffer> buf) {
-    return [&]() -> jvm::Ref<TextureOpShapeLine> { jint seq1 = buf->g2b(); jint seq2 = buf->g2b(); jint seq3 = buf->g2b(); jint seq4 = buf->g2b(); jint seq5 = buf->g3(); jint seq6 = buf->g3(); return jvm::jnew<TextureOpShapeLine>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
+    return [&]() -> jvm::Ref<TextureOpShapeLine> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jvm::jnew<TextureOpShapeLine>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
 }
 
-// client!dm.a (IBIII)V
-void TextureOpShapeLine::fillCircle(jint cx, jint radius, jint color, jint cy) {
-    jint x = 0;
-    ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], cx - radius, cx - -radius, color);
-    jint err = -radius;
-    jint y = radius;
-    jint delta = -1;
+void TextureOpShapeLine::fillCircle(int cx, int radius, int color, int cy) {
+    int x = 0;
+    ArrayUtils::fillRange(canvas[cy], cx - radius, cx - -radius, color);
+    int err = -radius;
+    int y = radius;
+    int delta = -1;
     while (x < y) {
         x++;
         delta += 2;
@@ -130,55 +118,52 @@ void TextureOpShapeLine::fillCircle(jint cx, jint radius, jint color, jint cy) {
         if (err >= 0) {
             y--;
             err -= y << 1;
-            jvm::JArray<jint> rowTop = TextureOpShapeLine::canvas[cy + y];
-            jvm::JArray<jint> rowBottom = TextureOpShapeLine::canvas[cy - y];
-            jint xRight = cx + x;
-            jint xLeft = cx - x;
+            jvm::JArray<int> rowTop = canvas[cy + y];
+            jvm::JArray<int> rowBottom = canvas[cy - y];
+            int xRight = cx + x;
+            int xLeft = cx - x;
             ArrayUtils::fillRange(rowTop, xLeft, xRight, color);
             ArrayUtils::fillRange(rowBottom, xLeft, xRight, color);
         }
-        jint yRight = y + cx;
-        jint yLeft = cx - y;
-        jvm::JArray<jint> rowPlus = TextureOpShapeLine::canvas[cy + x];
-        jvm::JArray<jint> rowMinus = TextureOpShapeLine::canvas[cy - x];
+        int yRight = y + cx;
+        int yLeft = cx - y;
+        jvm::JArray<int> rowPlus = canvas[cy + x];
+        jvm::JArray<int> rowMinus = canvas[cy - x];
         ArrayUtils::fillRange(rowPlus, yLeft, yRight, color);
         ArrayUtils::fillRange(rowMinus, yLeft, yRight, color);
     }
 }
 
-// client!sa.a (IIIBI)V
-void TextureOpShapeLine::fillRange(jint color, jint row, jint x2, jint x1) {
+void TextureOpShapeLine::fillRange(int color, int row, int x2, int x1) {
     if (x1 <= x2) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[row], x1, x2, color);
+        ArrayUtils::fillRange(canvas[row], x1, x2, color);
     } else {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[row], x2, x1, color);
+        ArrayUtils::fillRange(canvas[row], x2, x1, color);
     }
 }
 
-// client!hm.a (IIIII)V
-void TextureOpShapeLine::fillVerticalLine(jint y1, jint x, jint y2, jint color) {
-    jint y = 0;
+void TextureOpShapeLine::fillVerticalLine(int y1, int x, int y2, int color) {
+    int y = 0;
     if (y1 <= y2) {
         for (y = y1; y < y2; y++) {
-            TextureOpShapeLine::canvas[y][x] = color;
+            canvas[y][x] = color;
         }
     } else {
         for (y = y2; y < y1; y++) {
-            TextureOpShapeLine::canvas[y][x] = color;
+            canvas[y][x] = color;
         }
     }
 }
 
-// client!th.a (BIIIII)V
-void TextureOpShapeLine::plotLine(jint color, jint y2, jint y1, jint x2, jint x1) {
-    jint dy = y2 - y1;
-    jint dx = x2 - x1;
+void TextureOpShapeLine::plotLine(int color, int y2, int y1, int x2, int x1) {
+    int dy = y2 - y1;
+    int dx = x2 - x1;
     if (dx == 0) {
         if (dy != 0) {
-            TextureOpShapeLine::fillVerticalLine(y1, x1, y2, color);
+            fillVerticalLine(y1, x1, y2, color);
         }
     } else if (dy == 0) {
-        TextureOpShapeLine::fillRange(color, y1, x2, x1);
+        fillRange(color, y1, x2, x1);
     } else {
         if (dy < 0) {
             dy = -dy;
@@ -186,9 +171,9 @@ void TextureOpShapeLine::plotLine(jint color, jint y2, jint y1, jint x2, jint x1
         if (dx < 0) {
             dx = -dx;
         }
-        jboolean steep = dx < dy;
-        jint tmp = 0;
-        jint tmp2 = 0;
+        bool steep = dx < dy;
+        int tmp = 0;
+        int tmp2 = 0;
         if (steep) {
             tmp = x1;
             x1 = y1;
@@ -207,16 +192,16 @@ void TextureOpShapeLine::plotLine(jint color, jint y2, jint y1, jint x2, jint x1
         }
         tmp = y1;
         tmp2 = x2 - x1;
-        jint deltaY = y2 - y1;
-        jint error = -(tmp2 >> 1);
-        jint yStep = y2 <= y1 ? -1 : 1;
+        int deltaY = y2 - y1;
+        int error = -(tmp2 >> 1);
+        int yStep = y2 <= y1 ? -1 : 1;
         if (deltaY < 0) {
             deltaY = -deltaY;
         }
-        jint i = 0;
+        int i = 0;
         if (steep) {
             for (i = x1; i <= x2; i++) {
-                TextureOpShapeLine::canvas[i][tmp] = color;
+                canvas[i][tmp] = color;
                 error += deltaY;
                 if (error > 0) {
                     tmp += yStep;
@@ -226,7 +211,7 @@ void TextureOpShapeLine::plotLine(jint color, jint y2, jint y1, jint x2, jint x1
         } else {
             for (i = x1; i <= x2; i++) {
                 error += deltaY;
-                TextureOpShapeLine::canvas[tmp][i] = color;
+                canvas[tmp][i] = color;
                 if (error > 0) {
                     tmp += yStep;
                     error -= tmp2;
@@ -236,59 +221,55 @@ void TextureOpShapeLine::plotLine(jint color, jint y2, jint y1, jint x2, jint x1
     }
 }
 
-// client!ub.a (IIIIIII)V
-void TextureOpShapeLine::drawRectOutline(jint color, jint left, jint top, jint right, jint bottom, jint lineWidth) {
+void TextureOpShapeLine::drawRectOutline(int color, int left, int top, int right, int bottom, int lineWidth) {
     if (TextureOpShapeRasterizer::clipLeft <= left && TextureOpShapeRasterizer::clipRight >= right && TextureOpShapeRasterizer::clipTop <= top && bottom <= TextureOpShapeRasterizer::clipBottom) {
         if (lineWidth == 1) {
-            TextureOpShapeLine::drawRectOutline1pxFast(color, right, top, bottom, left);
+            drawRectOutline1pxFast(color, right, top, bottom, left);
         } else {
-            TextureOpShapeLine::drawThickRectOutlineFast(right, top, color, bottom, lineWidth, left);
+            drawThickRectOutlineFast(right, top, color, bottom, lineWidth, left);
         }
     } else if (lineWidth == 1) {
-        TextureOpShapeLine::drawRectOutline1pxClipped(color, left, bottom, right, top);
+        drawRectOutline1pxClipped(color, left, bottom, right, top);
     } else {
-        TextureOpShapeLine::drawThickRectOutlineClipped(bottom, lineWidth, right, left, color, top);
+        drawThickRectOutlineClipped(bottom, lineWidth, right, left, color, top);
     }
 }
 
-// client!kh.a (IIIBII)V
-void TextureOpShapeLine::drawRectOutline1pxFast(jint color, jint right, jint top, jint bottom, jint left) {
-    jint topNext = top + 1;
-    ArrayUtils::fillRange(TextureOpShapeLine::canvas[top], left, right, color);
-    jint bottomPrev = bottom - 1;
-    ArrayUtils::fillRange(TextureOpShapeLine::canvas[bottom], left, right, color);
-    for (jint y = topNext; y <= bottomPrev; y++) {
-        jvm::JArray<jint> row = TextureOpShapeLine::canvas[y];
+void TextureOpShapeLine::drawRectOutline1pxFast(int color, int right, int top, int bottom, int left) {
+    int topNext = top + 1;
+    ArrayUtils::fillRange(canvas[top], left, right, color);
+    int bottomPrev = bottom - 1;
+    ArrayUtils::fillRange(canvas[bottom], left, right, color);
+    for (int y = topNext; y <= bottomPrev; y++) {
+        jvm::JArray<int> row = canvas[y];
         row[left] = row[right] = color;
     }
 }
 
-// client!ok.a (IIIIIII)V
-void TextureOpShapeLine::drawThickRectOutlineFast(jint right, jint top, jint color, jint bottom, jint lineWidth, jint left) {
-    jint topBorderEnd = lineWidth + top;
-    jint bottomBorderStart = bottom - lineWidth;
-    jint innerLeft = lineWidth + left;
-    jint y = 0;
+void TextureOpShapeLine::drawThickRectOutlineFast(int right, int top, int color, int bottom, int lineWidth, int left) {
+    int topBorderEnd = lineWidth + top;
+    int bottomBorderStart = bottom - lineWidth;
+    int innerLeft = lineWidth + left;
+    int y = 0;
     for (y = top; y < topBorderEnd; y++) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], left, right, color);
+        ArrayUtils::fillRange(canvas[y], left, right, color);
     }
     for (y = bottom; y > bottomBorderStart; y--) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], left, right, color);
+        ArrayUtils::fillRange(canvas[y], left, right, color);
     }
-    jint innerRight = right - lineWidth;
+    int innerRight = right - lineWidth;
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<jint> row = TextureOpShapeLine::canvas[y];
+        jvm::JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, left, innerLeft, color);
         ArrayUtils::fillRange(row, innerRight, right, color);
     }
 }
 
-// client!nk.a (IIIIIB)V
-void TextureOpShapeLine::drawRectOutline1pxClipped(jint color, jint left, jint bottom, jint right, jint top) {
+void TextureOpShapeLine::drawRectOutline1pxClipped(int color, int left, int bottom, int right, int top) {
     if ((top > TextureOpShapeRasterizer::clipBottom) || (bottom < TextureOpShapeRasterizer::clipTop)) {
         return;
     }
-    jboolean leftVisible = false;
+    bool leftVisible = false;
     if (TextureOpShapeRasterizer::clipLeft > left) {
         leftVisible = false;
         left = TextureOpShapeRasterizer::clipLeft;
@@ -298,7 +279,7 @@ void TextureOpShapeLine::drawRectOutline1pxClipped(jint color, jint left, jint b
         leftVisible = false;
         left = TextureOpShapeRasterizer::clipRight;
     }
-    jboolean rightVisible = false;
+    bool rightVisible = false;
     if (right < TextureOpShapeRasterizer::clipLeft) {
         right = TextureOpShapeRasterizer::clipLeft;
         rightVisible = false;
@@ -311,85 +292,79 @@ void TextureOpShapeLine::drawRectOutline1pxClipped(jint color, jint left, jint b
     if (TextureOpShapeRasterizer::clipTop > top) {
         top = TextureOpShapeRasterizer::clipTop;
     } else {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[top++], left, right, color);
+        ArrayUtils::fillRange(canvas[top++], left, right, color);
     }
     if (bottom <= TextureOpShapeRasterizer::clipBottom) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[bottom--], left, right, color);
+        ArrayUtils::fillRange(canvas[bottom--], left, right, color);
     } else {
         bottom = TextureOpShapeRasterizer::clipBottom;
     }
-    jint y = 0;
+    int y = 0;
     if (leftVisible && rightVisible) {
         for (y = top; y <= bottom; y++) {
-            jvm::JArray<jint> row = TextureOpShapeLine::canvas[y];
+            jvm::JArray<int> row = canvas[y];
             row[left] = row[right] = color;
         }
     } else if (leftVisible) {
         for (y = top; y <= bottom; y++) {
-            TextureOpShapeLine::canvas[y][left] = color;
+            canvas[y][left] = color;
         }
     } else if (rightVisible) {
         for (y = top; y <= bottom; y++) {
-            TextureOpShapeLine::canvas[y][right] = color;
+            canvas[y][right] = color;
         }
     }
 }
 
-// client!an.a (IIIIIII)V
-void TextureOpShapeLine::drawThickRectOutlineClipped(jint bottom, jint lineWidth, jint right, jint left, jint color, jint top) {
-    jint clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
-    jint clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
-    jint clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
-    jint clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
-    jint topBorderEnd = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top + lineWidth, TextureOpShapeRasterizer::clipTop);
-    jint bottomBorderStart = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom - lineWidth, TextureOpShapeRasterizer::clipTop);
-    jint y = 0;
+void TextureOpShapeLine::drawThickRectOutlineClipped(int bottom, int lineWidth, int right, int left, int color, int top) {
+    int clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
+    int clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
+    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
+    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
+    int topBorderEnd = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top + lineWidth, TextureOpShapeRasterizer::clipTop);
+    int bottomBorderStart = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom - lineWidth, TextureOpShapeRasterizer::clipTop);
+    int y = 0;
     for (y = clampedTop; y < topBorderEnd; y++) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], clampedLeft, clampedRight, color);
+        ArrayUtils::fillRange(canvas[y], clampedLeft, clampedRight, color);
     }
     for (y = clampedBottom; y > bottomBorderStart; y--) {
-        ArrayUtils::fillRange(TextureOpShapeLine::canvas[y], clampedLeft, clampedRight, color);
+        ArrayUtils::fillRange(canvas[y], clampedLeft, clampedRight, color);
     }
-    jint innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
-    jint innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
+    int innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
+    int innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
-        jvm::JArray<jint> row = TextureOpShapeLine::canvas[y];
+        jvm::JArray<int> row = canvas[y];
         ArrayUtils::fillRange(row, clampedLeft, innerLeft, color);
         ArrayUtils::fillRange(row, innerRight, clampedRight, color);
     }
 }
 
-// client!gg.a ([[IZ)V
-void TextureOpShapeLine::setCanvas(jvm::JArray<jvm::JArray<jint> > data) {
-    TextureOpShapeLine::canvas = data;
+void TextureOpShapeLine::setCanvas(jvm::JArray<jvm::JArray<int> > data) {
+    canvas = data;
 }
 
-// client!ta.a (IZI)V
-void TextureOpShapeLine::renderOutlinedShape(jint h, jint w) {
-    jint r = (w * this->right) >> 12;
-    jint b = (this->bottom * h) >> 12;
-    jint l = (this->left * w) >> 12;
-    jint t = (this->top * h) >> 12;
-    TextureOpShapeLine::drawRectOutline(this->outlineColor, l, t, r, b, this->lineWidth);
+void TextureOpShapeLine::renderOutlinedShape(int h, int w) {
+    int r = (w * right) >> 12;
+    int b = (bottom * h) >> 12;
+    int l = (left * w) >> 12;
+    int t = (top * h) >> 12;
+    drawRectOutline(outlineColor, l, t, r, b, lineWidth);
 }
 
-// client!ta.c (III)V
-void TextureOpShapeLine::renderFilledShape(jint w, jint h) {
-    jint l = (this->left * w) >> 12;
-    jint r = (w * this->right) >> 12;
-    jint t = (h * this->top) >> 12;
-    jint b = (h * this->bottom) >> 12;
-    TextureOpShapeLine::fillSolidRect(l, this->fillColor, b, r, t);
+void TextureOpShapeLine::renderFilledShape(int w, int h) {
+    int l = (left * w) >> 12;
+    int r = (w * right) >> 12;
+    int t = (h * top) >> 12;
+    int b = (h * bottom) >> 12;
+    fillSolidRect(l, fillColor, b, r, t);
 }
 
-// client!ta.a (III)V
-void TextureOpShapeLine::renderBorderedShape(jint h, jint w) {
-    jint l = (w * this->left) >> 12;
-    jint t = (this->top * h) >> 12;
-    jint r = (w * this->right) >> 12;
-    jint b = (this->bottom * h) >> 12;
-    TextureOpShapeLine::drawFramedRect(this->lineWidth, b, this->fillColor, this->outlineColor, t, r, l);
+void TextureOpShapeLine::renderBorderedShape(int h, int w) {
+    int l = (w * left) >> 12;
+    int t = (top * h) >> 12;
+    int r = (w * right) >> 12;
+    int b = (bottom * h) >> 12;
+    drawFramedRect(lineWidth, b, fillColor, outlineColor, t, r, l);
 }
-
 
 } // namespace rt4

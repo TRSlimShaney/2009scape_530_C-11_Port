@@ -1,4 +1,3 @@
-// rt4/Keyboard.java -> C++11. Hand-ported.
 #include "rt4/Keyboard.h"
 
 #include "rt4/SignLink.h"
@@ -10,31 +9,29 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Keyboard --------------------------------------------------------------
-
-constexpr jint Keyboard::KEY_SHIFT;
-constexpr jint Keyboard::KEY_CTRL;
-constexpr jint Keyboard::KEY_ENTER;
-constexpr jint Keyboard::KEY_BACK_SPACE;
-constexpr jint Keyboard::KEY_ALT;
-constexpr jint Keyboard::KEY_LEFT;
-constexpr jint Keyboard::KEY_RIGHT;
-constexpr jint Keyboard::KEY_UP;
-constexpr jint Keyboard::KEY_DOWN;
-jvm::JArray<jint> Keyboard::eventQueue;
-jvm::JArray<jint> Keyboard::CODE_MAP;
-jvm::JArray<jint> Keyboard::typedCodeQueue;
-jvm::JArray<jint> Keyboard::typedCharQueue;
-jvm::JArray<jboolean> Keyboard::pressedKeys;
-jint Keyboard::eventQueueWriterIndex = 0;
-jint Keyboard::eventQueueReaderIndex = 0;
-jint Keyboard::typedQueueWriterIndex = 0;
-jint Keyboard::typedQueueReaderIndex = 0;
+constexpr int Keyboard::KEY_SHIFT;
+constexpr int Keyboard::KEY_CTRL;
+constexpr int Keyboard::KEY_ENTER;
+constexpr int Keyboard::KEY_BACK_SPACE;
+constexpr int Keyboard::KEY_ALT;
+constexpr int Keyboard::KEY_LEFT;
+constexpr int Keyboard::KEY_RIGHT;
+constexpr int Keyboard::KEY_UP;
+constexpr int Keyboard::KEY_DOWN;
+jvm::JArray<int> Keyboard::eventQueue;
+jvm::JArray<int> Keyboard::CODE_MAP;
+jvm::JArray<int> Keyboard::typedCodeQueue;
+jvm::JArray<int> Keyboard::typedCharQueue;
+jvm::JArray<bool> Keyboard::pressedKeys;
+int Keyboard::eventQueueWriterIndex = 0;
+int Keyboard::eventQueueReaderIndex = 0;
+int Keyboard::typedQueueWriterIndex = 0;
+int Keyboard::typedQueueReaderIndex = 0;
 jvm::Ref<Keyboard> Keyboard::instance;
-std::atomic<jint> Keyboard::idleLoops(0);
-jint Keyboard::prevTypedQueueWriterIndex = 0;
-jint Keyboard::keyCode;
-jint Keyboard::keyChar;
+std::atomic<int> Keyboard::idleLoops(0);
+int Keyboard::prevTypedQueueWriterIndex = 0;
+int Keyboard::keyCode;
+int Keyboard::keyChar;
 
 Keyboard::Keyboard() {
 }
@@ -42,75 +39,71 @@ Keyboard::Keyboard() {
 Keyboard::~Keyboard() {
 }
 
-jboolean Keyboard::getKey(jint key) {
-    return Keyboard::pressedKeys[Keyboard::CODE_MAP[key]];
+bool Keyboard::getKey(int key) {
+    return pressedKeys[CODE_MAP[key]];
 }
 
-// client!ch.a (Ljava/awt/Component;I)V
 void Keyboard::stop(jvm::Ref<jext::java_awt_Component> component) {
-    component->removeKeyListener(jvm::Ref<jext::java_awt_event_KeyListener>(Keyboard::instance));
-    component->removeFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(Keyboard::instance));
-    Keyboard::eventQueueWriterIndex = -1;
+    component->removeKeyListener(jvm::Ref<jext::java_awt_event_KeyListener>(instance));
+    component->removeFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(instance));
+    eventQueueWriterIndex = -1;
 }
 
-// client!fc.b (I)V
 void Keyboard::loop() {
-    jvm::Ref<Keyboard> keyboard = Keyboard::instance;
+    jvm::Ref<Keyboard> keyboard = instance;
     {
-        JSYNCHRONIZED(Keyboard::instance->monitor);
-        Keyboard::typedQueueReaderIndex = Keyboard::prevTypedQueueWriterIndex;
-        Keyboard::idleLoops++;
-        jint key = 0;
-        if (Keyboard::eventQueueWriterIndex < 0) {
+        JSYNCHRONIZED(instance->monitor);
+        typedQueueReaderIndex = prevTypedQueueWriterIndex;
+        idleLoops++;
+        int key = 0;
+        if (eventQueueWriterIndex < 0) {
             for (key = 0; key < 112; key++) {
-                Keyboard::pressedKeys[key] = false;
+                pressedKeys[key] = false;
             }
-            Keyboard::eventQueueWriterIndex = Keyboard::eventQueueReaderIndex;
+            eventQueueWriterIndex = eventQueueReaderIndex;
         } else {
-            while (Keyboard::eventQueueWriterIndex != Keyboard::eventQueueReaderIndex) {
-                key = Keyboard::eventQueue[Keyboard::eventQueueReaderIndex];
-                Keyboard::eventQueueReaderIndex = (Keyboard::eventQueueReaderIndex + 1) & 0x7F;
+            while (eventQueueWriterIndex != eventQueueReaderIndex) {
+                key = eventQueue[eventQueueReaderIndex];
+                eventQueueReaderIndex = (eventQueueReaderIndex + 1) & 0x7F;
                 if (key >= 0) {
-                    Keyboard::pressedKeys[key] = true;
+                    pressedKeys[key] = true;
                 } else {
-                    Keyboard::pressedKeys[~key] = false;
+                    pressedKeys[~key] = false;
                 }
             }
         }
-        Keyboard::prevTypedQueueWriterIndex = Keyboard::typedQueueWriterIndex;
+        prevTypedQueueWriterIndex = typedQueueWriterIndex;
     }
 }
 
-void Keyboard::type(jint code, jint c) {
-    if (Keyboard::instance == nullptr) return;
-    JSYNCHRONIZED(Keyboard::instance->monitor);
-    Keyboard::idleLoops = 0;
-    const jint index = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
-    if (index == Keyboard::typedQueueReaderIndex) return;
-    Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = code;
-    Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = c;
-    Keyboard::typedQueueWriterIndex = index;
+void Keyboard::type(int code, int c) {
+    if (instance == nullptr) return;
+    JSYNCHRONIZED(instance->monitor);
+    idleLoops = 0;
+    const int index = (typedQueueWriterIndex + 1) & 0x7F;
+    if (index == typedQueueReaderIndex) return;
+    typedCodeQueue[typedQueueWriterIndex] = code;
+    typedCharQueue[typedQueueWriterIndex] = c;
+    typedQueueWriterIndex = index;
 }
 
-// client!c.d (I)Z
-jboolean Keyboard::nextKey() {
-    jvm::Ref<Keyboard> keyboard = Keyboard::instance;
+bool Keyboard::nextKey() {
+    jvm::Ref<Keyboard> keyboard = instance;
     {
-        JSYNCHRONIZED(Keyboard::instance->monitor);
-        if (Keyboard::prevTypedQueueWriterIndex == Keyboard::typedQueueReaderIndex) {
+        JSYNCHRONIZED(instance->monitor);
+        if (prevTypedQueueWriterIndex == typedQueueReaderIndex) {
             return false;
         } else {
-            Keyboard::keyCode = Keyboard::typedCodeQueue[Keyboard::typedQueueReaderIndex];
-            Keyboard::keyChar = Keyboard::typedCharQueue[Keyboard::typedQueueReaderIndex];
-            Keyboard::typedQueueReaderIndex = (Keyboard::typedQueueReaderIndex + 1) & 0x7F;
+            keyCode = typedCodeQueue[typedQueueReaderIndex];
+            keyChar = typedCharQueue[typedQueueReaderIndex];
+            typedQueueReaderIndex = (typedQueueReaderIndex + 1) & 0x7F;
             return true;
         }
     }
 }
 
-// client!kk.a (ZLjava/awt/event/KeyEvent;)I
-jint Keyboard::getKeyChar(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
-    jint c = (jint)event->getKeyChar();
+int Keyboard::getKeyChar(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
+    int c = (int)event->getKeyChar();
     if (c == 8364) {
         return 128;
     } else {
@@ -121,43 +114,41 @@ jint Keyboard::getKeyChar(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
     }
 }
 
-// client!mf.e (I)V
 void Keyboard::init() {
     if (jvm::contains(jvm::toLowerCase(SignLink::javaVendor), jvm::String("microsoft"))) {
-        Keyboard::CODE_MAP[187] = 27;
-        Keyboard::CODE_MAP[223] = 28;
-        Keyboard::CODE_MAP[221] = 43;
-        Keyboard::CODE_MAP[188] = 71;
-        Keyboard::CODE_MAP[222] = 59;
-        Keyboard::CODE_MAP[192] = 58;
-        Keyboard::CODE_MAP[191] = 73;
-        Keyboard::CODE_MAP[219] = 42;
-        Keyboard::CODE_MAP[190] = 72;
-        Keyboard::CODE_MAP[186] = 57;
-        Keyboard::CODE_MAP[220] = 74;
-        Keyboard::CODE_MAP[189] = 26;
+        CODE_MAP[187] = 27;
+        CODE_MAP[223] = 28;
+        CODE_MAP[221] = 43;
+        CODE_MAP[188] = 71;
+        CODE_MAP[222] = 59;
+        CODE_MAP[192] = 58;
+        CODE_MAP[191] = 73;
+        CODE_MAP[219] = 42;
+        CODE_MAP[190] = 72;
+        CODE_MAP[186] = 57;
+        CODE_MAP[220] = 74;
+        CODE_MAP[189] = 26;
         return;
     }
     if (SignLink::setFocusTraversalKeysEnabled == nullptr) {
-        Keyboard::CODE_MAP[192] = 58;
-        Keyboard::CODE_MAP[222] = 59;
+        CODE_MAP[192] = 58;
+        CODE_MAP[222] = 59;
     } else {
-        Keyboard::CODE_MAP[222] = 58;
-        Keyboard::CODE_MAP[192] = 28;
-        Keyboard::CODE_MAP[520] = 59;
+        CODE_MAP[222] = 58;
+        CODE_MAP[192] = 28;
+        CODE_MAP[520] = 59;
     }
-    Keyboard::CODE_MAP[45] = 26;
-    Keyboard::CODE_MAP[61] = 27;
-    Keyboard::CODE_MAP[91] = 42;
-    Keyboard::CODE_MAP[59] = 57;
-    Keyboard::CODE_MAP[93] = 43;
-    Keyboard::CODE_MAP[44] = 71;
-    Keyboard::CODE_MAP[92] = 74;
-    Keyboard::CODE_MAP[46] = 72;
-    Keyboard::CODE_MAP[47] = 73;
+    CODE_MAP[45] = 26;
+    CODE_MAP[61] = 27;
+    CODE_MAP[91] = 42;
+    CODE_MAP[59] = 57;
+    CODE_MAP[93] = 43;
+    CODE_MAP[44] = 71;
+    CODE_MAP[92] = 74;
+    CODE_MAP[46] = 72;
+    CODE_MAP[47] = 73;
 }
 
-// client!bi.a (BLjava/awt/Component;)V
 void Keyboard::start(jvm::Ref<jext::java_awt_Component> component) {
     // Java: SignLink.setFocusTraversalKeysEnabled.invoke(component, FALSE) by reflection
     if (SignLink::setFocusTraversalKeysEnabled != nullptr) {
@@ -167,115 +158,108 @@ void Keyboard::start(jvm::Ref<jext::java_awt_Component> component) {
     component->addFocusListener(instance);
 }
 
-// client!ag.h (I)V
 void Keyboard::quit() {
-    if (Keyboard::instance != nullptr) {
-        jvm::Ref<Keyboard> keyboard = Keyboard::instance;
+    if (instance != nullptr) {
+        jvm::Ref<Keyboard> keyboard = instance;
         {
-            JSYNCHRONIZED(Keyboard::instance->monitor);
-            Keyboard::instance = nullptr;
+            JSYNCHRONIZED(instance->monitor);
+            instance = nullptr;
         }
     }
 }
 
-// client!pk.f (B)I
-jint Keyboard::getIdleLoops() {
-    return Keyboard::idleLoops;
+int Keyboard::getIdleLoops() {
+    return idleLoops;
 }
 
-// client!uf.keyPressed (Ljava/awt/event/KeyEvent;)V
 void Keyboard::keyPressed(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Keyboard::instance == nullptr) {
+    if (instance == nullptr) {
         return;
     }
-    Keyboard::idleLoops = 0;
-    jint code = event->getKeyCode();
+    idleLoops = 0;
+    int code = event->getKeyCode();
     if (code >= 0 && Keyboard::CODE_MAP.length() > code) {
-        code = Keyboard::CODE_MAP[code];
+        code = CODE_MAP[code];
         if ((code & 0x80) != 0) {
             code = -1;
         }
     } else {
         code = -1;
     }
-    if (Keyboard::eventQueueWriterIndex >= 0 && code >= 0) {
-        Keyboard::eventQueue[Keyboard::eventQueueWriterIndex] = code;
-        Keyboard::eventQueueWriterIndex = (Keyboard::eventQueueWriterIndex + 1) & 0x7F;
-        if (Keyboard::eventQueueWriterIndex == Keyboard::eventQueueReaderIndex) {
-            Keyboard::eventQueueWriterIndex = -1;
+    if (eventQueueWriterIndex >= 0 && code >= 0) {
+        eventQueue[eventQueueWriterIndex] = code;
+        eventQueueWriterIndex = (eventQueueWriterIndex + 1) & 0x7F;
+        if (eventQueueWriterIndex == eventQueueReaderIndex) {
+            eventQueueWriterIndex = -1;
         }
     }
     if (code >= 0) {
-        jint index = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
-        if (index != Keyboard::typedQueueReaderIndex) {
-            Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = code;
-            Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = -1;
-            Keyboard::typedQueueWriterIndex = index;
+        int index = (typedQueueWriterIndex + 1) & 0x7F;
+        if (index != typedQueueReaderIndex) {
+            typedCodeQueue[typedQueueWriterIndex] = code;
+            typedCharQueue[typedQueueWriterIndex] = -1;
+            typedQueueWriterIndex = index;
         }
     }
-    jint modifiers = event->getModifiersEx();
-    if (((modifiers & 0xA) != 0) || (code == Keyboard::KEY_BACK_SPACE) || (code == Keyboard::KEY_ENTER)) {
+    int modifiers = event->getModifiersEx();
+    if (((modifiers & 0xA) != 0) || (code == KEY_BACK_SPACE) || (code == KEY_ENTER)) {
         event->consume();
     }
 }
 
-// client!uf.keyTyped (Ljava/awt/event/KeyEvent;)V
 void Keyboard::keyTyped(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
-    if (Keyboard::instance != nullptr) {
-        jint c = Keyboard::getKeyChar(event);
+    if (instance != nullptr) {
+        int c = getKeyChar(event);
         if (c >= 0) {
-            jint index = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
-            if (Keyboard::typedQueueReaderIndex != index) {
-                Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = -1;
-                Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = c;
-                Keyboard::typedQueueWriterIndex = index;
+            int index = (typedQueueWriterIndex + 1) & 0x7F;
+            if (typedQueueReaderIndex != index) {
+                typedCodeQueue[typedQueueWriterIndex] = -1;
+                typedCharQueue[typedQueueWriterIndex] = c;
+                typedQueueWriterIndex = index;
             }
         }
     }
     event->consume();
 }
 
-// client!uf.focusLost (Ljava/awt/event/FocusEvent;)V
 void Keyboard::focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Keyboard::instance != nullptr) {
-        Keyboard::eventQueueWriterIndex = -1;
+    if (instance != nullptr) {
+        eventQueueWriterIndex = -1;
     }
 }
 
-// client!uf.keyReleased (Ljava/awt/event/KeyEvent;)V
 void Keyboard::keyReleased(jvm::Ref<jext::java_awt_event_KeyEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Keyboard::instance != nullptr) {
-        Keyboard::idleLoops = 0;
-        jint c = event->getKeyCode();
+    if (instance != nullptr) {
+        idleLoops = 0;
+        int c = event->getKeyCode();
         if (c >= 0 && Keyboard::CODE_MAP.length() > c) {
-            c = Keyboard::CODE_MAP[c] & -129;
+            c = CODE_MAP[c] & -129;
         } else {
             c = -1;
         }
-        if (Keyboard::eventQueueWriterIndex >= 0 && c >= 0) {
-            Keyboard::eventQueue[Keyboard::eventQueueWriterIndex] = ~c;
-            Keyboard::eventQueueWriterIndex = (Keyboard::eventQueueWriterIndex + 1) & 0x7F;
-            if (Keyboard::eventQueueReaderIndex == Keyboard::eventQueueWriterIndex) {
-                Keyboard::eventQueueWriterIndex = -1;
+        if (eventQueueWriterIndex >= 0 && c >= 0) {
+            eventQueue[eventQueueWriterIndex] = ~c;
+            eventQueueWriterIndex = (eventQueueWriterIndex + 1) & 0x7F;
+            if (eventQueueReaderIndex == eventQueueWriterIndex) {
+                eventQueueWriterIndex = -1;
             }
         }
     }
     event->consume();
 }
 
-// client!uf.focusGained (Ljava/awt/event/FocusEvent;)V
 void Keyboard::focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
 }
 
 // static initializers, in Java's textual order
 void Keyboard::clinit() {
-    eventQueue = jvm::JArray<jint>(128);
-    CODE_MAP = jvm::JArray<jint>(521);
+    eventQueue = jvm::JArray<int>(128);
+    CODE_MAP = jvm::JArray<int>(521);
     {
-        jvm::fill<jint>(Keyboard::CODE_MAP, -1);
+        jvm::fill<int>(Keyboard::CODE_MAP, -1);
         Keyboard::CODE_MAP[8] = 85;
         Keyboard::CODE_MAP[9] = 80;
         Keyboard::CODE_MAP[10] = 84;
@@ -359,11 +343,10 @@ void Keyboard::clinit() {
         Keyboard::CODE_MAP[127] = 101;
         Keyboard::CODE_MAP[155] = 100;
     }
-    typedCodeQueue = jvm::JArray<jint>(128);
-    typedCharQueue = jvm::JArray<jint>(128);
-    pressedKeys = jvm::JArray<jboolean>(112);
+    typedCodeQueue = jvm::JArray<int>(128);
+    typedCharQueue = jvm::JArray<int>(128);
+    pressedKeys = jvm::JArray<bool>(112);
     instance = jvm::jnew<Keyboard>();
 }
-
 
 } // namespace rt4

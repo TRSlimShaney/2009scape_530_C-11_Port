@@ -1,4 +1,3 @@
-// rt4/Js5CachedResourceProvider.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Js5CachedResourceProvider.h"
 
 #include "rt4/Cache.h"
@@ -21,21 +20,18 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Js5CachedResourceProvider ---------------------------------------------
-
 jvm::Ref<jext::java_util_zip_CRC32> Js5CachedResourceProvider::crc32;
 
-// client!bg.<init> (ILclient!ge;Lclient!ge;Lclient!jb;Lclient!k;IIZ)V
-Js5CachedResourceProvider::Js5CachedResourceProvider(jint archive, jvm::Ref<Cache> cache, jvm::Ref<Cache> masterCache, jvm::Ref<Js5NetQueue> netQueue, jvm::Ref<Js5CacheQueue> cacheQueue, jint expectedChecksum, jint expectedVersion, jboolean discardOrphans) {
-    this->requests = jvm::jnew<HashTable>(16);  // field initializer
-    this->prefetchQueue = jvm::jnew<LinkedList>();  // field initializer
+Js5CachedResourceProvider::Js5CachedResourceProvider(int archive, jvm::Ref<Cache> cache, jvm::Ref<Cache> masterCache, jvm::Ref<Js5NetQueue> netQueue, jvm::Ref<Js5CacheQueue> cacheQueue, int expectedChecksum, int expectedVersion, bool discardOrphans) {
+    requests = jvm::jnew<HashTable>(16);
+    prefetchQueue = jvm::jnew<LinkedList>();
     this->archive = archive;
     this->cache = cache;
     if (this->cache == nullptr) {
-        this->verifyAll = false;
+        verifyAll = false;
     } else {
-        this->verifyAll = true;
-        this->groupQueue = jvm::jnew<LinkedList>();
+        verifyAll = true;
+        groupQueue = jvm::jnew<LinkedList>();
     }
     this->cacheQueue = cacheQueue;
     this->expectedChecksum = expectedChecksum;
@@ -44,59 +40,57 @@ Js5CachedResourceProvider::Js5CachedResourceProvider(jint archive, jvm::Ref<Cach
     this->netQueue = netQueue;
     this->expectedVersion = expectedVersion;
     if (this->masterCache != nullptr) {
-        this->indexRequest = this->cacheQueue->readSynchronous(this->masterCache, this->archive);
+        indexRequest = this->cacheQueue->readSynchronous(this->masterCache, this->archive);
     }
 }
 
 Js5CachedResourceProvider::~Js5CachedResourceProvider() {
 }
 
-// client!bg.a (II)V
-void Js5CachedResourceProvider::prefetchGroup(jint group) {
-    if (this->cache == nullptr) {
+void Js5CachedResourceProvider::prefetchGroup(int group) {
+    if (cache == nullptr) {
         return;
     }
     jvm::Ref<Node> node;
-    for (node = this->prefetchQueue->head(); node != nullptr; node = this->prefetchQueue->next()) {
-        if (node->key == (jlong)group) {
+    for (node = prefetchQueue->head(); node != nullptr; node = prefetchQueue->next()) {
+        if (node->key == (int64_t)group) {
             return;
         }
     }
     node = jvm::jnew<Node>();
-    node->key = (jlong)group;
-    this->prefetchQueue->addTail(node);
+    node->key = (int64_t)group;
+    prefetchQueue->addTail(node);
 }
 
-// client!bg.b (I)Lclient!ii;
 jvm::Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
-    if (this->index != nullptr) {
-        return this->index;
+    if (index != nullptr) {
+        return index;
     }
-    if (this->indexRequest == nullptr) {
-        if (this->netQueue->isUrgentRequestQueueFull()) {
+    if (indexRequest == nullptr) {
+        if (netQueue->isUrgentRequestQueueFull()) {
             return nullptr;
         }
-        this->indexRequest = this->netQueue->read(255, (jbyte)0, this->archive, true);
+        indexRequest = netQueue->read(255, (int8_t)0, archive, true);
     }
-    if (this->indexRequest->incomplete) {
+    if (indexRequest->incomplete) {
         return nullptr;
     }
-    jvm::JArray<jbyte> data = this->indexRequest->getData();
-    if (jvm::instanceOf<Js5CacheRequest>(this->indexRequest)) {
+    jvm::JArray<int8_t> data = indexRequest->getData();
+    if (jvm::instanceOf<Js5CacheRequest>(indexRequest)) {
         try {
             if (data == nullptr) {
                 throw jvm::RuntimeException();
             }
-            this->index = jvm::jnew<Js5Index>(data, this->expectedChecksum);
-            if (this->expectedVersion != this->index->version) {
+            index = jvm::jnew<Js5Index>(data, expectedChecksum);
+            if (expectedVersion != index->version) {
                 throw jvm::RuntimeException();
             }
         } catch (const jvm::RuntimeException&) {
-            this->index = nullptr;
-            if (this->netQueue->isUrgentRequestQueueFull()) {
-                this->indexRequest = nullptr;
+            index = nullptr;
+            if (netQueue->isUrgentRequestQueueFull()) {
+                indexRequest = nullptr;
             } else {
-                this->indexRequest = this->netQueue->read(255, (jbyte)0, this->archive, true);
+                indexRequest = netQueue->read(255, (int8_t)0, archive, true);
             }
             return nullptr;
         }
@@ -105,147 +99,143 @@ jvm::Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
             if (data == nullptr) {
                 throw jvm::RuntimeException();
             }
-            this->index = jvm::jnew<Js5Index>(data, this->expectedChecksum);
+            index = jvm::jnew<Js5Index>(data, expectedChecksum);
         } catch (const jvm::RuntimeException&) {
-            this->netQueue->rekey();
-            this->index = nullptr;
-            if (this->netQueue->isUrgentRequestQueueFull()) {
-                this->indexRequest = nullptr;
+            netQueue->rekey();
+            index = nullptr;
+            if (netQueue->isUrgentRequestQueueFull()) {
+                indexRequest = nullptr;
             } else {
-                this->indexRequest = this->netQueue->read(255, (jbyte)0, this->archive, true);
+                indexRequest = netQueue->read(255, (int8_t)0, archive, true);
             }
             return nullptr;
         }
-        if (this->masterCache != nullptr) {
-            this->cacheQueue->write(this->masterCache, data, this->archive);
+        if (masterCache != nullptr) {
+            cacheQueue->write(masterCache, data, archive);
         }
     }
-    if (this->cache != nullptr) {
-        this->groupStatus = jvm::JArray<jbyte>(this->index->capacity);
-        this->verifiedGroups = 0;
+    if (cache != nullptr) {
+        groupStatus = jvm::JArray<int8_t>(index->capacity);
+        verifiedGroups = 0;
     }
-    this->indexRequest = nullptr;
-    return this->index;
+    indexRequest = nullptr;
+    return index;
 }
 
-// client!bg.a (Z)V
 void Js5CachedResourceProvider::prefetchAll() {
-    if (this->cache != nullptr) {
-        this->prefetchAll_ = true;
-        if (this->groupQueue == nullptr) {
-            this->groupQueue = jvm::jnew<LinkedList>();
+    if (cache != nullptr) {
+        prefetchAll_ = true;
+        if (groupQueue == nullptr) {
+            groupQueue = jvm::jnew<LinkedList>();
         }
     }
 }
 
-// client!bg.c (I)I
-jint Js5CachedResourceProvider::getVerifiedGroups() {
-    return this->verifiedGroups;
+int Js5CachedResourceProvider::getVerifiedGroups() {
+    return verifiedGroups;
 }
 
-// client!bg.d (I)I
-jint Js5CachedResourceProvider::getTotalVerifiedGroups() {
-    if (this->index == nullptr) {
+int Js5CachedResourceProvider::getTotalVerifiedGroups() {
+    if (index == nullptr) {
         return 0;
-    } else if (this->verifyAll) {
-        jvm::Ref<Node> node = this->groupQueue->head();
-        return node == nullptr ? 0 : (jint)node->key;
+    } else if (verifyAll) {
+        jvm::Ref<Node> node = groupQueue->head();
+        return node == nullptr ? 0 : (int)node->key;
     } else {
-        return this->index->size;
+        return index->size;
     }
 }
 
-// client!bg.c (Z)V
 void Js5CachedResourceProvider::loop() {
-    if (this->groupQueue != nullptr) {
-        if (this->fetchIndex() == nullptr) {
+    if (groupQueue != nullptr) {
+        if (fetchIndex() == nullptr) {
             return;
         }
-        jboolean complete = false;
+        bool complete = false;
         jvm::Ref<Node> node;
-        jint groupId = 0;
-        if (this->verifyAll) {
+        int groupId = 0;
+        if (verifyAll) {
             complete = true;
-            for (node = this->groupQueue->head(); node != nullptr; node = this->groupQueue->next()) {
-                groupId = (jint)node->key;
-                if (this->groupStatus[groupId] == 0) {
-                    this->fetchGroupInner(1, groupId);
+            for (node = groupQueue->head(); node != nullptr; node = groupQueue->next()) {
+                groupId = (int)node->key;
+                if (groupStatus[groupId] == 0) {
+                    fetchGroupInner(1, groupId);
                 }
-                if (this->groupStatus[groupId] == 0) {
+                if (groupStatus[groupId] == 0) {
                     complete = false;
                 } else {
                     node->unlink();
                 }
             }
-            while (this->index->groupSizes.length() > this->group) {
-                if (this->index->groupSizes[this->group] == 0) {
-                    this->group++;
+            while (index->groupSizes.length() > group) {
+                if (index->groupSizes[group] == 0) {
+                    group++;
                 } else {
-                    if (this->cacheQueue->size >= 250) {
+                    if (cacheQueue->size >= 250) {
                         complete = false;
                         break;
                     }
-                    if (this->groupStatus[this->group] == 0) {
-                        this->fetchGroupInner(1, this->group);
+                    if (groupStatus[group] == 0) {
+                        fetchGroupInner(1, group);
                     }
-                    if (this->groupStatus[this->group] == 0) {
+                    if (groupStatus[group] == 0) {
                         complete = false;
                         node = jvm::jnew<Node>();
-                        node->key = (jlong)this->group;
-                        this->groupQueue->addTail(node);
+                        node->key = (int64_t)group;
+                        groupQueue->addTail(node);
                     }
-                    this->group++;
+                    group++;
                 }
             }
             if (complete) {
-                this->verifyAll = false;
-                this->group = 0;
+                verifyAll = false;
+                group = 0;
             }
-        } else if (this->prefetchAll_) {
+        } else if (prefetchAll_) {
             complete = true;
-            for (node = this->groupQueue->head(); node != nullptr; node = this->groupQueue->next()) {
-                groupId = (jint)node->key;
-                if (this->groupStatus[groupId] != 1) {
-                    this->fetchGroupInner(2, groupId);
+            for (node = groupQueue->head(); node != nullptr; node = groupQueue->next()) {
+                groupId = (int)node->key;
+                if (groupStatus[groupId] != 1) {
+                    fetchGroupInner(2, groupId);
                 }
-                if (this->groupStatus[groupId] == 1) {
+                if (groupStatus[groupId] == 1) {
                     node->unlink();
                 } else {
                     complete = false;
                 }
             }
-            while (this->index->groupSizes.length() > this->group) {
-                if (this->index->groupSizes[this->group] == 0) {
-                    this->group++;
+            while (index->groupSizes.length() > group) {
+                if (index->groupSizes[group] == 0) {
+                    group++;
                 } else {
-                    if (this->netQueue->isPrefetchRequestQueueFull()) {
+                    if (netQueue->isPrefetchRequestQueueFull()) {
                         complete = false;
                         break;
                     }
-                    if (this->groupStatus[this->group] != 1) {
-                        this->fetchGroupInner(2, this->group);
+                    if (groupStatus[group] != 1) {
+                        fetchGroupInner(2, group);
                     }
-                    if (this->groupStatus[this->group] != 1) {
+                    if (groupStatus[group] != 1) {
                         node = jvm::jnew<Node>();
-                        node->key = (jlong)this->group;
-                        this->groupQueue->addTail(node);
+                        node->key = (int64_t)group;
+                        groupQueue->addTail(node);
                         complete = false;
                     }
-                    this->group++;
+                    group++;
                 }
             }
             if (complete) {
-                this->group = 0;
-                this->prefetchAll_ = false;
+                group = 0;
+                prefetchAll_ = false;
             }
         } else {
-            this->groupQueue = nullptr;
+            groupQueue = nullptr;
         }
     }
-    if (!this->discardOrphans || (this->orphanCheckTime > MonotonicClock::currentTimeMillis())) {
+    if (!discardOrphans || (orphanCheckTime > MonotonicClock::currentTimeMillis())) {
         return;
     }
-    for (jvm::Ref<Js5Request> request = jvm::jcast<Js5Request>(this->requests->head()); request != nullptr; request = jvm::jcast<Js5Request>(this->requests->next())) {
+    for (jvm::Ref<Js5Request> request = jvm::jcast<Js5Request>(requests->head()); request != nullptr; request = jvm::jcast<Js5Request>(requests->next())) {
         if (!request->incomplete) {
             if (request->orphan) {
                 if (!request->urgent) {
@@ -257,93 +247,90 @@ void Js5CachedResourceProvider::loop() {
             }
         }
     }
-    this->orphanCheckTime = MonotonicClock::currentTimeMillis() + INT64_C(1000);
+    orphanCheckTime = MonotonicClock::currentTimeMillis() + INT64_C(1000);
 }
 
-// client!bg.b (II)I
-jint Js5CachedResourceProvider::getPercentageComplete(jint group) {
-    jvm::Ref<Js5Request> request = jvm::jcast<Js5Request>(this->requests->get((jlong)group));
+int Js5CachedResourceProvider::getPercentageComplete(int group) {
+    jvm::Ref<Js5Request> request = jvm::jcast<Js5Request>(requests->get((int64_t)group));
     return request == nullptr ? 0 : request->getPercentageComplete();
 }
 
-// client!bg.b (B)I
-jint Js5CachedResourceProvider::getIndexSize() {
-    return this->index == nullptr ? 0 : this->index->size;
+int Js5CachedResourceProvider::getIndexSize() {
+    return index == nullptr ? 0 : index->size;
 }
 
-// client!bg.a (III)Lclient!il;
-jvm::Ref<Js5Request> Js5CachedResourceProvider::fetchGroupInner(jint mode, jint group) {
-    jvm::Ref<Js5Request> request = jvm::jcast<Js5Request>(this->requests->get((jlong)group));
+jvm::Ref<Js5Request> Js5CachedResourceProvider::fetchGroupInner(int mode, int group) {
+    jvm::Ref<Js5Request> request = jvm::jcast<Js5Request>(requests->get((int64_t)group));
     if (request != nullptr && mode == 0 && !request->urgent && request->incomplete) {
         request->unlink();
         request = nullptr;
     }
     if (request == nullptr) {
         if (mode == 0) {
-            if ((this->cache == nullptr) || (this->groupStatus[group] == -1)) {
-                if (this->netQueue->isUrgentRequestQueueFull()) {
+            if ((cache == nullptr) || (groupStatus[group] == -1)) {
+                if (netQueue->isUrgentRequestQueueFull()) {
                     return nullptr;
                 }
-                request = this->netQueue->read(this->archive, (jbyte)2, group, true);
+                request = netQueue->read(archive, (int8_t)2, group, true);
             } else {
-                request = this->cacheQueue->readSynchronous(this->cache, group);
+                request = cacheQueue->readSynchronous(cache, group);
             }
         } else if (mode == 1) {
-            if (this->cache == nullptr) {
+            if (cache == nullptr) {
                 throw jvm::RuntimeException();
             }
-            request = this->cacheQueue->read(group, this->cache);
+            request = cacheQueue->read(group, cache);
         } else if (mode == 2) {
-            if (this->cache == nullptr) {
+            if (cache == nullptr) {
                 throw jvm::RuntimeException();
             }
-            if (this->groupStatus[group] != -1) {
+            if (groupStatus[group] != -1) {
                 throw jvm::RuntimeException();
             }
-            if (this->netQueue->isPrefetchRequestQueueFull()) {
+            if (netQueue->isPrefetchRequestQueueFull()) {
                 return nullptr;
             }
-            request = this->netQueue->read(this->archive, (jbyte)2, group, false);
+            request = netQueue->read(archive, (int8_t)2, group, false);
         } else {
             throw jvm::RuntimeException();
         }
-        this->requests->put(request, (jlong)group);
+        requests->put(request, (int64_t)group);
     }
     if (request->incomplete) {
         return nullptr;
     }
-    jvm::JArray<jbyte> data = request->getData();
-    jint crcValue = 0;
+    jvm::JArray<int8_t> data = request->getData();
+    int crcValue = 0;
     jvm::Ref<Js5NetRequest> retryRequest;
     if (!(jvm::instanceOf<Js5CacheRequest>(request))) {
         try {
             if ((data == nullptr) || (data.length() <= 2)) {
                 throw jvm::RuntimeException();
             }
-            Js5CachedResourceProvider::crc32->reset();
-            Js5CachedResourceProvider::crc32->update(data, 0, data.length() - 2);
-            crcValue = (jint)Js5CachedResourceProvider::crc32->getValue();
-            if (this->index->groupChecksums[group] != crcValue) {
+            crc32->reset();
+            crc32->update(data, 0, data.length() - 2);
+            crcValue = (int)crc32->getValue();
+            if (index->groupChecksums[group] != crcValue) {
                 throw jvm::RuntimeException();
             }
-            this->netQueue->errors = 0;
-            this->netQueue->response = 0;
+            netQueue->errors = 0;
+            netQueue->response = 0;
         } catch (const jvm::RuntimeException&) {
-            this->netQueue->rekey();
+            netQueue->rekey();
             request->unlink();
-            if (request->urgent && !this->netQueue->isUrgentRequestQueueFull()) {
-                retryRequest = this->netQueue->read(this->archive, (jbyte)2, group, true);
-                this->requests->put(retryRequest, (jlong)group);
+            if (request->urgent && !netQueue->isUrgentRequestQueueFull()) {
+                retryRequest = netQueue->read(archive, (int8_t)2, group, true);
+                requests->put(retryRequest, (int64_t)group);
             }
             return nullptr;
         }
-        data[data.length() - 2] = (jbyte)(jvm::iushr(this->index->groupVersions[group], 8));
-        data[data.length() - 1] = (jbyte)this->index->groupVersions[group];
-        if (this->cache != nullptr) {
-            this->cacheQueue->write(this->cache, data, group);
-            if (this->groupStatus[group] != 1) {
-                this->verifiedGroups++;
-                this->groupStatus[group] = (jbyte)1;
+        data[data.length() - 2] = (int8_t)(jvm::iushr(index->groupVersions[group], 8));
+        data[data.length() - 1] = (int8_t)index->groupVersions[group];
+        if (cache != nullptr) {
+            cacheQueue->write(cache, data, group);
+            if (groupStatus[group] != 1) {
+                verifiedGroups++;
+                groupStatus[group] = (int8_t)1;
             }
         }
         if (!request->urgent) {
@@ -355,76 +342,73 @@ jvm::Ref<Js5Request> Js5CachedResourceProvider::fetchGroupInner(jint mode, jint 
         if ((data == nullptr) || (data.length() <= 2)) {
             throw jvm::RuntimeException();
         }
-        Js5CachedResourceProvider::crc32->reset();
-        Js5CachedResourceProvider::crc32->update(data, 0, data.length() - 2);
-        crcValue = (jint)Js5CachedResourceProvider::crc32->getValue();
-        if (this->index->groupChecksums[group] != crcValue) {
+        crc32->reset();
+        crc32->update(data, 0, data.length() - 2);
+        crcValue = (int)crc32->getValue();
+        if (index->groupChecksums[group] != crcValue) {
             throw jvm::RuntimeException();
         }
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
-        if (version != (this->index->groupVersions[group] & 0xFFFF)) {
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        if (version != (index->groupVersions[group] & 0xFFFF)) {
             throw jvm::RuntimeException();
         }
-        if (this->groupStatus[group] != 1) {
-            if (this->groupStatus[group] != 0) {
+        if (groupStatus[group] != 1) {
+            if (groupStatus[group] != 0) {
             }
-            this->verifiedGroups++;
-            this->groupStatus[group] = (jbyte)1;
+            verifiedGroups++;
+            groupStatus[group] = (int8_t)1;
         }
         if (!request->urgent) {
             request->unlink();
         }
         return request;
     } catch (const jvm::Exception&) {
-        this->groupStatus[group] = (jbyte)-1;
+        groupStatus[group] = (int8_t)-1;
         request->unlink();
-        if (request->urgent && !this->netQueue->isUrgentRequestQueueFull()) {
-            retryRequest = this->netQueue->read(this->archive, (jbyte)2, group, true);
-            this->requests->put(retryRequest, (jlong)group);
+        if (request->urgent && !netQueue->isUrgentRequestQueueFull()) {
+            retryRequest = netQueue->read(archive, (int8_t)2, group, true);
+            requests->put(retryRequest, (int64_t)group);
         }
         return nullptr;
     }
 }
 
-// client!bg.e (I)V
 void Js5CachedResourceProvider::processPrefetchQueue() {
-    if ((this->groupQueue == nullptr) || (this->fetchIndex() == nullptr)) {
+    if ((groupQueue == nullptr) || (fetchIndex() == nullptr)) {
         return;
     }
-    for (jvm::Ref<Node> node = this->prefetchQueue->head(); node != nullptr; node = this->prefetchQueue->next()) {
-        jint groupId = (jint)node->key;
-        if ((groupId < 0) || (this->index->capacity <= groupId) || (this->index->groupSizes[groupId] == 0)) {
+    for (jvm::Ref<Node> node = prefetchQueue->head(); node != nullptr; node = prefetchQueue->next()) {
+        int groupId = (int)node->key;
+        if ((groupId < 0) || (index->capacity <= groupId) || (index->groupSizes[groupId] == 0)) {
             node->unlink();
         } else {
-            if (this->groupStatus[groupId] == 0) {
-                this->fetchGroupInner(1, groupId);
+            if (groupStatus[groupId] == 0) {
+                fetchGroupInner(1, groupId);
             }
-            if (this->groupStatus[groupId] == -1) {
-                this->fetchGroupInner(2, groupId);
+            if (groupStatus[groupId] == -1) {
+                fetchGroupInner(2, groupId);
             }
-            if (this->groupStatus[groupId] == 1) {
+            if (groupStatus[groupId] == 1) {
                 node->unlink();
             }
         }
     }
 }
 
-// client!bg.f (I)I
-jint Js5CachedResourceProvider::getIndexPercentageComplete() {
-    if (this->fetchIndex() == nullptr) {
-        return this->indexRequest == nullptr ? 0 : this->indexRequest->getPercentageComplete();
+int Js5CachedResourceProvider::getIndexPercentageComplete() {
+    if (fetchIndex() == nullptr) {
+        return indexRequest == nullptr ? 0 : indexRequest->getPercentageComplete();
     } else {
         return 100;
     }
 }
 
-// client!bg.c (II)[B
-jvm::JArray<jbyte> Js5CachedResourceProvider::fetchGroup(jint group) {
-    jvm::Ref<Js5Request> request = this->fetchGroupInner(0, group);
+jvm::JArray<int8_t> Js5CachedResourceProvider::fetchGroup(int group) {
+    jvm::Ref<Js5Request> request = fetchGroupInner(0, group);
     if (request == nullptr) {
         return nullptr;
     } else {
-        jvm::JArray<jbyte> data = request->getData();
+        jvm::JArray<int8_t> data = request->getData();
         request->unlink();
         return data;
     }
@@ -434,6 +418,5 @@ jvm::JArray<jbyte> Js5CachedResourceProvider::fetchGroup(jint group) {
 void Js5CachedResourceProvider::clinit() {
     crc32 = jvm::jnew<jext::java_util_zip_CRC32>();
 }
-
 
 } // namespace rt4

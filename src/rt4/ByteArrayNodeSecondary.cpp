@@ -1,4 +1,3 @@
-// rt4/ByteArrayNodeSecondary.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ByteArrayNodeSecondary.h"
 
 #include "rt4/SecondaryNode.h"
@@ -10,15 +9,11 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ByteArrayNodeSecondary ------------------------------------------------
-
-// client!hc.<init> ([B)V
-ByteArrayNodeSecondary::ByteArrayNodeSecondary(jvm::JArray<jbyte> value) {
+ByteArrayNodeSecondary::ByteArrayNodeSecondary(jvm::JArray<int8_t> value) {
     this->value = value;
 }
 
 ByteArrayNodeSecondary::~ByteArrayNodeSecondary() {
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/CharUtils.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/CharUtils.h"
 
 #include "rt4/gen/JavaExternals.h"
@@ -9,26 +8,21 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- CharUtils -------------------------------------------------------------
-
 CharUtils::CharUtils() {
 }
 
 CharUtils::~CharUtils() {
 }
 
-// client!va.a (IB)Z
-jboolean CharUtils::isLetter(jint c) {
+bool CharUtils::isLetter(int c) {
     return (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
 }
 
-// client!bn.d (II)Z
-jboolean CharUtils::isDigit(jint c) {
+bool CharUtils::isDigit(int c) {
     return c >= 48 && c <= 57;
 }
 
-// client!gj.a (II)Z
-jboolean CharUtils::isLetterOrDigit(jint c) {
+bool CharUtils::isLetterOrDigit(int c) {
     if (c >= 97 && c <= 122) {
         return true;
     } else if (c >= 65 && c <= 90) {
@@ -38,8 +32,7 @@ jboolean CharUtils::isLetterOrDigit(jint c) {
     }
 }
 
-// client!we.b (II)Z
-jboolean CharUtils::isValidChar(jint c) {
+bool CharUtils::isValidChar(int c) {
     if (c >= 32 && c <= 126) {
         return true;
     } else if (c >= 160 && c <= 255) {
@@ -49,8 +42,7 @@ jboolean CharUtils::isValidChar(jint c) {
     }
 }
 
-// client!ld.a (IB)I
-jint CharUtils::toUpperCase(jint c) {
+int CharUtils::toUpperCase(int c) {
     if ((c >= 97 && c <= 122) || (c >= 224 && c <= 254 && c != 247)) {
         return c - 32;
     } else if (c == 255) {
@@ -62,8 +54,7 @@ jint CharUtils::toUpperCase(jint c) {
     }
 }
 
-// client!sk.c (II)I
-jint CharUtils::toLowerCase(jint c) {
+int CharUtils::toLowerCase(int c) {
     if ((c >= 65 && c <= 90) || (c >= 192 && c <= 222 && c != 215)) {
         return c + 32;
     } else if (c == 159) {
@@ -74,6 +65,5 @@ jint CharUtils::toLowerCase(jint c) {
         return c;
     }
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/Bzip2Decompressor.java -> C++11. Hand-ported.
 #include "rt4/Bzip2Decompressor.h"
 
 #include "rt4/Bzip2DState.h"
@@ -10,10 +9,8 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Bzip2Decompressor -----------------------------------------------------
-
 jvm::Ref<Bzip2DState> Bzip2Decompressor::state;
-jvm::JArray<jint> Bzip2Decompressor::tt;
+jvm::JArray<int> Bzip2Decompressor::tt;
 jvm::Monitor Bzip2Decompressor::stateMonitor;
 
 Bzip2Decompressor::Bzip2Decompressor() {
@@ -22,32 +19,30 @@ Bzip2Decompressor::Bzip2Decompressor() {
 Bzip2Decompressor::~Bzip2Decompressor() {
 }
 
-// client!oc.a (ILclient!bb;)I
-jint Bzip2Decompressor::getBits(jint nBits, jvm::Ref<Bzip2DState> state) {
+int Bzip2Decompressor::getBits(int nBits, jvm::Ref<Bzip2DState> state) {
     while (state->bsLive < nBits) {
         state->bsBuff = jvm::ishl(state->bsBuff, 8) | (state->strmNextIn[state->strmNextInPtr] & 0xFF);
         state->bsLive += 8;
         state->strmNextInPtr++;
         state->strmTotalInLo32++;
     }
-    jint result = (state->bsBuff >> (state->bsLive - nBits)) & ((1 << nBits) - 1);
+    int result = (state->bsBuff >> (state->bsLive - nBits)) & ((1 << nBits) - 1);
     state->bsLive -= nBits;
     return result;
 }
 
-// client!oc.a (Lclient!bb;)V
 void Bzip2Decompressor::unRleObufToOutputFast(jvm::Ref<Bzip2DState> state) {
-    jbyte ch = state->stateOutCh;
-    jint len = state->stateOutLen;
-    jint nblockused = state->nblockused;
-    jint k0 = state->k0;
-    JArray<jint> ttArr = tt;
-    jint tPos = state->tPos;
-    JArray<jbyte> outBuf = state->strmNextOut;
-    jint outPtr = state->strmNextOutPtr;
-    jint availOut = state->strmAvailOut;
-    jint origAvailOut = availOut;
-    jint nblockMax = state->saveNblock + 1;
+    int8_t ch = state->stateOutCh;
+    int len = state->stateOutLen;
+    int nblockused = state->nblockused;
+    int k0 = state->k0;
+    JArray<int> ttArr = tt;
+    int tPos = state->tPos;
+    JArray<int8_t> outBuf = state->strmNextOut;
+    int outPtr = state->strmNextOutPtr;
+    int availOut = state->strmAvailOut;
+    int origAvailOut = availOut;
+    int nblockMax = state->saveNblock + 1;
     while (true) {  // returnNotr:
         if (len > 0) {
             while (true) {
@@ -72,7 +67,7 @@ void Bzip2Decompressor::unRleObufToOutputFast(jvm::Ref<Bzip2DState> state) {
         }
         {
             bool continueLoop = true;
-            jbyte nextByte;
+            int8_t nextByte;
             while (continueLoop) {
                 continueLoop = false;
                 if (nblockused == nblockMax) {
@@ -151,12 +146,11 @@ returnNotr:
     state->strmAvailOut = availOut;
 }
 
-// client!oc.a ([I[I[I[BIII)V
-void Bzip2Decompressor::hbCreateDecodeTables(jvm::JArray<jint> limit, jvm::JArray<jint> base, jvm::JArray<jint> perm, jvm::JArray<jbyte> len, jint minLen, jint maxLen, jint alphaSize) {
-    jint pp = 0;
-    jint i;
+void Bzip2Decompressor::hbCreateDecodeTables(jvm::JArray<int> limit, jvm::JArray<int> base, jvm::JArray<int> perm, jvm::JArray<int8_t> len, int minLen, int maxLen, int alphaSize) {
+    int pp = 0;
+    int i;
     for (i = minLen; i <= maxLen; i++) {
-        for (jint j = 0; j < alphaSize; j++) {
+        for (int j = 0; j < alphaSize; j++) {
             if (len[j] == i) {
                 perm[pp] = j;
                 pp++;
@@ -175,7 +169,7 @@ void Bzip2Decompressor::hbCreateDecodeTables(jvm::JArray<jint> limit, jvm::JArra
     for (i = 0; i < 23; i++) {
         limit[i] = 0;
     }
-    jint vec = 0;
+    int vec = 0;
     for (i = minLen; i <= maxLen; i++) {
         vec += base[i + 1] - base[i];
         limit[i] = vec - 1;
@@ -186,10 +180,9 @@ void Bzip2Decompressor::hbCreateDecodeTables(jvm::JArray<jint> limit, jvm::JArra
     }
 }
 
-// client!oc.b (Lclient!bb;)V
 void Bzip2Decompressor::makeMapsD(jvm::Ref<Bzip2DState> state) {
     state->nInUse = 0;
-    for (jint i = 0; i < 256; i++) {
+    for (int i = 0; i < 256; i++) {
         if (state->inUse[i]) {
             state->seqToUnseq[state->nInUse] = jvm::i2b(i);
             state->nInUse++;
@@ -197,21 +190,19 @@ void Bzip2Decompressor::makeMapsD(jvm::Ref<Bzip2DState> state) {
     }
 }
 
-// client!oc.c (Lclient!bb;)B
-jbyte Bzip2Decompressor::getUchar(jvm::Ref<Bzip2DState> state) {
+int8_t Bzip2Decompressor::getUchar(jvm::Ref<Bzip2DState> state) {
     return jvm::i2b(getBits(8, state));
 }
 
-// client!oc.d (Lclient!bb;)V
 void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
     state->blockSize100k = 1;
     if (tt == nullptr) {
-        tt = JArray<jint>(state->blockSize100k * 100000);
+        tt = JArray<int>(state->blockSize100k * 100000);
     }
     bool newBlock = true;
     while (true) {
         while (newBlock) {
-            jbyte uc = getUchar(state);
+            int8_t uc = getUchar(state);
             if (uc == 23) {
                 return;
             }
@@ -232,7 +223,7 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
             state->origPtr = jvm::ishl(state->origPtr, 8) | (uc & 0xFF);
             uc = getUchar(state);
             state->origPtr = jvm::ishl(state->origPtr, 8) | (uc & 0xFF);
-            jint i;
+            int i;
             for (i = 0; i < 16; i++) {
                 uc = getBit(state);
                 state->inUse16[i] = uc == 1;
@@ -240,7 +231,7 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
             for (i = 0; i < 256; i++) {
                 state->inUse[i] = false;
             }
-            jint j;
+            int j;
             for (i = 0; i < 16; i++) {
                 if (state->inUse16[i]) {
                     for (j = 0; j < 16; j++) {
@@ -252,9 +243,9 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                 }
             }
             makeMapsD(state);
-            jint alphaSize = state->nInUse + 2;
-            jint nGroups = getBits(3, state);
-            jint nSelectors = getBits(15, state);
+            int alphaSize = state->nInUse + 2;
+            int nGroups = getBits(3, state);
+            int nSelectors = getBits(15, state);
             for (i = 0; i < nSelectors; i++) {
                 j = 0;
                 while (true) {
@@ -266,15 +257,15 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                     j++;
                 }
             }
-            JArray<jbyte> pos(6);
-            jbyte v = 0;
+            JArray<int8_t> pos(6);
+            int8_t v = 0;
             while (v < nGroups) {
                 pos[v] = v;  // Java: pos[v] = v++;
                 v++;
             }
             for (i = 0; i < nSelectors; i++) {
                 v = state->selectorMtf[i];
-                jbyte tmp = pos[v];
+                int8_t tmp = pos[v];
                 while (v > 0) {
                     pos[v] = pos[v - 1];
                     v--;
@@ -282,9 +273,9 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                 pos[0] = tmp;
                 state->selector[i] = tmp;
             }
-            jint t;
+            int t;
             for (t = 0; t < nGroups; t++) {
-                jint curr = getBits(5, state);
+                int curr = getBits(5, state);
                 for (i = 0; i < alphaSize; i++) {
                     while (true) {
                         uc = getBit(state);
@@ -302,8 +293,8 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                 }
             }
             for (t = 0; t < nGroups; t++) {
-                jbyte minLen = 32;
-                jbyte maxLen = 0;
+                int8_t minLen = 32;
+                int8_t maxLen = 0;
                 for (i = 0; i < alphaSize; i++) {
                     if (state->len[t][i] > maxLen) {
                         maxLen = state->len[t][i];
@@ -315,14 +306,14 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                 hbCreateDecodeTables(state->limit[t], state->base[t], state->perm[t], state->len[t], minLen, maxLen, alphaSize);
                 state->minLens[t] = minLen;
             }
-            jint eob = state->nInUse + 1;
-            jbyte initGroupNo = -1;
+            int eob = state->nInUse + 1;
+            int8_t initGroupNo = -1;
             for (i = 0; i <= 255; i++) {
                 state->unfztab[i] = 0;
             }
-            jint kk = 4095;
-            jint ii;
-            jint jj;
+            int kk = 4095;
+            int ii;
+            int jj;
             for (ii = 15; ii >= 0; ii--) {
                 for (jj = 15; jj >= 0; jj--) {
                     state->mfta[kk] = jvm::i2b(ii * 16 + jj);
@@ -330,28 +321,28 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                 }
                 state->mtfbase[ii] = kk + 1;
             }
-            jint nblock = 0;
-            jint groupNo = initGroupNo + 1;
-            jbyte groupSize = 50;
-            jbyte gSel = state->selector[0];
-            jint gMinlen = state->minLens[gSel];
-            JArray<jint> gLimit = state->limit[gSel];
-            JArray<jint> gPerm = state->perm[gSel];
-            JArray<jint> gBase = state->base[gSel];
-            jint groupPos = groupSize - 1;
-            jint zn = gMinlen;
-            jint zvec;
-            jbyte zj = 0;
+            int nblock = 0;
+            int groupNo = initGroupNo + 1;
+            int8_t groupSize = 50;
+            int8_t gSel = state->selector[0];
+            int gMinlen = state->minLens[gSel];
+            JArray<int> gLimit = state->limit[gSel];
+            JArray<int> gPerm = state->perm[gSel];
+            JArray<int> gBase = state->base[gSel];
+            int groupPos = groupSize - 1;
+            int zn = gMinlen;
+            int zvec;
+            int8_t zj = 0;
             for (zvec = getBits(gMinlen, state); zvec > gLimit[zn]; zvec = jvm::ishl(zvec, 1) | zj) {
                 zn++;
                 zj = getBit(state);
             }
-            jint nextSym = gPerm[zvec - gBase[zn]];
+            int nextSym = gPerm[zvec - gBase[zn]];
             while (true) {
                 while (nextSym != eob) {
                     if (nextSym == 0 || nextSym == 1) {
-                        jint es = -1;
-                        jint N = 1;
+                        int es = -1;
+                        int N = 1;
                         do {
                             if (nextSym == 0) {
                                 es += N;
@@ -385,13 +376,13 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                             es--;
                         }
                     } else {
-                        jint nn = nextSym - 1;
-                        jint pp;
+                        int nn = nextSym - 1;
+                        int pp;
                         if (nn < 16) {
                             pp = state->mtfbase[0];
                             uc = state->mfta[pp + nn];
                             while (nn > 3) {
-                                jint z = pp + nn;
+                                int z = pp + nn;
                                 state->mfta[z] = state->mfta[z - 1];
                                 state->mfta[z - 1] = state->mfta[z - 2];
                                 state->mfta[z - 2] = state->mfta[z - 3];
@@ -404,8 +395,8 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
                             }
                             state->mfta[pp] = uc;
                         } else {
-                            jint lno = nn / 16;
-                            jint off = nn % 16;
+                            int lno = nn / 16;
+                            int off = nn % 16;
                             pp = state->mtfbase[lno] + off;
                             uc = state->mfta[pp];
                             while (pp > state->mtfbase[lno]) {
@@ -486,13 +477,11 @@ void Bzip2Decompressor::decompress(jvm::Ref<Bzip2DState> state) {
     }
 }
 
-// client!oc.e (Lclient!bb;)B
-jbyte Bzip2Decompressor::getBit(jvm::Ref<Bzip2DState> state) {
+int8_t Bzip2Decompressor::getBit(jvm::Ref<Bzip2DState> state) {
     return jvm::i2b(getBits(1, state));
 }
 
-// client!oc.a ([BI[BII)I
-jint Bzip2Decompressor::bunzip2(jvm::JArray<jbyte> outBuf, jint outLen, jvm::JArray<jbyte> inBuf, jint inLen) {
+int Bzip2Decompressor::bunzip2(jvm::JArray<int8_t> outBuf, int outLen, jvm::JArray<int8_t> inBuf, int inLen) {
     JSYNCHRONIZED(stateMonitor);
     state->strmNextIn = inBuf;
     state->strmNextInPtr = 9;
@@ -504,7 +493,7 @@ jint Bzip2Decompressor::bunzip2(jvm::JArray<jbyte> outBuf, jint outLen, jvm::JAr
     state->strmTotalInLo32 = 0;
     state->strmTotalOutLo32 = 0;
     decompress(state);
-    jint bytesWritten = outLen - state->strmAvailOut;
+    int bytesWritten = outLen - state->strmAvailOut;
     state->strmNextIn = nullptr;
     state->strmNextOut = nullptr;
     return bytesWritten;
@@ -514,6 +503,5 @@ jint Bzip2Decompressor::bunzip2(jvm::JArray<jbyte> outBuf, jint outLen, jvm::JAr
 void Bzip2Decompressor::clinit() {
     state = jvm::jnew<Bzip2DState>();
 }
-
 
 } // namespace rt4

@@ -10,23 +10,23 @@ namespace jvm {
 
 class JRandom : public JObject {
 public:
-    explicit JRandom(jlong seed) { setSeed(seed); }
+    explicit JRandom(int64_t seed) { setSeed(seed); }
     JRandom();  // seeded from the clock, like new Random()
 
-    void setSeed(jlong seed) { seed_ = (uint64_t)(seed ^ kMultiplier) & kMask; }
+    void setSeed(int64_t seed) { seed_ = (uint64_t)(seed ^ kMultiplier) & kMask; }
 
-    jint nextInt() { return next(32); }
+    int nextInt() { return next(32); }
 
-    jint nextInt(jint bound) {
+    int nextInt(int bound) {
         if (bound <= 0) throw IllegalArgumentException("bound must be positive");
-        jint r = next(31);
-        jint m = bound - 1;
+        int r = next(31);
+        int m = bound - 1;
         if ((bound & m) == 0) {
-            r = (jint)(((jlong)bound * (jlong)r) >> 31);
+            r = (int)(((int64_t)bound * (int64_t)r) >> 31);
         } else {
             // Java: for (int u = r; u - (r = u % bound) + m < 0; u = next(31));
             // (relies on int overflow to reject the biased tail)
-            for (jint u = r;; u = next(31)) {
+            for (int u = r;; u = next(31)) {
                 r = u % bound;
                 if (iadd(isub(u, r), m) >= 0) break;
             }
@@ -34,24 +34,24 @@ public:
         return r;
     }
 
-    jlong nextLong() { return ladd(lshl((jlong)next(32), 32), (jlong)next(32)); }
-    jboolean nextBoolean() { return next(1) != 0; }
-    jfloat nextFloat() { return (jfloat)next(24) / (jfloat)(1 << 24); }
-    jdouble nextDouble() {
-        return (jdouble)ladd(lshl((jlong)next(26), 27), (jlong)next(27)) * (1.0 / (jdouble)(1LL << 53));
+    int64_t nextLong() { return ladd(lshl((int64_t)next(32), 32), (int64_t)next(32)); }
+    bool nextBoolean() { return next(1) != 0; }
+    float nextFloat() { return (float)next(24) / (float)(1 << 24); }
+    double nextDouble() {
+        return (double)ladd(lshl((int64_t)next(26), 27), (int64_t)next(27)) * (1.0 / (double)(1LL << 53));
     }
-    void nextBytes(jbyte* bytes, jint len) {
-        for (jint i = 0; i < len;) {
-            for (jint rnd = nextInt(), n = len - i < 4 ? len - i : 4; n-- > 0; rnd >>= 8) {
+    void nextBytes(int8_t* bytes, int len) {
+        for (int i = 0; i < len;) {
+            for (int rnd = nextInt(), n = len - i < 4 ? len - i : 4; n-- > 0; rnd >>= 8) {
                 bytes[i++] = i2b(rnd);
             }
         }
     }
 
 protected:
-    jint next(int bits) {
+    int next(int bits) {
         seed_ = (seed_ * kMultiplier + kAddend) & kMask;
-        return (jint)(uint32_t)(seed_ >> (48 - bits));
+        return (int)(uint32_t)(seed_ >> (48 - bits));
     }
 
 private:
@@ -62,8 +62,8 @@ private:
 };
 
 // java.lang.Math.random(). Tests call seedMathRandom() for determinism.
-jdouble mathRandom();
-void seedMathRandom(jlong seed);
+double mathRandom();
+void seedMathRandom(int64_t seed);
 
 } // namespace jvm
 

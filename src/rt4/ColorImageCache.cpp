@@ -1,4 +1,3 @@
-// rt4/ColorImageCache.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ColorImageCache.h"
 
 #include "rt4/ColorImageCacheEntry.h"
@@ -12,80 +11,73 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ColorImageCache -------------------------------------------------------
-
 jvm::Ref<ColorImageCacheEntry> ColorImageCache::VALID;
 
-// client!pf.<init> (III)V
-ColorImageCache::ColorImageCache(jint capacity, jint height, jint width) {
-    this->recentlyUsed = jvm::jnew<LinkedList>();  // field initializer
+ColorImageCache::ColorImageCache(int capacity, int height, int width) {
+    recentlyUsed = jvm::jnew<LinkedList>();
     this->height = height;
-    this->entries = jvm::JArray<jvm::Ref<ColorImageCacheEntry> >(this->height);
+    entries = jvm::JArray<jvm::Ref<ColorImageCacheEntry> >(this->height);
     this->capacity = capacity;
-    this->pixels = jvm::newArray2D<jint>(this->capacity, width);
+    pixels = jvm::newArray2D<int>(this->capacity, width);
 }
 
 ColorImageCache::~ColorImageCache() {
 }
 
-// client!pf.b (I)V
 void ColorImageCache::clear() {
-    for (jint i = 0; i < this->capacity; i++) {
-        this->pixels[i] = nullptr;
+    for (int i = 0; i < capacity; i++) {
+        pixels[i] = nullptr;
     }
-    this->pixels = nullptr;
-    this->entries = nullptr;
-    this->recentlyUsed->clear();
-    this->recentlyUsed = nullptr;
+    pixels = nullptr;
+    entries = nullptr;
+    recentlyUsed->clear();
+    recentlyUsed = nullptr;
 }
 
-// client!pf.b (II)[I
-jvm::JArray<jint> ColorImageCache::get(jint row) {
-    if (this->height == this->capacity) {
-        this->invalid = this->entries[row] == nullptr;
-        this->entries[row] = ColorImageCache::VALID;
-        return this->pixels[row];
-    } else if (this->capacity == 1) {
-        this->invalid = this->singleRow != row;
-        this->singleRow = row;
-        return this->pixels[0];
+jvm::JArray<int> ColorImageCache::get(int row) {
+    if (height == capacity) {
+        invalid = entries[row] == nullptr;
+        entries[row] = VALID;
+        return pixels[row];
+    } else if (capacity == 1) {
+        invalid = singleRow != row;
+        singleRow = row;
+        return pixels[0];
     } else {
-        jvm::Ref<ColorImageCacheEntry> entry = this->entries[row];
+        jvm::Ref<ColorImageCacheEntry> entry = entries[row];
         if (entry == nullptr) {
-            this->invalid = true;
-            if (this->size < this->capacity) {
-                entry = jvm::jnew<ColorImageCacheEntry>(row, this->size);
-                this->size++;
+            invalid = true;
+            if (size < capacity) {
+                entry = jvm::jnew<ColorImageCacheEntry>(row, size);
+                size++;
             } else {
-                jvm::Ref<ColorImageCacheEntry> evicted = jvm::jcast<ColorImageCacheEntry>(this->recentlyUsed->tail());
+                jvm::Ref<ColorImageCacheEntry> evicted = jvm::jcast<ColorImageCacheEntry>(recentlyUsed->tail());
                 entry = jvm::jnew<ColorImageCacheEntry>(row, evicted->index);
-                this->entries[evicted->row] = nullptr;
+                entries[evicted->row] = nullptr;
                 evicted->unlink();
             }
-            this->entries[row] = entry;
+            entries[row] = entry;
         } else {
-            this->invalid = false;
+            invalid = false;
         }
-        this->recentlyUsed->addHead(entry);
-        return this->pixels[entry->index];
+        recentlyUsed->addHead(entry);
+        return pixels[entry->index];
     }
 }
 
-// client!pf.a (B)[[I
-jvm::JArray<jvm::JArray<jint> > ColorImageCache::getAll() {
-    if (this->capacity != this->height) {
+jvm::JArray<jvm::JArray<int> > ColorImageCache::getAll() {
+    if (capacity != height) {
         throw jvm::RuntimeException(jvm::String("Can only retrieve a full image cache"));
     }
-    for (jint i = 0; i < this->capacity; i++) {
-        this->entries[i] = ColorImageCache::VALID;
+    for (int i = 0; i < capacity; i++) {
+        entries[i] = VALID;
     }
-    return this->pixels;
+    return pixels;
 }
 
 // static initializers, in Java's textual order
 void ColorImageCache::clinit() {
     VALID = jvm::jnew<ColorImageCacheEntry>(0, 0);
 }
-
 
 } // namespace rt4

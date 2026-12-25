@@ -1,4 +1,3 @@
-// rt4/SignLink.java -> C++11. Hand-ported.
 #include "rt4/SignLink.h"
 
 #include "platform/Net.h"
@@ -25,13 +24,12 @@ jvm::String SignLink::javaVendor;
 jvm::String SignLink::osArch;
 jvm::Ref<jext::java_lang_reflect_Method> SignLink::setFocusCycleRoot;
 jvm::Ref<jext::java_lang_reflect_Method> SignLink::setFocusTraversalKeysEnabled;
-constexpr jint SignLink::clientMode;
+constexpr int SignLink::clientMode;
 std::map<jvm::String, jvm::Ref<jvm::File> >* SignLink::fileCache;
 std::mutex* SignLink::fileCacheLock;
-std::atomic<jlong> SignLink::breakConnectionsUntil(INT64_C(0));
+std::atomic<int64_t> SignLink::breakConnectionsUntil(INT64_C(0));
 
-// signlink!ll.<init> (Ljava/applet/Applet;ILjava/lang/String;I)V
-SignLink::SignLink(jvm::Ref<jext::java_applet_Applet> applet, jint cacheId, jvm::String cacheSubDir, jint archiveCount) {
+SignLink::SignLink(jvm::Ref<jext::java_applet_Applet> applet, int cacheId, jvm::String cacheSubDir, int archiveCount) {
     jvm::CtorGuard guard(this);  // the request thread below holds `this`
     javaVersion = "1.1";
     this->cacheSubDir = cacheSubDir;
@@ -63,27 +61,27 @@ SignLink::SignLink(jvm::Ref<jext::java_applet_Applet> applet, jint cacheId, jvm:
     // Java: reflective lookups of setFocusTraversalKeysEnabled / setFocusCycleRoot (both present)
     setFocusTraversalKeysEnabled = jnew<jext::java_lang_reflect_Method>();
     setFocusCycleRoot = jnew<jext::java_lang_reflect_Method>();
-    this->uid = jnew<FileOnDisk>(getFile(jvm::String(), this->cacheId, "random.dat"), "rw", INT64_C(25));
-    this->cacheData = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.dat2"), "rw", INT64_C(104857600));
-    this->cacheMasterIndex = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx255"), "rw", INT64_C(1048576));
-    this->cacheIndexes = JArray<Ref<FileOnDisk> >(archiveCount);
-    for (jint i = 0; i < archiveCount; i++) {
-        this->cacheIndexes[i] = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx" + jvm::str(i)), "rw", INT64_C(1048576));
+    uid = jnew<FileOnDisk>(getFile(jvm::String(), this->cacheId, "random.dat"), "rw", INT64_C(25));
+    cacheData = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.dat2"), "rw", INT64_C(104857600));
+    cacheMasterIndex = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx255"), "rw", INT64_C(1048576));
+    cacheIndexes = JArray<Ref<FileOnDisk> >(archiveCount);
+    for (int i = 0; i < archiveCount; i++) {
+        cacheIndexes[i] = jnew<FileOnDisk>(getFile(this->cacheSubDir, this->cacheId, "main_file_cache.idx" + jvm::str(i)), "rw", INT64_C(1048576));
     }
     try {
-        this->fullScreenManager = jnew<FullScreenManager>();
+        fullScreenManager = jnew<FullScreenManager>();
     } catch (const jvm::Throwable& ex) {
     }
     try {
-        this->cursorManager = jnew<CursorManager>();
+        cursorManager = jnew<CursorManager>();
     } catch (const jvm::Throwable& ex) {
     }
     // Java: lowers the priority of the AWT threads (no equivalent)
-    this->stop_ = false;
-    this->thread = jnew<jext::java_lang_Thread>(Ref<jext::java_lang_Runnable>(this));
-    this->thread->setPriority(10);
-    this->thread->setDaemon(true);
-    this->thread->start();
+    stop_ = false;
+    thread = jnew<jext::java_lang_Thread>(Ref<jext::java_lang_Runnable>(this));
+    thread->setPriority(10);
+    thread->setDaemon(true);
+    thread->start();
 }
 
 // The oracle tests' SignLink: no request thread, no files, no managers. Requests queue up and
@@ -94,7 +92,6 @@ SignLink::SignLink() {
 SignLink::~SignLink() {
 }
 
-// signlink!ll.a (ZLjava/lang/String;)Lsignlink!qm;
 jvm::Ref<FileOnDisk> SignLink::openPreferencesInternal(jvm::String cacheSubDir) {
     const char* fixed[] = {"c:/rscache/", "/rscache/", nullptr, "c:/windows/", "c:/winnt/", "c:/", "/tmp/", ""};
     for (int i = 0; i < 8; i++) {
@@ -109,9 +106,8 @@ jvm::Ref<FileOnDisk> SignLink::openPreferencesInternal(jvm::String cacheSubDir) 
     return nullptr;
 }
 
-// signlink!ll.a (Ljava/lang/String;IZLjava/lang/String;)Ljava/io/File;
 // cacheSubDir: empty where Java passed null.
-jvm::Ref<jvm::File> SignLink::getFile(jvm::String cacheSubDir, jint storeId, jvm::String name) {
+jvm::Ref<jvm::File> SignLink::getFile(jvm::String cacheSubDir, int storeId, jvm::String name) {
     {
         std::lock_guard<std::mutex> l(*fileCacheLock);
         std::map<jvm::String, Ref<jvm::File> >::const_iterator it = fileCache->find(name);
@@ -134,7 +130,7 @@ jvm::Ref<jvm::File> SignLink::getFile(jvm::String cacheSubDir, jint storeId, jvm
                                 jvm::File(cacheLocations[j] + cacheDirs[i] + "/" + cacheSubDir).mkdir();
                             }
                             randomAccessFile = jnew<jvm::RandomAccessFile>(file, "rw");
-                            jint firstByte = randomAccessFile->read();
+                            int firstByte = randomAccessFile->read();
                             randomAccessFile->seek(0);
                             randomAccessFile->write(firstByte);
                             randomAccessFile->seek(0);
@@ -156,19 +152,16 @@ jvm::Ref<jvm::File> SignLink::getFile(jvm::String cacheSubDir, jint storeId, jvm
     throw jvm::RuntimeException();
 }
 
-// signlink!ll.a (I)V
 void SignLink::breakConnection() {
     breakConnectionsUntil = MonotonicClock::currentTimeMillis() + INT64_C(5000);
 }
 
-// signlink!ll.a (Z)Z
-jboolean SignLink::isFullScreenSupported() {
-    return this->fullScreenManager != nullptr;
+bool SignLink::isFullScreenSupported() {
+    return fullScreenManager != nullptr;
 }
 
-// signlink!ll.a (Ljava/lang/String;I)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::openPreferences(jvm::String cacheSubDir) {
-    return this->enqueue(12, 0, cacheSubDir, 0);
+    return enqueue(12, 0, cacheSubDir, 0);
 }
 
 namespace {
@@ -176,104 +169,96 @@ namespace {
 class CursorArgs : public jvm::JObject {
 public:
     Ref<jext::java_awt_Component> component;
-    JArray<jint> pixels;
+    JArray<int> pixels;
     Ref<jext::java_awt_Point> hotSpot;
 };
 }
 
-// signlink!ll.a ([IIILjava/awt/Component;Ljava/awt/Point;I)Lsignlink!im;
-jvm::Ref<PrivilegedRequest> SignLink::setCursor(jvm::JArray<jint> pixels, jint width, jvm::Ref<jext::java_awt_Component> component, jvm::Ref<jext::java_awt_Point> hotSpot, jint height) {
+jvm::Ref<PrivilegedRequest> SignLink::setCursor(jvm::JArray<int> pixels, int width, jvm::Ref<jext::java_awt_Component> component, jvm::Ref<jext::java_awt_Point> hotSpot, int height) {
     Ref<CursorArgs> args = jnew<CursorArgs>();
     args->component = component;
     args->pixels = pixels;
     args->hotSpot = hotSpot;
-    return this->enqueue(17, height, Ref<jvm::JObject>(args), width);
+    return enqueue(17, height, Ref<jvm::JObject>(args), width);
 }
 
-// signlink!ll.a (IILjava/lang/Object;II)Lsignlink!im;
-jvm::Ref<PrivilegedRequest> SignLink::enqueue(jint type, jint intArg1, jvm::Ref<jvm::JObject> objectArg, jint intArg2) {
+jvm::Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, jvm::Ref<jvm::JObject> objectArg, int intArg2) {
     Ref<PrivilegedRequest> request = jnew<PrivilegedRequest>();
     request->intArg1 = intArg1;
     request->intArg2 = intArg2;
     request->type = type;
     request->objectArg = objectArg;
-    JSYNCHRONIZED(this->monitor);
-    if (this->requestQueueTail == nullptr) {
-        this->requestQueueTail = this->requestQueueHead = request;
+    JSYNCHRONIZED(monitor);
+    if (requestQueueTail == nullptr) {
+        requestQueueTail = requestQueueHead = request;
     } else {
-        this->requestQueueTail->next = request;
-        this->requestQueueTail = request;
+        requestQueueTail->next = request;
+        requestQueueTail = request;
     }
-    this->monitor.notify();
+    monitor.notify();
     return request;
 }
 
-jvm::Ref<PrivilegedRequest> SignLink::enqueue(jint type, jint intArg1, const jvm::String& stringArg, jint intArg2) {
+jvm::Ref<PrivilegedRequest> SignLink::enqueue(int type, int intArg1, const jvm::String& stringArg, int intArg2) {
     Ref<PrivilegedRequest> request = jnew<PrivilegedRequest>();
     request->intArg1 = intArg1;
     request->intArg2 = intArg2;
     request->type = type;
     request->stringArg = stringArg;
-    JSYNCHRONIZED(this->monitor);
-    if (this->requestQueueTail == nullptr) {
-        this->requestQueueTail = this->requestQueueHead = request;
+    JSYNCHRONIZED(monitor);
+    if (requestQueueTail == nullptr) {
+        requestQueueTail = requestQueueHead = request;
     } else {
-        this->requestQueueTail->next = request;
-        this->requestQueueTail = request;
+        requestQueueTail->next = request;
+        requestQueueTail = request;
     }
-    this->monitor.notify();
+    monitor.notify();
     return request;
 }
 
-// signlink!ll.a (Ljava/awt/Frame;I)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::exitFullScreen(jvm::Ref<jext::java_awt_Frame> frame) {
-    return this->enqueue(7, 0, Ref<jvm::JObject>(frame), 0);
+    return enqueue(7, 0, Ref<jvm::JObject>(frame), 0);
 }
 
-// signlink!ll.a (ZLjava/net/URL;)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::openUrlStream(jvm::Ref<jext::java_net_URL> url) {
-    return this->enqueue(4, 0, Ref<jvm::JObject>(url), 0);
+    return enqueue(4, 0, Ref<jvm::JObject>(url), 0);
 }
 
-// signlink!ll.a (BLjava/lang/String;I)Lsignlink!im;
-jvm::Ref<PrivilegedRequest> SignLink::openSocket(jvm::String hostname, jint port) {
+jvm::Ref<PrivilegedRequest> SignLink::openSocket(jvm::String hostname, int port) {
     jvm::println("openSocket(" + hostname + ":" + jvm::str(port) + ")");
-    return this->enqueue(1, 0, hostname, port);
+    return enqueue(1, 0, hostname, port);
 }
 
-// signlink!ll.a (Ljava/lang/Class;I)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::unloadGlNatives(jvm::Ref<jext::java_lang_Class> targetClass) {
-    return this->enqueue(11, 0, Ref<jvm::JObject>(targetClass), 0);
+    return enqueue(11, 0, Ref<jvm::JObject>(targetClass), 0);
 }
 
-// signlink!ll.a (Ljava/lang/Class;[Ljava/lang/Class;ILjava/lang/String;)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::getDeclaredMethod(jvm::Ref<jext::java_lang_Class> targetClass, jvm::JArray<jvm::Ref<jext::java_lang_Class> > parameterTypes, jvm::String name) {
-    return this->enqueue(8, 0, name, 0);
+    return enqueue(8, 0, name, 0);
 }
 
-// signlink!ll.run ()V
 void SignLink::run() {
     while (true) {
         Ref<PrivilegedRequest> request;
         {
-            JSYNCHRONIZED(this->monitor);
+            JSYNCHRONIZED(monitor);
             while (true) {
-                if (this->stop_) {
+                if (stop_) {
                     return;
                 }
-                if (this->requestQueueHead != nullptr) {
-                    request = this->requestQueueHead;
-                    this->requestQueueHead = this->requestQueueHead->next;
-                    if (this->requestQueueHead == nullptr) {
-                        this->requestQueueTail = nullptr;
+                if (requestQueueHead != nullptr) {
+                    request = requestQueueHead;
+                    requestQueueHead = requestQueueHead->next;
+                    if (requestQueueHead == nullptr) {
+                        requestQueueTail = nullptr;
                     }
                     break;
                 }
-                this->monitor.wait();
+                monitor.wait();
             }
         }
         try {
-            jint type = request->type;
+            int type = request->type;
             if (type == 1) {
                 if (breakConnectionsUntil > MonotonicClock::currentTimeMillis()) {
                     throw jvm::IOException();
@@ -289,21 +274,21 @@ void SignLink::run() {
                 if (MonotonicClock::currentTimeMillis() < breakConnectionsUntil) {
                     throw jvm::IOException();
                 }
-                jint ip = request->intArg2;
+                int ip = request->intArg2;
                 request->result = Ref<jvm::JObject>(jvm::boxString(platform::reverseDns(ip)));
             } else if (type == 4) {
                 // Java: new DataInputStream(url.openStream()). The client only fetches URLs as an
                 // applet (error reports, world list from the website); the application never does.
                 throw jvm::IOException("URL streams are not supported");
             } else if (type == 5) {
-                request->result = this->fullScreenManager->getDisplayModes().toObject();
+                request->result = fullScreenManager->getDisplayModes().toObject();
             } else if (type == 6) {
                 Ref<jext::java_awt_Frame> frame = jnew<jext::java_awt_Frame>();
                 request->result = Ref<jvm::JObject>(frame);
                 frame->setResizable(false);
-                this->fullScreenManager->enter(request->intArg1 & 0xFFFF, request->intArg1 >> 16, request->intArg2 & 0xFFFF, frame, jvm::iushr(request->intArg2, 16));
+                fullScreenManager->enter(request->intArg1 & 0xFFFF, request->intArg1 >> 16, request->intArg2 & 0xFFFF, frame, jvm::iushr(request->intArg2, 16));
             } else if (type == 7) {
-                this->fullScreenManager->exit();
+                fullScreenManager->exit();
             } else if (type == 8 || type == 9) {
                 // Java: Class.getDeclaredMethod/getDeclaredField for ReflectionCheck. Native code has no
                 // reflection; fail as Java does for a missing member (PORTING_PLAN.md 4.9).
@@ -315,16 +300,16 @@ void SignLink::run() {
             } else if (type == 12) {
                 request->result = Ref<jvm::JObject>(openPreferencesInternal(request->stringArg));
             } else if (type == 14) {
-                jint x = request->intArg1;
-                jint y = request->intArg2;
-                this->cursorManager->setPosition(y, x);
+                int x = request->intArg1;
+                int y = request->intArg2;
+                cursorManager->setPosition(y, x);
             } else if (type == 15) {
-                jboolean reset = request->intArg2 != 0;
+                bool reset = request->intArg2 != 0;
                 Ref<jext::java_awt_Component> component = jvm::jcast<jext::java_awt_Component>(request->objectArg);
-                this->cursorManager->setComponent(component, reset);
+                cursorManager->setComponent(component, reset);
             } else if (type == 17) {
                 Ref<CursorArgs> args = jvm::jcast<CursorArgs>(request->objectArg);
-                this->cursorManager->setCursor(args->hotSpot, request->intArg2, args->component, request->intArg1, args->pixels);
+                cursorManager->setCursor(args->hotSpot, request->intArg2, args->component, request->intArg1, args->pixels);
             } else if (type == 16) {
                 try {
                     if (!jvm::startsWith(osName, "win")) {
@@ -357,82 +342,73 @@ void SignLink::run() {
     }
 }
 
-// signlink!ll.a (ILjava/lang/Class;)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::loadGlNatives(jvm::Ref<jext::java_lang_Class> targetClass) {
-    return this->enqueue(10, 0, Ref<jvm::JObject>(targetClass), 0);
+    return enqueue(10, 0, Ref<jvm::JObject>(targetClass), 0);
 }
 
-// signlink!ll.b (I)V
 void SignLink::stop() {
     {
-        JSYNCHRONIZED(this->monitor);
-        this->stop_ = true;
-        this->monitor.notifyAll();
+        JSYNCHRONIZED(monitor);
+        stop_ = true;
+        monitor.notifyAll();
     }
-    this->thread->join();
-    if (this->cacheData != nullptr) {
+    thread->join();
+    if (cacheData != nullptr) {
         try {
-            this->cacheData->close();
+            cacheData->close();
         } catch (const jvm::Exception& ex) {
         }
     }
-    if (this->cacheMasterIndex != nullptr) {
+    if (cacheMasterIndex != nullptr) {
         try {
-            this->cacheMasterIndex->close();
+            cacheMasterIndex->close();
         } catch (const jvm::Exception& ex) {
         }
     }
-    if (this->cacheIndexes) {
-        for (jint i = 0; i < this->cacheIndexes.length(); i++) {
-            if (this->cacheIndexes[i] != nullptr) {
+    if (cacheIndexes) {
+        for (int i = 0; i < cacheIndexes.length(); i++) {
+            if (cacheIndexes[i] != nullptr) {
                 try {
-                    this->cacheIndexes[i]->close();
+                    cacheIndexes[i]->close();
                 } catch (const jvm::Exception& ex) {
                 }
             }
         }
     }
-    if (this->uid != nullptr) {
+    if (uid != nullptr) {
         try {
-            this->uid->close();
+            uid->close();
         } catch (const jvm::Exception& ex) {
         }
     }
 }
 
-// signlink!ll.b (B)Lsignlink!ai;
 jvm::Ref<AudioSource> SignLink::getAudioSource() {
-    return this->audioSource;
+    return audioSource;
 }
 
-// signlink!ll.a (ILjava/lang/String;Ljava/lang/Class;)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::getDeclaredField(jvm::String name, jvm::Ref<jext::java_lang_Class> targetClass) {
-    return this->enqueue(9, 0, name, 0);
+    return enqueue(9, 0, name, 0);
 }
 
-// signlink!ll.a (II)Lsignlink!im;
-jvm::Ref<PrivilegedRequest> SignLink::getReverseDns(jint ip) {
-    return this->enqueue(3, 0, Ref<jvm::JObject>(), ip);
+jvm::Ref<PrivilegedRequest> SignLink::getReverseDns(int ip) {
+    return enqueue(3, 0, Ref<jvm::JObject>(), ip);
 }
 
-// signlink!ll.a (IIIII)Lsignlink!im;
-jvm::Ref<PrivilegedRequest> SignLink::enterFullScreen(jint bitDepth, jint height, jint width) {
-    return this->enqueue(6, bitDepth << 16, Ref<jvm::JObject>(), (width << 16) + height);
+jvm::Ref<PrivilegedRequest> SignLink::enterFullScreen(int bitDepth, int height, int width) {
+    return enqueue(6, bitDepth << 16, Ref<jvm::JObject>(), (width << 16) + height);
 }
 
-// signlink!ll.a (IILjava/lang/Runnable;)Lsignlink!im;
-jvm::Ref<PrivilegedRequest> SignLink::startThread(jint priority, jvm::Ref<jext::java_lang_Runnable> runnable) {
-    return this->enqueue(2, 0, Ref<jvm::JObject>(runnable), priority);
+jvm::Ref<PrivilegedRequest> SignLink::startThread(int priority, jvm::Ref<jext::java_lang_Runnable> runnable) {
+    return enqueue(2, 0, Ref<jvm::JObject>(runnable), priority);
 }
 
-// signlink!ll.a (Ljava/lang/String;Z)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::openUrl(jvm::String url) {
-    return this->enqueue(16, 0, url, 0);
+    return enqueue(16, 0, url, 0);
 }
 
-// signlink!ll.a (B)Lsignlink!im;
 jvm::Ref<PrivilegedRequest> SignLink::getDisplayModes() {
-    return this->enqueue(5, 0, Ref<jvm::JObject>(), 0);
+    return enqueue(5, 0, Ref<jvm::JObject>(), 0);
 }
 
 void SignLink::clinit() {

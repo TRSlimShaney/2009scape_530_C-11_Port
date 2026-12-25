@@ -31,7 +31,7 @@ namespace {
 using platform::Gamepad;
 using platform::Overlay;
 
-const jint INVENTORY = 149;       // the interface of the player's own items
+const int INVENTORY = 149;       // the interface of the player's own items
 const double OPEN_TIME = 1.8;     // for a tab to show
 const double SETTLE_TIME = 0.4;    // for the one before to be gone
 const double TOGGLED_TIME = 0.9;   // nothing by then: it was open, and is closed now
@@ -42,12 +42,12 @@ const double SCROLL_SPEED = 14.0; // notches a second
 
 struct Spot {
     PadFocus::Rect rect;
-    jint id, child, slot;  // of the component, of one it made, and of an inventory; -1 for none
+    int id, child, slot;  // of the component, of one it made, and of an inventory; -1 for none
     bool window, item;
     jvm::Ref<Component> scroller;
     bool is(const Spot& o) const { return id == o.id && child == o.child && slot == o.slot; }
-    jint x() const { return (rect.left + rect.right) / 2; }
-    jint y() const { return (rect.top + rect.bottom) / 2; }
+    int x() const { return (rect.left + rect.right) / 2; }
+    int y() const { return (rect.top + rect.bottom) / 2; }
 };
 
 std::vector<Spot> s_spots, s_found;
@@ -64,9 +64,9 @@ std::string s_note;
 double s_noteFor = 0.0;
 bool s_pressed = false;
 double s_pressedFor = 0.0;
-std::vector<jint> s_windows;  // the interfaces that are in windows
+std::vector<int> s_windows;  // the interfaces that are in windows
 double s_wheel = 0.0;
-struct Area { PadFocus::Rect rect; jint id; bool window; };
+struct Area { PadFocus::Rect rect; int id; bool window; };
 std::vector<Area> s_areas, s_foundAreas;  // that scroll
 double s_aimFor = 0.0;                    // the pointer is over one of them, for the wheel
 int s_afterScroll = -1;
@@ -76,7 +76,7 @@ bool login() { return client::gameState == 10; }
 bool armed() { return MiniMenu::itemTargetMode == 1 || MiniMenu::isTargeting; }
 bool watching() { return Gamepad::inUse() && (login() || client::gameState == 30); }
 
-void point(jint x, jint y) {
+void point(int x, int y) {
     Mouse::currentMouseX = x;
     Mouse::currentMouseY = y;
 }
@@ -103,7 +103,7 @@ const Spot* closest(bool window) {
 }
 
 // The first as one reads, but in a bank or a shop an item rather than its buttons.
-const Spot* first(bool window, jint interface_) {
+const Spot* first(bool window, int interface_) {
     const Spot* best = nullptr;
     for (const Spot& s : s_spots) {
         if ((window && !s.window) || (interface_ != -1 && s.id >> 16 != interface_)) continue;
@@ -190,7 +190,7 @@ void move(int way, bool mayScroll) {
 }
 
 void zoomMap(int by) {
-    static const jint LEVELS[] = {37, 50, 75, 100, 200};
+    static const int LEVELS[] = {37, 50, 75, 100, 200};
     int at = 0;
     while (at < 4 && LEVELS[at] < WorldMap::getTargetZoom()) at++;
     WorldMap::setTargetZoom(LEVELS[std::max(0, std::min(4, at + by))]);
@@ -198,7 +198,7 @@ void zoomMap(int by) {
 
 bool usable(const jvm::Ref<Component>& c) {
     // what the game would list with the pointer there, but over no item
-    const jint size = MiniMenu::size;
+    const int size = MiniMenu::size;
     const jvm::Ref<Component> over = InterfaceList::mouseOverInventoryInterface;
     MiniMenu::addComponentEntries(-1000, -1000, c);
     const bool some = MiniMenu::size > size;
@@ -208,7 +208,7 @@ bool usable(const jvm::Ref<Component>& c) {
     return some || (c->if3 && c->onClickRepeat != nullptr && c->onHold == nullptr && c->onDrag == nullptr);
 }
 
-void note(const jvm::Ref<Component>& c, jint slot, const PadFocus::Rect& r) {
+void note(const jvm::Ref<Component>& c, int slot, const PadFocus::Rect& r) {
     if (r.right - r.left < 4 || r.bottom - r.top < 4) return;
     Spot s;
     s.rect = r;
@@ -246,14 +246,14 @@ void drawFocus() {
         static const jvm::Ref<JagString> MORE = JagString::parse("More"), WORLD = JagString::parse("World");
         const jvm::Ref<JagString> what = MiniMenu::getOp(MiniMenu::size - 1);
         const bool more = MiniMenu::size > 2, world = armed() && !s_windowMode;
-        const jint gap = 5;
+        const int gap = 5;
         auto part = [&](Gamepad::Button b, const jvm::Ref<JagString>& s) { return PadDraw::buttonWidth(b) + gap + PadDraw::textWidth(s); };
-        const jint width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
-        jint x = std::max(6, std::min((r.left + r.right - width) / 2, GameShell::canvasWidth - width - 6));
-        const jint y = r.top - PadDraw::HEIGHT - 9 >= 0 ? r.top - PadDraw::HEIGHT - 7 : r.bottom + 7;
+        const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
+        int x = std::max(6, std::min((r.left + r.right - width) / 2, GameShell::canvasWidth - width - 6));
+        const int y = r.top - PadDraw::HEIGHT - 9 >= 0 ? r.top - PadDraw::HEIGHT - 7 : r.bottom + 7;
         PadDraw::fill(x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
         s_drawn = PadFocus::Rect{std::min(s_drawn.left, x - 4), std::min(s_drawn.top, y - 3), std::max(s_drawn.right, x + width + 4), std::max(s_drawn.bottom, y + PadDraw::HEIGHT + 3)};
-        auto show = [&](Gamepad::Button b, const jvm::Ref<JagString>& s, jint colour) {
+        auto show = [&](Gamepad::Button b, const jvm::Ref<JagString>& s, int colour) {
             x += PadDraw::button(b, x, y) + gap;
             PadDraw::text(s, x, y, colour);
             x += PadDraw::textWidth(s) + gap * 3;
@@ -306,16 +306,16 @@ void PadFocus::begin() {
 
 void PadFocus::window(bool entered) { s_depth += entered ? 1 : -1; }
 
-void PadFocus::cover(jint left, jint top, jint right, jint bottom) {
+void PadFocus::cover(int left, int top, int right, int bottom) {
     if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
     for (size_t i = 0; i < s_found.size();) {
-        const jint x = s_found[i].x(), y = s_found[i].y();
+        const int x = s_found[i].x(), y = s_found[i].y();
         if (x >= left && x < right && y >= top && y < bottom) s_found.erase(s_found.begin() + (std::ptrdiff_t)i);
         else i++;
     }
 }
 
-void PadFocus::found(const jvm::Ref<Component>& c, jint x, jint y, jint left, jint top, jint right, jint bottom) {
+void PadFocus::found(const jvm::Ref<Component>& c, int x, int y, int left, int top, int right, int bottom) {
     if (!watching() || Cs1ScriptRunner::isMenuOpen) return;
     if (c->id >> 16 == INVENTORY) s_foundInventory = true;
     if (c->type == 0 && c->scrollMaxV > c->height && right - left > 8 && bottom - top > 8)
@@ -323,11 +323,11 @@ void PadFocus::found(const jvm::Ref<Component>& c, jint x, jint y, jint left, ji
     if (c->clientCode == 1337 || c->clientCode == 1403 || c->clientCode == 1338 || c->clientCode == 1400) return;
     if (c->type == 2) {
         const bool carrying = s_pressed && s_pressedFor > CARRY_AFTER;
-        jint slot = 0;
-        for (jint row = 0; row < c->baseHeight; row++) {
-            for (jint column = 0; column < c->baseWidth; column++, slot++) {
+        int slot = 0;
+        for (int row = 0; row < c->baseHeight; row++) {
+            for (int column = 0; column < c->baseWidth; column++, slot++) {
                 if (c->objTypes[slot] <= 0 && !(carrying && c->id == s_at.id)) continue;
-                jint sx = x + column * (c->invMarginX + 32), sy = y + row * (c->invMarginY + 32);
+                int sx = x + column * (c->invMarginX + 32), sy = y + row * (c->invMarginY + 32);
                 if (slot < 20) {
                     sx += c->invOffsetX[slot];
                     sy += c->invOffsetY[slot];
@@ -353,8 +353,8 @@ void PadFocus::end() {
     s_map = map;
     s_inventoryShown = s_foundInventory;
     bool window = false;
-    std::vector<jint> windows;
-    jint opened = -1;  // one that wasn't there: it takes the focus, as a message over a shop
+    std::vector<int> windows;
+    int opened = -1;  // one that wasn't there: it takes the focus, as a message over a shop
     for (const Spot& s : s_spots) {
         window = window || s.window;
         if (!s.window || std::find(windows.begin(), windows.end(), s.id >> 16) != windows.end()) continue;
@@ -433,9 +433,9 @@ void PadFocus::shortcut(int way) {
     jvm::Ref<Component> c;
     if (InterfaceList::load(s.component >> 16)) c = InterfaceList::getComponent(s.component);
     if (c != nullptr && s.child != -1) c = c->createdComponents != nullptr && s.child < c->createdComponents.length() ? c->createdComponents[s.child] : jvm::Ref<Component>();
-    jint x = -1000, y = -1000;
+    int x = -1000, y = -1000;
     if (c != nullptr && s.item != -1) {
-        jint slot = 0;
+        int slot = 0;
         while (slot < c->objTypes.length() && c->objTypes[slot] != s.item + 1) slot++;
         if (slot == c->objTypes.length()) {
             tell("You have none of that");
@@ -449,7 +449,7 @@ void PadFocus::shortcut(int way) {
         return;
     }
     // its first option, as the game would list them with the pointer there
-    const jint size = MiniMenu::size;
+    const int size = MiniMenu::size;
     MiniMenu::addComponentEntries(y, x, c);
     if (MiniMenu::size > size) {
         MiniMenu::sort();
@@ -500,7 +500,7 @@ void PadFocus::frame(double seconds, int way) {
         const Gamepad::Stick l = Gamepad::leftStick();
         s_panX += l.x * MAP_SPEED * seconds / WorldMap::zoom;
         s_panY -= l.y * MAP_SPEED * seconds / WorldMap::zoom;
-        const jint x = (jint)s_panX, y = (jint)s_panY;
+        const int x = (int)s_panX, y = (int)s_panY;
         s_panX -= x;
         s_panY -= y;
         if (x != 0) WorldMap::setViewX(WorldMap::viewX + x);
@@ -528,8 +528,8 @@ void PadFocus::frame(double seconds, int way) {
     point(s_at.x(), s_at.y());
 }
 
-jint PadFocus::takeWheel() {
-    const jint whole = (jint)s_wheel;
+int PadFocus::takeWheel() {
+    const int whole = (int)s_wheel;
     s_wheel -= whole;
     return whole;
 }
@@ -573,7 +573,7 @@ void PadFocus::draw() {
     drawFocus();
     if (s_noteFor > 0.0) {
         const jvm::Ref<JagString> s = PadDraw::string(s_note);
-        const jint width = PadDraw::textWidth(s) + 16, x = (GameShell::canvasWidth - width) / 2, y = GameShell::canvasHeight / 4;
+        const int width = PadDraw::textWidth(s) + 16, x = (GameShell::canvasWidth - width) / 2, y = GameShell::canvasHeight / 4;
         PadDraw::fill(x, y, width, 23, 0, 200);
         PadDraw::text(s, x + 8, y + 3, 0xFFC83C);
         PadDraw::changed(x, y, width, 23);

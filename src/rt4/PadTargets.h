@@ -13,7 +13,7 @@ class JagString;
 class PadTargets {
 public:
     // While the world is drawn, over it: finds the target, lists its options and marks it.
-    static void scene(jint left, jint top, jint width, jint height);
+    static void scene(int left, int top, int width, int height);
     // Whether there is one, as of the last frame.
     static bool any();
     static void act();        // its first option
@@ -26,11 +26,11 @@ public:
     static void next(int by);  // to another near: 1 further along the order, -1 back
     static void forget();
     // Where the target is, in fine units: 128 to a tile. False for none.
-    static bool where(jint& xFine, jint& yFine);
+    static bool where(int& xFine, int& yFine);
     // The way the player means to go, or looks. East and north positive.
     static void facing(double east, double north);
     // Where a point of the ground, or so far above it, is on the canvas. In fine units, 128 to a tile.
-    static bool project(jint xFine, jint yFine, jint above, jint& x, jint& y);
+    static bool project(int xFine, int yFine, int above, int& x, int& y);
 
     // How good a target is, less being better: by its distance in tiles, and how far off the way faced it is.
     static double cost(double east, double north, double facingEast, double facingNorth);

@@ -19,16 +19,16 @@ namespace jext {
 // and, for speed, the array forms).
 class java_io_InputStream : public virtual jvm::JObject {
 public:
-    virtual jint read() = 0;
-    virtual jint read(const jvm::JArray<jbyte>& b, jint off, jint len);
-    virtual jint available() { return 0; }
+    virtual int read() = 0;
+    virtual int read(const jvm::JArray<int8_t>& b, int off, int len);
+    virtual int available() { return 0; }
     virtual void close() {}
 };
 
 class java_io_OutputStream : public virtual jvm::JObject {
 public:
-    virtual void write(jint b) = 0;
-    virtual void write(const jvm::JArray<jbyte>& b, jint off, jint len);
+    virtual void write(int b) = 0;
+    virtual void write(const jvm::JArray<int8_t>& b, int off, int len);
     virtual void flush() {}
     virtual void close() {}
 };
@@ -37,10 +37,10 @@ class java_util_zip_CRC32 : public virtual jvm::JObject {
 public:
     java_util_zip_CRC32() : crc_(0) {}
     void reset() { crc_ = 0; }
-    void update(jint b);
-    void update(const jvm::JArray<jbyte>& data, jint off, jint len);
-    void update(const jvm::JArray<jbyte>& data) { update(data, 0, data.length()); }
-    jlong getValue() const { return (jlong)crc_; }
+    void update(int b);
+    void update(const jvm::JArray<int8_t>& data, int off, int len);
+    void update(const jvm::JArray<int8_t>& data) { update(data, 0, data.length()); }
+    int64_t getValue() const { return (int64_t)crc_; }
 private:
     uint32_t crc_;
 };
@@ -49,9 +49,9 @@ private:
 class java_math_BigInteger : public virtual jvm::JObject {
 public:
     explicit java_math_BigInteger(const jvm::String& decimal);      // new BigInteger(String)
-    explicit java_math_BigInteger(const jvm::JArray<jbyte>& twosComplement);  // new BigInteger(byte[])
+    explicit java_math_BigInteger(const jvm::JArray<int8_t>& twosComplement);  // new BigInteger(byte[])
     jvm::Ref<java_math_BigInteger> modPow(const jvm::Ref<java_math_BigInteger>& exponent, const jvm::Ref<java_math_BigInteger>& m) const;
-    jvm::JArray<jbyte> toByteArray() const;
+    jvm::JArray<int8_t> toByteArray() const;
     jvm::String toString() const;
     // magnitude, least significant 32-bit word first; no leading zero words
     std::vector<uint32_t> mag;
@@ -70,34 +70,34 @@ public:
 class java_util_Date : public virtual jvm::JObject {
 public:
     java_util_Date() ;
-    explicit java_util_Date(jlong millis) : millis_(millis) {}
-    jlong getTime() const { return millis_; }
+    explicit java_util_Date(int64_t millis) : millis_(millis) {}
+    int64_t getTime() const { return millis_; }
 private:
-    jlong millis_;
+    int64_t millis_;
 };
 
 // java.util.Calendar / GregorianCalendar (Gregorian rules, GMT or the local time zone).
 class java_util_Calendar : public virtual jvm::JObject {
 public:
-    static constexpr jint ERA = 0, YEAR = 1, MONTH = 2, DATE = 5, DAY_OF_MONTH = 5, DAY_OF_YEAR = 6, DAY_OF_WEEK = 7,
+    static constexpr int ERA = 0, YEAR = 1, MONTH = 2, DATE = 5, DAY_OF_MONTH = 5, DAY_OF_YEAR = 6, DAY_OF_WEEK = 7,
         AM_PM = 9, HOUR = 10, HOUR_OF_DAY = 11, MINUTE = 12, SECOND = 13, MILLISECOND = 14;
     static jvm::Ref<java_util_Calendar> getInstance();
     static jvm::Ref<java_util_Calendar> getInstance(const jvm::Ref<java_util_TimeZone>& zone);
     java_util_Calendar();
     void setTime(const jvm::Ref<java_util_Date>& date);
     jvm::Ref<java_util_Date> getTime();
-    jlong getTimeInMillis();
-    void setTimeInMillis(jlong millis);
-    jint get(jint field);
-    void set(jint field, jint value);
-    void set(jint year, jint month, jint date);
+    int64_t getTimeInMillis();
+    void setTimeInMillis(int64_t millis);
+    int get(int field);
+    void set(int field, int value);
+    void set(int year, int month, int date);
     void clear();
 protected:
     void computeFields();
     void computeTime();
     bool gmt_;
-    jlong millis_;
-    jint fields_[17];
+    int64_t millis_;
+    int fields_[17];
     bool fieldsValid_, timeValid_;
 };
 
@@ -118,26 +118,26 @@ public:
 // (asIntBuffer, asFloatBuffer) share their ByteBuffer's storage, as in Java.
 class java_nio_Buffer : public virtual jvm::JObject {
 public:
-    jint capacity() const { return capacity_; }
-    jint position() const { return position_; }
-    jint limit() const { return limit_; }
-    jint remaining() const { return limit_ - position_; }
-    jboolean hasRemaining() const { return position_ < limit_; }
+    int capacity() const { return capacity_; }
+    int position() const { return position_; }
+    int limit() const { return limit_; }
+    int remaining() const { return limit_ - position_; }
+    bool hasRemaining() const { return position_ < limit_; }
 
     // For the GL layer: where JOGL would point GL (the element at position()).
     void* glAddress() const { return base_ + (size_t)position_ * (size_t)elemSize_; }
 
 protected:
-    java_nio_Buffer(const jvm::Ref<jvm::JObject>& storage, char* base, jint elemSize, jint capacity)
+    java_nio_Buffer(const jvm::Ref<jvm::JObject>& storage, char* base, int elemSize, int capacity)
         : storage_(storage), base_(base), elemSize_(elemSize), capacity_(capacity), limit_(capacity), position_(0) {}
-    void setPosition(jint p);
-    void setLimit(jint l);
-    jint checkIndex(jint i) const;   // IndexOutOfBoundsException unless 0 <= i < limit
+    void setPosition(int p);
+    void setLimit(int l);
+    int checkIndex(int i) const;   // IndexOutOfBoundsException unless 0 <= i < limit
 
     jvm::Ref<jvm::JObject> storage_;   // the array the buffer reads and writes
     char* base_;                       // element 0
-    jint elemSize_;
-    jint capacity_, limit_, position_;
+    int elemSize_;
+    int capacity_, limit_, position_;
 };
 
 class java_nio_IntBuffer;
@@ -148,22 +148,22 @@ class java_nio_FloatBuffer;
 // array's storage, as Java does. Only the methods the client calls are implemented.
 class java_nio_ByteBuffer : public java_nio_Buffer {
 public:
-    static jvm::Ref<java_nio_ByteBuffer> allocateDirect(jint capacity);
-    static jvm::Ref<java_nio_ByteBuffer> allocate(jint capacity) { return allocateDirect(capacity); }
-    static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<jbyte>& array);
-    static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<jbyte>& array, jint offset, jint length);
+    static jvm::Ref<java_nio_ByteBuffer> allocateDirect(int capacity);
+    static jvm::Ref<java_nio_ByteBuffer> allocate(int capacity) { return allocateDirect(capacity); }
+    static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<int8_t>& array);
+    static jvm::Ref<java_nio_ByteBuffer> wrap(const jvm::JArray<int8_t>& array, int offset, int length);
 
     using java_nio_Buffer::position;
     using java_nio_Buffer::limit;
-    jvm::Ref<java_nio_ByteBuffer> position(jint newPosition);
-    jvm::Ref<java_nio_ByteBuffer> limit(jint newLimit);
+    jvm::Ref<java_nio_ByteBuffer> position(int newPosition);
+    jvm::Ref<java_nio_ByteBuffer> limit(int newLimit);
     jvm::Ref<java_nio_ByteBuffer> flip();
     jvm::Ref<java_nio_ByteBuffer> clear();
     jvm::Ref<java_nio_ByteBuffer> rewind();
-    jvm::Ref<java_nio_ByteBuffer> put(const jvm::JArray<jbyte>& src, jint offset, jint length);
-    jvm::Ref<java_nio_ByteBuffer> put(const jvm::JArray<jbyte>& src) { return put(src, 0, src.length()); }
-    jvm::Ref<java_nio_ByteBuffer> put(jbyte b);
-    jbyte get(jint index) const;
+    jvm::Ref<java_nio_ByteBuffer> put(const jvm::JArray<int8_t>& src, int offset, int length);
+    jvm::Ref<java_nio_ByteBuffer> put(const jvm::JArray<int8_t>& src) { return put(src, 0, src.length()); }
+    jvm::Ref<java_nio_ByteBuffer> put(int8_t b);
+    int8_t get(int index) const;
     jvm::Ref<java_nio_ByteOrder> order() const { return order_; }
     jvm::Ref<java_nio_ByteBuffer> order(const jvm::Ref<java_nio_ByteOrder>& bo);
     // Views of the bytes from position() to limit(), in this buffer's byte order.
@@ -171,9 +171,9 @@ public:
     jvm::Ref<java_nio_FloatBuffer> asFloatBuffer();
 
     // The first byte of the backing storage.
-    jbyte* address() const { return reinterpret_cast<jbyte*>(base_); }
+    int8_t* address() const { return reinterpret_cast<int8_t*>(base_); }
 
-    explicit java_nio_ByteBuffer(const jvm::JArray<jbyte>& array);   // use allocateDirect/wrap
+    explicit java_nio_ByteBuffer(const jvm::JArray<int8_t>& array);   // use allocateDirect/wrap
 
 private:
     jvm::Ref<java_nio_ByteOrder> order_;
@@ -183,27 +183,27 @@ private:
 // ByteBuffer. A view reads in its ByteBuffer's order; Java's views do the same.
 class java_nio_IntBuffer : public java_nio_Buffer {
 public:
-    static jvm::Ref<java_nio_IntBuffer> wrap(const jvm::JArray<jint>& array);
-    java_nio_IntBuffer(const jvm::Ref<jvm::JObject>& storage, char* base, jint capacity, bool swap)
+    static jvm::Ref<java_nio_IntBuffer> wrap(const jvm::JArray<int>& array);
+    java_nio_IntBuffer(const jvm::Ref<jvm::JObject>& storage, char* base, int capacity, bool swap)
         : java_nio_Buffer(storage, base, 4, capacity), swap_(swap) {}
     using java_nio_Buffer::position;
-    jvm::Ref<java_nio_IntBuffer> position(jint newPosition) { setPosition(newPosition); return jvm::Ref<java_nio_IntBuffer>(this); }
+    jvm::Ref<java_nio_IntBuffer> position(int newPosition) { setPosition(newPosition); return jvm::Ref<java_nio_IntBuffer>(this); }
     jvm::Ref<java_nio_IntBuffer> rewind() { position_ = 0; return jvm::Ref<java_nio_IntBuffer>(this); }
-    jint get(jint index) const;
-    jvm::Ref<java_nio_IntBuffer> get(const jvm::JArray<jint>& dst, jint offset, jint length);
+    int get(int index) const;
+    jvm::Ref<java_nio_IntBuffer> get(const jvm::JArray<int>& dst, int offset, int length);
 private:
     bool swap_;
 };
 
 class java_nio_FloatBuffer : public java_nio_Buffer {
 public:
-    static jvm::Ref<java_nio_FloatBuffer> allocate(jint capacity);
-    java_nio_FloatBuffer(const jvm::Ref<jvm::JObject>& storage, char* base, jint capacity, bool swap)
+    static jvm::Ref<java_nio_FloatBuffer> allocate(int capacity);
+    java_nio_FloatBuffer(const jvm::Ref<jvm::JObject>& storage, char* base, int capacity, bool swap)
         : java_nio_Buffer(storage, base, 4, capacity), swap_(swap) {}
     using java_nio_Buffer::position;
-    jvm::Ref<java_nio_FloatBuffer> position(jint newPosition) { setPosition(newPosition); return jvm::Ref<java_nio_FloatBuffer>(this); }
+    jvm::Ref<java_nio_FloatBuffer> position(int newPosition) { setPosition(newPosition); return jvm::Ref<java_nio_FloatBuffer>(this); }
     jvm::Ref<java_nio_FloatBuffer> rewind() { position_ = 0; return jvm::Ref<java_nio_FloatBuffer>(this); }
-    jfloat get(jint index) const;
+    float get(int index) const;
     // A read-only view sharing this buffer's content, with its own position (writes are not
     // implemented at all, so it is this buffer's twin).
     jvm::Ref<java_nio_FloatBuffer> asReadOnlyBuffer() const;
@@ -217,13 +217,13 @@ namespace jvm {
 
 // Runtime.getRuntime().maxMemory()/totalMemory()/freeMemory(): the port has no heap limit; report
 // the values the Java client would see with -Xmx1g so memory-based choices behave the same.
-jlong runtimeMaxMemory();
-jlong runtimeTotalMemory();
-jlong runtimeFreeMemory();
+int64_t runtimeMaxMemory();
+int64_t runtimeTotalMemory();
+int64_t runtimeFreeMemory();
 
 // Integer
-jint parseInt(const String& s);                 // throws NumberFormatException
-jint parseInt(const String& s, jint radix);
+int parseInt(const String& s);                 // throws NumberFormatException
+int parseInt(const String& s, int radix);
 
 // System.out / System.err
 void println(const String& s);
@@ -238,28 +238,28 @@ void setProperty(const String& key, const String& value);
 bool getEnv(const String& key, String& out);
 
 // Math.round
-jlong roundD(jdouble v);
-jint roundF(jfloat v);
+int64_t roundD(double v);
+int roundF(float v);
 
 // java.lang.String (UTF-8 held; the client only uses these on ASCII/Latin-1 text)
 String toLowerCase(const String& s);
 String toUpperCase(const String& s);
 String trim(const String& s);
-jint indexOf(const String& s, const String& sub, jint from = 0);
-jint indexOfChar(const String& s, jint ch, jint from = 0);
-jint lastIndexOfChar(const String& s, jint ch);
-String substring(const String& s, jint begin);
-String substring(const String& s, jint begin, jint end);
-jchar charAt(const String& s, jint index);
-inline jint length(const String& s) { return (jint)s.size(); }
+int indexOf(const String& s, const String& sub, int from = 0);
+int indexOfChar(const String& s, int ch, int from = 0);
+int lastIndexOfChar(const String& s, int ch);
+String substring(const String& s, int begin);
+String substring(const String& s, int begin, int end);
+uint16_t charAt(const String& s, int index);
+inline int length(const String& s) { return (int)s.size(); }
 inline bool startsWith(const String& s, const String& p) { return s.compare(0, p.size(), p) == 0 && s.size() >= p.size(); }
 inline bool endsWith(const String& s, const String& p) { return s.size() >= p.size() && s.compare(s.size() - p.size(), p.size(), p) == 0; }
 inline bool contains(const String& s, const String& p) { return s.find(p) != String::npos; }
 // String.getBytes(ISO_8859_1) / new String(bytes, ISO_8859_1) / new String(bytes) (platform default:
 // Latin-1 is what the client's byte strings hold)
-JArray<jbyte> getBytesLatin1(const String& s);
-String newStringLatin1(const JArray<jbyte>& bytes);
-String newStringLatin1(const JArray<jbyte>& bytes, jint off, jint len);
+JArray<int8_t> getBytesLatin1(const String& s);
+String newStringLatin1(const JArray<int8_t>& bytes);
+String newStringLatin1(const JArray<int8_t>& bytes, int off, int len);
 
 } // namespace jvm
 

@@ -1,4 +1,3 @@
-// rt4/PathFinder.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/PathFinder.h"
 
 #include "rt4/ClientProt.h"
@@ -18,14 +17,12 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- PathFinder ------------------------------------------------------------
-
 jvm::JArray<jvm::Ref<CollisionMap> > PathFinder::collisionMaps;
-jvm::JArray<jvm::JArray<jint> > PathFinder::parents;
-jvm::JArray<jvm::JArray<jint> > PathFinder::costs;
-jvm::JArray<jint> PathFinder::queueX;
-jvm::JArray<jint> PathFinder::queueY;
-jint PathFinder::approximateDestination = 0;
+jvm::JArray<jvm::JArray<int> > PathFinder::parents;
+jvm::JArray<jvm::JArray<int> > PathFinder::costs;
+jvm::JArray<int> PathFinder::queueX;
+jvm::JArray<int> PathFinder::queueY;
+int PathFinder::approximateDestination = 0;
 
 PathFinder::PathFinder() {
 }
@@ -33,42 +30,40 @@ PathFinder::PathFinder() {
 PathFinder::~PathFinder() {
 }
 
-// client!hn.a (IIIZIIIIIIII)Z
-jboolean PathFinder::findPath(jint srcY, jint locAngle, jint locSizeY, jboolean approx, jint blockAccessFlags, jint destX, jint locSizeX, jint locShape, jint moveType, jint destY, jint srcX) {
+bool PathFinder::findPath(int srcY, int locAngle, int locSizeY, bool approx, int blockAccessFlags, int destX, int locSizeX, int locShape, int moveType, int destY, int srcX) {
     if (PlayerList::self->getSize() == 2) {
-        return PathFinder::findPath2(locSizeX, locShape, blockAccessFlags, srcY, destY, approx, locSizeY, locAngle, destX, moveType, srcX);
+        return findPath2(locSizeX, locShape, blockAccessFlags, srcY, destY, approx, locSizeY, locAngle, destX, moveType, srcX);
     } else if (PlayerList::self->getSize() <= 2) {
-        return PathFinder::findPathN(destX, blockAccessFlags, srcX, destY, moveType, locSizeY, locAngle, approx, locShape, srcY, locSizeX);
+        return findPathN(destX, blockAccessFlags, srcX, destY, moveType, locSizeY, locAngle, approx, locShape, srcY, locSizeX);
     } else {
-        return PathFinder::findPath1(destY, locSizeX, moveType, locAngle, PlayerList::self->getSize(), destX, locShape, blockAccessFlags, srcX, locSizeY, approx, srcY);
+        return findPath1(destY, locSizeX, moveType, locAngle, PlayerList::self->getSize(), destX, locShape, blockAccessFlags, srcX, locSizeY, approx, srcY);
     }
 }
 
-// client!aa.a (IIIIIZIIIIII)Z
-jboolean PathFinder::findPath2(jint locSizeX, jint locShape, jint blockAccessFlags, jint srcY, jint destY, jboolean approx, jint locSizeY, jint locAngle, jint destX, jint moveType, jint srcX) {
-    jint x = 0;
-    jint y = 0;
+bool PathFinder::findPath2(int locSizeX, int locShape, int blockAccessFlags, int srcY, int destY, bool approx, int locSizeY, int locAngle, int destX, int moveType, int srcX) {
+    int x = 0;
+    int y = 0;
     for (x = 0; x < 104; x++) {
         for (y = 0; y < 104; y++) {
-            PathFinder::parents[x][y] = 0;
-            PathFinder::costs[x][y] = 99999999;
+            parents[x][y] = 0;
+            costs[x][y] = 99999999;
         }
     }
-    PathFinder::parents[srcX][srcY] = 99;
-    PathFinder::costs[srcX][srcY] = 0;
+    parents[srcX][srcY] = 99;
+    costs[srcX][srcY] = 0;
     y = srcY;
     x = srcX;
-    jbyte initialIndex = (jbyte)0;
-    PathFinder::queueX[0] = srcX;
-    jboolean reachedDest = false;
-    jint queueReaderIndex = 0;
-    jint queueWriterIndex = initialIndex + 1;
-    PathFinder::queueY[0] = srcY;
-    jvm::JArray<jvm::JArray<jint> > flags = PathFinder::collisionMaps[Player::plane]->flags;
-    jint cost = 0;
+    int8_t initialIndex = (int8_t)0;
+    queueX[0] = srcX;
+    bool reachedDest = false;
+    int queueReaderIndex = 0;
+    int queueWriterIndex = initialIndex + 1;
+    queueY[0] = srcY;
+    jvm::JArray<jvm::JArray<int> > flags = collisionMaps[Player::plane]->flags;
+    int cost = 0;
     while (queueReaderIndex != queueWriterIndex) {
-        x = PathFinder::queueX[queueReaderIndex];
-        y = PathFinder::queueY[queueReaderIndex];
+        x = queueX[queueReaderIndex];
+        y = queueY[queueReaderIndex];
         queueReaderIndex = (queueReaderIndex + 1) & 0xFFF;
         if (destX == x && destY == y) {
             reachedDest = true;
@@ -88,77 +83,77 @@ jboolean PathFinder::findPath2(jint locSizeX, jint locShape, jint blockAccessFla
             reachedDest = true;
             break;
         }
-        cost = PathFinder::costs[x][y] + 1;
+        cost = costs[x][y] + 1;
         if (x > 0 && PathFinder::parents[x - 1][y] == 0 && (flags[x - 1][y] & 0x12C010E) == 0 && (flags[x - 1][y + 1] & 0x12C0138) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x - 1;
-            PathFinder::queueY[queueWriterIndex] = y;
+            queueX[queueWriterIndex] = x - 1;
+            queueY[queueWriterIndex] = y;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x - 1][y] = 2;
-            PathFinder::costs[x - 1][y] = cost;
+            parents[x - 1][y] = 2;
+            costs[x - 1][y] = cost;
         }
         if (x < 102 && PathFinder::parents[x + 1][y] == 0 && (flags[x + 2][y] & 0x12C0183) == 0 && (flags[x + 2][y + 1] & 0x12C01E0) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x + 1;
-            PathFinder::queueY[queueWriterIndex] = y;
+            queueX[queueWriterIndex] = x + 1;
+            queueY[queueWriterIndex] = y;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x + 1][y] = 8;
-            PathFinder::costs[x + 1][y] = cost;
+            parents[x + 1][y] = 8;
+            costs[x + 1][y] = cost;
         }
         if (y > 0 && PathFinder::parents[x][y - 1] == 0 && (flags[x][y - 1] & 0x12C010E) == 0 && (flags[x + 1][y - 1] & 0x12C0183) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x;
-            PathFinder::queueY[queueWriterIndex] = y - 1;
-            PathFinder::parents[x][y - 1] = 1;
-            PathFinder::costs[x][y - 1] = cost;
+            queueX[queueWriterIndex] = x;
+            queueY[queueWriterIndex] = y - 1;
+            parents[x][y - 1] = 1;
+            costs[x][y - 1] = cost;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
         }
         if (y < 102 && PathFinder::parents[x][y + 1] == 0 && (flags[x][y + 2] & 0x12C0138) == 0 && (flags[x + 1][y + 2] & 0x12C01E0) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x;
-            PathFinder::queueY[queueWriterIndex] = y + 1;
-            PathFinder::parents[x][y + 1] = 4;
+            queueX[queueWriterIndex] = x;
+            queueY[queueWriterIndex] = y + 1;
+            parents[x][y + 1] = 4;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::costs[x][y + 1] = cost;
+            costs[x][y + 1] = cost;
         }
         if (x > 0 && y > 0 && PathFinder::parents[x - 1][y - 1] == 0 && (flags[x - 1][y] & 0x12C0138) == 0 && (flags[x - 1][y - 1] & 0x12C010E) == 0 && (flags[x][y - 1] & 0x12C0183) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x - 1;
-            PathFinder::queueY[queueWriterIndex] = y - 1;
-            PathFinder::parents[x - 1][y - 1] = 3;
-            PathFinder::costs[x - 1][y - 1] = cost;
+            queueX[queueWriterIndex] = x - 1;
+            queueY[queueWriterIndex] = y - 1;
+            parents[x - 1][y - 1] = 3;
+            costs[x - 1][y - 1] = cost;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
         }
         if (x < 102 && y > 0 && PathFinder::parents[x + 1][y - 1] == 0 && (flags[x + 1][y - 1] & 0x12C010E) == 0 && (flags[x + 2][y - 1] & 0x12C0183) == 0 && (flags[x + 2][y] & 0x12C01E0) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x + 1;
-            PathFinder::queueY[queueWriterIndex] = y - 1;
+            queueX[queueWriterIndex] = x + 1;
+            queueY[queueWriterIndex] = y - 1;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x + 1][y - 1] = 9;
-            PathFinder::costs[x + 1][y - 1] = cost;
+            parents[x + 1][y - 1] = 9;
+            costs[x + 1][y - 1] = cost;
         }
         if (x > 0 && y < 102 && PathFinder::parents[x - 1][y + 1] == 0 && (flags[x - 1][y + 1] & 0x12C010E) == 0 && (flags[x - 1][y + 2] & 0x12C0138) == 0 && (flags[x][y + 2] & 0x12C01E0) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x - 1;
-            PathFinder::queueY[queueWriterIndex] = y + 1;
-            PathFinder::parents[x - 1][y + 1] = 6;
-            PathFinder::costs[x - 1][y + 1] = cost;
+            queueX[queueWriterIndex] = x - 1;
+            queueY[queueWriterIndex] = y + 1;
+            parents[x - 1][y + 1] = 6;
+            costs[x - 1][y + 1] = cost;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
         }
         if (x < 102 && y < 102 && PathFinder::parents[x + 1][y + 1] == 0 && (flags[x + 1][y + 2] & 0x12C0138) == 0 && (flags[x + 2][y + 2] & 0x12C01E0) == 0 && (flags[x + 2][y + 1] & 0x12C0183) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x + 1;
-            PathFinder::queueY[queueWriterIndex] = y + 1;
+            queueX[queueWriterIndex] = x + 1;
+            queueY[queueWriterIndex] = y + 1;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x + 1][y + 1] = 12;
-            PathFinder::costs[x + 1][y + 1] = cost;
+            parents[x + 1][y + 1] = 12;
+            costs[x + 1][y + 1] = cost;
         }
     }
-    PathFinder::approximateDestination = 0;
-    jint bestCost = 0;
+    approximateDestination = 0;
+    int bestCost = 0;
     if (!reachedDest) {
         if (!approx) {
             return false;
         }
         cost = 1000;
         bestCost = 100;
-        for (jint scanX = destX - 10; scanX <= destX + 10; scanX++) {
-            for (jint scanY = destY - 10; scanY <= destY + 10; scanY++) {
+        for (int scanX = destX - 10; scanX <= destX + 10; scanX++) {
+            for (int scanY = destY - 10; scanY <= destY + 10; scanY++) {
                 if (scanX >= 0 && scanY >= 0 && scanX < 104 && scanY < 104 && PathFinder::costs[scanX][scanY] < 100) {
-                    jint dx = 0;
-                    jint dy = 0;
+                    int dx = 0;
+                    int dy = 0;
                     if (scanX < destX) {
                         dx = destX - scanX;
                     } else if (scanX > locSizeX + destX - 1) {
@@ -169,10 +164,10 @@ jboolean PathFinder::findPath2(jint locSizeX, jint locShape, jint blockAccessFla
                     } else if (scanY > destY + locSizeY - 1) {
                         dy = scanY + 1 - destY - locSizeY;
                     }
-                    jint distSq = dx * dx + dy * dy;
+                    int distSq = dx * dx + dy * dy;
                     if ((distSq < cost) || (cost == distSq && PathFinder::costs[scanX][scanY] < bestCost)) {
                         y = scanY;
-                        bestCost = PathFinder::costs[scanX][scanY];
+                        bestCost = costs[scanX][scanY];
                         cost = distSq;
                         x = scanX;
                     }
@@ -185,17 +180,17 @@ jboolean PathFinder::findPath2(jint locSizeX, jint locShape, jint blockAccessFla
         if (srcX == x && y == srcY) {
             return false;
         }
-        PathFinder::approximateDestination = 1;
+        approximateDestination = 1;
     }
-    jbyte initialBacktrackIndex = (jbyte)0;
-    PathFinder::queueX[0] = x;
+    int8_t initialBacktrackIndex = (int8_t)0;
+    queueX[0] = x;
     queueReaderIndex = initialBacktrackIndex + 1;
-    PathFinder::queueY[0] = y;
-    cost = bestCost = PathFinder::parents[x][y];
+    queueY[0] = y;
+    cost = bestCost = parents[x][y];
     while ((srcX != x) || (srcY != y)) {
         if (bestCost != cost) {
-            PathFinder::queueX[queueReaderIndex] = x;
-            PathFinder::queueY[queueReaderIndex++] = y;
+            queueX[queueReaderIndex] = x;
+            queueY[queueReaderIndex++] = y;
             bestCost = cost;
         }
         if ((cost & 0x2) != 0) {
@@ -208,7 +203,7 @@ jboolean PathFinder::findPath2(jint locSizeX, jint locShape, jint blockAccessFla
         } else if ((cost & 0x4) != 0) {
             y--;
         }
-        cost = PathFinder::parents[x][y];
+        cost = parents[x][y];
     }
     if (queueReaderIndex > 0) {
         ClientProt::sendMovePacket(queueReaderIndex, moveType);
@@ -218,31 +213,30 @@ jboolean PathFinder::findPath2(jint locSizeX, jint locShape, jint blockAccessFla
     }
 }
 
-// client!di.a (IIIIIIIIZIII)Z
-jboolean PathFinder::findPathN(jint destX, jint blockAccessFlags, jint srcX, jint destY, jint moveType, jint locSizeY, jint locAngle, jboolean approx, jint locShape, jint srcY, jint locSizeX) {
-    jint x = 0;
-    jint y = 0;
+bool PathFinder::findPathN(int destX, int blockAccessFlags, int srcX, int destY, int moveType, int locSizeY, int locAngle, bool approx, int locShape, int srcY, int locSizeX) {
+    int x = 0;
+    int y = 0;
     for (x = 0; x < 104; x++) {
         for (y = 0; y < 104; y++) {
-            PathFinder::parents[x][y] = 0;
-            PathFinder::costs[x][y] = 99999999;
+            parents[x][y] = 0;
+            costs[x][y] = 99999999;
         }
     }
     x = srcX;
-    PathFinder::parents[srcX][srcY] = 99;
+    parents[srcX][srcY] = 99;
     y = srcY;
-    PathFinder::costs[srcX][srcY] = 0;
-    jbyte initialIndex = (jbyte)0;
-    jboolean reachedDest = false;
-    jint queueReaderIndex = 0;
-    PathFinder::queueX[0] = srcX;
-    jint queueWriterIndex = initialIndex + 1;
-    PathFinder::queueY[0] = srcY;
-    jvm::JArray<jvm::JArray<jint> > flags = PathFinder::collisionMaps[Player::plane]->flags;
-    jint cost = 0;
+    costs[srcX][srcY] = 0;
+    int8_t initialIndex = (int8_t)0;
+    bool reachedDest = false;
+    int queueReaderIndex = 0;
+    queueX[0] = srcX;
+    int queueWriterIndex = initialIndex + 1;
+    queueY[0] = srcY;
+    jvm::JArray<jvm::JArray<int> > flags = collisionMaps[Player::plane]->flags;
+    int cost = 0;
     while (queueWriterIndex != queueReaderIndex) {
-        y = PathFinder::queueY[queueReaderIndex];
-        x = PathFinder::queueX[queueReaderIndex];
+        y = queueY[queueReaderIndex];
+        x = queueX[queueReaderIndex];
         queueReaderIndex = (queueReaderIndex + 1) & 0xFFF;
         if (x == destX && y == destY) {
             reachedDest = true;
@@ -262,93 +256,93 @@ jboolean PathFinder::findPathN(jint destX, jint blockAccessFlags, jint srcX, jin
             reachedDest = true;
             break;
         }
-        cost = PathFinder::costs[x][y] + 1;
+        cost = costs[x][y] + 1;
         if (x > 0 && PathFinder::parents[x - 1][y] == 0 && (flags[x - 1][y] & 0x12C0108) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x - 1;
-            PathFinder::queueY[queueWriterIndex] = y;
+            queueX[queueWriterIndex] = x - 1;
+            queueY[queueWriterIndex] = y;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x - 1][y] = 2;
-            PathFinder::costs[x - 1][y] = cost;
+            parents[x - 1][y] = 2;
+            costs[x - 1][y] = cost;
         }
         if (x < 103 && PathFinder::parents[x + 1][y] == 0 && (flags[x + 1][y] & 0x12C0180) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x + 1;
-            PathFinder::queueY[queueWriterIndex] = y;
+            queueX[queueWriterIndex] = x + 1;
+            queueY[queueWriterIndex] = y;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x + 1][y] = 8;
-            PathFinder::costs[x + 1][y] = cost;
+            parents[x + 1][y] = 8;
+            costs[x + 1][y] = cost;
         }
         if (y > 0 && PathFinder::parents[x][y - 1] == 0 && (flags[x][y - 1] & 0x12C0102) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x;
-            PathFinder::queueY[queueWriterIndex] = y - 1;
-            PathFinder::parents[x][y - 1] = 1;
+            queueX[queueWriterIndex] = x;
+            queueY[queueWriterIndex] = y - 1;
+            parents[x][y - 1] = 1;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::costs[x][y - 1] = cost;
+            costs[x][y - 1] = cost;
         }
         if (y < 103 && PathFinder::parents[x][y + 1] == 0 && (flags[x][y + 1] & 0x12C0120) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x;
-            PathFinder::queueY[queueWriterIndex] = y + 1;
+            queueX[queueWriterIndex] = x;
+            queueY[queueWriterIndex] = y + 1;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x][y + 1] = 4;
-            PathFinder::costs[x][y + 1] = cost;
+            parents[x][y + 1] = 4;
+            costs[x][y + 1] = cost;
         }
         if (x > 0 && y > 0 && PathFinder::parents[x - 1][y - 1] == 0 && (flags[x - 1][y - 1] & 0x12C010E) == 0 && (flags[x - 1][y] & 0x12C0108) == 0 && (flags[x][y - 1] & 0x12C0102) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x - 1;
-            PathFinder::queueY[queueWriterIndex] = y - 1;
+            queueX[queueWriterIndex] = x - 1;
+            queueY[queueWriterIndex] = y - 1;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x - 1][y - 1] = 3;
-            PathFinder::costs[x - 1][y - 1] = cost;
+            parents[x - 1][y - 1] = 3;
+            costs[x - 1][y - 1] = cost;
         }
         if (x < 103 && y > 0 && PathFinder::parents[x + 1][y - 1] == 0 && (flags[x + 1][y - 1] & 0x12C0183) == 0 && (flags[x + 1][y] & 0x12C0180) == 0 && (flags[x][y - 1] & 0x12C0102) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x + 1;
-            PathFinder::queueY[queueWriterIndex] = y - 1;
+            queueX[queueWriterIndex] = x + 1;
+            queueY[queueWriterIndex] = y - 1;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::parents[x + 1][y - 1] = 9;
-            PathFinder::costs[x + 1][y - 1] = cost;
+            parents[x + 1][y - 1] = 9;
+            costs[x + 1][y - 1] = cost;
         }
         if (x > 0 && y < 103 && PathFinder::parents[x - 1][y + 1] == 0 && (flags[x - 1][y + 1] & 0x12C0138) == 0 && (flags[x - 1][y] & 0x12C0108) == 0 && (flags[x][y + 1] & 0x12C0120) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x - 1;
-            PathFinder::queueY[queueWriterIndex] = y + 1;
-            PathFinder::parents[x - 1][y + 1] = 6;
+            queueX[queueWriterIndex] = x - 1;
+            queueY[queueWriterIndex] = y + 1;
+            parents[x - 1][y + 1] = 6;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::costs[x - 1][y + 1] = cost;
+            costs[x - 1][y + 1] = cost;
         }
         if (x < 103 && y < 103 && PathFinder::parents[x + 1][y + 1] == 0 && (flags[x + 1][y + 1] & 0x12C01E0) == 0 && (flags[x + 1][y] & 0x12C0180) == 0 && (flags[x][y + 1] & 0x12C0120) == 0) {
-            PathFinder::queueX[queueWriterIndex] = x + 1;
-            PathFinder::queueY[queueWriterIndex] = y + 1;
-            PathFinder::parents[x + 1][y + 1] = 12;
+            queueX[queueWriterIndex] = x + 1;
+            queueY[queueWriterIndex] = y + 1;
+            parents[x + 1][y + 1] = 12;
             queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-            PathFinder::costs[x + 1][y + 1] = cost;
+            costs[x + 1][y + 1] = cost;
         }
     }
-    PathFinder::approximateDestination = 0;
-    jint bestCost = 0;
+    approximateDestination = 0;
+    int bestCost = 0;
     if (!reachedDest) {
         if (!approx) {
             return false;
         }
         cost = 1000;
         bestCost = 100;
-        for (jint scanX = destX - 10; scanX <= destX + 10; scanX++) {
-            for (jint scanY = destY - 10; scanY <= destY + 10; scanY++) {
+        for (int scanX = destX - 10; scanX <= destX + 10; scanX++) {
+            for (int scanY = destY - 10; scanY <= destY + 10; scanY++) {
                 if (scanX >= 0 && scanY >= 0 && scanX < 104 && scanY < 104 && PathFinder::costs[scanX][scanY] < 100) {
-                    jint dy = 0;
+                    int dy = 0;
                     if (scanY < destY) {
                         dy = destY - scanY;
                     } else if (locSizeY + destY - 1 < scanY) {
                         dy = scanY + 1 - destY - locSizeY;
                     }
-                    jint dx = 0;
+                    int dx = 0;
                     if (scanX < destX) {
                         dx = destX - scanX;
                     } else if (scanX > locSizeX + destX - 1) {
                         dx = scanX + 1 - locSizeX - destX;
                     }
-                    jint distSq = dy * dy + dx * dx;
+                    int distSq = dy * dy + dx * dx;
                     if ((distSq < cost) || (distSq == cost && PathFinder::costs[scanX][scanY] < bestCost)) {
                         y = scanY;
                         cost = distSq;
                         x = scanX;
-                        bestCost = PathFinder::costs[scanX][scanY];
+                        bestCost = costs[scanX][scanY];
                     }
                 }
             }
@@ -359,18 +353,18 @@ jboolean PathFinder::findPathN(jint destX, jint blockAccessFlags, jint srcX, jin
         if (srcX == x && y == srcY) {
             return false;
         }
-        PathFinder::approximateDestination = 1;
+        approximateDestination = 1;
     }
-    jbyte initialBacktrackIndex = (jbyte)0;
-    PathFinder::queueX[0] = x;
+    int8_t initialBacktrackIndex = (int8_t)0;
+    queueX[0] = x;
     queueReaderIndex = initialBacktrackIndex + 1;
-    PathFinder::queueY[0] = y;
-    cost = bestCost = PathFinder::parents[x][y];
+    queueY[0] = y;
+    cost = bestCost = parents[x][y];
     while ((srcX != x) || (y != srcY)) {
         if (bestCost != cost) {
             bestCost = cost;
-            PathFinder::queueX[queueReaderIndex] = x;
-            PathFinder::queueY[queueReaderIndex++] = y;
+            queueX[queueReaderIndex] = x;
+            queueY[queueReaderIndex++] = y;
         }
         if ((cost & 0x2) != 0) {
             x++;
@@ -382,7 +376,7 @@ jboolean PathFinder::findPathN(jint destX, jint blockAccessFlags, jint srcX, jin
         } else if ((cost & 0x4) != 0) {
             y--;
         }
-        cost = PathFinder::parents[x][y];
+        cost = parents[x][y];
     }
     if (queueReaderIndex > 0) {
         ClientProt::sendMovePacket(queueReaderIndex, moveType);
@@ -392,33 +386,32 @@ jboolean PathFinder::findPathN(jint destX, jint blockAccessFlags, jint srcX, jin
     }
 }
 
-// client!hh.a (IBIIIIIIIIIZI)Z
-jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint locAngle, jint entitySize, jint destX, jint locShape, jint blockAccessFlags, jint srcX, jint locSizeY, jboolean approx, jint srcY) {
-    jint x = 0;
-    jint y = 0;
+bool PathFinder::findPath1(int destY, int locSizeX, int moveType, int locAngle, int entitySize, int destX, int locShape, int blockAccessFlags, int srcX, int locSizeY, bool approx, int srcY) {
+    int x = 0;
+    int y = 0;
     for (x = 0; x < 104; x++) {
         for (y = 0; y < 104; y++) {
-            PathFinder::parents[x][y] = 0;
-            PathFinder::costs[x][y] = 99999999;
+            parents[x][y] = 0;
+            costs[x][y] = 99999999;
         }
     }
     x = srcX;
     y = srcY;
-    PathFinder::parents[srcX][srcY] = 99;
-    PathFinder::costs[srcX][srcY] = 0;
-    jbyte initialIndex = (jbyte)0;
-    PathFinder::queueX[0] = srcX;
-    jint queueWriterIndex = initialIndex + 1;
-    PathFinder::queueY[0] = srcY;
-    jint queueReaderIndex = 0;
-    jboolean reachedDest = false;
-    jvm::JArray<jvm::JArray<jint> > flags = PathFinder::collisionMaps[Player::plane]->flags;
-    jint cost = 0;
-    jint i = 0;
+    parents[srcX][srcY] = 99;
+    costs[srcX][srcY] = 0;
+    int8_t initialIndex = (int8_t)0;
+    queueX[0] = srcX;
+    int queueWriterIndex = initialIndex + 1;
+    queueY[0] = srcY;
+    int queueReaderIndex = 0;
+    bool reachedDest = false;
+    jvm::JArray<jvm::JArray<int> > flags = collisionMaps[Player::plane]->flags;
+    int cost = 0;
+    int i = 0;
     while (queueReaderIndex != queueWriterIndex) {
         {
-            x = PathFinder::queueX[queueReaderIndex];
-            y = PathFinder::queueY[queueReaderIndex];
+            x = queueX[queueReaderIndex];
+            y = queueY[queueReaderIndex];
             queueReaderIndex = (queueReaderIndex + 1) & 0xFFF;
             if (destX == x && y == destY) {
                 reachedDest = true;
@@ -438,16 +431,16 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 reachedDest = true;
                 break;
             }
-            cost = PathFinder::costs[x][y] + 1;
+            cost = costs[x][y] + 1;
             if (x > 0 && PathFinder::parents[x - 1][y] == 0 && (flags[x - 1][y] & 0x12C010E) == 0 && (flags[x - 1][entitySize + y - 1] & 0x12C0138) == 0) {
                 i = 1;
                 while (true) {
                     if (entitySize - 1 <= i) {
-                        PathFinder::queueX[queueWriterIndex] = x - 1;
-                        PathFinder::queueY[queueWriterIndex] = y;
-                        PathFinder::parents[x - 1][y] = 2;
+                        queueX[queueWriterIndex] = x - 1;
+                        queueY[queueWriterIndex] = y;
+                        parents[x - 1][y] = 2;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-                        PathFinder::costs[x - 1][y] = cost;
+                        costs[x - 1][y] = cost;
                         break;
                     }
                     if ((flags[x - 1][y + i] & 0x12C013E) != 0) {
@@ -460,10 +453,10 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 i = 1;
                 while (true) {
                     if (i >= entitySize - 1) {
-                        PathFinder::queueX[queueWriterIndex] = x + 1;
-                        PathFinder::queueY[queueWriterIndex] = y;
-                        PathFinder::parents[x + 1][y] = 8;
-                        PathFinder::costs[x + 1][y] = cost;
+                        queueX[queueWriterIndex] = x + 1;
+                        queueY[queueWriterIndex] = y;
+                        parents[x + 1][y] = 8;
+                        costs[x + 1][y] = cost;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
                         break;
                     }
@@ -477,11 +470,11 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 i = 1;
                 while (true) {
                     if (entitySize - 1 <= i) {
-                        PathFinder::queueX[queueWriterIndex] = x;
-                        PathFinder::queueY[queueWriterIndex] = y - 1;
-                        PathFinder::parents[x][y - 1] = 1;
+                        queueX[queueWriterIndex] = x;
+                        queueY[queueWriterIndex] = y - 1;
+                        parents[x][y - 1] = 1;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-                        PathFinder::costs[x][y - 1] = cost;
+                        costs[x][y - 1] = cost;
                         break;
                     }
                     if ((flags[x + i][y - 1] & 0x12C018F) != 0) {
@@ -494,10 +487,10 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 i = 1;
                 while (true) {
                     if (i >= entitySize - 1) {
-                        PathFinder::queueX[queueWriterIndex] = x;
-                        PathFinder::queueY[queueWriterIndex] = y + 1;
-                        PathFinder::parents[x][y + 1] = 4;
-                        PathFinder::costs[x][y + 1] = cost;
+                        queueX[queueWriterIndex] = x;
+                        queueY[queueWriterIndex] = y + 1;
+                        parents[x][y + 1] = 4;
+                        costs[x][y + 1] = cost;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
                         break;
                     }
@@ -511,11 +504,11 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 i = 1;
                 while (true) {
                     if (entitySize - 1 <= i) {
-                        PathFinder::queueX[queueWriterIndex] = x - 1;
-                        PathFinder::queueY[queueWriterIndex] = y - 1;
+                        queueX[queueWriterIndex] = x - 1;
+                        queueY[queueWriterIndex] = y - 1;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-                        PathFinder::parents[x - 1][y - 1] = 3;
-                        PathFinder::costs[x - 1][y - 1] = cost;
+                        parents[x - 1][y - 1] = 3;
+                        costs[x - 1][y - 1] = cost;
                         break;
                     }
                     if (((flags[x - 1][y + i - 1] & 0x12C013E) != 0) || ((flags[i + x - 1][y - 1] & 0x12C018F) != 0)) {
@@ -528,11 +521,11 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 i = 1;
                 while (true) {
                     if (i >= entitySize - 1) {
-                        PathFinder::queueX[queueWriterIndex] = x + 1;
-                        PathFinder::queueY[queueWriterIndex] = y - 1;
+                        queueX[queueWriterIndex] = x + 1;
+                        queueY[queueWriterIndex] = y - 1;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-                        PathFinder::parents[x + 1][y - 1] = 9;
-                        PathFinder::costs[x + 1][y - 1] = cost;
+                        parents[x + 1][y - 1] = 9;
+                        costs[x + 1][y - 1] = cost;
                         break;
                     }
                     if (((flags[x + entitySize][y + i - 1] & 0x12C01E3) != 0) || ((flags[i + x + 1][y - 1] & 0x12C018F) != 0)) {
@@ -545,11 +538,11 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                 i = 1;
                 while (true) {
                     if (entitySize - 1 <= i) {
-                        PathFinder::queueX[queueWriterIndex] = x - 1;
-                        PathFinder::queueY[queueWriterIndex] = y + 1;
+                        queueX[queueWriterIndex] = x - 1;
+                        queueY[queueWriterIndex] = y + 1;
                         queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
-                        PathFinder::parents[x - 1][y + 1] = 6;
-                        PathFinder::costs[x - 1][y + 1] = cost;
+                        parents[x - 1][y + 1] = 6;
+                        costs[x - 1][y + 1] = cost;
                         break;
                     }
                     if (((flags[x - 1][y + i + 1] & 0x12C013E) != 0) || ((flags[i + x - 1][entitySize + y] & 0x12C01F8) != 0)) {
@@ -564,40 +557,40 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
                         goto nextTile_continue1;
                     }
                 }
-                PathFinder::queueX[queueWriterIndex] = x + 1;
-                PathFinder::queueY[queueWriterIndex] = y + 1;
-                PathFinder::parents[x + 1][y + 1] = 12;
-                PathFinder::costs[x + 1][y + 1] = cost;
+                queueX[queueWriterIndex] = x + 1;
+                queueY[queueWriterIndex] = y + 1;
+                parents[x + 1][y + 1] = 12;
+                costs[x + 1][y + 1] = cost;
                 queueWriterIndex = (queueWriterIndex + 1) & 0xFFF;
             }
         }
         nextTile_continue1:;
     }
-    PathFinder::approximateDestination = 0;
+    approximateDestination = 0;
     if (!reachedDest) {
         if (!approx) {
             return false;
         }
         cost = 1000;
         i = 100;
-        for (jint scanX = destX - 10; scanX <= destX + 10; scanX++) {
-            for (jint scanY = destY - 10; scanY <= destY + 10; scanY++) {
+        for (int scanX = destX - 10; scanX <= destX + 10; scanX++) {
+            for (int scanY = destY - 10; scanY <= destY + 10; scanY++) {
                 if (scanX >= 0 && scanY >= 0 && scanX < 104 && scanY < 104 && PathFinder::costs[scanX][scanY] < 100) {
-                    jint dx = 0;
+                    int dx = 0;
                     if (destX > scanX) {
                         dx = destX - scanX;
                     } else if (destX + locSizeX - 1 < scanX) {
                         dx = scanX + 1 - locSizeX - destX;
                     }
-                    jint dy = 0;
+                    int dy = 0;
                     if (scanY < destY) {
                         dy = destY - scanY;
                     } else if (destY + locSizeY - 1 < scanY) {
                         dy = scanY + 1 - destY - locSizeY;
                     }
-                    jint distSq = dx * dx + dy * dy;
-                    if ((distSq < cost) || (distSq == cost && i > PathFinder::costs[scanX][scanY])) {
-                        i = PathFinder::costs[scanX][scanY];
+                    int distSq = dx * dx + dy * dy;
+                    if ((distSq < cost) || (distSq == cost && i > costs[scanX][scanY])) {
+                        i = costs[scanX][scanY];
                         x = scanX;
                         cost = distSq;
                         y = scanY;
@@ -611,18 +604,18 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
         if (x == srcX && srcY == y) {
             return false;
         }
-        PathFinder::approximateDestination = 1;
+        approximateDestination = 1;
     }
-    jbyte initialBacktrackIndex = (jbyte)0;
-    PathFinder::queueX[0] = x;
+    int8_t initialBacktrackIndex = (int8_t)0;
+    queueX[0] = x;
     queueReaderIndex = initialBacktrackIndex + 1;
-    PathFinder::queueY[0] = y;
-    cost = i = PathFinder::parents[x][y];
+    queueY[0] = y;
+    cost = i = parents[x][y];
     while ((x != srcX) || (srcY != y)) {
         if (i != cost) {
-            PathFinder::queueX[queueReaderIndex] = x;
+            queueX[queueReaderIndex] = x;
             i = cost;
-            PathFinder::queueY[queueReaderIndex++] = y;
+            queueY[queueReaderIndex++] = y;
         }
         if ((cost & 0x2) != 0) {
             x++;
@@ -634,7 +627,7 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
         } else if ((cost & 0x4) != 0) {
             y--;
         }
-        cost = PathFinder::parents[x][y];
+        cost = parents[x][y];
     }
     if (queueReaderIndex > 0) {
         ClientProt::sendMovePacket(queueReaderIndex, moveType);
@@ -644,15 +637,14 @@ jboolean PathFinder::findPath1(jint destY, jint locSizeX, jint moveType, jint lo
     }
 }
 
-// client!t.a (BJII)Z
-jboolean PathFinder::findPathToLoc(jlong key, jint destY, jint destX) {
-    jint shape = ((jint)key >> 14) & 0x1F;
-    jint angle = ((jint)key >> 20) & 0x3;
-    jint id = (jint)(jvm::lushr(key, 32)) & 2147483647;
+bool PathFinder::findPathToLoc(int64_t key, int destY, int destX) {
+    int shape = ((int)key >> 14) & 0x1F;
+    int angle = ((int)key >> 20) & 0x3;
+    int id = (int)(jvm::lushr(key, 32)) & 2147483647;
     if ((shape == 10) || (shape == 11) || (shape == 22)) {
         jvm::Ref<LocType> locType = LocTypeList::get(id);
-        jint sizeX = 0;
-        jint sizeY = 0;
+        int sizeX = 0;
+        int sizeY = 0;
         if ((angle == 0) || (angle == 2)) {
             sizeY = locType->length;
             sizeX = locType->width;
@@ -660,13 +652,13 @@ jboolean PathFinder::findPathToLoc(jlong key, jint destY, jint destX) {
             sizeY = locType->width;
             sizeX = locType->length;
         }
-        jint blockFlags = locType->blocksides;
+        int blockFlags = locType->blocksides;
         if (angle != 0) {
             blockFlags = ((jvm::ishl(blockFlags, angle)) & 0xF) + (jvm::ishr(blockFlags, (4 - angle)));
         }
-        PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, sizeY, true, blockFlags, destX, sizeX, 0, 2, destY, PlayerList::self->movementQueueX[0]);
+        findPath(PlayerList::self->movementQueueY[0], 0, sizeY, true, blockFlags, destX, sizeX, 0, 2, destY, PlayerList::self->movementQueueX[0]);
     } else {
-        PathFinder::findPath(PlayerList::self->movementQueueY[0], angle, 0, true, 0, destX, 0, shape + 1, 2, destY, PlayerList::self->movementQueueX[0]);
+        findPath(PlayerList::self->movementQueueY[0], angle, 0, true, 0, destX, 0, shape + 1, 2, destY, PlayerList::self->movementQueueX[0]);
     }
     Cross::y = Mouse::clickY;
     Cross::milliseconds = 0;
@@ -678,11 +670,10 @@ jboolean PathFinder::findPathToLoc(jlong key, jint destY, jint destX) {
 // static initializers, in Java's textual order
 void PathFinder::clinit() {
     collisionMaps = jvm::JArray<jvm::Ref<CollisionMap> >(4);
-    parents = jvm::newArray2D<jint>(104, 104);
-    costs = jvm::newArray2D<jint>(104, 104);
-    queueX = jvm::JArray<jint>(4096);
-    queueY = jvm::JArray<jint>(4096);
+    parents = jvm::newArray2D<int>(104, 104);
+    costs = jvm::newArray2D<int>(104, 104);
+    queueX = jvm::JArray<int>(4096);
+    queueY = jvm::JArray<int>(4096);
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/HintArrowManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/HintArrowManager.h"
 
 #include "rt4/GlBoundingBox.h"
@@ -21,8 +20,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- HintArrowManager ------------------------------------------------------
-
 jvm::Ref<SoftLruHashTable> HintArrowManager::models;
 
 HintArrowManager::HintArrowManager() {
@@ -31,42 +28,38 @@ HintArrowManager::HintArrowManager() {
 HintArrowManager::~HintArrowManager() {
 }
 
-// client!mh.c (II)V
 void HintArrowManager::clean() {
-    HintArrowManager::models->clean(5);
+    models->clean(5);
 }
 
-// client!og.a (I)V
 void HintArrowManager::removeSoft() {
-    HintArrowManager::models->removeSoft();
+    models->removeSoft();
 }
 
-// client!oi.b (I)V
 void HintArrowManager::clear() {
-    HintArrowManager::models->clear();
+    models->clear();
 }
 
-// client!rm.a (ZIIIILclient!ak;I)Lclient!ak;
-jvm::Ref<Model> HintArrowManager::getModel(jint rotation, jint y, jint modelId, jint x, jvm::Ref<Model> baseModel, jint baseHeight) {
-    jlong cacheKey = (jlong)modelId;
-    jvm::Ref<Model> model = jvm::jcast<Model>(HintArrowManager::models->get(cacheKey));
+jvm::Ref<Model> HintArrowManager::getModel(int rotation, int y, int modelId, int x, jvm::Ref<Model> baseModel, int baseHeight) {
+    int64_t cacheKey = (int64_t)modelId;
+    jvm::Ref<Model> model = jvm::jcast<Model>(models->get(cacheKey));
     if (model == nullptr) {
         jvm::Ref<RawModel> rawModel = RawModel::create(client::js5Archive7, modelId);
         if (rawModel == nullptr) {
             return nullptr;
         }
         model = rawModel->createModel(64, 768, -50, -10, -50);
-        HintArrowManager::models->put(model, cacheKey);
+        models->put(model, cacheKey);
     }
-    jint minX = baseModel->getMinX();
-    jint maxX = baseModel->getMaxX();
-    jint minZ = baseModel->getMinZ();
-    jint maxZ = baseModel->getMaxZ();
+    int minX = baseModel->getMinX();
+    int maxX = baseModel->getMaxX();
+    int minZ = baseModel->getMinZ();
+    int maxZ = baseModel->getMaxZ();
     model = model->copyForAnimation(true, true, true);
     if (rotation != 0) {
         model->rotateY(rotation);
     }
-    jint i = 0;
+    int i = 0;
     if (GlRenderer::enabled) {
         jvm::Ref<GlModel> glModel = jvm::jcast<GlModel>(model);
         if ((baseHeight != SceneGraph::getTileHeight(Player::plane, x + minX, y + minZ)) || (baseHeight != SceneGraph::getTileHeight(Player::plane, x + maxX, maxZ + y))) {
@@ -92,6 +85,5 @@ jvm::Ref<Model> HintArrowManager::getModel(jint rotation, jint y, jint modelId, 
 void HintArrowManager::clinit() {
     models = jvm::jnew<SoftLruHashTable>(4);
 }
-
 
 } // namespace rt4

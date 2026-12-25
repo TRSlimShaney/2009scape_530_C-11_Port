@@ -1,4 +1,3 @@
-// rt4/MidiNote.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/MidiNote.h"
 
 #include "rt4/MidiInstrument.h"
@@ -14,21 +13,17 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- MidiNote --------------------------------------------------------------
-
 MidiNote::MidiNote() {
 }
 
 MidiNote::~MidiNote() {
 }
 
-// client!mf.d (I)V
 void MidiNote::release() {
-    this->trackState = nullptr;
-    this->sound = nullptr;
-    this->stream = nullptr;
-    this->instrument = nullptr;
+    trackState = nullptr;
+    sound = nullptr;
+    stream = nullptr;
+    instrument = nullptr;
 }
-
 
 } // namespace rt4

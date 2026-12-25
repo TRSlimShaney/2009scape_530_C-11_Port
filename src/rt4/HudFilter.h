@@ -13,7 +13,7 @@ class HudFilter {
 public:
     typedef platform::SharpTexture Sharp;
     // The part of the texture drawn, in its pixels.
-    HudFilter(jint left, jint top, jint width, jint height, int flags)
+    HudFilter(int left, int top, int width, int height, int flags)
         : on_(GameShell::hudScaled() && Sharp::begin(GlRenderer::gl, left, top, width, height, flags)) {}
     ~HudFilter() {
         if (on_) Sharp::end();

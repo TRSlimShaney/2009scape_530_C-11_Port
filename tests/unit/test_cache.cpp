@@ -34,38 +34,38 @@ namespace {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
 
     Ref<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
-        JArray<jbyte> data = master->read(archive);
+        JArray<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
         index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
-    void prefetchGroup(jint) override {}
-    jint getPercentageComplete(jint) override { return 0; }
-    JArray<jbyte> fetchGroup(jint group) override {
-        JArray<jbyte> data = cache->read(group);
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 0; }
+    JArray<int8_t> fetchGroup(int group) override {
+        JArray<int8_t> data = cache->read(group);
         if (data == nullptr || data.length() <= 2) return nullptr;
         if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
         if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
         return data;
     }
 
     Ref<Cache> master, cache;
-    jint archive;
+    int archive;
     Ref<Js5Index> index;
 };
 
-std::string S(jlong v) { return std::to_string((long long)v); }
+std::string S(int64_t v) { return std::to_string((long long)v); }
 // java.util.zip.CRC32.getValue(): the same CRC, unsigned
-jlong crc(const JArray<jbyte>& b) { return (jlong)(uint32_t)Buffer::crc32(b, b.length()); }
-jlong crcInts(const JArray<jint>& a) {
+int64_t crc(const JArray<int8_t>& b) { return (int64_t)(uint32_t)Buffer::crc32(b, b.length()); }
+int64_t crcInts(const JArray<int>& a) {
     if (a == nullptr) return -1;
-    JArray<jbyte> bytes(a.length() * 4);
-    for (jint i = 0; i < a.length(); i++) {
+    JArray<int8_t> bytes(a.length() * 4);
+    for (int i = 0; i < a.length(); i++) {
         bytes[i * 4] = jvm::i2b(jvm::iushr(a[i], 24));
         bytes[i * 4 + 1] = jvm::i2b(jvm::iushr(a[i], 16));
         bytes[i * 4 + 2] = jvm::i2b(jvm::iushr(a[i], 8));
@@ -74,7 +74,7 @@ jlong crcInts(const JArray<jint>& a) {
     return crc(bytes);
 }
 
-Ref<BufferedFile> open(const jvm::String& path, jint readBuffer) {
+Ref<BufferedFile> open(const jvm::String& path, int readBuffer) {
     return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
 }
 
@@ -120,9 +120,9 @@ int main(int argc, char** argv) {
         Ref<BufferedFile> dat = open(dir + "/main_file_cache.dat2", 5200);
         Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
         Ref<Cache> master = jnew<Cache>(255, dat, idx255, 500000);
-        jint archives = (jint)(idx255->length() / 6);
+        int archives = (int)(idx255->length() / 6);
         check("cache archives=" + S(archives) + " dat2=" + S(dat->length()));
-        for (jint archive = 0; archive < archives; archive++) {
+        for (int archive = 0; archive < archives; archive++) {
             Ref<jvm::File> f = jnew<jvm::File>(dir + "/main_file_cache.idx" + S(archive));
             if (!f->exists()) {
                 check("A " + S(archive) + " missing");
@@ -133,7 +133,7 @@ int main(int argc, char** argv) {
             Ref<DiskProvider> provider = jnew<DiskProvider>(master, cache, archive);
             bool discard = archive % 2 == 0;
             Ref<Js5> js5 = jnew<Js5>(provider, discard, discard);
-            jint capacity;
+            int capacity;
             try {
                 capacity = js5->capacity();
             } catch (const jvm::Throwable& t) {
@@ -151,19 +151,19 @@ int main(int argc, char** argv) {
                   " ids=" + S(crcInts(ix->groupIds)) + " sums=" + S(crcInts(ix->groupChecksums)) + " vers=" + S(crcInts(ix->groupVersions)) +
                   " names=" + S(crcInts(ix->groupNameHashes)) + " sizes=" + S(crcInts(ix->groupSizes)) + " caps=" + S(crcInts(ix->groupCapacities)) +
                   " name=" + S(ix->groupNameHashTable == nullptr ? -2 : ix->groupNameHashTable->get(ix->groupNameHashes == nullptr ? 0 : ix->groupNameHashes[ix->groupIds[0]])));
-            for (jint gi = 0; gi < ix->groupIds.length(); gi++) {
+            for (int gi = 0; gi < ix->groupIds.length(); gi++) {
                 if (gi % parts != part) {
                     skip();
                     continue;
                 }
-                jint g = ix->groupIds[gi];
+                int g = ix->groupIds[gi];
                 std::string s = "G " + S(archive) + " " + S(g) + " c=" + S(js5->getGroupCapacity(g)) +
                                 " fids=" + S(crcInts(ix->fileIds[g])) + " fnames=" + S(ix->fileNameHashes == nullptr ? -1 : crcInts(ix->fileNameHashes[g]));
                 try {
-                    JArray<jint> fileIds = js5->getFileIds(g);
-                    for (jint fi = 0; fi < fileIds.length(); fi++) {
-                        jint file = fileIds[fi];
-                        JArray<jbyte> data = js5->fetchFile(g, file);
+                    JArray<int> fileIds = js5->getFileIds(g);
+                    for (int fi = 0; fi < fileIds.length(); fi++) {
+                        int file = fileIds[fi];
+                        JArray<int8_t> data = js5->fetchFile(g, file);
                         s += " " + S(file) + ":";
                         if (data == nullptr) s += "null";
                         else s += S(data.length()) + ":" + S(crc(data));

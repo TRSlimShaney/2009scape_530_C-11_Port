@@ -1,4 +1,3 @@
-// rt4/HardReferenceNode.java -> C++11. Hand-ported.
 #ifndef RT4_HARDREFERENCENODE_H
 #define RT4_HARDREFERENCENODE_H
 
@@ -7,16 +6,15 @@
 
 namespace rt4 {
 
-// client!he
-class HardReferenceNode : public ReferenceNode {  // Java class
+class HardReferenceNode : public ReferenceNode {
 public:
-    jvm::Ref<jvm::JObject> referent;  // client!he.X Ljava/lang/Object;
+    jvm::Ref<jvm::JObject> referent;
 
-    explicit HardReferenceNode(jvm::Ref<jvm::JObject> referent);  // client!he.<init> (Ljava/lang/Object;)V
+    explicit HardReferenceNode(jvm::Ref<jvm::JObject> referent);
     virtual ~HardReferenceNode();
 
-    virtual jvm::Ref<jvm::JObject> get() override;  // client!he.a (Z)Ljava/lang/Object;
-    virtual jboolean isSoft() override;  // client!he.e (I)Z
+    virtual jvm::Ref<jvm::JObject> get() override;
+    virtual bool isSoft() override;
 };
 
 } // namespace rt4

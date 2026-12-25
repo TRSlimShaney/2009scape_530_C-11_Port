@@ -111,7 +111,7 @@ void scaling() {
 void hudScale() {
     using rt4::GameShell;
     using rt4::Preferences;
-    auto fit = [](jint width, jint height, jint percent, jint mode) {
+    auto fit = [](int width, int height, int percent, int mode) {
         GameShell::frameWidth = GameShell::canvasWidth = width;
         GameShell::frameHeight = GameShell::canvasHeight = height;
         Preferences::hudScale = percent;
@@ -121,7 +121,7 @@ void hudScale() {
     expect(!GameShell::hudScaled() && GameShell::canvasWidth == 1600 && GameShell::windowWidth(3, 40) == 40 && GameShell::windowX(-5) == -4, "100% is Java's");
     fit(1600, 900, 150, 2);
     bool meet = GameShell::hudScaled() && GameShell::canvasWidth == 1067 && GameShell::canvasHeight == 600;
-    for (jint x = 0; x < GameShell::canvasWidth; x++) meet = meet && GameShell::windowX(x) + GameShell::windowWidth(x, 1) == GameShell::windowX(x + 1);
+    for (int x = 0; x < GameShell::canvasWidth; x++) meet = meet && GameShell::windowX(x) + GameShell::windowWidth(x, 1) == GameShell::windowX(x + 1);
     expect(meet && GameShell::windowX(1067) == 1600 && GameShell::windowY(600) == 900, "150% fills the window");
     fit(1024, 768, 300, 3);
     expect(GameShell::canvasWidth == 765 && GameShell::canvasHeight == 574, "no smaller than the game needs");
@@ -262,21 +262,21 @@ void padWalking() {
     PadControls::onMap(1, 0, 512, e, n);
     expect(std::fabs(e) < 1e-9 && std::fabs(n - 1) < 1e-9, "and right is north");
 
-    JArray<JArray<jint> > flags(104);
-    for (jint i = 0; i < 104; i++) flags[i] = JArray<jint>(104);
-    auto to = [&flags](double east, double north, jint x, jint y) {
+    JArray<JArray<int> > flags(104);
+    for (int i = 0; i < 104; i++) flags[i] = JArray<int>(104);
+    auto to = [&flags](double east, double north, int x, int y) {
         PadControls::aim(flags, east, north, 6, x, y);
         return std::to_string(x) + "," + std::to_string(y);
     };
     expect(to(0, 1, 50, 50) == "50,56" && to(-1, -1, 50, 50) == "44,44" && to(1, 0.5, 50, 50) == "56,53", "open ground: straight there");
     expect(to(1, 0, 100, 50) == "103,50", "no further than the map");
-    for (jint x = 40; x < 60; x++) flags[x][53] = 0x100;  // a row of scenery
+    for (int x = 40; x < 60; x++) flags[x][53] = 0x100;  // a row of scenery
     expect(to(0, 1, 50, 50) == "50,52" && to(0.1, 1, 50, 50) == "50,52", "straight at a wall: up to it");
     expect(to(1, 1, 50, 50) == "56,52", "at an angle: along it");
     expect(to(0, 1, 50, 52) == "50,52", "at the wall: nowhere");
     auto toDoor = [&flags](double east, double north) {
-        jint x = 50, y = 50;
-        PadControls::aim(flags, east, north, 6, x, y, [](jint, jint tileY, int, int dy) { return tileY == 52 && dy == 1; });
+        int x = 50, y = 50;
+        PadControls::aim(flags, east, north, 6, x, y, [](int, int tileY, int, int dy) { return tileY == 52 && dy == 1; });
         return std::to_string(x) + "," + std::to_string(y);
     };
     expect(toDoor(0.5, 1) == "51,52" && toDoor(1, 1) == "56,52", "a door: up to it, unless only passing");
@@ -315,11 +315,11 @@ void padQueue() {
     PadQueue::Judge never;
     expect(!never.done(false, 1.7) && never.done(false, 0.2), "nor does it wait for what never begins");
     PadQueue::Entry e;
-    e.key = (jlong)1234 << 32 | (jlong)2 << 29 | 50 | 60 << 7;
+    e.key = (int64_t)1234 << 32 | (int64_t)2 << 29 | 50 | 60 << 7;
     e.x0 = 50; e.y0 = 60; e.x1 = 51; e.y1 = 61;
     e.originX = 3200; e.originY = 3200;
     expect(e.rebase(3216, 3192) && e.x0 == 34 && e.y0 == 68 && e.x1 == 35 && e.y1 == 69, "moves with the map");
-    expect(e.key == ((jlong)1234 << 32 | (jlong)2 << 29 | 34 | 68 << 7), "and so does its key");
+    expect(e.key == ((int64_t)1234 << 32 | (int64_t)2 << 29 | 34 | 68 << 7), "and so does its key");
     expect(!e.rebase(3264, 3192), "gone when off it");
 }
 
@@ -399,7 +399,7 @@ void serverList() {
                && !ServerList::parse("a", "host", "1", s) && !ServerList::parse("a", "http://host", "43595", s) && !ServerList::parse("a", "ho st", "43595", s),
            "not servers");
     std::vector<ServerList::Server> servers;
-    jint chosen = 7;
+    int chosen = 7;
     ServerList::parseFile("# note\r\n\r\nhost.one:43595 First one\r\nnonsense: x\r\n* 10.0.0.2:43644\r\nhost.three Third", servers, chosen);
     expect(servers.size() == 3 && chosen == 1 && servers[0].name == "First one" && servers[1].name == "10.0.0.2" && servers[1].port == 43644
                && servers[2].port == 43595, "the servers' file");
@@ -460,9 +460,9 @@ int run() {
 
     // FullScreenManager: the display's modes, as AWT gives them (width, height, bits, refresh)
     Ref<rt4::FullScreenManager> fullScreen = jnew<rt4::FullScreenManager>();
-    JArray<jint> modes = fullScreen->getDisplayModes();
+    JArray<int> modes = fullScreen->getDisplayModes();
     expect(modes.length() >= 4 && modes.length() % 4 == 0, "getDisplayModes: " + std::to_string(modes.length() / 4) + " modes");
-    for (jint i = 0; i + 3 < modes.length(); i += 4)
+    for (int i = 0; i + 3 < modes.length(); i += 4)
         std::printf("     mode %dx%d %d bits %d Hz\n", modes[i], modes[i + 1], modes[i + 2], modes[i + 3]);
     platform::DisplayModeInfo before;
     expect(platform::currentDisplayMode(before), "current mode " + std::to_string(before.width) + "x" + std::to_string(before.height));
@@ -509,12 +509,12 @@ int run() {
     // over a component, then let it go)
     Ref<rt4::CursorManager> cursors = jnew<rt4::CursorManager>();
     Ref<jext::java_awt_Canvas> canvas = jnew<jext::java_awt_Canvas>();
-    JArray<jint> pixels(4 * 4);
-    for (jint i = 0; i < pixels.length(); i++) pixels[i] = (i & 1) ? (jint)0xFFFF0000 : 0;
+    JArray<int> pixels(4 * 4);
+    for (int i = 0; i < pixels.length(); i++) pixels[i] = (i & 1) ? (int)0xFFFF0000 : 0;
     bool ok = true;
     try {
         cursors->setCursor(jnew<jext::java_awt_Point>(1, 2), 4, canvas, 4, pixels);
-        cursors->setCursor(jnew<jext::java_awt_Point>(), -1, canvas, -1, JArray<jint>());
+        cursors->setCursor(jnew<jext::java_awt_Point>(), -1, canvas, -1, JArray<int>());
         cursors->setComponent(canvas, false);
         expect(cursors->component == canvas, "setComponent hides the pointer over the canvas");
         cursors->setComponent(Ref<jext::java_awt_Component>(), true);

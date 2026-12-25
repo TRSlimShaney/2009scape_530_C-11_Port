@@ -1,4 +1,3 @@
-// rt4/ByteArrayNode.java -> C++11. Hand-ported.
 #include "rt4/ByteArrayNode.h"
 
 #include "rt4/Node.h"
@@ -10,15 +9,11 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ByteArrayNode ---------------------------------------------------------
-
-// client!ea.<init> ([B)V
-ByteArrayNode::ByteArrayNode(jvm::JArray<jbyte> value) {
+ByteArrayNode::ByteArrayNode(jvm::JArray<int8_t> value) {
     this->value = value;
 }
 
 ByteArrayNode::~ByteArrayNode() {
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/FriendsList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/FriendsList.h"
 
 #include "rt4/Base37.h"
@@ -22,17 +21,15 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- FriendsList -----------------------------------------------------------
-
-jvm::JArray<jlong> FriendsList::encodedUsernames;
+jvm::JArray<int64_t> FriendsList::encodedUsernames;
 jvm::JArray<jvm::Ref<JagString> > FriendsList::worldNames;
-jvm::JArray<jint> FriendsList::ranks;
-jvm::JArray<jint> FriendsList::worlds;
+jvm::JArray<int> FriendsList::ranks;
+jvm::JArray<int> FriendsList::worlds;
 jvm::JArray<jvm::Ref<JagString> > FriendsList::usernames;
-jvm::JArray<jboolean> FriendsList::sameGame;
-jint FriendsList::transmitAt = 0;
-jint FriendsList::state = 0;
-jint FriendsList::size = 0;
+jvm::JArray<bool> FriendsList::sameGame;
+int FriendsList::transmitAt = 0;
+int FriendsList::state = 0;
+int FriendsList::size = 0;
 
 FriendsList::FriendsList() {
 }
@@ -40,32 +37,30 @@ FriendsList::FriendsList() {
 FriendsList::~FriendsList() {
 }
 
-// client!hj.a (Lclient!na;B)Z
-jboolean FriendsList::contains(jvm::Ref<JagString> username) {
+bool FriendsList::contains(jvm::Ref<JagString> username) {
     if (username == nullptr) {
         return false;
     }
-    for (jint i = 0; i < FriendsList::size; i++) {
-        if (username->equalsIgnoreCase(FriendsList::usernames[i])) {
+    for (int i = 0; i < size; i++) {
+        if (username->equalsIgnoreCase(usernames[i])) {
             return true;
         }
     }
     return username->equalsIgnoreCase(PlayerList::self->username);
 }
 
-// client!fb.a (JB)V
-void FriendsList::add(jlong encodedUsername) {
+void FriendsList::add(int64_t encodedUsername) {
     if (encodedUsername == INT64_C(0)) {
         return;
     }
-    if ((FriendsList::size >= 100 && !LoginManager::playerMember) || (FriendsList::size >= 200)) {
+    if ((size >= 100 && !LoginManager::playerMember) || (size >= 200)) {
         Chat::add(JagString::EMPTY, 0, LocalizedText::FRIENDLISTFULL);
         return;
     }
     jvm::Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
-    jint i = 0;
-    for (i = 0; i < FriendsList::size; i++) {
-        if (FriendsList::encodedUsernames[i] == encodedUsername) {
+    int i = 0;
+    for (i = 0; i < size; i++) {
+        if (encodedUsernames[i] == encodedUsername) {
             Chat::add(JagString::EMPTY, 0, JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, LocalizedText::FRIENDLISTDUPE}));
             return;
         }
@@ -80,35 +75,34 @@ void FriendsList::add(jlong encodedUsername) {
         Chat::add(JagString::EMPTY, 0, LocalizedText::FRIENDCANTADDSELF);
         return;
     }
-    FriendsList::usernames[FriendsList::size] = name;
-    FriendsList::encodedUsernames[FriendsList::size] = encodedUsername;
-    FriendsList::worlds[FriendsList::size] = 0;
-    FriendsList::worldNames[FriendsList::size] = JagString::EMPTY;
-    FriendsList::ranks[FriendsList::size] = 0;
-    FriendsList::sameGame[FriendsList::size] = false;
-    FriendsList::size++;
-    FriendsList::transmitAt = InterfaceList::transmitTimer;
+    usernames[size] = name;
+    encodedUsernames[size] = encodedUsername;
+    worlds[size] = 0;
+    worldNames[size] = JagString::EMPTY;
+    ranks[size] = 0;
+    sameGame[size] = false;
+    size++;
+    transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer->p1isaac(ClientProt::FRIENDLIST_ADD);
     Protocol::outboundBuffer->p8(encodedUsername);
 }
 
-// client!pi.a (JI)V
-void FriendsList::remove(jlong encodedUsername) {
+void FriendsList::remove(int64_t encodedUsername) {
     if (encodedUsername == INT64_C(0)) {
         return;
     }
-    for (jint i = 0; i < FriendsList::size; i++) {
-        if (FriendsList::encodedUsernames[i] == encodedUsername) {
-            FriendsList::size--;
-            for (jint j = i; j < FriendsList::size; j++) {
-                FriendsList::usernames[j] = FriendsList::usernames[j + 1];
-                FriendsList::worlds[j] = FriendsList::worlds[j + 1];
-                FriendsList::worldNames[j] = FriendsList::worldNames[j + 1];
-                FriendsList::encodedUsernames[j] = FriendsList::encodedUsernames[j + 1];
-                FriendsList::ranks[j] = FriendsList::ranks[j + 1];
-                FriendsList::sameGame[j] = FriendsList::sameGame[j + 1];
+    for (int i = 0; i < size; i++) {
+        if (encodedUsernames[i] == encodedUsername) {
+            size--;
+            for (int j = i; j < size; j++) {
+                usernames[j] = usernames[j + 1];
+                worlds[j] = worlds[j + 1];
+                worldNames[j] = worldNames[j + 1];
+                encodedUsernames[j] = encodedUsernames[j + 1];
+                ranks[j] = ranks[j + 1];
+                sameGame[j] = sameGame[j + 1];
             }
-            FriendsList::transmitAt = InterfaceList::transmitTimer;
+            transmitAt = InterfaceList::transmitTimer;
             Protocol::outboundBuffer->p1isaac(ClientProt::FRIENDLIST_DEL);
             Protocol::outboundBuffer->p8(encodedUsername);
             break;
@@ -116,20 +110,18 @@ void FriendsList::remove(jlong encodedUsername) {
     }
 }
 
-// client!ni.a (ILclient!na;I)V
-void FriendsList::setRank(jvm::Ref<JagString> username, jint rank) {
+void FriendsList::setRank(jvm::Ref<JagString> username, int rank) {
     Protocol::outboundBuffer->p1isaac(ClientProt::FRIEND_SETRANK);
     Protocol::outboundBuffer->p1add(rank);
     Protocol::outboundBuffer->p8(username->encode37());
 }
 
-// client!ac.a (Lclient!na;I)I
-jint FriendsList::indexOf(jvm::Ref<JagString> username) {
+int FriendsList::indexOf(jvm::Ref<JagString> username) {
     if (username == nullptr) {
         return -1;
     }
-    for (jint i = 0; i < FriendsList::size; i++) {
-        if (username->equalsIgnoreCase(FriendsList::usernames[i])) {
+    for (int i = 0; i < size; i++) {
+        if (username->equalsIgnoreCase(usernames[i])) {
             return i;
         }
     }
@@ -138,13 +130,12 @@ jint FriendsList::indexOf(jvm::Ref<JagString> username) {
 
 // static initializers, in Java's textual order
 void FriendsList::clinit() {
-    encodedUsernames = jvm::JArray<jlong>(200);
+    encodedUsernames = jvm::JArray<int64_t>(200);
     worldNames = jvm::JArray<jvm::Ref<JagString> >(200);
-    ranks = jvm::JArray<jint>(200);
-    worlds = jvm::JArray<jint>(200);
+    ranks = jvm::JArray<int>(200);
+    worlds = jvm::JArray<int>(200);
     usernames = jvm::JArray<jvm::Ref<JagString> >(200);
-    sameGame = jvm::JArray<jboolean>(200);
+    sameGame = jvm::JArray<bool>(200);
 }
-
 
 } // namespace rt4

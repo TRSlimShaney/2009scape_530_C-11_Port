@@ -1,4 +1,3 @@
-// rt4/TextureOpVerticalGradient.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpVerticalGradient.h"
 
 #include "rt4/ArrayUtils.h"
@@ -13,23 +12,18 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpVerticalGradient ---------------------------------------------
-
-// client!qg.<init> ()V
 TextureOpVerticalGradient::TextureOpVerticalGradient() : TextureOp(0, true) {
 }
 
 TextureOpVerticalGradient::~TextureOpVerticalGradient() {
 }
 
-// client!qg.a (IB)[I
-jvm::JArray<jint> TextureOpVerticalGradient::getMonochromeOutput(jint y) {
-    jvm::JArray<jint> dest = this->monochromeImageCache->get(y);
-    if (this->monochromeImageCache->invalid) {
+jvm::JArray<int> TextureOpVerticalGradient::getMonochromeOutput(int y) {
+    jvm::JArray<int> dest = monochromeImageCache->get(y);
+    if (monochromeImageCache->invalid) {
         ArrayUtils::fill(dest, 0, Texture::width, Texture::heightFractions[y]);
     }
     return dest;
 }
-
 
 } // namespace rt4

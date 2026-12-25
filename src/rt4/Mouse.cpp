@@ -1,4 +1,3 @@
-// rt4/Mouse.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Mouse.h"
 
 #include "rt4/MonotonicClock.h"
@@ -10,27 +9,25 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Mouse -----------------------------------------------------------------
-
-jint Mouse::clickX = 0;
-jint Mouse::clickY = 0;
-jint Mouse::lastMouseY = 0;
-jint Mouse::lastMouseX = 0;
+int Mouse::clickX = 0;
+int Mouse::clickY = 0;
+int Mouse::lastMouseY = 0;
+int Mouse::lastMouseX = 0;
 jvm::Ref<Mouse> Mouse::instance;
-std::atomic<jint> Mouse::idleLoops(0);
-jint Mouse::clickButton = 0;
-jint Mouse::pressedButton = 0;
-std::atomic<jlong> Mouse::pendingClickTime(INT64_C(0));
-std::atomic<jint> Mouse::pendingClickX(0);
-std::atomic<jint> Mouse::pendingPressedButton(0);
-jlong Mouse::clickTime = INT64_C(0);
-std::atomic<jint> Mouse::pendingClickButton(0);
-std::atomic<jint> Mouse::currentMouseY(-1);
-std::atomic<jint> Mouse::currentMouseX(-1);
-std::atomic<jint> Mouse::pendingClickY(0);
-jint Mouse::lastHandledClickX = 0;
-jlong Mouse::prevClickTime = INT64_C(0);
-jint Mouse::lastHandledClickY = 0;
+std::atomic<int> Mouse::idleLoops(0);
+int Mouse::clickButton = 0;
+int Mouse::pressedButton = 0;
+std::atomic<int64_t> Mouse::pendingClickTime(INT64_C(0));
+std::atomic<int> Mouse::pendingClickX(0);
+std::atomic<int> Mouse::pendingPressedButton(0);
+int64_t Mouse::clickTime = INT64_C(0);
+std::atomic<int> Mouse::pendingClickButton(0);
+std::atomic<int> Mouse::currentMouseY(-1);
+std::atomic<int> Mouse::currentMouseX(-1);
+std::atomic<int> Mouse::pendingClickY(0);
+int Mouse::lastHandledClickX = 0;
+int64_t Mouse::prevClickTime = INT64_C(0);
+int Mouse::lastHandledClickY = 0;
 
 Mouse::Mouse() {
 }
@@ -38,103 +35,93 @@ Mouse::Mouse() {
 Mouse::~Mouse() {
 }
 
-// client!sc.a (ILjava/awt/Component;)V
 void Mouse::stop(jvm::Ref<jext::java_awt_Component> component) {
-    component->removeMouseListener(jvm::Ref<jext::java_awt_event_MouseListener>(Mouse::instance));
-    component->removeMouseMotionListener(jvm::Ref<jext::java_awt_event_MouseMotionListener>(Mouse::instance));
-    component->removeFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(Mouse::instance));
-    Mouse::pendingPressedButton = 0;
+    component->removeMouseListener(jvm::Ref<jext::java_awt_event_MouseListener>(instance));
+    component->removeMouseMotionListener(jvm::Ref<jext::java_awt_event_MouseMotionListener>(instance));
+    component->removeFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(instance));
+    pendingPressedButton = 0;
 }
 
-// client!ug.a (I)V
 void Mouse::quit() {
-    if (Mouse::instance != nullptr) {
-        jvm::Ref<Mouse> mutex = Mouse::instance;
+    if (instance != nullptr) {
+        jvm::Ref<Mouse> mutex = instance;
         {
-            JSYNCHRONIZED(Mouse::instance->monitor);
-            Mouse::instance = nullptr;
+            JSYNCHRONIZED(instance->monitor);
+            instance = nullptr;
         }
     }
 }
 
-// client!ii.b (I)V
 void Mouse::loop() {
-    jvm::Ref<Mouse> mutex = Mouse::instance;
+    jvm::Ref<Mouse> mutex = instance;
     {
-        JSYNCHRONIZED(Mouse::instance->monitor);
-        Mouse::pressedButton = Mouse::pendingPressedButton;
-        Mouse::lastMouseX = Mouse::currentMouseX;
-        Mouse::lastMouseY = Mouse::currentMouseY;
-        Mouse::clickButton = Mouse::pendingClickButton;
-        Mouse::clickX = Mouse::pendingClickX;
-        Mouse::idleLoops++;
-        Mouse::clickY = Mouse::pendingClickY;
-        Mouse::clickTime = Mouse::pendingClickTime;
-        Mouse::pendingClickButton = 0;
+        JSYNCHRONIZED(instance->monitor);
+        pressedButton = pendingPressedButton;
+        lastMouseX = currentMouseX;
+        lastMouseY = currentMouseY;
+        clickButton = pendingClickButton;
+        clickX = pendingClickX;
+        idleLoops++;
+        clickY = pendingClickY;
+        clickTime = pendingClickTime;
+        pendingClickButton = 0;
     }
 }
 
-// client!h.a (Ljava/awt/Component;Z)V
 void Mouse::start(jvm::Ref<jext::java_awt_Component> component) {
-    component->addMouseListener(jvm::Ref<jext::java_awt_event_MouseListener>(Mouse::instance));
-    component->addMouseMotionListener(jvm::Ref<jext::java_awt_event_MouseMotionListener>(Mouse::instance));
-    component->addFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(Mouse::instance));
+    component->addMouseListener(jvm::Ref<jext::java_awt_event_MouseListener>(instance));
+    component->addMouseMotionListener(jvm::Ref<jext::java_awt_event_MouseMotionListener>(instance));
+    component->addFocusListener(jvm::Ref<jext::java_awt_event_FocusListener>(instance));
 }
 
-// client!lc.a (B)I
-jint Mouse::getIdleLoops() {
-    return Mouse::idleLoops;
+int Mouse::getIdleLoops() {
+    return idleLoops;
 }
 
-// client!dl.a (II)V
-void Mouse::setIdleLoops(jint value) {
-    jvm::Ref<Mouse> mutex = Mouse::instance;
+void Mouse::setIdleLoops(int value) {
+    jvm::Ref<Mouse> mutex = instance;
     {
-        JSYNCHRONIZED(Mouse::instance->monitor);
-        Mouse::idleLoops = value;
+        JSYNCHRONIZED(instance->monitor);
+        idleLoops = value;
     }
 }
 
-// client!ug.mouseMoved (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseMoved(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Mouse::instance != nullptr) {
-        Mouse::idleLoops = 0;
-        Mouse::currentMouseX = event->getX();
-        Mouse::currentMouseY = event->getY();
+    if (instance != nullptr) {
+        idleLoops = 0;
+        currentMouseX = event->getX();
+        currentMouseY = event->getY();
     }
 }
 
-// client!ug.focusLost (Ljava/awt/event/FocusEvent;)V
 void Mouse::focusLost(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Mouse::instance != nullptr) {
-        Mouse::pendingPressedButton = 0;
+    if (instance != nullptr) {
+        pendingPressedButton = 0;
     }
 }
 
-// client!ug.mouseDragged (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseDragged(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     JSYNCHRONIZED(monitor);
-    jint x = event->getX();
-    jint y = event->getY();
+    int x = event->getX();
+    int y = event->getY();
     if (jext::isMiddleMouseButton(event)) {
         return;
     }
-    if (Mouse::instance != nullptr) {
-        Mouse::idleLoops = 0;
-        Mouse::currentMouseX = x;
-        Mouse::currentMouseY = y;
+    if (instance != nullptr) {
+        idleLoops = 0;
+        currentMouseX = x;
+        currentMouseY = y;
     }
 }
 
-// client!ug.mouseReleased (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseReleased(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Mouse::instance != nullptr) {
-        Mouse::idleLoops = 0;
-        Mouse::pendingPressedButton = 0;
-        jint modifiers = event->getModifiers();
+    if (instance != nullptr) {
+        idleLoops = 0;
+        pendingPressedButton = 0;
+        int modifiers = event->getModifiers();
         if ((modifiers & 0x10) == 0) {
         }
         if ((modifiers & 0x4) == 0) {
@@ -147,36 +134,33 @@ void Mouse::mouseReleased(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     }
 }
 
-// client!ug.mouseClicked (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseClicked(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     if (event->isPopupTrigger()) {
         event->consume();
     }
 }
 
-// client!ug.focusGained (Ljava/awt/event/FocusEvent;)V
 void Mouse::focusGained(jvm::Ref<jext::java_awt_event_FocusEvent> event) {
 }
 
-// client!ug.mousePressed (Ljava/awt/event/MouseEvent;)V
 void Mouse::mousePressed(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     JSYNCHRONIZED(monitor);
     if (jext::isMiddleMouseButton(event)) {
         return;
     }
-    if (Mouse::instance != nullptr) {
-        Mouse::idleLoops = 0;
-        Mouse::pendingClickX = event->getX();
-        Mouse::pendingClickY = event->getY();
-        Mouse::pendingClickTime = MonotonicClock::currentTimeMillis();
+    if (instance != nullptr) {
+        idleLoops = 0;
+        pendingClickX = event->getX();
+        pendingClickY = event->getY();
+        pendingClickTime = MonotonicClock::currentTimeMillis();
         if ((event->getModifiersEx() & jext::java_awt_event_InputEvent::BUTTON3_DOWN_MASK) == 0) {
-            Mouse::pendingClickButton = 1;
-            Mouse::pendingPressedButton = 1;
+            pendingClickButton = 1;
+            pendingPressedButton = 1;
         } else {
-            Mouse::pendingClickButton = 2;
-            Mouse::pendingPressedButton = 2;
+            pendingClickButton = 2;
+            pendingPressedButton = 2;
         }
-        jint modifiers = event->getModifiers();
+        int modifiers = event->getModifiers();
         if ((modifiers & 0x10) == 0) {
         }
         if ((modifiers & 0x4) != 0) {
@@ -189,23 +173,21 @@ void Mouse::mousePressed(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     }
 }
 
-// client!ug.mouseExited (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseExited(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Mouse::instance != nullptr) {
-        Mouse::idleLoops = 0;
-        Mouse::currentMouseX = -1;
-        Mouse::currentMouseY = -1;
+    if (instance != nullptr) {
+        idleLoops = 0;
+        currentMouseX = -1;
+        currentMouseY = -1;
     }
 }
 
-// client!ug.mouseEntered (Ljava/awt/event/MouseEvent;)V
 void Mouse::mouseEntered(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
     JSYNCHRONIZED(monitor);
-    if (Mouse::instance != nullptr) {
-        Mouse::idleLoops = 0;
-        Mouse::currentMouseX = event->getX();
-        Mouse::currentMouseY = event->getY();
+    if (instance != nullptr) {
+        idleLoops = 0;
+        currentMouseX = event->getX();
+        currentMouseY = event->getY();
     }
 }
 
@@ -213,6 +195,5 @@ void Mouse::mouseEntered(jvm::Ref<jext::java_awt_event_MouseEvent> event) {
 void Mouse::clinit() {
     instance = jvm::jnew<Mouse>();
 }
-
 
 } // namespace rt4

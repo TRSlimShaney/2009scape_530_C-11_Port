@@ -1,4 +1,3 @@
-// rt4/ObjStackNode.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ObjStackNode.h"
 
 #include "rt4/ObjStack.h"
@@ -11,15 +10,11 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ObjStackNode ----------------------------------------------------------
-
-// client!pa.<init> (Lclient!uj;)V
 ObjStackNode::ObjStackNode(jvm::Ref<ObjStack> objStack) {
-    this->value = objStack;
+    value = objStack;
 }
 
 ObjStackNode::~ObjStackNode() {
 }
-
 
 } // namespace rt4

@@ -14,28 +14,28 @@ namespace rt4 {
 
 using platform::Gamepad;
 
-constexpr jint PadDraw::HEIGHT;
+constexpr int PadDraw::HEIGHT;
 
-void PadDraw::fill(jint x, jint y, jint width, jint height, jint colour, jint alpha) {
+void PadDraw::fill(int x, int y, int width, int height, int colour, int alpha) {
     if (GlRenderer::enabled) GlRaster::fillRectAlpha(x, y, width, height, colour, alpha);
     else SoftwareRaster::fillRectAlpha(x, y, width, height, colour, alpha);
 }
 
-void PadDraw::frame(jint x, jint y, jint width, jint height, jint colour) {
+void PadDraw::frame(int x, int y, int width, int height, int colour) {
     if (GlRenderer::enabled) GlRaster::drawRect(x, y, width, height, colour);
     else SoftwareRaster::drawRect(x, y, width, height, colour);
 }
 
-void PadDraw::line(jint x1, jint y1, jint x2, jint y2, jint colour) {
+void PadDraw::line(int x1, int y1, int x2, int y2, int colour) {
     if (GlRenderer::enabled) GlRaster::drawLine(x1, y1, x2, y2, colour);
     else SoftwareRaster::drawLine(x1, y1, x2, y2, colour);
 }
 
-void PadDraw::text(const jvm::Ref<JagString>& s, jint x, jint y, jint colour, bool shadow) {
+void PadDraw::text(const jvm::Ref<JagString>& s, int x, int y, int colour, bool shadow) {
     Fonts::b12Full->renderLeft(s, x, y + 13, colour, shadow ? 0 : -1);
 }
 
-jint PadDraw::textWidth(const jvm::Ref<JagString>& s) { return Fonts::b12Full->getStringWidth(s); }
+int PadDraw::textWidth(const jvm::Ref<JagString>& s) { return Fonts::b12Full->getStringWidth(s); }
 
 namespace {
 
@@ -43,17 +43,17 @@ jvm::Ref<JagString> nameOf(Gamepad::Button button) { return JagString::parse(jvm
 
 } // namespace
 
-jint PadDraw::buttonWidth(Gamepad::Button button) { return std::max<jint>(HEIGHT, textWidth(nameOf(button)) + 8); }
+int PadDraw::buttonWidth(Gamepad::Button button) { return std::max<int>(HEIGHT, textWidth(nameOf(button)) + 8); }
 
-jint PadDraw::button(Gamepad::Button button, jint x, jint y) {
-    jint colour = 0xE8E8E8;
+int PadDraw::button(Gamepad::Button button, int x, int y) {
+    int colour = 0xE8E8E8;
     const Gamepad::Button shown = Gamepad::shown(button);
     if (shown == Gamepad::A) colour = 0x6FD36F;
     if (shown == Gamepad::B) colour = 0xFF6A5E;
     if (shown == Gamepad::X) colour = 0x6AB0FF;
     if (shown == Gamepad::Y) colour = 0xFFD24A;
     const jvm::Ref<JagString> name = nameOf(button);
-    const jint width = buttonWidth(button);
+    const int width = buttonWidth(button);
     // round enough, without its corners
     fill(x + 2, y, width - 4, HEIGHT, colour, 256);
     fill(x + 1, y + 1, 1, HEIGHT - 2, colour, 256);
@@ -78,7 +78,7 @@ jvm::Ref<JagString> PadDraw::string(const std::string& s) {
     return JagString::parse(coded);
 }
 
-void PadDraw::changed(jint x, jint y, jint width, jint height) {
+void PadDraw::changed(int x, int y, int width, int height) {
     if (GlRenderer::enabled) return;
     InterfaceList::redrawScreen(x, width, y, height);
     InterfaceList::forceRedrawScreen(x, y, height, width);

@@ -1,4 +1,3 @@
-// rt4/Occluder.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Occluder.h"
 
 #include "rt4/SceneGraph.h"
@@ -10,16 +9,13 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Occluder --------------------------------------------------------------
-
 Occluder::Occluder() {
 }
 
 Occluder::~Occluder() {
 }
 
-// client!wj.a (IIIIIII)V
-void Occluder::add(jint type, jint minX, jint maxX, jint minY, jint maxY, jint minZ, jint maxZ) {
+void Occluder::add(int type, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
     jvm::Ref<Occluder> occluder = jvm::jnew<Occluder>();
     occluder->minTileX = minX / 128;
     occluder->maxTileX = maxX / 128;
@@ -34,6 +30,5 @@ void Occluder::add(jint type, jint minX, jint maxX, jint minY, jint maxY, jint m
     occluder->maxZ = maxZ;
     SceneGraph::occluders[SceneGraph::occluderCount++] = occluder;
 }
-
 
 } // namespace rt4

@@ -9,14 +9,14 @@
 
 namespace rt4 {
 
-constexpr jint ServerList::DEFAULT;
+constexpr int ServerList::DEFAULT;
 
 namespace {
 
-const jint FIRST_PORT = 43594;  // a server's port is this and its world
+const int FIRST_PORT = 43594;  // a server's port is this and its world
 
 std::vector<ServerList::Server> s_servers;
-jint s_chosen = ServerList::DEFAULT;
+int s_chosen = ServerList::DEFAULT;
 ServerList::Server s_default, s_running;
 
 std::string trimmed(const std::string& s) {
@@ -50,7 +50,7 @@ void ServerList::apply() {
     const Server& server = s_servers[(size_t)s_chosen];
     if (GlobalJsonConfig::instance == nullptr) GlobalJsonConfig::instance = jvm::jnew<GlobalJsonConfig>();
     GlobalJsonConfig& c = *GlobalJsonConfig::instance;
-    const jint world = server.port - FIRST_PORT;
+    const int world = server.port - FIRST_PORT;
     c.ip_management = c.ip_address = server.address;
     c.world = world >= 1 && world <= 255 ? world : 1;
     c.server_port = server.port - c.world;  // the client adds the world to it
@@ -62,29 +62,29 @@ const std::vector<ServerList::Server>& ServerList::servers() { return s_servers;
 
 const ServerList::Server& ServerList::defaultServer() { return s_default; }
 
-jint ServerList::chosen() { return s_chosen; }
+int ServerList::chosen() { return s_chosen; }
 
-void ServerList::choose(jint index) {
+void ServerList::choose(int index) {
     s_chosen = index;
     save();
 }
 
-void ServerList::put(jint index, const Server& server) {
+void ServerList::put(int index, const Server& server) {
     if (index == DEFAULT) s_servers.push_back(server);
     else s_servers[(size_t)index] = server;
     save();
 }
 
-void ServerList::remove(jint index) {
+void ServerList::remove(int index) {
     s_servers.erase(s_servers.begin() + index);
     if (s_chosen == index) s_chosen = DEFAULT;
     else if (s_chosen > index) s_chosen--;
     save();
 }
 
-jboolean ServerList::restartNeeded() { return current().toString() != s_running.toString(); }
+bool ServerList::restartNeeded() { return current().toString() != s_running.toString(); }
 
-jboolean ServerList::parse(const std::string& name, const std::string& address, const std::string& port, Server& server) {
+bool ServerList::parse(const std::string& name, const std::string& address, const std::string& port, Server& server) {
     std::string host = trimmed(address), number = trimmed(port);
     const size_t colon = host.find(':');
     if (colon != std::string::npos) {
@@ -94,7 +94,7 @@ jboolean ServerList::parse(const std::string& name, const std::string& address, 
     if (host.empty() || host.size() > 253 || number.empty() || number.size() > 5) return false;
     for (char c : host)
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_')) return false;
-    jint value = 0;
+    int value = 0;
     for (char c : number) {
         if (c < '0' || c > '9') return false;
         value = value * 10 + (c - '0');
@@ -107,15 +107,15 @@ jboolean ServerList::parse(const std::string& name, const std::string& address, 
     return true;
 }
 
-std::string ServerList::format(const std::vector<Server>& servers, jint chosen) {
+std::string ServerList::format(const std::vector<Server>& servers, int chosen) {
     std::string r = "# The servers in the F10 menu: address:port name. A * before one makes it the one in use;\n"
                     "# without any it is config.json's. The port is 43594 and the server's world: 43595 for world 1.\n";
     for (size_t i = 0; i < servers.size(); i++)
-        r += ((jint)i == chosen ? "*" : "") + servers[i].toString() + " " + servers[i].name + "\n";
+        r += ((int)i == chosen ? "*" : "") + servers[i].toString() + " " + servers[i].name + "\n";
     return r;
 }
 
-void ServerList::parseFile(const std::string& text, std::vector<Server>& servers, jint& chosen) {
+void ServerList::parseFile(const std::string& text, std::vector<Server>& servers, int& chosen) {
     servers.clear();
     chosen = DEFAULT;
     for (size_t at = 0; at < text.size();) {
@@ -129,7 +129,7 @@ void ServerList::parseFile(const std::string& text, std::vector<Server>& servers
         const size_t space = line.find_first_of(" \t");
         Server server;
         if (!parse(space == std::string::npos ? "" : line.substr(space), line.substr(0, space), std::to_string(FIRST_PORT + 1), server)) continue;
-        if (used) chosen = (jint)servers.size();
+        if (used) chosen = (int)servers.size();
         servers.push_back(server);
     }
 }

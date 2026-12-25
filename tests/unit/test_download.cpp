@@ -34,19 +34,19 @@ struct ServerStream : public jext::java_io_InputStream {
     Bytes data;
     size_t pos = 0;
     void send(const Bytes& b) { data.insert(data.end(), b.begin(), b.end()); }
-    jint read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
-    jint read(const JArray<jbyte>& b, jint off, jint len) override {
+    int read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
+    int read(const JArray<int8_t>& b, int off, int len) override {
         if (pos >= data.size()) return -1;
-        jint n = (jint)std::min((size_t)len, data.size() - pos);
-        for (jint i = 0; i < n; i++) b[off + i] = (jbyte)data[pos + i];
+        int n = (int)std::min((size_t)len, data.size() - pos);
+        for (int i = 0; i < n; i++) b[off + i] = (int8_t)data[pos + i];
         pos += n;
         return n;
     }
-    jint available() override { return (jint)(data.size() - pos); }
+    int available() override { return (int)(data.size() - pos); }
 };
 
 struct NullOutput : public jext::java_io_OutputStream {
-    void write(jint) override {}
+    void write(int) override {}
 };
 
 struct Connection {
@@ -83,9 +83,9 @@ Bytes answer(int archive, int group, bool prefetch, int type, int length) {
 
 bool holds(const Ref<Js5NetRequest>& r, int type, int length) {
     if (r->incomplete) return false;
-    JArray<jbyte> d = r->getData();
+    JArray<int8_t> d = r->getData();
     int body = length + (type == 0 ? 0 : 4);
-    if (d.length() != 5 + body + r->trailerLen || d[0] != (jbyte)type) return false;
+    if (d.length() != 5 + body + r->trailerLen || d[0] != (int8_t)type) return false;
     if (((d[1] & 0xFF) << 24 | (d[2] & 0xFF) << 16 | (d[3] & 0xFF) << 8 | (d[4] & 0xFF)) != length) return false;
     for (int i = 0; i < body; i++) {
         if ((d[5 + i] & 0xFF) != ((i * 7 + 3) & 0xFF)) return false;
@@ -111,12 +111,12 @@ void requests() {
     Bytes second = answer(2, 5, true, 0, 700);
     all.insert(all.end(), second.begin(), second.end());
     bool grew = true;
-    jint percent = 0;
+    int percent = 0;
     for (size_t at = 0; at < all.size(); at += 300) {
         c.server->send(Bytes(all.begin() + at, all.begin() + std::min(at + 300, all.size())));
         grew = grew && queue->loop();
         if (urgent->incomplete) {
-            jint now = urgent->getPercentageComplete();
+            int now = urgent->getPercentageComplete();
             grew = grew && now >= percent && now <= 100;
             percent = now;
         }

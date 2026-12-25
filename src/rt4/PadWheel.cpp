@@ -54,11 +54,11 @@ void PadWheel::frame() {
 
 void PadWheel::draw() {
     if (!s_open) return;
-    const jint w = 230, h = 155, x0 = GameShell::canvasWidth / 2, y0 = GameShell::canvasHeight / 2;
+    const int w = 230, h = 155, x0 = GameShell::canvasWidth / 2, y0 = GameShell::canvasHeight / 2;
     for (int i = 0; i < COUNT; i++) {
         const double a = i * 2 * PI / COUNT;
         const jvm::Ref<JagString> s = PadDraw::string(TABS[i]);
-        const jint width = PadDraw::textWidth(s) + 14, x = x0 + (jint)(std::sin(a) * w) - width / 2, y = y0 - (jint)(std::cos(a) * h) - 11;
+        const int width = PadDraw::textWidth(s) + 14, x = x0 + (int)(std::sin(a) * w) - width / 2, y = y0 - (int)(std::cos(a) * h) - 11;
         PadDraw::fill(x, y, width, 22, i == s_at ? 0xFFC83C : 0x14181C, i == s_at ? 256 : 220);
         PadDraw::frame(x, y, width, 22, i == s_at ? 0xFFFFFF : 0x606468);
         PadDraw::text(s, x + 7, y + 3, i == s_at ? 0x101010 : 0xFFFFFF, i != s_at);

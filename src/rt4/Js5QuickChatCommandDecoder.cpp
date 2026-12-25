@@ -1,4 +1,3 @@
-// rt4/Js5QuickChatCommandDecoder.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Js5QuickChatCommandDecoder.h"
 
 #include "rt4/EnumType.h"
@@ -15,28 +14,24 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Js5QuickChatCommandDecoder --------------------------------------------
-
 Js5QuickChatCommandDecoder::Js5QuickChatCommandDecoder() {
 }
 
 Js5QuickChatCommandDecoder::~Js5QuickChatCommandDecoder() {
 }
 
-// client!af.a (I[IIJ)Lclient!na;
-jvm::Ref<JagString> Js5QuickChatCommandDecoder::decode(jint command, jvm::JArray<jint> params, jlong value) {
+jvm::Ref<JagString> Js5QuickChatCommandDecoder::decode(int command, jvm::JArray<int> params, int64_t value) {
     if (command == 0) {
         jvm::Ref<EnumType> type = EnumTypeList::get(params[0]);
-        return type->getString((jint)value);
+        return type->getString((int)value);
     } else if ((command == 1) || (command == 10)) {
-        jvm::Ref<ObjType> type = ObjTypeList::get((jint)value);
+        jvm::Ref<ObjType> type = ObjTypeList::get((int)value);
         return type->name;
     } else if ((command == 6) || (command == 7) || (command == 11)) {
-        return EnumTypeList::get(params[0])->getString((jint)value);
+        return EnumTypeList::get(params[0])->getString((int)value);
     } else {
         return nullptr;
     }
 }
-
 
 } // namespace rt4

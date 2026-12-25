@@ -1,4 +1,3 @@
-// rt4/MidiInstrument.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/MidiInstrument.h"
 
 #include "rt4/Buffer.h"
@@ -15,24 +14,21 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- MidiInstrument --------------------------------------------------------
-
-// client!jk.<init> ([B)V
-MidiInstrument::MidiInstrument(jvm::JArray<jbyte> data) {
-    this->notePan = jvm::JArray<jbyte>(128);  // field initializer
-    this->soundLookup = jvm::JArray<jint>(128);  // field initializer
-    this->noteVolume = jvm::JArray<jbyte>(128);  // field initializer
-    this->sounds = jvm::JArray<jvm::Ref<PcmSound> >(128);  // field initializer
-    this->notePitchOffset = jvm::JArray<jshort>(128);  // field initializer
-    this->trackStates = jvm::JArray<jvm::Ref<MidiTrackState> >(128);  // field initializer
-    jint runLength = 0;
-    this->noteExclusiveGroup = jvm::JArray<jbyte>(128);
+MidiInstrument::MidiInstrument(jvm::JArray<int8_t> data) {
+    notePan = jvm::JArray<int8_t>(128);
+    soundLookup = jvm::JArray<int>(128);
+    noteVolume = jvm::JArray<int8_t>(128);
+    sounds = jvm::JArray<jvm::Ref<PcmSound> >(128);
+    notePitchOffset = jvm::JArray<int16_t>(128);
+    trackStates = jvm::JArray<jvm::Ref<MidiTrackState> >(128);
+    int runLength = 0;
+    noteExclusiveGroup = jvm::JArray<int8_t>(128);
     jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(data);
     while (buffer->data[runLength + buffer->offset] != 0) {
         runLength++;
     }
-    jvm::JArray<jbyte> exclusiveGroupRuns = jvm::JArray<jbyte>(runLength);
-    jint i = 0;
+    jvm::JArray<int8_t> exclusiveGroupRuns = jvm::JArray<int8_t>(runLength);
+    int i = 0;
     for (i = 0; i < runLength; i++) {
         exclusiveGroupRuns[i] = buffer->g1b();
     }
@@ -40,39 +36,39 @@ MidiInstrument::MidiInstrument(jvm::JArray<jbyte> data) {
     runLength++;
     i = buffer->offset;
     buffer->offset += runLength;
-    jint panRunLength = 0;
+    int panRunLength = 0;
     for (panRunLength = 0; buffer->data[buffer->offset + panRunLength] != 0; panRunLength++) {
     }
-    jvm::JArray<jbyte> panRuns = jvm::JArray<jbyte>(panRunLength);
-    jint j = 0;
+    jvm::JArray<int8_t> panRuns = jvm::JArray<int8_t>(panRunLength);
+    int j = 0;
     for (j = 0; j < panRunLength; j++) {
         panRuns[j] = buffer->g1b();
     }
     buffer->offset++;
     panRunLength++;
-    jint trackMapRunLength = 0;
+    int trackMapRunLength = 0;
     j = buffer->offset;
     buffer->offset += panRunLength;
     while (buffer->data[trackMapRunLength + buffer->offset] != 0) {
         trackMapRunLength++;
     }
-    jvm::JArray<jbyte> trackMapRuns = jvm::JArray<jbyte>(trackMapRunLength);
-    for (jint k = 0; k < trackMapRunLength; k++) {
+    jvm::JArray<int8_t> trackMapRuns = jvm::JArray<int8_t>(trackMapRunLength);
+    for (int k = 0; k < trackMapRunLength; k++) {
         trackMapRuns[k] = buffer->g1b();
     }
     buffer->offset++;
     trackMapRunLength++;
-    jvm::JArray<jbyte> trackMapping = jvm::JArray<jbyte>(trackMapRunLength);
-    jint trackStateCount = 0;
-    jint n = 0;
+    jvm::JArray<int8_t> trackMapping = jvm::JArray<int8_t>(trackMapRunLength);
+    int trackStateCount = 0;
+    int n = 0;
     if (trackMapRunLength <= 1) {
         trackStateCount = trackMapRunLength;
     } else {
         trackStateCount = 2;
-        trackMapping[1] = (jbyte)1;
-        jint groupId = 1;
+        trackMapping[1] = (int8_t)1;
+        int groupId = 1;
         for (n = 2; n < trackMapRunLength; n++) {
-            jint value = buffer->g1();
+            int value = buffer->g1();
             if (value == 0) {
                 groupId = trackStateCount++;
             } else {
@@ -81,138 +77,138 @@ MidiInstrument::MidiInstrument(jvm::JArray<jbyte> data) {
                 }
                 groupId = value;
             }
-            trackMapping[n] = (jbyte)groupId;
+            trackMapping[n] = (int8_t)groupId;
         }
     }
     jvm::JArray<jvm::Ref<MidiTrackState> > states = jvm::JArray<jvm::Ref<MidiTrackState> >(trackStateCount);
     for (n = 0; n < states.length(); n++) {
         jvm::Ref<MidiTrackState> state = states[n] = jvm::jnew<MidiTrackState>();
-        jint size = buffer->g1();
+        int size = buffer->g1();
         if (size > 0) {
-            state->attackEnvelope = jvm::JArray<jbyte>(size * 2);
+            state->attackEnvelope = jvm::JArray<int8_t>(size * 2);
         }
         size = buffer->g1();
         if (size > 0) {
-            state->releaseEnvelope = jvm::JArray<jbyte>(size * 2 + 2);
-            state->releaseEnvelope[1] = (jbyte)64;
+            state->releaseEnvelope = jvm::JArray<int8_t>(size * 2 + 2);
+            state->releaseEnvelope[1] = (int8_t)64;
         }
     }
     n = buffer->g1();
-    jvm::JArray<jbyte> volumeModifiers = n > 0 ? jvm::JArray<jbyte>(n * 2) : jvm::JArray<jbyte>();
+    jvm::JArray<int8_t> volumeModifiers = n > 0 ? jvm::JArray<int8_t>(n * 2) : jvm::JArray<int8_t>();
     n = buffer->g1();
-    jvm::JArray<jbyte> panModifiers = n > 0 ? jvm::JArray<jbyte>(n * 2) : jvm::JArray<jbyte>();
-    jint volumeRunLength = 0;
+    jvm::JArray<int8_t> panModifiers = n > 0 ? jvm::JArray<int8_t>(n * 2) : jvm::JArray<int8_t>();
+    int volumeRunLength = 0;
     for (volumeRunLength = 0; buffer->data[volumeRunLength + buffer->offset] != 0; volumeRunLength++) {
     }
-    jvm::JArray<jbyte> volumeRuns = jvm::JArray<jbyte>(volumeRunLength);
-    jint accumulator = 0;
+    jvm::JArray<int8_t> volumeRuns = jvm::JArray<int8_t>(volumeRunLength);
+    int accumulator = 0;
     for (accumulator = 0; accumulator < volumeRunLength; accumulator++) {
         volumeRuns[accumulator] = buffer->g1b();
     }
     buffer->offset++;
     volumeRunLength++;
     accumulator = 0;
-    jint remaining = 0;
+    int remaining = 0;
     for (remaining = 0; remaining < 128; remaining++) {
         accumulator += buffer->g1();
-        this->notePitchOffset[remaining] = (jshort)accumulator;
+        notePitchOffset[remaining] = (int16_t)accumulator;
     }
     accumulator = 0;
     for (remaining = 0; remaining < 128; remaining++) {
         accumulator += buffer->g1();
-        this->notePitchOffset[remaining] = (jshort)(this->notePitchOffset[remaining] + (accumulator << 8));
+        notePitchOffset[remaining] = (int16_t)(notePitchOffset[remaining] + (accumulator << 8));
     }
     remaining = 0;
-    jint runIndex = 0;
-    jint soundId = 0;
-    jint note = 0;
+    int runIndex = 0;
+    int soundId = 0;
+    int note = 0;
     for (note = 0; note < 128; note++) {
         if (remaining == 0) {
             if (volumeRuns.length() > runIndex) {
-                remaining = (jint)volumeRuns[runIndex++];
+                remaining = (int)volumeRuns[runIndex++];
             } else {
                 remaining = -1;
             }
             soundId = buffer->gVarInt();
         }
-        this->notePitchOffset[note] = (jshort)(this->notePitchOffset[note] + (((soundId - 1) & 0x2) << 14));
-        this->soundLookup[note] = soundId;
+        notePitchOffset[note] = (int16_t)(notePitchOffset[note] + (((soundId - 1) & 0x2) << 14));
+        soundLookup[note] = soundId;
         remaining--;
     }
     remaining = 0;
     note = 0;
     runIndex = 0;
-    jint exclusiveGroup = 0;
+    int exclusiveGroup = 0;
     for (exclusiveGroup = 0; exclusiveGroup < 128; exclusiveGroup++) {
-        if (this->soundLookup[exclusiveGroup] != 0) {
+        if (soundLookup[exclusiveGroup] != 0) {
             if (remaining == 0) {
                 note = buffer->data[i++] - 1;
                 if (exclusiveGroupRuns.length() > runIndex) {
-                    remaining = (jint)exclusiveGroupRuns[runIndex++];
+                    remaining = (int)exclusiveGroupRuns[runIndex++];
                 } else {
                     remaining = -1;
                 }
             }
             remaining--;
-            this->noteExclusiveGroup[exclusiveGroup] = (jbyte)note;
+            noteExclusiveGroup[exclusiveGroup] = (int8_t)note;
         }
     }
     remaining = 0;
     runIndex = 0;
     exclusiveGroup = 0;
-    for (jint noteIdx = 0; noteIdx < 128; noteIdx++) {
-        if (this->soundLookup[noteIdx] != 0) {
+    for (int noteIdx = 0; noteIdx < 128; noteIdx++) {
+        if (soundLookup[noteIdx] != 0) {
             if (remaining == 0) {
                 exclusiveGroup = (buffer->data[j++] + 16) << 2;
                 if (runIndex < panRuns.length()) {
-                    remaining = (jint)panRuns[runIndex++];
+                    remaining = (int)panRuns[runIndex++];
                 } else {
                     remaining = -1;
                 }
             }
             remaining--;
-            this->notePan[noteIdx] = (jbyte)exclusiveGroup;
+            notePan[noteIdx] = (int8_t)exclusiveGroup;
         }
     }
     runIndex = 0;
     remaining = 0;
     jvm::Ref<MidiTrackState> currentState = nullptr;
-    jint noteIdx2 = 0;
+    int noteIdx2 = 0;
     for (noteIdx2 = 0; noteIdx2 < 128; noteIdx2++) {
-        if (this->soundLookup[noteIdx2] != 0) {
+        if (soundLookup[noteIdx2] != 0) {
             if (remaining == 0) {
                 currentState = states[trackMapping[runIndex]];
                 if (runIndex >= trackMapRuns.length()) {
                     remaining = -1;
                 } else {
-                    remaining = (jint)trackMapRuns[runIndex++];
+                    remaining = (int)trackMapRuns[runIndex++];
                 }
             }
-            this->trackStates[noteIdx2] = currentState;
+            trackStates[noteIdx2] = currentState;
             remaining--;
         }
     }
     remaining = 0;
     runIndex = 0;
     noteIdx2 = 0;
-    jint noteIdx3 = 0;
+    int noteIdx3 = 0;
     for (noteIdx3 = 0; noteIdx3 < 128; noteIdx3++) {
         if (remaining == 0) {
             if (runIndex < volumeRuns.length()) {
-                remaining = (jint)volumeRuns[runIndex++];
+                remaining = (int)volumeRuns[runIndex++];
             } else {
                 remaining = -1;
             }
-            if (this->soundLookup[noteIdx3] > 0) {
+            if (soundLookup[noteIdx3] > 0) {
                 noteIdx2 = buffer->g1() + 1;
             }
         }
         remaining--;
-        this->noteVolume[noteIdx3] = (jbyte)noteIdx2;
+        noteVolume[noteIdx3] = (int8_t)noteIdx2;
     }
-    this->volumeMultiplier = buffer->g1() + 1;
+    volumeMultiplier = buffer->g1() + 1;
     jvm::Ref<MidiTrackState> state;
-    jint envIdx = 0;
+    int envIdx = 0;
     for (noteIdx3 = 0; noteIdx3 < trackStateCount; noteIdx3++) {
         state = states[noteIdx3];
         if (state->attackEnvelope != nullptr) {
@@ -242,7 +238,7 @@ MidiInstrument::MidiInstrument(jvm::JArray<jbyte> data) {
             accumulator = 0;
             for (envIdx = 2; envIdx < state->releaseEnvelope.length(); envIdx += 2) {
                 accumulator -= -buffer->g1() - 1;
-                state->releaseEnvelope[envIdx] = (jbyte)accumulator;
+                state->releaseEnvelope[envIdx] = (int8_t)accumulator;
             }
         }
     }
@@ -252,96 +248,96 @@ MidiInstrument::MidiInstrument(jvm::JArray<jbyte> data) {
             accumulator = 0;
             for (envIdx = 2; envIdx < state->attackEnvelope.length(); envIdx += 2) {
                 accumulator = accumulator + buffer->g1() + 1;
-                state->attackEnvelope[envIdx] = (jbyte)accumulator;
+                state->attackEnvelope[envIdx] = (int8_t)accumulator;
             }
         }
     }
-    jbyte nextNote = 0;
-    jint interpolation = 0;
-    jint noteKey = 0;
-    jint scaledValue = 0;
-    jint noteKey2 = 0;
-    jbyte prevNote = 0;
+    int8_t nextNote = 0;
+    int interpolation = 0;
+    int noteKey = 0;
+    int scaledValue = 0;
+    int noteKey2 = 0;
+    int8_t prevNote = 0;
     if (volumeModifiers != nullptr) {
         accumulator = buffer->g1();
-        volumeModifiers[0] = (jbyte)accumulator;
+        volumeModifiers[0] = (int8_t)accumulator;
         for (noteIdx3 = 2; noteIdx3 < volumeModifiers.length(); noteIdx3 += 2) {
             accumulator = accumulator + buffer->g1() + 1;
-            volumeModifiers[noteIdx3] = (jbyte)accumulator;
+            volumeModifiers[noteIdx3] = (int8_t)accumulator;
         }
         prevNote = volumeModifiers[0];
-        jbyte prevValue = volumeModifiers[1];
+        int8_t prevValue = volumeModifiers[1];
         for (envIdx = 0; envIdx < prevNote; envIdx++) {
-            this->noteVolume[envIdx] = (jbyte)((prevValue * this->noteVolume[envIdx] + 32) >> 6);
+            noteVolume[envIdx] = (int8_t)((prevValue * noteVolume[envIdx] + 32) >> 6);
         }
         envIdx = 2;
         while (envIdx < volumeModifiers.length()) {
             nextNote = volumeModifiers[envIdx];
-            jbyte nextValue = volumeModifiers[envIdx + 1];
+            int8_t nextValue = volumeModifiers[envIdx + 1];
             envIdx += 2;
             interpolation = (nextNote - prevNote) * prevValue + (nextNote - prevNote) / 2;
-            for (noteKey = (jint)prevNote; noteKey < nextNote; noteKey++) {
-                scaledValue = MidiInstrument::floorDiv(interpolation, nextNote - prevNote);
+            for (noteKey = (int)prevNote; noteKey < nextNote; noteKey++) {
+                scaledValue = floorDiv(interpolation, nextNote - prevNote);
                 interpolation += nextValue - prevValue;
-                this->noteVolume[noteKey] = (jbyte)((scaledValue * this->noteVolume[noteKey] + 32) >> 6);
+                noteVolume[noteKey] = (int8_t)((scaledValue * noteVolume[noteKey] + 32) >> 6);
             }
             prevValue = nextValue;
             prevNote = nextNote;
         }
-        for (noteKey2 = (jint)prevNote; noteKey2 < 128; noteKey2++) {
-            this->noteVolume[noteKey2] = (jbyte)((this->noteVolume[noteKey2] * prevValue + 32) >> 6);
+        for (noteKey2 = (int)prevNote; noteKey2 < 128; noteKey2++) {
+            noteVolume[noteKey2] = (int8_t)((noteVolume[noteKey2] * prevValue + 32) >> 6);
         }
     }
     if (panModifiers != nullptr) {
         accumulator = buffer->g1();
-        panModifiers[0] = (jbyte)accumulator;
+        panModifiers[0] = (int8_t)accumulator;
         for (noteIdx3 = 2; noteIdx3 < panModifiers.length(); noteIdx3 += 2) {
             accumulator = accumulator + buffer->g1() + 1;
-            panModifiers[noteIdx3] = (jbyte)accumulator;
+            panModifiers[noteIdx3] = (int8_t)accumulator;
         }
         prevNote = panModifiers[0];
-        jint prevPan = panModifiers[1] << 1;
+        int prevPan = panModifiers[1] << 1;
         for (envIdx = 0; envIdx < prevNote; envIdx++) {
-            noteKey2 = prevPan + (this->notePan[envIdx] & 0xFF);
+            noteKey2 = prevPan + (notePan[envIdx] & 0xFF);
             if (noteKey2 < 0) {
                 noteKey2 = 0;
             }
             if (noteKey2 > 128) {
                 noteKey2 = 128;
             }
-            this->notePan[envIdx] = (jbyte)noteKey2;
+            notePan[envIdx] = (int8_t)noteKey2;
         }
         envIdx = 2;
-        jint nextPan = 0;
+        int nextPan = 0;
         while (envIdx < panModifiers.length()) {
             nextNote = panModifiers[envIdx];
             interpolation = (nextNote - prevNote) * prevPan + (nextNote - prevNote) / 2;
             nextPan = panModifiers[envIdx + 1] << 1;
             envIdx += 2;
-            for (noteKey = (jint)prevNote; noteKey < nextNote; noteKey++) {
-                scaledValue = MidiInstrument::floorDiv(interpolation, nextNote - prevNote);
+            for (noteKey = (int)prevNote; noteKey < nextNote; noteKey++) {
+                scaledValue = floorDiv(interpolation, nextNote - prevNote);
                 interpolation += nextPan - prevPan;
-                jint adjustedPan = scaledValue + (this->notePan[noteKey] & 0xFF);
+                int adjustedPan = scaledValue + (notePan[noteKey] & 0xFF);
                 if (adjustedPan < 0) {
                     adjustedPan = 0;
                 }
                 if (adjustedPan > 128) {
                     adjustedPan = 128;
                 }
-                this->notePan[noteKey] = (jbyte)adjustedPan;
+                notePan[noteKey] = (int8_t)adjustedPan;
             }
             prevNote = nextNote;
             prevPan = nextPan;
         }
-        for (noteKey2 = (jint)prevNote; noteKey2 < 128; noteKey2++) {
-            nextPan = (this->notePan[noteKey2] & 0xFF) + prevPan;
+        for (noteKey2 = (int)prevNote; noteKey2 < 128; noteKey2++) {
+            nextPan = (notePan[noteKey2] & 0xFF) + prevPan;
             if (nextPan < 0) {
                 nextPan = 0;
             }
             if (nextPan > 128) {
                 nextPan = 128;
             }
-            this->notePan[noteKey2] = (jbyte)nextPan;
+            notePan[noteKey2] = (int8_t)nextPan;
         }
     }
     for (noteIdx3 = 0; noteIdx3 < trackStateCount; noteIdx3++) {
@@ -379,31 +375,27 @@ MidiInstrument::MidiInstrument(jvm::JArray<jbyte> data) {
 MidiInstrument::~MidiInstrument() {
 }
 
-// client!sa.c (III)I
-jint MidiInstrument::floorDiv(jint numerator, jint denominator) {
-    jint sign = jvm::iushr(numerator, 31);
+int MidiInstrument::floorDiv(int numerator, int denominator) {
+    int sign = jvm::iushr(numerator, 31);
     return jvm::idiv((numerator + sign), denominator) - sign;
 }
 
-// client!jb.a (ILclient!ve;I)Lclient!jk;
-jvm::Ref<MidiInstrument> MidiInstrument::loadInstrument(jvm::Ref<Js5> js5, jint fileId) {
-    jvm::JArray<jbyte> data = js5->fetchFile(fileId);
+jvm::Ref<MidiInstrument> MidiInstrument::loadInstrument(jvm::Ref<Js5> js5, int fileId) {
+    jvm::JArray<int8_t> data = js5->fetchFile(fileId);
     return data == nullptr ? jvm::Ref<MidiInstrument>() : jvm::jnew<MidiInstrument>(data);
 }
 
-// client!jk.d (B)V
 void MidiInstrument::freeSoundTable() {
-    this->soundLookup = nullptr;
+    soundLookup = nullptr;
 }
 
-// client!jk.a (I[ILclient!le;[B)Z
-jboolean MidiInstrument::resolveSounds(jvm::JArray<jint> pendingIds, jvm::Ref<SoundBank> soundBank, jvm::JArray<jbyte> filter) {
-    jint lastSoundId = 0;
+bool MidiInstrument::resolveSounds(jvm::JArray<int> pendingIds, jvm::Ref<SoundBank> soundBank, jvm::JArray<int8_t> filter) {
+    int lastSoundId = 0;
     jvm::Ref<PcmSound> sound = nullptr;
-    jboolean allResolved = true;
-    for (jint note = 0; note < 128; note++) {
+    bool allResolved = true;
+    for (int note = 0; note < 128; note++) {
         if ((filter == nullptr) || (filter[note] != 0)) {
-            jint soundId = this->soundLookup[note];
+            int soundId = soundLookup[note];
             if (soundId != 0) {
                 if (lastSoundId != soundId) {
                     lastSoundId = soundId--;
@@ -417,14 +409,13 @@ jboolean MidiInstrument::resolveSounds(jvm::JArray<jint> pendingIds, jvm::Ref<So
                     }
                 }
                 if (sound != nullptr) {
-                    this->sounds[note] = sound;
-                    this->soundLookup[note] = 0;
+                    sounds[note] = sound;
+                    soundLookup[note] = 0;
                 }
             }
         }
     }
     return allResolved;
 }
-
 
 } // namespace rt4

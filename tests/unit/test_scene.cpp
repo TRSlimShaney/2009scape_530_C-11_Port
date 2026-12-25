@@ -171,28 +171,28 @@ namespace {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
 
     Ref<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
-        JArray<jbyte> data = master->read(archive);
+        JArray<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
         index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
-    void prefetchGroup(jint) override {}
-    jint getPercentageComplete(jint) override { return 0; }
-    JArray<jbyte> fetchGroup(jint group) override {
-        JArray<jbyte> data = cache->read(group);
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 0; }
+    JArray<int8_t> fetchGroup(int group) override {
+        JArray<int8_t> data = cache->read(group);
         if (data == nullptr || data.length() <= 2) return nullptr;
         if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
         if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
         return data;
     }
 
     Ref<Cache> master, cache;
-    jint archive;
+    int archive;
     Ref<Js5Index> index;
 };
 
@@ -200,11 +200,11 @@ Ref<BufferedFile> dat;
 Ref<Cache> master;
 std::string dir;
 
-Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+Ref<BufferedFile> open(const std::string& path, int readBuffer) {
     return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
 }
 
-Ref<Js5> js5(jint archive) {
+Ref<Js5> js5(int archive) {
     Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
     return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
 }
@@ -222,33 +222,33 @@ uint64_t fnv(uint64_t h, int64_t v) {
 template <typename T>
 std::string hash3(const JArray<JArray<JArray<T> > >& a) {
     uint64_t h = FNV0;
-    for (jint i = 0; i < a.length(); i++)
-        for (jint j = 0; j < a[i].length(); j++)
-            for (jint k = 0; k < a[i][j].length(); k++) h = fnv(h, a[i][j][k]);
+    for (int i = 0; i < a.length(); i++)
+        for (int j = 0; j < a[i].length(); j++)
+            for (int k = 0; k < a[i][j].length(); k++) h = fnv(h, a[i][j][k]);
     return std::to_string((long long)h);
 }
 
 // SceneOracle.PASSES: name, central zone, low-detail preferences
-struct Pass { const char* name; jint zoneX, zoneY; bool low; };
+struct Pass { const char* name; int zoneX, zoneY; bool low; };
 const Pass PASSES[] = {
     {"lumbridge", 406, 406, false},
     {"lumbridge-low", 406, 406, true},
     {"port-sarim", 374, 398, false},
 };
-jint W = 512, H = 334;
+int W = 512, H = 334;
 bool game = false;
 
 // --game: top-level interface, camera yaw target, pitch target (SceneOracle.GAME_VIEWS)
 // SceneOracle.GAME_SUBS, FIXED_SLOTS, RESIZABLE_SLOTS, CHAT, CHAT_SLOT
-const jint GAME_SUBS[] = {752, 751, 754, 748, 749, 750, 747, 92, 320, 274, 149, 387, 271, 192, 662, 550, 551, 589, 261, 464, 187, 34};
-const jint FIXED_SLOTS[] = {76, 14, 9, 70, 71, 72, 73, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97};
-const jint RESIZABLE_SLOTS[] = {70, 23, 71, 13, 14, 15, 16, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107};
-const jint CHAT = 137, CHAT_SLOT = 8;  // 752:8, the layer that fits the chat (see SceneOracle)
+const int GAME_SUBS[] = {752, 751, 754, 748, 749, 750, 747, 92, 320, 274, 149, 387, 271, 192, 662, 550, 551, 589, 261, 464, 187, 34};
+const int FIXED_SLOTS[] = {76, 14, 9, 70, 71, 72, 73, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97};
+const int RESIZABLE_SLOTS[] = {70, 23, 71, 13, 14, 15, 16, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107};
+const int CHAT = 137, CHAT_SLOT = 8;  // 752:8, the layer that fits the chat (see SceneOracle)
 
 // SceneOracle.INVENTORY, CHAT_LINES
-const jint INVENTORY[] = {1351, 1, 590, 1, 303, 1, 315, 3, 1925, 1, 1931, 1, 2309, 1, 1265, 1, 1205, 1, 1277, 1,
+const int INVENTORY[] = {1351, 1, 590, 1, 303, 1, 315, 3, 1925, 1, 1931, 1, 2309, 1, 1265, 1, 1205, 1, 1277, 1,
                           1171, 1, 841, 1, 882, 25, 556, 25, 558, 15, 995, 25, 995, 120000, 995, 12345678, 4151, 1, 1038, 1};
-struct ChatLine { const char* name; jint type; const char* text; };
+struct ChatLine { const char* name; int type; const char* text; };
 const ChatLine CHAT_LINES[] = {
     {"", 0, "Welcome to RuneScape."},
     {"Player 1", 2, "Hello world"},
@@ -257,7 +257,7 @@ const ChatLine CHAT_LINES[] = {
 };
 
 // SceneOracle.OVERHEADS, OVERHEAD_TEXT
-const jint OVERHEADS[][7] = {
+const int OVERHEADS[][7] = {
     {-2048, 0, 0, 150, 0, 0, 200},
     {-2, 1, 1, 150, 1, 12, 128},
     {-3, 9, 2, 100, 2, 5, -1},
@@ -270,8 +270,8 @@ const jint OVERHEADS[][7] = {
 const char* const OVERHEAD_TEXT[] = {"Hello world", "Wave!", "Second wave", "Shaking", "Moo", "Sliding along", "Red flash", "Glowing"};
 
 void setOverheads() {
-    for (jint i = 0; i < (jint)(sizeof OVERHEADS / sizeof OVERHEADS[0]); i++) {
-        const jint* spec = OVERHEADS[i];
+    for (int i = 0; i < (int)(sizeof OVERHEADS / sizeof OVERHEADS[0]); i++) {
+        const int* spec = OVERHEADS[i];
         Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
         e->chatMessage = JagString::parse(OVERHEAD_TEXT[i]);
         e->chatColor = spec[1];
@@ -303,12 +303,12 @@ void runHookRequests() {
 
 void fillInventory() {
     Ref<Component> component = InterfaceList::getComponent(149 << 16);
-    for (jint i = 0; i < component->objTypes.length(); i++) {
+    for (int i = 0; i < component->objTypes.length(); i++) {
         component->objTypes[i] = 0;
         component->objCounts[i] = 0;
     }
     Inv::clearContainer(93);
-    for (jint slot = 0; slot < (jint)(sizeof INVENTORY / sizeof INVENTORY[0]) / 2; slot++) {
+    for (int slot = 0; slot < (int)(sizeof INVENTORY / sizeof INVENTORY[0]) / 2; slot++) {
         component->objTypes[slot] = INVENTORY[slot * 2] + 1;
         component->objCounts[slot] = INVENTORY[slot * 2 + 1];
         Inv::updateContainer(INVENTORY[slot * 2], slot, INVENTORY[slot * 2 + 1], 93);
@@ -317,7 +317,7 @@ void fillInventory() {
     InterfaceList::redrawActiveInterfaces();
 }
 
-const jint GAME_VIEWS[][3] = {
+const int GAME_VIEWS[][3] = {
     {548, 0, 128},
     {548, 1024, 383},
     {548, 600, 256},
@@ -330,7 +330,7 @@ const jint GAME_VIEWS[][3] = {
 // fixed frame's probes: the Magic tab (its click shows the spellbook), Wind Strike (a spell cast
 // on something: MiniMenu.startTargeting), then the first scene point again, with the spell's
 // entries
-const jint MENU_PROBES[][7] = {
+const int MENU_PROBES[][7] = {
     {548, 600, 256, 178, 205, 0, 0},
     {548, 600, 256, 390, 250, 1, 0},
     {548, 600, 256, 380, 85, 0, 0},
@@ -348,29 +348,29 @@ const jint MENU_PROBES[][7] = {
 };
 
 // Player options as the server's SET_PLAYER_OPTION sets them: slot (1-8), top (0: secondary), text
-struct PlayerOption { jint slot; jint top; const char* text; };
+struct PlayerOption { int slot; int top; const char* text; };
 const PlayerOption PLAYER_OPTIONS[] = {{1, 1, "Attack"}, {3, 1, "Follow"}, {4, 1, "Trade with"}, {6, 0, "Req Assist"}};
 
 // The styled menu as script op 5424 sets it (no script in the 530 cache uses it): fill colour,
 // fill transparency, highlight colour, highlight transparency, header fill/edge, bottom fill, side
 // fill, bottom edge sprites, text colour, highlighted text colour
-const jint STYLED_MENU[] = {0x5D5447, 64, 0xFFFFFF, 200, 23, 34, 802, 1012, 414, 0xFFFFFF, 0xFFFF00};
+const int STYLED_MENU[] = {0x5D5447, 64, 0xFFFFFF, 200, 23, 34, 802, 1012, 414, 0xFFFFFF, 0xFFFF00};
 
 // the frame buffer the minimap's drawing hands the raster back to
 class OracleFrameBuffer : public FrameBuffer {
 public:
-    OracleFrameBuffer(const JArray<jint>& frame, jint width, jint height) {
+    OracleFrameBuffer(const JArray<int>& frame, int width, int height) {
         this->pixels = frame;
         this->width = width;
         this->height = height;
     }
     void draw(Ref<jext::java_awt_Graphics>) override {}
-    void drawAt(jint, jint, jint, Ref<jext::java_awt_Graphics>, jint) override {}
-    void init(jint, jint, Ref<jext::java_awt_Component>) override {}
+    void drawAt(int, int, int, Ref<jext::java_awt_Graphics>, int) override {}
+    void init(int, int, Ref<jext::java_awt_Component>) override {}
 };
 
 // local tile x, y, height above the ground, pitch, yaw (SceneOracle.VIEWS)
-const jint VIEWS[][5] = {
+const int VIEWS[][5] = {
     {21, 16, 1200, 383, 0},
     {21, 4, 700, 256, 1024},
     {21, 30, 700, 256, 0},
@@ -386,7 +386,7 @@ const jint VIEWS[][5] = {
 };
 
 // SceneOracle.NPCS: type id, local tile x, y, direction (PathingEntity.ANGLES index), idle frame
-const jint NPCS[][5] = {
+const int NPCS[][5] = {
     {0, 19, 15, 0, 0},
     {1, 21, 14, 2, 1},
     {4, 23, 15, 4, 2},
@@ -400,7 +400,7 @@ const jint NPCS[][5] = {
 
 // SceneOracle.PLAYERS: slot (2047 = self), local tile x, y, direction, female, identikit variant,
 // npc id (-1: none), action seq (-1: none), frame
-const jint PLAYERS[][9] = {
+const int PLAYERS[][9] = {
     {2047, 21, 16, 0, 0, 0, -1, -1, 0},
     {1, 20, 16, 2, 1, 1, -1, -1, 3},
     {2, 22, 15, 4, 0, 2, -1, 422, 2},
@@ -408,20 +408,20 @@ const jint PLAYERS[][9] = {
     {4, 21, 12, 1, 1, 0, -1, -1, 5},
 };
 // SceneOracle.PLAYER_ITEMS: equipment slot, object id, ...
-const std::vector<jint> PLAYER_ITEMS[] = {
+const std::vector<int> PLAYER_ITEMS[] = {
     {}, {}, {0, 1163, 3, 4587, 4, 1127, 5, 1201, 7, 1079}, {}, {1, 1007, 2, 1725, 3, 1205},
 };
-const jint PLAYER_BAS = 1426;
+const int PLAYER_BAS = 1426;
 
-jint identikit(jint feature, jint variant) {
-    for (jint id = 0; id < IdkTypeList::count; id++) {
+int identikit(int feature, int variant) {
+    for (int id = 0; id < IdkTypeList::count; id++) {
         Ref<IdkType> t = IdkTypeList::get(id);
         if (t != nullptr && t->feature == feature && !t->disable && variant-- == 0) return id;
     }
     return -1;
 }
 
-Ref<Buffer> appearance(const jint* spec, const std::vector<jint>& items) {
+Ref<Buffer> appearance(const int* spec, const std::vector<int>& items) {
     bool female = spec[4] == 1;
     Ref<Buffer> b = jnew<Buffer>(100);
     b->p1(female ? 1 : 0);
@@ -432,18 +432,18 @@ Ref<Buffer> appearance(const jint* spec, const std::vector<jint>& items) {
         b->p2(spec[6]);
         b->p1(0);
     } else {
-        for (jint slot = 0; slot < 12; slot++) {
-            jint obj = -1;
+        for (int slot = 0; slot < 12; slot++) {
+            int obj = -1;
             for (size_t i = 0; i < items.size(); i += 2)
                 if (items[i] == slot) obj = items[i + 1];
             if (obj != -1) {
-                jint index = 0;
+                int index = 0;
                 while (Equipment::objIds[index] != obj) index++;
                 b->p2(32768 + index);
                 continue;
             }
-            jint kit = -1;
-            for (jint k = 0; k < 7; k++) {
+            int kit = -1;
+            for (int k = 0; k < 7; k++) {
                 if (PlayerAppearance::BASE_PART_MAP[k] == slot) {
                     kit = identikit((female ? PlayerAppearance::FEMALE_FEATURES : PlayerAppearance::MALE_FEATURES)[k], spec[5]);
                 }
@@ -452,7 +452,7 @@ Ref<Buffer> appearance(const jint* spec, const std::vector<jint>& items) {
             else b->p2(256 + kit);
         }
     }
-    for (jint i = 0; i < 5; i++) b->p1((spec[5] * 3 + i) % 4);
+    for (int i = 0; i < 5; i++) b->p1((spec[5] * 3 + i) % 4);
     b->p2(PLAYER_BAS);
     b->p8(5000000LL + spec[0]);
     b->p1(3);
@@ -464,19 +464,19 @@ Ref<Buffer> appearance(const jint* spec, const std::vector<jint>& items) {
 
 // SceneOracle.PROJECTILES: spot anim, source tile x, y, target tile x, y, target, source height,
 // target height, start delay, end delay, elevation pitch, arc
-const jint PROJECTILES[][12] = {
+const int PROJECTILES[][12] = {
     {91, 21, 16, 21, 12, 0, 172, 124, 0, 60, 16, 64},
     {18, 20, 16, 24, 14, 0, 160, 120, 0, 45, 10, 32},
     {124, 23, 17, 20, 13, 2, 140, 100, 3, 50, 20, 16},
     {99, 18, 15, 22, 15, -3, 120, 120, 0, 40, -1, 0},
 };
 // SceneOracle.TILE_SPOTANIMS: spot anim, tile x, y, height, delay
-const jint TILE_SPOTANIMS[][5] = {
+const int TILE_SPOTANIMS[][5] = {
     {86, 20, 14, 0, 0},
     {76, 23, 13, 20, 3},
 };
 // SceneOracle.ENTITY_SPOTANIMS: NPC index (or -(player slot + 1)), spot anim, frame, height
-const jint ENTITY_SPOTANIMS[][4] = {
+const int ENTITY_SPOTANIMS[][4] = {
     {1, 92, 1, 0},
     {-3, 1, 2, 30},
 };
@@ -530,7 +530,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     GlRenderer::enabled = true;
     GlRenderer::canvasWidth = W;
     GlRenderer::canvasHeight = H;
-    jint result = GlRenderer::checkContext();
+    int result = GlRenderer::checkContext();
     if (result != 0) throw jvm::RuntimeException("checkContext " + std::to_string(result));
     GlRenderer::initDefaultTexture();
     GlRenderer::initGlState();
@@ -545,7 +545,7 @@ void initGl(const Ref<Js5>& a8, const Ref<Js5>& a13) {
     MaterialManager::initNoiseTextures();
 }
 
-void readPixels(JArray<jint>& pixels) {
+void readPixels(JArray<int>& pixels) {
     typedef void(APIENTRY * Finish)();
     typedef void(APIENTRY * ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
     static Finish finish = (Finish)SDL_GL_GetProcAddress("glFinish");
@@ -553,8 +553,8 @@ void readPixels(JArray<jint>& pixels) {
     finish();
     std::vector<uint32_t> buf((size_t)W * H);
     readPixels(0, 0, W, H, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, buf.data());
-    for (jint y = 0; y < H; y++)
-        for (jint x = 0; x < W; x++) pixels[y * W + x] = (jint)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) pixels[y * W + x] = (int)(buf[(size_t)(H - 1 - y) * W + x] & 0xFFFFFF);
 }
 
 // SceneOracle.clearCaches
@@ -575,7 +575,7 @@ void clearCaches() {
     ShadowModelList::clear();
 }
 
-jint seqFrames(jint seqId) {
+int seqFrames(int seqId) {
     if (seqId == -1) return 0;
     Ref<SeqType> seq = SeqTypeList::get(seqId);
     return seq->frames == nullptr ? 0 : seq->frames.length();
@@ -595,12 +595,12 @@ void check(const std::string& line) {
     }
 }
 
-void writePpm(const std::string& path, const JArray<jint>& px) {
+void writePpm(const std::string& path, const JArray<int>& px) {
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return;
     std::fprintf(f, "P6\n%d %d\n255\n", W, H);
     std::vector<unsigned char> rgb((size_t)W * H * 3);
-    for (jint i = 0; i < W * H; i++) {
+    for (int i = 0; i < W * H; i++) {
         rgb[(size_t)i * 3] = (unsigned char)(px[i] >> 16);
         rgb[(size_t)i * 3 + 1] = (unsigned char)(px[i] >> 8);
         rgb[(size_t)i * 3 + 2] = (unsigned char)px[i];
@@ -611,7 +611,7 @@ void writePpm(const std::string& path, const JArray<jint>& px) {
 
 // SceneOracle.setUpFrame: InterfaceList.resetToLoginScreen's set-up, with the frame and the
 // sub-interfaces the server opens
-void setUpFrame(jint iface) {
+void setUpFrame(int iface) {
     jvm::seedMathRandom(iface);
     InterfaceList::topLevelInterface = -1;
     InterfaceList::openInterfaces = jnew<HashTable>(8);
@@ -620,23 +620,23 @@ void setUpFrame(jint iface) {
     InterfaceList::layoutTopLevel(false);
     ScriptRunner::forceRedrawAllRectangles();
     InterfaceList::runOnLoadScripts(iface);
-    const jint* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
-    for (jint i = 0; i < (jint)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) Protocol::openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
+    const int* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
+    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) Protocol::openTopLevelInterface(GAME_SUBS[i], iface << 16 | slots[i], 1);
     Protocol::openTopLevelInterface(CHAT, 752 << 16 | CHAT_SLOT, 1);
     fillInventory();
 }
 
 // SceneOracle.drawFrame: one client cycle of the game screen (client.mainUpdate's component
 // triggers, then LoginManager's in-game draw up to the menu)
-void updateFrame(jint iface, jint yaw, jint pitch);
+void updateFrame(int iface, int yaw, int pitch);
 void renderFrame(bool hd);
 
-void drawFrame(jint iface, jint yaw, jint pitch, bool hd) {
+void drawFrame(int iface, int yaw, int pitch, bool hd) {
     updateFrame(iface, yaw, pitch);
     renderFrame(hd);
 }
 
-void updateFrame(jint iface, jint yaw, jint pitch) {
+void updateFrame(int iface, int yaw, int pitch) {
     client::loop += 3;
     Protocol::sceneDelta = 3;
     Camera::yawTarget = yaw;
@@ -650,12 +650,12 @@ void updateFrame(jint iface, jint yaw, jint pitch) {
 void renderFrame(bool hd) {
     InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
     ScriptRunner::forceRedrawAllRectangles();
-    for (jint i = 0; i < InterfaceList::rectangles; i++) {
+    for (int i = 0; i < InterfaceList::rectangles; i++) {
         if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
         InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
         InterfaceList::rectangleDirty[i] = false;
     }
-    for (jint i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
+    for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
     LoginManager::tooltipComponent = nullptr;
     Cs1ScriptRunner::gameSceneTooltipX = -1;
     InterfaceList::viewportX = -1;
@@ -676,10 +676,10 @@ void renderFrame(bool hd) {
 // Java's "" + s for a JagString
 std::string jstr(const Ref<JagString>& s) { return s == nullptr ? std::string("null") : std::string(s->toString()); }
 
-uint64_t hashPixels(bool hd, JArray<jint>& pixels) {
+uint64_t hashPixels(bool hd, JArray<int>& pixels) {
     if (hd) readPixels(pixels);
     uint64_t h = FNV0;
-    for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+    for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
     return h;
 }
 
@@ -687,52 +687,52 @@ uint64_t hashPixels(bool hd, JArray<jint>& pixels) {
 
 // the bytes the server has sent so far; reads take what has arrived
 struct ServerStream : public jext::java_io_InputStream {
-    std::vector<jbyte> data;
+    std::vector<int8_t> data;
     size_t pos = 0;
     bool broken = false;  // the stream's "drop": the next available() throws, once
 
-    void append(const std::vector<jbyte>& b) { data.insert(data.end(), b.begin(), b.end()); }
+    void append(const std::vector<int8_t>& b) { data.insert(data.end(), b.begin(), b.end()); }
 
-    jint read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
+    int read() override { return pos < data.size() ? data[pos++] & 0xFF : -1; }
 
-    jint read(const JArray<jbyte>& b, jint off, jint len) override {
+    int read(const JArray<int8_t>& b, int off, int len) override {
         if (pos >= data.size()) return -1;
-        jint n = (jint)std::min((size_t)len, data.size() - pos);
-        for (jint i = 0; i < n; i++) b[off + i] = data[pos + i];
+        int n = (int)std::min((size_t)len, data.size() - pos);
+        for (int i = 0; i < n; i++) b[off + i] = data[pos + i];
         pos += n;
         return n;
     }
 
-    jint available() override {
+    int available() override {
         if (broken) {
             broken = false;
             throw jvm::IOException("dropped");
         }
-        return (jint)(data.size() - pos);
+        return (int)(data.size() - pos);
     }
 };
 
 struct NullOutput : public jext::java_io_OutputStream {
-    void write(jint) override {}
+    void write(int) override {}
 };
 
 int64_t strHash(const Ref<JagString>& s) {
     if (s == nullptr) return -1LL;
     uint64_t h = FNV0;
-    for (jint i = 0; i < s->length(); i++) h = fnv(h, s->charAt(i));
+    for (int i = 0; i < s->length(); i++) h = fnv(h, s->charAt(i));
     return (int64_t)h;
 }
 
-jint countList(const Ref<LinkedList>& list) {
-    jint n = 0;
+int countList(const Ref<LinkedList>& list) {
+    int n = 0;
     for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
     return n;
 }
 
-std::string inv(jint id) {
+std::string inv(int id) {
     std::string b;
-    for (jint slot = 0; slot < 28; slot++) {
-        jint type = Inv::getItemType(id, slot);
+    for (int slot = 0; slot < 28; slot++) {
+        int type = Inv::getItemType(id, slot);
         if (type != -1) b += " " + std::to_string(slot) + ":" + std::to_string(type) + "x" + std::to_string(Inv::getItemCount(id, slot));
     }
     return b;
@@ -750,19 +750,19 @@ std::string entity(const Ref<PathingEntity>& e) {
                     + std::to_string(e->faceY) + ",h" + std::to_string(e->hitDamages[0]) + "/" + std::to_string(e->hitTypes[0]) + "/"
                     + std::to_string(e->hitpointsBar) + ",c" + jstr(e->chatMessage) + ",m" + std::to_string(e->forceMoveDestX) + "/"
                     + std::to_string(e->forceMoveCyclesToDest);
-    jint slots = 0;
+    int slots = 0;
     if (e->slotAnimations != nullptr)
-        for (jint i = 0; i < e->slotAnimations.length(); i++)
+        for (int i = 0; i < e->slotAnimations.length(); i++)
             if (e->slotAnimations[i] != nullptr) slots += e->slotAnimations[i]->seqId + 1;
     return b + ",sl" + std::to_string(slots);
 }
 
 void printProtocolState() {
     uint64_t varp = FNV0, varc = FNV0, varcstr = FNV0, stats = FNV0;
-    for (jint i = 0; i < VarpDomain::varp.length(); i++) varp = fnv(varp, VarpDomain::varp[i]);
-    for (jint i = 0; i < VarcDomain::varcs.length(); i++) varc = fnv(varc, VarcDomain::varcs[i]);
-    for (jint i = 0; i < VarcDomain::varcstrs.length(); i++) varcstr = fnv(varcstr, strHash(VarcDomain::varcstrs[i]));
-    for (jint i = 0; i < 25; i++) {
+    for (int i = 0; i < VarpDomain::varp.length(); i++) varp = fnv(varp, VarpDomain::varp[i]);
+    for (int i = 0; i < VarcDomain::varcs.length(); i++) varc = fnv(varc, VarcDomain::varcs[i]);
+    for (int i = 0; i < VarcDomain::varcstrs.length(); i++) varcstr = fnv(varcstr, strHash(VarcDomain::varcstrs[i]));
+    for (int i = 0; i < 25; i++) {
         stats = fnv(stats, PlayerSkillXpTable::experience[i]);
         stats = fnv(stats, PlayerSkillXpTable::boostedLevels[i]);
         stats = fnv(stats, PlayerSkillXpTable::baseLevels[i]);
@@ -771,7 +771,7 @@ void printProtocolState() {
           + " weight=" + std::to_string(Player::weight) + " reboot=" + std::to_string(Player::rebootTimer) + " verify=" + std::to_string(Protocol::verifyId));
     std::string chat = "  chat size=" + std::to_string(Chat::size) + " filters=" + std::to_string(Chat::publicFilter) + "," + std::to_string(Chat::privateFilter)
                        + "," + std::to_string(Chat::tradeFilter);
-    for (jint i = 0; i < 6; i++)
+    for (int i = 0; i < 6; i++)
         chat += " [" + std::to_string(Chat::types[i]) + "|" + jstr(Chat::names[i]) + "|" + jstr(Chat::clans[i]) + "|" + jstr(Chat::messages[i]) + "]";
     check(chat);
     check("  inv 93" + inv(93) + " 94" + inv(94));
@@ -780,7 +780,7 @@ void printProtocolState() {
     Ref<MapMarker> marker = MiniMap::hintMapMarkers[0];
     ui += " hint=" + (marker == nullptr ? std::string("none") : std::to_string(marker->type) + "," + std::to_string(marker->actorTargetId) + ","
                                                                     + std::to_string(marker->arrowSpriteId) + "," + std::to_string(marker->playerModelId));
-    for (jint k = 1; k <= 5; k++) {
+    for (int k = 1; k <= 5; k++) {
         Ref<Component> c = InterfaceList::getComponent(241 << 16 | k);
         char color[16];
         std::snprintf(color, sizeof color, "%x", (unsigned)c->color);
@@ -789,23 +789,23 @@ void printProtocolState() {
               + "," + jstr(c->text);
     }
     check(ui);
-    check("  camera type=" + std::to_string(Camera::cameraType) + " yaw=" + std::to_string((jint)Camera::yawTarget) + " pitch="
-          + std::to_string((jint)Camera::pitchTarget) + " shake=" + sbool(Camera::customCameraActive[1]) + "," + std::to_string(Camera::cameraJitter[1]));
+    check("  camera type=" + std::to_string(Camera::cameraType) + " yaw=" + std::to_string((int)Camera::yawTarget) + " pitch="
+          + std::to_string((int)Camera::pitchTarget) + " shake=" + sbool(Camera::customCameraActive[1]) + "," + std::to_string(Camera::cameraJitter[1]));
     std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::size);
-    for (jint i = 0; i < FriendsList::size; i++)
+    for (int i = 0; i < FriendsList::size; i++)
         social += " " + jstr(FriendsList::usernames[i]) + "/" + std::to_string(FriendsList::worlds[i]) + "/" + std::to_string(FriendsList::ranks[i]) + "/"
                   + sbool(FriendsList::sameGame[i]);
     social += " ignores=" + std::to_string(IgnoreList::size);
-    for (jint i = 0; i < IgnoreList::size; i++) social += " " + jstr(IgnoreList::usernames[i]);
+    for (int i = 0; i < IgnoreList::size; i++) social += " " + jstr(IgnoreList::usernames[i]);
     social += " clan=" + jstr(ClanChat::name) + "/" + jstr(ClanChat::owner) + "/" + std::to_string(ClanChat::size);
-    for (jint i = 0; i < ClanChat::size; i++)
-        social += " " + jstr(ClanChat::members[i]->username) + "/" + std::to_string(ClanChat::members[i]->world) + "/" + std::to_string((jint)ClanChat::members[i]->rank);
+    for (int i = 0; i < ClanChat::size; i++)
+        social += " " + jstr(ClanChat::members[i]->username) + "/" + std::to_string(ClanChat::members[i]->world) + "/" + std::to_string((int)ClanChat::members[i]->rank);
     social += " ge0=" + sbool(StockMarketManager::offers[0] != nullptr);
     check(social);
     std::string world = "  world proj=" + std::to_string(countList(SceneGraph::projectiles)) + " spot=" + std::to_string(countList(SceneGraph::spotanims))
                         + " locreq=" + std::to_string(countList(ChangeLocRequest::queue));
-    for (jint x = 16; x < 24; x++) {
-        for (jint y = 16; y < 24; y++) {
+    for (int x = 16; x < 24; x++) {
+        for (int y = 16; y < 24; y++) {
             Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
             if (stack == nullptr) continue;
             world += " obj@" + std::to_string(x) + "," + std::to_string(y);
@@ -820,24 +820,24 @@ void printProtocolState() {
              + std::to_string(PlayerList::self->movementQueueY[0]) + "," + std::to_string(Player::plane);
     check(world);
     std::string players = "  players size=" + std::to_string(PlayerList::size);
-    for (jint i = -1; i < PlayerList::size; i++) {
-        jint id = i < 0 ? 2047 : PlayerList::ids[i];
+    for (int i = -1; i < PlayerList::size; i++) {
+        int id = i < 0 ? 2047 : PlayerList::ids[i];
         Ref<Player> p = i < 0 ? PlayerList::self : PlayerList::players[id];
         players += " " + std::to_string(id) + ":" + jstr(p->username) + "," + std::to_string(p->appearance == nullptr ? 0 : p->appearance->getAppearanceHash())
                    + "," + entity(p);
     }
     check(players);
     std::string npcs = "  npcs size=" + std::to_string(NpcList::size);
-    for (jint i = 0; i < NpcList::size; i++) {
+    for (int i = 0; i < NpcList::size; i++) {
         Ref<Npc> n = NpcList::npcs[NpcList::ids[i]];
         npcs += " " + std::to_string(NpcList::ids[i]) + ":" + std::to_string(n->type->id) + "," + entity(n);
     }
     check(npcs);
 }
 
-std::vector<jbyte> hexBytes(const std::string& s) {
-    std::vector<jbyte> b(s.size() / 2);
-    for (size_t i = 0; i < b.size(); i++) b[i] = (jbyte)std::stoi(s.substr(i * 2, 2), nullptr, 16);
+std::vector<int8_t> hexBytes(const std::string& s) {
+    std::vector<int8_t> b(s.size() / 2);
+    for (size_t i = 0; i < b.size(); i++) b[i] = (int8_t)std::stoi(s.substr(i * 2, 2), nullptr, 16);
     return b;
 }
 
@@ -920,7 +920,7 @@ std::string answerRequests(const Ref<SignLink>& signLink, const Ref<ServerStream
 // SceneOracle.runProtocol: the server's packets from tests/data/protocol530.txt
 // (tools/java-oracle/protocol-stream.py), one cycle at a time: each cycle's packets arrive,
 // Protocol.loop reads and applies them (and sends the client's own packets), then the screen is drawn
-void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
+void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
     std::vector<std::string> lines;
     {
         std::ifstream in(dir + "/../../tests/data/protocol530.txt");
@@ -941,7 +941,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     Ref<PrivilegedRequest> writer = jnew<PrivilegedRequest>();
     writer->status = 2;  // failed, so closing the socket (LOGOUT, the end of the run) does not wait for it
     socket->thread = writer;
-    Protocol::inboundBuffer->setKey(JArray<jint>{61, 72, 83, 94});
+    Protocol::inboundBuffer->setKey(JArray<int>{61, 72, 83, 94});
     Protocol::inboundBuffer->offset = 0;
     Protocol::opcode = -1;
     Protocol::outboundBuffer->offset = 0;
@@ -966,22 +966,22 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
     client::js5NetQueue = jnew<Js5NetQueue>();
     // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
     // chatbox's key script takes typing only while varc 130 is -1
-    for (jint i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
+    for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
     MusicPlayer::titleSong = client::js5Archive6->getGroupId(client::TITLE_SONG);
     client::gameState = 30;
     int c = -1;
     std::string label;
     std::vector<std::string> loginAs;
-    std::vector<jint> mouseAt;
-    std::vector<jbyte> typed;
-    std::vector<jbyte> pending;
+    std::vector<int> mouseAt;
+    std::vector<int8_t> typed;
+    std::vector<int8_t> pending;
     bool installSignLink = false;
     bool drop = false;
-    jint stall = 0;
-    jint listen = 0;
+    int stall = 0;
+    int listen = 0;
     std::string listened;
     bool fetchWorlds = false;
-    jint fetched = 0;
+    int fetched = 0;
     Ref<SignLink> signLink;
     std::thread refuser;
     std::string answered;
@@ -997,21 +997,21 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             start = sp + 1;
         }
         if (parts[0] == "packet") {
-            jint opcode = std::stoi(parts[1]);
-            std::vector<jbyte> payload = parts.size() > 2 ? hexBytes(parts[2]) : std::vector<jbyte>();
-            jint length = Protocol::PACKET_LENGTHS[opcode];
-            jint n = (jint)payload.size();
-            pending.push_back((jbyte)opcode);
-            if (length == -1) pending.push_back((jbyte)n);
+            int opcode = std::stoi(parts[1]);
+            std::vector<int8_t> payload = parts.size() > 2 ? hexBytes(parts[2]) : std::vector<int8_t>();
+            int length = Protocol::PACKET_LENGTHS[opcode];
+            int n = (int)payload.size();
+            pending.push_back((int8_t)opcode);
+            if (length == -1) pending.push_back((int8_t)n);
             else if (length == -2) {
-                pending.push_back((jbyte)(n >> 8));
-                pending.push_back((jbyte)n);
+                pending.push_back((int8_t)(n >> 8));
+                pending.push_back((int8_t)n);
             } else if (length != n) check("  packet " + std::to_string(opcode) + " has " + std::to_string(n) + " bytes, the client reads " + std::to_string(length));
             pending.insert(pending.end(), payload.begin(), payload.end());
             continue;
         }
         if (parts[0] == "raw") {
-            std::vector<jbyte> data = hexBytes(parts[1]);
+            std::vector<int8_t> data = hexBytes(parts[1]);
             pending.insert(pending.end(), data.begin(), data.end());
             continue;
         }
@@ -1050,7 +1050,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
         if (c >= 0) {
             // the cycle so far is complete: deliver it, run Protocol.loop and draw
             stream->append(pending);
-            jint before = stream->available();
+            int before = stream->available();
             std::string result = "ok";
             // a second passes between cycles, whatever the clients' speed: the 500 ms that
             // DelayedStateChange holds a CLIENT_SETVARC back always ends before the next cycle
@@ -1079,11 +1079,11 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 if (listen > 0) {
                     // (listen: the audio thread mixes this much before the cycle)
                     uint64_t heard = FNV0;
-                    for (jint k = 0; k < listen; k++) {
-                        JArray<jint> sound(441), chunk(441);
+                    for (int k = 0; k < listen; k++) {
+                        JArray<int> sound(441), chunk(441);
                         client::soundStream->read(sound, 0, 441);
                         client::musicStream->read(chunk, 0, 441);
-                        for (jint i = 0; i < chunk.length(); i++) heard = fnv(heard, chunk[i]);
+                        for (int i = 0; i < chunk.length(); i++) heard = fnv(heard, chunk[i]);
                     }
                     listened = "  listen " + std::to_string(listen) + " music=" + sll(heard) + " playing=" + sbool(MidiPlayer::isPlaying()) + " state=" + std::to_string(MidiPlayer::state)
                                + " jingle=" + sbool(MidiPlayer::jingle) + " song=" + std::to_string(MusicPlayer::groupId);
@@ -1097,7 +1097,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 }
                 if (!typed.empty()) {
                     // Keyboard.keyTyped for each character, Keyboard.keyPressed's typed entry for Enter
-                    for (jbyte b : typed) {
+                    for (int8_t b : typed) {
                         Keyboard::typedCodeQueue[Keyboard::typedQueueWriterIndex] = b == '\n' ? Keyboard::KEY_ENTER : -1;
                         Keyboard::typedCharQueue[Keyboard::typedQueueWriterIndex] = b == '\n' ? -1 : b & 0xFF;
                         Keyboard::typedQueueWriterIndex = (Keyboard::typedQueueWriterIndex + 1) & 0x7F;
@@ -1132,7 +1132,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                     LoginManager::loopAuto();
                     LoginManager::loop();
                     // (stall: as many more cycles of the main loop with nothing new)
-                    for (jint k = 0; k < stall; k++) {
+                    for (int k = 0; k < stall; k++) {
                         LoginManager::loopAuto();
                         LoginManager::loop();
                     }
@@ -1149,12 +1149,12 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 // client.mainRedraw starts a song once its instruments are in; each call resolves
                 // a few more of them, and the client redraws many times a tick, so call it until
                 // the song starts (at most 100 times, as test_sound does)
-                for (jint k = 0; k < 100 && MidiPlayer::state == 2; k++) if (MidiPlayer::tryStartLoadedSong()) break;
+                for (int k = 0; k < 100 && MidiPlayer::state == 2; k++) if (MidiPlayer::tryStartLoadedSong()) break;
             } catch (const jvm::Throwable& t) {
                 result = t.getClassName();
             }
             Mouse::clickButton = 0;  // a click lasts one cycle
-            jint read = before - stream->available();
+            int read = before - stream->available();
             std::string sent;
             std::vector<Ref<BufferedSocket> > all;
             if (signLink != nullptr) {
@@ -1164,8 +1164,8 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                 all = sockets;
             }
             for (const Ref<BufferedSocket>& sk : all) {
-                JArray<jbyte> buf = sk->buffer;
-                jint rp = sk->readPointer, wp = sk->writePointer;
+                JArray<int8_t> buf = sk->buffer;
+                int rp = sk->readPointer, wp = sk->writePointer;
                 if (buf != nullptr) {
                     for (; rp != wp; rp = (rp + 1) % 5000) {
                         char hex[3];
@@ -1184,14 +1184,14 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
             }
             uint64_t h = hashPixels(hd, pixels);
             // one cycle (20 ms) of the mixed sound effects
-            JArray<jint> samples(441);
+            JArray<int> samples(441);
             client::soundStream->read(samples, 0, samples.length());
             uint64_t audio = FNV0;
-            for (jint i = 0; i < samples.length(); i++) audio = fnv(audio, samples[i]);
-            samples = JArray<jint>(441);
+            for (int i = 0; i < samples.length(); i++) audio = fnv(audio, samples[i]);
+            samples = JArray<int>(441);
             client::musicStream->read(samples, 0, samples.length());
             uint64_t music = FNV0;
-            for (jint i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
+            for (int i = 0; i < samples.length(); i++) music = fnv(music, samples[i]);
             check("cycle " + std::to_string(c) + " " + label + " " + result + " read=" + std::to_string(read) + " left=" + std::to_string(stream->available())
                   + " sent=" + sent + " audio=" + sll(audio) + " music=" + sll(music) + " pixels=" + sll(h));
             if (!listened.empty()) {
@@ -1240,7 +1240,7 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
                                 + sbool(WorldList::loaded);
                 if (WorldList::loaded) {
                     w += " ids=" + std::to_string(WorldList::minId) + "-" + std::to_string(WorldList::maxId) + " checksum=" + std::to_string(WorldList::checksum);
-                    for (jint i = 0; i < WorldList::sorted.length(); i++) {
+                    for (int i = 0; i < WorldList::sorted.length(); i++) {
                         Ref<World> world = WorldList::sorted[i];
                         w += " " + std::to_string(world->id) + ":" + jstr(world->hostname) + ":" + jstr(world->activity) + ":" + std::to_string(world->players)
                              + ":" + std::to_string(world->flags);
@@ -1274,10 +1274,10 @@ void runProtocol(bool hd, const std::string& images, JArray<jint>& pixels) {
 // ---- SceneOracle's world map (interface 755): the map loads in steps as the client draws it, then
 // is dragged, zoomed and panned ----
 
-const jint WORLD_MAP = 755;
+const int WORLD_MAP = 755;
 
 // A component's position on screen: its own plus its layers', less their scroll
-void screenPosition(Ref<Component> c, jint& x, jint& y) {
+void screenPosition(Ref<Component> c, int& x, int& y) {
     x = 0;
     y = 0;
     for (; c != nullptr; c = c->overlayer == -1 ? nullptr : InterfaceList::getComponent(c->overlayer)) {
@@ -1291,19 +1291,19 @@ void screenPosition(Ref<Component> c, jint& x, jint& y) {
     }
 }
 
-Ref<Component> worldMapComponent(jint clientCode) {
+Ref<Component> worldMapComponent(int clientCode) {
     for (const Ref<Component>& c : InterfaceList::components[WORLD_MAP]) if (c != nullptr && c->clientCode == clientCode) return c;
     return nullptr;
 }
 
-jint countNodes(const Ref<LinkedList>& list) {
-    jint n = 0;
+int countNodes(const Ref<LinkedList>& list) {
+    int n = 0;
     for (Ref<Node> node = list->head(); node != nullptr; node = list->next()) n++;
     return n;
 }
 
 // One cycle: the mouse, the components (dragging the map), Protocol.loop's zoom and scroll, then the draw
-void worldMapFrame(const std::string& label, jint mouseX, jint mouseY, jint pressed, jint click, bool hd, const std::string& images, JArray<jint>& pixels) {
+void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, JArray<int>& pixels) {
     std::string result = "ok";
     try {
         Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseX;
@@ -1319,9 +1319,9 @@ void worldMapFrame(const std::string& label, jint mouseX, jint mouseY, jint pres
         result = t.getClassName();
     }
     Mouse::clickButton = 0;  // a click lasts one cycle
-    jlong h = hashPixels(hd, pixels);
-    check("worldmap " + label + " " + result + " load=" + std::to_string(WorldMap::loadPercentage) + " zoom=" + std::to_string((jint)(WorldMap::zoom * 1000.0F)) + ","
-          + std::to_string((jint)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
+    int64_t h = hashPixels(hd, pixels);
+    check("worldmap " + label + " " + result + " load=" + std::to_string(WorldMap::loadPercentage) + " zoom=" + std::to_string((int)(WorldMap::zoom * 1000.0F)) + ","
+          + std::to_string((int)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
           + " pan=" + std::to_string(WorldMap::panTargetX) + "," + std::to_string(WorldMap::panTargetY) + " viewport=" + std::to_string(Cs1ScriptRunner::worldMapViewportX) + ","
           + std::to_string(Cs1ScriptRunner::worldMapViewportY) + "," + std::to_string(WorldMap::viewportWidth) + "x" + std::to_string(WorldMap::viewportHeight)
           + " drag=" + std::to_string(InterfaceList::worldMapDragState) + " pulse=" + std::to_string(WorldMap::highlightPulseCount) + ","
@@ -1331,15 +1331,15 @@ void worldMapFrame(const std::string& label, jint mouseX, jint mouseY, jint pres
 
 // Not compared with Java (its glyphs differ by a few pixels; test_mapfont compares them): the
 // loading steps the oracles skip, 70 to 100, make the eight fonts, and the map then draws its labels.
-void runWorldMapFonts(bool hd, const std::string& images, JArray<jint>& pixels) {
+void runWorldMapFonts(bool hd, const std::string& images, JArray<int>& pixels) {
     WorldMap::highlightPulseCount = 0;  // so that only the labels change the picture
-    jlong plain = 0, labelled = 0;
+    int64_t plain = 0, labelled = 0;
     std::string result = "ok";
     try {
         renderFrame(hd);
         plain = hashPixels(hd, pixels);
         WorldMap::loadPercentage = 70;
-        for (jint f = 0; f < 10 && WorldMap::loadPercentage < 100; f++) renderFrame(hd);
+        for (int f = 0; f < 10 && WorldMap::loadPercentage < 100; f++) renderFrame(hd);
         renderFrame(hd);
         labelled = hashPixels(hd, pixels);
     } catch (const jvm::Throwable& t) {
@@ -1355,7 +1355,7 @@ void runWorldMapFonts(bool hd, const std::string& images, JArray<jint>& pixels) 
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-labels.ppm", pixels);
 }
 
-void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
+void runWorldMap(bool hd, const std::string& images, JArray<int>& pixels) {
     jvm::seedMathRandom(WORLD_MAP);
     // WorldMap's static initializer tints the map by two random amounts, drawn before any seed
     // (clinitAll): draw them again as it does, from the seeded random (SceneOracle stores them too)
@@ -1380,11 +1380,11 @@ void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
           + std::to_string(map->displayMinX) + "," + std::to_string(map->displayMaxX) + "," + std::to_string(map->displayMinZ) + "," + std::to_string(map->displayMaxZ)
           + " origin=" + std::to_string(map->originX) + "," + std::to_string(map->originY));
     Ref<Component> view = worldMapComponent(1400);
-    jint vx, vy;
+    int vx, vy;
     screenPosition(view, vx, vy);
-    jint cx = vx + view->width / 2, cy = vy + view->height / 2;
+    int cx = vx + view->width / 2, cy = vy + view->height / 2;
     // the loading bar, a step a frame, up to the labels
-    for (jint f = 0; f < 10 && WorldMap::loadPercentage < 70; f++) worldMapFrame("load" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    for (int f = 0; f < 10 && WorldMap::loadPercentage < 70; f++) worldMapFrame("load" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     // the fonts (70 to 100) are drawn by AWT in Java and by a TrueType face in C++, so they cannot
     // match: the oracles skip them, and with no font WorldMap.renderMapLabels draws no labels
     WorldMap::loadPercentage = 100;
@@ -1399,11 +1399,11 @@ void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
     worldMapFrame("release", cx - 100, cy + 30, 0, 0, hd, images, pixels);
     // the zoom buttons' script ops: zoom to 100% over a few frames
     WorldMap::setTargetZoom(100);
-    for (jint f = 0; f < 4; f++) worldMapFrame("zoom" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    for (int f = 0; f < 4; f++) worldMapFrame("zoom" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     // pan to Lumbridge castle, and pulse the map icons of one function
     WorldMap::panToCoords(3222, 3218);
     WorldMap::highlightMapElement(1);
-    for (jint f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
+    for (int f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     runWorldMapFonts(hd, images, pixels);
     Mouse::pressedButton = 0;
     Mouse::lastMouseX = Mouse::lastMouseY = ScriptRunner::interfaceMouseX = ScriptRunner::interfaceMouseY = 0;
@@ -1411,9 +1411,9 @@ void runWorldMap(bool hd, const std::string& images, JArray<jint>& pixels) {
 }
 
 // SceneOracle.runGame
-void runGame(const std::string& name, bool hd, const std::string& images, JArray<jint>& pixels) {
+void runGame(const std::string& name, bool hd, const std::string& images, JArray<int>& pixels) {
     jvm::seedMathRandom(531LL);
-    jboolean minimap = MiniMap::renderMap(Player::plane);
+    bool minimap = MiniMap::renderMap(Player::plane);
     if (minimap) LightingManager::minimapRenderedPlane = Player::plane;
     ScriptRunner::updateRoofRemovalMode();
     check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMap::locs));
@@ -1442,13 +1442,13 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     LoginManager::menuTextColor = STYLED_MENU[9];
     LoginManager::menuHighlightTextColor = STYLED_MENU[10];
     // the outbound cipher as login keys it, with a fixed seed
-    Protocol::outboundBuffer->setKey(JArray<jint>{11, 22, 33, 44});
+    Protocol::outboundBuffer->setKey(JArray<int>{11, 22, 33, 44});
     Protocol::outboundBuffer->offset = 0;
     ScriptRunner::interfaceMouseX = -1;
     ScriptRunner::interfaceMouseY = -1;
-    jint iface = -1;
-    for (jint v = 0; v < (jint)(sizeof GAME_VIEWS / sizeof GAME_VIEWS[0]); v++) {
-        const jint* view = GAME_VIEWS[v];
+    int iface = -1;
+    for (int v = 0; v < (int)(sizeof GAME_VIEWS / sizeof GAME_VIEWS[0]); v++) {
+        const int* view = GAME_VIEWS[v];
         std::string result = "ok";
         try {
             if (view[0] != iface) {
@@ -1467,8 +1467,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
     }
     // The mini menu: the mouse at each probe point, the entries that picking and the components
     // add (with the tooltip drawn), then the menu opened as a click opens it and drawn
-    for (jint p = 0; p < (jint)(sizeof MENU_PROBES / sizeof MENU_PROBES[0]); p++) {
-        const jint* probe = MENU_PROBES[p];
+    for (int p = 0; p < (int)(sizeof MENU_PROBES / sizeof MENU_PROBES[0]); p++) {
+        const int* probe = MENU_PROBES[p];
         std::string result = "ok";
         try {
             if (probe[0] != iface) {
@@ -1500,7 +1500,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
               + std::to_string(probe[4]) + " " + result + " picked=" + std::to_string(MiniMenu::pickResultCount) + " size="
               + std::to_string(MiniMenu::size) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "menu-" + name + "-" + std::to_string(p) + ".ppm", pixels);
-        for (jint i = 0; i < MiniMenu::size; i++) {
+        for (int i = 0; i < MiniMenu::size; i++) {
             check("  " + std::to_string(i) + " " + jstr(MiniMenu::getOp(i)) + " action=" + std::to_string(MiniMenu::actions[i])
                   + " cursor=" + std::to_string(MiniMenu::cursors[i]) + " key=" + std::to_string((long long)MiniMenu::keys[i]) + " args="
                   + std::to_string(MiniMenu::intArgs1[i]) + "," + std::to_string(MiniMenu::intArgs2[i]));
@@ -1533,7 +1533,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
         Cs1ScriptRunner::isMenuOpen = false;
         InterfaceList::useStyledMenu = false;
         // every entry chosen in turn (MiniMenu.doAction), top first: the packets it sends
-        for (jint i = MiniMenu::size - 1; i >= 1; i--) {
+        for (int i = MiniMenu::size - 1; i >= 1; i--) {
             result = "ok";
             try {
                 MiniMenu::doAction(i);
@@ -1541,7 +1541,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
                 result = t.getClassName();
             }
             std::string bytes;
-            for (jint b = 0; b < Protocol::outboundBuffer->offset; b++) {
+            for (int b = 0; b < Protocol::outboundBuffer->offset; b++) {
                 char hex[3];
                 std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer->data[b] & 0xFF);
                 bytes += hex;
@@ -1565,7 +1565,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
             result = t.getClassName();
         }
         std::string bytes;
-        for (jint b = 0; b < Protocol::outboundBuffer->offset; b++) {
+        for (int b = 0; b < Protocol::outboundBuffer->offset; b++) {
             char hex[3];
             std::snprintf(hex, sizeof hex, "%02x", Protocol::outboundBuffer->data[b] & 0xFF);
             bytes += hex;
@@ -1615,7 +1615,7 @@ int run(int argc, char** argv) {
     master = jnew<Cache>(255, dat, idx255, 500000);
     Ref<Js5> a[29];
     if (game) {
-        for (jint i = 0; i <= 28; i++) a[i] = js5(i);
+        for (int i = 0; i <= 28; i++) a[i] = js5(i);
         client::js5Archive0 = a[0]; client::js5Archive1 = a[1]; client::js5Archive2 = a[2]; client::js5Archive3 = a[3];
         client::js5Archive4 = a[4]; client::js5Archive5 = a[5]; client::js5Archive6 = a[6]; client::js5Archive7 = a[7];
         client::js5Archive8 = a[8]; client::js5Archive9 = a[9]; client::js5Archive10 = a[10]; client::js5Archive11 = a[11];
@@ -1628,7 +1628,7 @@ int run(int argc, char** argv) {
         GameShell::canvasWidth = W;
         GameShell::canvasHeight = H;
     } else {
-        for (jint i : {0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
+        for (int i : {0, 1, 2, 5, 7, 8, 9, 13, 16, 17, 18, 19, 20, 21, 22, 26}) a[i] = js5(i);
     }
 
     if (!game) {
@@ -1650,8 +1650,8 @@ int run(int argc, char** argv) {
     PlayerAppearance::sourceSkinColors = PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
     PlayerAppearance::destinationSkinColors = PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
     PlayerAppearance::sourceBodyColors = PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
-    for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
-    JArray<jint> pixels(W * H);
+    for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i] = jnew<CollisionMap>(104, 104);
+    JArray<int> pixels(W * H);
     SoftwareRaster::setSize(pixels, W, H);
     if (game) jvm::seedMathRandom(529LL);
     if (hd) initGl(a[8], a[13]);
@@ -1684,14 +1684,14 @@ int run(int argc, char** argv) {
         Equipment::init();
     }
 
-    jboolean textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
-    jboolean decor = Preferences::showGroundDecorations;
-    jint shadows = Preferences::sceneryShadowsType;
-    jboolean lighting = Preferences::highDetailLighting, water = Preferences::highWaterDetail;
-    jboolean characterShadows = Preferences::characterShadowsOn;
+    bool textures = Preferences::highDetailTextures, groundTextures = Preferences::manyGroundTextures;
+    bool decor = Preferences::showGroundDecorations;
+    int shadows = Preferences::sceneryShadowsType;
+    bool lighting = Preferences::highDetailLighting, water = Preferences::highWaterDetail;
+    bool characterShadows = Preferences::characterShadowsOn;
     for (const Pass& pass : PASSES) {
         std::string name = pass.name;
-        jint zoneX = pass.zoneX, zoneY = pass.zoneY;
+        int zoneX = pass.zoneX, zoneY = pass.zoneY;
         bool low = pass.low;
         Preferences::highDetailTextures = low ? false : textures;
         Preferences::manyGroundTextures = low ? false : groundTextures;
@@ -1714,29 +1714,29 @@ int run(int argc, char** argv) {
         SceneGraph::centralPlane = 0;
         Camera::originX = (zoneX - 6) * 8;
         Camera::originY = zoneY * 8 - 48;
-        JArray<jint> zeroKey(4);
-        LoginManager::regionBitPacked = JArray<jint>(4);
-        LoginManager::mapFilesBuffer = JArray<JArray<jbyte> >(4);
-        LoginManager::locationMapFilesBuffer = JArray<JArray<jbyte> >(4);
-        LoginManager::underWaterMapFilesBuffer = JArray<JArray<jbyte> >(4);
-        LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<jbyte> >(4);
-        jint r = 0;
-        for (jint rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
-            for (jint ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
+        JArray<int> zeroKey(4);
+        LoginManager::regionBitPacked = JArray<int>(4);
+        LoginManager::mapFilesBuffer = JArray<JArray<int8_t> >(4);
+        LoginManager::locationMapFilesBuffer = JArray<JArray<int8_t> >(4);
+        LoginManager::underWaterMapFilesBuffer = JArray<JArray<int8_t> >(4);
+        LoginManager::underWaterLocationsMapFilesBuffer = JArray<JArray<int8_t> >(4);
+        int r = 0;
+        for (int rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
+            for (int ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
                 LoginManager::regionBitPacked[r] = (rx << 8) + ry;
-                jint m = a[5]->getGroupId(JagString::parse("m" + std::to_string(rx) + "_" + std::to_string(ry)));
-                jint l = a[5]->getGroupId(JagString::parse("l" + std::to_string(rx) + "_" + std::to_string(ry)));
-                LoginManager::mapFilesBuffer[r] = m == -1 ? JArray<jbyte>() : a[5]->fetchFile(m, 0);
-                LoginManager::locationMapFilesBuffer[r] = l == -1 ? JArray<jbyte>() : a[5]->fetchFile(l, zeroKey, 0);
-                JArray<jbyte> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
+                int m = a[5]->getGroupId(JagString::parse("m" + std::to_string(rx) + "_" + std::to_string(ry)));
+                int l = a[5]->getGroupId(JagString::parse("l" + std::to_string(rx) + "_" + std::to_string(ry)));
+                LoginManager::mapFilesBuffer[r] = m == -1 ? JArray<int8_t>() : a[5]->fetchFile(m, 0);
+                LoginManager::locationMapFilesBuffer[r] = l == -1 ? JArray<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
+                JArray<int8_t> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
                 check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
                       + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));
                 if (hd) {
-                    jint um = a[5]->getGroupId(JagString::parse("um" + std::to_string(rx) + "_" + std::to_string(ry)));
-                    jint ul = a[5]->getGroupId(JagString::parse("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
-                    LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? JArray<jbyte>() : a[5]->fetchFile(um, 0);
-                    LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? JArray<jbyte>() : a[5]->fetchFile(ul, 0);
-                    JArray<jbyte> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];
+                    int um = a[5]->getGroupId(JagString::parse("um" + std::to_string(rx) + "_" + std::to_string(ry)));
+                    int ul = a[5]->getGroupId(JagString::parse("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
+                    LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? JArray<int8_t>() : a[5]->fetchFile(um, 0);
+                    LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? JArray<int8_t>() : a[5]->fetchFile(ul, 0);
+                    JArray<int8_t> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];
                     check("underwater " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(umd == nullptr ? -1 : umd.length())
                           + " l=" + std::to_string(uld == nullptr ? -1 : uld.length()));
                 }
@@ -1748,20 +1748,20 @@ int run(int argc, char** argv) {
         SceneGraph::lightnessJitter = 0;
         bool underwater = false;
         if (hd && Preferences::highWaterDetail) {
-            for (jint i = 0; i < 4; i++) {
+            for (int i = 0; i < 4; i++) {
                 if (LoginManager::underWaterLocationsMapFilesBuffer[i] != nullptr || LoginManager::underWaterMapFilesBuffer[i] != nullptr) underwater = true;
             }
         }
         jvm::seedMathRandom(530LL);
         SceneGraph::init(hd ? GlobalConfig::TILE_DISTANCE : 25, underwater);
-        for (jint i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
-        for (jint i = 0; i < 4; i++)
-            for (jint x = 0; x < 104; x++)
-                for (jint y = 0; y < 104; y++) SceneGraph::renderFlags[i][x][y] = 0;
+        for (int i = 0; i < 4; i++) PathFinder::collisionMaps[i]->clear();
+        for (int i = 0; i < 4; i++)
+            for (int x = 0; x < 104; x++)
+                for (int y = 0; y < 104; y++) SceneGraph::renderFlags[i][x][y] = 0;
         if (hd) {
             ShadowManager::shadowMapImage->clear();
-            for (jint i = 0; i < 13; i++)
-                for (jint j = 0; j < 13; j++) ShadowManager::shadows[i][j]->outputToSprite = true;
+            for (int i = 0; i < 13; i++)
+                for (int j = 0; j < 13; j++) ShadowManager::shadows[i][j]->outputToSprite = true;
             LightingManager::clearLightGrid();
             FogManager::setDefaultChunksAtmosphere();
         }
@@ -1785,14 +1785,14 @@ int run(int argc, char** argv) {
             SceneGraph::setUnderwater(false);
         }
         if (hd) {
-            for (jint x = 0; x < 13; x++)
-                for (jint y = 0; y < 13; y++) ShadowManager::shadows[x][y]->buildShadowMesh(SceneGraph::tileHeights[0], x * 8, y * 8);
+            for (int x = 0; x < 13; x++)
+                for (int y = 0; y < 13; y++) ShadowManager::shadows[x][y]->buildShadowMesh(SceneGraph::tileHeights[0], x * 8, y * 8);
         }
         uint64_t col = FNV0;
-        for (jint i = 0; i < 4; i++) {
-            const JArray<JArray<jint> >& f = PathFinder::collisionMaps[i]->flags;
-            for (jint x = 0; x < f.length(); x++)
-                for (jint y = 0; y < f[x].length(); y++) col = fnv(col, f[x][y]);
+        for (int i = 0; i < 4; i++) {
+            const JArray<JArray<int> >& f = PathFinder::collisionMaps[i]->flags;
+            for (int x = 0; x < f.length(); x++)
+                for (int y = 0; y < f[x].length(); y++) col = fnv(col, f[x][y]);
         }
         check("built firstVisibleLevel=" + std::to_string(SceneGraph::firstVisibleLevel) + " heights=" + hash3(SceneGraph::surfaceTileHeights)
               + " collision=" + std::to_string((long long)col) + " sceneryLen=" + std::to_string(SceneGraph::sceneryLen)
@@ -1800,10 +1800,10 @@ int run(int argc, char** argv) {
               + " jitter=" + std::to_string(SceneGraph::hueJitter) + "," + std::to_string(SceneGraph::lightnessJitter)
               + " rng=" + std::to_string((long long)jvm::doubleToRawLongBits(jvm::mathRandom())));
 
-        for (jint i = 0; i < NpcList::size; i++) NpcList::npcs[NpcList::ids[i]] = nullptr;
+        for (int i = 0; i < NpcList::size; i++) NpcList::npcs[NpcList::ids[i]] = nullptr;
         NpcList::size = 0;
-        for (jint n = 0; n < (jint)(sizeof NPCS / sizeof NPCS[0]); n++) {
-            const jint* spec = NPCS[n];
+        for (int n = 0; n < (int)(sizeof NPCS / sizeof NPCS[0]); n++) {
+            const int* spec = NPCS[n];
             Ref<Npc> npc = jnew<Npc>();
             NpcList::npcs[n] = npc;
             NpcList::ids[NpcList::size++] = n;
@@ -1814,8 +1814,8 @@ int run(int argc, char** argv) {
             npc->turnSpeed = npc->type->rotationspeed;
             npc->basTypeId = npc->type->bastypeid;
             npc->teleport(npc->getSize(), spec[1], spec[2], true);
-            jint idle = npc->getBasType()->idleAnimationId;
-            jint frames = 0;
+            int idle = npc->getBasType()->idleAnimationId;
+            int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(idle);
                 frames = seq->frames == nullptr ? 0 : seq->frames.length();
@@ -1831,10 +1831,10 @@ int run(int argc, char** argv) {
                   + " frames=" + std::to_string(frames) + " at=" + std::to_string(npc->xFine) + "," + std::to_string(npc->yFine));
         }
 
-        for (jint i = 0; i < PlayerList::size; i++) PlayerList::players[PlayerList::ids[i]] = nullptr;
+        for (int i = 0; i < PlayerList::size; i++) PlayerList::players[PlayerList::ids[i]] = nullptr;
         PlayerList::size = 0;
-        for (jint n = 0; n < (jint)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
-            const jint* spec = PLAYERS[n];
+        for (int n = 0; n < (int)(sizeof PLAYERS / sizeof PLAYERS[0]); n++) {
+            const int* spec = PLAYERS[n];
             Ref<Player> player = jnew<Player>();
             PlayerList::players[spec[0]] = player;
             if (spec[0] == 2047) PlayerList::self = player;
@@ -1843,8 +1843,8 @@ int run(int argc, char** argv) {
             player->teleport(player->getSize(), spec[1], spec[2], true);
             player->decodeAppearance(appearance(spec, PLAYER_ITEMS[n]));
             player->targetAngle = player->currentAngle = PathingEntity::ANGLES[spec[3]];
-            jint idle = player->getBasType()->idleAnimationId;
-            jint frames = 0;
+            int idle = player->getBasType()->idleAnimationId;
+            int frames = 0;
             if (idle != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(idle);
                 frames = seq->frames == nullptr ? 0 : seq->frames.length();
@@ -1855,7 +1855,7 @@ int run(int argc, char** argv) {
                     player->movementSeqDelayClock = 1;
                 }
             }
-            jint actionFrames = 0;
+            int actionFrames = 0;
             if (spec[7] != -1) {
                 Ref<SeqType> seq = SeqTypeList::get(spec[7]);
                 actionFrames = seq->frames == nullptr ? 0 : seq->frames.length();
@@ -1878,7 +1878,7 @@ int run(int argc, char** argv) {
         SceneGraph::projectiles->clear();
         SceneGraph::spotanims->clear();
         for (const auto& spec : PROJECTILES) {
-            jint srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
+            int srcX = spec[1] * 128 + 64, srcY = spec[2] * 128 + 64, dstX = spec[3] * 128 + 64, dstY = spec[4] * 128 + 64;
             Ref<ProjAnim> proj = jnew<ProjAnim>(spec[0], Player::plane, srcX, srcY, SceneGraph::getTileHeight(Player::plane, srcX, srcY) - spec[6],
                                                 client::loop + spec[8], spec[9] + client::loop, spec[10], spec[11], spec[5], spec[7]);
             proj->setTarget(dstY, client::loop + spec[8], -spec[7] + SceneGraph::getTileHeight(Player::plane, dstX, dstY), dstX);
@@ -1887,7 +1887,7 @@ int run(int argc, char** argv) {
                   + " frames=" + std::to_string(seqFrames(SpotAnimTypeList::get(spec[0])->seqId)));
         }
         for (const auto& spec : TILE_SPOTANIMS) {
-            jint x = spec[1] * 128 + 64, y = spec[2] * 128 + 64;
+            int x = spec[1] * 128 + 64, y = spec[2] * 128 + 64;
             Ref<SpotAnim> spotAnim = jnew<SpotAnim>(spec[0], Player::plane, x, y, SceneGraph::getTileHeight(Player::plane, x, y) - spec[3], spec[4], client::loop);
             SceneGraph::spotanims->addTail(jnew<SpotAnimNode>(spotAnim));
             check("spotanim " + std::to_string(spec[0]) + " seq=" + std::to_string(SpotAnimTypeList::get(spec[0])->seqId)
@@ -1895,7 +1895,7 @@ int run(int argc, char** argv) {
         }
         for (const auto& spec : ENTITY_SPOTANIMS) {
             Ref<PathingEntity> e = spec[0] >= 0 ? Ref<PathingEntity>(NpcList::npcs[spec[0]]) : Ref<PathingEntity>(PlayerList::players[-spec[0] - 1]);
-            jint frames = seqFrames(SpotAnimTypeList::get(spec[1])->seqId);
+            int frames = seqFrames(SpotAnimTypeList::get(spec[1])->seqId);
             e->spotAnimId = spec[1];
             e->spotAnimStart = client::loop;
             e->spotAnimFrame = frames == 0 ? 0 : spec[2] % frames;
@@ -1909,10 +1909,10 @@ int run(int argc, char** argv) {
             runGame(name, hd, images, pixels);
             continue;
         }
-        for (jint v = 0; v < (jint)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
-            const jint* view = VIEWS[v];
-            jint camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
-            jint camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
+        for (int v = 0; v < (int)(sizeof VIEWS / sizeof VIEWS[0]); v++) {
+            const int* view = VIEWS[v];
+            int camX = view[0] * 128 + 64, camY = view[1] * 128 + 64;
+            int camZ = SceneGraph::getTileHeight(0, camX, camY) - view[2];
             ScriptRunner::clearTileEntityCounts();
             ScriptRunner::addPlayersToScene(true);
             ScriptRunner::addNpcsToScene(true);
@@ -1924,23 +1924,23 @@ int run(int argc, char** argv) {
             ScriptRunner::updateSceneSpotAnims();
             if (hd) {
                 ScriptRunner::calculateViewportBounds(W, 0, H, 0, true);
-                jint left = ScriptRunner::viewportLeft, top = ScriptRunner::viewportTop;
-                jint width = ScriptRunner::viewportWidth, height = ScriptRunner::viewportHeight;
+                int left = ScriptRunner::viewportLeft, top = ScriptRunner::viewportTop;
+                int width = ScriptRunner::viewportWidth, height = ScriptRunner::viewportHeight;
                 GlRaster::setClip(left, top, left + width, top + height);
-                GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (jfloat)view[3] * 0.17578125f,
-                                                 (jfloat)view[4] * 0.17578125f, ScriptRunner::viewportZoom, ScriptRunner::viewportZoom);
+                GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
+                                                 (float)view[4] * 0.17578125f, ScriptRunner::viewportZoom, ScriptRunner::viewportZoom);
                 GlRenderer::restoreLighting();
                 GlRenderer::setDepthTestEnabled(true);
                 GlRenderer::setFogEnabled(true);
-                jint fog = FogManager::updateAtmosphere(Protocol::sceneDelta, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness,
+                int fog = FogManager::updateAtmosphere(Protocol::sceneDelta, PlayerList::self->movementQueueY[0] >> 3, Preferences::brightness,
                                                         PlayerList::self->movementQueueX[0] >> 3);
                 LightingManager::updateAllLightAnimations(client::loop, !Preferences::flickeringEffectsOn);
                 GlRenderer::clearColorAndDepthBuffers(fog);
                 MaterialManager::setCameraTransform(view[3], camY, camZ, camX, view[4]);
                 GlRenderer::animationClock = client::loop;
-                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
+                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
                                          ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
-                                         1, (jbyte)1, camX >> 7, camY >> 7);
+                                         1, (int8_t)1, camX >> 7, camY >> 7);
                 LightingManager::resetActiveLights();
                 MaterialManager::setCameraTransform(0, 0, 0, 0, 0);
                 ScriptRunner::clearSceneScenery();
@@ -1949,14 +1949,14 @@ int run(int argc, char** argv) {
                 SoftwareRaster::setClip(0, 0, W, H);
                 Rasteriser::prepare();
                 SoftwareRaster::fillRect(0, 0, W, H, 0);
-                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<jbyte> > >(), ScriptRunner::roofGroupMaxHeight,
+                SceneGraph::setPlainTile(camX, camZ, camY, view[3], view[4], JArray<JArray<JArray<int8_t> > >(), ScriptRunner::roofGroupMaxHeight,
                                          ScriptRunner::roofGroupMinX, ScriptRunner::roofGroupMaxX, ScriptRunner::roofGroupMaxZ, ScriptRunner::roofGroupMinZ,
-                                         1, (jbyte)1, camX >> 7, camY >> 7);
+                                         1, (int8_t)1, camX >> 7, camY >> 7);
                 ScriptRunner::clearSceneScenery();
             }
             textureProvider->resetAnimatedTextures(Protocol::sceneDelta);
             uint64_t h = FNV0;
-            for (jint i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
+            for (int i = 0; i < pixels.length(); i++) h = fnv(h, pixels[i]);
             check("view " + std::to_string(v) + " cam=" + std::to_string(camX) + "," + std::to_string(camY) + "," + std::to_string(camZ)
                   + " pitch=" + std::to_string(view[3]) + " yaw=" + std::to_string(view[4]) + " pixels=" + std::to_string((long long)h));
             if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + name + "-view" + std::to_string(v) + ".ppm", pixels);

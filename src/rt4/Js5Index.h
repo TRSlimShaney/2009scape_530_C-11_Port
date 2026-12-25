@@ -1,4 +1,3 @@
-// rt4/Js5Index.java -> C++11. Hand-ported.
 #ifndef RT4_JS5INDEX_H
 #define RT4_JS5INDEX_H
 
@@ -8,28 +7,27 @@ namespace rt4 {
 
 class IntHashTable;
 
-// client!ii
-class Js5Index : public jvm::JObject {  // Java class
+class Js5Index : public jvm::JObject {
 public:
-    jvm::JArray<jvm::JArray<jint> > fileNameHashes;  // client!ii.b [[I
-    jvm::JArray<jint> groupChecksums;  // client!ii.d [I
-    jint size{};  // client!ii.f I
-    jvm::Ref<IntHashTable> groupNameHashTable;  // client!ii.h Lclient!jg;
-    jvm::JArray<jint> groupIds;  // client!ii.m [I
-    jvm::JArray<jint> groupCapacities;  // client!ii.n [I
-    jvm::JArray<jint> groupNameHashes;  // client!ii.o [I
-    jvm::JArray<jint> groupSizes;  // client!ii.p [I
-    jvm::JArray<jint> groupVersions;  // client!ii.r [I
-    jvm::JArray<jvm::JArray<jint> > fileIds;  // client!ii.s [[I
-    jint capacity{};  // client!ii.u I
-    jint version{};  // client!ii.v I
-    jvm::JArray<jvm::Ref<IntHashTable> > fileNameHashTables;  // client!ii.x [Lclient!jg;
-    jint checksum{};  // client!ii.z I
+    jvm::JArray<jvm::JArray<int> > fileNameHashes;
+    jvm::JArray<int> groupChecksums;
+    int size{};
+    jvm::Ref<IntHashTable> groupNameHashTable;
+    jvm::JArray<int> groupIds;
+    jvm::JArray<int> groupCapacities;
+    jvm::JArray<int> groupNameHashes;
+    jvm::JArray<int> groupSizes;
+    jvm::JArray<int> groupVersions;
+    jvm::JArray<jvm::JArray<int> > fileIds;
+    int capacity{};
+    int version{};
+    jvm::JArray<jvm::Ref<IntHashTable> > fileNameHashTables;
+    int checksum{};
 
-    Js5Index(jvm::JArray<jbyte> data, jint expectedChecksum);  // client!ii.<init> ([BI)V
+    Js5Index(jvm::JArray<int8_t> data, int expectedChecksum);
     virtual ~Js5Index();
 
-    void decode(jvm::JArray<jbyte> data);  // client!ii.a (I[B)V
+    void decode(jvm::JArray<int8_t> data);
 };
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/HashTable.java -> C++11. Hand-ported.
 #ifndef RT4_HASHTABLE_H
 #define RT4_HASHTABLE_H
 
@@ -8,28 +7,27 @@ namespace rt4 {
 
 class Node;
 
-// client!sc
-class HashTable : public jvm::JObject {  // Java class
+class HashTable : public jvm::JObject {
 public:
-    jvm::Ref<Node> getCursor;  // client!sc.q Lclient!ab;
-    jlong lastGetKey{};  // client!sc.u J
-    jvm::Ref<Node> iteratorCursor;  // client!sc.C Lclient!ab;
-    jint iteratorIndex = 0;  // client!sc.F I
-    jvm::JArray<jvm::Ref<Node> > nodes;  // client!sc.c [Lclient!ab;
-    jint bucketCount{};  // client!sc.h I
+    jvm::Ref<Node> getCursor;
+    int64_t lastGetKey{};
+    jvm::Ref<Node> iteratorCursor;
+    int iteratorIndex = 0;
+    jvm::JArray<jvm::Ref<Node> > nodes;
+    int bucketCount{};
 
-    explicit HashTable(jint size);  // client!sc.<init> (I)V
+    explicit HashTable(int size);
     virtual ~HashTable();
 
-    void clear();  // client!sc.a (I)V
-    jvm::Ref<Node> head();  // client!sc.c (I)Lclient!ab;
-    jvm::Ref<Node> next();  // client!sc.d (I)Lclient!ab;
-    void put(jvm::Ref<Node> node, jlong key);  // client!sc.a (ILclient!ab;J)V
-    jvm::Ref<Node> get(jlong key);  // client!sc.a (JI)Lclient!ab;
-    jint size();  // client!sc.e (I)I
-    jint toArray(jvm::JArray<jvm::Ref<Node> > dest);  // client!sc.a ([Lclient!ab;I)I
-    jvm::Ref<Node> nextWithKey();  // client!sc.f (I)Lclient!ab;
-    jint getBucketCount();  // client!sc.g (I)I
+    void clear();
+    jvm::Ref<Node> head();
+    jvm::Ref<Node> next();
+    void put(jvm::Ref<Node> node, int64_t key);
+    jvm::Ref<Node> get(int64_t key);
+    int size();
+    int toArray(jvm::JArray<jvm::Ref<Node> > dest);
+    jvm::Ref<Node> nextWithKey();
+    int getBucketCount();
 };
 
 } // namespace rt4

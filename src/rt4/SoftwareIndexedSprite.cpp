@@ -1,4 +1,3 @@
-// rt4/SoftwareIndexedSprite.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/SoftwareIndexedSprite.h"
 
 #include "rt4/IndexedSprite.h"
@@ -11,10 +10,7 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- SoftwareIndexedSprite -------------------------------------------------
-
-// client!ek.<init> (IIIIII[B[I)V
-SoftwareIndexedSprite::SoftwareIndexedSprite(jint innerWidth, jint innerHeight, jint xOffset, jint yOffset, jint width, jint height, jvm::JArray<jbyte> pixels, jvm::JArray<jint> pallet) {
+SoftwareIndexedSprite::SoftwareIndexedSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int8_t> pixels, jvm::JArray<int> pallet) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -25,25 +21,23 @@ SoftwareIndexedSprite::SoftwareIndexedSprite(jint innerWidth, jint innerHeight, 
     this->pallet = pallet;
 }
 
-// client!ek.<init> (III)V
-SoftwareIndexedSprite::SoftwareIndexedSprite(jint width, jint height, jint palletSize) {
-    this->innerWidth = this->width = width;
-    this->innerHeight = this->height = height;
-    this->xOffset = this->yOffset = 0;
-    this->pixels = jvm::JArray<jbyte>(width * height);
-    this->pallet = jvm::JArray<jint>(palletSize);
+SoftwareIndexedSprite::SoftwareIndexedSprite(int width, int height, int palletSize) {
+    innerWidth = this->width = width;
+    innerHeight = this->height = height;
+    xOffset = yOffset = 0;
+    pixels = jvm::JArray<int8_t>(width * height);
+    pallet = jvm::JArray<int>(palletSize);
 }
 
 SoftwareIndexedSprite::~SoftwareIndexedSprite() {
 }
 
-// client!ek.a ([I[B[IIIIIIIIII)V
-void SoftwareIndexedSprite::blitScaledIndexed(jvm::JArray<jint> dest, jvm::JArray<jbyte> src, jvm::JArray<jint> pallet, jint srcX, jint srcY, jint destOff, jint destRowPad, jint scaledWidth, jint scaledHeight, jint srcXStep, jint srcYStep, jint srcWidth) {
-    jint srcXReset = srcX;
-    for (jint row = -scaledHeight; row < 0; row++) {
-        jint srcRowOff = (srcY >> 16) * srcWidth;
-        for (jint col = -scaledWidth; col < 0; col++) {
-            jbyte pixel = src[(srcX >> 16) + srcRowOff];
+void SoftwareIndexedSprite::blitScaledIndexed(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth) {
+    int srcXReset = srcX;
+    for (int row = -scaledHeight; row < 0; row++) {
+        int srcRowOff = (srcY >> 16) * srcWidth;
+        for (int col = -scaledWidth; col < 0; col++) {
+            int8_t pixel = src[(srcX >> 16) + srcRowOff];
             if (pixel == 0) {
                 destOff++;
             } else {
@@ -57,13 +51,12 @@ void SoftwareIndexedSprite::blitScaledIndexed(jvm::JArray<jint> dest, jvm::JArra
     }
 }
 
-// client!ek.a ([I[B[IIIIIIII)V
-void SoftwareIndexedSprite::blitIndexed(jvm::JArray<jint> dest, jvm::JArray<jbyte> src, jvm::JArray<jint> pallet, jint srcOff, jint destOff, jint width, jint height, jint destRowPad, jint srcRowPad) {
-    jint quads = -(width >> 2);
-    jint remainder = -(width & 0x3);
-    for (jint row = -height; row < 0; row++) {
-        jint q = 0;
-        jbyte pixel = 0;
+void SoftwareIndexedSprite::blitIndexed(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad) {
+    int quads = -(width >> 2);
+    int remainder = -(width & 0x3);
+    for (int row = -height; row < 0; row++) {
+        int q = 0;
+        int8_t pixel = 0;
         for (q = quads; q < 0; q++) {
             pixel = src[srcOff++];
             if (pixel == 0) {
@@ -103,23 +96,22 @@ void SoftwareIndexedSprite::blitIndexed(jvm::JArray<jint> dest, jvm::JArray<jbyt
     }
 }
 
-// client!ek.a ([I[B[IIIIIIIIIII)V
-void SoftwareIndexedSprite::blitScaledIndexedTinted(jvm::JArray<jint> dest, jvm::JArray<jbyte> src, jvm::JArray<jint> pallet, jint srcX, jint srcY, jint destOff, jint destRowPad, jint scaledWidth, jint scaledHeight, jint srcXStep, jint srcYStep, jint srcWidth, jint tint) {
-    jint srcXReset = srcX;
-    jint tintR = (tint >> 16) & 0xFF;
-    jint tintG = (tint >> 8) & 0xFF;
-    jint tintB = tint & 0xFF;
-    for (jint row = -scaledHeight; row < 0; row++) {
-        jint srcRowOff = (srcY >> 16) * srcWidth;
-        for (jint col = -scaledWidth; col < 0; col++) {
-            jbyte pixel = src[(srcX >> 16) + srcRowOff];
+void SoftwareIndexedSprite::blitScaledIndexedTinted(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcX, int srcY, int destOff, int destRowPad, int scaledWidth, int scaledHeight, int srcXStep, int srcYStep, int srcWidth, int tint) {
+    int srcXReset = srcX;
+    int tintR = (tint >> 16) & 0xFF;
+    int tintG = (tint >> 8) & 0xFF;
+    int tintB = tint & 0xFF;
+    for (int row = -scaledHeight; row < 0; row++) {
+        int srcRowOff = (srcY >> 16) * srcWidth;
+        for (int col = -scaledWidth; col < 0; col++) {
+            int8_t pixel = src[(srcX >> 16) + srcRowOff];
             if (pixel == 0) {
                 destOff++;
             } else {
-                jint color = pallet[pixel & 0xFF];
-                jint r = (color >> 16) & 0xFF;
-                jint g = (color >> 8) & 0xFF;
-                jint b = color & 0xFF;
+                int color = pallet[pixel & 0xFF];
+                int r = (color >> 16) & 0xFF;
+                int g = (color >> 8) & 0xFF;
+                int b = color & 0xFF;
                 dest[destOff++] = (((r * tintR) >> 8) << 16) + (((g * tintG) >> 8) << 8) + ((b * tintB) >> 8);
             }
             srcX += srcXStep;
@@ -130,17 +122,16 @@ void SoftwareIndexedSprite::blitScaledIndexedTinted(jvm::JArray<jint> dest, jvm:
     }
 }
 
-// client!ek.b ([I[B[IIIIIIII)V
-void SoftwareIndexedSprite::blitAlphaBlended(jvm::JArray<jint> dest, jvm::JArray<jbyte> src, jvm::JArray<jint> pallet, jint srcOff, jint destOff, jint width, jint height, jint destRowPad, jint srcRowPad, jint alpha) {
-    jint invAlpha = 256 - alpha;
-    for (jint row = -height; row < 0; row++) {
-        for (jint col = -width; col < 0; col++) {
-            jbyte pixel = src[srcOff++];
+void SoftwareIndexedSprite::blitAlphaBlended(jvm::JArray<int> dest, jvm::JArray<int8_t> src, jvm::JArray<int> pallet, int srcOff, int destOff, int width, int height, int destRowPad, int srcRowPad, int alpha) {
+    int invAlpha = 256 - alpha;
+    for (int row = -height; row < 0; row++) {
+        for (int col = -width; col < 0; col++) {
+            int8_t pixel = src[srcOff++];
             if (pixel == 0) {
                 destOff++;
             } else {
-                jint srcColor = pallet[pixel & 0xFF];
-                jint destColor = dest[destOff];
+                int srcColor = pallet[pixel & 0xFF];
+                int destColor = dest[destOff];
                 dest[destOff++] = ((((srcColor & 0xFF00FF) * alpha + (destColor & 0xFF00FF) * invAlpha) & -16711936) + (((srcColor & 0xFF00) * alpha + (destColor & 0xFF00) * invAlpha) & 0xFF0000)) >> 8;
             }
         }
@@ -149,54 +140,52 @@ void SoftwareIndexedSprite::blitAlphaBlended(jvm::JArray<jint> dest, jvm::JArray
     }
 }
 
-// client!ek.b (III)V
-void SoftwareIndexedSprite::adjustPalette(jint redAdj, jint greenAdj, jint blueAdj) {
-    for (jint i = 0; i < this->pallet.length(); i++) {
-        jint r = (this->pallet[i] >> 16) & 0xFF;
+void SoftwareIndexedSprite::adjustPalette(int redAdj, int greenAdj, int blueAdj) {
+    for (int i = 0; i < pallet.length(); i++) {
+        int r = (pallet[i] >> 16) & 0xFF;
         r += redAdj;
         if (r < 0) {
             r = 0;
         } else if (r > 255) {
             r = 255;
         }
-        jint g = (this->pallet[i] >> 8) & 0xFF;
+        int g = (pallet[i] >> 8) & 0xFF;
         g += greenAdj;
         if (g < 0) {
             g = 0;
         } else if (g > 255) {
             g = 255;
         }
-        jint b = this->pallet[i] & 0xFF;
+        int b = pallet[i] & 0xFF;
         b += blueAdj;
         if (b < 0) {
             b = 0;
         } else if (b > 255) {
             b = 255;
         }
-        this->pallet[i] = (r << 16) + (g << 8) + b;
+        pallet[i] = (r << 16) + (g << 8) + b;
     }
 }
 
-// client!ek.a (IIIII)V
-void SoftwareIndexedSprite::renderScaledTinted(jint x, jint y, jint scaledWidth, jint scaledHeight, jint tint) {
-    jint spriteWidth = this->width;
-    jint spriteHeight = this->height;
-    jint srcX = 0;
-    jint srcY = 0;
-    jint innerW = this->innerWidth;
-    jint innerH = this->innerHeight;
-    jint srcXStep = jvm::idiv((innerW << 16), scaledWidth);
-    jint srcYStep = jvm::idiv((innerH << 16), scaledHeight);
-    jint clip = 0;
-    if (this->xOffset > 0) {
-        clip = jvm::idiv(((this->xOffset << 16) + srcXStep - 1), srcXStep);
+void SoftwareIndexedSprite::renderScaledTinted(int x, int y, int scaledWidth, int scaledHeight, int tint) {
+    int spriteWidth = width;
+    int spriteHeight = height;
+    int srcX = 0;
+    int srcY = 0;
+    int innerW = innerWidth;
+    int innerH = innerHeight;
+    int srcXStep = jvm::idiv((innerW << 16), scaledWidth);
+    int srcYStep = jvm::idiv((innerH << 16), scaledHeight);
+    int clip = 0;
+    if (xOffset > 0) {
+        clip = jvm::idiv(((xOffset << 16) + srcXStep - 1), srcXStep);
         x += clip;
-        srcX = clip * srcXStep - (this->xOffset << 16);
+        srcX = clip * srcXStep - (xOffset << 16);
     }
-    if (this->yOffset > 0) {
-        clip = jvm::idiv(((this->yOffset << 16) + srcYStep - 1), srcYStep);
+    if (yOffset > 0) {
+        clip = jvm::idiv(((yOffset << 16) + srcYStep - 1), srcYStep);
         y += clip;
-        srcY = clip * srcYStep - (this->yOffset << 16);
+        srcY = clip * srcYStep - (yOffset << 16);
     }
     if (spriteWidth < innerW) {
         scaledWidth = jvm::idiv(((spriteWidth << 16) + srcXStep - srcX - 1), srcXStep);
@@ -205,11 +194,11 @@ void SoftwareIndexedSprite::renderScaledTinted(jint x, jint y, jint scaledWidth,
         scaledHeight = jvm::idiv(((spriteHeight << 16) + srcYStep - srcY - 1), srcYStep);
     }
     clip = x + y * SoftwareRaster::width;
-    jint destRowPad = SoftwareRaster::width - scaledWidth;
+    int destRowPad = SoftwareRaster::width - scaledWidth;
     if (y + scaledHeight > SoftwareRaster::clipBottom) {
         scaledHeight -= y + scaledHeight - SoftwareRaster::clipBottom;
     }
-    jint clipped = 0;
+    int clipped = 0;
     if (y < SoftwareRaster::clipTop) {
         clipped = SoftwareRaster::clipTop - y;
         scaledHeight -= clipped;
@@ -228,62 +217,59 @@ void SoftwareIndexedSprite::renderScaledTinted(jint x, jint y, jint scaledWidth,
         srcX += srcXStep * clipped;
         destRowPad += clipped;
     }
-    SoftwareIndexedSprite::blitScaledIndexedTinted(SoftwareRaster::pixels, this->pixels, this->pallet, srcX, srcY, clip, destRowPad, scaledWidth, scaledHeight, srcXStep, srcYStep, spriteWidth, tint);
+    blitScaledIndexedTinted(SoftwareRaster::pixels, pixels, pallet, srcX, srcY, clip, destRowPad, scaledWidth, scaledHeight, srcXStep, srcYStep, spriteWidth, tint);
 }
 
-// client!ek.a ()V
 void SoftwareIndexedSprite::clear() {
-    jint i = 0;
-    jint limit = this->pixels.length() - 7;
+    int i = 0;
+    int limit = pixels.length() - 7;
     while (i < limit) {
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
-        this->pixels[i++] = (jbyte)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
+        pixels[i++] = (int8_t)0;
     }
     limit += 7;
     while (i < limit) {
-        this->pixels[i++] = (jbyte)0;
+        pixels[i++] = (int8_t)0;
     }
 }
 
-// client!ek.b ()V
 void SoftwareIndexedSprite::flipVertical() {
-    jvm::JArray<jbyte> rotated = jvm::JArray<jbyte>(this->width * this->height);
-    jint destOff = 0;
-    jint col = 0;
-    for (col = 0; col < this->width; col++) {
-        for (jint row = this->height - 1; row >= 0; row--) {
-            rotated[destOff++] = this->pixels[col + row * this->width];
+    jvm::JArray<int8_t> rotated = jvm::JArray<int8_t>(width * height);
+    int destOff = 0;
+    int col = 0;
+    for (col = 0; col < width; col++) {
+        for (int row = height - 1; row >= 0; row--) {
+            rotated[destOff++] = pixels[col + row * width];
         }
     }
-    this->pixels = rotated;
-    col = this->yOffset;
-    this->yOffset = this->xOffset;
-    this->xOffset = this->innerHeight - this->height - col;
-    col = this->height;
-    this->height = this->width;
-    this->width = col;
-    col = this->innerHeight;
-    this->innerHeight = this->innerWidth;
-    this->innerWidth = col;
+    pixels = rotated;
+    col = yOffset;
+    yOffset = xOffset;
+    xOffset = innerHeight - height - col;
+    col = height;
+    height = width;
+    width = col;
+    col = innerHeight;
+    innerHeight = innerWidth;
+    innerWidth = col;
 }
 
-// client!ek.a (III)V
-void SoftwareIndexedSprite::renderAlpha(jint x, jint y, jint alpha) {
-    x += this->xOffset;
-    y += this->yOffset;
-    jint destOff = x + y * SoftwareRaster::width;
-    jint srcOff = 0;
-    jint height = this->height;
-    jint width = this->width;
-    jint destRowPad = SoftwareRaster::width - width;
-    jint srcRowPad = 0;
-    jint clip = 0;
+void SoftwareIndexedSprite::renderAlpha(int x, int y, int alpha) {
+    x += xOffset;
+    y += yOffset;
+    int destOff = x + y * SoftwareRaster::width;
+    int srcOff = 0;
+    int height = this->height;
+    int width = this->width;
+    int destRowPad = SoftwareRaster::width - width;
+    int srcRowPad = 0;
+    int clip = 0;
     if (y < SoftwareRaster::clipTop) {
         clip = SoftwareRaster::clipTop - y;
         height -= clip;
@@ -310,49 +296,47 @@ void SoftwareIndexedSprite::renderAlpha(jint x, jint y, jint alpha) {
         destRowPad += clip;
     }
     if (width > 0 && height > 0) {
-        SoftwareIndexedSprite::blitAlphaBlended(SoftwareRaster::pixels, this->pixels, this->pallet, srcOff, destOff, width, height, destRowPad, srcRowPad, alpha);
+        blitAlphaBlended(SoftwareRaster::pixels, pixels, pallet, srcOff, destOff, width, height, destRowPad, srcRowPad, alpha);
     }
 }
 
-// client!ek.c ()V
 void SoftwareIndexedSprite::trim() {
-    if (this->width == this->innerWidth && this->height == this->innerHeight) {
+    if (width == innerWidth && height == innerHeight) {
         return;
     }
-    jvm::JArray<jbyte> trimmed = jvm::JArray<jbyte>(this->innerWidth * this->innerHeight);
-    jint srcOff = 0;
-    for (jint row = 0; row < this->height; row++) {
-        for (jint col = 0; col < this->width; col++) {
-            trimmed[col + this->xOffset + (row + this->yOffset) * this->innerWidth] = this->pixels[srcOff++];
+    jvm::JArray<int8_t> trimmed = jvm::JArray<int8_t>(innerWidth * innerHeight);
+    int srcOff = 0;
+    for (int row = 0; row < height; row++) {
+        for (int col = 0; col < width; col++) {
+            trimmed[col + xOffset + (row + yOffset) * innerWidth] = pixels[srcOff++];
         }
     }
-    this->pixels = trimmed;
-    this->width = this->innerWidth;
-    this->height = this->innerHeight;
-    this->xOffset = 0;
-    this->yOffset = 0;
+    pixels = trimmed;
+    width = innerWidth;
+    height = innerHeight;
+    xOffset = 0;
+    yOffset = 0;
 }
 
-// client!ek.a (IIII)V
-void SoftwareIndexedSprite::renderScaled(jint x, jint y, jint scaledWidth, jint scaledHeight) {
-    jint spriteWidth = this->width;
-    jint spriteHeight = this->height;
-    jint srcX = 0;
-    jint srcY = 0;
-    jint innerW = this->innerWidth;
-    jint innerH = this->innerHeight;
-    jint srcXStep = jvm::idiv((innerW << 16), scaledWidth);
-    jint srcYStep = jvm::idiv((innerH << 16), scaledHeight);
-    jint clip = 0;
-    if (this->xOffset > 0) {
-        clip = jvm::idiv(((this->xOffset << 16) + srcXStep - 1), srcXStep);
+void SoftwareIndexedSprite::renderScaled(int x, int y, int scaledWidth, int scaledHeight) {
+    int spriteWidth = width;
+    int spriteHeight = height;
+    int srcX = 0;
+    int srcY = 0;
+    int innerW = innerWidth;
+    int innerH = innerHeight;
+    int srcXStep = jvm::idiv((innerW << 16), scaledWidth);
+    int srcYStep = jvm::idiv((innerH << 16), scaledHeight);
+    int clip = 0;
+    if (xOffset > 0) {
+        clip = jvm::idiv(((xOffset << 16) + srcXStep - 1), srcXStep);
         x += clip;
-        srcX = clip * srcXStep - (this->xOffset << 16);
+        srcX = clip * srcXStep - (xOffset << 16);
     }
-    if (this->yOffset > 0) {
-        clip = jvm::idiv(((this->yOffset << 16) + srcYStep - 1), srcYStep);
+    if (yOffset > 0) {
+        clip = jvm::idiv(((yOffset << 16) + srcYStep - 1), srcYStep);
         y += clip;
-        srcY = clip * srcYStep - (this->yOffset << 16);
+        srcY = clip * srcYStep - (yOffset << 16);
     }
     if (spriteWidth < innerW) {
         scaledWidth = jvm::idiv(((spriteWidth << 16) + srcXStep - srcX - 1), srcXStep);
@@ -361,11 +345,11 @@ void SoftwareIndexedSprite::renderScaled(jint x, jint y, jint scaledWidth, jint 
         scaledHeight = jvm::idiv(((spriteHeight << 16) + srcYStep - srcY - 1), srcYStep);
     }
     clip = x + y * SoftwareRaster::width;
-    jint destRowPad = SoftwareRaster::width - scaledWidth;
+    int destRowPad = SoftwareRaster::width - scaledWidth;
     if (y + scaledHeight > SoftwareRaster::clipBottom) {
         scaledHeight -= y + scaledHeight - SoftwareRaster::clipBottom;
     }
-    jint clipped = 0;
+    int clipped = 0;
     if (y < SoftwareRaster::clipTop) {
         clipped = SoftwareRaster::clipTop - y;
         scaledHeight -= clipped;
@@ -384,20 +368,19 @@ void SoftwareIndexedSprite::renderScaled(jint x, jint y, jint scaledWidth, jint 
         srcX += srcXStep * clipped;
         destRowPad += clipped;
     }
-    SoftwareIndexedSprite::blitScaledIndexed(SoftwareRaster::pixels, this->pixels, this->pallet, srcX, srcY, clip, destRowPad, scaledWidth, scaledHeight, srcXStep, srcYStep, spriteWidth);
+    blitScaledIndexed(SoftwareRaster::pixels, pixels, pallet, srcX, srcY, clip, destRowPad, scaledWidth, scaledHeight, srcXStep, srcYStep, spriteWidth);
 }
 
-// client!ek.a (II)V
-void SoftwareIndexedSprite::renderTransparent(jint x, jint y) {
-    x += this->xOffset;
-    y += this->yOffset;
-    jint destOff = x + y * SoftwareRaster::width;
-    jint srcOff = 0;
-    jint height = this->height;
-    jint width = this->width;
-    jint destRowPad = SoftwareRaster::width - width;
-    jint srcRowPad = 0;
-    jint clip = 0;
+void SoftwareIndexedSprite::renderTransparent(int x, int y) {
+    x += xOffset;
+    y += yOffset;
+    int destOff = x + y * SoftwareRaster::width;
+    int srcOff = 0;
+    int height = this->height;
+    int width = this->width;
+    int destRowPad = SoftwareRaster::width - width;
+    int srcRowPad = 0;
+    int clip = 0;
     if (y < SoftwareRaster::clipTop) {
         clip = SoftwareRaster::clipTop - y;
         height -= clip;
@@ -424,9 +407,8 @@ void SoftwareIndexedSprite::renderTransparent(jint x, jint y) {
         destRowPad += clip;
     }
     if (width > 0 && height > 0) {
-        SoftwareIndexedSprite::blitIndexed(SoftwareRaster::pixels, this->pixels, this->pallet, srcOff, destOff, width, height, destRowPad, srcRowPad);
+        blitIndexed(SoftwareRaster::pixels, pixels, pallet, srcOff, destOff, width, height, destRowPad, srcRowPad);
     }
 }
-
 
 } // namespace rt4

@@ -15,7 +15,7 @@ class JagString;
 
 class PadFocus {
 public:
-    struct Rect { jint left, top, right, bottom; };
+    struct Rect { int left, top, right, bottom; };
 
     static bool active();
     static void frame(double seconds, int way);  // way: an Overlay::Key that was pressed, or -1
@@ -27,14 +27,14 @@ public:
     // The D-pad's shortcuts, by an Overlay::Key: to what has the focus, and using it.
     static void assign(int way);
     static void shortcut(int way);
-    static jint takeWheel();  // what the right stick scrolled since the last call
+    static int takeWheel();  // what the right stick scrolled since the last call
 
     // For Cs1ScriptRunner, as it draws.
     static void begin();
     static void end();
     static void window(bool entered);  // a dialogue, a bank and so on, and all in it
-    static void cover(jint left, jint top, jint right, jint bottom);  // what is under it can't be clicked
-    static void found(const jvm::Ref<Component>& component, jint x, jint y, jint left, jint top, jint right, jint bottom);
+    static void cover(int left, int top, int right, int bottom);  // what is under it can't be clicked
+    static void found(const jvm::Ref<Component>& component, int x, int y, int left, int top, int right, int bottom);
     static void draw();  // over all of them
 
     // Which of some is next from one that way, or -1.

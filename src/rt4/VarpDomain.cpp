@@ -1,4 +1,3 @@
-// rt4/VarpDomain.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/VarpDomain.h"
 
 #include "rt4/AreaSoundManager.h"
@@ -20,18 +19,16 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- VarpDomain ------------------------------------------------------------
-
-jvm::JArray<jint> VarpDomain::updatedVarps;
-jvm::JArray<jint> VarpDomain::varp;
-jvm::JArray<jint> VarpDomain::activeVarps;
+jvm::JArray<int> VarpDomain::updatedVarps;
+jvm::JArray<int> VarpDomain::varp;
+jvm::JArray<int> VarpDomain::activeVarps;
 jvm::Ref<JagString> VarpDomain::NULL_STRING;
-jvm::JArray<jint> VarpDomain::BIT_MASKS;
-jint VarpDomain::updatedVarpsWriterIndex = 0;
+jvm::JArray<int> VarpDomain::BIT_MASKS;
+int VarpDomain::updatedVarpsWriterIndex = 0;
 jvm::Ref<HashTable> VarpDomain::pendingVarpTimers;
-jint VarpDomain::chatEffectsDisabled = 0;
-jint VarpDomain::mouseButtons = 0;
-jint VarpDomain::inserting = 0;
+int VarpDomain::chatEffectsDisabled = 0;
+int VarpDomain::mouseButtons = 0;
+int VarpDomain::inserting = 0;
 
 VarpDomain::VarpDomain() {
 }
@@ -39,77 +36,71 @@ VarpDomain::VarpDomain() {
 VarpDomain::~VarpDomain() {
 }
 
-// client!nh.a (BII)V
-void VarpDomain::set(jint value, jint id) {
+void VarpDomain::set(int value, int id) {
     (void)0;
-    if (id > VarpDomain::varp.length()) {
+    if (id > varp.length()) {
         return;
     }
-    VarpDomain::varp[id] = value;
-    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(VarpDomain::pendingVarpTimers->get((jlong)id));
+    varp[id] = value;
+    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
     if (node == nullptr) {
         node = jvm::jnew<LongNode>(INT64_C(4611686018427387905));
-        VarpDomain::pendingVarpTimers->put(node, (jlong)id);
+        pendingVarpTimers->put(node, (int64_t)id);
     } else if (node->value != INT64_C(4611686018427387905)) {
         node->value = (MonotonicClock::currentTimeMillis() + INT64_C(500)) | INT64_C(4611686018427387904);
     }
 }
 
-// client!aj.i (I)V
 void VarpDomain::reset() {
-    for (jint i = 0; i < VarpTypeList::count; i++) {
+    for (int i = 0; i < VarpTypeList::count; i++) {
         jvm::Ref<VarpType> type = VarpTypeList::get(i);
         if (type != nullptr && type->clientCode == 0) {
-            VarpDomain::varp[i] = 0;
-            VarpDomain::activeVarps[i] = 0;
+            varp[i] = 0;
+            activeVarps[i] = 0;
         }
     }
-    VarpDomain::pendingVarpTimers = jvm::jnew<HashTable>(16);
+    pendingVarpTimers = jvm::jnew<HashTable>(16);
 }
 
-// client!li.a (III)V
-void VarpDomain::setVarp(jint id, jint value) {
-    VarpDomain::activeVarps[id] = value;
-    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(VarpDomain::pendingVarpTimers->get((jlong)id));
+void VarpDomain::setVarp(int id, int value) {
+    activeVarps[id] = value;
+    jvm::Ref<LongNode> node = jvm::jcast<LongNode>(pendingVarpTimers->get((int64_t)id));
     if (node == nullptr) {
         node = jvm::jnew<LongNode>(MonotonicClock::currentTimeMillis() + INT64_C(500));
-        VarpDomain::pendingVarpTimers->put(node, (jlong)id);
+        pendingVarpTimers->put(node, (int64_t)id);
     } else {
         node->value = MonotonicClock::currentTimeMillis() + INT64_C(500);
     }
 }
 
-// client!me.a (II)I
-jint VarpDomain::getVarbit(jint id) {
+int VarpDomain::getVarbit(int id) {
     jvm::Ref<VarbitType> type = VarbitTypeList::get(id);
-    jint baseVar = type->baseVar;
-    jint endBit = type->endBit;
-    jint startBit = type->startBit;
-    jint mask = VarpDomain::BIT_MASKS[endBit - startBit];
-    return (jvm::ishr(VarpDomain::activeVarps[baseVar], startBit)) & mask;
+    int baseVar = type->baseVar;
+    int endBit = type->endBit;
+    int startBit = type->startBit;
+    int mask = BIT_MASKS[endBit - startBit];
+    return (jvm::ishr(activeVarps[baseVar], startBit)) & mask;
 }
 
-// client!qg.a (IZI)V
-void VarpDomain::setVarbitClient(jint id, jint value) {
+void VarpDomain::setVarbitClient(int id, int value) {
     jvm::Ref<VarbitType> type = VarbitTypeList::get(id);
-    jint endBit = type->endBit;
-    jint startBit = type->startBit;
-    jint baseVar = type->baseVar;
-    jint mask = VarpDomain::BIT_MASKS[endBit - startBit];
+    int endBit = type->endBit;
+    int startBit = type->startBit;
+    int baseVar = type->baseVar;
+    int mask = BIT_MASKS[endBit - startBit];
     if ((value < 0) || (value > mask)) {
         value = 0;
     }
     mask = jvm::ishl(mask, startBit);
-    VarpDomain::setVarp(baseVar, (mask & (jvm::ishl(value, startBit))) | (VarpDomain::activeVarps[baseVar] & ~mask));
+    setVarp(baseVar, (mask & (jvm::ishl(value, startBit))) | (activeVarps[baseVar] & ~mask));
 }
 
-// client!wd.a (BII)V
-void VarpDomain::setVarbit(jint value, jint id) {
+void VarpDomain::setVarbit(int value, int id) {
     jvm::Ref<VarbitType> type = VarbitTypeList::get(id);
-    jint baseVar = type->baseVar;
-    jint endBit = type->endBit;
-    jint startBit = type->startBit;
-    jint mask = VarpDomain::BIT_MASKS[endBit - startBit];
+    int baseVar = type->baseVar;
+    int endBit = type->endBit;
+    int startBit = type->startBit;
+    int mask = BIT_MASKS[endBit - startBit];
     if ((value < 0) || (mask < value)) {
         value = 0;
     }
@@ -117,34 +108,32 @@ void VarpDomain::setVarbit(jint value, jint id) {
     VarpDomain::set(((jvm::ishl(value, startBit)) & mask) | (~mask & VarpDomain::varp[baseVar]), baseVar);
 }
 
-// client!gl.a (II)V
-void VarpDomain::refreshMagicVarp(jint id) {
+void VarpDomain::refreshMagicVarp(int id) {
     InterfaceList::redrawActiveInterfaces();
     AreaSoundManager::updateMulti();
-    jint clientCode = VarpTypeList::get(id)->clientCode;
+    int clientCode = VarpTypeList::get(id)->clientCode;
     if (clientCode == 0) {
         return;
     }
-    jint value = VarpDomain::activeVarps[id];
+    int value = activeVarps[id];
     if (clientCode == 6) {
-        VarpDomain::chatEffectsDisabled = value;
+        chatEffectsDisabled = value;
     }
     if (clientCode == 5) {
-        VarpDomain::mouseButtons = value;
+        mouseButtons = value;
     }
     if (clientCode == 9) {
-        VarpDomain::inserting = value;
+        inserting = value;
     }
 }
 
-// client!cn.a (ZI)I
-jint VarpDomain::poll(jboolean first) {
-    jlong now = MonotonicClock::currentTimeMillis();
-    for (jvm::Ref<LongNode> node = first ? jvm::jcast<LongNode>(VarpDomain::pendingVarpTimers->head()) : jvm::jcast<LongNode>(VarpDomain::pendingVarpTimers->next()); node != nullptr; node = jvm::jcast<LongNode>(VarpDomain::pendingVarpTimers->next())) {
+int VarpDomain::poll(bool first) {
+    int64_t now = MonotonicClock::currentTimeMillis();
+    for (jvm::Ref<LongNode> node = first ? jvm::jcast<LongNode>(pendingVarpTimers->head()) : jvm::jcast<LongNode>(pendingVarpTimers->next()); node != nullptr; node = jvm::jcast<LongNode>(pendingVarpTimers->next())) {
         if ((node->value & INT64_C(4611686018427387903)) < now) {
             if ((node->value & INT64_C(4611686018427387904)) != INT64_C(0)) {
-                jint id = (jint)node->key;
-                VarpDomain::activeVarps[id] = VarpDomain::varp[id];
+                int id = (int)node->key;
+                activeVarps[id] = varp[id];
                 node->unlink();
                 return id;
             }
@@ -156,20 +145,19 @@ jint VarpDomain::poll(jboolean first) {
 
 // static initializers, in Java's textual order
 void VarpDomain::clinit() {
-    updatedVarps = jvm::JArray<jint>(32);
-    varp = jvm::JArray<jint>(3500);
-    activeVarps = jvm::JArray<jint>(3500);
+    updatedVarps = jvm::JArray<int>(32);
+    varp = jvm::JArray<int>(3500);
+    activeVarps = jvm::JArray<int>(3500);
     NULL_STRING = JagString::parse(jvm::String("null"));
-    BIT_MASKS = jvm::JArray<jint>(32);
+    BIT_MASKS = jvm::JArray<int>(32);
     pendingVarpTimers = jvm::jnew<HashTable>(16);
     {
-        jint value = 2;
-        for (jint i = 0; i < 32; i++) {
+        int value = 2;
+        for (int i = 0; i < 32; i++) {
             VarpDomain::BIT_MASKS[i] = value - 1;
             value += value;
         }
     }
 }
-
 
 } // namespace rt4

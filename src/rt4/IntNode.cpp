@@ -1,4 +1,3 @@
-// rt4/IntNode.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/IntNode.h"
 
 #include "rt4/Node.h"
@@ -10,19 +9,14 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- IntNode ---------------------------------------------------------------
-
-// client!ka.<init> ()V
 IntNode::IntNode() {
 }
 
-// client!ka.<init> (I)V
-IntNode::IntNode(jint value) {
+IntNode::IntNode(int value) {
     this->value = value;
 }
 
 IntNode::~IntNode() {
 }
-
 
 } // namespace rt4

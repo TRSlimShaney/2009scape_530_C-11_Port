@@ -1,4 +1,3 @@
-// rt4/VorbisCodebook.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/VorbisCodebook.h"
 
 #include <cmath>
@@ -13,68 +12,65 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- VorbisCodebook --------------------------------------------------------
-
-// client!ji.<init> ()V
 VorbisCodebook::VorbisCodebook() {
     VorbisSound::readBits(24);
-    this->dimensions = VorbisSound::readBits(16);
-    this->entries = VorbisSound::readBits(24);
-    this->lengths = jvm::JArray<jint>(this->entries);
-    jboolean ordered = VorbisSound::readBit() != 0;
-    jint currentEntry = 0;
-    jint currentLength = 0;
-    jint j = 0;
+    dimensions = VorbisSound::readBits(16);
+    entries = VorbisSound::readBits(24);
+    lengths = jvm::JArray<int>(entries);
+    bool ordered = VorbisSound::readBit() != 0;
+    int currentEntry = 0;
+    int currentLength = 0;
+    int j = 0;
     if (ordered) {
         currentEntry = 0;
         currentLength = VorbisSound::readBits(5) + 1;
-        while (currentEntry < this->entries) {
-            jint count = VorbisSound::readBits(IntUtils::bitCount(this->entries - currentEntry));
+        while (currentEntry < entries) {
+            int count = VorbisSound::readBits(IntUtils::bitCount(entries - currentEntry));
             for (j = 0; j < count; j++) {
-                this->lengths[currentEntry++] = currentLength;
+                lengths[currentEntry++] = currentLength;
             }
             currentLength++;
         }
     } else {
-        jboolean sparse = VorbisSound::readBit() != 0;
-        for (currentLength = 0; currentLength < this->entries; currentLength++) {
+        bool sparse = VorbisSound::readBit() != 0;
+        for (currentLength = 0; currentLength < entries; currentLength++) {
             if (sparse && VorbisSound::readBit() == 0) {
-                this->lengths[currentLength] = 0;
+                lengths[currentLength] = 0;
             } else {
-                this->lengths[currentLength] = VorbisSound::readBits(5) + 1;
+                lengths[currentLength] = VorbisSound::readBits(5) + 1;
             }
         }
     }
-    this->createEntryTree();
+    createEntryTree();
     currentEntry = VorbisSound::readBits(4);
     if (currentEntry > 0) {
-        jfloat minimumValue = VorbisSound::float32Unpack(VorbisSound::readBits(32));
-        jfloat deltaValue = VorbisSound::float32Unpack(VorbisSound::readBits(32));
+        float minimumValue = VorbisSound::float32Unpack(VorbisSound::readBits(32));
+        float deltaValue = VorbisSound::float32Unpack(VorbisSound::readBits(32));
         j = VorbisSound::readBits(4) + 1;
-        jboolean sequenceP = VorbisSound::readBit() != 0;
-        jint lookupValues = 0;
+        bool sequenceP = VorbisSound::readBit() != 0;
+        int lookupValues = 0;
         if (currentEntry == 1) {
-            lookupValues = VorbisCodebook::lookup1Values(this->entries, this->dimensions);
+            lookupValues = lookup1Values(entries, dimensions);
         } else {
-            lookupValues = this->entries * this->dimensions;
+            lookupValues = entries * dimensions;
         }
-        this->multiplicands = jvm::JArray<jint>(lookupValues);
-        jint i = 0;
+        multiplicands = jvm::JArray<int>(lookupValues);
+        int i = 0;
         for (i = 0; i < lookupValues; i++) {
-            this->multiplicands[i] = VorbisSound::readBits(j);
+            multiplicands[i] = VorbisSound::readBits(j);
         }
-        this->valueVector = jvm::newArray2D<jfloat>(this->entries, this->dimensions);
-        jfloat last = 0;
-        jint indexDivisor = 0;
-        jint dim = 0;
+        valueVector = jvm::newArray2D<float>(entries, dimensions);
+        float last = 0;
+        int indexDivisor = 0;
+        int dim = 0;
         if (currentEntry == 1) {
-            for (i = 0; i < this->entries; i++) {
+            for (i = 0; i < entries; i++) {
                 last = 0.0f;
                 indexDivisor = 1;
-                for (dim = 0; dim < this->dimensions; dim++) {
-                    jint lookupOffset = jvm::irem(jvm::idiv(i, indexDivisor), lookupValues);
-                    jfloat value = (jfloat)this->multiplicands[lookupOffset] * deltaValue + minimumValue + last;
-                    this->valueVector[i][dim] = value;
+                for (dim = 0; dim < dimensions; dim++) {
+                    int lookupOffset = jvm::irem(jvm::idiv(i, indexDivisor), lookupValues);
+                    float value = (float)multiplicands[lookupOffset] * deltaValue + minimumValue + last;
+                    valueVector[i][dim] = value;
                     if (sequenceP) {
                         last = value;
                     }
@@ -82,12 +78,12 @@ VorbisCodebook::VorbisCodebook() {
                 }
             }
         } else {
-            for (i = 0; i < this->entries; i++) {
+            for (i = 0; i < entries; i++) {
                 last = 0.0f;
-                indexDivisor = i * this->dimensions;
-                for (dim = 0; dim < this->dimensions; dim++) {
-                    jfloat value = (jfloat)this->multiplicands[indexDivisor] * deltaValue + minimumValue + last;
-                    this->valueVector[i][dim] = value;
+                indexDivisor = i * dimensions;
+                for (dim = 0; dim < dimensions; dim++) {
+                    float value = (float)multiplicands[indexDivisor] * deltaValue + minimumValue + last;
+                    valueVector[i][dim] = value;
                     if (sequenceP) {
                         last = value;
                     }
@@ -101,37 +97,34 @@ VorbisCodebook::VorbisCodebook() {
 VorbisCodebook::~VorbisCodebook() {
 }
 
-// client!ji.a (II)I
-jint VorbisCodebook::lookup1Values(jint entries, jint dimensions) {
-    jint returnValue = 0;
-    for (returnValue = jvm::d2i(std::pow((jdouble)entries, 1.0 / (jdouble)dimensions)) + 1; IntUtils::pow(dimensions, returnValue) > entries; returnValue--) {
+int VorbisCodebook::lookup1Values(int entries, int dimensions) {
+    int returnValue = 0;
+    for (returnValue = jvm::d2i(std::pow((double)entries, 1.0 / (double)dimensions)) + 1; IntUtils::pow(dimensions, returnValue) > entries; returnValue--) {
     }
     return returnValue;
 }
 
-// client!ji.a ()[F
-jvm::JArray<jfloat> VorbisCodebook::decodeVq() {
-    return this->valueVector[this->decodeScalar()];
+jvm::JArray<float> VorbisCodebook::decodeVq() {
+    return valueVector[decodeScalar()];
 }
 
-// client!ji.b ()V
 void VorbisCodebook::createEntryTree() {
-    jvm::JArray<jint> codewords = jvm::JArray<jint>(this->entries);
-    jvm::JArray<jint> currentCodes = jvm::JArray<jint>(33);
-    jint i = 0;
-    jint length = 0;
-    jint highBit = 0;
-    jint code = 0;
-    jint nextCode = 0;
-    jint depth = 0;
-    jint bit = 0;
-    for (i = 0; i < this->entries; i++) {
-        length = this->lengths[i];
+    jvm::JArray<int> codewords = jvm::JArray<int>(entries);
+    jvm::JArray<int> currentCodes = jvm::JArray<int>(33);
+    int i = 0;
+    int length = 0;
+    int highBit = 0;
+    int code = 0;
+    int nextCode = 0;
+    int depth = 0;
+    int bit = 0;
+    for (i = 0; i < entries; i++) {
+        length = lengths[i];
         if (length != 0) {
             highBit = jvm::ishl(0x1, (32 - length));
             code = currentCodes[length];
             codewords[i] = code;
-            jint prevCode = 0;
+            int prevCode = 0;
             if ((code & highBit) == 0) {
                 nextCode = code | highBit;
                 for (depth = length - 1; depth >= 1; depth--) {
@@ -158,32 +151,32 @@ void VorbisCodebook::createEntryTree() {
             }
         }
     }
-    this->entryTree = jvm::JArray<jint>(8);
-    jint treeSize = 0;
-    for (i = 0; i < this->entries; i++) {
-        length = this->lengths[i];
+    entryTree = jvm::JArray<int>(8);
+    int treeSize = 0;
+    for (i = 0; i < entries; i++) {
+        length = lengths[i];
         if (length != 0) {
             highBit = codewords[i];
             code = 0;
             for (nextCode = 0; nextCode < length; nextCode++) {
-                depth = jvm::iushr(JINT_MIN, nextCode);
+                depth = jvm::iushr(INT32_MIN, nextCode);
                 if ((highBit & depth) == 0) {
                     code++;
                 } else {
-                    if (this->entryTree[code] == 0) {
-                        this->entryTree[code] = treeSize;
+                    if (entryTree[code] == 0) {
+                        entryTree[code] = treeSize;
                     }
-                    code = this->entryTree[code];
+                    code = entryTree[code];
                 }
-                if (code >= this->entryTree.length()) {
-                    jvm::JArray<jint> expanded = jvm::JArray<jint>(this->entryTree.length() * 2);
-                    for (bit = 0; bit < this->entryTree.length(); bit++) {
-                        expanded[bit] = this->entryTree[bit];
+                if (code >= entryTree.length()) {
+                    jvm::JArray<int> expanded = jvm::JArray<int>(entryTree.length() * 2);
+                    for (bit = 0; bit < entryTree.length(); bit++) {
+                        expanded[bit] = entryTree[bit];
                     }
-                    this->entryTree = expanded;
+                    entryTree = expanded;
                 }
             }
-            this->entryTree[code] = ~i;
+            entryTree[code] = ~i;
             if (code >= treeSize) {
                 treeSize = code + 1;
             }
@@ -191,13 +184,11 @@ void VorbisCodebook::createEntryTree() {
     }
 }
 
-// client!ji.c ()I
-jint VorbisCodebook::decodeScalar() {
-    jint node = 0;
-    for (node = 0; this->entryTree[node] >= 0; node = VorbisSound::readBit() == 0 ? node + 1 : this->entryTree[node]) {
+int VorbisCodebook::decodeScalar() {
+    int node = 0;
+    for (node = 0; entryTree[node] >= 0; node = VorbisSound::readBit() == 0 ? node + 1 : entryTree[node]) {
     }
-    return ~this->entryTree[node];
+    return ~entryTree[node];
 }
-
 
 } // namespace rt4

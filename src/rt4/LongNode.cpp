@@ -1,4 +1,3 @@
-// rt4/LongNode.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/LongNode.h"
 
 #include "rt4/Node.h"
@@ -10,15 +9,11 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- LongNode --------------------------------------------------------------
-
-// client!eb.<init> (J)V
-LongNode::LongNode(jlong value) {
+LongNode::LongNode(int64_t value) {
     this->value = value;
 }
 
 LongNode::~LongNode() {
 }
-
 
 } // namespace rt4

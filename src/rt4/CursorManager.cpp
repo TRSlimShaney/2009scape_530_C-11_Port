@@ -1,4 +1,3 @@
-// rt4/CursorManager.java -> C++11. Hand-ported.
 #include "rt4/CursorManager.h"
 
 #include "platform/Platform.h"
@@ -10,9 +9,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- CursorManager ---------------------------------------------------------
-
-// signlink!g.<init> ()V
 CursorManager::CursorManager() {
     // Java: robot = new Robot() (it throws where there is no screen to move the pointer on, and
     // SignLink then has no CursorManager). The port moves the pointer through the platform layer.
@@ -22,8 +18,7 @@ CursorManager::CursorManager() {
 CursorManager::~CursorManager() {
 }
 
-// signlink!g.a (BLjava/awt/Point;ILjava/awt/Component;I[I)V
-void CursorManager::setCursor(jvm::Ref<jext::java_awt_Point> hotSpot, jint width, jvm::Ref<jext::java_awt_Component> component, jint height, jvm::JArray<jint> pixels) {
+void CursorManager::setCursor(jvm::Ref<jext::java_awt_Point> hotSpot, int width, jvm::Ref<jext::java_awt_Component> component, int height, jvm::JArray<int> pixels) {
     if (pixels == nullptr) {
         component->setCursor(nullptr);
     } else {
@@ -32,14 +27,12 @@ void CursorManager::setCursor(jvm::Ref<jext::java_awt_Point> hotSpot, jint width
     }
 }
 
-// signlink!g.a (III)V
-void CursorManager::setPosition(jint x, jint y) {
+void CursorManager::setPosition(int x, int y) {
     // Java: robot.mouseMove(x, y)
     platform::mouseMoveGlobal(x, y);
 }
 
-// signlink!g.a (Ljava/awt/Component;IZ)V
-void CursorManager::setComponent(jvm::Ref<jext::java_awt_Component> component, jboolean reset) {
+void CursorManager::setComponent(jvm::Ref<jext::java_awt_Component> component, bool reset) {
     if (reset) {
         component = nullptr;
     } else if (component == nullptr) {
@@ -54,10 +47,9 @@ void CursorManager::setComponent(jvm::Ref<jext::java_awt_Component> component, j
     }
     if (component != nullptr) {
         // Java: a custom cursor of a blank 1x1 image, which hides the pointer over the component
-        component->setCursor(JArray<jint>(1), 1, 1, 0, 0);
+        component->setCursor(JArray<int>(1), 1, 1, 0, 0);
         this->component = component;
     }
 }
-
 
 } // namespace rt4

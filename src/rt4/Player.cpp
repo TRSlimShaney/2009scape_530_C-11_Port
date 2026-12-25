@@ -1,4 +1,3 @@
-// rt4/Player.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Player.h"
 
 #include <cmath>
@@ -62,23 +61,21 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Player ----------------------------------------------------------------
-
 jvm::JArray<jvm::Ref<JagString> > Player::options;
-jvm::JArray<jint> Player::cursors;
-jvm::JArray<jboolean> Player::secondaryOptions;
+jvm::JArray<int> Player::cursors;
+jvm::JArray<bool> Player::secondaryOptions;
 jvm::Ref<JagString> Player::password;
 jvm::Ref<JagString> Player::usernameInput;
-jint Player::inTutorialIsland = 0;
-jint Player::plane;
-jint Player::runEnergy = 0;
-jint Player::weight = 0;
-jint Player::worldId = -1;
-jint Player::rebootTimer = 0;
-jlong Player::name37;
+int Player::inTutorialIsland = 0;
+int Player::plane;
+int Player::runEnergy = 0;
+int Player::weight = 0;
+int Player::worldId = -1;
+int Player::rebootTimer = 0;
+int64_t Player::name37;
 jvm::Ref<PrivilegedRequest> Player::lastLogAddress;
-jint Player::glPaddingCount = 0;
-jvm::JArray<jvm::JArray<jbyte> > Player::glPaddingBuffers;
+int Player::glPaddingCount = 0;
+jvm::JArray<jvm::JArray<int8_t> > Player::glPaddingBuffers;
 
 Player::Player() {
 }
@@ -87,11 +84,10 @@ Player::~Player() {
     Player::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-// client!pa.a (IIILclient!e;)V
-void Player::animate(jint delay, jint seqId, jvm::Ref<Player> player) {
+void Player::animate(int delay, int seqId, jvm::Ref<Player> player) {
     if (seqId == player->seqId && seqId != -1) {
         jvm::Ref<SeqType> seqType = SeqTypeList::get(seqId);
-        jint exactmove = seqType->exactmove;
+        int exactmove = seqType->exactmove;
         if (exactmove == 1) {
             player->seqDelay = delay;
             player->seqDelayClock = 0;
@@ -103,7 +99,7 @@ void Player::animate(jint delay, jint seqId, jvm::Ref<Player> player) {
         if (exactmove == 2) {
             player->seqReplayCount = 0;
         }
-    } else if ((seqId == -1) || (player->seqId == -1) || ([&]() -> jboolean { jint seq1 = SeqTypeList::get(seqId)->priority; return seq1 >= SeqTypeList::get(player->seqId)->priority; }())) {
+    } else if ((seqId == -1) || (player->seqId == -1) || ([&]() -> bool { int seq1 = SeqTypeList::get(seqId)->priority; return seq1 >= SeqTypeList::get(player->seqId)->priority; }())) {
         player->seqNextFrame = 1;
         player->seqFrame = 0;
         player->seqDelay = delay;
@@ -117,20 +113,19 @@ void Player::animate(jint delay, jint seqId, jvm::Ref<Player> player) {
     }
 }
 
-// client!ci.a ([I[ILclient!e;B[I)V
-void Player::applySlotAnimations(jvm::JArray<jint> delays, jvm::JArray<jint> seqIds, jvm::Ref<Player> player, jvm::JArray<jint> masks) {
-    for (jint i = 0; i < seqIds.length(); i++) {
-        jint seqId = seqIds[i];
-        jint mask = masks[i];
-        jint delay = delays[i];
-        jint slot = 0;
+void Player::applySlotAnimations(jvm::JArray<int> delays, jvm::JArray<int> seqIds, jvm::Ref<Player> player, jvm::JArray<int> masks) {
+    for (int i = 0; i < seqIds.length(); i++) {
+        int seqId = seqIds[i];
+        int mask = masks[i];
+        int delay = delays[i];
+        int slot = 0;
         while (mask != 0 && slot < player->slotAnimations.length()) {
             if ((mask & 0x1) != 0) {
                 if (seqId == -1) {
                     player->slotAnimations[slot] = nullptr;
                 } else {
                     jvm::Ref<SeqType> seqType = SeqTypeList::get(seqId);
-                    jint exactmove = seqType->exactmove;
+                    int exactmove = seqType->exactmove;
                     jvm::Ref<SlotAnimation> slotAnim = player->slotAnimations[slot];
                     if (slotAnim != nullptr) {
                         if (seqId == slotAnim->seqId) {
@@ -168,9 +163,8 @@ void Player::applySlotAnimations(jvm::JArray<jint> delays, jvm::JArray<jint> seq
     }
 }
 
-// client!la.a (ILclient!e;)I
-jint Player::getSound(jvm::Ref<Player> player) {
-    jint sound = player->walkSound;
+int Player::getSound(jvm::Ref<Player> player) {
+    int sound = player->walkSound;
     jvm::Ref<BasType> basType = player->getBasType();
     if (basType->idleAnimationId == player->movementSeqId) {
         sound = player->idleSound;
@@ -182,48 +176,45 @@ jint Player::getSound(jvm::Ref<Player> player) {
     return sound;
 }
 
-// client!um.a (Z)V
 void Player::setTutorialIsland() {
-    Player::inTutorialIsland = 0;
-    jint tileX = Camera::originX + (PlayerList::self->xFine >> 7);
-    jint tileY = (PlayerList::self->yFine >> 7) + Camera::originY;
+    inTutorialIsland = 0;
+    int tileX = Camera::originX + (PlayerList::self->xFine >> 7);
+    int tileY = (PlayerList::self->yFine >> 7) + Camera::originY;
     if (tileX >= 3053 && tileX <= 3156 && tileY >= 3056 && tileY <= 3136) {
-        Player::inTutorialIsland = 1;
+        inTutorialIsland = 1;
     }
     if (tileX >= 3072 && tileX <= 3118 && tileY >= 9492 && tileY <= 9535) {
-        Player::inTutorialIsland = 1;
+        inTutorialIsland = 1;
     }
-    if (Player::inTutorialIsland == 1 && tileX >= 3139 && tileX <= 3199 && tileY >= 3008 && tileY <= 3062) {
-        Player::inTutorialIsland = 0;
+    if (inTutorialIsland == 1 && tileX >= 3139 && tileX <= 3199 && tileY >= 3008 && tileY <= 3062) {
+        inTutorialIsland = 0;
     }
 }
 
-// client!rg.a (Lclient!e;I)V
 void Player::updateAreaSound(jvm::Ref<Player> player) {
     jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(AreaSoundManager::playerSounds->get(player->username->encode37()));
     if (areaSound == nullptr) {
-        AreaSoundManager::add(player->movementQueueY[0], nullptr, 0, nullptr, player->movementQueueX[0], Player::plane, player);
+        AreaSoundManager::add(player->movementQueueY[0], nullptr, 0, nullptr, player->movementQueueX[0], plane, player);
     } else {
         areaSound->update();
     }
 }
 
-// client!bf.c (I)V
 void Player::invalidateGlModels() {
     if (!GlRenderer::enabled || LoginManager::glModelsInvalidated) {
         return;
     }
     jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > allTiles = SceneGraph::tiles;
-    for (jint p = 0; p < allTiles.length(); p++) {
+    for (int p = 0; p < allTiles.length(); p++) {
         jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > planeTiles = allTiles[p];
-        for (jint x = 0; x < planeTiles.length(); x++) {
-            for (jint y = 0; y < planeTiles[x].length(); y++) {
+        for (int x = 0; x < planeTiles.length(); x++) {
+            for (int y = 0; y < planeTiles[x].length(); y++) {
                 jvm::Ref<Tile> tile = planeTiles[x][y];
                 if (tile != nullptr) {
                     jvm::Ref<GlModel> glModel;
                     if (tile->groundDecor != nullptr && jvm::instanceOf<GlModel>(tile->groundDecor->entity)) {
                         glModel = jvm::jcast<GlModel>(tile->groundDecor->entity);
-                        if ((tile->groundDecor->key & JLONG_MIN) == INT64_C(0)) {
+                        if ((tile->groundDecor->key & INT64_MIN) == INT64_C(0)) {
                             glModel->uploadBuffers(false, true, true, false, true, true);
                         } else {
                             glModel->uploadBuffers(true, true, true, true, true, true);
@@ -232,7 +223,7 @@ void Player::invalidateGlModels() {
                     if (tile->wallDecor != nullptr) {
                         if (jvm::instanceOf<GlModel>(tile->wallDecor->primary)) {
                             glModel = jvm::jcast<GlModel>(tile->wallDecor->primary);
-                            if ((tile->wallDecor->key & JLONG_MIN) == INT64_C(0)) {
+                            if ((tile->wallDecor->key & INT64_MIN) == INT64_C(0)) {
                                 glModel->uploadBuffers(false, true, true, false, true, true);
                             } else {
                                 glModel->uploadBuffers(true, true, true, true, true, true);
@@ -240,7 +231,7 @@ void Player::invalidateGlModels() {
                         }
                         if (jvm::instanceOf<GlModel>(tile->wallDecor->secondary)) {
                             glModel = jvm::jcast<GlModel>(tile->wallDecor->secondary);
-                            if ((JLONG_MIN & tile->wallDecor->key) == INT64_C(0)) {
+                            if ((INT64_MIN & tile->wallDecor->key) == INT64_C(0)) {
                                 glModel->uploadBuffers(false, true, true, false, true, true);
                             } else {
                                 glModel->uploadBuffers(true, true, true, true, true, true);
@@ -250,7 +241,7 @@ void Player::invalidateGlModels() {
                     if (tile->wall != nullptr) {
                         if (jvm::instanceOf<GlModel>(tile->wall->primary)) {
                             glModel = jvm::jcast<GlModel>(tile->wall->primary);
-                            if ((tile->wall->key & JLONG_MIN) == INT64_C(0)) {
+                            if ((tile->wall->key & INT64_MIN) == INT64_C(0)) {
                                 glModel->uploadBuffers(false, true, true, false, true, true);
                             } else {
                                 glModel->uploadBuffers(true, true, true, true, true, true);
@@ -258,17 +249,17 @@ void Player::invalidateGlModels() {
                         }
                         if (jvm::instanceOf<GlModel>(tile->wall->secondary)) {
                             glModel = jvm::jcast<GlModel>(tile->wall->secondary);
-                            if ((JLONG_MIN & tile->wall->key) == INT64_C(0)) {
+                            if ((INT64_MIN & tile->wall->key) == INT64_C(0)) {
                                 glModel->uploadBuffers(false, true, true, false, true, true);
                             } else {
                                 glModel->uploadBuffers(true, true, true, true, true, true);
                             }
                         }
                     }
-                    for (jint i = 0; i < tile->sceneryLen; i++) {
+                    for (int i = 0; i < tile->sceneryLen; i++) {
                         if (jvm::instanceOf<GlModel>(tile->scenery[i]->entity)) {
                             jvm::Ref<GlModel> sceneryModel = jvm::jcast<GlModel>(tile->scenery[i]->entity);
-                            if ((JLONG_MIN & tile->scenery[i]->key) == INT64_C(0)) {
+                            if ((INT64_MIN & tile->scenery[i]->key) == INT64_C(0)) {
                                 sceneryModel->uploadBuffers(false, true, true, false, true, true);
                             } else {
                                 sceneryModel->uploadBuffers(true, true, true, true, true, true);
@@ -282,48 +273,44 @@ void Player::invalidateGlModels() {
     LoginManager::glModelsInvalidated = true;
 }
 
-// client!ja.a (IIIIB)V
-void Player::renderCross(jint unused0, jint unused1, jint unused2, jint unused3) {
+void Player::renderCross(int unused0, int unused1, int unused2, int unused3) {
     if (Cross::type == 1) {
         Sprites::crosses[Cross::milliseconds / 100]->render(Cross::x - 8, Cross::y + -8);
     }
     if (Cross::type == 2) {
         Sprites::crosses[Cross::milliseconds / 100 + 4]->render(Cross::x - 8, Cross::y + -8);
     }
-    Player::setTutorialIsland();
+    setTutorialIsland();
 }
 
-// client!e.c (B)I
-jint Player::getSize() {
-    return (this->appearance == nullptr) || (this->appearance->npcId == -1) ? PathingEntity::getSize() : NpcTypeList::get(this->appearance->npcId)->size;
+int Player::getSize() {
+    return (appearance == nullptr) || (appearance->npcId == -1) ? PathingEntity::getSize() : NpcTypeList::get(appearance->npcId)->size;
 }
 
-// client!e.b (I)I
-jint Player::getBasId() {
-    return this->basTypeId;
+int Player::getBasId() {
+    return basTypeId;
 }
 
-// client!e.a (ILclient!wa;)V
 void Player::decodeAppearance(jvm::Ref<Buffer> buf) {
     buf->offset = 0;
-    jint flags = buf->g1();
-    jint npcId = -1;
-    jint gender = flags & 0x1;
-    jboolean showSkillLevel = (flags & 0x4) != 0;
-    jint prevSize = PathingEntity::getSize();
-    jvm::JArray<jint> identikit = jvm::JArray<jint>(12);
-    this->setSize(((flags >> 3) & 0x7) + 1);
-    this->titleIndex = (flags >> 6) & 0x3;
-    this->xFine += (this->getSize() - prevSize) * 64;
-    this->yFine += (this->getSize() - prevSize) * 64;
-    this->skullHeadIcon = (jint)buf->g1b();
-    this->prayerHeadIcon = (jint)buf->g1b();
-    this->team = 0;
-    jint hi = 0;
-    jint lo = 0;
-    jint combined = 0;
-    jint teamId = 0;
-    for (jint i = 0; i < 12; i++) {
+    int flags = buf->g1();
+    int npcId = -1;
+    int gender = flags & 0x1;
+    bool showSkillLevel = (flags & 0x4) != 0;
+    int prevSize = PathingEntity::getSize();
+    jvm::JArray<int> identikit = jvm::JArray<int>(12);
+    setSize(((flags >> 3) & 0x7) + 1);
+    titleIndex = (flags >> 6) & 0x3;
+    xFine += (getSize() - prevSize) * 64;
+    yFine += (getSize() - prevSize) * 64;
+    skullHeadIcon = (int)buf->g1b();
+    prayerHeadIcon = (int)buf->g1b();
+    team = 0;
+    int hi = 0;
+    int lo = 0;
+    int combined = 0;
+    int teamId = 0;
+    for (int i = 0; i < 12; i++) {
         hi = buf->g1();
         if (hi == 0) {
             identikit[i] = 0;
@@ -332,7 +319,7 @@ void Player::decodeAppearance(jvm::Ref<Buffer> buf) {
             combined = (hi << 8) + lo;
             if (i == 0 && combined == 65535) {
                 npcId = buf->g2();
-                this->team = buf->g1();
+                team = buf->g1();
                 break;
             }
             if (combined >= 32768) {
@@ -340,14 +327,14 @@ void Player::decodeAppearance(jvm::Ref<Buffer> buf) {
                 identikit[i] = combined | 0x40000000;
                 teamId = ObjTypeList::get(combined)->team;
                 if (teamId != 0) {
-                    this->team = teamId;
+                    team = teamId;
                 }
             } else {
-                identikit[i] = (combined - 256) | JINT_MIN;
+                identikit[i] = (combined - 256) | INT32_MIN;
             }
         }
     }
-    jvm::JArray<jint> colors = jvm::JArray<jint>(5);
+    jvm::JArray<int> colors = jvm::JArray<int>(5);
     for (hi = 0; hi < 5; hi++) {
         lo = buf->g1();
         if ((lo < 0) || (lo >= PlayerAppearance::destinationBodyColors[hi].length())) {
@@ -355,87 +342,86 @@ void Player::decodeAppearance(jvm::Ref<Buffer> buf) {
         }
         colors[hi] = lo;
     }
-    this->basTypeId = buf->g2();
-    jlong name37 = buf->g8();
-    this->username = Base37::decode37(name37)->toTitleCase();
-    this->combatLevel = buf->g1();
+    basTypeId = buf->g2();
+    int64_t name37 = buf->g8();
+    username = Base37::decode37(name37)->toTitleCase();
+    combatLevel = buf->g1();
     if (showSkillLevel) {
-        this->skill = buf->g2();
-        this->combatLevelWithSummoning = this->combatLevel;
-        this->combatRange = -1;
+        skill = buf->g2();
+        combatLevelWithSummoning = combatLevel;
+        combatRange = -1;
     } else {
-        this->skill = 0;
-        this->combatLevelWithSummoning = buf->g1();
-        this->combatRange = buf->g1();
-        if (this->combatRange == 255) {
-            this->combatRange = -1;
+        skill = 0;
+        combatLevelWithSummoning = buf->g1();
+        combatRange = buf->g1();
+        if (combatRange == 255) {
+            combatRange = -1;
         }
     }
-    combined = this->soundRadius;
-    this->soundRadius = buf->g1();
-    if (this->soundRadius == 0) {
+    combined = soundRadius;
+    soundRadius = buf->g1();
+    if (soundRadius == 0) {
         AreaSoundManager::remove(jvm::Ref<Player>(this));
     } else {
-        jint oldCrawlSound = this->crawlSound;
-        jint oldWalkSound = this->walkSound;
-        jint oldRunSound = this->runSound;
-        teamId = this->idleSound;
-        this->idleSound = buf->g2();
-        this->crawlSound = buf->g2();
-        this->walkSound = buf->g2();
-        this->runSound = buf->g2();
-        if ((this->soundRadius != combined) || (this->idleSound != teamId) || (this->crawlSound != oldCrawlSound) || (oldWalkSound != this->walkSound) || (this->runSound != oldRunSound)) {
-            Player::updateAreaSound(jvm::Ref<Player>(this));
+        int oldCrawlSound = crawlSound;
+        int oldWalkSound = walkSound;
+        int oldRunSound = runSound;
+        teamId = idleSound;
+        idleSound = buf->g2();
+        crawlSound = buf->g2();
+        walkSound = buf->g2();
+        runSound = buf->g2();
+        if ((soundRadius != combined) || (idleSound != teamId) || (crawlSound != oldCrawlSound) || (oldWalkSound != walkSound) || (runSound != oldRunSound)) {
+            updateAreaSound(jvm::Ref<Player>(this));
         }
     }
-    if (this->appearance == nullptr) {
-        this->appearance = jvm::jnew<PlayerAppearance>();
+    if (appearance == nullptr) {
+        appearance = jvm::jnew<PlayerAppearance>();
     }
-    teamId = this->appearance->npcId;
-    this->appearance->set(colors, npcId, gender == 1, identikit, this->basTypeId);
+    teamId = appearance->npcId;
+    appearance->set(colors, npcId, gender == 1, identikit, basTypeId);
     if (teamId != npcId) {
-        this->xFine = this->movementQueueX[0] * 128 + this->getSize() * 64;
-        this->yFine = this->movementQueueY[0] * 128 + this->getSize() * 64;
+        xFine = movementQueueX[0] * 128 + getSize() * 64;
+        yFine = movementQueueY[0] * 128 + getSize() * 64;
     }
-    if (this->particleSystem != nullptr) {
-        this->particleSystem->update();
+    if (particleSystem != nullptr) {
+        particleSystem->update();
     }
 }
 
-// client!e.a (IIIIIIIIJILclient!ga;)V
-void Player::render(jint yaw, jint sinYaw, jint cosYaw, jint sinPitch, jint cosPitch, jint cameraX, jint cameraY, jint cameraZ, jlong key, jint brightness, jvm::Ref<ParticleSystem> particles) {
-    if (this->appearance == nullptr) {
+void Player::render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch, int cameraX, int cameraY, int cameraZ, int64_t key, int brightness, jvm::Ref<ParticleSystem> particles) {
+    if (appearance == nullptr) {
         return;
     }
-    jvm::Ref<SeqType> seq = this->seqId != -1 && this->seqDelay == 0 ? SeqTypeList::get(this->seqId) : jvm::Ref<SeqType>();
-    jvm::Ref<SeqType> movementSeq = (this->movementSeqId == -1) || this->lowDetail || (this->movementSeqId == this->getBasType()->idleAnimationId && seq != nullptr) ? jvm::Ref<SeqType>() : SeqTypeList::get(this->movementSeqId);
-    jvm::Ref<Model> bodyModel = this->appearance->getBodyModel(this->slotAnimations, this->seqNextFrame, movementSeq, seq, this->movementSeqDelayClock, this->movementSeqNextFrame, this->seqDelayClock, this->seqFrame, this->movementSeqFrame);
-    jint cacheSize = PlayerAppearance::getModelCacheSize();
+    jvm::Ref<SeqType> seq = seqId != -1 && seqDelay == 0 ? SeqTypeList::get(seqId) : jvm::Ref<SeqType>();
+    jvm::Ref<SeqType> movementSeq = (movementSeqId == -1) || lowDetail || (movementSeqId == getBasType()->idleAnimationId && seq != nullptr) ? jvm::Ref<SeqType>() : SeqTypeList::get(movementSeqId);
+    jvm::Ref<Model> bodyModel = appearance->getBodyModel(slotAnimations, seqNextFrame, movementSeq, seq, movementSeqDelayClock, movementSeqNextFrame, seqDelayClock, seqFrame, movementSeqFrame);
+    int cacheSize = PlayerAppearance::getModelCacheSize();
     if (GlRenderer::enabled && GameShell::maxMemory < 96 && cacheSize > 50) {
-        Player::invalidateGlModels();
+        invalidateGlModels();
     }
-    jint paddingTarget = 0;
+    int paddingTarget = 0;
     if (client::modeWhat != 0 && cacheSize < 50) {
         paddingTarget = 50 - cacheSize;
-        while (Player::glPaddingCount < paddingTarget) {
-            Player::glPaddingBuffers[Player::glPaddingCount] = jvm::JArray<jbyte>(102400);
-            Player::glPaddingCount++;
+        while (glPaddingCount < paddingTarget) {
+            glPaddingBuffers[glPaddingCount] = jvm::JArray<int8_t>(102400);
+            glPaddingCount++;
         }
-        while (Player::glPaddingCount > paddingTarget) {
-            Player::glPaddingCount--;
-            Player::glPaddingBuffers[Player::glPaddingCount] = nullptr;
+        while (glPaddingCount > paddingTarget) {
+            glPaddingCount--;
+            glPaddingBuffers[glPaddingCount] = nullptr;
         }
     }
     if (bodyModel == nullptr) {
         return;
     }
-    this->minY = bodyModel->getMinY();
+    minY = bodyModel->getMinY();
     jvm::Ref<Model> shadowModel;
-    if (Preferences::characterShadowsOn && ((this->appearance->npcId == -1) || NpcTypeList::get(this->appearance->npcId)->hasshadow)) {
-        shadowModel = ShadowModelList::getOrCreateShadow(160, this->seqStretches, movementSeq == nullptr ? seq : movementSeq, this->xFine, 0, this->yFine, 0, 1, bodyModel, yaw, movementSeq == nullptr ? this->seqFrame : this->movementSeqFrame, this->tileHeight, 240);
+    if (Preferences::characterShadowsOn && ((appearance->npcId == -1) || NpcTypeList::get(appearance->npcId)->hasshadow)) {
+        shadowModel = ShadowModelList::getOrCreateShadow(160, seqStretches, movementSeq == nullptr ? seq : movementSeq, xFine, 0, yFine, 0, 1, bodyModel, yaw, movementSeq == nullptr ? seqFrame : movementSeqFrame, tileHeight, 240);
         if (GlRenderer::enabled) {
-            jfloat projDist = GlRenderer::getProjectionDistance();
-            jfloat depthBias = GlRenderer::getDepthBias();
+            float projDist = GlRenderer::getProjectionDistance();
+            float depthBias = GlRenderer::getDepthBias();
             GlRenderer::disableDepthMask();
             GlRenderer::setDepthBias(projDist, depthBias - 150.0f);
             shadowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, nullptr);
@@ -449,40 +435,40 @@ void Player::render(jint yaw, jint sinYaw, jint cosYaw, jint sinPitch, jint cosP
         for (paddingTarget = MiniMap::hintMapMarkers.length() - 1; paddingTarget >= 0; paddingTarget--) {
             jvm::Ref<MapMarker> marker = MiniMap::hintMapMarkers[paddingTarget];
             if (marker != nullptr && marker->playerModelId != -1) {
-                jint dx = 0;
-                jint dy = 0;
+                int dx = 0;
+                int dy = 0;
                 if (marker->type == 1 && marker->actorTargetId >= 0 && NpcList::npcs.length() > marker->actorTargetId) {
                     jvm::Ref<Npc> npc = NpcList::npcs[marker->actorTargetId];
                     if (npc != nullptr) {
                         dx = npc->xFine / 32 - PlayerList::self->xFine / 32;
                         dy = npc->yFine / 32 - PlayerList::self->yFine / 32;
-                        this->renderHintArrow(nullptr, dy, bodyModel, dx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
+                        renderHintArrow(nullptr, dy, bodyModel, dx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
                     }
                 }
                 if (marker->type == 2) {
-                    jint targetDx = (marker->targetX - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
+                    int targetDx = (marker->targetX - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
                     dx = (marker->targetY - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
-                    this->renderHintArrow(nullptr, dx, bodyModel, targetDx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
+                    renderHintArrow(nullptr, dx, bodyModel, targetDx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
                 }
                 if (marker->type == 10 && marker->actorTargetId >= 0 && PlayerList::players.length() > marker->actorTargetId) {
                     jvm::Ref<Player> target = PlayerList::players[marker->actorTargetId];
                     if (target != nullptr) {
                         dx = target->xFine / 32 - PlayerList::self->xFine / 32;
                         dy = target->yFine / 32 - PlayerList::self->yFine / 32;
-                        this->renderHintArrow(nullptr, dy, bodyModel, dx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
+                        renderHintArrow(nullptr, dy, bodyModel, dx, cameraX, brightness, yaw, cameraZ, cosPitch, sinPitch, sinYaw, marker->playerModelId, cosYaw, cameraY);
                     }
                 }
             }
         }
     }
-    this->applyBodyLean(bodyModel);
-    this->alignToTerrain(bodyModel, yaw);
+    applyBodyLean(bodyModel);
+    alignToTerrain(bodyModel, yaw);
     shadowModel = nullptr;
-    if (!this->lowDetail && this->spotAnimId != -1 && this->spotAnimFrame != -1) {
-        jvm::Ref<SpotAnimType> spotAnimType = SpotAnimTypeList::get(this->spotAnimId);
-        shadowModel = spotAnimType->constructModel(this->spotAnimNextFrame, this->spotAnimFrame, this->spotAnimDelayClock);
+    if (!lowDetail && spotAnimId != -1 && spotAnimFrame != -1) {
+        jvm::Ref<SpotAnimType> spotAnimType = SpotAnimTypeList::get(spotAnimId);
+        shadowModel = spotAnimType->constructModel(spotAnimNextFrame, spotAnimFrame, spotAnimDelayClock);
         if (shadowModel != nullptr) {
-            shadowModel->translate(0, -this->spotAnimY, 0);
+            shadowModel->translate(0, -spotAnimY, 0);
             if (spotAnimType->alignToTerrain) {
                 if (PathingEntity::terrainPitchAngle != 0) {
                     shadowModel->rotateX(PathingEntity::terrainPitchAngle);
@@ -497,32 +483,32 @@ void Player::render(jint yaw, jint sinYaw, jint cosYaw, jint sinPitch, jint cosP
         }
     }
     jvm::Ref<Model> attachmentModel = nullptr;
-    if (!this->lowDetail && this->attachment != nullptr) {
-        if (client::loop >= this->attachmentResetAt) {
-            this->attachment = nullptr;
+    if (!lowDetail && attachment != nullptr) {
+        if (client::loop >= attachmentResetAt) {
+            attachment = nullptr;
         }
-        if (this->attachmentSetAt <= client::loop && this->attachmentResetAt > client::loop) {
-            if (jvm::instanceOf<Loc>(this->attachment)) {
-                attachmentModel = jvm::jcast<Model>((jvm::jcast<Loc>(this->attachment))->getEntity());
+        if (attachmentSetAt <= client::loop && attachmentResetAt > client::loop) {
+            if (jvm::instanceOf<Loc>(attachment)) {
+                attachmentModel = jvm::jcast<Model>((jvm::jcast<Loc>(attachment))->getEntity());
             } else {
-                attachmentModel = jvm::jcast<Model>(this->attachment);
+                attachmentModel = jvm::jcast<Model>(attachment);
             }
-            attachmentModel->translate(this->attachmentXFine - this->xFine, this->attachmentY + -this->tileHeight, this->attachmentYFine - this->yFine);
-            if (this->targetAngle == 512) {
+            attachmentModel->translate(attachmentXFine - xFine, attachmentY + -tileHeight, attachmentYFine - yFine);
+            if (targetAngle == 512) {
                 attachmentModel->rotateClockwise();
-            } else if (this->targetAngle == 1024) {
+            } else if (targetAngle == 1024) {
                 attachmentModel->rotate180();
-            } else if (this->targetAngle == 1536) {
+            } else if (targetAngle == 1536) {
                 attachmentModel->rotateCounterClockwise();
             }
         }
     }
     if (GlRenderer::enabled) {
         bodyModel->pickable = true;
-        bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, this->particleSystem);
+        bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);
         if (shadowModel != nullptr) {
             shadowModel->pickable = true;
-            shadowModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, this->particleSystem);
+            shadowModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);
         }
     } else {
         if (shadowModel != nullptr) {
@@ -532,29 +518,28 @@ void Player::render(jint yaw, jint sinYaw, jint cosYaw, jint sinPitch, jint cosP
             bodyModel = (jvm::jcast<SoftwareModel>(bodyModel))->mergeWith(attachmentModel);
         }
         bodyModel->pickable = true;
-        bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, this->particleSystem);
+        bodyModel->render(yaw, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, key, brightness, particleSystem);
     }
     if (attachmentModel == nullptr) {
         return;
     }
-    if (this->targetAngle == 512) {
+    if (targetAngle == 512) {
         attachmentModel->rotateCounterClockwise();
-    } else if (this->targetAngle == 1024) {
+    } else if (targetAngle == 1024) {
         attachmentModel->rotate180();
-    } else if (this->targetAngle == 1536) {
+    } else if (targetAngle == 1536) {
         attachmentModel->rotateClockwise();
     }
-    attachmentModel->translate(this->xFine - this->attachmentXFine, -this->attachmentY + this->tileHeight, this->yFine - this->attachmentYFine);
+    attachmentModel->translate(xFine - attachmentXFine, -attachmentY + tileHeight, yFine - attachmentYFine);
 }
 
-// client!e.a (Lclient!ga;ILclient!ak;IIIIIIIIIIII)V
-void Player::renderHintArrow(jvm::Ref<ParticleSystem> particles, jint dy, jvm::Ref<Model> bodyModel, jint dx, jint cameraX, jint brightness, jint yaw, jint cameraZ, jint cosPitch, jint sinPitch, jint sinYaw, jint modelId, jint cosYaw, jint cameraY) {
-    jint distSq = dx * dx + dy * dy;
+void Player::renderHintArrow(jvm::Ref<ParticleSystem> particles, int dy, jvm::Ref<Model> bodyModel, int dx, int cameraX, int brightness, int yaw, int cameraZ, int cosPitch, int sinPitch, int sinYaw, int modelId, int cosYaw, int cameraY) {
+    int distSq = dx * dx + dy * dy;
     if ((distSq < 16) || (distSq > 360000)) {
         return;
     }
-    jint angle = jvm::d2i((std::atan2((jdouble)dx, (jdouble)dy) * 325.949)) & 0x7FF;
-    jvm::Ref<Model> arrowModel = HintArrowManager::getModel(angle, this->yFine, modelId, this->xFine, bodyModel, this->tileHeight);
+    int angle = jvm::d2i((std::atan2((double)dx, (double)dy) * 325.949)) & 0x7FF;
+    jvm::Ref<Model> arrowModel = HintArrowManager::getModel(angle, yFine, modelId, xFine, bodyModel, tileHeight);
     if (arrowModel == nullptr) {
         return;
     }
@@ -562,8 +547,8 @@ void Player::renderHintArrow(jvm::Ref<ParticleSystem> particles, jint dy, jvm::R
         arrowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, particles);
         return;
     }
-    jfloat projDist = GlRenderer::getProjectionDistance();
-    jfloat depthBias = GlRenderer::getDepthBias();
+    float projDist = GlRenderer::getProjectionDistance();
+    float depthBias = GlRenderer::getDepthBias();
     GlRenderer::disableDepthMask();
     GlRenderer::setDepthBias(projDist, depthBias - 150.0f);
     arrowModel->render(0, sinYaw, cosYaw, sinPitch, cosPitch, cameraX, cameraY, cameraZ, INT64_C(-1), brightness, particles);
@@ -571,49 +556,42 @@ void Player::renderHintArrow(jvm::Ref<ParticleSystem> particles, jint dy, jvm::R
     GlRenderer::setDepthBias(projDist, depthBias);
 }
 
-// client!e.a (B)Z
-jboolean Player::isVisible() {
-    return this->appearance != nullptr;
+bool Player::isVisible() {
+    return appearance != nullptr;
 }
 
-// client!e.e (I)Lclient!na;
 jvm::Ref<JagString> Player::getName() {
-    jvm::Ref<JagString> name = this->username;
+    jvm::Ref<JagString> name = username;
     if (PlayerList::playerNames != nullptr) {
-        name = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{PlayerList::playerNames[this->titleIndex], name});
+        name = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{PlayerList::playerNames[titleIndex], name});
     }
     if (PlayerList::playerNames2 != nullptr) {
-        name = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, PlayerList::playerNames2[this->titleIndex]});
+        name = JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{name, PlayerList::playerNames2[titleIndex]});
     }
     return name;
 }
 
-// client!e.a (IIIII)V
-void Player::updateModel(jint yaw, jint sinYaw, jint cosYaw, jint sinPitch, jint cosPitch) {
+void Player::updateModel(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch) {
 }
 
-// client!e.a (BIZI)V
-void Player::teleport(jint tileX, jboolean teleporting, jint tileY) {
-    PathingEntity::teleport(this->getSize(), tileX, tileY, teleporting);
+void Player::teleport(int tileX, bool teleporting, int tileY) {
+    PathingEntity::teleport(getSize(), tileX, tileY, teleporting);
 }
 
-// client!e.finalize ()V
 void Player::finalize() {
 }
 
-// client!e.b ()I
-jint Player::getMinY() {
-    return this->minY;
+int Player::getMinY() {
+    return minY;
 }
 
 // static initializers, in Java's textual order
 void Player::clinit() {
     options = jvm::JArray<jvm::Ref<JagString> >(8);
-    cursors = jvm::JArray<jint>(8);
-    secondaryOptions = jvm::JArray<jboolean>(8);
+    cursors = jvm::JArray<int>(8);
+    secondaryOptions = jvm::JArray<bool>(8);
     password = JagString::EMPTY;
     usernameInput = JagString::EMPTY;
 }
-
 
 } // namespace rt4

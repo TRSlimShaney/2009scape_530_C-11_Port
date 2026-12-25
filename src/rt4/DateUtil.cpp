@@ -1,4 +1,3 @@
-// rt4/DateUtil.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/DateUtil.h"
 
 #include "rt4/JagString.h"
@@ -9,8 +8,6 @@ namespace rt4 {
 using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
-
-// ---- DateUtil --------------------------------------------------------------
 
 jvm::Ref<jext::java_util_Calendar> DateUtil::calendar;
 jvm::Ref<JagString> DateUtil::DEC;
@@ -54,17 +51,16 @@ DateUtil::DateUtil() {
 DateUtil::~DateUtil() {
 }
 
-// client!cj.a (JB)Lclient!na;
-jvm::Ref<JagString> DateUtil::getDateString(jlong date) {
-    DateUtil::calendar->setTime(jvm::jnew<jext::java_util_Date>(date));
-    jint dayOfWeek = DateUtil::calendar->get(jext::java_util_Calendar::DAY_OF_WEEK);
-    jint day = DateUtil::calendar->get(jext::java_util_Calendar::DATE);
-    jint month = DateUtil::calendar->get(jext::java_util_Calendar::MONTH);
-    jint year = DateUtil::calendar->get(jext::java_util_Calendar::YEAR);
-    jint hour = DateUtil::calendar->get(jext::java_util_Calendar::HOUR_OF_DAY);
-    jint minute = DateUtil::calendar->get(jext::java_util_Calendar::MINUTE);
-    jint second = DateUtil::calendar->get(jext::java_util_Calendar::SECOND);
-    return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{DateUtil::DAYS[dayOfWeek - 1], JagString::COMMA_SPACE, JagString::parseInt(day / 10), JagString::parseInt(day % 10), JagString::HYPHEN, DateUtil::MONTHS[month], JagString::HYPHEN, JagString::parseInt(year), JagString::SPACE, JagString::parseInt(hour / 10), JagString::parseInt(hour % 10), JagString::COLON, JagString::parseInt(minute / 10), JagString::parseInt(minute % 10), JagString::COLON, JagString::parseInt(second / 10), JagString::parseInt(second % 10), JagString::TIMEZONE});
+jvm::Ref<JagString> DateUtil::getDateString(int64_t date) {
+    calendar->setTime(jvm::jnew<jext::java_util_Date>(date));
+    int dayOfWeek = calendar->get(jext::java_util_Calendar::DAY_OF_WEEK);
+    int day = calendar->get(jext::java_util_Calendar::DATE);
+    int month = calendar->get(jext::java_util_Calendar::MONTH);
+    int year = calendar->get(jext::java_util_Calendar::YEAR);
+    int hour = calendar->get(jext::java_util_Calendar::HOUR_OF_DAY);
+    int minute = calendar->get(jext::java_util_Calendar::MINUTE);
+    int second = calendar->get(jext::java_util_Calendar::SECOND);
+    return JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{DAYS[dayOfWeek - 1], JagString::COMMA_SPACE, JagString::parseInt(day / 10), JagString::parseInt(day % 10), JagString::HYPHEN, MONTHS[month], JagString::HYPHEN, JagString::parseInt(year), JagString::SPACE, JagString::parseInt(hour / 10), JagString::parseInt(hour % 10), JagString::COLON, JagString::parseInt(minute / 10), JagString::parseInt(minute % 10), JagString::COLON, JagString::parseInt(second / 10), JagString::parseInt(second % 10), JagString::TIMEZONE});
 }
 
 // static initializers, in Java's textual order
@@ -107,6 +103,5 @@ void DateUtil::clinit() {
     SCRIPT_MONTHS = jvm::JArray<jvm::Ref<JagString> >{DateUtil::JAN_2, DateUtil::FEB_2, DateUtil::MAR_2, DateUtil::APR_2, DateUtil::MAY_2, DateUtil::JUN_2,
         DateUtil::JUL_2, DateUtil::AUG_2, DateUtil::SEP_2, DateUtil::OCT_2, DateUtil::NOV_2, DateUtil::DEC_2};
 }
-
 
 } // namespace rt4

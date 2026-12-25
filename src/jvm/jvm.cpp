@@ -8,23 +8,21 @@
 
 namespace jvm {
 
-// ---- JSystem ----------------------------------------------------------------
-jlong currentTimeMillis() {
+int64_t currentTimeMillis() {
     using namespace std::chrono;
-    return (jlong)duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+    return (int64_t)duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
 }
 
-jlong nanoTime() {
+int64_t nanoTime() {
     using namespace std::chrono;
-    return (jlong)duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
+    return (int64_t)duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
-// ---- JRandom ----------------------------------------------------------------
 namespace {
 // Java's own seedUniquifier sequence, mixed with nanoTime.
-jlong nextSeedUniquifier() {
+int64_t nextSeedUniquifier() {
     static std::mutex m;
-    static jlong uniquifier = 8682522807148012LL;
+    static int64_t uniquifier = 8682522807148012LL;
     std::lock_guard<std::mutex> l(m);
     uniquifier = lmul(uniquifier, 1181783497276652981LL);
     return uniquifier;
@@ -36,34 +34,33 @@ JRandom*& mathRandomGen() { static JRandom* r = 0; return r; }
 
 JRandom::JRandom() { setSeed(nextSeedUniquifier() ^ nanoTime()); }
 
-jdouble mathRandom() {
+double mathRandom() {
     std::lock_guard<std::mutex> l(mathRandomLock());
     JRandom*& r = mathRandomGen();
     if (!r) r = new JRandom();
     return r->nextDouble();
 }
 
-void seedMathRandom(jlong seed) {
+void seedMathRandom(int64_t seed) {
     std::lock_guard<std::mutex> l(mathRandomLock());
     JRandom*& r = mathRandomGen();
     if (!r) r = new JRandom(seed);
     else r->setSeed(seed);
 }
 
-// ---- JString ----------------------------------------------------------------
-std::string toString(jint v) { return toString((jlong)v, 10); }
-std::string toString(jlong v) { return toString(v, 10); }
+std::string toString(int v) { return toString((int64_t)v, 10); }
+std::string toString(int64_t v) { return toString(v, 10); }
 
-std::string toString(jlong v, jint radix) {
+std::string toString(int64_t v, int radix) {
     if (radix < 2 || radix > 36) radix = 10;
     if (v == 0) return "0";
     // Work with negative values so that MIN_VALUE needs no special case.
     bool neg = v < 0;
-    jlong n = neg ? v : -v;
+    int64_t n = neg ? v : -v;
     char buf[66];
     int pos = 66;
     while (n != 0) {
-        jint digit = (jint)-(n % radix);
+        int digit = (int)-(n % radix);
         buf[--pos] = (char)(digit < 10 ? '0' + digit : 'a' + digit - 10);
         n /= radix;
     }
@@ -105,10 +102,10 @@ std::string toLatin1(const String& s) {
     return out;
 }
 
-String fromLatin1(const jbyte* bytes, jint len) {
+String fromLatin1(const int8_t* bytes, int len) {
     std::u16string u;
     u.reserve((size_t)len);
-    for (jint i = 0; i < len; ++i) u.push_back((char16_t)(uint8_t)bytes[i]);
+    for (int i = 0; i < len; ++i) u.push_back((char16_t)(uint8_t)bytes[i]);
     return utf16ToUtf8(u);
 }
 
@@ -139,15 +136,15 @@ std::string utf16ToUtf8(const std::u16string& s) {
     return out;
 }
 
-String str(jchar c) { return utf16ToUtf8(std::u16string(1, (char16_t)c)); }
+String str(uint16_t c) { return utf16ToUtf8(std::u16string(1, (char16_t)c)); }
 
-String str(jfloat v) {
+String str(float v) {
     char buf[32];
     std::snprintf(buf, sizeof buf, "%.9g", (double)v);
     return buf;
 }
 
-String str(jdouble v) {
+String str(double v) {
     char buf[32];
     std::snprintf(buf, sizeof buf, "%.17g", v);
     return buf;

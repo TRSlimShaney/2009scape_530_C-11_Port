@@ -1,4 +1,3 @@
-// rt4/FontMetricsList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/FontMetricsList.h"
 
 #include "rt4/Font.h"
@@ -16,8 +15,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- FontMetricsList -------------------------------------------------------
-
 jvm::Ref<SoftLruHashTable> FontMetricsList::fontMetrics;
 
 FontMetricsList::FontMetricsList() {
@@ -26,16 +23,15 @@ FontMetricsList::FontMetricsList() {
 FontMetricsList::~FontMetricsList() {
 }
 
-// client!li.a (II)Lclient!dd;
-jvm::Ref<SoftwareFont> FontMetricsList::get(jint id) {
-    jvm::Ref<SoftwareFont> font = jvm::jcast<SoftwareFont>(FontMetricsList::fontMetrics->get((jlong)id));
+jvm::Ref<SoftwareFont> FontMetricsList::get(int id) {
+    jvm::Ref<SoftwareFont> font = jvm::jcast<SoftwareFont>(fontMetrics->get((int64_t)id));
     if (font != nullptr) {
         return font;
     }
-    jvm::JArray<jbyte> data = client::js5Archive13->fetchFile(id, 0);
+    jvm::JArray<int8_t> data = client::js5Archive13->fetchFile(id, 0);
     font = jvm::jnew<SoftwareFont>(data);
     font->setNameIcons(Sprites::nameIcons, nullptr);
-    FontMetricsList::fontMetrics->put(font, (jlong)id);
+    fontMetrics->put(font, (int64_t)id);
     return font;
 }
 
@@ -43,6 +39,5 @@ jvm::Ref<SoftwareFont> FontMetricsList::get(jint id) {
 void FontMetricsList::clinit() {
     fontMetrics = jvm::jnew<SoftLruHashTable>(4);
 }
-
 
 } // namespace rt4

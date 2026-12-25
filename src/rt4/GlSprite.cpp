@@ -1,4 +1,3 @@
-// rt4/GlSprite.java -> C++11. Hand-ported.
 #include "rt4/GlSprite.h"
 
 #include <cmath>
@@ -19,20 +18,16 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- GlSprite --------------------------------------------------------------
-
-// client!cf.<init> (IIIIII[I)V
-GlSprite::GlSprite(jint innerWidth, jint innerHeight, jint xOffset, jint yOffset, jint width, jint height, jvm::JArray<jint> pixels)
+GlSprite::GlSprite(int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels)
     : GlSprite(Deferred(), innerWidth, innerHeight, xOffset, yOffset, width, height, pixels) {
-    this->upload();
+    upload();
 }
 
-// client!cf.<init> (Lclient!mm;)V
 GlSprite::GlSprite(jvm::Ref<SoftwareSprite> src) : GlSprite(Deferred(), src) {
-    this->upload();
+    upload();
 }
 
-GlSprite::GlSprite(Deferred, jint innerWidth, jint innerHeight, jint xOffset, jint yOffset, jint width, jint height, jvm::JArray<jint> pixels) {
+GlSprite::GlSprite(Deferred, int innerWidth, int innerHeight, int xOffset, int yOffset, int width, int height, jvm::JArray<int> pixels) {
     this->innerWidth = innerWidth;
     this->innerHeight = innerHeight;
     this->xOffset = xOffset;
@@ -43,30 +38,29 @@ GlSprite::GlSprite(Deferred, jint innerWidth, jint innerHeight, jint xOffset, ji
 }
 
 GlSprite::GlSprite(Deferred, jvm::Ref<SoftwareSprite> src) {
-    this->innerWidth = src->innerWidth;
-    this->innerHeight = src->innerHeight;
-    this->xOffset = src->xOffset;
-    this->yOffset = src->yOffset;
-    this->width = src->width;
-    this->height = src->height;
-    this->pixels = src->pixels;
+    innerWidth = src->innerWidth;
+    innerHeight = src->innerHeight;
+    xOffset = src->xOffset;
+    yOffset = src->yOffset;
+    width = src->width;
+    height = src->height;
+    pixels = src->pixels;
 }
 
 void GlSprite::upload() {
-    this->uploadPixels(this->pixels);
-    this->compileDisplayList();
+    uploadPixels(pixels);
+    compileDisplayList();
 }
 
 GlSprite::~GlSprite() {
     GlSprite::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-// client!cf.d (I)V
-void GlSprite::setTextureFilter(jint mode) {
-    if (this->filterMode == mode) {
+void GlSprite::setTextureFilter(int mode) {
+    if (filterMode == mode) {
         return;
     }
-    this->filterMode = mode;
+    filterMode = mode;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     if (mode == 2) {
         gl->glTexParameteri(3553, 10241, 9729);
@@ -77,8 +71,7 @@ void GlSprite::setTextureFilter(jint mode) {
     }
 }
 
-// client!cf.a (IILclient!cf;)V
-void GlSprite::renderClipped(jint x, jint y, jvm::Ref<GlSprite> clipMask) {
+void GlSprite::renderClipped(int x, int y, jvm::Ref<GlSprite> clipMask) {
     if (clipMask == nullptr) {
         return;
     }
@@ -86,36 +79,36 @@ void GlSprite::renderClipped(jint x, jint y, jvm::Ref<GlSprite> clipMask) {
     GlRenderer::setTextureId(clipMask->textureId);
     clipMask->setTextureFilter(1);
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::MASK);
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::MASK);
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
     gl->glBindTexture(3553, clipMask->textureId);
     gl->glTexEnvi(8960, 34161, 7681);
     gl->glTexEnvi(8960, 34176, 34168);
-    jfloat clipU0 = (jfloat)(x - GlRaster::clipLeft) / (jfloat)clipMask->powerOfTwoWidth;
-    jfloat clipV0 = (jfloat)(y - GlRaster::clipTop) / (jfloat)clipMask->powerOfTwoHeight;
-    jfloat clipU1 = (jfloat)(x + this->width - GlRaster::clipLeft) / (jfloat)clipMask->powerOfTwoWidth;
-    jfloat clipV1 = (jfloat)(y + this->height - GlRaster::clipTop) / (jfloat)clipMask->powerOfTwoHeight;
-    jint drawX = x + this->xOffset;
-    jint drawY = y + this->yOffset;
+    float clipU0 = (float)(x - GlRaster::clipLeft) / (float)clipMask->powerOfTwoWidth;
+    float clipV0 = (float)(y - GlRaster::clipTop) / (float)clipMask->powerOfTwoHeight;
+    float clipU1 = (float)(x + width - GlRaster::clipLeft) / (float)clipMask->powerOfTwoWidth;
+    float clipV1 = (float)(y + height - GlRaster::clipTop) / (float)clipMask->powerOfTwoHeight;
+    int drawX = x + xOffset;
+    int drawY = y + yOffset;
     gl->glBegin(6);
     gl->glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
     gl->glMultiTexCoord2f(33985, clipU1, clipV0);
     gl->glTexCoord2f(texU, 0.0f);
-    gl->glVertex2f((jfloat)(drawX + this->width), (jfloat)(GlRenderer::canvasHeight - drawY));
+    gl->glVertex2f((float)(drawX + width), (float)(GlRenderer::canvasHeight - drawY));
     gl->glMultiTexCoord2f(33985, clipU0, clipV0);
     gl->glTexCoord2f(0.0f, 0.0f);
-    gl->glVertex2f((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY));
+    gl->glVertex2f((float)drawX, (float)(GlRenderer::canvasHeight - drawY));
     gl->glMultiTexCoord2f(33985, clipU0, clipV1);
     gl->glTexCoord2f(0.0f, texV);
-    gl->glVertex2f((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY - this->height));
+    gl->glVertex2f((float)drawX, (float)(GlRenderer::canvasHeight - drawY - height));
     gl->glMultiTexCoord2f(33985, clipU1, clipV1);
     gl->glTexCoord2f(texU, texV);
-    gl->glVertex2f((jfloat)(drawX + this->width), (jfloat)(GlRenderer::canvasHeight - drawY - this->height));
+    gl->glVertex2f((float)(drawX + width), (float)(GlRenderer::canvasHeight - drawY - height));
     gl->glEnd();
     gl->glTexEnvi(8960, 34161, 8448);
     gl->glTexEnvi(8960, 34176, 5890);
@@ -123,37 +116,35 @@ void GlSprite::renderClipped(jint x, jint y, jvm::Ref<GlSprite> clipMask) {
     gl->glActiveTexture(33984);
 }
 
-// client!cf.c (IIIII)V
-void GlSprite::renderTiledAlpha(jint x, jint y, jint alpha, jint tilesX, jint tilesY) {
+void GlSprite::renderTiledAlpha(int x, int y, int alpha, int tilesX, int tilesY) {
     GlRenderer::begin2DModulateAlt();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT | HudFilter::Sharp::TILE);
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
-    jfloat totalU = texU * (jfloat)tilesX;
-    jfloat totalV = texV * (jfloat)tilesY;
-    jint left = x + this->xOffset;
-    jint right = left + this->width * tilesX;
-    jint top = GlRenderer::canvasHeight - y - this->yOffset;
-    jint bottom = top - this->height * tilesY;
-    jfloat alphaF = (jfloat)alpha / 256.0f;
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT | HudFilter::Sharp::TILE);
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
+    float totalU = texU * (float)tilesX;
+    float totalV = texV * (float)tilesY;
+    int left = x + xOffset;
+    int right = left + width * tilesX;
+    int top = GlRenderer::canvasHeight - y - yOffset;
+    int bottom = top - height * tilesY;
+    float alphaF = (float)alpha / 256.0f;
     gl->glBegin(6);
     gl->glColor4f(1.0f, 1.0f, 1.0f, alphaF);
     gl->glTexCoord2f(totalU, 0.0f);
-    gl->glVertex2f((jfloat)right, (jfloat)top);
+    gl->glVertex2f((float)right, (float)top);
     gl->glTexCoord2f(0.0f, 0.0f);
-    gl->glVertex2f((jfloat)left, (jfloat)top);
+    gl->glVertex2f((float)left, (float)top);
     gl->glTexCoord2f(0.0f, totalV);
-    gl->glVertex2f((jfloat)left, (jfloat)bottom);
+    gl->glVertex2f((float)left, (float)bottom);
     gl->glTexCoord2f(totalU, totalV);
-    gl->glVertex2f((jfloat)right, (jfloat)bottom);
+    gl->glVertex2f((float)right, (float)bottom);
     gl->glEnd();
 }
 
-// client!cf.a (IIIIIIIILclient!cf;)V
-void GlSprite::renderRotatedTransparent(jint x, jint y, jint destWidth, jint destHeight, jint srcX, jint srcY, jint angle, jint zoom, jvm::Ref<GlSprite> clipMask) {
+void GlSprite::renderRotatedTransparent(int x, int y, int destWidth, int destHeight, int srcX, int srcY, int angle, int zoom, jvm::Ref<GlSprite> clipMask) {
     if (clipMask == nullptr) {
         return;
     }
@@ -161,52 +152,52 @@ void GlSprite::renderRotatedTransparent(jint x, jint y, jint destWidth, jint des
     GlRenderer::setTextureId(clipMask->textureId);
     clipMask->setTextureFilter(1);
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
+    GlRenderer::setTextureId(textureId);
     if (GlobalConfig::BILINEAR_MINIMAP) {
-        this->setTextureFilter(2);
+        setTextureFilter(2);
     } else {
-        this->setTextureFilter(1);
+        setTextureFilter(1);
     }
-    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::MASK);
+    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::MASK);
     gl->glActiveTexture(33985);
     gl->glEnable(3553);
     gl->glBindTexture(3553, clipMask->textureId);
     gl->glTexEnvi(8960, 34161, 7681);
     gl->glTexEnvi(8960, 34176, 34168);
-    jint halfW = -destWidth / 2;
-    jint halfH = -destHeight / 2;
-    jint halfWPos = -halfW;
-    jint halfHPos = -halfH;
-    jint sinAngle = jvm::d2i((std::sin((jdouble)angle / 326.11) * 65536.0));
-    jint cosAngle = jvm::d2i((std::cos((jdouble)angle / 326.11) * 65536.0));
-    jint scaledSin = (sinAngle * zoom) >> 8;
-    jint scaledCos = (cosAngle * zoom) >> 8;
-    jint tlX = (srcX << 16) + halfH * scaledSin + halfW * scaledCos;
-    jint tlY = (srcY << 16) + (halfH * scaledCos - halfW * scaledSin);
-    jint trX = (srcX << 16) + halfH * scaledSin + halfWPos * scaledCos;
-    jint trY = (srcY << 16) + (halfH * scaledCos - halfWPos * scaledSin);
-    jint blX = (srcX << 16) + halfHPos * scaledSin + halfW * scaledCos;
-    jint blY = (srcY << 16) + (halfHPos * scaledCos - halfW * scaledSin);
-    jint brX = (srcX << 16) + halfHPos * scaledSin + halfWPos * scaledCos;
-    jint brY = (srcY << 16) + (halfHPos * scaledCos - halfWPos * scaledSin);
-    jfloat maskU = (jfloat)clipMask->width / (jfloat)clipMask->powerOfTwoWidth;
-    jfloat maskV = (jfloat)clipMask->height / (jfloat)clipMask->powerOfTwoHeight;
+    int halfW = -destWidth / 2;
+    int halfH = -destHeight / 2;
+    int halfWPos = -halfW;
+    int halfHPos = -halfH;
+    int sinAngle = jvm::d2i((std::sin((double)angle / 326.11) * 65536.0));
+    int cosAngle = jvm::d2i((std::cos((double)angle / 326.11) * 65536.0));
+    int scaledSin = (sinAngle * zoom) >> 8;
+    int scaledCos = (cosAngle * zoom) >> 8;
+    int tlX = (srcX << 16) + halfH * scaledSin + halfW * scaledCos;
+    int tlY = (srcY << 16) + (halfH * scaledCos - halfW * scaledSin);
+    int trX = (srcX << 16) + halfH * scaledSin + halfWPos * scaledCos;
+    int trY = (srcY << 16) + (halfH * scaledCos - halfWPos * scaledSin);
+    int blX = (srcX << 16) + halfHPos * scaledSin + halfW * scaledCos;
+    int blY = (srcY << 16) + (halfHPos * scaledCos - halfW * scaledSin);
+    int brX = (srcX << 16) + halfHPos * scaledSin + halfWPos * scaledCos;
+    int brY = (srcY << 16) + (halfHPos * scaledCos - halfWPos * scaledSin);
+    float maskU = (float)clipMask->width / (float)clipMask->powerOfTwoWidth;
+    float maskV = (float)clipMask->height / (float)clipMask->powerOfTwoHeight;
     gl->glBegin(6);
     gl->glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    jfloat texWidthF = (jfloat)this->powerOfTwoWidth * 65536.0f;
-    jfloat texHeightF = (jfloat)(this->powerOfTwoHeight * 65536);
+    float texWidthF = (float)powerOfTwoWidth * 65536.0f;
+    float texHeightF = (float)(powerOfTwoHeight * 65536);
     gl->glMultiTexCoord2f(33985, maskU, 0.0f);
-    gl->glTexCoord2f((jfloat)trX / texWidthF, (jfloat)trY / texHeightF);
-    gl->glVertex2f((jfloat)(x + destWidth), (jfloat)(GlRenderer::canvasHeight - y));
+    gl->glTexCoord2f((float)trX / texWidthF, (float)trY / texHeightF);
+    gl->glVertex2f((float)(x + destWidth), (float)(GlRenderer::canvasHeight - y));
     gl->glMultiTexCoord2f(33985, 0.0f, 0.0f);
-    gl->glTexCoord2f((jfloat)tlX / texWidthF, (jfloat)tlY / texHeightF);
-    gl->glVertex2f((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y));
+    gl->glTexCoord2f((float)tlX / texWidthF, (float)tlY / texHeightF);
+    gl->glVertex2f((float)x, (float)(GlRenderer::canvasHeight - y));
     gl->glMultiTexCoord2f(33985, 0.0f, maskV);
-    gl->glTexCoord2f((jfloat)blX / texWidthF, (jfloat)blY / texHeightF);
-    gl->glVertex2f((jfloat)x, (jfloat)(GlRenderer::canvasHeight - y - destHeight));
+    gl->glTexCoord2f((float)blX / texWidthF, (float)blY / texHeightF);
+    gl->glVertex2f((float)x, (float)(GlRenderer::canvasHeight - y - destHeight));
     gl->glMultiTexCoord2f(33985, maskU, maskV);
-    gl->glTexCoord2f((jfloat)brX / texWidthF, (jfloat)brY / texHeightF);
-    gl->glVertex2f((jfloat)(x + destWidth), (jfloat)(GlRenderer::canvasHeight - y - destHeight));
+    gl->glTexCoord2f((float)brX / texWidthF, (float)brY / texHeightF);
+    gl->glVertex2f((float)(x + destWidth), (float)(GlRenderer::canvasHeight - y - destHeight));
     gl->glEnd();
     gl->glTexEnvi(8960, 34161, 8448);
     gl->glTexEnvi(8960, 34176, 5890);
@@ -214,85 +205,81 @@ void GlSprite::renderRotatedTransparent(jint x, jint y, jint destWidth, jint des
     gl->glActiveTexture(33984);
 }
 
-// client!cf.d (II)V
-void GlSprite::renderHorizontalFlip(jint x, jint y) {
+void GlSprite::renderHorizontalFlip(int x, int y) {
     GlRenderer::begin2DReplace();
-    jint drawX = x + this->xOffset;
-    jint drawY = y + this->yOffset;
+    int drawX = x + xOffset;
+    int drawY = y + yOffset;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, 0);
-    gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, 0);
+    gl->glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
     gl->glBegin(6);
     gl->glTexCoord2f(0.0f, 0.0f);
-    gl->glVertex2f((jfloat)this->width, 0.0f);
+    gl->glVertex2f((float)width, 0.0f);
     gl->glTexCoord2f(texU, 0.0f);
     gl->glVertex2f(0.0f, 0.0f);
     gl->glTexCoord2f(texU, texV);
-    gl->glVertex2f(0.0f, (jfloat)(-this->height));
+    gl->glVertex2f(0.0f, (float)(-height));
     gl->glTexCoord2f(0.0f, texV);
-    gl->glVertex2f((jfloat)this->width, (jfloat)(-this->height));
+    gl->glVertex2f((float)width, (float)(-height));
     gl->glEnd();
     gl->glLoadIdentity();
 }
 
-// client!cf.e (II)V
-void GlSprite::render(jint x, jint y) {
+void GlSprite::render(int x, int y) {
     GlRenderer::begin2DReplace();
-    jint drawX = x + this->xOffset;
-    jint drawY = y + this->yOffset;
+    int drawX = x + xOffset;
+    int drawY = y + yOffset;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, 0);
-    gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
-    gl->glCallList(this->displayListId);
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, 0);
+    gl->glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
+    gl->glCallList(displayListId);
     gl->glLoadIdentity();
 }
 
-// client!cf.b (IIIIII)V
-void GlSprite::renderRotatedFixed(jint centerX, jint centerY, jint angle) {
+void GlSprite::renderRotatedFixed(int centerX, int centerY, int angle) {
     GlRenderer::begin2DReplace();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(2);
-    const HudFilter filter(0, 0, this->width, this->height, 0);
-    jint originX = 240 - (this->xOffset << 4);
-    jint originY = 240 - (this->yOffset << 4);
-    gl->glTranslatef((jfloat)centerX / 16.0f, (jfloat)GlRenderer::canvasHeight - (jfloat)centerY / 16.0f, 0.0f);
-    gl->glRotatef((jfloat)(-angle) * 0.005493164f, 0.0f, 0.0f, 1.0f);
-    gl->glTranslatef((jfloat)(-originX) / 16.0f, (jfloat)originY / 16.0f, 0.0f);
-    gl->glCallList(this->displayListId);
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(2);
+    const HudFilter filter(0, 0, width, height, 0);
+    int originX = 240 - (xOffset << 4);
+    int originY = 240 - (yOffset << 4);
+    gl->glTranslatef((float)centerX / 16.0f, (float)GlRenderer::canvasHeight - (float)centerY / 16.0f, 0.0f);
+    gl->glRotatef((float)(-angle) * 0.005493164f, 0.0f, 0.0f, 1.0f);
+    gl->glTranslatef((float)(-originX) / 16.0f, (float)originY / 16.0f, 0.0f);
+    gl->glCallList(displayListId);
     gl->glLoadIdentity();
 }
 
-// client!cf.a (IIII)V
-void GlSprite::renderResized(jint x, jint y, jint destWidth, jint destHeight) {
+void GlSprite::renderResized(int x, int y, int destWidth, int destHeight) {
     if ((destWidth <= 0) || (destHeight <= 0)) {
         return;
     }
     GlRenderer::begin2DReplace();
-    jint srcWidth = this->width;
-    jint srcHeight = this->height;
-    jint srcOffX = 0;
-    jint srcOffY = 0;
-    jint totalWidth = this->innerWidth;
-    jint totalHeight = this->innerHeight;
-    jint scaleX = jvm::idiv((totalWidth << 16), destWidth);
-    jint scaleY = jvm::idiv((totalHeight << 16), destHeight);
-    jint adj = 0;
-    if (this->xOffset > 0) {
-        adj = jvm::idiv(((this->xOffset << 16) + scaleX - 1), scaleX);
+    int srcWidth = width;
+    int srcHeight = height;
+    int srcOffX = 0;
+    int srcOffY = 0;
+    int totalWidth = innerWidth;
+    int totalHeight = innerHeight;
+    int scaleX = jvm::idiv((totalWidth << 16), destWidth);
+    int scaleY = jvm::idiv((totalHeight << 16), destHeight);
+    int adj = 0;
+    if (xOffset > 0) {
+        adj = jvm::idiv(((xOffset << 16) + scaleX - 1), scaleX);
         x += adj;
-        srcOffX = adj * scaleX - (this->xOffset << 16);
+        srcOffX = adj * scaleX - (xOffset << 16);
     }
-    if (this->yOffset > 0) {
-        adj = jvm::idiv(((this->yOffset << 16) + scaleY - 1), scaleY);
+    if (yOffset > 0) {
+        adj = jvm::idiv(((yOffset << 16) + scaleY - 1), scaleY);
         y += adj;
-        srcOffY = adj * scaleY - (this->yOffset << 16);
+        srcOffY = adj * scaleY - (yOffset << 16);
     }
     if (srcWidth < totalWidth) {
         destWidth = jvm::idiv(((srcWidth << 16) + scaleX - srcOffX - 1), scaleX);
@@ -301,14 +288,14 @@ void GlSprite::renderResized(jint x, jint y, jint destWidth, jint destHeight) {
         destHeight = jvm::idiv(((srcHeight << 16) + scaleY - srcOffY - 1), scaleY);
     }
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(2);
-    jfloat left = (jfloat)x;
-    jfloat right = left + (jfloat)destWidth;
-    jfloat top = (jfloat)(GlRenderer::canvasHeight - y);
-    jfloat bottom = top - (jfloat)destHeight;
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(2);
+    float left = (float)x;
+    float right = left + (float)destWidth;
+    float top = (float)(GlRenderer::canvasHeight - y);
+    float bottom = top - (float)destHeight;
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
     gl->glBegin(6);
     gl->glTexCoord2f(texU, 0.0f);
     gl->glVertex2f(right, top);
@@ -321,77 +308,73 @@ void GlSprite::renderResized(jint x, jint y, jint destWidth, jint destHeight) {
     gl->glEnd();
 }
 
-// client!cf.c (II)V
-void GlSprite::drawPixels(jint x, jint y) {
+void GlSprite::drawPixels(int x, int y) {
     GlRenderer::begin2DReplace();
-    jint drawX = x + this->xOffset;
-    jint drawY = y + this->yOffset;
+    int drawX = x + xOffset;
+    int drawY = y + yOffset;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, 0);
-    gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
-    gl->glCallList(this->displayListId);
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, 0);
+    gl->glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
+    gl->glCallList(displayListId);
     gl->glLoadIdentity();
 }
 
-// client!cf.finalize ()V
 void GlSprite::finalize() {
-    if (this->textureId != -1) {
-        GlCleaner::deleteTexture2d(this->textureId, this->textureDataSize, this->contextId);
-        this->textureId = -1;
-        this->textureDataSize = 0;
+    if (textureId != -1) {
+        GlCleaner::deleteTexture2d(textureId, textureDataSize, contextId);
+        textureId = -1;
+        textureDataSize = 0;
     }
-    if (this->displayListId != -1) {
-        GlCleaner::deleteList(this->displayListId, this->contextId);
-        this->displayListId = -1;
+    if (displayListId != -1) {
+        GlCleaner::deleteList(displayListId, contextId);
+        displayListId = -1;
     }
     (void)0;
 }
 
-// client!cf.a (IIIIII)V
-void GlSprite::drawRotatedScaled(jint pivotX, jint pivotY, jint centerX, jint centerY, jint angle, jint scale) {
+void GlSprite::drawRotatedScaled(int pivotX, int pivotY, int centerX, int centerY, int angle, int scale) {
     GlRenderer::begin2DReplace();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, 0);
-    jint originX = pivotX - (this->xOffset << 4);
-    jint originY = pivotY - (this->yOffset << 4);
-    gl->glTranslatef((jfloat)centerX / 16.0f, (jfloat)GlRenderer::canvasHeight - (jfloat)centerY / 16.0f, 0.0f);
-    gl->glRotatef((jfloat)angle * 0.005493164f, 0.0f, 0.0f, 1.0f);
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, 0);
+    int originX = pivotX - (xOffset << 4);
+    int originY = pivotY - (yOffset << 4);
+    gl->glTranslatef((float)centerX / 16.0f, (float)GlRenderer::canvasHeight - (float)centerY / 16.0f, 0.0f);
+    gl->glRotatef((float)angle * 0.005493164f, 0.0f, 0.0f, 1.0f);
     if (scale != 4096) {
-        gl->glScalef((jfloat)scale / 4096.0f, (jfloat)scale / 4096.0f, 0.0f);
+        gl->glScalef((float)scale / 4096.0f, (float)scale / 4096.0f, 0.0f);
     }
-    gl->glTranslatef((jfloat)(-originX) / 16.0f, (jfloat)originY / 16.0f, 0.0f);
-    gl->glCallList(this->displayListId);
+    gl->glTranslatef((float)(-originX) / 16.0f, (float)originY / 16.0f, 0.0f);
+    gl->glCallList(displayListId);
     gl->glLoadIdentity();
 }
 
-// client!cf.b (IIIII)V
-void GlSprite::renderAlpha(jint x, jint y, jint destWidth, jint destHeight, jint alpha) {
+void GlSprite::renderAlpha(int x, int y, int destWidth, int destHeight, int alpha) {
     if ((destWidth <= 0) || (destHeight <= 0)) {
         return;
     }
     GlRenderer::begin2DModulateAlt();
-    jint srcWidth = this->width;
-    jint srcHeight = this->height;
-    jint srcOffX = 0;
-    jint srcOffY = 0;
-    jint totalWidth = this->innerWidth;
-    jint totalHeight = this->innerHeight;
-    jint scaleX = jvm::idiv((totalWidth << 16), destWidth);
-    jint scaleY = jvm::idiv((totalHeight << 16), destHeight);
-    jint adj = 0;
-    if (this->xOffset > 0) {
-        adj = jvm::idiv(((this->xOffset << 16) + scaleX - 1), scaleX);
+    int srcWidth = width;
+    int srcHeight = height;
+    int srcOffX = 0;
+    int srcOffY = 0;
+    int totalWidth = innerWidth;
+    int totalHeight = innerHeight;
+    int scaleX = jvm::idiv((totalWidth << 16), destWidth);
+    int scaleY = jvm::idiv((totalHeight << 16), destHeight);
+    int adj = 0;
+    if (xOffset > 0) {
+        adj = jvm::idiv(((xOffset << 16) + scaleX - 1), scaleX);
         x += adj;
-        srcOffX = adj * scaleX - (this->xOffset << 16);
+        srcOffX = adj * scaleX - (xOffset << 16);
     }
-    if (this->yOffset > 0) {
-        adj = jvm::idiv(((this->yOffset << 16) + scaleY - 1), scaleY);
+    if (yOffset > 0) {
+        adj = jvm::idiv(((yOffset << 16) + scaleY - 1), scaleY);
         y += adj;
-        srcOffY = adj * scaleY - (this->yOffset << 16);
+        srcOffY = adj * scaleY - (yOffset << 16);
     }
     if (srcWidth < totalWidth) {
         destWidth = jvm::idiv(((srcWidth << 16) + scaleX - srcOffX - 1), scaleX);
@@ -400,16 +383,16 @@ void GlSprite::renderAlpha(jint x, jint y, jint destWidth, jint destHeight, jint
         destHeight = jvm::idiv(((srcHeight << 16) + scaleY - srcOffY - 1), scaleY);
     }
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT);
-    jfloat left = (jfloat)x;
-    jfloat right = left + (jfloat)destWidth;
-    jfloat top = (jfloat)(GlRenderer::canvasHeight - y);
-    jfloat bottom = top - (jfloat)destHeight;
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
-    jfloat alphaF = (jfloat)alpha / 256.0f;
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
+    float left = (float)x;
+    float right = left + (float)destWidth;
+    float top = (float)(GlRenderer::canvasHeight - y);
+    float bottom = top - (float)destHeight;
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
+    float alphaF = (float)alpha / 256.0f;
     gl->glBegin(6);
     gl->glColor4f(1.0f, 1.0f, 1.0f, alphaF);
     gl->glTexCoord2f(texU, 0.0f);
@@ -423,106 +406,101 @@ void GlSprite::renderAlpha(jint x, jint y, jint destWidth, jint destHeight, jint
     gl->glEnd();
 }
 
-// client!cf.b (IIII)V
-void GlSprite::renderTiled(jint x, jint y, jint tilesX, jint tilesY) {
+void GlSprite::renderTiled(int x, int y, int tilesX, int tilesY) {
     GlRenderer::begin2DReplace();
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TILE);
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
-    jfloat totalU = texU * (jfloat)tilesX;
-    jfloat totalV = texV * (jfloat)tilesY;
-    jint left = x + this->xOffset;
-    jint right = left + this->width * tilesX;
-    jint top = GlRenderer::canvasHeight - y - this->yOffset;
-    jint bottom = top - this->height * tilesY;
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TILE);
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
+    float totalU = texU * (float)tilesX;
+    float totalV = texV * (float)tilesY;
+    int left = x + xOffset;
+    int right = left + width * tilesX;
+    int top = GlRenderer::canvasHeight - y - yOffset;
+    int bottom = top - height * tilesY;
     gl->glBegin(6);
     gl->glTexCoord2f(totalU, 0.0f);
-    gl->glVertex2f((jfloat)right, (jfloat)top);
+    gl->glVertex2f((float)right, (float)top);
     gl->glTexCoord2f(0.0f, 0.0f);
-    gl->glVertex2f((jfloat)left, (jfloat)top);
+    gl->glVertex2f((float)left, (float)top);
     gl->glTexCoord2f(0.0f, totalV);
-    gl->glVertex2f((jfloat)left, (jfloat)bottom);
+    gl->glVertex2f((float)left, (float)bottom);
     gl->glTexCoord2f(totalU, totalV);
-    gl->glVertex2f((jfloat)right, (jfloat)bottom);
+    gl->glVertex2f((float)right, (float)bottom);
     gl->glEnd();
 }
 
-// client!cf.a ([I)V
-void GlSprite::uploadPixels(jvm::JArray<jint> srcPixels) {
-    this->powerOfTwoWidth = IntUtils::clp2(this->width);
-    this->powerOfTwoHeight = IntUtils::clp2(this->height);
-    jvm::JArray<jbyte> rgba = jvm::JArray<jbyte>(this->powerOfTwoWidth * this->powerOfTwoHeight * 4);
-    jint destOff = 0;
-    jint srcOff = 0;
-    jint rowPadding = (this->powerOfTwoWidth - this->width) * 4;
-    for (jint y = 0; y < this->height; y++) {
-        for (jint x = 0; x < this->width; x++) {
-            jint pixel = srcPixels[srcOff++];
+void GlSprite::uploadPixels(jvm::JArray<int> srcPixels) {
+    powerOfTwoWidth = IntUtils::clp2(width);
+    powerOfTwoHeight = IntUtils::clp2(height);
+    jvm::JArray<int8_t> rgba = jvm::JArray<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
+    int destOff = 0;
+    int srcOff = 0;
+    int rowPadding = (powerOfTwoWidth - width) * 4;
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            int pixel = srcPixels[srcOff++];
             if (pixel == 0) {
                 destOff += 4;
             } else {
-                rgba[destOff++] = (jbyte)(pixel >> 16);
-                rgba[destOff++] = (jbyte)(pixel >> 8);
-                rgba[destOff++] = (jbyte)pixel;
-                rgba[destOff++] = (jbyte)-1;
+                rgba[destOff++] = (int8_t)(pixel >> 16);
+                rgba[destOff++] = (int8_t)(pixel >> 8);
+                rgba[destOff++] = (int8_t)pixel;
+                rgba[destOff++] = (int8_t)-1;
             }
         }
         destOff += rowPadding;
     }
     jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(rgba);
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (this->textureId == -1) {
-        jvm::JArray<jint> texIds = jvm::JArray<jint>(1);
+    if (textureId == -1) {
+        jvm::JArray<int> texIds = jvm::JArray<int>(1);
         gl->glGenTextures(1, texIds, 0);
-        this->textureId = texIds[0];
-        this->contextId = GlCleaner::contextId;
+        textureId = texIds[0];
+        contextId = GlCleaner::contextId;
     }
-    GlRenderer::setTextureId(this->textureId);
-    gl->glTexImage2D(3553, 0, 6408, this->powerOfTwoWidth, this->powerOfTwoHeight, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
-    GlCleaner::onCard2d += buffer->limit() - this->textureDataSize;
-    this->textureDataSize = buffer->limit();
+    GlRenderer::setTextureId(textureId);
+    gl->glTexImage2D(3553, 0, 6408, powerOfTwoWidth, powerOfTwoHeight, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(buffer));
+    GlCleaner::onCard2d += buffer->limit() - textureDataSize;
+    textureDataSize = buffer->limit();
 }
 
-// client!cf.a (III)V
-void GlSprite::renderAlpha(jint x, jint y, jint alpha) {
+void GlSprite::renderAlpha(int x, int y, int alpha) {
     GlRenderer::begin2DModulateAlt();
-    jint drawX = x + this->xOffset;
-    jint drawY = y + this->yOffset;
+    int drawX = x + xOffset;
+    int drawY = y + yOffset;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    GlRenderer::setTextureId(this->textureId);
-    this->setTextureFilter(1);
-    const HudFilter filter(0, 0, this->width, this->height, HudFilter::Sharp::TINT);
-    gl->glColor4f(1.0f, 1.0f, 1.0f, (jfloat)alpha / 256.0f);
-    gl->glTranslatef((jfloat)drawX, (jfloat)(GlRenderer::canvasHeight - drawY), 0.0f);
-    gl->glCallList(this->displayListId);
+    GlRenderer::setTextureId(textureId);
+    setTextureFilter(1);
+    const HudFilter filter(0, 0, width, height, HudFilter::Sharp::TINT);
+    gl->glColor4f(1.0f, 1.0f, 1.0f, (float)alpha / 256.0f);
+    gl->glTranslatef((float)drawX, (float)(GlRenderer::canvasHeight - drawY), 0.0f);
+    gl->glCallList(displayListId);
     gl->glLoadIdentity();
 }
 
-// client!cf.a ()V
 void GlSprite::compileDisplayList() {
-    jfloat texU = (jfloat)this->width / (jfloat)this->powerOfTwoWidth;
-    jfloat texV = (jfloat)this->height / (jfloat)this->powerOfTwoHeight;
+    float texU = (float)width / (float)powerOfTwoWidth;
+    float texV = (float)height / (float)powerOfTwoHeight;
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (this->displayListId == -1) {
-        this->displayListId = gl->glGenLists(1);
-        this->contextId = GlCleaner::contextId;
+    if (displayListId == -1) {
+        displayListId = gl->glGenLists(1);
+        contextId = GlCleaner::contextId;
     }
-    gl->glNewList(this->displayListId, 4864);
+    gl->glNewList(displayListId, 4864);
     gl->glBegin(6);
     gl->glTexCoord2f(texU, 0.0f);
-    gl->glVertex2f((jfloat)this->width, 0.0f);
+    gl->glVertex2f((float)width, 0.0f);
     gl->glTexCoord2f(0.0f, 0.0f);
     gl->glVertex2f(0.0f, 0.0f);
     gl->glTexCoord2f(0.0f, texV);
-    gl->glVertex2f(0.0f, (jfloat)(-this->height));
+    gl->glVertex2f(0.0f, (float)(-height));
     gl->glTexCoord2f(texU, texV);
-    gl->glVertex2f((jfloat)this->width, (jfloat)(-this->height));
+    gl->glVertex2f((float)width, (float)(-height));
     gl->glEnd();
     gl->glEndList();
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/HashTableIterator.java -> C++11. Hand-ported.
 #ifndef RT4_HASHTABLEITERATOR_H
 #define RT4_HASHTABLEITERATOR_H
 
@@ -9,18 +8,17 @@ namespace rt4 {
 class HashTable;
 class Node;
 
-// client!l
-class HashTableIterator : public jvm::JObject {  // Java class
+class HashTableIterator : public jvm::JObject {
 public:
-    jvm::Ref<Node> cursor;  // client!l.a Lclient!ab;
-    jint bucketIndex = 0;  // client!l.c I
-    jvm::Ref<HashTable> table;  // client!l.e Lclient!sc;
+    jvm::Ref<Node> cursor;
+    int bucketIndex = 0;
+    jvm::Ref<HashTable> table;
 
-    explicit HashTableIterator(jvm::Ref<HashTable> table);  // client!l.<init> (Lclient!sc;)V
+    explicit HashTableIterator(jvm::Ref<HashTable> table);
     virtual ~HashTableIterator();
 
-    jvm::Ref<Node> next();  // client!l.a (I)Lclient!ab;
-    jvm::Ref<Node> first();  // client!l.a (B)Lclient!ab;
+    jvm::Ref<Node> next();
+    jvm::Ref<Node> first();
 };
 
 } // namespace rt4

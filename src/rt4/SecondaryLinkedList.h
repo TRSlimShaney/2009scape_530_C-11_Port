@@ -1,4 +1,3 @@
-// rt4/SecondaryLinkedList.java -> C++11. Hand-ported.
 #ifndef RT4_SECONDARYLINKEDLIST_H
 #define RT4_SECONDARYLINKEDLIST_H
 
@@ -8,22 +7,21 @@ namespace rt4 {
 
 class SecondaryNode;
 
-// client!ce
-class SecondaryLinkedList : public jvm::JObject {  // Java class
+class SecondaryLinkedList : public jvm::JObject {
 public:
-    jvm::Ref<SecondaryNode> cursor;  // client!ce.n Lclient!rg;
-    jvm::Ref<SecondaryNode> sentinel;  // client!ce.l Lclient!rg;
+    jvm::Ref<SecondaryNode> cursor;
+    jvm::Ref<SecondaryNode> sentinel;
 
-    SecondaryLinkedList();  // client!ce.<init> ()V
+    SecondaryLinkedList();
     virtual ~SecondaryLinkedList();
 
-    static void insertAfter(jvm::Ref<SecondaryNode> after, jvm::Ref<SecondaryNode> node);  // client!gk.a (Lclient!rg;Lclient!rg;B)V
-    jint size();  // client!ce.a (I)I
-    jvm::Ref<SecondaryNode> head();  // client!ce.b (B)Lclient!rg;
-    jvm::Ref<SecondaryNode> removeHead();  // client!ce.b (I)Lclient!rg;
-    jvm::Ref<SecondaryNode> next();  // client!ce.c (I)Lclient!rg;
-    void addTail(jvm::Ref<SecondaryNode> node);  // client!ce.a (Lclient!rg;B)V
-    void clear();  // client!ce.d (I)V
+    static void insertAfter(jvm::Ref<SecondaryNode> after, jvm::Ref<SecondaryNode> node);
+    int size();
+    jvm::Ref<SecondaryNode> head();
+    jvm::Ref<SecondaryNode> removeHead();
+    jvm::Ref<SecondaryNode> next();
+    void addTail(jvm::Ref<SecondaryNode> node);
+    void clear();
 };
 
 } // namespace rt4

@@ -39,7 +39,7 @@ public:
     }
 
     // Object.wait(millis). millis == 0 waits until notified (or spuriously woken, as Java allows).
-    void wait(jlong millis = 0) {
+    void wait(int64_t millis = 0) {
         std::unique_lock<std::mutex> l(m_);
         requireOwner();
         int saved = count_;

@@ -1,4 +1,3 @@
-// rt4/WorldList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/WorldList.h"
 
 #include "rt4/AbstractWorld.h"
@@ -26,8 +25,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- WorldList -------------------------------------------------------------
-
 jvm::Ref<JagString> WorldList::URL_PARAM_SETTINGS;
 jvm::Ref<JagString> WorldList::HTTP_PROTOCOL;
 jvm::Ref<JagString> WorldList::URL_PARAM_LANGUAGE;
@@ -40,22 +37,22 @@ jvm::Ref<JagString> WorldList::URL_PARAM_JAVASCRIPT;
 jvm::Ref<JagString> WorldList::URL_PARAM_ADVERT;
 jvm::Ref<JagString> WorldList::PORT_SEPARATOR;
 jvm::Ref<JagString> WorldList::NO_ACTIVITY;
-jint WorldList::step = 0;
-jlong WorldList::openTime = INT64_C(0);
-jlong WorldList::closeTime = INT64_C(0);
-jboolean WorldList::loaded = false;
-jint WorldList::bufferLen = 0;
-jvm::JArray<jbyte> WorldList::buffer;
-jint WorldList::bufferOff = 0;
+int WorldList::step = 0;
+int64_t WorldList::openTime = INT64_C(0);
+int64_t WorldList::closeTime = INT64_C(0);
+bool WorldList::loaded = false;
+int WorldList::bufferLen = 0;
+jvm::JArray<int8_t> WorldList::buffer;
+int WorldList::bufferOff = 0;
 jvm::JArray<jvm::Ref<World> > WorldList::sorted;
-jint WorldList::size;
-jint WorldList::checksum;
+int WorldList::size;
+int WorldList::checksum;
 jvm::JArray<jvm::Ref<WorldInfo> > WorldList::countries;
-jint WorldList::minId;
-jint WorldList::maxId;
+int WorldList::minId;
+int WorldList::maxId;
 jvm::JArray<jvm::Ref<World> > WorldList::worlds;
-jint WorldList::errors = 0;
-jint WorldList::worldPos = 1;
+int WorldList::errors = 0;
+int WorldList::worldPos = 1;
 
 WorldList::WorldList() {
 }
@@ -63,11 +60,10 @@ WorldList::WorldList() {
 WorldList::~WorldList() {
 }
 
-// client!ql.b (I)I
-jint WorldList::fetch() {
+int WorldList::fetch() {
     try {
-        if (WorldList::step == 0) {
-            if (MonotonicClock::currentTimeMillis() - INT64_C(5000) < WorldList::closeTime) {
+        if (step == 0) {
+            if (MonotonicClock::currentTimeMillis() - INT64_C(5000) < closeTime) {
                 return 0;
             }
             if (GlobalJsonConfig::instance != nullptr) {
@@ -75,15 +71,15 @@ jint WorldList::fetch() {
                 client::worldListPort = GlobalJsonConfig::instance->wl_port;
             }
             Protocol::socketRequest = GameShell::signLink->openSocket(client::worldListHostname, client::worldListPort);
-            WorldList::openTime = MonotonicClock::currentTimeMillis();
-            WorldList::step = 1;
+            openTime = MonotonicClock::currentTimeMillis();
+            step = 1;
         }
-        if (WorldList::openTime + INT64_C(30000) < MonotonicClock::currentTimeMillis()) {
+        if (openTime + INT64_C(30000) < MonotonicClock::currentTimeMillis()) {
             return WorldList::close(1000);
         }
-        jint available = 0;
-        jint response = 0;
-        if (WorldList::step == 1) {
+        int available = 0;
+        int response = 0;
+        if (step == 1) {
             if (Protocol::socketRequest->status == 2) {
                 return WorldList::close(1001);
             }
@@ -94,8 +90,8 @@ jint WorldList::fetch() {
             Protocol::outboundBuffer->offset = 0;
             Protocol::socketRequest = nullptr;
             available = 0;
-            if (WorldList::loaded) {
-                available = WorldList::checksum;
+            if (loaded) {
+                available = checksum;
             }
             Protocol::outboundBuffer->p1(255);
             Protocol::outboundBuffer->p4(available);
@@ -116,48 +112,48 @@ jint WorldList::fetch() {
             if (response != 0) {
                 return WorldList::close(response);
             }
-            WorldList::step = 2;
+            step = 2;
         }
-        if (WorldList::step == 2) {
+        if (step == 2) {
             if (Protocol::socket->available() < 2) {
                 return -1;
             }
-            WorldList::bufferLen = Protocol::socket->read();
-            WorldList::bufferLen <<= 8;
-            WorldList::bufferLen += Protocol::socket->read();
-            WorldList::step = 3;
-            WorldList::bufferOff = 0;
-            WorldList::buffer = jvm::JArray<jbyte>(WorldList::bufferLen);
+            bufferLen = Protocol::socket->read();
+            bufferLen <<= 8;
+            bufferLen += Protocol::socket->read();
+            step = 3;
+            bufferOff = 0;
+            buffer = jvm::JArray<int8_t>(bufferLen);
         }
-        if (WorldList::step != 3) {
+        if (step != 3) {
             return -1;
         }
         available = Protocol::socket->available();
         if (available < 1) {
             return -1;
         }
-        if (available > WorldList::bufferLen - WorldList::bufferOff) {
-            available = WorldList::bufferLen - WorldList::bufferOff;
+        if (available > bufferLen - bufferOff) {
+            available = bufferLen - bufferOff;
         }
-        Protocol::socket->read(WorldList::bufferOff, available, WorldList::buffer);
-        WorldList::bufferOff += available;
-        if (WorldList::bufferOff < WorldList::bufferLen) {
+        Protocol::socket->read(bufferOff, available, buffer);
+        bufferOff += available;
+        if (bufferOff < bufferLen) {
             return -1;
-        } else if (WorldList::decode(WorldList::buffer)) {
-            WorldList::sorted = jvm::JArray<jvm::Ref<World> >(WorldList::size);
+        } else if (WorldList::decode(buffer)) {
+            sorted = jvm::JArray<jvm::Ref<World> >(size);
             response = 0;
-            for (jint worldId = WorldList::minId; worldId <= WorldList::maxId; worldId++) {
+            for (int worldId = minId; worldId <= maxId; worldId++) {
                 jvm::Ref<World> world = ScriptRunner::getWorld(worldId);
                 if (world != nullptr) {
-                    WorldList::sorted[response++] = world;
+                    sorted[response++] = world;
                 }
             }
             Protocol::socket->close();
             Protocol::socket = nullptr;
-            WorldList::errors = 0;
-            WorldList::step = 0;
-            WorldList::buffer = nullptr;
-            WorldList::closeTime = MonotonicClock::currentTimeMillis();
+            errors = 0;
+            step = 0;
+            buffer = nullptr;
+            closeTime = MonotonicClock::currentTimeMillis();
             return 0;
         } else {
             return WorldList::close(1002);
@@ -167,19 +163,18 @@ jint WorldList::fetch() {
     }
 }
 
-// client!an.a (BI)I
-jint WorldList::close(jint errorCode) {
+int WorldList::close(int errorCode) {
     if (Protocol::socket != nullptr) {
         Protocol::socket->close();
         Protocol::socket = nullptr;
     }
-    WorldList::errors++;
-    if (WorldList::errors > 4) {
-        WorldList::step = 0;
-        WorldList::errors = 0;
+    errors++;
+    if (errors > 4) {
+        step = 0;
+        errors = 0;
         return errorCode;
     }
-    WorldList::step = 0;
+    step = 0;
     if (client::worldListPort == client::worldListDefaultPort) {
         client::worldListPort = client::worldListAlternatePort;
     } else {
@@ -188,103 +183,95 @@ jint WorldList::close(jint errorCode) {
     return -1;
 }
 
-// client!hi.a (Lclient!wa;I)V
 void WorldList::decodeWorlds(jvm::Ref<Buffer> buffer) {
-    jint countryCount = buffer->gsmarts();
-    WorldList::countries = jvm::JArray<jvm::Ref<WorldInfo> >(countryCount);
-    jint i = 0;
+    int countryCount = buffer->gsmarts();
+    countries = jvm::JArray<jvm::Ref<WorldInfo> >(countryCount);
+    int i = 0;
     for (i = 0; i < countryCount; i++) {
-        WorldList::countries[i] = jvm::jnew<WorldInfo>();
-        WorldList::countries[i]->flag = buffer->gsmarts();
-        WorldList::countries[i]->name = buffer->gjstr2();
+        countries[i] = jvm::jnew<WorldInfo>();
+        countries[i]->flag = buffer->gsmarts();
+        countries[i]->name = buffer->gjstr2();
     }
-    WorldList::minId = buffer->gsmarts();
-    WorldList::maxId = buffer->gsmarts();
-    WorldList::size = buffer->gsmarts();
-    WorldList::worlds = jvm::JArray<jvm::Ref<World> >(WorldList::maxId + 1 - WorldList::minId);
-    for (i = 0; i < WorldList::size; i++) {
-        jint offset = buffer->gsmarts();
-        jvm::Ref<World> world = WorldList::worlds[offset] = jvm::jnew<World>();
+    minId = buffer->gsmarts();
+    maxId = buffer->gsmarts();
+    size = buffer->gsmarts();
+    worlds = jvm::JArray<jvm::Ref<World> >(maxId + 1 - minId);
+    for (i = 0; i < size; i++) {
+        int offset = buffer->gsmarts();
+        jvm::Ref<World> world = worlds[offset] = jvm::jnew<World>();
         world->country = buffer->g1();
         world->flags = buffer->g4();
-        world->id = offset + WorldList::minId;
+        world->id = offset + minId;
         world->activity = buffer->gjstr2();
         world->hostname = buffer->gjstr2();
     }
-    WorldList::checksum = buffer->g4();
-    WorldList::loaded = true;
+    checksum = buffer->g4();
+    loaded = true;
 }
 
-// client!nh.a (I[B)Z
-jboolean WorldList::decode(jvm::JArray<jbyte> data) {
+bool WorldList::decode(jvm::JArray<int8_t> data) {
     jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(data);
-    jint version = buf->g1();
+    int version = buf->g1();
     if (version != 1) {
         return false;
     }
-    jboolean hasWorlds = buf->g1() == 1;
+    bool hasWorlds = buf->g1() == 1;
     if (hasWorlds) {
-        WorldList::decodeWorlds(buf);
+        decodeWorlds(buf);
     }
-    WorldList::decodePlayers(buf);
+    decodePlayers(buf);
     return true;
 }
 
-// client!fh.a (Lclient!wa;I)V
 void WorldList::decodePlayers(jvm::Ref<Buffer> buf) {
-    for (jint i = 0; i < WorldList::size; i++) {
-        jint index = buf->gsmarts();
-        jint players = buf->g2();
+    for (int i = 0; i < size; i++) {
+        int index = buf->gsmarts();
+        int players = buf->g2();
         if (players == 65535) {
             players = -1;
         }
-        if (WorldList::worlds[index] != nullptr) {
-            WorldList::worlds[index]->players = players;
+        if (worlds[index] != nullptr) {
+            worlds[index]->players = players;
         }
     }
 }
 
-// client!h.a (I)Lclient!ba;
 jvm::Ref<World> WorldList::getNextWorld() {
-    return WorldList::sorted.length() > WorldList::worldPos ? WorldList::sorted[WorldList::worldPos++] : jvm::Ref<World>();
+    return sorted.length() > worldPos ? sorted[worldPos++] : jvm::Ref<World>();
 }
 
-// client!sh.a (IZBIZ)V
-void WorldList::sortWorldList(jint primaryField, jboolean primaryReverse, jint secondaryField, jboolean secondaryReverse) {
-    WorldList::quicksort(primaryField, secondaryField, WorldList::sorted.length() - 1, secondaryReverse, 0, primaryReverse);
+void WorldList::sortWorldList(int primaryField, bool primaryReverse, int secondaryField, bool secondaryReverse) {
+    quicksort(primaryField, secondaryField, sorted.length() - 1, secondaryReverse, 0, primaryReverse);
 }
 
-// client!ge.a (IIIZIZZ)V
-void WorldList::quicksort(jint primaryField, jint secondaryField, jint high, jboolean secondaryReverse, jint low, jboolean primaryReverse) {
+void WorldList::quicksort(int primaryField, int secondaryField, int high, bool secondaryReverse, int low, bool primaryReverse) {
     if (high <= low) {
         return;
     }
-    jint mid = (high + low) / 2;
-    jint storeIndex = low;
-    jvm::Ref<World> pivot = WorldList::sorted[mid];
-    WorldList::sorted[mid] = WorldList::sorted[high];
-    WorldList::sorted[high] = pivot;
-    for (jint i = low; i < high; i++) {
-        if (WorldList::compareWorlds(pivot, WorldList::sorted[i], primaryField, secondaryField, secondaryReverse, primaryReverse) <= 0) {
-            jvm::Ref<World> temp = WorldList::sorted[i];
-            WorldList::sorted[i] = WorldList::sorted[storeIndex];
-            WorldList::sorted[storeIndex++] = temp;
+    int mid = (high + low) / 2;
+    int storeIndex = low;
+    jvm::Ref<World> pivot = sorted[mid];
+    sorted[mid] = sorted[high];
+    sorted[high] = pivot;
+    for (int i = low; i < high; i++) {
+        if (compareWorlds(pivot, sorted[i], primaryField, secondaryField, secondaryReverse, primaryReverse) <= 0) {
+            jvm::Ref<World> temp = sorted[i];
+            sorted[i] = sorted[storeIndex];
+            sorted[storeIndex++] = temp;
         }
     }
-    WorldList::sorted[high] = WorldList::sorted[storeIndex];
-    WorldList::sorted[storeIndex] = pivot;
-    WorldList::quicksort(primaryField, secondaryField, storeIndex - 1, secondaryReverse, low, primaryReverse);
-    WorldList::quicksort(primaryField, secondaryField, high, secondaryReverse, storeIndex + 1, primaryReverse);
+    sorted[high] = sorted[storeIndex];
+    sorted[storeIndex] = pivot;
+    quicksort(primaryField, secondaryField, storeIndex - 1, secondaryReverse, low, primaryReverse);
+    quicksort(primaryField, secondaryField, high, secondaryReverse, storeIndex + 1, primaryReverse);
 }
 
-// client!bh.a (B)Lclient!ba;
 jvm::Ref<World> WorldList::getFirstWorld() {
-    WorldList::worldPos = 0;
-    return WorldList::getNextWorld();
+    worldPos = 0;
+    return getNextWorld();
 }
 
-// client!ob.a (IB)Z
-jboolean WorldList::hopWorld(jint worldId) {
+bool WorldList::hopWorld(int worldId) {
     jvm::Ref<World> world = ScriptRunner::getWorld(worldId);
     if (world == nullptr) {
         return false;
@@ -292,7 +279,7 @@ jboolean WorldList::hopWorld(jint worldId) {
     // Java tests SignLink.clientMode == 1 || clientMode == 2 || client.modeWhere == 2 here.
     // clientMode is the constant 1, so the client always takes this branch; the other one (an
     // applet reloading its page at the world's URL through AppletContext.showDocument) never runs.
-    jvm::JArray<jbyte> hostnameBytes = world->hostname->toByteArray();
+    jvm::JArray<int8_t> hostnameBytes = world->hostname->toByteArray();
     client::hostname = jvm::newStringLatin1(hostnameBytes, 0, hostnameBytes.length());
     Player::worldId = world->id;
     if (client::modeWhere != 0) {
@@ -303,24 +290,22 @@ jboolean WorldList::hopWorld(jint worldId) {
     return true;
 }
 
-// client!na.a (Lclient!ba;Lclient!ba;IIIZZ)I
-jint WorldList::compareWorlds(jvm::Ref<World> a, jvm::Ref<World> b, jint primaryField, jint secondaryField, jboolean secondaryReverse, jboolean primaryReverse) {
-    jint result = WorldList::compareWorldField(b, secondaryField, a, primaryReverse);
+int WorldList::compareWorlds(jvm::Ref<World> a, jvm::Ref<World> b, int primaryField, int secondaryField, bool secondaryReverse, bool primaryReverse) {
+    int result = compareWorldField(b, secondaryField, a, primaryReverse);
     if (result != 0) {
         return primaryReverse ? -result : result;
     } else if (primaryField == -1) {
         return 0;
     } else {
-        jint fallback = WorldList::compareWorldField(b, primaryField, a, secondaryReverse);
+        int fallback = compareWorldField(b, primaryField, a, secondaryReverse);
         return secondaryReverse ? -fallback : fallback;
     }
 }
 
-// client!wb.a (Lclient!ba;IILclient!ba;Z)I
-jint WorldList::compareWorldField(jvm::Ref<World> a, jint field, jvm::Ref<World> b, jboolean reverse) {
+int WorldList::compareWorldField(jvm::Ref<World> a, int field, jvm::Ref<World> b, bool reverse) {
     if (field == 1) {
-        jint playersA = a->players;
-        jint playersB = b->players;
+        int playersA = a->players;
+        int playersB = b->players;
         if (!reverse) {
             if (playersB == -1) {
                 playersB = 2001;
@@ -331,17 +316,17 @@ jint WorldList::compareWorldField(jvm::Ref<World> a, jint field, jvm::Ref<World>
         }
         return playersA - playersB;
     } else if (field == 2) {
-        return [&]() -> jint { jvm::Ref<JagString> seq1 = a->getWorldInfo()->name; return seq1->compare(b->getWorldInfo()->name); }();
+        return [&]() -> int { jvm::Ref<JagString> seq1 = a->getWorldInfo()->name; return seq1->compare(b->getWorldInfo()->name); }();
     } else if (field == 3) {
-        if (a->activity->strEquals(WorldList::NO_ACTIVITY)) {
-            if (b->activity->strEquals(WorldList::NO_ACTIVITY)) {
+        if (a->activity->strEquals(NO_ACTIVITY)) {
+            if (b->activity->strEquals(NO_ACTIVITY)) {
                 return 0;
             } else if (reverse) {
                 return -1;
             } else {
                 return 1;
             }
-        } else if (b->activity->strEquals(WorldList::NO_ACTIVITY)) {
+        } else if (b->activity->strEquals(NO_ACTIVITY)) {
             return reverse ? 1 : -1;
         } else {
             return a->activity->compare(b->activity);
@@ -375,6 +360,5 @@ void WorldList::clinit() {
     NO_ACTIVITY = JagString::parse(jvm::String(")2"));
     sorted = jvm::JArray<jvm::Ref<World> >(0);
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/GlAlphaSprite.java -> C++11. Hand-ported.
 #ifndef RT4_GLALPHASPRITE_H
 #define RT4_GLALPHASPRITE_H
 
@@ -9,14 +8,13 @@ namespace rt4 {
 
 class SoftwareSprite;
 
-// client!el
-class GlAlphaSprite : public GlSprite {  // Java class
+class GlAlphaSprite : public GlSprite {
 public:
-    GlAlphaSprite(jint width, jint height, jint offsetX, jint offsetY, jint innerWidth, jint innerHeight, jvm::JArray<jint> pixels);  // client!el.<init> (IIIIII[I)V
-    explicit GlAlphaSprite(jvm::Ref<SoftwareSprite> sprite);  // client!el.<init> (Lclient!mm;)V
+    GlAlphaSprite(int width, int height, int offsetX, int offsetY, int innerWidth, int innerHeight, jvm::JArray<int> pixels);
+    explicit GlAlphaSprite(jvm::Ref<SoftwareSprite> sprite);
     virtual ~GlAlphaSprite();
 
-    virtual void uploadPixels(jvm::JArray<jint> pixels) override;  // client!el.a ([I)V
+    virtual void uploadPixels(jvm::JArray<int> pixels) override;
 };
 
 } // namespace rt4

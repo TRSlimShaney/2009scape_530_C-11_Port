@@ -118,7 +118,7 @@ void build() {
 
 } // namespace
 
-bool SharpTexture::begin(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, jint left, jint top, jint width, jint height, int flags) {
+bool SharpTexture::begin(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int left, int top, int width, int height, int flags) {
     if (s.gl != gl) {
         s = Program();
         s.gl = gl;

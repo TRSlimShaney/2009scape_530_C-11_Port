@@ -1,4 +1,3 @@
-// rt4/SpotAnimType.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/SpotAnimType.h"
 
 #include "rt4/Buffer.h"
@@ -17,110 +16,104 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- SpotAnimType ----------------------------------------------------------
-
 SpotAnimType::SpotAnimType() {
 }
 
 SpotAnimType::~SpotAnimType() {
 }
 
-// client!eg.a (Lclient!wa;B)V
 void SpotAnimType::decode(jvm::Ref<Buffer> buffer) {
     while (true) {
-        jint opcode = buffer->g1();
+        int opcode = buffer->g1();
         if (opcode == 0) {
             return;
         }
-        this->decode(buffer, opcode);
+        decode(buffer, opcode);
     }
 }
 
-// client!eg.a (Lclient!wa;II)V
-void SpotAnimType::decode(jvm::Ref<Buffer> buffer, jint opcode) {
+void SpotAnimType::decode(jvm::Ref<Buffer> buffer, int opcode) {
     if (opcode == 1) {
-        this->modelId = buffer->g2();
+        modelId = buffer->g2();
     } else if (opcode == 2) {
-        this->seqId = buffer->g2();
+        seqId = buffer->g2();
     } else if (opcode == 4) {
-        this->resizeXZ = buffer->g2();
+        resizeXZ = buffer->g2();
     } else if (opcode == 5) {
-        this->resizeY = buffer->g2();
+        resizeY = buffer->g2();
     } else if (opcode == 6) {
-        this->angle = buffer->g2();
+        angle = buffer->g2();
     } else if (opcode == 7) {
-        this->ambient = buffer->g1();
+        ambient = buffer->g1();
     } else if (opcode == 8) {
-        this->contrast = buffer->g1();
+        contrast = buffer->g1();
     } else if (opcode == 9) {
-        this->alignToTerrain = true;
+        alignToTerrain = true;
     } else {
-        jint size = 0;
-        jint count = 0;
+        int size = 0;
+        int count = 0;
         if (opcode == 40) {
             size = buffer->g1();
-            this->recol_s = jvm::JArray<jshort>(size);
-            this->recol_d = jvm::JArray<jshort>(size);
+            recol_s = jvm::JArray<int16_t>(size);
+            recol_d = jvm::JArray<int16_t>(size);
             for (count = 0; count < size; count++) {
-                this->recol_s[count] = (jshort)buffer->g2();
-                this->recol_d[count] = (jshort)buffer->g2();
+                recol_s[count] = (int16_t)buffer->g2();
+                recol_d[count] = (int16_t)buffer->g2();
             }
         } else if (opcode == 41) {
             size = buffer->g1();
-            this->retex_s = jvm::JArray<jshort>(size);
-            this->retex_d = jvm::JArray<jshort>(size);
+            retex_s = jvm::JArray<int16_t>(size);
+            retex_d = jvm::JArray<int16_t>(size);
             for (count = 0; count < size; count++) {
-                this->retex_s[count] = (jshort)buffer->g2();
-                this->retex_d[count] = (jshort)buffer->g2();
+                retex_s[count] = (int16_t)buffer->g2();
+                retex_d[count] = (int16_t)buffer->g2();
             }
         }
     }
 }
 
-// client!eg.a (IBII)Lclient!ak;
-jvm::Ref<Model> SpotAnimType::constructModel(jint nextFrame, jint frame, jint frameClock) {
-    jvm::Ref<Model> cachedModel = jvm::jcast<Model>(SpotAnimTypeList::models->get((jlong)this->id));
+jvm::Ref<Model> SpotAnimType::constructModel(int nextFrame, int frame, int frameClock) {
+    jvm::Ref<Model> cachedModel = jvm::jcast<Model>(SpotAnimTypeList::models->get((int64_t)id));
     if (cachedModel == nullptr) {
-        jvm::Ref<RawModel> rawModel = RawModel::create(SpotAnimTypeList::modelsArchive, this->modelId);
+        jvm::Ref<RawModel> rawModel = RawModel::create(SpotAnimTypeList::modelsArchive, modelId);
         if (rawModel == nullptr) {
             return nullptr;
         }
-        jint i = 0;
-        if (this->recol_s != nullptr) {
-            for (i = 0; i < this->recol_s.length(); i++) {
-                rawModel->recolor(this->recol_s[i], this->recol_d[i]);
+        int i = 0;
+        if (recol_s != nullptr) {
+            for (i = 0; i < recol_s.length(); i++) {
+                rawModel->recolor(recol_s[i], recol_d[i]);
             }
         }
-        if (this->retex_s != nullptr) {
-            for (i = 0; i < this->retex_s.length(); i++) {
-                rawModel->retexture(this->retex_s[i], this->retex_d[i]);
+        if (retex_s != nullptr) {
+            for (i = 0; i < retex_s.length(); i++) {
+                rawModel->retexture(retex_s[i], retex_d[i]);
             }
         }
-        cachedModel = rawModel->createModel(this->ambient + 64, this->contrast + 850, -30, -50, -30);
-        SpotAnimTypeList::models->put(cachedModel, (jlong)this->id);
+        cachedModel = rawModel->createModel(ambient + 64, contrast + 850, -30, -50, -30);
+        SpotAnimTypeList::models->put(cachedModel, (int64_t)id);
     }
     jvm::Ref<Model> model;
-    if ((this->seqId == -1) || (frame == -1)) {
+    if ((seqId == -1) || (frame == -1)) {
         model = cachedModel->copyForAnimation(true, true, true);
     } else {
-        model = SeqTypeList::get(this->seqId)->animateSpotAnim(nextFrame, frameClock, frame, cachedModel);
+        model = SeqTypeList::get(seqId)->animateSpotAnim(nextFrame, frameClock, frame, cachedModel);
     }
-    if ((this->resizeXZ != 128) || (this->resizeY != 128)) {
-        model->resize(this->resizeXZ, this->resizeY, this->resizeXZ);
+    if ((resizeXZ != 128) || (resizeY != 128)) {
+        model->resize(resizeXZ, resizeY, resizeXZ);
     }
-    if (this->angle != 0) {
-        if (this->angle == 90) {
+    if (angle != 0) {
+        if (angle == 90) {
             model->rotateCounterClockwise();
         }
-        if (this->angle == 180) {
+        if (angle == 180) {
             model->rotate180();
         }
-        if (this->angle == 270) {
+        if (angle == 270) {
             model->rotateClockwise();
         }
     }
     return model;
 }
-
 
 } // namespace rt4

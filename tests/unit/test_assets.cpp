@@ -59,28 +59,28 @@ namespace {
 
 class DiskProvider : public Js5ResourceProvider {
 public:
-    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, jint archive) : master(master), cache(cache), archive(archive) {}
+    DiskProvider(const Ref<Cache>& master, const Ref<Cache>& cache, int archive) : master(master), cache(cache), archive(archive) {}
 
     Ref<Js5Index> fetchIndex() override {
         if (index != nullptr) return index;
-        JArray<jbyte> data = master->read(archive);
+        JArray<int8_t> data = master->read(archive);
         if (data == nullptr) return nullptr;
         index = jnew<Js5Index>(data, Buffer::crc32(data, data.length()));
         return index;
     }
-    void prefetchGroup(jint) override {}
-    jint getPercentageComplete(jint) override { return 0; }
-    JArray<jbyte> fetchGroup(jint group) override {
-        JArray<jbyte> data = cache->read(group);
+    void prefetchGroup(int) override {}
+    int getPercentageComplete(int) override { return 0; }
+    JArray<int8_t> fetchGroup(int group) override {
+        JArray<int8_t> data = cache->read(group);
         if (data == nullptr || data.length() <= 2) return nullptr;
         if (index->groupChecksums[group] != Buffer::crc32(0, data.length() - 2, data)) return nullptr;
-        jint version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
+        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
         if (version != (index->groupVersions[group] & 0xFFFF)) return nullptr;
         return data;
     }
 
     Ref<Cache> master, cache;
-    jint archive;
+    int archive;
     Ref<Js5Index> index;
 };
 
@@ -88,11 +88,11 @@ Ref<BufferedFile> dat;
 Ref<Cache> master;
 std::string dir;
 
-Ref<BufferedFile> open(const std::string& path, jint readBuffer) {
+Ref<BufferedFile> open(const std::string& path, int readBuffer) {
     return jnew<BufferedFile>(jnew<FileOnDisk>(jnew<jvm::File>(path), "r", -1LL), readBuffer, 0);
 }
 
-Ref<Js5> js5(jint archive) {
+Ref<Js5> js5(int archive) {
     Ref<BufferedFile> idx = open(dir + "/main_file_cache.idx" + std::to_string(archive), 6000);
     return jnew<Js5>(jnew<DiskProvider>(master, jnew<Cache>(archive, dat, idx, 1000000), archive), false, false);
 }
@@ -119,43 +119,43 @@ int64_t fnvString(const std::string& s) {
 }
 
 void num(std::string& s, long long v) { s += std::to_string(v); }
-void fmt(std::string& s, jboolean v) { s += v ? '1' : '0'; }
-void fmt(std::string& s, jbyte v) { num(s, v); }
-void fmt(std::string& s, jshort v) { num(s, v); }
-void fmt(std::string& s, jchar v) { num(s, v); }
-void fmt(std::string& s, jint v) { num(s, v); }
-void fmt(std::string& s, jlong v) { num(s, v); }
-void fmt(std::string& s, jfloat v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
-void fmt(std::string& s, jdouble v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
+void fmt(std::string& s, bool v) { s += v ? '1' : '0'; }
+void fmt(std::string& s, int8_t v) { num(s, v); }
+void fmt(std::string& s, int16_t v) { num(s, v); }
+void fmt(std::string& s, uint16_t v) { num(s, v); }
+void fmt(std::string& s, int v) { num(s, v); }
+void fmt(std::string& s, int64_t v) { num(s, v); }
+void fmt(std::string& s, float v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
+void fmt(std::string& s, double v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
 
-int64_t elem(jboolean v) { return v ? 1 : 0; }
-int64_t elem(jbyte v) { return v; }
-int64_t elem(jshort v) { return v; }
-int64_t elem(jchar v) { return v; }
-int64_t elem(jint v) { return v; }
-int64_t elem(jlong v) { return v; }
-int64_t elem(jfloat v) { return jvm::floatToRawIntBits(v); }
-int64_t elem(jdouble v) { return jvm::doubleToRawLongBits(v); }
+int64_t elem(bool v) { return v ? 1 : 0; }
+int64_t elem(int8_t v) { return v; }
+int64_t elem(int16_t v) { return v; }
+int64_t elem(uint16_t v) { return v; }
+int64_t elem(int v) { return v; }
+int64_t elem(int64_t v) { return v; }
+int64_t elem(float v) { return jvm::floatToRawIntBits(v); }
+int64_t elem(double v) { return jvm::doubleToRawLongBits(v); }
 
 template <typename T>
 void hashArray(std::string& s, const JArray<T>& a) {
     if (a == nullptr) { s += "null"; return; }
     uint64_t h = FNV0;
-    for (jint i = 0; i < a.length(); i++) h = fnv(h, elem(a[i]));
+    for (int i = 0; i < a.length(); i++) h = fnv(h, elem(a[i]));
     s += '#';
     num(s, a.length());
     s += ':';
     num(s, (long long)(int64_t)h);
 }
 
-void fmt(std::string& s, const JArray<jboolean>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jbyte>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jshort>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jchar>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jint>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jlong>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jfloat>& a) { hashArray(s, a); }
-void fmt(std::string& s, const JArray<jdouble>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<bool>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<int8_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<int16_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<uint16_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<int>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<int64_t>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<float>& a) { hashArray(s, a); }
+void fmt(std::string& s, const JArray<double>& a) { hashArray(s, a); }
 
 #include "gen/asset_dump_decl.inc"
 
@@ -166,7 +166,7 @@ template <typename T>
 void fmt(std::string& s, const JArray<T>& a) {
     if (a == nullptr) { s += "null"; return; }
     s += '[';
-    for (jint i = 0; i < a.length(); i++) {
+    for (int i = 0; i < a.length(); i++) {
         if (i > 0) s += ',';
         fmt(s, a[i]);
     }
@@ -190,10 +190,10 @@ void check(const std::string& line) {
     }
 }
 
-void list(const char* name, const std::vector<jint>& ids, const std::function<void(std::string&, jint)>& item) {
+void list(const char* name, const std::vector<int>& ids, const std::function<void(std::string&, int)>& item) {
     check(std::string("# ") + name + " " + std::to_string(ids.size()));
     for (size_t k = 0; k < ids.size(); k++) {
-        jint id = ids[k];
+        int id = ids[k];
         std::string s = std::to_string(id) + " ";
         try {
             item(s, id);
@@ -205,15 +205,15 @@ void list(const char* name, const std::vector<jint>& ids, const std::function<vo
     }
 }
 
-std::vector<jint> groups(const Ref<Js5>& a) {
-    std::vector<jint> ids;
-    for (jint g = 0; g < a->capacity(); g++) if (a->getGroupCapacity(g) > 0) ids.push_back(g);
+std::vector<int> groups(const Ref<Js5>& a) {
+    std::vector<int> ids;
+    for (int g = 0; g < a->capacity(); g++) if (a->getGroupCapacity(g) > 0) ids.push_back(g);
     return ids;
 }
 
-std::vector<jint> range(jint n) {
-    std::vector<jint> ids;
-    for (jint i = 0; i < n; i++) ids.push_back(i);
+std::vector<int> range(int n) {
+    std::vector<int> ids;
+    for (int i = 0; i < n; i++) ids.push_back(i);
     return ids;
 }
 
@@ -230,7 +230,7 @@ const char* const TEXTS[] = {
     "Symbols: !\"$%^&*()_+-={}[]:@~;'#<gt><lt>?,./ \xc2\xa3\xe2\x82\xac",
     "<img=0> image tag <img=5>",
 };
-const jint NTEXTS = 4;
+const int NTEXTS = 4;
 
 const char* step = "start";
 
@@ -273,32 +273,32 @@ int run(int argc, char** argv) {
     Ref<BufferedFile> idx255 = open(dir + "/main_file_cache.idx255", 6000);
     master = jnew<Cache>(255, dat, idx255, 500000);
     Ref<Js5> a[28];
-    for (jint i : {0, 1, 7, 8, 9, 13, 20, 26}) a[i] = js5(i);
+    for (int i : {0, 1, 7, 8, 9, 13, 20, 26}) a[i] = js5(i);
 
     step = "lists";
     Ref<Js5> models = a[7], sprites = a[8];
-    list("RawModel", groups(models), [&](std::string& s, jint id) { fmt(s, RawModel::create(models, id)); });
+    list("RawModel", groups(models), [&](std::string& s, int id) { fmt(s, RawModel::create(models, id)); });
 
     SeqTypeList::init(a[1], a[20], a[0]);
-    list("AnimFrameset", groups(a[0]), [&](std::string& s, jint id) { fmt(s, SeqTypeList::getAnimFrameset(id)); });
+    list("AnimFrameset", groups(a[0]), [&](std::string& s, int id) { fmt(s, SeqTypeList::getAnimFrameset(id)); });
 
-    list("SoftwareSprite", groups(sprites), [&](std::string& s, jint id) { fmt(s, SpriteLoader::loadSoftwareSprites(id, sprites)); });
-    list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, jint id) { fmt(s, SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(id, sprites)); });
+    list("SoftwareSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteLoader::loadSoftwareSprites(id, sprites)); });
+    list("SoftwareIndexedSprite", groups(sprites), [&](std::string& s, int id) { fmt(s, SpriteLoader::loadSoftwareIndexedSpritesAutoDetect(id, sprites)); });
 
-    jint textures = jnew<Buffer>(a[26]->fetchFile(0, 0))->g2();
+    int textures = jnew<Buffer>(a[26]->fetchFile(0, 0))->g2();
     Ref<Js5GlTextureProvider> high = jnew<Js5GlTextureProvider>(a[9], a[26], sprites, 20, false);
-    list("Texture", range(textures), [&](std::string& s, jint id) { fmt(s, high->getPixels(id)); });
+    list("Texture", range(textures), [&](std::string& s, int id) { fmt(s, high->getPixels(id)); });
     Ref<Js5GlTextureProvider> low = jnew<Js5GlTextureProvider>(a[9], a[26], sprites, 20, true);
-    list("TextureLow", range(textures), [&](std::string& s, jint id) { fmt(s, low->getPixels(id)); });
+    list("TextureLow", range(textures), [&](std::string& s, int id) { fmt(s, low->getPixels(id)); });
 
     step = "fonts";
     Sprites::init(sprites);
     Fonts::load(a[13], sprites);
     Ref<Font> fonts[] = {Fonts::p11Full, Fonts::p12Full, Fonts::b12Full};
-    JArray<jint> raster(512 * 96);
+    JArray<int> raster(512 * 96);
     SoftwareRaster::setSize(raster, 512, 96);
     step = "text";
-    list("Text", range(3 * NTEXTS * 4), [&](std::string& s, jint id) {
+    list("Text", range(3 * NTEXTS * 4), [&](std::string& s, int id) {
         Ref<Font> f = fonts[id / (NTEXTS * 4)];
         Ref<JagString> t = JagString::parse(TEXTS[id / 4 % NTEXTS]);
         SoftwareRaster::clear();

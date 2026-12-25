@@ -1,4 +1,3 @@
-// rt4/PlayerAppearance.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/PlayerAppearance.h"
 
 #include "rt4/AnimFrameset.h"
@@ -28,33 +27,31 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- PlayerAppearance ------------------------------------------------------
-
-jvm::JArray<jvm::JArray<jshort> > PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
-jvm::JArray<jvm::JArray<jshort> > PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
-jvm::JArray<jshort> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
-jvm::JArray<jshort> PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
-jvm::JArray<jshort> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS;
-jvm::JArray<jshort> PlayerAppearance::GAME1_SOURCE_BODY_COLORS;
-jvm::JArray<jvm::JArray<jshort> > PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS;
-jvm::JArray<jvm::JArray<jshort> > PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
-jvm::JArray<jint> PlayerAppearance::BASE_PART_MAP;
+jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME0_DESTINATION_BODY_COLORS;
+jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME0_DESTINATION_SKIN_COLORS;
+jvm::JArray<int16_t> PlayerAppearance::GAME0_SOURCE_SKIN_COLORS;
+jvm::JArray<int16_t> PlayerAppearance::GAME0_SOURCE_BODY_COLORS;
+jvm::JArray<int16_t> PlayerAppearance::GAME1_SOURCE_SKIN_COLORS;
+jvm::JArray<int16_t> PlayerAppearance::GAME1_SOURCE_BODY_COLORS;
+jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME1_DESTINATION_SKIN_COLORS;
+jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::GAME1_DESTINATION_BODY_COLORS;
+jvm::JArray<int> PlayerAppearance::BASE_PART_MAP;
 jvm::JArray<jvm::Ref<SeqType> > PlayerAppearance::slotSeqTypes;
-jvm::JArray<jint> PlayerAppearance::slotTweenFrames;
+jvm::JArray<int> PlayerAppearance::slotTweenFrames;
 jvm::Ref<SoftLruHashTable> PlayerAppearance::bodyModels;
 jvm::Ref<SoftLruHashTable> PlayerAppearance::headModels;
-jvm::JArray<jint> PlayerAppearance::MALE_FEATURES;
+jvm::JArray<int> PlayerAppearance::MALE_FEATURES;
 jvm::Ref<PlayerAppearance> PlayerAppearance::DEFAULT;
-jvm::JArray<jint> PlayerAppearance::FEMALE_FEATURES;
+jvm::JArray<int> PlayerAppearance::FEMALE_FEATURES;
 jvm::JArray<jvm::Ref<AnimFrameset> > PlayerAppearance::slotCurrentFramesets;
-jvm::JArray<jint> PlayerAppearance::slotFrameDelays;
+jvm::JArray<int> PlayerAppearance::slotFrameDelays;
 jvm::JArray<jvm::Ref<AnimFrameset> > PlayerAppearance::slotTweenFramesets;
-jvm::JArray<jint> PlayerAppearance::slotDelayClocks;
-jvm::JArray<jint> PlayerAppearance::slotCurrentFrames;
-jvm::JArray<jvm::JArray<jshort> > PlayerAppearance::destinationBodyColors;
-jvm::JArray<jvm::JArray<jshort> > PlayerAppearance::destinationSkinColors;
-jvm::JArray<jshort> PlayerAppearance::sourceBodyColors;
-jvm::JArray<jshort> PlayerAppearance::sourceSkinColors;
+jvm::JArray<int> PlayerAppearance::slotDelayClocks;
+jvm::JArray<int> PlayerAppearance::slotCurrentFrames;
+jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::destinationBodyColors;
+jvm::JArray<jvm::JArray<int16_t> > PlayerAppearance::destinationSkinColors;
+jvm::JArray<int16_t> PlayerAppearance::sourceBodyColors;
+jvm::JArray<int16_t> PlayerAppearance::sourceSkinColors;
 
 PlayerAppearance::PlayerAppearance() {
 }
@@ -62,36 +59,31 @@ PlayerAppearance::PlayerAppearance() {
 PlayerAppearance::~PlayerAppearance() {
 }
 
-// client!wk.b (II)V
 void PlayerAppearance::clean() {
-    PlayerAppearance::bodyModels->clean(5);
-    PlayerAppearance::headModels->clean(5);
+    bodyModels->clean(5);
+    headModels->clean(5);
 }
 
-// client!ph.b (B)V
 void PlayerAppearance::removeSoft() {
-    PlayerAppearance::bodyModels->removeSoft();
-    PlayerAppearance::headModels->removeSoft();
+    bodyModels->removeSoft();
+    headModels->removeSoft();
 }
 
-// client!sj.c (I)V
 void PlayerAppearance::clear() {
-    PlayerAppearance::bodyModels->clear();
-    PlayerAppearance::headModels->clear();
+    bodyModels->clear();
+    headModels->clear();
 }
 
-// client!q.a (B)I
-jint PlayerAppearance::getModelCacheSize() {
-    return PlayerAppearance::bodyModels->size();
+int PlayerAppearance::getModelCacheSize() {
+    return bodyModels->size();
 }
 
-// client!hh.a (IIIILclient!tk;III)Lclient!ak;
-jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(jint animFrame, jint hairId, jint jawId, jint nextFrame, jvm::Ref<SeqType> seqType, jint delayDelta, jint beardId) {
-    jlong cacheKey = (jlong)jawId | ((jlong)beardId << 16) | ((jlong)hairId << 32);
-    jvm::Ref<Model> model = jvm::jcast<Model>(PlayerAppearance::headModels->get(cacheKey));
+jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(int animFrame, int hairId, int jawId, int nextFrame, jvm::Ref<SeqType> seqType, int delayDelta, int beardId) {
+    int64_t cacheKey = (int64_t)jawId | ((int64_t)beardId << 16) | ((int64_t)hairId << 32);
+    jvm::Ref<Model> model = jvm::jcast<Model>(headModels->get(cacheKey));
     if (model == nullptr) {
         jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(3);
-        jint modelCount = 0;
+        int modelCount = 0;
         if (!IdkTypeList::get(jawId)->isHeadModelReady() || !IdkTypeList::get(beardId)->isHeadModelReady() || !IdkTypeList::get(hairId)->isHeadModelReady()) {
             return nullptr;
         }
@@ -109,16 +101,16 @@ jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(jint animFrame, jint hairI
             models[modelCount++] = rawModel;
         }
         rawModel = jvm::jnew<RawModel>(models, modelCount);
-        for (jint i = 0; i < 5; i++) {
-            if (this->colors[i] < PlayerAppearance::destinationBodyColors[i].length()) {
-                rawModel->recolor(PlayerAppearance::sourceBodyColors[i], PlayerAppearance::destinationBodyColors[i][this->colors[i]]);
+        for (int i = 0; i < 5; i++) {
+            if (colors[i] < destinationBodyColors[i].length()) {
+                rawModel->recolor(sourceBodyColors[i], destinationBodyColors[i][colors[i]]);
             }
-            if (PlayerAppearance::destinationSkinColors[i].length() > this->colors[i]) {
-                rawModel->recolor(PlayerAppearance::sourceSkinColors[i], PlayerAppearance::destinationSkinColors[i][this->colors[i]]);
+            if (destinationSkinColors[i].length() > colors[i]) {
+                rawModel->recolor(sourceSkinColors[i], destinationSkinColors[i][colors[i]]);
             }
         }
         model = rawModel->createModel(64, 768, -50, -10, -50);
-        PlayerAppearance::headModels->put(model, cacheKey);
+        headModels->put(model, cacheKey);
     }
     if (seqType != nullptr) {
         model = seqType->animateEntity(model, animFrame, nextFrame, delayDelta);
@@ -126,90 +118,83 @@ jvm::Ref<Model> PlayerAppearance::getPartialHeadModel(jint animFrame, jint hairI
     return model;
 }
 
-// client!hh.a (I)V
 void PlayerAppearance::updateChecksum() {
-    jlong previousChecksum = this->checksum;
-    this->checksum = INT64_C(-1);
-    jvm::JArray<jlong> CRC64_TABLE = Buffer::CRC64_TABLE;
-    this->checksum = CRC64_TABLE[(jint)(((jlong)(this->basId >> 8) ^ this->checksum) & INT64_C(255))] ^ (jvm::lushr(this->checksum, 8));
-    this->checksum = CRC64_TABLE[(jint)((this->checksum ^ (jlong)this->basId) & INT64_C(255))] ^ (jvm::lushr(this->checksum, 8));
-    for (jint body = 0; body < 12; body++) {
-        this->checksum = (jvm::lushr(this->checksum, 8)) ^ CRC64_TABLE[(jint)((this->checksum ^ (jlong)(this->identikit[body] >> 24)) & INT64_C(255))];
-        this->checksum = (jvm::lushr(this->checksum, 8)) ^ CRC64_TABLE[(jint)((this->checksum ^ (jlong)(this->identikit[body] >> 16)) & INT64_C(255))];
-        this->checksum = CRC64_TABLE[(jint)(((jlong)(this->identikit[body] >> 8) ^ this->checksum) & INT64_C(255))] ^ (jvm::lushr(this->checksum, 8));
-        this->checksum = (jvm::lushr(this->checksum, 8)) ^ CRC64_TABLE[(jint)((this->checksum ^ (jlong)this->identikit[body]) & INT64_C(255))];
+    int64_t previousChecksum = checksum;
+    checksum = INT64_C(-1);
+    jvm::JArray<int64_t> CRC64_TABLE = Buffer::CRC64_TABLE;
+    checksum = CRC64_TABLE[(int)(((int64_t)(basId >> 8) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
+    checksum = CRC64_TABLE[(int)((checksum ^ (int64_t)basId) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
+    for (int body = 0; body < 12; body++) {
+        checksum = (jvm::lushr(checksum, 8)) ^ CRC64_TABLE[(int)((checksum ^ (int64_t)(identikit[body] >> 24)) & INT64_C(255))];
+        checksum = (jvm::lushr(checksum, 8)) ^ CRC64_TABLE[(int)((checksum ^ (int64_t)(identikit[body] >> 16)) & INT64_C(255))];
+        checksum = CRC64_TABLE[(int)(((int64_t)(identikit[body] >> 8) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
+        checksum = (jvm::lushr(checksum, 8)) ^ CRC64_TABLE[(int)((checksum ^ (int64_t)identikit[body]) & INT64_C(255))];
     }
-    for (jint color = 0; color < 5; color++) {
-        this->checksum = CRC64_TABLE[(jint)(((jlong)this->colors[color] ^ this->checksum) & INT64_C(255))] ^ (jvm::lushr(this->checksum, 8));
+    for (int color = 0; color < 5; color++) {
+        checksum = CRC64_TABLE[(int)(((int64_t)colors[color] ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
     }
-    this->checksum = CRC64_TABLE[(jint)(((jlong)(this->gender ? 1 : 0) ^ this->checksum) & INT64_C(255))] ^ (jvm::lushr(this->checksum, 8));
-    if (previousChecksum != INT64_C(0) && this->checksum != previousChecksum) {
-        PlayerAppearance::bodyModels->remove(previousChecksum);
+    checksum = CRC64_TABLE[(int)(((int64_t)(gender ? 1 : 0) ^ checksum) & INT64_C(255))] ^ (jvm::lushr(checksum, 8));
+    if (previousChecksum != INT64_C(0) && checksum != previousChecksum) {
+        bodyModels->remove(previousChecksum);
     }
 }
 
-// client!hh.a (ZZ)V
-void PlayerAppearance::setGender(jboolean female) {
-    this->gender = female;
-    this->updateChecksum();
+void PlayerAppearance::setGender(bool female) {
+    gender = female;
+    updateChecksum();
 }
 
-// client!hh.a ([IIZI[II)V
-void PlayerAppearance::set(jvm::JArray<jint> colors, jint npcId, jboolean female, jvm::JArray<jint> identikit, jint basId) {
+void PlayerAppearance::set(jvm::JArray<int> colors, int npcId, bool female, jvm::JArray<int> identikit, int basId) {
     if (basId != this->basId) {
         this->basId = basId;
-        this->modelTransformCache = nullptr;
+        modelTransformCache = nullptr;
     }
     if (identikit == nullptr) {
-        identikit = jvm::JArray<jint>(12);
-        for (jint i = 0; i < 8; i++) {
-            for (jint id = 0; id < IdkTypeList::count; id++) {
+        identikit = jvm::JArray<int>(12);
+        for (int i = 0; i < 8; i++) {
+            for (int id = 0; id < IdkTypeList::count; id++) {
                 jvm::Ref<IdkType> type = IdkTypeList::get(id);
-                if (type != nullptr && !type->disable && type->feature == (female ? PlayerAppearance::FEMALE_FEATURES[i] : PlayerAppearance::MALE_FEATURES[i])) {
-                    identikit[PlayerAppearance::BASE_PART_MAP[i]] = JINT_MIN | id;
+                if (type != nullptr && !type->disable && type->feature == (female ? FEMALE_FEATURES[i] : MALE_FEATURES[i])) {
+                    identikit[BASE_PART_MAP[i]] = INT32_MIN | id;
                     break;
                 }
             }
         }
     }
     this->npcId = npcId;
-    this->gender = female;
+    gender = female;
     this->colors = colors;
     this->identikit = identikit;
-    this->updateChecksum();
+    updateChecksum();
 }
 
-// client!hh.a (IZI)V
-void PlayerAppearance::setColor(jint i, jint color) {
-    this->colors[i] = color;
-    this->updateChecksum();
+void PlayerAppearance::setColor(int i, int color) {
+    colors[i] = color;
+    updateChecksum();
 }
 
-// client!hh.b (I)I
-jint PlayerAppearance::getAppearanceHash() {
-    return this->npcId == -1 ? (this->identikit[8] << 10) + ((this->colors[0] << 25) + (this->colors[4] << 20)) + (this->identikit[0] << 15) + (this->identikit[11] << 5) + this->identikit[1] : NpcTypeList::get(this->npcId)->id + 305419896;
+int PlayerAppearance::getAppearanceHash() {
+    return npcId == -1 ? (identikit[8] << 10) + ((colors[0] << 25) + (colors[4] << 20)) + (identikit[0] << 15) + (identikit[11] << 5) + identikit[1] : NpcTypeList::get(npcId)->id + 305419896;
 }
 
-// client!hh.a (III)V
-void PlayerAppearance::setIdentikit(jint featureIndex, jint identikit) {
-    jint part = PlayerAppearance::BASE_PART_MAP[featureIndex];
+void PlayerAppearance::setIdentikit(int featureIndex, int identikit) {
+    int part = BASE_PART_MAP[featureIndex];
     if (0 != this->identikit[part] && IdkTypeList::get(identikit) != nullptr) {
-        this->identikit[part] = identikit | JINT_MIN;
-        this->updateChecksum();
+        this->identikit[part] = identikit | INT32_MIN;
+        updateChecksum();
     }
 }
 
-// client!hh.a ([Lclient!ub;ILclient!tk;Lclient!tk;IIIIZII)Lclient!ak;
-jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimation> > slotAnims, jint seqNextFrame, jvm::Ref<SeqType> movementSeq, jvm::Ref<SeqType> seq, jint movementDelayClock, jint seqTweenFrame, jint seqDelayClock, jint seqFrame, jint movementFrame) {
-    if (this->npcId != -1) {
-        return NpcTypeList::get(this->npcId)->getBodyModel(slotAnims, seqTweenFrame, movementFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementDelayClock, seq);
+jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimation> > slotAnims, int seqNextFrame, jvm::Ref<SeqType> movementSeq, jvm::Ref<SeqType> seq, int movementDelayClock, int seqTweenFrame, int seqDelayClock, int seqFrame, int movementFrame) {
+    if (npcId != -1) {
+        return NpcTypeList::get(npcId)->getBodyModel(slotAnims, seqTweenFrame, movementFrame, seqNextFrame, seqDelayClock, seqFrame, movementSeq, movementDelayClock, seq);
     }
-    jvm::JArray<jint> activeIdentikit = this->identikit;
-    jlong cacheKey = this->checksum;
+    jvm::JArray<int> activeIdentikit = identikit;
+    int64_t cacheKey = checksum;
     if (seq != nullptr && ((seq->mainhand >= 0) || (seq->offhand >= 0))) {
-        activeIdentikit = jvm::JArray<jint>(12);
-        for (jint i = 0; i < 12; i++) {
-            activeIdentikit[i] = this->identikit[i];
+        activeIdentikit = jvm::JArray<int>(12);
+        for (int i = 0; i < 12; i++) {
+            activeIdentikit[i] = identikit[i];
         }
         if (seq->mainhand >= 0) {
             if (seq->mainhand == 65535) {
@@ -217,7 +202,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                 activeIdentikit[5] = 0;
             } else {
                 activeIdentikit[5] = seq->mainhand | 0x40000000;
-                cacheKey ^= (jlong)activeIdentikit[5] << 32;
+                cacheKey ^= (int64_t)activeIdentikit[5] << 32;
             }
         }
         if (seq->offhand >= 0) {
@@ -230,35 +215,35 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             }
         }
     }
-    jvm::Ref<Model> model = jvm::jcast<Model>(PlayerAppearance::bodyModels->get(cacheKey));
-    jboolean notReady = false;
-    jint translateY = 0;
-    jint translateZ = 0;
-    jint rotateY = 0;
-    jint rotateX = 0;
-    jint rotateZ = 0;
-    jint cosRotY = 0;
-    jint sinRotY = 0;
-    jint cosRotZ = 0;
-    jint sinRotZ = 0;
-    jint intermediate = 0;
-    jint translateX = 0;
+    jvm::Ref<Model> model = jvm::jcast<Model>(bodyModels->get(cacheKey));
+    bool notReady = false;
+    int translateY = 0;
+    int translateZ = 0;
+    int rotateY = 0;
+    int rotateX = 0;
+    int rotateZ = 0;
+    int cosRotY = 0;
+    int sinRotY = 0;
+    int cosRotZ = 0;
+    int sinRotZ = 0;
+    int intermediate = 0;
+    int translateX = 0;
     if (model == nullptr) {
         notReady = false;
-        jint slot = 0;
-        for (jint i = 0; i < 12; i++) {
+        int slot = 0;
+        for (int i = 0; i < 12; i++) {
             slot = activeIdentikit[i];
             if ((slot & 0x40000000) == 0) {
-                if ((slot & JINT_MIN) != 0 && !IdkTypeList::get(slot & 0x3FFFFFFF)->isBodyModelReady()) {
+                if ((slot & INT32_MIN) != 0 && !IdkTypeList::get(slot & 0x3FFFFFFF)->isBodyModelReady()) {
                     notReady = true;
                 }
-            } else if (!ObjTypeList::get(slot & 0x3FFFFFFF)->isWearModelReady(this->gender)) {
+            } else if (!ObjTypeList::get(slot & 0x3FFFFFFF)->isWearModelReady(gender)) {
                 notReady = true;
             }
         }
         if (notReady) {
-            if (this->prevChecksum != INT64_C(-1)) {
-                model = jvm::jcast<Model>(PlayerAppearance::bodyModels->get(this->prevChecksum));
+            if (prevChecksum != INT64_C(-1)) {
+                model = jvm::jcast<Model>(bodyModels->get(prevChecksum));
             }
             if (model == nullptr) {
                 return nullptr;
@@ -266,16 +251,16 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
         }
         if (model == nullptr) {
             jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(12);
-            jint slotIndex = 0;
+            int slotIndex = 0;
             for (slot = 0; slot < 12; slot++) {
                 slotIndex = activeIdentikit[slot];
                 jvm::Ref<RawModel> rawModel;
                 if ((slotIndex & 0x40000000) != 0) {
-                    rawModel = ObjTypeList::get(slotIndex & 0x3FFFFFFF)->getBodyModel(this->gender);
+                    rawModel = ObjTypeList::get(slotIndex & 0x3FFFFFFF)->getBodyModel(gender);
                     if (rawModel != nullptr) {
                         models[slot] = rawModel;
                     }
-                } else if ((JINT_MIN & slotIndex) != 0) {
+                } else if ((INT32_MIN & slotIndex) != 0) {
                     rawModel = IdkTypeList::get(slotIndex & 0x3FFFFFFF)->getBodyModel();
                     if (rawModel != nullptr) {
                         models[slot] = rawModel;
@@ -283,8 +268,8 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                 }
             }
             jvm::Ref<BasType> basType = nullptr;
-            if (this->basId != -1) {
-                basType = BasTypeList::get(this->basId);
+            if (basId != -1) {
+                basType = BasTypeList::get(basId);
             }
             if (basType != nullptr && basType->modelRotateTranslate != nullptr) {
                 for (slotIndex = 0; slotIndex < basType->modelRotateTranslate.length(); slotIndex++) {
@@ -295,11 +280,11 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                         rotateX = basType->modelRotateTranslate[slotIndex][4];
                         rotateY = basType->modelRotateTranslate[slotIndex][3];
                         rotateZ = basType->modelRotateTranslate[slotIndex][5];
-                        if (this->modelTransformCache == nullptr) {
-                            this->modelTransformCache = jvm::JArray<jvm::JArray<jint> >(basType->modelRotateTranslate.length());
+                        if (modelTransformCache == nullptr) {
+                            modelTransformCache = jvm::JArray<jvm::JArray<int> >(basType->modelRotateTranslate.length());
                         }
-                        if (this->modelTransformCache[slotIndex] == nullptr) {
-                            jvm::JArray<jint> matrix = this->modelTransformCache[slotIndex] = jvm::JArray<jint>(15);
+                        if (modelTransformCache[slotIndex] == nullptr) {
+                            jvm::JArray<int> matrix = modelTransformCache[slotIndex] = jvm::JArray<int>(15);
                             if (rotateY == 0 && rotateX == 0 && rotateZ == 0) {
                                 matrix[12] = -translateX;
                                 matrix[13] = -translateY;
@@ -308,8 +293,8 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                             } else {
                                 cosRotY = MathUtils::cos[rotateY] >> 1;
                                 sinRotY = MathUtils::sin[rotateY] >> 1;
-                                jint cosRotX = MathUtils::cos[rotateX] >> 1;
-                                jint sinRotX = MathUtils::sin[rotateX] >> 1;
+                                int cosRotX = MathUtils::cos[rotateX] >> 1;
+                                int sinRotX = MathUtils::sin[rotateX] >> 1;
                                 cosRotZ = MathUtils::cos[rotateZ] >> 1;
                                 sinRotZ = MathUtils::sin[rotateZ] >> 1;
                                 matrix[4] = (cosRotY * cosRotZ + 16384) >> 15;
@@ -317,7 +302,7 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
                                 matrix[3] = (sinRotZ * cosRotY + 16384) >> 15;
                                 matrix[2] = (cosRotY * sinRotX + 16384) >> 15;
                                 matrix[8] = (cosRotX * cosRotY + 16384) >> 15;
-                                jint sinZsinY = (sinRotZ * sinRotY + 16384) >> 15;
+                                int sinZsinY = (sinRotZ * sinRotY + 16384) >> 15;
                                 matrix[0] = (sinRotX * sinZsinY + cosRotZ * cosRotX + 16384) >> 15;
                                 matrix[14] = (matrix[8] * -translateZ + -translateY * matrix[5] + matrix[2] * -translateX + 16384) >> 15;
                                 matrix[6] = (cosRotX * sinZsinY + cosRotZ * -sinRotX + 16384) >> 15;
@@ -342,60 +327,60 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
             }
             jvm::Ref<RawModel> combined = jvm::jnew<RawModel>(models, models.length());
             for (translateX = 0; translateX < 5; translateX++) {
-                if (PlayerAppearance::destinationBodyColors[translateX].length() > this->colors[translateX]) {
-                    combined->recolor(PlayerAppearance::sourceBodyColors[translateX], PlayerAppearance::destinationBodyColors[translateX][this->colors[translateX]]);
+                if (destinationBodyColors[translateX].length() > colors[translateX]) {
+                    combined->recolor(sourceBodyColors[translateX], destinationBodyColors[translateX][colors[translateX]]);
                 }
-                if (PlayerAppearance::destinationSkinColors[translateX].length() > this->colors[translateX]) {
-                    combined->recolor(PlayerAppearance::sourceSkinColors[translateX], PlayerAppearance::destinationSkinColors[translateX][this->colors[translateX]]);
+                if (destinationSkinColors[translateX].length() > colors[translateX]) {
+                    combined->recolor(sourceSkinColors[translateX], destinationSkinColors[translateX][colors[translateX]]);
                 }
             }
             model = combined->createModel(64, 850, -30, -50, -30);
             if (GlRenderer::enabled) {
                 (jvm::jcast<GlModel>(model))->uploadBuffers(false, false, true, false, false, true);
             }
-            PlayerAppearance::bodyModels->put(model, cacheKey);
-            this->prevChecksum = cacheKey;
+            bodyModels->put(model, cacheKey);
+            prevChecksum = cacheKey;
         }
     }
     notReady = false;
-    jboolean hasAlphaTransform = false;
+    bool hasAlphaTransform = false;
     translateX = slotAnims == nullptr ? 0 : slotAnims.length();
-    jboolean hasColorTransform = false;
-    jboolean hasModelTransform = false;
-    jint packed = 0;
+    bool hasColorTransform = false;
+    bool hasModelTransform = false;
+    int packed = 0;
     for (translateY = 0; translateY < translateX; translateY++) {
         if (slotAnims[translateY] != nullptr) {
             jvm::Ref<SeqType> slotSeqType = SeqTypeList::get(slotAnims[translateY]->seqId);
             if (slotSeqType->frames != nullptr) {
                 notReady = true;
-                PlayerAppearance::slotSeqTypes[translateY] = slotSeqType;
+                slotSeqTypes[translateY] = slotSeqType;
                 rotateY = slotAnims[translateY]->currentFrame;
                 rotateX = slotAnims[translateY]->nextFrame;
                 rotateZ = slotSeqType->frames[rotateY];
-                PlayerAppearance::slotCurrentFramesets[translateY] = SeqTypeList::getAnimFrameset(jvm::iushr(rotateZ, 16));
+                slotCurrentFramesets[translateY] = SeqTypeList::getAnimFrameset(jvm::iushr(rotateZ, 16));
                 rotateZ &= 0xFFFF;
-                PlayerAppearance::slotCurrentFrames[translateY] = rotateZ;
-                if (PlayerAppearance::slotCurrentFramesets[translateY] != nullptr) {
-                    hasColorTransform |= PlayerAppearance::slotCurrentFramesets[translateY]->isColorTransformed(rotateZ);
-                    hasAlphaTransform |= PlayerAppearance::slotCurrentFramesets[translateY]->isAlphaTransformed(rotateZ);
+                slotCurrentFrames[translateY] = rotateZ;
+                if (slotCurrentFramesets[translateY] != nullptr) {
+                    hasColorTransform |= slotCurrentFramesets[translateY]->isColorTransformed(rotateZ);
+                    hasAlphaTransform |= slotCurrentFramesets[translateY]->isAlphaTransformed(rotateZ);
                     hasModelTransform |= slotSeqType->hasModelTransforms;
                 }
                 if (slotSeqType->tweens() && rotateX != -1 && rotateX < slotSeqType->frames.length()) {
-                    PlayerAppearance::slotFrameDelays[translateY] = slotSeqType->frameDelay[rotateY];
-                    PlayerAppearance::slotDelayClocks[translateY] = slotAnims[translateY]->delayClock;
+                    slotFrameDelays[translateY] = slotSeqType->frameDelay[rotateY];
+                    slotDelayClocks[translateY] = slotAnims[translateY]->delayClock;
                     packed = slotSeqType->frames[rotateX];
-                    PlayerAppearance::slotTweenFramesets[translateY] = SeqTypeList::getAnimFrameset(jvm::iushr(packed, 16));
-                    jint tweenFrame = packed & 0xFFFF;
-                    PlayerAppearance::slotTweenFrames[translateY] = tweenFrame;
-                    if (PlayerAppearance::slotTweenFramesets[translateY] != nullptr) {
-                        hasColorTransform |= PlayerAppearance::slotTweenFramesets[translateY]->isColorTransformed(tweenFrame);
-                        hasAlphaTransform |= PlayerAppearance::slotTweenFramesets[translateY]->isAlphaTransformed(tweenFrame);
+                    slotTweenFramesets[translateY] = SeqTypeList::getAnimFrameset(jvm::iushr(packed, 16));
+                    int tweenFrame = packed & 0xFFFF;
+                    slotTweenFrames[translateY] = tweenFrame;
+                    if (slotTweenFramesets[translateY] != nullptr) {
+                        hasColorTransform |= slotTweenFramesets[translateY]->isColorTransformed(tweenFrame);
+                        hasAlphaTransform |= slotTweenFramesets[translateY]->isAlphaTransformed(tweenFrame);
                     }
                 } else {
-                    PlayerAppearance::slotFrameDelays[translateY] = 0;
-                    PlayerAppearance::slotDelayClocks[translateY] = 0;
-                    PlayerAppearance::slotTweenFramesets[translateY] = nullptr;
-                    PlayerAppearance::slotTweenFrames[translateY] = -1;
+                    slotFrameDelays[translateY] = 0;
+                    slotDelayClocks[translateY] = 0;
+                    slotTweenFramesets[translateY] = nullptr;
+                    slotTweenFrames[translateY] = -1;
                 }
             }
         }
@@ -469,8 +454,8 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
     sinRotZ = 0;
     intermediate = 1;
     while (sinRotZ < translateX) {
-        if (PlayerAppearance::slotCurrentFramesets[sinRotZ] != nullptr) {
-            animatedModel->applyMaskedAnimation(PlayerAppearance::slotCurrentFramesets[sinRotZ], PlayerAppearance::slotCurrentFrames[sinRotZ], PlayerAppearance::slotTweenFramesets[sinRotZ], PlayerAppearance::slotTweenFrames[sinRotZ], PlayerAppearance::slotDelayClocks[sinRotZ] - 1, PlayerAppearance::slotFrameDelays[sinRotZ], intermediate, PlayerAppearance::slotSeqTypes[sinRotZ]->hasModelTransforms, this->modelTransformCache[sinRotZ]);
+        if (slotCurrentFramesets[sinRotZ] != nullptr) {
+            animatedModel->applyMaskedAnimation(slotCurrentFramesets[sinRotZ], slotCurrentFrames[sinRotZ], slotTweenFramesets[sinRotZ], slotTweenFrames[sinRotZ], slotDelayClocks[sinRotZ] - 1, slotFrameDelays[sinRotZ], intermediate, slotSeqTypes[sinRotZ]->hasModelTransforms, modelTransformCache[sinRotZ]);
         }
         sinRotZ++;
         intermediate <<= 1;
@@ -483,29 +468,28 @@ jvm::Ref<Model> PlayerAppearance::getBodyModel(jvm::JArray<jvm::Ref<SlotAnimatio
         animatedModel->applyAnimation(movementFrameset, packed, movementTweenFrameset, cosRotY, movementDelayClock - 1, sinRotY, movementSeq->hasModelTransforms);
     }
     for (sinRotZ = 0; sinRotZ < translateX; sinRotZ++) {
-        PlayerAppearance::slotCurrentFramesets[sinRotZ] = nullptr;
-        PlayerAppearance::slotTweenFramesets[sinRotZ] = nullptr;
-        PlayerAppearance::slotSeqTypes[sinRotZ] = nullptr;
+        slotCurrentFramesets[sinRotZ] = nullptr;
+        slotTweenFramesets[sinRotZ] = nullptr;
+        slotSeqTypes[sinRotZ] = nullptr;
     }
     return animatedModel;
 }
 
-// client!hh.a (IBLclient!tk;II)Lclient!ak;
-jvm::Ref<Model> PlayerAppearance::getHeadModel(jint frame, jvm::Ref<SeqType> seqType, jint nextFrame, jint delayDelta) {
-    if (this->npcId != -1) {
-        return NpcTypeList::get(this->npcId)->getHeadModel(seqType, frame, delayDelta, nextFrame);
+jvm::Ref<Model> PlayerAppearance::getHeadModel(int frame, jvm::Ref<SeqType> seqType, int nextFrame, int delayDelta) {
+    if (npcId != -1) {
+        return NpcTypeList::get(npcId)->getHeadModel(seqType, frame, delayDelta, nextFrame);
     }
-    jvm::Ref<Model> model = jvm::jcast<Model>(PlayerAppearance::headModels->get(this->checksum));
+    jvm::Ref<Model> model = jvm::jcast<Model>(headModels->get(checksum));
     if (model == nullptr) {
-        jboolean notReady = false;
-        jint slotId = 0;
-        for (jint i = 0; i < 12; i++) {
-            slotId = this->identikit[i];
+        bool notReady = false;
+        int slotId = 0;
+        for (int i = 0; i < 12; i++) {
+            slotId = identikit[i];
             if ((slotId & 0x40000000) == 0) {
-                if ((slotId & JINT_MIN) != 0 && !IdkTypeList::get(slotId & 0x3FFFFFFF)->isHeadModelReady()) {
+                if ((slotId & INT32_MIN) != 0 && !IdkTypeList::get(slotId & 0x3FFFFFFF)->isHeadModelReady()) {
                     notReady = true;
                 }
-            } else if (!ObjTypeList::get(slotId & 0x3FFFFFFF)->isHeadModelReady(this->gender)) {
+            } else if (!ObjTypeList::get(slotId & 0x3FFFFFFF)->isHeadModelReady(gender)) {
                 notReady = true;
             }
         }
@@ -514,16 +498,16 @@ jvm::Ref<Model> PlayerAppearance::getHeadModel(jint frame, jvm::Ref<SeqType> seq
         }
         jvm::JArray<jvm::Ref<RawModel> > models = jvm::JArray<jvm::Ref<RawModel> >(12);
         slotId = 0;
-        jint slot = 0;
-        for (jint i = 0; i < 12; i++) {
-            slot = this->identikit[i];
+        int slot = 0;
+        for (int i = 0; i < 12; i++) {
+            slot = identikit[i];
             jvm::Ref<RawModel> rawModel;
             if ((slot & 0x40000000) != 0) {
-                rawModel = ObjTypeList::get(slot & 0x3FFFFFFF)->getHeadModel(this->gender);
+                rawModel = ObjTypeList::get(slot & 0x3FFFFFFF)->getHeadModel(gender);
                 if (rawModel != nullptr) {
                     models[slotId++] = rawModel;
                 }
-            } else if ((JINT_MIN & slot) != 0) {
+            } else if ((INT32_MIN & slot) != 0) {
                 rawModel = IdkTypeList::get(slot & 0x3FFFFFFF)->getHeadModel();
                 if (rawModel != nullptr) {
                     models[slotId++] = rawModel;
@@ -532,15 +516,15 @@ jvm::Ref<Model> PlayerAppearance::getHeadModel(jint frame, jvm::Ref<SeqType> seq
         }
         jvm::Ref<RawModel> combined = jvm::jnew<RawModel>(models, slotId);
         for (slot = 0; slot < 5; slot++) {
-            if (PlayerAppearance::destinationBodyColors[slot].length() > this->colors[slot]) {
-                combined->recolor(PlayerAppearance::sourceBodyColors[slot], PlayerAppearance::destinationBodyColors[slot][this->colors[slot]]);
+            if (destinationBodyColors[slot].length() > colors[slot]) {
+                combined->recolor(sourceBodyColors[slot], destinationBodyColors[slot][colors[slot]]);
             }
-            if (PlayerAppearance::destinationSkinColors[slot].length() > this->colors[slot]) {
-                combined->recolor(PlayerAppearance::sourceSkinColors[slot], PlayerAppearance::destinationSkinColors[slot][this->colors[slot]]);
+            if (destinationSkinColors[slot].length() > colors[slot]) {
+                combined->recolor(sourceSkinColors[slot], destinationSkinColors[slot][colors[slot]]);
             }
         }
         model = combined->createModel(64, 768, -50, -10, -50);
-        PlayerAppearance::headModels->put(model, this->checksum);
+        headModels->put(model, checksum);
     }
     if (seqType != nullptr) {
         model = seqType->animateEntity(model, delayDelta, frame, nextFrame);
@@ -550,364 +534,363 @@ jvm::Ref<Model> PlayerAppearance::getHeadModel(jint frame, jvm::Ref<SeqType> seq
 
 // static initializers, in Java's textual order
 void PlayerAppearance::clinit() {
-    GAME0_DESTINATION_BODY_COLORS = jvm::JArray<jvm::JArray<jshort> >{jvm::JArray<jshort>{(jshort)6798, (jshort)107, (jshort)10283, (jshort)16, (jshort)4797, (jshort)7744, (jshort)5799, (jshort)4634,
-        (jshort)(-31839), (jshort)22433, (jshort)2983, (jshort)(-11343), (jshort)8, (jshort)5281, (jshort)10438,
-        (jshort)3650, (jshort)(-27322), (jshort)(-21845), (jshort)200, (jshort)571, (jshort)908, (jshort)21830,
-        (jshort)28946, (jshort)(-15701), (jshort)(-14010)},
-        jvm::JArray<jshort>{(jshort)8741, (jshort)12, (jshort)(-1506), (jshort)(-22374), (jshort)7735, (jshort)8404, (jshort)1701,
-        (jshort)(-27106), (jshort)24094, (jshort)10153, (jshort)(-8915), (jshort)4783, (jshort)1341, (jshort)16578,
-        (jshort)(-30533), (jshort)25239, (jshort)8, (jshort)5281, (jshort)10438, (jshort)3650, (jshort)(-27322),
-        (jshort)(-21845), (jshort)200, (jshort)571, (jshort)908, (jshort)21830, (jshort)28946, (jshort)(-15701),
-        (jshort)(-14010)},
-        jvm::JArray<jshort>{(jshort)25238, (jshort)8742, (jshort)12, (jshort)(-1506), (jshort)(-22374), (jshort)7735, (jshort)8404,
-        (jshort)1701, (jshort)(-27106), (jshort)24094, (jshort)10153, (jshort)(-8915), (jshort)4783, (jshort)1341,
-        (jshort)16578, (jshort)(-30533), (jshort)8, (jshort)5281, (jshort)10438, (jshort)3650, (jshort)(-27322),
-        (jshort)(-21845), (jshort)200, (jshort)571, (jshort)908, (jshort)21830, (jshort)28946, (jshort)(-15701),
-        (jshort)(-14010)},
-        jvm::JArray<jshort>{(jshort)4626, (jshort)11146, (jshort)6439, (jshort)12, (jshort)4758, (jshort)10270},
-        jvm::JArray<jshort>{(jshort)4550, (jshort)4537, (jshort)5681, (jshort)5673, (jshort)5790, (jshort)6806, (jshort)8076, (jshort)4574}};
-    GAME0_DESTINATION_SKIN_COLORS = jvm::JArray<jvm::JArray<jshort> >{jvm::JArray<jshort>{(jshort)6554, (jshort)115, (jshort)10304, (jshort)28, (jshort)5702, (jshort)7756, (jshort)5681, (jshort)4510,
-        (jshort)(-31835), (jshort)22437, (jshort)2859, (jshort)(-11339), (jshort)16, (jshort)5157, (jshort)10446,
-        (jshort)3658, (jshort)(-27314), (jshort)(-21965), (jshort)472, (jshort)580, (jshort)784, (jshort)21966,
-        (jshort)28950, (jshort)(-15697), (jshort)(-14002)},
-        jvm::JArray<jshort>{(jshort)9104, (jshort)10275, (jshort)7595, (jshort)3610, (jshort)7975, (jshort)8526, (jshort)918, (jshort)(-26734),
-        (jshort)24466, (jshort)10145, (jshort)(-6882), (jshort)5027, (jshort)1457, (jshort)16565, (jshort)(-30545),
-        (jshort)25486, (jshort)24, (jshort)5392, (jshort)10429, (jshort)3673, (jshort)(-27335), (jshort)(-21957),
-        (jshort)192, (jshort)687, (jshort)412, (jshort)21821, (jshort)28835, (jshort)(-15460), (jshort)(-14019)},
-        jvm::JArray<jshort>(0), jvm::JArray<jshort>(0), jvm::JArray<jshort>(0)};
-    GAME0_SOURCE_SKIN_COLORS = jvm::JArray<jshort>{(jshort)(-10304), (jshort)9104, (jshort)(-1), (jshort)(-1), (jshort)(-1)};
-    GAME0_SOURCE_BODY_COLORS = jvm::JArray<jshort>{(jshort)6798, (jshort)8741, (jshort)25238, (jshort)4626, (jshort)4550};
-    GAME1_SOURCE_SKIN_COLORS = jvm::JArray<jshort>{(jshort)(-4160), (jshort)(-4163), (jshort)(-8256), (jshort)(-8259), (jshort)22461};
-    GAME1_SOURCE_BODY_COLORS = jvm::JArray<jshort>{(jshort)960, (jshort)957, (jshort)(-21568), (jshort)(-21571), (jshort)22464};
-    GAME1_DESTINATION_SKIN_COLORS = jvm::JArray<jvm::JArray<jshort> >{jvm::JArray<jshort>{(jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)4, (jshort)24, (jshort)44, (jshort)64, (jshort)84, (jshort)104, (jshort)304,
-        (jshort)678, (jshort)698, (jshort)550, (jshort)934, (jshort)954, (jshort)6448, (jshort)6946, (jshort)6966,
-        (jshort)2352, (jshort)2726, (jshort)2746, (jshort)10544, (jshort)10918, (jshort)10938, (jshort)10304,
-        (jshort)10550, (jshort)10570, (jshort)14640, (jshort)15014, (jshort)15034, (jshort)19760, (jshort)20134,
-        (jshort)20154, (jshort)(-29392), (jshort)(-29018), (jshort)(-28998), (jshort)31024, (jshort)31270, (jshort)31290,
-        (jshort)(-24272), (jshort)(-23898), (jshort)(-23878), (jshort)(-19152), (jshort)(-18778), (jshort)(-18758),
-        (jshort)(-14032), (jshort)(-13658), (jshort)(-13638), (jshort)(-6864), (jshort)(-6490), (jshort)(-6470),
-        (jshort)516, (jshort)536, (jshort)6788, (jshort)6808, (jshort)11012, (jshort)11032, (jshort)14980, (jshort)15000,
-        (jshort)21124, (jshort)21144, (jshort)(-28924), (jshort)(-28904), (jshort)(-22012), (jshort)(-21992),
-        (jshort)(-12924), (jshort)(-12904)},
-        jvm::JArray<jshort>{(jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)10339, (jshort)10574, (jshort)10425, (jshort)10398, (jshort)10345, (jshort)7512,
-        (jshort)8507, (jshort)7378, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0},
-        jvm::JArray<jshort>{(jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)4, (jshort)24, (jshort)44, (jshort)64, (jshort)84, (jshort)104, (jshort)304,
-        (jshort)678, (jshort)698, (jshort)550, (jshort)934, (jshort)954, (jshort)6448, (jshort)6946, (jshort)6966,
-        (jshort)2352, (jshort)2726, (jshort)2746, (jshort)10544, (jshort)10918, (jshort)10938, (jshort)10304,
-        (jshort)10550, (jshort)10570, (jshort)14640, (jshort)15014, (jshort)15034, (jshort)19760, (jshort)20134,
-        (jshort)20154, (jshort)(-29392), (jshort)(-29018), (jshort)(-28998), (jshort)31024, (jshort)31270, (jshort)31290,
-        (jshort)(-24272), (jshort)(-23898), (jshort)(-23878), (jshort)(-19152), (jshort)(-18778), (jshort)(-18758),
-        (jshort)(-14032), (jshort)(-13658), (jshort)(-13638), (jshort)(-6864), (jshort)(-6490), (jshort)(-6470),
-        (jshort)516, (jshort)536, (jshort)6788, (jshort)6808, (jshort)11012, (jshort)11032, (jshort)14980, (jshort)15000,
-        (jshort)21124, (jshort)21144, (jshort)(-28924), (jshort)(-28904), (jshort)(-22012), (jshort)(-21992),
-        (jshort)(-12924), (jshort)(-12904)},
-        jvm::JArray<jshort>{(jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)13753, (jshort)13737, (jshort)13719, (jshort)13883, (jshort)13863, (jshort)13974,
-        (jshort)19643, (jshort)18601, (jshort)16532, (jshort)23993, (jshort)25121, (jshort)24980, (jshort)26944,
-        (jshort)26921, (jshort)24854, (jshort)27191, (jshort)27171, (jshort)26130, (jshort)26941, (jshort)28696,
-        (jshort)30100, (jshort)12477, (jshort)10407, (jshort)10388, (jshort)10685, (jshort)10665, (jshort)10646,
-        (jshort)6711, (jshort)6693, (jshort)6674, (jshort)6965, (jshort)7073, (jshort)7056, (jshort)2361, (jshort)4387,
-        (jshort)3346, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0},
-        jvm::JArray<jshort>{(jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)4, (jshort)24, (jshort)44, (jshort)64, (jshort)84, (jshort)104, (jshort)304,
-        (jshort)678, (jshort)698, (jshort)550, (jshort)934, (jshort)954, (jshort)6448, (jshort)6946, (jshort)6966,
-        (jshort)2352, (jshort)2726, (jshort)2746, (jshort)10544, (jshort)10918, (jshort)10938, (jshort)10304,
-        (jshort)10550, (jshort)10570, (jshort)14640, (jshort)15014, (jshort)15034, (jshort)19760, (jshort)20134,
-        (jshort)20154, (jshort)(-29392), (jshort)(-29018), (jshort)(-28998), (jshort)31024, (jshort)31270, (jshort)31290,
-        (jshort)(-24272), (jshort)(-23898), (jshort)(-23878), (jshort)(-19152), (jshort)(-18778), (jshort)(-18758),
-        (jshort)(-14032), (jshort)(-13658), (jshort)(-13638), (jshort)(-6864), (jshort)(-6490), (jshort)(-6470),
-        (jshort)516, (jshort)536, (jshort)6788, (jshort)6808, (jshort)11012, (jshort)11032, (jshort)14980, (jshort)15000,
-        (jshort)21124, (jshort)21144, (jshort)(-28924), (jshort)(-28904), (jshort)(-22012), (jshort)(-21992),
-        (jshort)(-12924), (jshort)(-12904)}};
-    GAME1_DESTINATION_BODY_COLORS = jvm::JArray<jvm::JArray<jshort> >{jvm::JArray<jshort>{(jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898)},
-        jvm::JArray<jshort>{(jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10347, (jshort)10582, (jshort)10429, (jshort)10407, (jshort)10359, (jshort)8414, (jshort)9540,
-        (jshort)10456, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0},
-        jvm::JArray<jshort>{(jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898)},
-        jvm::JArray<jshort>{(jshort)4300, (jshort)3294, (jshort)3303, (jshort)3264, (jshort)4506, (jshort)4382, (jshort)4387, (jshort)5293,
-        (jshort)7622, (jshort)7384, (jshort)8412, (jshort)7496, (jshort)86, (jshort)123, (jshort)111, (jshort)99,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)10, (jshort)30,
-        (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704, (jshort)556,
-        (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732, (jshort)2752,
-        (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576, (jshort)14646,
-        (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386), (jshort)(-29012),
-        (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892), (jshort)(-23872),
-        (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652), (jshort)(-13632),
-        (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794, (jshort)6814,
-        (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150, (jshort)(-28918),
-        (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898), (jshort)10,
-        (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704, (jshort)556,
-        (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732, (jshort)2752,
-        (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576, (jshort)14646,
-        (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386), (jshort)(-29012),
-        (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892), (jshort)(-23872),
-        (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652), (jshort)(-13632),
-        (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794, (jshort)6814,
-        (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150, (jshort)(-28918),
-        (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898), (jshort)13766,
-        (jshort)13745, (jshort)13726, (jshort)13890, (jshort)13743, (jshort)13852, (jshort)17602, (jshort)18605,
-        (jshort)21660, (jshort)24000, (jshort)24997, (jshort)24088, (jshort)27972, (jshort)25903, (jshort)26904,
-        (jshort)27193, (jshort)27175, (jshort)27156, (jshort)30020, (jshort)28975, (jshort)29976, (jshort)12482,
-        (jshort)13485, (jshort)10392, (jshort)10692, (jshort)10669, (jshort)10776, (jshort)6717, (jshort)6695,
-        (jshort)7830, (jshort)6971, (jshort)6951, (jshort)5910, (jshort)3389, (jshort)3369, (jshort)3356, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0,
-        (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0, (jshort)0},
-        jvm::JArray<jshort>{(jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898),
-        (jshort)10, (jshort)30, (jshort)50, (jshort)70, (jshort)90, (jshort)110, (jshort)310, (jshort)684, (jshort)704,
-        (jshort)556, (jshort)940, (jshort)960, (jshort)6454, (jshort)6952, (jshort)6972, (jshort)2358, (jshort)2732,
-        (jshort)2752, (jshort)10550, (jshort)10924, (jshort)10944, (jshort)10310, (jshort)10556, (jshort)10576,
-        (jshort)14646, (jshort)15020, (jshort)15040, (jshort)19766, (jshort)20140, (jshort)20160, (jshort)(-29386),
-        (jshort)(-29012), (jshort)(-28992), (jshort)31030, (jshort)31276, (jshort)31296, (jshort)(-24266), (jshort)(-23892),
-        (jshort)(-23872), (jshort)(-19146), (jshort)(-18772), (jshort)(-18752), (jshort)(-14026), (jshort)(-13652),
-        (jshort)(-13632), (jshort)(-6858), (jshort)(-6484), (jshort)(-6464), (jshort)522, (jshort)542, (jshort)6794,
-        (jshort)6814, (jshort)11018, (jshort)11038, (jshort)14986, (jshort)15006, (jshort)21130, (jshort)21150,
-        (jshort)(-28918), (jshort)(-28898), (jshort)(-22006), (jshort)(-21986), (jshort)(-12918), (jshort)(-12898)}};
-    BASE_PART_MAP = jvm::JArray<jint>{8, 11, 4, 6, 9, 7, 10, 0};
+    GAME0_DESTINATION_BODY_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)6798, (int16_t)107, (int16_t)10283, (int16_t)16, (int16_t)4797, (int16_t)7744, (int16_t)5799, (int16_t)4634,
+        (int16_t)(-31839), (int16_t)22433, (int16_t)2983, (int16_t)(-11343), (int16_t)8, (int16_t)5281, (int16_t)10438,
+        (int16_t)3650, (int16_t)(-27322), (int16_t)(-21845), (int16_t)200, (int16_t)571, (int16_t)908, (int16_t)21830,
+        (int16_t)28946, (int16_t)(-15701), (int16_t)(-14010)},
+        jvm::JArray<int16_t>{(int16_t)8741, (int16_t)12, (int16_t)(-1506), (int16_t)(-22374), (int16_t)7735, (int16_t)8404, (int16_t)1701,
+        (int16_t)(-27106), (int16_t)24094, (int16_t)10153, (int16_t)(-8915), (int16_t)4783, (int16_t)1341, (int16_t)16578,
+        (int16_t)(-30533), (int16_t)25239, (int16_t)8, (int16_t)5281, (int16_t)10438, (int16_t)3650, (int16_t)(-27322),
+        (int16_t)(-21845), (int16_t)200, (int16_t)571, (int16_t)908, (int16_t)21830, (int16_t)28946, (int16_t)(-15701),
+        (int16_t)(-14010)},
+        jvm::JArray<int16_t>{(int16_t)25238, (int16_t)8742, (int16_t)12, (int16_t)(-1506), (int16_t)(-22374), (int16_t)7735, (int16_t)8404,
+        (int16_t)1701, (int16_t)(-27106), (int16_t)24094, (int16_t)10153, (int16_t)(-8915), (int16_t)4783, (int16_t)1341,
+        (int16_t)16578, (int16_t)(-30533), (int16_t)8, (int16_t)5281, (int16_t)10438, (int16_t)3650, (int16_t)(-27322),
+        (int16_t)(-21845), (int16_t)200, (int16_t)571, (int16_t)908, (int16_t)21830, (int16_t)28946, (int16_t)(-15701),
+        (int16_t)(-14010)},
+        jvm::JArray<int16_t>{(int16_t)4626, (int16_t)11146, (int16_t)6439, (int16_t)12, (int16_t)4758, (int16_t)10270},
+        jvm::JArray<int16_t>{(int16_t)4550, (int16_t)4537, (int16_t)5681, (int16_t)5673, (int16_t)5790, (int16_t)6806, (int16_t)8076, (int16_t)4574}};
+    GAME0_DESTINATION_SKIN_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)6554, (int16_t)115, (int16_t)10304, (int16_t)28, (int16_t)5702, (int16_t)7756, (int16_t)5681, (int16_t)4510,
+        (int16_t)(-31835), (int16_t)22437, (int16_t)2859, (int16_t)(-11339), (int16_t)16, (int16_t)5157, (int16_t)10446,
+        (int16_t)3658, (int16_t)(-27314), (int16_t)(-21965), (int16_t)472, (int16_t)580, (int16_t)784, (int16_t)21966,
+        (int16_t)28950, (int16_t)(-15697), (int16_t)(-14002)},
+        jvm::JArray<int16_t>{(int16_t)9104, (int16_t)10275, (int16_t)7595, (int16_t)3610, (int16_t)7975, (int16_t)8526, (int16_t)918, (int16_t)(-26734),
+        (int16_t)24466, (int16_t)10145, (int16_t)(-6882), (int16_t)5027, (int16_t)1457, (int16_t)16565, (int16_t)(-30545),
+        (int16_t)25486, (int16_t)24, (int16_t)5392, (int16_t)10429, (int16_t)3673, (int16_t)(-27335), (int16_t)(-21957),
+        (int16_t)192, (int16_t)687, (int16_t)412, (int16_t)21821, (int16_t)28835, (int16_t)(-15460), (int16_t)(-14019)},
+        jvm::JArray<int16_t>(0), jvm::JArray<int16_t>(0), jvm::JArray<int16_t>(0)};
+    GAME0_SOURCE_SKIN_COLORS = jvm::JArray<int16_t>{(int16_t)(-10304), (int16_t)9104, (int16_t)(-1), (int16_t)(-1), (int16_t)(-1)};
+    GAME0_SOURCE_BODY_COLORS = jvm::JArray<int16_t>{(int16_t)6798, (int16_t)8741, (int16_t)25238, (int16_t)4626, (int16_t)4550};
+    GAME1_SOURCE_SKIN_COLORS = jvm::JArray<int16_t>{(int16_t)(-4160), (int16_t)(-4163), (int16_t)(-8256), (int16_t)(-8259), (int16_t)22461};
+    GAME1_SOURCE_BODY_COLORS = jvm::JArray<int16_t>{(int16_t)960, (int16_t)957, (int16_t)(-21568), (int16_t)(-21571), (int16_t)22464};
+    GAME1_DESTINATION_SKIN_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)4, (int16_t)24, (int16_t)44, (int16_t)64, (int16_t)84, (int16_t)104, (int16_t)304,
+        (int16_t)678, (int16_t)698, (int16_t)550, (int16_t)934, (int16_t)954, (int16_t)6448, (int16_t)6946, (int16_t)6966,
+        (int16_t)2352, (int16_t)2726, (int16_t)2746, (int16_t)10544, (int16_t)10918, (int16_t)10938, (int16_t)10304,
+        (int16_t)10550, (int16_t)10570, (int16_t)14640, (int16_t)15014, (int16_t)15034, (int16_t)19760, (int16_t)20134,
+        (int16_t)20154, (int16_t)(-29392), (int16_t)(-29018), (int16_t)(-28998), (int16_t)31024, (int16_t)31270, (int16_t)31290,
+        (int16_t)(-24272), (int16_t)(-23898), (int16_t)(-23878), (int16_t)(-19152), (int16_t)(-18778), (int16_t)(-18758),
+        (int16_t)(-14032), (int16_t)(-13658), (int16_t)(-13638), (int16_t)(-6864), (int16_t)(-6490), (int16_t)(-6470),
+        (int16_t)516, (int16_t)536, (int16_t)6788, (int16_t)6808, (int16_t)11012, (int16_t)11032, (int16_t)14980, (int16_t)15000,
+        (int16_t)21124, (int16_t)21144, (int16_t)(-28924), (int16_t)(-28904), (int16_t)(-22012), (int16_t)(-21992),
+        (int16_t)(-12924), (int16_t)(-12904)},
+        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)10339, (int16_t)10574, (int16_t)10425, (int16_t)10398, (int16_t)10345, (int16_t)7512,
+        (int16_t)8507, (int16_t)7378, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
+        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)4, (int16_t)24, (int16_t)44, (int16_t)64, (int16_t)84, (int16_t)104, (int16_t)304,
+        (int16_t)678, (int16_t)698, (int16_t)550, (int16_t)934, (int16_t)954, (int16_t)6448, (int16_t)6946, (int16_t)6966,
+        (int16_t)2352, (int16_t)2726, (int16_t)2746, (int16_t)10544, (int16_t)10918, (int16_t)10938, (int16_t)10304,
+        (int16_t)10550, (int16_t)10570, (int16_t)14640, (int16_t)15014, (int16_t)15034, (int16_t)19760, (int16_t)20134,
+        (int16_t)20154, (int16_t)(-29392), (int16_t)(-29018), (int16_t)(-28998), (int16_t)31024, (int16_t)31270, (int16_t)31290,
+        (int16_t)(-24272), (int16_t)(-23898), (int16_t)(-23878), (int16_t)(-19152), (int16_t)(-18778), (int16_t)(-18758),
+        (int16_t)(-14032), (int16_t)(-13658), (int16_t)(-13638), (int16_t)(-6864), (int16_t)(-6490), (int16_t)(-6470),
+        (int16_t)516, (int16_t)536, (int16_t)6788, (int16_t)6808, (int16_t)11012, (int16_t)11032, (int16_t)14980, (int16_t)15000,
+        (int16_t)21124, (int16_t)21144, (int16_t)(-28924), (int16_t)(-28904), (int16_t)(-22012), (int16_t)(-21992),
+        (int16_t)(-12924), (int16_t)(-12904)},
+        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)13753, (int16_t)13737, (int16_t)13719, (int16_t)13883, (int16_t)13863, (int16_t)13974,
+        (int16_t)19643, (int16_t)18601, (int16_t)16532, (int16_t)23993, (int16_t)25121, (int16_t)24980, (int16_t)26944,
+        (int16_t)26921, (int16_t)24854, (int16_t)27191, (int16_t)27171, (int16_t)26130, (int16_t)26941, (int16_t)28696,
+        (int16_t)30100, (int16_t)12477, (int16_t)10407, (int16_t)10388, (int16_t)10685, (int16_t)10665, (int16_t)10646,
+        (int16_t)6711, (int16_t)6693, (int16_t)6674, (int16_t)6965, (int16_t)7073, (int16_t)7056, (int16_t)2361, (int16_t)4387,
+        (int16_t)3346, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
+        jvm::JArray<int16_t>{(int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)4, (int16_t)24, (int16_t)44, (int16_t)64, (int16_t)84, (int16_t)104, (int16_t)304,
+        (int16_t)678, (int16_t)698, (int16_t)550, (int16_t)934, (int16_t)954, (int16_t)6448, (int16_t)6946, (int16_t)6966,
+        (int16_t)2352, (int16_t)2726, (int16_t)2746, (int16_t)10544, (int16_t)10918, (int16_t)10938, (int16_t)10304,
+        (int16_t)10550, (int16_t)10570, (int16_t)14640, (int16_t)15014, (int16_t)15034, (int16_t)19760, (int16_t)20134,
+        (int16_t)20154, (int16_t)(-29392), (int16_t)(-29018), (int16_t)(-28998), (int16_t)31024, (int16_t)31270, (int16_t)31290,
+        (int16_t)(-24272), (int16_t)(-23898), (int16_t)(-23878), (int16_t)(-19152), (int16_t)(-18778), (int16_t)(-18758),
+        (int16_t)(-14032), (int16_t)(-13658), (int16_t)(-13638), (int16_t)(-6864), (int16_t)(-6490), (int16_t)(-6470),
+        (int16_t)516, (int16_t)536, (int16_t)6788, (int16_t)6808, (int16_t)11012, (int16_t)11032, (int16_t)14980, (int16_t)15000,
+        (int16_t)21124, (int16_t)21144, (int16_t)(-28924), (int16_t)(-28904), (int16_t)(-22012), (int16_t)(-21992),
+        (int16_t)(-12924), (int16_t)(-12904)}};
+    GAME1_DESTINATION_BODY_COLORS = jvm::JArray<jvm::JArray<int16_t> >{jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898)},
+        jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10347, (int16_t)10582, (int16_t)10429, (int16_t)10407, (int16_t)10359, (int16_t)8414, (int16_t)9540,
+        (int16_t)10456, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
+        jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898)},
+        jvm::JArray<int16_t>{(int16_t)4300, (int16_t)3294, (int16_t)3303, (int16_t)3264, (int16_t)4506, (int16_t)4382, (int16_t)4387, (int16_t)5293,
+        (int16_t)7622, (int16_t)7384, (int16_t)8412, (int16_t)7496, (int16_t)86, (int16_t)123, (int16_t)111, (int16_t)99,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)10, (int16_t)30,
+        (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704, (int16_t)556,
+        (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732, (int16_t)2752,
+        (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576, (int16_t)14646,
+        (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386), (int16_t)(-29012),
+        (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892), (int16_t)(-23872),
+        (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652), (int16_t)(-13632),
+        (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794, (int16_t)6814,
+        (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150, (int16_t)(-28918),
+        (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898), (int16_t)10,
+        (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704, (int16_t)556,
+        (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732, (int16_t)2752,
+        (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576, (int16_t)14646,
+        (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386), (int16_t)(-29012),
+        (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892), (int16_t)(-23872),
+        (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652), (int16_t)(-13632),
+        (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794, (int16_t)6814,
+        (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150, (int16_t)(-28918),
+        (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898), (int16_t)13766,
+        (int16_t)13745, (int16_t)13726, (int16_t)13890, (int16_t)13743, (int16_t)13852, (int16_t)17602, (int16_t)18605,
+        (int16_t)21660, (int16_t)24000, (int16_t)24997, (int16_t)24088, (int16_t)27972, (int16_t)25903, (int16_t)26904,
+        (int16_t)27193, (int16_t)27175, (int16_t)27156, (int16_t)30020, (int16_t)28975, (int16_t)29976, (int16_t)12482,
+        (int16_t)13485, (int16_t)10392, (int16_t)10692, (int16_t)10669, (int16_t)10776, (int16_t)6717, (int16_t)6695,
+        (int16_t)7830, (int16_t)6971, (int16_t)6951, (int16_t)5910, (int16_t)3389, (int16_t)3369, (int16_t)3356, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0,
+        (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0, (int16_t)0},
+        jvm::JArray<int16_t>{(int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898),
+        (int16_t)10, (int16_t)30, (int16_t)50, (int16_t)70, (int16_t)90, (int16_t)110, (int16_t)310, (int16_t)684, (int16_t)704,
+        (int16_t)556, (int16_t)940, (int16_t)960, (int16_t)6454, (int16_t)6952, (int16_t)6972, (int16_t)2358, (int16_t)2732,
+        (int16_t)2752, (int16_t)10550, (int16_t)10924, (int16_t)10944, (int16_t)10310, (int16_t)10556, (int16_t)10576,
+        (int16_t)14646, (int16_t)15020, (int16_t)15040, (int16_t)19766, (int16_t)20140, (int16_t)20160, (int16_t)(-29386),
+        (int16_t)(-29012), (int16_t)(-28992), (int16_t)31030, (int16_t)31276, (int16_t)31296, (int16_t)(-24266), (int16_t)(-23892),
+        (int16_t)(-23872), (int16_t)(-19146), (int16_t)(-18772), (int16_t)(-18752), (int16_t)(-14026), (int16_t)(-13652),
+        (int16_t)(-13632), (int16_t)(-6858), (int16_t)(-6484), (int16_t)(-6464), (int16_t)522, (int16_t)542, (int16_t)6794,
+        (int16_t)6814, (int16_t)11018, (int16_t)11038, (int16_t)14986, (int16_t)15006, (int16_t)21130, (int16_t)21150,
+        (int16_t)(-28918), (int16_t)(-28898), (int16_t)(-22006), (int16_t)(-21986), (int16_t)(-12918), (int16_t)(-12898)}};
+    BASE_PART_MAP = jvm::JArray<int>{8, 11, 4, 6, 9, 7, 10, 0};
     slotSeqTypes = jvm::JArray<jvm::Ref<SeqType> >(14);
-    slotTweenFrames = jvm::JArray<jint>(14);
+    slotTweenFrames = jvm::JArray<int>(14);
     bodyModels = jvm::jnew<SoftLruHashTable>(260);
     headModels = jvm::jnew<SoftLruHashTable>(5);
-    MALE_FEATURES = jvm::JArray<jint>{0, 1, 2, 3, 4, 5, 6, 14};
+    MALE_FEATURES = jvm::JArray<int>{0, 1, 2, 3, 4, 5, 6, 14};
     DEFAULT = jvm::jnew<PlayerAppearance>();
-    FEMALE_FEATURES = jvm::JArray<jint>{7, 8, 9, 10, 11, 12, 13, 15};
+    FEMALE_FEATURES = jvm::JArray<int>{7, 8, 9, 10, 11, 12, 13, 15};
     slotCurrentFramesets = jvm::JArray<jvm::Ref<AnimFrameset> >(14);
-    slotFrameDelays = jvm::JArray<jint>(14);
+    slotFrameDelays = jvm::JArray<int>(14);
     slotTweenFramesets = jvm::JArray<jvm::Ref<AnimFrameset> >(14);
-    slotDelayClocks = jvm::JArray<jint>(14);
-    slotCurrentFrames = jvm::JArray<jint>(14);
+    slotDelayClocks = jvm::JArray<int>(14);
+    slotCurrentFrames = jvm::JArray<int>(14);
 }
-
 
 } // namespace rt4

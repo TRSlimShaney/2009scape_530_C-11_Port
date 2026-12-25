@@ -1,4 +1,3 @@
-// rt4/SceneGraph.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/SceneGraph.h"
 
 #include <cmath>
@@ -69,101 +68,99 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- SceneGraph ------------------------------------------------------------
-
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::renderFlags;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::renderFlags;
 jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<LinkedList> > > > SceneGraph::objStacks;
-jvm::JArray<jint> SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR;
-jvm::JArray<jint> SceneGraph::WALL_OFFSET_Y;
-jvm::JArray<jint> SceneGraph::WALL_OFFSET_X;
-jvm::JArray<jint> SceneGraph::WALL_ROTATION_TYPE1;
-jvm::JArray<jint> SceneGraph::WALL_DRAW_FLAGS;
+jvm::JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR;
+jvm::JArray<int> SceneGraph::WALL_OFFSET_Y;
+jvm::JArray<int> SceneGraph::WALL_OFFSET_X;
+jvm::JArray<int> SceneGraph::WALL_ROTATION_TYPE1;
+jvm::JArray<int> SceneGraph::WALL_DRAW_FLAGS;
 jvm::Ref<LinkedList> SceneGraph::projectiles;
 jvm::Ref<LinkedList> SceneGraph::spotanims;
-jvm::JArray<jvm::JArray<jint> > SceneGraph::OVERLAY_SHAPE_VERTICES;
-jvm::JArray<jint> SceneGraph::WALL_DECO_ROT_SIZE_X_DIR;
-jvm::JArray<jint> SceneGraph::WALL_SCENERY_DIR_TYPE1;
-jvm::JArray<jint> SceneGraph::WALL_SCENERY_DIR_TYPE2;
-jvm::JArray<jint> SceneGraph::WALL_SCENERY_DIR_TYPE3;
-jvm::JArray<jint> SceneGraph::WALL_SCENERY_DIR_TYPE4;
-jvm::JArray<jint> SceneGraph::WALL_UNCULL_FLAGS;
-jvm::JArray<jint> SceneGraph::WALL_VISIBILITY_FLAGS;
-jvm::JArray<jvm::JArray<jboolean> > SceneGraph::OVERLAY_TRIANGLE_FLAGS;
-jvm::JArray<jint> SceneGraph::projectedX;
-jvm::JArray<jint> SceneGraph::screenY;
-jvm::JArray<jint> SceneGraph::screenX;
-jvm::JArray<jint> SceneGraph::projectedZ;
-jvm::JArray<jint> SceneGraph::projectedY;
+jvm::JArray<jvm::JArray<int> > SceneGraph::OVERLAY_SHAPE_VERTICES;
+jvm::JArray<int> SceneGraph::WALL_DECO_ROT_SIZE_X_DIR;
+jvm::JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE1;
+jvm::JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE2;
+jvm::JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE3;
+jvm::JArray<int> SceneGraph::WALL_SCENERY_DIR_TYPE4;
+jvm::JArray<int> SceneGraph::WALL_UNCULL_FLAGS;
+jvm::JArray<int> SceneGraph::WALL_VISIBILITY_FLAGS;
+jvm::JArray<jvm::JArray<bool> > SceneGraph::OVERLAY_TRIANGLE_FLAGS;
+jvm::JArray<int> SceneGraph::projectedX;
+jvm::JArray<int> SceneGraph::screenY;
+jvm::JArray<int> SceneGraph::screenX;
+jvm::JArray<int> SceneGraph::projectedZ;
+jvm::JArray<int> SceneGraph::projectedY;
 jvm::Ref<LinkedList> SceneGraph::tileQueue;
-jvm::JArray<jvm::JArray<jint> > SceneGraph::UNDERLAY_SHAPE_VERTICES;
-jvm::JArray<jint> SceneGraph::SHAPE_BLEND_VERTEX_COUNT;
-jvm::JArray<jint> SceneGraph::overlayEdgeLookup;
-jvm::JArray<jvm::JArray<jboolean> > SceneGraph::tileEdgeMasks;
+jvm::JArray<jvm::JArray<int> > SceneGraph::UNDERLAY_SHAPE_VERTICES;
+jvm::JArray<int> SceneGraph::SHAPE_BLEND_VERTEX_COUNT;
+jvm::JArray<int> SceneGraph::overlayEdgeLookup;
+jvm::JArray<jvm::JArray<bool> > SceneGraph::tileEdgeMasks;
 jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > SceneGraph::tiles;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > SceneGraph::tileHeights;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > SceneGraph::surfaceTileHeights;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::tileOverlays;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::tileShapes;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::tileAngles;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::tileUnderlays;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > SceneGraph::occludeFlags;
-jvm::JArray<jint> SceneGraph::rowCount;
-jint SceneGraph::firstVisibleLevel = 99;
-jvm::JArray<jint> SceneGraph::rowChroma;
-jvm::JArray<jint> SceneGraph::rowSaturation;
-jvm::JArray<jint> SceneGraph::rowWeightedHue;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::shadowmap;
-jvm::JArray<jint> SceneGraph::rowLightness;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > SceneGraph::tileHeights;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > SceneGraph::surfaceTileHeights;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::tileOverlays;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::tileShapes;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::tileAngles;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::tileUnderlays;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > SceneGraph::occludeFlags;
+jvm::JArray<int> SceneGraph::rowCount;
+int SceneGraph::firstVisibleLevel = 99;
+jvm::JArray<int> SceneGraph::rowChroma;
+jvm::JArray<int> SceneGraph::rowSaturation;
+jvm::JArray<int> SceneGraph::rowWeightedHue;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::shadowmap;
+jvm::JArray<int> SceneGraph::rowLightness;
 jvm::JArray<jvm::Ref<Occluder> > SceneGraph::activeOccluders;
-jint SceneGraph::activeOccluderCount = 0;
-jint SceneGraph::sceneryLen = 0;
+int SceneGraph::activeOccluderCount = 0;
+int SceneGraph::sceneryLen = 0;
 jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > SceneGraph::surfaceGroundTiles;
 jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > > SceneGraph::surfaceHdTiles;
 jvm::JArray<jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > > SceneGraph::underWaterGroundTiles;
 jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > > SceneGraph::underWaterHdTiles;
 jvm::JArray<jvm::Ref<Occluder> > SceneGraph::occluders;
-jint SceneGraph::width;
-jint SceneGraph::length;
-jint SceneGraph::occluderCount;
+int SceneGraph::width;
+int SceneGraph::length;
+int SceneGraph::occluderCount;
 jvm::JArray<jvm::Ref<Scenery> > SceneGraph::scenery;
 jvm::JArray<jvm::Ref<Scenery> > SceneGraph::sceneryBuffer;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > SceneGraph::underwaterTileHeights;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > SceneGraph::underwaterTileHeights;
 jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > > SceneGraph::underwaterHdTiles;
-jint SceneGraph::levels;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > SceneGraph::occlusionHeights;
-jint SceneGraph::visibility;
-jvm::JArray<jvm::JArray<jint> > SceneGraph::tileWaterData;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > SceneGraph::occlusionCache;
-jvm::JArray<jvm::JArray<jboolean> > SceneGraph::visibleTiles;
-jvm::JArray<jvm::JArray<jboolean> > SceneGraph::visibilityPoints;
-jint SceneGraph::currentChunkY;
-jint SceneGraph::currentChunkX;
-jint SceneGraph::lightnessJitter;
-jint SceneGraph::hueJitter;
-jint SceneGraph::cameraY;
-jint SceneGraph::cameraTileY;
-jint SceneGraph::sinYaw;
-jint SceneGraph::lastUnderwaterFogRange = -1;
-jvm::JArray<jint> SceneGraph::roofGroupMaxHeight;
-jint SceneGraph::cosPitch;
-jint SceneGraph::lastUnderwaterColor = -1;
-jint SceneGraph::sinPitch;
-jvm::JArray<jint> SceneGraph::roofGroupMinX;
-jvm::JArray<jint> SceneGraph::roofGroupMaxZ;
-jvm::JArray<jint> SceneGraph::roofGroupMinZ;
-jvm::JArray<jint> SceneGraph::roofGroupMaxX;
-jint SceneGraph::cameraZ;
-jint SceneGraph::cameraTileX;
-jint SceneGraph::cameraX;
-jint SceneGraph::startLevel = 0;
-jint SceneGraph::drawCycle;
-jint SceneGraph::visibleTileCount = 0;
-jboolean SceneGraph::levelsHidden = false;
-jint SceneGraph::cosYaw;
-jboolean SceneGraph::dynamicMapRegion = false;
-jint SceneGraph::centralZoneX;
-jint SceneGraph::centralZoneY;
-jint SceneGraph::centralPlane = 0;
+int SceneGraph::levels;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > SceneGraph::occlusionHeights;
+int SceneGraph::visibility;
+jvm::JArray<jvm::JArray<int> > SceneGraph::tileWaterData;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > SceneGraph::occlusionCache;
+jvm::JArray<jvm::JArray<bool> > SceneGraph::visibleTiles;
+jvm::JArray<jvm::JArray<bool> > SceneGraph::visibilityPoints;
+int SceneGraph::currentChunkY;
+int SceneGraph::currentChunkX;
+int SceneGraph::lightnessJitter;
+int SceneGraph::hueJitter;
+int SceneGraph::cameraY;
+int SceneGraph::cameraTileY;
+int SceneGraph::sinYaw;
+int SceneGraph::lastUnderwaterFogRange = -1;
+jvm::JArray<int> SceneGraph::roofGroupMaxHeight;
+int SceneGraph::cosPitch;
+int SceneGraph::lastUnderwaterColor = -1;
+int SceneGraph::sinPitch;
+jvm::JArray<int> SceneGraph::roofGroupMinX;
+jvm::JArray<int> SceneGraph::roofGroupMaxZ;
+jvm::JArray<int> SceneGraph::roofGroupMinZ;
+jvm::JArray<int> SceneGraph::roofGroupMaxX;
+int SceneGraph::cameraZ;
+int SceneGraph::cameraTileX;
+int SceneGraph::cameraX;
+int SceneGraph::startLevel = 0;
+int SceneGraph::drawCycle;
+int SceneGraph::visibleTileCount = 0;
+bool SceneGraph::levelsHidden = false;
+int SceneGraph::cosYaw;
+bool SceneGraph::dynamicMapRegion = false;
+int SceneGraph::centralZoneX;
+int SceneGraph::centralZoneY;
+int SceneGraph::centralPlane = 0;
 
 SceneGraph::SceneGraph() {
 }
@@ -171,35 +168,32 @@ SceneGraph::SceneGraph() {
 SceneGraph::~SceneGraph() {
 }
 
-// client!km.f (I)Z
-jboolean SceneGraph::allLevelsAreVisible() {
+bool SceneGraph::allLevelsAreVisible() {
     return GlRenderer::enabled || Preferences::allLevelsVisible;
 }
 
-// client!ql.a (IIII)I
-jint SceneGraph::getTileHeight(jint level, jint xFine, jint yFine) {
-    if (SceneGraph::tileHeights == nullptr) {
+int SceneGraph::getTileHeight(int level, int xFine, int yFine) {
+    if (tileHeights == nullptr) {
         return 0;
     }
-    jint x = xFine >> 7;
-    jint y = yFine >> 7;
+    int x = xFine >> 7;
+    int y = yFine >> 7;
     if ((x < 0) || (y < 0) || (x > 103) || (y > 103)) {
         return 0;
     }
-    jint xFine2 = xFine & 0x7F;
-    jint yFine2 = yFine & 0x7F;
-    jint virtualLevel = level;
-    if (level < 3 && (SceneGraph::renderFlags[1][x][y] & 0x2) == 2) {
+    int xFine2 = xFine & 0x7F;
+    int yFine2 = yFine & 0x7F;
+    int virtualLevel = level;
+    if (level < 3 && (renderFlags[1][x][y] & 0x2) == 2) {
         virtualLevel = level + 1;
     }
-    jint heightZ0 = (xFine2 * SceneGraph::tileHeights[virtualLevel][x + 1][y + 1] + SceneGraph::tileHeights[virtualLevel][x][y + 1] * (128 - xFine2)) >> 7;
-    jint heightZ1 = (xFine2 * SceneGraph::tileHeights[virtualLevel][x + 1][y] + (128 - xFine2) * SceneGraph::tileHeights[virtualLevel][x][y]) >> 7;
+    int heightZ0 = (xFine2 * tileHeights[virtualLevel][x + 1][y + 1] + tileHeights[virtualLevel][x][y + 1] * (128 - xFine2)) >> 7;
+    int heightZ1 = (xFine2 * tileHeights[virtualLevel][x + 1][y] + (128 - xFine2) * tileHeights[virtualLevel][x][y]) >> 7;
     return (yFine2 * heightZ0 + (128 - yFine2) * heightZ1) >> 7;
 }
 
-// client!ih.a (III)Lclient!jh;
-jvm::Ref<Wall> SceneGraph::removeWall(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<Wall> SceneGraph::removeWall(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return nullptr;
     } else {
@@ -209,69 +203,65 @@ jvm::Ref<Wall> SceneGraph::removeWall(jint level, jint x, jint y) {
     }
 }
 
-// client!fc.a ()V
 void SceneGraph::clear() {
-    jint i = 0;
-    jint x = 0;
-    jint y = 0;
-    if (SceneGraph::surfaceGroundTiles != nullptr) {
-        for (i = 0; i < SceneGraph::surfaceGroundTiles.length(); i++) {
-            for (x = 0; x < SceneGraph::width; x++) {
-                for (y = 0; y < SceneGraph::length; y++) {
-                    SceneGraph::surfaceGroundTiles[i][x][y] = nullptr;
+    int i = 0;
+    int x = 0;
+    int y = 0;
+    if (surfaceGroundTiles != nullptr) {
+        for (i = 0; i < surfaceGroundTiles.length(); i++) {
+            for (x = 0; x < width; x++) {
+                for (y = 0; y < length; y++) {
+                    surfaceGroundTiles[i][x][y] = nullptr;
                 }
             }
         }
     }
-    SceneGraph::surfaceHdTiles = nullptr;
-    if (SceneGraph::underWaterGroundTiles != nullptr) {
-        for (i = 0; i < SceneGraph::underWaterGroundTiles.length(); i++) {
-            for (x = 0; x < SceneGraph::width; x++) {
-                for (y = 0; y < SceneGraph::length; y++) {
-                    SceneGraph::underWaterGroundTiles[i][x][y] = nullptr;
+    surfaceHdTiles = nullptr;
+    if (underWaterGroundTiles != nullptr) {
+        for (i = 0; i < underWaterGroundTiles.length(); i++) {
+            for (x = 0; x < width; x++) {
+                for (y = 0; y < length; y++) {
+                    underWaterGroundTiles[i][x][y] = nullptr;
                 }
             }
         }
     }
-    SceneGraph::underWaterHdTiles = nullptr;
-    SceneGraph::occluderCount = 0;
-    if (SceneGraph::occluders != nullptr) {
-        for (i = 0; i < SceneGraph::occluderCount; i++) {
-            SceneGraph::occluders[i] = nullptr;
+    underWaterHdTiles = nullptr;
+    occluderCount = 0;
+    if (occluders != nullptr) {
+        for (i = 0; i < occluderCount; i++) {
+            occluders[i] = nullptr;
         }
     }
-    if (SceneGraph::scenery != nullptr) {
-        for (i = 0; i < SceneGraph::sceneryLen; i++) {
-            SceneGraph::scenery[i] = nullptr;
+    if (scenery != nullptr) {
+        for (i = 0; i < sceneryLen; i++) {
+            scenery[i] = nullptr;
         }
-        SceneGraph::sceneryLen = 0;
+        sceneryLen = 0;
     }
-    if (SceneGraph::sceneryBuffer != nullptr) {
-        for (i = 0; i < SceneGraph::sceneryBuffer.length(); i++) {
-            SceneGraph::sceneryBuffer[i] = nullptr;
+    if (sceneryBuffer != nullptr) {
+        for (i = 0; i < sceneryBuffer.length(); i++) {
+            sceneryBuffer[i] = nullptr;
         }
     }
 }
 
-// client!vf.a (III)Lclient!jh;
-jvm::Ref<Wall> SceneGraph::getWall(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<Wall> SceneGraph::getWall(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     return tile == nullptr ? jvm::Ref<Wall>() : tile->wall;
 }
 
-// client!gj.a (III)Lclient!df;
-jvm::Ref<WallDecor> SceneGraph::getWallDecor(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<WallDecor> SceneGraph::getWallDecor(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     return tile == nullptr ? jvm::Ref<WallDecor>() : tile->wallDecor;
 }
 
-// client!kf.b (III)Lclient!ec;
-jvm::Ref<Scenery> SceneGraph::getScenery(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<Scenery> SceneGraph::getScenery(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return nullptr;
     }
-    for (jint i = 0; i < tile->sceneryLen; i++) {
+    for (int i = 0; i < tile->sceneryLen; i++) {
         jvm::Ref<Scenery> scenery = tile->scenery[i];
         if (((scenery->key >> 29) & INT64_C(3)) == INT64_C(2) && scenery->xMin == x && scenery->yMin == y) {
             return scenery;
@@ -280,15 +270,13 @@ jvm::Ref<Scenery> SceneGraph::getScenery(jint level, jint x, jint y) {
     return nullptr;
 }
 
-// client!wa.a (III)Lclient!bm;
-jvm::Ref<GroundDecor> SceneGraph::getGroundDecor(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<GroundDecor> SceneGraph::getGroundDecor(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     return (tile == nullptr) || (tile->groundDecor == nullptr) ? jvm::Ref<GroundDecor>() : tile->groundDecor;
 }
 
-// client!v.a (IIIJ)Z
-jboolean SceneGraph::isLocValid(jint level, jint x, jint y, jlong key) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+bool SceneGraph::isLocValid(int level, int x, int y, int64_t key) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return false;
     } else if (tile->wall != nullptr && tile->wall->key == key) {
@@ -298,7 +286,7 @@ jboolean SceneGraph::isLocValid(jint level, jint x, jint y, jlong key) {
     } else if (tile->groundDecor != nullptr && tile->groundDecor->key == key) {
         return true;
     } else {
-        for (jint i = 0; i < tile->sceneryLen; i++) {
+        for (int i = 0; i < tile->sceneryLen; i++) {
             if (tile->scenery[i]->key == key) {
                 return true;
             }
@@ -307,52 +295,49 @@ jboolean SceneGraph::isLocValid(jint level, jint x, jint y, jlong key) {
     }
 }
 
-// client!pl.a (ZI)V
-void SceneGraph::load(jboolean underwater) {
-    SceneGraph::rowWeightedHue = jvm::JArray<jint>(104);
-    SceneGraph::rowSaturation = jvm::JArray<jint>(104);
-    SceneGraph::firstVisibleLevel = 99;
-    SceneGraph::rowChroma = jvm::JArray<jint>(104);
-    jbyte plane = 0;
+void SceneGraph::load(bool underwater) {
+    rowWeightedHue = jvm::JArray<int>(104);
+    rowSaturation = jvm::JArray<int>(104);
+    firstVisibleLevel = 99;
+    rowChroma = jvm::JArray<int>(104);
+    int8_t plane = 0;
     if (underwater) {
-        plane = (jbyte)1;
+        plane = (int8_t)1;
     } else {
-        plane = (jbyte)4;
+        plane = (int8_t)4;
     }
-    SceneGraph::tileShapes = jvm::newArray3D<jbyte>(plane, 104, 104);
-    SceneGraph::rowCount = jvm::JArray<jint>(104);
-    SceneGraph::occludeFlags = jvm::newArray3D<jint>(plane, 105, 105);
-    SceneGraph::shadowmap = jvm::newArray3D<jbyte>(plane, 105, 105);
-    SceneGraph::tileOverlays = jvm::newArray3D<jbyte>(plane, 104, 104);
-    SceneGraph::rowLightness = jvm::JArray<jint>(104);
-    SceneGraph::tileAngles = jvm::newArray3D<jbyte>(plane, 104, 104);
-    SceneGraph::tileUnderlays = jvm::newArray3D<jbyte>(plane, 104, 104);
+    tileShapes = jvm::newArray3D<int8_t>(plane, 104, 104);
+    rowCount = jvm::JArray<int>(104);
+    occludeFlags = jvm::newArray3D<int>(plane, 105, 105);
+    shadowmap = jvm::newArray3D<int8_t>(plane, 105, 105);
+    tileOverlays = jvm::newArray3D<int8_t>(plane, 104, 104);
+    rowLightness = jvm::JArray<int>(104);
+    tileAngles = jvm::newArray3D<int8_t>(plane, 104, 104);
+    tileUnderlays = jvm::newArray3D<int8_t>(plane, 104, 104);
 }
 
-// client!ib.b (I)V
 void SceneGraph::unload() {
-    SceneGraph::rowChroma = nullptr;
-    SceneGraph::occludeFlags = nullptr;
-    SceneGraph::rowCount = nullptr;
-    SceneGraph::tileShapes = nullptr;
-    SceneGraph::tileAngles = nullptr;
-    SceneGraph::shadowmap = nullptr;
-    SceneGraph::tileOverlays = nullptr;
-    SceneGraph::tileUnderlays = nullptr;
-    SceneGraph::rowSaturation = nullptr;
-    SceneGraph::rowWeightedHue = nullptr;
-    SceneGraph::rowLightness = nullptr;
+    rowChroma = nullptr;
+    occludeFlags = nullptr;
+    rowCount = nullptr;
+    tileShapes = nullptr;
+    tileAngles = nullptr;
+    shadowmap = nullptr;
+    tileOverlays = nullptr;
+    tileUnderlays = nullptr;
+    rowSaturation = nullptr;
+    rowWeightedHue = nullptr;
+    rowLightness = nullptr;
 }
 
-// client!um.c (III)Z
-jboolean SceneGraph::isOccluded(jint x, jint z, jint y) {
-    for (jint i = 0; i < SceneGraph::activeOccluderCount; i++) {
-        jvm::Borrowed<Occluder> occluder = SceneGraph::activeOccluders[i];
-        jint delta = 0;
-        jint boundMin1 = 0;
-        jint boundMax1 = 0;
-        jint boundMin2 = 0;
-        jint boundMax2 = 0;
+bool SceneGraph::isOccluded(int x, int z, int y) {
+    for (int i = 0; i < activeOccluderCount; i++) {
+        jvm::Borrowed<Occluder> occluder = activeOccluders[i];
+        int delta = 0;
+        int boundMin1 = 0;
+        int boundMax1 = 0;
+        int boundMin2 = 0;
+        int boundMax2 = 0;
         if (occluder->direction == 1) {
             delta = occluder->minX - x;
             if (delta > 0) {
@@ -413,29 +398,26 @@ jboolean SceneGraph::isOccluded(jint x, jint z, jint y) {
     return false;
 }
 
-// client!bj.a (III)J
-jlong SceneGraph::getGroundDecorKey(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+int64_t SceneGraph::getGroundDecorKey(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     return (tile == nullptr) || (tile->groundDecor == nullptr) ? INT64_C(0) : tile->groundDecor->key;
 }
 
-// client!wj.a (Z)V
-void SceneGraph::setUnderwater(jboolean underwater) {
+void SceneGraph::setUnderwater(bool underwater) {
     if (underwater) {
-        SceneGraph::tiles = SceneGraph::underWaterGroundTiles;
-        SceneGraph::tileHeights = SceneGraph::underwaterTileHeights;
-        SceneGraph::underwaterHdTiles = SceneGraph::underWaterHdTiles;
+        tiles = underWaterGroundTiles;
+        tileHeights = underwaterTileHeights;
+        underwaterHdTiles = underWaterHdTiles;
     } else {
-        SceneGraph::tiles = SceneGraph::surfaceGroundTiles;
-        SceneGraph::tileHeights = SceneGraph::surfaceTileHeights;
-        SceneGraph::underwaterHdTiles = SceneGraph::surfaceHdTiles;
+        tiles = surfaceGroundTiles;
+        tileHeights = surfaceTileHeights;
+        underwaterHdTiles = surfaceHdTiles;
     }
-    SceneGraph::levels = SceneGraph::tiles.length();
+    levels = tiles.length();
 }
 
-// client!wj.a (IIZLclient!wa;IIBII)V
-void SceneGraph::readTile(jint baseX, jint baseY, jboolean underwater, jvm::Ref<Buffer> buffer, jint y, jint x, jint angle, jint level) {
-    jint opcode = 0;
+void SceneGraph::readTile(int baseX, int baseY, bool underwater, jvm::Ref<Buffer> buffer, int y, int x, int angle, int level) {
+    int opcode = 0;
     if ((x < 0) || (x >= 104) || (y < 0) || (y >= 104)) {
         while (true) {
             opcode = buffer->g1();
@@ -453,58 +435,57 @@ void SceneGraph::readTile(jint baseX, jint baseY, jboolean underwater, jvm::Ref<
         return;
     }
     if (!underwater) {
-        SceneGraph::renderFlags[level][x][y] = (jbyte)0;
+        renderFlags[level][x][y] = (int8_t)0;
     }
     while (true) {
         opcode = buffer->g1();
         if (opcode == 0) {
             if (underwater) {
-                SceneGraph::tileHeights[0][x][y] = SceneGraph::surfaceTileHeights[0][x][y];
+                tileHeights[0][x][y] = surfaceTileHeights[0][x][y];
             } else if (level == 0) {
-                SceneGraph::tileHeights[0][x][y] = -PerlinNoise::getTileHeight(y + baseY + 556238, baseX + x + 932731) * 8;
+                tileHeights[0][x][y] = -PerlinNoise::getTileHeight(y + baseY + 556238, baseX + x + 932731) * 8;
             } else {
-                SceneGraph::tileHeights[level][x][y] = SceneGraph::tileHeights[level - 1][x][y] - 240;
+                tileHeights[level][x][y] = tileHeights[level - 1][x][y] - 240;
             }
             break;
         }
         if (opcode == 1) {
-            jint height = buffer->g1();
+            int height = buffer->g1();
             if (underwater) {
-                SceneGraph::tileHeights[0][x][y] = SceneGraph::surfaceTileHeights[0][x][y] + height * 8;
+                tileHeights[0][x][y] = surfaceTileHeights[0][x][y] + height * 8;
             } else {
                 if (height == 1) {
                     height = 0;
                 }
                 if (level == 0) {
-                    SceneGraph::tileHeights[0][x][y] = -height * 8;
+                    tileHeights[0][x][y] = -height * 8;
                 } else {
-                    SceneGraph::tileHeights[level][x][y] = SceneGraph::tileHeights[level - 1][x][y] - height * 8;
+                    tileHeights[level][x][y] = tileHeights[level - 1][x][y] - height * 8;
                 }
             }
             break;
         }
         if (opcode <= 49) {
-            SceneGraph::tileOverlays[level][x][y] = buffer->g1b();
-            SceneGraph::tileShapes[level][x][y] = (jbyte)((opcode - 2) / 4);
-            SceneGraph::tileAngles[level][x][y] = (jbyte)((opcode + angle - 2) & 0x3);
+            tileOverlays[level][x][y] = buffer->g1b();
+            tileShapes[level][x][y] = (int8_t)((opcode - 2) / 4);
+            tileAngles[level][x][y] = (int8_t)((opcode + angle - 2) & 0x3);
         } else if (opcode > 81) {
-            SceneGraph::tileUnderlays[level][x][y] = (jbyte)(opcode - 81);
+            tileUnderlays[level][x][y] = (int8_t)(opcode - 81);
         } else if (!underwater) {
-            SceneGraph::renderFlags[level][x][y] = (jbyte)(opcode - 49);
+            renderFlags[level][x][y] = (int8_t)(opcode - 49);
         }
     }
 }
 
-// client!hd.a (IIIIIIII)V
-void SceneGraph::addLoc(jint level, jint orientation, jint shape, jint y, jint layer, jint x, jint seqId) {
+void SceneGraph::addLoc(int level, int orientation, int shape, int y, int layer, int x, int seqId) {
     if ((x < 0) || (y < 0) || (x >= 103) || (y >= 103)) {
         return;
     }
-    jint locId = 0;
+    int locId = 0;
     if (layer == 0) {
-        jvm::Ref<Wall> wall = SceneGraph::getWall(level, x, y);
+        jvm::Ref<Wall> wall = getWall(level, x, y);
         if (wall != nullptr) {
-            locId = 2147483647 & (jint)(jvm::lushr(wall->key, 32));
+            locId = 2147483647 & (int)(jvm::lushr(wall->key, 32));
             if (shape == 2) {
                 wall->primary = jvm::jnew<Loc>(locId, 2, orientation + 4, level, x, y, seqId, false, wall->primary);
                 wall->secondary = jvm::jnew<Loc>(locId, 2, (orientation + 1) & 0x3, level, x, y, seqId, false, wall->secondary);
@@ -514,9 +495,9 @@ void SceneGraph::addLoc(jint level, jint orientation, jint shape, jint y, jint l
         }
     }
     if (layer == 1) {
-        jvm::Ref<WallDecor> wallDecor = SceneGraph::getWallDecor(level, x, y);
+        jvm::Ref<WallDecor> wallDecor = getWallDecor(level, x, y);
         if (wallDecor != nullptr) {
-            locId = (jint)(jvm::lushr(wallDecor->key, 32)) & 2147483647;
+            locId = (int)(jvm::lushr(wallDecor->key, 32)) & 2147483647;
             if ((shape == 4) || (shape == 5)) {
                 wallDecor->primary = jvm::jnew<Loc>(locId, 4, orientation, level, x, y, seqId, false, wallDecor->primary);
             } else if (shape == 6) {
@@ -533,21 +514,20 @@ void SceneGraph::addLoc(jint level, jint orientation, jint shape, jint y, jint l
         if (shape == 11) {
             shape = 10;
         }
-        jvm::Ref<Scenery> scenery = SceneGraph::getScenery(level, x, y);
+        jvm::Ref<Scenery> scenery = getScenery(level, x, y);
         if (scenery != nullptr) {
-            scenery->entity = jvm::jnew<Loc>((jint)(jvm::lushr(scenery->key, 32)) & 2147483647, shape, orientation, level, x, y, seqId, false, scenery->entity);
+            scenery->entity = jvm::jnew<Loc>((int)(jvm::lushr(scenery->key, 32)) & 2147483647, shape, orientation, level, x, y, seqId, false, scenery->entity);
         }
     }
     if (layer == 3) {
-        jvm::Ref<GroundDecor> groundDecor = SceneGraph::getGroundDecor(level, x, y);
+        jvm::Ref<GroundDecor> groundDecor = getGroundDecor(level, x, y);
         if (groundDecor != nullptr) {
-            groundDecor->entity = jvm::jnew<Loc>(2147483647 & (jint)(jvm::lushr(groundDecor->key, 32)), 22, orientation, level, x, y, seqId, false, groundDecor->entity);
+            groundDecor->entity = jvm::jnew<Loc>(2147483647 & (int)(jvm::lushr(groundDecor->key, 32)), 22, orientation, level, x, y, seqId, false, groundDecor->entity);
         }
     }
 }
 
-// client!nh.a (IIIILclient!th;JZ)V
-void SceneGraph::setGroundDecor(jint level, jint x, jint y, jint zFine, jvm::Ref<Entity> entity, jlong key, jboolean flat) {
+void SceneGraph::setGroundDecor(int level, int x, int y, int zFine, jvm::Ref<Entity> entity, int64_t key, bool flat) {
     if (entity == nullptr) {
         return;
     }
@@ -558,16 +538,15 @@ void SceneGraph::setGroundDecor(jint level, jint x, jint y, jint zFine, jvm::Ref
     groundDecor->zFine = zFine;
     groundDecor->key = key;
     groundDecor->flat = flat;
-    if (SceneGraph::tiles[level][x][y] == nullptr) {
-        SceneGraph::tiles[level][x][y] = jvm::jnew<Tile>(level, x, y);
+    if (tiles[level][x][y] == nullptr) {
+        tiles[level][x][y] = jvm::jnew<Tile>(level, x, y);
     }
-    SceneGraph::tiles[level][x][y]->groundDecor = groundDecor;
+    tiles[level][x][y]->groundDecor = groundDecor;
 }
 
-// client!ia.a (IB)I
-jint SceneGraph::getLocCollisionMask(jint shapeRotation) {
-    jint shape = shapeRotation & 0x3F;
-    jint rotation = (shapeRotation >> 6) & 0x3;
+int SceneGraph::getLocCollisionMask(int shapeRotation) {
+    int shape = shapeRotation & 0x3F;
+    int rotation = (shapeRotation >> 6) & 0x3;
     if (shape == 18) {
         if (rotation == 0) {
             return 1;
@@ -598,8 +577,7 @@ jint SceneGraph::getLocCollisionMask(jint shapeRotation) {
     return 0;
 }
 
-// client!vf.a (IIIILclient!th;Lclient!th;IIJ)V
-void SceneGraph::setWall(jint level, jint x, jint y, jint zFine, jvm::Ref<Entity> primary, jvm::Ref<Entity> secondary, jint primaryFlags, jint secondaryFlags, jlong key) {
+void SceneGraph::setWall(int level, int x, int y, int zFine, jvm::Ref<Entity> primary, jvm::Ref<Entity> secondary, int primaryFlags, int secondaryFlags, int64_t key) {
     if (primary == nullptr && secondary == nullptr) {
         return;
     }
@@ -612,70 +590,66 @@ void SceneGraph::setWall(jint level, jint x, jint y, jint zFine, jvm::Ref<Entity
     wall->secondary = secondary;
     wall->primaryFlags = primaryFlags;
     wall->secondaryFlags = secondaryFlags;
-    for (jint level0 = level; level0 >= 0; level0--) {
-        if (SceneGraph::tiles[level0][x][y] == nullptr) {
-            SceneGraph::tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
+    for (int level0 = level; level0 >= 0; level0--) {
+        if (tiles[level0][x][y] == nullptr) {
+            tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
         }
     }
-    SceneGraph::tiles[level][x][y]->wall = wall;
+    tiles[level][x][y]->wall = wall;
 }
 
-// client!cd.a (IIIIZ)V
-void SceneGraph::init(jint tileVisibility, jboolean hasUnderWaterMap) {
-    SceneGraph::width = 104;
-    SceneGraph::length = 104;
-    SceneGraph::visibility = tileVisibility;
-    SceneGraph::surfaceGroundTiles = jvm::newArray3D<jvm::Ref<Tile>>(4, SceneGraph::width, SceneGraph::length);
-    SceneGraph::surfaceTileHeights = jvm::newArray3D<jint>(4, SceneGraph::width + 1, SceneGraph::length + 1);
+void SceneGraph::init(int tileVisibility, bool hasUnderWaterMap) {
+    width = 104;
+    length = 104;
+    visibility = tileVisibility;
+    surfaceGroundTiles = jvm::newArray3D<jvm::Ref<Tile>>(4, width, length);
+    surfaceTileHeights = jvm::newArray3D<int>(4, width + 1, length + 1);
     if (GlRenderer::enabled) {
-        SceneGraph::surfaceHdTiles = jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > >(4);
+        surfaceHdTiles = jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > >(4);
     }
     if (hasUnderWaterMap) {
-        SceneGraph::underWaterGroundTiles = jvm::newArray3D<jvm::Ref<Tile>>(1, SceneGraph::width, SceneGraph::length);
-        SceneGraph::tileWaterData = jvm::newArray2D<jint>(SceneGraph::width, SceneGraph::length);
-        SceneGraph::underwaterTileHeights = jvm::newArray3D<jint>(1, SceneGraph::width + 1, SceneGraph::length + 1);
+        underWaterGroundTiles = jvm::newArray3D<jvm::Ref<Tile>>(1, width, length);
+        tileWaterData = jvm::newArray2D<int>(width, length);
+        underwaterTileHeights = jvm::newArray3D<int>(1, width + 1, length + 1);
         if (GlRenderer::enabled) {
-            SceneGraph::underWaterHdTiles = jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > >(1);
+            underWaterHdTiles = jvm::JArray<jvm::JArray<jvm::Ref<GlTile> > >(1);
         }
     } else {
-        SceneGraph::underWaterGroundTiles = nullptr;
-        SceneGraph::tileWaterData = nullptr;
-        SceneGraph::underwaterTileHeights = nullptr;
-        SceneGraph::underWaterHdTiles = nullptr;
+        underWaterGroundTiles = nullptr;
+        tileWaterData = nullptr;
+        underwaterTileHeights = nullptr;
+        underWaterHdTiles = nullptr;
     }
-    SceneGraph::setUnderwater(false);
-    SceneGraph::occluders = jvm::JArray<jvm::Ref<Occluder> >(500);
-    SceneGraph::occluderCount = 0;
-    SceneGraph::activeOccluders = jvm::JArray<jvm::Ref<Occluder> >(500);
-    SceneGraph::activeOccluderCount = 0;
-    SceneGraph::occlusionCache = jvm::newArray3D<jint>(4, SceneGraph::width + 1, SceneGraph::length + 1);
-    SceneGraph::scenery = jvm::JArray<jvm::Ref<Scenery> >(5000);
-    SceneGraph::sceneryLen = 0;
-    SceneGraph::sceneryBuffer = jvm::JArray<jvm::Ref<Scenery> >(100);
-    SceneGraph::visibleTiles = jvm::newArray2D<jboolean>(SceneGraph::visibility + SceneGraph::visibility + 1, SceneGraph::visibility + SceneGraph::visibility + 1);
-    SceneGraph::visibilityPoints = jvm::newArray2D<jboolean>(SceneGraph::visibility + SceneGraph::visibility + 2, SceneGraph::visibility + SceneGraph::visibility + 2);
-    SceneGraph::occlusionHeights = jvm::newArray3D<jbyte>(4, SceneGraph::width, SceneGraph::length);
+    setUnderwater(false);
+    occluders = jvm::JArray<jvm::Ref<Occluder> >(500);
+    occluderCount = 0;
+    activeOccluders = jvm::JArray<jvm::Ref<Occluder> >(500);
+    activeOccluderCount = 0;
+    occlusionCache = jvm::newArray3D<int>(4, width + 1, length + 1);
+    scenery = jvm::JArray<jvm::Ref<Scenery> >(5000);
+    sceneryLen = 0;
+    sceneryBuffer = jvm::JArray<jvm::Ref<Scenery> >(100);
+    visibleTiles = jvm::newArray2D<bool>(visibility + visibility + 1, visibility + visibility + 1);
+    visibilityPoints = jvm::newArray2D<bool>(visibility + visibility + 2, visibility + visibility + 2);
+    occlusionHeights = jvm::newArray3D<int8_t>(4, width, length);
 }
 
-// client!vj.a (III)J
-jlong SceneGraph::getWallKey(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+int64_t SceneGraph::getWallKey(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     return (tile == nullptr) || (tile->wall == nullptr) ? INT64_C(0) : tile->wall->key;
 }
 
-// client!l.a (III)J
-jlong SceneGraph::getWallDecorKey(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+int64_t SceneGraph::getWallDecorKey(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     return (tile == nullptr) || (tile->wallDecor == nullptr) ? INT64_C(0) : tile->wallDecor->key;
 }
 
-// client!cl.a (III)J
-jlong SceneGraph::getSceneryKey(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+int64_t SceneGraph::getSceneryKey(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return INT64_C(0);
     }
-    for (jint i = 0; i < tile->sceneryLen; i++) {
+    for (int i = 0; i < tile->sceneryLen; i++) {
         jvm::Ref<Scenery> scenery = tile->scenery[i];
         if (((scenery->key >> 29) & INT64_C(3)) == INT64_C(2) && scenery->xMin == x && scenery->yMin == y) {
             return scenery->key;
@@ -684,9 +658,8 @@ jlong SceneGraph::getSceneryKey(jint level, jint x, jint y) {
     return INT64_C(0);
 }
 
-// client!g.a (III)Lclient!df;
-jvm::Ref<WallDecor> SceneGraph::removeWallDecor(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<WallDecor> SceneGraph::removeWallDecor(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return nullptr;
     } else {
@@ -696,25 +669,23 @@ jvm::Ref<WallDecor> SceneGraph::removeWallDecor(jint level, jint x, jint y) {
     }
 }
 
-// client!dk.a (III)Lclient!ec;
-jvm::Ref<Scenery> SceneGraph::removeScenery(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<Scenery> SceneGraph::removeScenery(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return nullptr;
     }
-    for (jint i = 0; i < tile->sceneryLen; i++) {
+    for (int i = 0; i < tile->sceneryLen; i++) {
         jvm::Ref<Scenery> scenery = tile->scenery[i];
         if (((scenery->key >> 29) & INT64_C(3)) == INT64_C(2) && scenery->xMin == x && scenery->yMin == y) {
-            SceneGraph::removeScenery(scenery);
+            removeScenery(scenery);
             return scenery;
         }
     }
     return nullptr;
 }
 
-// client!vl.a (III)Lclient!bm;
-jvm::Ref<GroundDecor> SceneGraph::removeGroundDecor(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<GroundDecor> SceneGraph::removeGroundDecor(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return nullptr;
     } else {
@@ -724,17 +695,16 @@ jvm::Ref<GroundDecor> SceneGraph::removeGroundDecor(jint level, jint x, jint y) 
     }
 }
 
-// client!vk.a (Lclient!ec;)V
 void SceneGraph::removeScenery(jvm::Ref<Scenery> scenery) {
-    for (jint x = scenery->xMin; x <= scenery->xMax; x++) {
-        for (jint y = scenery->yMin; y <= scenery->yMax; y++) {
-            jvm::Ref<Tile> tile = SceneGraph::tiles[scenery->level][x][y];
+    for (int x = scenery->xMin; x <= scenery->xMax; x++) {
+        for (int y = scenery->yMin; y <= scenery->yMax; y++) {
+            jvm::Ref<Tile> tile = tiles[scenery->level][x][y];
             if (tile != nullptr) {
-                jint i = 0;
+                int i = 0;
                 for (i = 0; i < tile->sceneryLen; i++) {
                     if (tile->scenery[i] == scenery) {
                         tile->sceneryLen--;
-                        for (jint j = i; j < tile->sceneryLen; j++) {
+                        for (int j = i; j < tile->sceneryLen; j++) {
                             tile->scenery[j] = tile->scenery[j + 1];
                             tile->interiorFlags[j] = tile->interiorFlags[j + 1];
                         }
@@ -751,17 +721,16 @@ void SceneGraph::removeScenery(jvm::Ref<Scenery> scenery) {
     }
 }
 
-// client!di.a ([Lclient!mj;ZI)V
-void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, jboolean underwater) {
-    jint level = 0;
-    jint x = 0;
+void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, bool underwater) {
+    int level = 0;
+    int x = 0;
     if (!underwater) {
         for (level = 0; level < 4; level++) {
             for (x = 0; x < 104; x++) {
-                for (jint y = 0; y < 104; y++) {
-                    if ((SceneGraph::renderFlags[level][x][y] & 0x1) == 1) {
-                        jint transformedLevel = level;
-                        if ((SceneGraph::renderFlags[1][x][y] & 0x2) == 2) {
+                for (int y = 0; y < 104; y++) {
+                    if ((renderFlags[level][x][y] & 0x1) == 1) {
+                        int transformedLevel = level;
+                        if ((renderFlags[1][x][y] & 0x2) == 2) {
                             transformedLevel = level - 1;
                         }
                         if (transformedLevel >= 0) {
@@ -771,57 +740,57 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                 }
             }
         }
-        SceneGraph::hueJitter += jvm::d2i((jvm::mathRandom() * 5.0)) - 2;
-        if (SceneGraph::hueJitter < -16) {
-            SceneGraph::hueJitter = -16;
+        hueJitter += jvm::d2i((jvm::mathRandom() * 5.0)) - 2;
+        if (hueJitter < -16) {
+            hueJitter = -16;
         }
-        if (SceneGraph::hueJitter > 16) {
-            SceneGraph::hueJitter = 16;
+        if (hueJitter > 16) {
+            hueJitter = 16;
         }
-        SceneGraph::lightnessJitter += jvm::d2i((jvm::mathRandom() * 5.0)) - 2;
-        if (SceneGraph::lightnessJitter < -8) {
-            SceneGraph::lightnessJitter = -8;
+        lightnessJitter += jvm::d2i((jvm::mathRandom() * 5.0)) - 2;
+        if (lightnessJitter < -8) {
+            lightnessJitter = -8;
         }
-        if (SceneGraph::lightnessJitter > 8) {
-            SceneGraph::lightnessJitter = 8;
+        if (lightnessJitter > 8) {
+            lightnessJitter = 8;
         }
     }
-    jbyte levels = 0;
+    int8_t levels = 0;
     if (underwater) {
-        levels = (jbyte)1;
+        levels = (int8_t)1;
     } else {
-        levels = (jbyte)4;
+        levels = (int8_t)4;
     }
-    level = (SceneGraph::lightnessJitter >> 2) << 10;
-    jvm::JArray<jvm::JArray<jint> > underlayColors = jvm::newArray2D<jint>(104, 104);
-    jvm::JArray<jvm::JArray<jint> > tileLightness = jvm::newArray2D<jint>(104, 104);
-    x = SceneGraph::hueJitter >> 1;
-    jint currentLevel = 0;
-    jint i = 0;
-    jint j = 0;
-    jint k = 0;
-    jint overlay = 0;
-    jint m = 0;
-    jint n = 0;
-    jint p = 0;
-    jint z = 0;
-    jint q = 0;
-    jint r = 0;
-    jint s = 0;
+    level = (lightnessJitter >> 2) << 10;
+    jvm::JArray<jvm::JArray<int> > underlayColors = jvm::newArray2D<int>(104, 104);
+    jvm::JArray<jvm::JArray<int> > tileLightness = jvm::newArray2D<int>(104, 104);
+    x = hueJitter >> 1;
+    int currentLevel = 0;
+    int i = 0;
+    int j = 0;
+    int k = 0;
+    int overlay = 0;
+    int m = 0;
+    int n = 0;
+    int p = 0;
+    int z = 0;
+    int q = 0;
+    int r = 0;
+    int s = 0;
     for (currentLevel = 0; currentLevel < levels; currentLevel++) {
-        jvm::JArray<jvm::JArray<jbyte> > shadowData = SceneGraph::shadowmap[currentLevel];
-        jint t = 0;
-        jint v = 0;
-        jint w = 0;
-        jint u = 0;
+        jvm::JArray<jvm::JArray<int8_t> > shadowData = shadowmap[currentLevel];
+        int t = 0;
+        int v = 0;
+        int w = 0;
+        int u = 0;
         if (!GlRenderer::enabled) {
             i = jvm::d2i(std::sqrt(5100.0));
             j = (i * 768) >> 8;
             for (k = 1; k < 103; k++) {
                 for (overlay = 1; overlay < 103; overlay++) {
-                    p = SceneGraph::tileHeights[currentLevel][overlay][k + 1] - SceneGraph::tileHeights[currentLevel][overlay][k - 1];
-                    n = SceneGraph::tileHeights[currentLevel][overlay + 1][k] - SceneGraph::tileHeights[currentLevel][overlay - 1][k];
-                    z = jvm::d2i(std::sqrt((jdouble)(n * n + p * p + 65536)));
+                    p = tileHeights[currentLevel][overlay][k + 1] - tileHeights[currentLevel][overlay][k - 1];
+                    n = tileHeights[currentLevel][overlay + 1][k] - tileHeights[currentLevel][overlay - 1][k];
+                    z = jvm::d2i(std::sqrt((double)(n * n + p * p + 65536)));
                     s = jvm::idiv((p << 8), z);
                     r = jvm::idiv(-65536, z);
                     q = jvm::idiv((n << 8), z);
@@ -841,54 +810,54 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
             i = jvm::f2i(FogManager::light0Position[0]);
             j = jvm::f2i(FogManager::light0Position[1]);
             k = jvm::f2i(FogManager::light0Position[2]);
-            overlay = jvm::d2i(std::sqrt((jdouble)(j * j + i * i + k * k)));
+            overlay = jvm::d2i(std::sqrt((double)(j * j + i * i + k * k)));
             m = (overlay * 1024) >> 8;
             for (n = 1; n < 103; n++) {
                 for (p = 1; p < 103; p++) {
-                    q = SceneGraph::tileHeights[currentLevel][p + 1][n] - SceneGraph::tileHeights[currentLevel][p - 1][n];
-                    r = SceneGraph::tileHeights[currentLevel][p][n + 1] - SceneGraph::tileHeights[currentLevel][p][n - 1];
-                    s = jvm::d2i(std::sqrt((jdouble)(q * q + r * r + 65536)));
+                    q = tileHeights[currentLevel][p + 1][n] - tileHeights[currentLevel][p - 1][n];
+                    r = tileHeights[currentLevel][p][n + 1] - tileHeights[currentLevel][p][n - 1];
+                    s = jvm::d2i(std::sqrt((double)(q * q + r * r + 65536)));
                     t = jvm::idiv((q << 8), s);
                     u = (shadowData[p][n + 1] >> 3) + (shadowData[p][n - 1] >> 2) + (shadowData[p - 1][n] >> 2) + (shadowData[p + 1][n] >> 3) + (shadowData[p][n] >> 1);
                     v = jvm::idiv(-65536, s);
                     w = jvm::idiv((r << 8), s);
                     z = jvm::idiv((k * w + i * t + v * j), m) + 96;
-                    tileLightness[p][n] = z - jvm::f2i(((jfloat)u * 1.7f));
+                    tileLightness[p][n] = z - jvm::f2i(((float)u * 1.7f));
                 }
             }
         }
         for (i = 0; i < 104; i++) {
-            SceneGraph::rowWeightedHue[i] = 0;
-            SceneGraph::rowSaturation[i] = 0;
-            SceneGraph::rowLightness[i] = 0;
-            SceneGraph::rowChroma[i] = 0;
-            SceneGraph::rowCount[i] = 0;
+            rowWeightedHue[i] = 0;
+            rowSaturation[i] = 0;
+            rowLightness[i] = 0;
+            rowChroma[i] = 0;
+            rowCount[i] = 0;
         }
         for (i = -5; i < 104; i++) {
             for (j = 0; j < 104; j++) {
                 k = i + 5;
-                jint unused = 0;
+                int unused = 0;
                 if (k < 104) {
-                    overlay = SceneGraph::tileUnderlays[currentLevel][k][j] & 0xFF;
+                    overlay = tileUnderlays[currentLevel][k][j] & 0xFF;
                     if (overlay > 0) {
                         jvm::Ref<FluType> type = FluTypeList::get(overlay - 1);
-                        SceneGraph::rowWeightedHue[j] += type->weightedHue;
-                        SceneGraph::rowSaturation[j] += type->saturation;
-                        SceneGraph::rowLightness[j] += type->lightness;
-                        SceneGraph::rowChroma[j] += type->chroma;
-                        unused = SceneGraph::rowCount[j]++;
+                        rowWeightedHue[j] += type->weightedHue;
+                        rowSaturation[j] += type->saturation;
+                        rowLightness[j] += type->lightness;
+                        rowChroma[j] += type->chroma;
+                        unused = rowCount[j]++;
                     }
                 }
                 overlay = i - 5;
                 if (overlay >= 0) {
-                    m = SceneGraph::tileUnderlays[currentLevel][overlay][j] & 0xFF;
+                    m = tileUnderlays[currentLevel][overlay][j] & 0xFF;
                     if (m > 0) {
                         jvm::Ref<FluType> fluType2 = FluTypeList::get(m - 1);
-                        SceneGraph::rowWeightedHue[j] -= fluType2->weightedHue;
-                        SceneGraph::rowSaturation[j] -= fluType2->saturation;
-                        SceneGraph::rowLightness[j] -= fluType2->lightness;
-                        SceneGraph::rowChroma[j] -= fluType2->chroma;
-                        unused = SceneGraph::rowCount[j]--;
+                        rowWeightedHue[j] -= fluType2->weightedHue;
+                        rowSaturation[j] -= fluType2->saturation;
+                        rowLightness[j] -= fluType2->lightness;
+                        rowChroma[j] -= fluType2->chroma;
+                        unused = rowCount[j]--;
                     }
                 }
             }
@@ -901,19 +870,19 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                 for (p = -5; p < 104; p++) {
                     z = p + 5;
                     if (z < 104) {
-                        k += SceneGraph::rowSaturation[z];
-                        n += SceneGraph::rowCount[z];
-                        j += SceneGraph::rowWeightedHue[z];
-                        m += SceneGraph::rowChroma[z];
-                        overlay += SceneGraph::rowLightness[z];
+                        k += rowSaturation[z];
+                        n += rowCount[z];
+                        j += rowWeightedHue[z];
+                        m += rowChroma[z];
+                        overlay += rowLightness[z];
                     }
                     q = p - 5;
                     if (q >= 0) {
-                        k -= SceneGraph::rowSaturation[q];
-                        m -= SceneGraph::rowChroma[q];
-                        j -= SceneGraph::rowWeightedHue[q];
-                        n -= SceneGraph::rowCount[q];
-                        overlay -= SceneGraph::rowLightness[q];
+                        k -= rowSaturation[q];
+                        m -= rowChroma[q];
+                        j -= rowWeightedHue[q];
+                        n -= rowCount[q];
+                        overlay -= rowLightness[q];
                     }
                     if (p >= 0 && n > 0) {
                         underlayColors[i][p] = ColorUtils::packHsl(jvm::idiv(overlay, n), jvm::idiv(k, n), jvm::idiv(j * 256, m));
@@ -924,24 +893,24 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
         for (i = 1; i < 103; i++) {
             for (j = 1; j < 103; j++) {
                 {
-                    if (underwater || SceneGraph::allLevelsAreVisible() || ((SceneGraph::renderFlags[0][i][j] & 0x2) != 0) || ((SceneGraph::renderFlags[currentLevel][i][j] & 0x10) == 0 && SceneGraph::getRenderLevel(j, i, currentLevel) == SceneGraph::centralPlane)) {
-                        if (SceneGraph::firstVisibleLevel > currentLevel) {
-                            SceneGraph::firstVisibleLevel = currentLevel;
+                    if (underwater || allLevelsAreVisible() || ((renderFlags[0][i][j] & 0x2) != 0) || ((renderFlags[currentLevel][i][j] & 0x10) == 0 && SceneGraph::getRenderLevel(j, i, currentLevel) == centralPlane)) {
+                        if (firstVisibleLevel > currentLevel) {
+                            firstVisibleLevel = currentLevel;
                         }
-                        k = SceneGraph::tileUnderlays[currentLevel][i][j] & 0xFF;
-                        overlay = SceneGraph::tileOverlays[currentLevel][i][j] & 0xFF;
+                        k = tileUnderlays[currentLevel][i][j] & 0xFF;
+                        overlay = tileOverlays[currentLevel][i][j] & 0xFF;
                         if ((k > 0) || (overlay > 0)) {
-                            n = SceneGraph::tileHeights[currentLevel][i + 1][j];
-                            m = SceneGraph::tileHeights[currentLevel][i][j];
-                            z = SceneGraph::tileHeights[currentLevel][i][j + 1];
-                            p = SceneGraph::tileHeights[currentLevel][i + 1][j + 1];
+                            n = tileHeights[currentLevel][i + 1][j];
+                            m = tileHeights[currentLevel][i][j];
+                            z = tileHeights[currentLevel][i][j + 1];
+                            p = tileHeights[currentLevel][i + 1][j + 1];
                             if (currentLevel > 0) {
-                                jboolean occludesUnder = (k != 0) || (SceneGraph::tileShapes[currentLevel][i][j] == 0);
+                                bool occludesUnder = (k != 0) || (tileShapes[currentLevel][i][j] == 0);
                                 if (overlay > 0 && !FloTypeList::get(overlay - 1)->occludeUnderlay) {
                                     occludesUnder = false;
                                 }
                                 if (occludesUnder && m == n && m == p && z == m) {
-                                    SceneGraph::occludeFlags[currentLevel][i][j] |= 0x4;
+                                    occludeFlags[currentLevel][i][j] |= 0x4;
                                 }
                             }
                             if (k <= 0) {
@@ -963,19 +932,19 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                             t = tileLightness[i + 1][j];
                             v = tileLightness[i + 1][j + 1];
                             if (overlay == 0) {
-                                SceneGraph::setTile(currentLevel, i, j, 0, 0, -1, m, n, p, z, ColorUtils::multiplyLightnessSafe(s, q), ColorUtils::multiplyLightnessSafe(t, q), ColorUtils::multiplyLightnessSafe(v, q), ColorUtils::multiplyLightnessSafe(w, q), 0, 0, 0, 0, r, 0);
+                                setTile(currentLevel, i, j, 0, 0, -1, m, n, p, z, ColorUtils::multiplyLightnessSafe(s, q), ColorUtils::multiplyLightnessSafe(t, q), ColorUtils::multiplyLightnessSafe(v, q), ColorUtils::multiplyLightnessSafe(w, q), 0, 0, 0, 0, r, 0);
                                 if (GlRenderer::enabled && currentLevel > 0 && q != -1 && FluTypeList::get(k - 1)->blockShadow) {
-                                    ShadowManager::addFloorShadow(0, 0, true, false, i, j, m - SceneGraph::tileHeights[0][i][j], -SceneGraph::tileHeights[0][i + 1][j] + n, p - SceneGraph::tileHeights[0][i + 1][j + 1], z - SceneGraph::tileHeights[0][i][j + 1]);
+                                    ShadowManager::addFloorShadow(0, 0, true, false, i, j, m - tileHeights[0][i][j], -tileHeights[0][i + 1][j] + n, p - tileHeights[0][i + 1][j + 1], z - tileHeights[0][i][j + 1]);
                                 }
                                 if (GlRenderer::enabled && !underwater && SceneGraph::tileWaterData != nullptr && currentLevel == 0) {
                                     for (u = i - 1; u <= i + 1; u++) {
-                                        for (jint ny = j - 1; ny <= j + 1; ny++) {
+                                        for (int ny = j - 1; ny <= j + 1; ny++) {
                                             if (((u != i) || (j != ny)) && u >= 0 && u < 104 && ny >= 0 && ny < 104) {
-                                                jint adjOverlay = SceneGraph::tileOverlays[currentLevel][u][ny] & 0xFF;
+                                                int adjOverlay = tileOverlays[currentLevel][u][ny] & 0xFF;
                                                 if (adjOverlay != 0) {
                                                     jvm::Ref<FloType> adjFloType = FloTypeList::get(adjOverlay - 1);
                                                     if (adjFloType->texture != -1 && Rasteriser::textureProvider->getMaterialType(adjFloType->texture) == MaterialManager::WATER) {
-                                                        SceneGraph::tileWaterData[i][j] = adjFloType->waterColor + (adjFloType->waterOpacity << 24);
+                                                        tileWaterData[i][j] = adjFloType->waterColor + (adjFloType->waterOpacity << 24);
                                                         goto tileLoop_continue1;
                                                     }
                                                 }
@@ -984,24 +953,24 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                                     }
                                 }
                             } else {
-                                u = SceneGraph::tileShapes[currentLevel][i][j] + 1;
-                                jbyte overlayAngle = SceneGraph::tileAngles[currentLevel][i][j];
+                                u = tileShapes[currentLevel][i][j] + 1;
+                                int8_t overlayAngle = tileAngles[currentLevel][i][j];
                                 jvm::Ref<FloType> overlayType = FloTypeList::get(overlay - 1);
-                                jint overlayBaseColor = 0;
-                                jint overlayRgb = 0;
-                                jint texture = 0;
+                                int overlayBaseColor = 0;
+                                int overlayRgb = 0;
+                                int texture = 0;
                                 if (GlRenderer::enabled && !underwater && SceneGraph::tileWaterData != nullptr && currentLevel == 0) {
                                     if (overlayType->texture != -1 && Rasteriser::textureProvider->getMaterialType(overlayType->texture) == MaterialManager::WATER) {
-                                        SceneGraph::tileWaterData[i][j] = (overlayType->waterOpacity << 24) + overlayType->waterColor;
+                                        tileWaterData[i][j] = (overlayType->waterOpacity << 24) + overlayType->waterColor;
                                     } else {
                                         for (texture = i - 1; texture <= i + 1; texture++) {
                                             for (overlayBaseColor = j - 1; overlayBaseColor <= j + 1; overlayBaseColor++) {
                                                 if (((i != texture) || (overlayBaseColor != j)) && texture >= 0 && texture < 104 && overlayBaseColor >= 0 && overlayBaseColor < 104) {
-                                                    overlayRgb = SceneGraph::tileOverlays[currentLevel][texture][overlayBaseColor] & 0xFF;
+                                                    overlayRgb = tileOverlays[currentLevel][texture][overlayBaseColor] & 0xFF;
                                                     if (overlayRgb != 0) {
                                                         jvm::Ref<FloType> adjFloType2 = FloTypeList::get(overlayRgb - 1);
                                                         if (adjFloType2->texture != -1 && Rasteriser::textureProvider->getMaterialType(adjFloType2->texture) == MaterialManager::WATER) {
-                                                            SceneGraph::tileWaterData[i][j] = adjFloType2->waterColor + (adjFloType2->waterOpacity << 24);
+                                                            tileWaterData[i][j] = adjFloType2->waterColor + (adjFloType2->waterOpacity << 24);
                                                             goto adjacentWaterSearch_break2;
                                                         }
                                                     }
@@ -1015,8 +984,8 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                                 if (texture >= 0 && !Rasteriser::textureProvider->isTextureRepeating(texture)) {
                                     texture = -1;
                                 }
-                                jint adjustedHsl = 0;
-                                jint adjustedHue = 0;
+                                int adjustedHsl = 0;
+                                int adjustedHue = 0;
                                 if (texture >= 0) {
                                     overlayBaseColor = -1;
                                     overlayRgb = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(Rasteriser::textureProvider->getAverageColor(texture), 96)];
@@ -1042,12 +1011,12 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                                     } else if (adjustedHsl > 127) {
                                         adjustedHsl = 127;
                                     }
-                                    jint secondaryHsl = (adjustedHue & 0x380) + (((adjustedHue + level) & 0xFC00) + adjustedHsl);
+                                    int secondaryHsl = (adjustedHue & 0x380) + (((adjustedHue + level) & 0xFC00) + adjustedHsl);
                                     overlayRgb = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(secondaryHsl, 96)];
                                 }
-                                SceneGraph::setTile(currentLevel, i, j, u, (jint)overlayAngle, texture, m, n, p, z, ColorUtils::multiplyLightnessSafe(s, q), ColorUtils::multiplyLightnessSafe(t, q), ColorUtils::multiplyLightnessSafe(v, q), ColorUtils::multiplyLightnessSafe(w, q), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, s), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, t), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, v), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, w), r, overlayRgb);
+                                setTile(currentLevel, i, j, u, (int)overlayAngle, texture, m, n, p, z, ColorUtils::multiplyLightnessSafe(s, q), ColorUtils::multiplyLightnessSafe(t, q), ColorUtils::multiplyLightnessSafe(v, q), ColorUtils::multiplyLightnessSafe(w, q), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, s), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, t), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, v), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, w), r, overlayRgb);
                                 if (GlRenderer::enabled && currentLevel > 0) {
-                                    ShadowManager::addFloorShadow(u, (jint)overlayAngle, (overlayBaseColor == -2) || !overlayType->castsShadow, (q == -1) || !FluTypeList::get(k - 1)->blockShadow, i, j, m - SceneGraph::tileHeights[0][i][j], n - SceneGraph::tileHeights[0][i + 1][j], p - SceneGraph::tileHeights[0][i + 1][j + 1], -SceneGraph::tileHeights[0][i][j + 1] + z);
+                                    ShadowManager::addFloorShadow(u, (int)overlayAngle, (overlayBaseColor == -2) || !overlayType->castsShadow, (q == -1) || !FluTypeList::get(k - 1)->blockShadow, i, j, m - tileHeights[0][i][j], n - tileHeights[0][i + 1][j], p - tileHeights[0][i + 1][j + 1], -tileHeights[0][i][j + 1] + z);
                                 }
                             }
                         }
@@ -1057,21 +1026,21 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
             }
         }
         if (GlRenderer::enabled) {
-            jvm::JArray<jvm::JArray<jfloat> > normalsY = jvm::newArray2D<jfloat>(105, 105);
-            jvm::JArray<jvm::JArray<jint> > levelHeights = SceneGraph::tileHeights[currentLevel];
-            jvm::JArray<jvm::JArray<jfloat> > normalsX = jvm::newArray2D<jfloat>(105, 105);
-            jvm::JArray<jvm::JArray<jfloat> > normalsZ = jvm::newArray2D<jfloat>(105, 105);
+            jvm::JArray<jvm::JArray<float> > normalsY = jvm::newArray2D<float>(105, 105);
+            jvm::JArray<jvm::JArray<int> > levelHeights = tileHeights[currentLevel];
+            jvm::JArray<jvm::JArray<float> > normalsX = jvm::newArray2D<float>(105, 105);
+            jvm::JArray<jvm::JArray<float> > normalsZ = jvm::newArray2D<float>(105, 105);
             m = 1;
             while (true) {
                 if (m > 103) {
                     jvm::JArray<jvm::Ref<GlTile> > plainTiles;
                     if (underwater) {
-                        plainTiles = SceneGraph::buildGlPlainTiles(SceneGraph::renderFlags, SceneGraph::tileShapes[currentLevel], SceneGraph::tileUnderlays[currentLevel], tileLightness, normalsX, SceneGraph::tileWaterData, SceneGraph::tileOverlays[currentLevel], SceneGraph::tileAngles[currentLevel], normalsY, currentLevel, normalsZ, underlayColors, SceneGraph::tileHeights[currentLevel], SceneGraph::surfaceTileHeights[0]);
-                        SceneGraph::setUnderwaterHdTiles(currentLevel, plainTiles);
+                        plainTiles = buildGlPlainTiles(renderFlags, tileShapes[currentLevel], tileUnderlays[currentLevel], tileLightness, normalsX, tileWaterData, tileOverlays[currentLevel], tileAngles[currentLevel], normalsY, currentLevel, normalsZ, underlayColors, tileHeights[currentLevel], surfaceTileHeights[0]);
+                        setUnderwaterHdTiles(currentLevel, plainTiles);
                         break;
                     }
-                    plainTiles = SceneGraph::buildGlPlainTiles(SceneGraph::renderFlags, SceneGraph::tileShapes[currentLevel], SceneGraph::tileUnderlays[currentLevel], tileLightness, normalsX, nullptr, SceneGraph::tileOverlays[currentLevel], SceneGraph::tileAngles[currentLevel], normalsY, currentLevel, normalsZ, underlayColors, SceneGraph::tileHeights[currentLevel], nullptr);
-                    jvm::JArray<jvm::Ref<GlTile> > shapedTiles = SceneGraph::buildGlShapedTiles(normalsX, normalsY, SceneGraph::tileHeights[currentLevel], currentLevel, normalsZ, SceneGraph::tileAngles[currentLevel], tileLightness, SceneGraph::tileShapes[currentLevel], SceneGraph::tileUnderlays[currentLevel], SceneGraph::tileOverlays[currentLevel], SceneGraph::renderFlags);
+                    plainTiles = buildGlPlainTiles(renderFlags, tileShapes[currentLevel], tileUnderlays[currentLevel], tileLightness, normalsX, nullptr, tileOverlays[currentLevel], tileAngles[currentLevel], normalsY, currentLevel, normalsZ, underlayColors, tileHeights[currentLevel], nullptr);
+                    jvm::JArray<jvm::Ref<GlTile> > shapedTiles = buildGlShapedTiles(normalsX, normalsY, tileHeights[currentLevel], currentLevel, normalsZ, tileAngles[currentLevel], tileLightness, tileShapes[currentLevel], tileUnderlays[currentLevel], tileOverlays[currentLevel], renderFlags);
                     jvm::JArray<jvm::Ref<GlTile> > allTiles = jvm::JArray<jvm::Ref<GlTile> >(plainTiles.length() + shapedTiles.length());
                     for (z = 0; z < plainTiles.length(); z++) {
                         allTiles[z] = plainTiles[z];
@@ -1079,52 +1048,52 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     for (z = 0; z < shapedTiles.length(); z++) {
                         allTiles[plainTiles.length() + z] = shapedTiles[z];
                     }
-                    SceneGraph::setUnderwaterHdTiles(currentLevel, allTiles);
-                    SceneGraph::buildGlLighting(normalsZ, SceneGraph::tileUnderlays[currentLevel], SceneGraph::tileAngles[currentLevel], LightingManager::lights, currentLevel, LightingManager::lightCount, normalsX, SceneGraph::tileShapes[currentLevel], SceneGraph::tileOverlays[currentLevel], SceneGraph::tileHeights[currentLevel], normalsY);
+                    setUnderwaterHdTiles(currentLevel, allTiles);
+                    buildGlLighting(normalsZ, tileUnderlays[currentLevel], tileAngles[currentLevel], LightingManager::lights, currentLevel, LightingManager::lightCount, normalsX, tileShapes[currentLevel], tileOverlays[currentLevel], tileHeights[currentLevel], normalsY);
                     break;
                 }
                 for (n = 1; n <= 103; n++) {
                     z = levelHeights[n][m + 1] - levelHeights[n][m - 1];
                     p = levelHeights[n + 1][m] - levelHeights[n - 1][m];
-                    jfloat normalLen = (jfloat)std::sqrt((jdouble)(p * p + z * z + 65536));
-                    normalsY[n][m] = (jfloat)p / normalLen;
+                    float normalLen = (float)std::sqrt((double)(p * p + z * z + 65536));
+                    normalsY[n][m] = (float)p / normalLen;
                     normalsX[n][m] = -256.0f / normalLen;
-                    normalsZ[n][m] = (jfloat)z / normalLen;
+                    normalsZ[n][m] = (float)z / normalLen;
                 }
                 m++;
             }
         }
-        SceneGraph::tileUnderlays[currentLevel] = nullptr;
-        SceneGraph::tileOverlays[currentLevel] = nullptr;
-        SceneGraph::tileShapes[currentLevel] = nullptr;
-        SceneGraph::tileAngles[currentLevel] = nullptr;
-        SceneGraph::shadowmap[currentLevel] = nullptr;
+        tileUnderlays[currentLevel] = nullptr;
+        tileOverlays[currentLevel] = nullptr;
+        tileShapes[currentLevel] = nullptr;
+        tileAngles[currentLevel] = nullptr;
+        shadowmap[currentLevel] = nullptr;
     }
-    SceneGraph::mergeSceneNormals();
+    mergeSceneNormals();
     if (underwater) {
         return;
     }
-    jint col = 0;
+    int col = 0;
     for (currentLevel = 0; currentLevel < 104; currentLevel++) {
         for (col = 0; col < 104; col++) {
-            if ((SceneGraph::renderFlags[1][currentLevel][col] & 0x2) == 2) {
-                SceneGraph::bridgeTile(currentLevel, col);
+            if ((renderFlags[1][currentLevel][col] & 0x2) == 2) {
+                bridgeTile(currentLevel, col);
             }
         }
     }
     for (currentLevel = 0; currentLevel < 4; currentLevel++) {
         for (col = 0; col <= 104; col++) {
             for (i = 0; i <= 104; i++) {
-                if ((SceneGraph::occludeFlags[currentLevel][i][col] & 0x1) != 0) {
+                if ((occludeFlags[currentLevel][i][col] & 0x1) != 0) {
                     m = currentLevel;
-                    for (j = col; j > 0 && (SceneGraph::occludeFlags[currentLevel][i][j - 1] & 0x1) != 0; j--) {
+                    for (j = col; j > 0 && (occludeFlags[currentLevel][i][j - 1] & 0x1) != 0; j--) {
                     }
                     overlay = currentLevel;
-                    for (k = col; k < 104 && (SceneGraph::occludeFlags[currentLevel][i][k + 1] & 0x1) != 0; k++) {
+                    for (k = col; k < 104 && (occludeFlags[currentLevel][i][k + 1] & 0x1) != 0; k++) {
                     }
                     while (overlay > 0) {
                         for (n = j; n <= k; n++) {
-                            if ((SceneGraph::occludeFlags[overlay - 1][i][n] & 0x1) == 0) {
+                            if ((occludeFlags[overlay - 1][i][n] & 0x1) == 0) {
                                 goto expandLevelDown_break3;
                             }
                         }
@@ -1133,7 +1102,7 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     expandLevelDown_break3:;
                     while (m < 3) {
                         for (n = j; n <= k; n++) {
-                            if ((SceneGraph::occludeFlags[m + 1][i][n] & 0x1) == 0) {
+                            if ((occludeFlags[m + 1][i][n] & 0x1) == 0) {
                                 goto expandLevelUp_break4;
                             }
                         }
@@ -1142,26 +1111,26 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     expandLevelUp_break4:;
                     n = (m + 1 - overlay) * (-j + (k - -1));
                     if (n >= 8) {
-                        z = SceneGraph::tileHeights[m][i][j] - 240;
-                        q = SceneGraph::tileHeights[overlay][i][j];
+                        z = tileHeights[m][i][j] - 240;
+                        q = tileHeights[overlay][i][j];
                         Occluder::add(1, i * 128, i * 128, j * 128, k * 128 + 128, z, q);
                         for (r = overlay; r <= m; r++) {
                             for (s = j; s <= k; s++) {
-                                SceneGraph::occludeFlags[r][i][s] &= -2;
+                                occludeFlags[r][i][s] &= -2;
                             }
                         }
                     }
                 }
-                if ((SceneGraph::occludeFlags[currentLevel][i][col] & 0x2) != 0) {
-                    for (j = i; j > 0 && (SceneGraph::occludeFlags[currentLevel][j - 1][col] & 0x2) != 0; j--) {
+                if ((occludeFlags[currentLevel][i][col] & 0x2) != 0) {
+                    for (j = i; j > 0 && (occludeFlags[currentLevel][j - 1][col] & 0x2) != 0; j--) {
                     }
                     m = currentLevel;
                     overlay = currentLevel;
-                    for (k = i; k < 104 && (SceneGraph::occludeFlags[currentLevel][k + 1][col] & 0x2) != 0; k++) {
+                    for (k = i; k < 104 && (occludeFlags[currentLevel][k + 1][col] & 0x2) != 0; k++) {
                     }
                     while (overlay > 0) {
                         for (n = j; n <= k; n++) {
-                            if ((SceneGraph::occludeFlags[overlay - 1][n][col] & 0x2) == 0) {
+                            if ((occludeFlags[overlay - 1][n][col] & 0x2) == 0) {
                                 goto expandLevelDown_break5;
                             }
                         }
@@ -1170,7 +1139,7 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     expandLevelDown_break5:;
                     while (m < 3) {
                         for (n = j; n <= k; n++) {
-                            if ((SceneGraph::occludeFlags[m + 1][n][col] & 0x2) == 0) {
+                            if ((occludeFlags[m + 1][n][col] & 0x2) == 0) {
                                 goto expandLevelUp_break6;
                             }
                         }
@@ -1179,26 +1148,26 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     expandLevelUp_break6:;
                     n = (k + 1 - j) * (-overlay + m - -1);
                     if (n >= 8) {
-                        z = SceneGraph::tileHeights[m][j][col] - 240;
-                        q = SceneGraph::tileHeights[overlay][j][col];
+                        z = tileHeights[m][j][col] - 240;
+                        q = tileHeights[overlay][j][col];
                         Occluder::add(2, j * 128, k * 128 + 128, col * 128, col * 128, z, q);
                         for (r = overlay; r <= m; r++) {
                             for (s = j; s <= k; s++) {
-                                SceneGraph::occludeFlags[r][s][col] &= -3;
+                                occludeFlags[r][s][col] &= -3;
                             }
                         }
                     }
                 }
-                if ((SceneGraph::occludeFlags[currentLevel][i][col] & 0x4) != 0) {
+                if ((occludeFlags[currentLevel][i][col] & 0x4) != 0) {
                     j = i;
                     k = i;
-                    for (overlay = col; overlay > 0 && (SceneGraph::occludeFlags[currentLevel][i][overlay - 1] & 0x4) != 0; overlay--) {
+                    for (overlay = col; overlay > 0 && (occludeFlags[currentLevel][i][overlay - 1] & 0x4) != 0; overlay--) {
                     }
-                    for (m = col; m < 104 && (SceneGraph::occludeFlags[currentLevel][i][m + 1] & 0x4) != 0; m++) {
+                    for (m = col; m < 104 && (occludeFlags[currentLevel][i][m + 1] & 0x4) != 0; m++) {
                     }
                     while (j > 0) {
                         for (n = overlay; n <= m; n++) {
-                            if ((SceneGraph::occludeFlags[currentLevel][j - 1][n] & 0x4) == 0) {
+                            if ((occludeFlags[currentLevel][j - 1][n] & 0x4) == 0) {
                                 goto expandMinX_break7;
                             }
                         }
@@ -1207,7 +1176,7 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     expandMinX_break7:;
                     while (k < 104) {
                         for (n = overlay; n <= m; n++) {
-                            if ((SceneGraph::occludeFlags[currentLevel][k + 1][n] & 0x4) == 0) {
+                            if ((occludeFlags[currentLevel][k + 1][n] & 0x4) == 0) {
                                 goto expandMaxX_break8;
                             }
                         }
@@ -1215,11 +1184,11 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
                     }
                     expandMaxX_break8:;
                     if ((k + 1 - j) * (m - (overlay - 1)) >= 4) {
-                        n = SceneGraph::tileHeights[currentLevel][j][overlay];
+                        n = tileHeights[currentLevel][j][overlay];
                         Occluder::add(4, j * 128, k * 128 + 128, overlay * 128, m * 128 + 128, n, n);
                         for (p = j; p <= k; p++) {
                             for (z = overlay; z <= m; z++) {
-                                SceneGraph::occludeFlags[currentLevel][p][z] &= -5;
+                                occludeFlags[currentLevel][p][z] &= -5;
                             }
                         }
                     }
@@ -1229,69 +1198,66 @@ void SceneGraph::buildScene(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, 
     }
 }
 
-// client!ih.a (I[Lclient!hg;)V
-void SceneGraph::setUnderwaterHdTiles(jint level, jvm::JArray<jvm::Ref<GlTile> > hdTiles) {
-    SceneGraph::underwaterHdTiles[level] = hdTiles;
+void SceneGraph::setUnderwaterHdTiles(int level, jvm::JArray<jvm::Ref<GlTile> > hdTiles) {
+    underwaterHdTiles[level] = hdTiles;
 }
 
-// client!ob.a (IIIIIIIIIIIIIIIIIIII)V
-void SceneGraph::setTile(jint level, jint x, jint y, jint shape, jint angle, jint texture, jint heightSW, jint heightSE, jint heightNE, jint heightNW, jint underlayColorSW, jint underlayColorSE, jint underlayColorNE, jint underlayColorNW, jint overlayColorSW, jint overlayColorSE, jint overlayColorNE, jint overlayColorNW, jint underlayRgb, jint overlayRgb) {
+void SceneGraph::setTile(int level, int x, int y, int shape, int angle, int texture, int heightSW, int heightSE, int heightNE, int heightNW, int underlayColorSW, int underlayColorSE, int underlayColorNE, int underlayColorNW, int overlayColorSW, int overlayColorSE, int overlayColorNE, int overlayColorNW, int underlayRgb, int overlayRgb) {
     jvm::Ref<PlainTile> tile;
-    jint level0 = 0;
+    int level0 = 0;
     if (shape == 0) {
         tile = jvm::jnew<PlainTile>(underlayColorSW, underlayColorSE, underlayColorNE, underlayColorNW, -1, underlayRgb, false);
         for (level0 = level; level0 >= 0; level0--) {
-            if (SceneGraph::tiles[level0][x][y] == nullptr) {
-                SceneGraph::tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
+            if (tiles[level0][x][y] == nullptr) {
+                tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
             }
         }
-        SceneGraph::tiles[level][x][y]->plainTile = tile;
+        tiles[level][x][y]->plainTile = tile;
     } else if (shape == 1) {
         tile = jvm::jnew<PlainTile>(overlayColorSW, overlayColorSE, overlayColorNE, overlayColorNW, texture, overlayRgb, heightSW == heightSE && heightSW == heightNE && heightSW == heightNW);
         for (level0 = level; level0 >= 0; level0--) {
-            if (SceneGraph::tiles[level0][x][y] == nullptr) {
-                SceneGraph::tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
+            if (tiles[level0][x][y] == nullptr) {
+                tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
             }
         }
-        SceneGraph::tiles[level][x][y]->plainTile = tile;
+        tiles[level][x][y]->plainTile = tile;
     } else {
         jvm::Ref<ShapedTile> shapedTile = jvm::jnew<ShapedTile>(shape, angle, texture, x, y, heightSW, heightSE, heightNE, heightNW, underlayColorSW, underlayColorSE, underlayColorNE, underlayColorNW, overlayColorSW, overlayColorSE, overlayColorNE, overlayColorNW, underlayRgb, overlayRgb);
         for (level0 = level; level0 >= 0; level0--) {
-            if (SceneGraph::tiles[level0][x][y] == nullptr) {
-                SceneGraph::tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
+            if (tiles[level0][x][y] == nullptr) {
+                tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
             }
         }
-        SceneGraph::tiles[level][x][y]->shapedTile = shapedTile;
+        tiles[level][x][y]->shapedTile = shapedTile;
     }
 }
 
-// client!rm.a (III)V
 void SceneGraph::mergeSceneNormals() {
-    for (jint level = 0; level < SceneGraph::levels; level++) {
-        for (jint x = 0; x < SceneGraph::width; x++) {
-            for (jint y = 0; y < SceneGraph::length; y++) {
-                jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+    for (int level = 0; level < levels; level++) {
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < length; y++) {
+                jvm::Ref<Tile> tile = tiles[level][x][y];
                 if (tile != nullptr) {
                     jvm::Ref<Wall> wall = tile->wall;
                     if (wall != nullptr && wall->primary->canMerge()) {
-                        SceneGraph::mergeEntityNormals(wall->primary, level, x, y, 1, 1);
+                        mergeEntityNormals(wall->primary, level, x, y, 1, 1);
                         if (wall->secondary != nullptr && wall->secondary->canMerge()) {
-                            SceneGraph::mergeEntityNormals(wall->secondary, level, x, y, 1, 1);
+                            mergeEntityNormals(wall->secondary, level, x, y, 1, 1);
                             wall->primary->mergeNormals(wall->secondary, 0, 0, 0, false);
                             wall->secondary = wall->secondary->createModel();
                         }
                         wall->primary = wall->primary->createModel();
                     }
-                    for (jint i = 0; i < tile->sceneryLen; i++) {
+                    for (int i = 0; i < tile->sceneryLen; i++) {
                         jvm::Ref<Scenery> s = tile->scenery[i];
                         if (s != nullptr && s->entity->canMerge()) {
-                            SceneGraph::mergeEntityNormals(s->entity, level, x, y, s->xMax + 1 - s->xMin, s->yMax - s->yMin + 1);
+                            mergeEntityNormals(s->entity, level, x, y, s->xMax + 1 - s->xMin, s->yMax - s->yMin + 1);
                             s->entity = s->entity->createModel();
                         }
                     }
                     jvm::Ref<GroundDecor> groundDecor = tile->groundDecor;
                     if (groundDecor != nullptr && groundDecor->entity->canMerge()) {
-                        SceneGraph::mergeGroundDecorNormals(groundDecor->entity, level, x, y);
+                        mergeGroundDecorNormals(groundDecor->entity, level, x, y);
                         groundDecor->entity = groundDecor->entity->createModel();
                     }
                 }
@@ -1300,17 +1266,16 @@ void SceneGraph::mergeSceneNormals() {
     }
 }
 
-// client!ib.a (IIIIIIIILclient!th;IZJ)Z
-jboolean SceneGraph::addSceneryEntity(jint level, jint xMin, jint yMin, jint xSize, jint ySize, jint xFine, jint yFine, jint zFine, jvm::Ref<Entity> entity, jint orientation, jboolean temporary, jlong key) {
-    jboolean isUnderwater = SceneGraph::tileHeights == SceneGraph::underwaterTileHeights;
-    jint waterData = 0;
-    jint x = 0;
-    for (jint tx = xMin; tx < xMin + xSize; tx++) {
+bool SceneGraph::addSceneryEntity(int level, int xMin, int yMin, int xSize, int ySize, int xFine, int yFine, int zFine, jvm::Ref<Entity> entity, int orientation, bool temporary, int64_t key) {
+    bool isUnderwater = tileHeights == underwaterTileHeights;
+    int waterData = 0;
+    int x = 0;
+    for (int tx = xMin; tx < xMin + xSize; tx++) {
         for (x = yMin; x < yMin + ySize; x++) {
-            if ((tx < 0) || (x < 0) || (tx >= SceneGraph::width) || (x >= SceneGraph::length)) {
+            if ((tx < 0) || (x < 0) || (tx >= width) || (x >= length)) {
                 return false;
             }
-            jvm::Ref<Tile> tile = SceneGraph::tiles[level][tx][x];
+            jvm::Ref<Tile> tile = tiles[level][tx][x];
             if (tile != nullptr && tile->sceneryLen >= 5) {
                 return false;
             }
@@ -1328,10 +1293,10 @@ jboolean SceneGraph::addSceneryEntity(jint level, jint xMin, jint yMin, jint xSi
     s->yMin = yMin;
     s->xMax = xMin + xSize - 1;
     s->yMax = yMin + ySize - 1;
-    jint y = 0;
+    int y = 0;
     for (x = xMin; x < xMin + xSize; x++) {
         for (y = yMin; y < yMin + ySize; y++) {
-            jint flags = 0;
+            int flags = 0;
             if (x > xMin) {
                 flags++;
             }
@@ -1344,45 +1309,44 @@ jboolean SceneGraph::addSceneryEntity(jint level, jint xMin, jint yMin, jint xSi
             if (y < yMin + ySize - 1) {
                 flags += 2;
             }
-            for (jint lvl = level; lvl >= 0; lvl--) {
-                if (SceneGraph::tiles[lvl][x][y] == nullptr) {
-                    SceneGraph::tiles[lvl][x][y] = jvm::jnew<Tile>(lvl, x, y);
+            for (int lvl = level; lvl >= 0; lvl--) {
+                if (tiles[lvl][x][y] == nullptr) {
+                    tiles[lvl][x][y] = jvm::jnew<Tile>(lvl, x, y);
                 }
             }
-            jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+            jvm::Ref<Tile> tile = tiles[level][x][y];
             tile->scenery[tile->sceneryLen] = s;
             tile->interiorFlags[tile->sceneryLen] = flags;
             tile->allInteriorFlags |= flags;
             tile->sceneryLen++;
             if (isUnderwater && SceneGraph::tileWaterData[x][y] != 0) {
-                waterData = SceneGraph::tileWaterData[x][y];
+                waterData = tileWaterData[x][y];
             }
         }
     }
     if (isUnderwater && waterData != 0) {
         for (x = xMin; x < xMin + xSize; x++) {
             for (y = yMin; y < yMin + ySize; y++) {
-                if (SceneGraph::tileWaterData[x][y] == 0) {
-                    SceneGraph::tileWaterData[x][y] = waterData;
+                if (tileWaterData[x][y] == 0) {
+                    tileWaterData[x][y] = waterData;
                 }
             }
         }
     }
     if (temporary) {
-        SceneGraph::scenery[SceneGraph::sceneryLen++] = s;
+        scenery[sceneryLen++] = s;
     }
     return true;
 }
 
-// client!dg.a (IIIIILclient!th;IJZ)Z
-jboolean SceneGraph::add(jint level, jint xFine, jint yFine, jint zFine, jint radius, jvm::Ref<Entity> entity, jint orientation, jlong key, jboolean extendWithOrientation) {
+bool SceneGraph::add(int level, int xFine, int yFine, int zFine, int radius, jvm::Ref<Entity> entity, int orientation, int64_t key, bool extendWithOrientation) {
     if (entity == nullptr) {
         return true;
     }
-    jint xMin = xFine - radius;
-    jint yMin = yFine - radius;
-    jint xMax = xFine + radius;
-    jint yMax = yFine + radius;
+    int xMin = xFine - radius;
+    int yMin = yFine - radius;
+    int xMax = xFine + radius;
+    int yMax = yFine + radius;
     if (extendWithOrientation) {
         if (orientation > 640 && orientation < 1408) {
             yMax += 128;
@@ -1401,35 +1365,34 @@ jboolean SceneGraph::add(jint level, jint xFine, jint yFine, jint zFine, jint ra
     yMin /= 128;
     xMax /= 128;
     yMax /= 128;
-    return SceneGraph::addSceneryEntity(level, xMin, yMin, xMax + 1 - xMin, yMax - yMin + 1, xFine, yFine, zFine, entity, orientation, true, key);
+    return addSceneryEntity(level, xMin, yMin, xMax + 1 - xMin, yMax - yMin + 1, xFine, yFine, zFine, entity, orientation, true, key);
 }
 
-// client!dg.a (IIIIIILclient!mj;)V
-void SceneGraph::addGroundDecorEntity(jint y, jint x, jint level, jint layer, jint transformedLevel, jvm::Ref<CollisionMap> collision) {
-    jlong key = INT64_C(0);
+void SceneGraph::addGroundDecorEntity(int y, int x, int level, int layer, int transformedLevel, jvm::Ref<CollisionMap> collision) {
+    int64_t key = INT64_C(0);
     if (layer == 0) {
-        key = SceneGraph::getWallKey(level, x, y);
+        key = getWallKey(level, x, y);
     } else if (layer == 1) {
-        key = SceneGraph::getWallDecorKey(level, x, y);
+        key = getWallDecorKey(level, x, y);
     } else if (layer == 2) {
-        key = SceneGraph::getSceneryKey(level, x, y);
+        key = getSceneryKey(level, x, y);
     } else if (layer == 3) {
-        key = SceneGraph::getGroundDecorKey(level, x, y);
+        key = getGroundDecorKey(level, x, y);
     }
-    jint shape = ((jint)key >> 14) & 0x1F;
-    jint id = (jint)(jvm::lushr(key, 32)) & 2147483647;
+    int shape = ((int)key >> 14) & 0x1F;
+    int id = (int)(jvm::lushr(key, 32)) & 2147483647;
     jvm::Ref<LocType> type = LocTypeList::get(id);
     if (type->hasAreaSound()) {
         AreaSoundManager::remove(x, type, y, level);
     }
-    jint angle = ((jint)key >> 20) & 0x3;
+    int angle = ((int)key >> 20) & 0x3;
     if (key == INT64_C(0)) {
         return;
     }
     jvm::Ref<Entity> primaryEntity = nullptr;
     jvm::Ref<Entity> secondaryEntity = nullptr;
     if (layer == 0) {
-        jvm::Ref<Wall> wall = SceneGraph::removeWall(level, x, y);
+        jvm::Ref<Wall> wall = removeWall(level, x, y);
         if (wall != nullptr) {
             primaryEntity = wall->primary;
             secondaryEntity = wall->secondary;
@@ -1438,13 +1401,13 @@ void SceneGraph::addGroundDecorEntity(jint y, jint x, jint level, jint layer, ji
             collision->unflagWall(angle, type->blockrange, y, shape, x);
         }
     } else if (layer == 1) {
-        jvm::Ref<WallDecor> wallDecor = SceneGraph::removeWallDecor(level, x, y);
+        jvm::Ref<WallDecor> wallDecor = removeWallDecor(level, x, y);
         if (wallDecor != nullptr) {
             primaryEntity = wallDecor->primary;
             secondaryEntity = wallDecor->secondary;
         }
     } else if (layer == 2) {
-        jvm::Ref<Scenery> scenery = SceneGraph::removeScenery(level, x, y);
+        jvm::Ref<Scenery> scenery = removeScenery(level, x, y);
         if (scenery != nullptr) {
             primaryEntity = scenery->entity;
         }
@@ -1452,7 +1415,7 @@ void SceneGraph::addGroundDecorEntity(jint y, jint x, jint level, jint layer, ji
             collision->unflagScenery(x, type->width, type->blockrange, angle, type->length, y);
         }
     } else if (layer == 3) {
-        jvm::Ref<GroundDecor> groundDecor = SceneGraph::removeGroundDecor(level, x, y);
+        jvm::Ref<GroundDecor> groundDecor = removeGroundDecor(level, x, y);
         if (groundDecor != nullptr) {
             primaryEntity = groundDecor->entity;
         }
@@ -1478,13 +1441,13 @@ void SceneGraph::addGroundDecorEntity(jint y, jint x, jint level, jint layer, ji
         if (jvm::instanceOf<Loc>(primaryEntity)) {
             (jvm::jcast<Loc>(primaryEntity))->resetShadow();
         } else {
-            Loc::buildStaticShadow(type, SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR[angle] * 8, angle, SceneGraph::WALL_DECO_ROT_SIZE_X_DIR[angle] * 8, 4, x, y, transformedLevel);
+            Loc::buildStaticShadow(type, WALL_DECO_ROT_SIZE_Y_DIR[angle] * 8, angle, WALL_DECO_ROT_SIZE_X_DIR[angle] * 8, 4, x, y, transformedLevel);
         }
     } else if (shape == 6) {
         if (jvm::instanceOf<Loc>(primaryEntity)) {
             (jvm::jcast<Loc>(primaryEntity))->resetShadow();
         } else {
-            Loc::buildStaticShadow(type, SceneGraph::WALL_OFFSET_Y[angle] * 8, angle + 4, SceneGraph::WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
+            Loc::buildStaticShadow(type, WALL_OFFSET_Y[angle] * 8, angle + 4, WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
         }
     } else if (shape == 7) {
         if (jvm::instanceOf<Loc>(primaryEntity)) {
@@ -1496,12 +1459,12 @@ void SceneGraph::addGroundDecorEntity(jint y, jint x, jint level, jint layer, ji
         if (jvm::instanceOf<Loc>(primaryEntity)) {
             (jvm::jcast<Loc>(primaryEntity))->resetShadow();
         } else {
-            Loc::buildStaticShadow(type, SceneGraph::WALL_OFFSET_Y[angle] * 8, angle + 4, SceneGraph::WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
+            Loc::buildStaticShadow(type, WALL_OFFSET_Y[angle] * 8, angle + 4, WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
         }
         if (jvm::instanceOf<Loc>(secondaryEntity)) {
             (jvm::jcast<Loc>(secondaryEntity))->resetShadow();
         } else {
-            Loc::buildStaticShadow(type, SceneGraph::WALL_OFFSET_Y[angle] * 8, ((angle + 2) & 0x3) + 4, SceneGraph::WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
+            Loc::buildStaticShadow(type, WALL_OFFSET_Y[angle] * 8, ((angle + 2) & 0x3) + 4, WALL_OFFSET_X[angle] * 8, 4, x, y, transformedLevel);
         }
     } else if (shape == 11) {
         if (jvm::instanceOf<Loc>(primaryEntity)) {
@@ -1516,14 +1479,13 @@ void SceneGraph::addGroundDecorEntity(jint y, jint x, jint level, jint layer, ji
     }
 }
 
-// client!sd.c (II)V
-void SceneGraph::bridgeTile(jint x, jint y) {
-    jvm::Ref<Tile> groundTile = SceneGraph::tiles[0][x][y];
-    for (jint level = 0; level < 3; level++) {
-        jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y] = SceneGraph::tiles[level + 1][x][y];
+void SceneGraph::bridgeTile(int x, int y) {
+    jvm::Ref<Tile> groundTile = tiles[0][x][y];
+    for (int level = 0; level < 3; level++) {
+        jvm::Ref<Tile> tile = tiles[level][x][y] = tiles[level + 1][x][y];
         if (tile != nullptr) {
             tile->drawLevel--;
-            for (jint i = 0; i < tile->sceneryLen; i++) {
+            for (int i = 0; i < tile->sceneryLen; i++) {
                 jvm::Ref<Scenery> s = tile->scenery[i];
                 if (((s->key >> 29) & INT64_C(3)) == INT64_C(2) && s->xMin == x && s->yMin == y) {
                     s->level--;
@@ -1531,52 +1493,50 @@ void SceneGraph::bridgeTile(jint x, jint y) {
             }
         }
     }
-    if (SceneGraph::tiles[0][x][y] == nullptr) {
-        SceneGraph::tiles[0][x][y] = jvm::jnew<Tile>(0, x, y);
+    if (tiles[0][x][y] == nullptr) {
+        tiles[0][x][y] = jvm::jnew<Tile>(0, x, y);
     }
-    SceneGraph::tiles[0][x][y]->linkedTile = groundTile;
-    SceneGraph::tiles[3][x][y] = nullptr;
+    tiles[0][x][y]->linkedTile = groundTile;
+    tiles[3][x][y] = nullptr;
 }
 
-// client!fm.a (IIIIII)Z
-jboolean SceneGraph::isAreaVisible(jint level, jint xMin, jint xMax, jint yMin, jint yMax, jint height) {
-    jint xFine = 0;
-    jint yFine = 0;
+bool SceneGraph::isAreaVisible(int level, int xMin, int xMax, int yMin, int yMax, int height) {
+    int xFine = 0;
+    int yFine = 0;
     if ((xMin != xMax) || (yMin != yMax)) {
         for (xFine = xMin; xFine <= xMax; xFine++) {
             for (yFine = yMin; yFine <= yMax; yFine++) {
-                if (SceneGraph::occlusionCache[level][xFine][yFine] == -SceneGraph::drawCycle) {
+                if (occlusionCache[level][xFine][yFine] == -drawCycle) {
                     return false;
                 }
             }
         }
         xFine = (xMin << 7) + 1;
         yFine = (yMin << 7) + 2;
-        jint z = SceneGraph::tileHeights[level][xMin][yMin] + height;
-        if (!SceneGraph::isOccluded(xFine, z, yFine)) {
+        int z = tileHeights[level][xMin][yMin] + height;
+        if (!isOccluded(xFine, z, yFine)) {
             return false;
         }
-        jint xFineMax = (xMax << 7) - 1;
-        if (!SceneGraph::isOccluded(xFineMax, z, yFine)) {
+        int xFineMax = (xMax << 7) - 1;
+        if (!isOccluded(xFineMax, z, yFine)) {
             return false;
         }
-        jint yFineMax = (yMax << 7) - 1;
-        if (!SceneGraph::isOccluded(xFine, z, yFineMax)) {
+        int yFineMax = (yMax << 7) - 1;
+        if (!isOccluded(xFine, z, yFineMax)) {
             return false;
         } else {
-            return SceneGraph::isOccluded(xFineMax, z, yFineMax);
+            return isOccluded(xFineMax, z, yFineMax);
         }
-    } else if (SceneGraph::isTileOccluded(level, xMin, yMin)) {
+    } else if (isTileOccluded(level, xMin, yMin)) {
         xFine = xMin << 7;
         yFine = yMin << 7;
-        return SceneGraph::isOccluded(xFine + 1, SceneGraph::tileHeights[level][xMin][yMin] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, SceneGraph::tileHeights[level][xMin + 1][yMin] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, SceneGraph::tileHeights[level][xMin + 1][yMin + 1] + height, yFine + 128 - 1) && SceneGraph::isOccluded(xFine + 1, SceneGraph::tileHeights[level][xMin][yMin + 1] + height, yFine + 128 - 1);
+        return isOccluded(xFine + 1, tileHeights[level][xMin][yMin] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, tileHeights[level][xMin + 1][yMin] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, tileHeights[level][xMin + 1][yMin + 1] + height, yFine + 128 - 1) && SceneGraph::isOccluded(xFine + 1, tileHeights[level][xMin][yMin + 1] + height, yFine + 128 - 1);
     } else {
         return false;
     }
 }
 
-// client!hc.a (IIIILclient!th;Lclient!th;IIIIJ)V
-void SceneGraph::setWallDecor(jint level, jint x, jint y, jint orientation, jvm::Ref<Entity> primary, jvm::Ref<Entity> secondary, jint flags, jint zFine, jint xOffset, jint yOffset, jlong key) {
+void SceneGraph::setWallDecor(int level, int x, int y, int orientation, jvm::Ref<Entity> primary, jvm::Ref<Entity> secondary, int flags, int zFine, int xOffset, int yOffset, int64_t key) {
     if (primary == nullptr) {
         return;
     }
@@ -1591,17 +1551,16 @@ void SceneGraph::setWallDecor(jint level, jint x, jint y, jint orientation, jvm:
     wallDecor->zFine = zFine;
     wallDecor->xOffset = xOffset;
     wallDecor->yOffset = yOffset;
-    for (jint level0 = level; level0 >= 0; level0--) {
-        if (SceneGraph::tiles[level0][x][y] == nullptr) {
-            SceneGraph::tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
+    for (int level0 = level; level0 >= 0; level0--) {
+        if (tiles[level0][x][y] == nullptr) {
+            tiles[level0][x][y] = jvm::jnew<Tile>(level0, x, y);
         }
     }
-    SceneGraph::tiles[level][x][y]->wallDecor = wallDecor;
+    tiles[level][x][y]->wallDecor = wallDecor;
 }
 
-// client!pb.b (III)Lclient!jj;
-jvm::Ref<ObjStackEntity> SceneGraph::removeObjStack(jint level, jint x, jint y) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+jvm::Ref<ObjStackEntity> SceneGraph::removeObjStack(int level, int x, int y) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return nullptr;
     } else {
@@ -1612,33 +1571,32 @@ jvm::Ref<ObjStackEntity> SceneGraph::removeObjStack(jint level, jint x, jint y) 
 }
 
 // The water of the last underwater tile, if renderTile did not set it up (not in Java)
-static jboolean skippedWater = false;
-static jint skippedWaterData = 0;
+static bool skippedWater = false;
+static int skippedWaterData = 0;
 
 // Whether renderTile has anything to draw on a tile besides the ground (not in Java)
-jboolean SceneGraph::hasEntities(jvm::Borrowed<Tile> tile) {
+bool SceneGraph::hasEntities(jvm::Borrowed<Tile> tile) {
     return tile->sceneryLen > 0 || tile->wall != nullptr || tile->wallDecor != nullptr || tile->groundDecor != nullptr || tile->objStack != nullptr || tile->linkedTile != nullptr;
 }
 
-// client!ub.a (Lclient!bj;Z)V
-void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
-    SceneGraph::tileQueue->addTail(startTile);
+void SceneGraph::renderTile(jvm::Ref<Tile> startTile, bool checkInterior) {
+    tileQueue->addTail(startTile);
     // SceneGraph::tiles owns every tile below, and nothing changes it while the scene is drawn
     jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles;
     while (true) {
         jvm::Ref<Node> queued;
         jvm::Borrowed<Tile> tile;
-        jint tileX = 0;
-        jint tileY = 0;
-        jint drawLevel = 0;
-        jint level = 0;
-        jint i = 0;
-        jint bestIndex = 0;
-        jint flags = 0;
-        jint distY = 0;
-        jint distMax = 0;
+        int tileX = 0;
+        int tileY = 0;
+        int drawLevel = 0;
+        int level = 0;
+        int i = 0;
+        int bestIndex = 0;
+        int flags = 0;
+        int distY = 0;
+        int distMax = 0;
         jvm::Borrowed<Tile> adjacentTile;
-        jint k = 0;
+        int k = 0;
         do {
             do {
                 do {
@@ -1646,17 +1604,17 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                         do {
                             do {
                                 while (true) {
-                                    jint var9 = 0;
-                                    jint var10 = 0;
-                                    jint var17 = 0;
-                                    jint var18 = 0;
+                                    int var9 = 0;
+                                    int var10 = 0;
+                                    int var17 = 0;
+                                    int var18 = 0;
                                     jvm::Ref<Wall> var22;
-                                    jboolean var24 = false;
+                                    bool var24 = false;
                                     jvm::Ref<Scenery> var25;
                                     jvm::Borrowed<Tile> var32;
                                     while (true) {
                                         do {
-                                            queued = SceneGraph::tileQueue->removeHead();
+                                            queued = tileQueue->removeHead();
                                             tile = jvm::Borrowed<Tile>(static_cast<Tile*>(queued.get()));  // the queue only holds tiles
                                             if (tile == nullptr) {
                                                 return;
@@ -1666,38 +1624,38 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         tileY = tile->y;
                                         drawLevel = tile->drawLevel;
                                         level = tile->level;
-                                        if (levelTiles != SceneGraph::tiles[drawLevel]) {
-                                            levelTiles = SceneGraph::tiles[drawLevel];
+                                        if (levelTiles != tiles[drawLevel]) {
+                                            levelTiles = tiles[drawLevel];
                                         }
-                                        jfloat depthLayer = 0.0f;
+                                        float depthLayer = 0.0f;
                                         if (GlRenderer::enabled) {
-                                            if (SceneGraph::underwaterTileHeights == SceneGraph::tileHeights) {
-                                                var9 = SceneGraph::tileWaterData[tileX][tileY];
+                                            if (underwaterTileHeights == tileHeights) {
+                                                var9 = tileWaterData[tileX][tileY];
                                                 // Java sets up the water for every tile. Most have nothing under it to
                                                 // draw, and skipping those halves the GL calls of a frame (70000 to 35000).
-                                                if (!SceneGraph::hasEntities(tile)) {
+                                                if (!hasEntities(tile)) {
                                                     skippedWater = true;
                                                     skippedWaterData = var9;
                                                 } else {
                                                     skippedWater = false;
                                                     var10 = var9 & 0xFFFFFF;
-                                                    if (var10 != SceneGraph::lastUnderwaterColor) {
-                                                        SceneGraph::lastUnderwaterColor = var10;
+                                                    if (var10 != lastUnderwaterColor) {
+                                                        lastUnderwaterColor = var10;
                                                         WaterMaterialRenderer::setUnderwaterColor(var10);
                                                         FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
                                                     }
                                                     i = (jvm::iushr(var9, 24)) << 3;
-                                                    if (i != SceneGraph::lastUnderwaterFogRange) {
-                                                        SceneGraph::lastUnderwaterFogRange = i;
+                                                    if (i != lastUnderwaterFogRange) {
+                                                        lastUnderwaterFogRange = i;
                                                         MaterialManager::setUnderwaterFogRange(i);
                                                     }
-                                                    bestIndex = (SceneGraph::surfaceTileHeights[0][tileX][tileY] + SceneGraph::surfaceTileHeights[0][tileX + 1][tileY] + SceneGraph::surfaceTileHeights[0][tileX][tileY + 1] + SceneGraph::surfaceTileHeights[0][tileX + 1][tileY + 1]) >> 2;
+                                                    bestIndex = (surfaceTileHeights[0][tileX][tileY] + surfaceTileHeights[0][tileX + 1][tileY] + surfaceTileHeights[0][tileX][tileY + 1] + surfaceTileHeights[0][tileX + 1][tileY + 1]) >> 2;
                                                     MaterialManager::setMaterial(-bestIndex, 3);
                                                 }
                                                 depthLayer = 201.5f;
                                                 GlRenderer::setDepthLayer(depthLayer);
                                             } else {
-                                                depthLayer = 201.5f - (jfloat)(level + 1) * 50.0f;
+                                                depthLayer = 201.5f - (float)(level + 1) * 50.0f;
                                                 GlRenderer::setDepthLayer(depthLayer);
                                             }
                                         }
@@ -1706,30 +1664,30 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         }
                                         if (checkInterior) {
                                             if (drawLevel > 0) {
-                                                adjacentTile = SceneGraph::tiles[drawLevel - 1][tileX][tileY];
+                                                adjacentTile = tiles[drawLevel - 1][tileX][tileY];
                                                 if (adjacentTile != nullptr && adjacentTile->checkedBelowLevel) {
                                                     continue;
                                                 }
                                             }
-                                            if (tileX <= SceneGraph::cameraTileX && tileX > LightingManager::visibleMinX) {
+                                            if (tileX <= cameraTileX && tileX > LightingManager::visibleMinX) {
                                                 adjacentTile = levelTiles[tileX - 1][tileY];
                                                 if (adjacentTile != nullptr && adjacentTile->checkedBelowLevel && (adjacentTile->visible || ((tile->allInteriorFlags & 0x1) == 0))) {
                                                     continue;
                                                 }
                                             }
-                                            if (tileX >= SceneGraph::cameraTileX && tileX < LightingManager::visibleMaxX - 1) {
+                                            if (tileX >= cameraTileX && tileX < LightingManager::visibleMaxX - 1) {
                                                 adjacentTile = levelTiles[tileX + 1][tileY];
                                                 if (adjacentTile != nullptr && adjacentTile->checkedBelowLevel && (adjacentTile->visible || ((tile->allInteriorFlags & 0x4) == 0))) {
                                                     continue;
                                                 }
                                             }
-                                            if (tileY <= SceneGraph::cameraTileY && tileY > LightingManager::visibleMinY) {
+                                            if (tileY <= cameraTileY && tileY > LightingManager::visibleMinY) {
                                                 adjacentTile = levelTiles[tileX][tileY - 1];
                                                 if (adjacentTile != nullptr && adjacentTile->checkedBelowLevel && (adjacentTile->visible || ((tile->allInteriorFlags & 0x8) == 0))) {
                                                     continue;
                                                 }
                                             }
-                                            if (tileY >= SceneGraph::cameraTileY && tileY < LightingManager::visibleMaxY - 1) {
+                                            if (tileY >= cameraTileY && tileY < LightingManager::visibleMaxY - 1) {
                                                 adjacentTile = levelTiles[tileX][tileY + 1];
                                                 if (adjacentTile != nullptr && adjacentTile->checkedBelowLevel && (adjacentTile->visible || ((tile->allInteriorFlags & 0x2) == 0))) {
                                                     continue;
@@ -1742,33 +1700,33 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         if (tile->linkedTile != nullptr) {
                                             adjacentTile = tile->linkedTile;
                                             if (GlRenderer::enabled) {
-                                                GlRenderer::setDepthLayer(201.5f - (jfloat)(adjacentTile->level + 1) * 50.0f);
+                                                GlRenderer::setDepthLayer(201.5f - (float)(adjacentTile->level + 1) * 50.0f);
                                             }
                                             if (adjacentTile->plainTile == nullptr) {
                                                 if (adjacentTile->shapedTile != nullptr) {
-                                                    SceneGraph::drawShapedTile(adjacentTile->shapedTile, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, tileX, tileY, 0, SceneGraph::isTileOccluded(0, tileX, tileY));
+                                                    drawShapedTile(adjacentTile->shapedTile, sinPitch, cosPitch, sinYaw, cosYaw, tileX, tileY, 0, isTileOccluded(0, tileX, tileY));
                                                 }
                                             } else {
-                                                SceneGraph::drawPlainTile(adjacentTile->plainTile, 0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, tileX, tileY, SceneGraph::isTileOccluded(0, tileX, tileY));
+                                                drawPlainTile(adjacentTile->plainTile, 0, sinPitch, cosPitch, sinYaw, cosYaw, tileX, tileY, isTileOccluded(0, tileX, tileY));
                                             }
                                             var22 = adjacentTile->wall;
                                             if (var22 != nullptr) {
                                                 if (GlRenderer::enabled) {
                                                     if ((var22->primaryFlags & tile->wallDrawFlags) == 0) {
-                                                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                     } else {
-                                                        LightingManager::updateLightsForWallPiece(var22->primaryFlags, SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, level, tileX, tileY);
+                                                        LightingManager::updateLightsForWallPiece(var22->primaryFlags, cameraX, cameraZ, cameraY, level, tileX, tileY);
                                                     }
                                                 }
-                                                var22->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, var22->xFine - SceneGraph::cameraX, var22->zFine - SceneGraph::cameraZ, var22->yFine - SceneGraph::cameraY, var22->key, drawLevel, nullptr);
+                                                var22->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, var22->xFine - cameraX, var22->zFine - cameraZ, var22->yFine - cameraY, var22->key, drawLevel, nullptr);
                                             }
                                             for (i = 0; i < adjacentTile->sceneryLen; i++) {
                                                 var25 = adjacentTile->scenery[i];
                                                 if (var25 != nullptr) {
                                                     if (GlRenderer::enabled) {
-                                                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                     }
-                                                    var25->entity->render(var25->orientation, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, var25->xFine - SceneGraph::cameraX, var25->zFine - SceneGraph::cameraZ, var25->yFine - SceneGraph::cameraY, var25->key, drawLevel, nullptr);
+                                                    var25->entity->render(var25->orientation, sinPitch, cosPitch, sinYaw, cosYaw, var25->xFine - cameraX, var25->zFine - cameraZ, var25->yFine - cameraY, var25->key, drawLevel, nullptr);
                                                 }
                                             }
                                             if (GlRenderer::enabled) {
@@ -1778,19 +1736,19 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         var24 = false;
                                         if (tile->plainTile == nullptr) {
                                             if (tile->shapedTile != nullptr) {
-                                                if (SceneGraph::isTileOccluded(level, tileX, tileY)) {
-                                                    SceneGraph::drawShapedTile(tile->shapedTile, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, tileX, tileY, level, true);
+                                                if (isTileOccluded(level, tileX, tileY)) {
+                                                    drawShapedTile(tile->shapedTile, sinPitch, cosPitch, sinYaw, cosYaw, tileX, tileY, level, true);
                                                 } else {
                                                     var24 = true;
-                                                    SceneGraph::drawShapedTile(tile->shapedTile, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, tileX, tileY, level, false);
+                                                    drawShapedTile(tile->shapedTile, sinPitch, cosPitch, sinYaw, cosYaw, tileX, tileY, level, false);
                                                 }
                                             }
-                                        } else if (SceneGraph::isTileOccluded(level, tileX, tileY)) {
-                                            SceneGraph::drawPlainTile(tile->plainTile, level, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, tileX, tileY, true);
+                                        } else if (isTileOccluded(level, tileX, tileY)) {
+                                            drawPlainTile(tile->plainTile, level, sinPitch, cosPitch, sinYaw, cosYaw, tileX, tileY, true);
                                         } else {
                                             var24 = true;
                                             if ((tile->plainTile->colorNE != 12345678) || (MiniMenu::walkPending && drawLevel <= MiniMenu::walkDestPlane)) {
-                                                SceneGraph::drawPlainTile(tile->plainTile, level, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, tileX, tileY, false);
+                                                drawPlainTile(tile->plainTile, level, sinPitch, cosPitch, sinYaw, cosYaw, tileX, tileY, false);
                                             }
                                         }
                                         if (var24) {
@@ -1800,9 +1758,9 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                                     GlRenderer::setDepthLayer(depthLayer + 50.0f - 1.5f);
                                                 }
                                                 if (GlRenderer::enabled) {
-                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                 }
-                                                groundDecor->entity->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, groundDecor->xFine - SceneGraph::cameraX, groundDecor->zFine - SceneGraph::cameraZ, groundDecor->yFine - SceneGraph::cameraY, groundDecor->key, drawLevel, nullptr);
+                                                groundDecor->entity->render(0, sinPitch, cosPitch, sinYaw, cosYaw, groundDecor->xFine - cameraX, groundDecor->zFine - cameraZ, groundDecor->yFine - cameraY, groundDecor->key, drawLevel, nullptr);
                                                 if (GlRenderer::enabled && groundDecor->flat) {
                                                     GlRenderer::setDepthLayer(depthLayer);
                                                 }
@@ -1813,72 +1771,72 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         jvm::Ref<Wall> wall = tile->wall;
                                         jvm::Ref<WallDecor> wallDecor = tile->wallDecor;
                                         if ((wall != nullptr) || (wallDecor != nullptr)) {
-                                            if (SceneGraph::cameraTileX == tileX) {
+                                            if (cameraTileX == tileX) {
                                                 var10++;
-                                            } else if (SceneGraph::cameraTileX < tileX) {
+                                            } else if (cameraTileX < tileX) {
                                                 var10 += 2;
                                             }
-                                            if (SceneGraph::cameraTileY == tileY) {
+                                            if (cameraTileY == tileY) {
                                                 var10 += 3;
-                                            } else if (SceneGraph::cameraTileY > tileY) {
+                                            } else if (cameraTileY > tileY) {
                                                 var10 += 6;
                                             }
-                                            i = SceneGraph::WALL_VISIBILITY_FLAGS[var10];
-                                            tile->wallDrawFlags = SceneGraph::WALL_DRAW_FLAGS[var10];
+                                            i = WALL_VISIBILITY_FLAGS[var10];
+                                            tile->wallDrawFlags = WALL_DRAW_FLAGS[var10];
                                         }
                                         if (wall != nullptr) {
                                             if ((wall->primaryFlags & SceneGraph::WALL_UNCULL_FLAGS[var10]) == 0) {
                                                 tile->sceneryDrawFlags = 0;
                                             } else if (wall->primaryFlags == 16) {
                                                 tile->sceneryDrawFlags = 3;
-                                                tile->sceneryDrawnDirFlags = SceneGraph::WALL_SCENERY_DIR_TYPE1[var10];
+                                                tile->sceneryDrawnDirFlags = WALL_SCENERY_DIR_TYPE1[var10];
                                                 tile->scenerySkipDirFlags = 3 - tile->sceneryDrawnDirFlags;
                                             } else if (wall->primaryFlags == 32) {
                                                 tile->sceneryDrawFlags = 6;
-                                                tile->sceneryDrawnDirFlags = SceneGraph::WALL_SCENERY_DIR_TYPE2[var10];
+                                                tile->sceneryDrawnDirFlags = WALL_SCENERY_DIR_TYPE2[var10];
                                                 tile->scenerySkipDirFlags = 6 - tile->sceneryDrawnDirFlags;
                                             } else if (wall->primaryFlags == 64) {
                                                 tile->sceneryDrawFlags = 12;
-                                                tile->sceneryDrawnDirFlags = SceneGraph::WALL_SCENERY_DIR_TYPE3[var10];
+                                                tile->sceneryDrawnDirFlags = WALL_SCENERY_DIR_TYPE3[var10];
                                                 tile->scenerySkipDirFlags = 12 - tile->sceneryDrawnDirFlags;
                                             } else {
                                                 tile->sceneryDrawFlags = 9;
-                                                tile->sceneryDrawnDirFlags = SceneGraph::WALL_SCENERY_DIR_TYPE4[var10];
+                                                tile->sceneryDrawnDirFlags = WALL_SCENERY_DIR_TYPE4[var10];
                                                 tile->scenerySkipDirFlags = 9 - tile->sceneryDrawnDirFlags;
                                             }
-                                            if ((wall->primaryFlags & i) != 0 && !SceneGraph::isWallVisible(level, tileX, tileY, wall->primaryFlags)) {
+                                            if ((wall->primaryFlags & i) != 0 && !isWallVisible(level, tileX, tileY, wall->primaryFlags)) {
                                                 if (GlRenderer::enabled) {
-                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                 }
-                                                wall->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, wall->xFine - SceneGraph::cameraX, wall->zFine - SceneGraph::cameraZ, wall->yFine - SceneGraph::cameraY, wall->key, drawLevel, nullptr);
+                                                wall->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, wall->xFine - cameraX, wall->zFine - cameraZ, wall->yFine - cameraY, wall->key, drawLevel, nullptr);
                                             }
-                                            if ((wall->secondaryFlags & i) != 0 && !SceneGraph::isWallVisible(level, tileX, tileY, wall->secondaryFlags)) {
+                                            if ((wall->secondaryFlags & i) != 0 && !isWallVisible(level, tileX, tileY, wall->secondaryFlags)) {
                                                 if (GlRenderer::enabled) {
-                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                 }
-                                                wall->secondary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, wall->xFine - SceneGraph::cameraX, wall->zFine - SceneGraph::cameraZ, wall->yFine - SceneGraph::cameraY, wall->key, drawLevel, nullptr);
+                                                wall->secondary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, wall->xFine - cameraX, wall->zFine - cameraZ, wall->yFine - cameraY, wall->key, drawLevel, nullptr);
                                             }
                                         }
-                                        if (wallDecor != nullptr && !SceneGraph::isTileVisible(level, tileX, tileY, wallDecor->primary->getMinY())) {
+                                        if (wallDecor != nullptr && !isTileVisible(level, tileX, tileY, wallDecor->primary->getMinY())) {
                                             if (GlRenderer::enabled) {
                                                 GlRenderer::setDepthLayer(depthLayer - 0.5f);
                                             }
                                             if ((wallDecor->flags & i) != 0) {
                                                 if (GlRenderer::enabled) {
-                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                 }
-                                                wallDecor->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, wallDecor->xFine + wallDecor->xOffset - SceneGraph::cameraX, wallDecor->orientation - SceneGraph::cameraZ, wallDecor->yFine + wallDecor->yOffset - SceneGraph::cameraY, wallDecor->key, drawLevel, nullptr);
+                                                wallDecor->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, wallDecor->xFine + wallDecor->xOffset - cameraX, wallDecor->orientation - cameraZ, wallDecor->yFine + wallDecor->yOffset - cameraY, wallDecor->key, drawLevel, nullptr);
                                             } else if (wallDecor->flags == 256) {
-                                                flags = wallDecor->xFine - SceneGraph::cameraX;
-                                                distY = wallDecor->orientation - SceneGraph::cameraZ;
-                                                distMax = wallDecor->yFine - SceneGraph::cameraY;
+                                                flags = wallDecor->xFine - cameraX;
+                                                distY = wallDecor->orientation - cameraZ;
+                                                distMax = wallDecor->yFine - cameraY;
                                                 var17 = wallDecor->zFine;
                                                 if ((var17 == 1) || (var17 == 2)) {
                                                     var18 = -flags;
                                                 } else {
                                                     var18 = flags;
                                                 }
-                                                jint rotatedY = 0;
+                                                int rotatedY = 0;
                                                 if ((var17 == 2) || (var17 == 3)) {
                                                     rotatedY = -distMax;
                                                 } else {
@@ -1886,14 +1844,14 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                                 }
                                                 if (rotatedY < var18) {
                                                     if (GlRenderer::enabled) {
-                                                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                     }
-                                                    wallDecor->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, flags + wallDecor->xOffset, distY, distMax + wallDecor->yOffset, wallDecor->key, drawLevel, nullptr);
+                                                    wallDecor->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, flags + wallDecor->xOffset, distY, distMax + wallDecor->yOffset, wallDecor->key, drawLevel, nullptr);
                                                 } else if (wallDecor->secondary != nullptr) {
                                                     if (GlRenderer::enabled) {
-                                                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                     }
-                                                    wallDecor->secondary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, flags, distY, distMax, wallDecor->key, drawLevel, nullptr);
+                                                    wallDecor->secondary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, flags, distY, distMax, wallDecor->key, drawLevel, nullptr);
                                                 }
                                             }
                                             if (GlRenderer::enabled) {
@@ -1907,9 +1865,9 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                                     GlRenderer::setDepthLayer(depthLayer + 50.0f - 1.5f);
                                                 }
                                                 if (GlRenderer::enabled) {
-                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                 }
-                                                groundDecor2->entity->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, groundDecor2->xFine - SceneGraph::cameraX, groundDecor2->zFine - SceneGraph::cameraZ, groundDecor2->yFine - SceneGraph::cameraY, groundDecor2->key, drawLevel, nullptr);
+                                                groundDecor2->entity->render(0, sinPitch, cosPitch, sinYaw, cosYaw, groundDecor2->xFine - cameraX, groundDecor2->zFine - cameraZ, groundDecor2->yFine - cameraY, groundDecor2->key, drawLevel, nullptr);
                                                 if (GlRenderer::enabled && groundDecor2->flat) {
                                                     GlRenderer::setDepthLayer(depthLayer);
                                                 }
@@ -1917,43 +1875,43 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                             jvm::Ref<ObjStackEntity> objStack = tile->objStack;
                                             if (objStack != nullptr && objStack->heightOffset == 0) {
                                                 if (GlRenderer::enabled) {
-                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                 }
                                                 if (objStack->secondary != nullptr) {
-                                                    objStack->secondary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, objStack->xFine - SceneGraph::cameraX, objStack->zFine - SceneGraph::cameraZ, objStack->yFine - SceneGraph::cameraY, objStack->key, drawLevel, nullptr);
+                                                    objStack->secondary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, objStack->xFine - cameraX, objStack->zFine - cameraZ, objStack->yFine - cameraY, objStack->key, drawLevel, nullptr);
                                                 }
                                                 if (objStack->tertiary != nullptr) {
-                                                    objStack->tertiary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, objStack->xFine - SceneGraph::cameraX, objStack->zFine - SceneGraph::cameraZ, objStack->yFine - SceneGraph::cameraY, objStack->key, drawLevel, nullptr);
+                                                    objStack->tertiary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, objStack->xFine - cameraX, objStack->zFine - cameraZ, objStack->yFine - cameraY, objStack->key, drawLevel, nullptr);
                                                 }
                                                 if (objStack->primary != nullptr) {
-                                                    objStack->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, objStack->xFine - SceneGraph::cameraX, objStack->zFine - SceneGraph::cameraZ, objStack->yFine - SceneGraph::cameraY, objStack->key, drawLevel, nullptr);
+                                                    objStack->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, objStack->xFine - cameraX, objStack->zFine - cameraZ, objStack->yFine - cameraY, objStack->key, drawLevel, nullptr);
                                                 }
                                             }
                                         }
                                         flags = tile->allInteriorFlags;
                                         if (flags != 0) {
-                                            if (tileX < SceneGraph::cameraTileX && (flags & 0x4) != 0) {
+                                            if (tileX < cameraTileX && (flags & 0x4) != 0) {
                                                 var32 = levelTiles[tileX + 1][tileY];
                                                 if (var32 != nullptr && var32->checkedBelowLevel) {
-                                                    SceneGraph::tileQueue->addTail(var32);
+                                                    tileQueue->addTail(var32);
                                                 }
                                             }
-                                            if (tileY < SceneGraph::cameraTileY && (flags & 0x2) != 0) {
+                                            if (tileY < cameraTileY && (flags & 0x2) != 0) {
                                                 var32 = levelTiles[tileX][tileY + 1];
                                                 if (var32 != nullptr && var32->checkedBelowLevel) {
-                                                    SceneGraph::tileQueue->addTail(var32);
+                                                    tileQueue->addTail(var32);
                                                 }
                                             }
-                                            if (tileX > SceneGraph::cameraTileX && (flags & 0x1) != 0) {
+                                            if (tileX > cameraTileX && (flags & 0x1) != 0) {
                                                 var32 = levelTiles[tileX - 1][tileY];
                                                 if (var32 != nullptr && var32->checkedBelowLevel) {
-                                                    SceneGraph::tileQueue->addTail(var32);
+                                                    tileQueue->addTail(var32);
                                                 }
                                             }
-                                            if (tileY > SceneGraph::cameraTileY && (flags & 0x8) != 0) {
+                                            if (tileY > cameraTileY && (flags & 0x8) != 0) {
                                                 var32 = levelTiles[tileX][tileY - 1];
                                                 if (var32 != nullptr && var32->checkedBelowLevel) {
-                                                    SceneGraph::tileQueue->addTail(var32);
+                                                    tileQueue->addTail(var32);
                                                 }
                                             }
                                         }
@@ -1962,55 +1920,55 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                     if (tile->sceneryDrawFlags != 0) {
                                         var24 = true;
                                         for (var10 = 0; var10 < tile->sceneryLen; var10++) {
-                                            if (tile->scenery[var10]->drawCycle != SceneGraph::drawCycle && (tile->interiorFlags[var10] & tile->sceneryDrawFlags) == tile->sceneryDrawnDirFlags) {
+                                            if (tile->scenery[var10]->drawCycle != drawCycle && (tile->interiorFlags[var10] & tile->sceneryDrawFlags) == tile->sceneryDrawnDirFlags) {
                                                 var24 = false;
                                                 break;
                                             }
                                         }
                                         if (var24) {
                                             var22 = tile->wall;
-                                            if (!SceneGraph::isWallVisible(level, tileX, tileY, var22->primaryFlags)) {
+                                            if (!isWallVisible(level, tileX, tileY, var22->primaryFlags)) {
                                                 if (GlRenderer::enabled) {
                                                     {
                                                         if ((var22->key & INT64_C(1032192)) == INT64_C(16384)) {
-                                                            i = var22->xFine - SceneGraph::cameraX;
-                                                            bestIndex = var22->yFine - SceneGraph::cameraY;
-                                                            k = (jint)((var22->key >> 20) & INT64_C(3));
+                                                            i = var22->xFine - cameraX;
+                                                            bestIndex = var22->yFine - cameraY;
+                                                            k = (int)((var22->key >> 20) & INT64_C(3));
                                                             if (k == 0) {
                                                                 i -= 64;
                                                                 bestIndex += 64;
-                                                                if (bestIndex < i && tileX > 0 && tileY < SceneGraph::length - 1) {
-                                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX - 1, tileY + 1);
+                                                                if (bestIndex < i && tileX > 0 && tileY < length - 1) {
+                                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX - 1, tileY + 1);
                                                                     goto wallLighting_break1;
                                                                 }
                                                             } else if (k == 1) {
                                                                 i += 64;
                                                                 bestIndex += 64;
-                                                                if (bestIndex < -i && tileX < SceneGraph::width - 1 && tileY < SceneGraph::length - 1) {
-                                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX + 1, tileY + 1);
+                                                                if (bestIndex < -i && tileX < width - 1 && tileY < length - 1) {
+                                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX + 1, tileY + 1);
                                                                     goto wallLighting_break1;
                                                                 }
                                                             } else if (k == 2) {
                                                                 i += 64;
                                                                 bestIndex -= 64;
-                                                                if (bestIndex > i && tileX < SceneGraph::width - 1 && tileY > 0) {
-                                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX + 1, tileY - 1);
+                                                                if (bestIndex > i && tileX < width - 1 && tileY > 0) {
+                                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX + 1, tileY - 1);
                                                                     goto wallLighting_break1;
                                                                 }
                                                             } else if (k == 3) {
                                                                 i -= 64;
                                                                 bestIndex -= 64;
                                                                 if (bestIndex > -i && tileX > 0 && tileY > 0) {
-                                                                    LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX - 1, tileY - 1);
+                                                                    LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX - 1, tileY - 1);
                                                                     goto wallLighting_break1;
                                                                 }
                                                             }
                                                         }
-                                                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                                                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                                                     }
                                                     wallLighting_break1:;
                                                 }
-                                                var22->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, var22->xFine - SceneGraph::cameraX, var22->zFine - SceneGraph::cameraZ, var22->yFine - SceneGraph::cameraY, var22->key, drawLevel, nullptr);
+                                                var22->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, var22->xFine - cameraX, var22->zFine - cameraZ, var22->yFine - cameraY, var22->key, drawLevel, nullptr);
                                             }
                                             tile->sceneryDrawFlags = 0;
                                         }
@@ -2025,7 +1983,7 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                         for (i = 0; i < var9; i++) {
                                             {
                                                 var25 = tile->scenery[i];
-                                                if (var25->drawCycle != SceneGraph::drawCycle) {
+                                                if (var25->drawCycle != drawCycle) {
                                                     for (k = var25->xMin; k <= var25->xMax; k++) {
                                                         for (flags = var25->yMin; flags <= var25->yMax; flags++) {
                                                             var32 = levelTiles[k][flags];
@@ -2054,14 +2012,14 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                                             }
                                                         }
                                                     }
-                                                    SceneGraph::sceneryBuffer[var10++] = var25;
-                                                    k = SceneGraph::cameraTileX - var25->xMin;
-                                                    flags = var25->xMax - SceneGraph::cameraTileX;
+                                                    sceneryBuffer[var10++] = var25;
+                                                    k = cameraTileX - var25->xMin;
+                                                    flags = var25->xMax - cameraTileX;
                                                     if (flags > k) {
                                                         k = flags;
                                                     }
-                                                    distY = SceneGraph::cameraTileY - var25->yMin;
-                                                    distMax = var25->yMax - SceneGraph::cameraTileY;
+                                                    distY = cameraTileY - var25->yMin;
+                                                    distMax = var25->yMax - cameraTileY;
                                                     if (distMax > distY) {
                                                         var25->drawPriority = k + distMax;
                                                     } else {
@@ -2075,16 +2033,16 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                             i = -50;
                                             bestIndex = -1;
                                             for (k = 0; k < var10; k++) {
-                                                jvm::Borrowed<Scenery> candidate = SceneGraph::sceneryBuffer[k];
-                                                if (candidate->drawCycle != SceneGraph::drawCycle) {
+                                                jvm::Borrowed<Scenery> candidate = sceneryBuffer[k];
+                                                if (candidate->drawCycle != drawCycle) {
                                                     if (candidate->drawPriority > i) {
                                                         i = candidate->drawPriority;
                                                         bestIndex = k;
                                                     } else if (candidate->drawPriority == i) {
-                                                        distY = candidate->xFine - SceneGraph::cameraX;
-                                                        distMax = candidate->yFine - SceneGraph::cameraY;
-                                                        var17 = SceneGraph::sceneryBuffer[bestIndex]->xFine - SceneGraph::cameraX;
-                                                        var18 = SceneGraph::sceneryBuffer[bestIndex]->yFine - SceneGraph::cameraY;
+                                                        distY = candidate->xFine - cameraX;
+                                                        distMax = candidate->yFine - cameraY;
+                                                        var17 = sceneryBuffer[bestIndex]->xFine - cameraX;
+                                                        var18 = sceneryBuffer[bestIndex]->yFine - cameraY;
                                                         if (distY * distY + distMax * distMax > var17 * var17 + var18 * var18) {
                                                             bestIndex = k;
                                                         }
@@ -2094,15 +2052,15 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                             if (bestIndex == -1) {
                                                 break;
                                             }
-                                            jvm::Ref<Scenery> selected = SceneGraph::sceneryBuffer[bestIndex];
-                                            selected->drawCycle = SceneGraph::drawCycle;
-                                            if (!SceneGraph::isAreaVisible(level, selected->xMin, selected->xMax, selected->yMin, selected->yMax, selected->entity->getMinY())) {
+                                            jvm::Ref<Scenery> selected = sceneryBuffer[bestIndex];
+                                            selected->drawCycle = drawCycle;
+                                            if (!isAreaVisible(level, selected->xMin, selected->xMax, selected->yMin, selected->yMax, selected->entity->getMinY())) {
                                                 if (GlRenderer::enabled) {
                                                     if ((selected->key & INT64_C(1032192)) == INT64_C(147456)) {
-                                                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
-                                                        flags = selected->xFine - SceneGraph::cameraX;
-                                                        distY = selected->yFine - SceneGraph::cameraY;
-                                                        distMax = (jint)((selected->key >> 20) & INT64_C(3));
+                                                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
+                                                        flags = selected->xFine - cameraX;
+                                                        distY = selected->yFine - cameraY;
+                                                        distMax = (int)((selected->key >> 20) & INT64_C(3));
                                                         if ((distMax == 1) || (distMax == 3)) {
                                                             if (distY > -flags) {
                                                                 LightingManager::pruneInactiveLights(drawLevel, tileX, tileY - 1, tileX - 1, tileY);
@@ -2115,18 +2073,18 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                                             LightingManager::pruneInactiveLights(drawLevel, tileX, tileY + 1, tileX - 1, tileY);
                                                         }
                                                     } else {
-                                                        LightingManager::updateLightsForRegion(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, selected->xMin, selected->yMin, selected->xMax, selected->yMax);
+                                                        LightingManager::updateLightsForRegion(cameraX, cameraZ, cameraY, drawLevel, selected->xMin, selected->yMin, selected->xMax, selected->yMax);
                                                     }
                                                 }
-                                                selected->entity->render(selected->orientation, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, selected->xFine - SceneGraph::cameraX, selected->zFine - SceneGraph::cameraZ, selected->yFine - SceneGraph::cameraY, selected->key, drawLevel, nullptr);
+                                                selected->entity->render(selected->orientation, sinPitch, cosPitch, sinYaw, cosYaw, selected->xFine - cameraX, selected->zFine - cameraZ, selected->yFine - cameraY, selected->key, drawLevel, nullptr);
                                             }
                                             for (flags = selected->xMin; flags <= selected->xMax; flags++) {
                                                 for (distY = selected->yMin; distY <= selected->yMax; distY++) {
                                                     jvm::Borrowed<Tile> neighborTile = levelTiles[flags][distY];
                                                     if (neighborTile->sceneryDrawFlags != 0) {
-                                                        SceneGraph::tileQueue->addTail(neighborTile);
+                                                        tileQueue->addTail(neighborTile);
                                                     } else if (((flags != tileX) || (distY != tileY)) && neighborTile->checkedBelowLevel) {
-                                                        SceneGraph::tileQueue->addTail(neighborTile);
+                                                        tileQueue->addTail(neighborTile);
                                                     }
                                                 }
                                             }
@@ -2141,55 +2099,55 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                                 }
                             } while (!tile->checkedBelowLevel);
                         } while (tile->sceneryDrawFlags != 0);
-                        if ((tileX > SceneGraph::cameraTileX) || (tileX <= LightingManager::visibleMinX)) {
+                        if ((tileX > cameraTileX) || (tileX <= LightingManager::visibleMinX)) {
                             break;
                         }
                         adjacentTile = levelTiles[tileX - 1][tileY];
                     } while (adjacentTile != nullptr && adjacentTile->checkedBelowLevel);
-                    if ((tileX < SceneGraph::cameraTileX) || (tileX >= LightingManager::visibleMaxX - 1)) {
+                    if ((tileX < cameraTileX) || (tileX >= LightingManager::visibleMaxX - 1)) {
                         break;
                     }
                     adjacentTile = levelTiles[tileX + 1][tileY];
                 } while (adjacentTile != nullptr && adjacentTile->checkedBelowLevel);
-                if ((tileY > SceneGraph::cameraTileY) || (tileY <= LightingManager::visibleMinY)) {
+                if ((tileY > cameraTileY) || (tileY <= LightingManager::visibleMinY)) {
                     break;
                 }
                 adjacentTile = levelTiles[tileX][tileY - 1];
             } while (adjacentTile != nullptr && adjacentTile->checkedBelowLevel);
-            if ((tileY < SceneGraph::cameraTileY) || (tileY >= LightingManager::visibleMaxY - 1)) {
+            if ((tileY < cameraTileY) || (tileY >= LightingManager::visibleMaxY - 1)) {
                 break;
             }
             adjacentTile = levelTiles[tileX][tileY + 1];
         } while (adjacentTile != nullptr && adjacentTile->checkedBelowLevel);
         tile->checkedBelowLevel = false;
-        SceneGraph::visibleTileCount--;
+        visibleTileCount--;
         jvm::Ref<ObjStackEntity> objStack2 = tile->objStack;
         if (objStack2 != nullptr && objStack2->heightOffset != 0) {
             if (GlRenderer::enabled) {
-                LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
             }
             if (objStack2->secondary != nullptr) {
-                objStack2->secondary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, objStack2->xFine - SceneGraph::cameraX, objStack2->zFine - SceneGraph::cameraZ - objStack2->heightOffset, objStack2->yFine - SceneGraph::cameraY, objStack2->key, drawLevel, nullptr);
+                objStack2->secondary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, objStack2->xFine - cameraX, objStack2->zFine - cameraZ - objStack2->heightOffset, objStack2->yFine - cameraY, objStack2->key, drawLevel, nullptr);
             }
             if (objStack2->tertiary != nullptr) {
-                objStack2->tertiary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, objStack2->xFine - SceneGraph::cameraX, objStack2->zFine - SceneGraph::cameraZ - objStack2->heightOffset, objStack2->yFine - SceneGraph::cameraY, objStack2->key, drawLevel, nullptr);
+                objStack2->tertiary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, objStack2->xFine - cameraX, objStack2->zFine - cameraZ - objStack2->heightOffset, objStack2->yFine - cameraY, objStack2->key, drawLevel, nullptr);
             }
             if (objStack2->primary != nullptr) {
-                objStack2->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, objStack2->xFine - SceneGraph::cameraX, objStack2->zFine - SceneGraph::cameraZ - objStack2->heightOffset, objStack2->yFine - SceneGraph::cameraY, objStack2->key, drawLevel, nullptr);
+                objStack2->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, objStack2->xFine - cameraX, objStack2->zFine - cameraZ - objStack2->heightOffset, objStack2->yFine - cameraY, objStack2->key, drawLevel, nullptr);
             }
         }
         if (tile->wallDrawFlags != 0) {
             jvm::Ref<WallDecor> wallDecor2 = tile->wallDecor;
-            if (wallDecor2 != nullptr && !SceneGraph::isTileVisible(level, tileX, tileY, wallDecor2->primary->getMinY())) {
+            if (wallDecor2 != nullptr && !isTileVisible(level, tileX, tileY, wallDecor2->primary->getMinY())) {
                 if ((wallDecor2->flags & tile->wallDrawFlags) != 0) {
                     if (GlRenderer::enabled) {
-                        LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                        LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                     }
-                    wallDecor2->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, wallDecor2->xFine + wallDecor2->xOffset - SceneGraph::cameraX, wallDecor2->orientation - SceneGraph::cameraZ, wallDecor2->yFine + wallDecor2->yOffset - SceneGraph::cameraY, wallDecor2->key, drawLevel, nullptr);
+                    wallDecor2->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, wallDecor2->xFine + wallDecor2->xOffset - cameraX, wallDecor2->orientation - cameraZ, wallDecor2->yFine + wallDecor2->yOffset - cameraY, wallDecor2->key, drawLevel, nullptr);
                 } else if (wallDecor2->flags == 256) {
-                    i = wallDecor2->xFine - SceneGraph::cameraX;
-                    bestIndex = wallDecor2->orientation - SceneGraph::cameraZ;
-                    k = wallDecor2->yFine - SceneGraph::cameraY;
+                    i = wallDecor2->xFine - cameraX;
+                    bestIndex = wallDecor2->orientation - cameraZ;
+                    k = wallDecor2->yFine - cameraY;
                     flags = wallDecor2->zFine;
                     if ((flags == 1) || (flags == 2)) {
                         distY = -i;
@@ -2203,210 +2161,207 @@ void SceneGraph::renderTile(jvm::Ref<Tile> startTile, jboolean checkInterior) {
                     }
                     if (distMax >= distY) {
                         if (GlRenderer::enabled) {
-                            LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                            LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                         }
-                        wallDecor2->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, i + wallDecor2->xOffset, bestIndex, k + wallDecor2->yOffset, wallDecor2->key, drawLevel, nullptr);
+                        wallDecor2->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, i + wallDecor2->xOffset, bestIndex, k + wallDecor2->yOffset, wallDecor2->key, drawLevel, nullptr);
                     } else if (wallDecor2->secondary != nullptr) {
                         if (GlRenderer::enabled) {
-                            LightingManager::updateLightsForTile(SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, drawLevel, tileX, tileY);
+                            LightingManager::updateLightsForTile(cameraX, cameraZ, cameraY, drawLevel, tileX, tileY);
                         }
-                        wallDecor2->secondary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, i, bestIndex, k, wallDecor2->key, drawLevel, nullptr);
+                        wallDecor2->secondary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, i, bestIndex, k, wallDecor2->key, drawLevel, nullptr);
                     }
                 }
             }
             jvm::Ref<Wall> wall2 = tile->wall;
             if (wall2 != nullptr) {
-                if ((wall2->secondaryFlags & tile->wallDrawFlags) != 0 && !SceneGraph::isWallVisible(level, tileX, tileY, wall2->secondaryFlags)) {
+                if ((wall2->secondaryFlags & tile->wallDrawFlags) != 0 && !isWallVisible(level, tileX, tileY, wall2->secondaryFlags)) {
                     if (GlRenderer::enabled) {
-                        LightingManager::updateLightsForWallPiece(wall2->secondaryFlags, SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, level, tileX, tileY);
+                        LightingManager::updateLightsForWallPiece(wall2->secondaryFlags, cameraX, cameraZ, cameraY, level, tileX, tileY);
                     }
-                    wall2->secondary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, wall2->xFine - SceneGraph::cameraX, wall2->zFine - SceneGraph::cameraZ, wall2->yFine - SceneGraph::cameraY, wall2->key, drawLevel, nullptr);
+                    wall2->secondary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, wall2->xFine - cameraX, wall2->zFine - cameraZ, wall2->yFine - cameraY, wall2->key, drawLevel, nullptr);
                 }
-                if ((wall2->primaryFlags & tile->wallDrawFlags) != 0 && !SceneGraph::isWallVisible(level, tileX, tileY, wall2->primaryFlags)) {
+                if ((wall2->primaryFlags & tile->wallDrawFlags) != 0 && !isWallVisible(level, tileX, tileY, wall2->primaryFlags)) {
                     if (GlRenderer::enabled) {
-                        LightingManager::updateLightsForWallPiece(wall2->primaryFlags, SceneGraph::cameraX, SceneGraph::cameraZ, SceneGraph::cameraY, level, tileX, tileY);
+                        LightingManager::updateLightsForWallPiece(wall2->primaryFlags, cameraX, cameraZ, cameraY, level, tileX, tileY);
                     }
-                    wall2->primary->render(0, SceneGraph::sinPitch, SceneGraph::cosPitch, SceneGraph::sinYaw, SceneGraph::cosYaw, wall2->xFine - SceneGraph::cameraX, wall2->zFine - SceneGraph::cameraZ, wall2->yFine - SceneGraph::cameraY, wall2->key, drawLevel, nullptr);
+                    wall2->primary->render(0, sinPitch, cosPitch, sinYaw, cosYaw, wall2->xFine - cameraX, wall2->zFine - cameraZ, wall2->yFine - cameraY, wall2->key, drawLevel, nullptr);
                 }
             }
         }
         jvm::Borrowed<Tile> nextTile;
-        if (drawLevel < SceneGraph::levels - 1) {
-            nextTile = SceneGraph::tiles[drawLevel + 1][tileX][tileY];
+        if (drawLevel < levels - 1) {
+            nextTile = tiles[drawLevel + 1][tileX][tileY];
             if (nextTile != nullptr && nextTile->checkedBelowLevel) {
-                SceneGraph::tileQueue->addTail(nextTile);
+                tileQueue->addTail(nextTile);
             }
         }
-        if (tileX < SceneGraph::cameraTileX) {
+        if (tileX < cameraTileX) {
             nextTile = levelTiles[tileX + 1][tileY];
             if (nextTile != nullptr && nextTile->checkedBelowLevel) {
-                SceneGraph::tileQueue->addTail(nextTile);
+                tileQueue->addTail(nextTile);
             }
         }
-        if (tileY < SceneGraph::cameraTileY) {
+        if (tileY < cameraTileY) {
             nextTile = levelTiles[tileX][tileY + 1];
             if (nextTile != nullptr && nextTile->checkedBelowLevel) {
-                SceneGraph::tileQueue->addTail(nextTile);
+                tileQueue->addTail(nextTile);
             }
         }
-        if (tileX > SceneGraph::cameraTileX) {
+        if (tileX > cameraTileX) {
             nextTile = levelTiles[tileX - 1][tileY];
             if (nextTile != nullptr && nextTile->checkedBelowLevel) {
-                SceneGraph::tileQueue->addTail(nextTile);
+                tileQueue->addTail(nextTile);
             }
         }
-        if (tileY > SceneGraph::cameraTileY) {
+        if (tileY > cameraTileY) {
             nextTile = levelTiles[tileX][tileY - 1];
             if (nextTile != nullptr && nextTile->checkedBelowLevel) {
-                SceneGraph::tileQueue->addTail(nextTile);
+                tileQueue->addTail(nextTile);
             }
         }
     }
 }
 
-// client!wh.a (IIII)Z
-jboolean SceneGraph::isTileVisible(jint level, jint x, jint y, jint height) {
-    if (SceneGraph::isTileOccluded(level, x, y)) {
-        jint xFine = x << 7;
-        jint yFine = y << 7;
-        return SceneGraph::isOccluded(xFine + 1, SceneGraph::tileHeights[level][x][y] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, SceneGraph::tileHeights[level][x + 1][y] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, SceneGraph::tileHeights[level][x + 1][y + 1] + height, yFine + 128 - 1) && SceneGraph::isOccluded(xFine + 1, SceneGraph::tileHeights[level][x][y + 1] + height, yFine + 128 - 1);
+bool SceneGraph::isTileVisible(int level, int x, int y, int height) {
+    if (isTileOccluded(level, x, y)) {
+        int xFine = x << 7;
+        int yFine = y << 7;
+        return isOccluded(xFine + 1, tileHeights[level][x][y] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, tileHeights[level][x + 1][y] + height, yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, tileHeights[level][x + 1][y + 1] + height, yFine + 128 - 1) && SceneGraph::isOccluded(xFine + 1, tileHeights[level][x][y + 1] + height, yFine + 128 - 1);
     } else {
         return false;
     }
 }
 
-// client!vd.b (IIII)Z
-jboolean SceneGraph::isWallVisible(jint level, jint x, jint y, jint wallFlags) {
-    if (!SceneGraph::isTileOccluded(level, x, y)) {
+bool SceneGraph::isWallVisible(int level, int x, int y, int wallFlags) {
+    if (!isTileOccluded(level, x, y)) {
         return false;
     }
-    jint xFine = x << 7;
-    jint yFine = y << 7;
-    jint tileHeight = SceneGraph::tileHeights[level][x][y] - 1;
-    jint midHeight = tileHeight - 120;
-    jint topHeight = tileHeight - 230;
-    jint peakHeight = tileHeight - 238;
+    int xFine = x << 7;
+    int yFine = y << 7;
+    int tileHeight = tileHeights[level][x][y] - 1;
+    int midHeight = tileHeight - 120;
+    int topHeight = tileHeight - 230;
+    int peakHeight = tileHeight - 238;
     if (wallFlags < 16) {
         if (wallFlags == 1) {
-            if (xFine > SceneGraph::cameraX) {
-                if (!SceneGraph::isOccluded(xFine, tileHeight, yFine)) {
+            if (xFine > cameraX) {
+                if (!isOccluded(xFine, tileHeight, yFine)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine, tileHeight, yFine + 128)) {
+                if (!isOccluded(xFine, tileHeight, yFine + 128)) {
                     return false;
                 }
             }
             if (level > 0) {
-                if (!SceneGraph::isOccluded(xFine, midHeight, yFine)) {
+                if (!isOccluded(xFine, midHeight, yFine)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine, midHeight, yFine + 128)) {
+                if (!isOccluded(xFine, midHeight, yFine + 128)) {
                     return false;
                 }
             }
-            if (!SceneGraph::isOccluded(xFine, topHeight, yFine)) {
+            if (!isOccluded(xFine, topHeight, yFine)) {
                 return false;
             }
-            return SceneGraph::isOccluded(xFine, topHeight, yFine + 128);
+            return isOccluded(xFine, topHeight, yFine + 128);
         }
         if (wallFlags == 2) {
-            if (yFine < SceneGraph::cameraY) {
-                if (!SceneGraph::isOccluded(xFine, tileHeight, yFine + 128)) {
+            if (yFine < cameraY) {
+                if (!isOccluded(xFine, tileHeight, yFine + 128)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine + 128, tileHeight, yFine + 128)) {
+                if (!isOccluded(xFine + 128, tileHeight, yFine + 128)) {
                     return false;
                 }
             }
             if (level > 0) {
-                if (!SceneGraph::isOccluded(xFine, midHeight, yFine + 128)) {
+                if (!isOccluded(xFine, midHeight, yFine + 128)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine + 128, midHeight, yFine + 128)) {
+                if (!isOccluded(xFine + 128, midHeight, yFine + 128)) {
                     return false;
                 }
             }
-            if (!SceneGraph::isOccluded(xFine, topHeight, yFine + 128)) {
+            if (!isOccluded(xFine, topHeight, yFine + 128)) {
                 return false;
             }
-            return SceneGraph::isOccluded(xFine + 128, topHeight, yFine + 128);
+            return isOccluded(xFine + 128, topHeight, yFine + 128);
         }
         if (wallFlags == 4) {
-            if (xFine < SceneGraph::cameraX) {
-                if (!SceneGraph::isOccluded(xFine + 128, tileHeight, yFine)) {
+            if (xFine < cameraX) {
+                if (!isOccluded(xFine + 128, tileHeight, yFine)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine + 128, tileHeight, yFine + 128)) {
+                if (!isOccluded(xFine + 128, tileHeight, yFine + 128)) {
                     return false;
                 }
             }
             if (level > 0) {
-                if (!SceneGraph::isOccluded(xFine + 128, midHeight, yFine)) {
+                if (!isOccluded(xFine + 128, midHeight, yFine)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine + 128, midHeight, yFine + 128)) {
+                if (!isOccluded(xFine + 128, midHeight, yFine + 128)) {
                     return false;
                 }
             }
-            if (!SceneGraph::isOccluded(xFine + 128, topHeight, yFine)) {
+            if (!isOccluded(xFine + 128, topHeight, yFine)) {
                 return false;
             }
-            return SceneGraph::isOccluded(xFine + 128, topHeight, yFine + 128);
+            return isOccluded(xFine + 128, topHeight, yFine + 128);
         }
         if (wallFlags == 8) {
-            if (yFine > SceneGraph::cameraY) {
-                if (!SceneGraph::isOccluded(xFine, tileHeight, yFine)) {
+            if (yFine > cameraY) {
+                if (!isOccluded(xFine, tileHeight, yFine)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine + 128, tileHeight, yFine)) {
+                if (!isOccluded(xFine + 128, tileHeight, yFine)) {
                     return false;
                 }
             }
             if (level > 0) {
-                if (!SceneGraph::isOccluded(xFine, midHeight, yFine)) {
+                if (!isOccluded(xFine, midHeight, yFine)) {
                     return false;
                 }
-                if (!SceneGraph::isOccluded(xFine + 128, midHeight, yFine)) {
+                if (!isOccluded(xFine + 128, midHeight, yFine)) {
                     return false;
                 }
             }
-            if (!SceneGraph::isOccluded(xFine, topHeight, yFine)) {
+            if (!isOccluded(xFine, topHeight, yFine)) {
                 return false;
             }
-            return SceneGraph::isOccluded(xFine + 128, topHeight, yFine);
+            return isOccluded(xFine + 128, topHeight, yFine);
         }
     }
-    if (!SceneGraph::isOccluded(xFine + 64, peakHeight, yFine + 64)) {
+    if (!isOccluded(xFine + 64, peakHeight, yFine + 64)) {
         return false;
     } else if (wallFlags == 16) {
-        return SceneGraph::isOccluded(xFine, topHeight, yFine + 128);
+        return isOccluded(xFine, topHeight, yFine + 128);
     } else if (wallFlags == 32) {
-        return SceneGraph::isOccluded(xFine + 128, topHeight, yFine + 128);
+        return isOccluded(xFine + 128, topHeight, yFine + 128);
     } else if (wallFlags == 64) {
-        return SceneGraph::isOccluded(xFine + 128, topHeight, yFine);
+        return isOccluded(xFine + 128, topHeight, yFine);
     } else if (wallFlags == 128) {
-        return SceneGraph::isOccluded(xFine, topHeight, yFine);
+        return isOccluded(xFine, topHeight, yFine);
     } else {
         return true;
     }
 }
 
-// client!p.a (IZIZLclient!mj;IIIBII)V
-void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean highmem, jvm::Ref<CollisionMap> map, jint locIndex, jint locType, jint x, jint y, jint orientation) {
-    if (lowmem && !SceneGraph::allLevelsAreVisible() && (SceneGraph::renderFlags[0][x][y] & 0x2) == 0) {
-        if (((SceneGraph::renderFlags[plane][x][y] & 0x10) != 0) || (SceneGraph::getRenderLevel(y, x, plane) != SceneGraph::centralPlane)) {
+void SceneGraph::addLoc(int currentPlane, bool lowmem, int plane, bool highmem, jvm::Ref<CollisionMap> map, int locIndex, int locType, int x, int y, int orientation) {
+    if (lowmem && !allLevelsAreVisible() && (renderFlags[0][x][y] & 0x2) == 0) {
+        if (((renderFlags[plane][x][y] & 0x10) != 0) || (getRenderLevel(y, x, plane) != centralPlane)) {
             return;
         }
     }
-    if (plane < SceneGraph::firstVisibleLevel) {
-        SceneGraph::firstVisibleLevel = plane;
+    if (plane < firstVisibleLevel) {
+        firstVisibleLevel = plane;
     }
     jvm::Ref<LocType> loc = LocTypeList::get(locIndex);
     if (GlRenderer::enabled && loc->render) {
         return;
     }
-    jint width = 0;
-    jint length = 0;
+    int width = 0;
+    int length = 0;
     if ((orientation == 1) || (orientation == 3)) {
         length = loc->width;
         width = loc->length;
@@ -2414,8 +2369,8 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         width = loc->width;
         length = loc->length;
     }
-    jint west = 0;
-    jint east = 0;
+    int west = 0;
+    int east = 0;
     if (x + width <= 104) {
         west = x + (width >> 1);
         east = x + ((width + 1) >> 1);
@@ -2423,8 +2378,8 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         east = x + 1;
         west = x;
     }
-    jint south = 0;
-    jint north = 0;
+    int south = 0;
+    int north = 0;
     if (length + y > 104) {
         south = y;
         north = y + 1;
@@ -2432,41 +2387,41 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         south = (length >> 1) + y;
         north = y + ((length + 1) >> 1);
     }
-    jvm::JArray<jvm::JArray<jint> > currentHeightmap = SceneGraph::tileHeights[currentPlane];
-    jint xFine = (width << 6) + (x << 7);
-    jint yFine = (length << 6) + (y << 7);
-    jint averageY = (currentHeightmap[west][north] + currentHeightmap[east][south] + currentHeightmap[west][south] + currentHeightmap[east][north]) >> 2;
-    jint diffAverageY = 0;
-    jvm::JArray<jvm::JArray<jint> > heightmap;
+    jvm::JArray<jvm::JArray<int> > currentHeightmap = tileHeights[currentPlane];
+    int xFine = (width << 6) + (x << 7);
+    int yFine = (length << 6) + (y << 7);
+    int averageY = (currentHeightmap[west][north] + currentHeightmap[east][south] + currentHeightmap[west][south] + currentHeightmap[east][north]) >> 2;
+    int diffAverageY = 0;
+    jvm::JArray<jvm::JArray<int> > heightmap;
     if (GlRenderer::enabled && currentPlane != 0) {
-        heightmap = SceneGraph::tileHeights[0];
+        heightmap = tileHeights[0];
         diffAverageY = averageY - ((heightmap[east][north] + heightmap[east][south] + heightmap[west][south] + heightmap[west][north]) >> 2);
     }
     heightmap = nullptr;
-    jlong bitset = x | 0x40000000 | ((jlong)y << 7) | ((jlong)locType << 14) | ((jlong)orientation << 20);
+    int64_t bitset = x | 0x40000000 | ((int64_t)y << 7) | ((int64_t)locType << 14) | ((int64_t)orientation << 20);
     if (highmem) {
-        heightmap = SceneGraph::surfaceTileHeights[0];
+        heightmap = surfaceTileHeights[0];
     } else if (currentPlane < 3) {
-        heightmap = SceneGraph::tileHeights[currentPlane + 1];
+        heightmap = tileHeights[currentPlane + 1];
     }
     if ((loc->interactable == 0) || highmem) {
-        bitset |= JLONG_MIN;
+        bitset |= INT64_MIN;
     }
     if (loc->supportitems == 1) {
         bitset |= INT64_C(4194304);
     }
     if (loc->hasanimation) {
-        bitset |= JINT_MIN;
+        bitset |= INT32_MIN;
     }
     if (loc->hasAreaSound()) {
         AreaSoundManager::add(y, loc, orientation, nullptr, x, plane, nullptr);
     }
-    jboolean castsShadow = loc->castshadow & !highmem;
-    bitset |= (jlong)locIndex << 32;
+    bool castsShadow = loc->castshadow & !highmem;
+    bitset |= (int64_t)locIndex << 32;
     jvm::Ref<Entity> entity;
     jvm::Ref<LocEntity> locEntity;
-    jint walloff = 0;
-    jlong wallKey = 0;
+    int walloff = 0;
+    int64_t wallKey = 0;
     jvm::Ref<Entity> decorEntity;
     jvm::Ref<LocEntity> decorLocEntity;
     if (locType == LocType::GROUNDDECOR) {
@@ -2480,7 +2435,7 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
             } else {
                 entity = jvm::jnew<Loc>(locIndex, LocType::GROUNDDECOR, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
             }
-            SceneGraph::setGroundDecor(plane, x, y, averageY, entity, bitset, loc->clipped);
+            setGroundDecor(plane, x, y, averageY, entity, bitset, loc->clipped);
             if (loc->blockwalk == 1 && map != nullptr) {
                 map->flagGroundDecor(x, y);
             }
@@ -2496,19 +2451,19 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
             entity = jvm::jnew<Loc>(locIndex, LocType::CENTREPIECE_STRAIGHT, locType == LocType::CENTREPIECE_DIAGONAL ? orientation + 4 : orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
         if (entity != nullptr) {
-            jboolean added = SceneGraph::addEntity(plane, x, y, averageY, width, length, entity, bitset);
+            bool added = addEntity(plane, x, y, averageY, width, length, entity, bitset);
             if (loc->active && added && lowmem) {
-                jint shadowSize = 15;
+                int shadowSize = 15;
                 if (jvm::instanceOf<Model>(entity)) {
                     shadowSize = (jvm::jcast<Model>(entity))->getLengthXZ() / 4;
                     if (shadowSize > 30) {
                         shadowSize = 30;
                     }
                 }
-                for (jint sx = 0; sx <= width; sx++) {
-                    for (jint sy = 0; sy <= length; sy++) {
-                        if (SceneGraph::shadowmap[plane][x + sx][sy + y] < shadowSize) {
-                            SceneGraph::shadowmap[plane][x + sx][y + sy] = (jbyte)shadowSize;
+                for (int sx = 0; sx <= width; sx++) {
+                    for (int sy = 0; sy <= length; sy++) {
+                        if (shadowmap[plane][x + sx][sy + y] < shadowSize) {
+                            shadowmap[plane][x + sx][y + sy] = (int8_t)shadowSize;
                         }
                     }
                 }
@@ -2527,9 +2482,9 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, locType, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
+        addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
         if (lowmem && locType <= LocType::ROOF_FLAT && locType != LocType::ROOF_DIAGONAL_WITH_ROOFEDGE && plane > 0) {
-            SceneGraph::occludeFlags[plane][x][y] |= 0x4;
+            occludeFlags[plane][x][y] |= 0x4;
         }
         if (loc->blockwalk != 0 && map != nullptr) {
             map->flagScenery(x, loc->blockrange, y, width, length);
@@ -2544,39 +2499,39 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, LocType::WALL_STRAIGHT, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWall(plane, x, y, averageY, entity, nullptr, SceneGraph::WALL_ROTATION_TYPE1[orientation], 0, bitset);
+        setWall(plane, x, y, averageY, entity, nullptr, WALL_ROTATION_TYPE1[orientation], 0, bitset);
         if (lowmem) {
             if (orientation == 0) {
                 if (loc->active) {
-                    SceneGraph::shadowmap[plane][x][y] = (jbyte)50;
-                    SceneGraph::shadowmap[plane][x][y + 1] = (jbyte)50;
+                    shadowmap[plane][x][y] = (int8_t)50;
+                    shadowmap[plane][x][y + 1] = (int8_t)50;
                 }
                 if (loc->occlude) {
-                    SceneGraph::occludeFlags[plane][x][y] |= 0x1;
+                    occludeFlags[plane][x][y] |= 0x1;
                 }
             } else if (orientation == 1) {
                 if (loc->active) {
-                    SceneGraph::shadowmap[plane][x][y + 1] = (jbyte)50;
-                    SceneGraph::shadowmap[plane][x + 1][y + 1] = (jbyte)50;
+                    shadowmap[plane][x][y + 1] = (int8_t)50;
+                    shadowmap[plane][x + 1][y + 1] = (int8_t)50;
                 }
                 if (loc->occlude) {
-                    SceneGraph::occludeFlags[plane][x][y + 1] |= 0x2;
+                    occludeFlags[plane][x][y + 1] |= 0x2;
                 }
             } else if (orientation == 2) {
                 if (loc->active) {
-                    SceneGraph::shadowmap[plane][x + 1][y] = (jbyte)50;
-                    SceneGraph::shadowmap[plane][x + 1][y + 1] = (jbyte)50;
+                    shadowmap[plane][x + 1][y] = (int8_t)50;
+                    shadowmap[plane][x + 1][y + 1] = (int8_t)50;
                 }
                 if (loc->occlude) {
-                    SceneGraph::occludeFlags[plane][x + 1][y] |= 0x1;
+                    occludeFlags[plane][x + 1][y] |= 0x1;
                 }
             } else if (orientation == 3) {
                 if (loc->active) {
-                    SceneGraph::shadowmap[plane][x][y] = (jbyte)50;
-                    SceneGraph::shadowmap[plane][x + 1][y] = (jbyte)50;
+                    shadowmap[plane][x][y] = (int8_t)50;
+                    shadowmap[plane][x + 1][y] = (int8_t)50;
                 }
                 if (loc->occlude) {
-                    SceneGraph::occludeFlags[plane][x][y] |= 0x2;
+                    occludeFlags[plane][x][y] |= 0x2;
                 }
             }
         }
@@ -2584,7 +2539,7 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
             map->flagWall(orientation, locType, loc->blockrange, y, x);
         }
         if (loc->walloff != 16) {
-            SceneGraph::setWallDecoration(plane, x, y, loc->walloff);
+            setWallDecoration(plane, x, y, loc->walloff);
         }
     } else if (locType == LocType::WALL_DIAGONALCORNER) {
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
@@ -2596,16 +2551,16 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, LocType::WALL_DIAGONALCORNER, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWall(plane, x, y, averageY, entity, nullptr, LoginManager::WALL_ROTATION_FLAGS[orientation], 0, bitset);
+        setWall(plane, x, y, averageY, entity, nullptr, LoginManager::WALL_ROTATION_FLAGS[orientation], 0, bitset);
         if (loc->active && lowmem) {
             if (orientation == 0) {
-                SceneGraph::shadowmap[plane][x][y + 1] = (jbyte)50;
+                shadowmap[plane][x][y + 1] = (int8_t)50;
             } else if (orientation == 1) {
-                SceneGraph::shadowmap[plane][x + 1][y + 1] = (jbyte)50;
+                shadowmap[plane][x + 1][y + 1] = (int8_t)50;
             } else if (orientation == 2) {
-                SceneGraph::shadowmap[plane][x + 1][y] = (jbyte)50;
+                shadowmap[plane][x + 1][y] = (int8_t)50;
             } else if (orientation == 3) {
-                SceneGraph::shadowmap[plane][x][y] = (jbyte)50;
+                shadowmap[plane][x][y] = (int8_t)50;
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
@@ -2630,27 +2585,27 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
             primaryWallEntity = jvm::jnew<Loc>(locIndex, LocType::WALL_L, orientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
             secondaryWallEntity = jvm::jnew<Loc>(locIndex, LocType::WALL_L, walloff, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWall(plane, x, y, averageY, primaryWallEntity, secondaryWallEntity, SceneGraph::WALL_ROTATION_TYPE1[orientation], SceneGraph::WALL_ROTATION_TYPE1[walloff], bitset);
+        setWall(plane, x, y, averageY, primaryWallEntity, secondaryWallEntity, WALL_ROTATION_TYPE1[orientation], WALL_ROTATION_TYPE1[walloff], bitset);
         if (loc->occlude && lowmem) {
             if (orientation == 0) {
-                SceneGraph::occludeFlags[plane][x][y] |= 0x1;
-                SceneGraph::occludeFlags[plane][x][y + 1] |= 0x2;
+                occludeFlags[plane][x][y] |= 0x1;
+                occludeFlags[plane][x][y + 1] |= 0x2;
             } else if (orientation == 1) {
-                SceneGraph::occludeFlags[plane][x][y + 1] |= 0x2;
-                SceneGraph::occludeFlags[plane][x + 1][y] |= 0x1;
+                occludeFlags[plane][x][y + 1] |= 0x2;
+                occludeFlags[plane][x + 1][y] |= 0x1;
             } else if (orientation == 2) {
-                SceneGraph::occludeFlags[plane][x + 1][y] |= 0x1;
-                SceneGraph::occludeFlags[plane][x][y] |= 0x2;
+                occludeFlags[plane][x + 1][y] |= 0x1;
+                occludeFlags[plane][x][y] |= 0x2;
             } else if (orientation == 3) {
-                SceneGraph::occludeFlags[plane][x][y] |= 0x2;
-                SceneGraph::occludeFlags[plane][x][y] |= 0x1;
+                occludeFlags[plane][x][y] |= 0x2;
+                occludeFlags[plane][x][y] |= 0x1;
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
             map->flagWall(orientation, locType, loc->blockrange, y, x);
         }
         if (loc->walloff != 16) {
-            SceneGraph::setWallDecoration(plane, x, y, loc->walloff);
+            setWallDecoration(plane, x, y, loc->walloff);
         }
     } else if (locType == LocType::WALL_SQUARECORNER) {
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
@@ -2662,16 +2617,16 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, LocType::WALL_SQUARECORNER, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWall(plane, x, y, averageY, entity, nullptr, LoginManager::WALL_ROTATION_FLAGS[orientation], 0, bitset);
+        setWall(plane, x, y, averageY, entity, nullptr, LoginManager::WALL_ROTATION_FLAGS[orientation], 0, bitset);
         if (loc->active && lowmem) {
             if (orientation == 0) {
-                SceneGraph::shadowmap[plane][x][y + 1] = (jbyte)50;
+                shadowmap[plane][x][y + 1] = (int8_t)50;
             } else if (orientation == 1) {
-                SceneGraph::shadowmap[plane][x + 1][y + 1] = (jbyte)50;
+                shadowmap[plane][x + 1][y + 1] = (int8_t)50;
             } else if (orientation == 2) {
-                SceneGraph::shadowmap[plane][x + 1][y] = (jbyte)50;
+                shadowmap[plane][x + 1][y] = (int8_t)50;
             } else if (orientation == 3) {
-                SceneGraph::shadowmap[plane][x][y] = (jbyte)50;
+                shadowmap[plane][x][y] = (int8_t)50;
             }
         }
         if (loc->blockwalk != 0 && map != nullptr) {
@@ -2687,12 +2642,12 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, locType, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
+        addEntity(plane, x, y, averageY, 1, 1, entity, bitset);
         if (loc->blockwalk != 0 && map != nullptr) {
             map->flagScenery(x, loc->blockrange, y, width, length);
         }
         if (loc->walloff != 16) {
-            SceneGraph::setWallDecoration(plane, x, y, loc->walloff);
+            setWallDecoration(plane, x, y, loc->walloff);
         }
     } else if (locType == LocType::WALLDECOR_STRAIGHT_XOFFSET) {
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
@@ -2704,41 +2659,41 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, 4, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWallDecor(plane, x, y, averageY, entity, nullptr, SceneGraph::WALL_ROTATION_TYPE1[orientation], 0, 0, 0, bitset);
+        setWallDecor(plane, x, y, averageY, entity, nullptr, WALL_ROTATION_TYPE1[orientation], 0, 0, 0, bitset);
     } else if (locType == LocType::WALLDECOR_STRAIGHT_YOFFSET) {
         walloff = 16;
-        wallKey = SceneGraph::getWallKey(plane, x, y);
+        wallKey = getWallKey(plane, x, y);
         if (wallKey != INT64_C(0)) {
-            walloff = LocTypeList::get(2147483647 & (jint)(jvm::lushr(wallKey, 32)))->walloff;
+            walloff = LocTypeList::get(2147483647 & (int)(jvm::lushr(wallKey, 32)))->walloff;
         }
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
             decorLocEntity = loc->getStaticEntity(orientation, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
             if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(decorLocEntity->sprite, xFine - SceneGraph::WALL_DECO_ROT_SIZE_X_DIR[orientation] * 8, diffAverageY, yFine - SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR[orientation] * 8);
+                ShadowManager::addObjectShadow(decorLocEntity->sprite, xFine - WALL_DECO_ROT_SIZE_X_DIR[orientation] * 8, diffAverageY, yFine - WALL_DECO_ROT_SIZE_Y_DIR[orientation] * 8);
             }
             decorEntity = decorLocEntity->model;
         } else {
             decorEntity = jvm::jnew<Loc>(locIndex, 4, orientation, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWallDecor(plane, x, y, averageY, decorEntity, nullptr, SceneGraph::WALL_ROTATION_TYPE1[orientation], 0, walloff * SceneGraph::WALL_DECO_ROT_SIZE_X_DIR[orientation], SceneGraph::WALL_DECO_ROT_SIZE_Y_DIR[orientation] * walloff, bitset);
+        setWallDecor(plane, x, y, averageY, decorEntity, nullptr, WALL_ROTATION_TYPE1[orientation], 0, walloff * WALL_DECO_ROT_SIZE_X_DIR[orientation], WALL_DECO_ROT_SIZE_Y_DIR[orientation] * walloff, bitset);
     } else if (locType == LocType::WALLDECOR_DIAGONAL_XOFFSET) {
         walloff = 8;
-        wallKey = SceneGraph::getWallKey(plane, x, y);
+        wallKey = getWallKey(plane, x, y);
         if (wallKey != INT64_C(0)) {
-            walloff = LocTypeList::get(2147483647 & (jint)(jvm::lushr(wallKey, 32)))->walloff / 2;
+            walloff = LocTypeList::get(2147483647 & (int)(jvm::lushr(wallKey, 32)))->walloff / 2;
         }
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
             decorLocEntity = loc->getStaticEntity(orientation + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
             if (GlRenderer::enabled && castsShadow) {
-                ShadowManager::addObjectShadow(decorLocEntity->sprite, xFine - SceneGraph::WALL_OFFSET_X[orientation] * 8, diffAverageY, yFine - SceneGraph::WALL_OFFSET_Y[orientation] * 8);
+                ShadowManager::addObjectShadow(decorLocEntity->sprite, xFine - WALL_OFFSET_X[orientation] * 8, diffAverageY, yFine - WALL_OFFSET_Y[orientation] * 8);
             }
             decorEntity = decorLocEntity->model;
         } else {
             decorEntity = jvm::jnew<Loc>(locIndex, 4, orientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWallDecor(plane, x, y, averageY, decorEntity, nullptr, 256, orientation, walloff * SceneGraph::WALL_OFFSET_X[orientation], walloff * SceneGraph::WALL_OFFSET_Y[orientation], bitset);
+        setWallDecor(plane, x, y, averageY, decorEntity, nullptr, 256, orientation, walloff * WALL_OFFSET_X[orientation], walloff * WALL_OFFSET_Y[orientation], bitset);
     } else if (locType == LocType::WALLDECOR_DIAGONAL_YOFFSET) {
-        jint oppositeOrientation = (orientation + 2) & 0x3;
+        int oppositeOrientation = (orientation + 2) & 0x3;
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
             jvm::Ref<LocEntity> oppositeLocEntity = loc->getStaticEntity(oppositeOrientation + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
             if (GlRenderer::enabled && castsShadow) {
@@ -2748,18 +2703,18 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
         } else {
             entity = jvm::jnew<Loc>(locIndex, 4, oppositeOrientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWallDecor(plane, x, y, averageY, entity, nullptr, 256, oppositeOrientation, 0, 0, bitset);
+        setWallDecor(plane, x, y, averageY, entity, nullptr, 256, oppositeOrientation, 0, 0, bitset);
     } else if (locType == LocType::WALLDECOR_DIAGONAL_BOTH) {
         walloff = 8;
-        wallKey = SceneGraph::getWallKey(plane, x, y);
+        wallKey = getWallKey(plane, x, y);
         if (wallKey != INT64_C(0)) {
-            walloff = LocTypeList::get(2147483647 & (jint)(jvm::lushr(wallKey, 32)))->walloff / 2;
+            walloff = LocTypeList::get(2147483647 & (int)(jvm::lushr(wallKey, 32)))->walloff / 2;
         }
-        jint oppositeOrientation2 = (orientation + 2) & 0x3;
+        int oppositeOrientation2 = (orientation + 2) & 0x3;
         jvm::Ref<Entity> secondaryDecorEntity;
         if (loc->anim == -1 && loc->multiLocs == nullptr && !loc->dynamic) {
-            jint yOff = SceneGraph::WALL_OFFSET_Y[orientation] * 8;
-            jint xOff = SceneGraph::WALL_OFFSET_X[orientation] * 8;
+            int yOff = WALL_OFFSET_Y[orientation] * 8;
+            int xOff = WALL_OFFSET_X[orientation] * 8;
             jvm::Ref<LocEntity> bothLocEntity = loc->getStaticEntity(orientation + 4, xFine, currentHeightmap, 4, averageY, heightmap, lowmem, nullptr, castsShadow, yFine);
             if (GlRenderer::enabled && castsShadow) {
                 ShadowManager::addObjectShadow(bothLocEntity->sprite, xFine - xOff, diffAverageY, yFine - yOff);
@@ -2774,170 +2729,166 @@ void SceneGraph::addLoc(jint currentPlane, jboolean lowmem, jint plane, jboolean
             decorEntity = jvm::jnew<Loc>(locIndex, 4, orientation + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
             secondaryDecorEntity = jvm::jnew<Loc>(locIndex, 4, oppositeOrientation2 + 4, currentPlane, x, y, loc->anim, loc->allowrandomizedanimation, nullptr);
         }
-        SceneGraph::setWallDecor(plane, x, y, averageY, decorEntity, secondaryDecorEntity, 256, orientation, walloff * SceneGraph::WALL_OFFSET_X[orientation], SceneGraph::WALL_OFFSET_Y[orientation] * walloff, bitset);
+        setWallDecor(plane, x, y, averageY, decorEntity, secondaryDecorEntity, 256, orientation, walloff * WALL_OFFSET_X[orientation], WALL_OFFSET_Y[orientation] * walloff, bitset);
     }
 }
 
-// client!ch.c (I)V
 void SceneGraph::checkPlaneChange() {
-    if (!SceneGraph::allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
-        LoginManager::loadRegion(Player::plane, SceneGraph::centralZoneY, SceneGraph::centralZoneX, PlayerList::self->movementQueueY[0], false, PlayerList::self->movementQueueX[0]);
+    if (!allLevelsAreVisible() && SceneGraph::centralPlane != Player::plane) {
+        LoginManager::loadRegion(Player::plane, centralZoneY, centralZoneX, PlayerList::self->movementQueueY[0], false, PlayerList::self->movementQueueX[0]);
     } else if (Player::plane != LightingManager::minimapRenderedPlane && MiniMap::renderMap(Player::plane)) {
         LightingManager::minimapRenderedPlane = Player::plane;
         ScriptRunner::updateRoofRemovalMode();
     }
 }
 
-// client!jk.a (IZ[BII[Lclient!mj;)V
-void SceneGraph::readLocs(jint baseX, jboolean highmem, jvm::JArray<jbyte> src, jint baseY, jvm::JArray<jvm::Ref<CollisionMap> > maps) {
+void SceneGraph::readLocs(int baseX, bool highmem, jvm::JArray<int8_t> src, int baseY, jvm::JArray<jvm::Ref<CollisionMap> > maps) {
     jvm::Ref<Buffer> b = jvm::jnew<Buffer>(src);
-    jint locIndex = -1;
+    int locIndex = -1;
     while (true) {
-        jint locOffset = b->gVarSmart();
+        int locOffset = b->gVarSmart();
         if (locOffset == 0) {
             return;
         }
         locIndex += locOffset;
-        jint position = 0;
+        int position = 0;
         while (true) {
-            jint posOffset = b->gsmarts();
+            int posOffset = b->gsmarts();
             if (posOffset == 0) {
                 break;
             }
             position += posOffset - 1;
-            jint y = position & 0x3F;
-            jint x = (position >> 6) & 0x3F;
-            jint plane = position >> 12;
-            jint flags = b->g1();
-            jint type = flags >> 2;
-            jint orientation = flags & 0x3;
-            jint tileX = x + baseX;
-            jint tileY = y + baseY;
+            int y = position & 0x3F;
+            int x = (position >> 6) & 0x3F;
+            int plane = position >> 12;
+            int flags = b->g1();
+            int type = flags >> 2;
+            int orientation = flags & 0x3;
+            int tileX = x + baseX;
+            int tileY = y + baseY;
             if (tileX > 0 && tileY > 0 && tileX < 103 && tileY < 103) {
                 jvm::Ref<CollisionMap> map = nullptr;
                 if (!highmem) {
-                    jint markingPlane = plane;
-                    if ((SceneGraph::renderFlags[1][tileX][tileY] & 0x2) == 2) {
+                    int markingPlane = plane;
+                    if ((renderFlags[1][tileX][tileY] & 0x2) == 2) {
                         markingPlane--;
                     }
                     if (markingPlane >= 0) {
                         map = maps[markingPlane];
                     }
                 }
-                SceneGraph::addLoc(plane, !highmem, plane, highmem, map, locIndex, type, tileX, tileY, orientation);
+                addLoc(plane, !highmem, plane, highmem, map, locIndex, type, tileX, tileY, orientation);
             }
         }
     }
 }
 
-// client!vh.a (Lclient!th;III)V
-void SceneGraph::mergeGroundDecorNormals(jvm::Ref<Entity> entity, jint level, jint x, jint y) {
+void SceneGraph::mergeGroundDecorNormals(jvm::Ref<Entity> entity, int level, int x, int y) {
     jvm::Ref<Tile> neighbor;
-    if (x < SceneGraph::width) {
-        neighbor = SceneGraph::tiles[level][x + 1][y];
+    if (x < width) {
+        neighbor = tiles[level][x + 1][y];
         if (neighbor != nullptr && neighbor->groundDecor != nullptr && neighbor->groundDecor->entity->canMerge()) {
             entity->mergeNormals(neighbor->groundDecor->entity, 128, 0, 0, true);
         }
     }
-    if (y < SceneGraph::width) {
-        neighbor = SceneGraph::tiles[level][x][y + 1];
+    if (y < width) {
+        neighbor = tiles[level][x][y + 1];
         if (neighbor != nullptr && neighbor->groundDecor != nullptr && neighbor->groundDecor->entity->canMerge()) {
             entity->mergeNormals(neighbor->groundDecor->entity, 0, 0, 128, true);
         }
     }
-    if (x < SceneGraph::width && y < SceneGraph::length) {
-        neighbor = SceneGraph::tiles[level][x + 1][y + 1];
+    if (x < width && y < length) {
+        neighbor = tiles[level][x + 1][y + 1];
         if (neighbor != nullptr && neighbor->groundDecor != nullptr && neighbor->groundDecor->entity->canMerge()) {
             entity->mergeNormals(neighbor->groundDecor->entity, 128, 0, 128, true);
         }
     }
-    if (x < SceneGraph::width && y > 0) {
-        neighbor = SceneGraph::tiles[level][x + 1][y - 1];
+    if (x < width && y > 0) {
+        neighbor = tiles[level][x + 1][y - 1];
         if (neighbor != nullptr && neighbor->groundDecor != nullptr && neighbor->groundDecor->entity->canMerge()) {
             entity->mergeNormals(neighbor->groundDecor->entity, 128, 0, -128, true);
         }
     }
 }
 
-// client!mf.a (IIIII[[[B[I[I[I[I[IIBII)V
-void SceneGraph::setPlainTile(jint camX, jint camZ, jint camY, jint pitch, jint yaw, jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > occlusionData, jvm::JArray<jint> roofMaxHeight, jvm::JArray<jint> roofMinX, jvm::JArray<jint> roofMaxX, jvm::JArray<jint> roofMaxZ, jvm::JArray<jint> roofMinZ, jint occlusionLevel, jbyte occlusionFlag, jint entityMinX, jint entityMinY) {
+void SceneGraph::setPlainTile(int camX, int camZ, int camY, int pitch, int yaw, jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > occlusionData, jvm::JArray<int> roofMaxHeight, jvm::JArray<int> roofMinX, jvm::JArray<int> roofMaxX, jvm::JArray<int> roofMaxZ, jvm::JArray<int> roofMinZ, int occlusionLevel, int8_t occlusionFlag, int entityMinX, int entityMinY) {
     if (camX < 0) {
         camX = 0;
-    } else if (camX >= SceneGraph::width * 128) {
-        camX = SceneGraph::width * 128 - 1;
+    } else if (camX >= width * 128) {
+        camX = width * 128 - 1;
     }
     if (camY < 0) {
         camY = 0;
-    } else if (camY >= SceneGraph::length * 128) {
-        camY = SceneGraph::length * 128 - 1;
+    } else if (camY >= length * 128) {
+        camY = length * 128 - 1;
     }
-    SceneGraph::sinPitch = MathUtils::sin[pitch];
-    SceneGraph::cosPitch = MathUtils::cos[pitch];
-    SceneGraph::sinYaw = MathUtils::sin[yaw];
-    SceneGraph::cosYaw = MathUtils::cos[yaw];
-    SceneGraph::cameraX = camX;
-    SceneGraph::cameraZ = camZ;
-    SceneGraph::cameraY = camY;
-    SceneGraph::cameraTileX = camX / 128;
-    SceneGraph::cameraTileY = camY / 128;
-    LightingManager::visibleMinX = SceneGraph::cameraTileX - SceneGraph::visibility;
+    sinPitch = MathUtils::sin[pitch];
+    cosPitch = MathUtils::cos[pitch];
+    sinYaw = MathUtils::sin[yaw];
+    cosYaw = MathUtils::cos[yaw];
+    cameraX = camX;
+    cameraZ = camZ;
+    cameraY = camY;
+    cameraTileX = camX / 128;
+    cameraTileY = camY / 128;
+    LightingManager::visibleMinX = cameraTileX - visibility;
     if (LightingManager::visibleMinX < 0) {
         LightingManager::visibleMinX = 0;
     }
-    LightingManager::visibleMinY = SceneGraph::cameraTileY - SceneGraph::visibility;
+    LightingManager::visibleMinY = cameraTileY - visibility;
     if (LightingManager::visibleMinY < 0) {
         LightingManager::visibleMinY = 0;
     }
-    LightingManager::visibleMaxX = SceneGraph::cameraTileX + SceneGraph::visibility;
-    if (LightingManager::visibleMaxX > SceneGraph::width) {
-        LightingManager::visibleMaxX = SceneGraph::width;
+    LightingManager::visibleMaxX = cameraTileX + visibility;
+    if (LightingManager::visibleMaxX > width) {
+        LightingManager::visibleMaxX = width;
     }
-    LightingManager::visibleMaxY = SceneGraph::cameraTileY + SceneGraph::visibility;
-    if (LightingManager::visibleMaxY > SceneGraph::length) {
-        LightingManager::visibleMaxY = SceneGraph::length;
+    LightingManager::visibleMaxY = cameraTileY + visibility;
+    if (LightingManager::visibleMaxY > length) {
+        LightingManager::visibleMaxY = length;
     }
-    jshort viewDistance = 0;
+    int16_t viewDistance = 0;
     if (GlRenderer::enabled) {
-        viewDistance = (jshort)GlobalConfig::VIEW_DISTANCE;
+        viewDistance = (int16_t)GlobalConfig::VIEW_DISTANCE;
     } else {
-        viewDistance = (jshort)3500;
+        viewDistance = (int16_t)3500;
     }
-    jint vx = 0;
-    jint vy = 0;
-    for (vx = 0; vx < SceneGraph::visibility + SceneGraph::visibility + 2; vx++) {
-        for (vy = 0; vy < SceneGraph::visibility + SceneGraph::visibility + 2; vy++) {
-            jint dx = ((vx - SceneGraph::visibility) << 7) - (SceneGraph::cameraX & 0x7F);
-            jint dy = ((vy - SceneGraph::visibility) << 7) - (SceneGraph::cameraY & 0x7F);
-            jint tx = SceneGraph::cameraTileX + vx - SceneGraph::visibility;
-            jint ty = SceneGraph::cameraTileY + vy - SceneGraph::visibility;
-            if (tx >= 0 && ty >= 0 && tx < SceneGraph::width && ty < SceneGraph::length) {
-                jint highZ = 0;
-                if (SceneGraph::underwaterTileHeights == nullptr) {
-                    highZ = SceneGraph::surfaceTileHeights[0][tx][ty] + 128 - SceneGraph::cameraZ;
+    int vx = 0;
+    int vy = 0;
+    for (vx = 0; vx < visibility + visibility + 2; vx++) {
+        for (vy = 0; vy < visibility + visibility + 2; vy++) {
+            int dx = ((vx - visibility) << 7) - (cameraX & 0x7F);
+            int dy = ((vy - visibility) << 7) - (cameraY & 0x7F);
+            int tx = cameraTileX + vx - visibility;
+            int ty = cameraTileY + vy - visibility;
+            if (tx >= 0 && ty >= 0 && tx < width && ty < length) {
+                int highZ = 0;
+                if (underwaterTileHeights == nullptr) {
+                    highZ = surfaceTileHeights[0][tx][ty] + 128 - cameraZ;
                 } else {
-                    highZ = SceneGraph::underwaterTileHeights[0][tx][ty] + 128 - SceneGraph::cameraZ;
+                    highZ = underwaterTileHeights[0][tx][ty] + 128 - cameraZ;
                 }
-                jint lowZ = SceneGraph::surfaceTileHeights[3][tx][ty] - SceneGraph::cameraZ - 1000;
-                SceneGraph::visibilityPoints[vx][vy] = SceneGraph::projectToScreen(dx, lowZ, highZ, dy, (jint)viewDistance);
+                int lowZ = surfaceTileHeights[3][tx][ty] - cameraZ - 1000;
+                visibilityPoints[vx][vy] = projectToScreen(dx, lowZ, highZ, dy, (int)viewDistance);
             } else {
-                SceneGraph::visibilityPoints[vx][vy] = false;
+                visibilityPoints[vx][vy] = false;
             }
         }
     }
-    for (vx = 0; vx < SceneGraph::visibility + SceneGraph::visibility + 1; vx++) {
-        for (vy = 0; vy < SceneGraph::visibility + SceneGraph::visibility + 1; vy++) {
-            SceneGraph::visibleTiles[vx][vy] = SceneGraph::visibilityPoints[vx][vy] || SceneGraph::visibilityPoints[vx + 1][vy] || SceneGraph::visibilityPoints[vx][vy + 1] || SceneGraph::visibilityPoints[vx + 1][vy + 1];
+    for (vx = 0; vx < visibility + visibility + 1; vx++) {
+        for (vy = 0; vy < visibility + visibility + 1; vy++) {
+            visibleTiles[vx][vy] = visibilityPoints[vx][vy] || visibilityPoints[vx + 1][vy] || visibilityPoints[vx][vy + 1] || visibilityPoints[vx + 1][vy + 1];
         }
     }
-    SceneGraph::roofGroupMaxHeight = roofMaxHeight;
-    SceneGraph::roofGroupMinX = roofMinX;
-    SceneGraph::roofGroupMaxX = roofMaxX;
-    SceneGraph::roofGroupMaxZ = roofMaxZ;
-    SceneGraph::roofGroupMinZ = roofMinZ;
-    SceneGraph::buildActiveOccluders();
-    if (SceneGraph::underWaterGroundTiles != nullptr) {
-        SceneGraph::setUnderwater(true);
-        SceneGraph::setShapedTile(camX, camZ, camY, nullptr, 0, (jbyte)0, entityMinX, entityMinY);
+    roofGroupMaxHeight = roofMaxHeight;
+    roofGroupMinX = roofMinX;
+    roofGroupMaxX = roofMaxX;
+    roofGroupMaxZ = roofMaxZ;
+    roofGroupMinZ = roofMinZ;
+    buildActiveOccluders();
+    if (underWaterGroundTiles != nullptr) {
+        setUnderwater(true);
+        setShapedTile(camX, camZ, camY, nullptr, 0, (int8_t)0, entityMinX, entityMinY);
         if (GlRenderer::enabled) {
             MaterialManager::renderingUnderwater = false;
             MaterialManager::setMaterial(0, 0);
@@ -2949,34 +2900,33 @@ void SceneGraph::setPlainTile(jint camX, jint camZ, jint camY, jint pitch, jint 
             }
             LightingManager::resetActiveLights();
         }
-        SceneGraph::setUnderwater(false);
+        setUnderwater(false);
     }
-    SceneGraph::setShapedTile(camX, camZ, camY, occlusionData, occlusionLevel, occlusionFlag, entityMinX, entityMinY);
+    setShapedTile(camX, camZ, camY, occlusionData, occlusionLevel, occlusionFlag, entityMinX, entityMinY);
 }
 
-// client!uc.a (III[[[BIBII)V
-void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > occlusionData, jint occlusionLevel, jbyte occlusionFlag, jint entityMinX, jint entityMinY) {
-    SceneGraph::drawCycle++;
-    SceneGraph::visibleTileCount = 0;
-    jint minX = entityMinX - 16;
-    jint maxX = entityMinX + 16;
-    jint minY = entityMinY - 16;
-    jint maxY = entityMinY + 16;
-    jint x = 0;
-    jint y = 0;
-    jint farX = 0;
-    for (jint lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
-        jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles = SceneGraph::tiles[lvl];
+void SceneGraph::setShapedTile(int camX, int camZ, int camY, jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > occlusionData, int occlusionLevel, int8_t occlusionFlag, int entityMinX, int entityMinY) {
+    drawCycle++;
+    visibleTileCount = 0;
+    int minX = entityMinX - 16;
+    int maxX = entityMinX + 16;
+    int minY = entityMinY - 16;
+    int maxY = entityMinY + 16;
+    int x = 0;
+    int y = 0;
+    int farX = 0;
+    for (int lvl = startLevel; lvl < levels; lvl++) {
+        jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles = tiles[lvl];
         for (x = LightingManager::visibleMinX; x < LightingManager::visibleMaxX; x++) {
             const jvm::JArray<jvm::Ref<Tile> >& column = levelTiles[x];
             for (y = LightingManager::visibleMinY; y < LightingManager::visibleMaxY; y++) {
                 jvm::Borrowed<Tile> tile = column[y];
                 if (tile != nullptr) {
-                    if (SceneGraph::visibleTiles[x + SceneGraph::visibility - SceneGraph::cameraTileX][y + SceneGraph::visibility - SceneGraph::cameraTileY] && ((occlusionData == nullptr) || (lvl < occlusionLevel) || (occlusionData[lvl][x][y] != occlusionFlag))) {
+                    if (visibleTiles[x + visibility - cameraTileX][y + visibility - cameraTileY] && ((occlusionData == nullptr) || (lvl < occlusionLevel) || (occlusionData[lvl][x][y] != occlusionFlag))) {
                         tile->visible = true;
                         tile->checkedBelowLevel = true;
                         tile->hasUpdated = tile->sceneryLen > 0;
-                        SceneGraph::visibleTileCount++;
+                        visibleTileCount++;
                     } else {
                         tile->visible = false;
                         tile->checkedBelowLevel = false;
@@ -3012,80 +2962,80 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
             }
         }
     }
-    jboolean isUnderwater = SceneGraph::tileHeights == SceneGraph::underwaterTileHeights;
+    bool isUnderwater = tileHeights == underwaterTileHeights;
     if (GlRenderer::enabled) {
         jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
         gl->glPushMatrix();
-        gl->glTranslatef((jfloat)(-camX), (jfloat)(-camZ), (jfloat)(-camY));
+        gl->glTranslatef((float)(-camX), (float)(-camZ), (float)(-camY));
         if (isUnderwater) {
             UnderwaterMaterialRenderer::applyFogFade();
             MaterialManager::setMaterial(-1, 3);
             MaterialManager::renderingUnderwater = true;
             UnderwaterMaterialRenderer::enableSecondaryTexCoordArray();
-            SceneGraph::lastUnderwaterColor = -1;
-            SceneGraph::lastUnderwaterFogRange = -1;
-            for (x = 0; x < SceneGraph::underwaterHdTiles[0].length(); x++) {
-                jvm::Ref<GlTile> hdTile = SceneGraph::underwaterHdTiles[0][x];
-                jfloat depth = 251.5f - (hdTile->blend ? 1.0f : 0.5f);
-                if (hdTile->underwaterColor != SceneGraph::lastUnderwaterColor) {
-                    SceneGraph::lastUnderwaterColor = hdTile->underwaterColor;
+            lastUnderwaterColor = -1;
+            lastUnderwaterFogRange = -1;
+            for (x = 0; x < underwaterHdTiles[0].length(); x++) {
+                jvm::Ref<GlTile> hdTile = underwaterHdTiles[0][x];
+                float depth = 251.5f - (hdTile->blend ? 1.0f : 0.5f);
+                if (hdTile->underwaterColor != lastUnderwaterColor) {
+                    lastUnderwaterColor = hdTile->underwaterColor;
                     WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
                     FogManager::setFogColor(WaterMaterialRenderer::getWaterFogColor());
                 }
-                hdTile->renderTiles(SceneGraph::tiles, depth, false);
+                hdTile->renderTiles(tiles, depth, false);
             }
             UnderwaterMaterialRenderer::disableSecondaryTexCoordArray();
         } else {
-            x = SceneGraph::startLevel;
+            x = startLevel;
             while (true) {
-                if (x >= SceneGraph::levels) {
-                    LightingManager::renderLightMeshes(SceneGraph::cameraTileX, SceneGraph::cameraTileY, SceneGraph::tiles);
+                if (x >= levels) {
+                    LightingManager::renderLightMeshes(cameraTileX, cameraTileY, tiles);
                     break;
                 }
-                for (y = 0; y < SceneGraph::underwaterHdTiles[x].length(); y++) {
-                    jvm::Ref<GlTile> hdTile = SceneGraph::underwaterHdTiles[x][y];
-                    jfloat depth = 201.5f - (jfloat)x * 50.0f - (hdTile->blend ? 1.0f : 0.5f);
+                for (y = 0; y < underwaterHdTiles[x].length(); y++) {
+                    jvm::Ref<GlTile> hdTile = underwaterHdTiles[x][y];
+                    float depth = 201.5f - (float)x * 50.0f - (hdTile->blend ? 1.0f : 0.5f);
                     if (hdTile->texture != -1 && Rasteriser::textureProvider->getMaterialType(hdTile->texture) == MaterialManager::WATER && Preferences::highWaterDetail) {
                         WaterMaterialRenderer::setUnderwaterColor(hdTile->underwaterColor);
                     }
-                    hdTile->renderTiles(SceneGraph::tiles, depth, false);
+                    hdTile->renderTiles(tiles, depth, false);
                 }
                 if (x == 0 && Preferences::sceneryShadowsType > 0) {
                     GlRenderer::setDepthLayer(101.5f);
-                    ShadowManager::renderShadowMapGL(SceneGraph::cameraTileX, SceneGraph::cameraTileY, SceneGraph::visibility, camZ, SceneGraph::visibleTiles, SceneGraph::tileHeights[0]);
+                    ShadowManager::renderShadowMapGL(cameraTileX, cameraTileY, visibility, camZ, visibleTiles, tileHeights[0]);
                 }
                 x++;
             }
         }
         gl->glPopMatrix();
     }
-    jint nearY = 0;
-    jint farY = 0;
+    int nearY = 0;
+    int farY = 0;
     jvm::Borrowed<Tile> tile;
-    jint lvl = 0;
+    int lvl = 0;
     jvm::JArray<jvm::JArray<jvm::Ref<Tile> > > levelTiles;
-    jint nearX = 0;
-    jint dy = 0;
-    for (lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
-        levelTiles = SceneGraph::tiles[lvl];
-        for (y = -SceneGraph::visibility; y <= 0; y++) {
-            nearX = SceneGraph::cameraTileX + y;
-            farX = SceneGraph::cameraTileX - y;
+    int nearX = 0;
+    int dy = 0;
+    for (lvl = startLevel; lvl < levels; lvl++) {
+        levelTiles = tiles[lvl];
+        for (y = -visibility; y <= 0; y++) {
+            nearX = cameraTileX + y;
+            farX = cameraTileX - y;
             if ((nearX >= LightingManager::visibleMinX) || (farX < LightingManager::visibleMaxX)) {
-                for (dy = -SceneGraph::visibility; dy <= 0; dy++) {
-                    nearY = SceneGraph::cameraTileY + dy;
-                    farY = SceneGraph::cameraTileY - dy;
+                for (dy = -visibility; dy <= 0; dy++) {
+                    nearY = cameraTileY + dy;
+                    farY = cameraTileY - dy;
                     if (nearX >= LightingManager::visibleMinX) {
                         if (nearY >= LightingManager::visibleMinY) {
                             tile = levelTiles[nearX][nearY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, true);
+                                renderTile(tile, true);
                             }
                         }
                         if (farY < LightingManager::visibleMaxY) {
                             tile = levelTiles[nearX][farY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, true);
+                                renderTile(tile, true);
                             }
                         }
                     }
@@ -3093,17 +3043,17 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
                         if (nearY >= LightingManager::visibleMinY) {
                             tile = levelTiles[farX][nearY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, true);
+                                renderTile(tile, true);
                             }
                         }
                         if (farY < LightingManager::visibleMaxY) {
                             tile = levelTiles[farX][farY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, true);
+                                renderTile(tile, true);
                             }
                         }
                     }
-                    if (SceneGraph::visibleTileCount == 0) {
+                    if (visibleTileCount == 0) {
                         if (!isUnderwater) {
                             MiniMenu::walkPending = false;
                         }
@@ -3113,26 +3063,26 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
             }
         }
     }
-    for (lvl = SceneGraph::startLevel; lvl < SceneGraph::levels; lvl++) {
-        levelTiles = SceneGraph::tiles[lvl];
-        for (y = -SceneGraph::visibility; y <= 0; y++) {
-            nearX = SceneGraph::cameraTileX + y;
-            farX = SceneGraph::cameraTileX - y;
+    for (lvl = startLevel; lvl < levels; lvl++) {
+        levelTiles = tiles[lvl];
+        for (y = -visibility; y <= 0; y++) {
+            nearX = cameraTileX + y;
+            farX = cameraTileX - y;
             if ((nearX >= LightingManager::visibleMinX) || (farX < LightingManager::visibleMaxX)) {
-                for (dy = -SceneGraph::visibility; dy <= 0; dy++) {
-                    nearY = SceneGraph::cameraTileY + dy;
-                    farY = SceneGraph::cameraTileY - dy;
+                for (dy = -visibility; dy <= 0; dy++) {
+                    nearY = cameraTileY + dy;
+                    farY = cameraTileY - dy;
                     if (nearX >= LightingManager::visibleMinX) {
                         if (nearY >= LightingManager::visibleMinY) {
                             tile = levelTiles[nearX][nearY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, false);
+                                renderTile(tile, false);
                             }
                         }
                         if (farY < LightingManager::visibleMaxY) {
                             tile = levelTiles[nearX][farY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, false);
+                                renderTile(tile, false);
                             }
                         }
                     }
@@ -3140,17 +3090,17 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
                         if (nearY >= LightingManager::visibleMinY) {
                             tile = levelTiles[farX][nearY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, false);
+                                renderTile(tile, false);
                             }
                         }
                         if (farY < LightingManager::visibleMaxY) {
                             tile = levelTiles[farX][farY];
                             if (tile != nullptr && tile->visible) {
-                                SceneGraph::renderTile(tile, false);
+                                renderTile(tile, false);
                             }
                         }
                     }
-                    if (SceneGraph::visibleTileCount == 0) {
+                    if (visibleTileCount == 0) {
                         if (!isUnderwater) {
                             MiniMenu::walkPending = false;
                         }
@@ -3163,20 +3113,18 @@ void SceneGraph::setShapedTile(jint camX, jint camZ, jint camY, jvm::JArray<jvm:
     MiniMenu::walkPending = false;
 }
 
-// client!lg.a (I)V
-void SceneGraph::setBaseLevel(jint level) {
-    SceneGraph::startLevel = level;
-    for (jint x = 0; x < SceneGraph::width; x++) {
-        for (jint y = 0; y < SceneGraph::length; y++) {
-            if (SceneGraph::tiles[level][x][y] == nullptr) {
-                SceneGraph::tiles[level][x][y] = jvm::jnew<Tile>(level, x, y);
+void SceneGraph::setBaseLevel(int level) {
+    startLevel = level;
+    for (int x = 0; x < width; x++) {
+        for (int y = 0; y < length; y++) {
+            if (tiles[level][x][y] == nullptr) {
+                tiles[level][x][y] = jvm::jnew<Tile>(level, x, y);
             }
         }
     }
 }
 
-// client!fh.a (IIIILclient!th;JLclient!th;Lclient!th;)V
-void SceneGraph::setObjStack(jint level, jint x, jint y, jint zFine, jvm::Ref<Entity> primary, jlong key, jvm::Ref<Entity> secondary, jvm::Ref<Entity> tertiary) {
+void SceneGraph::setObjStack(int level, int x, int y, int zFine, jvm::Ref<Entity> primary, int64_t key, jvm::Ref<Entity> secondary, jvm::Ref<Entity> tertiary) {
     jvm::Ref<ObjStackEntity> entity = jvm::jnew<ObjStackEntity>();
     entity->primary = primary;
     entity->xFine = x * 128 + 64;
@@ -3185,13 +3133,13 @@ void SceneGraph::setObjStack(jint level, jint x, jint y, jint zFine, jvm::Ref<En
     entity->key = key;
     entity->secondary = secondary;
     entity->tertiary = tertiary;
-    jint maxSupportHeight = 0;
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+    int maxSupportHeight = 0;
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile != nullptr) {
-        for (jint i = 0; i < tile->sceneryLen; i++) {
+        for (int i = 0; i < tile->sceneryLen; i++) {
             jvm::Ref<Scenery> scenery = tile->scenery[i];
             if ((scenery->key & INT64_C(4194304)) == INT64_C(4194304)) {
-                jint minY = scenery->entity->getMinY();
+                int minY = scenery->entity->getMinY();
                 if (minY != -32768 && minY < maxSupportHeight) {
                     maxSupportHeight = minY;
                 }
@@ -3199,28 +3147,27 @@ void SceneGraph::setObjStack(jint level, jint x, jint y, jint zFine, jvm::Ref<En
         }
     }
     entity->heightOffset = -maxSupportHeight;
-    if (SceneGraph::tiles[level][x][y] == nullptr) {
-        SceneGraph::tiles[level][x][y] = jvm::jnew<Tile>(level, x, y);
+    if (tiles[level][x][y] == nullptr) {
+        tiles[level][x][y] = jvm::jnew<Tile>(level, x, y);
     }
-    SceneGraph::tiles[level][x][y]->objStack = entity;
+    tiles[level][x][y]->objStack = entity;
 }
 
-// client!fh.a (Lclient!th;IIIII)V
-void SceneGraph::mergeEntityNormals(jvm::Ref<Entity> entity, jint level, jint x, jint y, jint xSize, jint ySize) {
-    jboolean sameLevel = true;
-    jint startX = x;
-    jint endX = x + xSize;
-    jint startY = y - 1;
-    jint endY = y + ySize;
-    for (jint lvl = level; lvl <= level + 1; lvl++) {
-        if (lvl != SceneGraph::levels) {
-            for (jint tx = startX; tx <= endX; tx++) {
-                if (tx >= 0 && tx < SceneGraph::width) {
-                    for (jint ty = startY; ty <= endY; ty++) {
-                        if (ty >= 0 && ty < SceneGraph::length && (!sameLevel || (tx >= endX) || (ty >= endY) || (ty < y && tx != x))) {
-                            jvm::Ref<Tile> tile = SceneGraph::tiles[lvl][tx][ty];
+void SceneGraph::mergeEntityNormals(jvm::Ref<Entity> entity, int level, int x, int y, int xSize, int ySize) {
+    bool sameLevel = true;
+    int startX = x;
+    int endX = x + xSize;
+    int startY = y - 1;
+    int endY = y + ySize;
+    for (int lvl = level; lvl <= level + 1; lvl++) {
+        if (lvl != levels) {
+            for (int tx = startX; tx <= endX; tx++) {
+                if (tx >= 0 && tx < width) {
+                    for (int ty = startY; ty <= endY; ty++) {
+                        if (ty >= 0 && ty < length && (!sameLevel || (tx >= endX) || (ty >= endY) || (ty < y && tx != x))) {
+                            jvm::Ref<Tile> tile = tiles[lvl][tx][ty];
                             if (tile != nullptr) {
-                                jint heightDelta = (SceneGraph::tileHeights[lvl][tx][ty] + SceneGraph::tileHeights[lvl][tx + 1][ty] + SceneGraph::tileHeights[lvl][tx][ty + 1] + SceneGraph::tileHeights[lvl][tx + 1][ty + 1]) / 4 - (SceneGraph::tileHeights[level][x][y] + SceneGraph::tileHeights[level][x + 1][y] + SceneGraph::tileHeights[level][x][y + 1] + SceneGraph::tileHeights[level][x + 1][y + 1]) / 4;
+                                int heightDelta = (tileHeights[lvl][tx][ty] + tileHeights[lvl][tx + 1][ty] + tileHeights[lvl][tx][ty + 1] + tileHeights[lvl][tx + 1][ty + 1]) / 4 - (tileHeights[level][x][y] + tileHeights[level][x + 1][y] + tileHeights[level][x][y + 1] + tileHeights[level][x + 1][y + 1]) / 4;
                                 jvm::Ref<Wall> wall = tile->wall;
                                 if (wall != nullptr) {
                                     if (wall->primary->canMerge()) {
@@ -3230,11 +3177,11 @@ void SceneGraph::mergeEntityNormals(jvm::Ref<Entity> entity, jint level, jint x,
                                         entity->mergeNormals(wall->secondary, (tx - x) * 128 + (1 - xSize) * 64, heightDelta, (ty - y) * 128 + (1 - ySize) * 64, sameLevel);
                                     }
                                 }
-                                for (jint i = 0; i < tile->sceneryLen; i++) {
+                                for (int i = 0; i < tile->sceneryLen; i++) {
                                     jvm::Ref<Scenery> s = tile->scenery[i];
                                     if (s != nullptr && s->entity->canMerge() && ((tx == s->xMin) || (tx == startX)) && ((ty == s->yMin) || (ty == startY))) {
-                                        jint sWidth = s->xMax + 1 - s->xMin;
-                                        jint sLength = s->yMax + 1 - s->yMin;
+                                        int sWidth = s->xMax + 1 - s->xMin;
+                                        int sLength = s->yMax + 1 - s->yMin;
                                         entity->mergeNormals(s->entity, (s->xMin - x) * 128 + (sWidth - xSize) * 64, heightDelta, (s->yMin - y) * 128 + (sLength - ySize) * 64, sameLevel);
                                     }
                                 }
@@ -3249,9 +3196,8 @@ void SceneGraph::mergeEntityNormals(jvm::Ref<Entity> entity, jint level, jint x,
     }
 }
 
-// client!bh.a (IIII)V
-void SceneGraph::setWallDecoration(jint level, jint x, jint y, jint walloff) {
-    jvm::Ref<Tile> tile = SceneGraph::tiles[level][x][y];
+void SceneGraph::setWallDecoration(int level, int x, int y, int walloff) {
+    jvm::Ref<Tile> tile = tiles[level][x][y];
     if (tile == nullptr) {
         return;
     }
@@ -3262,31 +3208,30 @@ void SceneGraph::setWallDecoration(jint level, jint x, jint y, jint walloff) {
     }
 }
 
-// client!s.a ([[F[[B[[B[Lclient!gi;II[[F[[B[[B[[II[[F)V
-void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm::JArray<jvm::JArray<jbyte> > overlays, jvm::JArray<jvm::JArray<jbyte> > rotations, jvm::JArray<jvm::Ref<Light> > lights, jint level, jint lightCount, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jvm::JArray<jvm::JArray<jbyte> > shapes, jvm::JArray<jvm::JArray<jbyte> > underlays, jvm::JArray<jvm::JArray<jint> > heights, jvm::JArray<jvm::JArray<jfloat> > normalsY) {
-    for (jint i = 0; i < lightCount; i++) {
+void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<float> > normalsX, jvm::JArray<jvm::JArray<int8_t> > overlays, jvm::JArray<jvm::JArray<int8_t> > rotations, jvm::JArray<jvm::Ref<Light> > lights, int level, int lightCount, jvm::JArray<jvm::JArray<float> > normalsZ, jvm::JArray<jvm::JArray<int8_t> > shapes, jvm::JArray<jvm::JArray<int8_t> > underlays, jvm::JArray<jvm::JArray<int> > heights, jvm::JArray<jvm::JArray<float> > normalsY) {
+    for (int i = 0; i < lightCount; i++) {
         jvm::Ref<Light> light = lights[i];
         if (light->level == level) {
-            jint spanOffset = 0;
+            int spanOffset = 0;
             jvm::Ref<LightMesh> lightMesh = jvm::jnew<LightMesh>();
-            jint minX = (light->x >> 7) - light->radius;
-            jint minY = (light->y >> 7) - light->radius;
+            int minX = (light->x >> 7) - light->radius;
+            int minY = (light->y >> 7) - light->radius;
             if (minY < 0) {
                 spanOffset = -minY;
                 minY = 0;
             }
-            jint maxY = light->radius + (light->y >> 7);
+            int maxY = light->radius + (light->y >> 7);
             if (maxY > 103) {
                 maxY = 103;
             }
-            jint y = 0;
-            jshort span = 0;
-            jint startX = 0;
-            jint endX = 0;
-            jint x = 0;
-            jint overlayId = 0;
-            jboolean rightOpen = false;
-            jint adjEnd = 0;
+            int y = 0;
+            int16_t span = 0;
+            int startX = 0;
+            int endX = 0;
+            int x = 0;
+            int overlayId = 0;
+            bool rightOpen = false;
+            int adjEnd = 0;
             for (y = minY; y <= maxY; y++) {
                 span = light->spanProfile[spanOffset];
                 startX = minX + (span >> 8);
@@ -3298,12 +3243,12 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                     startX = 0;
                 }
                 for (x = startX; x <= endX; x++) {
-                    jint underlayId = overlays[x][y] & 0xFF;
+                    int underlayId = overlays[x][y] & 0xFF;
                     overlayId = underlays[x][y] & 0xFF;
-                    jboolean hasOverlay = false;
+                    bool hasOverlay = false;
                     jvm::Ref<FloType> floType;
-                    jvm::JArray<jint> underlayVerts;
-                    jvm::JArray<jint> overlayVerts;
+                    jvm::JArray<int> underlayVerts;
+                    jvm::JArray<int> overlayVerts;
                     if (underlayId == 0) {
                         if (overlayId == 0) {
                             continue;
@@ -3313,18 +3258,18 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                             continue;
                         }
                         if (shapes[x][y] != 0) {
-                            underlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[shapes[x][y]];
+                            underlayVerts = UNDERLAY_SHAPE_VERTICES[shapes[x][y]];
                             lightMesh->indexCapacity += ((underlayVerts.length() >> 1) - 2) * 3;
                             lightMesh->vertexCapacity += underlayVerts.length() >> 1;
                             continue;
                         }
                     } else if (overlayId != 0) {
                         floType = FloTypeList::get(overlayId - 1);
-                        jbyte shape = 0;
+                        int8_t shape = 0;
                         if (floType->baseColor == -1) {
                             shape = shapes[x][y];
                             if (shape != 0) {
-                                overlayVerts = SceneGraph::OVERLAY_SHAPE_VERTICES[shape];
+                                overlayVerts = OVERLAY_SHAPE_VERTICES[shape];
                                 lightMesh->indexCapacity += ((overlayVerts.length() >> 1) - 2) * 3;
                                 lightMesh->vertexCapacity += overlayVerts.length() >> 1;
                             }
@@ -3335,15 +3280,15 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                             hasOverlay = true;
                         }
                     }
-                    jvm::Ref<Scenery> scenery = SceneGraph::getScenery(level, x, y);
+                    jvm::Ref<Scenery> scenery = getScenery(level, x, y);
                     if (scenery != nullptr) {
-                        jint locShape = (jint)(scenery->key >> 14) & 0x3F;
+                        int locShape = (int)(scenery->key >> 14) & 0x3F;
                         if (locShape == 9) {
                             overlayVerts = nullptr;
-                            jint orientation = (jint)(scenery->key >> 20) & 0x3;
-                            jboolean leftOpen = false;
-                            jshort adjSpan = 0;
-                            jint adjStart = 0;
+                            int orientation = (int)(scenery->key >> 20) & 0x3;
+                            bool leftOpen = false;
+                            int16_t adjSpan = 0;
+                            int adjStart = 0;
                             if ((orientation & 0x1) == 0) {
                                 rightOpen = endX >= x + 1;
                                 leftOpen = x - 1 >= startX;
@@ -3360,11 +3305,11 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                                     rightOpen = x > adjStart && x < adjEnd;
                                 }
                                 if (leftOpen && rightOpen) {
-                                    overlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                                    overlayVerts = UNDERLAY_SHAPE_VERTICES[0];
                                 } else if (leftOpen) {
-                                    overlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
+                                    overlayVerts = UNDERLAY_SHAPE_VERTICES[1];
                                 } else if (rightOpen) {
-                                    overlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
+                                    overlayVerts = UNDERLAY_SHAPE_VERTICES[1];
                                 }
                             } else {
                                 leftOpen = startX <= x - 1;
@@ -3382,11 +3327,11 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                                     rightOpen = adjStart < x && adjEnd > x;
                                 }
                                 if (leftOpen && rightOpen) {
-                                    overlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                                    overlayVerts = UNDERLAY_SHAPE_VERTICES[0];
                                 } else if (leftOpen) {
-                                    overlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
+                                    overlayVerts = UNDERLAY_SHAPE_VERTICES[1];
                                 } else if (rightOpen) {
-                                    overlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
+                                    overlayVerts = UNDERLAY_SHAPE_VERTICES[1];
                                 }
                             }
                             if (overlayVerts != nullptr) {
@@ -3397,14 +3342,14 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                         }
                     }
                     if (hasOverlay) {
-                        overlayVerts = SceneGraph::OVERLAY_SHAPE_VERTICES[shapes[x][y]];
-                        underlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[shapes[x][y]];
+                        overlayVerts = OVERLAY_SHAPE_VERTICES[shapes[x][y]];
+                        underlayVerts = UNDERLAY_SHAPE_VERTICES[shapes[x][y]];
                         lightMesh->indexCapacity += ((underlayVerts.length() >> 1) - 2) * 3;
                         lightMesh->indexCapacity += ((overlayVerts.length() >> 1) - 2) * 3;
                         lightMesh->vertexCapacity += underlayVerts.length() >> 1;
                         lightMesh->vertexCapacity += overlayVerts.length() >> 1;
                     } else {
-                        underlayVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                        underlayVerts = UNDERLAY_SHAPE_VERTICES[0];
                         lightMesh->indexCapacity += ((underlayVerts.length() >> 1) - 2) * 3;
                         lightMesh->vertexCapacity += underlayVerts.length() >> 1;
                     }
@@ -3427,10 +3372,10 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                     startX = 0;
                 }
                 for (x = startX; x <= endX; x++) {
-                    jint underlayId2 = underlays[x][y] & 0xFF;
+                    int underlayId2 = underlays[x][y] & 0xFF;
                     overlayId = overlays[x][y] & 0xFF;
-                    jbyte rotation = rotations[x][y];
-                    jboolean hasOverlay2 = false;
+                    int8_t rotation = rotations[x][y];
+                    bool hasOverlay2 = false;
                     jvm::Ref<FloType> floType2;
                     if (overlayId == 0) {
                         if (underlayId2 == 0) {
@@ -3441,29 +3386,29 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                             continue;
                         }
                         if (shapes[x][y] != 0) {
-                            SceneGraph::applyLightToTile(normalsX, heights, x, normalsZ, y, SceneGraph::UNDERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (jint)rotations[x][y]);
+                            applyLightToTile(normalsX, heights, x, normalsZ, y, UNDERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (int)rotations[x][y]);
                             continue;
                         }
                     } else if (underlayId2 != 0) {
                         floType2 = FloTypeList::get(underlayId2 - 1);
                         if (floType2->baseColor == -1) {
-                            SceneGraph::applyLightToTile(normalsX, heights, x, normalsZ, y, SceneGraph::OVERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (jint)rotations[x][y]);
+                            applyLightToTile(normalsX, heights, x, normalsZ, y, OVERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (int)rotations[x][y]);
                             continue;
                         }
-                        jbyte shape2 = shapes[x][y];
+                        int8_t shape2 = shapes[x][y];
                         if (shape2 != 0) {
                             hasOverlay2 = true;
                         }
                     }
-                    jvm::Ref<Scenery> scenery2 = SceneGraph::getScenery(level, x, y);
+                    jvm::Ref<Scenery> scenery2 = getScenery(level, x, y);
                     if (scenery2 != nullptr) {
-                        jint locShape2 = (jint)(scenery2->key >> 14) & 0x3F;
+                        int locShape2 = (int)(scenery2->key >> 14) & 0x3F;
                         if (locShape2 == 9) {
-                            jvm::JArray<jint> shapeVerts = nullptr;
-                            jint orientation2 = (jint)(scenery2->key >> 20) & 0x3;
-                            jint adjEnd2 = 0;
-                            jboolean rightOpen2 = false;
-                            jshort adjSpan2 = 0;
+                            jvm::JArray<int> shapeVerts = nullptr;
+                            int orientation2 = (int)(scenery2->key >> 20) & 0x3;
+                            int adjEnd2 = 0;
+                            bool rightOpen2 = false;
+                            int16_t adjSpan2 = 0;
                             if ((orientation2 & 0x1) == 0) {
                                 rightOpen = x - 1 >= startX;
                                 rightOpen2 = endX >= x + 1;
@@ -3480,13 +3425,13 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                                     rightOpen2 = adjEnd < x && adjEnd2 > x;
                                 }
                                 if (rightOpen && rightOpen2) {
-                                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                                    shapeVerts = UNDERLAY_SHAPE_VERTICES[0];
                                 } else if (rightOpen) {
-                                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
-                                    rotation = (jbyte)1;
+                                    shapeVerts = UNDERLAY_SHAPE_VERTICES[1];
+                                    rotation = (int8_t)1;
                                 } else if (rightOpen2) {
-                                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
-                                    rotation = (jbyte)3;
+                                    shapeVerts = UNDERLAY_SHAPE_VERTICES[1];
+                                    rotation = (int8_t)3;
                                 }
                             } else {
                                 rightOpen = x - 1 >= startX;
@@ -3504,26 +3449,26 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
                                     rightOpen2 = x > adjEnd && adjEnd2 > x;
                                 }
                                 if (rightOpen && rightOpen2) {
-                                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                                    shapeVerts = UNDERLAY_SHAPE_VERTICES[0];
                                 } else if (rightOpen) {
-                                    rotation = (jbyte)0;
-                                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
+                                    rotation = (int8_t)0;
+                                    shapeVerts = UNDERLAY_SHAPE_VERTICES[1];
                                 } else if (rightOpen2) {
-                                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[1];
-                                    rotation = (jbyte)2;
+                                    shapeVerts = UNDERLAY_SHAPE_VERTICES[1];
+                                    rotation = (int8_t)2;
                                 }
                             }
                             if (shapeVerts != nullptr) {
-                                SceneGraph::applyLightToTile(normalsX, heights, x, normalsZ, y, shapeVerts, lightMesh, light, normalsY, (jint)rotation);
+                                applyLightToTile(normalsX, heights, x, normalsZ, y, shapeVerts, lightMesh, light, normalsY, (int)rotation);
                             }
                             continue;
                         }
                     }
                     if (hasOverlay2) {
-                        SceneGraph::applyLightToTile(normalsX, heights, x, normalsZ, y, SceneGraph::OVERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (jint)rotations[x][y]);
-                        SceneGraph::applyLightToTile(normalsX, heights, x, normalsZ, y, SceneGraph::UNDERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (jint)rotations[x][y]);
+                        applyLightToTile(normalsX, heights, x, normalsZ, y, OVERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (int)rotations[x][y]);
+                        applyLightToTile(normalsX, heights, x, normalsZ, y, UNDERLAY_SHAPE_VERTICES[shapes[x][y]], lightMesh, light, normalsY, (int)rotations[x][y]);
                     } else {
-                        SceneGraph::applyLightToTile(normalsX, heights, x, normalsZ, y, SceneGraph::UNDERLAY_SHAPE_VERTICES[0], lightMesh, light, normalsY, (jint)rotation);
+                        applyLightToTile(normalsX, heights, x, normalsZ, y, UNDERLAY_SHAPE_VERTICES[0], lightMesh, light, normalsY, (int)rotation);
                     }
                 }
                 spanOffset++;
@@ -3536,13 +3481,12 @@ void SceneGraph::buildGlLighting(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm
     }
 }
 
-// client!pi.a ([[[B[[B[[B[[I[[F[[I[[B[[B[[FI[[F[[I[[I[[II)[Lclient!hg;
-jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > renderFlags3D, jvm::JArray<jvm::JArray<jbyte> > overlayShapes, jvm::JArray<jvm::JArray<jbyte> > underlays, jvm::JArray<jvm::JArray<jint> > tileColors, jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm::JArray<jvm::JArray<jint> > waterColors, jvm::JArray<jvm::JArray<jbyte> > overlays, jvm::JArray<jvm::JArray<jbyte> > shapes, jvm::JArray<jvm::JArray<jfloat> > normalsY, jint level, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jvm::JArray<jvm::JArray<jint> > colorsNE, jvm::JArray<jvm::JArray<jint> > colorsSE, jvm::JArray<jvm::JArray<jint> > waterTileColors) {
-    jvm::JArray<jvm::JArray<jint> > textureKeys = jvm::newArray2D<jint>(105, 105);
-    jint tx = 0;
-    for (jint x = 1; x <= 103; x++) {
+jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > renderFlags3D, jvm::JArray<jvm::JArray<int8_t> > overlayShapes, jvm::JArray<jvm::JArray<int8_t> > underlays, jvm::JArray<jvm::JArray<int> > tileColors, jvm::JArray<jvm::JArray<float> > normalsX, jvm::JArray<jvm::JArray<int> > waterColors, jvm::JArray<jvm::JArray<int8_t> > overlays, jvm::JArray<jvm::JArray<int8_t> > shapes, jvm::JArray<jvm::JArray<float> > normalsY, int level, jvm::JArray<jvm::JArray<float> > normalsZ, jvm::JArray<jvm::JArray<int> > colorsNE, jvm::JArray<jvm::JArray<int> > colorsSE, jvm::JArray<jvm::JArray<int> > waterTileColors) {
+    jvm::JArray<jvm::JArray<int> > textureKeys = jvm::newArray2D<int>(105, 105);
+    int tx = 0;
+    for (int x = 1; x <= 103; x++) {
         for (tx = 1; tx <= 103; tx++) {
-            jbyte underlayId = underlays[x][tx];
+            int8_t underlayId = underlays[x][tx];
             if (underlayId == 0) {
                 underlayId = underlays[x - 1][tx];
             }
@@ -3559,18 +3503,18 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
         }
     }
     jvm::Ref<HashTable> tileTable = jvm::jnew<HashTable>(128);
-    jint renderLevel = 0;
-    jint waterColor = 0;
-    jint texKeyNE = 0;
-    jint ty = 0;
+    int renderLevel = 0;
+    int waterColor = 0;
+    int texKeyNE = 0;
+    int ty = 0;
     for (tx = 1; tx <= 102; tx++) {
         for (ty = 1; ty <= 102; ty++) {
             if (underlays[tx][ty] != 0) {
-                jvm::JArray<jint> shapeVerts;
+                jvm::JArray<int> shapeVerts;
                 if (overlays[tx][ty] == 0) {
-                    shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                    shapeVerts = UNDERLAY_SHAPE_VERTICES[0];
                 } else {
-                    shapeVerts = SceneGraph::OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
+                    shapeVerts = OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
                     if (shapeVerts.length() == 0) {
                         continue;
                     }
@@ -3581,15 +3525,15 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
                 if (waterColors != nullptr) {
                     renderLevel = waterColors[tx][ty] & 0xFFFFFF;
                 }
-                jlong hashNE = (jlong)renderLevel | ((jlong)texKeyNE << 32);
-                jint texKeyNW = textureKeys[tx][ty + 1];
-                jint texKeySE = textureKeys[tx + 1][ty + 1];
-                jlong hashNW = ((jlong)texKeyNW << 32) | (jlong)renderLevel;
-                jint vertCount = shapeVerts.length() / 2;
-                jlong hashSW = (jlong)renderLevel | ((jlong)waterColor << 32);
+                int64_t hashNE = (int64_t)renderLevel | ((int64_t)texKeyNE << 32);
+                int texKeyNW = textureKeys[tx][ty + 1];
+                int texKeySE = textureKeys[tx + 1][ty + 1];
+                int64_t hashNW = ((int64_t)texKeyNW << 32) | (int64_t)renderLevel;
+                int vertCount = shapeVerts.length() / 2;
+                int64_t hashSW = (int64_t)renderLevel | ((int64_t)waterColor << 32);
                 jvm::Ref<GlTile> glTile = jvm::jcast<GlTile>(tileTable->get(hashSW));
                 if (glTile == nullptr) {
-                    glTile = jvm::jnew<GlTile>((waterColor >> 16) - 1, (jfloat)(waterColor & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                    glTile = jvm::jnew<GlTile>((waterColor >> 16) - 1, (float)(waterColor & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                     tileTable->put(glTile, hashSW);
                 }
                 glTile->faceCapacity++;
@@ -3597,17 +3541,17 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
                 if (hashNE != hashSW) {
                     glTile = jvm::jcast<GlTile>(tileTable->get(hashNE));
                     if (glTile == nullptr) {
-                        glTile = jvm::jnew<GlTile>((texKeyNE >> 16) - 1, (jfloat)(texKeyNE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                        glTile = jvm::jnew<GlTile>((texKeyNE >> 16) - 1, (float)(texKeyNE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashNE);
                     }
                     glTile->faceCapacity++;
                     glTile->vertexCapacity += vertCount;
                 }
-                jlong hashSE = ((jlong)texKeySE << 32) | (jlong)renderLevel;
+                int64_t hashSE = ((int64_t)texKeySE << 32) | (int64_t)renderLevel;
                 if (hashSE != hashSW && hashSE != hashNE) {
                     glTile = jvm::jcast<GlTile>(tileTable->get(hashSE));
                     if (glTile == nullptr) {
-                        glTile = jvm::jnew<GlTile>((texKeySE >> 16) - 1, (jfloat)(texKeySE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                        glTile = jvm::jnew<GlTile>((texKeySE >> 16) - 1, (float)(texKeySE & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashSE);
                     }
                     glTile->vertexCapacity += vertCount;
@@ -3616,7 +3560,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
                 if (hashNW != hashSW && hashNE != hashNW && hashNW != hashSE) {
                     glTile = jvm::jcast<GlTile>(tileTable->get(hashNW));
                     if (glTile == nullptr) {
-                        glTile = jvm::jnew<GlTile>((texKeyNW >> 16) - 1, (jfloat)(texKeyNW & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
+                        glTile = jvm::jnew<GlTile>((texKeyNW >> 16) - 1, (float)(texKeyNW & 0xFFFF), false, waterTileColors != nullptr, renderLevel);
                         tileTable->put(glTile, hashNW);
                     }
                     glTile->faceCapacity++;
@@ -3631,7 +3575,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
     }
     for (tx = 1; tx <= 102; tx++) {
         for (ty = 1; ty <= 102; ty++) {
-            jbyte underlay = underlays[tx][ty];
+            int8_t underlay = underlays[tx][ty];
             if (underlay != 0) {
                 if ((renderFlags3D[level][tx][ty] & 0x8) != 0) {
                     renderLevel = 0;
@@ -3641,21 +3585,21 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
                     renderLevel = level;
                 }
                 waterColor = 0;
-                jvm::JArray<jboolean> triFlags = nullptr;
+                jvm::JArray<bool> triFlags = nullptr;
                 texKeyNE = 128;
                 if (waterColors != nullptr) {
                     texKeyNE = (jvm::iushr(waterColors[tx][ty], 24)) << 3;
                     waterColor = waterColors[tx][ty] & 0xFFFFFF;
                 }
-                jint keySW = 0;
-                jint keySE = 0;
-                jvm::JArray<jint> verts;
-                jbyte rotation = 0;
-                jint keyNE = 0;
-                jint keyNW = 0;
+                int keySW = 0;
+                int keySE = 0;
+                jvm::JArray<int> verts;
+                int8_t rotation = 0;
+                int keyNE = 0;
+                int keyNW = 0;
                 if (overlays[tx][ty] == 0) {
                     keySW = underlay == underlays[tx - 1][ty - 1] ? 1 : -1;
-                    verts = SceneGraph::UNDERLAY_SHAPE_VERTICES[0];
+                    verts = UNDERLAY_SHAPE_VERTICES[0];
                     keyNE = underlay == underlays[tx + 1][ty - 1] ? 1 : -1;
                     if (underlays[tx][ty - 1] == underlay) {
                         keyNE++;
@@ -3687,19 +3631,19 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
                         keyNW--;
                         keySW--;
                     }
-                    jint diffSWNE = keySW - keySE;
-                    jint diffNESW = keyNE - keyNW;
+                    int diffSWNE = keySW - keySE;
+                    int diffNESW = keyNE - keyNW;
                     if (diffNESW < 0) {
                         diffNESW = -diffNESW;
                     }
                     if (diffSWNE < 0) {
                         diffSWNE = -diffSWNE;
                     }
-                    rotation = (jbyte)(diffNESW <= diffSWNE ? 0 : 1);
+                    rotation = (int8_t)(diffNESW <= diffSWNE ? 0 : 1);
                     shapes[tx][ty] = rotation;
                 } else {
-                    verts = SceneGraph::OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
-                    triFlags = SceneGraph::OVERLAY_TRIANGLE_FLAGS[overlayShapes[tx][ty]];
+                    verts = OVERLAY_SHAPE_VERTICES[overlayShapes[tx][ty]];
+                    triFlags = OVERLAY_TRIANGLE_FLAGS[overlayShapes[tx][ty]];
                     rotation = shapes[tx][ty];
                     if (verts.length() == 0) {
                         continue;
@@ -3708,36 +3652,36 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
                 keySW = textureKeys[tx][ty];
                 keyNE = textureKeys[tx + 1][ty];
                 keySE = textureKeys[tx + 1][ty + 1];
-                jlong tilHashSW = ((jlong)keySW << 32) | (jlong)waterColor;
-                jlong tilHashNE = ((jlong)keyNE << 32) | (jlong)waterColor;
-                jlong tilHashSE = ((jlong)keySE << 32) | (jlong)waterColor;
-                jint colorSW = colorsNE[tx][ty];
+                int64_t tilHashSW = ((int64_t)keySW << 32) | (int64_t)waterColor;
+                int64_t tilHashNE = ((int64_t)keyNE << 32) | (int64_t)waterColor;
+                int64_t tilHashSE = ((int64_t)keySE << 32) | (int64_t)waterColor;
+                int colorSW = colorsNE[tx][ty];
                 keyNW = textureKeys[tx][ty + 1];
-                jint colorNE = colorsNE[tx + 1][ty + 1];
-                jint colorSE = colorsNE[tx + 1][ty];
-                jlong tilHashNW = (jlong)waterColor | ((jlong)keyNW << 32);
-                jint colorNW = colorsNE[tx][ty + 1];
-                jint lightSW = tileColors[tx][ty];
-                jint lightSE = tileColors[tx + 1][ty];
-                jint lightNE = tileColors[tx + 1][ty + 1];
-                jint lightNW = tileColors[tx][ty + 1];
-                jint texNE = (keyNE >> 16) - 1;
-                jint texSW = (keySW >> 16) - 1;
-                jint texSE = (keySE >> 16) - 1;
+                int colorNE = colorsNE[tx + 1][ty + 1];
+                int colorSE = colorsNE[tx + 1][ty];
+                int64_t tilHashNW = (int64_t)waterColor | ((int64_t)keyNW << 32);
+                int colorNW = colorsNE[tx][ty + 1];
+                int lightSW = tileColors[tx][ty];
+                int lightSE = tileColors[tx + 1][ty];
+                int lightNE = tileColors[tx + 1][ty + 1];
+                int lightNW = tileColors[tx][ty + 1];
+                int texNE = (keyNE >> 16) - 1;
+                int texSW = (keySW >> 16) - 1;
+                int texSE = (keySE >> 16) - 1;
                 jvm::Ref<GlTile> target = jvm::jcast<GlTile>(tileTable->get(tilHashSW));
-                [&]() { jboolean seq1 = keySW <= keySW; jint seq2 = SceneGraph::getTexturedColor(texSW, colorSW, lightSW); jboolean seq3 = keySW <= keySE; jboolean seq4 = keyNW >= keySW; jint seq5 = SceneGraph::getTexturedColor(texSW, colorNW, lightNW); jint seq6 = SceneGraph::getTexturedColor(texSW, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq1, seq2, target, verts, ty, renderLevel, tx, seq3, normalsY, seq4, normalsX, texKeyNE, seq5, seq6, keySW <= keyNE, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texSW, colorSE, lightSE), triFlags); }();
-                jint texNW = (keyNW >> 16) - 1;
+                [&]() { bool seq1 = keySW <= keySW; int seq2 = getTexturedColor(texSW, colorSW, lightSW); bool seq3 = keySW <= keySE; bool seq4 = keyNW >= keySW; int seq5 = getTexturedColor(texSW, colorNW, lightNW); int seq6 = getTexturedColor(texSW, colorNE, lightNE); addGlTileVertices(waterTileColors, seq1, seq2, target, verts, ty, renderLevel, tx, seq3, normalsY, seq4, normalsX, texKeyNE, seq5, seq6, keySW <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texSW, colorSE, lightSE), triFlags); }();
+                int texNW = (keyNW >> 16) - 1;
                 if (tilHashNE != tilHashSW) {
                     target = jvm::jcast<GlTile>(tileTable->get(tilHashNE));
-                    [&]() { jboolean seq7 = keyNE <= keySW; jint seq8 = SceneGraph::getTexturedColor(texNE, colorSW, lightSW); jboolean seq9 = keySE >= keyNE; jboolean seq10 = keyNE <= keyNW; jint seq11 = SceneGraph::getTexturedColor(texNE, colorNW, lightNW); jint seq12 = SceneGraph::getTexturedColor(texNE, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq7, seq8, target, verts, ty, renderLevel, tx, seq9, normalsY, seq10, normalsX, texKeyNE, seq11, seq12, keyNE <= keyNE, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texNE, colorSE, lightSE), triFlags); }();
+                    [&]() { bool seq7 = keyNE <= keySW; int seq8 = getTexturedColor(texNE, colorSW, lightSW); bool seq9 = keySE >= keyNE; bool seq10 = keyNE <= keyNW; int seq11 = getTexturedColor(texNE, colorNW, lightNW); int seq12 = getTexturedColor(texNE, colorNE, lightNE); addGlTileVertices(waterTileColors, seq7, seq8, target, verts, ty, renderLevel, tx, seq9, normalsY, seq10, normalsX, texKeyNE, seq11, seq12, keyNE <= keyNE, colorsSE, normalsZ, rotation, getTexturedColor(texNE, colorSE, lightSE), triFlags); }();
                 }
                 if (tilHashSE != tilHashSW && tilHashSE != tilHashNE) {
                     target = jvm::jcast<GlTile>(tileTable->get(tilHashSE));
-                    [&]() { jboolean seq13 = keySW >= keySE; jint seq14 = SceneGraph::getTexturedColor(texSE, colorSW, lightSW); jboolean seq15 = keySE <= keySE; jboolean seq16 = keySE <= keyNW; jint seq17 = SceneGraph::getTexturedColor(texSE, colorNW, lightNW); jint seq18 = SceneGraph::getTexturedColor(texSE, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq13, seq14, target, verts, ty, renderLevel, tx, seq15, normalsY, seq16, normalsX, texKeyNE, seq17, seq18, keyNE >= keySE, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texSE, colorSE, lightSE), triFlags); }();
+                    [&]() { bool seq13 = keySW >= keySE; int seq14 = getTexturedColor(texSE, colorSW, lightSW); bool seq15 = keySE <= keySE; bool seq16 = keySE <= keyNW; int seq17 = getTexturedColor(texSE, colorNW, lightNW); int seq18 = getTexturedColor(texSE, colorNE, lightNE); addGlTileVertices(waterTileColors, seq13, seq14, target, verts, ty, renderLevel, tx, seq15, normalsY, seq16, normalsX, texKeyNE, seq17, seq18, keyNE >= keySE, colorsSE, normalsZ, rotation, getTexturedColor(texSE, colorSE, lightSE), triFlags); }();
                 }
                 if (tilHashNW != tilHashSW && tilHashNW != tilHashNE && tilHashNW != tilHashSE) {
                     target = jvm::jcast<GlTile>(tileTable->get(tilHashNW));
-                    [&]() { jboolean seq19 = keyNW <= keySW; jint seq20 = SceneGraph::getTexturedColor(texNW, colorSW, lightSW); jboolean seq21 = keyNW <= keySE; jboolean seq22 = keyNW >= keyNW; jint seq23 = SceneGraph::getTexturedColor(texNW, colorNW, lightNW); jint seq24 = SceneGraph::getTexturedColor(texNW, colorNE, lightNE); SceneGraph::addGlTileVertices(waterTileColors, seq19, seq20, target, verts, ty, renderLevel, tx, seq21, normalsY, seq22, normalsX, texKeyNE, seq23, seq24, keyNE >= keyNW, colorsSE, normalsZ, rotation, SceneGraph::getTexturedColor(texNW, colorSE, lightSE), triFlags); }();
+                    [&]() { bool seq19 = keyNW <= keySW; int seq20 = getTexturedColor(texNW, colorSW, lightSW); bool seq21 = keyNW <= keySE; bool seq22 = keyNW >= keyNW; int seq23 = getTexturedColor(texNW, colorNW, lightNW); int seq24 = getTexturedColor(texNW, colorNE, lightNE); addGlTileVertices(waterTileColors, seq19, seq20, target, verts, ty, renderLevel, tx, seq21, normalsY, seq22, normalsX, texKeyNE, seq23, seq24, keyNE >= keyNW, colorsSE, normalsZ, rotation, getTexturedColor(texNW, colorSE, lightSE), triFlags); }();
                 }
             }
         }
@@ -3752,7 +3696,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
     tx = tileTable->size();
     jvm::JArray<jvm::Ref<GlTile> > result = jvm::JArray<jvm::Ref<GlTile> >(tx);
     tileTable->toArray(jvm::CovariantArray<GlTile, Node>(result));
-    jvm::JArray<jlong> keys = jvm::JArray<jlong>(tx);
+    jvm::JArray<int64_t> keys = jvm::JArray<int64_t>(tx);
     for (renderLevel = 0; renderLevel < tx; renderLevel++) {
         keys[renderLevel] = result[renderLevel]->key;
     }
@@ -3760,105 +3704,100 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlPlainTiles(jvm::JArray<jvm::JA
     return result;
 }
 
-// client!ec.a ([[IZILclient!hg;[IIIIZ[[FZI[[FIIIZ[[I[[FBI[Z)V
-void SceneGraph::addGlTileVertices(jvm::JArray<jvm::JArray<jint> > waterTileColors, jboolean swInRange, jint colorSW, jvm::Ref<GlTile> glTile, jvm::JArray<jint> vertices, jint y, jint renderLevel, jint x, jboolean neInRange, jvm::JArray<jvm::JArray<jfloat> > normalsY, jboolean nwInRange, jvm::JArray<jvm::JArray<jfloat> > normalsX, jint texScale, jint colorNW, jint colorNE, jboolean seInRange, jvm::JArray<jvm::JArray<jint> > heights, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jbyte rotation, jint colorSE, jvm::JArray<jboolean> triFlags) {
-    jint packedSW = (colorSW << 8) + (swInRange ? 255 : 0);
-    jint packedNE = (neInRange ? 255 : 0) + (colorNE << 8);
-    jvm::JArray<jint> vertIndices = jvm::JArray<jint>(vertices.length() / 2);
-    jint packedNW = (nwInRange ? 255 : 0) + (colorNW << 8);
-    jint packedSE = (colorSE << 8) + (seInRange ? 255 : 0);
-    for (jint i = 0; i < vertIndices.length(); i++) {
-        jint vx = vertices[i + i];
-        jvm::JArray<jvm::JArray<jint> > heightsToUse = (waterTileColors == nullptr) || (triFlags == nullptr) || !triFlags[i] ? heights : waterTileColors;
-        jint vy = vertices[i + i + 1];
-        vertIndices[i] = SceneGraph::computeGlTileVertex(packedNW, (jfloat)texScale, packedSW, packedSE, waterTileColors, heightsToUse, x, normalsZ, packedNE, (jint)rotation, false, glTile, normalsY, y, vx, normalsX, vy);
+void SceneGraph::addGlTileVertices(jvm::JArray<jvm::JArray<int> > waterTileColors, bool swInRange, int colorSW, jvm::Ref<GlTile> glTile, jvm::JArray<int> vertices, int y, int renderLevel, int x, bool neInRange, jvm::JArray<jvm::JArray<float> > normalsY, bool nwInRange, jvm::JArray<jvm::JArray<float> > normalsX, int texScale, int colorNW, int colorNE, bool seInRange, jvm::JArray<jvm::JArray<int> > heights, jvm::JArray<jvm::JArray<float> > normalsZ, int8_t rotation, int colorSE, jvm::JArray<bool> triFlags) {
+    int packedSW = (colorSW << 8) + (swInRange ? 255 : 0);
+    int packedNE = (neInRange ? 255 : 0) + (colorNE << 8);
+    jvm::JArray<int> vertIndices = jvm::JArray<int>(vertices.length() / 2);
+    int packedNW = (nwInRange ? 255 : 0) + (colorNW << 8);
+    int packedSE = (colorSE << 8) + (seInRange ? 255 : 0);
+    for (int i = 0; i < vertIndices.length(); i++) {
+        int vx = vertices[i + i];
+        jvm::JArray<jvm::JArray<int> > heightsToUse = (waterTileColors == nullptr) || (triFlags == nullptr) || !triFlags[i] ? heights : waterTileColors;
+        int vy = vertices[i + i + 1];
+        vertIndices[i] = computeGlTileVertex(packedNW, (float)texScale, packedSW, packedSE, waterTileColors, heightsToUse, x, normalsZ, packedNE, (int)rotation, false, glTile, normalsY, y, vx, normalsX, vy);
     }
     glTile->addFace(renderLevel, x, y, vertIndices, nullptr, false);
 }
 
-// client!ge.a (IIIIIIII)V
-void SceneGraph::addLocModel(jint locIndex, jint x, jint plane, jint orientation, jint y, jint locType, jint layer) {
+void SceneGraph::addLocModel(int locIndex, int x, int plane, int orientation, int y, int locType, int layer) {
     if ((x < 1) || (y < 1) || (x > 102) || (y > 102)) {
         return;
     }
-    jint transformedPlane = 0;
-    if (!SceneGraph::allLevelsAreVisible() && (SceneGraph::renderFlags[0][x][y] & 0x2) == 0) {
+    int transformedPlane = 0;
+    if (!allLevelsAreVisible() && (renderFlags[0][x][y] & 0x2) == 0) {
         transformedPlane = plane;
-        if ((SceneGraph::renderFlags[plane][x][y] & 0x8) != 0) {
+        if ((renderFlags[plane][x][y] & 0x8) != 0) {
             transformedPlane = 0;
         }
-        if (transformedPlane != SceneGraph::centralPlane) {
+        if (transformedPlane != centralPlane) {
             return;
         }
     }
     transformedPlane = plane;
-    if (plane < 3 && (SceneGraph::renderFlags[1][x][y] & 0x2) == 2) {
+    if (plane < 3 && (renderFlags[1][x][y] & 0x2) == 2) {
         transformedPlane = plane + 1;
     }
-    SceneGraph::addGroundDecorEntity(y, x, plane, layer, transformedPlane, PathFinder::collisionMaps[plane]);
+    addGroundDecorEntity(y, x, plane, layer, transformedPlane, PathFinder::collisionMaps[plane]);
     if (locIndex >= 0) {
-        jboolean savedShowGroundDecor = Preferences::showGroundDecorations;
+        bool savedShowGroundDecor = Preferences::showGroundDecorations;
         Preferences::showGroundDecorations = true;
-        SceneGraph::addLoc(transformedPlane, false, plane, false, PathFinder::collisionMaps[plane], locIndex, locType, x, y, orientation);
+        addLoc(transformedPlane, false, plane, false, PathFinder::collisionMaps[plane], locIndex, locType, x, y, orientation);
         Preferences::showGroundDecorations = savedShowGroundDecor;
     }
 }
 
-// client!af.a (IIIIIILclient!th;IJ)Z
-jboolean SceneGraph::addEntity(jint level, jint x, jint y, jint zFine, jint xSize, jint ySize, jvm::Ref<Entity> entity, jlong key) {
+bool SceneGraph::addEntity(int level, int x, int y, int zFine, int xSize, int ySize, jvm::Ref<Entity> entity, int64_t key) {
     if (entity == nullptr) {
         return true;
     } else {
-        jint xFine = x * 128 + xSize * 64;
-        jint yFine = y * 128 + ySize * 64;
-        return SceneGraph::addSceneryEntity(level, x, y, xSize, ySize, xFine, yFine, zFine, entity, 0, false, key);
+        int xFine = x * 128 + xSize * 64;
+        int yFine = y * 128 + ySize * 64;
+        return addSceneryEntity(level, x, y, xSize, ySize, xFine, yFine, zFine, entity, 0, false, key);
     }
 }
 
-// client!ac.a (IIII)I
-jint SceneGraph::getRenderLevel(jint y, jint x, jint plane) {
-    if ((SceneGraph::renderFlags[plane][x][y] & 0x8) == 0) {
-        return (plane <= 0) || ((SceneGraph::renderFlags[1][x][y] & 0x2) == 0) ? plane : plane - 1;
+int SceneGraph::getRenderLevel(int y, int x, int plane) {
+    if ((renderFlags[plane][x][y] & 0x8) == 0) {
+        return (plane <= 0) || ((renderFlags[1][x][y] & 0x2) == 0) ? plane : plane - 1;
     } else {
         return 0;
     }
 }
 
-// client!ke.a (Lclient!rh;IIIIIIIZ)V
-void SceneGraph::drawPlainTile(jvm::Ref<PlainTile> tile, jint level, jint sinPitch, jint cosPitch, jint cosYaw, jint sinYaw, jint tileX, jint tileY, jboolean glEnabled) {
-    jint xSW = 0;
-    jint x0 = xSW = (tileX << 7) - SceneGraph::cameraX;
-    jint ySW = 0;
-    jint y0 = ySW = (tileY << 7) - SceneGraph::cameraY;
-    jint xNE = 0;
-    jint x1 = xNE = x0 + 128;
-    jint yNW = 0;
-    jint y1 = yNW = y0 + 128;
-    jint heightSW = SceneGraph::tileHeights[level][tileX][tileY] - SceneGraph::cameraZ;
-    jint heightSE = SceneGraph::tileHeights[level][tileX + 1][tileY] - SceneGraph::cameraZ;
-    jint heightNE = SceneGraph::tileHeights[level][tileX + 1][tileY + 1] - SceneGraph::cameraZ;
-    jint heightNW = SceneGraph::tileHeights[level][tileX][tileY + 1] - SceneGraph::cameraZ;
-    jint temp = (y0 * cosYaw + x0 * sinYaw) >> 16;
-    jint rotYSW = (y0 * sinYaw - x0 * cosYaw) >> 16;
-    jint rotXSW = temp;
-    jint screenZSW = (heightSW * cosPitch - rotYSW * sinPitch) >> 16;
-    jint depthSW = (heightSW * sinPitch + rotYSW * cosPitch) >> 16;
-    jint savedZSW = screenZSW;
+void SceneGraph::drawPlainTile(jvm::Ref<PlainTile> tile, int level, int sinPitch, int cosPitch, int cosYaw, int sinYaw, int tileX, int tileY, bool glEnabled) {
+    int xSW = 0;
+    int x0 = xSW = (tileX << 7) - cameraX;
+    int ySW = 0;
+    int y0 = ySW = (tileY << 7) - cameraY;
+    int xNE = 0;
+    int x1 = xNE = x0 + 128;
+    int yNW = 0;
+    int y1 = yNW = y0 + 128;
+    int heightSW = tileHeights[level][tileX][tileY] - cameraZ;
+    int heightSE = tileHeights[level][tileX + 1][tileY] - cameraZ;
+    int heightNE = tileHeights[level][tileX + 1][tileY + 1] - cameraZ;
+    int heightNW = tileHeights[level][tileX][tileY + 1] - cameraZ;
+    int temp = (y0 * cosYaw + x0 * sinYaw) >> 16;
+    int rotYSW = (y0 * sinYaw - x0 * cosYaw) >> 16;
+    int rotXSW = temp;
+    int screenZSW = (heightSW * cosPitch - rotYSW * sinPitch) >> 16;
+    int depthSW = (heightSW * sinPitch + rotYSW * cosPitch) >> 16;
+    int savedZSW = screenZSW;
     if (depthSW < 50) {
         return;
     }
     temp = (ySW * cosYaw + x1 * sinYaw) >> 16;
-    jint rotYSE = (ySW * sinYaw - x1 * cosYaw) >> 16;
+    int rotYSE = (ySW * sinYaw - x1 * cosYaw) >> 16;
     x1 = temp;
     temp = (heightSE * cosPitch - rotYSE * sinPitch) >> 16;
-    jint depthSE = (heightSE * sinPitch + rotYSE * cosPitch) >> 16;
+    int depthSE = (heightSE * sinPitch + rotYSE * cosPitch) >> 16;
     heightSE = temp;
     if (depthSE < 50) {
         return;
     }
     temp = (y1 * cosYaw + xNE * sinYaw) >> 16;
     y1 = (y1 * sinYaw - xNE * cosYaw) >> 16;
-    jint rotXNE = temp;
+    int rotXNE = temp;
     temp = (heightNE * cosPitch - y1 * sinPitch) >> 16;
     y1 = (heightNE * sinPitch + y1 * cosPitch) >> 16;
     heightNE = temp;
@@ -3866,29 +3805,29 @@ void SceneGraph::drawPlainTile(jvm::Ref<PlainTile> tile, jint level, jint sinPit
         return;
     }
     temp = (yNW * cosYaw + xSW * sinYaw) >> 16;
-    jint rotYNW = (yNW * sinYaw - xSW * cosYaw) >> 16;
-    jint rotXNW = temp;
+    int rotYNW = (yNW * sinYaw - xSW * cosYaw) >> 16;
+    int rotXNW = temp;
     temp = (heightNW * cosPitch - rotYNW * sinPitch) >> 16;
-    jint depthNW = (heightNW * sinPitch + rotYNW * cosPitch) >> 16;
+    int depthNW = (heightNW * sinPitch + rotYNW * cosPitch) >> 16;
     if (depthNW < 50) {
         return;
     }
-    jint screenXSW = Rasteriser::centerX + jvm::idiv((rotXSW << 9), depthSW);
-    jint screenYSW = Rasteriser::centerY + jvm::idiv((savedZSW << 9), depthSW);
-    jint screenXSE = Rasteriser::centerX + jvm::idiv((x1 << 9), depthSE);
-    jint screenYSE = Rasteriser::centerY + jvm::idiv((heightSE << 9), depthSE);
-    jint screenXNE = Rasteriser::centerX + jvm::idiv((rotXNE << 9), y1);
-    jint screenYNE = Rasteriser::centerY + jvm::idiv((heightNE << 9), y1);
-    jint screenXNW = Rasteriser::centerX + jvm::idiv((rotXNW << 9), depthNW);
-    jint screenYNW = Rasteriser::centerY + jvm::idiv((temp << 9), depthNW);
+    int screenXSW = Rasteriser::centerX + jvm::idiv((rotXSW << 9), depthSW);
+    int screenYSW = Rasteriser::centerY + jvm::idiv((savedZSW << 9), depthSW);
+    int screenXSE = Rasteriser::centerX + jvm::idiv((x1 << 9), depthSE);
+    int screenYSE = Rasteriser::centerY + jvm::idiv((heightSE << 9), depthSE);
+    int screenXNE = Rasteriser::centerX + jvm::idiv((rotXNE << 9), y1);
+    int screenYNE = Rasteriser::centerY + jvm::idiv((heightNE << 9), y1);
+    int screenXNW = Rasteriser::centerX + jvm::idiv((rotXNW << 9), depthNW);
+    int screenYNW = Rasteriser::centerY + jvm::idiv((temp << 9), depthNW);
     Rasteriser::alpha = 0;
-    jint avgColor = 0;
+    int avgColor = 0;
     if ((screenXNE - screenXNW) * (screenYSE - screenYNW) - (screenYNE - screenYNW) * (screenXSE - screenXNW) > 0) {
         if (MiniMenu::walkPending && SceneGraph::isRectVisible(MiniMenu::walkDestTileX + Rasteriser::centerX, MiniMenu::walkDestTileY + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE)) {
             MiniMenu::clickTileX = tileX;
             MiniMenu::clickTileY = tileY;
         }
-        if (false && [&]() -> jboolean { jint seq1 = 0 + Rasteriser::centerX; return SceneGraph::isRectVisible(seq1, 0 + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE); }()) {
+        if (false && [&]() -> bool { int seq1 = 0 + Rasteriser::centerX; return isRectVisible(seq1, 0 + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE); }()) {
             (void)0;
         }
         if (!GlRenderer::enabled && !glEnabled) {
@@ -3914,7 +3853,7 @@ void SceneGraph::drawPlainTile(jvm::Ref<PlainTile> tile, jint level, jint sinPit
         MiniMenu::clickTileX = tileX;
         MiniMenu::clickTileY = tileY;
     }
-    if (false && [&]() -> jboolean { jint seq2 = 0 + Rasteriser::centerX; return SceneGraph::isRectVisible(seq2, 0 + Rasteriser::centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW); }()) {
+    if (false && [&]() -> bool { int seq2 = 0 + Rasteriser::centerX; return isRectVisible(seq2, 0 + Rasteriser::centerY, screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW); }()) {
         (void)0;
     }
     if (GlRenderer::enabled || glEnabled) {
@@ -3933,44 +3872,42 @@ void SceneGraph::drawPlainTile(jvm::Ref<PlainTile> tile, jint level, jint sinPit
     }
 }
 
-// client!al.a (III)Z
-jboolean SceneGraph::isTileOccluded(jint level, jint x, jint y) {
-    jint cachedResult = SceneGraph::occlusionCache[level][x][y];
-    if (cachedResult == -SceneGraph::drawCycle) {
+bool SceneGraph::isTileOccluded(int level, int x, int y) {
+    int cachedResult = occlusionCache[level][x][y];
+    if (cachedResult == -drawCycle) {
         return false;
-    } else if (cachedResult == SceneGraph::drawCycle) {
+    } else if (cachedResult == drawCycle) {
         return true;
     } else {
-        jint xFine = x << 7;
-        jint yFine = y << 7;
-        if (SceneGraph::isOccluded(xFine + 1, SceneGraph::tileHeights[level][x][y], yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, SceneGraph::tileHeights[level][x + 1][y], yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, SceneGraph::tileHeights[level][x + 1][y + 1], yFine + 128 - 1) && SceneGraph::isOccluded(xFine + 1, SceneGraph::tileHeights[level][x][y + 1], yFine + 128 - 1)) {
-            SceneGraph::occlusionCache[level][x][y] = SceneGraph::drawCycle;
+        int xFine = x << 7;
+        int yFine = y << 7;
+        if (isOccluded(xFine + 1, tileHeights[level][x][y], yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, tileHeights[level][x + 1][y], yFine + 1) && SceneGraph::isOccluded(xFine + 128 - 1, tileHeights[level][x + 1][y + 1], yFine + 128 - 1) && SceneGraph::isOccluded(xFine + 1, tileHeights[level][x][y + 1], yFine + 128 - 1)) {
+            occlusionCache[level][x][y] = drawCycle;
             return true;
         } else {
-            SceneGraph::occlusionCache[level][x][y] = -SceneGraph::drawCycle;
+            occlusionCache[level][x][y] = -drawCycle;
             return false;
         }
     }
 }
 
-// client!mj.a (IIIII)Z
-jboolean SceneGraph::projectToScreen(jint xOffset, jint zNear, jint zFar, jint yOffset, jint maxDepth) {
-    jint rotatedX = (yOffset * SceneGraph::sinYaw + xOffset * SceneGraph::cosYaw) >> 16;
-    jint rotatedY = (yOffset * SceneGraph::cosYaw - xOffset * SceneGraph::sinYaw) >> 16;
-    jint nearDepth = (zNear * SceneGraph::sinPitch + rotatedY * SceneGraph::cosPitch) >> 16;
-    jint nearScreenZ = (zNear * SceneGraph::cosPitch - rotatedY * SceneGraph::sinPitch) >> 16;
+bool SceneGraph::projectToScreen(int xOffset, int zNear, int zFar, int yOffset, int maxDepth) {
+    int rotatedX = (yOffset * sinYaw + xOffset * cosYaw) >> 16;
+    int rotatedY = (yOffset * cosYaw - xOffset * sinYaw) >> 16;
+    int nearDepth = (zNear * sinPitch + rotatedY * cosPitch) >> 16;
+    int nearScreenZ = (zNear * cosPitch - rotatedY * sinPitch) >> 16;
     if (nearDepth < 1) {
         nearDepth = 1;
     }
-    jint nearScreenX = jvm::idiv((rotatedX << 9), nearDepth);
-    jint nearScreenY = jvm::idiv((nearScreenZ << 9), nearDepth);
-    jint farDepth = (zFar * SceneGraph::sinPitch + rotatedY * SceneGraph::cosPitch) >> 16;
-    jint farScreenZ = (zFar * SceneGraph::cosPitch - rotatedY * SceneGraph::sinPitch) >> 16;
+    int nearScreenX = jvm::idiv((rotatedX << 9), nearDepth);
+    int nearScreenY = jvm::idiv((nearScreenZ << 9), nearDepth);
+    int farDepth = (zFar * sinPitch + rotatedY * cosPitch) >> 16;
+    int farScreenZ = (zFar * cosPitch - rotatedY * sinPitch) >> 16;
     if (farDepth < 1) {
         farDepth = 1;
     }
-    jint farScreenX = jvm::idiv((rotatedX << 9), farDepth);
-    jint farScreenY = jvm::idiv((farScreenZ << 9), farDepth);
+    int farScreenX = jvm::idiv((rotatedX << 9), farDepth);
+    int farScreenY = jvm::idiv((farScreenZ << 9), farDepth);
     if (nearDepth < 50 && farDepth < 50) {
         return false;
     } else if (nearDepth > maxDepth && farDepth > maxDepth) {
@@ -3986,13 +3923,12 @@ jboolean SceneGraph::projectToScreen(jint xOffset, jint zNear, jint zFar, jint y
     }
 }
 
-// client!kd.a ([[F[[II[[FI[ILclient!fj;BLclient!gi;[[FI)V
-void SceneGraph::applyLightToTile(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm::JArray<jvm::JArray<jint> > heights, jint x, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jint y, jvm::JArray<jint> vertices, jvm::Ref<LightMesh> lightMesh, jvm::Ref<Light> light, jvm::JArray<jvm::JArray<jfloat> > normalsY, jint rotation) {
-    jvm::JArray<jint> indices = jvm::JArray<jint>(vertices.length() / 2);
-    for (jint i = 0; i < indices.length(); i++) {
-        jint vx = vertices[i + i];
-        jint vy = vertices[i + i + 1];
-        jint tmp = 0;
+void SceneGraph::applyLightToTile(jvm::JArray<jvm::JArray<float> > normalsX, jvm::JArray<jvm::JArray<int> > heights, int x, jvm::JArray<jvm::JArray<float> > normalsZ, int y, jvm::JArray<int> vertices, jvm::Ref<LightMesh> lightMesh, jvm::Ref<Light> light, jvm::JArray<jvm::JArray<float> > normalsY, int rotation) {
+    jvm::JArray<int> indices = jvm::JArray<int>(vertices.length() / 2);
+    for (int i = 0; i < indices.length(); i++) {
+        int vx = vertices[i + i];
+        int vy = vertices[i + i + 1];
+        int tmp = 0;
         if (rotation == 1) {
             tmp = vx;
             vx = vy;
@@ -4005,9 +3941,9 @@ void SceneGraph::applyLightToTile(jvm::JArray<jvm::JArray<jfloat> > normalsX, jv
             vx = 128 - vy;
             vy = tmp;
         }
-        jfloat normalZ = 0;
-        jfloat normalX = 0;
-        jfloat normalY = 0;
+        float normalZ = 0;
+        float normalX = 0;
+        float normalY = 0;
         if (vx == 0 && vy == 0) {
             normalZ = normalsZ[x][y];
             normalY = normalsY[x][y];
@@ -4027,68 +3963,67 @@ void SceneGraph::applyLightToTile(jvm::JArray<jvm::JArray<jfloat> > normalsX, jv
         } else {
             normalY = normalsY[x][y];
             normalX = normalsX[x][y];
-            jfloat xFrac = (jfloat)vx / 128.0f;
+            float xFrac = (float)vx / 128.0f;
             normalZ = normalsZ[x][y];
-            jfloat lerpNZ = normalZ + (normalsZ[x + 1][y] - normalZ) * xFrac;
-            jfloat lerpNX = normalX + xFrac * (normalsX[x + 1][y] - normalX);
-            jfloat lerpNY = normalY + (normalsY[x + 1][y] - normalY) * xFrac;
-            jfloat ny01 = normalsY[x][y + 1];
-            jfloat lerpNYNext = ny01 + (normalsY[x + 1][y + 1] - ny01) * xFrac;
-            jfloat nz01 = normalsZ[x][y + 1];
-            jfloat yFrac = (jfloat)vy / 128.0f;
+            float lerpNZ = normalZ + (normalsZ[x + 1][y] - normalZ) * xFrac;
+            float lerpNX = normalX + xFrac * (normalsX[x + 1][y] - normalX);
+            float lerpNY = normalY + (normalsY[x + 1][y] - normalY) * xFrac;
+            float ny01 = normalsY[x][y + 1];
+            float lerpNYNext = ny01 + (normalsY[x + 1][y + 1] - ny01) * xFrac;
+            float nz01 = normalsZ[x][y + 1];
+            float yFrac = (float)vy / 128.0f;
             normalY = lerpNY + (lerpNYNext - lerpNY) * yFrac;
-            jfloat nx01 = normalsX[x][y + 1];
-            jfloat lerpNXNext = nx01 + (normalsX[x + 1][y + 1] - nx01) * xFrac;
-            jfloat lerpNZNext = nz01 + (normalsZ[x + 1][y + 1] - nz01) * xFrac;
+            float nx01 = normalsX[x][y + 1];
+            float lerpNXNext = nx01 + (normalsX[x + 1][y + 1] - nx01) * xFrac;
+            float lerpNZNext = nz01 + (normalsZ[x + 1][y + 1] - nz01) * xFrac;
             normalZ = lerpNZ + (lerpNZNext - lerpNZ) * yFrac;
             normalX = lerpNX + (lerpNXNext - lerpNX) * yFrac;
         }
-        jint xFine = (x << 7) + vx;
-        jint yFine = (y << 7) + vy;
-        jint height = SceneGraph::interpolateHeight(vx, y, heights, x, vy);
+        int xFine = (x << 7) + vx;
+        int yFine = (y << 7) + vy;
+        int height = interpolateHeight(vx, y, heights, x, vy);
         indices[i] = lightMesh->addVertex(light, xFine, height, yFine, normalY, normalZ, normalX);
     }
     lightMesh->addFan(indices);
 }
 
-// client!jj.a ()V
 void SceneGraph::buildActiveOccluders() {
-    SceneGraph::activeOccluderCount = 0;
-    for (jint i = 0; i < SceneGraph::occluderCount; i++) {
+    activeOccluderCount = 0;
+    for (int i = 0; i < occluderCount; i++) {
         {
-            jvm::Ref<Occluder> occluder = SceneGraph::occluders[i];
-            jint offset = 0;
-            if (SceneGraph::roofGroupMaxHeight != nullptr) {
-                for (offset = 0; offset < SceneGraph::roofGroupMaxHeight.length(); offset++) {
-                    if (SceneGraph::roofGroupMaxHeight[offset] != -1000000 && ((occluder->minZ <= SceneGraph::roofGroupMaxHeight[offset]) || (occluder->maxZ <= SceneGraph::roofGroupMaxHeight[offset])) && ((occluder->minX <= SceneGraph::roofGroupMaxX[offset]) || (occluder->maxX <= SceneGraph::roofGroupMaxX[offset])) && ((occluder->minX >= SceneGraph::roofGroupMinX[offset]) || (occluder->maxX >= SceneGraph::roofGroupMinX[offset])) && ((occluder->minY <= SceneGraph::roofGroupMaxZ[offset]) || (occluder->maxY <= SceneGraph::roofGroupMaxZ[offset])) && ((occluder->minY >= SceneGraph::roofGroupMinZ[offset]) || (occluder->maxY >= SceneGraph::roofGroupMinZ[offset]))) {
+            jvm::Ref<Occluder> occluder = occluders[i];
+            int offset = 0;
+            if (roofGroupMaxHeight != nullptr) {
+                for (offset = 0; offset < roofGroupMaxHeight.length(); offset++) {
+                    if (roofGroupMaxHeight[offset] != -1000000 && ((occluder->minZ <= roofGroupMaxHeight[offset]) || (occluder->maxZ <= roofGroupMaxHeight[offset])) && ((occluder->minX <= roofGroupMaxX[offset]) || (occluder->maxX <= roofGroupMaxX[offset])) && ((occluder->minX >= roofGroupMinX[offset]) || (occluder->maxX >= roofGroupMinX[offset])) && ((occluder->minY <= roofGroupMaxZ[offset]) || (occluder->maxY <= roofGroupMaxZ[offset])) && ((occluder->minY >= roofGroupMinZ[offset]) || (occluder->maxY >= roofGroupMinZ[offset]))) {
                         goto occluderLoop_continue1;
                     }
                 }
             }
-            jint rangeMin = 0;
-            jint rangeMax = 0;
-            jint distance = 0;
-            jboolean visible = false;
+            int rangeMin = 0;
+            int rangeMax = 0;
+            int distance = 0;
+            bool visible = false;
             if (occluder->type == 1) {
-                offset = occluder->minTileX + SceneGraph::visibility - SceneGraph::cameraTileX;
-                if (offset >= 0 && offset <= SceneGraph::visibility + SceneGraph::visibility) {
-                    rangeMin = occluder->minTileY + SceneGraph::visibility - SceneGraph::cameraTileY;
+                offset = occluder->minTileX + visibility - cameraTileX;
+                if (offset >= 0 && offset <= visibility + visibility) {
+                    rangeMin = occluder->minTileY + visibility - cameraTileY;
                     if (rangeMin < 0) {
                         rangeMin = 0;
                     }
-                    rangeMax = occluder->maxTileY + SceneGraph::visibility - SceneGraph::cameraTileY;
-                    if (rangeMax > SceneGraph::visibility + SceneGraph::visibility) {
-                        rangeMax = SceneGraph::visibility + SceneGraph::visibility;
+                    rangeMax = occluder->maxTileY + visibility - cameraTileY;
+                    if (rangeMax > visibility + visibility) {
+                        rangeMax = visibility + visibility;
                     }
                     visible = false;
                     while (rangeMin <= rangeMax) {
-                        if (SceneGraph::visibleTiles[offset][rangeMin++]) {
+                        if (visibleTiles[offset][rangeMin++]) {
                             visible = true;
                             break;
                         }
                     }
                     if (visible) {
-                        distance = SceneGraph::cameraX - occluder->minX;
+                        distance = cameraX - occluder->minX;
                         if (distance > 32) {
                             occluder->direction = 1;
                         } else {
@@ -4098,33 +4033,33 @@ void SceneGraph::buildActiveOccluders() {
                             occluder->direction = 2;
                             distance = -distance;
                         }
-                        occluder->nearYSlope = jvm::idiv(((occluder->minY - SceneGraph::cameraY) << 8), distance);
-                        occluder->farYSlope = jvm::idiv(((occluder->maxY - SceneGraph::cameraY) << 8), distance);
-                        occluder->nearZSlope = jvm::idiv(((occluder->minZ - SceneGraph::cameraZ) << 8), distance);
-                        occluder->farZSlope = jvm::idiv(((occluder->maxZ - SceneGraph::cameraZ) << 8), distance);
-                        SceneGraph::activeOccluders[SceneGraph::activeOccluderCount++] = occluder;
+                        occluder->nearYSlope = jvm::idiv(((occluder->minY - cameraY) << 8), distance);
+                        occluder->farYSlope = jvm::idiv(((occluder->maxY - cameraY) << 8), distance);
+                        occluder->nearZSlope = jvm::idiv(((occluder->minZ - cameraZ) << 8), distance);
+                        occluder->farZSlope = jvm::idiv(((occluder->maxZ - cameraZ) << 8), distance);
+                        activeOccluders[activeOccluderCount++] = occluder;
                     }
                 }
             } else if (occluder->type == 2) {
-                offset = occluder->minTileY + SceneGraph::visibility - SceneGraph::cameraTileY;
-                if (offset >= 0 && offset <= SceneGraph::visibility + SceneGraph::visibility) {
-                    rangeMin = occluder->minTileX + SceneGraph::visibility - SceneGraph::cameraTileX;
+                offset = occluder->minTileY + visibility - cameraTileY;
+                if (offset >= 0 && offset <= visibility + visibility) {
+                    rangeMin = occluder->minTileX + visibility - cameraTileX;
                     if (rangeMin < 0) {
                         rangeMin = 0;
                     }
-                    rangeMax = occluder->maxTileX + SceneGraph::visibility - SceneGraph::cameraTileX;
-                    if (rangeMax > SceneGraph::visibility + SceneGraph::visibility) {
-                        rangeMax = SceneGraph::visibility + SceneGraph::visibility;
+                    rangeMax = occluder->maxTileX + visibility - cameraTileX;
+                    if (rangeMax > visibility + visibility) {
+                        rangeMax = visibility + visibility;
                     }
                     visible = false;
                     while (rangeMin <= rangeMax) {
-                        if (SceneGraph::visibleTiles[rangeMin++][offset]) {
+                        if (visibleTiles[rangeMin++][offset]) {
                             visible = true;
                             break;
                         }
                     }
                     if (visible) {
-                        distance = SceneGraph::cameraY - occluder->minY;
+                        distance = cameraY - occluder->minY;
                         if (distance > 32) {
                             occluder->direction = 3;
                         } else {
@@ -4134,37 +4069,37 @@ void SceneGraph::buildActiveOccluders() {
                             occluder->direction = 4;
                             distance = -distance;
                         }
-                        occluder->farXSlope = jvm::idiv(((occluder->minX - SceneGraph::cameraX) << 8), distance);
-                        occluder->nearXSlope = jvm::idiv(((occluder->maxX - SceneGraph::cameraX) << 8), distance);
-                        occluder->nearZSlope = jvm::idiv(((occluder->minZ - SceneGraph::cameraZ) << 8), distance);
-                        occluder->farZSlope = jvm::idiv(((occluder->maxZ - SceneGraph::cameraZ) << 8), distance);
-                        SceneGraph::activeOccluders[SceneGraph::activeOccluderCount++] = occluder;
+                        occluder->farXSlope = jvm::idiv(((occluder->minX - cameraX) << 8), distance);
+                        occluder->nearXSlope = jvm::idiv(((occluder->maxX - cameraX) << 8), distance);
+                        occluder->nearZSlope = jvm::idiv(((occluder->minZ - cameraZ) << 8), distance);
+                        occluder->farZSlope = jvm::idiv(((occluder->maxZ - cameraZ) << 8), distance);
+                        activeOccluders[activeOccluderCount++] = occluder;
                     }
                 }
             } else if (occluder->type == 4) {
-                offset = occluder->minZ - SceneGraph::cameraZ;
+                offset = occluder->minZ - cameraZ;
                 if (offset > 128) {
-                    rangeMin = occluder->minTileY + SceneGraph::visibility - SceneGraph::cameraTileY;
+                    rangeMin = occluder->minTileY + visibility - cameraTileY;
                     if (rangeMin < 0) {
                         rangeMin = 0;
                     }
-                    rangeMax = occluder->maxTileY + SceneGraph::visibility - SceneGraph::cameraTileY;
-                    if (rangeMax > SceneGraph::visibility + SceneGraph::visibility) {
-                        rangeMax = SceneGraph::visibility + SceneGraph::visibility;
+                    rangeMax = occluder->maxTileY + visibility - cameraTileY;
+                    if (rangeMax > visibility + visibility) {
+                        rangeMax = visibility + visibility;
                     }
                     if (rangeMin <= rangeMax) {
-                        jint colMin = occluder->minTileX + SceneGraph::visibility - SceneGraph::cameraTileX;
+                        int colMin = occluder->minTileX + visibility - cameraTileX;
                         if (colMin < 0) {
                             colMin = 0;
                         }
-                        distance = occluder->maxTileX + SceneGraph::visibility - SceneGraph::cameraTileX;
-                        if (distance > SceneGraph::visibility + SceneGraph::visibility) {
-                            distance = SceneGraph::visibility + SceneGraph::visibility;
+                        distance = occluder->maxTileX + visibility - cameraTileX;
+                        if (distance > visibility + visibility) {
+                            distance = visibility + visibility;
                         }
-                        jboolean found = false;
-                        for (jint col = colMin; col <= distance; col++) {
-                            for (jint row = rangeMin; row <= rangeMax; row++) {
-                                if (SceneGraph::visibleTiles[col][row]) {
+                        bool found = false;
+                        for (int col = colMin; col <= distance; col++) {
+                            for (int row = rangeMin; row <= rangeMax; row++) {
+                                if (visibleTiles[col][row]) {
                                     found = true;
                                     goto visibilitySearch_break2;
                                 }
@@ -4173,11 +4108,11 @@ void SceneGraph::buildActiveOccluders() {
                         visibilitySearch_break2:;
                         if (found) {
                             occluder->direction = 5;
-                            occluder->farXSlope = jvm::idiv(((occluder->minX - SceneGraph::cameraX) << 8), offset);
-                            occluder->nearXSlope = jvm::idiv(((occluder->maxX - SceneGraph::cameraX) << 8), offset);
-                            occluder->nearYSlope = jvm::idiv(((occluder->minY - SceneGraph::cameraY) << 8), offset);
-                            occluder->farYSlope = jvm::idiv(((occluder->maxY - SceneGraph::cameraY) << 8), offset);
-                            SceneGraph::activeOccluders[SceneGraph::activeOccluderCount++] = occluder;
+                            occluder->farXSlope = jvm::idiv(((occluder->minX - cameraX) << 8), offset);
+                            occluder->nearXSlope = jvm::idiv(((occluder->maxX - cameraX) << 8), offset);
+                            occluder->nearYSlope = jvm::idiv(((occluder->minY - cameraY) << 8), offset);
+                            occluder->farYSlope = jvm::idiv(((occluder->maxY - cameraY) << 8), offset);
+                            activeOccluders[activeOccluderCount++] = occluder;
                         }
                     }
                 }
@@ -4187,8 +4122,7 @@ void SceneGraph::buildActiveOccluders() {
     }
 }
 
-// client!bi.a (IIIIIIII)Z
-jboolean SceneGraph::isRectVisible(jint pointX, jint pointY, jint y0, jint y1, jint y2, jint x0, jint x1, jint x2) {
+bool SceneGraph::isRectVisible(int pointX, int pointY, int y0, int y1, int y2, int x0, int x1, int x2) {
     if (pointY < y0 && pointY < y1 && pointY < y2) {
         return false;
     } else if (pointY > y0 && pointY > y1 && pointY > y2) {
@@ -4198,39 +4132,38 @@ jboolean SceneGraph::isRectVisible(jint pointX, jint pointY, jint y0, jint y1, j
     } else if (pointX > x0 && pointX > x1 && pointX > x2) {
         return false;
     } else {
-        jint cross0 = (pointY - y0) * (x1 - x0) - (pointX - x0) * (y1 - y0);
-        jint cross1 = (pointY - y2) * (x0 - x2) - (pointX - x2) * (y0 - y2);
-        jint cross2 = (pointY - y1) * (x2 - x1) - (pointX - x1) * (y2 - y1);
+        int cross0 = (pointY - y0) * (x1 - x0) - (pointX - x0) * (y1 - y0);
+        int cross1 = (pointY - y2) * (x0 - x2) - (pointX - x2) * (y0 - y2);
+        int cross2 = (pointY - y1) * (x2 - x1) - (pointX - x1) * (y2 - y1);
         return cross0 * cross2 > 0 && cross2 * cross1 > 0;
     }
 }
 
-// client!lh.a (Lclient!fg;IIIIIIZ)V
-void SceneGraph::drawShapedTile(jvm::Ref<ShapedTile> tile, jint sinPitch, jint cosPitch, jint cosYaw, jint sinYaw, jint tileX, jint tileY, jint level, jboolean glEnabled) {
-    jint vertexCount = tile->vertexX.length();
-    jint i = 0;
-    jint dx = 0;
-    jint dz = 0;
-    jint dy = 0;
-    jint rotX = 0;
+void SceneGraph::drawShapedTile(jvm::Ref<ShapedTile> tile, int sinPitch, int cosPitch, int cosYaw, int sinYaw, int tileX, int tileY, int level, bool glEnabled) {
+    int vertexCount = tile->vertexX.length();
+    int i = 0;
+    int dx = 0;
+    int dz = 0;
+    int dy = 0;
+    int rotX = 0;
     for (i = 0; i < vertexCount; i++) {
-        dx = tile->vertexX[i] - SceneGraph::cameraX;
-        dz = tile->vertexY[i] - SceneGraph::cameraZ;
-        dy = tile->vertexZ[i] - SceneGraph::cameraY;
+        dx = tile->vertexX[i] - cameraX;
+        dz = tile->vertexY[i] - cameraZ;
+        dy = tile->vertexZ[i] - cameraY;
         rotX = (dy * cosYaw + dx * sinYaw) >> 16;
-        jint rotY = (dy * sinYaw - dx * cosYaw) >> 16;
-        jint scrZ = (dz * cosPitch - rotY * sinPitch) >> 16;
-        jint depth = (dz * sinPitch + rotY * cosPitch) >> 16;
+        int rotY = (dy * sinYaw - dx * cosYaw) >> 16;
+        int scrZ = (dz * cosPitch - rotY * sinPitch) >> 16;
+        int depth = (dz * sinPitch + rotY * cosPitch) >> 16;
         if (depth < 50) {
             return;
         }
         if (tile->triangleTextureId != nullptr) {
-            SceneGraph::projectedX[i] = rotX;
-            SceneGraph::projectedY[i] = scrZ;
-            SceneGraph::projectedZ[i] = depth;
+            projectedX[i] = rotX;
+            projectedY[i] = scrZ;
+            projectedZ[i] = depth;
         }
-        SceneGraph::screenX[i] = Rasteriser::centerX + jvm::idiv((rotX << 9), depth);
-        SceneGraph::screenY[i] = Rasteriser::centerY + jvm::idiv((scrZ << 9), depth);
+        screenX[i] = Rasteriser::centerX + jvm::idiv((rotX << 9), depth);
+        screenY[i] = Rasteriser::centerY + jvm::idiv((scrZ << 9), depth);
     }
     Rasteriser::alpha = 0;
     vertexCount = tile->triangleVertexA.length();
@@ -4238,18 +4171,18 @@ void SceneGraph::drawShapedTile(jvm::Ref<ShapedTile> tile, jint sinPitch, jint c
         dx = tile->triangleVertexA[i];
         dz = tile->triangleVertexB[i];
         dy = tile->triangleVertexC[i];
-        rotX = SceneGraph::screenX[dx];
-        jint sx1 = SceneGraph::screenX[dz];
-        jint sx2 = SceneGraph::screenX[dy];
-        jint sy0 = SceneGraph::screenY[dx];
-        jint sy1 = SceneGraph::screenY[dz];
-        jint sy2 = SceneGraph::screenY[dy];
+        rotX = screenX[dx];
+        int sx1 = screenX[dz];
+        int sx2 = screenX[dy];
+        int sy0 = screenY[dx];
+        int sy1 = screenY[dz];
+        int sy2 = screenY[dy];
         if ((rotX - sx1) * (sy2 - sy1) - (sy0 - sy1) * (sx2 - sx1) > 0) {
             if (MiniMenu::walkPending && SceneGraph::isRectVisible(MiniMenu::walkDestTileX + Rasteriser::centerX, MiniMenu::walkDestTileY + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2)) {
                 MiniMenu::clickTileX = tileX;
                 MiniMenu::clickTileY = tileY;
             }
-            if (false && [&]() -> jboolean { jint seq1 = 0 + Rasteriser::centerX; return SceneGraph::isRectVisible(seq1, 0 + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2); }()) {
+            if (false && [&]() -> bool { int seq1 = 0 + Rasteriser::centerX; return isRectVisible(seq1, 0 + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2); }()) {
                 (void)0;
             }
             if (!GlRenderer::enabled && !glEnabled) {
@@ -4259,45 +4192,44 @@ void SceneGraph::drawShapedTile(jvm::Ref<ShapedTile> tile, jint sinPitch, jint c
                         Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i]);
                     }
                 } else if (!Preferences::manyGroundTextures) {
-                    jint avgColor = Rasteriser::textureProvider->getAverageColor(tile->triangleTextureId[i]);
+                    int avgColor = Rasteriser::textureProvider->getAverageColor(tile->triangleTextureId[i]);
                     Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, ColorUtils::multiplyLightness3(avgColor, tile->triangleColorA[i]), ColorUtils::multiplyLightness3(avgColor, tile->triangleColorB[i]), ColorUtils::multiplyLightness3(avgColor, tile->triangleColorC[i]));
                 } else if (tile->flat) {
-                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], SceneGraph::projectedX[0], SceneGraph::projectedX[1], SceneGraph::projectedX[3], SceneGraph::projectedY[0], SceneGraph::projectedY[1], SceneGraph::projectedY[3], SceneGraph::projectedZ[0], SceneGraph::projectedZ[1], SceneGraph::projectedZ[3], tile->triangleTextureId[i]);
+                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], projectedX[0], projectedX[1], projectedX[3], projectedY[0], projectedY[1], projectedY[3], projectedZ[0], projectedZ[1], projectedZ[3], tile->triangleTextureId[i]);
                 } else {
-                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], SceneGraph::projectedX[dx], SceneGraph::projectedX[dz], SceneGraph::projectedX[dy], SceneGraph::projectedY[dx], SceneGraph::projectedY[dz], SceneGraph::projectedY[dy], SceneGraph::projectedZ[dx], SceneGraph::projectedZ[dz], SceneGraph::projectedZ[dy], tile->triangleTextureId[i]);
+                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], projectedX[dx], projectedX[dz], projectedX[dy], projectedY[dx], projectedY[dz], projectedY[dy], projectedZ[dx], projectedZ[dz], projectedZ[dy], tile->triangleTextureId[i]);
                 }
             }
         }
     }
 }
 
-// client!a.a ([[F[[F[[II[[F[[B[[II[[B[[B[[B[[[B)[Lclient!hg;
-jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::JArray<jfloat> > normalsX, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jvm::JArray<jvm::JArray<jint> > heights, jint level, jvm::JArray<jvm::JArray<jfloat> > normalsY, jvm::JArray<jvm::JArray<jbyte> > rotations, jvm::JArray<jvm::JArray<jint> > tileColors, jvm::JArray<jvm::JArray<jbyte> > shapes, jvm::JArray<jvm::JArray<jbyte> > underlays, jvm::JArray<jvm::JArray<jbyte> > overlays, jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > renderFlags3D) {
+jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::JArray<float> > normalsX, jvm::JArray<jvm::JArray<float> > normalsZ, jvm::JArray<jvm::JArray<int> > heights, int level, jvm::JArray<jvm::JArray<float> > normalsY, jvm::JArray<jvm::JArray<int8_t> > rotations, jvm::JArray<jvm::JArray<int> > tileColors, jvm::JArray<jvm::JArray<int8_t> > shapes, jvm::JArray<jvm::JArray<int8_t> > underlays, jvm::JArray<jvm::JArray<int8_t> > overlays, jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > renderFlags3D) {
     jvm::Ref<HashTable> tileTable = jvm::jnew<HashTable>(128);
-    jint x = 0;
-    jint y = 0;
-    jint underlayId = 0;
-    jint overlayId = 0;
-    jint edgeS = 0;
-    jint idx = 0;
-    jint overlayN = 0;
-    jint overlayW = 0;
-    jint overlayS = 0;
-    jint overlayE = 0;
-    jint overlayNW = 0;
-    jint overlaySW = 0;
-    jint overlaySE = 0;
-    jint overlayNE = 0;
-    jbyte neighborShape = 0;
-    jint edgeLookup2 = 0;
-    jint k = 0;
-    jint neighborCount = 0;
-    jint edgeW = 0;
-    jint j = 0;
-    jint n = 0;
-    jvm::JArray<jboolean> blendMaskN;
-    jvm::JArray<jboolean> blendMaskS;
-    jvm::JArray<jboolean> blendMaskW;
+    int x = 0;
+    int y = 0;
+    int underlayId = 0;
+    int overlayId = 0;
+    int edgeS = 0;
+    int idx = 0;
+    int overlayN = 0;
+    int overlayW = 0;
+    int overlayS = 0;
+    int overlayE = 0;
+    int overlayNW = 0;
+    int overlaySW = 0;
+    int overlaySE = 0;
+    int overlayNE = 0;
+    int8_t neighborShape = 0;
+    int edgeLookup2 = 0;
+    int k = 0;
+    int neighborCount = 0;
+    int edgeW = 0;
+    int j = 0;
+    int n = 0;
+    jvm::JArray<bool> blendMaskN;
+    jvm::JArray<bool> blendMaskS;
+    jvm::JArray<bool> blendMaskW;
     for (x = 1; x <= 102; x++) {
         for (y = 1; y <= 102; y++) {
             underlayId = underlays[x][y] & 0xFF;
@@ -4307,24 +4239,24 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (floType->baseColor == -1) {
                     continue;
                 }
-                jvm::Ref<GlTile> glTile = SceneGraph::getOrCreateGlTile(tileTable, floType);
-                jbyte shape = shapes[x][y];
-                jvm::JArray<jint> shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[shape];
+                jvm::Ref<GlTile> glTile = getOrCreateGlTile(tileTable, floType);
+                int8_t shape = shapes[x][y];
+                jvm::JArray<int> shapeVerts = UNDERLAY_SHAPE_VERTICES[shape];
                 glTile->vertexCapacity += shapeVerts.length() / 2;
                 glTile->faceCapacity++;
                 if (floType->blendTexture && underlayId != 0) {
-                    glTile->vertexCapacity += SceneGraph::SHAPE_BLEND_VERTEX_COUNT[shape];
+                    glTile->vertexCapacity += SHAPE_BLEND_VERTEX_COUNT[shape];
                 }
             }
             if (((underlays[x][y] & 0xFF) != 0) || (overlayId != 0 && shapes[x][y] == 0)) {
                 neighborCount = 0;
-                jint edgeN = 0;
+                int edgeN = 0;
                 edgeS = 0;
                 edgeW = 0;
                 overlayN = overlays[x][y + 1] & 0xFF;
                 overlayS = overlays[x][y - 1] & 0xFF;
                 overlayW = overlays[x - 1][y] & 0xFF;
-                jvm::JArray<jint> neighborIds = jvm::JArray<jint>(8);
+                jvm::JArray<int> neighborIds = jvm::JArray<int>(8);
                 idx = 0;
                 overlayNW = overlays[x - 1][y + 1] & 0xFF;
                 overlayE = overlays[x + 1][y] & 0xFF;
@@ -4332,16 +4264,16 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 overlaySW = overlays[x - 1][y - 1] & 0xFF;
                 overlayNE = overlays[x + 1][y + 1] & 0xFF;
                 jvm::Ref<FloType> neighborFlo;
-                jbyte neighborRot = 0;
-                jint edgeLookup1 = 0;
+                int8_t neighborRot = 0;
+                int edgeLookup1 = 0;
                 if (overlayNW != 0 && overlayId != overlayNW) {
                     neighborFlo = FloTypeList::get(overlayNW - 1);
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
                         neighborRot = rotations[x - 1][y + 1];
                         neighborShape = shapes[x - 1][y + 1];
-                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 2) & 0x3)];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[((neighborRot + 3) & 0x3) + neighborShape * 4];
-                        if (!SceneGraph::tileEdgeMasks[edgeLookup2][1] || !SceneGraph::tileEdgeMasks[edgeLookup1][0]) {
+                        edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 2) & 0x3)];
+                        edgeLookup2 = overlayEdgeLookup[((neighborRot + 3) & 0x3) + neighborShape * 4];
+                        if (!tileEdgeMasks[edgeLookup2][1] || !tileEdgeMasks[edgeLookup1][0]) {
                             for (k = 0; k < 8; k++) {
                                 if (k == 0) {
                                     neighborCount++;
@@ -4360,9 +4292,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
                         neighborRot = rotations[x - 1][y - 1];
                         neighborShape = shapes[x - 1][y - 1];
-                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[((neighborRot + 3) & 0x3) + neighborShape * 4];
-                        if (!SceneGraph::tileEdgeMasks[edgeLookup1][1] || !SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                        edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
+                        edgeLookup2 = overlayEdgeLookup[((neighborRot + 3) & 0x3) + neighborShape * 4];
+                        if (!tileEdgeMasks[edgeLookup1][1] || !tileEdgeMasks[edgeLookup2][0]) {
                             for (k = 0; k < 8; k++) {
                                 if (neighborCount == k) {
                                     neighborIds[neighborCount++] = overlaySW;
@@ -4380,9 +4312,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
                         neighborRot = rotations[x + 1][y - 1];
                         neighborShape = shapes[x + 1][y - 1];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 1) & 0x3)];
-                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
-                        if (!SceneGraph::tileEdgeMasks[edgeLookup2][1] || !SceneGraph::tileEdgeMasks[edgeLookup1][0]) {
+                        edgeLookup2 = overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 1) & 0x3)];
+                        edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + (neighborRot & 0x3)];
+                        if (!tileEdgeMasks[edgeLookup2][1] || !tileEdgeMasks[edgeLookup1][0]) {
                             for (k = 0; k < 8; k++) {
                                 if (neighborCount == k) {
                                     neighborIds[neighborCount++] = overlaySE;
@@ -4400,9 +4332,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
                         neighborRot = rotations[x + 1][y + 1];
                         neighborShape = shapes[x + 1][y + 1];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 1) & 0x3)];
-                        edgeLookup1 = SceneGraph::overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 2) & 0x3)];
-                        if (!SceneGraph::tileEdgeMasks[edgeLookup1][1] || !SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                        edgeLookup2 = overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 1) & 0x3)];
+                        edgeLookup1 = overlayEdgeLookup[neighborShape * 4 + ((neighborRot + 2) & 0x3)];
+                        if (!tileEdgeMasks[edgeLookup1][1] || !tileEdgeMasks[edgeLookup2][0]) {
                             for (k = 0; k < 8; k++) {
                                 if (neighborCount == k) {
                                     neighborIds[neighborCount++] = overlayNE;
@@ -4418,7 +4350,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayN != 0 && overlayId != overlayN) {
                     neighborFlo = FloTypeList::get(overlayN - 1);
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
-                        edgeN = SceneGraph::overlayEdgeLookup[shapes[x][y + 1] * 4 + ((rotations[x][y + 1] + 2) & 0x3)];
+                        edgeN = overlayEdgeLookup[shapes[x][y + 1] * 4 + ((rotations[x][y + 1] + 2) & 0x3)];
                         for (j = 0; j < 8; j++) {
                             if (neighborCount == j) {
                                 neighborIds[neighborCount++] = overlayN;
@@ -4433,7 +4365,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayW != 0 && overlayId != overlayW) {
                     neighborFlo = FloTypeList::get(overlayW - 1);
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
-                        edgeW = SceneGraph::overlayEdgeLookup[((rotations[x - 1][y] + 3) & 0x3) + shapes[x - 1][y] * 4];
+                        edgeW = overlayEdgeLookup[((rotations[x - 1][y] + 3) & 0x3) + shapes[x - 1][y] * 4];
                         for (j = 0; j < 8; j++) {
                             if (neighborCount == j) {
                                 neighborIds[neighborCount++] = overlayW;
@@ -4448,7 +4380,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayS != 0 && overlayId != overlayS) {
                     neighborFlo = FloTypeList::get(overlayS - 1);
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
-                        edgeS = SceneGraph::overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
+                        edgeS = overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
                         for (j = 0; j < 8; j++) {
                             if (j == neighborCount) {
                                 neighborIds[neighborCount++] = overlayS;
@@ -4463,7 +4395,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayE != 0 && overlayId != overlayE) {
                     neighborFlo = FloTypeList::get(overlayE - 1);
                     if (neighborFlo->blendTexture && neighborFlo->baseColor != -1) {
-                        idx = SceneGraph::overlayEdgeLookup[((rotations[x + 1][y] + 1) & 0x3) + shapes[x + 1][y] * 4];
+                        idx = overlayEdgeLookup[((rotations[x + 1][y] + 1) & 0x3) + shapes[x + 1][y] * 4];
                         for (j = 0; j < 8; j++) {
                             if (neighborCount == j) {
                                 neighborIds[neighborCount++] = overlayE;
@@ -4477,12 +4409,12 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 }
                 for (n = 0; n < neighborCount; n++) {
                     j = neighborIds[n];
-                    blendMaskN = SceneGraph::tileEdgeMasks[overlayW == j ? edgeW : 0];
-                    blendMaskS = SceneGraph::tileEdgeMasks[j == overlayS ? edgeS : 0];
-                    jvm::JArray<jboolean> edgeMask = SceneGraph::tileEdgeMasks[overlayN == j ? edgeN : 0];
-                    blendMaskW = SceneGraph::tileEdgeMasks[overlayE == j ? idx : 0];
+                    blendMaskN = tileEdgeMasks[overlayW == j ? edgeW : 0];
+                    blendMaskS = tileEdgeMasks[j == overlayS ? edgeS : 0];
+                    jvm::JArray<bool> edgeMask = tileEdgeMasks[overlayN == j ? edgeN : 0];
+                    blendMaskW = tileEdgeMasks[overlayE == j ? idx : 0];
                     jvm::Ref<FloType> neighborFlo2 = FloTypeList::get(j - 1);
-                    jvm::Ref<GlTile> neighborTile = SceneGraph::getOrCreateGlTile(tileTable, neighborFlo2);
+                    jvm::Ref<GlTile> neighborTile = getOrCreateGlTile(tileTable, neighborFlo2);
                     neighborTile->vertexCapacity += 5;
                     neighborTile->vertexCapacity += edgeMask.length() - 2;
                     neighborTile->vertexCapacity += blendMaskN.length() - 2;
@@ -4513,19 +4445,19 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (floType2->baseColor == -1) {
                     continue;
                 }
-                jvm::Ref<GlTile> glTile2 = SceneGraph::getOrCreateGlTile(tileTable, floType2);
-                jbyte shape2 = shapes[x][y];
-                jbyte rotation2 = rotations[x][y];
-                idx = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x][y]);
-                overlayN = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x + 1][y]);
-                overlayW = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x + 1][y + 1]);
-                overlayS = SceneGraph::getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x][y + 1]);
-                SceneGraph::addGlPlainTile(idx, heights, normalsZ, x, normalsX, overlayN, rotation2, underlayId, overlayW, overlayId != 0 && floType2->blendTexture, shape2, y, normalsY, overlayS, glTile2);
+                jvm::Ref<GlTile> glTile2 = getOrCreateGlTile(tileTable, floType2);
+                int8_t shape2 = shapes[x][y];
+                int8_t rotation2 = rotations[x][y];
+                idx = getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x][y]);
+                overlayN = getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x + 1][y]);
+                overlayW = getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x + 1][y + 1]);
+                overlayS = getTexturedColor(floType2->texture, floType2->baseColor, tileColors[x][y + 1]);
+                addGlPlainTile(idx, heights, normalsZ, x, normalsX, overlayN, rotation2, underlayId, overlayW, overlayId != 0 && floType2->blendTexture, shape2, y, normalsY, overlayS, glTile2);
             }
             if (((underlays[x][y] & 0xFF) != 0) || (neighborCount != 0 && shapes[x][y] == 0)) {
-                jvm::JArray<jint> blendIds = jvm::JArray<jint>(8);
+                jvm::JArray<int> blendIds = jvm::JArray<int>(8);
                 edgeW = 0;
-                jint blendCount = 0;
+                int blendCount = 0;
                 edgeS = 0;
                 idx = 0;
                 overlayW = overlays[x][y + 1] & 0xFF;
@@ -4537,9 +4469,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 overlaySE = overlays[x - 1][y - 1] & 0xFF;
                 overlayNE = overlays[x + 1][y - 1] & 0xFF;
                 n = overlays[x + 1][y + 1] & 0xFF;
-                jbyte blendShape = 0;
+                int8_t blendShape = 0;
                 jvm::Ref<FloType> blendFlo;
-                jint blendEdge = 0;
+                int blendEdge = 0;
                 if ((overlaySW == 0) || (overlaySW == neighborCount)) {
                     overlaySW = 0;
                 } else {
@@ -4547,9 +4479,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
                         neighborShape = rotations[x - 1][y + 1];
                         blendShape = shapes[x - 1][y + 1];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[blendShape * 4 + ((neighborShape + 2) & 0x3)];
-                        k = SceneGraph::overlayEdgeLookup[blendShape * 4 + ((neighborShape + 3) & 0x3)];
-                        if (SceneGraph::tileEdgeMasks[k][1] && SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                        edgeLookup2 = overlayEdgeLookup[blendShape * 4 + ((neighborShape + 2) & 0x3)];
+                        k = overlayEdgeLookup[blendShape * 4 + ((neighborShape + 3) & 0x3)];
+                        if (tileEdgeMasks[k][1] && SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
                             overlaySW = 0;
                         } else {
                             for (blendEdge = 0; blendEdge < 8; blendEdge++) {
@@ -4574,9 +4506,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
                         neighborShape = rotations[x - 1][y - 1];
                         blendShape = shapes[x - 1][y - 1];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[(neighborShape & 0x3) + blendShape * 4];
-                        k = SceneGraph::overlayEdgeLookup[((neighborShape + 3) & 0x3) + blendShape * 4];
-                        if (SceneGraph::tileEdgeMasks[edgeLookup2][1] && SceneGraph::tileEdgeMasks[k][0]) {
+                        edgeLookup2 = overlayEdgeLookup[(neighborShape & 0x3) + blendShape * 4];
+                        k = overlayEdgeLookup[((neighborShape + 3) & 0x3) + blendShape * 4];
+                        if (tileEdgeMasks[edgeLookup2][1] && SceneGraph::tileEdgeMasks[k][0]) {
                             overlaySE = 0;
                         } else {
                             for (blendEdge = 0; blendEdge < 8; blendEdge++) {
@@ -4600,9 +4532,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
                         neighborShape = rotations[x + 1][y - 1];
                         blendShape = shapes[x + 1][y - 1];
-                        k = SceneGraph::overlayEdgeLookup[((neighborShape + 1) & 0x3) + blendShape * 4];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[blendShape * 4 + (neighborShape & 0x3)];
-                        if (SceneGraph::tileEdgeMasks[k][1] && SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
+                        k = overlayEdgeLookup[((neighborShape + 1) & 0x3) + blendShape * 4];
+                        edgeLookup2 = overlayEdgeLookup[blendShape * 4 + (neighborShape & 0x3)];
+                        if (tileEdgeMasks[k][1] && SceneGraph::tileEdgeMasks[edgeLookup2][0]) {
                             overlayNE = 0;
                         } else {
                             for (blendEdge = 0; blendEdge < 8; blendEdge++) {
@@ -4626,9 +4558,9 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
                         blendShape = shapes[x + 1][y + 1];
                         neighborShape = rotations[x + 1][y + 1];
-                        edgeLookup2 = SceneGraph::overlayEdgeLookup[((neighborShape + 2) & 0x3) + blendShape * 4];
-                        k = SceneGraph::overlayEdgeLookup[((neighborShape + 1) & 0x3) + blendShape * 4];
-                        if (SceneGraph::tileEdgeMasks[edgeLookup2][1] && SceneGraph::tileEdgeMasks[k][0]) {
+                        edgeLookup2 = overlayEdgeLookup[((neighborShape + 2) & 0x3) + blendShape * 4];
+                        k = overlayEdgeLookup[((neighborShape + 1) & 0x3) + blendShape * 4];
+                        if (tileEdgeMasks[edgeLookup2][1] && SceneGraph::tileEdgeMasks[k][0]) {
                             n = 0;
                         } else {
                             for (blendEdge = 0; blendEdge < 8; blendEdge++) {
@@ -4645,11 +4577,11 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                         n = 0;
                     }
                 }
-                jint m = 0;
+                int m = 0;
                 if (overlayW != 0 && overlayW != neighborCount) {
                     blendFlo = FloTypeList::get(overlayW - 1);
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
-                        edgeW = SceneGraph::overlayEdgeLookup[shapes[x][y + 1] * 4 + ((rotations[x][y + 1] + 2) & 0x3)];
+                        edgeW = overlayEdgeLookup[shapes[x][y + 1] * 4 + ((rotations[x][y + 1] + 2) & 0x3)];
                         for (m = 0; m < 8; m++) {
                             if (m == blendCount) {
                                 blendIds[blendCount++] = overlayW;
@@ -4664,7 +4596,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayS != 0 && neighborCount != overlayS) {
                     blendFlo = FloTypeList::get(overlayS - 1);
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
-                        edgeS = SceneGraph::overlayEdgeLookup[((rotations[x - 1][y] + 3) & 0x3) + shapes[x - 1][y] * 4];
+                        edgeS = overlayEdgeLookup[((rotations[x - 1][y] + 3) & 0x3) + shapes[x - 1][y] * 4];
                         for (m = 0; m < 8; m++) {
                             if (blendCount == m) {
                                 blendIds[blendCount++] = overlayS;
@@ -4679,7 +4611,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayE != 0 && overlayE != neighborCount) {
                     blendFlo = FloTypeList::get(overlayE - 1);
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
-                        idx = SceneGraph::overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
+                        idx = overlayEdgeLookup[(rotations[x][y - 1] & 0x3) + shapes[x][y - 1] * 4];
                         for (m = 0; m < 8; m++) {
                             if (blendCount == m) {
                                 blendIds[blendCount++] = overlayE;
@@ -4694,7 +4626,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 if (overlayNW != 0 && overlayNW != neighborCount) {
                     blendFlo = FloTypeList::get(overlayNW - 1);
                     if (blendFlo->blendTexture && blendFlo->baseColor != -1) {
-                        overlayN = SceneGraph::overlayEdgeLookup[shapes[x + 1][y] * 4 + ((rotations[x + 1][y] + 1) & 0x3)];
+                        overlayN = overlayEdgeLookup[shapes[x + 1][y] * 4 + ((rotations[x + 1][y] + 1) & 0x3)];
                         for (m = 0; m < 8; m++) {
                             if (m == blendCount) {
                                 blendIds[blendCount++] = overlayNW;
@@ -4708,50 +4640,50 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
                 }
                 for (j = 0; j < blendCount; j++) {
                     m = blendIds[j];
-                    blendMaskN = SceneGraph::tileEdgeMasks[m == overlayW ? edgeW : 0];
-                    blendMaskS = SceneGraph::tileEdgeMasks[overlayS == m ? edgeS : 0];
-                    blendMaskW = SceneGraph::tileEdgeMasks[m == overlayE ? idx : 0];
-                    jvm::JArray<jboolean> blendMaskE = SceneGraph::tileEdgeMasks[m == overlayNW ? overlayN : 0];
+                    blendMaskN = tileEdgeMasks[m == overlayW ? edgeW : 0];
+                    blendMaskS = tileEdgeMasks[overlayS == m ? edgeS : 0];
+                    blendMaskW = tileEdgeMasks[m == overlayE ? idx : 0];
+                    jvm::JArray<bool> blendMaskE = tileEdgeMasks[m == overlayNW ? overlayN : 0];
                     jvm::Ref<FloType> blendFloType = FloTypeList::get(m - 1);
-                    jvm::Ref<GlTile> blendTile = SceneGraph::getOrCreateGlTile(tileTable, blendFloType);
-                    jint blendColorSW = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x][y]) << 8) | 0xFF;
-                    jint blendColorSE = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x + 1][y]) << 8) | 0xFF;
-                    jint blendColorNE = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x + 1][y + 1]) << 8) | 0xFF;
-                    jint blendColorNW = (SceneGraph::getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x][y + 1]) << 8) | 0xFF;
-                    jboolean excludeSW = m != overlaySE && blendMaskW[0] && blendMaskS[1];
-                    jboolean excludeNE = m != n && blendMaskN[0] && blendMaskE[1];
-                    jboolean excludeNW = overlaySW != m && blendMaskS[0] && blendMaskN[1];
-                    jint totalVerts1 = blendMaskN.length() + 6 - 2;
-                    jboolean excludeSE = m != overlayNE && blendMaskE[0] && blendMaskW[1];
-                    jint totalVerts2 = totalVerts1 + blendMaskS.length() - 2;
-                    jint totalVerts3 = totalVerts2 + blendMaskW.length() - 2;
-                    jint totalVerts = totalVerts3 + blendMaskE.length() - 2;
-                    jint centerVtx = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, true, blendTile, normalsZ, y, 64, normalsX, 64);
-                    jvm::JArray<jint> fanIndices = jvm::JArray<jint>(totalVerts);
-                    jbyte pos = (jbyte)0;
-                    jint vtxNW = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeNW, blendTile, normalsZ, y, 0, normalsX, 128);
-                    jint vtxNE = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeNE, blendTile, normalsZ, y, 128, normalsX, 128);
-                    jint vtxSW = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeSW, blendTile, normalsZ, y, 0, normalsX, 0);
-                    jint vtxSE = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeSE, blendTile, normalsZ, y, 128, normalsX, 0);
-                    jint fanIdx = pos + 1;
+                    jvm::Ref<GlTile> blendTile = getOrCreateGlTile(tileTable, blendFloType);
+                    int blendColorSW = (getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x][y]) << 8) | 0xFF;
+                    int blendColorSE = (getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x + 1][y]) << 8) | 0xFF;
+                    int blendColorNE = (getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x + 1][y + 1]) << 8) | 0xFF;
+                    int blendColorNW = (getTexturedColor(blendFloType->texture, blendFloType->baseColor, tileColors[x][y + 1]) << 8) | 0xFF;
+                    bool excludeSW = m != overlaySE && blendMaskW[0] && blendMaskS[1];
+                    bool excludeNE = m != n && blendMaskN[0] && blendMaskE[1];
+                    bool excludeNW = overlaySW != m && blendMaskS[0] && blendMaskN[1];
+                    int totalVerts1 = blendMaskN.length() + 6 - 2;
+                    bool excludeSE = m != overlayNE && blendMaskE[0] && blendMaskW[1];
+                    int totalVerts2 = totalVerts1 + blendMaskS.length() - 2;
+                    int totalVerts3 = totalVerts2 + blendMaskW.length() - 2;
+                    int totalVerts = totalVerts3 + blendMaskE.length() - 2;
+                    int centerVtx = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, true, blendTile, normalsZ, y, 64, normalsX, 64);
+                    jvm::JArray<int> fanIndices = jvm::JArray<int>(totalVerts);
+                    int8_t pos = (int8_t)0;
+                    int vtxNW = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeNW, blendTile, normalsZ, y, 0, normalsX, 128);
+                    int vtxNE = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeNE, blendTile, normalsZ, y, 128, normalsX, 128);
+                    int vtxSW = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeSW, blendTile, normalsZ, y, 0, normalsX, 0);
+                    int vtxSE = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, excludeSE, blendTile, normalsZ, y, 128, normalsX, 0);
+                    int fanIdx = pos + 1;
                     fanIndices[0] = centerVtx;
-                    jint fanPos = fanIdx + 1;
+                    int fanPos = fanIdx + 1;
                     fanIndices[1] = vtxNE;
                     if (blendMaskN.length() > 2) {
                         fanPos++;
-                        fanIndices[2] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskN[2], blendTile, normalsZ, y, 64, normalsX, 128);
+                        fanIndices[2] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskN[2], blendTile, normalsZ, y, 64, normalsX, 128);
                     }
                     fanIndices[fanPos++] = vtxNW;
                     if (blendMaskS.length() > 2) {
-                        [&]() -> jint { jint seq1 = fanPos++; return fanIndices[seq1] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskS[2], blendTile, normalsZ, y, 0, normalsX, 64); }();
+                        [&]() -> int { int seq1 = fanPos++; return fanIndices[seq1] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskS[2], blendTile, normalsZ, y, 0, normalsX, 64); }();
                     }
                     fanIndices[fanPos++] = vtxSW;
                     if (blendMaskW.length() > 2) {
-                        [&]() -> jint { jint seq2 = fanPos++; return fanIndices[seq2] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskW[2], blendTile, normalsZ, y, 64, normalsX, 0); }();
+                        [&]() -> int { int seq2 = fanPos++; return fanIndices[seq2] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskW[2], blendTile, normalsZ, y, 64, normalsX, 0); }();
                     }
                     fanIndices[fanPos++] = vtxSE;
                     if (blendMaskE.length() > 2) {
-                        [&]() -> jint { jint seq3 = fanPos++; return fanIndices[seq3] = SceneGraph::computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskE[2], blendTile, normalsZ, y, 128, normalsX, 64); }();
+                        [&]() -> int { int seq3 = fanPos++; return fanIndices[seq3] = computeGlTileVertex(blendColorNW, 0.0f, blendColorSW, blendColorSE, nullptr, heights, x, normalsY, blendColorNE, 0, blendMaskE[2], blendTile, normalsZ, y, 128, normalsX, 64); }();
                     }
                     fanIndices[fanPos++] = vtxNE;
                     blendTile->addFace(underlayId, x, y, fanIndices, nullptr, true);
@@ -4768,7 +4700,7 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
     }
     x = tileTable->size();
     jvm::JArray<jvm::Ref<GlTile> > result = jvm::JArray<jvm::Ref<GlTile> >(x);
-    jvm::JArray<jlong> keys = jvm::JArray<jlong>(x);
+    jvm::JArray<int64_t> keys = jvm::JArray<int64_t>(x);
     tileTable->toArray(jvm::CovariantArray<GlTile, Node>(result));
     for (overlayId = 0; overlayId < x; overlayId++) {
         keys[overlayId] = result[overlayId]->key;
@@ -4777,24 +4709,22 @@ jvm::JArray<jvm::Ref<GlTile> > SceneGraph::buildGlShapedTiles(jvm::JArray<jvm::J
     return result;
 }
 
-// client!tk.a (Lclient!sc;ZLclient!wl;)Lclient!hg;
 jvm::Ref<GlTile> SceneGraph::getOrCreateGlTile(jvm::Ref<HashTable> table, jvm::Ref<FloType> floType) {
-    jlong hashKey = (((jlong)floType->texture + 1) << 16) + floType->textureScale + ((jlong)floType->textureBrightness << 56) + ((jlong)floType->waterColor << 32);
+    int64_t hashKey = (((int64_t)floType->texture + 1) << 16) + floType->textureScale + ((int64_t)floType->textureBrightness << 56) + ((int64_t)floType->waterColor << 32);
     jvm::Ref<GlTile> tile = jvm::jcast<GlTile>(table->get(hashKey));
     if (tile == nullptr) {
-        tile = jvm::jnew<GlTile>(floType->texture, (jfloat)floType->textureScale, true, false, floType->waterColor);
+        tile = jvm::jnew<GlTile>(floType->texture, (float)floType->textureScale, true, false, floType->waterColor);
         table->put(tile, hashKey);
     }
     return tile;
 }
 
-// client!bi.a (IIBI)I
-jint SceneGraph::getTexturedColor(jint texture, jint color, jint lightness) {
-    jint rgb = Rasteriser::palette[ColorUtils::multiplyLightness2(color, lightness)];
+int SceneGraph::getTexturedColor(int texture, int color, int lightness) {
+    int rgb = Rasteriser::palette[ColorUtils::multiplyLightness2(color, lightness)];
     if (texture > 0) {
-        jint brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
-        jint grayscale = 0;
-        jint green = 0;
+        int brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
+        int grayscale = 0;
+        int green = 0;
         if (brightness != 0) {
             if (lightness < 0) {
                 grayscale = 0;
@@ -4813,7 +4743,7 @@ jint SceneGraph::getTexturedColor(jint texture, jint color, jint lightness) {
         grayscale = Rasteriser::textureProvider->getTextureSpeed(texture & 0xFFFF);
         if (grayscale != 0) {
             grayscale += 256;
-            jint red = ((rgb >> 16) & 0xFF) * grayscale;
+            int red = ((rgb >> 16) & 0xFF) * grayscale;
             if (red > 65535) {
                 red = 65535;
             }
@@ -4821,7 +4751,7 @@ jint SceneGraph::getTexturedColor(jint texture, jint color, jint lightness) {
             if (green > 65535) {
                 green = 65535;
             }
-            jint blue = grayscale * (rgb & 0xFF);
+            int blue = grayscale * (rgb & 0xFF);
             if (blue > 65535) {
                 blue = 65535;
             }
@@ -4831,29 +4761,28 @@ jint SceneGraph::getTexturedColor(jint texture, jint color, jint lightness) {
     return rgb;
 }
 
-// client!eh.a (I[[I[[FI[[FIBIIBZBI[[FILclient!hg;)V
-void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > heights, jvm::JArray<jvm::JArray<jfloat> > normalsX, jint x, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jint colorSE, jbyte rotation, jint y, jint colorNE, jboolean blendTexture, jbyte shape, jint colorNW, jvm::JArray<jvm::JArray<jfloat> > normalsY, jint colorBase, jvm::Ref<GlTile> glTile) {
-    jint packedSW = (colorSW << 8) + 255;
-    jint packedSE = (colorSE << 8) + 255;
-    jint packedNE = (colorNE << 8) + 255;
-    jint packedNW = (colorBase << 8) + 255;
-    jvm::JArray<jint> shapeVerts = SceneGraph::UNDERLAY_SHAPE_VERTICES[shape];
-    jvm::JArray<jint> vertIndices = jvm::JArray<jint>(shapeVerts.length() >> 1);
-    jint idx = 0;
+void SceneGraph::addGlPlainTile(int colorSW, jvm::JArray<jvm::JArray<int> > heights, jvm::JArray<jvm::JArray<float> > normalsX, int x, jvm::JArray<jvm::JArray<float> > normalsZ, int colorSE, int8_t rotation, int y, int colorNE, bool blendTexture, int8_t shape, int colorNW, jvm::JArray<jvm::JArray<float> > normalsY, int colorBase, jvm::Ref<GlTile> glTile) {
+    int packedSW = (colorSW << 8) + 255;
+    int packedSE = (colorSE << 8) + 255;
+    int packedNE = (colorNE << 8) + 255;
+    int packedNW = (colorBase << 8) + 255;
+    jvm::JArray<int> shapeVerts = UNDERLAY_SHAPE_VERTICES[shape];
+    jvm::JArray<int> vertIndices = jvm::JArray<int>(shapeVerts.length() >> 1);
+    int idx = 0;
     for (idx = 0; idx < vertIndices.length(); idx++) {
-        vertIndices[idx] = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, false, glTile, normalsX, colorNW, shapeVerts[idx + idx], normalsZ, shapeVerts[idx + idx + 1]);
+        vertIndices[idx] = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, false, glTile, normalsX, colorNW, shapeVerts[idx + idx], normalsZ, shapeVerts[idx + idx + 1]);
     }
-    jvm::JArray<jint> blendIndices = nullptr;
+    jvm::JArray<int> blendIndices = nullptr;
     if (blendTexture) {
-        jint vertex2 = 0;
+        int vertex2 = 0;
         if (shape == 1) {
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 128);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 64);
-            blendIndices = jvm::JArray<jint>{vertex2, idx, vertIndices[2], idx, vertIndices[0], vertIndices[2]};
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 128);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 64);
+            blendIndices = jvm::JArray<int>{vertex2, idx, vertIndices[2], idx, vertIndices[0], vertIndices[2]};
         } else if (shape == 2) {
-            blendIndices = jvm::JArray<jint>(6);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 128);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 0);
+            blendIndices = jvm::JArray<int>(6);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 128);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 0);
             blendIndices[2] = idx;
             blendIndices[0] = vertIndices[0];
             blendIndices[5] = vertIndices[0];
@@ -4861,9 +4790,9 @@ void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > he
             blendIndices[1] = vertex2;
             blendIndices[4] = vertIndices[1];
         } else if (shape == 3) {
-            blendIndices = jvm::JArray<jint>(6);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 0);
+            blendIndices = jvm::JArray<int>(6);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 0);
             blendIndices[4] = vertex2;
             blendIndices[1] = vertIndices[1];
             blendIndices[0] = vertIndices[2];
@@ -4871,21 +4800,21 @@ void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > he
             blendIndices[2] = idx;
             blendIndices[5] = vertIndices[2];
         } else if (shape == 4) {
-            blendIndices = jvm::JArray<jint>(3);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
+            blendIndices = jvm::JArray<int>(3);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
             blendIndices[0] = vertIndices[3];
             blendIndices[2] = vertIndices[0];
             blendIndices[1] = idx;
         } else if (shape == 5) {
-            blendIndices = jvm::JArray<jint>(3);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 128);
+            blendIndices = jvm::JArray<int>(3);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 128);
             blendIndices[1] = idx;
             blendIndices[0] = vertIndices[2];
             blendIndices[2] = vertIndices[3];
         } else if (shape == 6) {
-            blendIndices = jvm::JArray<jint>(6);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 0);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 128);
+            blendIndices = jvm::JArray<int>(6);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 0);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 128);
             blendIndices[1] = idx;
             blendIndices[0] = vertIndices[3];
             blendIndices[2] = vertex2;
@@ -4893,9 +4822,9 @@ void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > he
             blendIndices[3] = vertex2;
             blendIndices[5] = vertIndices[3];
         } else if (shape == 7) {
-            blendIndices = jvm::JArray<jint>(6);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 0);
+            blendIndices = jvm::JArray<int>(6);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 0);
             blendIndices[3] = idx;
             blendIndices[2] = idx;
             blendIndices[0] = vertIndices[1];
@@ -4903,19 +4832,19 @@ void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > he
             blendIndices[1] = vertex2;
             blendIndices[5] = vertIndices[1];
         } else if (shape == 8) {
-            blendIndices = jvm::JArray<jint>(3);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 0);
+            blendIndices = jvm::JArray<int>(3);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 0);
             blendIndices[2] = vertIndices[4];
             blendIndices[0] = vertIndices[3];
             blendIndices[1] = idx;
         } else if (shape == 9) {
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 64);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 96, normalsZ, 32);
-            jint vertex3 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 0);
-            blendIndices = jvm::JArray<jint>{vertex2, idx, vertIndices[4], vertex2, vertIndices[4], vertIndices[3], vertex2, vertIndices[3], vertIndices[2], vertex2, vertIndices[2], vertIndices[1], vertex2, vertIndices[1], vertex3};
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 64);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 96, normalsZ, 32);
+            int vertex3 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 64, normalsZ, 0);
+            blendIndices = jvm::JArray<int>{vertex2, idx, vertIndices[4], vertex2, vertIndices[4], vertIndices[3], vertex2, vertIndices[3], vertIndices[2], vertex2, vertIndices[2], vertIndices[1], vertex2, vertIndices[1], vertex3};
         } else if (shape == 10) {
-            blendIndices = jvm::JArray<jint>(9);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
+            blendIndices = jvm::JArray<int>(9);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 128);
             blendIndices[0] = vertIndices[2];
             blendIndices[8] = vertIndices[0];
             blendIndices[1] = idx;
@@ -4926,9 +4855,9 @@ void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > he
             blendIndices[5] = vertIndices[4];
             blendIndices[6] = vertIndices[4];
         } else if (shape == 11) {
-            blendIndices = jvm::JArray<jint>(12);
-            idx = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 64);
-            vertex2 = SceneGraph::computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (jint)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 64);
+            blendIndices = jvm::JArray<int>(12);
+            idx = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 0, normalsZ, 64);
+            vertex2 = computeGlTileVertex(packedNW, 0.0f, packedSW, packedSE, nullptr, heights, x, normalsY, packedNE, (int)rotation, true, glTile, normalsX, colorNW, 128, normalsZ, 64);
             blendIndices[5] = idx;
             blendIndices[1] = idx;
             blendIndices[8] = idx;
@@ -4946,9 +4875,8 @@ void SceneGraph::addGlPlainTile(jint colorSW, jvm::JArray<jvm::JArray<jint> > he
     glTile->addFace(y, x, colorNW, vertIndices, blendIndices, false);
 }
 
-// client!ql.a (IFII[[I[[II[[FIBIZLclient!hg;[[FII[[FI)I
-jint SceneGraph::computeGlTileVertex(jint colorNW, jfloat depthScale, jint colorSW, jint colorSE, jvm::JArray<jvm::JArray<jint> > underwaterHeights, jvm::JArray<jvm::JArray<jint> > heights, jint x, jvm::JArray<jvm::JArray<jfloat> > normalsY, jint colorNE, jint rotation, jboolean isBlendVertex, jvm::Ref<GlTile> glTile, jvm::JArray<jvm::JArray<jfloat> > normalsX, jint y, jint vx, jvm::JArray<jvm::JArray<jfloat> > normalsZ, jint vy) {
-    jint tmp = 0;
+int SceneGraph::computeGlTileVertex(int colorNW, float depthScale, int colorSW, int colorSE, jvm::JArray<jvm::JArray<int> > underwaterHeights, jvm::JArray<jvm::JArray<int> > heights, int x, jvm::JArray<jvm::JArray<float> > normalsY, int colorNE, int rotation, bool isBlendVertex, jvm::Ref<GlTile> glTile, jvm::JArray<jvm::JArray<float> > normalsX, int y, int vx, jvm::JArray<jvm::JArray<float> > normalsZ, int vy) {
+    int tmp = 0;
     if (rotation == 1) {
         tmp = vx;
         vx = vy;
@@ -4961,10 +4889,10 @@ jint SceneGraph::computeGlTileVertex(jint colorNW, jfloat depthScale, jint color
         vx = 128 - vy;
         vy = tmp;
     }
-    jfloat normalZ = 0;
-    jfloat normalY = 0;
-    jint vertexColor = 0;
-    jfloat normalX = 0;
+    float normalZ = 0;
+    float normalY = 0;
+    int vertexColor = 0;
+    float normalX = 0;
     if (vx == 0 && vy == 0) {
         normalZ = normalsZ[x][y];
         normalY = normalsY[x][y];
@@ -4988,79 +4916,76 @@ jint SceneGraph::computeGlTileVertex(jint colorNW, jfloat depthScale, jint color
     } else {
         normalX = normalsX[x][y];
         normalZ = normalsZ[x][y];
-        jfloat yFrac = (jfloat)vy / 128.0f;
-        jfloat xFrac = (jfloat)vx / 128.0f;
-        jfloat lerpNX = normalX + (normalsX[x + 1][y] - normalX) * xFrac;
-        jfloat lerpNZ = normalZ + (normalsZ[x + 1][y] - normalZ) * xFrac;
-        jfloat nx01 = normalsX[x][y + 1];
-        jfloat nz01 = normalsZ[x][y + 1];
-        jfloat lerpNZNext = nz01 + (normalsZ[x + 1][y + 1] - nz01) * xFrac;
+        float yFrac = (float)vy / 128.0f;
+        float xFrac = (float)vx / 128.0f;
+        float lerpNX = normalX + (normalsX[x + 1][y] - normalX) * xFrac;
+        float lerpNZ = normalZ + (normalsZ[x + 1][y] - normalZ) * xFrac;
+        float nx01 = normalsX[x][y + 1];
+        float nz01 = normalsZ[x][y + 1];
+        float lerpNZNext = nz01 + (normalsZ[x + 1][y + 1] - nz01) * xFrac;
         normalY = normalsY[x][y];
         normalZ = lerpNZ + yFrac * (lerpNZNext - lerpNZ);
-        jfloat ny01 = normalsY[x][y + 1];
-        jfloat lerpNXNext = nx01 + (normalsX[x + 1][y + 1] - nx01) * xFrac;
+        float ny01 = normalsY[x][y + 1];
+        float lerpNXNext = nx01 + (normalsX[x + 1][y + 1] - nx01) * xFrac;
         normalX = lerpNX + yFrac * (lerpNXNext - lerpNX);
-        jfloat lerpNYNext = ny01 + (normalsY[x + 1][y + 1] - ny01) * xFrac;
-        jfloat lerpNY = normalY + (normalsY[x + 1][y] - normalY) * xFrac;
+        float lerpNYNext = ny01 + (normalsY[x + 1][y + 1] - ny01) * xFrac;
+        float lerpNY = normalY + (normalsY[x + 1][y] - normalY) * xFrac;
         normalY = lerpNY + (lerpNYNext - lerpNY) * yFrac;
-        jint smoothA = SceneGraph::getSmoothedHeight(vx, colorSW, colorSE);
-        jint smoothB = SceneGraph::getSmoothedHeight(vx, colorNW, colorNE);
-        vertexColor = SceneGraph::getSmoothedHeight(vy, smoothA, smoothB);
+        int smoothA = getSmoothedHeight(vx, colorSW, colorSE);
+        int smoothB = getSmoothedHeight(vx, colorNW, colorNE);
+        vertexColor = getSmoothedHeight(vy, smoothA, smoothB);
     }
-    jint yFine = vy + (y << 7);
-    jint height = SceneGraph::interpolateHeight(vx, y, heights, x, vy);
-    jint xFine = (x << 7) + vx;
-    return glTile->addVertex(xFine, height, yFine, normalX, normalZ, normalY, isBlendVertex ? vertexColor & -256 : vertexColor, underwaterHeights == nullptr ? 0.0f : (jfloat)(height - SceneGraph::interpolateHeight(vx, y, underwaterHeights, x, vy)) / depthScale);
+    int yFine = vy + (y << 7);
+    int height = interpolateHeight(vx, y, heights, x, vy);
+    int xFine = (x << 7) + vx;
+    return glTile->addVertex(xFine, height, yFine, normalX, normalZ, normalY, isBlendVertex ? vertexColor & -256 : vertexColor, underwaterHeights == nullptr ? 0.0f : (float)(height - interpolateHeight(vx, y, underwaterHeights, x, vy)) / depthScale);
 }
 
-// client!oj.a (IBI[[III)I
-jint SceneGraph::interpolateHeight(jint xFrac, jint y, jvm::JArray<jvm::JArray<jint> > heights, jint x, jint yFrac) {
-    jint xLerp = (xFrac * heights[x + 1][y] + (128 - xFrac) * heights[x][y]) >> 7;
-    jint xLerpNext = (heights[x][y + 1] * (128 - xFrac) + heights[x + 1][y + 1] * xFrac) >> 7;
+int SceneGraph::interpolateHeight(int xFrac, int y, jvm::JArray<jvm::JArray<int> > heights, int x, int yFrac) {
+    int xLerp = (xFrac * heights[x + 1][y] + (128 - xFrac) * heights[x][y]) >> 7;
+    int xLerpNext = (heights[x][y + 1] * (128 - xFrac) + heights[x + 1][y + 1] * xFrac) >> 7;
     return (xLerp * (128 - yFrac) + yFrac * xLerpNext) >> 7;
 }
 
-// client!fh.a (IIII)I
-jint SceneGraph::getSmoothedHeight(jint frac, jint colorA, jint colorB) {
+int SceneGraph::getSmoothedHeight(int frac, int colorA, int colorB) {
     if (colorA == colorB) {
         return colorA;
     } else {
-        jint invFrac = 128 - frac;
-        jint highBits = (frac * ((jvm::iushr(colorB, 7)) & 0x1FE01FE) + invFrac * ((jvm::iushr(colorA, 7)) & 0x1FE01FE)) & -16711936;
-        jint lowBits = (invFrac * (colorA & 0xFF00FF) + (colorB & 0xFF00FF) * frac) & -16711936;
+        int invFrac = 128 - frac;
+        int highBits = (frac * ((jvm::iushr(colorB, 7)) & 0x1FE01FE) + invFrac * ((jvm::iushr(colorA, 7)) & 0x1FE01FE)) & -16711936;
+        int lowBits = (invFrac * (colorA & 0xFF00FF) + (colorB & 0xFF00FF) * frac) & -16711936;
         return highBits + (lowBits >> 7);
     }
 }
 
-// client!bm.a (IBIIII)V
-void SceneGraph::clearTerrainRegion(jint level, jint x, jint y, jint width, jint height) {
-    jint i = 0;
-    jint j = 0;
+void SceneGraph::clearTerrainRegion(int level, int x, int y, int width, int height) {
+    int i = 0;
+    int j = 0;
     for (i = x; i <= width + x; i++) {
         for (j = y; j <= height + y; j++) {
             if (j >= 0 && j < 104 && i >= 0 && i < 104) {
-                SceneGraph::shadowmap[level][j][i] = (jbyte)127;
+                shadowmap[level][j][i] = (int8_t)127;
             }
         }
     }
     for (i = x; i < width + x; i++) {
         for (j = y; j < y + height; j++) {
             if (j >= 0 && j < 104 && i >= 0 && i < 104) {
-                SceneGraph::tileHeights[level][j][i] = level <= 0 ? 0 : SceneGraph::tileHeights[level - 1][j][i];
+                tileHeights[level][j][i] = level <= 0 ? 0 : tileHeights[level - 1][j][i];
             }
         }
     }
     if (y > 0 && y < 104) {
         for (i = x + 1; i < x + width; i++) {
             if (i >= 0 && i < 104) {
-                SceneGraph::tileHeights[level][y][i] = SceneGraph::tileHeights[level][y - 1][i];
+                tileHeights[level][y][i] = tileHeights[level][y - 1][i];
             }
         }
     }
     if (x > 0 && x < 104) {
         for (i = y + 1; i < y + height; i++) {
             if (i >= 0 && i < 104) {
-                SceneGraph::tileHeights[level][i][x] = SceneGraph::tileHeights[level][i][x - 1];
+                tileHeights[level][i][x] = tileHeights[level][i][x - 1];
             }
         }
     }
@@ -5069,27 +4994,26 @@ void SceneGraph::clearTerrainRegion(jint level, jint x, jint y, jint width, jint
     }
     if (level == 0) {
         if (y > 0 && SceneGraph::tileHeights[level][y - 1][x] != 0) {
-            SceneGraph::tileHeights[level][y][x] = SceneGraph::tileHeights[level][y - 1][x];
+            tileHeights[level][y][x] = tileHeights[level][y - 1][x];
         } else if (x > 0 && SceneGraph::tileHeights[level][y][x - 1] != 0) {
-            SceneGraph::tileHeights[level][y][x] = SceneGraph::tileHeights[level][y][x - 1];
+            tileHeights[level][y][x] = tileHeights[level][y][x - 1];
         } else if (y > 0 && x > 0 && SceneGraph::tileHeights[level][y - 1][x - 1] != 0) {
-            SceneGraph::tileHeights[level][y][x] = SceneGraph::tileHeights[level][y - 1][x - 1];
+            tileHeights[level][y][x] = tileHeights[level][y - 1][x - 1];
         }
-    } else if (y > 0 && SceneGraph::tileHeights[level - 1][y - 1][x] != SceneGraph::tileHeights[level][y - 1][x]) {
-        SceneGraph::tileHeights[level][y][x] = SceneGraph::tileHeights[level][y - 1][x];
-    } else if (x > 0 && SceneGraph::tileHeights[level][y][x - 1] != SceneGraph::tileHeights[level - 1][y][x - 1]) {
-        SceneGraph::tileHeights[level][y][x] = SceneGraph::tileHeights[level][y][x - 1];
-    } else if (y > 0 && x > 0 && SceneGraph::tileHeights[level][y - 1][x - 1] != SceneGraph::tileHeights[level - 1][y - 1][x - 1]) {
-        SceneGraph::tileHeights[level][y][x] = SceneGraph::tileHeights[level][y - 1][x - 1];
+    } else if (y > 0 && SceneGraph::tileHeights[level - 1][y - 1][x] != tileHeights[level][y - 1][x]) {
+        tileHeights[level][y][x] = tileHeights[level][y - 1][x];
+    } else if (x > 0 && SceneGraph::tileHeights[level][y][x - 1] != tileHeights[level - 1][y][x - 1]) {
+        tileHeights[level][y][x] = tileHeights[level][y][x - 1];
+    } else if (y > 0 && x > 0 && SceneGraph::tileHeights[level][y - 1][x - 1] != tileHeights[level - 1][y - 1][x - 1]) {
+        tileHeights[level][y][x] = tileHeights[level][y - 1][x - 1];
     }
 }
 
-// client!wa.a ([Lclient!mj;ZIIIII[B)V
-void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, jboolean underwater, jint baseX, jint baseY, jint tileX, jint tileY, jvm::JArray<jbyte> src) {
-    jint x = 0;
-    jint y = 0;
+void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, bool underwater, int baseX, int baseY, int tileX, int tileY, jvm::JArray<int8_t> src) {
+    int x = 0;
+    int y = 0;
     if (!underwater) {
-        for (jint level = 0; level < 4; level++) {
+        for (int level = 0; level < 4; level++) {
             for (x = 0; x < 64; x++) {
                 for (y = 0; y < 64; y++) {
                     if (tileX + x > 0 && x + tileX < 103 && baseY + y > 0 && y + baseY < 103) {
@@ -5100,25 +5024,25 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
         }
     }
     jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(src);
-    jbyte levelCount = 0;
+    int8_t levelCount = 0;
     if (underwater) {
-        levelCount = (jbyte)1;
+        levelCount = (int8_t)1;
     } else {
-        levelCount = (jbyte)4;
+        levelCount = (int8_t)4;
     }
-    jint z = 0;
+    int z = 0;
     for (x = 0; x < levelCount; x++) {
         for (y = 0; y < 64; y++) {
             for (z = 0; z < 64; z++) {
-                SceneGraph::readTile(baseX, tileY, underwater, buffer, z + baseY, tileX + y, 0, x);
+                readTile(baseX, tileY, underwater, buffer, z + baseY, tileX + y, 0, x);
             }
         }
     }
-    jboolean hasOcclusion = false;
-    jint startX = 0;
-    jint endX = 0;
-    jint startY = 0;
-    jint endY = 0;
+    bool hasOcclusion = false;
+    int startX = 0;
+    int endX = 0;
+    int startY = 0;
+    int endY = 0;
     while (buffer->offset < buffer->data.length()) {
         y = buffer->g1();
         if (y != 129) {
@@ -5126,7 +5050,7 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
             break;
         }
         for (z = 0; z < 4; z++) {
-            jbyte occlusionType = buffer->g1b();
+            int8_t occlusionType = buffer->g1b();
             if (occlusionType == 0) {
                 startX = tileX;
                 if (tileX < 0) {
@@ -5154,7 +5078,7 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
                 }
                 while (startX < endX) {
                     while (startY < endY) {
-                        SceneGraph::occlusionHeights[z][startX][startY] = (jbyte)0;
+                        occlusionHeights[z][startX][startY] = (int8_t)0;
                         startY++;
                     }
                     startX++;
@@ -5162,11 +5086,11 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
             } else if (occlusionType == 1) {
                 for (startX = 0; startX < 64; startX += 4) {
                     for (endX = 0; endX < 64; endX += 4) {
-                        jbyte heightVal = buffer->g1b();
+                        int8_t heightVal = buffer->g1b();
                         for (endY = startX + tileX; endY < tileX + startX + 4; endY++) {
-                            for (jint py = baseY + endX; py < baseY + endX + 4; py++) {
+                            for (int py = baseY + endX; py < baseY + endX + 4; py++) {
                                 if (endY >= 0 && endY < 104 && py >= 0 && py < 104) {
-                                    SceneGraph::occlusionHeights[z][endY][py] = heightVal;
+                                    occlusionHeights[z][endY][py] = heightVal;
                                 }
                             }
                         }
@@ -5199,7 +5123,7 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
                 }
                 while (endX > startX) {
                     while (startY < endY) {
-                        SceneGraph::occlusionHeights[z][startX][startY] = SceneGraph::occlusionHeights[z - 1][startX][startY];
+                        occlusionHeights[z][startX][startY] = occlusionHeights[z - 1][startX][startY];
                         startY++;
                     }
                     startX++;
@@ -5208,7 +5132,7 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
         }
         hasOcclusion = true;
     }
-    jint count = 0;
+    int count = 0;
     if (GlRenderer::enabled && !underwater) {
         jvm::Ref<Environment> environment = nullptr;
         while (true) {
@@ -5241,9 +5165,9 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
                 }
                 readEntry_continue2:;
             } while (count <= 0);
-            jint regionX = (tileX + Camera::originX) >> 6;
-            jint regionY = (baseY + Camera::originY) >> 6;
-            jint regionId = (regionX << 8) + regionY;
+            int regionX = (tileX + Camera::originX) >> 6;
+            int regionY = (baseY + Camera::originY) >> 6;
+            int regionId = (regionX << 8) + regionY;
             for (startX = 0; startX < count; startX++) {
                 jvm::Ref<Light> lightObj = jvm::jnew<Light>(buffer);
                 if (lightObj->animationPreset == 31) {
@@ -5256,8 +5180,8 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
                 endY = lightObj->y >> 7;
                 startY = lightObj->x >> 7;
                 if (startY >= 0 && endY >= 0 && startY < 104 && endY < 104) {
-                    lightObj->onBridge = (SceneGraph::renderFlags[1][startY][endY] & 0x2) != 0;
-                    lightObj->y = SceneGraph::tileHeights[lightObj->level][startY][endY] - lightObj->y;
+                    lightObj->onBridge = (renderFlags[1][startY][endY] & 0x2) != 0;
+                    lightObj->y = tileHeights[lightObj->level][startY][endY] - lightObj->y;
                     LightingManager::addLight(lightObj);
                 }
             }
@@ -5273,18 +5197,17 @@ void SceneGraph::readTerrain(jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps,
                 startX = (tileX >> 2) + z;
                 endX = count + (baseY >> 2);
                 if (startX >= 0 && startX < 26 && endX >= 0 && endX < 26) {
-                    SceneGraph::occlusionHeights[y][startX][endX] = (jbyte)0;
+                    occlusionHeights[y][startX][endX] = (int8_t)0;
                 }
             }
         }
     }
 }
 
-// client!tm.a (III[Lclient!mj;IB[BIIIZ)V
-void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, jint tileY, jvm::JArray<jbyte> src, jint srcLevel, jint srcChunkY, jint srcChunkX, jboolean underwater) {
-    jint j = 0;
+void SceneGraph::readDynamicTerrain(int rotation, int tileX, int level, jvm::JArray<jvm::Ref<CollisionMap> > collisionMaps, int tileY, jvm::JArray<int8_t> src, int srcLevel, int srcChunkY, int srcChunkX, bool underwater) {
+    int j = 0;
     if (!underwater) {
-        for (jint i = 0; i < 8; i++) {
+        for (int i = 0; i < 8; i++) {
             for (j = 0; j < 8; j++) {
                 if (tileX + i > 0 && i + tileX < 103 && j + tileY > 0 && tileY + j < 103) {
                     collisionMaps[level]->flags[i + tileX][j + tileY] &= -16777217;
@@ -5292,31 +5215,31 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
             }
         }
     }
-    jbyte levelCount = 0;
+    int8_t levelCount = 0;
     if (underwater) {
-        levelCount = (jbyte)1;
+        levelCount = (int8_t)1;
     } else {
-        levelCount = (jbyte)4;
+        levelCount = (int8_t)4;
     }
     jvm::Ref<Buffer> buffer = jvm::jnew<Buffer>(src);
-    jint k = 0;
-    jint l = 0;
+    int k = 0;
+    int l = 0;
     for (j = 0; j < levelCount; j++) {
         for (k = 0; k < 64; k++) {
             for (l = 0; l < 64; l++) {
                 if (srcLevel == j && srcChunkX <= k && srcChunkX + 8 > k && srcChunkY <= l && l < srcChunkY + 8) {
-                    SceneGraph::readTile(0, 0, underwater, buffer, SceneGraph::rotateY(rotation, k & 0x7, l & 0x7) + tileY, SceneGraph::rotateX(rotation, l & 0x7, k & 0x7) + tileX, rotation, level);
+                    readTile(0, 0, underwater, buffer, SceneGraph::rotateY(rotation, k & 0x7, l & 0x7) + tileY, SceneGraph::rotateX(rotation, l & 0x7, k & 0x7) + tileX, rotation, level);
                 } else {
-                    SceneGraph::readTile(0, 0, underwater, buffer, -1, -1, 0, 0);
+                    readTile(0, 0, underwater, buffer, -1, -1, 0, 0);
                 }
             }
         }
     }
-    jint ix = 0;
-    jint tx = 0;
-    jint px = 0;
-    jint py = 0;
-    jint rx = 0;
+    int ix = 0;
+    int tx = 0;
+    int px = 0;
+    int py = 0;
+    int rx = 0;
     while (buffer->data.length() > buffer->offset) {
         k = buffer->g1();
         if (k != 129) {
@@ -5324,8 +5247,8 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
             break;
         }
         for (l = 0; l < 4; l++) {
-            jbyte occType = buffer->g1b();
-            jint endX = 0;
+            int8_t occType = buffer->g1b();
+            int endX = 0;
             if (occType == 0) {
                 if (l <= srcLevel) {
                     endX = tileX + 7;
@@ -5354,7 +5277,7 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
                     }
                     while (endX > ix) {
                         while (tx < px) {
-                            SceneGraph::occlusionHeights[level][ix][tx] = (jbyte)0;
+                            occlusionHeights[level][ix][tx] = (int8_t)0;
                             tx++;
                         }
                         ix++;
@@ -5363,15 +5286,15 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
             } else if (occType == 1) {
                 for (ix = 0; ix < 64; ix += 4) {
                     for (endX = 0; endX < 64; endX += 4) {
-                        jbyte occHeight = buffer->g1b();
+                        int8_t occHeight = buffer->g1b();
                         if (l <= srcLevel) {
                             for (px = ix; px < ix + 4; px++) {
                                 for (py = endX; py < endX + 4; py++) {
                                     if (px >= srcChunkX && px < srcChunkX + 8 && py >= srcChunkY && srcChunkY + 8 > srcChunkY) {
                                         rx = tileX + SceneGraph::rotateX(rotation, py & 0x7, px & 0x7);
-                                        jint ry = SceneGraph::rotateY(rotation, px & 0x7, py & 0x7) + tileY;
+                                        int ry = SceneGraph::rotateY(rotation, px & 0x7, py & 0x7) + tileY;
                                         if (rx >= 0 && rx < 104 && ry >= 0 && ry < 104) {
-                                            SceneGraph::occlusionHeights[level][rx][ry] = occHeight;
+                                            occlusionHeights[level][rx][ry] = occHeight;
                                         }
                                     }
                                 }
@@ -5383,7 +5306,7 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
             }
         }
     }
-    jint lightCount = 0;
+    int lightCount = 0;
     if (GlRenderer::enabled && !underwater) {
         jvm::Ref<Environment> environment = nullptr;
         while (true) {
@@ -5417,15 +5340,15 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
                 tx = lightObj->x >> 7;
                 px = lightObj->y >> 7;
                 if (srcLevel == lightObj->level && tx >= srcChunkX && srcChunkX + 8 > tx && srcChunkY <= px && srcChunkY + 8 > px) {
-                    py = SceneGraph::rotateXFine(rotation, lightObj->x & 0x3FF, lightObj->y & 0x3FF) + (tileX << 7);
-                    rx = SceneGraph::rotateYFine(lightObj->x & 0x3FF, rotation, lightObj->y & 0x3FF) + (tileY << 7);
+                    py = rotateXFine(rotation, lightObj->x & 0x3FF, lightObj->y & 0x3FF) + (tileX << 7);
+                    rx = rotateYFine(lightObj->x & 0x3FF, rotation, lightObj->y & 0x3FF) + (tileY << 7);
                     lightObj->x = py;
                     lightObj->y = rx;
                     tx = lightObj->x >> 7;
                     px = lightObj->y >> 7;
                     if (tx >= 0 && px >= 0 && tx < 104 && px < 104) {
-                        lightObj->onBridge = (SceneGraph::renderFlags[1][tx][px] & 0x2) != 0;
-                        lightObj->y = SceneGraph::tileHeights[lightObj->level][tx][px] - lightObj->y;
+                        lightObj->onBridge = (renderFlags[1][tx][px] & 0x2) != 0;
+                        lightObj->y = tileHeights[lightObj->level][tx][px] - lightObj->y;
                         LightingManager::addLight(lightObj);
                     }
                 }
@@ -5437,14 +5360,13 @@ void SceneGraph::readDynamicTerrain(jint rotation, jint tileX, jint level, jvm::
     l = tileY + 7;
     for (lightCount = tileX; lightCount < k; lightCount++) {
         for (ix = tileY; ix < l; ix++) {
-            SceneGraph::occlusionHeights[level][lightCount][ix] = (jbyte)0;
+            occlusionHeights[level][lightCount][ix] = (int8_t)0;
         }
     }
 }
 
-// client!rg.a (IZII)I
-jint SceneGraph::rotateX(jint rotation, jint y, jint x) {
-    jint angle = rotation & 0x3;
+int SceneGraph::rotateX(int rotation, int y, int x) {
+    int angle = rotation & 0x3;
     if (angle == 0) {
         return x;
     } else if (angle == 1) {
@@ -5456,9 +5378,8 @@ jint SceneGraph::rotateX(jint rotation, jint y, jint x) {
     }
 }
 
-// client!qg.a (IBII)I
-jint SceneGraph::rotateY(jint rotation, jint x, jint y) {
-    jint angle = rotation & 0x3;
+int SceneGraph::rotateY(int rotation, int x, int y) {
+    int angle = rotation & 0x3;
     if (angle == 0) {
         return y;
     } else if (angle == 1) {
@@ -5470,9 +5391,8 @@ jint SceneGraph::rotateY(jint rotation, jint x, jint y) {
     }
 }
 
-// client!qi.a (IIBI)I
-jint SceneGraph::rotateXFine(jint rotation, jint x, jint y) {
-    jint angle = rotation & 0x3;
+int SceneGraph::rotateXFine(int rotation, int x, int y) {
+    int angle = rotation & 0x3;
     if (angle == 0) {
         return x;
     } else if (angle == 1) {
@@ -5484,9 +5404,8 @@ jint SceneGraph::rotateXFine(jint rotation, jint x, jint y) {
     }
 }
 
-// client!ol.a (IIZI)I
-jint SceneGraph::rotateYFine(jint x, jint rotation, jint y) {
-    jint angle = rotation & 0x3;
+int SceneGraph::rotateYFine(int x, int rotation, int y) {
+    int angle = rotation & 0x3;
     if (angle == 0) {
         return y;
     } else if (angle == 1) {
@@ -5500,52 +5419,51 @@ jint SceneGraph::rotateYFine(jint x, jint rotation, jint y) {
 
 // static initializers, in Java's textual order
 void SceneGraph::clinit() {
-    renderFlags = jvm::newArray3D<jbyte>(4, 104, 104);
+    renderFlags = jvm::newArray3D<int8_t>(4, 104, 104);
     objStacks = jvm::newArray3D<jvm::Ref<LinkedList> >(4, 104, 104);
-    WALL_DECO_ROT_SIZE_Y_DIR = jvm::JArray<jint>{0, -1, 0, 1};
-    WALL_OFFSET_Y = jvm::JArray<jint>{-1, -1, 1, 1};
-    WALL_OFFSET_X = jvm::JArray<jint>{1, -1, -1, 1};
-    WALL_ROTATION_TYPE1 = jvm::JArray<jint>{1, 2, 4, 8};
-    WALL_DRAW_FLAGS = jvm::JArray<jint>{76, 8, 137, 4, 0, 1, 38, 2, 19};
+    WALL_DECO_ROT_SIZE_Y_DIR = jvm::JArray<int>{0, -1, 0, 1};
+    WALL_OFFSET_Y = jvm::JArray<int>{-1, -1, 1, 1};
+    WALL_OFFSET_X = jvm::JArray<int>{1, -1, -1, 1};
+    WALL_ROTATION_TYPE1 = jvm::JArray<int>{1, 2, 4, 8};
+    WALL_DRAW_FLAGS = jvm::JArray<int>{76, 8, 137, 4, 0, 1, 38, 2, 19};
     projectiles = jvm::jnew<LinkedList>();
     spotanims = jvm::jnew<LinkedList>();
-    OVERLAY_SHAPE_VERTICES = jvm::JArray<jvm::JArray<jint> >{jvm::JArray<jint>(0), jvm::JArray<jint>{128, 0, 128, 128, 0, 128}, jvm::JArray<jint>{0, 0, 128, 0, 128, 128, 64, 128},
-        jvm::JArray<jint>{0, 128, 0, 0, 128, 0, 64, 128}, jvm::JArray<jint>{0, 0, 64, 128, 0, 128}, jvm::JArray<jint>{128, 128, 64, 128, 128, 0},
-        jvm::JArray<jint>{64, 0, 128, 0, 128, 128, 64, 128}, jvm::JArray<jint>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
-        jvm::JArray<jint>{0, 0, 64, 0, 0, 64}, jvm::JArray<jint>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64}, jvm::JArray<jint>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128},
-        jvm::JArray<jint>{0, 128, 0, 0, 32, 32, 96, 32, 128, 0, 128, 128}};
-    WALL_DECO_ROT_SIZE_X_DIR = jvm::JArray<jint>{1, 0, -1, 0};
-    WALL_SCENERY_DIR_TYPE1 = jvm::JArray<jint>{0, 0, 2, 0, 0, 2, 1, 1, 0};
-    WALL_SCENERY_DIR_TYPE2 = jvm::JArray<jint>{2, 0, 0, 2, 0, 0, 0, 4, 4};
-    WALL_SCENERY_DIR_TYPE3 = jvm::JArray<jint>{0, 4, 4, 8, 0, 0, 8, 0, 0};
-    WALL_SCENERY_DIR_TYPE4 = jvm::JArray<jint>{1, 1, 0, 0, 0, 8, 0, 0, 8};
-    WALL_UNCULL_FLAGS = jvm::JArray<jint>{160, 192, 80, 96, 0, 144, 80, 48, 160};
-    WALL_VISIBILITY_FLAGS = jvm::JArray<jint>{19, 55, 38, 155, 255, 110, 137, 205, 76};
-    OVERLAY_TRIANGLE_FLAGS = jvm::JArray<jvm::JArray<jboolean> >{jvm::JArray<jboolean>(0), jvm::JArray<jboolean>{true, false, true}, jvm::JArray<jboolean>{true, false, false, true},
-        jvm::JArray<jboolean>{false, false, true, true}, jvm::JArray<jboolean>{true, true, false}, jvm::JArray<jboolean>{false, true, true},
-        jvm::JArray<jboolean>{true, false, false, true}, jvm::JArray<jboolean>{false, false, false, true, true},
-        jvm::JArray<jboolean>{false, true, true}, jvm::JArray<jboolean>{true, false, true, true, true}, jvm::JArray<jboolean>{false, true, true, true, true},
-        jvm::JArray<jboolean>{false, true, true, true, true, false}};
-    projectedX = jvm::JArray<jint>(6);
-    screenY = jvm::JArray<jint>(6);
-    screenX = jvm::JArray<jint>(6);
-    projectedZ = jvm::JArray<jint>(6);
-    projectedY = jvm::JArray<jint>(6);
+    OVERLAY_SHAPE_VERTICES = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>(0), jvm::JArray<int>{128, 0, 128, 128, 0, 128}, jvm::JArray<int>{0, 0, 128, 0, 128, 128, 64, 128},
+        jvm::JArray<int>{0, 128, 0, 0, 128, 0, 64, 128}, jvm::JArray<int>{0, 0, 64, 128, 0, 128}, jvm::JArray<int>{128, 128, 64, 128, 128, 0},
+        jvm::JArray<int>{64, 0, 128, 0, 128, 128, 64, 128}, jvm::JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
+        jvm::JArray<int>{0, 0, 64, 0, 0, 64}, jvm::JArray<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64}, jvm::JArray<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128},
+        jvm::JArray<int>{0, 128, 0, 0, 32, 32, 96, 32, 128, 0, 128, 128}};
+    WALL_DECO_ROT_SIZE_X_DIR = jvm::JArray<int>{1, 0, -1, 0};
+    WALL_SCENERY_DIR_TYPE1 = jvm::JArray<int>{0, 0, 2, 0, 0, 2, 1, 1, 0};
+    WALL_SCENERY_DIR_TYPE2 = jvm::JArray<int>{2, 0, 0, 2, 0, 0, 0, 4, 4};
+    WALL_SCENERY_DIR_TYPE3 = jvm::JArray<int>{0, 4, 4, 8, 0, 0, 8, 0, 0};
+    WALL_SCENERY_DIR_TYPE4 = jvm::JArray<int>{1, 1, 0, 0, 0, 8, 0, 0, 8};
+    WALL_UNCULL_FLAGS = jvm::JArray<int>{160, 192, 80, 96, 0, 144, 80, 48, 160};
+    WALL_VISIBILITY_FLAGS = jvm::JArray<int>{19, 55, 38, 155, 255, 110, 137, 205, 76};
+    OVERLAY_TRIANGLE_FLAGS = jvm::JArray<jvm::JArray<bool> >{jvm::JArray<bool>(0), jvm::JArray<bool>{true, false, true}, jvm::JArray<bool>{true, false, false, true},
+        jvm::JArray<bool>{false, false, true, true}, jvm::JArray<bool>{true, true, false}, jvm::JArray<bool>{false, true, true},
+        jvm::JArray<bool>{true, false, false, true}, jvm::JArray<bool>{false, false, false, true, true},
+        jvm::JArray<bool>{false, true, true}, jvm::JArray<bool>{true, false, true, true, true}, jvm::JArray<bool>{false, true, true, true, true},
+        jvm::JArray<bool>{false, true, true, true, true, false}};
+    projectedX = jvm::JArray<int>(6);
+    screenY = jvm::JArray<int>(6);
+    screenX = jvm::JArray<int>(6);
+    projectedZ = jvm::JArray<int>(6);
+    projectedY = jvm::JArray<int>(6);
     tileQueue = jvm::jnew<LinkedList>();
-    UNDERLAY_SHAPE_VERTICES = jvm::JArray<jvm::JArray<jint> >{jvm::JArray<jint>{0, 128, 0, 0, 128, 0, 128, 128}, jvm::JArray<jint>{0, 128, 0, 0, 128, 0}, jvm::JArray<jint>{0, 0, 64, 128, 0, 128},
-        jvm::JArray<jint>{128, 128, 64, 128, 128, 0}, jvm::JArray<jint>{0, 0, 128, 0, 128, 128, 64, 128}, jvm::JArray<jint>{0, 128, 0, 0, 128, 0, 64, 128},
-        jvm::JArray<jint>{64, 128, 0, 128, 0, 0, 64, 0}, jvm::JArray<jint>{0, 0, 64, 0, 0, 64}, jvm::JArray<jint>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
-        jvm::JArray<jint>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128}, jvm::JArray<jint>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64},
-        jvm::JArray<jint>{0, 0, 128, 0, 96, 32, 32, 32}};
-    SHAPE_BLEND_VERTEX_COUNT = jvm::JArray<jint>{0, 2, 2, 2, 1, 1, 2, 2, 1, 3, 1, 1};
-    overlayEdgeLookup = jvm::JArray<jint>{1, 1, 1, 1, 4, 1, 1, 5, 6, 1, 5, 0, 7, 0, 4, 1, 7, 2, 1, 1, 6, 1, 1, 3, 6, 1, 7, 0, 0, 6, 7, 0, 1, 7,
+    UNDERLAY_SHAPE_VERTICES = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 128, 0, 0, 128, 0, 128, 128}, jvm::JArray<int>{0, 128, 0, 0, 128, 0}, jvm::JArray<int>{0, 0, 64, 128, 0, 128},
+        jvm::JArray<int>{128, 128, 64, 128, 128, 0}, jvm::JArray<int>{0, 0, 128, 0, 128, 128, 64, 128}, jvm::JArray<int>{0, 128, 0, 0, 128, 0, 64, 128},
+        jvm::JArray<int>{64, 128, 0, 128, 0, 0, 64, 0}, jvm::JArray<int>{0, 0, 64, 0, 0, 64}, jvm::JArray<int>{128, 0, 128, 128, 0, 128, 0, 64, 64, 0},
+        jvm::JArray<int>{0, 128, 0, 0, 32, 64, 64, 96, 128, 128}, jvm::JArray<int>{0, 0, 128, 0, 128, 128, 64, 96, 32, 64},
+        jvm::JArray<int>{0, 0, 128, 0, 96, 32, 32, 32}};
+    SHAPE_BLEND_VERTEX_COUNT = jvm::JArray<int>{0, 2, 2, 2, 1, 1, 2, 2, 1, 3, 1, 1};
+    overlayEdgeLookup = jvm::JArray<int>{1, 1, 1, 1, 4, 1, 1, 5, 6, 1, 5, 0, 7, 0, 4, 1, 7, 2, 1, 1, 6, 1, 1, 3, 6, 1, 7, 0, 0, 6, 7, 0, 1, 7,
         6, 1, 1, 1, 5, 4, 3, 2, 1, 1, 0, 4, 1, 5};
-    tileEdgeMasks = jvm::JArray<jvm::JArray<jboolean> >{jvm::JArray<jboolean>{true, true, true}, jvm::JArray<jboolean>{false, false}, jvm::JArray<jboolean>{false, true},
-        jvm::JArray<jboolean>{true, false}, jvm::JArray<jboolean>{false, true, true}, jvm::JArray<jboolean>{true, false, true},
-        jvm::JArray<jboolean>{false, true, false}, jvm::JArray<jboolean>{true, false, false}};
+    tileEdgeMasks = jvm::JArray<jvm::JArray<bool> >{jvm::JArray<bool>{true, true, true}, jvm::JArray<bool>{false, false}, jvm::JArray<bool>{false, true},
+        jvm::JArray<bool>{true, false}, jvm::JArray<bool>{false, true, true}, jvm::JArray<bool>{true, false, true},
+        jvm::JArray<bool>{false, true, false}, jvm::JArray<bool>{true, false, false}};
     lightnessJitter = jvm::d2i((jvm::mathRandom() * 17.0)) - 8;
     hueJitter = jvm::d2i((jvm::mathRandom() * 33.0)) - 16;
 }
-
 
 } // namespace rt4

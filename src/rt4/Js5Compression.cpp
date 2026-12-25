@@ -1,4 +1,3 @@
-// rt4/Js5Compression.java -> C++11. Hand-ported.
 #include "rt4/Js5Compression.h"
 
 #include "rt4/Buffer.h"
@@ -12,10 +11,8 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Js5Compression --------------------------------------------------------
-
 jvm::Ref<GzipDecompressor> Js5Compression::GZIP_DECOMPRESSOR;
-constexpr jint Js5Compression::MAX_LENGTH;
+constexpr int Js5Compression::MAX_LENGTH;
 
 Js5Compression::Js5Compression() {
 }
@@ -23,23 +20,22 @@ Js5Compression::Js5Compression() {
 Js5Compression::~Js5Compression() {
 }
 
-// client!ml.a (B[B)[B
-jvm::JArray<jbyte> Js5Compression::uncompress(jvm::JArray<jbyte> in) {
+jvm::JArray<int8_t> Js5Compression::uncompress(jvm::JArray<int8_t> in) {
     Ref<Buffer> buffer = jnew<Buffer>(in);
-    jint type = buffer->g1();
-    jint len = buffer->g4();
+    int type = buffer->g1();
+    int len = buffer->g4();
     if (len < 0 || (MAX_LENGTH != 0 && MAX_LENGTH < len)) {
         throw jvm::RuntimeException();
     } else if (type == 0) {
-        JArray<jbyte> bytes(len);
+        JArray<int8_t> bytes(len);
         buffer->gdata(len, bytes);
         return bytes;
     } else {
-        jint uncompressedLen = buffer->g4();
+        int uncompressedLen = buffer->g4();
         if (uncompressedLen < 0 || (MAX_LENGTH != 0 && MAX_LENGTH < uncompressedLen)) {
             throw jvm::RuntimeException();
         }
-        JArray<jbyte> out(uncompressedLen);
+        JArray<int8_t> out(uncompressedLen);
         if (type == 1) {
             Bzip2Decompressor::bunzip2(out, uncompressedLen, in, len);
         } else {
@@ -53,6 +49,5 @@ jvm::JArray<jbyte> Js5Compression::uncompress(jvm::JArray<jbyte> in) {
 void Js5Compression::clinit() {
     GZIP_DECOMPRESSOR = jvm::jnew<GzipDecompressor>();
 }
-
 
 } // namespace rt4

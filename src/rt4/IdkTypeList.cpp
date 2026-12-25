@@ -1,4 +1,3 @@
-// rt4/IdkTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/IdkTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -13,12 +12,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- IdkTypeList -----------------------------------------------------------
-
 jvm::Ref<SoftLruHashTable> IdkTypeList::types;
 jvm::Ref<Js5> IdkTypeList::modelsArchive;
 jvm::Ref<Js5> IdkTypeList::archive;
-jint IdkTypeList::count;
+int IdkTypeList::count;
 
 IdkTypeList::IdkTypeList() {
 }
@@ -26,47 +23,41 @@ IdkTypeList::IdkTypeList() {
 IdkTypeList::~IdkTypeList() {
 }
 
-// client!jl.a (ILclient!ve;Lclient!ve;)V
 void IdkTypeList::init(jvm::Ref<Js5> modelsJs5, jvm::Ref<Js5> idkJs5) {
-    IdkTypeList::modelsArchive = modelsJs5;
-    IdkTypeList::archive = idkJs5;
-    IdkTypeList::count = IdkTypeList::archive->getGroupCapacity(3);
+    modelsArchive = modelsJs5;
+    archive = idkJs5;
+    IdkTypeList::count = archive->getGroupCapacity(3);
 }
 
-// client!gg.d (II)Lclient!dm;
-jvm::Ref<IdkType> IdkTypeList::get(jint id) {
-    jvm::Ref<IdkType> type = jvm::jcast<IdkType>(IdkTypeList::types->get((jlong)id));
+jvm::Ref<IdkType> IdkTypeList::get(int id) {
+    jvm::Ref<IdkType> type = jvm::jcast<IdkType>(types->get((int64_t)id));
     if (type != nullptr) {
         return type;
     }
-    jvm::JArray<jbyte> src = IdkTypeList::archive->fetchFile(3, id);
+    jvm::JArray<int8_t> src = archive->fetchFile(3, id);
     type = jvm::jnew<IdkType>();
     if (src != nullptr) {
         type->decode(jvm::jnew<Buffer>(src));
     }
-    IdkTypeList::types->put(type, (jlong)id);
+    types->put(type, (int64_t)id);
     return type;
 }
 
-// client!oi.a (I)V
 void IdkTypeList::removeSoft() {
-    IdkTypeList::types->removeSoft();
+    types->removeSoft();
 }
 
-// client!t.b (I)V
 void IdkTypeList::clear() {
-    IdkTypeList::types->clear();
+    types->clear();
 }
 
-// client!te.a (IZ)V
 void IdkTypeList::clean() {
-    IdkTypeList::types->clean(5);
+    types->clean(5);
 }
 
 // static initializers, in Java's textual order
 void IdkTypeList::clinit() {
     types = jvm::jnew<SoftLruHashTable>(64);
 }
-
 
 } // namespace rt4

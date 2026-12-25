@@ -1,4 +1,3 @@
-// rt4/ParamTypeList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ParamTypeList.h"
 
 #include "rt4/Buffer.h"
@@ -14,8 +13,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ParamTypeList ---------------------------------------------------------
-
 jvm::Ref<LruHashTable> ParamTypeList::types;
 jvm::Ref<Js5> ParamTypeList::archive;
 
@@ -25,23 +22,21 @@ ParamTypeList::ParamTypeList() {
 ParamTypeList::~ParamTypeList() {
 }
 
-// client!sf.a (BLclient!ve;)V
 void ParamTypeList::init(jvm::Ref<Js5> paramArchive) {
-    ParamTypeList::archive = paramArchive;
+    archive = paramArchive;
 }
 
-// client!ih.a (II)Lclient!hn;
-jvm::Ref<ParamType> ParamTypeList::get(jint id) {
-    jvm::Ref<ParamType> paramType = jvm::jcast<ParamType>(ParamTypeList::types->get((jlong)id));
+jvm::Ref<ParamType> ParamTypeList::get(int id) {
+    jvm::Ref<ParamType> paramType = jvm::jcast<ParamType>(types->get((int64_t)id));
     if (paramType != nullptr) {
         return paramType;
     }
-    jvm::JArray<jbyte> data = ParamTypeList::archive->fetchFile(11, id);
+    jvm::JArray<int8_t> data = archive->fetchFile(11, id);
     paramType = jvm::jnew<ParamType>();
     if (data != nullptr) {
         paramType->decode(jvm::jnew<Buffer>(data));
     }
-    ParamTypeList::types->put(paramType, (jlong)id);
+    types->put(paramType, (int64_t)id);
     return paramType;
 }
 
@@ -49,6 +44,5 @@ jvm::Ref<ParamType> ParamTypeList::get(jint id) {
 void ParamTypeList::clinit() {
     types = jvm::jnew<LruHashTable>(64);
 }
-
 
 } // namespace rt4

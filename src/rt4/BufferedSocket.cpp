@@ -1,4 +1,3 @@
-// rt4/BufferedSocket.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/BufferedSocket.h"
 
 #include "rt4/BrokenInputStream.h"
@@ -15,80 +14,76 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- BufferedSocket --------------------------------------------------------
-
-// client!ma.<init> (Ljava/net/Socket;Lsignlink!ll;)V
 BufferedSocket::BufferedSocket(jvm::Ref<jext::java_net_Socket> socket, jvm::Ref<SignLink> signLink) {
     this->signLink = signLink;
     this->socket = socket;
     this->socket->setSoTimeout(30000);
     this->socket->setTcpNoDelay(true);
-    this->in = this->socket->getInputStream();
-    this->out = this->socket->getOutputStream();
+    in = this->socket->getInputStream();
+    out = this->socket->getOutputStream();
 }
 
 BufferedSocket::~BufferedSocket() {
     BufferedSocket::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-// client!ma.run ()V
 void BufferedSocket::run() {
     try {
         while (true) {
-            jint len = 0;
-            jint off = 0;
+            int len = 0;
+            int off = 0;
             {
                 {
-                    JSYNCHRONIZED(this->javaMonitor());
+                    JSYNCHRONIZED(javaMonitor());
                     {
-                        if (this->writePointer == this->readPointer) {
-                            if (this->closed) {
+                        if (writePointer == readPointer) {
+                            if (closed) {
                                 goto close_break2;
                             }
                             try {
-                                this->javaMonitor().wait();
+                                javaMonitor().wait();
                             } catch (const jvm::InterruptedException&) {
                             }
                         }
-                        off = this->readPointer;
-                        if (this->readPointer > this->writePointer) {
-                            len = 5000 - this->readPointer;
+                        off = readPointer;
+                        if (readPointer > writePointer) {
+                            len = 5000 - readPointer;
                         } else {
-                            len = this->writePointer - this->readPointer;
+                            len = writePointer - readPointer;
                         }
                         goto ready_break1;
                     }
                     close_break2:;
                 }
                 try {
-                    if (this->in != nullptr) {
-                        this->in->close();
+                    if (in != nullptr) {
+                        in->close();
                     }
-                    if (this->out != nullptr) {
-                        this->out->close();
+                    if (out != nullptr) {
+                        out->close();
                     }
-                    if (this->socket != nullptr) {
-                        this->socket->close();
+                    if (socket != nullptr) {
+                        socket->close();
                     }
                 } catch (const jvm::IOException&) {
                 }
-                this->buffer = nullptr;
+                buffer = nullptr;
                 break;
             }
             ready_break1:;
             if (len > 0) {
                 try {
-                    this->out->write(this->buffer, off, len);
+                    out->write(buffer, off, len);
                 } catch (const jvm::IOException&) {
-                    this->error = true;
+                    error = true;
                 }
-                this->readPointer = (len + this->readPointer) % 5000;
+                readPointer = (len + readPointer) % 5000;
                 try {
-                    if (this->writePointer == this->readPointer) {
-                        this->out->flush();
+                    if (writePointer == readPointer) {
+                        out->flush();
                     }
                 } catch (const jvm::IOException&) {
-                    this->error = true;
+                    error = true;
                 }
             }
         }
@@ -97,13 +92,12 @@ void BufferedSocket::run() {
     }
 }
 
-// client!ma.a (III[B)V
-void BufferedSocket::read(jint off, jint len, jvm::JArray<jbyte> b) {
-    if (this->closed) {
+void BufferedSocket::read(int off, int len, jvm::JArray<int8_t> b) {
+    if (closed) {
         return;
     }
     while (len > 0) {
-        jint n = this->in->read(b, off, len);
+        int n = in->read(b, off, len);
         if (n <= 0) {
             throw jvm::EOFException();
         }
@@ -112,88 +106,80 @@ void BufferedSocket::read(jint off, jint len, jvm::JArray<jbyte> b) {
     }
 }
 
-// client!ma.a (I)I
-jint BufferedSocket::read() {
-    return this->closed ? 0 : this->in->read();
+int BufferedSocket::read() {
+    return closed ? 0 : in->read();
 }
 
-// client!ma.a (ZI[BI)V
-void BufferedSocket::write(jvm::JArray<jbyte> src, jint len) {
-    if (this->closed) {
+void BufferedSocket::write(jvm::JArray<int8_t> src, int len) {
+    if (closed) {
         return;
     }
-    if (this->error) {
-        this->error = false;
+    if (error) {
+        error = false;
         throw jvm::IOException();
     }
-    if (this->buffer == nullptr) {
-        this->buffer = jvm::JArray<jbyte>(5000);
+    if (buffer == nullptr) {
+        buffer = jvm::JArray<int8_t>(5000);
     }
     {
-        JSYNCHRONIZED(this->javaMonitor());
-        for (jint i = 0; i < len; i++) {
-            this->buffer[this->writePointer] = src[i];
-            this->writePointer = (this->writePointer + 1) % 5000;
-            if (this->writePointer == (this->readPointer + 4900) % 5000) {
+        JSYNCHRONIZED(javaMonitor());
+        for (int i = 0; i < len; i++) {
+            buffer[writePointer] = src[i];
+            writePointer = (writePointer + 1) % 5000;
+            if (writePointer == (readPointer + 4900) % 5000) {
                 throw jvm::IOException();
             }
         }
-        if (this->thread == nullptr) {
-            this->thread = this->signLink->startThread(3, jvm::Ref<jext::java_lang_Runnable>(this));
+        if (thread == nullptr) {
+            thread = signLink->startThread(3, jvm::Ref<jext::java_lang_Runnable>(this));
         }
-        this->javaMonitor().notifyAll();
+        javaMonitor().notifyAll();
     }
 }
 
-// client!ma.finalize ()V
 void BufferedSocket::finalize() {
-    this->close();
+    close();
 }
 
-// client!ma.c (I)I
-jint BufferedSocket::available() {
-    return this->closed ? 0 : this->in->available();
+int BufferedSocket::available() {
+    return closed ? 0 : in->available();
 }
 
-// client!ma.d (I)V
 void BufferedSocket::checkError() {
-    if (!this->closed && this->error) {
-        this->error = false;
+    if (!closed && error) {
+        error = false;
         throw jvm::IOException();
     }
 }
 
-// client!ma.a (Z)V
 void BufferedSocket::breakConnection() {
-    if (!this->closed) {
-        this->in = jvm::jnew<BrokenInputStream>();
-        this->out = jvm::jnew<BrokenOutputStream>();
+    if (!closed) {
+        in = jvm::jnew<BrokenInputStream>();
+        out = jvm::jnew<BrokenOutputStream>();
     }
 }
 
-// client!ma.e (I)V
 void BufferedSocket::close() {
-    if (this->closed) {
+    if (closed) {
         return;
     }
     {
-        JSYNCHRONIZED(this->javaMonitor());
-        this->closed = true;
-        this->javaMonitor().notifyAll();
+        JSYNCHRONIZED(javaMonitor());
+        closed = true;
+        javaMonitor().notifyAll();
     }
-    if (this->thread != nullptr) {
-        while (this->thread->status == 0) {
+    if (thread != nullptr) {
+        while (thread->status == 0) {
             ThreadUtils::sleep(INT64_C(1));
         }
-        if (this->thread->status == 1) {
+        if (thread->status == 1) {
             try {
-                (jvm::jcast<jext::java_lang_Thread>(this->thread->result))->join();
+                (jvm::jcast<jext::java_lang_Thread>(thread->result))->join();
             } catch (const jvm::InterruptedException&) {
             }
         }
     }
-    this->thread = nullptr;
+    thread = nullptr;
 }
-
 
 } // namespace rt4

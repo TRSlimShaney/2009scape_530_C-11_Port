@@ -1,4 +1,3 @@
-// rt4/HookRequest.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/HookRequest.h"
 
 #include "rt4/Component.h"
@@ -12,13 +11,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- HookRequest -----------------------------------------------------------
-
 HookRequest::HookRequest() {
 }
 
 HookRequest::~HookRequest() {
 }
-
 
 } // namespace rt4

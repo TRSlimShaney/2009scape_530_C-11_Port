@@ -1,4 +1,3 @@
-// rt4/SecondaryNode.java -> C++11. Hand-ported.
 #ifndef RT4_SECONDARYNODE_H
 #define RT4_SECONDARYNODE_H
 
@@ -7,17 +6,16 @@
 
 namespace rt4 {
 
-// client!rg
-class SecondaryNode : public Node {  // Java class
+class SecondaryNode : public Node {
 public:
-    jlong secondaryKey{};  // client!rg.v J
-    SecondaryNode* secondaryPrev = nullptr;  // client!rg.w Lclient!rg; raw, like Node::previousNode
-    jvm::Ref<SecondaryNode> secondaryNext;  // client!rg.G Lclient!rg;
+    int64_t secondaryKey{};
+    SecondaryNode* secondaryPrev = nullptr;  // raw, like Node::previousNode
+    jvm::Ref<SecondaryNode> secondaryNext;
 
     SecondaryNode();
     virtual ~SecondaryNode();
 
-    void unlinkSecondary();  // client!rg.e (B)V
+    void unlinkSecondary();
 };
 
 } // namespace rt4

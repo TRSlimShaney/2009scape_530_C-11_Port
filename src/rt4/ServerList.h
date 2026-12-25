@@ -15,10 +15,10 @@ class ServerList {
 public:
     struct Server {
         std::string name, address;
-        jint port;  // the one it listens on: 43594 + its world, as servers for this client have it
+        int port;  // the one it listens on: 43594 + its world, as servers for this client have it
         std::string toString() const { return address + ":" + std::to_string(port); }
     };
-    static constexpr jint DEFAULT = -1;
+    static constexpr int DEFAULT = -1;
 
     // As the client starts, before it uses config.json's server: reads the file and puts the chosen
     // server in its place.
@@ -27,20 +27,20 @@ public:
     static const std::vector<Server>& servers();
     static const Server& defaultServer();
     // The chosen one: DEFAULT or a place in servers().
-    static jint chosen();
-    static void choose(jint index);
+    static int chosen();
+    static void choose(int index);
     // Puts a server at index, or at the end for DEFAULT.
-    static void put(jint index, const Server& server);
-    static void remove(jint index);
+    static void put(int index, const Server& server);
+    static void remove(int index);
     // Whether the chosen server isn't the one this run of the client uses.
-    static jboolean restartNeeded();
+    static bool restartNeeded();
 
     // Fills in a server from what was typed: an address may have its port with it ("host:43595").
     // False if it can't be one.
-    static jboolean parse(const std::string& name, const std::string& address, const std::string& port, Server& server);
+    static bool parse(const std::string& name, const std::string& address, const std::string& port, Server& server);
     // The file's text.
-    static std::string format(const std::vector<Server>& servers, jint chosen);
-    static void parseFile(const std::string& text, std::vector<Server>& servers, jint& chosen);
+    static std::string format(const std::vector<Server>& servers, int chosen);
+    static void parseFile(const std::string& text, std::vector<Server>& servers, int& chosen);
 };
 
 } // namespace rt4

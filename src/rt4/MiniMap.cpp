@@ -1,4 +1,3 @@
-// rt4/MiniMap.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/MiniMap.h"
 
 #include <algorithm>
@@ -58,27 +57,25 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- MiniMap ---------------------------------------------------------------
-
-jvm::JArray<jvm::JArray<jint> > MiniMap::tileShapeMasks;
-jvm::JArray<jvm::JArray<jint> > MiniMap::tileShapeRotations;
-jvm::JArray<jint> MiniMap::locId;
-jvm::JArray<jint> MiniMap::locX;
-jvm::JArray<jint> MiniMap::locY;
+jvm::JArray<jvm::JArray<int> > MiniMap::tileShapeMasks;
+jvm::JArray<jvm::JArray<int> > MiniMap::tileShapeRotations;
+jvm::JArray<int> MiniMap::locId;
+jvm::JArray<int> MiniMap::locX;
+jvm::JArray<int> MiniMap::locY;
 jvm::JArray<jvm::Ref<MapMarker> > MiniMap::hintMapMarkers;
 jvm::Ref<JagString> MiniMap::HIDDEN_OPTION_TEXT;
 jvm::Ref<SoftwareSprite> MiniMap::softwareSprite;
 jvm::Ref<Sprite> MiniMap::sprite;
-jint MiniMap::locs = 0;
-jint MiniMap::state = 0;
-jint MiniMap::zoomOffset = 0;
-jint MiniMap::compassAngleOffset = 0;
-jint MiniMap::angleJitterStep = 2;
-jint MiniMap::zoomJitterStep = 1;
-jint MiniMap::jitterTimer = 0;
-jint MiniMap::useCursor = -1;
-jint MiniMap::examineCursor = -1;
-jint MiniMap::selectedComponentId;
+int MiniMap::locs = 0;
+int MiniMap::state = 0;
+int MiniMap::zoomOffset = 0;
+int MiniMap::compassAngleOffset = 0;
+int MiniMap::angleJitterStep = 2;
+int MiniMap::zoomJitterStep = 1;
+int MiniMap::jitterTimer = 0;
+int MiniMap::useCursor = -1;
+int MiniMap::examineCursor = -1;
+int MiniMap::selectedComponentId;
 
 MiniMap::MiniMap() {
 }
@@ -86,16 +83,15 @@ MiniMap::MiniMap() {
 MiniMap::~MiniMap() {
 }
 
-// client!ma.a ([IIIIII)V
-void MiniMap::renderTile(jvm::JArray<jint> pixels, jint index, jint plane, jint tileX, jint tileY) {
+void MiniMap::renderTile(jvm::JArray<int> pixels, int index, int plane, int tileX, int tileY) {
     jvm::Ref<Tile> tile = SceneGraph::tiles[plane][tileX][tileY];
     if (tile == nullptr) {
         return;
     }
     jvm::Ref<PlainTile> plainTile = tile->plainTile;
-    jint shape = 0;
+    int shape = 0;
     if (plainTile != nullptr) {
-        jint flatColor = plainTile->flatColor;
+        int flatColor = plainTile->flatColor;
         if (flatColor != 0) {
             for (shape = 0; shape < 4; shape++) {
                 pixels[index] = flatColor;
@@ -112,13 +108,13 @@ void MiniMap::renderTile(jvm::JArray<jint> pixels, jint index, jint plane, jint 
         return;
     }
     shape = shapedTile->shape;
-    jint rotation = shapedTile->rotation;
-    jint textureColor = shapedTile->textureId;
-    jint shapeColor = shapedTile->flatColor;
-    jvm::JArray<jint> shapeMask = MiniMap::tileShapeMasks[shape];
-    jvm::JArray<jint> rotationMap = MiniMap::tileShapeRotations[rotation];
-    jint maskIndex = 0;
-    jint row = 0;
+    int rotation = shapedTile->rotation;
+    int textureColor = shapedTile->textureId;
+    int shapeColor = shapedTile->flatColor;
+    jvm::JArray<int> shapeMask = tileShapeMasks[shape];
+    jvm::JArray<int> rotationMap = tileShapeRotations[rotation];
+    int maskIndex = 0;
+    int row = 0;
     if (textureColor != 0) {
         for (row = 0; row < 4; row++) {
             pixels[index] = shapeMask[rotationMap[maskIndex++]] == 0 ? textureColor : shapeColor;
@@ -146,19 +142,18 @@ void MiniMap::renderTile(jvm::JArray<jint> pixels, jint index, jint plane, jint 
     }
 }
 
-// client!kl.b (II)Z
-jboolean MiniMap::renderMap(jint plane) {
-    jint pixelCount = 0;
-    jint i = 0;
-    jint pixelOffset = 0;
-    jint j = 0;
-    if (MiniMap::softwareSprite == nullptr) {
-        if (GlRenderer::enabled || (MiniMap::sprite == nullptr)) {
-            MiniMap::softwareSprite = jvm::jnew<SoftwareSprite>(512, 512);
+bool MiniMap::renderMap(int plane) {
+    int pixelCount = 0;
+    int i = 0;
+    int pixelOffset = 0;
+    int j = 0;
+    if (softwareSprite == nullptr) {
+        if (GlRenderer::enabled || (sprite == nullptr)) {
+            softwareSprite = jvm::jnew<SoftwareSprite>(512, 512);
         } else {
-            MiniMap::softwareSprite = jvm::jcast<SoftwareSprite>(MiniMap::sprite);
+            softwareSprite = jvm::jcast<SoftwareSprite>(sprite);
         }
-        jvm::JArray<jint> pixelData = MiniMap::softwareSprite->pixels;
+        jvm::JArray<int> pixelData = softwareSprite->pixels;
         pixelCount = pixelData.length();
         for (i = 0; i < pixelCount; i++) {
             pixelData[i] = 1;
@@ -167,22 +162,22 @@ jboolean MiniMap::renderMap(jint plane) {
             pixelOffset = 4 * 512 * (103 - i) + 24628;
             for (j = 1; j < 103; j++) {
                 if ((SceneGraph::renderFlags[plane][j][i] & 0x18) == 0) {
-                    MiniMap::renderTile(pixelData, pixelOffset, plane, j, i);
+                    renderTile(pixelData, pixelOffset, plane, j, i);
                 }
                 if (plane < 3 && (SceneGraph::renderFlags[plane + 1][j][i] & 0x8) != 0) {
-                    MiniMap::renderTile(pixelData, pixelOffset, plane + 1, j, i);
+                    renderTile(pixelData, pixelOffset, plane + 1, j, i);
                 }
                 pixelOffset += 4;
             }
         }
-        MiniMap::locs = 0;
+        locs = 0;
         for (i = 0; i < 104; i++) {
             for (pixelOffset = 0; pixelOffset < 104; pixelOffset++) {
-                jlong groundDecorKey = SceneGraph::getGroundDecorKey(Player::plane, i + 0, pixelOffset);
+                int64_t groundDecorKey = SceneGraph::getGroundDecorKey(Player::plane, i + 0, pixelOffset);
                 if (groundDecorKey != INT64_C(0)) {
-                    jvm::Ref<LocType> locType = LocTypeList::get((jint)(jvm::lushr(groundDecorKey, 32)) & 2147483647);
-                    jint mapFunction = locType->mapfunction;
-                    jint adjustedX = 0;
+                    jvm::Ref<LocType> locType = LocTypeList::get((int)(jvm::lushr(groundDecorKey, 32)) & 2147483647);
+                    int mapFunction = locType->mapfunction;
+                    int adjustedX = 0;
                     if (locType->multiLocs != nullptr) {
                         for (adjustedX = 0; adjustedX < locType->multiLocs.length(); adjustedX++) {
                             if (locType->multiLocs[adjustedX] != -1) {
@@ -195,12 +190,12 @@ jboolean MiniMap::renderMap(jint plane) {
                         }
                     }
                     if (mapFunction >= 0) {
-                        jint adjustedY = pixelOffset;
+                        int adjustedY = pixelOffset;
                         adjustedX = i;
                         if (mapFunction != 22 && mapFunction != 29 && mapFunction != 34 && mapFunction != 36 && mapFunction != 46 && mapFunction != 47 && mapFunction != 48) {
-                            jvm::JArray<jvm::JArray<jint> > collisionFlags = PathFinder::collisionMaps[Player::plane]->flags;
-                            for (jint step = 0; step < 10; step++) {
-                                jint direction = jvm::d2i((jvm::mathRandom() * 4.0));
+                            jvm::JArray<jvm::JArray<int> > collisionFlags = PathFinder::collisionMaps[Player::plane]->flags;
+                            for (int step = 0; step < 10; step++) {
+                                int direction = jvm::d2i((jvm::mathRandom() * 4.0));
                                 if (direction == 0 && adjustedX > 0 && i - 3 < adjustedX && (collisionFlags[adjustedX - 1][adjustedY] & 0x12C0108) == 0) {
                                     adjustedX--;
                                 }
@@ -215,21 +210,21 @@ jboolean MiniMap::renderMap(jint plane) {
                                 }
                             }
                         }
-                        MiniMap::locId[MiniMap::locs] = locType->id;
-                        MiniMap::locX[MiniMap::locs] = adjustedX;
-                        MiniMap::locY[MiniMap::locs] = adjustedY;
-                        MiniMap::locs++;
+                        locId[locs] = locType->id;
+                        locX[locs] = adjustedX;
+                        locY[locs] = adjustedY;
+                        locs++;
                     }
                 }
             }
         }
     }
-    MiniMap::softwareSprite->makeTarget();
-    jint fogColor = ((jvm::d2i((jvm::mathRandom() * 20.0)) + 238 - 10) << 8) + ((jvm::d2i((jvm::mathRandom() * 20.0)) + 238 - 10) << 16) + jvm::d2i((jvm::mathRandom() * 20.0)) + 228;
+    softwareSprite->makeTarget();
+    int fogColor = ((jvm::d2i((jvm::mathRandom() * 20.0)) + 238 - 10) << 8) + ((jvm::d2i((jvm::mathRandom() * 20.0)) + 238 - 10) << 16) + jvm::d2i((jvm::mathRandom() * 20.0)) + 228;
     pixelCount = (jvm::d2i((jvm::mathRandom() * 20.0)) + 238 - 10) << 16;
     for (i = 1; i < 103; i++) {
         for (pixelOffset = 1; pixelOffset < 103; pixelOffset++) {
-            if ((SceneGraph::renderFlags[plane][pixelOffset][i] & 0x18) == 0 && !MiniMap::renderMapTileFeatures(pixelOffset, fogColor, i, pixelCount, plane)) {
+            if ((SceneGraph::renderFlags[plane][pixelOffset][i] & 0x18) == 0 && !renderMapTileFeatures(pixelOffset, fogColor, i, pixelCount, plane)) {
                 if (GlRenderer::enabled) {
                     SoftwareRaster::pixels = nullptr;
                 } else {
@@ -237,7 +232,7 @@ jboolean MiniMap::renderMap(jint plane) {
                 }
                 return false;
             }
-            if (plane < 3 && (SceneGraph::renderFlags[plane + 1][pixelOffset][i] & 0x8) != 0 && !MiniMap::renderMapTileFeatures(pixelOffset, fogColor, i, pixelCount, plane + 1)) {
+            if (plane < 3 && (SceneGraph::renderFlags[plane + 1][pixelOffset][i] & 0x8) != 0 && !renderMapTileFeatures(pixelOffset, fogColor, i, pixelCount, plane + 1)) {
                 if (GlRenderer::enabled) {
                     SoftwareRaster::pixels = nullptr;
                 } else {
@@ -248,61 +243,60 @@ jboolean MiniMap::renderMap(jint plane) {
         }
     }
     if (GlRenderer::enabled) {
-        jvm::JArray<jint> glPixels = MiniMap::softwareSprite->pixels;
+        jvm::JArray<int> glPixels = softwareSprite->pixels;
         pixelOffset = glPixels.length();
         for (j = 0; j < pixelOffset; j++) {
             if (glPixels[j] == 0) {
                 glPixels[j] = 1;
             }
         }
-        MiniMap::sprite = jvm::jnew<GlSprite>(MiniMap::softwareSprite);
+        sprite = jvm::jnew<GlSprite>(softwareSprite);
     } else {
-        MiniMap::sprite = MiniMap::softwareSprite;
+        sprite = softwareSprite;
     }
     if (GlRenderer::enabled) {
         SoftwareRaster::pixels = nullptr;
     } else {
         SoftwareRaster::frameBuffer->makeTarget();
     }
-    MiniMap::softwareSprite = nullptr;
+    softwareSprite = nullptr;
     return true;
 }
 
-// client!ed.a (IBIILclient!be;)V
-void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> component) {
+void MiniMap::render(int mapAngle, int y, int x, jvm::Ref<Component> component) {
     client::audioLoop();
     if (GlRenderer::enabled) {
         GlRaster::setClip(x, y, x + component->width, y + component->height);
     } else {
         SoftwareRaster::setClip(x, y, x + component->width, y + component->height);
     }
-    if (MiniMap::state != 2 && MiniMap::state != 5 && MiniMap::sprite != nullptr) {
-        jint totalAngle = (MiniMap::compassAngleOffset + jvm::d2i(Camera::yawTarget)) & 0x7FF;
-        jint playerMapX = PlayerList::self->xFine / 32 + 48;
-        jint playerMapY = 464 - PlayerList::self->yFine / 32;
+    if (state != 2 && MiniMap::state != 5 && MiniMap::sprite != nullptr) {
+        int totalAngle = (compassAngleOffset + jvm::d2i(Camera::yawTarget)) & 0x7FF;
+        int playerMapX = PlayerList::self->xFine / 32 + 48;
+        int playerMapY = 464 - PlayerList::self->yFine / 32;
         if (GlRenderer::enabled) {
-            (jvm::jcast<GlSprite>(MiniMap::sprite))->renderRotatedTransparent(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, MiniMap::zoomOffset + 256, jvm::jcast<GlSprite>(component->getSprite(false)));
+            (jvm::jcast<GlSprite>(sprite))->renderRotatedTransparent(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, jvm::jcast<GlSprite>(component->getSprite(false)));
         } else {
-            (jvm::jcast<SoftwareSprite>(MiniMap::sprite))->renderRotated(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, MiniMap::zoomOffset + 256, component->clickMaskStart, component->clickMaskWidth);
+            (jvm::jcast<SoftwareSprite>(sprite))->renderRotated(x, y, component->width, component->height, playerMapX, playerMapY, totalAngle, zoomOffset + 256, component->clickMaskStart, component->clickMaskWidth);
         }
-        jint i = 0;
-        jint j = 0;
-        jint sinAngle = 0;
-        jint cosAngle = 0;
-        jint screenDX = 0;
-        jint screenDY = 0;
-        jint labelWidth = 0;
-        jint labelColor = 0;
+        int i = 0;
+        int j = 0;
+        int sinAngle = 0;
+        int cosAngle = 0;
+        int screenDX = 0;
+        int screenDY = 0;
+        int labelWidth = 0;
+        int labelColor = 0;
         if (LoginManager::mapElementList != nullptr) {
-            for (jint k = 0; k < LoginManager::mapElementList->count; k++) {
+            for (int k = 0; k < LoginManager::mapElementList->count; k++) {
                 if (LoginManager::mapElementList->isMinimapLabelVisible(k)) {
                     i = (LoginManager::mapElementList->coordX[k] - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
                     sinAngle = MathUtils::sin[totalAngle];
                     cosAngle = MathUtils::cos[totalAngle];
                     jvm::Ref<Font> labelFont = Fonts::p11Full;
-                    jint scaledSin = jvm::idiv(sinAngle * 256, (MiniMap::zoomOffset + 256));
+                    int scaledSin = jvm::idiv(sinAngle * 256, (zoomOffset + 256));
                     j = (LoginManager::mapElementList->coordY[k] - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
-                    jint scaledCos = jvm::idiv(cosAngle * 256, (MiniMap::zoomOffset + 256));
+                    int scaledCos = jvm::idiv(cosAngle * 256, (zoomOffset + 256));
                     screenDY = (j * scaledCos - i * scaledSin) >> 16;
                     if (LoginManager::mapElementList->getLabelSize(k) == 1) {
                         labelFont = Fonts::p12Full;
@@ -312,7 +306,7 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
                     }
                     screenDX = (scaledSin * j + scaledCos * i) >> 16;
                     labelWidth = labelFont->getMaxLineWidth(LoginManager::mapElementList->names[k], 100);
-                    jint labelX = screenDX - labelWidth / 2;
+                    int labelX = screenDX - labelWidth / 2;
                     if (labelX >= -component->width && labelX <= component->width && screenDY >= -component->height && screenDY <= component->height) {
                         labelColor = 16777215;
                         if (LoginManager::mapElementList->colors[k] != -1) {
@@ -333,17 +327,17 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
                 }
             }
         }
-        for (i = 0; i < MiniMap::locs; i++) {
-            j = MiniMap::locX[i] * 4 + 2 - PlayerList::self->xFine / 32;
-            sinAngle = MiniMap::locY[i] * 4 + 2 - PlayerList::self->yFine / 32;
-            jvm::Ref<LocType> locType = LocTypeList::get(MiniMap::locId[i]);
+        for (i = 0; i < locs; i++) {
+            j = locX[i] * 4 + 2 - PlayerList::self->xFine / 32;
+            sinAngle = locY[i] * 4 + 2 - PlayerList::self->yFine / 32;
+            jvm::Ref<LocType> locType = LocTypeList::get(locId[i]);
             if (locType->multiLocs != nullptr) {
                 locType = locType->getMultiLoc();
                 if ((locType == nullptr) || (locType->mapfunction == -1)) {
                     continue;
                 }
             }
-            MiniMap::renderMapIcon(component, Sprites::mapfuncs[locType->mapfunction], sinAngle, j, y, x);
+            renderMapIcon(component, Sprites::mapfuncs[locType->mapfunction], sinAngle, j, y, x);
         }
         for (i = 0; i < 104; i++) {
             for (j = 0; j < 104; j++) {
@@ -351,7 +345,7 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
                 if (objStack != nullptr) {
                     cosAngle = i * 4 + 2 - PlayerList::self->xFine / 32;
                     screenDX = j * 4 + 2 - PlayerList::self->yFine / 32;
-                    MiniMap::renderMapIcon(component, Sprites::mapdots[0], screenDX, cosAngle, y, x);
+                    renderMapIcon(component, Sprites::mapdots[0], screenDX, cosAngle, y, x);
                 }
             }
         }
@@ -366,9 +360,9 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
                     cosAngle = npc->xFine / 32 - PlayerList::self->xFine / 32;
                     screenDX = npc->yFine / 32 - PlayerList::self->yFine / 32;
                     if (npcType->minimapmarkerobjectentry == -1) {
-                        MiniMap::renderMapIcon(component, Sprites::mapdots[1], screenDX, cosAngle, y, x);
+                        renderMapIcon(component, Sprites::mapdots[1], screenDX, cosAngle, y, x);
                     } else {
-                        MiniMap::renderMapIcon(component, Sprites::mapfuncs[npcType->minimapmarkerobjectentry], screenDX, cosAngle, y, x);
+                        renderMapIcon(component, Sprites::mapfuncs[npcType->minimapmarkerobjectentry], screenDX, cosAngle, y, x);
                     }
                 }
             }
@@ -378,34 +372,34 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
             if (player != nullptr && player->isVisible()) {
                 cosAngle = player->yFine / 32 - PlayerList::self->yFine / 32;
                 sinAngle = player->xFine / 32 - PlayerList::self->xFine / 32;
-                jlong encodedName = player->username->encode37();
-                jboolean isFriend = false;
+                int64_t encodedName = player->username->encode37();
+                bool isFriend = false;
                 for (labelWidth = 0; labelWidth < FriendsList::size; labelWidth++) {
                     if (encodedName == FriendsList::encodedUsernames[labelWidth] && FriendsList::worlds[labelWidth] != 0) {
                         isFriend = true;
                         break;
                     }
                 }
-                jboolean isClanMember = false;
+                bool isClanMember = false;
                 for (labelColor = 0; labelColor < ClanChat::size; labelColor++) {
                     if (encodedName == ClanChat::members[labelColor]->key) {
                         isClanMember = true;
                         break;
                     }
                 }
-                jboolean isTeammate = PlayerList::self->team != 0 && player->team != 0 && player->team == PlayerList::self->team;
+                bool isTeammate = PlayerList::self->team != 0 && player->team != 0 && player->team == PlayerList::self->team;
                 if (isFriend) {
-                    MiniMap::renderMapIcon(component, Sprites::mapdots[3], cosAngle, sinAngle, y, x);
+                    renderMapIcon(component, Sprites::mapdots[3], cosAngle, sinAngle, y, x);
                 } else if (isClanMember) {
-                    MiniMap::renderMapIcon(component, Sprites::mapdots[5], cosAngle, sinAngle, y, x);
+                    renderMapIcon(component, Sprites::mapdots[5], cosAngle, sinAngle, y, x);
                 } else if (isTeammate) {
-                    MiniMap::renderMapIcon(component, Sprites::mapdots[4], cosAngle, sinAngle, y, x);
+                    renderMapIcon(component, Sprites::mapdots[4], cosAngle, sinAngle, y, x);
                 } else {
-                    MiniMap::renderMapIcon(component, Sprites::mapdots[2], cosAngle, sinAngle, y, x);
+                    renderMapIcon(component, Sprites::mapdots[2], cosAngle, sinAngle, y, x);
                 }
             }
         }
-        jvm::JArray<jvm::Ref<MapMarker> > markers = MiniMap::hintMapMarkers;
+        jvm::JArray<jvm::Ref<MapMarker> > markers = hintMapMarkers;
         for (j = 0; j < markers.length(); j++) {
             jvm::Ref<MapMarker> marker = markers[j];
             if (marker != nullptr && marker->type != 0 && client::loop % 20 < 10) {
@@ -414,20 +408,20 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
                     if (hintNpc != nullptr) {
                         screenDX = hintNpc->xFine / 32 - PlayerList::self->xFine / 32;
                         screenDY = hintNpc->yFine / 32 - PlayerList::self->yFine / 32;
-                        MiniMap::renderHintMarker(marker->arrowSpriteId, y, x, screenDX, screenDY, component);
+                        renderHintMarker(marker->arrowSpriteId, y, x, screenDX, screenDY, component);
                     }
                 }
                 if (marker->type == 2) {
                     cosAngle = (marker->targetX - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
                     screenDX = (-Camera::originY + marker->targetY) * 4 + 2 - PlayerList::self->yFine / 32;
-                    MiniMap::renderHintMarker(marker->arrowSpriteId, y, x, cosAngle, screenDX, component);
+                    renderHintMarker(marker->arrowSpriteId, y, x, cosAngle, screenDX, component);
                 }
                 if (marker->type == 10 && marker->actorTargetId >= 0 && PlayerList::players.length() > marker->actorTargetId) {
                     jvm::Ref<Player> hintPlayer = PlayerList::players[marker->actorTargetId];
                     if (hintPlayer != nullptr) {
                         screenDY = hintPlayer->yFine / 32 - PlayerList::self->yFine / 32;
                         screenDX = hintPlayer->xFine / 32 - PlayerList::self->xFine / 32;
-                        MiniMap::renderHintMarker(marker->arrowSpriteId, y, x, screenDX, screenDY, component);
+                        renderHintMarker(marker->arrowSpriteId, y, x, screenDX, screenDY, component);
                     }
                 }
             }
@@ -435,7 +429,7 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
         if (LoginManager::mapFlagX != 0) {
             i = LoginManager::mapFlagX * 4 + 2 - PlayerList::self->xFine / 32;
             j = LoginManager::mapFlagY * 4 + 2 - PlayerList::self->yFine / 32;
-            MiniMap::renderMapIcon(component, Sprites::mapflags, j, i, y, x);
+            renderMapIcon(component, Sprites::mapflags, j, i, y, x);
         }
         if (GlRenderer::enabled) {
             GlRaster::fillRect(x + component->width / 2 - 1, y + -1 - -(component->height / 2), 3, 3, 16777215);
@@ -453,23 +447,22 @@ void MiniMap::render(jint mapAngle, jint y, jint x, jvm::Ref<Component> componen
     InterfaceList::rectangleRedraw[mapAngle] = true;
 }
 
-// client!em.a (Lclient!be;Lclient!qf;IIIBI)V
-void MiniMap::renderMapIcon(jvm::Ref<Component> component, jvm::Ref<Sprite> icon, jint dx, jint dy, jint offsetY, jint offsetX) {
+void MiniMap::renderMapIcon(jvm::Ref<Component> component, jvm::Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX) {
     if (icon == nullptr) {
         return;
     }
-    jint distSq = dy * dy + dx * dx;
-    jint mapAngle = (MiniMap::compassAngleOffset + jvm::d2i(Camera::yawTarget)) & 0x7FF;
-    jint maxRadius = std::max<jint>(component->width / 2, component->height / 2) + 10;
+    int distSq = dy * dy + dx * dx;
+    int mapAngle = (compassAngleOffset + jvm::d2i(Camera::yawTarget)) & 0x7FF;
+    int maxRadius = std::max<int>(component->width / 2, component->height / 2) + 10;
     if (maxRadius * maxRadius < distSq) {
         return;
     }
-    jint sinRaw = MathUtils::sin[mapAngle];
-    jint scaledSin = jvm::idiv(sinRaw * 256, (MiniMap::zoomOffset + 256));
-    jint cosRaw = MathUtils::cos[mapAngle];
-    jint scaledCos = jvm::idiv(cosRaw * 256, (MiniMap::zoomOffset + 256));
-    jint screenX = (scaledSin * dx + dy * scaledCos) >> 16;
-    jint screenY = (scaledCos * dx - dy * scaledSin) >> 16;
+    int sinRaw = MathUtils::sin[mapAngle];
+    int scaledSin = jvm::idiv(sinRaw * 256, (zoomOffset + 256));
+    int cosRaw = MathUtils::cos[mapAngle];
+    int scaledCos = jvm::idiv(cosRaw * 256, (zoomOffset + 256));
+    int screenX = (scaledSin * dx + dy * scaledCos) >> 16;
+    int screenY = (scaledCos * dx - dy * scaledSin) >> 16;
     if (GlRenderer::enabled) {
         (jvm::jcast<GlSprite>(icon))->renderClipped(component->width / 2 + offsetX + screenX - icon->innerWidth / 2, component->height / 2 + offsetY - (screenY + icon->innerHeight / 2), jvm::jcast<GlSprite>(component->getSprite(false)));
     } else {
@@ -477,28 +470,27 @@ void MiniMap::renderMapIcon(jvm::Ref<Component> component, jvm::Ref<Sprite> icon
     }
 }
 
-// client!hi.a (IIIIILclient!be;Z)V
-void MiniMap::renderHintMarker(jint hintId, jint offsetY, jint offsetX, jint dy, jint dx, jvm::Ref<Component> component) {
-    jint distSq = dy * dy + dx * dx;
+void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, jvm::Ref<Component> component) {
+    int distSq = dy * dy + dx * dx;
     if (distSq > 360000) {
         return;
     }
-    jint minRadius = std::min<jint>(component->width / 2, component->height / 2);
+    int minRadius = std::min<int>(component->width / 2, component->height / 2);
     if (minRadius * minRadius >= distSq) {
-        MiniMap::renderMapIcon(component, Sprites::mapmarkhints[hintId], dx, dy, offsetY, offsetX);
+        renderMapIcon(component, Sprites::mapmarkhints[hintId], dx, dy, offsetY, offsetX);
         return;
     }
     minRadius -= 10;
-    jint mapAngle = (MiniMap::compassAngleOffset + jvm::d2i(Camera::yawTarget)) & 0x7FF;
-    jint cosRaw = MathUtils::cos[mapAngle];
-    jint sinRaw = MathUtils::sin[mapAngle];
-    jint scaledSin = jvm::idiv(sinRaw * 256, (MiniMap::zoomOffset + 256));
-    jint scaledCos = jvm::idiv(cosRaw * 256, (MiniMap::zoomOffset + 256));
-    jint screenX = (dx * scaledSin + scaledCos * dy) >> 16;
-    jint screenY = (dx * scaledCos - scaledSin * dy) >> 16;
-    jdouble angle = std::atan2((jdouble)screenX, (jdouble)screenY);
-    jint edgeX = jvm::d2i((std::sin(angle) * (jdouble)minRadius));
-    jint edgeY = jvm::d2i((std::cos(angle) * (jdouble)minRadius));
+    int mapAngle = (compassAngleOffset + jvm::d2i(Camera::yawTarget)) & 0x7FF;
+    int cosRaw = MathUtils::cos[mapAngle];
+    int sinRaw = MathUtils::sin[mapAngle];
+    int scaledSin = jvm::idiv(sinRaw * 256, (zoomOffset + 256));
+    int scaledCos = jvm::idiv(cosRaw * 256, (zoomOffset + 256));
+    int screenX = (dx * scaledSin + scaledCos * dy) >> 16;
+    int screenY = (dx * scaledCos - scaledSin * dy) >> 16;
+    double angle = std::atan2((double)screenX, (double)screenY);
+    int edgeX = jvm::d2i((std::sin(angle) * (double)minRadius));
+    int edgeY = jvm::d2i((std::cos(angle) * (double)minRadius));
     if (GlRenderer::enabled) {
         (jvm::jcast<GlSprite>(Sprites::hintMapEdge[hintId]))->renderRotatedFixed((component->width / 2 + offsetX + edgeX) * 16, (component->height / 2 + offsetY - edgeY) * 16, jvm::d2i((angle * 10430.378)));
     } else {
@@ -506,25 +498,23 @@ void MiniMap::renderHintMarker(jint hintId, jint offsetY, jint offsetX, jint dy,
     }
 }
 
-// client!hi.a (Lclient!be;B)Lclient!na;
 jvm::Ref<JagString> MiniMap::getTargetVerb(jvm::Ref<Component> component) {
     if (InterfaceList::getServerActiveProperties(component)->getTargetMask() == 0) {
         return nullptr;
     } else if ((component->optionCircumfix == nullptr) || (component->optionCircumfix->trim()->length() == 0)) {
-        return Cheat::qaOpTest ? MiniMap::HIDDEN_OPTION_TEXT : jvm::Ref<JagString>();
+        return Cheat::qaOpTest ? HIDDEN_OPTION_TEXT : jvm::Ref<JagString>();
     } else {
         return component->optionCircumfix;
     }
 }
 
-// client!cj.a (ILclient!pb;ZIIII)Z
-jboolean MiniMap::renderScenery(jint tileX, jvm::Ref<LocType> locType, jint tileY, jint rotation) {
+bool MiniMap::renderScenery(int tileX, jvm::Ref<LocType> locType, int tileY, int rotation) {
     jvm::Ref<MsiType> msiType = MsiTypeList::get(locType->mapscene);
     if (msiType->spriteId == -1) {
         return true;
     }
     if (locType->mapSceneRotated) {
-        jint adjustedRotation = rotation + locType->mapSceneAngleOffset;
+        int adjustedRotation = rotation + locType->mapSceneAngleOffset;
         rotation = adjustedRotation & 0x3;
     } else {
         rotation = 0;
@@ -533,14 +523,14 @@ jboolean MiniMap::renderScenery(jint tileX, jvm::Ref<LocType> locType, jint tile
     if (indexedSprite == nullptr) {
         return false;
     }
-    jint width = locType->width;
-    jint length = locType->length;
+    int width = locType->width;
+    int length = locType->length;
     if ((rotation & 0x1) == 1) {
         width = locType->length;
         length = locType->width;
     }
-    jint drawWidth = indexedSprite->innerWidth;
-    jint drawHeight = indexedSprite->innerHeight;
+    int drawWidth = indexedSprite->innerWidth;
+    int drawHeight = indexedSprite->innerHeight;
     if (msiType->stretchToTile) {
         drawHeight = length * 4;
         drawWidth = width * 4;
@@ -553,10 +543,9 @@ jboolean MiniMap::renderScenery(jint tileX, jvm::Ref<LocType> locType, jint tile
     return true;
 }
 
-// client!t.a (IIIZIII)V
-void MiniMap::renderHeadHints(jint viewWidth, jint viewX, jint viewHeight, jint zoomFactor, jint viewDepth, jint viewY) {
-    jint i = 0;
-    jvm::JArray<jvm::Ref<MapMarker> > markers = MiniMap::hintMapMarkers;
+void MiniMap::renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoomFactor, int viewDepth, int viewY) {
+    int i = 0;
+    jvm::JArray<jvm::Ref<MapMarker> > markers = hintMapMarkers;
     while (markers.length() > i) {
         jvm::Ref<MapMarker> marker = markers[i];
         if (marker != nullptr && marker->type == 2) {
@@ -569,20 +558,19 @@ void MiniMap::renderHeadHints(jint viewWidth, jint viewX, jint viewHeight, jint 
     }
 }
 
-// client!na.a (IIIIIIIZ)Z
-jboolean MiniMap::renderMapTileFeatures(jint tileX, jint fogColor, jint tileY, jint waterColor, jint plane) {
-    jlong locKey = SceneGraph::getWallKey(plane, tileX + 0, tileY);
-    jint locRotation = 0;
-    jint locShape = 0;
-    jint locId = 0;
+bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane) {
+    int64_t locKey = SceneGraph::getWallKey(plane, tileX + 0, tileY);
+    int locRotation = 0;
+    int locShape = 0;
+    int locId = 0;
     jvm::Ref<LocType> locType;
-    jint wallColor = 0;
-    jvm::JArray<jint> pixels;
-    jint pixelOffset = 0;
+    int wallColor = 0;
+    jvm::JArray<int> pixels;
+    int pixelOffset = 0;
     if (locKey != INT64_C(0)) {
-        locRotation = ((jint)locKey >> 20) & 0x3;
-        locShape = ((jint)locKey >> 14) & 0x1F;
-        locId = 2147483647 & (jint)(jvm::lushr(locKey, 32));
+        locRotation = ((int)locKey >> 20) & 0x3;
+        locShape = ((int)locKey >> 14) & 0x1F;
+        locId = 2147483647 & (int)(jvm::lushr(locKey, 32));
         locType = LocTypeList::get(locId);
         if (locType->mapscene == -1) {
             wallColor = fogColor;
@@ -648,15 +636,15 @@ jboolean MiniMap::renderMapTileFeatures(jint tileX, jint fogColor, jint tileY, j
                     pixels[pixelOffset + 1539] = wallColor;
                 }
             }
-        } else if (!MiniMap::renderScenery(tileX, locType, tileY, locRotation)) {
+        } else if (!renderScenery(tileX, locType, tileY, locRotation)) {
             return false;
         }
     }
     locKey = SceneGraph::getSceneryKey(plane, tileX + 0, tileY);
     if (locKey != INT64_C(0)) {
-        locRotation = ((jint)locKey >> 20) & 0x3;
-        locShape = ((jint)locKey >> 14) & 0x1F;
-        locId = (jint)(jvm::lushr(locKey, 32)) & 2147483647;
+        locRotation = ((int)locKey >> 20) & 0x3;
+        locShape = ((int)locKey >> 14) & 0x1F;
+        locId = (int)(jvm::lushr(locKey, 32)) & 2147483647;
         locType = LocTypeList::get(locId);
         if (locType->mapscene == -1) {
             if (locShape == 9) {
@@ -678,37 +666,36 @@ jboolean MiniMap::renderMapTileFeatures(jint tileX, jint fogColor, jint tileY, j
                     pixels[pixelOffset + 1536 + 3] = wallColor;
                 }
             }
-        } else if (!MiniMap::renderScenery(tileX, locType, tileY, locRotation)) {
+        } else if (!renderScenery(tileX, locType, tileY, locRotation)) {
             return false;
         }
     }
     locKey = SceneGraph::getGroundDecorKey(plane, tileX + 0, tileY);
     if (locKey != INT64_C(0)) {
-        locRotation = ((jint)locKey >> 20) & 0x3;
-        locShape = (jint)(jvm::lushr(locKey, 32)) & 2147483647;
+        locRotation = ((int)locKey >> 20) & 0x3;
+        locShape = (int)(jvm::lushr(locKey, 32)) & 2147483647;
         jvm::Ref<LocType> decorLocType = LocTypeList::get(locShape);
-        return (decorLocType->mapscene == -1) || MiniMap::renderScenery(tileX, decorLocType, tileY, locRotation);
+        return (decorLocType->mapscene == -1) || renderScenery(tileX, decorLocType, tileY, locRotation);
     }
     return true;
 }
 
 // static initializers, in Java's textual order
 void MiniMap::clinit() {
-    tileShapeMasks = jvm::JArray<jvm::JArray<jint> >{jvm::JArray<jint>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, jvm::JArray<jint>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-        jvm::JArray<jint>{1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1}, jvm::JArray<jint>{1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0},
-        jvm::JArray<jint>{0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1}, jvm::JArray<jint>{0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-        jvm::JArray<jint>{1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1}, jvm::JArray<jint>{1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0},
-        jvm::JArray<jint>{0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0}, jvm::JArray<jint>{1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1},
-        jvm::JArray<jint>{1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, jvm::JArray<jint>{0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1},
-        jvm::JArray<jint>{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1}};
-    tileShapeRotations = jvm::JArray<jvm::JArray<jint> >{jvm::JArray<jint>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, jvm::JArray<jint>{12, 8, 4, 0, 13, 9, 5, 1, 14, 10, 6, 2, 15, 11, 7, 3},
-        jvm::JArray<jint>{15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0}, jvm::JArray<jint>{3, 7, 11, 15, 2, 6, 10, 14, 1, 5, 9, 13, 0, 4, 8, 12}};
-    locId = jvm::JArray<jint>(1000);
-    locX = jvm::JArray<jint>(1000);
-    locY = jvm::JArray<jint>(1000);
+    tileShapeMasks = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, jvm::JArray<int>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+        jvm::JArray<int>{1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1}, jvm::JArray<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0},
+        jvm::JArray<int>{0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1}, jvm::JArray<int>{0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+        jvm::JArray<int>{1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1}, jvm::JArray<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0},
+        jvm::JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0}, jvm::JArray<int>{1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1},
+        jvm::JArray<int>{1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, jvm::JArray<int>{0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1},
+        jvm::JArray<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1}};
+    tileShapeRotations = jvm::JArray<jvm::JArray<int> >{jvm::JArray<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, jvm::JArray<int>{12, 8, 4, 0, 13, 9, 5, 1, 14, 10, 6, 2, 15, 11, 7, 3},
+        jvm::JArray<int>{15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0}, jvm::JArray<int>{3, 7, 11, 15, 2, 6, 10, 14, 1, 5, 9, 13, 0, 4, 8, 12}};
+    locId = jvm::JArray<int>(1000);
+    locX = jvm::JArray<int>(1000);
+    locY = jvm::JArray<int>(1000);
     hintMapMarkers = jvm::JArray<jvm::Ref<MapMarker> >(4);
     HIDDEN_OPTION_TEXT = JagString::parse(jvm::String("Hidden)2use"));
 }
-
 
 } // namespace rt4

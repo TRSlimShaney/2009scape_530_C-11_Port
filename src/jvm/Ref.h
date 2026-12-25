@@ -105,13 +105,13 @@ Ref<U> jcast(const Ref<T>& r) {
 // Unboxing is `r->value`, which throws NullPointerException on null as Java's does.
 class JInteger : public JObject {
 public:
-    explicit JInteger(jint v) : value(v) {}
-    const jint value;
+    explicit JInteger(int v) : value(v) {}
+    const int value;
 };
 
 // Integer.valueOf(int) and autoboxing. Java caches -128..127; the client never compares boxed
 // Integers by identity, so every call allocates.
-inline Ref<JInteger> boxInt(jint v) { return jnew<JInteger>(v); }
+inline Ref<JInteger> boxInt(int v) { return jnew<JInteger>(v); }
 
 // A java.lang.String held as an Object (jvm::String is a value type, not an object reference):
 // PrivilegedRequest.result for a reverse DNS lookup. `(String) o` is jcast<JStringBox>(o)->value.

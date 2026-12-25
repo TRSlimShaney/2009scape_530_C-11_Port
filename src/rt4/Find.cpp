@@ -1,4 +1,3 @@
-// rt4/Find.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Find.h"
 
 #include "rt4/JagString.h"
@@ -14,11 +13,9 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Find ------------------------------------------------------------------
-
-jvm::JArray<jshort> Find::results;
-jint Find::size;
-jint Find::index;
+jvm::JArray<int16_t> Find::results;
+int Find::size;
+int Find::index;
 
 Find::Find() {
 }
@@ -26,98 +23,94 @@ Find::Find() {
 Find::~Find() {
 }
 
-// client!bn.a (BZLclient!na;)V
-void Find::findQuickChatPhrases(jboolean useArchive2, jvm::Ref<JagString> query) {
+void Find::findQuickChatPhrases(bool useArchive2, jvm::Ref<JagString> query) {
     jvm::Ref<JagString> lowerQuery = query->toLowerCase();
-    jint count = 0;
-    jvm::JArray<jshort> matches = jvm::JArray<jshort>(16);
-    jint startId = useArchive2 ? 32768 : 0;
-    jint endId = (useArchive2 ? QuickChatPhraseTypeList::archive2PhraseCount : QuickChatPhraseTypeList::archive1PhraseCount) + startId;
-    for (jint id = startId; id < endId; id++) {
+    int count = 0;
+    jvm::JArray<int16_t> matches = jvm::JArray<int16_t>(16);
+    int startId = useArchive2 ? 32768 : 0;
+    int endId = (useArchive2 ? QuickChatPhraseTypeList::archive2PhraseCount : QuickChatPhraseTypeList::archive1PhraseCount) + startId;
+    for (int id = startId; id < endId; id++) {
         jvm::Ref<QuickChatPhraseType> phrase = QuickChatPhraseTypeList::get(id);
         if (phrase->searchable && phrase->getText()->toLowerCase()->indexOf(lowerQuery) != -1) {
             if (count >= 50) {
-                Find::index = -1;
-                Find::results = nullptr;
+                index = -1;
+                results = nullptr;
                 return;
             }
             if (count >= matches.length()) {
-                jvm::JArray<jshort> expanded = jvm::JArray<jshort>(matches.length() * 2);
-                for (jint i = 0; i < count; i++) {
+                jvm::JArray<int16_t> expanded = jvm::JArray<int16_t>(matches.length() * 2);
+                for (int i = 0; i < count; i++) {
                     expanded[i] = matches[i];
                 }
                 matches = expanded;
             }
-            matches[count++] = (jshort)id;
+            matches[count++] = (int16_t)id;
         }
     }
-    Find::results = matches;
-    Find::index = count;
-    Find::size = 0;
-    jvm::JArray<jvm::Ref<JagString> > names = jvm::JArray<jvm::Ref<JagString> >(Find::index);
-    for (jint i = 0; i < Find::index; i++) {
-        names[i] = QuickChatPhraseTypeList::get((jint)matches[i])->getText();
+    results = matches;
+    index = count;
+    size = 0;
+    jvm::JArray<jvm::Ref<JagString> > names = jvm::JArray<jvm::Ref<JagString> >(index);
+    for (int i = 0; i < index; i++) {
+        names[i] = QuickChatPhraseTypeList::get((int)matches[i])->getText();
     }
-    Find::sortResults(names, Find::results);
+    sortResults(names, results);
 }
 
-// client!me.a (ZLclient!na;I)V
-void Find::search(jboolean stockMarketOnly, jvm::Ref<JagString> query) {
-    jvm::JArray<jshort> matches = jvm::JArray<jshort>(16);
+void Find::search(bool stockMarketOnly, jvm::Ref<JagString> query) {
+    jvm::JArray<int16_t> matches = jvm::JArray<int16_t>(16);
     jvm::Ref<JagString> lowerQuery = query->toLowerCase();
-    jint count = 0;
-    for (jint id = 0; id < ObjTypeList::capacity; id++) {
+    int count = 0;
+    for (int id = 0; id < ObjTypeList::capacity; id++) {
         jvm::Ref<ObjType> objType = ObjTypeList::get(id);
         if ((!stockMarketOnly || objType->stockMarket) && objType->certtemplate == -1 && objType->lentTemplate == -1 && objType->dummyItem == 0 && objType->name->toLowerCase()->indexOf(lowerQuery) != -1) {
             if (count >= 250) {
-                Find::results = nullptr;
-                Find::index = -1;
+                results = nullptr;
+                index = -1;
                 return;
             }
             if (count >= matches.length()) {
-                jvm::JArray<jshort> expanded = jvm::JArray<jshort>(matches.length() * 2);
-                for (jint i = 0; i < count; i++) {
+                jvm::JArray<int16_t> expanded = jvm::JArray<int16_t>(matches.length() * 2);
+                for (int i = 0; i < count; i++) {
                     expanded[i] = matches[i];
                 }
                 matches = expanded;
             }
-            matches[count++] = (jshort)id;
+            matches[count++] = (int16_t)id;
         }
     }
-    Find::results = matches;
-    Find::size = 0;
-    Find::index = count;
-    jvm::JArray<jvm::Ref<JagString> > names = jvm::JArray<jvm::Ref<JagString> >(Find::index);
-    for (jint i = 0; i < Find::index; i++) {
-        names[i] = ObjTypeList::get((jint)matches[i])->name;
+    results = matches;
+    size = 0;
+    index = count;
+    jvm::JArray<jvm::Ref<JagString> > names = jvm::JArray<jvm::Ref<JagString> >(index);
+    for (int i = 0; i < index; i++) {
+        names[i] = ObjTypeList::get((int)matches[i])->name;
     }
-    Find::sortResults(names, Find::results);
+    sortResults(names, results);
 }
 
-// client!qg.a ([Lclient!na;[SI)V
-void Find::sortResults(jvm::JArray<jvm::Ref<JagString> > names, jvm::JArray<jshort> ids) {
-    Find::quicksort(ids, names.length() - 1, names, 0);
+void Find::sortResults(jvm::JArray<jvm::Ref<JagString> > names, jvm::JArray<int16_t> ids) {
+    quicksort(ids, names.length() - 1, names, 0);
 }
 
-// client!ed.a ([SI[Lclient!na;II)V
-void Find::quicksort(jvm::JArray<jshort> ids, jint right, jvm::JArray<jvm::Ref<JagString> > names, jint left) {
+void Find::quicksort(jvm::JArray<int16_t> ids, int right, jvm::JArray<jvm::Ref<JagString> > names, int left) {
     if (right <= left) {
         return;
     }
-    jint storeIdx = left;
-    jint mid = (left + right) / 2;
+    int storeIdx = left;
+    int mid = (left + right) / 2;
     jvm::Ref<JagString> pivot = names[mid];
     names[mid] = names[right];
     names[right] = pivot;
-    jshort pivotId = ids[mid];
+    int16_t pivotId = ids[mid];
     ids[mid] = ids[right];
     ids[right] = pivotId;
-    for (jint i = left; i < right; i++) {
+    for (int i = left; i < right; i++) {
         if ((pivot == nullptr) || (names[i] != nullptr && names[i]->compareTo(pivot) < (i & 0x1))) {
             jvm::Ref<JagString> tempName = names[i];
             names[i] = names[storeIdx];
             names[storeIdx] = tempName;
-            jshort tempId = ids[i];
+            int16_t tempId = ids[i];
             ids[i] = ids[storeIdx];
             ids[storeIdx++] = tempId;
         }
@@ -126,9 +119,8 @@ void Find::quicksort(jvm::JArray<jshort> ids, jint right, jvm::JArray<jvm::Ref<J
     names[storeIdx] = pivot;
     ids[right] = ids[storeIdx];
     ids[storeIdx] = pivotId;
-    Find::quicksort(ids, storeIdx - 1, names, left);
-    Find::quicksort(ids, right, names, storeIdx + 1);
+    quicksort(ids, storeIdx - 1, names, left);
+    quicksort(ids, right, names, storeIdx + 1);
 }
-
 
 } // namespace rt4

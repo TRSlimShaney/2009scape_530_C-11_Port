@@ -1,4 +1,3 @@
-// rt4/Js5NetRequest.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Js5NetRequest.h"
 
 #include "rt4/Buffer.h"
@@ -11,26 +10,21 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Js5NetRequest ---------------------------------------------------------
-
 Js5NetRequest::Js5NetRequest() {
 }
 
 Js5NetRequest::~Js5NetRequest() {
 }
 
-// client!pm.a (Z)I
-jint Js5NetRequest::getPercentageComplete() {
-    return this->buffer == nullptr ? 0 : jvm::idiv(this->buffer->offset * 100, (this->buffer->data.length() - this->trailerLen));
+int Js5NetRequest::getPercentageComplete() {
+    return buffer == nullptr ? 0 : jvm::idiv(buffer->offset * 100, (buffer->data.length() - trailerLen));
 }
 
-// client!pm.b (Z)[B
-jvm::JArray<jbyte> Js5NetRequest::getData() {
-    if (this->incomplete || (this->buffer->offset < this->buffer->data.length() - this->trailerLen)) {
+jvm::JArray<int8_t> Js5NetRequest::getData() {
+    if (incomplete || (buffer->offset < buffer->data.length() - trailerLen)) {
         throw jvm::RuntimeException();
     }
-    return this->buffer->data;
+    return buffer->data;
 }
-
 
 } // namespace rt4

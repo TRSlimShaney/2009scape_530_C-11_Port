@@ -24,26 +24,24 @@ std::FILE* openFile(const String& path, const char* mode) {
     return _wfopen(wide(path).c_str(), m.c_str());
 }
 bool statFile(const String& path, struct _stat64* st) { return _wstat64(wide(path).c_str(), st) == 0; }
-int seekFile(std::FILE* f, jlong pos) { return _fseeki64(f, pos, SEEK_SET); }
-jlong sizeOf(std::FILE* f) {
+int seekFile(std::FILE* f, int64_t pos) { return _fseeki64(f, pos, SEEK_SET); }
+int64_t sizeOf(std::FILE* f) {
     struct _stat64 st;
     if (_fstat64(_fileno(f), &st) != 0) return -1;
-    return (jlong)st.st_size;
+    return (int64_t)st.st_size;
 }
 #else
 std::FILE* openFile(const String& path, const char* mode) { return std::fopen(path.c_str(), mode); }
 bool statFile(const String& path, struct stat* st) { return ::stat(path.c_str(), st) == 0; }
-int seekFile(std::FILE* f, jlong pos) { return fseeko(f, (off_t)pos, SEEK_SET); }
-jlong sizeOf(std::FILE* f) {
+int seekFile(std::FILE* f, int64_t pos) { return fseeko(f, (off_t)pos, SEEK_SET); }
+int64_t sizeOf(std::FILE* f) {
     struct stat st;
     if (fstat(fileno(f), &st) != 0) return -1;
-    return (jlong)st.st_size;
+    return (int64_t)st.st_size;
 }
 #endif
 
 } // namespace
-
-// ---- File -------------------------------------------------------------------
 
 File::File(const String& parent, const String& child) {
     if (parent.empty()) path_ = child;
@@ -60,14 +58,14 @@ bool File::exists() const {
     return statFile(path_, &st);
 }
 
-jlong File::length() const {
+int64_t File::length() const {
 #ifdef _WIN32
     struct _stat64 st;
 #else
     struct stat st;
 #endif
     if (!statFile(path_, &st)) return 0;
-    return (jlong)st.st_size;
+    return (int64_t)st.st_size;
 }
 
 bool File::delete_() {
@@ -93,8 +91,6 @@ bool File::renameTo(const File& to) {
     return std::rename(path_.c_str(), to.path_.c_str()) == 0;
 #endif
 }
-
-// ---- RandomAccessFile ---------------------------------------------------------
 
 RandomAccessFile::RandomAccessFile(const Ref<File>& file, const String& mode)
     : f_(0), pos_(0), filePos_(-1), writable_(false), lastWrite_(false) {
@@ -127,7 +123,7 @@ void RandomAccessFile::position() {
     }
 }
 
-jint RandomAccessFile::read() {
+int RandomAccessFile::read() {
     ensureOpen();
     position();
     lastWrite_ = false;
@@ -143,7 +139,7 @@ jint RandomAccessFile::read() {
     return c & 0xFF;
 }
 
-jint RandomAccessFile::read(const JArray<jbyte>& b, jint off, jint len) {
+int RandomAccessFile::read(const JArray<int8_t>& b, int off, int len) {
     ensureOpen();
     if (!b) throw NullPointerException();
     if (off < 0 || len < 0 || len > b.length() - off) throw ArrayIndexOutOfBoundsException("read");
@@ -157,12 +153,12 @@ jint RandomAccessFile::read(const JArray<jbyte>& b, jint off, jint len) {
         std::clearerr(f_);
         return -1;
     }
-    pos_ += (jlong)n;
-    filePos_ += (jlong)n;
-    return (jint)n;
+    pos_ += (int64_t)n;
+    filePos_ += (int64_t)n;
+    return (int)n;
 }
 
-void RandomAccessFile::write(jint b) {
+void RandomAccessFile::write(int b) {
     ensureOpen();
     if (!writable_) throw IOException("Bad file descriptor");
     if (seekFile(f_, pos_) != 0) throw IOException("seek failed");
@@ -173,7 +169,7 @@ void RandomAccessFile::write(jint b) {
     lastWrite_ = true;
 }
 
-void RandomAccessFile::write(const JArray<jbyte>& b, jint off, jint len) {
+void RandomAccessFile::write(const JArray<int8_t>& b, int off, int len) {
     ensureOpen();
     if (!writable_) throw IOException("Bad file descriptor");
     if (!b) throw NullPointerException();
@@ -186,16 +182,16 @@ void RandomAccessFile::write(const JArray<jbyte>& b, jint off, jint len) {
     lastWrite_ = true;
 }
 
-void RandomAccessFile::seek(jlong pos) {
+void RandomAccessFile::seek(int64_t pos) {
     ensureOpen();
     if (pos < 0) throw IOException("Negative seek offset");
     pos_ = pos;
 }
 
-jlong RandomAccessFile::length() {
+int64_t RandomAccessFile::length() {
     ensureOpen();
     std::fflush(f_);
-    jlong n = sizeOf(f_);
+    int64_t n = sizeOf(f_);
     if (n < 0) throw IOException("length failed");
     return n;
 }

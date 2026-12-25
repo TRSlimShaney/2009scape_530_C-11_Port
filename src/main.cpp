@@ -51,8 +51,8 @@ int main(int argc, char** argv) {
     if (!platform::init()) return 1;
     try {
         rt4::clinitAll();
-        jvm::JArray<jvm::String> args((jint)rest.size());
-        for (size_t i = 0; i < rest.size(); ++i) args[(jint)i] = rest[i];
+        jvm::JArray<jvm::String> args((int)rest.size());
+        for (size_t i = 0; i < rest.size(); ++i) args[(int)i] = rest[i];
         rt4::client::main_(args);
     } catch (const jvm::NotPorted& e) {
         std::fprintf(stderr, "rt4: reached unported code: %s\n", e.what());

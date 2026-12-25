@@ -18,43 +18,41 @@ namespace jext {
 
 // ---- InputStream / OutputStream ----------------------------------------------------------------
 
-jint java_io_InputStream::read(const jvm::JArray<jbyte>& b, jint off, jint len) {
+int java_io_InputStream::read(const jvm::JArray<int8_t>& b, int off, int len) {
     if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
     if (len == 0) return 0;
-    jint c = read();
+    int c = read();
     if (c == -1) return -1;
-    b[off] = (jbyte)c;
-    jint i = 1;
+    b[off] = (int8_t)c;
+    int i = 1;
     try {
         for (; i < len; i++) {
             c = read();
             if (c == -1) break;
-            b[off + i] = (jbyte)c;
+            b[off + i] = (int8_t)c;
         }
     } catch (const jvm::IOException&) {
     }
     return i;
 }
 
-void java_io_OutputStream::write(const jvm::JArray<jbyte>& b, jint off, jint len) {
+void java_io_OutputStream::write(const jvm::JArray<int8_t>& b, int off, int len) {
     if (off < 0 || len < 0 || off > b.length() - len) throw jvm::IndexOutOfBoundsException();
-    for (jint i = 0; i < len; i++) write(b[off + i]);
+    for (int i = 0; i < len; i++) write(b[off + i]);
 }
 
-// ---- CRC32 -------------------------------------------------------------------------------------
 
-void java_util_zip_CRC32::update(jint b) {
+void java_util_zip_CRC32::update(int b) {
     unsigned char c = (unsigned char)b;
     crc_ = (uint32_t)::crc32(crc_, &c, 1);
 }
 
-void java_util_zip_CRC32::update(const jvm::JArray<jbyte>& data, jint off, jint len) {
+void java_util_zip_CRC32::update(const jvm::JArray<int8_t>& data, int off, int len) {
     if (off < 0 || len < 0 || off > data.length() - len) throw jvm::ArrayIndexOutOfBoundsException();
     if (len == 0) return;
     crc_ = (uint32_t)::crc32(crc_, reinterpret_cast<const Bytef*>(data.data() + off), (uInt)len);
 }
 
-// ---- BigInteger --------------------------------------------------------------------------------
 
 namespace {
 typedef std::vector<uint32_t> Mag;
@@ -149,20 +147,20 @@ java_math_BigInteger::java_math_BigInteger(const jvm::String& decimal) {
     if (mag.empty()) negative = false;
 }
 
-java_math_BigInteger::java_math_BigInteger(const jvm::JArray<jbyte>& b) {
-    jint n = b.length();
+java_math_BigInteger::java_math_BigInteger(const jvm::JArray<int8_t>& b) {
+    int n = b.length();
     if (n == 0) throw jvm::NumberFormatException("Zero length BigInteger");
     negative = b[0] < 0;
     // two's complement -> magnitude
     std::vector<uint8_t> bytes(n);
-    for (jint i = 0; i < n; ++i) bytes[i] = (uint8_t)b[i];
+    for (int i = 0; i < n; ++i) bytes[i] = (uint8_t)b[i];
     if (negative) {
-        for (jint i = 0; i < n; ++i) bytes[i] = (uint8_t)~bytes[i];
-        for (jint i = n - 1; i >= 0; --i) if (++bytes[i] != 0) break;
+        for (int i = 0; i < n; ++i) bytes[i] = (uint8_t)~bytes[i];
+        for (int i = n - 1; i >= 0; --i) if (++bytes[i] != 0) break;
     }
     mag.assign((n + 3) / 4, 0);
-    for (jint i = 0; i < n; ++i) {
-        jint fromEnd = n - 1 - i;
+    for (int i = 0; i < n; ++i) {
+        int fromEnd = n - 1 - i;
         mag[fromEnd / 4] |= (uint32_t)bytes[i] << (8 * (fromEnd % 4));
     }
     trimMag(mag);
@@ -189,7 +187,7 @@ jvm::Ref<java_math_BigInteger> java_math_BigInteger::modPow(const jvm::Ref<java_
     return jvm::Ref<java_math_BigInteger>(r);
 }
 
-jvm::JArray<jbyte> java_math_BigInteger::toByteArray() const {
+jvm::JArray<int8_t> java_math_BigInteger::toByteArray() const {
     // big-endian two's complement, minimal length (bitLength/8 + 1 bytes, as Java)
     size_t bits = bitLength(mag);
     size_t n = bits / 8 + 1;
@@ -202,8 +200,8 @@ jvm::JArray<jbyte> java_math_BigInteger::toByteArray() const {
         for (size_t i = 0; i < n; ++i) out[i] = (uint8_t)~out[i];
         for (size_t i = n; i-- > 0;) if (++out[i] != 0) break;
     }
-    jvm::JArray<jbyte> r((jint)n);
-    for (size_t i = 0; i < n; ++i) r[(jint)i] = (jbyte)out[i];
+    jvm::JArray<int8_t> r((int)n);
+    for (size_t i = 0; i < n; ++i) r[(int)i] = (int8_t)out[i];
     return r;
 }
 
@@ -237,7 +235,7 @@ jvm::Ref<java_util_TimeZone> java_util_TimeZone::getDefault() { return jvm::jnew
 
 java_util_Date::java_util_Date() : millis_(jvm::currentTimeMillis()) {}
 
-constexpr jint java_util_Calendar::ERA, java_util_Calendar::YEAR, java_util_Calendar::MONTH, java_util_Calendar::DATE,
+constexpr int java_util_Calendar::ERA, java_util_Calendar::YEAR, java_util_Calendar::MONTH, java_util_Calendar::DATE,
     java_util_Calendar::DAY_OF_MONTH, java_util_Calendar::DAY_OF_YEAR, java_util_Calendar::DAY_OF_WEEK,
     java_util_Calendar::AM_PM, java_util_Calendar::HOUR, java_util_Calendar::HOUR_OF_DAY, java_util_Calendar::MINUTE,
     java_util_Calendar::SECOND, java_util_Calendar::MILLISECOND;
@@ -301,17 +299,17 @@ void java_util_Calendar::computeFields() {
     int64_t y, m, d;
     civilFromDays(days, y, m, d);
     fields_[ERA] = y > 0 ? 1 : 0;
-    fields_[YEAR] = (jint)y;
-    fields_[MONTH] = (jint)(m - 1);
-    fields_[DATE] = (jint)d;
-    fields_[DAY_OF_YEAR] = (jint)(days - daysFromCivil(y, 1, 1) + 1);
-    fields_[DAY_OF_WEEK] = (jint)(((days % 7) + 7 + 4) % 7 + 1);  // 1970-01-01 was a Thursday (5)
-    fields_[HOUR_OF_DAY] = (jint)(msOfDay / 3600000);
+    fields_[YEAR] = (int)y;
+    fields_[MONTH] = (int)(m - 1);
+    fields_[DATE] = (int)d;
+    fields_[DAY_OF_YEAR] = (int)(days - daysFromCivil(y, 1, 1) + 1);
+    fields_[DAY_OF_WEEK] = (int)(((days % 7) + 7 + 4) % 7 + 1);  // 1970-01-01 was a Thursday (5)
+    fields_[HOUR_OF_DAY] = (int)(msOfDay / 3600000);
     fields_[AM_PM] = fields_[HOUR_OF_DAY] >= 12 ? 1 : 0;
     fields_[HOUR] = fields_[HOUR_OF_DAY] % 12;
-    fields_[MINUTE] = (jint)(msOfDay / 60000 % 60);
-    fields_[SECOND] = (jint)(msOfDay / 1000 % 60);
-    fields_[MILLISECOND] = (jint)(msOfDay % 1000);
+    fields_[MINUTE] = (int)(msOfDay / 60000 % 60);
+    fields_[SECOND] = (int)(msOfDay / 1000 % 60);
+    fields_[MILLISECOND] = (int)(msOfDay % 1000);
     fieldsValid_ = true;
 }
 
@@ -331,27 +329,27 @@ void java_util_Calendar::computeTime() {
 
 void java_util_Calendar::setTime(const jvm::Ref<java_util_Date>& date) { setTimeInMillis(date->getTime()); }
 
-void java_util_Calendar::setTimeInMillis(jlong millis) {
+void java_util_Calendar::setTimeInMillis(int64_t millis) {
     millis_ = millis;
     timeValid_ = true;
     fieldsValid_ = false;
 }
 
-jlong java_util_Calendar::getTimeInMillis() {
+int64_t java_util_Calendar::getTimeInMillis() {
     if (!timeValid_) computeTime();
     return millis_;
 }
 
 jvm::Ref<java_util_Date> java_util_Calendar::getTime() { return jvm::jnew<java_util_Date>(getTimeInMillis()); }
 
-jint java_util_Calendar::get(jint field) {
+int java_util_Calendar::get(int field) {
     if (field < 0 || field >= 17) throw jvm::ArrayIndexOutOfBoundsException();
     if (!timeValid_) computeTime();
     if (!fieldsValid_) computeFields();
     return fields_[field];
 }
 
-void java_util_Calendar::set(jint field, jint value) {
+void java_util_Calendar::set(int field, int value) {
     if (field < 0 || field >= 17) throw jvm::ArrayIndexOutOfBoundsException();
     if (timeValid_ && !fieldsValid_) computeFields();
     fields_[field] = value;
@@ -360,7 +358,7 @@ void java_util_Calendar::set(jint field, jint value) {
     fieldsValid_ = true;
 }
 
-void java_util_Calendar::set(jint year, jint month, jint date) {
+void java_util_Calendar::set(int year, int month, int date) {
     set(YEAR, year);
     set(MONTH, month);
     set(DATE, date);
@@ -391,18 +389,18 @@ jvm::Ref<java_nio_ByteOrder> java_nio_ByteOrder::nativeOrder() {
     return *reinterpret_cast<const uint8_t*>(&probe) == 1 ? littleEndian() : bigEndian();
 }
 
-void java_nio_Buffer::setPosition(jint p) {
+void java_nio_Buffer::setPosition(int p) {
     if (p < 0 || p > limit_) throw jvm::IllegalArgumentException("Buffer.position");
     position_ = p;
 }
 
-void java_nio_Buffer::setLimit(jint l) {
+void java_nio_Buffer::setLimit(int l) {
     if (l < 0 || l > capacity_) throw jvm::IllegalArgumentException("Buffer.limit");
     limit_ = l;
     if (position_ > limit_) position_ = limit_;
 }
 
-jint java_nio_Buffer::checkIndex(jint i) const {
+int java_nio_Buffer::checkIndex(int i) const {
     if (i < 0 || i >= limit_) throw jvm::IndexOutOfBoundsException("Buffer.get");
     return i;
 }
@@ -418,21 +416,21 @@ uint32_t load32(const char* p, bool swap) {
 
 } // namespace
 
-java_nio_ByteBuffer::java_nio_ByteBuffer(const jvm::JArray<jbyte>& array)
+java_nio_ByteBuffer::java_nio_ByteBuffer(const jvm::JArray<int8_t>& array)
     : java_nio_Buffer(array.toObject(), reinterpret_cast<char*>(array.data()), 1, array.length()),
       order_(java_nio_ByteOrder::bigEndian()) {}
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::allocateDirect(jint capacity) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::allocateDirect(int capacity) {
     if (capacity < 0) throw jvm::IllegalArgumentException("ByteBuffer capacity < 0");
-    return jvm::jnew<java_nio_ByteBuffer>(jvm::JArray<jbyte>(capacity));
+    return jvm::jnew<java_nio_ByteBuffer>(jvm::JArray<int8_t>(capacity));
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<jbyte>& array) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<int8_t>& array) {
     array.length();   // NullPointerException for a null array, as in Java
     return jvm::jnew<java_nio_ByteBuffer>(array);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<jbyte>& array, jint offset, jint length) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<int8_t>& array, int offset, int length) {
     if (offset < 0 || length < 0 || offset > array.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.wrap");
     jvm::Ref<java_nio_ByteBuffer> b = jvm::jnew<java_nio_ByteBuffer>(array);
     b->position_ = offset;
@@ -440,12 +438,12 @@ jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::wrap(const jvm::JArray<jbyte>
     return b;
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::position(jint newPosition) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::position(int newPosition) {
     setPosition(newPosition);
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::limit(jint newLimit) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::limit(int newLimit) {
     setLimit(newLimit);
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
@@ -467,7 +465,7 @@ jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::rewind() {
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const jvm::JArray<jbyte>& src, jint offset, jint length) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const jvm::JArray<int8_t>& src, int offset, int length) {
     if (offset < 0 || length < 0 || offset > src.length() - length) throw jvm::IndexOutOfBoundsException("ByteBuffer.put");
     if (length > limit_ - position_) throw jvm::BufferOverflowException("ByteBuffer.put");
     if (length > 0) std::memcpy(base_ + position_, src.data() + offset, (size_t)length);
@@ -475,14 +473,14 @@ jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(const jvm::JArray<jbyte>&
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
-jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(jbyte b) {
+jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::put(int8_t b) {
     if (position_ >= limit_) throw jvm::BufferOverflowException("ByteBuffer.put");
     base_[position_++] = (char)b;
     return jvm::Ref<java_nio_ByteBuffer>(this);
 }
 
-jbyte java_nio_ByteBuffer::get(jint index) const {
-    return (jbyte)base_[checkIndex(index)];
+int8_t java_nio_ByteBuffer::get(int index) const {
+    return (int8_t)base_[checkIndex(index)];
 }
 
 jvm::Ref<java_nio_ByteBuffer> java_nio_ByteBuffer::order(const jvm::Ref<java_nio_ByteOrder>& bo) {
@@ -498,32 +496,32 @@ jvm::Ref<java_nio_FloatBuffer> java_nio_ByteBuffer::asFloatBuffer() {
     return jvm::jnew<java_nio_FloatBuffer>(storage_, base_ + position_, remaining() / 4, order_ != java_nio_ByteOrder::nativeOrder());
 }
 
-jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::wrap(const jvm::JArray<jint>& array) {
+jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::wrap(const jvm::JArray<int>& array) {
     array.length();   // NullPointerException for a null array
     return jvm::jnew<java_nio_IntBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), array.length(), false);
 }
 
-jint java_nio_IntBuffer::get(jint index) const {
-    return (jint)load32(base_ + (size_t)checkIndex(index) * 4, swap_);
+int java_nio_IntBuffer::get(int index) const {
+    return (int)load32(base_ + (size_t)checkIndex(index) * 4, swap_);
 }
 
-jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::get(const jvm::JArray<jint>& dst, jint offset, jint length) {
+jvm::Ref<java_nio_IntBuffer> java_nio_IntBuffer::get(const jvm::JArray<int>& dst, int offset, int length) {
     if (offset < 0 || length < 0 || offset > dst.length() - length) throw jvm::IndexOutOfBoundsException("IntBuffer.get");
     if (length > remaining()) throw jvm::BufferUnderflowException("IntBuffer.get");
-    for (jint i = 0; i < length; i++) dst[offset + i] = (jint)load32(base_ + (size_t)(position_ + i) * 4, swap_);
+    for (int i = 0; i < length; i++) dst[offset + i] = (int)load32(base_ + (size_t)(position_ + i) * 4, swap_);
     position_ += length;
     return jvm::Ref<java_nio_IntBuffer>(this);
 }
 
-jvm::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::allocate(jint capacity) {
+jvm::Ref<java_nio_FloatBuffer> java_nio_FloatBuffer::allocate(int capacity) {
     if (capacity < 0) throw jvm::IllegalArgumentException("FloatBuffer capacity < 0");
-    jvm::JArray<jfloat> array(capacity);
+    jvm::JArray<float> array(capacity);
     return jvm::jnew<java_nio_FloatBuffer>(array.toObject(), reinterpret_cast<char*>(array.data()), capacity, false);
 }
 
-jfloat java_nio_FloatBuffer::get(jint index) const {
+float java_nio_FloatBuffer::get(int index) const {
     uint32_t bits = load32(base_ + (size_t)checkIndex(index) * 4, swap_);
-    jfloat f;
+    float f;
     std::memcpy(&f, &bits, 4);
     return f;
 }
@@ -601,27 +599,27 @@ String getPropertyOrEmpty(const String& key) {
     return getProperty(key, v) ? v : String();
 }
 
-jlong roundD(jdouble v) {
+int64_t roundD(double v) {
     if (v != v) return 0;
-    jdouble f = std::floor(v + 0.5);
-    if (f >= 9.2233720368547758e18) return std::numeric_limits<jlong>::max();
-    if (f <= -9.2233720368547758e18) return std::numeric_limits<jlong>::min();
-    return (jlong)f;
+    double f = std::floor(v + 0.5);
+    if (f >= 9.2233720368547758e18) return std::numeric_limits<int64_t>::max();
+    if (f <= -9.2233720368547758e18) return std::numeric_limits<int64_t>::min();
+    return (int64_t)f;
 }
 
-jint roundF(jfloat v) {
+int roundF(float v) {
     if (v != v) return 0;
-    jdouble f = std::floor((jdouble)v + 0.5);
+    double f = std::floor((double)v + 0.5);
     if (f >= 2147483647.0) return 2147483647;
-    if (f <= -2147483648.0) return (jint)-2147483647 - 1;
-    return (jint)f;
+    if (f <= -2147483648.0) return (int)-2147483647 - 1;
+    return (int)f;
 }
 
-jlong runtimeMaxMemory() { return 1024LL * 1024 * 1024; }
-jlong runtimeTotalMemory() { return 256LL * 1024 * 1024; }
-jlong runtimeFreeMemory() { return 128LL * 1024 * 1024; }
+int64_t runtimeMaxMemory() { return 1024LL * 1024 * 1024; }
+int64_t runtimeTotalMemory() { return 256LL * 1024 * 1024; }
+int64_t runtimeFreeMemory() { return 128LL * 1024 * 1024; }
 
-jint parseInt(const String& s, jint radix) {
+int parseInt(const String& s, int radix) {
     if (s.empty()) throw NumberFormatException("For input string: \"\"");
     size_t i = 0;
     bool neg = false;
@@ -639,10 +637,10 @@ jint parseInt(const String& s, jint radix) {
     }
     if (neg) v = -v;
     if (v > 2147483647LL || v < -2147483648LL) throw NumberFormatException("For input string: \"" + s + "\"");
-    return (jint)v;
+    return (int)v;
 }
 
-jint parseInt(const String& s) { return parseInt(s, 10); }
+int parseInt(const String& s) { return parseInt(s, 10); }
 
 void println(const String& s) { std::fwrite(s.data(), 1, s.size(), stdout); std::fputc('\n', stdout); std::fflush(stdout); }
 void print(const String& s) { std::fwrite(s.data(), 1, s.size(), stdout); std::fflush(stdout); }
@@ -667,49 +665,49 @@ String trim(const String& s) {
     return s.substr(b, e - b);
 }
 
-jint indexOf(const String& s, const String& sub, jint from) {
+int indexOf(const String& s, const String& sub, int from) {
     if (from < 0) from = 0;
-    if ((size_t)from > s.size()) return sub.empty() ? (jint)s.size() : -1;
+    if ((size_t)from > s.size()) return sub.empty() ? (int)s.size() : -1;
     size_t p = s.find(sub, (size_t)from);
-    return p == String::npos ? -1 : (jint)p;
+    return p == String::npos ? -1 : (int)p;
 }
 
-jint indexOfChar(const String& s, jint ch, jint from) {
+int indexOfChar(const String& s, int ch, int from) {
     if (from < 0) from = 0;
-    for (size_t i = (size_t)from; i < s.size(); ++i) if ((unsigned char)s[i] == ch) return (jint)i;
+    for (size_t i = (size_t)from; i < s.size(); ++i) if ((unsigned char)s[i] == ch) return (int)i;
     return -1;
 }
 
-jint lastIndexOfChar(const String& s, jint ch) {
-    for (size_t i = s.size(); i-- > 0;) if ((unsigned char)s[i] == ch) return (jint)i;
+int lastIndexOfChar(const String& s, int ch) {
+    for (size_t i = s.size(); i-- > 0;) if ((unsigned char)s[i] == ch) return (int)i;
     return -1;
 }
 
-String substring(const String& s, jint begin) {
+String substring(const String& s, int begin) {
     if (begin < 0 || (size_t)begin > s.size()) throw IndexOutOfBoundsException("String index out of range: " + toString(begin));
     return s.substr((size_t)begin);
 }
 
-String substring(const String& s, jint begin, jint end) {
-    if (begin < 0 || end > (jint)s.size() || begin > end) throw IndexOutOfBoundsException("begin " + toString(begin) + ", end " + toString(end) + ", length " + toString((jint)s.size()));
+String substring(const String& s, int begin, int end) {
+    if (begin < 0 || end > (int)s.size() || begin > end) throw IndexOutOfBoundsException("begin " + toString(begin) + ", end " + toString(end) + ", length " + toString((int)s.size()));
     return s.substr((size_t)begin, (size_t)(end - begin));
 }
 
-jchar charAt(const String& s, jint index) {
+uint16_t charAt(const String& s, int index) {
     if (index < 0 || (size_t)index >= s.size()) throw IndexOutOfBoundsException("String index out of range: " + toString(index));
-    return (jchar)(unsigned char)s[(size_t)index];
+    return (uint16_t)(unsigned char)s[(size_t)index];
 }
 
-JArray<jbyte> getBytesLatin1(const String& s) {
+JArray<int8_t> getBytesLatin1(const String& s) {
     std::string l = toLatin1(s);
-    JArray<jbyte> r((jint)l.size());
-    for (size_t i = 0; i < l.size(); ++i) r[(jint)i] = (jbyte)l[i];
+    JArray<int8_t> r((int)l.size());
+    for (size_t i = 0; i < l.size(); ++i) r[(int)i] = (int8_t)l[i];
     return r;
 }
 
-String newStringLatin1(const JArray<jbyte>& bytes) { return fromLatin1(bytes.data(), bytes.length()); }
+String newStringLatin1(const JArray<int8_t>& bytes) { return fromLatin1(bytes.data(), bytes.length()); }
 
-String newStringLatin1(const JArray<jbyte>& bytes, jint off, jint len) {
+String newStringLatin1(const JArray<int8_t>& bytes, int off, int len) {
     if (off < 0 || len < 0 || off > bytes.length() - len) throw IndexOutOfBoundsException();
     return fromLatin1(bytes.data() + off, len);
 }

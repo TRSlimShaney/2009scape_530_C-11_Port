@@ -1,4 +1,3 @@
-// rt4/FluType.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/FluType.h"
 
 #include "rt4/Buffer.h"
@@ -10,36 +9,33 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- FluType ---------------------------------------------------------------
-
 FluType::FluType() {
 }
 
 FluType::~FluType() {
 }
 
-// client!ni.a (IB)V
-void FluType::rgbToHsl(jint rgb) {
-    jdouble red = (jdouble)((rgb >> 16) & 0xFF) / 256.0;
-    jdouble green = (jdouble)((rgb >> 8) & 0xFF) / 256.0;
-    jdouble min_ = red;
-    jdouble blue = (jdouble)(rgb & 0xFF) / 256.0;
+void FluType::rgbToHsl(int rgb) {
+    double red = (double)((rgb >> 16) & 0xFF) / 256.0;
+    double green = (double)((rgb >> 8) & 0xFF) / 256.0;
+    double min_ = red;
+    double blue = (double)(rgb & 0xFF) / 256.0;
     if (green < red) {
         min_ = green;
     }
     if (blue < min_) {
         min_ = blue;
     }
-    jdouble max_ = red;
-    jdouble hue = 0.0;
+    double max_ = red;
+    double hue = 0.0;
     if (green > red) {
         max_ = green;
     }
     if (blue > max_) {
         max_ = blue;
     }
-    jdouble sat = 0.0;
-    jdouble lum = (max_ + min_) / 2.0;
+    double sat = 0.0;
+    double lum = (max_ + min_) / 2.0;
     if (min_ != max_) {
         if (lum < 0.5) {
             sat = (max_ - min_) / (max_ + min_);
@@ -56,56 +52,53 @@ void FluType::rgbToHsl(jint rgb) {
         }
     }
     if (lum > 0.5) {
-        this->chroma = jvm::d2i((sat * (1.0 - lum) * 512.0));
+        chroma = jvm::d2i((sat * (1.0 - lum) * 512.0));
     } else {
-        this->chroma = jvm::d2i((sat * lum * 512.0));
+        chroma = jvm::d2i((sat * lum * 512.0));
     }
-    if (this->chroma < 1) {
-        this->chroma = 1;
+    if (chroma < 1) {
+        chroma = 1;
     }
-    this->saturation = jvm::d2i((sat * 256.0));
-    this->lightness = jvm::d2i((lum * 256.0));
-    if (this->lightness < 0) {
-        this->lightness = 0;
-    } else if (this->lightness > 255) {
-        this->lightness = 255;
+    saturation = jvm::d2i((sat * 256.0));
+    lightness = jvm::d2i((lum * 256.0));
+    if (lightness < 0) {
+        lightness = 0;
+    } else if (lightness > 255) {
+        lightness = 255;
     }
     hue /= 6.0;
-    this->weightedHue = jvm::d2i(((jdouble)this->chroma * hue));
-    if (this->saturation < 0) {
-        this->saturation = 0;
-    } else if (this->saturation > 255) {
-        this->saturation = 255;
+    weightedHue = jvm::d2i(((double)chroma * hue));
+    if (saturation < 0) {
+        saturation = 0;
+    } else if (saturation > 255) {
+        saturation = 255;
     }
 }
 
-// client!ni.a (ILclient!wa;I)V
-void FluType::decode(jint id, jvm::Ref<Buffer> buffer) {
+void FluType::decode(int id, jvm::Ref<Buffer> buffer) {
     while (true) {
-        jint opcode = buffer->g1();
+        int opcode = buffer->g1();
         if (opcode == 0) {
             return;
         }
-        this->decode(opcode, buffer, id);
+        decode(opcode, buffer, id);
     }
 }
 
-// client!ni.a (BILclient!wa;I)V
-void FluType::decode(jint opcode, jvm::Ref<Buffer> buffer, jint id) {
+void FluType::decode(int opcode, jvm::Ref<Buffer> buffer, int id) {
     if (opcode == 1) {
-        this->color = buffer->g3();
-        this->rgbToHsl(this->color);
+        color = buffer->g3();
+        rgbToHsl(color);
     } else if (opcode == 2) {
-        this->texture = buffer->g2();
-        if (this->texture == 65535) {
-            this->texture = -1;
+        texture = buffer->g2();
+        if (texture == 65535) {
+            texture = -1;
         }
     } else if (opcode == 3) {
-        this->textureScale = buffer->g2();
+        textureScale = buffer->g2();
     } else if (opcode == 4) {
-        this->blockShadow = false;
+        blockShadow = false;
     }
 }
-
 
 } // namespace rt4

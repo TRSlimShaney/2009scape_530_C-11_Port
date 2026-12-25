@@ -1,4 +1,3 @@
-// rt4/Texture.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Texture.h"
 
 #include <cmath>
@@ -55,34 +54,31 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Texture ---------------------------------------------------------------
-
-jvm::JArray<jint> Texture::brightnessMap;
-constexpr jint Texture::spriteGroupId;
-jdouble Texture::brightness = -1.0;
+jvm::JArray<int> Texture::brightnessMap;
+constexpr int Texture::spriteGroupId;
+double Texture::brightness = -1.0;
 jvm::Ref<TextureProvider> Texture::provider;
-jint Texture::width;
+int Texture::width;
 jvm::Ref<Js5> Texture::spritesArchive;
-jint Texture::height;
-jvm::JArray<jint> Texture::widthFractions;
-jint Texture::heightMask;
-jint Texture::widthMask;
-jint Texture::widthScale;
-jvm::JArray<jint> Texture::heightFractions;
+int Texture::height;
+jvm::JArray<int> Texture::widthFractions;
+int Texture::heightMask;
+int Texture::widthMask;
+int Texture::widthScale;
+jvm::JArray<int> Texture::heightFractions;
 
-// client!lc.<init> (Lclient!wa;)V
 Texture::Texture(jvm::Ref<Buffer> buf) {
-    jint opCount = buf->g1();
-    this->operations = jvm::JArray<jvm::Ref<TextureOp> >(opCount);
-    jvm::JArray<jvm::JArray<jint> > inputIndices = jvm::JArray<jvm::JArray<jint> >(opCount);
-    jint textureCount = 0;
-    jint spriteCount = 0;
-    jint i = 0;
+    int opCount = buf->g1();
+    operations = jvm::JArray<jvm::Ref<TextureOp> >(opCount);
+    jvm::JArray<jvm::JArray<int> > inputIndices = jvm::JArray<jvm::JArray<int> >(opCount);
+    int textureCount = 0;
+    int spriteCount = 0;
+    int i = 0;
     jvm::Ref<TextureOp> op;
-    jint inputCount = 0;
-    jint j = 0;
+    int inputCount = 0;
+    int j = 0;
     for (i = 0; i < opCount; i++) {
-        op = Texture::decodeTextureOp(buf);
+        op = decodeTextureOp(buf);
         if (op->getRequiredSpriteId() >= 0) {
             spriteCount++;
         }
@@ -90,69 +86,66 @@ Texture::Texture(jvm::Ref<Buffer> buf) {
             textureCount++;
         }
         inputCount = op->inputs.length();
-        inputIndices[i] = jvm::JArray<jint>(inputCount);
+        inputIndices[i] = jvm::JArray<int>(inputCount);
         for (j = 0; j < inputCount; j++) {
             inputIndices[i][j] = buf->g1();
         }
-        this->operations[i] = op;
+        operations[i] = op;
     }
-    this->requiredSpriteIds = jvm::JArray<jint>(spriteCount);
-    this->requiredTextureIds = jvm::JArray<jint>(textureCount);
+    requiredSpriteIds = jvm::JArray<int>(spriteCount);
+    requiredTextureIds = jvm::JArray<int>(textureCount);
     spriteCount = 0;
     textureCount = 0;
     for (i = 0; i < opCount; i++) {
-        op = this->operations[i];
+        op = operations[i];
         inputCount = op->inputs.length();
         for (j = 0; j < inputCount; j++) {
-            op->inputs[j] = this->operations[inputIndices[i][j]];
+            op->inputs[j] = operations[inputIndices[i][j]];
         }
         j = op->getRequiredSpriteId();
-        jint requiredTextureId = op->getRequiredTextureId();
+        int requiredTextureId = op->getRequiredTextureId();
         if (j > 0) {
-            this->requiredSpriteIds[spriteCount++] = j;
+            requiredSpriteIds[spriteCount++] = j;
         }
         if (requiredTextureId > 0) {
-            this->requiredTextureIds[textureCount++] = requiredTextureId;
+            requiredTextureIds[textureCount++] = requiredTextureId;
         }
         inputIndices[i] = nullptr;
     }
-    this->colorOp = this->operations[buf->g1()];
+    colorOp = operations[buf->g1()];
     inputIndices = nullptr;
-    this->alphaOp = this->operations[buf->g1()];
+    alphaOp = operations[buf->g1()];
 }
 
 Texture::~Texture() {
 }
 
-// client!th.a (DI)V
-void Texture::setBrightness(jdouble value) {
-    if (Texture::brightness == value) {
+void Texture::setBrightness(double value) {
+    if (brightness == value) {
         return;
     }
-    for (jint i = 0; i < 256; i++) {
-        jint mapped = jvm::d2i((std::pow((jdouble)i / 255.0, value) * 255.0));
-        Texture::brightnessMap[i] = mapped > 255 ? 255 : mapped;
+    for (int i = 0; i < 256; i++) {
+        int mapped = jvm::d2i((std::pow((double)i / 255.0, value) * 255.0));
+        brightnessMap[i] = mapped > 255 ? 255 : mapped;
     }
-    Texture::brightness = value;
+    brightness = value;
 }
 
-// client!qk.a (BLclient!wa;)Lclient!j;
 jvm::Ref<TextureOp> Texture::decodeTextureOp(jvm::Ref<Buffer> buf) {
     buf->g1();
-    jint type = buf->g1();
+    int type = buf->g1();
     jvm::Ref<TextureOp> op = Texture::create(type);
     op->cacheHeight = buf->g1();
-    jint opcodeCount = buf->g1();
-    for (jint i = 0; i < opcodeCount; i++) {
-        jint opcode = buf->g1();
+    int opcodeCount = buf->g1();
+    for (int i = 0; i < opcodeCount; i++) {
+        int opcode = buf->g1();
         op->decode(opcode, buf);
     }
     op->postDecode();
     return op;
 }
 
-// client!sc.a (IZ)Lclient!j;
-jvm::Ref<TextureOp> Texture::create(jint type) {
+jvm::Ref<TextureOp> Texture::create(int type) {
     if (type == 0) {
         return jvm::jnew<TextureOpMonochromeFill>();
     } else if (type == 1) {
@@ -238,85 +231,83 @@ jvm::Ref<TextureOp> Texture::create(jint type) {
     }
 }
 
-// client!an.c (III)V
-void Texture::setSize(jint height, jint newWidth) {
-    if (Texture::width != newWidth) {
-        Texture::widthFractions = jvm::JArray<jint>(newWidth);
-        for (jint x = 0; x < newWidth; x++) {
-            Texture::widthFractions[x] = jvm::idiv((x << 12), newWidth);
+void Texture::setSize(int height, int newWidth) {
+    if (width != newWidth) {
+        widthFractions = jvm::JArray<int>(newWidth);
+        for (int x = 0; x < newWidth; x++) {
+            widthFractions[x] = jvm::idiv((x << 12), newWidth);
         }
-        Texture::widthScale = newWidth == 64 ? 2048 : 4096;
-        Texture::widthMask = newWidth - 1;
-        Texture::width = newWidth;
+        widthScale = newWidth == 64 ? 2048 : 4096;
+        widthMask = newWidth - 1;
+        width = newWidth;
     }
     if (Texture::height == height) {
         return;
     }
-    if (Texture::width == height) {
-        Texture::heightFractions = Texture::widthFractions;
+    if (width == height) {
+        heightFractions = widthFractions;
     } else {
-        Texture::heightFractions = jvm::JArray<jint>(height);
-        for (jint y = 0; y < height; y++) {
-            Texture::heightFractions[y] = jvm::idiv((y << 12), height);
+        heightFractions = jvm::JArray<int>(height);
+        for (int y = 0; y < height; y++) {
+            heightFractions[y] = jvm::idiv((y << 12), height);
         }
     }
     Texture::height = height;
-    Texture::heightMask = height - 1;
+    heightMask = height - 1;
 }
 
-// client!lc.a (IZIDILclient!ve;Lclient!m;Z)[I
-jvm::JArray<jint> Texture::generateArgbPixels(jint texHeight, jboolean transpose, jint texWidth, jdouble brightnessValue, jvm::Ref<Js5> sprites, jvm::Ref<TextureProvider> texProvider, jboolean flipX) {
-    Texture::setBrightness(brightnessValue);
-    Texture::provider = texProvider;
-    Texture::spritesArchive = sprites;
-    Texture::setSize(texHeight, texWidth);
-    jint i = 0;
-    for (i = 0; i < this->operations.length(); i++) {
-        this->operations[i]->allocateImageCache(texHeight, texWidth);
+jvm::JArray<int> Texture::generateArgbPixels(int texHeight, bool transpose, int texWidth, double brightnessValue, jvm::Ref<Js5> sprites, jvm::Ref<TextureProvider> texProvider, bool flipX) {
+    setBrightness(brightnessValue);
+    provider = texProvider;
+    spritesArchive = sprites;
+    setSize(texHeight, texWidth);
+    int i = 0;
+    for (i = 0; i < operations.length(); i++) {
+        operations[i]->allocateImageCache(texHeight, texWidth);
     }
-    jvm::JArray<jint> pixels = jvm::JArray<jint>(texHeight * texWidth);
-    jint xEnd = 0;
-    jbyte xStep = 0;
+    jvm::JArray<int> pixels = jvm::JArray<int>(texHeight * texWidth);
+    int xEnd = 0;
+    int8_t xStep = 0;
     if (flipX) {
-        xStep = (jbyte)-1;
+        xStep = (int8_t)-1;
         xEnd = -1;
         i = texWidth - 1;
     } else {
-        xStep = (jbyte)1;
+        xStep = (int8_t)1;
         i = 0;
         xEnd = texWidth;
     }
-    jint destOff = 0;
-    jint y = 0;
+    int destOff = 0;
+    int y = 0;
     for (y = 0; y < texHeight; y++) {
         if (transpose) {
             destOff = y;
         }
-        jvm::JArray<jint> red;
-        jvm::JArray<jint> green;
-        jvm::JArray<jint> blue;
-        if (this->colorOp->monochrome) {
-            jvm::JArray<jint> mono = this->colorOp->getMonochromeOutput(y);
+        jvm::JArray<int> red;
+        jvm::JArray<int> green;
+        jvm::JArray<int> blue;
+        if (colorOp->monochrome) {
+            jvm::JArray<int> mono = colorOp->getMonochromeOutput(y);
             red = mono;
             green = mono;
             blue = mono;
         } else {
-            jvm::JArray<jvm::JArray<jint> > colorOutput = this->colorOp->getColorOutput(y);
+            jvm::JArray<jvm::JArray<int> > colorOutput = colorOp->getColorOutput(y);
             red = colorOutput[0];
             blue = colorOutput[2];
             green = colorOutput[1];
         }
-        for (jint x = i; x != xEnd; x += xStep) {
-            jint r = red[x] >> 4;
+        for (int x = i; x != xEnd; x += xStep) {
+            int r = red[x] >> 4;
             if (r > 255) {
                 r = 255;
             }
             if (r < 0) {
                 r = 0;
             }
-            r = Texture::brightnessMap[r];
-            jint b = blue[x] >> 4;
-            jint g = green[x] >> 4;
+            r = brightnessMap[r];
+            int b = blue[x] >> 4;
+            int g = green[x] >> 4;
             if (g > 255) {
                 g = 255;
             }
@@ -326,86 +317,85 @@ jvm::JArray<jint> Texture::generateArgbPixels(jint texHeight, jboolean transpose
             if (b > 255) {
                 b = 255;
             }
-            g = Texture::brightnessMap[g];
+            g = brightnessMap[g];
             if (b < 0) {
                 b = 0;
             }
-            b = Texture::brightnessMap[b];
+            b = brightnessMap[b];
             pixels[destOff++] = (r << 16) + (g << 8) + b;
             if (transpose) {
                 destOff += texWidth - 1;
             }
         }
     }
-    for (y = 0; y < this->operations.length(); y++) {
-        this->operations[y]->clearImageCache();
+    for (y = 0; y < operations.length(); y++) {
+        operations[y]->clearImageCache();
     }
     return pixels;
 }
 
-// client!lc.a (IIZLclient!m;DILclient!ve;)[B
-jvm::JArray<jbyte> Texture::generateRgbaBytes(jint texHeight, jint texWidth, jboolean transpose, jvm::Ref<TextureProvider> texProvider, jdouble brightnessValue, jvm::Ref<Js5> sprites) {
-    jvm::JArray<jbyte> bytes = jvm::JArray<jbyte>(texWidth * 4 * texHeight);
-    Texture::setBrightness(brightnessValue);
-    Texture::spritesArchive = sprites;
-    Texture::provider = texProvider;
-    Texture::setSize(texHeight, texWidth);
-    jint i = 0;
-    for (i = 0; i < this->operations.length(); i++) {
-        this->operations[i]->allocateImageCache(texHeight, texWidth);
+jvm::JArray<int8_t> Texture::generateRgbaBytes(int texHeight, int texWidth, bool transpose, jvm::Ref<TextureProvider> texProvider, double brightnessValue, jvm::Ref<Js5> sprites) {
+    jvm::JArray<int8_t> bytes = jvm::JArray<int8_t>(texWidth * 4 * texHeight);
+    setBrightness(brightnessValue);
+    spritesArchive = sprites;
+    provider = texProvider;
+    setSize(texHeight, texWidth);
+    int i = 0;
+    for (i = 0; i < operations.length(); i++) {
+        operations[i]->allocateImageCache(texHeight, texWidth);
     }
     i = 0;
-    jint y = 0;
+    int y = 0;
     for (y = 0; y < texHeight; y++) {
         if (transpose) {
             i = y << 2;
         }
-        jvm::JArray<jint> red;
-        jvm::JArray<jint> green;
-        jvm::JArray<jint> blue;
-        jvm::JArray<jint> alpha;
-        if (this->colorOp->monochrome) {
-            alpha = this->colorOp->getMonochromeOutput(y);
+        jvm::JArray<int> red;
+        jvm::JArray<int> green;
+        jvm::JArray<int> blue;
+        jvm::JArray<int> alpha;
+        if (colorOp->monochrome) {
+            alpha = colorOp->getMonochromeOutput(y);
             red = alpha;
             green = alpha;
             blue = alpha;
         } else {
-            jvm::JArray<jvm::JArray<jint> > colorOutput = this->colorOp->getColorOutput(y);
+            jvm::JArray<jvm::JArray<int> > colorOutput = colorOp->getColorOutput(y);
             red = colorOutput[0];
             green = colorOutput[1];
             blue = colorOutput[2];
         }
-        if (this->alphaOp->monochrome) {
-            alpha = this->alphaOp->getMonochromeOutput(y);
+        if (alphaOp->monochrome) {
+            alpha = alphaOp->getMonochromeOutput(y);
         } else {
-            alpha = this->alphaOp->getColorOutput(y)[0];
+            alpha = alphaOp->getColorOutput(y)[0];
         }
-        for (jint x = texWidth - 1; x >= 0; x--) {
-            jint r = red[x] >> 4;
+        for (int x = texWidth - 1; x >= 0; x--) {
+            int r = red[x] >> 4;
             if (r > 255) {
                 r = 255;
             }
             if (r < 0) {
                 r = 0;
             }
-            jint g = green[x] >> 4;
+            int g = green[x] >> 4;
             if (g > 255) {
                 g = 255;
             }
-            jint b = blue[x] >> 4;
+            int b = blue[x] >> 4;
             if (b > 255) {
                 b = 255;
             }
-            r = Texture::brightnessMap[r];
+            r = brightnessMap[r];
             if (b < 0) {
                 b = 0;
             }
             if (g < 0) {
                 g = 0;
             }
-            g = Texture::brightnessMap[g];
-            b = Texture::brightnessMap[b];
-            jint a = 0;
+            g = brightnessMap[g];
+            b = brightnessMap[b];
+            int a = 0;
             if (r == 0 && g == 0 && b == 0) {
                 a = 0;
             } else {
@@ -417,39 +407,38 @@ jvm::JArray<jbyte> Texture::generateRgbaBytes(jint texHeight, jint texWidth, jbo
                     a = 0;
                 }
             }
-            bytes[i++] = (jbyte)r;
-            bytes[i++] = (jbyte)g;
-            bytes[i++] = (jbyte)b;
-            bytes[i++] = (jbyte)a;
+            bytes[i++] = (int8_t)r;
+            bytes[i++] = (int8_t)g;
+            bytes[i++] = (int8_t)b;
+            bytes[i++] = (int8_t)a;
             if (transpose) {
                 i += (texWidth << 2) - 4;
             }
         }
     }
-    for (y = 0; y < this->operations.length(); y++) {
-        this->operations[y]->clearImageCache();
+    for (y = 0; y < operations.length(); y++) {
+        operations[y]->clearImageCache();
     }
     return bytes;
 }
 
-// client!lc.a (ZLclient!m;Lclient!ve;)Z
-jboolean Texture::isReady(jvm::Ref<TextureProvider> texProvider, jvm::Ref<Js5> sprites) {
-    jint i = 0;
-    if (Texture::spriteGroupId > 0) {
-        for (i = 0; i < this->requiredSpriteIds.length(); i++) {
-            if (!sprites->isFileReady(this->requiredSpriteIds[i], Texture::spriteGroupId)) {
+bool Texture::isReady(jvm::Ref<TextureProvider> texProvider, jvm::Ref<Js5> sprites) {
+    int i = 0;
+    if (spriteGroupId > 0) {
+        for (i = 0; i < requiredSpriteIds.length(); i++) {
+            if (!sprites->isFileReady(requiredSpriteIds[i], spriteGroupId)) {
                 return false;
             }
         }
     } else {
-        for (i = 0; i < this->requiredSpriteIds.length(); i++) {
-            if (!sprites->isFileReady(this->requiredSpriteIds[i])) {
+        for (i = 0; i < requiredSpriteIds.length(); i++) {
+            if (!sprites->isFileReady(requiredSpriteIds[i])) {
                 return false;
             }
         }
     }
-    for (i = 0; i < this->requiredTextureIds.length(); i++) {
-        if (!texProvider->isTextureLoaded(this->requiredTextureIds[i])) {
+    for (i = 0; i < requiredTextureIds.length(); i++) {
+        if (!texProvider->isTextureLoaded(requiredTextureIds[i])) {
             return false;
         }
     }
@@ -458,8 +447,7 @@ jboolean Texture::isReady(jvm::Ref<TextureProvider> texProvider, jvm::Ref<Js5> s
 
 // static initializers, in Java's textual order
 void Texture::clinit() {
-    brightnessMap = jvm::JArray<jint>(256);
+    brightnessMap = jvm::JArray<int>(256);
 }
-
 
 } // namespace rt4

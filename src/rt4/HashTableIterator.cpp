@@ -1,4 +1,3 @@
-// rt4/HashTableIterator.java -> C++11. Hand-ported.
 #include "rt4/HashTableIterator.h"
 
 #include "rt4/HashTable.h"
@@ -11,9 +10,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- HashTableIterator -----------------------------------------------------
-
-// client!l.<init> (Lclient!sc;)V
 HashTableIterator::HashTableIterator(jvm::Ref<HashTable> table) {
     this->table = table;
 }
@@ -21,29 +17,26 @@ HashTableIterator::HashTableIterator(jvm::Ref<HashTable> table) {
 HashTableIterator::~HashTableIterator() {
 }
 
-// client!l.a (I)Lclient!ab;
 jvm::Ref<Node> HashTableIterator::next() {
     Ref<Node> node;
-    if (this->bucketIndex > 0 && this->table->nodes[this->bucketIndex - 1] != this->cursor) {
-        node = this->cursor;
-        this->cursor = node->nextNode;
+    if (bucketIndex > 0 && table->nodes[bucketIndex - 1] != cursor) {
+        node = cursor;
+        cursor = node->nextNode;
         return node;
     }
     do {
-        if (this->table->bucketCount <= this->bucketIndex) {
+        if (table->bucketCount <= bucketIndex) {
             return nullptr;
         }
-        node = this->table->nodes[this->bucketIndex++]->nextNode;
-    } while (node == this->table->nodes[this->bucketIndex - 1]);
-    this->cursor = node->nextNode;
+        node = table->nodes[bucketIndex++]->nextNode;
+    } while (node == table->nodes[bucketIndex - 1]);
+    cursor = node->nextNode;
     return node;
 }
 
-// client!l.a (B)Lclient!ab;
 jvm::Ref<Node> HashTableIterator::first() {
-    this->bucketIndex = 0;
-    return this->next();
+    bucketIndex = 0;
+    return next();
 }
-
 
 } // namespace rt4

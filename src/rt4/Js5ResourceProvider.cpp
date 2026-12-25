@@ -1,4 +1,3 @@
-// rt4/Js5ResourceProvider.java -> C++11. Hand-ported.
 #include "rt4/Js5ResourceProvider.h"
 
 #include "rt4/Js5Index.h"
@@ -10,14 +9,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Js5ResourceProvider ---------------------------------------------------
-
-// client!v.<init> ()V
 Js5ResourceProvider::Js5ResourceProvider() {
 }
 
 Js5ResourceProvider::~Js5ResourceProvider() {
 }
-
 
 } // namespace rt4

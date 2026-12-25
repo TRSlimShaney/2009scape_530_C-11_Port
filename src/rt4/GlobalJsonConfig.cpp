@@ -1,4 +1,3 @@
-// rt4/GlobalJsonConfig.java -> C++11. Hand-ported.
 #include "rt4/GlobalJsonConfig.h"
 
 #include <cctype>
@@ -13,12 +12,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- GlobalJsonConfig ------------------------------------------------------
-
 jvm::Ref<GlobalJsonConfig> GlobalJsonConfig::instance;
 
 GlobalJsonConfig::GlobalJsonConfig() {
-    this->mouseWheelZoom = GlobalConfig::MOUSEWHEEL_ZOOM;  // field initializer
+    mouseWheelZoom = GlobalConfig::MOUSEWHEEL_ZOOM;
 }
 
 GlobalJsonConfig::~GlobalJsonConfig() {
@@ -78,13 +75,13 @@ private:
         }
     }
 
-    static jint number(const std::string& v) {
+    static int number(const std::string& v) {
         double d = std::strtod(v.c_str(), nullptr);
-        if ((double)(jint)d != d) throw jvm::NumberFormatException("Expected an int but was " + v);
-        return (jint)d;
+        if ((double)(int)d != d) throw jvm::NumberFormatException("Expected an int but was " + v);
+        return (int)d;
     }
 
-    static void setInt(GlobalJsonConfig& c, const std::string& key, jint v) {
+    static void setInt(GlobalJsonConfig& c, const std::string& key, int v) {
         if (key == "world") c.world = v;
         else if (key == "server_port") c.server_port = v;
         else if (key == "wl_port") c.wl_port = v;

@@ -120,7 +120,7 @@ const double WALK_FROM = 0.35, WALK_UNTIL = 0.2;  // of the stick's way
 const int AHEAD = 6, SHORT = 3;                   // steps aimed for, and left when it is time for more
 const double TURNED = 0.2;                        // radians
 const double SEND_EVERY = 0.25, STUCK_AFTER = 1.3;  // seconds
-const jint RUN_BUTTON = 750 << 16 | 1;            // the minimap's run orb
+const int RUN_BUTTON = 750 << 16 | 1;            // the minimap's run orb
 
 // The one of the four directions it mostly leads, up to about 30 degrees off; false for in between.
 bool mainWay(double east, double north, int& dx, int& dy) {
@@ -132,23 +132,23 @@ bool mainWay(double east, double north, int& dx, int& dy) {
 
 bool s_walking = false, s_stepped = false;  // stepped: since the stick was pushed
 double s_sinceSent = 0.0, s_sinceStep = 0.0, s_sentAngle = 0.0;
-jint s_sentX = -1, s_sentY = -1, s_lastX = -1, s_lastY = -1;  // aimed for, and where the player was; on the world's map
+int s_sentX = -1, s_sentY = -1, s_lastX = -1, s_lastY = -1;  // aimed for, and where the player was; on the world's map
 
-void walkTo(jint x, jint y) {
+void walkTo(int x, int y) {
     s_sinceSent = s_sinceStep = 0.0;
     s_sentX = Camera::originX + x;
     s_sentY = Camera::originY + y;
-    const jint fromX = PlayerList::self->movementQueueX[0], fromY = PlayerList::self->movementQueueY[0];
+    const int fromX = PlayerList::self->movementQueueX[0], fromY = PlayerList::self->movementQueueY[0];
     PathFinder::findPath(fromY, 0, 0, false, 0, x, 0, 0, 0, y, fromX);
 }
 
-jlong s_opened = 0;  // the door last opened with this push of the stick: a locked one is tried once
+int64_t s_opened = 0;  // the door last opened with this push of the stick: a locked one is tried once
 
 // Which of a loc's options opens it, if it is a door or a gate; -1 if not. By their names: nothing else tells
 // one from a chest.
-int openOption(jlong key) {
+int openOption(int64_t key) {
     if (key == 0) return -1;
-    jvm::Ref<LocType> type = LocTypeList::get((jint)jvm::lushr(key, 32) & 2147483647);
+    jvm::Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
     if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
     if (type == nullptr || type->name == nullptr || type->ops == nullptr) return -1;
     std::string name = type->name->toString();
@@ -161,22 +161,22 @@ int openOption(jlong key) {
 }
 
 // The closed door between a tile and the next one that way; 0 for none.
-jlong doorAt(jint x, jint y, int dx, int dy) {
-    const jint toX = x + dx, toY = y + dy;
+int64_t doorAt(int x, int y, int dx, int dy) {
+    const int toX = x + dx, toY = y + dy;
     if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return 0;
     const int side = dx < 0 ? 0 : dy > 0 ? 1 : dx > 0 ? 2 : 3;  // a wall's angle: the side of its tile it is on
-    const jlong here = SceneGraph::getWallKey(Player::plane, x, y), there = SceneGraph::getWallKey(Player::plane, toX, toY);
-    if (((jint)here >> 20 & 3) == side && openOption(here) != -1) return here;
-    if (((jint)there >> 20 & 3) == ((side + 2) & 3) && openOption(there) != -1) return there;
-    const jlong scenery = SceneGraph::getSceneryKey(Player::plane, toX, toY);
-    return ((jint)scenery >> 29 & 3) == 2 && openOption(scenery) != -1 ? scenery : 0;
+    const int64_t here = SceneGraph::getWallKey(Player::plane, x, y), there = SceneGraph::getWallKey(Player::plane, toX, toY);
+    if (((int)here >> 20 & 3) == side && openOption(here) != -1) return here;
+    if (((int)there >> 20 & 3) == ((side + 2) & 3) && openOption(there) != -1) return there;
+    const int64_t scenery = SceneGraph::getSceneryKey(Player::plane, toX, toY);
+    return ((int)scenery >> 29 & 3) == 2 && openOption(scenery) != -1 ? scenery : 0;
 }
 
 // As choosing it from the menu does.
-void open(jlong door) {
-    static const jshort ACTIONS[] = {42, 50, 49, 46, 1001};
-    const jint size = MiniMenu::size;
-    MiniMenu::add(-1, door, JagString::EMPTY, (jint)door & 0x7F, ACTIONS[openOption(door)], JagString::EMPTY, (jint)door >> 7 & 0x7F);
+void open(int64_t door) {
+    static const int16_t ACTIONS[] = {42, 50, 49, 46, 1001};
+    const int size = MiniMenu::size;
+    MiniMenu::add(-1, door, JagString::EMPTY, (int)door & 0x7F, ACTIONS[openOption(door)], JagString::EMPTY, (int)door >> 7 & 0x7F);
     if (MiniMenu::size == size) return;
     MiniMenu::doAction(size);
     MiniMenu::size = size;
@@ -186,7 +186,7 @@ void open(jlong door) {
 void walk(double seconds) {
     const Gamepad::Stick s = Gamepad::leftStick();
     const double push = std::sqrt(s.x * s.x + s.y * s.y);
-    const jint fromX = PlayerList::self->movementQueueX[0], fromY = PlayerList::self->movementQueueY[0];
+    const int fromX = PlayerList::self->movementQueueX[0], fromY = PlayerList::self->movementQueueY[0];
     if (fromX < 0 || fromY < 0 || fromX > 103 || fromY > 103) return;
     s_sinceSent += seconds;
     s_sinceStep += seconds;
@@ -202,7 +202,7 @@ void walk(double seconds) {
         // stops here, rather than walking on to where it was aimed; but a flick of the stick, over before the
         // server takes a step, is for one
         if (s_walking && (s_sentX != s_lastX || s_sentY != s_lastY)) {
-            jint x = fromX, y = fromY;
+            int x = fromX, y = fromY;
             if (!s_stepped) PadControls::aim(PathFinder::collisionMaps[Player::plane]->flags, std::cos(s_sentAngle), std::sin(s_sentAngle), 1, x, y);
             walkTo(x, y);
         }
@@ -219,8 +219,8 @@ void walk(double seconds) {
         const int left = std::max(std::abs(s_sentX - s_lastX), std::abs(s_sentY - s_lastY));
         if (s_sinceSent < SEND_EVERY || (turned < TURNED && left > SHORT && s_sinceStep < STUCK_AFTER)) return;
     }
-    jint x = fromX, y = fromY;
-    PadControls::aim(PathFinder::collisionMaps[Player::plane]->flags, east, north, AHEAD, x, y, [](jint tileX, jint tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
+    int x = fromX, y = fromY;
+    PadControls::aim(PathFinder::collisionMaps[Player::plane]->flags, east, north, AHEAD, x, y, [](int tileX, int tileY, int dx, int dy) { return doorAt(tileX, tileY, dx, dy) != 0; });
     // on its way there already, or nowhere to go
     const bool same = s_walking && Camera::originX + x == s_sentX && Camera::originY + y == s_sentY;
     const bool blocked = x == fromX && y == fromY;
@@ -234,7 +234,7 @@ void walk(double seconds) {
         s_sentY = s_lastY;
         s_sinceSent = 0.0;
         int dx, dy;
-        const jlong door = mainWay(east, north, dx, dy) ? doorAt(fromX, fromY, dx, dy) : 0;
+        const int64_t door = mainWay(east, north, dx, dy) ? doorAt(fromX, fromY, dx, dy) : 0;
         if (door != 0 && door != s_opened) {
             s_opened = door;
             open(door);
@@ -243,21 +243,21 @@ void walk(double seconds) {
 }
 
 // Whether one step can be taken, as PathFinder's search has it.
-bool canStep(const jvm::JArray<jvm::JArray<jint> >& flags, jint x, jint y, int dx, int dy) {
-    const jint toX = x + dx, toY = y + dy;
+bool canStep(const jvm::JArray<jvm::JArray<int> >& flags, int x, int y, int dx, int dy) {
+    const int toX = x + dx, toY = y + dy;
     if (toX < 0 || toY < 0 || toX > 103 || toY > 103) return false;
-    const jint west = 0x12C0108, east = 0x12C0180, south = 0x12C0102, north = 0x12C0120;
+    const int west = 0x12C0108, east = 0x12C0180, south = 0x12C0102, north = 0x12C0120;
     if (dx != 0 && (flags[toX][y] & (dx < 0 ? west : east)) != 0) return false;
     if (dy != 0 && (flags[x][toY] & (dy < 0 ? south : north)) != 0) return false;
     if (dx == 0 || dy == 0) return true;
-    const jint corner = dx < 0 ? (dy < 0 ? 0x12C010E : 0x12C0138) : (dy < 0 ? 0x12C0183 : 0x12C01E0);
+    const int corner = dx < 0 ? (dy < 0 ? 0x12C010E : 0x12C0138) : (dy < 0 ? 0x12C0183 : 0x12C01E0);
     return (flags[toX][toY] & corner) == 0;
 }
 
 // The game's own menu of options, worked as with the mouse: it is held over the row, and clicks it.
 int s_option = 0;  // from the top
 
-void point(jint x, jint y) {
+void point(int x, int y) {
     Mouse::currentMouseX = x;
     Mouse::currentMouseY = y;
 }
@@ -340,7 +340,6 @@ void doMain() {
     else if (!PadControls::walkTowards(e.x0, e.y0)) return;
     if (waits) PadQueue::begun(e);
 }
-
 
 void optionsButton(Gamepad::Button button) {
     moveOption(taken(button));
@@ -447,7 +446,7 @@ bool PadControls::playing() { return Gamepad::inUse() && client::gameState == 30
 
 bool PadControls::inWorld() { return playing() && !PadFocus::active(); }
 
-bool PadControls::walkTowards(jint x, jint y) {
+bool PadControls::walkTowards(int x, int y) {
     if (!PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, x, 0, 0, 0, y, PlayerList::self->movementQueueX[0])) return false;
     Cross::type = PadTargets::project(x * 128 + 64, y * 128 + 64, 0, Cross::x, Cross::y) ? 1 : 0;
     Cross::milliseconds = 0;
@@ -464,8 +463,8 @@ void PadControls::onMap(double stickX, double stickY, double yaw, double& east, 
     north = stickX * std::sin(angle) + stickY * std::cos(angle);
 }
 
-void PadControls::aim(const jvm::JArray<jvm::JArray<jint> >& flags, double east, double north, int steps, jint& x, jint& y,
-                      const std::function<bool(jint, jint, int, int)>& door) {
+void PadControls::aim(const jvm::JArray<jvm::JArray<int> >& flags, double east, double north, int steps, int& x, int& y,
+                      const std::function<bool(int, int, int, int)>& door) {
     const double longest = std::max(std::fabs(east), std::fabs(north));
     if (longest == 0.0) return;
     east /= longest;
@@ -499,7 +498,7 @@ void PadControls::aim(const jvm::JArray<jvm::JArray<jint> >& flags, double east,
     }
 }
 
-void PadControls::hurt(jint damage) {
+void PadControls::hurt(int damage) {
     if (damage > 0 && PadSettings::now().vibration && Gamepad::inUse()) Gamepad::rumble(0.35f + std::min(damage, 30) / 50.0f, 180);
 }
 

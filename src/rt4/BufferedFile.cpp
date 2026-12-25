@@ -1,4 +1,3 @@
-// rt4/BufferedFile.java -> C++11. Hand-ported.
 #include "rt4/BufferedFile.h"
 
 #include "rt4/FileOnDisk.h"
@@ -12,148 +11,141 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- BufferedFile ----------------------------------------------------------
-
-// client!en.<init> (Lsignlink!qm;II)V
-BufferedFile::BufferedFile(jvm::Ref<FileOnDisk> file, jint readBufferSize, jint writeBufferSize) {
+BufferedFile::BufferedFile(jvm::Ref<FileOnDisk> file, int readBufferSize, int writeBufferSize) {
     this->file = file;
-    this->virtualLength = this->physicalLength = file->length();
-    this->writeBuffer = JArray<jbyte>(writeBufferSize);
-    this->readBuffer = JArray<jbyte>(readBufferSize);
-    this->virtualPosition = 0LL;
+    virtualLength = physicalLength = file->length();
+    writeBuffer = JArray<int8_t>(writeBufferSize);
+    readBuffer = JArray<int8_t>(readBufferSize);
+    virtualPosition = 0LL;
 }
 
 BufferedFile::~BufferedFile() {
 }
 
-// client!en.a (B)V
 void BufferedFile::flush() {
-    if (this->writePosition == -1LL) {
+    if (writePosition == -1LL) {
         return;
     }
-    if (this->writePosition != this->physicalPosition) {
-        this->file->seek(this->writePosition);
-        this->physicalPosition = this->writePosition;
+    if (writePosition != physicalPosition) {
+        file->seek(writePosition);
+        physicalPosition = writePosition;
     }
-    this->file->write(this->writeBuffer, this->writeLen, 0);
-    jlong start = -1LL;
-    if (this->readPosition <= this->writePosition && this->readPosition + (jlong)this->readLen > this->writePosition) {
-        start = this->writePosition;
-    } else if (this->writePosition <= this->readPosition && this->readPosition < this->writePosition + (jlong)this->writeLen) {
-        start = this->readPosition;
+    file->write(writeBuffer, writeLen, 0);
+    int64_t start = -1LL;
+    if (readPosition <= writePosition && readPosition + (int64_t)readLen > writePosition) {
+        start = writePosition;
+    } else if (writePosition <= readPosition && readPosition < writePosition + (int64_t)writeLen) {
+        start = readPosition;
     }
-    this->physicalPosition += this->writeLen;
-    if (this->physicalLength < this->physicalPosition) {
-        this->physicalLength = this->physicalPosition;
+    physicalPosition += writeLen;
+    if (physicalLength < physicalPosition) {
+        physicalLength = physicalPosition;
     }
-    jlong end = -1LL;
-    if (this->readPosition < this->writePosition + (jlong)this->writeLen && (jlong)this->readLen + this->readPosition >= (jlong)this->writeLen + this->writePosition) {
-        end = this->writePosition + (jlong)this->writeLen;
-    } else if (this->readPosition + (jlong)this->readLen > this->writePosition && (jlong)this->writeLen + this->writePosition >= (jlong)this->readLen + this->readPosition) {
-        end = (jlong)this->readLen + this->readPosition;
+    int64_t end = -1LL;
+    if (readPosition < writePosition + (int64_t)writeLen && (int64_t)readLen + readPosition >= (int64_t)writeLen + writePosition) {
+        end = writePosition + (int64_t)writeLen;
+    } else if (readPosition + (int64_t)readLen > writePosition && (int64_t)writeLen + writePosition >= (int64_t)readLen + readPosition) {
+        end = (int64_t)readLen + readPosition;
     }
     if (start > -1LL && end > start) {
-        jint copyLen = (jint)(end - start);
-        JagString::copy(this->writeBuffer, (jint)(start - this->writePosition), this->readBuffer, (jint)(start - this->readPosition), copyLen);
+        int copyLen = (int)(end - start);
+        JagString::copy(writeBuffer, (int)(start - writePosition), readBuffer, (int)(start - readPosition), copyLen);
     }
-    this->writeLen = 0;
-    this->writePosition = -1LL;
+    writeLen = 0;
+    writePosition = -1LL;
 }
 
-// client!en.a (I)J
-jlong BufferedFile::length() {
-    return this->virtualLength;
+int64_t BufferedFile::length() {
+    return virtualLength;
 }
 
-// client!en.b (I)Ljava/io/File;
 jvm::Ref<jvm::File> BufferedFile::getFile() {
-    return this->file->getFile();
+    return file->getFile();
 }
 
-// client!en.a (I[BII)V
-void BufferedFile::read(jint off, jvm::JArray<jbyte> b, jint len) {
+void BufferedFile::read(int off, jvm::JArray<int8_t> b, int len) {
     try {
         if (len > b.length()) {
             throw jvm::ArrayIndexOutOfBoundsException(jvm::toString(len - b.length()));
         }
-        if (this->writePosition != -1LL && this->virtualPosition >= this->writePosition && (jlong)this->writeLen + this->writePosition >= (jlong)len + this->virtualPosition) {
-            JagString::copy(this->writeBuffer, (jint)(this->virtualPosition - this->writePosition), b, 0, len);
-            this->virtualPosition += len;
+        if (writePosition != -1LL && virtualPosition >= writePosition && (int64_t)writeLen + writePosition >= (int64_t)len + virtualPosition) {
+            JagString::copy(writeBuffer, (int)(virtualPosition - writePosition), b, 0, len);
+            virtualPosition += len;
             return;
         }
-        jlong originalPosition = this->virtualPosition;
-        jint originalLen = len;
-        jint n;
-        if (this->readPosition <= this->virtualPosition && this->readPosition + (jlong)this->readLen > this->virtualPosition) {
-            n = (jint)((jlong)this->readLen + this->readPosition - this->virtualPosition);
+        int64_t originalPosition = virtualPosition;
+        int originalLen = len;
+        int n;
+        if (readPosition <= virtualPosition && readPosition + (int64_t)readLen > virtualPosition) {
+            n = (int)((int64_t)readLen + readPosition - virtualPosition);
             if (n > len) {
                 n = len;
             }
-            JagString::copy(this->readBuffer, (jint)(this->virtualPosition - this->readPosition), b, 0, n);
+            JagString::copy(readBuffer, (int)(virtualPosition - readPosition), b, 0, n);
             off = n;
             len -= n;
-            this->virtualPosition += n;
+            virtualPosition += n;
         }
-        if (this->readBuffer.length() < len) {
-            this->file->seek(this->virtualPosition);
-            this->physicalPosition = this->virtualPosition;
+        if (readBuffer.length() < len) {
+            file->seek(virtualPosition);
+            physicalPosition = virtualPosition;
             while (len > 0) {
-                n = this->file->read(off, len, b);
+                n = file->read(off, len, b);
                 if (n == -1) {
                     break;
                 }
-                this->physicalPosition += n;
+                physicalPosition += n;
                 len -= n;
                 off += n;
-                this->virtualPosition += n;
+                virtualPosition += n;
             }
         } else if (len > 0) {
-            this->fill();
+            fill();
             n = len;
-            if (len > this->readLen) {
-                n = this->readLen;
+            if (len > readLen) {
+                n = readLen;
             }
-            JagString::copy(this->readBuffer, 0, b, off, n);
+            JagString::copy(readBuffer, 0, b, off, n);
             len -= n;
             off += n;
-            this->virtualPosition += n;
+            virtualPosition += n;
         }
-        if (this->writePosition != -1LL) {
-            if (this->virtualPosition < this->writePosition && len > 0) {
-                n = (jint)(this->writePosition - this->virtualPosition) + off;
+        if (writePosition != -1LL) {
+            if (virtualPosition < writePosition && len > 0) {
+                n = (int)(writePosition - virtualPosition) + off;
                 if (off + len < n) {
                     n = off + len;
                 }
                 while (off < n) {
                     b[off++] = 0;
-                    this->virtualPosition++;
+                    virtualPosition++;
                     len--;
                 }
             }
-            jlong end = -1LL;
-            jlong start = -1LL;
-            if ((jlong)this->writeLen + this->writePosition > originalPosition && (jlong)originalLen + originalPosition >= (jlong)this->writeLen + this->writePosition) {
-                start = (jlong)this->writeLen + this->writePosition;
-            } else if (this->writePosition < (jlong)originalLen + originalPosition && (jlong)this->writeLen + this->writePosition >= (jlong)originalLen + originalPosition) {
-                start = (jlong)originalLen + originalPosition;
+            int64_t end = -1LL;
+            int64_t start = -1LL;
+            if ((int64_t)writeLen + writePosition > originalPosition && (int64_t)originalLen + originalPosition >= (int64_t)writeLen + writePosition) {
+                start = (int64_t)writeLen + writePosition;
+            } else if (writePosition < (int64_t)originalLen + originalPosition && (int64_t)writeLen + writePosition >= (int64_t)originalLen + originalPosition) {
+                start = (int64_t)originalLen + originalPosition;
             }
-            if (originalPosition <= this->writePosition && originalPosition + (jlong)originalLen > this->writePosition) {
-                end = this->writePosition;
-            } else if (originalPosition >= this->writePosition && originalPosition < (jlong)this->writeLen + this->writePosition) {
+            if (originalPosition <= writePosition && originalPosition + (int64_t)originalLen > writePosition) {
+                end = writePosition;
+            } else if (originalPosition >= writePosition && originalPosition < (int64_t)writeLen + writePosition) {
                 end = originalPosition;
             }
             if (end > -1LL && start > end) {
-                jint copyLen = (jint)(start - end);
-                JagString::copy(this->writeBuffer, (jint)(end - this->writePosition), b, (jint)(end - originalPosition), copyLen);
-                if (this->virtualPosition < start) {
-                    len = (jint)((jlong)len + this->virtualPosition - start);
-                    this->virtualPosition = start;
+                int copyLen = (int)(start - end);
+                JagString::copy(writeBuffer, (int)(end - writePosition), b, (int)(end - originalPosition), copyLen);
+                if (virtualPosition < start) {
+                    len = (int)((int64_t)len + virtualPosition - start);
+                    virtualPosition = start;
                 }
             }
         }
     } catch (const jvm::IOException& ex) {
         std::fprintf(stderr, "%s\n", ex.what());  // ex.printStackTrace()
-        this->physicalPosition = -1LL;
+        physicalPosition = -1LL;
         throw;
     }
     if (len > 0) {
@@ -161,108 +153,102 @@ void BufferedFile::read(jint off, jvm::JArray<jbyte> b, jint len) {
     }
 }
 
-// client!en.b (Z)V
 void BufferedFile::close() {
-    this->flush();
-    this->file->close();
+    flush();
+    file->close();
 }
 
-// client!en.c (I)V
 void BufferedFile::fill() {
-    this->readLen = 0;
-    if (this->physicalPosition != this->virtualPosition) {
-        this->file->seek(this->virtualPosition);
-        this->physicalPosition = this->virtualPosition;
+    readLen = 0;
+    if (physicalPosition != virtualPosition) {
+        file->seek(virtualPosition);
+        physicalPosition = virtualPosition;
     }
-    this->readPosition = this->virtualPosition;
-    while (this->readBuffer.length() > this->readLen) {
-        jint len = this->readBuffer.length() - this->readLen;
+    readPosition = virtualPosition;
+    while (readBuffer.length() > readLen) {
+        int len = readBuffer.length() - readLen;
         if (len > 200000000) {
             len = 200000000;
         }
-        jint n = this->file->read(this->readLen, len, this->readBuffer);
+        int n = file->read(readLen, len, readBuffer);
         if (n == -1) {
             break;
         }
-        this->physicalPosition += n;
-        this->readLen += n;
+        physicalPosition += n;
+        readLen += n;
     }
 }
 
-// client!en.a (Z[B)V
-void BufferedFile::read(jvm::JArray<jbyte> b) {
-    this->read(0, b, b.length());
+void BufferedFile::read(jvm::JArray<int8_t> b) {
+    read(0, b, b.length());
 }
 
-// client!en.a ([BIII)V
-void BufferedFile::write(jvm::JArray<jbyte> b, jint off, jint len) {
+void BufferedFile::write(jvm::JArray<int8_t> b, int off, int len) {
     try {
-        if (this->virtualLength < (jlong)len + this->virtualPosition) {
-            this->virtualLength = (jlong)len + this->virtualPosition;
+        if (virtualLength < (int64_t)len + virtualPosition) {
+            virtualLength = (int64_t)len + virtualPosition;
         }
-        if (this->writePosition != -1LL && (this->writePosition > this->virtualPosition || this->virtualPosition > (jlong)this->writeLen + this->writePosition)) {
-            this->flush();
+        if (writePosition != -1LL && (writePosition > virtualPosition || virtualPosition > (int64_t)writeLen + writePosition)) {
+            flush();
         }
-        if (this->writePosition != -1LL && (jlong)this->writeBuffer.length() + this->writePosition < (jlong)len + this->virtualPosition) {
-            jint n = (jint)((jlong)this->writeBuffer.length() + this->writePosition - this->virtualPosition);
+        if (writePosition != -1LL && (int64_t)writeBuffer.length() + writePosition < (int64_t)len + virtualPosition) {
+            int n = (int)((int64_t)writeBuffer.length() + writePosition - virtualPosition);
             len -= n;
-            JagString::copy(b, off, this->writeBuffer, (jint)(this->virtualPosition - this->writePosition), n);
-            this->virtualPosition += n;
-            this->writeLen = this->writeBuffer.length();
-            this->flush();
+            JagString::copy(b, off, writeBuffer, (int)(virtualPosition - writePosition), n);
+            virtualPosition += n;
+            writeLen = writeBuffer.length();
+            flush();
             off += n;
         }
-        if (this->writeBuffer.length() < len) {
-            if (this->virtualPosition != this->physicalPosition) {
-                this->file->seek(this->virtualPosition);
-                this->physicalPosition = this->virtualPosition;
+        if (writeBuffer.length() < len) {
+            if (virtualPosition != physicalPosition) {
+                file->seek(virtualPosition);
+                physicalPosition = virtualPosition;
             }
-            this->file->write(b, len, off);
-            jlong start = -1LL;
-            if (this->readPosition <= this->virtualPosition && (jlong)this->readLen + this->readPosition > this->virtualPosition) {
-                start = this->virtualPosition;
-            } else if (this->virtualPosition <= this->readPosition && (jlong)len + this->virtualPosition > this->readPosition) {
-                start = this->readPosition;
+            file->write(b, len, off);
+            int64_t start = -1LL;
+            if (readPosition <= virtualPosition && (int64_t)readLen + readPosition > virtualPosition) {
+                start = virtualPosition;
+            } else if (virtualPosition <= readPosition && (int64_t)len + virtualPosition > readPosition) {
+                start = readPosition;
             }
-            this->physicalPosition += len;
-            jlong end = -1LL;
-            if (this->physicalLength < this->physicalPosition) {
-                this->physicalLength = this->physicalPosition;
+            physicalPosition += len;
+            int64_t end = -1LL;
+            if (physicalLength < physicalPosition) {
+                physicalLength = physicalPosition;
             }
-            if (this->virtualPosition + (jlong)len > this->readPosition && this->virtualPosition + (jlong)len <= this->readPosition - -((jlong)this->readLen)) {
-                end = (jlong)len + this->virtualPosition;
-            } else if (this->readPosition + (jlong)this->readLen > this->virtualPosition && this->virtualPosition + (jlong)len >= (jlong)this->readLen + this->readPosition) {
-                end = (jlong)this->readLen + this->readPosition;
+            if (virtualPosition + (int64_t)len > readPosition && virtualPosition + (int64_t)len <= readPosition - -((int64_t)readLen)) {
+                end = (int64_t)len + virtualPosition;
+            } else if (readPosition + (int64_t)readLen > virtualPosition && virtualPosition + (int64_t)len >= (int64_t)readLen + readPosition) {
+                end = (int64_t)readLen + readPosition;
             }
             if (start > -1LL && end > start) {
-                jint copyLen = (jint)(end - start);
-                JagString::copy(b, (jint)(start + (jlong)off - this->virtualPosition), this->readBuffer, (jint)(start - this->readPosition), copyLen);
+                int copyLen = (int)(end - start);
+                JagString::copy(b, (int)(start + (int64_t)off - virtualPosition), readBuffer, (int)(start - readPosition), copyLen);
             }
-            this->virtualPosition += len;
+            virtualPosition += len;
         } else if (len > 0) {
-            if (this->writePosition == -1LL) {
-                this->writePosition = this->virtualPosition;
+            if (writePosition == -1LL) {
+                writePosition = virtualPosition;
             }
-            JagString::copy(b, off, this->writeBuffer, (jint)(this->virtualPosition - this->writePosition), len);
-            this->virtualPosition += len;
-            if ((jlong)this->writeLen < this->virtualPosition - this->writePosition) {
-                this->writeLen = (jint)(this->virtualPosition - this->writePosition);
+            JagString::copy(b, off, writeBuffer, (int)(virtualPosition - writePosition), len);
+            virtualPosition += len;
+            if ((int64_t)writeLen < virtualPosition - writePosition) {
+                writeLen = (int)(virtualPosition - writePosition);
             }
         }
     } catch (const jvm::IOException& ex) {
         std::fprintf(stderr, "%s\n", ex.what());  // ex.printStackTrace()
-        this->physicalPosition = -1LL;
+        physicalPosition = -1LL;
         throw;
     }
 }
 
-// client!en.a (IJ)V
-void BufferedFile::seek(jlong offset) {
+void BufferedFile::seek(int64_t offset) {
     if (offset < 0LL) {
-        throw jvm::IOException("Invalid seek to " + jvm::toString(offset) + " in file " + this->getFile()->toString());
+        throw jvm::IOException("Invalid seek to " + jvm::toString(offset) + " in file " + getFile()->toString());
     }
-    this->virtualPosition = offset;
+    virtualPosition = offset;
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/GlVertexBufferObject.java -> C++11. Hand-ported.
 #ifndef RT4_GLVERTEXBUFFEROBJECT_H
 #define RT4_GLVERTEXBUFFEROBJECT_H
 
@@ -7,24 +6,23 @@
 
 namespace rt4 {
 
-// client!vi
-class GlVertexBufferObject : public jvm::JObject {  // Java class
+class GlVertexBufferObject : public jvm::JObject {
 public:
-    jint id{};  // client!vi.a I
-    jint contextId{};  // client!vi.b I
-    jint size{};  // client!vi.c I
-    jboolean stream{};  // client!vi.d Z
+    int id{};
+    int contextId{};
+    int size{};
+    bool stream{};
 
-    GlVertexBufferObject();  // client!vi.<init> ()V
-    explicit GlVertexBufferObject(jboolean stream);  // client!vi.<init> (Z)V
+    GlVertexBufferObject();
+    explicit GlVertexBufferObject(bool stream);
     virtual ~GlVertexBufferObject();
 
-    void updateArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);  // client!vi.a (Ljava/nio/ByteBuffer;)V
-    void finalize();  // client!vi.finalize ()V
-    void bindArray();  // client!vi.a ()V
-    void setElementArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);  // client!vi.b (Ljava/nio/ByteBuffer;)V
-    void bindElementArray();  // client!vi.b ()V
-    void setArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);  // client!vi.c (Ljava/nio/ByteBuffer;)V
+    void updateArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);
+    void finalize();
+    void bindArray();
+    void setElementArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);
+    void bindElementArray();
+    void setArrayBuffer(jvm::Ref<jext::java_nio_ByteBuffer> buffer);
 };
 
 } // namespace rt4

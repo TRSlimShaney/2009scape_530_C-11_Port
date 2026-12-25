@@ -1,4 +1,3 @@
-// rt4/TextureOpCombine.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpCombine.h"
 
 #include "rt4/Buffer.h"
@@ -14,22 +13,18 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpCombine ------------------------------------------------------
-
-// client!pi.<init> ()V
 TextureOpCombine::TextureOpCombine() : TextureOp(2, false) {
 }
 
 TextureOpCombine::~TextureOpCombine() {
 }
 
-// client!pi.a (IB)[I
-jvm::JArray<jint> TextureOpCombine::getMonochromeOutput(jint row) {
-    jvm::JArray<jint> output = this->monochromeImageCache->get(row);
-    if (this->monochromeImageCache->invalid) {
-        jvm::JArray<jint> inputA = this->getChildMonochromeOutput(0, row);
-        jvm::JArray<jint> inputB = this->getChildMonochromeOutput(1, row);
-        jint func = this->function;
+jvm::JArray<int> TextureOpCombine::getMonochromeOutput(int row) {
+    jvm::JArray<int> output = monochromeImageCache->get(row);
+    if (monochromeImageCache->invalid) {
+        jvm::JArray<int> inputA = getChildMonochromeOutput(0, row);
+        jvm::JArray<int> inputB = getChildMonochromeOutput(1, row);
+        int func = function;
         if (func == 1) {
             for (func = 0; func < Texture::width; func++) {
                 output[func] = inputB[func] + inputA[func];
@@ -43,7 +38,7 @@ jvm::JArray<jint> TextureOpCombine::getMonochromeOutput(jint row) {
                 output[func] = (inputB[func] * inputA[func]) >> 12;
             }
         } else {
-            jint b = 0;
+            int b = 0;
             if (func == 4) {
                 for (func = 0; func < Texture::width; func++) {
                     b = inputB[func];
@@ -59,7 +54,7 @@ jvm::JArray<jint> TextureOpCombine::getMonochromeOutput(jint row) {
                     output[func] = b >= 2048 ? 4096 - (((4096 - inputA[func]) * (-b + 4096)) >> 11) : (b * inputA[func]) >> 11;
                 }
             } else {
-                jint a = 0;
+                int a = 0;
                 if (func == 7) {
                     for (func = 0; func < Texture::width; func++) {
                         a = inputA[func];
@@ -101,22 +96,21 @@ jvm::JArray<jint> TextureOpCombine::getMonochromeOutput(jint row) {
     return output;
 }
 
-// client!pi.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOpCombine::getColorOutput(jint row) {
-    jvm::JArray<jvm::JArray<jint> > output = this->colorImageCache->get(row);
-    if (this->colorImageCache->invalid) {
-        jvm::JArray<jvm::JArray<jint> > inputA = this->getChildColorOutput(row, 0);
-        jvm::JArray<jvm::JArray<jint> > inputB = this->getChildColorOutput(row, 1);
-        jvm::JArray<jint> destR = output[0];
-        jvm::JArray<jint> destG = output[1];
-        jvm::JArray<jint> destB = output[2];
-        jvm::JArray<jint> srcAR = inputA[0];
-        jvm::JArray<jint> srcAG = inputA[1];
-        jvm::JArray<jint> srcAB = inputA[2];
-        jvm::JArray<jint> srcBR = inputB[0];
-        jvm::JArray<jint> srcBG = inputB[1];
-        jvm::JArray<jint> srcBB = inputB[2];
-        jint func = this->function;
+jvm::JArray<jvm::JArray<int> > TextureOpCombine::getColorOutput(int row) {
+    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+    if (colorImageCache->invalid) {
+        jvm::JArray<jvm::JArray<int> > inputA = getChildColorOutput(row, 0);
+        jvm::JArray<jvm::JArray<int> > inputB = getChildColorOutput(row, 1);
+        jvm::JArray<int> destR = output[0];
+        jvm::JArray<int> destG = output[1];
+        jvm::JArray<int> destB = output[2];
+        jvm::JArray<int> srcAR = inputA[0];
+        jvm::JArray<int> srcAG = inputA[1];
+        jvm::JArray<int> srcAB = inputA[2];
+        jvm::JArray<int> srcBR = inputB[0];
+        jvm::JArray<int> srcBG = inputB[1];
+        jvm::JArray<int> srcBB = inputB[2];
+        int func = function;
         if (func == 1) {
             for (func = 0; func < Texture::width; func++) {
                 destR[func] = srcBR[func] + srcAR[func];
@@ -136,9 +130,9 @@ jvm::JArray<jvm::JArray<jint> > TextureOpCombine::getColorOutput(jint row) {
                 destB[func] = (srcBB[func] * srcAB[func]) >> 12;
             }
         } else {
-            jint bR = 0;
-            jint bG = 0;
-            jint bB = 0;
+            int bR = 0;
+            int bG = 0;
+            int bB = 0;
             if (func == 4) {
                 for (func = 0; func < Texture::width; func++) {
                     bB = srcBB[func];
@@ -164,9 +158,9 @@ jvm::JArray<jvm::JArray<jint> > TextureOpCombine::getColorOutput(jint row) {
                     destB[func] = bB >= 2048 ? 4096 - (((4096 - bB) * (-srcAB[func] + 4096)) >> 11) : (srcAB[func] * bB) >> 11;
                 }
             } else {
-                jint aR = 0;
-                jint aG = 0;
-                jint aB = 0;
+                int aR = 0;
+                int aG = 0;
+                int aB = 0;
                 if (func == 7) {
                     for (func = 0; func < Texture::width; func++) {
                         aB = srcAB[func];
@@ -240,14 +234,12 @@ jvm::JArray<jvm::JArray<jint> > TextureOpCombine::getColorOutput(jint row) {
     return output;
 }
 
-// client!pi.a (ILclient!wa;Z)V
-void TextureOpCombine::decode(jint opcode, jvm::Ref<Buffer> buf) {
+void TextureOpCombine::decode(int opcode, jvm::Ref<Buffer> buf) {
     if (opcode == 0) {
-        this->function = buf->g1();
+        function = buf->g1();
     } else if (opcode == 1) {
-        this->monochrome = buf->g1() == 1;
+        monochrome = buf->g1() == 1;
     }
 }
-
 
 } // namespace rt4

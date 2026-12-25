@@ -18,7 +18,7 @@ public:
     // After Preferences::read: uses the textures, SD picture, HUD scale, animation smoothing, frame limit and window size it found.
     static void applySaved();
 
-    static constexpr jint UNLIMITED = 1000;  // Preferences::frameLimit for as many as it can draw
+    static constexpr int UNLIMITED = 1000;  // Preferences::frameLimit for as many as it can draw
 
 private:
     static void draw();

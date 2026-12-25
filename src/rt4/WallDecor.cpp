@@ -1,4 +1,3 @@
-// rt4/WallDecor.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/WallDecor.h"
 
 #include "rt4/Entity.h"
@@ -10,13 +9,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- WallDecor -------------------------------------------------------------
-
 WallDecor::WallDecor() {
 }
 
 WallDecor::~WallDecor() {
 }
-
 
 } // namespace rt4

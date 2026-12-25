@@ -42,23 +42,23 @@ int parameter(GLenum what) {
 }
 
 GLuint newTexture(jext::com_jogamp_opengl_GL2& gl) {
-    jvm::JArray<jint> t(1);
+    jvm::JArray<int> t(1);
     gl.glGenTextures(1, t, 0);
     gl.glBindTexture(GL_TEXTURE_2D, t[0]);
     return (GLuint)t[0];
 }
 
 // A slanted light band on dark, brighter to the right, whose alpha is a gradient.
-jvm::JArray<jbyte> picture(int size) {
-    jvm::JArray<jbyte> r(size * size * 4);
+jvm::JArray<int8_t> picture(int size) {
+    jvm::JArray<int8_t> r(size * size * 4);
     for (int y = 0; y < size; y++) {
         for (int x = 0; x < size; x++) {
             const bool band = (x * 2 + y) % size < size / 3;
             const int i = (y * size + x) * 4;
-            r[i] = (jbyte)(band ? 200 : 40);
-            r[i + 1] = (jbyte)(band ? 180 : 30 + x * 40 / size);
-            r[i + 2] = (jbyte)(band ? 90 : 60);
-            r[i + 3] = (jbyte)(y * 255 / (size - 1));
+            r[i] = (int8_t)(band ? 200 : 40);
+            r[i + 1] = (int8_t)(band ? 180 : 30 + x * 40 / size);
+            r[i + 2] = (int8_t)(band ? 90 : 60);
+            r[i + 3] = (int8_t)(y * 255 / (size - 1));
         }
     }
     return r;
@@ -67,7 +67,7 @@ jvm::JArray<jbyte> picture(int size) {
 // The texture as uploaded.
 void testUpload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int size) {
     static auto getError = entry<GLenum(APIENTRY*)()>("glGetError");
-    const jvm::JArray<jbyte> rgba = picture(size);
+    const jvm::JArray<int8_t> rgba = picture(size);
     // as GlTexture::bind does without it
     newTexture(*gl);
     gl->glTexStorage2D(GL_TEXTURE_2D, 4, GL_RGBA8, size, size);
@@ -76,7 +76,7 @@ void testUpload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int 
     Image plain[4];
     for (int i = 0; i < 4; i++) plain[i] = level(i, size >> i);
 
-    const jvm::JArray<jbyte> made = Fsr::enlarge(rgba, size, scale, true, true);
+    const jvm::JArray<int8_t> made = Fsr::enlarge(rgba, size, scale, true, true);
     const int own = scale == 4 ? 2 : 1;
     newTexture(*gl);
     Fsr::upload(gl, rgba, size, 4, made, scale);
@@ -88,7 +88,7 @@ void testUpload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, int scale, int 
 
 void testImage(int scale, int size, bool wrap) {
     std::printf("%dx of %d, %s\n", scale, size, wrap ? "repeating" : "clamped");
-    const jvm::JArray<jbyte> rgba = picture(size), big = Fsr::enlarge(rgba, size, scale, wrap, wrap);
+    const jvm::JArray<int8_t> rgba = picture(size), big = Fsr::enlarge(rgba, size, scale, wrap, wrap);
     const int large = size * scale;
     // Each block of the larger image shows its texel: exactly in flat places, and never beyond the
     // colours around it but for the sharpening
@@ -136,9 +136,9 @@ void testImage(int scale, int size, bool wrap) {
 // A picture that repeats has no seam; one that doesn't isn't blended with its other side.
 void testEdges() {
     const int size = 64, large = size * 4;
-    jvm::JArray<jbyte> rgba(size * size * 4);
+    jvm::JArray<int8_t> rgba(size * size * 4);
     for (int i = 0; i < size * size; i++)
-        for (int c = 0; c < 4; c++) rgba[i * 4 + c] = (jbyte)(c == 3 || i % size < size / 2 ? 255 : 0);
+        for (int c = 0; c < 4; c++) rgba[i * 4 + c] = (int8_t)(c == 3 || i % size < size / 2 ? 255 : 0);
     for (int wrap = 0; wrap < 2; wrap++) {
         const int first = Fsr::enlarge(rgba, size, 4, wrap != 0, wrap != 0)[(large / 2) * large * 4] & 255;
         std::printf("the left edge is %d, %s\n", first, wrap ? "repeating" : "clamped");
@@ -151,7 +151,7 @@ void testCache() {
     using platform::TextureCache;
     const std::string folder = "test_fsr_textures/";
     TextureCache::setFolder(folder);
-    const jvm::JArray<jbyte> rgba = picture(64);
+    const jvm::JArray<int8_t> rgba = picture(64);
     const TextureCache::Key key = {7, 64, 2, 11, 22};
     const std::string file = folder + "7-64-2x.tex";
     jvm::File(file).delete_();
@@ -161,7 +161,7 @@ void testCache() {
     for (int i = 0; i < 500 && TextureCache::unfinished() > 0; i++) SDL_Delay(10);
     check(job->done && TextureCache::unfinished() == 0, "it is made");
     check(TextureCache::has(key) && TextureCache::load(key, images), "it is kept");
-    const jvm::JArray<jbyte> large = Fsr::enlarge(rgba, 64, 2, true, true);
+    const jvm::JArray<int8_t> large = Fsr::enlarge(rgba, 64, 2, true, true);
     check(images.own.length() == rgba.length() && std::memcmp(&images.own[0], &rgba[0], rgba.length()) == 0, "its own image is the same");
     check(images.large.length() == large.length() && std::memcmp(&images.large[0], &large[0], large.length()) == 0, "so is the larger one");
     TextureCache::Key other = key;

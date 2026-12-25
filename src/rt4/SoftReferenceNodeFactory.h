@@ -1,4 +1,3 @@
-// rt4/SoftReferenceNodeFactory.java -> C++11. Hand-ported.
 #ifndef RT4_SOFTREFERENCENODEFACTORY_H
 #define RT4_SOFTREFERENCENODEFACTORY_H
 
@@ -9,13 +8,12 @@ namespace rt4 {
 
 class ReferenceNode;
 
-// client!db
-class SoftReferenceNodeFactory : public ReferenceNodeFactory {  // Java class
+class SoftReferenceNodeFactory : public ReferenceNodeFactory {
 public:
     SoftReferenceNodeFactory();
     virtual ~SoftReferenceNodeFactory();
 
-    virtual jvm::Ref<ReferenceNode> create(jvm::Ref<ReferenceNode> node) override;  // client!db.a (Lclient!gf;I)Lclient!gf;
+    virtual jvm::Ref<ReferenceNode> create(jvm::Ref<ReferenceNode> node) override;
 };
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/ColorUtils.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ColorUtils.h"
 
 #include "rt4/FogManager.h"
@@ -10,9 +9,7 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ColorUtils ------------------------------------------------------------
-
-jvm::JArray<jfloat> ColorUtils::rgbaBuffer;
+jvm::JArray<float> ColorUtils::rgbaBuffer;
 
 ColorUtils::ColorUtils() {
 }
@@ -20,15 +17,14 @@ ColorUtils::ColorUtils() {
 ColorUtils::~ColorUtils() {
 }
 
-// client!ib.a (II)I
-jint ColorUtils::rgbToHsl(jint rgb) {
-    jdouble r = (jdouble)((rgb >> 16) & 0xFF) / 256.0;
-    jdouble g = (jdouble)((rgb >> 8) & 0xFF) / 256.0;
-    jdouble hue = 0.0;
-    jdouble b = (jdouble)(rgb & 0xFF) / 256.0;
-    jdouble min_ = r;
-    jdouble saturation = (jdouble)0;
-    jdouble max_ = r;
+int ColorUtils::rgbToHsl(int rgb) {
+    double r = (double)((rgb >> 16) & 0xFF) / 256.0;
+    double g = (double)((rgb >> 8) & 0xFF) / 256.0;
+    double hue = 0.0;
+    double b = (double)(rgb & 0xFF) / 256.0;
+    double min_ = r;
+    double saturation = (double)0;
+    double max_ = r;
     if (r > g) {
         min_ = g;
     }
@@ -41,7 +37,7 @@ jint ColorUtils::rgbToHsl(jint rgb) {
     if (b > max_) {
         max_ = b;
     }
-    jdouble lightness = (min_ + max_) / 2.0;
+    double lightness = (min_ + max_) / 2.0;
     if (min_ != max_) {
         if (lightness < 0.5) {
             saturation = (max_ - min_) / (min_ + max_);
@@ -57,15 +53,15 @@ jint ColorUtils::rgbToHsl(jint rgb) {
             hue = (r - g) / (-min_ + max_) + 4.0;
         }
     }
-    jint sat = jvm::d2i((saturation * 256.0));
-    jint light = jvm::d2i((lightness * 256.0));
+    int sat = jvm::d2i((saturation * 256.0));
+    int light = jvm::d2i((lightness * 256.0));
     hue /= 6.0;
     if (light < 0) {
         light = 0;
     } else if (light > 255) {
         light = 255;
     }
-    jint h = jvm::d2i((hue * 256.0));
+    int h = jvm::d2i((hue * 256.0));
     if (sat < 0) {
         sat = 0;
     } else if (sat > 255) {
@@ -83,23 +79,21 @@ jint ColorUtils::rgbToHsl(jint rgb) {
     return ((h >> 2) << 10) + ((sat >> 5) << 7) + (light >> 1);
 }
 
-// client!pf.a (II)[F
-jvm::JArray<jfloat> ColorUtils::getRgbFloat(jint color) {
-    jfloat totalLight = [&]() -> jfloat { jfloat seq1 = FogManager::getLightingModelAmbient(); return seq1 + FogManager::getLight0Diffuse(); }();
-    jint lightColor = FogManager::getLightColor();
-    jfloat scale = 0.58823526f;
-    ColorUtils::rgbaBuffer[3] = 1.0f;
-    jfloat lightR = (jfloat)((lightColor >> 16) & 0xFF) / 255.0f;
-    jfloat lightG = (jfloat)((lightColor >> 8) & 0xFF) / 255.0f;
-    ColorUtils::rgbaBuffer[1] = totalLight * (jfloat)((color >> 8) & 0xFF) / 255.0f * lightG * scale;
-    ColorUtils::rgbaBuffer[0] = totalLight * scale * lightR * ((jfloat)((color >> 16) & 0xFF) / 255.0f);
-    jfloat lightB = (jfloat)(lightColor & 0xFF) / 255.0f;
-    ColorUtils::rgbaBuffer[2] = (jfloat)(color & 0xFF) / 255.0f * lightB * scale * totalLight;
-    return ColorUtils::rgbaBuffer;
+jvm::JArray<float> ColorUtils::getRgbFloat(int color) {
+    float totalLight = [&]() -> float { float seq1 = FogManager::getLightingModelAmbient(); return seq1 + FogManager::getLight0Diffuse(); }();
+    int lightColor = FogManager::getLightColor();
+    float scale = 0.58823526f;
+    rgbaBuffer[3] = 1.0f;
+    float lightR = (float)((lightColor >> 16) & 0xFF) / 255.0f;
+    float lightG = (float)((lightColor >> 8) & 0xFF) / 255.0f;
+    rgbaBuffer[1] = totalLight * (float)((color >> 8) & 0xFF) / 255.0f * lightG * scale;
+    rgbaBuffer[0] = totalLight * scale * lightR * ((float)((color >> 16) & 0xFF) / 255.0f);
+    float lightB = (float)(lightColor & 0xFF) / 255.0f;
+    rgbaBuffer[2] = (float)(color & 0xFF) / 255.0f * lightB * scale * totalLight;
+    return rgbaBuffer;
 }
 
-// client!gn.a (IZI)I
-jint ColorUtils::multiplyLightnessSafe(jint multiplier, jint hsl) {
+int ColorUtils::multiplyLightnessSafe(int multiplier, int hsl) {
     if (hsl == -1) {
         return 12345678;
     }
@@ -112,8 +106,7 @@ jint ColorUtils::multiplyLightnessSafe(jint multiplier, jint hsl) {
     return multiplier + (hsl & 0xFF80);
 }
 
-// client!sj.a (BII)I
-jint ColorUtils::multiplyLightnessGrayscale(jint hsl, jint lightness) {
+int ColorUtils::multiplyLightnessGrayscale(int hsl, int lightness) {
     if (hsl == -2) {
         return 12345678;
     } else if (hsl == -1) {
@@ -134,8 +127,7 @@ jint ColorUtils::multiplyLightnessGrayscale(jint hsl, jint lightness) {
     }
 }
 
-// client!w.f (I)I
-jint ColorUtils::clampLightness(jint lightness) {
+int ColorUtils::clampLightness(int lightness) {
     if (lightness < 2) {
         lightness = 2;
     } else if (lightness > 126) {
@@ -144,8 +136,7 @@ jint ColorUtils::clampLightness(jint lightness) {
     return lightness;
 }
 
-// client!hf.a (II)I
-jint ColorUtils::multiplyLightness(jint a, jint b) {
+int ColorUtils::multiplyLightness(int a, int b) {
     b = (b * (a & 0x7F)) >> 7;
     if (b < 2) {
         b = 2;
@@ -155,8 +146,7 @@ jint ColorUtils::multiplyLightness(jint a, jint b) {
     return (a & 0xFF80) + b;
 }
 
-// client!w.a (II)I
-jint ColorUtils::multiplyLightness2(jint a, jint b) {
+int ColorUtils::multiplyLightness2(int a, int b) {
     b = (b * (a & 0x7F)) >> 7;
     if (b < 2) {
         b = 2;
@@ -166,8 +156,7 @@ jint ColorUtils::multiplyLightness2(jint a, jint b) {
     return (a & 0xFF80) + b;
 }
 
-// client!ri.a (II)I
-jint ColorUtils::multiplyLightness3(jint a, jint b) {
+int ColorUtils::multiplyLightness3(int a, int b) {
     b = (b * (a & 0x7F)) >> 7;
     if (b < 2) {
         b = 2;
@@ -177,8 +166,7 @@ jint ColorUtils::multiplyLightness3(jint a, jint b) {
     return (a & 0xFF80) + b;
 }
 
-// client!ed.a (IIII)I
-jint ColorUtils::packHsl(jint lightness, jint saturation, jint hue) {
+int ColorUtils::packHsl(int lightness, int saturation, int hue) {
     if (lightness > 243) {
         saturation >>= 4;
     } else if (lightness > 217) {
@@ -193,8 +181,7 @@ jint ColorUtils::packHsl(jint lightness, jint saturation, jint hue) {
 
 // static initializers, in Java's textual order
 void ColorUtils::clinit() {
-    rgbaBuffer = jvm::JArray<jfloat>(4);
+    rgbaBuffer = jvm::JArray<float>(4);
 }
-
 
 } // namespace rt4

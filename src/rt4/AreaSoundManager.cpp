@@ -1,4 +1,3 @@
-// rt4/AreaSoundManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/AreaSoundManager.h"
 
 #include "rt4/AreaSound.h"
@@ -29,8 +28,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- AreaSoundManager ------------------------------------------------------
-
 jvm::Ref<HashTable> AreaSoundManager::playerSounds;
 jvm::Ref<LinkedList> AreaSoundManager::locSounds;
 jvm::Ref<LinkedList> AreaSoundManager::npcSounds;
@@ -41,9 +38,8 @@ AreaSoundManager::AreaSoundManager() {
 AreaSoundManager::~AreaSoundManager() {
 }
 
-// client!wc.a (Lclient!e;I)V
 void AreaSoundManager::remove(jvm::Ref<Player> player) {
-    jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(AreaSoundManager::playerSounds->get(player->username->encode37()));
+    jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(playerSounds->get(player->username->encode37()));
     if (areaSound == nullptr) {
         return;
     }
@@ -54,8 +50,7 @@ void AreaSoundManager::remove(jvm::Ref<Player> player) {
     areaSound->unlink();
 }
 
-// client!jh.a (IZLclient!pb;ILclient!km;IILclient!e;)V
-void AreaSoundManager::add(jint y, jvm::Ref<LocType> loc, jint rotation, jvm::Ref<Npc> npc, jint x, jint level, jvm::Ref<Player> player) {
+void AreaSoundManager::add(int y, jvm::Ref<LocType> loc, int rotation, jvm::Ref<Npc> npc, int x, int level, jvm::Ref<Player> player) {
     jvm::Ref<AreaSound> sound = jvm::jnew<AreaSound>();
     sound->minYFine = y * 128;
     sound->minXFine = x * 128;
@@ -67,8 +62,8 @@ void AreaSoundManager::add(jint y, jvm::Ref<LocType> loc, jint rotation, jvm::Re
         sound->locType = loc;
         sound->sound = loc->bgsound;
         sound->minInterval = loc->bgsoundmin;
-        jint width = loc->width;
-        jint length = loc->length;
+        int width = loc->width;
+        int length = loc->length;
         if ((rotation == 1) || (rotation == 3)) {
             width = loc->length;
             length = loc->width;
@@ -80,9 +75,9 @@ void AreaSoundManager::add(jint y, jvm::Ref<LocType> loc, jint rotation, jvm::Re
             sound->update();
         }
         if (sound->sounds != nullptr) {
-            sound->remainingLoops = sound->minInterval + jvm::d2i((jvm::mathRandom() * (jdouble)(sound->maxInterval - sound->minInterval)));
+            sound->remainingLoops = sound->minInterval + jvm::d2i((jvm::mathRandom() * (double)(sound->maxInterval - sound->minInterval)));
         }
-        AreaSoundManager::locSounds->addTail(sound);
+        locSounds->addTail(sound);
     } else if (npc != nullptr) {
         sound->npc = npc;
         jvm::Ref<NpcType> npcType = npc->type;
@@ -96,20 +91,19 @@ void AreaSoundManager::add(jint y, jvm::Ref<LocType> loc, jint rotation, jvm::Re
             sound->sound = Npc::getSound(npc);
             sound->radius = npcType->soundRadius * 128;
         }
-        AreaSoundManager::npcSounds->addTail(sound);
+        npcSounds->addTail(sound);
     } else if (player != nullptr) {
         sound->player = player;
         sound->maxXFine = (player->getSize() + x) * 128;
         sound->maxYFine = (player->getSize() + y) * 128;
         sound->sound = Player::getSound(player);
         sound->radius = player->soundRadius * 128;
-        AreaSoundManager::playerSounds->put(sound, player->username->encode37());
+        playerSounds->put(sound, player->username->encode37());
     }
 }
 
-// client!hc.a (Lclient!km;Z)V
 void AreaSoundManager::remove(jvm::Ref<Npc> npc) {
-    for (jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->next())) {
+    for (jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(npcSounds->next())) {
         if (npc == areaSound->npc) {
             if (areaSound->primaryStream != nullptr) {
                 client::soundStream->removeSubStream(areaSound->primaryStream);
@@ -121,24 +115,23 @@ void AreaSoundManager::remove(jvm::Ref<Npc> npc) {
     }
 }
 
-// client!ih.a (IIIII)V
-void AreaSoundManager::redraw(jint loops, jint x, jint y, jint level) {
+void AreaSoundManager::redraw(int loops, int x, int y, int level) {
     jvm::Ref<AreaSound> areaSound;
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->next())) {
-        AreaSoundManager::redraw(x, areaSound, level, loops, y);
+    for (areaSound = jvm::jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(locSounds->next())) {
+        redraw(x, areaSound, level, loops, y);
     }
-    jbyte movementSpeed = 0;
+    int8_t movementSpeed = 0;
     jvm::Ref<BasType> basType;
-    jint sound = 0;
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->next())) {
-        movementSpeed = (jbyte)1;
+    int sound = 0;
+    for (areaSound = jvm::jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(npcSounds->next())) {
+        movementSpeed = (int8_t)1;
         basType = areaSound->npc->getBasType();
         if (basType->idleAnimationId == areaSound->npc->movementSeqId) {
-            movementSpeed = (jbyte)0;
+            movementSpeed = (int8_t)0;
         } else if ((basType->runAnimationId == areaSound->npc->movementSeqId) || (basType->runFullTurnAnimationId == areaSound->npc->movementSeqId) || (basType->runCWTurnAnimationId == areaSound->npc->movementSeqId) || (basType->runCCWTurnAnimationId == areaSound->npc->movementSeqId)) {
-            movementSpeed = (jbyte)2;
+            movementSpeed = (int8_t)2;
         } else if ((basType->slowWalkAnimationId == areaSound->npc->movementSeqId) || (basType->slowWalkFullTurnAnimationId == areaSound->npc->movementSeqId) || (areaSound->npc->movementSeqId == basType->slowWalkCWTurnAnimationId) || (basType->slowWalkCCWTurnAnimationId == areaSound->npc->movementSeqId)) {
-            movementSpeed = (jbyte)3;
+            movementSpeed = (int8_t)3;
         }
         if (areaSound->movementSpeed != movementSpeed) {
             sound = Npc::getSound(areaSound->npc);
@@ -149,23 +142,23 @@ void AreaSoundManager::redraw(jint loops, jint x, jint y, jint level) {
                 }
                 areaSound->sound = sound;
             }
-            areaSound->movementSpeed = (jint)movementSpeed;
+            areaSound->movementSpeed = (int)movementSpeed;
         }
         areaSound->minXFine = areaSound->npc->xFine;
         areaSound->maxXFine = areaSound->npc->xFine + areaSound->npc->getSize() * 64;
         areaSound->minYFine = areaSound->npc->yFine;
         areaSound->maxYFine = areaSound->npc->yFine + areaSound->npc->getSize() * 64;
-        AreaSoundManager::redraw(x, areaSound, level, loops, y);
+        redraw(x, areaSound, level, loops, y);
     }
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::playerSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::playerSounds->next())) {
-        movementSpeed = (jbyte)1;
+    for (areaSound = jvm::jcast<AreaSound>(playerSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(playerSounds->next())) {
+        movementSpeed = (int8_t)1;
         basType = areaSound->player->getBasType();
         if (areaSound->player->movementSeqId == basType->idleAnimationId) {
-            movementSpeed = (jbyte)0;
+            movementSpeed = (int8_t)0;
         } else if ((areaSound->player->movementSeqId == basType->runAnimationId) || (areaSound->player->movementSeqId == basType->runFullTurnAnimationId) || (areaSound->player->movementSeqId == basType->runCWTurnAnimationId) || (basType->runCCWTurnAnimationId == areaSound->player->movementSeqId)) {
-            movementSpeed = (jbyte)2;
+            movementSpeed = (int8_t)2;
         } else if ((basType->slowWalkAnimationId == areaSound->player->movementSeqId) || (areaSound->player->movementSeqId == basType->slowWalkFullTurnAnimationId) || (areaSound->player->movementSeqId == basType->slowWalkCWTurnAnimationId) || (areaSound->player->movementSeqId == basType->slowWalkCCWTurnAnimationId)) {
-            movementSpeed = (jbyte)3;
+            movementSpeed = (int8_t)3;
         }
         if (areaSound->movementSpeed != movementSpeed) {
             sound = Player::getSound(areaSound->player);
@@ -176,34 +169,32 @@ void AreaSoundManager::redraw(jint loops, jint x, jint y, jint level) {
                 }
                 areaSound->sound = sound;
             }
-            areaSound->movementSpeed = (jint)movementSpeed;
+            areaSound->movementSpeed = (int)movementSpeed;
         }
         areaSound->minXFine = areaSound->player->xFine;
         areaSound->maxXFine = areaSound->player->xFine + areaSound->player->getSize() * 64;
         areaSound->minYFine = areaSound->player->yFine;
         areaSound->maxYFine = areaSound->player->yFine + areaSound->player->getSize() * 64;
-        AreaSoundManager::redraw(x, areaSound, level, loops, y);
+        redraw(x, areaSound, level, loops, y);
     }
 }
 
-// client!je.k (I)V
 void AreaSoundManager::updateMulti() {
     jvm::Ref<AreaSound> areaSound;
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->next())) {
+    for (areaSound = jvm::jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(locSounds->next())) {
         if (areaSound->multiLocOrNpc) {
             areaSound->update();
         }
     }
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->next())) {
+    for (areaSound = jvm::jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(npcSounds->next())) {
         if (areaSound->multiLocOrNpc) {
             areaSound->update();
         }
     }
 }
 
-// client!ra.a (ILclient!pb;BII)V
-void AreaSoundManager::remove(jint x, jvm::Ref<LocType> locType, jint y, jint level) {
-    for (jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->next())) {
+void AreaSoundManager::remove(int x, jvm::Ref<LocType> locType, int y, int level) {
+    for (jvm::Ref<AreaSound> areaSound = jvm::jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(locSounds->next())) {
         if (level == areaSound->level && areaSound->minXFine == x * 128 && areaSound->minYFine == y * 128 && locType->id == areaSound->locType->id) {
             if (areaSound->primaryStream != nullptr) {
                 client::soundStream->removeSubStream(areaSound->primaryStream);
@@ -219,10 +210,9 @@ void AreaSoundManager::remove(jint x, jvm::Ref<LocType> locType, jint y, jint le
     }
 }
 
-// client!vd.a (BZ)V
-void AreaSoundManager::clear(jboolean pathingEntities) {
+void AreaSoundManager::clear(bool pathingEntities) {
     jvm::Ref<AreaSound> areaSound;
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::locSounds->next())) {
+    for (areaSound = jvm::jcast<AreaSound>(locSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(locSounds->next())) {
         if (areaSound->primaryStream != nullptr) {
             client::soundStream->removeSubStream(areaSound->primaryStream);
             areaSound->primaryStream = nullptr;
@@ -236,14 +226,14 @@ void AreaSoundManager::clear(jboolean pathingEntities) {
     if (!pathingEntities) {
         return;
     }
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::npcSounds->next())) {
+    for (areaSound = jvm::jcast<AreaSound>(npcSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(npcSounds->next())) {
         if (areaSound->primaryStream != nullptr) {
             client::soundStream->removeSubStream(areaSound->primaryStream);
             areaSound->primaryStream = nullptr;
         }
         areaSound->unlink();
     }
-    for (areaSound = jvm::jcast<AreaSound>(AreaSoundManager::playerSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(AreaSoundManager::playerSounds->next())) {
+    for (areaSound = jvm::jcast<AreaSound>(playerSounds->head()); areaSound != nullptr; areaSound = jvm::jcast<AreaSound>(playerSounds->next())) {
         if (areaSound->primaryStream != nullptr) {
             client::soundStream->removeSubStream(areaSound->primaryStream);
             areaSound->primaryStream = nullptr;
@@ -252,12 +242,11 @@ void AreaSoundManager::clear(jboolean pathingEntities) {
     }
 }
 
-// client!lk.a (ILclient!fl;IIII)V
-void AreaSoundManager::redraw(jint x, jvm::Ref<AreaSound> areaSound, jint level, jint loops, jint y) {
+void AreaSoundManager::redraw(int x, jvm::Ref<AreaSound> areaSound, int level, int loops, int y) {
     if (areaSound->sound == -1 && areaSound->sounds == nullptr) {
         return;
     }
-    jint distance = 0;
+    int distance = 0;
     if (areaSound->maxXFine < x) {
         distance = x - areaSound->maxXFine;
     } else if (areaSound->minXFine > x) {
@@ -283,7 +272,7 @@ void AreaSoundManager::redraw(jint x, jvm::Ref<AreaSound> areaSound, jint level,
     if (distance < 0) {
         distance = 0;
     }
-    jint volume = jvm::idiv((areaSound->radius - distance) * Preferences::ambientSoundsVolume, areaSound->radius);
+    int volume = jvm::idiv((areaSound->radius - distance) * Preferences::ambientSoundsVolume, areaSound->radius);
     if (areaSound->primaryStream != nullptr) {
         areaSound->primaryStream->setVolume(volume);
     } else if (areaSound->sound >= 0) {
@@ -302,14 +291,14 @@ void AreaSoundManager::redraw(jint x, jvm::Ref<AreaSound> areaSound, jint level,
             areaSound->secondaryStream = nullptr;
         }
     } else if (areaSound->sounds != nullptr && (areaSound->remainingLoops -= loops) <= 0) {
-        jint index = jvm::d2i(((jdouble)areaSound->sounds.length() * jvm::mathRandom()));
+        int index = jvm::d2i(((double)areaSound->sounds.length() * jvm::mathRandom()));
         jvm::Ref<SynthSound> synthSound = SynthSound::create(client::js5Archive4, areaSound->sounds[index], 0);
         if (synthSound != nullptr) {
             jvm::Ref<PcmSound> pcmSound = synthSound->toPcmSound()->resample(client::resampler);
             jvm::Ref<SoundPcmStream> stream = SoundPcmStream::create(pcmSound, volume);
             stream->setLoops(0);
             client::soundStream->addSubStream(stream);
-            areaSound->remainingLoops = jvm::d2i(((jdouble)(areaSound->maxInterval - areaSound->minInterval) * jvm::mathRandom())) + areaSound->minInterval;
+            areaSound->remainingLoops = jvm::d2i(((double)(areaSound->maxInterval - areaSound->minInterval) * jvm::mathRandom())) + areaSound->minInterval;
             areaSound->secondaryStream = stream;
         }
     }
@@ -321,6 +310,5 @@ void AreaSoundManager::clinit() {
     locSounds = jvm::jnew<LinkedList>();
     npcSounds = jvm::jnew<LinkedList>();
 }
-
 
 } // namespace rt4

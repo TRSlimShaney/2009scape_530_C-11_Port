@@ -1,4 +1,3 @@
-// rt4/DeadClass.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/DeadClass.h"
 
 #include "rt4/JagString.h"
@@ -11,13 +10,11 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- DeadClass -------------------------------------------------------------
-
 jvm::Ref<LruHashTable> DeadClass::cache;
 jvm::Ref<JagString> DeadClass::DISCARD_TEXT;
 jvm::Ref<JagString> DeadClass::LOADED_WORLD_LIST_TEXT;
-jdouble DeadClass::yawAccel = 0.0;
-jboolean DeadClass::unknownDeadBoolean;
+double DeadClass::yawAccel = 0.0;
+bool DeadClass::unknownDeadBoolean;
 
 DeadClass::DeadClass() {
 }
@@ -31,6 +28,5 @@ void DeadClass::clinit() {
     DISCARD_TEXT = JagString::parse(jvm::String("Discard"));
     LOADED_WORLD_LIST_TEXT = JagString::parse(jvm::String("Loaded world list data"));
 }
-
 
 } // namespace rt4

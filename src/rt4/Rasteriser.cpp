@@ -1,4 +1,3 @@
-// rt4/Rasteriser.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Rasteriser.h"
 
 #include <cmath>
@@ -15,26 +14,24 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Rasteriser ------------------------------------------------------------
-
-jint Rasteriser::centerY;
+int Rasteriser::centerY;
 jvm::Ref<TextureProvider> Rasteriser::textureProvider;
-jint Rasteriser::screenLowerX;
-jint Rasteriser::screenUpperX;
-jint Rasteriser::screenLowerY;
-jint Rasteriser::screenUpperY;
-jint Rasteriser::height;
-jint Rasteriser::centerX;
-jint Rasteriser::width;
-jvm::JArray<jint> Rasteriser::palette;
-jvm::JArray<jint> Rasteriser::offsets;
-jboolean Rasteriser::textureHasTransparency = false;
-jboolean Rasteriser::opaque = false;
-jboolean Rasteriser::jagged = true;
-jboolean Rasteriser::lowDetail = false;
-jfloat Rasteriser::brightness = 1.0f;
-jboolean Rasteriser::testX = false;
-jint Rasteriser::alpha = 0;
+int Rasteriser::screenLowerX;
+int Rasteriser::screenUpperX;
+int Rasteriser::screenLowerY;
+int Rasteriser::screenUpperY;
+int Rasteriser::height;
+int Rasteriser::centerX;
+int Rasteriser::width;
+jvm::JArray<int> Rasteriser::palette;
+jvm::JArray<int> Rasteriser::offsets;
+bool Rasteriser::textureHasTransparency = false;
+bool Rasteriser::opaque = false;
+bool Rasteriser::jagged = true;
+bool Rasteriser::lowDetail = false;
+float Rasteriser::brightness = 1.0f;
+bool Rasteriser::testX = false;
+int Rasteriser::alpha = 0;
 
 Rasteriser::Rasteriser() {
 }
@@ -42,68 +39,66 @@ Rasteriser::Rasteriser() {
 Rasteriser::~Rasteriser() {
 }
 
-// client!hf.a ()V
 void Rasteriser::prepare() {
-    Rasteriser::prepareOffsets(SoftwareRaster::clipLeft, SoftwareRaster::clipTop, SoftwareRaster::clipRight, SoftwareRaster::clipBottom);
+    prepareOffsets(SoftwareRaster::clipLeft, SoftwareRaster::clipTop, SoftwareRaster::clipRight, SoftwareRaster::clipBottom);
 }
 
-// client!hf.a (IIIIIIIIIIIIIIIIIII)V
-void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint xC, jint colorA, jint colorB, jint colorC, jint viewXA, jint viewXB, jint viewXC, jint viewYA, jint viewYB, jint viewYC, jint viewZA, jint viewZB, jint viewZC, jint textureId) {
-    jvm::JArray<jint> texels = Rasteriser::textureProvider->getAnimatedPixels(textureId, Rasteriser::brightness);
+void Rasteriser::fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
+    jvm::JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
     if (texels == nullptr) {
-        jint averageColor = Rasteriser::textureProvider->getAverageColor(textureId);
-        Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(averageColor, colorA), ColorUtils::multiplyLightness(averageColor, colorB), ColorUtils::multiplyLightness(averageColor, colorC));
+        int averageColor = textureProvider->getAverageColor(textureId);
+        fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(averageColor, colorA), ColorUtils::multiplyLightness(averageColor, colorB), ColorUtils::multiplyLightness(averageColor, colorC));
         return;
     }
-    Rasteriser::lowDetail = Rasteriser::textureProvider->isLowDetail(textureId);
-    Rasteriser::opaque = Rasteriser::textureProvider->isOpaque(textureId);
-    jint dxAB = xB - xA;
-    jint dyAB = yB - yA;
-    jint dxAC = xC - xA;
-    jint dyAC = yC - yA;
-    jint colorStepAB = colorB - colorA;
-    jint colorStepAC = colorC - colorA;
-    jint xStepAB = 0;
+    lowDetail = textureProvider->isLowDetail(textureId);
+    opaque = textureProvider->isOpaque(textureId);
+    int dxAB = xB - xA;
+    int dyAB = yB - yA;
+    int dxAC = xC - xA;
+    int dyAC = yC - yA;
+    int colorStepAB = colorB - colorA;
+    int colorStepAC = colorC - colorA;
+    int xStepAB = 0;
     if (yB != yA) {
         xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
     }
-    jint xStepBC = 0;
+    int xStepBC = 0;
     if (yC != yB) {
         xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
     }
-    jint xStepAC = 0;
+    int xStepAC = 0;
     if (yC != yA) {
         xStepAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
     }
-    jint length = dxAB * dyAC - dxAC * dyAB;
+    int length = dxAB * dyAC - dxAC * dyAB;
     if (length == 0) {
         return;
     }
-    jint colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 9), length);
-    jint colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 9), length);
-    jint edgeABx = viewXA - viewXB;
-    jint edgeABy = viewYA - viewYB;
-    jint edgeABz = viewZA - viewZB;
-    jint edgeACx = viewXC - viewXA;
-    jint edgeACy = viewYC - viewYA;
-    jint edgeACz = viewZC - viewZA;
-    jint texVertA = (edgeACx * viewYA - edgeACy * viewXA) << 14;
-    jint texHorizA = (edgeACy * viewZA - edgeACz * viewYA) << 5;
-    jint texScanStepA = (edgeACz * viewXA - edgeACx * viewZA) << 5;
-    jint texVertB = (edgeABx * viewYA - edgeABy * viewXA) << 14;
-    jint texHorizB = (edgeABy * viewZA - edgeABz * viewYA) << 5;
-    jint texScanStepB = (edgeABz * viewXA - edgeABx * viewZA) << 5;
-    jint texVertC = (edgeABy * edgeACx - edgeABx * edgeACy) << 14;
-    jint texHorizC = (edgeABz * edgeACy - edgeABy * edgeACz) << 5;
-    jint texScanStepC = (edgeABx * edgeACz - edgeABz * edgeACx) << 5;
-    jint yOffset = 0;
+    int colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 9), length);
+    int colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 9), length);
+    int edgeABx = viewXA - viewXB;
+    int edgeABy = viewYA - viewYB;
+    int edgeABz = viewZA - viewZB;
+    int edgeACx = viewXC - viewXA;
+    int edgeACy = viewYC - viewYA;
+    int edgeACz = viewZC - viewZA;
+    int texVertA = (edgeACx * viewYA - edgeACy * viewXA) << 14;
+    int texHorizA = (edgeACy * viewZA - edgeACz * viewYA) << 5;
+    int texScanStepA = (edgeACz * viewXA - edgeACx * viewZA) << 5;
+    int texVertB = (edgeABx * viewYA - edgeABy * viewXA) << 14;
+    int texHorizB = (edgeABy * viewZA - edgeABz * viewYA) << 5;
+    int texScanStepB = (edgeABz * viewXA - edgeABx * viewZA) << 5;
+    int texVertC = (edgeABy * edgeACx - edgeABx * edgeACy) << 14;
+    int texHorizC = (edgeABz * edgeACy - edgeABy * edgeACz) << 5;
+    int texScanStepC = (edgeABx * edgeACz - edgeABz * edgeACx) << 5;
+    int yOffset = 0;
     if (yA <= yB && yA <= yC) {
-        if (yA < Rasteriser::height) {
-            if (yB > Rasteriser::height) {
-                yB = Rasteriser::height;
+        if (yA < height) {
+            if (yB > height) {
+                yB = height;
             }
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+            if (yC > height) {
+                yC = height;
             }
             colorA = (colorA << 9) + colorStepA - colorStepA * xA;
             if (yB < yC) {
@@ -119,14 +114,14 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                     xB -= xStepBC * yB;
                     yB = 0;
                 }
-                yOffset = yA - Rasteriser::centerY;
+                yOffset = yA - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if ((yA != yB && xStepAC < xStepAB) || (yA == yB && xStepAC > xStepBC)) {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -135,7 +130,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepAC;
                                 xB += xStepBC;
                                 colorA += colorStepB;
@@ -145,7 +140,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -157,7 +152,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 } else {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -166,7 +161,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepAC;
                                 xB += xStepBC;
                                 colorA += colorStepB;
@@ -176,7 +171,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -199,14 +194,14 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                     xC -= xStepBC * yC;
                     yC = 0;
                 }
-                yOffset = yA - Rasteriser::centerY;
+                yOffset = yA - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if (((yA == yC) || (xStepAC >= xStepAB)) && ((yA != yC) || (xStepBC <= xStepAB))) {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -215,7 +210,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepBC;
                                 xA += xStepAB;
                                 colorA += colorStepB;
@@ -225,7 +220,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xB += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -237,7 +232,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 } else {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -246,7 +241,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepBC;
                                 xA += xStepAB;
                                 colorA += colorStepB;
@@ -256,7 +251,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xB += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -269,12 +264,12 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
             }
         }
     } else if (yB <= yC) {
-        if (yB < Rasteriser::height) {
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+        if (yB < height) {
+            if (yC > height) {
+                yC = height;
             }
-            if (yA > Rasteriser::height) {
-                yA = Rasteriser::height;
+            if (yA > height) {
+                yA = height;
             }
             colorB = (colorB << 9) + colorStepA - colorStepA * xB;
             if (yC < yA) {
@@ -290,14 +285,14 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                     xC -= xStepAC * yC;
                     yC = 0;
                 }
-                yOffset = yB - Rasteriser::centerY;
+                yOffset = yB - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if ((yB != yC && xStepAB < xStepBC) || (yB == yC && xStepAB > xStepAC)) {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -306,7 +301,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAB;
                                 xC += xStepAC;
                                 colorB += colorStepB;
@@ -316,7 +311,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xA += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -328,7 +323,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 } else {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -337,7 +332,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAB;
                                 xC += xStepAC;
                                 colorB += colorStepB;
@@ -347,7 +342,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xA += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -370,14 +365,14 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                     xA -= xStepAC * yA;
                     yA = 0;
                 }
-                yOffset = yB - Rasteriser::centerY;
+                yOffset = yB - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if (xStepAB < xStepBC) {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -386,7 +381,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAC;
                                 xB += xStepBC;
                                 colorB += colorStepB;
@@ -396,7 +391,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -408,7 +403,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 } else {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -417,7 +412,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAC;
                                 xB += xStepBC;
                                 colorB += colorStepB;
@@ -427,7 +422,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -439,12 +434,12 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 }
             }
         }
-    } else if (yC < Rasteriser::height) {
-        if (yA > Rasteriser::height) {
-            yA = Rasteriser::height;
+    } else if (yC < height) {
+        if (yA > height) {
+            yA = height;
         }
-        if (yB > Rasteriser::height) {
-            yB = Rasteriser::height;
+        if (yB > height) {
+            yB = height;
         }
         colorC = (colorC << 9) + colorStepA - colorStepA * xC;
         if (yA < yB) {
@@ -460,14 +455,14 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 xA -= xStepAB * yA;
                 yA = 0;
             }
-            yOffset = yC - Rasteriser::centerY;
+            yOffset = yC - centerY;
             texVertA += texScanStepA * yOffset;
             texVertB += texScanStepB * yOffset;
             texVertC += texScanStepC * yOffset;
             if (xStepBC < xStepAC) {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -476,7 +471,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepBC;
                             xA += xStepAB;
                             colorC += colorStepB;
@@ -486,7 +481,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xB += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -498,7 +493,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
             } else {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -507,7 +502,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepBC;
                             xA += xStepAB;
                             colorC += colorStepB;
@@ -517,7 +512,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xB += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -540,14 +535,14 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                 xB -= xStepAB * yB;
                 yB = 0;
             }
-            yOffset = yC - Rasteriser::centerY;
+            yOffset = yC - centerY;
             texVertA += texScanStepA * yOffset;
             texVertB += texScanStepB * yOffset;
             texVertC += texScanStepC * yOffset;
             if (xStepBC < xStepAC) {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -556,7 +551,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepAB;
                             xC += xStepAC;
                             colorC += colorStepB;
@@ -566,7 +561,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xA += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -578,7 +573,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
             } else {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -587,7 +582,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepAB;
                             xC += xStepAC;
                             colorC += colorStepB;
@@ -597,7 +592,7 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xA += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -611,70 +606,68 @@ void Rasteriser::fillTexturedTriangle(jint yA, jint yB, jint yC, jint xA, jint x
     }
 }
 
-// client!hf.a (F)V
-void Rasteriser::setBrightness(jfloat brightness) {
-    Rasteriser::randBrightness(brightness);
-    Rasteriser::calculateBrightness();
+void Rasteriser::setBrightness(float brightness) {
+    randBrightness(brightness);
+    calculateBrightness();
 }
 
-// client!hf.b (IIIIIIIIIIIIIIIIIII)V
-void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint xC, jint colorA, jint colorB, jint colorC, jint viewXA, jint viewXB, jint viewXC, jint viewYA, jint viewYB, jint viewYC, jint viewZA, jint viewZB, jint viewZC, jint textureId) {
-    jvm::JArray<jint> texels = Rasteriser::textureProvider->getAnimatedPixels(textureId, Rasteriser::brightness);
-    if ((texels == nullptr) || (Rasteriser::alpha > 10)) {
-        jint average = Rasteriser::textureProvider->getAverageColor(textureId);
-        Rasteriser::textureHasTransparency = true;
-        Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(average, colorA), ColorUtils::multiplyLightness(average, colorB), ColorUtils::multiplyLightness(average, colorC));
+void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId) {
+    jvm::JArray<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
+    if ((texels == nullptr) || (alpha > 10)) {
+        int average = textureProvider->getAverageColor(textureId);
+        textureHasTransparency = true;
+        fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(average, colorA), ColorUtils::multiplyLightness(average, colorB), ColorUtils::multiplyLightness(average, colorC));
         return;
     }
-    Rasteriser::lowDetail = Rasteriser::textureProvider->isLowDetail(textureId);
-    Rasteriser::opaque = Rasteriser::textureProvider->isOpaque(textureId);
-    jint dxAB = xB - xA;
-    jint dyAB = yB - yA;
-    jint dxAC = xC - xA;
-    jint dyAC = yC - yA;
-    jint colorStepAB = colorB - colorA;
-    jint colorStepAC = colorC - colorA;
-    jint xStepAB = 0;
+    lowDetail = textureProvider->isLowDetail(textureId);
+    opaque = textureProvider->isOpaque(textureId);
+    int dxAB = xB - xA;
+    int dyAB = yB - yA;
+    int dxAC = xC - xA;
+    int dyAC = yC - yA;
+    int colorStepAB = colorB - colorA;
+    int colorStepAC = colorC - colorA;
+    int xStepAB = 0;
     if (yB != yA) {
         xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
     }
-    jint xStepBC = 0;
+    int xStepBC = 0;
     if (yC != yB) {
         xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
     }
-    jint xStepAC = 0;
+    int xStepAC = 0;
     if (yC != yA) {
         xStepAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
     }
-    jint length = dxAB * dyAC - dxAC * dyAB;
+    int length = dxAB * dyAC - dxAC * dyAB;
     if (length == 0) {
         return;
     }
-    jint colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 9), length);
-    jint colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 9), length);
-    jint edgeABx = viewXA - viewXB;
-    jint edgeABy = viewYA - viewYB;
-    jint edgeABz = viewZA - viewZB;
-    jint edgeACx = viewXC - viewXA;
-    jint edgeACy = viewYC - viewYA;
-    jint edgeACz = viewZC - viewZA;
-    jint texVertA = (edgeACx * viewYA - edgeACy * viewXA) << 14;
-    jint texHorizA = (edgeACy * viewZA - edgeACz * viewYA) << 8;
-    jint texScanStepA = (edgeACz * viewXA - edgeACx * viewZA) << 5;
-    jint texVertB = (edgeABx * viewYA - edgeABy * viewXA) << 14;
-    jint texHorizB = (edgeABy * viewZA - edgeABz * viewYA) << 8;
-    jint texScanStepB = (edgeABz * viewXA - edgeABx * viewZA) << 5;
-    jint texVertC = (edgeABy * edgeACx - edgeABx * edgeACy) << 14;
-    jint texHorizC = (edgeABz * edgeACy - edgeABy * edgeACz) << 8;
-    jint texScanStepC = (edgeABx * edgeACz - edgeABz * edgeACx) << 5;
-    jint yOffset = 0;
+    int colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 9), length);
+    int colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 9), length);
+    int edgeABx = viewXA - viewXB;
+    int edgeABy = viewYA - viewYB;
+    int edgeABz = viewZA - viewZB;
+    int edgeACx = viewXC - viewXA;
+    int edgeACy = viewYC - viewYA;
+    int edgeACz = viewZC - viewZA;
+    int texVertA = (edgeACx * viewYA - edgeACy * viewXA) << 14;
+    int texHorizA = (edgeACy * viewZA - edgeACz * viewYA) << 8;
+    int texScanStepA = (edgeACz * viewXA - edgeACx * viewZA) << 5;
+    int texVertB = (edgeABx * viewYA - edgeABy * viewXA) << 14;
+    int texHorizB = (edgeABy * viewZA - edgeABz * viewYA) << 8;
+    int texScanStepB = (edgeABz * viewXA - edgeABx * viewZA) << 5;
+    int texVertC = (edgeABy * edgeACx - edgeABx * edgeACy) << 14;
+    int texHorizC = (edgeABz * edgeACy - edgeABy * edgeACz) << 8;
+    int texScanStepC = (edgeABx * edgeACz - edgeABz * edgeACx) << 5;
+    int yOffset = 0;
     if (yA <= yB && yA <= yC) {
-        if (yA < Rasteriser::height) {
-            if (yB > Rasteriser::height) {
-                yB = Rasteriser::height;
+        if (yA < height) {
+            if (yB > height) {
+                yB = height;
             }
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+            if (yC > height) {
+                yC = height;
             }
             colorA = (colorA << 9) + colorStepA - colorStepA * xA;
             if (yB < yC) {
@@ -690,14 +683,14 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                     xB -= xStepBC * yB;
                     yB = 0;
                 }
-                yOffset = yA - Rasteriser::centerY;
+                yOffset = yA - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if ((yA != yB && xStepAC < xStepAB) || (yA == yB && xStepAC > xStepBC)) {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -706,7 +699,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepAC;
                                 xB += xStepBC;
                                 colorA += colorStepB;
@@ -716,7 +709,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -728,7 +721,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 } else {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -737,7 +730,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepAC;
                                 xB += xStepBC;
                                 colorA += colorStepB;
@@ -747,7 +740,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -770,14 +763,14 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                     xC -= xStepBC * yC;
                     yC = 0;
                 }
-                yOffset = yA - Rasteriser::centerY;
+                yOffset = yA - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if (((yA == yC) || (xStepAC >= xStepAB)) && ((yA != yC) || (xStepBC <= xStepAB))) {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -786,7 +779,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xC >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepBC;
                                 xA += xStepAB;
                                 colorA += colorStepB;
@@ -796,7 +789,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xA >> 16, xB >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xB += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -808,7 +801,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 } else {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -817,7 +810,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xC >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xC += xStepBC;
                                 xA += xStepAB;
                                 colorA += colorStepB;
@@ -827,7 +820,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yA, xB >> 16, xA >> 16, colorA, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xB += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -840,12 +833,12 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
             }
         }
     } else if (yB <= yC) {
-        if (yB < Rasteriser::height) {
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+        if (yB < height) {
+            if (yC > height) {
+                yC = height;
             }
-            if (yA > Rasteriser::height) {
-                yA = Rasteriser::height;
+            if (yA > height) {
+                yA = height;
             }
             colorB = (colorB << 9) + colorStepA - colorStepA * xB;
             if (yC < yA) {
@@ -861,14 +854,14 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                     xC -= xStepAC * yC;
                     yC = 0;
                 }
-                yOffset = yB - Rasteriser::centerY;
+                yOffset = yB - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if ((yB != yC && xStepAB < xStepBC) || (yB == yC && xStepAB > xStepAC)) {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -877,7 +870,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAB;
                                 xC += xStepAC;
                                 colorB += colorStepB;
@@ -887,7 +880,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xA += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -899,7 +892,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 } else {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -908,7 +901,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAB;
                                 xC += xStepAC;
                                 colorB += colorStepB;
@@ -918,7 +911,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xA += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -941,14 +934,14 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                     xA -= xStepAC * yA;
                     yA = 0;
                 }
-                yOffset = yB - Rasteriser::centerY;
+                yOffset = yB - centerY;
                 texVertA += texScanStepA * yOffset;
                 texVertB += texScanStepB * yOffset;
                 texVertC += texScanStepC * yOffset;
                 if (xStepAB < xStepBC) {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -957,7 +950,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xA >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAC;
                                 xB += xStepBC;
                                 colorB += colorStepB;
@@ -967,7 +960,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xC >> 16, xB >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -979,7 +972,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 } else {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -988,7 +981,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                                drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xA >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                                 xA += xStepAC;
                                 xB += xStepBC;
                                 colorB += colorStepB;
@@ -998,7 +991,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                                 texVertC += texScanStepC;
                             }
                         }
-                        Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                        drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yB, xB >> 16, xC >> 16, colorB, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                         xC += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -1010,12 +1003,12 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 }
             }
         }
-    } else if (yC < Rasteriser::height) {
-        if (yA > Rasteriser::height) {
-            yA = Rasteriser::height;
+    } else if (yC < height) {
+        if (yA > height) {
+            yA = height;
         }
-        if (yB > Rasteriser::height) {
-            yB = Rasteriser::height;
+        if (yB > height) {
+            yB = height;
         }
         colorC = (colorC << 9) + colorStepA - colorStepA * xC;
         if (yA < yB) {
@@ -1031,14 +1024,14 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 xA -= xStepAB * yA;
                 yA = 0;
             }
-            yOffset = yC - Rasteriser::centerY;
+            yOffset = yC - centerY;
             texVertA += texScanStepA * yOffset;
             texVertB += texScanStepB * yOffset;
             texVertC += texScanStepC * yOffset;
             if (xStepBC < xStepAC) {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -1047,7 +1040,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepBC;
                             xA += xStepAB;
                             colorC += colorStepB;
@@ -1057,7 +1050,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xB += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -1069,7 +1062,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
             } else {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -1078,7 +1071,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepBC;
                             xA += xStepAB;
                             colorC += colorStepB;
@@ -1088,7 +1081,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xB += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -1111,14 +1104,14 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                 xB -= xStepAB * yB;
                 yB = 0;
             }
-            yOffset = yC - Rasteriser::centerY;
+            yOffset = yC - centerY;
             texVertA += texScanStepA * yOffset;
             texVertB += texScanStepB * yOffset;
             texVertC += texScanStepC * yOffset;
             if (xStepBC < xStepAC) {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -1127,7 +1120,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xB >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepAB;
                             xC += xStepAC;
                             colorC += colorStepB;
@@ -1137,7 +1130,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xA >> 16, xC >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xA += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -1149,7 +1142,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
             } else {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -1158,7 +1151,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                            drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xB >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                             xB += xStepAB;
                             xC += xStepAC;
                             colorC += colorStepB;
@@ -1168,7 +1161,7 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
                             texVertC += texScanStepC;
                         }
                     }
-                    Rasteriser::drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
+                    drawTexturedAlphaScanline(SoftwareRaster::pixels, texels, yC, xC >> 16, xA >> 16, colorC, colorStepA, texVertA, texVertB, texVertC, texHorizA, texHorizB, texHorizC);
                     xA += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -1182,31 +1175,27 @@ void Rasteriser::fillTexturedAlphaTriangle(jint yA, jint yB, jint yC, jint xA, j
     }
 }
 
-// client!hf.b ()I
-jint Rasteriser::getOffsetRemainder() {
-    return jvm::irem(Rasteriser::offsets[0], SoftwareRaster::width);
+int Rasteriser::getOffsetRemainder() {
+    return jvm::irem(offsets[0], SoftwareRaster::width);
 }
 
-// client!hf.a (Lclient!m;)V
 void Rasteriser::unpackTextures(jvm::Ref<TextureProvider> provider) {
-    Rasteriser::textureProvider = provider;
+    textureProvider = provider;
 }
 
-// client!hf.c ()V
 void Rasteriser::prepareOffsets() {
-    Rasteriser::centerX = Rasteriser::width / 2;
-    Rasteriser::centerY = Rasteriser::height / 2;
-    Rasteriser::screenLowerX = -Rasteriser::centerX;
-    Rasteriser::screenUpperX = Rasteriser::width - Rasteriser::centerX;
-    Rasteriser::screenLowerY = -Rasteriser::centerY;
-    Rasteriser::screenUpperY = Rasteriser::height - Rasteriser::centerY;
+    centerX = width / 2;
+    centerY = height / 2;
+    screenLowerX = -centerX;
+    screenUpperX = width - centerX;
+    screenLowerY = -centerY;
+    screenUpperY = height - centerY;
 }
 
-// client!hf.a ([I[IIIIIIIIIIIIII)V
-void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<jint> dst, jvm::JArray<jint> texels, jint offset, jint xA, jint xB, jint lightnessA, jint lightnessB, jint verticalA, jint verticalB, jint verticalC, jint horizontalA, jint horizontalB, jint horizontalC) {
-    if (Rasteriser::testX) {
-        if (xB > Rasteriser::width) {
-            xB = Rasteriser::width;
+void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<int> dst, jvm::JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
+    if (testX) {
+        if (xB > width) {
+            xB = width;
         }
         if (xA < 0) {
             xA = 0;
@@ -1217,19 +1206,19 @@ void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<jint> dst, jvm::JArray<ji
     }
     offset += xA;
     lightnessA += lightnessB * xA;
-    jint length = xB - xA;
-    jint lightness = 0;
-    jint uvStep = 0;
-    jint uA = 0;
-    jint vA = 0;
-    jint uB = 0;
-    jint vB = 0;
-    jint c = 0;
-    jint delta = 0;
-    jint color = 0;
-    jint uv = 0;
-    if (!Rasteriser::lowDetail) {
-        delta = xA - Rasteriser::centerX;
+    int length = xB - xA;
+    int lightness = 0;
+    int uvStep = 0;
+    int uA = 0;
+    int vA = 0;
+    int uB = 0;
+    int vB = 0;
+    int c = 0;
+    int delta = 0;
+    int color = 0;
+    int uv = 0;
+    if (!lowDetail) {
+        delta = xA - centerX;
         verticalA += (horizontalA >> 3) * delta;
         verticalB += (horizontalB >> 3) * delta;
         verticalC += (horizontalC >> 3) * delta;
@@ -1257,7 +1246,7 @@ void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<jint> dst, jvm::JArray<ji
         length >>= 3;
         lightnessB <<= 3;
         lightness = lightnessA >> 8;
-        if (Rasteriser::opaque) {
+        if (opaque) {
             if (length > 0) {
                 do {
                     color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
@@ -1388,7 +1377,7 @@ void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<jint> dst, jvm::JArray<ji
         }
         return;
     }
-    delta = xA - Rasteriser::centerX;
+    delta = xA - centerX;
     verticalA = verticalA + (horizontalA >> 3) * delta;
     verticalB = verticalB + (horizontalB >> 3) * delta;
     verticalC = verticalC + (horizontalC >> 3) * delta;
@@ -1416,7 +1405,7 @@ void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<jint> dst, jvm::JArray<ji
     length >>= 3;
     lightnessB <<= 3;
     lightness = lightnessA >> 8;
-    if (Rasteriser::opaque) {
+    if (opaque) {
         if (length > 0) {
             do {
                 color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
@@ -1548,11 +1537,10 @@ void Rasteriser::drawTexturedAlphaScanline(jvm::JArray<jint> dst, jvm::JArray<ji
     } while (length > 0);
 }
 
-// client!hf.b ([I[IIIIIIIIIIIIII)V
-void Rasteriser::drawTexturedScanline(jvm::JArray<jint> dst, jvm::JArray<jint> texels, jint offset, jint xA, jint xB, jint lightnessA, jint lightnessB, jint verticalA, jint verticalB, jint verticalC, jint horizontalA, jint horizontalB, jint horizontalC) {
-    if (Rasteriser::testX) {
-        if (xB > Rasteriser::width) {
-            xB = Rasteriser::width;
+void Rasteriser::drawTexturedScanline(jvm::JArray<int> dst, jvm::JArray<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC) {
+    if (testX) {
+        if (xB > width) {
+            xB = width;
         }
         if (xA < 0) {
             xA = 0;
@@ -1563,19 +1551,19 @@ void Rasteriser::drawTexturedScanline(jvm::JArray<jint> dst, jvm::JArray<jint> t
     }
     offset += xA;
     lightnessA += lightnessB * xA;
-    jint length = xB - xA;
-    jint lightness = 0;
-    jint uvStep = 0;
-    jint uA = 0;
-    jint vA = 0;
-    jint uB = 0;
-    jint vB = 0;
-    jint c = 0;
-    jint delta = 0;
-    jint color = 0;
-    jint uv = 0;
-    if (!Rasteriser::lowDetail) {
-        delta = xA - Rasteriser::centerX;
+    int length = xB - xA;
+    int lightness = 0;
+    int uvStep = 0;
+    int uA = 0;
+    int vA = 0;
+    int uB = 0;
+    int vB = 0;
+    int c = 0;
+    int delta = 0;
+    int color = 0;
+    int uv = 0;
+    if (!lowDetail) {
+        delta = xA - centerX;
         verticalA += horizontalA * delta;
         verticalB += horizontalB * delta;
         verticalC += horizontalC * delta;
@@ -1603,7 +1591,7 @@ void Rasteriser::drawTexturedScanline(jvm::JArray<jint> dst, jvm::JArray<jint> t
         length >>= 3;
         lightnessB <<= 3;
         lightness = lightnessA >> 8;
-        if (Rasteriser::opaque) {
+        if (opaque) {
             if (length > 0) {
                 do {
                     color = texels[(uv & 0x3F80) + (jvm::iushr(uv, 25))];
@@ -1706,7 +1694,7 @@ void Rasteriser::drawTexturedScanline(jvm::JArray<jint> dst, jvm::JArray<jint> t
         }
         return;
     }
-    delta = xA - Rasteriser::centerX;
+    delta = xA - centerX;
     verticalA = verticalA + horizontalA * delta;
     verticalB = verticalB + horizontalB * delta;
     verticalC = verticalC + horizontalC * delta;
@@ -1734,7 +1722,7 @@ void Rasteriser::drawTexturedScanline(jvm::JArray<jint> dst, jvm::JArray<jint> t
     length >>= 3;
     lightnessB = lightnessB << 3;
     lightness = lightnessA >> 8;
-    if (Rasteriser::opaque) {
+    if (opaque) {
         if (length > 0) {
             do {
                 color = texels[(uv & 0xFC0) + (jvm::iushr(uv, 26))];
@@ -1836,27 +1824,26 @@ void Rasteriser::drawTexturedScanline(jvm::JArray<jint> dst, jvm::JArray<jint> t
     } while (length > 0);
 }
 
-// client!hf.a (IIIIIII)V
-void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint xC, jint color) {
-    jint mAB = 0;
+void Rasteriser::fillTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int color) {
+    int mAB = 0;
     if (yB != yA) {
         mAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
     }
-    jint mBC = 0;
+    int mBC = 0;
     if (yC != yB) {
         mBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
     }
-    jint mAC = 0;
+    int mAC = 0;
     if (yC != yA) {
         mAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
     }
     if (yA <= yB && yA <= yC) {
-        if (yA < Rasteriser::height) {
-            if (yB > Rasteriser::height) {
-                yB = Rasteriser::height;
+        if (yA < height) {
+            if (yB > height) {
+                yB = height;
             }
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+            if (yC > height) {
+                yC = height;
             }
             if (yB < yC) {
                 xC = xA <<= 16;
@@ -1873,7 +1860,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 if ((yA != yB && mAC < mAB) || (yA == yB && mAC > mBC)) {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -1882,13 +1869,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xC >> 16, xB >> 16);
+                                drawScanline(SoftwareRaster::pixels, yA, color, xC >> 16, xB >> 16);
                                 xC += mAC;
                                 xB += mBC;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xC >> 16, xA >> 16);
+                        drawScanline(SoftwareRaster::pixels, yA, color, xC >> 16, xA >> 16);
                         xC += mAC;
                         xA += mAB;
                         yA += SoftwareRaster::width;
@@ -1896,7 +1883,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 } else {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -1905,13 +1892,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xB >> 16, xC >> 16);
+                                drawScanline(SoftwareRaster::pixels, yA, color, xB >> 16, xC >> 16);
                                 xC += mAC;
                                 xB += mBC;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xA >> 16, xC >> 16);
+                        drawScanline(SoftwareRaster::pixels, yA, color, xA >> 16, xC >> 16);
                         xC += mAC;
                         xA += mAB;
                         yA += SoftwareRaster::width;
@@ -1932,7 +1919,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 if ((yA != yC && mAC < mAB) || (yA == yC && mBC > mAB)) {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -1941,13 +1928,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xC >> 16, xA >> 16);
+                                drawScanline(SoftwareRaster::pixels, yA, color, xC >> 16, xA >> 16);
                                 xC += mBC;
                                 xA += mAB;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xB >> 16, xA >> 16);
+                        drawScanline(SoftwareRaster::pixels, yA, color, xB >> 16, xA >> 16);
                         xB += mAC;
                         xA += mAB;
                         yA += SoftwareRaster::width;
@@ -1955,7 +1942,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 } else {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -1964,13 +1951,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xA >> 16, xC >> 16);
+                                drawScanline(SoftwareRaster::pixels, yA, color, xA >> 16, xC >> 16);
                                 xC += mBC;
                                 xA += mAB;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yA, color, xA >> 16, xB >> 16);
+                        drawScanline(SoftwareRaster::pixels, yA, color, xA >> 16, xB >> 16);
                         xB += mAC;
                         xA += mAB;
                         yA += SoftwareRaster::width;
@@ -1979,12 +1966,12 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
             }
         }
     } else if (yB <= yC) {
-        if (yB < Rasteriser::height) {
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+        if (yB < height) {
+            if (yC > height) {
+                yC = height;
             }
-            if (yA > Rasteriser::height) {
-                yA = Rasteriser::height;
+            if (yA > height) {
+                yA = height;
             }
             if (yC < yA) {
                 xA = xB <<= 16;
@@ -2001,7 +1988,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 if ((yB != yC && mAB < mBC) || (yB == yC && mAB > mAC)) {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -2010,13 +1997,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xA >> 16, xC >> 16);
+                                drawScanline(SoftwareRaster::pixels, yB, color, xA >> 16, xC >> 16);
                                 xA += mAB;
                                 xC += mAC;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xA >> 16, xB >> 16);
+                        drawScanline(SoftwareRaster::pixels, yB, color, xA >> 16, xB >> 16);
                         xA += mAB;
                         xB += mBC;
                         yB += SoftwareRaster::width;
@@ -2024,7 +2011,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 } else {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -2033,13 +2020,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xC >> 16, xA >> 16);
+                                drawScanline(SoftwareRaster::pixels, yB, color, xC >> 16, xA >> 16);
                                 xA += mAB;
                                 xC += mAC;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xB >> 16, xA >> 16);
+                        drawScanline(SoftwareRaster::pixels, yB, color, xB >> 16, xA >> 16);
                         xA += mAB;
                         xB += mBC;
                         yB += SoftwareRaster::width;
@@ -2060,7 +2047,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 if (mAB < mBC) {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -2069,13 +2056,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xA >> 16, xB >> 16);
+                                drawScanline(SoftwareRaster::pixels, yB, color, xA >> 16, xB >> 16);
                                 xA += mAC;
                                 xB += mBC;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xC >> 16, xB >> 16);
+                        drawScanline(SoftwareRaster::pixels, yB, color, xC >> 16, xB >> 16);
                         xC += mAB;
                         xB += mBC;
                         yB += SoftwareRaster::width;
@@ -2083,7 +2070,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 } else {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -2092,13 +2079,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xB >> 16, xA >> 16);
+                                drawScanline(SoftwareRaster::pixels, yB, color, xB >> 16, xA >> 16);
                                 xA += mAC;
                                 xB += mBC;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawScanline(SoftwareRaster::pixels, yB, color, xB >> 16, xC >> 16);
+                        drawScanline(SoftwareRaster::pixels, yB, color, xB >> 16, xC >> 16);
                         xC += mAB;
                         xB += mBC;
                         yB += SoftwareRaster::width;
@@ -2106,12 +2093,12 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                 }
             }
         }
-    } else if (yC < Rasteriser::height) {
-        if (yA > Rasteriser::height) {
-            yA = Rasteriser::height;
+    } else if (yC < height) {
+        if (yA > height) {
+            yA = height;
         }
-        if (yB > Rasteriser::height) {
-            yB = Rasteriser::height;
+        if (yB > height) {
+            yB = height;
         }
         if (yA < yB) {
             xB = xC <<= 16;
@@ -2128,7 +2115,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
             if (mBC < mAC) {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -2137,13 +2124,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xB >> 16, xA >> 16);
+                            drawScanline(SoftwareRaster::pixels, yC, color, xB >> 16, xA >> 16);
                             xB += mBC;
                             xA += mAB;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xB >> 16, xC >> 16);
+                    drawScanline(SoftwareRaster::pixels, yC, color, xB >> 16, xC >> 16);
                     xB += mBC;
                     xC += mAC;
                     yC += SoftwareRaster::width;
@@ -2151,7 +2138,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
             } else {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -2160,13 +2147,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xA >> 16, xB >> 16);
+                            drawScanline(SoftwareRaster::pixels, yC, color, xA >> 16, xB >> 16);
                             xB += mBC;
                             xA += mAB;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xC >> 16, xB >> 16);
+                    drawScanline(SoftwareRaster::pixels, yC, color, xC >> 16, xB >> 16);
                     xB += mBC;
                     xC += mAC;
                     yC += SoftwareRaster::width;
@@ -2187,7 +2174,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
             if (mBC < mAC) {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -2196,13 +2183,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xB >> 16, xC >> 16);
+                            drawScanline(SoftwareRaster::pixels, yC, color, xB >> 16, xC >> 16);
                             xB += mAB;
                             xC += mAC;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xA >> 16, xC >> 16);
+                    drawScanline(SoftwareRaster::pixels, yC, color, xA >> 16, xC >> 16);
                     xA += mBC;
                     xC += mAC;
                     yC += SoftwareRaster::width;
@@ -2210,7 +2197,7 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
             } else {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -2219,13 +2206,13 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xC >> 16, xB >> 16);
+                            drawScanline(SoftwareRaster::pixels, yC, color, xC >> 16, xB >> 16);
                             xB += mAB;
                             xC += mAC;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawScanline(SoftwareRaster::pixels, yC, color, xC >> 16, xA >> 16);
+                    drawScanline(SoftwareRaster::pixels, yC, color, xC >> 16, xA >> 16);
                     xA += mBC;
                     xC += mAC;
                     yC += SoftwareRaster::width;
@@ -2235,24 +2222,22 @@ void Rasteriser::fillTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint 
     }
 }
 
-// client!hf.b (II)V
-void Rasteriser::setBounds(jint right, jint bottom) {
-    jint offset = Rasteriser::offsets[0];
-    jint top = jvm::idiv(offset, SoftwareRaster::width);
-    jint left = offset - top * SoftwareRaster::width;
-    Rasteriser::centerX = right - left;
-    Rasteriser::centerY = bottom - top;
-    Rasteriser::screenLowerX = -Rasteriser::centerX;
-    Rasteriser::screenUpperX = Rasteriser::width - Rasteriser::centerX;
-    Rasteriser::screenLowerY = -Rasteriser::centerY;
-    Rasteriser::screenUpperY = Rasteriser::height - Rasteriser::centerY;
+void Rasteriser::setBounds(int right, int bottom) {
+    int offset = offsets[0];
+    int top = jvm::idiv(offset, SoftwareRaster::width);
+    int left = offset - top * SoftwareRaster::width;
+    centerX = right - left;
+    centerY = bottom - top;
+    screenLowerX = -centerX;
+    screenUpperX = width - centerX;
+    screenLowerY = -centerY;
+    screenUpperY = height - centerY;
 }
 
-// client!hf.a ([IIIIIIII)V
-void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint xA, jint xB, jint colorA, jint colorStep) {
-    if (Rasteriser::testX) {
-        if (xB > Rasteriser::width) {
-            xB = Rasteriser::width;
+void Rasteriser::drawGouraudScanline(jvm::JArray<int> pixels, int offset, int xA, int xB, int colorA, int colorStep) {
+    if (testX) {
+        if (xB > width) {
+            xB = width;
         }
         if (xA < 0) {
             xA = 0;
@@ -2263,16 +2248,16 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
     }
     offset += xA;
     colorA += colorStep * xA;
-    jint alpha = 0;
-    jint invAlpha = 0;
-    jint srcColor = 0;
-    jint length = 0;
-    jint color = 0;
-    if (!Rasteriser::jagged) {
+    int alpha = 0;
+    int invAlpha = 0;
+    int srcColor = 0;
+    int length = 0;
+    int color = 0;
+    if (!jagged) {
         length = xB - xA;
         if (Rasteriser::alpha == 0) {
             do {
-                pixels[offset++] = Rasteriser::palette[colorA >> 8];
+                pixels[offset++] = palette[colorA >> 8];
                 colorA += colorStep;
                 length--;
             } while (length > 0);
@@ -2280,7 +2265,7 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
             alpha = Rasteriser::alpha;
             invAlpha = 256 - Rasteriser::alpha;
             do {
-                color = Rasteriser::palette[colorA >> 8];
+                color = palette[colorA >> 8];
                 colorA += colorStep;
                 color = ((((color & 0xFF00FF) * invAlpha) >> 8) & 0xFF00FF) + ((((color & 0xFF00) * invAlpha) >> 8) & 0xFF00);
                 srcColor = pixels[offset];
@@ -2294,7 +2279,7 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
         if (Rasteriser::alpha == 0) {
             if (length > 0) {
                 do {
-                    color = Rasteriser::palette[colorA >> 8];
+                    color = palette[colorA >> 8];
                     colorA += colorStep;
                     pixels[offset++] = color;
                     pixels[offset++] = color;
@@ -2305,7 +2290,7 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
             }
             length = (xB - xA) & 0x3;
             if (length > 0) {
-                color = Rasteriser::palette[colorA >> 8];
+                color = palette[colorA >> 8];
                 do {
                     pixels[offset++] = color;
                     length--;
@@ -2316,7 +2301,7 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
             invAlpha = 256 - Rasteriser::alpha;
             if (length > 0) {
                 do {
-                    color = Rasteriser::palette[colorA >> 8];
+                    color = palette[colorA >> 8];
                     colorA += colorStep;
                     color = ((((color & 0xFF00FF) * invAlpha) >> 8) & 0xFF00FF) + ((((color & 0xFF00) * invAlpha) >> 8) & 0xFF00);
                     srcColor = pixels[offset];
@@ -2334,7 +2319,7 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
             if (length <= 0) {
                 return;
             }
-            color = Rasteriser::palette[colorA >> 8];
+            color = palette[colorA >> 8];
             color = ((((color & 0xFF00FF) * invAlpha) >> 8) & 0xFF00FF) + ((((color & 0xFF00) * invAlpha) >> 8) & 0xFF00);
             do {
                 srcColor = pixels[offset];
@@ -2345,17 +2330,16 @@ void Rasteriser::drawGouraudScanline(jvm::JArray<jint> pixels, jint offset, jint
     }
 }
 
-// client!hf.a ([BIIIIIII)V
-void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, jint yC, jint xA, jint xB, jint xC, jint stride) {
-    jint xStepAB = 0;
+void Rasteriser::fillSpriteTriangle(jvm::JArray<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride) {
+    int xStepAB = 0;
     if (yB != yA) {
         xStepAB = jvm::idiv(((xB - xA) << 16), (yB - yA));
     }
-    jint xStepBC = 0;
+    int xStepBC = 0;
     if (yC != yB) {
         xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
     }
-    jint xStepAC = 0;
+    int xStepAC = 0;
     if (yC != yA) {
         xStepAC = jvm::idiv(((xA - xC) << 16), (yA - yC));
     }
@@ -2384,13 +2368,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yC < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yA, xB >> 16, xC >> 16);
+                            drawSpriteScanline(dst, yA, xB >> 16, xC >> 16);
                             xC += xStepAC;
                             xB += xStepBC;
                             yA += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yA, xA >> 16, xC >> 16);
+                    drawSpriteScanline(dst, yA, xA >> 16, xC >> 16);
                     xC += xStepAC;
                     xA += xStepAB;
                     yA += stride;
@@ -2407,13 +2391,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yC < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yA, xC >> 16, xB >> 16);
+                            drawSpriteScanline(dst, yA, xC >> 16, xB >> 16);
                             xC += xStepAC;
                             xB += xStepBC;
                             yA += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yA, xC >> 16, xA >> 16);
+                    drawSpriteScanline(dst, yA, xC >> 16, xA >> 16);
                     xC += xStepAC;
                     xA += xStepAB;
                     yA += stride;
@@ -2443,13 +2427,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yA, xA >> 16, xC >> 16);
+                            drawSpriteScanline(dst, yA, xA >> 16, xC >> 16);
                             xC += xStepBC;
                             xA += xStepAB;
                             yA += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yA, xA >> 16, xB >> 16);
+                    drawSpriteScanline(dst, yA, xA >> 16, xB >> 16);
                     xB += xStepAC;
                     xA += xStepAB;
                     yA += stride;
@@ -2466,13 +2450,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yA, xC >> 16, xA >> 16);
+                            drawSpriteScanline(dst, yA, xC >> 16, xA >> 16);
                             xC += xStepBC;
                             xA += xStepAB;
                             yA += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yA, xB >> 16, xA >> 16);
+                    drawSpriteScanline(dst, yA, xB >> 16, xA >> 16);
                     xB += xStepAC;
                     xA += xStepAB;
                     yA += stride;
@@ -2504,13 +2488,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yB, xA >> 16, xC >> 16);
+                            drawSpriteScanline(dst, yB, xA >> 16, xC >> 16);
                             xA += xStepAB;
                             xC += xStepAC;
                             yB += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yB, xA >> 16, xB >> 16);
+                    drawSpriteScanline(dst, yB, xA >> 16, xB >> 16);
                     xA += xStepAB;
                     xB += xStepBC;
                     yB += stride;
@@ -2527,13 +2511,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yB, xC >> 16, xA >> 16);
+                            drawSpriteScanline(dst, yB, xC >> 16, xA >> 16);
                             xA += xStepAB;
                             xC += xStepAC;
                             yB += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yB, xB >> 16, xA >> 16);
+                    drawSpriteScanline(dst, yB, xB >> 16, xA >> 16);
                     xA += xStepAB;
                     xB += xStepBC;
                     yB += stride;
@@ -2563,13 +2547,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yC < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yB, xA >> 16, xB >> 16);
+                            drawSpriteScanline(dst, yB, xA >> 16, xB >> 16);
                             xA += xStepAC;
                             xB += xStepBC;
                             yB += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yB, xC >> 16, xB >> 16);
+                    drawSpriteScanline(dst, yB, xC >> 16, xB >> 16);
                     xC += xStepAB;
                     xB += xStepBC;
                     yB += stride;
@@ -2586,13 +2570,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                             if (yC < 0) {
                                 return;
                             }
-                            Rasteriser::drawSpriteScanline(dst, yB, xB >> 16, xA >> 16);
+                            drawSpriteScanline(dst, yB, xB >> 16, xA >> 16);
                             xA += xStepAC;
                             xB += xStepBC;
                             yB += stride;
                         }
                     }
-                    Rasteriser::drawSpriteScanline(dst, yB, xB >> 16, xC >> 16);
+                    drawSpriteScanline(dst, yB, xB >> 16, xC >> 16);
                     xC += xStepAB;
                     xB += xStepBC;
                     yB += stride;
@@ -2623,13 +2607,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                         if (yB < 0) {
                             return;
                         }
-                        Rasteriser::drawSpriteScanline(dst, yC, xB >> 16, xA >> 16);
+                        drawSpriteScanline(dst, yC, xB >> 16, xA >> 16);
                         xB += xStepBC;
                         xA += xStepAB;
                         yC += stride;
                     }
                 }
-                Rasteriser::drawSpriteScanline(dst, yC, xB >> 16, xC >> 16);
+                drawSpriteScanline(dst, yC, xB >> 16, xC >> 16);
                 xB += xStepBC;
                 xC += xStepAC;
                 yC += stride;
@@ -2646,13 +2630,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                         if (yB < 0) {
                             return;
                         }
-                        Rasteriser::drawSpriteScanline(dst, yC, xA >> 16, xB >> 16);
+                        drawSpriteScanline(dst, yC, xA >> 16, xB >> 16);
                         xB += xStepBC;
                         xA += xStepAB;
                         yC += stride;
                     }
                 }
-                Rasteriser::drawSpriteScanline(dst, yC, xC >> 16, xB >> 16);
+                drawSpriteScanline(dst, yC, xC >> 16, xB >> 16);
                 xB += xStepBC;
                 xC += xStepAC;
                 yC += stride;
@@ -2682,13 +2666,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                         if (yA < 0) {
                             return;
                         }
-                        Rasteriser::drawSpriteScanline(dst, yC, xB >> 16, xC >> 16);
+                        drawSpriteScanline(dst, yC, xB >> 16, xC >> 16);
                         xB += xStepAB;
                         xC += xStepAC;
                         yC += stride;
                     }
                 }
-                Rasteriser::drawSpriteScanline(dst, yC, xA >> 16, xC >> 16);
+                drawSpriteScanline(dst, yC, xA >> 16, xC >> 16);
                 xA += xStepBC;
                 xC += xStepAC;
                 yC += stride;
@@ -2705,13 +2689,13 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
                         if (yA < 0) {
                             return;
                         }
-                        Rasteriser::drawSpriteScanline(dst, yC, xC >> 16, xB >> 16);
+                        drawSpriteScanline(dst, yC, xC >> 16, xB >> 16);
                         xB += xStepAB;
                         xC += xStepAC;
                         yC += stride;
                     }
                 }
-                Rasteriser::drawSpriteScanline(dst, yC, xC >> 16, xA >> 16);
+                drawSpriteScanline(dst, yC, xC >> 16, xA >> 16);
                 xA += xStepBC;
                 xC += xStepAC;
                 yC += stride;
@@ -2720,16 +2704,14 @@ void Rasteriser::fillSpriteTriangle(jvm::JArray<jbyte> dst, jint yA, jint yB, ji
     }
 }
 
-// client!hf.a (III)V
-void Rasteriser::testPoints(jint a, jint b, jint c) {
-    Rasteriser::testX = (a < 0) || (a > Rasteriser::width) || (b < 0) || (b > Rasteriser::width) || (c < 0) || (c > Rasteriser::width);
+void Rasteriser::testPoints(int a, int b, int c) {
+    testX = (a < 0) || (a > width) || (b < 0) || (b > width) || (c < 0) || (c > width);
 }
 
-// client!hf.a ([IIIIII)V
-void Rasteriser::drawScanline(jvm::JArray<jint> pixels, jint offset, jint color, jint xA, jint xB) {
-    if (Rasteriser::testX) {
-        if (xB > Rasteriser::width) {
-            xB = Rasteriser::width;
+void Rasteriser::drawScanline(jvm::JArray<int> pixels, int offset, int color, int xA, int xB) {
+    if (testX) {
+        if (xB > width) {
+            xB = width;
         }
         if (xA < 0) {
             xA = 0;
@@ -2739,7 +2721,7 @@ void Rasteriser::drawScanline(jvm::JArray<jint> pixels, jint offset, jint color,
         return;
     }
     offset += xA;
-    jint length = (xB - xA) >> 2;
+    int length = (xB - xA) >> 2;
     if (Rasteriser::alpha == 0) {
         while (true) {
             length--;
@@ -2768,7 +2750,7 @@ void Rasteriser::drawScanline(jvm::JArray<jint> pixels, jint offset, jint color,
                     if (length < 0) {
                         return;
                     }
-                    [&]() -> jint { jint seq1 = offset++; return pixels[seq1] = pixels[offset]; }();
+                    [&]() -> int { int seq1 = offset++; return pixels[seq1] = pixels[offset]; }();
                 }
             }
             pixels[offset++] = color;
@@ -2777,12 +2759,12 @@ void Rasteriser::drawScanline(jvm::JArray<jint> pixels, jint offset, jint color,
             pixels[offset++] = color;
         }
     } else {
-        jint alpha = Rasteriser::alpha;
-        jint invAlpha = 256 - Rasteriser::alpha;
-        jint sample = ((((color & 0xFF00FF) * invAlpha) >> 8) & 0xFF00FF) + ((((color & 0xFF00) * invAlpha) >> 8) & 0xFF00);
+        int alpha = Rasteriser::alpha;
+        int invAlpha = 256 - Rasteriser::alpha;
+        int sample = ((((color & 0xFF00FF) * invAlpha) >> 8) & 0xFF00FF) + ((((color & 0xFF00) * invAlpha) >> 8) & 0xFF00);
         while (true) {
             length--;
-            jint srcColor = 0;
+            int srcColor = 0;
             if (length < 0) {
                 length = (xB - xA) & 0x3;
                 while (true) {
@@ -2806,30 +2788,29 @@ void Rasteriser::drawScanline(jvm::JArray<jint> pixels, jint offset, jint color,
     }
 }
 
-// client!hf.c (II)V
 void Rasteriser::calculateBrightness() {
-    jint offset = 0;
-    for (jint y = 0; y < 512; y++) {
-        jdouble hue = (jdouble)(y >> 3) / 64.0 + 0.0078125;
-        jdouble saturation = (jdouble)(y & 0x7) / 8.0 + 0.0625;
-        for (jint x = 0; x < 128; x++) {
-            jdouble lightness = (jdouble)x / 128.0;
-            jdouble r = lightness;
-            jdouble g = lightness;
-            jdouble b = lightness;
+    int offset = 0;
+    for (int y = 0; y < 512; y++) {
+        double hue = (double)(y >> 3) / 64.0 + 0.0078125;
+        double saturation = (double)(y & 0x7) / 8.0 + 0.0625;
+        for (int x = 0; x < 128; x++) {
+            double lightness = (double)x / 128.0;
+            double r = lightness;
+            double g = lightness;
+            double b = lightness;
             if (saturation != 0.0) {
-                jdouble q = 0;
+                double q = 0;
                 if (lightness < 0.5) {
                     q = lightness * (saturation + 1.0);
                 } else {
                     q = lightness + saturation - lightness * saturation;
                 }
-                jdouble p = lightness * 2.0 - q;
-                jdouble t = hue + 0.3333333333333333;
+                double p = lightness * 2.0 - q;
+                double t = hue + 0.3333333333333333;
                 if (t > 1.0) {
                     t--;
                 }
-                jdouble d11 = hue - 0.3333333333333333;
+                double d11 = hue - 0.3333333333333333;
                 if (d11 < 0.0) {
                     d11++;
                 }
@@ -2861,86 +2842,82 @@ void Rasteriser::calculateBrightness() {
                     b = p;
                 }
             }
-            r = std::pow(r, (jdouble)Rasteriser::brightness);
-            g = std::pow(g, (jdouble)Rasteriser::brightness);
-            b = std::pow(b, (jdouble)Rasteriser::brightness);
-            jint intR = jvm::d2i((r * 256.0));
-            jint intG = jvm::d2i((g * 256.0));
-            jint intB = jvm::d2i((b * 256.0));
-            jint rgb = (intR << 16) + (intG << 8) + intB;
+            r = std::pow(r, (double)brightness);
+            g = std::pow(g, (double)brightness);
+            b = std::pow(b, (double)brightness);
+            int intR = jvm::d2i((r * 256.0));
+            int intG = jvm::d2i((g * 256.0));
+            int intB = jvm::d2i((b * 256.0));
+            int rgb = (intR << 16) + (intG << 8) + intB;
             if (rgb == 0) {
                 rgb = 1;
             }
-            Rasteriser::palette[offset++] = rgb;
+            palette[offset++] = rgb;
         }
     }
 }
 
-// client!hf.a (IIII)V
-void Rasteriser::prepareOffsets(jint left, jint top, jint right, jint bottom) {
-    Rasteriser::width = right - left;
-    Rasteriser::height = bottom - top;
-    Rasteriser::prepareOffsets();
-    if (Rasteriser::offsets.length() < Rasteriser::height) {
-        Rasteriser::offsets = jvm::JArray<jint>(IntUtils::clp2(Rasteriser::height));
+void Rasteriser::prepareOffsets(int left, int top, int right, int bottom) {
+    width = right - left;
+    height = bottom - top;
+    prepareOffsets();
+    if (offsets.length() < height) {
+        offsets = jvm::JArray<int>(IntUtils::clp2(height));
     }
-    jint x = top * SoftwareRaster::width + left;
-    for (jint y = 0; y < Rasteriser::height; y++) {
-        Rasteriser::offsets[y] = x;
+    int x = top * SoftwareRaster::width + left;
+    for (int y = 0; y < height; y++) {
+        offsets[y] = x;
         x += SoftwareRaster::width;
     }
 }
 
-// client!hf.b (F)V
-void Rasteriser::randBrightness(jfloat start) {
-    Rasteriser::brightness = start;
-    Rasteriser::brightness = (jfloat)((jdouble)Rasteriser::brightness + jvm::mathRandom() * 0.03 - 0.015);
+void Rasteriser::randBrightness(float start) {
+    brightness = start;
+    brightness = (float)((double)brightness + jvm::mathRandom() * 0.03 - 0.015);
 }
 
-// client!hf.d ()I
-jint Rasteriser::getOffset() {
-    return jvm::idiv(Rasteriser::offsets[0], SoftwareRaster::width);
+int Rasteriser::getOffset() {
+    return jvm::idiv(offsets[0], SoftwareRaster::width);
 }
 
-// client!hf.a (IIIIIIIII)V
-void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB, jint xC, jint colorA, jint colorB, jint colorC) {
-    jint dxAB = xB - xA;
-    jint dyAB = yB - yA;
-    jint dxAC = xC - xA;
-    jint dyAC = yC - yA;
-    jint colorStepAB = colorB - colorA;
-    jint colorStepAC = colorC - colorA;
-    jint xStepBC = 0;
+void Rasteriser::fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC) {
+    int dxAB = xB - xA;
+    int dyAB = yB - yA;
+    int dxAC = xC - xA;
+    int dyAC = yC - yA;
+    int colorStepAB = colorB - colorA;
+    int colorStepAC = colorC - colorA;
+    int xStepBC = 0;
     if (yC == yB) {
         xStepBC = 0;
     } else {
         xStepBC = jvm::idiv(((xC - xB) << 16), (yC - yB));
     }
-    jint xStepAB = 0;
+    int xStepAB = 0;
     if (yB == yA) {
         xStepAB = 0;
     } else {
         xStepAB = jvm::idiv((dxAB << 16), dyAB);
     }
-    jint xStepAC = 0;
+    int xStepAC = 0;
     if (yC == yA) {
         xStepAC = 0;
     } else {
         xStepAC = jvm::idiv((dxAC << 16), dyAC);
     }
-    jint length = dxAB * dyAC - dxAC * dyAB;
+    int length = dxAB * dyAC - dxAC * dyAB;
     if (length == 0) {
         return;
     }
-    jint colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 8), length);
-    jint colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 8), length);
+    int colorStepA = jvm::idiv(((colorStepAB * dyAC - colorStepAC * dyAB) << 8), length);
+    int colorStepB = jvm::idiv(((colorStepAC * dxAB - colorStepAB * dxAC) << 8), length);
     if (yA <= yB && yA <= yC) {
-        if (yA < Rasteriser::height) {
-            if (yB > Rasteriser::height) {
-                yB = Rasteriser::height;
+        if (yA < height) {
+            if (yB > height) {
+                yB = height;
             }
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+            if (yC > height) {
+                yC = height;
             }
             colorA = (colorA << 8) + colorStepA - colorStepA * xA;
             if (yB < yC) {
@@ -2959,7 +2936,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 if (((yA == yB) || (xStepAC >= xStepAB)) && ((yA != yB) || (xStepAC <= xStepBC))) {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -2968,14 +2945,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xB >> 16, xC >> 16, colorA, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yA, xB >> 16, xC >> 16, colorA, colorStepA);
                                 xC += xStepAC;
                                 xB += xStepBC;
                                 colorA += colorStepB;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xA >> 16, xC >> 16, colorA, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yA, xA >> 16, xC >> 16, colorA, colorStepA);
                         xC += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -2984,7 +2961,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 } else {
                     yC -= yB;
                     yB -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yB--;
                         if (yB < 0) {
@@ -2993,14 +2970,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xC >> 16, xB >> 16, colorA, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yA, xC >> 16, xB >> 16, colorA, colorStepA);
                                 xC += xStepAC;
                                 xB += xStepBC;
                                 colorA += colorStepB;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xC >> 16, xA >> 16, colorA, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yA, xC >> 16, xA >> 16, colorA, colorStepA);
                         xC += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -3023,7 +3000,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 if ((yA != yC && xStepAC < xStepAB) || (yA == yC && xStepBC > xStepAB)) {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -3032,14 +3009,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xC >> 16, xA >> 16, colorA, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yA, xC >> 16, xA >> 16, colorA, colorStepA);
                                 xC += xStepBC;
                                 xA += xStepAB;
                                 colorA += colorStepB;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xB >> 16, xA >> 16, colorA, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yA, xB >> 16, xA >> 16, colorA, colorStepA);
                         xB += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -3048,7 +3025,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 } else {
                     yB -= yC;
                     yC -= yA;
-                    yA = Rasteriser::offsets[yA];
+                    yA = offsets[yA];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -3057,14 +3034,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yB < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xA >> 16, xC >> 16, colorA, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yA, xA >> 16, xC >> 16, colorA, colorStepA);
                                 xC += xStepBC;
                                 xA += xStepAB;
                                 colorA += colorStepB;
                                 yA += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yA, xA >> 16, xB >> 16, colorA, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yA, xA >> 16, xB >> 16, colorA, colorStepA);
                         xB += xStepAC;
                         xA += xStepAB;
                         colorA += colorStepB;
@@ -3074,12 +3051,12 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
             }
         }
     } else if (yB <= yC) {
-        if (yB < Rasteriser::height) {
-            if (yC > Rasteriser::height) {
-                yC = Rasteriser::height;
+        if (yB < height) {
+            if (yC > height) {
+                yC = height;
             }
-            if (yA > Rasteriser::height) {
-                yA = Rasteriser::height;
+            if (yA > height) {
+                yA = height;
             }
             colorB = (colorB << 8) + colorStepA - colorStepA * xB;
             if (yC < yA) {
@@ -3098,7 +3075,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 if (((yB == yC) || (xStepAB >= xStepBC)) && ((yB != yC) || (xStepAB <= xStepAC))) {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -3107,14 +3084,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xC >> 16, xA >> 16, colorB, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yB, xC >> 16, xA >> 16, colorB, colorStepA);
                                 xA += xStepAB;
                                 xC += xStepAC;
                                 colorB += colorStepB;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xB >> 16, xA >> 16, colorB, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yB, xB >> 16, xA >> 16, colorB, colorStepA);
                         xA += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -3123,7 +3100,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 } else {
                     yA -= yC;
                     yC -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yC--;
                         if (yC < 0) {
@@ -3132,14 +3109,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yA < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xA >> 16, xC >> 16, colorB, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yB, xA >> 16, xC >> 16, colorB, colorStepA);
                                 xA += xStepAB;
                                 xC += xStepAC;
                                 colorB += colorStepB;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xA >> 16, xB >> 16, colorB, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yB, xA >> 16, xB >> 16, colorB, colorStepA);
                         xA += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -3162,7 +3139,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 if (xStepAB < xStepBC) {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -3171,14 +3148,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xA >> 16, xB >> 16, colorB, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yB, xA >> 16, xB >> 16, colorB, colorStepA);
                                 xA += xStepAC;
                                 xB += xStepBC;
                                 colorB += colorStepB;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xC >> 16, xB >> 16, colorB, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yB, xC >> 16, xB >> 16, colorB, colorStepA);
                         xC += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -3187,7 +3164,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 } else {
                     yC -= yA;
                     yA -= yB;
-                    yB = Rasteriser::offsets[yB];
+                    yB = offsets[yB];
                     while (true) {
                         yA--;
                         if (yA < 0) {
@@ -3196,14 +3173,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                                 if (yC < 0) {
                                     return;
                                 }
-                                Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xB >> 16, xA >> 16, colorB, colorStepA);
+                                drawGouraudScanline(SoftwareRaster::pixels, yB, xB >> 16, xA >> 16, colorB, colorStepA);
                                 xA += xStepAC;
                                 xB += xStepBC;
                                 colorB += colorStepB;
                                 yB += SoftwareRaster::width;
                             }
                         }
-                        Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yB, xB >> 16, xC >> 16, colorB, colorStepA);
+                        drawGouraudScanline(SoftwareRaster::pixels, yB, xB >> 16, xC >> 16, colorB, colorStepA);
                         xC += xStepAB;
                         xB += xStepBC;
                         colorB += colorStepB;
@@ -3212,12 +3189,12 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                 }
             }
         }
-    } else if (yC < Rasteriser::height) {
-        if (yA > Rasteriser::height) {
-            yA = Rasteriser::height;
+    } else if (yC < height) {
+        if (yA > height) {
+            yA = height;
         }
-        if (yB > Rasteriser::height) {
-            yB = Rasteriser::height;
+        if (yB > height) {
+            yB = height;
         }
         colorC = (colorC << 8) + colorStepA - colorStepA * xC;
         if (yA < yB) {
@@ -3236,7 +3213,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
             if (xStepBC < xStepAC) {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -3245,14 +3222,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xB >> 16, xA >> 16, colorC, colorStepA);
+                            drawGouraudScanline(SoftwareRaster::pixels, yC, xB >> 16, xA >> 16, colorC, colorStepA);
                             xB += xStepBC;
                             xA += xStepAB;
                             colorC += colorStepB;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xB >> 16, xC >> 16, colorC, colorStepA);
+                    drawGouraudScanline(SoftwareRaster::pixels, yC, xB >> 16, xC >> 16, colorC, colorStepA);
                     xB += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -3261,7 +3238,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
             } else {
                 yB -= yA;
                 yA -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yA--;
                     if (yA < 0) {
@@ -3270,14 +3247,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                             if (yB < 0) {
                                 return;
                             }
-                            Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xA >> 16, xB >> 16, colorC, colorStepA);
+                            drawGouraudScanline(SoftwareRaster::pixels, yC, xA >> 16, xB >> 16, colorC, colorStepA);
                             xB += xStepBC;
                             xA += xStepAB;
                             colorC += colorStepB;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xC >> 16, xB >> 16, colorC, colorStepA);
+                    drawGouraudScanline(SoftwareRaster::pixels, yC, xC >> 16, xB >> 16, colorC, colorStepA);
                     xB += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -3300,7 +3277,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
             if (xStepBC < xStepAC) {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -3309,14 +3286,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xB >> 16, xC >> 16, colorC, colorStepA);
+                            drawGouraudScanline(SoftwareRaster::pixels, yC, xB >> 16, xC >> 16, colorC, colorStepA);
                             xB += xStepAB;
                             xC += xStepAC;
                             colorC += colorStepB;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xA >> 16, xC >> 16, colorC, colorStepA);
+                    drawGouraudScanline(SoftwareRaster::pixels, yC, xA >> 16, xC >> 16, colorC, colorStepA);
                     xA += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -3325,7 +3302,7 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
             } else {
                 yA -= yB;
                 yB -= yC;
-                yC = Rasteriser::offsets[yC];
+                yC = offsets[yC];
                 while (true) {
                     yB--;
                     if (yB < 0) {
@@ -3334,14 +3311,14 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
                             if (yA < 0) {
                                 return;
                             }
-                            Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xC >> 16, xB >> 16, colorC, colorStepA);
+                            drawGouraudScanline(SoftwareRaster::pixels, yC, xC >> 16, xB >> 16, colorC, colorStepA);
                             xB += xStepAB;
                             xC += xStepAC;
                             colorC += colorStepB;
                             yC += SoftwareRaster::width;
                         }
                     }
-                    Rasteriser::drawGouraudScanline(SoftwareRaster::pixels, yC, xC >> 16, xA >> 16, colorC, colorStepA);
+                    drawGouraudScanline(SoftwareRaster::pixels, yC, xC >> 16, xA >> 16, colorC, colorStepA);
                     xA += xStepBC;
                     xC += xStepAC;
                     colorC += colorStepB;
@@ -3352,13 +3329,12 @@ void Rasteriser::fillGouraudTriangle(jint yA, jint yB, jint yC, jint xA, jint xB
     }
 }
 
-// client!hf.a ([BIIII)V
-void Rasteriser::drawSpriteScanline(jvm::JArray<jbyte> dst, jint off, jint yB, jint yC) {
+void Rasteriser::drawSpriteScanline(jvm::JArray<int8_t> dst, int off, int yB, int yC) {
     if (yB >= yC) {
         return;
     }
     off += yB;
-    jint count = (yC - yB) >> 2;
+    int count = (yC - yB) >> 2;
     while (true) {
         count--;
         if (count < 0) {
@@ -3368,21 +3344,20 @@ void Rasteriser::drawSpriteScanline(jvm::JArray<jbyte> dst, jint off, jint yB, j
                 if (count < 0) {
                     return;
                 }
-                dst[off++] = (jbyte)1;
+                dst[off++] = (int8_t)1;
             }
         }
-        dst[off++] = (jbyte)1;
-        dst[off++] = (jbyte)1;
-        dst[off++] = (jbyte)1;
-        dst[off++] = (jbyte)1;
+        dst[off++] = (int8_t)1;
+        dst[off++] = (int8_t)1;
+        dst[off++] = (int8_t)1;
+        dst[off++] = (int8_t)1;
     }
 }
 
 // static initializers, in Java's textual order
 void Rasteriser::clinit() {
-    palette = jvm::JArray<jint>(65536);
-    offsets = jvm::JArray<jint>(1024);
+    palette = jvm::JArray<int>(65536);
+    offsets = jvm::JArray<int>(1024);
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/AnimFrameset.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/AnimFrameset.h"
 
 #include "rt4/AnimBase.h"
@@ -15,17 +14,14 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- AnimFrameset ----------------------------------------------------------
-
-// client!cl.<init> (Lclient!ve;Lclient!ve;IZ)V
-AnimFrameset::AnimFrameset(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchive, jint id, jboolean unused) {
+AnimFrameset::AnimFrameset(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchive, int id, bool unused) {
     jvm::Ref<LinkedList> bases = jvm::jnew<LinkedList>();
-    jint capacity = animsArchive->getGroupCapacity(id);
-    this->frames = jvm::JArray<jvm::Ref<AnimFrame> >(capacity);
-    jvm::JArray<jint> fileIds = animsArchive->getFileIds(id);
-    for (jint i = 0; i < fileIds.length(); i++) {
-        jvm::JArray<jbyte> bytes = animsArchive->fetchFile(id, fileIds[i]);
-        jint baseId = (bytes[1] & 0xFF) | ((bytes[0] & 0xFF) << 8);
+    int capacity = animsArchive->getGroupCapacity(id);
+    frames = jvm::JArray<jvm::Ref<AnimFrame> >(capacity);
+    jvm::JArray<int> fileIds = animsArchive->getFileIds(id);
+    for (int i = 0; i < fileIds.length(); i++) {
+        jvm::JArray<int8_t> bytes = animsArchive->fetchFile(id, fileIds[i]);
+        int baseId = (bytes[1] & 0xFF) | ((bytes[0] & 0xFF) << 8);
         jvm::Ref<AnimBase> b = jvm::jcast<AnimBase>(bases->head());
         jvm::Ref<AnimBase> base = nullptr;
         while (b != nullptr) {
@@ -36,28 +32,27 @@ AnimFrameset::AnimFrameset(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchiv
             b = jvm::jcast<AnimBase>(bases->next());
         }
         if (base == nullptr) {
-            jvm::JArray<jbyte> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
+            jvm::JArray<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
             base = jvm::jnew<AnimBase>(baseId, baseBytes);
             bases->addTail(base);
         }
-        this->frames[fileIds[i]] = jvm::jnew<AnimFrame>(bytes, base);
+        frames[fileIds[i]] = jvm::jnew<AnimFrame>(bytes, base);
     }
 }
 
 AnimFrameset::~AnimFrameset() {
 }
 
-// client!gn.a (Lclient!ve;ZLclient!ve;BI)Lclient!cl;
-jvm::Ref<AnimFrameset> AnimFrameset::create(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchive, jint id) {
-    jboolean ready = true;
-    jvm::JArray<jint> fileIds = animsArchive->getFileIds(id);
-    for (jint i = 0; i < fileIds.length(); i++) {
-        jvm::JArray<jbyte> bytes = animsArchive->fetchFileNoDiscard(fileIds[i], id);
+jvm::Ref<AnimFrameset> AnimFrameset::create(jvm::Ref<Js5> animsArchive, jvm::Ref<Js5> basesArchive, int id) {
+    bool ready = true;
+    jvm::JArray<int> fileIds = animsArchive->getFileIds(id);
+    for (int i = 0; i < fileIds.length(); i++) {
+        jvm::JArray<int8_t> bytes = animsArchive->fetchFileNoDiscard(fileIds[i], id);
         if (bytes == nullptr) {
             ready = false;
         } else {
-            jint baseId = ((bytes[0] & 0xFF) << 8) | (bytes[1] & 0xFF);
-            jvm::JArray<jbyte> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
+            int baseId = ((bytes[0] & 0xFF) << 8) | (bytes[1] & 0xFF);
+            jvm::JArray<int8_t> baseBytes = basesArchive->fetchFileNoDiscard(0, baseId);
             if (baseBytes == nullptr) {
                 ready = false;
             }
@@ -74,15 +69,12 @@ jvm::Ref<AnimFrameset> AnimFrameset::create(jvm::Ref<Js5> animsArchive, jvm::Ref
     }
 }
 
-// client!cl.c (II)Z
-jboolean AnimFrameset::isAlphaTransformed(jint frame) {
-    return this->frames[frame]->transformsAlpha;
+bool AnimFrameset::isAlphaTransformed(int frame) {
+    return frames[frame]->transformsAlpha;
 }
 
-// client!cl.a (IB)Z
-jboolean AnimFrameset::isColorTransformed(jint frame) {
-    return this->frames[frame]->transformsColor;
+bool AnimFrameset::isColorTransformed(int frame) {
+    return frames[frame]->transformsColor;
 }
-
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/Song.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Song.h"
 
 #include "rt4/Buffer.h"
@@ -15,26 +14,23 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- Song ------------------------------------------------------------------
-
-// client!rf.<init> (Lclient!wa;)V
 Song::Song(jvm::Ref<Buffer> in) {
     in->offset = in->data.length() - 3;
-    jint tracks = in->g1();
-    jint division = in->g2();
-    jint midiLen = tracks * 10 + 14;
+    int tracks = in->g1();
+    int division = in->g2();
+    int midiLen = tracks * 10 + 14;
     in->offset = 0;
-    jint tempoChanges = 0;
-    jint controllerEvents = 0;
-    jint noteOnEvents = 0;
-    jint noteOffEvents = 0;
-    jint pitchWheelEvents = 0;
-    jint channelPressureEvents = 0;
-    jint keyPressureEvents = 0;
-    jint bankSelectEvents = 0;
-    jint deltaTimePos = 0;
-    jint status = 0;
-    jint statusAndChannel = 0;
+    int tempoChanges = 0;
+    int controllerEvents = 0;
+    int noteOnEvents = 0;
+    int noteOffEvents = 0;
+    int pitchWheelEvents = 0;
+    int channelPressureEvents = 0;
+    int keyPressureEvents = 0;
+    int bankSelectEvents = 0;
+    int deltaTimePos = 0;
+    int status = 0;
+    int statusAndChannel = 0;
     for (deltaTimePos = 0; deltaTimePos < tracks; deltaTimePos++) {
         status = -1;
         while (true) {
@@ -77,20 +73,20 @@ Song::Song(jvm::Ref<Buffer> in) {
     }
     midiLen += in->offset - deltaTimePos;
     statusAndChannel = in->offset;
-    jint modulationWheelMsbEvents = 0;
-    jint modulationWheelLsbEvents = 0;
-    jint channelVolumeMsbEvents = 0;
-    jint channelVolumeLsbEvents = 0;
-    jint panMsbEvents = 0;
-    jint panLsbEvents = 0;
-    jint nonRegisteredMsbEvents = 0;
-    jint nonRegisteredLsbEvents = 0;
-    jint registeredMsbEvents = 0;
-    jint registeredLsbEvents = 0;
-    jint otherKnownControllerEvents = 0;
-    jint unknownControllerEvents = 0;
-    jint controller = 0;
-    jint i = 0;
+    int modulationWheelMsbEvents = 0;
+    int modulationWheelLsbEvents = 0;
+    int channelVolumeMsbEvents = 0;
+    int channelVolumeLsbEvents = 0;
+    int panMsbEvents = 0;
+    int panLsbEvents = 0;
+    int nonRegisteredMsbEvents = 0;
+    int nonRegisteredLsbEvents = 0;
+    int registeredMsbEvents = 0;
+    int registeredLsbEvents = 0;
+    int otherKnownControllerEvents = 0;
+    int unknownControllerEvents = 0;
+    int controller = 0;
+    int i = 0;
     for (i = 0; i < controllerEvents; i++) {
         controller = (controller + in->g1()) & 0x7F;
         if ((controller == 0) || (controller == 32)) {
@@ -122,77 +118,77 @@ Song::Song(jvm::Ref<Buffer> in) {
         }
     }
     i = 0;
-    jint otherKnownControllerPos = in->offset;
+    int otherKnownControllerPos = in->offset;
     in->offset += otherKnownControllerEvents;
-    jint keyPressurePos = in->offset;
+    int keyPressurePos = in->offset;
     in->offset += keyPressureEvents;
-    jint channelPressurePos = in->offset;
+    int channelPressurePos = in->offset;
     in->offset += channelPressureEvents;
-    jint pitchWheelMsbPos = in->offset;
+    int pitchWheelMsbPos = in->offset;
     in->offset += pitchWheelEvents;
-    jint modulationWheelMsbPos = in->offset;
+    int modulationWheelMsbPos = in->offset;
     in->offset += modulationWheelMsbEvents;
-    jint channelVolumeMsbPos = in->offset;
+    int channelVolumeMsbPos = in->offset;
     in->offset += channelVolumeMsbEvents;
-    jint panMsbPos = in->offset;
+    int panMsbPos = in->offset;
     in->offset += panMsbEvents;
-    jint keyPos = in->offset;
+    int keyPos = in->offset;
     in->offset += noteOnEvents + noteOffEvents + keyPressureEvents;
-    jint onVelocityPos = in->offset;
+    int onVelocityPos = in->offset;
     in->offset += noteOnEvents;
-    jint unknownControllerPos = in->offset;
+    int unknownControllerPos = in->offset;
     in->offset += unknownControllerEvents;
-    jint offVelocityPos = in->offset;
+    int offVelocityPos = in->offset;
     in->offset += noteOffEvents;
-    jint modulationWheelLsbPos = in->offset;
+    int modulationWheelLsbPos = in->offset;
     in->offset += modulationWheelLsbEvents;
-    jint channelVolumeLsbPos = in->offset;
+    int channelVolumeLsbPos = in->offset;
     in->offset += channelVolumeLsbEvents;
-    jint panLsbPos = in->offset;
+    int panLsbPos = in->offset;
     in->offset += panLsbEvents;
-    jint bankSelectPos = in->offset;
+    int bankSelectPos = in->offset;
     in->offset += bankSelectEvents;
-    jint pitchWheelLsbPos = in->offset;
+    int pitchWheelLsbPos = in->offset;
     in->offset += pitchWheelEvents;
-    jint nonRegisteredMsbPos = in->offset;
+    int nonRegisteredMsbPos = in->offset;
     in->offset += nonRegisteredMsbEvents;
-    jint nonRegisteredLsbPos = in->offset;
+    int nonRegisteredLsbPos = in->offset;
     in->offset += nonRegisteredLsbEvents;
-    jint registeredMsbPos = in->offset;
+    int registeredMsbPos = in->offset;
     in->offset += registeredMsbEvents;
-    jint registeredLsbPos = in->offset;
+    int registeredLsbPos = in->offset;
     in->offset += registeredLsbEvents;
-    jint tempoPos = in->offset;
+    int tempoPos = in->offset;
     in->offset += tempoChanges * 3;
-    this->midiBytes = jvm::JArray<jbyte>(midiLen);
-    jvm::Ref<Buffer> out = jvm::jnew<Buffer>(this->midiBytes);
+    midiBytes = jvm::JArray<int8_t>(midiLen);
+    jvm::Ref<Buffer> out = jvm::jnew<Buffer>(midiBytes);
     out->p4(1297377380);
     out->p4(6);
     out->p2(tracks > 1 ? 1 : 0);
     out->p2(tracks);
     out->p2(division);
     in->offset = deltaTimePos;
-    jint channel = 0;
-    jint keyDelta = 0;
-    jint onVelocityDelta = 0;
-    jint offVelocityDelta = 0;
-    jint pitchWheelDelta = 0;
-    jint channelPressureDelta = 0;
-    jint keyPressureDelta = 0;
-    jvm::JArray<jint> values = jvm::JArray<jint>(128);
+    int channel = 0;
+    int keyDelta = 0;
+    int onVelocityDelta = 0;
+    int offVelocityDelta = 0;
+    int pitchWheelDelta = 0;
+    int channelPressureDelta = 0;
+    int keyPressureDelta = 0;
+    jvm::JArray<int> values = jvm::JArray<int>(128);
     controller = 0;
-    for (jint t = 0; t < tracks; t++) {
+    for (int t = 0; t < tracks; t++) {
         {
             out->p4(1297379947);
             out->offset += 4;
-            jint trackStart = out->offset;
-            jint statusType = -1;
+            int trackStart = out->offset;
+            int statusType = -1;
             while (true) {
                 while (true) {
-                    jint deltaTime = in->gVarInt();
+                    int deltaTime = in->gVarInt();
                     out->pVarInt(deltaTime);
-                    jint eventByte = in->data[i++] & 0xFF;
-                    jboolean statusChanged = eventByte != statusType;
+                    int eventByte = in->data[i++] & 0xFF;
+                    bool statusChanged = eventByte != statusType;
                     statusType = eventByte & 0xF;
                     if (eventByte == 7) {
                         if (statusChanged) {
@@ -209,9 +205,9 @@ Song::Song(jvm::Ref<Buffer> in) {
                         }
                         out->p1(81);
                         out->p1(3);
-                        out->p1((jint)in->data[tempoPos++]);
-                        out->p1((jint)in->data[tempoPos++]);
-                        out->p1((jint)in->data[tempoPos++]);
+                        out->p1((int)in->data[tempoPos++]);
+                        out->p1((int)in->data[tempoPos++]);
+                        out->p1((int)in->data[tempoPos++]);
                     } else {
                         channel ^= eventByte >> 4;
                         if (statusType == 0) {
@@ -236,7 +232,7 @@ Song::Song(jvm::Ref<Buffer> in) {
                             }
                             controller = (controller + in->data[statusAndChannel++]) & 0x7F;
                             out->p1(controller);
-                            jbyte valueDelta = 0;
+                            int8_t valueDelta = 0;
                             if ((controller == 0) || (controller == 32)) {
                                 valueDelta = in->data[bankSelectPos++];
                             } else if (controller == 1) {
@@ -264,7 +260,7 @@ Song::Song(jvm::Ref<Buffer> in) {
                             } else {
                                 valueDelta = in->data[unknownControllerPos++];
                             }
-                            jint controllerValue = valueDelta + values[controller];
+                            int controllerValue = valueDelta + values[controller];
                             values[controller] = controllerValue;
                             out->p1(controllerValue & 0x7F);
                         } else if (statusType == 3) {
@@ -293,7 +289,7 @@ Song::Song(jvm::Ref<Buffer> in) {
                             if (statusChanged) {
                                 out->p1(channel + 192);
                             }
-                            out->p1((jint)in->data[bankSelectPos++]);
+                            out->p1((int)in->data[bankSelectPos++]);
                         } else {
                             throw jvm::RuntimeException();
                         }
@@ -308,29 +304,26 @@ Song::Song(jvm::Ref<Buffer> in) {
 Song::~Song() {
 }
 
-// client!rf.a (Lclient!ve;II)Lclient!rf;
-jvm::Ref<Song> Song::create(jvm::Ref<Js5> archive, jint group, jint file) {
-    jvm::JArray<jbyte> bytes = archive->fetchFile(group, file);
+jvm::Ref<Song> Song::create(jvm::Ref<Js5> archive, int group, int file) {
+    jvm::JArray<int8_t> bytes = archive->fetchFile(group, file);
     return bytes == nullptr ? jvm::Ref<Song>() : jvm::jnew<Song>(jvm::jnew<Buffer>(bytes));
 }
 
-// client!rf.a ()V
 void Song::releasePrograms() {
-    this->programs = nullptr;
+    programs = nullptr;
 }
 
-// client!rf.b ()V
 void Song::createPrograms() {
     if (this->programs != nullptr) {
         return;
     }
     this->programs = jvm::jnew<HashTable>(16);
-    jvm::JArray<jint> banks = jvm::JArray<jint>(16);
-    jvm::JArray<jint> programs = jvm::JArray<jint>(16);
+    jvm::JArray<int> banks = jvm::JArray<int>(16);
+    jvm::JArray<int> programs = jvm::JArray<int>(16);
     banks[9] = programs[9] = 128;
-    jvm::Ref<MidiDecoder> song = jvm::jnew<MidiDecoder>(this->midiBytes);
-    jint trackCount = song->getTrackCount();
-    jint track = 0;
+    jvm::Ref<MidiDecoder> song = jvm::jnew<MidiDecoder>(midiBytes);
+    int trackCount = song->getTrackCount();
+    int track = 0;
     for (track = 0; track < trackCount; track++) {
         song->loadTrackPosition(track);
         song->addDeltaTime(track);
@@ -340,19 +333,19 @@ void Song::createPrograms() {
         {
             while (true) {
                 track = song->getNextTrack();
-                jint time_ = song->times[track];
+                int time_ = song->times[track];
                 while (song->times[track] == time_) {
                     song->loadTrackPosition(track);
-                    jint event = song->getNextEvent(track);
+                    int event = song->getNextEvent(track);
                     if (event == 1) {
                         song->loadEndOfTrackPosition();
                         song->saveTrackPosition(track);
                         goto nextTrack_continue1;
                     }
-                    jint eventType = event & 0xF0;
-                    jint controller = 0;
-                    jint data1 = 0;
-                    jint data2 = 0;
+                    int eventType = event & 0xF0;
+                    int controller = 0;
+                    int data1 = 0;
+                    int data2 = 0;
                     if (eventType == 176) {
                         controller = event & 0xF;
                         data1 = (event >> 8) & 0x7F;
@@ -374,13 +367,13 @@ void Song::createPrograms() {
                         data1 = (event >> 8) & 0x7F;
                         data2 = (event >> 16) & 0x7F;
                         if (data2 > 0) {
-                            jint program = programs[controller];
-                            jvm::Ref<ByteArrayNode> node = jvm::jcast<ByteArrayNode>(this->programs->get((jlong)program));
+                            int program = programs[controller];
+                            jvm::Ref<ByteArrayNode> node = jvm::jcast<ByteArrayNode>(this->programs->get((int64_t)program));
                             if (node == nullptr) {
-                                node = jvm::jnew<ByteArrayNode>(jvm::JArray<jbyte>(128));
-                                this->programs->put(node, (jlong)program);
+                                node = jvm::jnew<ByteArrayNode>(jvm::JArray<int8_t>(128));
+                                this->programs->put(node, (int64_t)program);
                             }
-                            node->value[data1] = (jbyte)1;
+                            node->value[data1] = (int8_t)1;
                         }
                     }
                     song->addDeltaTime(track);
@@ -391,6 +384,5 @@ void Song::createPrograms() {
         nextTrack_continue1:;
     } while (!song->hasNextTrack());
 }
-
 
 } // namespace rt4

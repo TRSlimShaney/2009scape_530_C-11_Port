@@ -1,4 +1,3 @@
-// rt4/TextureOpBoxBlur.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpBoxBlur.h"
 
 #include "rt4/Buffer.h"
@@ -14,45 +13,41 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpBoxBlur ------------------------------------------------------
-
-// client!nm.<init> ()V
 TextureOpBoxBlur::TextureOpBoxBlur() : TextureOp(1, false) {
 }
 
 TextureOpBoxBlur::~TextureOpBoxBlur() {
 }
 
-// client!nm.a (IB)[I
-jvm::JArray<jint> TextureOpBoxBlur::getMonochromeOutput(jint row) {
-    jvm::JArray<jint> output = this->monochromeImageCache->get(row);
-    if (this->monochromeImageCache->invalid) {
-        jint kernelH = this->radiusY + this->radiusY + 1;
-        jint invKernelH = jvm::idiv(65536, kernelH);
-        jint kernelW = this->radiusX + this->radiusX + 1;
-        jint invKernelW = jvm::idiv(65536, kernelW);
-        jvm::JArray<jvm::JArray<jint> > blurredRows = jvm::JArray<jvm::JArray<jint> >(kernelH);
-        jint y = 0;
-        for (y = row - this->radiusY; y <= row + this->radiusY; y++) {
-            jvm::JArray<jint> srcRow = this->getChildMonochromeOutput(0, y & Texture::heightMask);
-            jvm::JArray<jint> destRow = jvm::JArray<jint>(Texture::width);
-            jint acc = 0;
-            jint x = 0;
-            for (x = -this->radiusX; x <= this->radiusX; x++) {
+jvm::JArray<int> TextureOpBoxBlur::getMonochromeOutput(int row) {
+    jvm::JArray<int> output = monochromeImageCache->get(row);
+    if (monochromeImageCache->invalid) {
+        int kernelH = radiusY + radiusY + 1;
+        int invKernelH = jvm::idiv(65536, kernelH);
+        int kernelW = radiusX + radiusX + 1;
+        int invKernelW = jvm::idiv(65536, kernelW);
+        jvm::JArray<jvm::JArray<int> > blurredRows = jvm::JArray<jvm::JArray<int> >(kernelH);
+        int y = 0;
+        for (y = row - radiusY; y <= row + radiusY; y++) {
+            jvm::JArray<int> srcRow = getChildMonochromeOutput(0, y & Texture::heightMask);
+            jvm::JArray<int> destRow = jvm::JArray<int>(Texture::width);
+            int acc = 0;
+            int x = 0;
+            for (x = -radiusX; x <= radiusX; x++) {
                 acc += srcRow[x & Texture::widthMask];
             }
             x = 0;
             while (Texture::width > x) {
                 destRow[x] = (invKernelW * acc) >> 16;
-                acc -= srcRow[Texture::widthMask & (x - this->radiusX)];
+                acc -= srcRow[Texture::widthMask & (x - radiusX)];
                 x++;
-                acc += srcRow[Texture::widthMask & (this->radiusX + x)];
+                acc += srcRow[Texture::widthMask & (radiusX + x)];
             }
-            blurredRows[this->radiusY + y - row] = destRow;
+            blurredRows[radiusY + y - row] = destRow;
         }
         for (y = 0; y < Texture::width; y++) {
-            jint sum = 0;
-            for (jint j = 0; j < kernelH; j++) {
+            int sum = 0;
+            for (int j = 0; j < kernelH; j++) {
                 sum += blurredRows[j][y];
             }
             output[y] = (invKernelH * sum) >> 16;
@@ -61,62 +56,61 @@ jvm::JArray<jint> TextureOpBoxBlur::getMonochromeOutput(jint row) {
     return output;
 }
 
-// client!nm.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOpBoxBlur::getColorOutput(jint row) {
-    jvm::JArray<jvm::JArray<jint> > output = this->colorImageCache->get(row);
-    if (this->colorImageCache->invalid) {
-        jint kernelW = this->radiusX + this->radiusX + 1;
-        jint invKernelW = jvm::idiv(65536, kernelW);
-        jint kernelH = this->radiusY + this->radiusY + 1;
-        jint invKernelH = jvm::idiv(65536, kernelH);
-        jvm::JArray<jvm::JArray<jvm::JArray<jint> > > blurredRows = jvm::JArray<jvm::JArray<jvm::JArray<jint> > >(kernelH);
-        jint accR = 0;
-        jint accG = 0;
-        jint accB = 0;
-        for (jint y = row - this->radiusY; y <= this->radiusY + row; y++) {
-            jvm::JArray<jvm::JArray<jint> > srcRow = this->getChildColorOutput(Texture::heightMask & y, 0);
+jvm::JArray<jvm::JArray<int> > TextureOpBoxBlur::getColorOutput(int row) {
+    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+    if (colorImageCache->invalid) {
+        int kernelW = radiusX + radiusX + 1;
+        int invKernelW = jvm::idiv(65536, kernelW);
+        int kernelH = radiusY + radiusY + 1;
+        int invKernelH = jvm::idiv(65536, kernelH);
+        jvm::JArray<jvm::JArray<jvm::JArray<int> > > blurredRows = jvm::JArray<jvm::JArray<jvm::JArray<int> > >(kernelH);
+        int accR = 0;
+        int accG = 0;
+        int accB = 0;
+        for (int y = row - radiusY; y <= radiusY + row; y++) {
+            jvm::JArray<jvm::JArray<int> > srcRow = getChildColorOutput(Texture::heightMask & y, 0);
             accR = 0;
             accG = 0;
-            jvm::JArray<jvm::JArray<jint> > destRow = jvm::newArray2D<jint>(3, Texture::width);
+            jvm::JArray<jvm::JArray<int> > destRow = jvm::newArray2D<int>(3, Texture::width);
             accB = 0;
-            jvm::JArray<jint> srcR = srcRow[0];
-            jvm::JArray<jint> srcG = srcRow[1];
-            jvm::JArray<jint> srcB = srcRow[2];
-            for (jint k = -this->radiusX; k <= this->radiusX; k++) {
-                jint idx = k & Texture::widthMask;
+            jvm::JArray<int> srcR = srcRow[0];
+            jvm::JArray<int> srcG = srcRow[1];
+            jvm::JArray<int> srcB = srcRow[2];
+            for (int k = -radiusX; k <= radiusX; k++) {
+                int idx = k & Texture::widthMask;
                 accG += srcG[idx];
                 accR += srcR[idx];
                 accB += srcB[idx];
             }
-            jvm::JArray<jint> rowB = destRow[2];
-            jvm::JArray<jint> rowR = destRow[0];
-            jvm::JArray<jint> rowG = destRow[1];
-            jint x = 0;
+            jvm::JArray<int> rowB = destRow[2];
+            jvm::JArray<int> rowR = destRow[0];
+            jvm::JArray<int> rowG = destRow[1];
+            int x = 0;
             while (Texture::width > x) {
                 rowR[x] = (accR * invKernelW) >> 16;
                 rowG[x] = (accG * invKernelW) >> 16;
                 rowB[x] = (invKernelW * accB) >> 16;
-                jint trailIdx = Texture::widthMask & (x - this->radiusX);
+                int trailIdx = Texture::widthMask & (x - radiusX);
                 accB -= srcB[trailIdx];
                 x++;
                 accR -= srcR[trailIdx];
                 accG -= srcG[trailIdx];
-                jint leadIdx = (this->radiusX + x) & Texture::widthMask;
+                int leadIdx = (radiusX + x) & Texture::widthMask;
                 accB += srcB[leadIdx];
                 accG += srcG[leadIdx];
                 accR += srcR[leadIdx];
             }
-            blurredRows[this->radiusY + y - row] = destRow;
+            blurredRows[radiusY + y - row] = destRow;
         }
-        jvm::JArray<jint> outR = output[0];
-        jvm::JArray<jint> outG = output[1];
-        jvm::JArray<jint> outB = output[2];
+        jvm::JArray<int> outR = output[0];
+        jvm::JArray<int> outG = output[1];
+        jvm::JArray<int> outB = output[2];
         for (accR = 0; accR < Texture::width; accR++) {
             accB = 0;
             accG = 0;
-            jint sumB = 0;
-            for (jint j = 0; j < kernelH; j++) {
-                jvm::JArray<jvm::JArray<jint> > blurRow = blurredRows[j];
+            int sumB = 0;
+            for (int j = 0; j < kernelH; j++) {
+                jvm::JArray<jvm::JArray<int> > blurRow = blurredRows[j];
                 sumB += blurRow[2][accR];
                 accB += blurRow[1][accR];
                 accG += blurRow[0][accR];
@@ -129,16 +123,14 @@ jvm::JArray<jvm::JArray<jint> > TextureOpBoxBlur::getColorOutput(jint row) {
     return output;
 }
 
-// client!nm.a (ILclient!wa;Z)V
-void TextureOpBoxBlur::decode(jint opcode, jvm::Ref<Buffer> buf) {
+void TextureOpBoxBlur::decode(int opcode, jvm::Ref<Buffer> buf) {
     if (opcode == 0) {
-        this->radiusX = buf->g1();
+        radiusX = buf->g1();
     } else if (opcode == 1) {
-        this->radiusY = buf->g1();
+        radiusY = buf->g1();
     } else if (opcode == 2) {
-        this->monochrome = buf->g1() == 1;
+        monochrome = buf->g1() == 1;
     }
 }
-
 
 } // namespace rt4

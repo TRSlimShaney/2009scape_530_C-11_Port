@@ -1,4 +1,3 @@
-// rt4/FullScreenManager.java -> C++11. Hand-ported.
 #ifndef RT4_FULLSCREENMANAGER_H
 #define RT4_FULLSCREENMANAGER_H
 
@@ -7,19 +6,18 @@
 
 namespace rt4 {
 
-// signlink!e
-class FullScreenManager : public jvm::JObject {  // Java class
+class FullScreenManager : public jvm::JObject {
 public:
-    jvm::Ref<jext::java_awt_DisplayMode> previousDisplayMode;  // signlink!e.b Ljava/awt/DisplayMode;
-    jvm::Ref<jext::java_awt_GraphicsDevice> device;  // signlink!e.a Ljava/awt/GraphicsDevice;
+    jvm::Ref<jext::java_awt_DisplayMode> previousDisplayMode;
+    jvm::Ref<jext::java_awt_GraphicsDevice> device;
 
-    FullScreenManager();  // signlink!e.<init> ()V
+    FullScreenManager();
     virtual ~FullScreenManager();
 
-    void setFullScreenWindow(jvm::Ref<jext::java_awt_Frame> frame);  // signlink!e.a (Ljava/awt/Frame;B)V
-    void enter(jint refreshRate, jint bitDepth, jint height, jvm::Ref<jext::java_awt_Frame> frame, jint width);  // signlink!e.a (IIIILjava/awt/Frame;I)V
-    jvm::JArray<jint> getDisplayModes();  // signlink!e.a (Z)[I
-    void exit();  // signlink!e.a (I)V
+    void setFullScreenWindow(jvm::Ref<jext::java_awt_Frame> frame);
+    void enter(int refreshRate, int bitDepth, int height, jvm::Ref<jext::java_awt_Frame> frame, int width);
+    jvm::JArray<int> getDisplayModes();
+    void exit();
 };
 
 } // namespace rt4

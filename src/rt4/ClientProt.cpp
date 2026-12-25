@@ -1,4 +1,3 @@
-// rt4/ClientProt.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/ClientProt.h"
 
 #include "rt4/Buffer.h"
@@ -37,32 +36,30 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- ClientProt ------------------------------------------------------------
-
-constexpr jint ClientProt::CLIENT_CHEAT;
-constexpr jint ClientProt::CLAN_JOINCHAT_LEAVECHAT;
-constexpr jint ClientProt::CLAN_KICKUSER;
-constexpr jint ClientProt::FRIENDLIST_ADD;
-constexpr jint ClientProt::FRIENDLIST_DEL;
-constexpr jint ClientProt::FRIEND_SETRANK;
-constexpr jint ClientProt::IGNORELIST_ADD;
-constexpr jint ClientProt::IGNORELIST_DEL;
-constexpr jint ClientProt::WINDOW_STATUS;
-constexpr jint ClientProt::TRANSMITVAR_VERIFYID;
-constexpr jint ClientProt::EVENT_MOUSE_MOVE;
-constexpr jint ClientProt::EVENT_MOUSE_CLICK;
-constexpr jint ClientProt::EVENT_CAMERA_POSITION;
-constexpr jint ClientProt::EVENT_APPLET_FOCUS;
-constexpr jint ClientProt::RESUME_P_COUNTDIALOG;
-constexpr jint ClientProt::RESUME_P_NAMEDIALOG;
-constexpr jint ClientProt::RESUME_P_STRINGDIALOG;
-constexpr jint ClientProt::SET_CHATFILTERSETTINGS;
-constexpr jint ClientProt::BUG_REPORT;
-constexpr jint ClientProt::SOUND_SONGEND;
-constexpr jint ClientProt::MOVE_GAMECLICK;
-constexpr jint ClientProt::MOVE_MINIMAPCLICK;
-constexpr jint ClientProt::CLOSE_MODAL;
-constexpr jint ClientProt::NO_TIMEOUT;
+constexpr int ClientProt::CLIENT_CHEAT;
+constexpr int ClientProt::CLAN_JOINCHAT_LEAVECHAT;
+constexpr int ClientProt::CLAN_KICKUSER;
+constexpr int ClientProt::FRIENDLIST_ADD;
+constexpr int ClientProt::FRIENDLIST_DEL;
+constexpr int ClientProt::FRIEND_SETRANK;
+constexpr int ClientProt::IGNORELIST_ADD;
+constexpr int ClientProt::IGNORELIST_DEL;
+constexpr int ClientProt::WINDOW_STATUS;
+constexpr int ClientProt::TRANSMITVAR_VERIFYID;
+constexpr int ClientProt::EVENT_MOUSE_MOVE;
+constexpr int ClientProt::EVENT_MOUSE_CLICK;
+constexpr int ClientProt::EVENT_CAMERA_POSITION;
+constexpr int ClientProt::EVENT_APPLET_FOCUS;
+constexpr int ClientProt::RESUME_P_COUNTDIALOG;
+constexpr int ClientProt::RESUME_P_NAMEDIALOG;
+constexpr int ClientProt::RESUME_P_STRINGDIALOG;
+constexpr int ClientProt::SET_CHATFILTERSETTINGS;
+constexpr int ClientProt::BUG_REPORT;
+constexpr int ClientProt::SOUND_SONGEND;
+constexpr int ClientProt::MOVE_GAMECLICK;
+constexpr int ClientProt::MOVE_MINIMAPCLICK;
+constexpr int ClientProt::CLOSE_MODAL;
+constexpr int ClientProt::NO_TIMEOUT;
 
 ClientProt::ClientProt() {
 }
@@ -70,8 +67,7 @@ ClientProt::ClientProt() {
 ClientProt::~ClientProt() {
 }
 
-// client!vg.a (Lclient!na;IIBI)V
-void ClientProt::sendButtonClick(jvm::Ref<JagString> opBase, jint childId, jint op, jint componentId) {
+void ClientProt::sendButtonClick(jvm::Ref<JagString> opBase, int childId, int op, int componentId) {
     jvm::Ref<Component> component = InterfaceList::getComponent(componentId, childId);
     if (component == nullptr) {
         return;
@@ -84,7 +80,7 @@ void ClientProt::sendButtonClick(jvm::Ref<JagString> opBase, jint childId, jint 
         hookRequest->op = op;
         ScriptRunner::run(hookRequest);
     }
-    jboolean sendToServer = true;
+    bool sendToServer = true;
     if (component->clientCode > 0) {
         sendToServer = MiniMenu::handleSpecialButtonAction(component);
     }
@@ -143,21 +139,20 @@ void ClientProt::sendButtonClick(jvm::Ref<JagString> opBase, jint childId, jint 
     }
 }
 
-// client!pi.c (III)V
-void ClientProt::sendMovePacket(jint pathLength, jint moveType) {
-    jint clampedLength = pathLength;
+void ClientProt::sendMovePacket(int pathLength, int moveType) {
+    int clampedLength = pathLength;
     if (pathLength > 25) {
         clampedLength = 25;
     }
     pathLength--;
-    jint startX = PathFinder::queueX[pathLength];
-    jint startY = PathFinder::queueY[pathLength];
+    int startX = PathFinder::queueX[pathLength];
+    int startY = PathFinder::queueY[pathLength];
     if (moveType == 0) {
-        Protocol::outboundBuffer->p1isaac(ClientProt::MOVE_GAMECLICK);
+        Protocol::outboundBuffer->p1isaac(MOVE_GAMECLICK);
         Protocol::outboundBuffer->p1(clampedLength + clampedLength + 3);
     }
     if (moveType == 1) {
-        Protocol::outboundBuffer->p1isaac(ClientProt::MOVE_MINIMAPCLICK);
+        Protocol::outboundBuffer->p1isaac(MOVE_MINIMAPCLICK);
         Protocol::outboundBuffer->p1(clampedLength + clampedLength + 3 + 14);
     }
     if (moveType == 2) {
@@ -169,16 +164,15 @@ void ClientProt::sendMovePacket(jint pathLength, jint moveType) {
     Protocol::outboundBuffer->p2add(Camera::originY + startY);
     LoginManager::mapFlagY = PathFinder::queueY[0];
     LoginManager::mapFlagX = PathFinder::queueX[0];
-    for (jint i = 1; i < clampedLength; i++) {
+    for (int i = 1; i < clampedLength; i++) {
         pathLength--;
         Protocol::outboundBuffer->p1add(PathFinder::queueX[pathLength] - startX);
         Protocol::outboundBuffer->p1sub(PathFinder::queueY[pathLength] - startY);
     }
 }
 
-// client!mc.f (B)V
 void ClientProt::closeWidget() {
-    Protocol::outboundBuffer->p1isaac(ClientProt::CLOSE_MODAL);
+    Protocol::outboundBuffer->p1isaac(CLOSE_MODAL);
     for (jvm::Ref<ComponentPointer> pointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->head()); pointer != nullptr; pointer = jvm::jcast<ComponentPointer>(InterfaceList::openInterfaces->next())) {
         if (pointer->type == 0) {
             InterfaceList::closeInterface(true, pointer);
@@ -190,11 +184,10 @@ void ClientProt::closeWidget() {
     }
 }
 
-// client!wh.a (IILclient!na;)V
-void ClientProt::clickPlayerOption(jint option, jvm::Ref<JagString> playerName) {
+void ClientProt::clickPlayerOption(int option, jvm::Ref<JagString> playerName) {
     jvm::Ref<JagString> formattedName = playerName->toBase37Name()->toTitleCase();
-    jboolean found = false;
-    for (jint i = 0; i < PlayerList::size; i++) {
+    bool found = false;
+    for (int i = 0; i < PlayerList::size; i++) {
         jvm::Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
         if (player != nullptr && player->username != nullptr && player->username->equalsIgnoreCase(formattedName)) {
             found = true;
@@ -223,17 +216,15 @@ void ClientProt::clickPlayerOption(jint option, jvm::Ref<JagString> playerName) 
     }
 }
 
-// client!ej.i (I)V
 void ClientProt::sendWindowDetails() {
-    Protocol::outboundBuffer->p1isaac(ClientProt::WINDOW_STATUS);
+    Protocol::outboundBuffer->p1isaac(WINDOW_STATUS);
     Protocol::outboundBuffer->p1(DisplayMode::getWindowMode());
     Protocol::outboundBuffer->p2(GameShell::canvasWidth);
     Protocol::outboundBuffer->p2(GameShell::canvasHeight);
     Protocol::outboundBuffer->p1(Preferences::antiAliasingMode);
 }
 
-// client!ah.a (BZ)V
-void ClientProt::ping(jboolean force) {
+void ClientProt::ping(bool force) {
     client::audioLoop();
     if (client::gameState != 30 && client::gameState != 25) {
         return;
@@ -244,7 +235,7 @@ void ClientProt::ping(jboolean force) {
     }
     Protocol::ticksSinceWrite = 0;
     if (!LoginManager::pingFailed && Protocol::socket != nullptr) {
-        Protocol::outboundBuffer->p1isaac(ClientProt::NO_TIMEOUT);
+        Protocol::outboundBuffer->p1isaac(NO_TIMEOUT);
         try {
             Protocol::socket->write(Protocol::outboundBuffer->data, Protocol::outboundBuffer->offset);
             Protocol::outboundBuffer->offset = 0;
@@ -254,6 +245,5 @@ void ClientProt::ping(jboolean force) {
     }
     client::audioLoop();
 }
-
 
 } // namespace rt4

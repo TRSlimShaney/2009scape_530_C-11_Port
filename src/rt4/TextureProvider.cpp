@@ -1,4 +1,3 @@
-// rt4/TextureProvider.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureProvider.h"
 
 #include "rt4/gen/JavaExternals.h"
@@ -9,10 +8,7 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureProvider -------------------------------------------------------
-
 TextureProvider::~TextureProvider() {
 }
-
 
 } // namespace rt4

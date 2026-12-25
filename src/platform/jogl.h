@@ -26,11 +26,11 @@ public:
     // numSamples is GLCapabilities.setNumSamples (0: no multisampling; a window made for another
     // count is recreated). -1 keeps the window's current format. Throws when the canvas is not in
     // a window.
-    static jvm::Ref<com_jogamp_opengl_GLDrawable> create(const jvm::Ref<java_awt_Canvas>& canvas, jint numSamples);
+    static jvm::Ref<com_jogamp_opengl_GLDrawable> create(const jvm::Ref<java_awt_Canvas>& canvas, int numSamples);
     virtual ~com_jogamp_opengl_GLDrawable();
 
-    void setRealized(jboolean realized);
-    jboolean isRealized() const { return realized_; }
+    void setRealized(bool realized);
+    bool isRealized() const { return realized_; }
     // createContext(null): no shared context.
     jvm::Ref<com_jogamp_opengl_GLContext> createContext(std::nullptr_t);
     void swapBuffers();
@@ -44,22 +44,22 @@ public:
 private:
     jvm::Ref<java_awt_Canvas> canvas_;
     platform::WindowState* ws_;
-    jint samples_;
-    jboolean realized_;
+    int samples_;
+    bool realized_;
 };
 
 class com_jogamp_opengl_GLContext : public virtual jvm::JObject {
 public:
-    static constexpr jint CONTEXT_NOT_CURRENT = 0;
-    static constexpr jint CONTEXT_CURRENT = 1;
-    static constexpr jint CONTEXT_CURRENT_NEW = 2;
+    static constexpr int CONTEXT_NOT_CURRENT = 0;
+    static constexpr int CONTEXT_CURRENT = 1;
+    static constexpr int CONTEXT_CURRENT_NEW = 2;
 
     explicit com_jogamp_opengl_GLContext(const jvm::Ref<com_jogamp_opengl_GLDrawable>& drawable);
     virtual ~com_jogamp_opengl_GLContext();
 
     // Creates the native context the first time; returns CONTEXT_CURRENT_NEW then,
     // CONTEXT_CURRENT afterwards and CONTEXT_NOT_CURRENT when it fails.
-    jint makeCurrent();
+    int makeCurrent();
     void release();
     void destroy();
     jvm::Ref<com_jogamp_opengl_GL2> getGL() const { return gl_; }

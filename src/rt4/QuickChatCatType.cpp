@@ -1,4 +1,3 @@
-// rt4/QuickChatCatType.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/QuickChatCatType.h"
 
 #include "rt4/Buffer.h"
@@ -12,98 +11,89 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- QuickChatCatType ------------------------------------------------------
-
 QuickChatCatType::QuickChatCatType() {
 }
 
 QuickChatCatType::~QuickChatCatType() {
 }
 
-// client!si.a (ZB)I
-jint QuickChatCatType::unsignedByte(jbyte value) {
+int QuickChatCatType::unsignedByte(int8_t value) {
     return value & 0xFF;
 }
 
-// client!bc.d (I)V
 void QuickChatCatType::postDecode() {
-    jint i = 0;
-    if (this->phrases != nullptr) {
-        for (i = 0; i < this->phrases.length(); i++) {
-            this->phrases[i] |= 0x8000;
+    int i = 0;
+    if (phrases != nullptr) {
+        for (i = 0; i < phrases.length(); i++) {
+            phrases[i] |= 0x8000;
         }
     }
-    if (this->subcategories != nullptr) {
-        for (i = 0; i < this->subcategories.length(); i++) {
-            this->subcategories[i] |= 0x8000;
+    if (subcategories != nullptr) {
+        for (i = 0; i < subcategories.length(); i++) {
+            subcategories[i] |= 0x8000;
         }
     }
 }
 
-// client!bc.c (II)I
-jint QuickChatCatType::getPhraseByShortcut(jint shortcut) {
-    if (this->phrases == nullptr) {
+int QuickChatCatType::getPhraseByShortcut(int shortcut) {
+    if (phrases == nullptr) {
         return -1;
     }
-    for (jint i = 0; i < this->phrases.length(); i++) {
-        if (shortcut == this->phraseShortcuts[i]) {
-            return this->phrases[i];
+    for (int i = 0; i < phrases.length(); i++) {
+        if (shortcut == phraseShortcuts[i]) {
+            return phrases[i];
         }
     }
     return -1;
 }
 
-// client!bc.a (Lclient!wa;II)V
-void QuickChatCatType::decode(jvm::Ref<Buffer> buffer, jint opcode) {
+void QuickChatCatType::decode(jvm::Ref<Buffer> buffer, int opcode) {
     if (opcode == 1) {
-        this->description = buffer->gjstr();
+        description = buffer->gjstr();
         return;
     }
-    jint count = 0;
-    jint i = 0;
+    int count = 0;
+    int i = 0;
     if (opcode == 2) {
         count = buffer->g1();
-        this->subcategories = jvm::JArray<jint>(count);
-        this->subcategoryShortcuts = jvm::JArray<jint>(count);
+        subcategories = jvm::JArray<int>(count);
+        subcategoryShortcuts = jvm::JArray<int>(count);
         for (i = 0; i < count; i++) {
-            this->subcategories[i] = buffer->g2();
-            this->subcategoryShortcuts[i] = QuickChatCatType::unsignedByte(buffer->g1b());
+            subcategories[i] = buffer->g2();
+            subcategoryShortcuts[i] = unsignedByte(buffer->g1b());
         }
     } else if (opcode == 3) {
         count = buffer->g1();
-        this->phrases = jvm::JArray<jint>(count);
-        this->phraseShortcuts = jvm::JArray<jint>(count);
+        phrases = jvm::JArray<int>(count);
+        phraseShortcuts = jvm::JArray<int>(count);
         for (i = 0; i < count; i++) {
-            this->phrases[i] = buffer->g2();
-            this->phraseShortcuts[i] = QuickChatCatType::unsignedByte(buffer->g1b());
+            phrases[i] = buffer->g2();
+            phraseShortcuts[i] = unsignedByte(buffer->g1b());
         }
     } else if (opcode == 4) {
     }
 }
 
-// client!bc.a (BI)I
-jint QuickChatCatType::getSubcategoryByShortcut(jint shortcut) {
-    if (this->subcategories == nullptr) {
+int QuickChatCatType::getSubcategoryByShortcut(int shortcut) {
+    if (subcategories == nullptr) {
         return -1;
     }
-    for (jint i = 0; i < this->subcategories.length(); i++) {
-        if (this->subcategoryShortcuts[i] == shortcut) {
-            return this->subcategories[i];
+    for (int i = 0; i < subcategories.length(); i++) {
+        if (subcategoryShortcuts[i] == shortcut) {
+            return subcategories[i];
         }
     }
     return -1;
 }
 
-// client!bc.a (Lclient!wa;B)V
 void QuickChatCatType::decode(jvm::Ref<Buffer> buffer) {
     while (true) {
-        jint opcode = buffer->g1();
+        int opcode = buffer->g1();
         if (opcode == 0) {
             return;
         }
-        this->decode(buffer, opcode);
+        decode(buffer, opcode);
     }
 }
-
 
 } // namespace rt4

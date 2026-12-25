@@ -1,4 +1,3 @@
-// rt4/TextureOpShapeEllipse.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpShapeEllipse.h"
 
 #include "rt4/ArrayUtils.h"
@@ -15,12 +14,9 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpShapeEllipse -------------------------------------------------
+jvm::JArray<int> TextureOpShapeEllipse::scratchBuffer;
 
-jvm::JArray<jint> TextureOpShapeEllipse::scratchBuffer;
-
-// client!kc.<init> (IIIIIII)V
-TextureOpShapeEllipse::TextureOpShapeEllipse(jint centerX, jint centerY, jint radiusX, jint radiusY, jint fillColor, jint outlineColor, jint lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
+TextureOpShapeEllipse::TextureOpShapeEllipse(int centerX, int centerY, int radiusX, int radiusY, int fillColor, int outlineColor, int lineWidth) : TextureOpShape(fillColor, outlineColor, lineWidth) {
     this->radiusY = radiusY;
     this->centerX = centerX;
     this->centerY = centerY;
@@ -30,56 +26,53 @@ TextureOpShapeEllipse::TextureOpShapeEllipse(jint centerX, jint centerY, jint ra
 TextureOpShapeEllipse::~TextureOpShapeEllipse() {
 }
 
-// client!kl.a (Lclient!wa;B)Lclient!kc;
 jvm::Ref<TextureOpShapeEllipse> TextureOpShapeEllipse::create(jvm::Ref<Buffer> buf) {
-    return [&]() -> jvm::Ref<TextureOpShapeEllipse> { jint seq1 = buf->g2b(); jint seq2 = buf->g2b(); jint seq3 = buf->g2b(); jint seq4 = buf->g2b(); jint seq5 = buf->g3(); jint seq6 = buf->g3(); return jvm::jnew<TextureOpShapeEllipse>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
+    return [&]() -> jvm::Ref<TextureOpShapeEllipse> { int seq1 = buf->g2b(); int seq2 = buf->g2b(); int seq3 = buf->g2b(); int seq4 = buf->g2b(); int seq5 = buf->g3(); int seq6 = buf->g3(); return jvm::jnew<TextureOpShapeEllipse>(seq1, seq2, seq3, seq4, seq5, seq6, buf->g1()); }();
 }
 
-// client!fn.a (ZIIIIIII)V
-void TextureOpShapeEllipse::drawEllipseBordered(jint borderWidth, jint cx, jint cy, jint ry, jint borderColor, jint fillColor, jint rx) {
+void TextureOpShapeEllipse::drawEllipseBordered(int borderWidth, int cx, int cy, int ry, int borderColor, int fillColor, int rx) {
     if (ry == rx) {
-        TextureOpShapeEllipse::drawCircleBordered(borderWidth, cy, fillColor, rx, cx, borderColor);
+        drawCircleBordered(borderWidth, cy, fillColor, rx, cx, borderColor);
     } else if (cx - rx >= TextureOpShapeRasterizer::clipLeft && rx + cx <= TextureOpShapeRasterizer::clipRight && TextureOpShapeRasterizer::clipTop <= cy - ry && TextureOpShapeRasterizer::clipBottom >= cy + ry) {
-        TextureOpShapeEllipse::drawEllipseBorderedFast(fillColor, cx, cy, borderColor, rx, ry, borderWidth);
+        drawEllipseBorderedFast(fillColor, cx, cy, borderColor, rx, ry, borderWidth);
     } else {
         TextureOpShapeRasterizer::drawEllipseBorderedClipped(rx, fillColor, borderColor, borderWidth, cy, cx, ry);
     }
 }
 
-// client!wb.a (IIIIIIII)V
-void TextureOpShapeEllipse::drawEllipseBorderedFast(jint fillColor, jint cx, jint cy, jint borderColor, jint rx, jint ry, jint borderWidth) {
-    jint outerX = 0;
-    jint y = ry;
-    jint innerX = 0;
-    jint innerRx = rx - borderWidth;
-    jint rxSq = rx * rx;
-    jint innerRy = ry - borderWidth;
-    jint rySq = ry * ry;
-    jint innerRySq = innerRy * innerRy;
-    jint rySq2 = rySq << 1;
-    jint rxSq2 = rxSq << 1;
-    jint innerRySq2 = innerRySq << 1;
-    jint innerRxSq = innerRx * innerRx;
-    jint innerRxSq2 = innerRxSq << 1;
-    jint ry2 = ry << 1;
-    jint innerRy2 = innerRy << 1;
-    jint outerErr2 = rySq - (ry2 - 1) * rxSq2;
-    jint innerErr1 = innerRxSq * (1 - innerRy2) + innerRySq2;
-    jint outerErr1 = (1 - ry2) * rxSq + rySq2;
-    jint rxSq4 = rxSq << 2;
-    jint innerErr2 = innerRySq - innerRxSq2 * (innerRy2 - 1);
-    jint innerRxSq4 = innerRxSq << 2;
-    jint rySq4 = rySq << 2;
-    jint innerRySq4 = innerRySq << 2;
-    jint outerDec1 = (ry2 - 3) * rxSq2;
-    jint outerInc1 = rySq2 * 3;
-    jint innerDec1 = (innerRy2 - 3) * innerRxSq2;
-    jint innerInc1 = innerRySq2 * 3;
-    jint outerInc2 = rySq4;
-    jint innerInc2 = innerRySq4;
-    jint innerDec2 = (innerRy - 1) * innerRxSq4;
-    jint outerDec2 = (ry - 1) * rxSq4;
-    jvm::JArray<jint> centerRow = TextureOpShapeLine::canvas[cy];
+void TextureOpShapeEllipse::drawEllipseBorderedFast(int fillColor, int cx, int cy, int borderColor, int rx, int ry, int borderWidth) {
+    int outerX = 0;
+    int y = ry;
+    int innerX = 0;
+    int innerRx = rx - borderWidth;
+    int rxSq = rx * rx;
+    int innerRy = ry - borderWidth;
+    int rySq = ry * ry;
+    int innerRySq = innerRy * innerRy;
+    int rySq2 = rySq << 1;
+    int rxSq2 = rxSq << 1;
+    int innerRySq2 = innerRySq << 1;
+    int innerRxSq = innerRx * innerRx;
+    int innerRxSq2 = innerRxSq << 1;
+    int ry2 = ry << 1;
+    int innerRy2 = innerRy << 1;
+    int outerErr2 = rySq - (ry2 - 1) * rxSq2;
+    int innerErr1 = innerRxSq * (1 - innerRy2) + innerRySq2;
+    int outerErr1 = (1 - ry2) * rxSq + rySq2;
+    int rxSq4 = rxSq << 2;
+    int innerErr2 = innerRySq - innerRxSq2 * (innerRy2 - 1);
+    int innerRxSq4 = innerRxSq << 2;
+    int rySq4 = rySq << 2;
+    int innerRySq4 = innerRySq << 2;
+    int outerDec1 = (ry2 - 3) * rxSq2;
+    int outerInc1 = rySq2 * 3;
+    int innerDec1 = (innerRy2 - 3) * innerRxSq2;
+    int innerInc1 = innerRySq2 * 3;
+    int outerInc2 = rySq4;
+    int innerInc2 = innerRySq4;
+    int innerDec2 = (innerRy - 1) * innerRxSq4;
+    int outerDec2 = (ry - 1) * rxSq4;
+    jvm::JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
     ArrayUtils::fillRange(centerRow, cx - rx, -innerRx + cx, borderColor);
     ArrayUtils::fillRange(centerRow, cx - innerRx, cx - -innerRx, fillColor);
     ArrayUtils::fillRange(centerRow, cx + innerRx, rx + cx, borderColor);
@@ -100,7 +93,7 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(jint fillColor, jint cx, jin
             outerErr2 += outerInc2;
             outerInc2 += rySq4;
         }
-        jboolean hasInner = y <= innerRy;
+        bool hasInner = y <= innerRy;
         if (hasInner) {
             if (innerErr1 < 0) {
                 while (innerErr1 < 0) {
@@ -127,14 +120,14 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(jint fillColor, jint cx, jin
         outerErr2 += -outerDec1;
         outerDec1 -= rxSq4;
         y--;
-        jint yTop = cy - y;
-        jint xRight = outerX + cx;
+        int yTop = cy - y;
+        int xRight = outerX + cx;
         outerDec2 -= rxSq4;
-        jint yBottom = y + cy;
-        jint xLeft = cx - outerX;
+        int yBottom = y + cy;
+        int xLeft = cx - outerX;
         if (hasInner) {
-            jint innerRight = cx + innerX;
-            jint innerLeft = cx - innerX;
+            int innerRight = cx + innerX;
+            int innerLeft = cx - innerX;
             ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, innerLeft, borderColor);
             ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], innerLeft, innerRight, fillColor);
             ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], innerRight, xRight, borderColor);
@@ -148,32 +141,30 @@ void TextureOpShapeEllipse::drawEllipseBorderedFast(jint fillColor, jint cx, jin
     }
 }
 
-// client!ma.a (IIBIIII)V
-void TextureOpShapeEllipse::drawCircleBordered(jint borderWidth, jint cy, jint fillColor, jint radius, jint cx, jint borderColor) {
+void TextureOpShapeEllipse::drawCircleBordered(int borderWidth, int cy, int fillColor, int radius, int cx, int borderColor) {
     if (cx - radius >= TextureOpShapeRasterizer::clipLeft && TextureOpShapeRasterizer::clipRight >= cx + radius && TextureOpShapeRasterizer::clipTop <= cy - radius && TextureOpShapeRasterizer::clipBottom >= radius + cy) {
-        TextureOpShapeEllipse::drawCircleBorderedFast(borderColor, borderWidth, cy, fillColor, radius, cx);
+        drawCircleBorderedFast(borderColor, borderWidth, cy, fillColor, radius, cx);
     } else {
-        TextureOpShapeEllipse::drawCircleBorderedClipped(fillColor, cy, radius, borderColor, borderWidth, cx);
+        drawCircleBorderedClipped(fillColor, cy, radius, borderColor, borderWidth, cx);
     }
 }
 
-// client!aj.a (IIIZIII)V
-void TextureOpShapeEllipse::drawCircleBorderedFast(jint borderColor, jint borderWidth, jint cy, jint fillColor, jint radius, jint cx) {
-    TextureOpShapeEllipse::ensureScratchBufferCapacity(radius);
-    jint innerRadius = radius - borderWidth;
-    jint x = 0;
+void TextureOpShapeEllipse::drawCircleBorderedFast(int borderColor, int borderWidth, int cy, int fillColor, int radius, int cx) {
+    ensureScratchBufferCapacity(radius);
+    int innerRadius = radius - borderWidth;
+    int x = 0;
     if (innerRadius < 0) {
         innerRadius = 0;
     }
-    jint outerErr = -radius;
-    jint outerY = radius;
-    jint innerY = innerRadius;
-    jint innerErr = -innerRadius;
-    jint innerStep = -1;
-    jvm::JArray<jint> centerRow = TextureOpShapeLine::canvas[cy];
-    jint rightInnerEdge = cx + innerRadius;
-    jint outerStep = -1;
-    jint leftInnerEdge = cx - innerRadius;
+    int outerErr = -radius;
+    int outerY = radius;
+    int innerY = innerRadius;
+    int innerErr = -innerRadius;
+    int innerStep = -1;
+    jvm::JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
+    int rightInnerEdge = cx + innerRadius;
+    int outerStep = -1;
+    int leftInnerEdge = cx - innerRadius;
     ArrayUtils::fillRange(centerRow, cx - radius, leftInnerEdge, borderColor);
     ArrayUtils::fillRange(centerRow, leftInnerEdge, rightInnerEdge, fillColor);
     ArrayUtils::fillRange(centerRow, rightInnerEdge, cx + radius, borderColor);
@@ -181,20 +172,20 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(jint borderColor, jint border
         innerStep += 2;
         innerErr += innerStep;
         if (innerErr >= 0 && innerY >= 1) {
-            TextureOpShapeEllipse::scratchBuffer[innerY] = x;
+            scratchBuffer[innerY] = x;
             innerY--;
             innerErr -= innerY << 1;
         }
         x++;
         outerStep += 2;
         outerErr += outerStep;
-        jvm::JArray<jint> rowA;
-        jvm::JArray<jint> rowB;
-        jint innerXAtY = 0;
-        jint outerRight = 0;
-        jint outerLeft = 0;
-        jint innerRight = 0;
-        jint innerLeft = 0;
+        jvm::JArray<int> rowA;
+        jvm::JArray<int> rowB;
+        int innerXAtY = 0;
+        int outerRight = 0;
+        int outerLeft = 0;
+        int innerRight = 0;
+        int innerLeft = 0;
         if (outerErr >= 0) {
             outerY--;
             outerErr -= outerY << 1;
@@ -203,7 +194,7 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(jint borderColor, jint border
                 rowB = TextureOpShapeLine::canvas[cy - outerY];
                 outerLeft = cx - x;
                 outerRight = x + cx;
-                innerXAtY = TextureOpShapeEllipse::scratchBuffer[outerY];
+                innerXAtY = scratchBuffer[outerY];
                 innerLeft = cx - innerXAtY;
                 innerRight = innerXAtY + cx;
                 ArrayUtils::fillRange(rowA, outerLeft, innerLeft, borderColor);
@@ -229,7 +220,7 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(jint borderColor, jint border
             ArrayUtils::fillRange(rowA, outerRight, innerXAtY, borderColor);
             ArrayUtils::fillRange(rowB, outerRight, innerXAtY, borderColor);
         } else {
-            outerLeft = x <= innerY ? innerY : TextureOpShapeEllipse::scratchBuffer[x];
+            outerLeft = x <= innerY ? innerY : scratchBuffer[x];
             innerRight = outerLeft + cx;
             innerLeft = cx - outerLeft;
             ArrayUtils::fillRange(rowA, outerRight, innerLeft, borderColor);
@@ -242,25 +233,24 @@ void TextureOpShapeEllipse::drawCircleBorderedFast(jint borderColor, jint border
     }
 }
 
-// client!wl.a (IBIIIII)V
-void TextureOpShapeEllipse::drawCircleBorderedClipped(jint fillColor, jint cy, jint radius, jint borderColor, jint borderWidth, jint cx) {
-    jint innerRadius = radius - borderWidth;
-    TextureOpShapeEllipse::ensureScratchBufferCapacity(radius);
-    jint x = 0;
+void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int radius, int borderColor, int borderWidth, int cx) {
+    int innerRadius = radius - borderWidth;
+    ensureScratchBufferCapacity(radius);
+    int x = 0;
     if (innerRadius < 0) {
         innerRadius = 0;
     }
-    jint outerY = radius;
-    jint outerErr = -radius;
-    jint innerErr = -innerRadius;
-    jint innerY = innerRadius;
-    jint outerStep = -1;
-    jint yBottom = 0;
-    jint xRight = 0;
-    jint xLeft = 0;
-    jint xInner = 0;
+    int outerY = radius;
+    int outerErr = -radius;
+    int innerErr = -innerRadius;
+    int innerY = innerRadius;
+    int outerStep = -1;
+    int yBottom = 0;
+    int xRight = 0;
+    int xLeft = 0;
+    int xInner = 0;
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
-        jvm::JArray<jint> centerRow = TextureOpShapeLine::canvas[cy];
+        jvm::JArray<int> centerRow = TextureOpShapeLine::canvas[cy];
         yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
         xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
         xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - innerRadius, TextureOpShapeRasterizer::clipLeft);
@@ -269,7 +259,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(jint fillColor, jint cy, j
         ArrayUtils::fillRange(centerRow, xLeft, xInner, fillColor);
         ArrayUtils::fillRange(centerRow, xInner, xRight, borderColor);
     }
-    jint innerStep = -1;
+    int innerStep = -1;
     while (x < outerY) {
         outerStep += 2;
         innerStep += 2;
@@ -277,14 +267,14 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(jint fillColor, jint cy, j
         outerErr += outerStep;
         if (innerErr >= 0 && innerY >= 1) {
             innerY--;
-            TextureOpShapeEllipse::scratchBuffer[innerY] = x;
+            scratchBuffer[innerY] = x;
             innerErr -= innerY << 1;
         }
         x++;
-        jint innerRight = 0;
-        jint innerLeft = 0;
-        jvm::JArray<jint> scanline;
-        jint yTop = 0;
+        int innerRight = 0;
+        int innerLeft = 0;
+        jvm::JArray<int> scanline;
+        int yTop = 0;
         if (outerErr >= 0) {
             outerY--;
             outerErr -= outerY << 1;
@@ -301,7 +291,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(jint fillColor, jint cy, j
                         ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], xLeft, xRight, borderColor);
                     }
                 } else {
-                    xRight = TextureOpShapeEllipse::scratchBuffer[outerY];
+                    xRight = scratchBuffer[outerY];
                     xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
                     xInner = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
                     innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + xRight, TextureOpShapeRasterizer::clipLeft);
@@ -330,7 +320,7 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(jint fillColor, jint cy, j
                 xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, xRight, TextureOpShapeRasterizer::clipLeft);
                 xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, xLeft, TextureOpShapeRasterizer::clipLeft);
                 if (x < innerRadius) {
-                    xInner = innerY >= x ? innerY : TextureOpShapeEllipse::scratchBuffer[x];
+                    xInner = innerY >= x ? innerY : scratchBuffer[x];
                     innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, xInner + cx, TextureOpShapeRasterizer::clipLeft);
                     innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - xInner, TextureOpShapeRasterizer::clipLeft);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
@@ -358,49 +348,45 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(jint fillColor, jint cy, j
     }
 }
 
-// client!ug.a (II)V
-void TextureOpShapeEllipse::ensureScratchBufferCapacity(jint capacity) {
-    if ((TextureOpShapeEllipse::scratchBuffer == nullptr) || (TextureOpShapeEllipse::scratchBuffer.length() < capacity)) {
-        TextureOpShapeEllipse::scratchBuffer = jvm::JArray<jint>(capacity);
+void TextureOpShapeEllipse::ensureScratchBufferCapacity(int capacity) {
+    if ((scratchBuffer == nullptr) || (scratchBuffer.length() < capacity)) {
+        scratchBuffer = jvm::JArray<int>(capacity);
     }
 }
 
-// client!nb.a (IIIIII)V
-void TextureOpShapeEllipse::fillEllipseSingleColor(jint color, jint ry, jint cx, jint cy, jint rx) {
+void TextureOpShapeEllipse::fillEllipseSingleColor(int color, int ry, int cx, int cy, int rx) {
     if (ry == rx) {
-        TextureOpShapeEllipse::fillCircleSingleColor(rx, cx, color, cy);
+        fillCircleSingleColor(rx, cx, color, cy);
     } else if (TextureOpShapeRasterizer::clipLeft <= cx - rx && cx + rx <= TextureOpShapeRasterizer::clipRight && cy - ry >= TextureOpShapeRasterizer::clipTop && cy + ry <= TextureOpShapeRasterizer::clipBottom) {
-        TextureOpShapeEllipse::fillEllipseSingleColorFast(cy, cx, rx, ry, color);
+        fillEllipseSingleColorFast(cy, cx, rx, ry, color);
     } else {
-        TextureOpShapeEllipse::fillEllipseSingleColorClipped(color, ry, rx, cx, cy);
+        fillEllipseSingleColorClipped(color, ry, rx, cx, cy);
     }
 }
 
-// client!gi.a (IIIIB)V
-void TextureOpShapeEllipse::fillCircleSingleColor(jint radius, jint cx, jint color, jint cy) {
+void TextureOpShapeEllipse::fillCircleSingleColor(int radius, int cx, int color, int cy) {
     if (cx - radius >= TextureOpShapeRasterizer::clipLeft && TextureOpShapeRasterizer::clipRight >= radius + cx && cy - radius >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= radius + cy) {
         TextureOpShapeLine::fillCircle(cx, radius, color, cy);
     } else {
-        TextureOpShapeEllipse::fillCircleSingleColorClipped(color, cy, radius, cx);
+        fillCircleSingleColorClipped(color, cy, radius, cx);
     }
 }
 
-// client!ha.a (IIIII)V
-void TextureOpShapeEllipse::fillCircleSingleColorClipped(jint color, jint cy, jint radius, jint cx) {
-    jint x = 0;
-    jint y = radius;
-    jint err = -radius;
-    jint step = -1;
-    jint clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
-    jint clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
+void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int radius, int cx) {
+    int x = 0;
+    int y = radius;
+    int err = -radius;
+    int step = -1;
+    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
+    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
     ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], clampedLeft, clampedRight, color);
     while (x < y) {
         step += 2;
         err += step;
-        jint yTop = 0;
-        jint yBottom = 0;
-        jint right = 0;
-        jint left = 0;
+        int yTop = 0;
+        int yBottom = 0;
+        int right = 0;
+        int left = 0;
         if (err > 0) {
             y--;
             yTop = cy - y;
@@ -433,28 +419,27 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(jint color, jint cy, ji
     }
 }
 
-// client!fl.a (IIIIII)V
-void TextureOpShapeEllipse::fillEllipseSingleColorFast(jint cy, jint cx, jint rx, jint ry, jint color) {
+void TextureOpShapeEllipse::fillEllipseSingleColorFast(int cy, int cx, int rx, int ry, int color) {
     ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], cx - rx, rx + cx, color);
-    jint x = 0;
-    jint rxSq = rx * rx;
-    jint rySq = ry * ry;
-    jint y = ry;
-    jint rySq2 = rySq << 1;
-    jint rxSq2 = rxSq << 1;
-    jint ry2 = ry << 1;
-    jint err1 = rySq2 + (1 - ry2) * rxSq;
-    jint err2 = rySq - rxSq2 * (ry2 - 1);
-    jint rxSq4 = rxSq << 2;
-    jint rySq4 = rySq << 2;
-    jint inc1 = rySq2 * 3;
-    jint dec1 = rxSq2 * ((ry << 1) - 3);
-    jint inc2 = rySq4;
-    jint dec2 = rxSq4 * (ry - 1);
+    int x = 0;
+    int rxSq = rx * rx;
+    int rySq = ry * ry;
+    int y = ry;
+    int rySq2 = rySq << 1;
+    int rxSq2 = rxSq << 1;
+    int ry2 = ry << 1;
+    int err1 = rySq2 + (1 - ry2) * rxSq;
+    int err2 = rySq - rxSq2 * (ry2 - 1);
+    int rxSq4 = rxSq << 2;
+    int rySq4 = rySq << 2;
+    int inc1 = rySq2 * 3;
+    int dec1 = rxSq2 * ((ry << 1) - 3);
+    int inc2 = rySq4;
+    int dec2 = rxSq4 * (ry - 1);
     while (y > 0) {
         y--;
-        jint yBottom = y + cy;
-        jint yTop = cy - y;
+        int yBottom = y + cy;
+        int yTop = cy - y;
         if (err1 < 0) {
             while (err1 < 0) {
                 x++;
@@ -471,41 +456,40 @@ void TextureOpShapeEllipse::fillEllipseSingleColorFast(jint cy, jint cx, jint rx
             x++;
             inc2 += rySq4;
         }
-        jint right = x + cx;
+        int right = x + cx;
         err2 += -dec1;
         dec1 -= rxSq4;
         err1 += -dec2;
-        jint left = cx - x;
+        int left = cx - x;
         dec2 -= rxSq4;
         ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], left, right, color);
         ArrayUtils::fillRange(TextureOpShapeLine::canvas[yBottom], left, right, color);
     }
 }
 
-// client!cl.a (IIIBII)V
-void TextureOpShapeEllipse::fillEllipseSingleColorClipped(jint color, jint ry, jint rx, jint cx, jint cy) {
-    jint rxSq = rx * rx;
-    jint x = 0;
-    jint y = ry;
-    jint rxSq2 = rxSq << 1;
-    jint rySq = ry * ry;
-    jint ry2 = ry << 1;
-    jint rySq2 = rySq << 1;
-    jint err1 = rxSq * (1 - ry2) + rySq2;
-    jint err2 = rySq - rxSq2 * (ry2 - 1);
-    jint rySq4 = rySq << 2;
-    jint inc1 = rySq2 * 3;
-    jint rxSq4 = rxSq << 2;
-    jint dec1 = ((ry << 1) - 3) * rxSq2;
-    jint inc2 = rySq4;
-    jint yTop = 0;
-    jint yBottom = 0;
+void TextureOpShapeEllipse::fillEllipseSingleColorClipped(int color, int ry, int rx, int cx, int cy) {
+    int rxSq = rx * rx;
+    int x = 0;
+    int y = ry;
+    int rxSq2 = rxSq << 1;
+    int rySq = ry * ry;
+    int ry2 = ry << 1;
+    int rySq2 = rySq << 1;
+    int err1 = rxSq * (1 - ry2) + rySq2;
+    int err2 = rySq - rxSq2 * (ry2 - 1);
+    int rySq4 = rySq << 2;
+    int inc1 = rySq2 * 3;
+    int rxSq4 = rxSq << 2;
+    int dec1 = ((ry << 1) - 3) * rxSq2;
+    int inc2 = rySq4;
+    int yTop = 0;
+    int yBottom = 0;
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
         yTop = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, rx + cx, TextureOpShapeRasterizer::clipLeft);
         yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - rx, TextureOpShapeRasterizer::clipLeft);
         ArrayUtils::fillRange(TextureOpShapeLine::canvas[cy], yBottom, yTop, color);
     }
-    jint dec2 = rxSq4 * (ry - 1);
+    int dec2 = rxSq4 * (ry - 1);
     while (y > 0) {
         y--;
         if (err1 < 0) {
@@ -530,8 +514,8 @@ void TextureOpShapeEllipse::fillEllipseSingleColorClipped(jint color, jint ry, j
         err1 += -dec2;
         yBottom = y + cy;
         if (TextureOpShapeRasterizer::clipTop <= yBottom && TextureOpShapeRasterizer::clipBottom >= yTop) {
-            jint right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
-            jint left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
+            int right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
+            int left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
             if (yTop >= TextureOpShapeRasterizer::clipTop) {
                 ArrayUtils::fillRange(TextureOpShapeLine::canvas[yTop], left, right, color);
             }
@@ -543,27 +527,23 @@ void TextureOpShapeEllipse::fillEllipseSingleColorClipped(jint color, jint ry, j
     }
 }
 
-// client!kc.c (III)V
-void TextureOpShapeEllipse::renderFilledShape(jint w, jint h) {
-    jint cx = (this->centerX * w) >> 12;
-    jint rx = (w * this->radiusX) >> 12;
-    jint cy = (this->centerY * h) >> 12;
-    jint ry = (this->radiusY * h) >> 12;
-    TextureOpShapeEllipse::fillEllipseSingleColor(this->fillColor, ry, cx, cy, rx);
+void TextureOpShapeEllipse::renderFilledShape(int w, int h) {
+    int cx = (centerX * w) >> 12;
+    int rx = (w * radiusX) >> 12;
+    int cy = (centerY * h) >> 12;
+    int ry = (radiusY * h) >> 12;
+    fillEllipseSingleColor(fillColor, ry, cx, cy, rx);
 }
 
-// client!kc.a (IZI)V
-void TextureOpShapeEllipse::renderOutlinedShape(jint h, jint w) {
+void TextureOpShapeEllipse::renderOutlinedShape(int h, int w) {
 }
 
-// client!kc.a (III)V
-void TextureOpShapeEllipse::renderBorderedShape(jint h, jint w) {
-    jint cx = (w * this->centerX) >> 12;
-    jint ry = (this->radiusY * h) >> 12;
-    jint cy = (this->centerY * h) >> 12;
-    jint rx = (this->radiusX * w) >> 12;
-    TextureOpShapeEllipse::drawEllipseBordered(this->lineWidth, cx, cy, ry, this->outlineColor, this->fillColor, rx);
+void TextureOpShapeEllipse::renderBorderedShape(int h, int w) {
+    int cx = (w * centerX) >> 12;
+    int ry = (radiusY * h) >> 12;
+    int cy = (centerY * h) >> 12;
+    int rx = (radiusX * w) >> 12;
+    drawEllipseBordered(lineWidth, cx, cy, ry, outlineColor, fillColor, rx);
 }
-
 
 } // namespace rt4

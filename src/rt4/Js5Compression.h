@@ -1,4 +1,3 @@
-// rt4/Js5Compression.java -> C++11. Hand-ported.
 #ifndef RT4_JS5COMPRESSION_H
 #define RT4_JS5COMPRESSION_H
 
@@ -8,15 +7,15 @@ namespace rt4 {
 
 class GzipDecompressor;
 
-class Js5Compression : public jvm::JObject {  // Java class
+class Js5Compression : public jvm::JObject {
 public:
-    static jvm::Ref<GzipDecompressor> GZIP_DECOMPRESSOR;  // client!mf.x Lclient!ha;
-    static constexpr jint MAX_LENGTH = 0;  // client!kf.j I
+    static jvm::Ref<GzipDecompressor> GZIP_DECOMPRESSOR;
+    static constexpr int MAX_LENGTH = 0;
 
     Js5Compression();
     virtual ~Js5Compression();
 
-    static jvm::JArray<jbyte> uncompress(jvm::JArray<jbyte> in);  // client!ml.a (B[B)[B
+    static jvm::JArray<int8_t> uncompress(jvm::JArray<int8_t> in);
 
     static void clinit();
 };

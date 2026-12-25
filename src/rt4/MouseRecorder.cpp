@@ -1,4 +1,3 @@
-// rt4/MouseRecorder.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/MouseRecorder.h"
 
 #include "rt4/Mouse.h"
@@ -11,37 +10,33 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- MouseRecorder ---------------------------------------------------------
-
 jvm::Ref<MouseRecorder> MouseRecorder::instance;
-jboolean MouseRecorder::enabled = false;
-jint MouseRecorder::mouseRecorderPrevY = 0;
-jint MouseRecorder::mouseRecorderPrevX = 0;
+bool MouseRecorder::enabled = false;
+int MouseRecorder::mouseRecorderPrevY = 0;
+int MouseRecorder::mouseRecorderPrevX = 0;
 
 MouseRecorder::MouseRecorder() {
-    this->lock = jvm::jnew<jvm::JObject>();  // field initializer
-    this->y = jvm::JArray<jint>(500);  // field initializer
-    this->x = jvm::JArray<jint>(500);  // field initializer
+    lock = jvm::jnew<jvm::JObject>();
+    y = jvm::JArray<int>(500);
+    x = jvm::JArray<int>(500);
 }
 
 MouseRecorder::~MouseRecorder() {
 }
 
-// client!jd.run ()V
 void MouseRecorder::run() {
-    while (this->running) {
+    while (running) {
         jvm::Ref<jvm::JObject> lock = this->lock;
         {
             JSYNCHRONIZED(jvm::monitorOf(this->lock));
-            if (this->samples < 500) {
-                this->x[this->samples] = Mouse::lastMouseX;
-                this->y[this->samples] = Mouse::lastMouseY;
-                this->samples++;
+            if (samples < 500) {
+                x[samples] = Mouse::lastMouseX;
+                y[samples] = Mouse::lastMouseY;
+                samples++;
             }
         }
         ThreadUtils::sleep(INT64_C(50));
     }
 }
-
 
 } // namespace rt4

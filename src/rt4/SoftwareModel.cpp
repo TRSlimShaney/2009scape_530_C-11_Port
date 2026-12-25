@@ -1,4 +1,3 @@
-// rt4/SoftwareModel.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/SoftwareModel.h"
 
 #include <cmath>
@@ -24,259 +23,254 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- SoftwareModel ---------------------------------------------------------
-
 jvm::Ref<SoftwareModel> SoftwareModel::locCopyTarget;
 jvm::Ref<SoftwareModel> SoftwareModel::entityCopyTarget;
 jvm::Ref<SoftwareModel> SoftwareModel::animCopyTarget;
-jvm::JArray<jboolean> SoftwareModel::projectTriangle;
-jvm::JArray<jint> SoftwareModel::priorityTriangleCounts;
-jvm::JArray<jint> SoftwareModel::clippedScreenX;
-jvm::JArray<jint> SoftwareModel::vertexDepth;
-jvm::JArray<jint> SoftwareModel::projectSceneZ;
-jvm::JArray<jint> SoftwareModel::normalTrianglePriority;
-jvm::JArray<jint> SoftwareModel::clippedScreenY;
-jvm::JArray<jint> SoftwareModel::projectSceneY;
-jvm::JArray<jint> SoftwareModel::vertexScreenY;
-jvm::JArray<jint> SoftwareModel::clippedLightness;
-jvm::JArray<jboolean> SoftwareModel::testTriangleX;
-jvm::JArray<jvm::JArray<jint> > SoftwareModel::priorityTriangles;
-jvm::JArray<jint> SoftwareModel::highTrianglePriority;
-jvm::JArray<jint> SoftwareModel::vertexScreenX;
-jvm::JArray<jint> SoftwareModel::lowTrianglePriority;
-jvm::JArray<jint> SoftwareModel::projectSceneX;
-jvm::JArray<jint> SoftwareModel::deferredTriangles;
-jvm::JArray<jvm::JArray<jint> > SoftwareModel::overflowBucketTriangles;
-jboolean SoftwareModel::useDepthSort = false;
-jvm::JArray<jint> SoftwareModel::locCopyFaceColorA;
-jvm::JArray<jshort> SoftwareModel::locCopyColors;
-jvm::JArray<jbyte> SoftwareModel::locCopyAlpha;
-jvm::JArray<jint> SoftwareModel::locCopyFaceColorB;
-jvm::JArray<jint> SoftwareModel::locCopyFaceColorC;
-jint SoftwareModel::originZ;
-jint SoftwareModel::originY;
-jint SoftwareModel::originX;
-jvm::JArray<jint> SoftwareModel::triangleDepths;
-jvm::JArray<jint> SoftwareModel::depthTriangles;
-jvm::JArray<jvm::JArray<jint> > SoftwareModel::bucketTriangles;
-jvm::JArray<jint> SoftwareModel::bucketCounts;
-jvm::JArray<jint> SoftwareModel::overflowBucketCounts;
-jvm::JArray<jint> SoftwareModel::entityCopyFaceColorC;
-jvm::JArray<jint> SoftwareModel::entityCopyFaceColorA;
-jvm::JArray<jbyte> SoftwareModel::entityCopyAlpha;
-jvm::JArray<jint> SoftwareModel::entityCopyFaceColorB;
-jvm::JArray<jshort> SoftwareModel::entityCopyColors;
-jvm::JArray<jint> SoftwareModel::animCopyFaceColorC;
-jvm::JArray<jshort> SoftwareModel::animCopyColors;
-jvm::JArray<jint> SoftwareModel::animCopyFaceColorA;
-jvm::JArray<jbyte> SoftwareModel::animCopyAlpha;
-jvm::JArray<jint> SoftwareModel::animCopyFaceColorB;
-jboolean SoftwareModel::originValid = false;
-jint SoftwareModel::overflowBucketCount = 0;
+jvm::JArray<bool> SoftwareModel::projectTriangle;
+jvm::JArray<int> SoftwareModel::priorityTriangleCounts;
+jvm::JArray<int> SoftwareModel::clippedScreenX;
+jvm::JArray<int> SoftwareModel::vertexDepth;
+jvm::JArray<int> SoftwareModel::projectSceneZ;
+jvm::JArray<int> SoftwareModel::normalTrianglePriority;
+jvm::JArray<int> SoftwareModel::clippedScreenY;
+jvm::JArray<int> SoftwareModel::projectSceneY;
+jvm::JArray<int> SoftwareModel::vertexScreenY;
+jvm::JArray<int> SoftwareModel::clippedLightness;
+jvm::JArray<bool> SoftwareModel::testTriangleX;
+jvm::JArray<jvm::JArray<int> > SoftwareModel::priorityTriangles;
+jvm::JArray<int> SoftwareModel::highTrianglePriority;
+jvm::JArray<int> SoftwareModel::vertexScreenX;
+jvm::JArray<int> SoftwareModel::lowTrianglePriority;
+jvm::JArray<int> SoftwareModel::projectSceneX;
+jvm::JArray<int> SoftwareModel::deferredTriangles;
+jvm::JArray<jvm::JArray<int> > SoftwareModel::overflowBucketTriangles;
+bool SoftwareModel::useDepthSort = false;
+jvm::JArray<int> SoftwareModel::locCopyFaceColorA;
+jvm::JArray<int16_t> SoftwareModel::locCopyColors;
+jvm::JArray<int8_t> SoftwareModel::locCopyAlpha;
+jvm::JArray<int> SoftwareModel::locCopyFaceColorB;
+jvm::JArray<int> SoftwareModel::locCopyFaceColorC;
+int SoftwareModel::originZ;
+int SoftwareModel::originY;
+int SoftwareModel::originX;
+jvm::JArray<int> SoftwareModel::triangleDepths;
+jvm::JArray<int> SoftwareModel::depthTriangles;
+jvm::JArray<jvm::JArray<int> > SoftwareModel::bucketTriangles;
+jvm::JArray<int> SoftwareModel::bucketCounts;
+jvm::JArray<int> SoftwareModel::overflowBucketCounts;
+jvm::JArray<int> SoftwareModel::entityCopyFaceColorC;
+jvm::JArray<int> SoftwareModel::entityCopyFaceColorA;
+jvm::JArray<int8_t> SoftwareModel::entityCopyAlpha;
+jvm::JArray<int> SoftwareModel::entityCopyFaceColorB;
+jvm::JArray<int16_t> SoftwareModel::entityCopyColors;
+jvm::JArray<int> SoftwareModel::animCopyFaceColorC;
+jvm::JArray<int16_t> SoftwareModel::animCopyColors;
+jvm::JArray<int> SoftwareModel::animCopyFaceColorA;
+jvm::JArray<int8_t> SoftwareModel::animCopyAlpha;
+jvm::JArray<int> SoftwareModel::animCopyFaceColorB;
+bool SoftwareModel::originValid = false;
+int SoftwareModel::overflowBucketCount = 0;
 
-// client!w.<init> ()V
 SoftwareModel::SoftwareModel() {
 }
 
-// client!w.<init> (Lclient!gb;IIIII)V
-SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jint lightX, jint lightY, jint lightZ) {
+SoftwareModel::SoftwareModel(jvm::Ref<RawModel> model, int ambience, int contrast, int lightX, int lightY, int lightZ) {
     model->calculateNormals();
     model->createBones();
-    this->vertexCount = model->vertexCount;
-    this->vertexX = model->vertexX;
-    this->vertexY = model->vertexY;
-    this->vertexZ = model->vertexZ;
-    this->triangleCount = model->triangleCount;
-    this->triangleVertexA = model->triangleVertexA;
-    this->triangleVertexB = model->triangleVertexB;
-    this->triangleVertexC = model->triangleVertexC;
-    this->trianglePriorities = model->trianglePriorities;
-    this->triangleAlpha = model->triangleAlpha;
-    this->priority = model->priority;
-    this->triangleColors = model->triangleColors;
-    this->boneVertices = model->boneVertices;
-    this->boneTriangles = model->boneTriangles;
-    this->triangleSources = model->triangleSources;
-    this->vertexSources = model->vertexSources;
-    jint lightMagnitude = jvm::d2i(std::sqrt((jdouble)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
-    jint contrastLight = (contrast * lightMagnitude) >> 8;
-    this->faceColorA = jvm::JArray<jint>(this->triangleCount);
-    this->faceColorB = jvm::JArray<jint>(this->triangleCount);
-    this->triangleInfo = jvm::JArray<jint>(this->triangleCount);
-    jint i = 0;
+    vertexCount = model->vertexCount;
+    vertexX = model->vertexX;
+    vertexY = model->vertexY;
+    vertexZ = model->vertexZ;
+    triangleCount = model->triangleCount;
+    triangleVertexA = model->triangleVertexA;
+    triangleVertexB = model->triangleVertexB;
+    triangleVertexC = model->triangleVertexC;
+    trianglePriorities = model->trianglePriorities;
+    triangleAlpha = model->triangleAlpha;
+    priority = model->priority;
+    triangleColors = model->triangleColors;
+    boneVertices = model->boneVertices;
+    boneTriangles = model->boneTriangles;
+    triangleSources = model->triangleSources;
+    vertexSources = model->vertexSources;
+    int lightMagnitude = jvm::d2i(std::sqrt((double)(lightX * lightX + lightY * lightY + lightZ * lightZ)));
+    int contrastLight = (contrast * lightMagnitude) >> 8;
+    faceColorA = jvm::JArray<int>(triangleCount);
+    faceColorB = jvm::JArray<int>(triangleCount);
+    triangleInfo = jvm::JArray<int>(triangleCount);
+    int i = 0;
     if (model->triangleTextures == nullptr) {
-        this->triangleTextures = nullptr;
+        triangleTextures = nullptr;
     } else {
-        this->triangleTextures = jvm::JArray<jshort>(this->triangleCount);
-        for (i = 0; i < this->triangleCount; i++) {
-            jshort texture = model->triangleTextures[i];
-            if (texture != -1 && Rasteriser::textureProvider->isTextureRepeating((jint)texture)) {
-                this->triangleTextures[i] = texture;
+        triangleTextures = jvm::JArray<int16_t>(triangleCount);
+        for (i = 0; i < triangleCount; i++) {
+            int16_t texture = model->triangleTextures[i];
+            if (texture != -1 && Rasteriser::textureProvider->isTextureRepeating((int)texture)) {
+                triangleTextures[i] = texture;
             } else {
-                this->triangleTextures[i] = (jshort)-1;
+                triangleTextures[i] = (int16_t)-1;
             }
         }
     }
     if (model->texturedCount > 0 && model->triangleTextureIndex != nullptr) {
-        jvm::JArray<jint> texRefCounts = jvm::JArray<jint>(model->texturedCount);
-        jint texIdx = 0;
-        for (texIdx = 0; texIdx < this->triangleCount; texIdx++) {
+        jvm::JArray<int> texRefCounts = jvm::JArray<int>(model->texturedCount);
+        int texIdx = 0;
+        for (texIdx = 0; texIdx < triangleCount; texIdx++) {
             if (model->triangleTextureIndex[texIdx] != -1) {
                 texRefCounts[model->triangleTextureIndex[texIdx] & 0xFF]++;
             }
         }
-        this->texturedFaceCount = 0;
+        texturedFaceCount = 0;
         for (texIdx = 0; texIdx < model->texturedCount; texIdx++) {
             if (texRefCounts[texIdx] > 0 && model->textureTypes[texIdx] == 0) {
-                this->texturedFaceCount++;
+                texturedFaceCount++;
             }
         }
-        this->textureFacesP = jvm::JArray<jint>(this->texturedFaceCount);
-        this->textureFacesM = jvm::JArray<jint>(this->texturedFaceCount);
-        this->textureFacesN = jvm::JArray<jint>(this->texturedFaceCount);
+        textureFacesP = jvm::JArray<int>(texturedFaceCount);
+        textureFacesM = jvm::JArray<int>(texturedFaceCount);
+        textureFacesN = jvm::JArray<int>(texturedFaceCount);
         texIdx = 0;
-        jint j = 0;
+        int j = 0;
         for (j = 0; j < model->texturedCount; j++) {
             if (texRefCounts[j] > 0 && model->textureTypes[j] == 0) {
-                this->textureFacesP[texIdx] = model->textureFacesP[j] & 0xFFFF;
-                this->textureFacesM[texIdx] = model->textureFacesM[j] & 0xFFFF;
-                this->textureFacesN[texIdx] = model->textureFacesN[j] & 0xFFFF;
+                textureFacesP[texIdx] = model->textureFacesP[j] & 0xFFFF;
+                textureFacesM[texIdx] = model->textureFacesM[j] & 0xFFFF;
+                textureFacesN[texIdx] = model->textureFacesN[j] & 0xFFFF;
                 texRefCounts[j] = texIdx++;
             } else {
                 texRefCounts[j] = -1;
             }
         }
-        this->triangleTextureIndex = jvm::JArray<jbyte>(this->triangleCount);
-        for (j = 0; j < this->triangleCount; j++) {
+        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
+        for (j = 0; j < triangleCount; j++) {
             if (model->triangleTextureIndex[j] == -1) {
-                this->triangleTextureIndex[j] = (jbyte)-1;
+                triangleTextureIndex[j] = (int8_t)-1;
             } else {
-                this->triangleTextureIndex[j] = (jbyte)texRefCounts[model->triangleTextureIndex[j] & 0xFF];
-                if (this->triangleTextureIndex[j] == -1 && this->triangleTextures != nullptr) {
-                    this->triangleTextures[j] = (jshort)-1;
+                triangleTextureIndex[j] = (int8_t)texRefCounts[model->triangleTextureIndex[j] & 0xFF];
+                if (triangleTextureIndex[j] == -1 && triangleTextures != nullptr) {
+                    triangleTextures[j] = (int16_t)-1;
                 }
             }
         }
     }
-    for (i = 0; i < this->triangleCount; i++) {
-        jbyte renderType = 0;
+    for (i = 0; i < triangleCount; i++) {
+        int8_t renderType = 0;
         if (model->triangleInfo == nullptr) {
-            renderType = (jbyte)0;
+            renderType = (int8_t)0;
         } else {
             renderType = model->triangleInfo[i];
         }
-        jbyte alpha = 0;
+        int8_t alpha = 0;
         if (model->triangleAlpha == nullptr) {
-            alpha = (jbyte)0;
+            alpha = (int8_t)0;
         } else {
             alpha = model->triangleAlpha[i];
         }
-        jshort textureId = 0;
-        if (this->triangleTextures == nullptr) {
-            textureId = (jshort)-1;
+        int16_t textureId = 0;
+        if (triangleTextures == nullptr) {
+            textureId = (int16_t)-1;
         } else {
-            textureId = this->triangleTextures[i];
+            textureId = triangleTextures[i];
         }
         if (alpha == -2) {
-            renderType = (jbyte)3;
+            renderType = (int8_t)3;
         }
         if (alpha == -1) {
-            renderType = (jbyte)2;
+            renderType = (int8_t)2;
         }
         jvm::Ref<VertexNormal> normal;
-        jint lightness = 0;
+        int lightness = 0;
         jvm::Ref<TriangleNormal> faceNormal;
         if (textureId == -1) {
             if (renderType == 0) {
-                jint color = model->triangleColors[i] & 0xFFFF;
-                if ((model->mergedNormals == nullptr) || (model->mergedNormals[this->triangleVertexA[i]] == nullptr)) {
-                    normal = model->vertexNormals[this->triangleVertexA[i]];
+                int color = model->triangleColors[i] & 0xFFFF;
+                if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexA[i]] == nullptr)) {
+                    normal = model->vertexNormals[triangleVertexA[i]];
                 } else {
-                    normal = model->mergedNormals[this->triangleVertexA[i]];
+                    normal = model->mergedNormals[triangleVertexA[i]];
                 }
                 lightness = (ambience + jvm::idiv((lightX * normal->x + lightY * normal->y + lightZ * normal->z), (contrastLight * normal->magnitude))) << 17;
-                this->faceColorA[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
-                if ((model->mergedNormals == nullptr) || (model->mergedNormals[this->triangleVertexB[i]] == nullptr)) {
-                    normal = model->vertexNormals[this->triangleVertexB[i]];
+                faceColorA[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
+                if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexB[i]] == nullptr)) {
+                    normal = model->vertexNormals[triangleVertexB[i]];
                 } else {
-                    normal = model->mergedNormals[this->triangleVertexB[i]];
+                    normal = model->mergedNormals[triangleVertexB[i]];
                 }
                 lightness = (ambience + jvm::idiv((lightX * normal->x + lightY * normal->y + lightZ * normal->z), (contrastLight * normal->magnitude))) << 17;
-                this->faceColorB[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
-                if ((model->mergedNormals == nullptr) || (model->mergedNormals[this->triangleVertexC[i]] == nullptr)) {
-                    normal = model->vertexNormals[this->triangleVertexC[i]];
+                faceColorB[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
+                if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexC[i]] == nullptr)) {
+                    normal = model->vertexNormals[triangleVertexC[i]];
                 } else {
-                    normal = model->mergedNormals[this->triangleVertexC[i]];
+                    normal = model->mergedNormals[triangleVertexC[i]];
                 }
                 lightness = (ambience + jvm::idiv((lightX * normal->x + lightY * normal->y + lightZ * normal->z), (contrastLight * normal->magnitude))) << 17;
-                this->triangleInfo[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
+                triangleInfo[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
             } else if (renderType == 1) {
                 faceNormal = model->triangleNormals[i];
                 lightness = (ambience + jvm::idiv((lightX * faceNormal->x + lightY * faceNormal->y + lightZ * faceNormal->z), (contrastLight + contrastLight / 2))) << 17;
-                this->faceColorA[i] = lightness | ColorUtils::multiplyLightness2(model->triangleColors[i] & 0xFFFF, lightness >> 17);
-                this->triangleInfo[i] = -1;
+                faceColorA[i] = lightness | ColorUtils::multiplyLightness2(model->triangleColors[i] & 0xFFFF, lightness >> 17);
+                triangleInfo[i] = -1;
             } else if (renderType == 3) {
-                this->faceColorA[i] = 128;
-                this->triangleInfo[i] = -1;
+                faceColorA[i] = 128;
+                triangleInfo[i] = -1;
             } else {
-                this->triangleInfo[i] = -2;
+                triangleInfo[i] = -2;
             }
         } else if (renderType == 0) {
-            if ((model->mergedNormals == nullptr) || (model->mergedNormals[this->triangleVertexA[i]] == nullptr)) {
-                normal = model->vertexNormals[this->triangleVertexA[i]];
+            if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexA[i]] == nullptr)) {
+                normal = model->vertexNormals[triangleVertexA[i]];
             } else {
-                normal = model->mergedNormals[this->triangleVertexA[i]];
+                normal = model->mergedNormals[triangleVertexA[i]];
             }
             lightness = ambience + jvm::idiv((lightX * normal->x + lightY * normal->y + lightZ * normal->z), (contrastLight * normal->magnitude));
-            this->faceColorA[i] = ColorUtils::clampLightness(lightness);
-            if ((model->mergedNormals == nullptr) || (model->mergedNormals[this->triangleVertexB[i]] == nullptr)) {
-                normal = model->vertexNormals[this->triangleVertexB[i]];
+            faceColorA[i] = ColorUtils::clampLightness(lightness);
+            if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexB[i]] == nullptr)) {
+                normal = model->vertexNormals[triangleVertexB[i]];
             } else {
-                normal = model->mergedNormals[this->triangleVertexB[i]];
+                normal = model->mergedNormals[triangleVertexB[i]];
             }
             lightness = ambience + jvm::idiv((lightX * normal->x + lightY * normal->y + lightZ * normal->z), (contrastLight * normal->magnitude));
-            this->faceColorB[i] = ColorUtils::clampLightness(lightness);
-            if ((model->mergedNormals == nullptr) || (model->mergedNormals[this->triangleVertexC[i]] == nullptr)) {
-                normal = model->vertexNormals[this->triangleVertexC[i]];
+            faceColorB[i] = ColorUtils::clampLightness(lightness);
+            if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexC[i]] == nullptr)) {
+                normal = model->vertexNormals[triangleVertexC[i]];
             } else {
-                normal = model->mergedNormals[this->triangleVertexC[i]];
+                normal = model->mergedNormals[triangleVertexC[i]];
             }
             lightness = ambience + jvm::idiv((lightX * normal->x + lightY * normal->y + lightZ * normal->z), (contrastLight * normal->magnitude));
-            this->triangleInfo[i] = ColorUtils::clampLightness(lightness);
+            triangleInfo[i] = ColorUtils::clampLightness(lightness);
         } else if (renderType == 1) {
             faceNormal = model->triangleNormals[i];
             lightness = ambience + jvm::idiv((lightX * faceNormal->x + lightY * faceNormal->y + lightZ * faceNormal->z), (contrastLight + contrastLight / 2));
-            this->faceColorA[i] = ColorUtils::clampLightness(lightness);
-            this->triangleInfo[i] = -1;
+            faceColorA[i] = ColorUtils::clampLightness(lightness);
+            triangleInfo[i] = -1;
         } else {
-            this->triangleInfo[i] = -2;
+            triangleInfo[i] = -2;
         }
     }
 }
 
-// client!w.<init> ([Lclient!w;I)V
-SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, jint count) {
-    jboolean hasPriorities = false;
-    jboolean hasAlpha = false;
-    jboolean hasTextures = false;
-    jboolean hasTextureIndex = false;
-    this->vertexCount = 0;
-    this->triangleCount = 0;
-    this->texturedFaceCount = 0;
-    this->priority = (jbyte)-1;
-    jint i = 0;
+SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, int count) {
+    bool hasPriorities = false;
+    bool hasAlpha = false;
+    bool hasTextures = false;
+    bool hasTextureIndex = false;
+    vertexCount = 0;
+    triangleCount = 0;
+    texturedFaceCount = 0;
+    priority = (int8_t)-1;
+    int i = 0;
     jvm::Ref<SoftwareModel> subModel;
     for (i = 0; i < count; i++) {
         subModel = models[i];
         if (subModel != nullptr) {
-            this->vertexCount += subModel->vertexCount;
-            this->triangleCount += subModel->triangleCount;
-            this->texturedFaceCount += subModel->texturedFaceCount;
+            vertexCount += subModel->vertexCount;
+            triangleCount += subModel->triangleCount;
+            texturedFaceCount += subModel->texturedFaceCount;
             if (subModel->trianglePriorities == nullptr) {
-                if (this->priority == -1) {
-                    this->priority = subModel->priority;
+                if (priority == -1) {
+                    priority = subModel->priority;
                 }
-                if (this->priority != subModel->priority) {
+                if (priority != subModel->priority) {
                     hasPriorities = true;
                 }
             } else {
@@ -287,85 +281,85 @@ SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, jint 
             hasTextureIndex |= subModel->triangleTextureIndex != nullptr;
         }
     }
-    this->vertexX = jvm::JArray<jint>(this->vertexCount);
-    this->vertexY = jvm::JArray<jint>(this->vertexCount);
-    this->vertexZ = jvm::JArray<jint>(this->vertexCount);
-    this->triangleVertexA = jvm::JArray<jint>(this->triangleCount);
-    this->triangleVertexB = jvm::JArray<jint>(this->triangleCount);
-    this->triangleVertexC = jvm::JArray<jint>(this->triangleCount);
-    this->faceColorA = jvm::JArray<jint>(this->triangleCount);
-    this->faceColorB = jvm::JArray<jint>(this->triangleCount);
-    this->triangleInfo = jvm::JArray<jint>(this->triangleCount);
+    vertexX = jvm::JArray<int>(vertexCount);
+    vertexY = jvm::JArray<int>(vertexCount);
+    vertexZ = jvm::JArray<int>(vertexCount);
+    triangleVertexA = jvm::JArray<int>(triangleCount);
+    triangleVertexB = jvm::JArray<int>(triangleCount);
+    triangleVertexC = jvm::JArray<int>(triangleCount);
+    faceColorA = jvm::JArray<int>(triangleCount);
+    faceColorB = jvm::JArray<int>(triangleCount);
+    triangleInfo = jvm::JArray<int>(triangleCount);
     if (hasPriorities) {
-        this->trianglePriorities = jvm::JArray<jbyte>(this->triangleCount);
+        trianglePriorities = jvm::JArray<int8_t>(triangleCount);
     }
     if (hasAlpha) {
-        this->triangleAlpha = jvm::JArray<jbyte>(this->triangleCount);
+        triangleAlpha = jvm::JArray<int8_t>(triangleCount);
     }
     if (hasTextures) {
-        this->triangleTextures = jvm::JArray<jshort>(this->triangleCount);
+        triangleTextures = jvm::JArray<int16_t>(triangleCount);
     }
     if (hasTextureIndex) {
-        this->triangleTextureIndex = jvm::JArray<jbyte>(this->triangleCount);
+        triangleTextureIndex = jvm::JArray<int8_t>(triangleCount);
     }
-    if (this->texturedFaceCount > 0) {
-        this->textureFacesP = jvm::JArray<jint>(this->texturedFaceCount);
-        this->textureFacesM = jvm::JArray<jint>(this->texturedFaceCount);
-        this->textureFacesN = jvm::JArray<jint>(this->texturedFaceCount);
+    if (texturedFaceCount > 0) {
+        textureFacesP = jvm::JArray<int>(texturedFaceCount);
+        textureFacesM = jvm::JArray<int>(texturedFaceCount);
+        textureFacesN = jvm::JArray<int>(texturedFaceCount);
     }
-    this->triangleColors = jvm::JArray<jshort>(this->triangleCount);
-    this->vertexCount = 0;
-    this->triangleCount = 0;
-    this->texturedFaceCount = 0;
+    triangleColors = jvm::JArray<int16_t>(triangleCount);
+    vertexCount = 0;
+    triangleCount = 0;
+    texturedFaceCount = 0;
     for (i = 0; i < count; i++) {
         subModel = models[i];
         if (subModel != nullptr) {
-            jint j = 0;
+            int j = 0;
             for (j = 0; j < subModel->triangleCount; j++) {
-                this->triangleVertexA[this->triangleCount] = subModel->triangleVertexA[j] + this->vertexCount;
-                this->triangleVertexB[this->triangleCount] = subModel->triangleVertexB[j] + this->vertexCount;
-                this->triangleVertexC[this->triangleCount] = subModel->triangleVertexC[j] + this->vertexCount;
-                this->faceColorA[this->triangleCount] = subModel->faceColorA[j];
-                this->faceColorB[this->triangleCount] = subModel->faceColorB[j];
-                this->triangleInfo[this->triangleCount] = subModel->triangleInfo[j];
-                this->triangleColors[this->triangleCount] = subModel->triangleColors[j];
+                triangleVertexA[triangleCount] = subModel->triangleVertexA[j] + vertexCount;
+                triangleVertexB[triangleCount] = subModel->triangleVertexB[j] + vertexCount;
+                triangleVertexC[triangleCount] = subModel->triangleVertexC[j] + vertexCount;
+                faceColorA[triangleCount] = subModel->faceColorA[j];
+                faceColorB[triangleCount] = subModel->faceColorB[j];
+                triangleInfo[triangleCount] = subModel->triangleInfo[j];
+                triangleColors[triangleCount] = subModel->triangleColors[j];
                 if (hasPriorities) {
                     if (subModel->trianglePriorities == nullptr) {
-                        this->trianglePriorities[this->triangleCount] = subModel->priority;
+                        trianglePriorities[triangleCount] = subModel->priority;
                     } else {
-                        this->trianglePriorities[this->triangleCount] = subModel->trianglePriorities[j];
+                        trianglePriorities[triangleCount] = subModel->trianglePriorities[j];
                     }
                 }
                 if (hasAlpha && subModel->triangleAlpha != nullptr) {
-                    this->triangleAlpha[this->triangleCount] = subModel->triangleAlpha[j];
+                    triangleAlpha[triangleCount] = subModel->triangleAlpha[j];
                 }
                 if (hasTextures) {
                     if (subModel->triangleTextures == nullptr) {
-                        this->triangleTextures[this->triangleCount] = (jshort)-1;
+                        triangleTextures[triangleCount] = (int16_t)-1;
                     } else {
-                        this->triangleTextures[this->triangleCount] = subModel->triangleTextures[j];
+                        triangleTextures[triangleCount] = subModel->triangleTextures[j];
                     }
                 }
                 if (hasTextureIndex) {
                     if ((subModel->triangleTextureIndex == nullptr) || (subModel->triangleTextureIndex[j] == -1)) {
-                        this->triangleTextureIndex[this->triangleCount] = (jbyte)-1;
+                        triangleTextureIndex[triangleCount] = (int8_t)-1;
                     } else {
-                        this->triangleTextureIndex[this->triangleCount] = (jbyte)(subModel->triangleTextureIndex[j] + this->texturedFaceCount);
+                        triangleTextureIndex[triangleCount] = (int8_t)(subModel->triangleTextureIndex[j] + texturedFaceCount);
                     }
                 }
-                this->triangleCount++;
+                triangleCount++;
             }
             for (j = 0; j < subModel->texturedFaceCount; j++) {
-                this->textureFacesP[this->texturedFaceCount] = subModel->textureFacesP[j] + this->vertexCount;
-                this->textureFacesM[this->texturedFaceCount] = subModel->textureFacesM[j] + this->vertexCount;
-                this->textureFacesN[this->texturedFaceCount] = subModel->textureFacesN[j] + this->vertexCount;
-                this->texturedFaceCount++;
+                textureFacesP[texturedFaceCount] = subModel->textureFacesP[j] + vertexCount;
+                textureFacesM[texturedFaceCount] = subModel->textureFacesM[j] + vertexCount;
+                textureFacesN[texturedFaceCount] = subModel->textureFacesN[j] + vertexCount;
+                texturedFaceCount++;
             }
             for (j = 0; j < subModel->vertexCount; j++) {
-                this->vertexX[this->vertexCount] = subModel->vertexX[j];
-                this->vertexY[this->vertexCount] = subModel->vertexY[j];
-                this->vertexZ[this->vertexCount] = subModel->vertexZ[j];
-                this->vertexCount++;
+                vertexX[vertexCount] = subModel->vertexX[j];
+                vertexY[vertexCount] = subModel->vertexY[j];
+                vertexZ[vertexCount] = subModel->vertexZ[j];
+                vertexCount++;
             }
         }
     }
@@ -374,266 +368,254 @@ SoftwareModel::SoftwareModel(jvm::JArray<jvm::Ref<SoftwareModel> > models, jint 
 SoftwareModel::~SoftwareModel() {
 }
 
-// client!w.m ()V
 void SoftwareModel::enableDepthSortMode() {
-    SoftwareModel::useDepthSort = true;
-    SoftwareModel::triangleDepths = jvm::JArray<jint>(4096);
-    SoftwareModel::depthTriangles = jvm::JArray<jint>(4096);
-    SoftwareModel::bucketCounts = nullptr;
-    SoftwareModel::bucketTriangles = nullptr;
-    SoftwareModel::overflowBucketCounts = nullptr;
-    SoftwareModel::overflowBucketTriangles = nullptr;
+    useDepthSort = true;
+    triangleDepths = jvm::JArray<int>(4096);
+    depthTriangles = jvm::JArray<int>(4096);
+    bucketCounts = nullptr;
+    bucketTriangles = nullptr;
+    overflowBucketCounts = nullptr;
+    overflowBucketTriangles = nullptr;
 }
 
-// client!w.o ()V
 void SoftwareModel::enableBucketSortMode() {
-    SoftwareModel::useDepthSort = false;
-    SoftwareModel::triangleDepths = nullptr;
-    SoftwareModel::depthTriangles = nullptr;
-    SoftwareModel::bucketCounts = jvm::JArray<jint>(1600);
-    SoftwareModel::bucketTriangles = jvm::newArray2D<jint>(1600, 64);
-    SoftwareModel::overflowBucketCounts = jvm::JArray<jint>(32);
-    SoftwareModel::overflowBucketTriangles = jvm::newArray2D<jint>(32, 512);
+    useDepthSort = false;
+    triangleDepths = nullptr;
+    depthTriangles = nullptr;
+    bucketCounts = jvm::JArray<int>(1600);
+    bucketTriangles = jvm::newArray2D<int>(1600, 64);
+    overflowBucketCounts = jvm::JArray<int>(32);
+    overflowBucketTriangles = jvm::newArray2D<int>(32, 512);
 }
 
-// client!w.e (I)V
-void SoftwareModel::drawTriangle(jint index) {
-    if (SoftwareModel::projectTriangle[index]) {
-        this->drawProjectedTriangle(index);
+void SoftwareModel::drawTriangle(int index) {
+    if (projectTriangle[index]) {
+        drawProjectedTriangle(index);
         return;
     }
-    jint a = this->triangleVertexA[index];
-    jint b = this->triangleVertexB[index];
-    jint c = this->triangleVertexC[index];
-    Rasteriser::testX = SoftwareModel::testTriangleX[index];
-    if (this->triangleAlpha == nullptr) {
+    int a = triangleVertexA[index];
+    int b = triangleVertexB[index];
+    int c = triangleVertexC[index];
+    Rasteriser::testX = testTriangleX[index];
+    if (triangleAlpha == nullptr) {
         Rasteriser::alpha = 0;
     } else {
-        Rasteriser::alpha = this->triangleAlpha[index] & 0xFF;
+        Rasteriser::alpha = triangleAlpha[index] & 0xFF;
     }
-    if (this->triangleTextures != nullptr && this->triangleTextures[index] != -1) {
-        jint tA = 0;
-        jint tB = 0;
-        jint tC = 0;
-        if ((this->triangleTextureIndex == nullptr) || (this->triangleTextureIndex[index] == -1)) {
+    if (triangleTextures != nullptr && triangleTextures[index] != -1) {
+        int tA = 0;
+        int tB = 0;
+        int tC = 0;
+        if ((triangleTextureIndex == nullptr) || (triangleTextureIndex[index] == -1)) {
             tA = a;
             tB = b;
             tC = c;
         } else {
-            jint texIdx = this->triangleTextureIndex[index] & 0xFF;
-            tA = this->textureFacesP[texIdx];
-            tB = this->textureFacesM[texIdx];
-            tC = this->textureFacesN[texIdx];
+            int texIdx = triangleTextureIndex[index] & 0xFF;
+            tA = textureFacesP[texIdx];
+            tB = textureFacesM[texIdx];
+            tC = textureFacesN[texIdx];
         }
-        if (this->triangleInfo[index] == -1) {
-            Rasteriser::fillTexturedAlphaTriangle(SoftwareModel::vertexScreenY[a], SoftwareModel::vertexScreenY[b], SoftwareModel::vertexScreenY[c], SoftwareModel::vertexScreenX[a], SoftwareModel::vertexScreenX[b], SoftwareModel::vertexScreenX[c], this->faceColorA[index], this->faceColorA[index], this->faceColorA[index], SoftwareModel::projectSceneX[tA], SoftwareModel::projectSceneX[tB], SoftwareModel::projectSceneX[tC], SoftwareModel::projectSceneY[tA], SoftwareModel::projectSceneY[tB], SoftwareModel::projectSceneY[tC], SoftwareModel::projectSceneZ[tA], SoftwareModel::projectSceneZ[tB], SoftwareModel::projectSceneZ[tC], (jint)this->triangleTextures[index]);
+        if (triangleInfo[index] == -1) {
+            Rasteriser::fillTexturedAlphaTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[tA], projectSceneX[tB], projectSceneX[tC], projectSceneY[tA], projectSceneY[tB], projectSceneY[tC], projectSceneZ[tA], projectSceneZ[tB], projectSceneZ[tC], (int)triangleTextures[index]);
         } else {
-            Rasteriser::fillTexturedAlphaTriangle(SoftwareModel::vertexScreenY[a], SoftwareModel::vertexScreenY[b], SoftwareModel::vertexScreenY[c], SoftwareModel::vertexScreenX[a], SoftwareModel::vertexScreenX[b], SoftwareModel::vertexScreenX[c], this->faceColorA[index], this->faceColorB[index], this->triangleInfo[index], SoftwareModel::projectSceneX[tA], SoftwareModel::projectSceneX[tB], SoftwareModel::projectSceneX[tC], SoftwareModel::projectSceneY[tA], SoftwareModel::projectSceneY[tB], SoftwareModel::projectSceneY[tC], SoftwareModel::projectSceneZ[tA], SoftwareModel::projectSceneZ[tB], SoftwareModel::projectSceneZ[tC], (jint)this->triangleTextures[index]);
+            Rasteriser::fillTexturedAlphaTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], faceColorA[index], faceColorB[index], triangleInfo[index], projectSceneX[tA], projectSceneX[tB], projectSceneX[tC], projectSceneY[tA], projectSceneY[tB], projectSceneY[tC], projectSceneZ[tA], projectSceneZ[tB], projectSceneZ[tC], (int)triangleTextures[index]);
         }
-    } else if (this->triangleInfo[index] == -1) {
-        Rasteriser::fillTriangle(SoftwareModel::vertexScreenY[a], SoftwareModel::vertexScreenY[b], SoftwareModel::vertexScreenY[c], SoftwareModel::vertexScreenX[a], SoftwareModel::vertexScreenX[b], SoftwareModel::vertexScreenX[c], Rasteriser::palette[this->faceColorA[index] & 0xFFFF]);
+    } else if (triangleInfo[index] == -1) {
+        Rasteriser::fillTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], Rasteriser::palette[faceColorA[index] & 0xFFFF]);
     } else {
-        Rasteriser::fillGouraudTriangle(SoftwareModel::vertexScreenY[a], SoftwareModel::vertexScreenY[b], SoftwareModel::vertexScreenY[c], SoftwareModel::vertexScreenX[a], SoftwareModel::vertexScreenX[b], SoftwareModel::vertexScreenX[c], this->faceColorA[index] & 0xFFFF, this->faceColorB[index] & 0xFFFF, this->triangleInfo[index] & 0xFFFF);
+        Rasteriser::fillGouraudTriangle(vertexScreenY[a], vertexScreenY[b], vertexScreenY[c], vertexScreenX[a], vertexScreenX[b], vertexScreenX[c], faceColorA[index] & 0xFFFF, faceColorB[index] & 0xFFFF, triangleInfo[index] & 0xFFFF);
     }
 }
 
-// client!w.e ()V
 void SoftwareModel::rotate180() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] = -this->vertexX[i];
-        this->vertexZ[i] = -this->vertexZ[i];
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] = -vertexX[i];
+        vertexZ[i] = -vertexZ[i];
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.n ()V
 void SoftwareModel::recalculateTriangleColors() {
-    for (jint i = 0; i < this->triangleCount; i++) {
-        jshort texture = this->triangleTextures == nullptr ? (jshort)-1 : this->triangleTextures[i];
+    for (int i = 0; i < triangleCount; i++) {
+        int16_t texture = triangleTextures == nullptr ? (int16_t)-1 : triangleTextures[i];
         if (texture == -1) {
-            jint color = this->triangleColors[i] & 0xFFFF;
-            jint packed = 0;
-            if (this->triangleInfo[i] == -1) {
-                packed = this->faceColorA[i] & -131072;
-                this->faceColorA[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
-            } else if (this->triangleInfo[i] != -2) {
-                packed = this->faceColorA[i] & -131072;
-                this->faceColorA[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
-                packed = this->faceColorB[i] & -131072;
-                this->faceColorB[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
-                packed = this->triangleInfo[i] & -131072;
-                this->triangleInfo[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+            int color = triangleColors[i] & 0xFFFF;
+            int packed = 0;
+            if (triangleInfo[i] == -1) {
+                packed = faceColorA[i] & -131072;
+                faceColorA[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+            } else if (triangleInfo[i] != -2) {
+                packed = faceColorA[i] & -131072;
+                faceColorA[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+                packed = faceColorB[i] & -131072;
+                faceColorB[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+                packed = triangleInfo[i] & -131072;
+                triangleInfo[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
             }
         }
     }
 }
 
-// client!w.k ()I
-jint SoftwareModel::getMinZ() {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+int SoftwareModel::getMinZ() {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    return (jint)this->minZ;
+    return (int)minZ;
 }
 
-// client!w.b ()I
-jint SoftwareModel::getMinY() {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+int SoftwareModel::getMinY() {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    return (jint)this->minY;
+    return (int)minY;
 }
 
-// client!w.a (ZZLclient!w;[B[S[I[I[I)Lclient!ak;
-jvm::Ref<Model> SoftwareModel::copy(jboolean shareAlpha, jboolean shareColors, jvm::Ref<SoftwareModel> model, jvm::JArray<jbyte> alphaBuffer, jvm::JArray<jshort> colorsBuffer, jvm::JArray<jint> faceColorABuffer, jvm::JArray<jint> faceColorBBuffer, jvm::JArray<jint> infoBuffer) {
-    model->vertexCount = this->vertexCount;
-    model->triangleCount = this->triangleCount;
-    model->texturedFaceCount = this->texturedFaceCount;
-    if ((model->vertexX == nullptr) || (model->vertexX.length() < this->vertexCount)) {
-        model->vertexX = jvm::JArray<jint>(this->vertexCount + 100);
-        model->vertexY = jvm::JArray<jint>(this->vertexCount + 100);
-        model->vertexZ = jvm::JArray<jint>(this->vertexCount + 100);
+jvm::Ref<Model> SoftwareModel::copy(bool shareAlpha, bool shareColors, jvm::Ref<SoftwareModel> model, jvm::JArray<int8_t> alphaBuffer, jvm::JArray<int16_t> colorsBuffer, jvm::JArray<int> faceColorABuffer, jvm::JArray<int> faceColorBBuffer, jvm::JArray<int> infoBuffer) {
+    model->vertexCount = vertexCount;
+    model->triangleCount = triangleCount;
+    model->texturedFaceCount = texturedFaceCount;
+    if ((model->vertexX == nullptr) || (model->vertexX.length() < vertexCount)) {
+        model->vertexX = jvm::JArray<int>(vertexCount + 100);
+        model->vertexY = jvm::JArray<int>(vertexCount + 100);
+        model->vertexZ = jvm::JArray<int>(vertexCount + 100);
     }
-    jint i = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        model->vertexX[i] = this->vertexX[i];
-        model->vertexY[i] = this->vertexY[i];
-        model->vertexZ[i] = this->vertexZ[i];
+    int i = 0;
+    for (i = 0; i < vertexCount; i++) {
+        model->vertexX[i] = vertexX[i];
+        model->vertexY[i] = vertexY[i];
+        model->vertexZ[i] = vertexZ[i];
     }
     if (shareAlpha) {
-        model->triangleAlpha = this->triangleAlpha;
+        model->triangleAlpha = triangleAlpha;
     } else {
         model->triangleAlpha = alphaBuffer;
-        if (this->triangleAlpha == nullptr) {
-            for (i = 0; i < this->triangleCount; i++) {
-                model->triangleAlpha[i] = (jbyte)0;
+        if (triangleAlpha == nullptr) {
+            for (i = 0; i < triangleCount; i++) {
+                model->triangleAlpha[i] = (int8_t)0;
             }
         } else {
-            for (i = 0; i < this->triangleCount; i++) {
-                model->triangleAlpha[i] = this->triangleAlpha[i];
+            for (i = 0; i < triangleCount; i++) {
+                model->triangleAlpha[i] = triangleAlpha[i];
             }
         }
     }
     if (shareColors) {
-        model->triangleColors = this->triangleColors;
-        model->faceColorA = this->faceColorA;
-        model->faceColorB = this->faceColorB;
-        model->triangleInfo = this->triangleInfo;
+        model->triangleColors = triangleColors;
+        model->faceColorA = faceColorA;
+        model->faceColorB = faceColorB;
+        model->triangleInfo = triangleInfo;
     } else {
         model->triangleColors = colorsBuffer;
         model->faceColorA = faceColorABuffer;
         model->faceColorB = faceColorBBuffer;
         model->triangleInfo = infoBuffer;
-        for (i = 0; i < this->triangleCount; i++) {
-            model->triangleColors[i] = this->triangleColors[i];
-            model->faceColorA[i] = this->faceColorA[i];
-            model->faceColorB[i] = this->faceColorB[i];
-            model->triangleInfo[i] = this->triangleInfo[i];
+        for (i = 0; i < triangleCount; i++) {
+            model->triangleColors[i] = triangleColors[i];
+            model->faceColorA[i] = faceColorA[i];
+            model->faceColorB[i] = faceColorB[i];
+            model->triangleInfo[i] = triangleInfo[i];
         }
     }
-    model->triangleVertexA = this->triangleVertexA;
-    model->triangleVertexB = this->triangleVertexB;
-    model->triangleVertexC = this->triangleVertexC;
-    model->trianglePriorities = this->trianglePriorities;
-    model->triangleTextureIndex = this->triangleTextureIndex;
-    model->triangleTextures = this->triangleTextures;
-    model->priority = this->priority;
-    model->textureFacesP = this->textureFacesP;
-    model->textureFacesM = this->textureFacesM;
-    model->textureFacesN = this->textureFacesN;
-    model->boneVertices = this->boneVertices;
-    model->boneTriangles = this->boneTriangles;
-    model->vertexSources = this->vertexSources;
-    model->triangleSources = this->triangleSources;
-    model->pickable = this->pickable;
+    model->triangleVertexA = triangleVertexA;
+    model->triangleVertexB = triangleVertexB;
+    model->triangleVertexC = triangleVertexC;
+    model->trianglePriorities = trianglePriorities;
+    model->triangleTextureIndex = triangleTextureIndex;
+    model->triangleTextures = triangleTextures;
+    model->priority = priority;
+    model->textureFacesP = textureFacesP;
+    model->textureFacesM = textureFacesM;
+    model->textureFacesN = textureFacesN;
+    model->boneVertices = boneVertices;
+    model->boneTriangles = boneTriangles;
+    model->vertexSources = vertexSources;
+    model->triangleSources = triangleSources;
+    model->pickable = pickable;
     model->boundsValid = false;
     return model;
 }
 
-// client!w.d (I)V
-void SoftwareModel::rotateX(jint angle) {
-    jint sinAngle = MathUtils::sin[angle];
-    jint cosAngle = MathUtils::cos[angle];
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint newY = (this->vertexY[i] * cosAngle - this->vertexZ[i] * sinAngle) >> 16;
-        this->vertexZ[i] = (this->vertexY[i] * sinAngle + this->vertexZ[i] * cosAngle) >> 16;
-        this->vertexY[i] = newY;
+void SoftwareModel::rotateX(int angle) {
+    int sinAngle = MathUtils::sin[angle];
+    int cosAngle = MathUtils::cos[angle];
+    for (int i = 0; i < vertexCount; i++) {
+        int newY = (vertexY[i] * cosAngle - vertexZ[i] * sinAngle) >> 16;
+        vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle) >> 16;
+        vertexY[i] = newY;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.d ()Z
-jboolean SoftwareModel::hasAnimationBones() {
-    if (this->boneVertices == nullptr) {
+bool SoftwareModel::hasAnimationBones() {
+    if (boneVertices == nullptr) {
         return false;
     } else {
-        SoftwareModel::originX = 0;
-        SoftwareModel::originY = 0;
-        SoftwareModel::originZ = 0;
+        originX = 0;
+        originY = 0;
+        originZ = 0;
         return true;
     }
 }
 
-// client!w.c (I)V
-void SoftwareModel::rotateZ(jint angle) {
-    jint sinAngle = MathUtils::sin[angle];
-    jint cosAngle = MathUtils::cos[angle];
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint newX = (this->vertexY[i] * sinAngle + this->vertexX[i] * cosAngle) >> 16;
-        this->vertexY[i] = (this->vertexY[i] * cosAngle - this->vertexX[i] * sinAngle) >> 16;
-        this->vertexX[i] = newX;
+void SoftwareModel::rotateZ(int angle) {
+    int sinAngle = MathUtils::sin[angle];
+    int cosAngle = MathUtils::cos[angle];
+    for (int i = 0; i < vertexCount; i++) {
+        int newX = (vertexY[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
+        vertexY[i] = (vertexY[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
+        vertexX[i] = newX;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.a (IIIIIIIIJILclient!ga;)V
-void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint sinCameraYaw, jint cosCameraYaw, jint sceneX, jint sceneZ, jint sceneY, jlong key, jint plane, jvm::Ref<ParticleSystem> particleSystem) {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+void SoftwareModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneZ, int sceneY, int64_t key, int plane, jvm::Ref<ParticleSystem> particleSystem) {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    jint a = (sceneY * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
-    jint b = (sceneZ * sinCameraPitch + a * cosCameraPitch) >> 16;
-    jint c = b + ((this->lengthXZ * cosCameraPitch + this->maxY * sinCameraPitch) >> 16);
-    jint d = b + ((-this->lengthXZ * cosCameraPitch + this->minY * sinCameraPitch) >> 16);
+    int a = (sceneY * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
+    int b = (sceneZ * sinCameraPitch + a * cosCameraPitch) >> 16;
+    int c = b + ((lengthXZ * cosCameraPitch + maxY * sinCameraPitch) >> 16);
+    int d = b + ((-lengthXZ * cosCameraPitch + minY * sinCameraPitch) >> 16);
     if ((c <= 50) || (d >= 3500)) {
         return;
     }
-    jint e = (sceneY * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
-    jint minScreenX = (e + this->lengthXZ) << 9;
+    int e = (sceneY * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
+    int minScreenX = (e + lengthXZ) << 9;
     if (jvm::idiv(minScreenX, c) <= Rasteriser::screenLowerX) {
         return;
     }
-    jint maxScreenX = (e - this->lengthXZ) << 9;
+    int maxScreenX = (e - lengthXZ) << 9;
     if (jvm::idiv(maxScreenX, c) >= Rasteriser::screenUpperX) {
         return;
     }
-    jint f = (sceneZ * cosCameraPitch - a * sinCameraPitch) >> 16;
-    jint minScreenY = (f + ((this->lengthXZ * sinCameraPitch + this->maxY * cosCameraPitch) >> 16)) << 9;
+    int f = (sceneZ * cosCameraPitch - a * sinCameraPitch) >> 16;
+    int minScreenY = (f + ((lengthXZ * sinCameraPitch + maxY * cosCameraPitch) >> 16)) << 9;
     if (jvm::idiv(minScreenY, c) <= Rasteriser::screenLowerY) {
         return;
     }
-    jint maxScreenY = (f + ((-this->lengthXZ * sinCameraPitch + this->minY * cosCameraPitch) >> 16)) << 9;
+    int maxScreenY = (f + ((-lengthXZ * sinCameraPitch + minY * cosCameraPitch) >> 16)) << 9;
     if (jvm::idiv(maxScreenY, c) >= Rasteriser::screenUpperY) {
         return;
     }
-    jboolean project1 = false;
-    jboolean project2 = d <= 50;
-    jboolean project = project2 || (this->texturedFaceCount > 0);
-    jint cx = Rasteriser::centerX;
-    jint cy = Rasteriser::centerY;
-    jint yawsin = 0;
-    jint yawcos = 0;
+    bool project1 = false;
+    bool project2 = d <= 50;
+    bool project = project2 || (texturedFaceCount > 0);
+    int cx = Rasteriser::centerX;
+    int cy = Rasteriser::centerY;
+    int yawsin = 0;
+    int yawcos = 0;
     if (yaw != 0) {
         yawsin = MathUtils::sin[yaw];
         yawcos = MathUtils::cos[yaw];
     }
-    jboolean needsPicking = false;
-    jint v = 0;
-    jint x = 0;
-    jint y = 0;
-    jint z = 0;
-    jboolean roofVisibilityLocPick = false;
-    jboolean miniMenuPick = key > INT64_C(0);
+    bool needsPicking = false;
+    int v = 0;
+    int x = 0;
+    int y = 0;
+    int z = 0;
+    bool roofVisibilityLocPick = false;
+    bool miniMenuPick = key > INT64_C(0);
     if ((miniMenuPick || roofVisibilityLocPick) && RawModel::allowInput && d > 0) {
         if (e > 0) {
             v = jvm::idiv(maxScreenX, c);
@@ -654,14 +636,14 @@ void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, j
             y = -999999;
             x = 999999;
             z = -999999;
-            jvm::JArray<jint> cornersX = jvm::JArray<jint>{(jint)this->minX, (jint)this->maxX, (jint)this->minX, (jint)this->maxX, (jint)this->minX, (jint)this->maxX, (jint)this->minX, (jint)this->maxX};
-            jvm::JArray<jint> cornersZ = jvm::JArray<jint>{(jint)this->minZ, (jint)this->minZ, (jint)this->maxZ, (jint)this->maxZ, (jint)this->minZ, (jint)this->minZ, (jint)this->maxZ, (jint)this->maxZ};
-            jvm::JArray<jint> cornersY = jvm::JArray<jint>{(jint)this->minY, (jint)this->minY, (jint)this->minY, (jint)this->minY, (jint)this->maxY, (jint)this->maxY, (jint)this->maxY, (jint)this->maxY};
-            for (jint ci = 0; ci < 8; ci++) {
-                jint bx = cornersX[ci];
-                jint by = cornersY[ci];
-                jint bz = cornersZ[ci];
-                jint temp = 0;
+            jvm::JArray<int> cornersX = jvm::JArray<int>{(int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX, (int)minX, (int)maxX};
+            jvm::JArray<int> cornersZ = jvm::JArray<int>{(int)minZ, (int)minZ, (int)maxZ, (int)maxZ, (int)minZ, (int)minZ, (int)maxZ, (int)maxZ};
+            jvm::JArray<int> cornersY = jvm::JArray<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
+            for (int ci = 0; ci < 8; ci++) {
+                int bx = cornersX[ci];
+                int by = cornersY[ci];
+                int bz = cornersZ[ci];
+                int temp = 0;
                 if (yaw != 0) {
                     temp = (bz * yawsin + bx * yawcos) >> 16;
                     bz = (bz * yawcos - bx * yawsin) >> 16;
@@ -676,8 +658,8 @@ void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, j
                 temp = (by * cosCameraPitch - bz * sinCameraPitch) >> 16;
                 bz = (by * sinCameraPitch + bz * cosCameraPitch) >> 16;
                 if (bz > 0) {
-                    jint sx = jvm::idiv((bx << 9), bz);
-                    jint sy = jvm::idiv((temp << 9), bz);
+                    int sx = jvm::idiv((bx << 9), bz);
+                    int sy = jvm::idiv((temp << 9), bz);
                     if (sx < v) {
                         v = sx;
                     }
@@ -693,7 +675,7 @@ void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, j
                 }
             }
             if (GlModel::pickScreenX >= v && GlModel::pickScreenX <= y && RawModel::pickScreenY >= x && RawModel::pickScreenY <= z) {
-                if (this->pickable) {
+                if (pickable) {
                     if (miniMenuPick) {
                         Model::pickResults[MiniMenu::pickResultCount++] = key;
                     }
@@ -706,11 +688,11 @@ void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, j
             }
         }
     }
-    for (v = 0; v < this->vertexCount; v++) {
-        x = this->vertexX[v];
-        y = this->vertexY[v];
-        z = this->vertexZ[v];
-        jint w = 0;
+    for (v = 0; v < vertexCount; v++) {
+        x = vertexX[v];
+        y = vertexY[v];
+        z = vertexZ[v];
+        int w = 0;
         if (yaw != 0) {
             w = (z * yawsin + x * yawcos) >> 16;
             z = (z * yawcos - x * yawsin) >> 16;
@@ -724,36 +706,35 @@ void SoftwareModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, j
         x = w;
         w = (y * cosCameraPitch - z * sinCameraPitch) >> 16;
         z = (y * sinCameraPitch + z * cosCameraPitch) >> 16;
-        SoftwareModel::vertexDepth[v] = z - b;
+        vertexDepth[v] = z - b;
         if (z >= 50) {
-            SoftwareModel::vertexScreenX[v] = cx + jvm::idiv((x << 9), z);
-            SoftwareModel::vertexScreenY[v] = cy + jvm::idiv((w << 9), z);
+            vertexScreenX[v] = cx + jvm::idiv((x << 9), z);
+            vertexScreenY[v] = cy + jvm::idiv((w << 9), z);
         } else {
-            SoftwareModel::vertexScreenX[v] = -5000;
+            vertexScreenX[v] = -5000;
             project1 = true;
         }
         if (project) {
-            SoftwareModel::projectSceneX[v] = x;
-            SoftwareModel::projectSceneY[v] = w;
-            SoftwareModel::projectSceneZ[v] = z;
+            projectSceneX[v] = x;
+            projectSceneY[v] = w;
+            projectSceneZ[v] = z;
         }
     }
     try {
-        this->draw(project1, needsPicking, key, b - d, c - d + 2, plane, particleSystem);
+        draw(project1, needsPicking, key, b - d, c - d + 2, plane, particleSystem);
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
     }
 }
 
-// client!w.a (II[[I[[IIIIZ)Lclient!w;
-jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFactor, jvm::JArray<jvm::JArray<jint> > tileHeights, jvm::JArray<jvm::JArray<jint> > renderHeights, jint sceneX, jint baseHeight, jint sceneZ, jboolean makeCopy) {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(int type, int blendFactor, jvm::JArray<jvm::JArray<int> > tileHeights, jvm::JArray<jvm::JArray<int> > renderHeights, int sceneX, int baseHeight, int sceneZ, bool makeCopy) {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    jint worldMinX = sceneX + this->minX;
-    jint worldMaxX = sceneX + this->maxX;
-    jint worldMinZ = sceneZ + this->minZ;
-    jint worldMaxZ = sceneZ + this->maxZ;
+    int worldMinX = sceneX + minX;
+    int worldMaxX = sceneX + maxX;
+    int worldMinZ = sceneZ + minZ;
+    int worldMaxZ = sceneZ + maxZ;
     if (((type == 1) || (type == 2) || (type == 3) || (type == 5)) && ((worldMinX < 0) || ((worldMaxX + 128) >> 7 >= tileHeights.length()) || (worldMinZ < 0) || ((worldMaxZ + 128) >> 7 >= tileHeights[0].length()))) {
         return jvm::Ref<SoftwareModel>(this);
     }
@@ -776,55 +757,55 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
     jvm::Ref<SoftwareModel> result;
     if (makeCopy) {
         result = jvm::jnew<SoftwareModel>();
-        result->vertexCount = this->vertexCount;
-        result->triangleCount = this->triangleCount;
-        result->texturedFaceCount = this->texturedFaceCount;
-        result->triangleVertexA = this->triangleVertexA;
-        result->triangleVertexB = this->triangleVertexB;
-        result->triangleVertexC = this->triangleVertexC;
-        result->faceColorA = this->faceColorA;
-        result->faceColorB = this->faceColorB;
-        result->triangleInfo = this->triangleInfo;
-        result->trianglePriorities = this->trianglePriorities;
-        result->triangleTextureIndex = this->triangleTextureIndex;
-        result->triangleTextures = this->triangleTextures;
-        result->triangleColors = this->triangleColors;
-        result->triangleAlpha = this->triangleAlpha;
-        result->priority = this->priority;
-        result->textureFacesP = this->textureFacesP;
-        result->textureFacesM = this->textureFacesM;
-        result->textureFacesN = this->textureFacesN;
-        result->boneVertices = this->boneVertices;
-        result->boneTriangles = this->boneTriangles;
-        result->vertexSources = this->vertexSources;
-        result->triangleSources = this->triangleSources;
-        result->pickable = this->pickable;
+        result->vertexCount = vertexCount;
+        result->triangleCount = triangleCount;
+        result->texturedFaceCount = texturedFaceCount;
+        result->triangleVertexA = triangleVertexA;
+        result->triangleVertexB = triangleVertexB;
+        result->triangleVertexC = triangleVertexC;
+        result->faceColorA = faceColorA;
+        result->faceColorB = faceColorB;
+        result->triangleInfo = triangleInfo;
+        result->trianglePriorities = trianglePriorities;
+        result->triangleTextureIndex = triangleTextureIndex;
+        result->triangleTextures = triangleTextures;
+        result->triangleColors = triangleColors;
+        result->triangleAlpha = triangleAlpha;
+        result->priority = priority;
+        result->textureFacesP = textureFacesP;
+        result->textureFacesM = textureFacesM;
+        result->textureFacesN = textureFacesN;
+        result->boneVertices = boneVertices;
+        result->boneTriangles = boneTriangles;
+        result->vertexSources = vertexSources;
+        result->triangleSources = triangleSources;
+        result->pickable = pickable;
         if (type == 3) {
-            result->vertexX = ArrayUtils::copyOfNullable(this->vertexX);
-            result->vertexY = ArrayUtils::copyOfNullable(this->vertexY);
-            result->vertexZ = ArrayUtils::copyOfNullable(this->vertexZ);
+            result->vertexX = ArrayUtils::copyOfNullable(vertexX);
+            result->vertexY = ArrayUtils::copyOfNullable(vertexY);
+            result->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
         } else {
-            result->vertexX = this->vertexX;
-            result->vertexY = jvm::JArray<jint>(result->vertexCount);
-            result->vertexZ = this->vertexZ;
+            result->vertexX = vertexX;
+            result->vertexY = jvm::JArray<int>(result->vertexCount);
+            result->vertexZ = vertexZ;
         }
     } else {
         result = jvm::Ref<SoftwareModel>(this);
     }
-    jint v = 0;
-    jint wx = 0;
-    jint wz = 0;
-    jint fracX = 0;
-    jint fracZ = 0;
-    jint tileX = 0;
-    jint tileZ = 0;
-    jint heightA = 0;
-    jint heightB = 0;
-    jint height = 0;
+    int v = 0;
+    int wx = 0;
+    int wz = 0;
+    int fracX = 0;
+    int fracZ = 0;
+    int tileX = 0;
+    int tileZ = 0;
+    int heightA = 0;
+    int heightB = 0;
+    int height = 0;
     if (type == 1) {
         for (v = 0; v < result->vertexCount; v++) {
-            wx = this->vertexX[v] + sceneX;
-            wz = this->vertexZ[v] + sceneZ;
+            wx = vertexX[v] + sceneX;
+            wz = vertexZ[v] + sceneZ;
             fracX = wx & 0x7F;
             fracZ = wz & 0x7F;
             tileX = wx >> 7;
@@ -832,16 +813,16 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
             heightA = (tileHeights[tileX][tileZ] * (128 - fracX) + tileHeights[tileX + 1][tileZ] * fracX) >> 7;
             heightB = (tileHeights[tileX][tileZ + 1] * (128 - fracX) + tileHeights[tileX + 1][tileZ + 1] * fracX) >> 7;
             height = (heightA * (128 - fracZ) + heightB * fracZ) >> 7;
-            result->vertexY[v] = this->vertexY[v] + height - baseHeight;
+            result->vertexY[v] = vertexY[v] + height - baseHeight;
         }
     } else {
-        jint interpHeight = 0;
+        int interpHeight = 0;
         if (type == 2) {
             for (v = 0; v < result->vertexCount; v++) {
-                wx = jvm::idiv((this->vertexY[v] << 16), this->minY);
+                wx = jvm::idiv((vertexY[v] << 16), minY);
                 if (wx < blendFactor) {
-                    wz = this->vertexX[v] + sceneX;
-                    fracX = this->vertexZ[v] + sceneZ;
+                    wz = vertexX[v] + sceneX;
+                    fracX = vertexZ[v] + sceneZ;
                     fracZ = wz & 0x7F;
                     tileX = fracX & 0x7F;
                     tileZ = wz >> 7;
@@ -849,9 +830,9 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
                     heightB = (tileHeights[tileZ][heightA] * (128 - fracZ) + tileHeights[tileZ + 1][heightA] * fracZ) >> 7;
                     height = (tileHeights[tileZ][heightA + 1] * (128 - fracZ) + tileHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
                     interpHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                    result->vertexY[v] = this->vertexY[v] + jvm::idiv((interpHeight - baseHeight) * (blendFactor - wx), blendFactor);
+                    result->vertexY[v] = vertexY[v] + jvm::idiv((interpHeight - baseHeight) * (blendFactor - wx), blendFactor);
                 } else {
-                    result->vertexY[v] = this->vertexY[v];
+                    result->vertexY[v] = vertexY[v];
                 }
             }
         } else if (type == 3) {
@@ -859,10 +840,10 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
             wx = ((blendFactor >> 8) & 0xFF) * 4;
             result->alignToTerrain(tileHeights, sceneX, baseHeight, sceneZ, v, wx);
         } else if (type == 4) {
-            v = this->maxY - this->minY;
-            for (wx = 0; wx < this->vertexCount; wx++) {
-                wz = this->vertexX[wx] + sceneX;
-                fracX = this->vertexZ[wx] + sceneZ;
+            v = maxY - minY;
+            for (wx = 0; wx < vertexCount; wx++) {
+                wz = vertexX[wx] + sceneX;
+                fracX = vertexZ[wx] + sceneZ;
                 fracZ = wz & 0x7F;
                 tileX = fracX & 0x7F;
                 tileZ = wz >> 7;
@@ -870,13 +851,13 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
                 heightB = (renderHeights[tileZ][heightA] * (128 - fracZ) + renderHeights[tileZ + 1][heightA] * fracZ) >> 7;
                 height = (renderHeights[tileZ][heightA + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
                 interpHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                result->vertexY[wx] = this->vertexY[wx] + interpHeight + v - baseHeight;
+                result->vertexY[wx] = vertexY[wx] + interpHeight + v - baseHeight;
             }
         } else if (type == 5) {
-            v = this->maxY - this->minY;
-            for (wx = 0; wx < this->vertexCount; wx++) {
-                wz = this->vertexX[wx] + sceneX;
-                fracX = this->vertexZ[wx] + sceneZ;
+            v = maxY - minY;
+            for (wx = 0; wx < vertexCount; wx++) {
+                wz = vertexX[wx] + sceneX;
+                fracX = vertexZ[wx] + sceneZ;
                 fracZ = wz & 0x7F;
                 tileX = fracX & 0x7F;
                 tileZ = wz >> 7;
@@ -886,9 +867,9 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
                 interpHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
                 heightB = (renderHeights[tileZ][heightA] * (128 - fracZ) + renderHeights[tileZ + 1][heightA] * fracZ) >> 7;
                 height = (renderHeights[tileZ][heightA + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightA + 1] * fracZ) >> 7;
-                jint renderHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
-                jint heightDiff = interpHeight - renderHeight;
-                result->vertexY[wx] = ((jvm::idiv((this->vertexY[wx] << 8), v) * heightDiff) >> 8) - (baseHeight - interpHeight);
+                int renderHeight = (heightB * (128 - tileX) + height * tileX) >> 7;
+                int heightDiff = interpHeight - renderHeight;
+                result->vertexY[wx] = ((jvm::idiv((vertexY[wx] << 8), v) * heightDiff) >> 8) - (baseHeight - interpHeight);
             }
         }
     }
@@ -896,38 +877,36 @@ jvm::Ref<SoftwareModel> SoftwareModel::alignToTerrain(jint type, jint blendFacto
     return result;
 }
 
-// client!w.i ()V
 void SoftwareModel::rotateCounterClockwise() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint temp = this->vertexX[i];
-        this->vertexX[i] = this->vertexZ[i];
-        this->vertexZ[i] = -temp;
+    for (int i = 0; i < vertexCount; i++) {
+        int temp = vertexX[i];
+        vertexX[i] = vertexZ[i];
+        vertexZ[i] = -temp;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.a (IIIIIIIJ)V
-void SoftwareModel::setCamera(jint yaw, jint roll, jint pitch, jint offsetX, jint offsetY, jint offsetZ, jlong key) {
+void SoftwareModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int64_t key) {
     try {
-        if (!this->boundsValid) {
-            this->calculateBounds();
+        if (!boundsValid) {
+            calculateBounds();
         }
-        jint cx = Rasteriser::centerX;
-        jint cy = Rasteriser::centerY;
-        jint sinZero = MathUtils::sin[0];
-        jint cosZero = MathUtils::cos[0];
-        jint sinYaw = MathUtils::sin[yaw];
-        jint cosYaw = MathUtils::cos[yaw];
-        jint sinRoll = MathUtils::sin[roll];
-        jint cosRoll = MathUtils::cos[roll];
-        jint sinPitch = MathUtils::sin[pitch];
-        jint cosPitch = MathUtils::cos[pitch];
-        jint cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
-        for (jint v = 0; v < this->vertexCount; v++) {
-            jint x = this->vertexX[v];
-            jint y = this->vertexY[v];
-            jint z = this->vertexZ[v];
-            jint temp = 0;
+        int cx = Rasteriser::centerX;
+        int cy = Rasteriser::centerY;
+        int sinZero = MathUtils::sin[0];
+        int cosZero = MathUtils::cos[0];
+        int sinYaw = MathUtils::sin[yaw];
+        int cosYaw = MathUtils::cos[yaw];
+        int sinRoll = MathUtils::sin[roll];
+        int cosRoll = MathUtils::cos[roll];
+        int sinPitch = MathUtils::sin[pitch];
+        int cosPitch = MathUtils::cos[pitch];
+        int cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
+        for (int v = 0; v < vertexCount; v++) {
+            int x = vertexX[v];
+            int y = vertexY[v];
+            int z = vertexZ[v];
+            int temp = 0;
             if (roll != 0) {
                 temp = (y * sinRoll + x * cosRoll) >> 16;
                 y = (y * cosRoll - x * sinRoll) >> 16;
@@ -943,393 +922,383 @@ void SoftwareModel::setCamera(jint yaw, jint roll, jint pitch, jint offsetX, jin
             z += offsetZ;
             temp = (y * cosPitch - z * sinPitch) >> 16;
             z = (y * sinPitch + z * cosPitch) >> 16;
-            SoftwareModel::vertexDepth[v] = z - cameraDist;
-            SoftwareModel::vertexScreenX[v] = cx + jvm::idiv((x << 9), z);
-            SoftwareModel::vertexScreenY[v] = cy + jvm::idiv((temp << 9), z);
-            if (this->texturedFaceCount > 0) {
-                SoftwareModel::projectSceneX[v] = x;
-                SoftwareModel::projectSceneY[v] = temp;
-                SoftwareModel::projectSceneZ[v] = z;
+            vertexDepth[v] = z - cameraDist;
+            vertexScreenX[v] = cx + jvm::idiv((x << 9), z);
+            vertexScreenY[v] = cy + jvm::idiv((temp << 9), z);
+            if (texturedFaceCount > 0) {
+                projectSceneX[v] = x;
+                projectSceneY[v] = temp;
+                projectSceneZ[v] = z;
             }
         }
-        this->draw(false, (key >= INT64_C(0)) || false, key, (jint)this->lengthXYZ, this->lengthXYZ << 1, Player::plane, nullptr);
+        draw(false, (key >= INT64_C(0)) || false, key, (int)lengthXYZ, lengthXYZ << 1, Player::plane, nullptr);
     } catch (const jvm::RuntimeException&) {
     }
 }
 
-// client!w.g (I)V
-void SoftwareModel::drawProjectedTriangle(jint index) {
-    jint cx = Rasteriser::centerX;
-    jint cy = Rasteriser::centerY;
-    jint clipCount = 0;
-    jint vertA = this->triangleVertexA[index];
-    jint vertB = this->triangleVertexB[index];
-    jint vertC = this->triangleVertexC[index];
-    jint depthA = SoftwareModel::projectSceneZ[vertA];
-    jint depthB = SoftwareModel::projectSceneZ[vertB];
-    jint depthC = SoftwareModel::projectSceneZ[vertC];
-    if (this->triangleAlpha == nullptr) {
+void SoftwareModel::drawProjectedTriangle(int index) {
+    int cx = Rasteriser::centerX;
+    int cy = Rasteriser::centerY;
+    int clipCount = 0;
+    int vertA = triangleVertexA[index];
+    int vertB = triangleVertexB[index];
+    int vertC = triangleVertexC[index];
+    int depthA = projectSceneZ[vertA];
+    int depthB = projectSceneZ[vertB];
+    int depthC = projectSceneZ[vertC];
+    if (triangleAlpha == nullptr) {
         Rasteriser::alpha = 0;
     } else {
-        Rasteriser::alpha = this->triangleAlpha[index] & 0xFF;
+        Rasteriser::alpha = triangleAlpha[index] & 0xFF;
     }
-    jint xA = 0;
-    jint xB = 0;
-    jint xC = 0;
-    jint yA = 0;
+    int xA = 0;
+    int xB = 0;
+    int xC = 0;
+    int yA = 0;
     if (depthA >= 50) {
-        SoftwareModel::clippedScreenX[0] = SoftwareModel::vertexScreenX[vertA];
-        SoftwareModel::clippedScreenY[0] = SoftwareModel::vertexScreenY[vertA];
+        clippedScreenX[0] = vertexScreenX[vertA];
+        clippedScreenY[0] = vertexScreenY[vertA];
         clipCount++;
-        SoftwareModel::clippedLightness[0] = this->faceColorA[index] & 0xFFFF;
+        clippedLightness[0] = faceColorA[index] & 0xFFFF;
     } else {
-        xA = SoftwareModel::projectSceneX[vertA];
-        xB = SoftwareModel::projectSceneY[vertA];
-        xC = this->faceColorA[index] & 0xFFFF;
+        xA = projectSceneX[vertA];
+        xB = projectSceneY[vertA];
+        xC = faceColorA[index] & 0xFFFF;
         if (depthC >= 50) {
             yA = (50 - depthA) * MathUtils::reciprical16[depthC - depthA];
-            SoftwareModel::clippedScreenX[0] = cx + ((xA + (((SoftwareModel::projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedScreenY[0] = cy + ((xB + (((SoftwareModel::projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
+            clippedScreenX[0] = cx + ((xA + (((projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
+            clippedScreenY[0] = cy + ((xB + (((projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
             clipCount++;
-            SoftwareModel::clippedLightness[0] = xC + ((((this->triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
+            clippedLightness[0] = xC + ((((triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
         }
         if (depthB >= 50) {
             yA = (50 - depthA) * MathUtils::reciprical16[depthB - depthA];
-            SoftwareModel::clippedScreenX[clipCount] = cx + ((xA + (((SoftwareModel::projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedScreenY[clipCount] = cy + ((xB + (((SoftwareModel::projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedLightness[clipCount++] = xC + ((((this->faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
+            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
+            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
+            clippedLightness[clipCount++] = xC + ((((faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
         }
     }
     if (depthB >= 50) {
-        SoftwareModel::clippedScreenX[clipCount] = SoftwareModel::vertexScreenX[vertB];
-        SoftwareModel::clippedScreenY[clipCount] = SoftwareModel::vertexScreenY[vertB];
-        SoftwareModel::clippedLightness[clipCount++] = this->faceColorB[index] & 0xFFFF;
+        clippedScreenX[clipCount] = vertexScreenX[vertB];
+        clippedScreenY[clipCount] = vertexScreenY[vertB];
+        clippedLightness[clipCount++] = faceColorB[index] & 0xFFFF;
     } else {
-        xA = SoftwareModel::projectSceneX[vertB];
-        xB = SoftwareModel::projectSceneY[vertB];
-        xC = this->faceColorB[index] & 0xFFFF;
+        xA = projectSceneX[vertB];
+        xB = projectSceneY[vertB];
+        xC = faceColorB[index] & 0xFFFF;
         if (depthA >= 50) {
             yA = (50 - depthB) * MathUtils::reciprical16[depthA - depthB];
-            SoftwareModel::clippedScreenX[clipCount] = cx + ((xA + (((SoftwareModel::projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedScreenY[clipCount] = cy + ((xB + (((SoftwareModel::projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedLightness[clipCount++] = xC + ((((this->faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
+            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
+            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
+            clippedLightness[clipCount++] = xC + ((((faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
         }
         if (depthC >= 50) {
             yA = (50 - depthB) * MathUtils::reciprical16[depthC - depthB];
-            SoftwareModel::clippedScreenX[clipCount] = cx + ((xA + (((SoftwareModel::projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedScreenY[clipCount] = cy + ((xB + (((SoftwareModel::projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedLightness[clipCount++] = xC + ((((this->triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
+            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
+            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
+            clippedLightness[clipCount++] = xC + ((((triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
         }
     }
     if (depthC >= 50) {
-        SoftwareModel::clippedScreenX[clipCount] = SoftwareModel::vertexScreenX[vertC];
-        SoftwareModel::clippedScreenY[clipCount] = SoftwareModel::vertexScreenY[vertC];
-        SoftwareModel::clippedLightness[clipCount++] = this->triangleInfo[index] & 0xFFFF;
+        clippedScreenX[clipCount] = vertexScreenX[vertC];
+        clippedScreenY[clipCount] = vertexScreenY[vertC];
+        clippedLightness[clipCount++] = triangleInfo[index] & 0xFFFF;
     } else {
-        xA = SoftwareModel::projectSceneX[vertC];
-        xB = SoftwareModel::projectSceneY[vertC];
-        xC = this->triangleInfo[index] & 0xFFFF;
+        xA = projectSceneX[vertC];
+        xB = projectSceneY[vertC];
+        xC = triangleInfo[index] & 0xFFFF;
         if (depthB >= 50) {
             yA = (50 - depthC) * MathUtils::reciprical16[depthB - depthC];
-            SoftwareModel::clippedScreenX[clipCount] = cx + ((xA + (((SoftwareModel::projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedScreenY[clipCount] = cy + ((xB + (((SoftwareModel::projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedLightness[clipCount++] = xC + ((((this->faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
+            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
+            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
+            clippedLightness[clipCount++] = xC + ((((faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
         }
         if (depthA >= 50) {
             yA = (50 - depthC) * MathUtils::reciprical16[depthA - depthC];
-            SoftwareModel::clippedScreenX[clipCount] = cx + ((xA + (((SoftwareModel::projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedScreenY[clipCount] = cy + ((xB + (((SoftwareModel::projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
-            SoftwareModel::clippedLightness[clipCount++] = xC + ((((this->faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
+            clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
+            clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
+            clippedLightness[clipCount++] = xC + ((((faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
         }
     }
-    xA = SoftwareModel::clippedScreenX[0];
-    xB = SoftwareModel::clippedScreenX[1];
-    xC = SoftwareModel::clippedScreenX[2];
-    yA = SoftwareModel::clippedScreenY[0];
-    jint yB = SoftwareModel::clippedScreenY[1];
-    jint yC = SoftwareModel::clippedScreenY[2];
+    xA = clippedScreenX[0];
+    xB = clippedScreenX[1];
+    xC = clippedScreenX[2];
+    yA = clippedScreenY[0];
+    int yB = clippedScreenY[1];
+    int yC = clippedScreenY[2];
     Rasteriser::testX = false;
-    jint texVertA = 0;
-    jint texVertB = 0;
-    jint texVertC = 0;
-    jint texIdx = 0;
+    int texVertA = 0;
+    int texVertB = 0;
+    int texVertC = 0;
+    int texIdx = 0;
     if (clipCount == 3) {
         if ((xA < 0) || (xB < 0) || (xC < 0) || (xA > Rasteriser::width) || (xB > Rasteriser::width) || (xC > Rasteriser::width)) {
             Rasteriser::testX = true;
         }
-        if (this->triangleTextures != nullptr && this->triangleTextures[index] != -1) {
-            if ((this->triangleTextureIndex == nullptr) || (this->triangleTextureIndex[index] == -1)) {
+        if (triangleTextures != nullptr && triangleTextures[index] != -1) {
+            if ((triangleTextureIndex == nullptr) || (triangleTextureIndex[index] == -1)) {
                 texVertA = vertA;
                 texVertB = vertB;
                 texVertC = vertC;
             } else {
-                texIdx = this->triangleTextureIndex[index] & 0xFF;
-                texVertA = this->textureFacesP[texIdx];
-                texVertB = this->textureFacesM[texIdx];
-                texVertC = this->textureFacesN[texIdx];
+                texIdx = triangleTextureIndex[index] & 0xFF;
+                texVertA = textureFacesP[texIdx];
+                texVertB = textureFacesM[texIdx];
+                texVertC = textureFacesN[texIdx];
             }
-            if (this->triangleInfo[index] == -1) {
-                Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, this->faceColorA[index], this->faceColorA[index], this->faceColorA[index], SoftwareModel::projectSceneX[texVertA], SoftwareModel::projectSceneX[texVertB], SoftwareModel::projectSceneX[texVertC], SoftwareModel::projectSceneY[texVertA], SoftwareModel::projectSceneY[texVertB], SoftwareModel::projectSceneY[texVertC], SoftwareModel::projectSceneZ[texVertA], SoftwareModel::projectSceneZ[texVertB], SoftwareModel::projectSceneZ[texVertC], (jint)this->triangleTextures[index]);
+            if (triangleInfo[index] == -1) {
+                Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)triangleTextures[index]);
             } else {
-                Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, SoftwareModel::clippedLightness[0], SoftwareModel::clippedLightness[1], SoftwareModel::clippedLightness[2], SoftwareModel::projectSceneX[texVertA], SoftwareModel::projectSceneX[texVertB], SoftwareModel::projectSceneX[texVertC], SoftwareModel::projectSceneY[texVertA], SoftwareModel::projectSceneY[texVertB], SoftwareModel::projectSceneY[texVertC], SoftwareModel::projectSceneZ[texVertA], SoftwareModel::projectSceneZ[texVertB], SoftwareModel::projectSceneZ[texVertC], (jint)this->triangleTextures[index]);
+                Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)triangleTextures[index]);
             }
-        } else if (this->triangleInfo[index] == -1) {
-            Rasteriser::fillTriangle(yA, yB, yC, xA, xB, xC, Rasteriser::palette[this->faceColorA[index] & 0xFFFF]);
+        } else if (triangleInfo[index] == -1) {
+            Rasteriser::fillTriangle(yA, yB, yC, xA, xB, xC, Rasteriser::palette[faceColorA[index] & 0xFFFF]);
         } else {
-            Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, SoftwareModel::clippedLightness[0], SoftwareModel::clippedLightness[1], SoftwareModel::clippedLightness[2]);
+            Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2]);
         }
     }
     if (clipCount != 4) {
         return;
     }
-    if ((xA < 0) || (xB < 0) || (xC < 0) || (xA > Rasteriser::width) || (xB > Rasteriser::width) || (xC > Rasteriser::width) || (SoftwareModel::clippedScreenX[3] < 0) || (SoftwareModel::clippedScreenX[3] > Rasteriser::width)) {
+    if ((xA < 0) || (xB < 0) || (xC < 0) || (xA > Rasteriser::width) || (xB > Rasteriser::width) || (xC > Rasteriser::width) || (clippedScreenX[3] < 0) || (clippedScreenX[3] > Rasteriser::width)) {
         Rasteriser::testX = true;
     }
-    if (this->triangleTextures != nullptr && this->triangleTextures[index] != -1) {
-        if ((this->triangleTextureIndex == nullptr) || (this->triangleTextureIndex[index] == -1)) {
+    if (triangleTextures != nullptr && triangleTextures[index] != -1) {
+        if ((triangleTextureIndex == nullptr) || (triangleTextureIndex[index] == -1)) {
             texVertA = vertA;
             texVertB = vertB;
             texVertC = vertC;
         } else {
-            texIdx = this->triangleTextureIndex[index] & 0xFF;
-            texVertA = this->textureFacesP[texIdx];
-            texVertB = this->textureFacesM[texIdx];
-            texVertC = this->textureFacesN[texIdx];
+            texIdx = triangleTextureIndex[index] & 0xFF;
+            texVertA = textureFacesP[texIdx];
+            texVertB = textureFacesM[texIdx];
+            texVertC = textureFacesN[texIdx];
         }
-        jshort texture = this->triangleTextures[index];
-        if (this->triangleInfo[index] == -1) {
-            Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, this->faceColorA[index], this->faceColorA[index], this->faceColorA[index], SoftwareModel::projectSceneX[texVertA], SoftwareModel::projectSceneX[texVertB], SoftwareModel::projectSceneX[texVertC], SoftwareModel::projectSceneY[texVertA], SoftwareModel::projectSceneY[texVertB], SoftwareModel::projectSceneY[texVertC], SoftwareModel::projectSceneZ[texVertA], SoftwareModel::projectSceneZ[texVertB], SoftwareModel::projectSceneZ[texVertC], (jint)texture);
-            Rasteriser::fillTexturedAlphaTriangle(yA, yC, SoftwareModel::clippedScreenY[3], xA, xC, SoftwareModel::clippedScreenX[3], this->faceColorA[index], this->faceColorA[index], this->faceColorA[index], SoftwareModel::projectSceneX[texVertA], SoftwareModel::projectSceneX[texVertB], SoftwareModel::projectSceneX[texVertC], SoftwareModel::projectSceneY[texVertA], SoftwareModel::projectSceneY[texVertB], SoftwareModel::projectSceneY[texVertC], SoftwareModel::projectSceneZ[texVertA], SoftwareModel::projectSceneZ[texVertB], SoftwareModel::projectSceneZ[texVertC], (jint)texture);
+        int16_t texture = triangleTextures[index];
+        if (triangleInfo[index] == -1) {
+            Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
+            Rasteriser::fillTexturedAlphaTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], faceColorA[index], faceColorA[index], faceColorA[index], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
         } else {
-            Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, SoftwareModel::clippedLightness[0], SoftwareModel::clippedLightness[1], SoftwareModel::clippedLightness[2], SoftwareModel::projectSceneX[texVertA], SoftwareModel::projectSceneX[texVertB], SoftwareModel::projectSceneX[texVertC], SoftwareModel::projectSceneY[texVertA], SoftwareModel::projectSceneY[texVertB], SoftwareModel::projectSceneY[texVertC], SoftwareModel::projectSceneZ[texVertA], SoftwareModel::projectSceneZ[texVertB], SoftwareModel::projectSceneZ[texVertC], (jint)texture);
-            Rasteriser::fillTexturedAlphaTriangle(yA, yC, SoftwareModel::clippedScreenY[3], xA, xC, SoftwareModel::clippedScreenX[3], SoftwareModel::clippedLightness[0], SoftwareModel::clippedLightness[2], SoftwareModel::clippedLightness[3], SoftwareModel::projectSceneX[texVertA], SoftwareModel::projectSceneX[texVertB], SoftwareModel::projectSceneX[texVertC], SoftwareModel::projectSceneY[texVertA], SoftwareModel::projectSceneY[texVertB], SoftwareModel::projectSceneY[texVertC], SoftwareModel::projectSceneZ[texVertA], SoftwareModel::projectSceneZ[texVertB], SoftwareModel::projectSceneZ[texVertC], (jint)texture);
+            Rasteriser::fillTexturedAlphaTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
+            Rasteriser::fillTexturedAlphaTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], clippedLightness[0], clippedLightness[2], clippedLightness[3], projectSceneX[texVertA], projectSceneX[texVertB], projectSceneX[texVertC], projectSceneY[texVertA], projectSceneY[texVertB], projectSceneY[texVertC], projectSceneZ[texVertA], projectSceneZ[texVertB], projectSceneZ[texVertC], (int)texture);
         }
-    } else if (this->triangleInfo[index] == -1) {
-        texVertA = Rasteriser::palette[this->faceColorA[index] & 0xFFFF];
+    } else if (triangleInfo[index] == -1) {
+        texVertA = Rasteriser::palette[faceColorA[index] & 0xFFFF];
         Rasteriser::fillTriangle(yA, yB, yC, xA, xB, xC, texVertA);
-        Rasteriser::fillTriangle(yA, yC, SoftwareModel::clippedScreenY[3], xA, xC, SoftwareModel::clippedScreenX[3], texVertA);
+        Rasteriser::fillTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], texVertA);
     } else {
-        Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, SoftwareModel::clippedLightness[0], SoftwareModel::clippedLightness[1], SoftwareModel::clippedLightness[2]);
-        Rasteriser::fillGouraudTriangle(yA, yC, SoftwareModel::clippedScreenY[3], xA, xC, SoftwareModel::clippedScreenX[3], SoftwareModel::clippedLightness[0], SoftwareModel::clippedLightness[2], SoftwareModel::clippedLightness[3]);
+        Rasteriser::fillGouraudTriangle(yA, yB, yC, xA, xB, xC, clippedLightness[0], clippedLightness[1], clippedLightness[2]);
+        Rasteriser::fillGouraudTriangle(yA, yC, clippedScreenY[3], xA, xC, clippedScreenX[3], clippedLightness[0], clippedLightness[2], clippedLightness[3]);
     }
 }
 
-// client!w.c ()I
-jint SoftwareModel::getMaxZ() {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+int SoftwareModel::getMaxZ() {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    return (jint)this->maxZ;
+    return (int)maxZ;
 }
 
-// client!w.b (III)V
-void SoftwareModel::resize(jint scaleX, jint scaleY, jint scaleZ) {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] = this->vertexX[i] * scaleX / 128;
-        this->vertexY[i] = this->vertexY[i] * scaleY / 128;
-        this->vertexZ[i] = this->vertexZ[i] * scaleZ / 128;
+void SoftwareModel::resize(int scaleX, int scaleY, int scaleZ) {
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] = vertexX[i] * scaleX / 128;
+        vertexY[i] = vertexY[i] * scaleY / 128;
+        vertexZ[i] = vertexZ[i] * scaleZ / 128;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.a (ZZZ)Lclient!ak;
-jvm::Ref<Model> SoftwareModel::copyForAnimation(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals) {
-    if (!shareAlpha && SoftwareModel::animCopyAlpha.length() < this->triangleCount) {
-        SoftwareModel::animCopyAlpha = jvm::JArray<jbyte>(this->triangleCount + 100);
+jvm::Ref<Model> SoftwareModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
+    if (!shareAlpha && SoftwareModel::animCopyAlpha.length() < triangleCount) {
+        animCopyAlpha = jvm::JArray<int8_t>(triangleCount + 100);
     }
-    if (!shareColors && SoftwareModel::animCopyColors.length() < this->triangleCount) {
-        SoftwareModel::animCopyFaceColorA = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::animCopyFaceColorB = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::animCopyFaceColorC = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::animCopyColors = jvm::JArray<jshort>(this->triangleCount + 100);
+    if (!shareColors && SoftwareModel::animCopyColors.length() < triangleCount) {
+        animCopyFaceColorA = jvm::JArray<int>(triangleCount + 100);
+        animCopyFaceColorB = jvm::JArray<int>(triangleCount + 100);
+        animCopyFaceColorC = jvm::JArray<int>(triangleCount + 100);
+        animCopyColors = jvm::JArray<int16_t>(triangleCount + 100);
     }
-    return this->copy(shareAlpha, shareColors, SoftwareModel::animCopyTarget, SoftwareModel::animCopyAlpha, SoftwareModel::animCopyColors, SoftwareModel::animCopyFaceColorA, SoftwareModel::animCopyFaceColorB, SoftwareModel::animCopyFaceColorC);
+    return copy(shareAlpha, shareColors, animCopyTarget, animCopyAlpha, animCopyColors, animCopyFaceColorA, animCopyFaceColorB, animCopyFaceColorC);
 }
 
-// client!w.j ()I
-jint SoftwareModel::getLengthXZ() {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+int SoftwareModel::getLengthXZ() {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    return (jint)this->lengthXZ;
+    return (int)lengthXZ;
 }
 
-// client!w.a (Lclient!ak;)Lclient!ak;
 jvm::Ref<Model> SoftwareModel::mergeWith(jvm::Ref<Model> source) {
     return jvm::jnew<SoftwareModel>(jvm::JArray<jvm::Ref<SoftwareModel> >{jvm::Ref<SoftwareModel>(this), jvm::jcast<SoftwareModel>(source)}, 2);
 }
 
-// client!w.g ()I
-jint SoftwareModel::getMaxX() {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+int SoftwareModel::getMaxX() {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    return (jint)this->maxX;
+    return (int)maxX;
 }
 
-// client!w.f ()V
 void SoftwareModel::resetAfterAnimation() {
-    if (this->colorsModified) {
-        this->recalculateTriangleColors();
-        this->colorsModified = false;
+    if (colorsModified) {
+        recalculateTriangleColors();
+        colorsModified = false;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.b (I)V
-void SoftwareModel::rotateY(jint angle) {
-    jint sinAngle = MathUtils::sin[angle];
-    jint cosAngle = MathUtils::cos[angle];
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint newX = (this->vertexZ[i] * sinAngle + this->vertexX[i] * cosAngle) >> 16;
-        this->vertexZ[i] = (this->vertexZ[i] * cosAngle - this->vertexX[i] * sinAngle) >> 16;
-        this->vertexX[i] = newX;
+void SoftwareModel::rotateY(int angle) {
+    int sinAngle = MathUtils::sin[angle];
+    int cosAngle = MathUtils::cos[angle];
+    for (int i = 0; i < vertexCount; i++) {
+        int newX = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
+        vertexZ[i] = (vertexZ[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
+        vertexX[i] = newX;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.a (I[IIIIZ)V
-void SoftwareModel::transformBone(jint transformType, jvm::JArray<jint> labels, jint transformX, jint transformY, jint transformZ, jboolean delayed) {
-    jint labelCount = labels.length();
-    jint count = 0;
-    jint i = 0;
-    jint vertIdx = 0;
-    jint sinAngle = 0;
+void SoftwareModel::transformBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
+    int labelCount = labels.length();
+    int count = 0;
+    int i = 0;
+    int vertIdx = 0;
+    int sinAngle = 0;
     if (transformType == 0) {
         count = 0;
-        SoftwareModel::originX = 0;
-        SoftwareModel::originY = 0;
-        SoftwareModel::originZ = 0;
+        originX = 0;
+        originY = 0;
+        originZ = 0;
         for (i = 0; i < labelCount; i++) {
-            jint label = labels[i];
-            if (label < this->boneVertices.length()) {
-                jvm::JArray<jint> vertices = this->boneVertices[label];
+            int label = labels[i];
+            if (label < boneVertices.length()) {
+                jvm::JArray<int> vertices = boneVertices[label];
                 for (vertIdx = 0; vertIdx < vertices.length(); vertIdx++) {
                     sinAngle = vertices[vertIdx];
-                    SoftwareModel::originX += this->vertexX[sinAngle];
-                    SoftwareModel::originY += this->vertexY[sinAngle];
-                    SoftwareModel::originZ += this->vertexZ[sinAngle];
+                    originX += vertexX[sinAngle];
+                    originY += vertexY[sinAngle];
+                    originZ += vertexZ[sinAngle];
                     count++;
                 }
             }
         }
         if (count > 0) {
-            SoftwareModel::originX = jvm::idiv(SoftwareModel::originX, count) + transformX;
-            SoftwareModel::originY = jvm::idiv(SoftwareModel::originY, count) + transformY;
-            SoftwareModel::originZ = jvm::idiv(SoftwareModel::originZ, count) + transformZ;
+            originX = jvm::idiv(originX, count) + transformX;
+            originY = jvm::idiv(originY, count) + transformY;
+            originZ = jvm::idiv(originZ, count) + transformZ;
         } else {
-            SoftwareModel::originX = transformX;
-            SoftwareModel::originY = transformY;
-            SoftwareModel::originZ = transformZ;
+            originX = transformX;
+            originY = transformY;
+            originZ = transformZ;
         }
         return;
     }
-    jvm::JArray<jint> boneVerts;
-    jint k = 0;
+    jvm::JArray<int> boneVerts;
+    int k = 0;
     if (transformType == 1) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                boneVerts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                boneVerts = boneVertices[i];
                 for (k = 0; k < boneVerts.length(); k++) {
                     vertIdx = boneVerts[k];
-                    this->vertexX[vertIdx] += transformX;
-                    this->vertexY[vertIdx] += transformY;
-                    this->vertexZ[vertIdx] += transformZ;
+                    vertexX[vertIdx] += transformX;
+                    vertexY[vertIdx] += transformY;
+                    vertexZ[vertIdx] += transformZ;
                 }
             }
         }
         return;
     }
-    jint cosAngle = 0;
-    jint temp = 0;
+    int cosAngle = 0;
+    int temp = 0;
     if (transformType == 2) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                boneVerts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                boneVerts = boneVertices[i];
                 for (k = 0; k < boneVerts.length(); k++) {
                     vertIdx = boneVerts[k];
-                    this->vertexX[vertIdx] -= SoftwareModel::originX;
-                    this->vertexY[vertIdx] -= SoftwareModel::originY;
-                    this->vertexZ[vertIdx] -= SoftwareModel::originZ;
+                    vertexX[vertIdx] -= originX;
+                    vertexY[vertIdx] -= originY;
+                    vertexZ[vertIdx] -= originZ;
                     if (transformZ != 0) {
                         sinAngle = MathUtils::sin[transformZ];
                         cosAngle = MathUtils::cos[transformZ];
-                        temp = (this->vertexY[vertIdx] * sinAngle + this->vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                        this->vertexY[vertIdx] = (this->vertexY[vertIdx] * cosAngle + 32767 - this->vertexX[vertIdx] * sinAngle) >> 16;
-                        this->vertexX[vertIdx] = temp;
+                        temp = (vertexY[vertIdx] * sinAngle + vertexX[vertIdx] * cosAngle + 32767) >> 16;
+                        vertexY[vertIdx] = (vertexY[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * sinAngle) >> 16;
+                        vertexX[vertIdx] = temp;
                     }
                     if (transformX != 0) {
                         sinAngle = MathUtils::sin[transformX];
                         cosAngle = MathUtils::cos[transformX];
-                        temp = (this->vertexY[vertIdx] * cosAngle + 32767 - this->vertexZ[vertIdx] * sinAngle) >> 16;
-                        this->vertexZ[vertIdx] = (this->vertexY[vertIdx] * sinAngle + this->vertexZ[vertIdx] * cosAngle + 32767) >> 16;
-                        this->vertexY[vertIdx] = temp;
+                        temp = (vertexY[vertIdx] * cosAngle + 32767 - vertexZ[vertIdx] * sinAngle) >> 16;
+                        vertexZ[vertIdx] = (vertexY[vertIdx] * sinAngle + vertexZ[vertIdx] * cosAngle + 32767) >> 16;
+                        vertexY[vertIdx] = temp;
                     }
                     if (transformY != 0) {
                         sinAngle = MathUtils::sin[transformY];
                         cosAngle = MathUtils::cos[transformY];
-                        temp = (this->vertexZ[vertIdx] * sinAngle + this->vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                        this->vertexZ[vertIdx] = (this->vertexZ[vertIdx] * cosAngle + 32767 - this->vertexX[vertIdx] * sinAngle) >> 16;
-                        this->vertexX[vertIdx] = temp;
+                        temp = (vertexZ[vertIdx] * sinAngle + vertexX[vertIdx] * cosAngle + 32767) >> 16;
+                        vertexZ[vertIdx] = (vertexZ[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * sinAngle) >> 16;
+                        vertexX[vertIdx] = temp;
                     }
-                    this->vertexX[vertIdx] += SoftwareModel::originX;
-                    this->vertexY[vertIdx] += SoftwareModel::originY;
-                    this->vertexZ[vertIdx] += SoftwareModel::originZ;
+                    vertexX[vertIdx] += originX;
+                    vertexY[vertIdx] += originY;
+                    vertexZ[vertIdx] += originZ;
                 }
             }
         }
     } else if (transformType == 3) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                boneVerts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                boneVerts = boneVertices[i];
                 for (k = 0; k < boneVerts.length(); k++) {
                     vertIdx = boneVerts[k];
-                    this->vertexX[vertIdx] -= SoftwareModel::originX;
-                    this->vertexY[vertIdx] -= SoftwareModel::originY;
-                    this->vertexZ[vertIdx] -= SoftwareModel::originZ;
-                    this->vertexX[vertIdx] = this->vertexX[vertIdx] * transformX / 128;
-                    this->vertexY[vertIdx] = this->vertexY[vertIdx] * transformY / 128;
-                    this->vertexZ[vertIdx] = this->vertexZ[vertIdx] * transformZ / 128;
-                    this->vertexX[vertIdx] += SoftwareModel::originX;
-                    this->vertexY[vertIdx] += SoftwareModel::originY;
-                    this->vertexZ[vertIdx] += SoftwareModel::originZ;
+                    vertexX[vertIdx] -= originX;
+                    vertexY[vertIdx] -= originY;
+                    vertexZ[vertIdx] -= originZ;
+                    vertexX[vertIdx] = vertexX[vertIdx] * transformX / 128;
+                    vertexY[vertIdx] = vertexY[vertIdx] * transformY / 128;
+                    vertexZ[vertIdx] = vertexZ[vertIdx] * transformZ / 128;
+                    vertexX[vertIdx] += originX;
+                    vertexY[vertIdx] += originY;
+                    vertexZ[vertIdx] += originZ;
                 }
             }
         }
     } else if (transformType == 5) {
-        if (this->boneTriangles != nullptr && this->triangleAlpha != nullptr) {
+        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneTriangles.length()) {
-                    boneVerts = this->boneTriangles[i];
+                if (i < boneTriangles.length()) {
+                    boneVerts = boneTriangles[i];
                     for (k = 0; k < boneVerts.length(); k++) {
                         vertIdx = boneVerts[k];
-                        sinAngle = (this->triangleAlpha[vertIdx] & 0xFF) + transformX * 8;
+                        sinAngle = (triangleAlpha[vertIdx] & 0xFF) + transformX * 8;
                         if (sinAngle < 0) {
                             sinAngle = 0;
                         } else if (sinAngle > 255) {
                             sinAngle = 255;
                         }
-                        this->triangleAlpha[vertIdx] = (jbyte)sinAngle;
+                        triangleAlpha[vertIdx] = (int8_t)sinAngle;
                     }
                 }
             }
         }
-    } else if (transformType == 7 && this->boneTriangles != nullptr) {
+    } else if (transformType == 7 && boneTriangles != nullptr) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneTriangles.length()) {
-                boneVerts = this->boneTriangles[i];
+            if (i < boneTriangles.length()) {
+                boneVerts = boneTriangles[i];
                 for (k = 0; k < boneVerts.length(); k++) {
                     vertIdx = boneVerts[k];
-                    sinAngle = this->triangleColors[vertIdx] & 0xFFFF;
+                    sinAngle = triangleColors[vertIdx] & 0xFFFF;
                     cosAngle = (sinAngle >> 10) & 0x3F;
                     temp = (sinAngle >> 7) & 0x7;
-                    jint lightness = sinAngle & 0x7F;
-                    jint newHue = (cosAngle + transformX) & 0x3F;
+                    int lightness = sinAngle & 0x7F;
+                    int newHue = (cosAngle + transformX) & 0x3F;
                     temp += transformY;
                     if (temp < 0) {
                         temp = 0;
@@ -1342,16 +1311,15 @@ void SoftwareModel::transformBone(jint transformType, jvm::JArray<jint> labels, 
                     } else if (lightness > 127) {
                         lightness = 127;
                     }
-                    this->triangleColors[vertIdx] = (jshort)((newHue << 10) | (temp << 7) | lightness);
+                    triangleColors[vertIdx] = (int16_t)((newHue << 10) | (temp << 7) | lightness);
                 }
-                this->colorsModified = true;
+                colorsModified = true;
             }
         }
     }
 }
 
-// client!w.a (IIIIIIII)Z
-jboolean SoftwareModel::pointWithinTriangle(jint x, jint y, jint yA, jint yB, jint yC, jint xA, jint xB, jint xC) {
+bool SoftwareModel::pointWithinTriangle(int x, int y, int yA, int yB, int yC, int xA, int xB, int xC) {
     if (y < yA && y < yB && y < yC) {
         return false;
     } else if (y > yA && y > yB && y > yC) {
@@ -1363,97 +1331,95 @@ jboolean SoftwareModel::pointWithinTriangle(jint x, jint y, jint yA, jint yB, ji
     }
 }
 
-// client!w.c (ZZZ)Lclient!ak;
-jvm::Ref<Model> SoftwareModel::copyForEntity(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals) {
-    if (!shareAlpha && SoftwareModel::entityCopyAlpha.length() < this->triangleCount) {
-        SoftwareModel::entityCopyAlpha = jvm::JArray<jbyte>(this->triangleCount + 100);
+jvm::Ref<Model> SoftwareModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
+    if (!shareAlpha && SoftwareModel::entityCopyAlpha.length() < triangleCount) {
+        entityCopyAlpha = jvm::JArray<int8_t>(triangleCount + 100);
     }
-    if (!shareColors && SoftwareModel::entityCopyColors.length() < this->triangleCount) {
-        SoftwareModel::entityCopyFaceColorA = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::entityCopyFaceColorB = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::entityCopyFaceColorC = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::entityCopyColors = jvm::JArray<jshort>(this->triangleCount + 100);
+    if (!shareColors && SoftwareModel::entityCopyColors.length() < triangleCount) {
+        entityCopyFaceColorA = jvm::JArray<int>(triangleCount + 100);
+        entityCopyFaceColorB = jvm::JArray<int>(triangleCount + 100);
+        entityCopyFaceColorC = jvm::JArray<int>(triangleCount + 100);
+        entityCopyColors = jvm::JArray<int16_t>(triangleCount + 100);
     }
-    return this->copy(shareAlpha, shareColors, SoftwareModel::entityCopyTarget, SoftwareModel::entityCopyAlpha, SoftwareModel::entityCopyColors, SoftwareModel::entityCopyFaceColorA, SoftwareModel::entityCopyFaceColorB, SoftwareModel::entityCopyFaceColorC);
+    return copy(shareAlpha, shareColors, entityCopyTarget, entityCopyAlpha, entityCopyColors, entityCopyFaceColorA, entityCopyFaceColorB, entityCopyFaceColorC);
 }
 
-// client!w.a (ZZJIILclient!ga;)V
-void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint depthOffset, jint maxDepth, jint roofHidePlane, jvm::Ref<ParticleSystem> particleSystem) {
+void SoftwareModel::draw(bool projected, bool picking, int64_t key, int depthOffset, int maxDepth, int roofHidePlane, jvm::Ref<ParticleSystem> particleSystem) {
     if (maxDepth >= 1600) {
         return;
     }
-    jint sortCount = 0;
-    jint deferredCount = 0;
-    jint i = 0;
-    if (!SoftwareModel::useDepthSort) {
+    int sortCount = 0;
+    int deferredCount = 0;
+    int i = 0;
+    if (!useDepthSort) {
         for (i = 0; i < 1600; i++) {
-            SoftwareModel::bucketCounts[i] = 0;
+            bucketCounts[i] = 0;
         }
         for (i = 0; i < 32; i++) {
-            SoftwareModel::overflowBucketCounts[i] = 0;
+            overflowBucketCounts[i] = 0;
         }
-        SoftwareModel::overflowBucketCount = 0;
+        overflowBucketCount = 0;
     }
-    jint vertA = 0;
-    jint vertB = 0;
-    jint pri = 0;
-    jint screenXA = 0;
-    jint screenXB = 0;
-    jint depth = 0;
-    jint p = 0;
-    jint n = 0;
-    jint m = 0;
-    for (i = 0; i < this->triangleCount; i++) {
-        if (this->triangleInfo[i] != -2) {
-            vertA = this->triangleVertexA[i];
-            vertB = this->triangleVertexB[i];
-            pri = this->triangleVertexC[i];
-            screenXA = SoftwareModel::vertexScreenX[vertA];
-            screenXB = SoftwareModel::vertexScreenX[vertB];
-            jint screenXC = SoftwareModel::vertexScreenX[pri];
+    int vertA = 0;
+    int vertB = 0;
+    int pri = 0;
+    int screenXA = 0;
+    int screenXB = 0;
+    int depth = 0;
+    int p = 0;
+    int n = 0;
+    int m = 0;
+    for (i = 0; i < triangleCount; i++) {
+        if (triangleInfo[i] != -2) {
+            vertA = triangleVertexA[i];
+            vertB = triangleVertexB[i];
+            pri = triangleVertexC[i];
+            screenXA = vertexScreenX[vertA];
+            screenXB = vertexScreenX[vertB];
+            int screenXC = vertexScreenX[pri];
             if (projected && ((screenXA == -5000) || (screenXB == -5000) || (screenXC == -5000))) {
-                depth = SoftwareModel::projectSceneX[vertA];
-                p = SoftwareModel::projectSceneX[vertB];
-                n = SoftwareModel::projectSceneX[pri];
-                jint sceneYA = SoftwareModel::projectSceneY[vertA];
-                m = SoftwareModel::projectSceneY[vertB];
-                jint sceneYC = SoftwareModel::projectSceneY[pri];
-                jint sceneZA = SoftwareModel::projectSceneZ[vertA];
-                jint sceneZB = SoftwareModel::projectSceneZ[vertB];
-                jint sceneZC = SoftwareModel::projectSceneZ[pri];
+                depth = projectSceneX[vertA];
+                p = projectSceneX[vertB];
+                n = projectSceneX[pri];
+                int sceneYA = projectSceneY[vertA];
+                m = projectSceneY[vertB];
+                int sceneYC = projectSceneY[pri];
+                int sceneZA = projectSceneZ[vertA];
+                int sceneZB = projectSceneZ[vertB];
+                int sceneZC = projectSceneZ[pri];
                 depth -= p;
-                jint dx2 = n - p;
-                jint dy1 = sceneYA - m;
-                jint dy2 = sceneYC - m;
-                jint dz1 = sceneZA - sceneZB;
-                jint dz2 = sceneZC - sceneZB;
-                jint normalX = dy1 * dz2 - dz1 * dy2;
-                jint normalY = dz1 * dx2 - depth * dz2;
-                jint normalZ = depth * dy2 - dy1 * dx2;
+                int dx2 = n - p;
+                int dy1 = sceneYA - m;
+                int dy2 = sceneYC - m;
+                int dz1 = sceneZA - sceneZB;
+                int dz2 = sceneZC - sceneZB;
+                int normalX = dy1 * dz2 - dz1 * dy2;
+                int normalY = dz1 * dx2 - depth * dz2;
+                int normalZ = depth * dy2 - dy1 * dx2;
                 if (p * normalX + m * normalY + sceneZB * normalZ > 0) {
-                    SoftwareModel::projectTriangle[i] = true;
-                    if (SoftwareModel::useDepthSort) {
-                        SoftwareModel::triangleDepths[sortCount] = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3;
-                        SoftwareModel::depthTriangles[sortCount++] = i;
+                    projectTriangle[i] = true;
+                    if (useDepthSort) {
+                        triangleDepths[sortCount] = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3;
+                        depthTriangles[sortCount++] = i;
                     } else {
-                        jint bucketIdx = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3 + depthOffset;
-                        if (SoftwareModel::bucketCounts[bucketIdx] < 64) {
-                            SoftwareModel::bucketTriangles[bucketIdx][SoftwareModel::bucketCounts[bucketIdx]++] = i;
+                        int bucketIdx = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3 + depthOffset;
+                        if (bucketCounts[bucketIdx] < 64) {
+                            bucketTriangles[bucketIdx][bucketCounts[bucketIdx]++] = i;
                         } else {
-                            jint overflow = SoftwareModel::bucketCounts[bucketIdx];
+                            int overflow = bucketCounts[bucketIdx];
                             if (overflow == 64) {
-                                if (SoftwareModel::overflowBucketCount == 512) {
+                                if (overflowBucketCount == 512) {
                                     continue;
                                 }
-                                SoftwareModel::bucketCounts[bucketIdx] = overflow = SoftwareModel::overflowBucketCount++ + 65;
+                                bucketCounts[bucketIdx] = overflow = overflowBucketCount++ + 65;
                             }
                             overflow -= 65;
-                            SoftwareModel::overflowBucketTriangles[overflow][SoftwareModel::overflowBucketCounts[overflow]++] = i;
+                            overflowBucketTriangles[overflow][overflowBucketCounts[overflow]++] = i;
                         }
                     }
                 }
             } else {
-                if (picking && this->pointWithinTriangle(GlModel::pickScreenX + Rasteriser::centerX, RawModel::pickScreenY + Rasteriser::centerY, SoftwareModel::vertexScreenY[vertA], SoftwareModel::vertexScreenY[vertB], SoftwareModel::vertexScreenY[pri], screenXA, screenXB, screenXC)) {
+                if (picking && pointWithinTriangle(GlModel::pickScreenX + Rasteriser::centerX, RawModel::pickScreenY + Rasteriser::centerY, vertexScreenY[vertA], vertexScreenY[vertB], vertexScreenY[pri], screenXA, screenXB, screenXC)) {
                     if (key >= INT64_C(0)) {
                         Model::pickResults[MiniMenu::pickResultCount++] = key;
                     }
@@ -1462,80 +1428,80 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
                     }
                     picking = false;
                 }
-                if ((screenXA - screenXB) * (SoftwareModel::vertexScreenY[pri] - SoftwareModel::vertexScreenY[vertB]) - (SoftwareModel::vertexScreenY[vertA] - SoftwareModel::vertexScreenY[vertB]) * (screenXC - screenXB) > 0) {
-                    SoftwareModel::projectTriangle[i] = false;
-                    SoftwareModel::testTriangleX[i] = (screenXA < 0) || (screenXB < 0) || (screenXC < 0) || (screenXA > Rasteriser::width) || (screenXB > Rasteriser::width) || (screenXC > Rasteriser::width);
-                    if (SoftwareModel::useDepthSort) {
-                        SoftwareModel::triangleDepths[sortCount] = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3;
-                        SoftwareModel::depthTriangles[sortCount++] = i;
+                if ((screenXA - screenXB) * (vertexScreenY[pri] - vertexScreenY[vertB]) - (vertexScreenY[vertA] - vertexScreenY[vertB]) * (screenXC - screenXB) > 0) {
+                    projectTriangle[i] = false;
+                    testTriangleX[i] = (screenXA < 0) || (screenXB < 0) || (screenXC < 0) || (screenXA > Rasteriser::width) || (screenXB > Rasteriser::width) || (screenXC > Rasteriser::width);
+                    if (useDepthSort) {
+                        triangleDepths[sortCount] = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3;
+                        depthTriangles[sortCount++] = i;
                     } else {
-                        depth = (SoftwareModel::vertexDepth[vertA] + SoftwareModel::vertexDepth[vertB] + SoftwareModel::vertexDepth[pri]) / 3 + depthOffset;
-                        if (SoftwareModel::bucketCounts[depth] < 64) {
-                            SoftwareModel::bucketTriangles[depth][SoftwareModel::bucketCounts[depth]++] = i;
+                        depth = (vertexDepth[vertA] + vertexDepth[vertB] + vertexDepth[pri]) / 3 + depthOffset;
+                        if (bucketCounts[depth] < 64) {
+                            bucketTriangles[depth][bucketCounts[depth]++] = i;
                         } else {
-                            p = SoftwareModel::bucketCounts[depth];
+                            p = bucketCounts[depth];
                             if (p == 64) {
-                                if (SoftwareModel::overflowBucketCount == 512) {
+                                if (overflowBucketCount == 512) {
                                     continue;
                                 }
-                                SoftwareModel::bucketCounts[depth] = p = SoftwareModel::overflowBucketCount++ + 65;
+                                bucketCounts[depth] = p = overflowBucketCount++ + 65;
                             }
                             p -= 65;
-                            SoftwareModel::overflowBucketTriangles[p][SoftwareModel::overflowBucketCounts[p]++] = i;
+                            overflowBucketTriangles[p][overflowBucketCounts[p]++] = i;
                         }
                     }
                 }
             }
         }
     }
-    if (SoftwareModel::useDepthSort) {
-        ArrayUtils::sort(0, sortCount - 1, SoftwareModel::triangleDepths, SoftwareModel::depthTriangles);
-        if (this->trianglePriorities == nullptr) {
+    if (useDepthSort) {
+        ArrayUtils::sort(0, sortCount - 1, triangleDepths, depthTriangles);
+        if (trianglePriorities == nullptr) {
             for (i = 0; i < sortCount; i++) {
-                this->drawTriangle(SoftwareModel::depthTriangles[i]);
+                drawTriangle(depthTriangles[i]);
             }
             return;
         }
         for (i = 0; i < 12; i++) {
-            SoftwareModel::priorityTriangleCounts[i] = 0;
-            SoftwareModel::lowTrianglePriority[i] = 0;
+            priorityTriangleCounts[i] = 0;
+            lowTrianglePriority[i] = 0;
         }
         for (i = 0; i < sortCount; i++) {
-            vertA = SoftwareModel::depthTriangles[i];
-            vertB = SoftwareModel::triangleDepths[i];
-            jbyte t = this->trianglePriorities[vertA];
-            screenXA = SoftwareModel::priorityTriangleCounts[t]++;
-            SoftwareModel::priorityTriangles[t][screenXA] = vertA;
+            vertA = depthTriangles[i];
+            vertB = triangleDepths[i];
+            int8_t t = trianglePriorities[vertA];
+            screenXA = priorityTriangleCounts[t]++;
+            priorityTriangles[t][screenXA] = vertA;
             if (t < 10) {
-                SoftwareModel::lowTrianglePriority[t] += vertB;
+                lowTrianglePriority[t] += vertB;
             } else if (t == 10) {
-                SoftwareModel::normalTrianglePriority[screenXA] = vertB;
+                normalTrianglePriority[screenXA] = vertB;
             } else {
-                SoftwareModel::highTrianglePriority[screenXA] = vertB;
+                highTrianglePriority[screenXA] = vertB;
             }
         }
     } else {
-        jvm::JArray<jint> triBuffer;
-        if (this->trianglePriorities == nullptr) {
+        jvm::JArray<int> triBuffer;
+        if (trianglePriorities == nullptr) {
             for (i = maxDepth - 1; i >= 0; i--) {
-                vertA = SoftwareModel::bucketCounts[i];
+                vertA = bucketCounts[i];
                 if (vertA > 0) {
                     vertB = vertA > 64 ? 64 : vertA;
-                    triBuffer = SoftwareModel::bucketTriangles[i];
+                    triBuffer = bucketTriangles[i];
                     for (screenXA = 0; screenXA < vertB; screenXA++) {
                         screenXB = triBuffer[screenXA];
                         if (screenXB < 65536) {
-                            this->drawTriangle(triBuffer[screenXA]);
+                            drawTriangle(triBuffer[screenXA]);
                         }
                     }
                 }
                 if (vertA > 64) {
-                    vertB = SoftwareModel::bucketCounts[i] - 64 - 1;
-                    triBuffer = SoftwareModel::overflowBucketTriangles[vertB];
-                    for (screenXA = 0; screenXA < SoftwareModel::overflowBucketCounts[vertB]; screenXA++) {
+                    vertB = bucketCounts[i] - 64 - 1;
+                    triBuffer = overflowBucketTriangles[vertB];
+                    for (screenXA = 0; screenXA < overflowBucketCounts[vertB]; screenXA++) {
                         screenXB = triBuffer[screenXA];
                         if (screenXB < 65536) {
-                            this->drawTriangle(triBuffer[screenXA]);
+                            drawTriangle(triBuffer[screenXA]);
                         }
                     }
                 }
@@ -1543,81 +1509,81 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
             return;
         }
         for (i = 0; i < 12; i++) {
-            SoftwareModel::priorityTriangleCounts[i] = 0;
-            SoftwareModel::lowTrianglePriority[i] = 0;
+            priorityTriangleCounts[i] = 0;
+            lowTrianglePriority[i] = 0;
         }
         for (i = maxDepth - 1; i >= 0; i--) {
-            vertA = SoftwareModel::bucketCounts[i];
-            jbyte triPriority = 0;
+            vertA = bucketCounts[i];
+            int8_t triPriority = 0;
             if (vertA > 0) {
                 if (vertA > 64) {
                     vertB = 64;
                 } else {
                     vertB = vertA;
                 }
-                triBuffer = SoftwareModel::bucketTriangles[i];
+                triBuffer = bucketTriangles[i];
                 for (screenXA = 0; screenXA < vertB; screenXA++) {
                     screenXB = triBuffer[screenXA];
                     if (screenXB < 65536) {
-                        triPriority = this->trianglePriorities[screenXB];
-                        depth = SoftwareModel::priorityTriangleCounts[triPriority]++;
-                        SoftwareModel::priorityTriangles[triPriority][depth] = screenXB;
+                        triPriority = trianglePriorities[screenXB];
+                        depth = priorityTriangleCounts[triPriority]++;
+                        priorityTriangles[triPriority][depth] = screenXB;
                         if (triPriority < 10) {
-                            SoftwareModel::lowTrianglePriority[triPriority] += i;
+                            lowTrianglePriority[triPriority] += i;
                         } else if (triPriority == 10) {
-                            SoftwareModel::normalTrianglePriority[depth] = i;
+                            normalTrianglePriority[depth] = i;
                         } else {
-                            SoftwareModel::highTrianglePriority[depth] = i;
+                            highTrianglePriority[depth] = i;
                         }
                     } else {
-                        SoftwareModel::deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
+                        deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
                     }
                 }
             }
             if (vertA > 64) {
-                vertB = SoftwareModel::bucketCounts[i] - 64 - 1;
-                triBuffer = SoftwareModel::overflowBucketTriangles[vertB];
-                for (screenXA = 0; screenXA < SoftwareModel::overflowBucketCounts[vertB]; screenXA++) {
+                vertB = bucketCounts[i] - 64 - 1;
+                triBuffer = overflowBucketTriangles[vertB];
+                for (screenXA = 0; screenXA < overflowBucketCounts[vertB]; screenXA++) {
                     screenXB = triBuffer[screenXA];
                     if (screenXB < 65536) {
-                        triPriority = this->trianglePriorities[screenXB];
-                        depth = SoftwareModel::priorityTriangleCounts[triPriority]++;
-                        SoftwareModel::priorityTriangles[triPriority][depth] = screenXB;
+                        triPriority = trianglePriorities[screenXB];
+                        depth = priorityTriangleCounts[triPriority]++;
+                        priorityTriangles[triPriority][depth] = screenXB;
                         if (triPriority < 10) {
-                            SoftwareModel::lowTrianglePriority[triPriority] += i;
+                            lowTrianglePriority[triPriority] += i;
                         } else if (triPriority == 10) {
-                            SoftwareModel::normalTrianglePriority[depth] = i;
+                            normalTrianglePriority[depth] = i;
                         } else {
-                            SoftwareModel::highTrianglePriority[depth] = i;
+                            highTrianglePriority[depth] = i;
                         }
                     } else {
-                        SoftwareModel::deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
+                        deferredTriangles[deferredCount++] = (screenXB >> 16) - 1;
                     }
                 }
             }
         }
     }
-    jint minPriority = 0;
-    if ((SoftwareModel::priorityTriangleCounts[1] > 0) || (SoftwareModel::priorityTriangleCounts[2] > 0)) {
-        minPriority = jvm::idiv((SoftwareModel::lowTrianglePriority[1] + SoftwareModel::lowTrianglePriority[2]), (SoftwareModel::priorityTriangleCounts[1] + SoftwareModel::priorityTriangleCounts[2]));
+    int minPriority = 0;
+    if ((priorityTriangleCounts[1] > 0) || (priorityTriangleCounts[2] > 0)) {
+        minPriority = jvm::idiv((lowTrianglePriority[1] + lowTrianglePriority[2]), (priorityTriangleCounts[1] + priorityTriangleCounts[2]));
     }
-    jint halfPriority = 0;
-    if ((SoftwareModel::priorityTriangleCounts[3] > 0) || (SoftwareModel::priorityTriangleCounts[4] > 0)) {
-        halfPriority = jvm::idiv((SoftwareModel::lowTrianglePriority[3] + SoftwareModel::lowTrianglePriority[4]), (SoftwareModel::priorityTriangleCounts[3] + SoftwareModel::priorityTriangleCounts[4]));
+    int halfPriority = 0;
+    if ((priorityTriangleCounts[3] > 0) || (priorityTriangleCounts[4] > 0)) {
+        halfPriority = jvm::idiv((lowTrianglePriority[3] + lowTrianglePriority[4]), (priorityTriangleCounts[3] + priorityTriangleCounts[4]));
     }
-    jint maxPriority = 0;
-    if ((SoftwareModel::priorityTriangleCounts[6] > 0) || (SoftwareModel::priorityTriangleCounts[8] > 0)) {
-        maxPriority = jvm::idiv((SoftwareModel::lowTrianglePriority[6] + SoftwareModel::lowTrianglePriority[8]), (SoftwareModel::priorityTriangleCounts[6] + SoftwareModel::priorityTriangleCounts[8]));
+    int maxPriority = 0;
+    if ((priorityTriangleCounts[6] > 0) || (priorityTriangleCounts[8] > 0)) {
+        maxPriority = jvm::idiv((lowTrianglePriority[6] + lowTrianglePriority[8]), (priorityTriangleCounts[6] + priorityTriangleCounts[8]));
     }
-    jint t = 0;
-    jint priorityTriangleCount = SoftwareModel::priorityTriangleCounts[10];
-    jvm::JArray<jint> triangles = SoftwareModel::priorityTriangles[10];
-    jvm::JArray<jint> priorities = SoftwareModel::normalTrianglePriority;
+    int t = 0;
+    int priorityTriangleCount = priorityTriangleCounts[10];
+    jvm::JArray<int> triangles = priorityTriangles[10];
+    jvm::JArray<int> priorities = normalTrianglePriority;
     if (priorityTriangleCount == 0) {
         t = 0;
-        priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
-        triangles = SoftwareModel::priorityTriangles[11];
-        priorities = SoftwareModel::highTrianglePriority;
+        priorityTriangleCount = priorityTriangleCounts[11];
+        triangles = priorityTriangles[11];
+        priorities = highTrianglePriority;
     }
     if (priorityTriangleCount > 0) {
         pri = priorities[0];
@@ -1626,12 +1592,12 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
     }
     for (p = 0; p < 10; p++) {
         while (p == 0 && pri > minPriority) {
-            this->drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+            drawTriangle(triangles[t++]);
+            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
                 t = 0;
-                priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
-                triangles = SoftwareModel::priorityTriangles[11];
-                priorities = SoftwareModel::highTrianglePriority;
+                priorityTriangleCount = priorityTriangleCounts[11];
+                triangles = priorityTriangles[11];
+                priorities = highTrianglePriority;
             }
             if (t < priorityTriangleCount) {
                 pri = priorities[t];
@@ -1640,12 +1606,12 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
             }
         }
         while (p == 3 && pri > halfPriority) {
-            this->drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+            drawTriangle(triangles[t++]);
+            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
                 t = 0;
-                priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
-                triangles = SoftwareModel::priorityTriangles[11];
-                priorities = SoftwareModel::highTrianglePriority;
+                priorityTriangleCount = priorityTriangleCounts[11];
+                triangles = priorityTriangles[11];
+                priorities = highTrianglePriority;
             }
             if (t < priorityTriangleCount) {
                 pri = priorities[t];
@@ -1654,12 +1620,12 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
             }
         }
         while (p == 5 && pri > maxPriority) {
-            this->drawTriangle(triangles[t++]);
-            if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+            drawTriangle(triangles[t++]);
+            if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
                 t = 0;
-                priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
-                triangles = SoftwareModel::priorityTriangles[11];
-                priorities = SoftwareModel::highTrianglePriority;
+                priorityTriangleCount = priorityTriangleCounts[11];
+                triangles = priorityTriangles[11];
+                priorities = highTrianglePriority;
             }
             if (t < priorityTriangleCount) {
                 pri = priorities[t];
@@ -1667,19 +1633,19 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
                 pri = -1000;
             }
         }
-        n = SoftwareModel::priorityTriangleCounts[p];
-        jvm::JArray<jint> tris = SoftwareModel::priorityTriangles[p];
+        n = priorityTriangleCounts[p];
+        jvm::JArray<int> tris = priorityTriangles[p];
         for (m = 0; m < n; m++) {
-            this->drawTriangle(tris[m]);
+            drawTriangle(tris[m]);
         }
     }
     while (pri != -1000) {
-        this->drawTriangle(triangles[t++]);
-        if (t == priorityTriangleCount && triangles != SoftwareModel::priorityTriangles[11]) {
+        drawTriangle(triangles[t++]);
+        if (t == priorityTriangleCount && triangles != priorityTriangles[11]) {
             t = 0;
-            triangles = SoftwareModel::priorityTriangles[11];
-            priorityTriangleCount = SoftwareModel::priorityTriangleCounts[11];
-            priorities = SoftwareModel::highTrianglePriority;
+            triangles = priorityTriangles[11];
+            priorityTriangleCount = priorityTriangleCounts[11];
+            priorities = highTrianglePriority;
         }
         if (t < priorityTriangleCount) {
             pri = priorities[t];
@@ -1689,38 +1655,36 @@ void SoftwareModel::draw(jboolean projected, jboolean picking, jlong key, jint d
     }
 }
 
-// client!w.l ()V
 void SoftwareModel::rotateClockwise() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint temp = this->vertexZ[i];
-        this->vertexZ[i] = this->vertexX[i];
-        this->vertexX[i] = -temp;
+    for (int i = 0; i < vertexCount; i++) {
+        int temp = vertexZ[i];
+        vertexZ[i] = vertexX[i];
+        vertexX[i] = -temp;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.b (IIIIIIII)V
-void SoftwareModel::renderOnInterface(jint yaw, jint roll, jint pitch, jint offsetX, jint offsetY, jint offsetZ, jint zoom) {
+void SoftwareModel::renderOnInterface(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int zoom) {
     try {
-        if (!this->boundsValid) {
-            this->calculateBounds();
+        if (!boundsValid) {
+            calculateBounds();
         }
-        jint cx = Rasteriser::centerX;
-        jint cy = Rasteriser::centerY;
-        jint sinZero = MathUtils::sin[0];
-        jint cosZero = MathUtils::cos[0];
-        jint sinYaw = MathUtils::sin[yaw];
-        jint cosYaw = MathUtils::cos[yaw];
-        jint sinRoll = MathUtils::sin[roll];
-        jint cosRoll = MathUtils::cos[roll];
-        jint sinPitch = MathUtils::sin[pitch];
-        jint cosPitch = MathUtils::cos[pitch];
-        jint cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
-        for (jint v = 0; v < this->vertexCount; v++) {
-            jint x = this->vertexX[v];
-            jint y = this->vertexY[v];
-            jint z = this->vertexZ[v];
-            jint temp = 0;
+        int cx = Rasteriser::centerX;
+        int cy = Rasteriser::centerY;
+        int sinZero = MathUtils::sin[0];
+        int cosZero = MathUtils::cos[0];
+        int sinYaw = MathUtils::sin[yaw];
+        int cosYaw = MathUtils::cos[yaw];
+        int sinRoll = MathUtils::sin[roll];
+        int cosRoll = MathUtils::cos[roll];
+        int sinPitch = MathUtils::sin[pitch];
+        int cosPitch = MathUtils::cos[pitch];
+        int cameraDist = (offsetY * sinPitch + offsetZ * cosPitch) >> 16;
+        for (int v = 0; v < vertexCount; v++) {
+            int x = vertexX[v];
+            int y = vertexY[v];
+            int z = vertexZ[v];
+            int temp = 0;
             if (roll != 0) {
                 temp = (y * sinRoll + x * cosRoll) >> 16;
                 y = (y * cosRoll - x * sinRoll) >> 16;
@@ -1736,34 +1700,33 @@ void SoftwareModel::renderOnInterface(jint yaw, jint roll, jint pitch, jint offs
             z += offsetZ;
             temp = (y * cosPitch - z * sinPitch) >> 16;
             z = (y * sinPitch + z * cosPitch) >> 16;
-            SoftwareModel::vertexDepth[v] = z - cameraDist;
-            SoftwareModel::vertexScreenX[v] = cx + jvm::idiv((x << 9), zoom);
-            SoftwareModel::vertexScreenY[v] = cy + jvm::idiv((temp << 9), zoom);
-            if (this->texturedFaceCount > 0) {
-                SoftwareModel::projectSceneX[v] = x;
-                SoftwareModel::projectSceneY[v] = temp;
-                SoftwareModel::projectSceneZ[v] = z;
+            vertexDepth[v] = z - cameraDist;
+            vertexScreenX[v] = cx + jvm::idiv((x << 9), zoom);
+            vertexScreenY[v] = cy + jvm::idiv((temp << 9), zoom);
+            if (texturedFaceCount > 0) {
+                projectSceneX[v] = x;
+                projectSceneY[v] = temp;
+                projectSceneZ[v] = z;
             }
         }
-        this->draw(false, false, INT64_C(0), (jint)this->lengthXYZ, this->lengthXYZ << 1, Player::plane, nullptr);
+        draw(false, false, INT64_C(0), (int)lengthXYZ, lengthXYZ << 1, Player::plane, nullptr);
     } catch (const jvm::RuntimeException&) {
     }
 }
 
-// client!w.p ()V
 void SoftwareModel::calculateBounds() {
-    jint minX = 32767;
-    jint minY = 32767;
-    jint minZ = 32767;
-    jint maxX = -32768;
-    jint maxY = -32768;
-    jint maxZ = -32768;
-    jint maxRadiusXZ = 0;
-    jint maxRadiusXYZ = 0;
-    for (jint v = 0; v < this->vertexCount; v++) {
-        jint x = this->vertexX[v];
-        jint y = this->vertexY[v];
-        jint z = this->vertexZ[v];
+    int minX = 32767;
+    int minY = 32767;
+    int minZ = 32767;
+    int maxX = -32768;
+    int maxY = -32768;
+    int maxZ = -32768;
+    int maxRadiusXZ = 0;
+    int maxRadiusXYZ = 0;
+    for (int v = 0; v < vertexCount; v++) {
+        int x = vertexX[v];
+        int y = vertexY[v];
+        int z = vertexZ[v];
         if (x < minX) {
             minX = x;
         }
@@ -1782,7 +1745,7 @@ void SoftwareModel::calculateBounds() {
         if (z > maxZ) {
             maxZ = z;
         }
-        jint radiusSq = x * x + z * z;
+        int radiusSq = x * x + z * z;
         if (radiusSq > maxRadiusXZ) {
             maxRadiusXZ = radiusSq;
         }
@@ -1791,67 +1754,65 @@ void SoftwareModel::calculateBounds() {
             maxRadiusXYZ = radiusSq;
         }
     }
-    this->minX = (jshort)minX;
-    this->maxX = (jshort)maxX;
-    this->minY = (jshort)minY;
-    this->maxY = (jshort)maxY;
-    this->minZ = (jshort)minZ;
-    this->maxZ = (jshort)maxZ;
-    this->lengthXZ = (jshort)jvm::d2i((std::sqrt((jdouble)maxRadiusXZ) + 0.99));
-    this->lengthXYZ = (jshort)jvm::d2i((std::sqrt((jdouble)maxRadiusXYZ) + 0.99));
-    this->boundsValid = true;
+    this->minX = (int16_t)minX;
+    this->maxX = (int16_t)maxX;
+    this->minY = (int16_t)minY;
+    this->maxY = (int16_t)maxY;
+    this->minZ = (int16_t)minZ;
+    this->maxZ = (int16_t)maxZ;
+    lengthXZ = (int16_t)jvm::d2i((std::sqrt((double)maxRadiusXZ) + 0.99));
+    lengthXYZ = (int16_t)jvm::d2i((std::sqrt((double)maxRadiusXYZ) + 0.99));
+    boundsValid = true;
 }
 
-// client!w.h ()I
-jint SoftwareModel::getMinX() {
-    if (!this->boundsValid) {
-        this->calculateBounds();
+int SoftwareModel::getMinX() {
+    if (!boundsValid) {
+        calculateBounds();
     }
-    return (jint)this->minX;
+    return (int)minX;
 }
 
-// client!w.a (I[IIIIZI[I)V
-void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, jint transformX, jint transformY, jint transformZ, jboolean delayed, jint mask, jvm::JArray<jint> matrix) {
-    jint labelCount = labels.length();
-    jint count = 0;
-    jint i = 0;
-    jint vertIdx = 0;
-    jint value = 0;
-    jint label = 0;
+void SoftwareModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, jvm::JArray<int> matrix) {
+    int labelCount = labels.length();
+    int count = 0;
+    int i = 0;
+    int vertIdx = 0;
+    int value = 0;
+    int label = 0;
     if (transformType == 0) {
         count = 0;
-        SoftwareModel::originX = 0;
-        SoftwareModel::originY = 0;
-        SoftwareModel::originZ = 0;
+        originX = 0;
+        originY = 0;
+        originZ = 0;
         for (i = 0; i < labelCount; i++) {
             label = labels[i];
-            if (label < this->boneVertices.length()) {
-                jvm::JArray<jint> vertices = this->boneVertices[label];
+            if (label < boneVertices.length()) {
+                jvm::JArray<int> vertices = boneVertices[label];
                 for (vertIdx = 0; vertIdx < vertices.length(); vertIdx++) {
                     value = vertices[vertIdx];
-                    if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[value]) != 0)) {
-                        SoftwareModel::originX += this->vertexX[value];
-                        SoftwareModel::originY += this->vertexY[value];
-                        SoftwareModel::originZ += this->vertexZ[value];
+                    if ((vertexSources == nullptr) || ((mask & vertexSources[value]) != 0)) {
+                        originX += vertexX[value];
+                        originY += vertexY[value];
+                        originZ += vertexZ[value];
                         count++;
                     }
                 }
             }
         }
         if (count > 0) {
-            SoftwareModel::originX = jvm::idiv(SoftwareModel::originX, count) + transformX;
-            SoftwareModel::originY = jvm::idiv(SoftwareModel::originY, count) + transformY;
-            SoftwareModel::originZ = jvm::idiv(SoftwareModel::originZ, count) + transformZ;
-            SoftwareModel::originValid = true;
+            originX = jvm::idiv(originX, count) + transformX;
+            originY = jvm::idiv(originY, count) + transformY;
+            originZ = jvm::idiv(originZ, count) + transformZ;
+            originValid = true;
         } else {
-            SoftwareModel::originX = transformX;
-            SoftwareModel::originY = transformY;
-            SoftwareModel::originZ = transformZ;
+            originX = transformX;
+            originY = transformY;
+            originZ = transformZ;
         }
         return;
     }
-    jvm::JArray<jint> boneVerts;
-    jint k = 0;
+    jvm::JArray<int> boneVerts;
+    int k = 0;
     if (transformType == 1) {
         if (matrix != nullptr) {
             count = (matrix[0] * transformX + matrix[1] * transformY + matrix[2] * transformZ + 16384) >> 15;
@@ -1863,78 +1824,78 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
         }
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                boneVerts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                boneVerts = boneVertices[i];
                 for (k = 0; k < boneVerts.length(); k++) {
                     vertIdx = boneVerts[k];
-                    if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vertIdx]) != 0)) {
-                        this->vertexX[vertIdx] += transformX;
-                        this->vertexY[vertIdx] += transformY;
-                        this->vertexZ[vertIdx] += transformZ;
+                    if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
+                        vertexX[vertIdx] += transformX;
+                        vertexY[vertIdx] += transformY;
+                        vertexZ[vertIdx] += transformZ;
                     }
                 }
             }
         }
         return;
     }
-    jint cosAngle = 0;
-    jint rotA = 0;
-    jint rotB = 0;
-    jint cosY = 0;
-    jint sinY = 0;
-    jint cosZ = 0;
-    jint sinZ = 0;
-    jint sinXcosZ = 0;
-    jint sinXsinZ = 0;
-    jint py = 0;
-    jint pz = 0;
-    jint tx = 0;
-    jint tz = 0;
-    jint ox = 0;
-    jint oy = 0;
-    jint oz = 0;
-    jvm::JArray<jint> boneVerts2;
-    jint m = 0;
-    jint vi = 0;
-    jint rx = 0;
-    jint ry = 0;
-    jint rz = 0;
+    int cosAngle = 0;
+    int rotA = 0;
+    int rotB = 0;
+    int cosY = 0;
+    int sinY = 0;
+    int cosZ = 0;
+    int sinZ = 0;
+    int sinXcosZ = 0;
+    int sinXsinZ = 0;
+    int py = 0;
+    int pz = 0;
+    int tx = 0;
+    int tz = 0;
+    int ox = 0;
+    int oy = 0;
+    int oz = 0;
+    jvm::JArray<int> boneVerts2;
+    int m = 0;
+    int vi = 0;
+    int rx = 0;
+    int ry = 0;
+    int rz = 0;
     if (transformType == 2) {
         if (matrix == nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneVertices.length()) {
-                    boneVerts = this->boneVertices[i];
+                if (i < boneVertices.length()) {
+                    boneVerts = boneVertices[i];
                     for (k = 0; k < boneVerts.length(); k++) {
                         vertIdx = boneVerts[k];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vertIdx]) != 0)) {
-                            this->vertexX[vertIdx] -= SoftwareModel::originX;
-                            this->vertexY[vertIdx] -= SoftwareModel::originY;
-                            this->vertexZ[vertIdx] -= SoftwareModel::originZ;
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
+                            vertexX[vertIdx] -= originX;
+                            vertexY[vertIdx] -= originY;
+                            vertexZ[vertIdx] -= originZ;
                             if (transformZ != 0) {
                                 value = MathUtils::sin[transformZ];
                                 cosAngle = MathUtils::cos[transformZ];
-                                rotA = (this->vertexY[vertIdx] * value + this->vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                                this->vertexY[vertIdx] = (this->vertexY[vertIdx] * cosAngle + 32767 - this->vertexX[vertIdx] * value) >> 16;
-                                this->vertexX[vertIdx] = rotA;
+                                rotA = (vertexY[vertIdx] * value + vertexX[vertIdx] * cosAngle + 32767) >> 16;
+                                vertexY[vertIdx] = (vertexY[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * value) >> 16;
+                                vertexX[vertIdx] = rotA;
                             }
                             if (transformX != 0) {
                                 value = MathUtils::sin[transformX];
                                 cosAngle = MathUtils::cos[transformX];
-                                rotA = (this->vertexY[vertIdx] * cosAngle + 32767 - this->vertexZ[vertIdx] * value) >> 16;
-                                this->vertexZ[vertIdx] = (this->vertexY[vertIdx] * value + this->vertexZ[vertIdx] * cosAngle + 32767) >> 16;
-                                this->vertexY[vertIdx] = rotA;
+                                rotA = (vertexY[vertIdx] * cosAngle + 32767 - vertexZ[vertIdx] * value) >> 16;
+                                vertexZ[vertIdx] = (vertexY[vertIdx] * value + vertexZ[vertIdx] * cosAngle + 32767) >> 16;
+                                vertexY[vertIdx] = rotA;
                             }
                             if (transformY != 0) {
                                 value = MathUtils::sin[transformY];
                                 cosAngle = MathUtils::cos[transformY];
-                                rotA = (this->vertexZ[vertIdx] * value + this->vertexX[vertIdx] * cosAngle + 32767) >> 16;
-                                this->vertexZ[vertIdx] = (this->vertexZ[vertIdx] * cosAngle + 32767 - this->vertexX[vertIdx] * value) >> 16;
-                                this->vertexX[vertIdx] = rotA;
+                                rotA = (vertexZ[vertIdx] * value + vertexX[vertIdx] * cosAngle + 32767) >> 16;
+                                vertexZ[vertIdx] = (vertexZ[vertIdx] * cosAngle + 32767 - vertexX[vertIdx] * value) >> 16;
+                                vertexX[vertIdx] = rotA;
                             }
-                            this->vertexX[vertIdx] += SoftwareModel::originX;
-                            this->vertexY[vertIdx] += SoftwareModel::originY;
-                            this->vertexZ[vertIdx] += SoftwareModel::originZ;
+                            vertexX[vertIdx] += originX;
+                            vertexY[vertIdx] += originY;
+                            vertexZ[vertIdx] += originZ;
                         }
                     }
                 }
@@ -1946,19 +1907,19 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
             k = matrix[12];
             vertIdx = matrix[13];
             value = matrix[14];
-            if (SoftwareModel::originValid) {
-                cosAngle = (matrix[0] * SoftwareModel::originX + matrix[3] * SoftwareModel::originY + matrix[6] * SoftwareModel::originZ + 16384) >> 15;
-                rotA = (matrix[1] * SoftwareModel::originX + matrix[4] * SoftwareModel::originY + matrix[7] * SoftwareModel::originZ + 16384) >> 15;
-                rotB = (matrix[2] * SoftwareModel::originX + matrix[5] * SoftwareModel::originY + matrix[8] * SoftwareModel::originZ + 16384) >> 15;
+            if (originValid) {
+                cosAngle = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
+                rotA = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
+                rotB = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
                 cosAngle += k;
                 rotA += vertIdx;
                 rotB += value;
-                SoftwareModel::originX = cosAngle;
-                SoftwareModel::originY = rotA;
-                SoftwareModel::originZ = rotB;
-                SoftwareModel::originValid = false;
+                originX = cosAngle;
+                originY = rotA;
+                originZ = rotB;
+                originValid = false;
             }
-            jvm::JArray<jint> rotMatrix = jvm::JArray<jint>(9);
+            jvm::JArray<int> rotMatrix = jvm::JArray<int>(9);
             rotA = MathUtils::cos[transformX] >> 1;
             rotB = MathUtils::sin[transformX] >> 1;
             cosY = MathUtils::cos[transformY] >> 1;
@@ -1976,17 +1937,17 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
             rotMatrix[6] = (-sinY * cosZ + cosY * sinXsinZ + 16384) >> 15;
             rotMatrix[7] = (sinY * sinZ + cosY * sinXcosZ + 16384) >> 15;
             rotMatrix[8] = (cosY * rotA + 16384) >> 15;
-            jint px = (rotMatrix[0] * -SoftwareModel::originX + rotMatrix[1] * -SoftwareModel::originY + rotMatrix[2] * -SoftwareModel::originZ + 16384) >> 15;
-            py = (rotMatrix[3] * -SoftwareModel::originX + rotMatrix[4] * -SoftwareModel::originY + rotMatrix[5] * -SoftwareModel::originZ + 16384) >> 15;
-            pz = (rotMatrix[6] * -SoftwareModel::originX + rotMatrix[7] * -SoftwareModel::originY + rotMatrix[8] * -SoftwareModel::originZ + 16384) >> 15;
-            tx = px + SoftwareModel::originX;
-            jint ty = py + SoftwareModel::originY;
-            tz = pz + SoftwareModel::originZ;
-            jvm::JArray<jint> combinedMatrix = jvm::JArray<jint>(9);
+            int px = (rotMatrix[0] * -originX + rotMatrix[1] * -originY + rotMatrix[2] * -originZ + 16384) >> 15;
+            py = (rotMatrix[3] * -originX + rotMatrix[4] * -originY + rotMatrix[5] * -originZ + 16384) >> 15;
+            pz = (rotMatrix[6] * -originX + rotMatrix[7] * -originY + rotMatrix[8] * -originZ + 16384) >> 15;
+            tx = px + originX;
+            int ty = py + originY;
+            tz = pz + originZ;
+            jvm::JArray<int> combinedMatrix = jvm::JArray<int>(9);
             for (ox = 0; ox < 3; ox++) {
                 for (oy = 0; oy < 3; oy++) {
                     oz = 0;
-                    for (jint l = 0; l < 3; l++) {
+                    for (int l = 0; l < 3; l++) {
                         oz += rotMatrix[ox * 3 + l] * matrix[oy * 3 + l];
                     }
                     combinedMatrix[ox * 3 + oy] = (oz + 16384) >> 15;
@@ -1998,7 +1959,7 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
             ox += tx;
             oy += ty;
             oz += tz;
-            boneVerts2 = jvm::JArray<jint>(9);
+            boneVerts2 = jvm::JArray<int>(9);
             for (m = 0; m < 3; m++) {
                 for (vi = 0; vi < 3; vi++) {
                     rx = 0;
@@ -2016,20 +1977,20 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
             rx += label;
             for (ry = 0; ry < labelCount; ry++) {
                 rz = labels[ry];
-                if (rz < this->boneVertices.length()) {
-                    jvm::JArray<jint> vertArray = this->boneVertices[rz];
-                    for (jint n = 0; n < vertArray.length(); n++) {
-                        jint vIdx = vertArray[n];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vIdx]) != 0)) {
-                            jint newX = (boneVerts2[0] * this->vertexX[vIdx] + boneVerts2[1] * this->vertexY[vIdx] + boneVerts2[2] * this->vertexZ[vIdx] + 16384) >> 15;
-                            jint newY = (boneVerts2[3] * this->vertexX[vIdx] + boneVerts2[4] * this->vertexY[vIdx] + boneVerts2[5] * this->vertexZ[vIdx] + 16384) >> 15;
-                            jint newZ = (boneVerts2[6] * this->vertexX[vIdx] + boneVerts2[7] * this->vertexY[vIdx] + boneVerts2[8] * this->vertexZ[vIdx] + 16384) >> 15;
-                            jint finalX = newX + m;
-                            jint finalY = newY + vi;
-                            jint finalZ = newZ + rx;
-                            this->vertexX[vIdx] = finalX;
-                            this->vertexY[vIdx] = finalY;
-                            this->vertexZ[vIdx] = finalZ;
+                if (rz < boneVertices.length()) {
+                    jvm::JArray<int> vertArray = boneVertices[rz];
+                    for (int n = 0; n < vertArray.length(); n++) {
+                        int vIdx = vertArray[n];
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[vIdx]) != 0)) {
+                            int newX = (boneVerts2[0] * vertexX[vIdx] + boneVerts2[1] * vertexY[vIdx] + boneVerts2[2] * vertexZ[vIdx] + 16384) >> 15;
+                            int newY = (boneVerts2[3] * vertexX[vIdx] + boneVerts2[4] * vertexY[vIdx] + boneVerts2[5] * vertexZ[vIdx] + 16384) >> 15;
+                            int newZ = (boneVerts2[6] * vertexX[vIdx] + boneVerts2[7] * vertexY[vIdx] + boneVerts2[8] * vertexZ[vIdx] + 16384) >> 15;
+                            int finalX = newX + m;
+                            int finalY = newY + vi;
+                            int finalZ = newZ + rx;
+                            vertexX[vIdx] = finalX;
+                            vertexY[vIdx] = finalY;
+                            vertexZ[vIdx] = finalZ;
                         }
                     }
                 }
@@ -2039,20 +2000,20 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
         if (matrix == nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneVertices.length()) {
-                    boneVerts = this->boneVertices[i];
+                if (i < boneVertices.length()) {
+                    boneVerts = boneVertices[i];
                     for (k = 0; k < boneVerts.length(); k++) {
                         vertIdx = boneVerts[k];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vertIdx]) != 0)) {
-                            this->vertexX[vertIdx] -= SoftwareModel::originX;
-                            this->vertexY[vertIdx] -= SoftwareModel::originY;
-                            this->vertexZ[vertIdx] -= SoftwareModel::originZ;
-                            this->vertexX[vertIdx] = this->vertexX[vertIdx] * transformX / 128;
-                            this->vertexY[vertIdx] = this->vertexY[vertIdx] * transformY / 128;
-                            this->vertexZ[vertIdx] = this->vertexZ[vertIdx] * transformZ / 128;
-                            this->vertexX[vertIdx] += SoftwareModel::originX;
-                            this->vertexY[vertIdx] += SoftwareModel::originY;
-                            this->vertexZ[vertIdx] += SoftwareModel::originZ;
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
+                            vertexX[vertIdx] -= originX;
+                            vertexY[vertIdx] -= originY;
+                            vertexZ[vertIdx] -= originZ;
+                            vertexX[vertIdx] = vertexX[vertIdx] * transformX / 128;
+                            vertexY[vertIdx] = vertexY[vertIdx] * transformY / 128;
+                            vertexZ[vertIdx] = vertexZ[vertIdx] * transformZ / 128;
+                            vertexX[vertIdx] += originX;
+                            vertexY[vertIdx] += originY;
+                            vertexZ[vertIdx] += originZ;
                         }
                     }
                 }
@@ -2064,36 +2025,36 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
             k = matrix[12];
             vertIdx = matrix[13];
             value = matrix[14];
-            if (SoftwareModel::originValid) {
-                cosAngle = (matrix[0] * SoftwareModel::originX + matrix[3] * SoftwareModel::originY + matrix[6] * SoftwareModel::originZ + 16384) >> 15;
-                rotA = (matrix[1] * SoftwareModel::originX + matrix[4] * SoftwareModel::originY + matrix[7] * SoftwareModel::originZ + 16384) >> 15;
-                rotB = (matrix[2] * SoftwareModel::originX + matrix[5] * SoftwareModel::originY + matrix[8] * SoftwareModel::originZ + 16384) >> 15;
+            if (originValid) {
+                cosAngle = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
+                rotA = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
+                rotB = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
                 cosAngle += k;
                 rotA += vertIdx;
                 rotB += value;
-                SoftwareModel::originX = cosAngle;
-                SoftwareModel::originY = rotA;
-                SoftwareModel::originZ = rotB;
-                SoftwareModel::originValid = false;
+                originX = cosAngle;
+                originY = rotA;
+                originZ = rotB;
+                originValid = false;
             }
             cosAngle = (transformX << 15) >> 7;
             rotA = (transformY << 15) >> 7;
             rotB = (transformZ << 15) >> 7;
-            cosY = (cosAngle * -SoftwareModel::originX + 16384) >> 15;
-            sinY = (rotA * -SoftwareModel::originY + 16384) >> 15;
-            cosZ = (rotB * -SoftwareModel::originZ + 16384) >> 15;
-            sinZ = cosY + SoftwareModel::originX;
-            sinXcosZ = sinY + SoftwareModel::originY;
-            sinXsinZ = cosZ + SoftwareModel::originZ;
-            jvm::JArray<jint> scaleMatrix = jvm::JArray<jint>{(cosAngle * matrix[0] + 16384) >> 15, (cosAngle * matrix[3] + 16384) >> 15, (cosAngle * matrix[6] + 16384) >> 15, (rotA * matrix[1] + 16384) >> 15, (rotA * matrix[4] + 16384) >> 15, (rotA * matrix[7] + 16384) >> 15, (rotB * matrix[2] + 16384) >> 15, (rotB * matrix[5] + 16384) >> 15, (rotB * matrix[8] + 16384) >> 15};
+            cosY = (cosAngle * -originX + 16384) >> 15;
+            sinY = (rotA * -originY + 16384) >> 15;
+            cosZ = (rotB * -originZ + 16384) >> 15;
+            sinZ = cosY + originX;
+            sinXcosZ = sinY + originY;
+            sinXsinZ = cosZ + originZ;
+            jvm::JArray<int> scaleMatrix = jvm::JArray<int>{(cosAngle * matrix[0] + 16384) >> 15, (cosAngle * matrix[3] + 16384) >> 15, (cosAngle * matrix[6] + 16384) >> 15, (rotA * matrix[1] + 16384) >> 15, (rotA * matrix[4] + 16384) >> 15, (rotA * matrix[7] + 16384) >> 15, (rotB * matrix[2] + 16384) >> 15, (rotB * matrix[5] + 16384) >> 15, (rotB * matrix[8] + 16384) >> 15};
             py = (cosAngle * k + 16384) >> 15;
             pz = (rotA * vertIdx + 16384) >> 15;
             tx = (rotB * value + 16384) >> 15;
-            jint offX = py + sinZ;
-            jint offY = pz + sinXcosZ;
-            jint offZ = tx + sinXsinZ;
-            jvm::JArray<jint> resultMatrix = jvm::JArray<jint>(9);
-            jint m2 = 0;
+            int offX = py + sinZ;
+            int offY = pz + sinXcosZ;
+            int offZ = tx + sinXsinZ;
+            jvm::JArray<int> resultMatrix = jvm::JArray<int>(9);
+            int m2 = 0;
             for (tz = 0; tz < 3; tz++) {
                 for (m2 = 0; m2 < 3; m2++) {
                     ox = 0;
@@ -2111,59 +2072,59 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
             ox += label;
             for (oy = 0; oy < labelCount; oy++) {
                 oz = labels[oy];
-                if (oz < this->boneVertices.length()) {
-                    boneVerts2 = this->boneVertices[oz];
+                if (oz < boneVertices.length()) {
+                    boneVerts2 = boneVertices[oz];
                     for (m = 0; m < boneVerts2.length(); m++) {
                         vi = boneVerts2[m];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vi]) != 0)) {
-                            rx = (resultMatrix[0] * this->vertexX[vi] + resultMatrix[1] * this->vertexY[vi] + resultMatrix[2] * this->vertexZ[vi] + 16384) >> 15;
-                            ry = (resultMatrix[3] * this->vertexX[vi] + resultMatrix[4] * this->vertexY[vi] + resultMatrix[5] * this->vertexZ[vi] + 16384) >> 15;
-                            rz = (resultMatrix[6] * this->vertexX[vi] + resultMatrix[7] * this->vertexY[vi] + resultMatrix[8] * this->vertexZ[vi] + 16384) >> 15;
-                            jint outX = rx + tz;
-                            jint outY = ry + m2;
-                            jint outZ = rz + ox;
-                            this->vertexX[vi] = outX;
-                            this->vertexY[vi] = outY;
-                            this->vertexZ[vi] = outZ;
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[vi]) != 0)) {
+                            rx = (resultMatrix[0] * vertexX[vi] + resultMatrix[1] * vertexY[vi] + resultMatrix[2] * vertexZ[vi] + 16384) >> 15;
+                            ry = (resultMatrix[3] * vertexX[vi] + resultMatrix[4] * vertexY[vi] + resultMatrix[5] * vertexZ[vi] + 16384) >> 15;
+                            rz = (resultMatrix[6] * vertexX[vi] + resultMatrix[7] * vertexY[vi] + resultMatrix[8] * vertexZ[vi] + 16384) >> 15;
+                            int outX = rx + tz;
+                            int outY = ry + m2;
+                            int outZ = rz + ox;
+                            vertexX[vi] = outX;
+                            vertexY[vi] = outY;
+                            vertexZ[vi] = outZ;
                         }
                     }
                 }
             }
         }
     } else if (transformType == 5) {
-        if (this->boneTriangles != nullptr && this->triangleAlpha != nullptr) {
+        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneTriangles.length()) {
-                    boneVerts = this->boneTriangles[i];
+                if (i < boneTriangles.length()) {
+                    boneVerts = boneTriangles[i];
                     for (k = 0; k < boneVerts.length(); k++) {
                         vertIdx = boneVerts[k];
-                        if ((this->triangleSources == nullptr) || ((mask & this->triangleSources[vertIdx]) != 0)) {
-                            value = (this->triangleAlpha[vertIdx] & 0xFF) + transformX * 8;
+                        if ((triangleSources == nullptr) || ((mask & triangleSources[vertIdx]) != 0)) {
+                            value = (triangleAlpha[vertIdx] & 0xFF) + transformX * 8;
                             if (value < 0) {
                                 value = 0;
                             } else if (value > 255) {
                                 value = 255;
                             }
-                            this->triangleAlpha[vertIdx] = (jbyte)value;
+                            triangleAlpha[vertIdx] = (int8_t)value;
                         }
                     }
                 }
             }
         }
-    } else if (transformType == 7 && this->boneTriangles != nullptr) {
+    } else if (transformType == 7 && boneTriangles != nullptr) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneTriangles.length()) {
-                boneVerts = this->boneTriangles[i];
+            if (i < boneTriangles.length()) {
+                boneVerts = boneTriangles[i];
                 for (k = 0; k < boneVerts.length(); k++) {
                     vertIdx = boneVerts[k];
-                    if ((this->triangleSources == nullptr) || ((mask & this->triangleSources[vertIdx]) != 0)) {
-                        value = this->triangleColors[vertIdx] & 0xFFFF;
+                    if ((triangleSources == nullptr) || ((mask & triangleSources[vertIdx]) != 0)) {
+                        value = triangleColors[vertIdx] & 0xFFFF;
                         cosAngle = (value >> 10) & 0x3F;
                         rotA = (value >> 7) & 0x7;
                         rotB = value & 0x7F;
-                        jint newHue = (cosAngle + transformX) & 0x3F;
+                        int newHue = (cosAngle + transformX) & 0x3F;
                         rotA += transformY;
                         if (rotA < 0) {
                             rotA = 0;
@@ -2176,107 +2137,106 @@ void SoftwareModel::transformMaskedBone(jint transformType, jvm::JArray<jint> la
                         } else if (rotB > 127) {
                             rotB = 127;
                         }
-                        this->triangleColors[vertIdx] = (jshort)((newHue << 10) | (rotA << 7) | rotB);
+                        triangleColors[vertIdx] = (int16_t)((newHue << 10) | (rotA << 7) | rotB);
                     }
                 }
-                this->colorsModified = true;
+                colorsModified = true;
             }
         }
     }
 }
 
-// client!w.a (IIII)V
-void SoftwareModel::transformShadowBone(jint transformType, jint transformX, jint transformY, jint transformZ) {
-    jint i = 0;
-    jint sinAngle = 0;
+void SoftwareModel::transformShadowBone(int transformType, int transformX, int transformY, int transformZ) {
+    int i = 0;
+    int sinAngle = 0;
     if (transformType == 0) {
         i = 0;
-        SoftwareModel::originX = 0;
-        SoftwareModel::originY = 0;
-        SoftwareModel::originZ = 0;
-        for (sinAngle = 0; sinAngle < this->vertexCount; sinAngle++) {
-            SoftwareModel::originX += this->vertexX[sinAngle];
-            SoftwareModel::originY += this->vertexY[sinAngle];
-            SoftwareModel::originZ += this->vertexZ[sinAngle];
+        originX = 0;
+        originY = 0;
+        originZ = 0;
+        for (sinAngle = 0; sinAngle < vertexCount; sinAngle++) {
+            originX += vertexX[sinAngle];
+            originY += vertexY[sinAngle];
+            originZ += vertexZ[sinAngle];
             i++;
         }
         if (i > 0) {
-            SoftwareModel::originX = jvm::idiv(SoftwareModel::originX, i) + transformX;
-            SoftwareModel::originY = jvm::idiv(SoftwareModel::originY, i) + transformY;
-            SoftwareModel::originZ = jvm::idiv(SoftwareModel::originZ, i) + transformZ;
+            originX = jvm::idiv(originX, i) + transformX;
+            originY = jvm::idiv(originY, i) + transformY;
+            originZ = jvm::idiv(originZ, i) + transformZ;
         } else {
-            SoftwareModel::originX = transformX;
-            SoftwareModel::originY = transformY;
-            SoftwareModel::originZ = transformZ;
+            originX = transformX;
+            originY = transformY;
+            originZ = transformZ;
         }
     } else if (transformType == 1) {
-        for (i = 0; i < this->vertexCount; i++) {
-            this->vertexX[i] += transformX;
-            this->vertexY[i] += transformY;
-            this->vertexZ[i] += transformZ;
+        for (i = 0; i < vertexCount; i++) {
+            vertexX[i] += transformX;
+            vertexY[i] += transformY;
+            vertexZ[i] += transformZ;
         }
     } else {
-        jint cosAngle = 0;
-        jint temp = 0;
+        int cosAngle = 0;
+        int temp = 0;
         if (transformType == 2) {
-            for (i = 0; i < this->vertexCount; i++) {
-                this->vertexX[i] -= SoftwareModel::originX;
-                this->vertexY[i] -= SoftwareModel::originY;
-                this->vertexZ[i] -= SoftwareModel::originZ;
+            for (i = 0; i < vertexCount; i++) {
+                vertexX[i] -= originX;
+                vertexY[i] -= originY;
+                vertexZ[i] -= originZ;
                 if (transformZ != 0) {
                     sinAngle = MathUtils::sin[transformZ];
                     cosAngle = MathUtils::cos[transformZ];
-                    temp = (this->vertexY[i] * sinAngle + this->vertexX[i] * cosAngle + 32767) >> 16;
-                    this->vertexY[i] = (this->vertexY[i] * cosAngle + 32767 - this->vertexX[i] * sinAngle) >> 16;
-                    this->vertexX[i] = temp;
+                    temp = (vertexY[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
+                    vertexY[i] = (vertexY[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
+                    vertexX[i] = temp;
                 }
                 if (transformX != 0) {
                     sinAngle = MathUtils::sin[transformX];
                     cosAngle = MathUtils::cos[transformX];
-                    temp = (this->vertexY[i] * cosAngle + 32767 - this->vertexZ[i] * sinAngle) >> 16;
-                    this->vertexZ[i] = (this->vertexY[i] * sinAngle + this->vertexZ[i] * cosAngle + 32767) >> 16;
-                    this->vertexY[i] = temp;
+                    temp = (vertexY[i] * cosAngle + 32767 - vertexZ[i] * sinAngle) >> 16;
+                    vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle + 32767) >> 16;
+                    vertexY[i] = temp;
                 }
                 if (transformY != 0) {
                     sinAngle = MathUtils::sin[transformY];
                     cosAngle = MathUtils::cos[transformY];
-                    temp = (this->vertexZ[i] * sinAngle + this->vertexX[i] * cosAngle + 32767) >> 16;
-                    this->vertexZ[i] = (this->vertexZ[i] * cosAngle + 32767 - this->vertexX[i] * sinAngle) >> 16;
-                    this->vertexX[i] = temp;
+                    temp = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
+                    vertexZ[i] = (vertexZ[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
+                    vertexX[i] = temp;
                 }
-                this->vertexX[i] += SoftwareModel::originX;
-                this->vertexY[i] += SoftwareModel::originY;
-                this->vertexZ[i] += SoftwareModel::originZ;
+                vertexX[i] += originX;
+                vertexY[i] += originY;
+                vertexZ[i] += originZ;
             }
         } else if (transformType == 3) {
-            for (i = 0; i < this->vertexCount; i++) {
-                this->vertexX[i] -= SoftwareModel::originX;
-                this->vertexY[i] -= SoftwareModel::originY;
-                this->vertexZ[i] -= SoftwareModel::originZ;
-                this->vertexX[i] = this->vertexX[i] * transformX / 128;
-                this->vertexY[i] = this->vertexY[i] * transformY / 128;
-                this->vertexZ[i] = this->vertexZ[i] * transformZ / 128;
-                this->vertexX[i] += SoftwareModel::originX;
-                this->vertexY[i] += SoftwareModel::originY;
-                this->vertexZ[i] += SoftwareModel::originZ;
+            for (i = 0; i < vertexCount; i++) {
+                vertexX[i] -= originX;
+                vertexY[i] -= originY;
+                vertexZ[i] -= originZ;
+                vertexX[i] = vertexX[i] * transformX / 128;
+                vertexY[i] = vertexY[i] * transformY / 128;
+                vertexZ[i] = vertexZ[i] * transformZ / 128;
+                vertexX[i] += originX;
+                vertexY[i] += originY;
+                vertexZ[i] += originZ;
             }
         } else if (transformType == 5) {
-            for (i = 0; i < this->triangleCount; i++) {
-                sinAngle = (this->triangleAlpha[i] & 0xFF) + transformX * 8;
+            for (i = 0; i < triangleCount; i++) {
+                sinAngle = (triangleAlpha[i] & 0xFF) + transformX * 8;
                 if (sinAngle < 0) {
                     sinAngle = 0;
                 } else if (sinAngle > 255) {
                     sinAngle = 255;
                 }
-                this->triangleAlpha[i] = (jbyte)sinAngle;
+                triangleAlpha[i] = (int8_t)sinAngle;
             }
         } else if (transformType == 7) {
-            for (i = 0; i < this->triangleCount; i++) {
-                sinAngle = this->triangleColors[i] & 0xFFFF;
+            for (i = 0; i < triangleCount; i++) {
+                sinAngle = triangleColors[i] & 0xFFFF;
                 cosAngle = (sinAngle >> 10) & 0x3F;
                 temp = (sinAngle >> 7) & 0x7;
-                jint lightness = sinAngle & 0x7F;
-                jint newHue = (cosAngle + transformX) & 0x3F;
+                int lightness = sinAngle & 0x7F;
+                int newHue = (cosAngle + transformX) & 0x3F;
                 temp += transformY;
                 if (temp < 0) {
                     temp = 0;
@@ -2289,35 +2249,33 @@ void SoftwareModel::transformShadowBone(jint transformType, jint transformX, jin
                 } else if (lightness > 127) {
                     lightness = 127;
                 }
-                this->triangleColors[i] = (jshort)((newHue << 10) | (temp << 7) | lightness);
+                triangleColors[i] = (int16_t)((newHue << 10) | (temp << 7) | lightness);
             }
-            this->colorsModified = true;
+            colorsModified = true;
         }
     }
 }
 
-// client!w.c (III)V
-void SoftwareModel::translate(jint dx, jint dy, jint dz) {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] += dx;
-        this->vertexY[i] += dy;
-        this->vertexZ[i] += dz;
+void SoftwareModel::translate(int dx, int dy, int dz) {
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] += dx;
+        vertexY[i] += dy;
+        vertexZ[i] += dz;
     }
-    this->boundsValid = false;
+    boundsValid = false;
 }
 
-// client!w.b (ZZZ)Lclient!ak;
-jvm::Ref<Model> SoftwareModel::copyForLoc(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals) {
-    if (!shareAlpha && SoftwareModel::locCopyAlpha.length() < this->triangleCount) {
-        SoftwareModel::locCopyAlpha = jvm::JArray<jbyte>(this->triangleCount + 100);
+jvm::Ref<Model> SoftwareModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
+    if (!shareAlpha && SoftwareModel::locCopyAlpha.length() < triangleCount) {
+        locCopyAlpha = jvm::JArray<int8_t>(triangleCount + 100);
     }
-    if (!shareColors && SoftwareModel::locCopyColors.length() < this->triangleCount) {
-        SoftwareModel::locCopyFaceColorA = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::locCopyFaceColorB = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::locCopyFaceColorC = jvm::JArray<jint>(this->triangleCount + 100);
-        SoftwareModel::locCopyColors = jvm::JArray<jshort>(this->triangleCount + 100);
+    if (!shareColors && SoftwareModel::locCopyColors.length() < triangleCount) {
+        locCopyFaceColorA = jvm::JArray<int>(triangleCount + 100);
+        locCopyFaceColorB = jvm::JArray<int>(triangleCount + 100);
+        locCopyFaceColorC = jvm::JArray<int>(triangleCount + 100);
+        locCopyColors = jvm::JArray<int16_t>(triangleCount + 100);
     }
-    return this->copy(shareAlpha, shareColors, SoftwareModel::locCopyTarget, SoftwareModel::locCopyAlpha, SoftwareModel::locCopyColors, SoftwareModel::locCopyFaceColorA, SoftwareModel::locCopyFaceColorB, SoftwareModel::locCopyFaceColorC);
+    return copy(shareAlpha, shareColors, locCopyTarget, locCopyAlpha, locCopyColors, locCopyFaceColorA, locCopyFaceColorB, locCopyFaceColorC);
 }
 
 // static initializers, in Java's textual order
@@ -2325,50 +2283,49 @@ void SoftwareModel::clinit() {
     locCopyTarget = jvm::jnew<SoftwareModel>();
     entityCopyTarget = jvm::jnew<SoftwareModel>();
     animCopyTarget = jvm::jnew<SoftwareModel>();
-    projectTriangle = jvm::JArray<jboolean>(4096);
-    priorityTriangleCounts = jvm::JArray<jint>(12);
-    clippedScreenX = jvm::JArray<jint>(10);
-    vertexDepth = jvm::JArray<jint>(4096);
-    projectSceneZ = jvm::JArray<jint>(4096);
-    normalTrianglePriority = jvm::JArray<jint>(4096);
-    clippedScreenY = jvm::JArray<jint>(10);
-    projectSceneY = jvm::JArray<jint>(4096);
-    vertexScreenY = jvm::JArray<jint>(4096);
-    clippedLightness = jvm::JArray<jint>(10);
-    testTriangleX = jvm::JArray<jboolean>(4096);
-    priorityTriangles = jvm::newArray2D<jint>(12, 4096);
-    highTrianglePriority = jvm::JArray<jint>(4096);
-    vertexScreenX = jvm::JArray<jint>(4096);
-    lowTrianglePriority = jvm::JArray<jint>(12);
-    projectSceneX = jvm::JArray<jint>(4096);
-    deferredTriangles = jvm::JArray<jint>(8192);
-    locCopyFaceColorA = jvm::JArray<jint>(1);
-    locCopyColors = jvm::JArray<jshort>(1);
-    locCopyAlpha = jvm::JArray<jbyte>(1);
-    locCopyFaceColorB = jvm::JArray<jint>(1);
-    locCopyFaceColorC = jvm::JArray<jint>(1);
-    entityCopyFaceColorC = jvm::JArray<jint>(1);
-    entityCopyFaceColorA = jvm::JArray<jint>(1);
-    entityCopyAlpha = jvm::JArray<jbyte>(1);
-    entityCopyFaceColorB = jvm::JArray<jint>(1);
-    entityCopyColors = jvm::JArray<jshort>(1);
-    animCopyFaceColorC = jvm::JArray<jint>(1);
-    animCopyColors = jvm::JArray<jshort>(1);
-    animCopyFaceColorA = jvm::JArray<jint>(1);
-    animCopyAlpha = jvm::JArray<jbyte>(1);
-    animCopyFaceColorB = jvm::JArray<jint>(1);
+    projectTriangle = jvm::JArray<bool>(4096);
+    priorityTriangleCounts = jvm::JArray<int>(12);
+    clippedScreenX = jvm::JArray<int>(10);
+    vertexDepth = jvm::JArray<int>(4096);
+    projectSceneZ = jvm::JArray<int>(4096);
+    normalTrianglePriority = jvm::JArray<int>(4096);
+    clippedScreenY = jvm::JArray<int>(10);
+    projectSceneY = jvm::JArray<int>(4096);
+    vertexScreenY = jvm::JArray<int>(4096);
+    clippedLightness = jvm::JArray<int>(10);
+    testTriangleX = jvm::JArray<bool>(4096);
+    priorityTriangles = jvm::newArray2D<int>(12, 4096);
+    highTrianglePriority = jvm::JArray<int>(4096);
+    vertexScreenX = jvm::JArray<int>(4096);
+    lowTrianglePriority = jvm::JArray<int>(12);
+    projectSceneX = jvm::JArray<int>(4096);
+    deferredTriangles = jvm::JArray<int>(8192);
+    locCopyFaceColorA = jvm::JArray<int>(1);
+    locCopyColors = jvm::JArray<int16_t>(1);
+    locCopyAlpha = jvm::JArray<int8_t>(1);
+    locCopyFaceColorB = jvm::JArray<int>(1);
+    locCopyFaceColorC = jvm::JArray<int>(1);
+    entityCopyFaceColorC = jvm::JArray<int>(1);
+    entityCopyFaceColorA = jvm::JArray<int>(1);
+    entityCopyAlpha = jvm::JArray<int8_t>(1);
+    entityCopyFaceColorB = jvm::JArray<int>(1);
+    entityCopyColors = jvm::JArray<int16_t>(1);
+    animCopyFaceColorC = jvm::JArray<int>(1);
+    animCopyColors = jvm::JArray<int16_t>(1);
+    animCopyFaceColorA = jvm::JArray<int>(1);
+    animCopyAlpha = jvm::JArray<int8_t>(1);
+    animCopyFaceColorB = jvm::JArray<int>(1);
     {
-        if (SoftwareModel::useDepthSort) {
-            SoftwareModel::triangleDepths = jvm::JArray<jint>(4096);
-            SoftwareModel::depthTriangles = jvm::JArray<jint>(4096);
+        if (useDepthSort) {
+            triangleDepths = jvm::JArray<int>(4096);
+            depthTriangles = jvm::JArray<int>(4096);
         } else {
-            SoftwareModel::bucketCounts = jvm::JArray<jint>(1600);
-            SoftwareModel::bucketTriangles = jvm::newArray2D<jint>(1600, 64);
-            SoftwareModel::overflowBucketCounts = jvm::JArray<jint>(32);
-            SoftwareModel::overflowBucketTriangles = jvm::newArray2D<jint>(32, 512);
+            bucketCounts = jvm::JArray<int>(1600);
+            bucketTriangles = jvm::newArray2D<int>(1600, 64);
+            overflowBucketCounts = jvm::JArray<int>(32);
+            overflowBucketTriangles = jvm::newArray2D<int>(32, 512);
         }
     }
 }
-
 
 } // namespace rt4

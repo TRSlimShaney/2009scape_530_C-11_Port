@@ -1,4 +1,3 @@
-// rt4/GlModel.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/GlModel.h"
 
 #include <cmath>
@@ -35,9 +34,7 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- GlModel ---------------------------------------------------------------
-
-jboolean GlModel::arbVboSupported;
+bool GlModel::arbVboSupported;
 jvm::Ref<Buffer> GlModel::tempBuffer;
 jvm::Ref<GlModel> GlModel::entityCopyScratch;
 jvm::Ref<GlModel> GlModel::entityCopyTarget;
@@ -45,50 +42,48 @@ jvm::Ref<GlModel> GlModel::animCopyScratch;
 jvm::Ref<GlModel> GlModel::animCopyTarget;
 jvm::Ref<GlModel> GlModel::locCopyScratch;
 jvm::Ref<GlModel> GlModel::locCopyTarget;
-jvm::JArray<jint> GlModel::pickVertexScreenY;
-jvm::JArray<jint> GlModel::pickVertexScreenX;
-jboolean GlModel::originValid = false;
-jfloat GlModel::sphericalU;
-jvm::JArray<jlong> GlModel::aLongArray10;
+jvm::JArray<int> GlModel::pickVertexScreenY;
+jvm::JArray<int> GlModel::pickVertexScreenX;
+bool GlModel::originValid = false;
+float GlModel::sphericalU;
+jvm::JArray<int64_t> GlModel::aLongArray10;
 jvm::Ref<jext::java_nio_ByteBuffer> GlModel::aByteBuffer9;
-jfloat GlModel::planarV;
-jint GlModel::originX;
-jfloat GlModel::sphericalV;
-jint GlModel::originZ;
-jfloat GlModel::cylindricalU;
-jfloat GlModel::planarU;
-jint GlModel::originY;
-jfloat GlModel::cylindricalV;
-jint GlModel::pickScreenX = 0;
+float GlModel::planarV;
+int GlModel::originX;
+float GlModel::sphericalV;
+int GlModel::originZ;
+float GlModel::cylindricalU;
+float GlModel::planarU;
+int GlModel::originY;
+float GlModel::cylindricalV;
+int GlModel::pickScreenX = 0;
 
-// client!td.<init> ()V
 GlModel::GlModel() {
 }
 
-// client!td.<init> (Lclient!gb;IIZ)V
-GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolean sortByPriority) {
-    jvm::JArray<jint> triOrder = jvm::JArray<jint>(model->triangleCount);
-    this->vertexOffsets = jvm::JArray<jint>(model->vertexCount + 1);
-    for (jint i = 0; i < model->triangleCount; i++) {
+GlModel::GlModel(jvm::Ref<RawModel> model, int ambience, int contrast, bool sortByPriority) {
+    jvm::JArray<int> triOrder = jvm::JArray<int>(model->triangleCount);
+    vertexOffsets = jvm::JArray<int>(model->vertexCount + 1);
+    for (int i = 0; i < model->triangleCount; i++) {
         if (((model->triangleInfo == nullptr) || (model->triangleInfo[i] != 2)) && ((model->triangleTextures == nullptr) || (model->triangleTextures[i] == -1) || !Rasteriser::textureProvider->isTextureFlipped(model->triangleTextures[i] & 0xFFFF))) {
-            triOrder[this->triangleCount++] = i;
-            this->vertexOffsets[model->triangleVertexA[i]]++;
-            this->vertexOffsets[model->triangleVertexB[i]]++;
-            this->vertexOffsets[model->triangleVertexC[i]]++;
+            triOrder[triangleCount++] = i;
+            vertexOffsets[model->triangleVertexA[i]]++;
+            vertexOffsets[model->triangleVertexB[i]]++;
+            vertexOffsets[model->triangleVertexC[i]]++;
         }
     }
-    jvm::JArray<jlong> sortKeys = jvm::JArray<jlong>(this->triangleCount);
-    jint j = 0;
-    jint k = 0;
-    jint sortKey = 0;
-    jint offset = 0;
-    for (j = 0; j < this->triangleCount; j++) {
+    jvm::JArray<int64_t> sortKeys = jvm::JArray<int64_t>(triangleCount);
+    int j = 0;
+    int k = 0;
+    int sortKey = 0;
+    int offset = 0;
+    for (j = 0; j < triangleCount; j++) {
         k = triOrder[j];
         sortKey = 0;
-        jbyte texGroup = (jbyte)0;
-        jint materialType = 0;
-        jint animationType = 0;
-        jshort texture = (jshort)-1;
+        int8_t texGroup = (int8_t)0;
+        int materialType = 0;
+        int animationType = 0;
+        int16_t texture = (int16_t)-1;
         if (model->triangleTextures != nullptr) {
             texture = model->triangleTextures[k];
             if (texture != -1) {
@@ -96,7 +91,7 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
                 animationType = Rasteriser::textureProvider->getAnimationType(texture & 0xFFFF);
             }
         }
-        jboolean hasTransparency = (model->triangleAlpha != nullptr && model->triangleAlpha[k] != 0) || (texture != -1 && !Rasteriser::textureProvider->isOpaque(texture & 0xFFFF));
+        bool hasTransparency = (model->triangleAlpha != nullptr && model->triangleAlpha[k] != 0) || (texture != -1 && !Rasteriser::textureProvider->isOpaque(texture & 0xFFFF));
         if ((sortByPriority || hasTransparency) && model->trianglePriorities != nullptr) {
             sortKey += model->trianglePriorities[k] << 17;
         }
@@ -106,72 +101,72 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
         sortKey += (materialType & 0xFF) << 8;
         sortKey += animationType & 0xFF;
         offset = texGroup + ((texture & 0xFFFF) << 16);
-        jint packedIdx = offset + (j & 0xFFFF);
-        sortKeys[j] = ((jlong)sortKey << 32) + (jlong)packedIdx;
+        int packedIdx = offset + (j & 0xFFFF);
+        sortKeys[j] = ((int64_t)sortKey << 32) + (int64_t)packedIdx;
     }
     ArrayUtils::sort(sortKeys, triOrder);
-    this->vertexCount = model->vertexCount;
-    this->vertexX = model->vertexX;
-    this->vertexY = model->vertexY;
-    this->vertexZ = model->vertexZ;
-    this->vertexBones = model->vertexBones;
-    this->vertexSources = model->vertexSources;
-    j = this->triangleCount * 3;
-    this->normalX = jvm::JArray<jshort>(j);
-    this->normalY = jvm::JArray<jshort>(j);
-    this->normalZ = jvm::JArray<jshort>(j);
-    this->normalMagnitude = jvm::JArray<jshort>(j);
-    this->vertexS = jvm::JArray<jfloat>(j);
-    this->vertexT = jvm::JArray<jfloat>(j);
-    this->triangleColors = jvm::JArray<jshort>(this->triangleCount);
-    this->triangleAlpha = jvm::JArray<jbyte>(this->triangleCount);
-    this->triangleVertexA = jvm::JArray<jshort>(this->triangleCount);
-    this->triangleVertexB = jvm::JArray<jshort>(this->triangleCount);
-    this->triangleVertexC = jvm::JArray<jshort>(this->triangleCount);
-    this->triangleTextures = jvm::JArray<jshort>(this->triangleCount);
+    vertexCount = model->vertexCount;
+    vertexX = model->vertexX;
+    vertexY = model->vertexY;
+    vertexZ = model->vertexZ;
+    vertexBones = model->vertexBones;
+    vertexSources = model->vertexSources;
+    j = triangleCount * 3;
+    this->normalX = jvm::JArray<int16_t>(j);
+    this->normalY = jvm::JArray<int16_t>(j);
+    this->normalZ = jvm::JArray<int16_t>(j);
+    normalMagnitude = jvm::JArray<int16_t>(j);
+    vertexS = jvm::JArray<float>(j);
+    vertexT = jvm::JArray<float>(j);
+    triangleColors = jvm::JArray<int16_t>(triangleCount);
+    triangleAlpha = jvm::JArray<int8_t>(triangleCount);
+    triangleVertexA = jvm::JArray<int16_t>(triangleCount);
+    triangleVertexB = jvm::JArray<int16_t>(triangleCount);
+    triangleVertexC = jvm::JArray<int16_t>(triangleCount);
+    triangleTextures = jvm::JArray<int16_t>(triangleCount);
     if (model->triangleBones != nullptr) {
-        this->triangleBones = jvm::JArray<jbyte>(this->triangleCount);
+        triangleBones = jvm::JArray<int8_t>(triangleCount);
     }
     if (model->triangleSources != nullptr) {
-        this->triangleSources = jvm::JArray<jshort>(this->triangleCount);
+        triangleSources = jvm::JArray<int16_t>(triangleCount);
     }
-    this->bounds = jvm::jnew<GlBoundingBox>();
-    this->vertexBuffer = jvm::jnew<GlBuffer>();
-    this->colorBuffer = jvm::jnew<GlBuffer>();
+    bounds = jvm::jnew<GlBoundingBox>();
+    vertexBuffer = jvm::jnew<GlBuffer>();
+    colorBuffer = jvm::jnew<GlBuffer>();
     if (Preferences::highDetailLighting) {
-        this->normalsBuffer = jvm::jnew<GlBuffer>();
+        normalsBuffer = jvm::jnew<GlBuffer>();
     }
-    this->texCoordBuffer = jvm::jnew<GlBuffer>();
-    this->indexBuffer = jvm::jnew<GlBuffer>();
-    this->ambient = (jshort)ambience;
-    this->contrast = (jshort)contrast;
-    this->vertexLookup = jvm::JArray<jshort>(j);
-    GlModel::aLongArray10 = jvm::JArray<jlong>(j);
+    texCoordBuffer = jvm::jnew<GlBuffer>();
+    indexBuffer = jvm::jnew<GlBuffer>();
+    ambient = (int16_t)ambience;
+    this->contrast = (int16_t)contrast;
+    vertexLookup = jvm::JArray<int16_t>(j);
+    aLongArray10 = jvm::JArray<int64_t>(j);
     k = 0;
     for (sortKey = 0; sortKey < model->vertexCount; sortKey++) {
-        offset = this->vertexOffsets[sortKey];
-        this->vertexOffsets[sortKey] = k;
+        offset = vertexOffsets[sortKey];
+        vertexOffsets[sortKey] = k;
         k += offset;
     }
-    this->vertexOffsets[model->vertexCount] = k;
-    jvm::JArray<jint> centerX = nullptr;
-    jvm::JArray<jint> centerY = nullptr;
-    jvm::JArray<jint> centerZ = nullptr;
-    jvm::JArray<jvm::JArray<jfloat> > matrices = nullptr;
-    jint vz = 0;
-    jint n = 0;
-    jfloat scaleU = 0;
-    jfloat scaleW = 0;
-    jfloat scaleV = 0;
+    vertexOffsets[model->vertexCount] = k;
+    jvm::JArray<int> centerX = nullptr;
+    jvm::JArray<int> centerY = nullptr;
+    jvm::JArray<int> centerZ = nullptr;
+    jvm::JArray<jvm::JArray<float> > matrices = nullptr;
+    int vz = 0;
+    int n = 0;
+    float scaleU = 0;
+    float scaleW = 0;
+    float scaleV = 0;
     if (model->triangleTextureIndex != nullptr) {
         n = model->texturedCount;
-        jvm::JArray<jint> minBoundsX = jvm::JArray<jint>(n);
-        jvm::JArray<jint> maxBoundsX = jvm::JArray<jint>(n);
-        jvm::JArray<jint> minBoundsY = jvm::JArray<jint>(n);
-        jvm::JArray<jint> maxBoundsY = jvm::JArray<jint>(n);
-        jvm::JArray<jint> minBoundsZ = jvm::JArray<jint>(n);
-        jvm::JArray<jint> maxBoundsZ = jvm::JArray<jint>(n);
-        jint m = 0;
+        jvm::JArray<int> minBoundsX = jvm::JArray<int>(n);
+        jvm::JArray<int> maxBoundsX = jvm::JArray<int>(n);
+        jvm::JArray<int> minBoundsY = jvm::JArray<int>(n);
+        jvm::JArray<int> maxBoundsY = jvm::JArray<int>(n);
+        jvm::JArray<int> minBoundsZ = jvm::JArray<int>(n);
+        jvm::JArray<int> maxBoundsZ = jvm::JArray<int>(n);
+        int m = 0;
         for (m = 0; m < n; m++) {
             minBoundsX[m] = 2147483647;
             maxBoundsX[m] = -2147483647;
@@ -180,12 +175,12 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
             minBoundsZ[m] = 2147483647;
             maxBoundsZ[m] = -2147483647;
         }
-        for (m = 0; m < this->triangleCount; m++) {
-            jint origTriIdx = triOrder[m];
+        for (m = 0; m < triangleCount; m++) {
+            int origTriIdx = triOrder[m];
             if (model->triangleTextureIndex[origTriIdx] != -1) {
-                jint texGroupIdx = model->triangleTextureIndex[origTriIdx] & 0xFF;
-                for (jint v = 0; v < 3; v++) {
-                    jint vertIdx = 0;
+                int texGroupIdx = model->triangleTextureIndex[origTriIdx] & 0xFF;
+                for (int v = 0; v < 3; v++) {
+                    int vertIdx = 0;
                     if (v == 0) {
                         vertIdx = model->triangleVertexA[origTriIdx];
                     } else if (v == 1) {
@@ -193,8 +188,8 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
                     } else {
                         vertIdx = model->triangleVertexC[origTriIdx];
                     }
-                    jint vx = model->vertexX[vertIdx];
-                    jint vy = model->vertexY[vertIdx];
+                    int vx = model->vertexX[vertIdx];
+                    int vy = model->vertexY[vertIdx];
                     vz = model->vertexZ[vertIdx];
                     if (vx < minBoundsX[texGroupIdx]) {
                         minBoundsX[texGroupIdx] = vx;
@@ -217,139 +212,139 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
                 }
             }
         }
-        centerX = jvm::JArray<jint>(n);
-        centerY = jvm::JArray<jint>(n);
-        centerZ = jvm::JArray<jint>(n);
-        matrices = jvm::JArray<jvm::JArray<jfloat> >(n);
+        centerX = jvm::JArray<int>(n);
+        centerY = jvm::JArray<int>(n);
+        centerZ = jvm::JArray<int>(n);
+        matrices = jvm::JArray<jvm::JArray<float> >(n);
         for (m = 0; m < n; m++) {
-            jbyte textureType = model->textureTypes[m];
+            int8_t textureType = model->textureTypes[m];
             if (textureType > 0) {
                 centerX[m] = (minBoundsX[m] + maxBoundsX[m]) / 2;
                 centerY[m] = (minBoundsY[m] + maxBoundsY[m]) / 2;
                 centerZ[m] = (minBoundsZ[m] + maxBoundsZ[m]) / 2;
                 if (textureType == 1) {
-                    jshort scaleXRaw = model->texturesScaleX[m];
+                    int16_t scaleXRaw = model->texturesScaleX[m];
                     if (scaleXRaw == 0) {
                         scaleU = 1.0f;
                         scaleV = 1.0f;
                     } else if (scaleXRaw > 0) {
                         scaleU = 1.0f;
-                        scaleV = (jfloat)scaleXRaw / 1024.0f;
+                        scaleV = (float)scaleXRaw / 1024.0f;
                     } else {
                         scaleV = 1.0f;
-                        scaleU = (jfloat)(-scaleXRaw) / 1024.0f;
+                        scaleU = (float)(-scaleXRaw) / 1024.0f;
                     }
-                    scaleW = 64.0f / (jfloat)(model->texturesScaleY[m] & 0xFFFF);
+                    scaleW = 64.0f / (float)(model->texturesScaleY[m] & 0xFFFF);
                 } else if (textureType == 2) {
-                    scaleU = 64.0f / (jfloat)(model->texturesScaleX[m] & 0xFFFF);
-                    scaleW = 64.0f / (jfloat)(model->texturesScaleY[m] & 0xFFFF);
-                    scaleV = 64.0f / (jfloat)(model->texturesScaleZ[m] & 0xFFFF);
+                    scaleU = 64.0f / (float)(model->texturesScaleX[m] & 0xFFFF);
+                    scaleW = 64.0f / (float)(model->texturesScaleY[m] & 0xFFFF);
+                    scaleV = 64.0f / (float)(model->texturesScaleZ[m] & 0xFFFF);
                 } else {
-                    scaleU = (jfloat)model->texturesScaleX[m] / 1024.0f;
-                    scaleW = (jfloat)model->texturesScaleY[m] / 1024.0f;
-                    scaleV = (jfloat)model->texturesScaleZ[m] / 1024.0f;
+                    scaleU = (float)model->texturesScaleX[m] / 1024.0f;
+                    scaleW = (float)model->texturesScaleY[m] / 1024.0f;
+                    scaleV = (float)model->texturesScaleZ[m] / 1024.0f;
                 }
-                matrices[m] = GlModel::buildTextureTransformMatrix((jint)model->textureFacesP[m], (jint)model->textureFacesM[m], (jint)model->textureFacesN[m], model->textureRotationY[m] & 0xFF, scaleU, scaleW, scaleV);
+                matrices[m] = buildTextureTransformMatrix((int)model->textureFacesP[m], (int)model->textureFacesM[m], (int)model->textureFacesN[m], model->textureRotationY[m] & 0xFF, scaleU, scaleW, scaleV);
             }
         }
     }
-    jint color = 0;
-    jshort tex = 0;
-    for (n = 0; n < this->triangleCount; n++) {
-        jint origIdx = triOrder[n];
+    int color = 0;
+    int16_t tex = 0;
+    for (n = 0; n < triangleCount; n++) {
+        int origIdx = triOrder[n];
         color = model->triangleColors[origIdx] & 0xFFFF;
         if (model->triangleTextures == nullptr) {
-            tex = (jshort)-1;
+            tex = (int16_t)-1;
         } else {
             tex = model->triangleTextures[origIdx];
         }
-        jint texIdx = 0;
+        int texIdx = 0;
         if (model->triangleTextureIndex == nullptr) {
             texIdx = -1;
         } else {
-            texIdx = (jint)model->triangleTextureIndex[origIdx];
+            texIdx = (int)model->triangleTextureIndex[origIdx];
         }
-        jint alpha = 0;
+        int alpha = 0;
         if (model->triangleAlpha == nullptr) {
             alpha = 0;
         } else {
             alpha = model->triangleAlpha[origIdx] & 0xFF;
         }
-        jfloat uA = 0.0f;
-        jfloat vA = 0.0f;
-        jfloat uB = 0.0f;
+        float uA = 0.0f;
+        float vA = 0.0f;
+        float uB = 0.0f;
         scaleU = 0.0f;
         scaleW = 0.0f;
         scaleV = 0.0f;
-        jbyte wrapB = (jbyte)0;
-        jbyte wrapC = (jbyte)0;
+        int8_t wrapB = (int8_t)0;
+        int8_t wrapC = (int8_t)0;
         vz = 0;
-        jbyte texType = 0;
-        jint vertC = 0;
-        jint cy = 0;
+        int8_t texType = 0;
+        int vertC = 0;
+        int cy = 0;
         if (tex != -1) {
             if (texIdx == -1) {
                 uA = 0.0f;
                 vA = 1.0f;
                 uB = 1.0f;
                 scaleU = 1.0f;
-                wrapB = (jbyte)1;
+                wrapB = (int8_t)1;
                 scaleW = 0.0f;
                 scaleV = 0.0f;
-                wrapC = (jbyte)2;
+                wrapC = (int8_t)2;
             } else {
                 texIdx &= 0xFF;
                 texType = model->textureTypes[texIdx];
-                jint vertA = 0;
-                jint vertB = 0;
-                jfloat pz = 0;
-                jfloat edgeAx = 0;
-                jfloat edgeAy = 0;
-                jfloat dBz = 0;
-                jfloat dCx = 0;
-                jfloat dCy = 0;
-                jfloat dCz = 0;
-                jfloat crossX = 0;
-                jfloat crossY = 0;
+                int vertA = 0;
+                int vertB = 0;
+                float pz = 0;
+                float edgeAx = 0;
+                float edgeAy = 0;
+                float dBz = 0;
+                float dCx = 0;
+                float dCy = 0;
+                float dCz = 0;
+                float crossX = 0;
+                float crossY = 0;
                 if (texType == 0) {
                     vertA = model->triangleVertexA[origIdx];
                     vertB = model->triangleVertexB[origIdx];
                     vertC = model->triangleVertexC[origIdx];
-                    jshort faceP = model->textureFacesP[texIdx];
-                    jshort faceM = model->textureFacesM[texIdx];
-                    jshort faceN = model->textureFacesN[texIdx];
-                    jfloat px = (jfloat)model->vertexX[faceP];
-                    jfloat py = (jfloat)model->vertexY[faceP];
-                    pz = (jfloat)model->vertexZ[faceP];
-                    edgeAx = (jfloat)model->vertexX[faceM] - px;
-                    edgeAy = (jfloat)model->vertexY[faceM] - py;
-                    jfloat edgeAz = (jfloat)model->vertexZ[faceM] - pz;
-                    jfloat edgeBx = (jfloat)model->vertexX[faceN] - px;
-                    jfloat edgeBy = (jfloat)model->vertexY[faceN] - py;
-                    jfloat edgeBz = (jfloat)model->vertexZ[faceN] - pz;
-                    jfloat dAx = (jfloat)model->vertexX[vertA] - px;
-                    jfloat dAy = (jfloat)model->vertexY[vertA] - py;
-                    jfloat dAz = (jfloat)model->vertexZ[vertA] - pz;
-                    jfloat dBx = (jfloat)model->vertexX[vertB] - px;
-                    jfloat dBy = (jfloat)model->vertexY[vertB] - py;
-                    dBz = (jfloat)model->vertexZ[vertB] - pz;
-                    dCx = (jfloat)model->vertexX[vertC] - px;
-                    dCy = (jfloat)model->vertexY[vertC] - py;
-                    dCz = (jfloat)model->vertexZ[vertC] - pz;
+                    int16_t faceP = model->textureFacesP[texIdx];
+                    int16_t faceM = model->textureFacesM[texIdx];
+                    int16_t faceN = model->textureFacesN[texIdx];
+                    float px = (float)model->vertexX[faceP];
+                    float py = (float)model->vertexY[faceP];
+                    pz = (float)model->vertexZ[faceP];
+                    edgeAx = (float)model->vertexX[faceM] - px;
+                    edgeAy = (float)model->vertexY[faceM] - py;
+                    float edgeAz = (float)model->vertexZ[faceM] - pz;
+                    float edgeBx = (float)model->vertexX[faceN] - px;
+                    float edgeBy = (float)model->vertexY[faceN] - py;
+                    float edgeBz = (float)model->vertexZ[faceN] - pz;
+                    float dAx = (float)model->vertexX[vertA] - px;
+                    float dAy = (float)model->vertexY[vertA] - py;
+                    float dAz = (float)model->vertexZ[vertA] - pz;
+                    float dBx = (float)model->vertexX[vertB] - px;
+                    float dBy = (float)model->vertexY[vertB] - py;
+                    dBz = (float)model->vertexZ[vertB] - pz;
+                    dCx = (float)model->vertexX[vertC] - px;
+                    dCy = (float)model->vertexY[vertC] - py;
+                    dCz = (float)model->vertexZ[vertC] - pz;
                     crossX = edgeAy * edgeBz - edgeAz * edgeBy;
                     crossY = edgeAz * edgeBx - edgeAx * edgeBz;
-                    jfloat crossZ = edgeAx * edgeBy - edgeAy * edgeBx;
-                    jfloat invRowX = edgeBy * crossZ - edgeBz * crossY;
-                    jfloat invRowY = edgeBz * crossX - edgeBx * crossZ;
-                    jfloat invRowZ = edgeBx * crossY - edgeBy * crossX;
-                    jfloat invDet = 1.0f / (invRowX * edgeAx + invRowY * edgeAy + invRowZ * edgeAz);
+                    float crossZ = edgeAx * edgeBy - edgeAy * edgeBx;
+                    float invRowX = edgeBy * crossZ - edgeBz * crossY;
+                    float invRowY = edgeBz * crossX - edgeBx * crossZ;
+                    float invRowZ = edgeBx * crossY - edgeBy * crossX;
+                    float invDet = 1.0f / (invRowX * edgeAx + invRowY * edgeAy + invRowZ * edgeAz);
                     uA = (invRowX * dAx + invRowY * dAy + invRowZ * dAz) * invDet;
                     uB = (invRowX * dBx + invRowY * dBy + invRowZ * dBz) * invDet;
                     scaleW = (invRowX * dCx + invRowY * dCy + invRowZ * dCz) * invDet;
-                    jfloat invRow2X = edgeAy * crossZ - edgeAz * crossY;
-                    jfloat invRow2Y = edgeAz * crossX - edgeAx * crossZ;
-                    jfloat invRow2Z = edgeAx * crossY - edgeAy * crossX;
-                    jfloat invDet2 = 1.0f / (invRow2X * edgeBx + invRow2Y * edgeBy + invRow2Z * edgeBz);
+                    float invRow2X = edgeAy * crossZ - edgeAz * crossY;
+                    float invRow2Y = edgeAz * crossX - edgeAx * crossZ;
+                    float invRow2Z = edgeAx * crossY - edgeAy * crossX;
+                    float invDet2 = 1.0f / (invRow2X * edgeBx + invRow2Y * edgeBy + invRow2Z * edgeBz);
                     vA = (invRow2X * dAx + invRow2Y * dAy + invRow2Z * dAz) * invDet2;
                     scaleU = (invRow2X * dBx + invRow2Y * dBy + invRow2Z * dBz) * invDet2;
                     scaleV = (invRow2X * dCx + invRow2Y * dCy + invRow2Z * dCz) * invDet2;
@@ -357,122 +352,122 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
                     vertA = model->triangleVertexA[origIdx];
                     vertB = model->triangleVertexB[origIdx];
                     vertC = model->triangleVertexC[origIdx];
-                    jint cx = centerX[texIdx];
+                    int cx = centerX[texIdx];
                     cy = centerY[texIdx];
-                    jint cz = centerZ[texIdx];
-                    jvm::JArray<jfloat> matrix = matrices[texIdx];
-                    jbyte direction = model->textureDirection[texIdx];
-                    pz = (jfloat)model->textureSpeed[texIdx] / 256.0f;
+                    int cz = centerZ[texIdx];
+                    jvm::JArray<float> matrix = matrices[texIdx];
+                    int8_t direction = model->textureDirection[texIdx];
+                    pz = (float)model->textureSpeed[texIdx] / 256.0f;
                     if (texType == 1) {
-                        edgeAx = (jfloat)(model->texturesScaleZ[texIdx] & 0xFFFF) / 1024.0f;
-                        GlModel::calculateCylindricalUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, matrix, edgeAx, (jint)direction, pz);
-                        uA = GlModel::cylindricalU;
-                        vA = GlModel::cylindricalV;
-                        GlModel::calculateCylindricalUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, matrix, edgeAx, (jint)direction, pz);
-                        uB = GlModel::cylindricalU;
-                        scaleU = GlModel::cylindricalV;
-                        GlModel::calculateCylindricalUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, matrix, edgeAx, (jint)direction, pz);
-                        scaleW = GlModel::cylindricalU;
-                        scaleV = GlModel::cylindricalV;
+                        edgeAx = (float)(model->texturesScaleZ[texIdx] & 0xFFFF) / 1024.0f;
+                        calculateCylindricalUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, matrix, edgeAx, (int)direction, pz);
+                        uA = cylindricalU;
+                        vA = cylindricalV;
+                        calculateCylindricalUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, matrix, edgeAx, (int)direction, pz);
+                        uB = cylindricalU;
+                        scaleU = cylindricalV;
+                        calculateCylindricalUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, matrix, edgeAx, (int)direction, pz);
+                        scaleW = cylindricalU;
+                        scaleV = cylindricalV;
                         edgeAy = edgeAx / 2.0f;
                         if ((direction & 0x1) == 0) {
                             if (uB - uA > edgeAy) {
                                 uB -= edgeAx;
-                                wrapB = (jbyte)1;
+                                wrapB = (int8_t)1;
                             } else if (uA - uB > edgeAy) {
                                 uB += edgeAx;
-                                wrapB = (jbyte)2;
+                                wrapB = (int8_t)2;
                             }
                             if (scaleW - uA > edgeAy) {
                                 scaleW -= edgeAx;
-                                wrapC = (jbyte)1;
+                                wrapC = (int8_t)1;
                             } else if (uA - scaleW > edgeAy) {
                                 scaleW += edgeAx;
-                                wrapC = (jbyte)2;
+                                wrapC = (int8_t)2;
                             }
                         } else {
                             if (scaleU - vA > edgeAy) {
                                 scaleU -= edgeAx;
-                                wrapB = (jbyte)1;
+                                wrapB = (int8_t)1;
                             } else if (vA - scaleU > edgeAy) {
                                 scaleU += edgeAx;
-                                wrapB = (jbyte)2;
+                                wrapB = (int8_t)2;
                             }
                             if (scaleV - vA > edgeAy) {
                                 scaleV -= edgeAx;
-                                wrapC = (jbyte)1;
+                                wrapC = (int8_t)1;
                             } else if (vA - scaleV > edgeAy) {
                                 scaleV += edgeAx;
-                                wrapC = (jbyte)2;
+                                wrapC = (int8_t)2;
                             }
                         }
                     } else if (texType == 2) {
-                        edgeAx = (jfloat)model->textureTransU[texIdx] / 256.0f;
-                        edgeAy = (jfloat)model->textureTransV[texIdx] / 256.0f;
-                        jint abx = model->vertexX[vertB] - model->vertexX[vertA];
-                        jint aby = model->vertexY[vertB] - model->vertexY[vertA];
-                        jint abz = model->vertexZ[vertB] - model->vertexZ[vertA];
-                        jint acx = model->vertexX[vertC] - model->vertexX[vertA];
-                        jint acy = model->vertexY[vertC] - model->vertexY[vertA];
-                        jint acz = model->vertexZ[vertC] - model->vertexZ[vertA];
-                        jint normalX = aby * acz - acy * abz;
-                        jint normalY = abz * acx - acz * abx;
-                        jint normalZ = abx * acy - acx * aby;
-                        dBz = 64.0f / (jfloat)(model->texturesScaleX[texIdx] & 0xFFFF);
-                        dCx = 64.0f / (jfloat)(model->texturesScaleY[texIdx] & 0xFFFF);
-                        dCy = 64.0f / (jfloat)(model->texturesScaleZ[texIdx] & 0xFFFF);
-                        dCz = ((jfloat)normalX * matrix[0] + (jfloat)normalY * matrix[1] + (jfloat)normalZ * matrix[2]) / dBz;
-                        crossX = ((jfloat)normalX * matrix[3] + (jfloat)normalY * matrix[4] + (jfloat)normalZ * matrix[5]) / dCx;
-                        crossY = ((jfloat)normalX * matrix[6] + (jfloat)normalY * matrix[7] + (jfloat)normalZ * matrix[8]) / dCy;
-                        vz = GlModel::getDominantAxis(dCz, crossX, crossY);
-                        GlModel::calculatePlanarUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, vz, matrix, (jint)direction, pz, edgeAx, edgeAy);
-                        uA = GlModel::planarU;
-                        vA = GlModel::planarV;
-                        GlModel::calculatePlanarUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, vz, matrix, (jint)direction, pz, edgeAx, edgeAy);
-                        uB = GlModel::planarU;
-                        scaleU = GlModel::planarV;
-                        GlModel::calculatePlanarUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, vz, matrix, (jint)direction, pz, edgeAx, edgeAy);
-                        scaleW = GlModel::planarU;
-                        scaleV = GlModel::planarV;
+                        edgeAx = (float)model->textureTransU[texIdx] / 256.0f;
+                        edgeAy = (float)model->textureTransV[texIdx] / 256.0f;
+                        int abx = model->vertexX[vertB] - model->vertexX[vertA];
+                        int aby = model->vertexY[vertB] - model->vertexY[vertA];
+                        int abz = model->vertexZ[vertB] - model->vertexZ[vertA];
+                        int acx = model->vertexX[vertC] - model->vertexX[vertA];
+                        int acy = model->vertexY[vertC] - model->vertexY[vertA];
+                        int acz = model->vertexZ[vertC] - model->vertexZ[vertA];
+                        int normalX = aby * acz - acy * abz;
+                        int normalY = abz * acx - acz * abx;
+                        int normalZ = abx * acy - acx * aby;
+                        dBz = 64.0f / (float)(model->texturesScaleX[texIdx] & 0xFFFF);
+                        dCx = 64.0f / (float)(model->texturesScaleY[texIdx] & 0xFFFF);
+                        dCy = 64.0f / (float)(model->texturesScaleZ[texIdx] & 0xFFFF);
+                        dCz = ((float)normalX * matrix[0] + (float)normalY * matrix[1] + (float)normalZ * matrix[2]) / dBz;
+                        crossX = ((float)normalX * matrix[3] + (float)normalY * matrix[4] + (float)normalZ * matrix[5]) / dCx;
+                        crossY = ((float)normalX * matrix[6] + (float)normalY * matrix[7] + (float)normalZ * matrix[8]) / dCy;
+                        vz = getDominantAxis(dCz, crossX, crossY);
+                        calculatePlanarUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, vz, matrix, (int)direction, pz, edgeAx, edgeAy);
+                        uA = planarU;
+                        vA = planarV;
+                        calculatePlanarUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, vz, matrix, (int)direction, pz, edgeAx, edgeAy);
+                        uB = planarU;
+                        scaleU = planarV;
+                        calculatePlanarUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, vz, matrix, (int)direction, pz, edgeAx, edgeAy);
+                        scaleW = planarU;
+                        scaleV = planarV;
                     } else if (texType == 3) {
-                        GlModel::calculateSphericalUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, matrix, (jint)direction, pz);
-                        uA = GlModel::sphericalU;
-                        vA = GlModel::sphericalV;
-                        GlModel::calculateSphericalUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, matrix, (jint)direction, pz);
-                        uB = GlModel::sphericalU;
-                        scaleU = GlModel::sphericalV;
-                        GlModel::calculateSphericalUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, matrix, (jint)direction, pz);
-                        scaleW = GlModel::sphericalU;
-                        scaleV = GlModel::sphericalV;
+                        calculateSphericalUV(model->vertexX[vertA], model->vertexY[vertA], model->vertexZ[vertA], cx, cy, cz, matrix, (int)direction, pz);
+                        uA = sphericalU;
+                        vA = sphericalV;
+                        calculateSphericalUV(model->vertexX[vertB], model->vertexY[vertB], model->vertexZ[vertB], cx, cy, cz, matrix, (int)direction, pz);
+                        uB = sphericalU;
+                        scaleU = sphericalV;
+                        calculateSphericalUV(model->vertexX[vertC], model->vertexY[vertC], model->vertexZ[vertC], cx, cy, cz, matrix, (int)direction, pz);
+                        scaleW = sphericalU;
+                        scaleV = sphericalV;
                         if ((direction & 0x1) == 0) {
                             if (uB - uA > 0.5f) {
                                 uB--;
-                                wrapB = (jbyte)1;
+                                wrapB = (int8_t)1;
                             } else if (uA - uB > 0.5f) {
                                 uB++;
-                                wrapB = (jbyte)2;
+                                wrapB = (int8_t)2;
                             }
                             if (scaleW - uA > 0.5f) {
                                 scaleW--;
-                                wrapC = (jbyte)1;
+                                wrapC = (int8_t)1;
                             } else if (uA - scaleW > 0.5f) {
                                 scaleW++;
-                                wrapC = (jbyte)2;
+                                wrapC = (int8_t)2;
                             }
                         } else {
                             if (scaleU - vA > 0.5f) {
                                 scaleU--;
-                                wrapB = (jbyte)1;
+                                wrapB = (int8_t)1;
                             } else if (vA - scaleU > 0.5f) {
                                 scaleU++;
-                                wrapB = (jbyte)2;
+                                wrapB = (int8_t)2;
                             }
                             if (scaleV - vA > 0.5f) {
                                 scaleV--;
-                                wrapC = (jbyte)1;
+                                wrapC = (int8_t)1;
                             } else if (vA - scaleV > 0.5f) {
                                 scaleV++;
-                                wrapC = (jbyte)2;
+                                wrapC = (int8_t)2;
                             }
                         }
                     }
@@ -481,81 +476,80 @@ GlModel::GlModel(jvm::Ref<RawModel> model, jint ambience, jint contrast, jboolea
         }
         model->calculateNormals();
         if (model->triangleInfo == nullptr) {
-            texType = (jbyte)0;
+            texType = (int8_t)0;
         } else {
             texType = model->triangleInfo[origIdx];
         }
         if (texType == 0) {
-            jlong normalKey = (jlong)(texIdx << 2) + (((jlong)(vz << 24) + (jlong)(color << 8) + (jlong)alpha) << 32);
+            int64_t normalKey = (int64_t)(texIdx << 2) + (((int64_t)(vz << 24) + (int64_t)(color << 8) + (int64_t)alpha) << 32);
             vertC = model->triangleVertexA[origIdx];
             jvm::Ref<VertexNormal> normalA = model->vertexNormals[vertC];
-            this->triangleVertexA[n] = this->findOrCreateVertex(model, vertC, normalKey, normalA->x, normalA->y, normalA->z, normalA->magnitude, uA, vA);
+            triangleVertexA[n] = findOrCreateVertex(model, vertC, normalKey, normalA->x, normalA->y, normalA->z, normalA->magnitude, uA, vA);
             cy = model->triangleVertexB[origIdx];
             jvm::Ref<VertexNormal> normalB = model->vertexNormals[cy];
-            this->triangleVertexB[n] = this->findOrCreateVertex(model, cy, normalKey + (jlong)wrapB, normalB->x, normalB->y, normalB->z, normalB->magnitude, uB, scaleU);
-            jint vertIdxC = model->triangleVertexC[origIdx];
+            triangleVertexB[n] = findOrCreateVertex(model, cy, normalKey + (int64_t)wrapB, normalB->x, normalB->y, normalB->z, normalB->magnitude, uB, scaleU);
+            int vertIdxC = model->triangleVertexC[origIdx];
             jvm::Ref<VertexNormal> normalC = model->vertexNormals[vertIdxC];
-            this->triangleVertexC[n] = this->findOrCreateVertex(model, vertIdxC, normalKey + (jlong)wrapC, normalC->x, normalC->y, normalC->z, normalC->magnitude, scaleW, scaleV);
+            triangleVertexC[n] = findOrCreateVertex(model, vertIdxC, normalKey + (int64_t)wrapC, normalC->x, normalC->y, normalC->z, normalC->magnitude, scaleW, scaleV);
         } else if (texType == 1) {
             jvm::Ref<TriangleNormal> triNormal = model->triangleNormals[origIdx];
-            jlong flatKey = (jlong)((texIdx << 2) + (triNormal->x > 0 ? 1024 : 2048) + ((triNormal->y + 256) << 12) + ((triNormal->z + 256) << 22)) + (((jlong)(vz << 24) + (jlong)(color << 8) + (jlong)alpha) << 32);
-            this->triangleVertexA[n] = this->findOrCreateVertex(model, model->triangleVertexA[origIdx], flatKey, triNormal->x, triNormal->y, triNormal->z, 0, uA, vA);
-            this->triangleVertexB[n] = this->findOrCreateVertex(model, model->triangleVertexB[origIdx], flatKey + (jlong)wrapB, triNormal->x, triNormal->y, triNormal->z, 0, uB, scaleU);
-            this->triangleVertexC[n] = this->findOrCreateVertex(model, model->triangleVertexC[origIdx], flatKey + (jlong)wrapC, triNormal->x, triNormal->y, triNormal->z, 0, scaleW, scaleV);
+            int64_t flatKey = (int64_t)((texIdx << 2) + (triNormal->x > 0 ? 1024 : 2048) + ((triNormal->y + 256) << 12) + ((triNormal->z + 256) << 22)) + (((int64_t)(vz << 24) + (int64_t)(color << 8) + (int64_t)alpha) << 32);
+            triangleVertexA[n] = findOrCreateVertex(model, model->triangleVertexA[origIdx], flatKey, triNormal->x, triNormal->y, triNormal->z, 0, uA, vA);
+            triangleVertexB[n] = findOrCreateVertex(model, model->triangleVertexB[origIdx], flatKey + (int64_t)wrapB, triNormal->x, triNormal->y, triNormal->z, 0, uB, scaleU);
+            triangleVertexC[n] = findOrCreateVertex(model, model->triangleVertexC[origIdx], flatKey + (int64_t)wrapC, triNormal->x, triNormal->y, triNormal->z, 0, scaleW, scaleV);
         }
         if (model->triangleTextures == nullptr) {
-            this->triangleTextures[n] = (jshort)-1;
+            triangleTextures[n] = (int16_t)-1;
         } else {
-            this->triangleTextures[n] = model->triangleTextures[origIdx];
+            triangleTextures[n] = model->triangleTextures[origIdx];
         }
-        if (this->triangleBones != nullptr) {
-            this->triangleBones[n] = (jbyte)model->triangleBones[origIdx];
+        if (triangleBones != nullptr) {
+            triangleBones[n] = (int8_t)model->triangleBones[origIdx];
         }
-        this->triangleColors[n] = model->triangleColors[origIdx];
+        triangleColors[n] = model->triangleColors[origIdx];
         if (model->triangleAlpha != nullptr) {
-            this->triangleAlpha[n] = model->triangleAlpha[origIdx];
+            triangleAlpha[n] = model->triangleAlpha[origIdx];
         }
         if (model->triangleSources != nullptr) {
-            this->triangleSources[n] = model->triangleSources[origIdx];
+            triangleSources[n] = model->triangleSources[origIdx];
         }
     }
     n = 0;
-    jshort lastTexture = (jshort)-10000;
-    for (color = 0; color < this->triangleCount; color++) {
-        tex = this->triangleTextures[color];
+    int16_t lastTexture = (int16_t)-10000;
+    for (color = 0; color < triangleCount; color++) {
+        tex = triangleTextures[color];
         if (tex != lastTexture) {
             n++;
             lastTexture = tex;
         }
     }
-    this->textureGroupOffsets = jvm::JArray<jint>(n + 1);
+    textureGroupOffsets = jvm::JArray<int>(n + 1);
     n = 0;
-    lastTexture = (jshort)-10000;
-    for (color = 0; color < this->triangleCount; color++) {
-        tex = this->triangleTextures[color];
+    lastTexture = (int16_t)-10000;
+    for (color = 0; color < triangleCount; color++) {
+        tex = triangleTextures[color];
         if (tex != lastTexture) {
-            this->textureGroupOffsets[n++] = color;
+            textureGroupOffsets[n++] = color;
             lastTexture = tex;
         }
     }
-    this->textureGroupOffsets[n] = this->triangleCount;
-    GlModel::aLongArray10 = nullptr;
-    this->normalX = ArrayUtils::copyOf(this->normalX, this->uniqueVertexCount);
-    this->normalY = ArrayUtils::copyOf(this->normalY, this->uniqueVertexCount);
-    this->normalZ = ArrayUtils::copyOf(this->normalZ, this->uniqueVertexCount);
-    this->normalMagnitude = ArrayUtils::copyOf(this->normalMagnitude, this->uniqueVertexCount);
-    this->vertexS = ArrayUtils::copyOf(this->vertexS, this->uniqueVertexCount);
-    this->vertexT = ArrayUtils::copyOf(this->vertexT, this->uniqueVertexCount);
+    textureGroupOffsets[n] = triangleCount;
+    aLongArray10 = nullptr;
+    this->normalX = ArrayUtils::copyOf(this->normalX, uniqueVertexCount);
+    this->normalY = ArrayUtils::copyOf(this->normalY, uniqueVertexCount);
+    this->normalZ = ArrayUtils::copyOf(this->normalZ, uniqueVertexCount);
+    normalMagnitude = ArrayUtils::copyOf(normalMagnitude, uniqueVertexCount);
+    vertexS = ArrayUtils::copyOf(vertexS, uniqueVertexCount);
+    vertexT = ArrayUtils::copyOf(vertexT, uniqueVertexCount);
 }
 
 GlModel::~GlModel() {
 }
 
-// client!td.a (FFF)I
-jint GlModel::getDominantAxis(jfloat x, jfloat y, jfloat z) {
-    jfloat absX = x < 0.0f ? -x : x;
-    jfloat absY = y < 0.0f ? -y : y;
-    jfloat absZ = z < 0.0f ? -z : z;
+int GlModel::getDominantAxis(float x, float y, float z) {
+    float absX = x < 0.0f ? -x : x;
+    float absY = y < 0.0f ? -y : y;
+    float absZ = z < 0.0f ? -z : z;
     if (absY > absX && absY > absZ) {
         return y > 0.0f ? 0 : 1;
     } else if (absZ > absX && absZ > absY) {
@@ -567,20 +561,19 @@ jint GlModel::getDominantAxis(jfloat x, jfloat y, jfloat z) {
     }
 }
 
-// client!td.a (IIIIII[FFIF)V
-void GlModel::calculateCylindricalUV(jint vx, jint vy, jint vz, jint cx, jint cy, jint cz, jvm::JArray<jfloat> matrix, jfloat scale, jint direction, jfloat speed) {
-    jint dx = vx - cx;
-    jint dy = vy - cy;
-    jint dz = vz - cz;
-    jfloat tx = (jfloat)dx * matrix[0] + (jfloat)dy * matrix[1] + (jfloat)dz * matrix[2];
-    jfloat ty = (jfloat)dx * matrix[3] + (jfloat)dy * matrix[4] + (jfloat)dz * matrix[5];
-    jfloat tz = (jfloat)dx * matrix[6] + (jfloat)dy * matrix[7] + (jfloat)dz * matrix[8];
-    jfloat u = (jfloat)std::atan2((jdouble)tx, (jdouble)tz) / 6.2831855f + 0.5f;
+void GlModel::calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int cz, jvm::JArray<float> matrix, float scale, int direction, float speed) {
+    int dx = vx - cx;
+    int dy = vy - cy;
+    int dz = vz - cz;
+    float tx = (float)dx * matrix[0] + (float)dy * matrix[1] + (float)dz * matrix[2];
+    float ty = (float)dx * matrix[3] + (float)dy * matrix[4] + (float)dz * matrix[5];
+    float tz = (float)dx * matrix[6] + (float)dy * matrix[7] + (float)dz * matrix[8];
+    float u = (float)std::atan2((double)tx, (double)tz) / 6.2831855f + 0.5f;
     if (scale != 1.0f) {
         u *= scale;
     }
-    jfloat v = ty + speed + 0.5f;
-    jfloat temp = 0;
+    float v = ty + speed + 0.5f;
+    float temp = 0;
     if (direction == 1) {
         temp = u;
         u = -v;
@@ -593,17 +586,16 @@ void GlModel::calculateCylindricalUV(jint vx, jint vy, jint vz, jint cx, jint cy
         u = v;
         v = -temp;
     }
-    GlModel::cylindricalU = u;
-    GlModel::cylindricalV = v;
+    cylindricalU = u;
+    cylindricalV = v;
 }
 
-// client!td.a (ISIB)I
-jint GlModel::packColorToRGBA(jint color, jshort texture, jint lightness, jbyte alpha) {
-    jint rgb = Rasteriser::palette[ColorUtils::multiplyLightness2(color, lightness)];
+int GlModel::packColorToRGBA(int color, int16_t texture, int lightness, int8_t alpha) {
+    int rgb = Rasteriser::palette[ColorUtils::multiplyLightness2(color, lightness)];
     if (texture != -1) {
-        jint brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
-        jint white = 0;
-        jint blended = 0;
+        int brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
+        int white = 0;
+        int blended = 0;
         if (brightness != 0) {
             if (lightness < 0) {
                 white = 0;
@@ -622,7 +614,7 @@ jint GlModel::packColorToRGBA(jint color, jshort texture, jint lightness, jbyte 
         white = Rasteriser::textureProvider->getTextureSpeed(texture & 0xFFFF);
         if (white != 0) {
             white += 256;
-            jint red = ((rgb >> 16) & 0xFF) * white;
+            int red = ((rgb >> 16) & 0xFF) * white;
             if (red > 65535) {
                 red = 65535;
             }
@@ -630,7 +622,7 @@ jint GlModel::packColorToRGBA(jint color, jshort texture, jint lightness, jbyte 
             if (blended > 65535) {
                 blended = 65535;
             }
-            jint blue = (rgb & 0xFF) * white;
+            int blue = (rgb & 0xFF) * white;
             if (blue > 65535) {
                 blue = 65535;
             }
@@ -640,12 +632,11 @@ jint GlModel::packColorToRGBA(jint color, jshort texture, jint lightness, jbyte 
     return (rgb << 8) + (255 - (alpha & 0xFF));
 }
 
-// client!td.a (IIIIFFF)[F
-jvm::JArray<jfloat> GlModel::buildTextureTransformMatrix(jint faceP, jint faceM, jint faceN, jint rotation, jfloat scaleX, jfloat scaleY, jfloat scaleZ) {
-    jvm::JArray<jfloat> yawMatrix = jvm::JArray<jfloat>(9);
-    jvm::JArray<jfloat> result = jvm::JArray<jfloat>(9);
-    jfloat cos = (jfloat)std::cos((jdouble)((jfloat)rotation * 0.024543693f));
-    jfloat sin = (jfloat)std::sin((jdouble)((jfloat)rotation * 0.024543693f));
+jvm::JArray<float> GlModel::buildTextureTransformMatrix(int faceP, int faceM, int faceN, int rotation, float scaleX, float scaleY, float scaleZ) {
+    jvm::JArray<float> yawMatrix = jvm::JArray<float>(9);
+    jvm::JArray<float> result = jvm::JArray<float>(9);
+    float cos = (float)std::cos((double)((float)rotation * 0.024543693f));
+    float sin = (float)std::sin((double)((float)rotation * 0.024543693f));
     yawMatrix[0] = cos;
     yawMatrix[1] = 0.0f;
     yawMatrix[2] = sin;
@@ -655,19 +646,19 @@ jvm::JArray<jfloat> GlModel::buildTextureTransformMatrix(jint faceP, jint faceM,
     yawMatrix[6] = -sin;
     yawMatrix[7] = 0.0f;
     yawMatrix[8] = cos;
-    jvm::JArray<jfloat> tiltMatrix = jvm::JArray<jfloat>(9);
-    jfloat nz = 1.0f;
-    jfloat nx = 0.0f;
-    jfloat ny = (jfloat)faceM / 32767.0f;
-    jfloat sinTilt = -((jfloat)std::sqrt((jdouble)(1.0f - ny * ny)));
-    jfloat oneMinusCos = 1.0f - ny;
-    jfloat magnitude = (jfloat)std::sqrt((jdouble)(faceP * faceP + faceN * faceN));
+    jvm::JArray<float> tiltMatrix = jvm::JArray<float>(9);
+    float nz = 1.0f;
+    float nx = 0.0f;
+    float ny = (float)faceM / 32767.0f;
+    float sinTilt = -((float)std::sqrt((double)(1.0f - ny * ny)));
+    float oneMinusCos = 1.0f - ny;
+    float magnitude = (float)std::sqrt((double)(faceP * faceP + faceN * faceN));
     if (magnitude == 0.0f && ny == 0.0f) {
         result = yawMatrix;
     } else {
         if (magnitude != 0.0f) {
-            nz = (jfloat)(-faceN) / magnitude;
-            nx = (jfloat)faceP / magnitude;
+            nz = (float)(-faceN) / magnitude;
+            nx = (float)faceP / magnitude;
         }
         tiltMatrix[0] = ny + nz * nz * oneMinusCos;
         tiltMatrix[1] = nx * sinTilt;
@@ -700,18 +691,17 @@ jvm::JArray<jfloat> GlModel::buildTextureTransformMatrix(jint faceP, jint faceM,
     return result;
 }
 
-// client!td.a (IIIIII[FIF)V
-void GlModel::calculateSphericalUV(jint vx, jint vy, jint vz, jint cx, jint cy, jint cz, jvm::JArray<jfloat> matrix, jint direction, jfloat speed) {
-    jint dx = vx - cx;
-    jint dy = vy - cy;
-    jint dz = vz - cz;
-    jfloat tx = (jfloat)dx * matrix[0] + (jfloat)dy * matrix[1] + (jfloat)dz * matrix[2];
-    jfloat ty = (jfloat)dx * matrix[3] + (jfloat)dy * matrix[4] + (jfloat)dz * matrix[5];
-    jfloat tz = (jfloat)dx * matrix[6] + (jfloat)dy * matrix[7] + (jfloat)dz * matrix[8];
-    jfloat magnitude = (jfloat)std::sqrt((jdouble)(tx * tx + ty * ty + tz * tz));
-    jfloat u = (jfloat)std::atan2((jdouble)tx, (jdouble)tz) / 6.2831855f + 0.5f;
-    jfloat v = (jfloat)std::asin((jdouble)(ty / magnitude)) / 3.1415927f + speed + 0.5f;
-    jfloat temp = 0;
+void GlModel::calculateSphericalUV(int vx, int vy, int vz, int cx, int cy, int cz, jvm::JArray<float> matrix, int direction, float speed) {
+    int dx = vx - cx;
+    int dy = vy - cy;
+    int dz = vz - cz;
+    float tx = (float)dx * matrix[0] + (float)dy * matrix[1] + (float)dz * matrix[2];
+    float ty = (float)dx * matrix[3] + (float)dy * matrix[4] + (float)dz * matrix[5];
+    float tz = (float)dx * matrix[6] + (float)dy * matrix[7] + (float)dz * matrix[8];
+    float magnitude = (float)std::sqrt((double)(tx * tx + ty * ty + tz * tz));
+    float u = (float)std::atan2((double)tx, (double)tz) / 6.2831855f + 0.5f;
+    float v = (float)std::asin((double)(ty / magnitude)) / 3.1415927f + speed + 0.5f;
+    float temp = 0;
     if (direction == 1) {
         temp = u;
         u = -v;
@@ -724,20 +714,19 @@ void GlModel::calculateSphericalUV(jint vx, jint vy, jint vz, jint cx, jint cy, 
         u = v;
         v = -temp;
     }
-    GlModel::sphericalU = u;
-    GlModel::sphericalV = v;
+    sphericalU = u;
+    sphericalV = v;
 }
 
-// client!td.a (IIIIIII[FIFFF)V
-void GlModel::calculatePlanarUV(jint vx, jint vy, jint vz, jint cx, jint cy, jint cz, jint axis, jvm::JArray<jfloat> matrix, jint direction, jfloat speed, jfloat transU, jfloat transV) {
-    jint dx = vx - cx;
-    jint dy = vy - cy;
-    jint dz = vz - cz;
-    jfloat tx = (jfloat)dx * matrix[0] + (jfloat)dy * matrix[1] + (jfloat)dz * matrix[2];
-    jfloat ty = (jfloat)dx * matrix[3] + (jfloat)dy * matrix[4] + (jfloat)dz * matrix[5];
-    jfloat tz = (jfloat)dx * matrix[6] + (jfloat)dy * matrix[7] + (jfloat)dz * matrix[8];
-    jfloat u = 0;
-    jfloat v = 0;
+void GlModel::calculatePlanarUV(int vx, int vy, int vz, int cx, int cy, int cz, int axis, jvm::JArray<float> matrix, int direction, float speed, float transU, float transV) {
+    int dx = vx - cx;
+    int dy = vy - cy;
+    int dz = vz - cz;
+    float tx = (float)dx * matrix[0] + (float)dy * matrix[1] + (float)dz * matrix[2];
+    float ty = (float)dx * matrix[3] + (float)dy * matrix[4] + (float)dz * matrix[5];
+    float tz = (float)dx * matrix[6] + (float)dy * matrix[7] + (float)dz * matrix[8];
+    float u = 0;
+    float v = 0;
     if (axis == 0) {
         u = tx + speed + 0.5f;
         v = transV + 0.5f - tz;
@@ -757,7 +746,7 @@ void GlModel::calculatePlanarUV(jint vx, jint vy, jint vz, jint cx, jint cy, jin
         u = transV + 0.5f - tz;
         v = transU + 0.5f - ty;
     }
-    jfloat temp = 0;
+    float temp = 0;
     if (direction == 1) {
         temp = u;
         u = -v;
@@ -770,75 +759,72 @@ void GlModel::calculatePlanarUV(jint vx, jint vy, jint vz, jint cx, jint cy, jin
         u = v;
         v = -temp;
     }
-    GlModel::planarU = u;
-    GlModel::planarV = v;
+    planarU = u;
+    planarV = v;
 }
 
-// client!td.v ()V
 void GlModel::initCopyTargets() {
-    GlModel::entityCopyScratch = jvm::jnew<GlModel>();
-    GlModel::entityCopyTarget = jvm::jnew<GlModel>();
-    GlModel::animCopyScratch = jvm::jnew<GlModel>();
-    GlModel::animCopyTarget = jvm::jnew<GlModel>();
-    GlModel::locCopyScratch = jvm::jnew<GlModel>();
-    GlModel::locCopyTarget = jvm::jnew<GlModel>();
+    entityCopyScratch = jvm::jnew<GlModel>();
+    entityCopyTarget = jvm::jnew<GlModel>();
+    animCopyScratch = jvm::jnew<GlModel>();
+    animCopyTarget = jvm::jnew<GlModel>();
+    locCopyScratch = jvm::jnew<GlModel>();
+    locCopyTarget = jvm::jnew<GlModel>();
 }
 
-// client!td.a (ZZZ)Lclient!ak;
-jvm::Ref<Model> GlModel::copyForAnimation(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals) {
-    return this->copyToTarget(shareAlpha, shareColors, shareNormals, GlModel::animCopyTarget, GlModel::animCopyScratch);
+jvm::Ref<Model> GlModel::copyForAnimation(bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyToTarget(shareAlpha, shareColors, shareNormals, animCopyTarget, animCopyScratch);
 }
 
-// client!td.a (IIIIIIIIJILclient!ga;)V
-void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint sinCameraYaw, jint cosCameraYaw, jint sceneX, jint sceneY, jint sceneZ, jlong key, jint plane, jvm::Ref<ParticleSystem> particleSystem) {
-    if (this->uniqueVertexCount == 0) {
+void GlModel::render(int yaw, int sinCameraPitch, int cosCameraPitch, int sinCameraYaw, int cosCameraYaw, int sceneX, int sceneY, int sceneZ, int64_t key, int plane, jvm::Ref<ParticleSystem> particleSystem) {
+    if (uniqueVertexCount == 0) {
         return;
     }
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    jshort cylinderRadius = this->bounds->cylinderRadius;
-    jshort minY = this->bounds->minY;
-    jshort maxY = this->bounds->maxY;
-    jint rotatedZ = (sceneZ * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
-    jint projectedDepth = (sceneY * sinCameraPitch + rotatedZ * cosCameraPitch) >> 16;
-    jint nearClip = projectedDepth + ((cylinderRadius * cosCameraPitch + maxY * sinCameraPitch) >> 16);
+    int16_t cylinderRadius = bounds->cylinderRadius;
+    int16_t minY = bounds->minY;
+    int16_t maxY = bounds->maxY;
+    int rotatedZ = (sceneZ * cosCameraYaw - sceneX * sinCameraYaw) >> 16;
+    int projectedDepth = (sceneY * sinCameraPitch + rotatedZ * cosCameraPitch) >> 16;
+    int nearClip = projectedDepth + ((cylinderRadius * cosCameraPitch + maxY * sinCameraPitch) >> 16);
     if (nearClip <= 50) {
         return;
     }
-    jint farClip = projectedDepth + ((-cylinderRadius * cosCameraPitch + minY * sinCameraPitch) >> 16);
+    int farClip = projectedDepth + ((-cylinderRadius * cosCameraPitch + minY * sinCameraPitch) >> 16);
     if (farClip >= GlobalConfig::VIEW_DISTANCE) {
         return;
     }
-    jint projectedX = (sceneZ * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
-    jint rightEdge = (projectedX + cylinderRadius) << 9;
+    int projectedX = (sceneZ * sinCameraYaw + sceneX * cosCameraYaw) >> 16;
+    int rightEdge = (projectedX + cylinderRadius) << 9;
     if (jvm::idiv(rightEdge, nearClip) <= Rasteriser::screenLowerX) {
         return;
     }
-    jint leftEdge = (projectedX - cylinderRadius) << 9;
+    int leftEdge = (projectedX - cylinderRadius) << 9;
     if (jvm::idiv(leftEdge, nearClip) >= Rasteriser::screenUpperX) {
         return;
     }
-    jint projectedY = (sceneY * cosCameraPitch - rotatedZ * sinCameraPitch) >> 16;
-    jint topEdge = (projectedY + ((cylinderRadius * sinCameraPitch + maxY * cosCameraPitch) >> 16)) << 9;
+    int projectedY = (sceneY * cosCameraPitch - rotatedZ * sinCameraPitch) >> 16;
+    int topEdge = (projectedY + ((cylinderRadius * sinCameraPitch + maxY * cosCameraPitch) >> 16)) << 9;
     if (jvm::idiv(topEdge, nearClip) <= Rasteriser::screenLowerY) {
         return;
     }
-    jint bottomEdge = (projectedY + ((-cylinderRadius * sinCameraPitch + minY * cosCameraPitch) >> 16)) << 9;
+    int bottomEdge = (projectedY + ((-cylinderRadius * sinCameraPitch + minY * cosCameraPitch) >> 16)) << 9;
     if (jvm::idiv(bottomEdge, nearClip) >= Rasteriser::screenUpperY) {
         return;
     }
-    jint sinYaw = 0;
-    jint cosYaw = 0;
+    int sinYaw = 0;
+    int cosYaw = 0;
     if (yaw != 0) {
         sinYaw = MathUtils::sin[yaw];
         cosYaw = MathUtils::cos[yaw];
     }
-    jboolean roofVisibilityLocPick = false;
-    jboolean miniMenuPick = key > INT64_C(0);
+    bool roofVisibilityLocPick = false;
+    bool miniMenuPick = key > INT64_C(0);
     if ((miniMenuPick || roofVisibilityLocPick) && RawModel::allowInput && farClip > 0) {
-        jint minScreenX = 0;
-        jint maxScreenX = 0;
+        int minScreenX = 0;
+        int maxScreenX = 0;
         if (projectedX > 0) {
             minScreenX = jvm::idiv(leftEdge, nearClip);
             maxScreenX = jvm::idiv(rightEdge, farClip);
@@ -846,8 +832,8 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
             minScreenX = jvm::idiv(leftEdge, farClip);
             maxScreenX = jvm::idiv(rightEdge, nearClip);
         }
-        jint minScreenY = 0;
-        jint maxScreenY = 0;
+        int minScreenY = 0;
+        int maxScreenY = 0;
         if (projectedY > 0) {
             minScreenY = jvm::idiv(bottomEdge, nearClip);
             maxScreenY = jvm::idiv(topEdge, farClip);
@@ -855,25 +841,25 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
             minScreenY = jvm::idiv(bottomEdge, farClip);
             maxScreenY = jvm::idiv(topEdge, nearClip);
         }
-        if (GlModel::pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
+        if (pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
             minScreenX = 999999;
             maxScreenX = -999999;
             minScreenY = 999999;
             maxScreenY = -999999;
-            jshort boundsMinX = this->bounds->minX;
-            jshort boundsMaxX = this->bounds->maxX;
-            jshort boundsMinZ = this->bounds->minZ;
-            jshort boundsMaxZ = this->bounds->maxZ;
-            jvm::JArray<jint> cornersX = jvm::JArray<jint>{(jint)boundsMinX, (jint)boundsMaxX, (jint)boundsMinX, (jint)boundsMaxX, (jint)boundsMinX, (jint)boundsMaxX, (jint)boundsMinX, (jint)boundsMaxX};
-            jvm::JArray<jint> cornersZ = jvm::JArray<jint>{(jint)boundsMinZ, (jint)boundsMinZ, (jint)boundsMaxZ, (jint)boundsMaxZ, (jint)boundsMinZ, (jint)boundsMinZ, (jint)boundsMaxZ, (jint)boundsMaxZ};
-            jvm::JArray<jint> cornersY = jvm::JArray<jint>{(jint)minY, (jint)minY, (jint)minY, (jint)minY, (jint)maxY, (jint)maxY, (jint)maxY, (jint)maxY};
-            jint ci = 0;
-            jint cx = 0;
-            jint cy = 0;
-            jint cz = 0;
-            jint temp = 0;
-            jint screenX = 0;
-            jint screenY = 0;
+            int16_t boundsMinX = bounds->minX;
+            int16_t boundsMaxX = bounds->maxX;
+            int16_t boundsMinZ = bounds->minZ;
+            int16_t boundsMaxZ = bounds->maxZ;
+            jvm::JArray<int> cornersX = jvm::JArray<int>{(int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX, (int)boundsMinX, (int)boundsMaxX};
+            jvm::JArray<int> cornersZ = jvm::JArray<int>{(int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ, (int)boundsMinZ, (int)boundsMinZ, (int)boundsMaxZ, (int)boundsMaxZ};
+            jvm::JArray<int> cornersY = jvm::JArray<int>{(int)minY, (int)minY, (int)minY, (int)minY, (int)maxY, (int)maxY, (int)maxY, (int)maxY};
+            int ci = 0;
+            int cx = 0;
+            int cy = 0;
+            int cz = 0;
+            int temp = 0;
+            int screenX = 0;
+            int screenY = 0;
             for (ci = 0; ci < 8; ci++) {
                 cx = cornersX[ci];
                 cy = cornersY[ci];
@@ -908,8 +894,8 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
                     }
                 }
             }
-            if (GlModel::pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
-                if (this->pickable) {
+            if (pickScreenX >= minScreenX && GlModel::pickScreenX <= maxScreenX && RawModel::pickScreenY >= minScreenY && RawModel::pickScreenY <= maxScreenY) {
+                if (pickable) {
                     if (miniMenuPick) {
                         Model::pickResults[MiniMenu::pickResultCount++] = key;
                     }
@@ -917,27 +903,27 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
                         (void)0;
                     }
                 } else {
-                    if ((this->vertexX == nullptr) || (this->vertexY == nullptr) || (this->vertexZ == nullptr) || (this->vertexOffsets == nullptr) || (this->vertexLookup == nullptr) || (this->triangleVertexA == nullptr) || (this->triangleVertexB == nullptr) || (this->triangleVertexC == nullptr)) {
+                    if ((vertexX == nullptr) || (vertexY == nullptr) || (vertexZ == nullptr) || (vertexOffsets == nullptr) || (vertexLookup == nullptr) || (triangleVertexA == nullptr) || (triangleVertexB == nullptr) || (triangleVertexC == nullptr)) {
                         if (roofVisibilityLocPick) {
                             (void)0;
                         }
                     } else {
-                        if (GlModel::pickVertexScreenX.length() < this->uniqueVertexCount) {
-                            GlModel::pickVertexScreenX = jvm::JArray<jint>(this->uniqueVertexCount);
-                            GlModel::pickVertexScreenY = jvm::JArray<jint>(this->uniqueVertexCount);
+                        if (pickVertexScreenX.length() < uniqueVertexCount) {
+                            pickVertexScreenX = jvm::JArray<int>(uniqueVertexCount);
+                            pickVertexScreenY = jvm::JArray<int>(uniqueVertexCount);
                         }
                         ci = 0;
                         while (true) {
-                            if (ci >= this->vertexCount) {
+                            if (ci >= vertexCount) {
                                 ci = 0;
                                 while (true) {
-                                    if (ci >= this->triangleCount) {
+                                    if (ci >= triangleCount) {
                                         goto processRoofCheck_break1;
                                     }
-                                    jshort triA = this->triangleVertexA[ci];
-                                    jshort triB = this->triangleVertexB[ci];
-                                    jshort triC = this->triangleVertexC[ci];
-                                    if (this->pointWithinTriangle(GlModel::pickScreenX, RawModel::pickScreenY, GlModel::pickVertexScreenY[triA], GlModel::pickVertexScreenY[triB], GlModel::pickVertexScreenY[triC], GlModel::pickVertexScreenX[triA], GlModel::pickVertexScreenX[triB], GlModel::pickVertexScreenX[triC])) {
+                                    int16_t triA = triangleVertexA[ci];
+                                    int16_t triB = triangleVertexB[ci];
+                                    int16_t triC = triangleVertexC[ci];
+                                    if (pointWithinTriangle(pickScreenX, RawModel::pickScreenY, pickVertexScreenY[triA], pickVertexScreenY[triB], pickVertexScreenY[triC], pickVertexScreenX[triA], pickVertexScreenX[triB], pickVertexScreenX[triC])) {
                                         if (miniMenuPick) {
                                             Model::pickResults[MiniMenu::pickResultCount++] = key;
                                         }
@@ -949,9 +935,9 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
                                     ci++;
                                 }
                             }
-                            cx = this->vertexX[ci];
-                            cy = this->vertexY[ci];
-                            cz = this->vertexZ[ci];
+                            cx = vertexX[ci];
+                            cy = vertexY[ci];
+                            cz = vertexZ[ci];
                             if (yaw != 0) {
                                 temp = (cz * sinYaw + cx * cosYaw) >> 16;
                                 cz = (cz * cosYaw - cx * sinYaw) >> 16;
@@ -970,15 +956,15 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
                             }
                             screenX = jvm::idiv((cx << 9), cz);
                             screenY = jvm::idiv((temp << 9), cz);
-                            jint offsetStart = this->vertexOffsets[ci];
-                            jint offsetEnd = this->vertexOffsets[ci + 1];
-                            for (jint oi = offsetStart; oi < offsetEnd; oi++) {
-                                jint uniqueIdx = this->vertexLookup[oi] - 1;
+                            int offsetStart = vertexOffsets[ci];
+                            int offsetEnd = vertexOffsets[ci + 1];
+                            for (int oi = offsetStart; oi < offsetEnd; oi++) {
+                                int uniqueIdx = vertexLookup[oi] - 1;
                                 if (uniqueIdx == -1) {
                                     break;
                                 }
-                                GlModel::pickVertexScreenX[uniqueIdx] = screenX;
-                                GlModel::pickVertexScreenY[uniqueIdx] = screenY;
+                                pickVertexScreenX[uniqueIdx] = screenX;
+                                pickVertexScreenY[uniqueIdx] = screenY;
                             }
                             ci++;
                         }
@@ -990,134 +976,124 @@ void GlModel::render(jint yaw, jint sinCameraPitch, jint cosCameraPitch, jint si
     }
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glPushMatrix();
-    gl->glTranslatef((jfloat)sceneX, (jfloat)sceneY, (jfloat)sceneZ);
-    gl->glRotatef((jfloat)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
-    this->ensureBuffersAndDraw();
-    gl->glRotatef((jfloat)(-yaw) * 0.17578125f, 0.0f, 1.0f, 0.0f);
-    gl->glTranslatef((jfloat)(-sceneX), (jfloat)(-sceneY), (jfloat)(-sceneZ));
+    gl->glTranslatef((float)sceneX, (float)sceneY, (float)sceneZ);
+    gl->glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    ensureBuffersAndDraw();
+    gl->glRotatef((float)(-yaw) * 0.17578125f, 0.0f, 1.0f, 0.0f);
+    gl->glTranslatef((float)(-sceneX), (float)(-sceneY), (float)(-sceneZ));
     gl->glPopMatrix();
 }
 
-// client!td.m ()V
 void GlModel::rotateClockwiseAll() {
-    if (this->normalX == nullptr) {
-        this->rotateClockwise();
+    if (normalX == nullptr) {
+        rotateClockwise();
         return;
     }
-    jint i = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        jint temp = this->vertexZ[i];
-        this->vertexZ[i] = this->vertexX[i];
-        this->vertexX[i] = -temp;
+    int i = 0;
+    for (i = 0; i < vertexCount; i++) {
+        int temp = vertexZ[i];
+        vertexZ[i] = vertexX[i];
+        vertexX[i] = -temp;
     }
-    for (i = 0; i < this->uniqueVertexCount; i++) {
-        jshort tempN = this->normalZ[i];
-        this->normalZ[i] = this->normalX[i];
-        this->normalX[i] = (jshort)(-tempN);
+    for (i = 0; i < uniqueVertexCount; i++) {
+        int16_t tempN = normalZ[i];
+        normalZ[i] = normalX[i];
+        normalX[i] = (int16_t)(-tempN);
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
-    if (this->normalsBuffer != nullptr) {
-        this->normalsBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
+    if (normalsBuffer != nullptr) {
+        normalsBuffer->valid = false;
     }
 }
 
-// client!td.n ()I
-jint GlModel::getAmbientIntensity() {
-    return (jint)this->ambient;
+int GlModel::getAmbientIntensity() {
+    return (int)ambient;
 }
 
-// client!td.c (I)V
-void GlModel::rotateZ(jint angle) {
-    jint sinAngle = MathUtils::sin[angle];
-    jint cosAngle = MathUtils::cos[angle];
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint newX = (this->vertexY[i] * sinAngle + this->vertexX[i] * cosAngle) >> 16;
-        this->vertexY[i] = (this->vertexY[i] * cosAngle - this->vertexX[i] * sinAngle) >> 16;
-        this->vertexX[i] = newX;
+void GlModel::rotateZ(int angle) {
+    int sinAngle = MathUtils::sin[angle];
+    int cosAngle = MathUtils::cos[angle];
+    for (int i = 0; i < vertexCount; i++) {
+        int newX = (vertexY[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
+        vertexY[i] = (vertexY[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
+        vertexX[i] = newX;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.g ()I
-jint GlModel::getMaxX() {
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+int GlModel::getMaxX() {
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    return (jint)this->bounds->maxX;
+    return (int)bounds->maxX;
 }
 
-// client!td.c ()I
-jint GlModel::getMaxZ() {
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+int GlModel::getMaxZ() {
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    return (jint)this->bounds->maxZ;
+    return (int)bounds->maxZ;
 }
 
-// client!td.a ()Z
-jboolean GlModel::canMerge() {
-    return this->mergeable && this->vertexX != nullptr && this->normalX != nullptr;
+bool GlModel::canMerge() {
+    return mergeable && vertexX != nullptr && normalX != nullptr;
 }
 
-// client!td.k ()I
-jint GlModel::getMinZ() {
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+int GlModel::getMinZ() {
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    return (jint)this->bounds->minZ;
+    return (int)bounds->minZ;
 }
 
-// client!td.c (III)V
-void GlModel::translate(jint dx, jint dy, jint dz) {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] += dx;
-        this->vertexY[i] += dy;
-        this->vertexZ[i] += dz;
+void GlModel::translate(int dx, int dy, int dz) {
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] += dx;
+        vertexY[i] += dy;
+        vertexZ[i] += dz;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.b (ZZZ)Lclient!ak;
-jvm::Ref<Model> GlModel::copyForLoc(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals) {
-    return this->copyToTarget(shareAlpha, shareColors, shareNormals, GlModel::locCopyTarget, GlModel::locCopyScratch);
+jvm::Ref<Model> GlModel::copyForLoc(bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyToTarget(shareAlpha, shareColors, shareNormals, locCopyTarget, locCopyScratch);
 }
 
-// client!td.a (Lclient!th;IIIZ)V
-void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, jint offsetZ, jboolean recolor) {
+void GlModel::mergeNormals(jvm::Ref<Entity> other, int offsetX, int offsetY, int offsetZ, bool recolor) {
     jvm::Ref<GlModel> otherModel = jvm::jcast<GlModel>(other);
-    if ((this->triangleCount == 0) || (otherModel->triangleCount == 0)) {
+    if ((triangleCount == 0) || (otherModel->triangleCount == 0)) {
         return;
     }
-    jint otherVertexCount = otherModel->vertexCount;
-    jvm::JArray<jint> otherVertexX = otherModel->vertexX;
-    jvm::JArray<jint> otherVertexY = otherModel->vertexY;
-    jvm::JArray<jint> otherVertexZ = otherModel->vertexZ;
-    jvm::JArray<jshort> otherNormalX = otherModel->normalX;
-    jvm::JArray<jshort> otherNormalY = otherModel->normalY;
-    jvm::JArray<jshort> otherNormalZ = otherModel->normalZ;
-    jvm::JArray<jshort> otherNormalMag = otherModel->normalMagnitude;
-    jvm::JArray<jshort> recolorSrc;
-    jvm::JArray<jshort> recolorDst;
-    jvm::JArray<jshort> retextureSrc;
-    jvm::JArray<jshort> retextureDst;
-    if (this->recoloring == nullptr) {
+    int otherVertexCount = otherModel->vertexCount;
+    jvm::JArray<int> otherVertexX = otherModel->vertexX;
+    jvm::JArray<int> otherVertexY = otherModel->vertexY;
+    jvm::JArray<int> otherVertexZ = otherModel->vertexZ;
+    jvm::JArray<int16_t> otherNormalX = otherModel->normalX;
+    jvm::JArray<int16_t> otherNormalY = otherModel->normalY;
+    jvm::JArray<int16_t> otherNormalZ = otherModel->normalZ;
+    jvm::JArray<int16_t> otherNormalMag = otherModel->normalMagnitude;
+    jvm::JArray<int16_t> recolorSrc;
+    jvm::JArray<int16_t> recolorDst;
+    jvm::JArray<int16_t> retextureSrc;
+    jvm::JArray<int16_t> retextureDst;
+    if (recoloring == nullptr) {
         recolorSrc = nullptr;
         recolorDst = nullptr;
         retextureSrc = nullptr;
         retextureDst = nullptr;
     } else {
-        recolorSrc = this->recoloring->recolorSrc;
-        recolorDst = this->recoloring->recolorDst;
-        retextureSrc = this->recoloring->retextureSrc;
-        retextureDst = this->recoloring->retextureDst;
+        recolorSrc = recoloring->recolorSrc;
+        recolorDst = recoloring->recolorDst;
+        retextureSrc = recoloring->retextureSrc;
+        retextureDst = recoloring->retextureDst;
     }
-    jvm::JArray<jshort> otherRecolorSrc;
-    jvm::JArray<jshort> otherRecolorDst;
-    jvm::JArray<jshort> otherRetextureSrc;
-    jvm::JArray<jshort> otherRetextureDst;
+    jvm::JArray<int16_t> otherRecolorSrc;
+    jvm::JArray<int16_t> otherRecolorDst;
+    jvm::JArray<int16_t> otherRetextureSrc;
+    jvm::JArray<int16_t> otherRetextureDst;
     if (otherModel->recoloring == nullptr) {
         otherRecolorSrc = nullptr;
         otherRecolorDst = nullptr;
@@ -1129,41 +1105,41 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, j
         otherRetextureSrc = otherModel->recoloring->retextureSrc;
         otherRetextureDst = otherModel->recoloring->retextureDst;
     }
-    jvm::JArray<jint> otherOffsets = otherModel->vertexOffsets;
-    jvm::JArray<jshort> otherLookup = otherModel->vertexLookup;
+    jvm::JArray<int> otherOffsets = otherModel->vertexOffsets;
+    jvm::JArray<int16_t> otherLookup = otherModel->vertexLookup;
     if (!otherModel->bounds->valid) {
         otherModel->calculateBounds();
     }
-    jshort otherMinY = otherModel->bounds->minY;
-    jshort otherMaxY = otherModel->bounds->maxY;
-    jshort otherMinX = otherModel->bounds->minX;
-    jshort otherMaxX = otherModel->bounds->maxX;
-    jshort otherMinZ = otherModel->bounds->minZ;
-    jshort otherMaxZ = otherModel->bounds->maxZ;
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint dy = this->vertexY[i] - offsetY;
+    int16_t otherMinY = otherModel->bounds->minY;
+    int16_t otherMaxY = otherModel->bounds->maxY;
+    int16_t otherMinX = otherModel->bounds->minX;
+    int16_t otherMaxX = otherModel->bounds->maxX;
+    int16_t otherMinZ = otherModel->bounds->minZ;
+    int16_t otherMaxZ = otherModel->bounds->maxZ;
+    for (int i = 0; i < vertexCount; i++) {
+        int dy = vertexY[i] - offsetY;
         if (dy >= otherMinY && dy <= otherMaxY) {
-            jint dx = this->vertexX[i] - offsetX;
+            int dx = vertexX[i] - offsetX;
             if (dx >= otherMinX && dx <= otherMaxX) {
-                jint dz = this->vertexZ[i] - offsetZ;
+                int dz = vertexZ[i] - offsetZ;
                 if (dz >= otherMinZ && dz <= otherMaxZ) {
-                    jint thisUniqueIdx = -1;
-                    jint startOff = this->vertexOffsets[i];
-                    jint endOff = this->vertexOffsets[i + 1];
-                    jint j = 0;
+                    int thisUniqueIdx = -1;
+                    int startOff = vertexOffsets[i];
+                    int endOff = vertexOffsets[i + 1];
+                    int j = 0;
                     for (j = startOff; j < endOff; j++) {
-                        thisUniqueIdx = this->vertexLookup[j] - 1;
-                        if ((thisUniqueIdx == -1) || (this->normalMagnitude[thisUniqueIdx] != 0)) {
+                        thisUniqueIdx = vertexLookup[j] - 1;
+                        if ((thisUniqueIdx == -1) || (normalMagnitude[thisUniqueIdx] != 0)) {
                             break;
                         }
                     }
                     if (thisUniqueIdx != -1) {
                         for (j = 0; j < otherVertexCount; j++) {
                             if (dx == otherVertexX[j] && dz == otherVertexZ[j] && dy == otherVertexY[j]) {
-                                jint otherUniqueIdx = -1;
+                                int otherUniqueIdx = -1;
                                 startOff = otherOffsets[j];
                                 endOff = otherOffsets[j + 1];
-                                for (jint k = startOff; k < endOff; k++) {
+                                for (int k = startOff; k < endOff; k++) {
                                     otherUniqueIdx = otherLookup[k] - 1;
                                     if ((otherUniqueIdx == -1) || (otherNormalMag[otherUniqueIdx] != 0)) {
                                         break;
@@ -1171,11 +1147,11 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, j
                                 }
                                 if (otherUniqueIdx != -1) {
                                     if (recolorSrc == nullptr) {
-                                        this->recoloring = jvm::jnew<GlModelRecoloring>();
-                                        recolorSrc = this->recoloring->recolorSrc = ArrayUtils::copyOfNullable(this->normalX);
-                                        recolorDst = this->recoloring->recolorDst = ArrayUtils::copyOfNullable(this->normalY);
-                                        retextureSrc = this->recoloring->retextureSrc = ArrayUtils::copyOfNullable(this->normalZ);
-                                        retextureDst = this->recoloring->retextureDst = ArrayUtils::copyOfNullable(this->normalMagnitude);
+                                        recoloring = jvm::jnew<GlModelRecoloring>();
+                                        recolorSrc = recoloring->recolorSrc = ArrayUtils::copyOfNullable(normalX);
+                                        recolorDst = recoloring->recolorDst = ArrayUtils::copyOfNullable(normalY);
+                                        retextureSrc = recoloring->retextureSrc = ArrayUtils::copyOfNullable(normalZ);
+                                        retextureDst = recoloring->retextureDst = ArrayUtils::copyOfNullable(normalMagnitude);
                                     }
                                     if (otherRecolorSrc == nullptr) {
                                         jvm::Ref<GlModelRecoloring> otherRecoloring = otherModel->recoloring = jvm::jnew<GlModelRecoloring>();
@@ -1184,14 +1160,14 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, j
                                         otherRetextureSrc = otherRecoloring->retextureSrc = ArrayUtils::copyOfNullable(otherNormalZ);
                                         otherRetextureDst = otherRecoloring->retextureDst = ArrayUtils::copyOfNullable(otherNormalMag);
                                     }
-                                    jshort nx = this->normalX[thisUniqueIdx];
-                                    jshort ny = this->normalY[thisUniqueIdx];
-                                    jshort nz = this->normalZ[thisUniqueIdx];
-                                    jshort nm = this->normalMagnitude[thisUniqueIdx];
+                                    int16_t nx = normalX[thisUniqueIdx];
+                                    int16_t ny = normalY[thisUniqueIdx];
+                                    int16_t nz = normalZ[thisUniqueIdx];
+                                    int16_t nm = normalMagnitude[thisUniqueIdx];
                                     startOff = otherOffsets[j];
                                     endOff = otherOffsets[j + 1];
-                                    jint ri = 0;
-                                    jint uniqueIdx = 0;
+                                    int ri = 0;
+                                    int uniqueIdx = 0;
                                     for (ri = startOff; ri < endOff; ri++) {
                                         uniqueIdx = otherLookup[ri] - 1;
                                         if (uniqueIdx == -1) {
@@ -1208,10 +1184,10 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, j
                                     ny = otherNormalY[otherUniqueIdx];
                                     nz = otherNormalZ[otherUniqueIdx];
                                     nm = otherNormalMag[otherUniqueIdx];
-                                    startOff = this->vertexOffsets[i];
-                                    endOff = this->vertexOffsets[i + 1];
+                                    startOff = vertexOffsets[i];
+                                    endOff = vertexOffsets[i + 1];
                                     for (ri = startOff; ri < endOff; ri++) {
-                                        uniqueIdx = this->vertexLookup[ri] - 1;
+                                        uniqueIdx = vertexLookup[ri] - 1;
                                         if (uniqueIdx == -1) {
                                             break;
                                         }
@@ -1232,111 +1208,107 @@ void GlModel::mergeNormals(jvm::Ref<Entity> other, jint offsetX, jint offsetY, j
     }
 }
 
-// client!td.a (IIIIIIIJ)V
-void GlModel::setCamera(jint yaw, jint roll, jint pitch, jint offsetX, jint offsetY, jint offsetZ, jlong key) {
-    if (this->uniqueVertexCount == 0) {
+void GlModel::setCamera(int yaw, int roll, int pitch, int offsetX, int offsetY, int offsetZ, int64_t key) {
+    if (uniqueVertexCount == 0) {
         return;
     }
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
     gl->glPushMatrix();
     if (pitch != 0) {
-        gl->glRotatef((jfloat)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
+        gl->glRotatef((float)pitch * 0.17578125f, 1.0f, 0.0f, 0.0f);
     }
-    gl->glTranslatef((jfloat)offsetX, (jfloat)offsetY, (jfloat)offsetZ);
+    gl->glTranslatef((float)offsetX, (float)offsetY, (float)offsetZ);
     if (yaw != 0) {
-        gl->glRotatef((jfloat)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
+        gl->glRotatef((float)yaw * 0.17578125f, 0.0f, 1.0f, 0.0f);
     }
     if (roll != 0) {
-        gl->glRotatef((jfloat)(-roll) * 0.17578125f, 0.0f, 0.0f, 1.0f);
+        gl->glRotatef((float)(-roll) * 0.17578125f, 0.0f, 0.0f, 1.0f);
     }
-    this->ensureBuffersAndDraw();
+    ensureBuffersAndDraw();
     gl->glPopMatrix();
 }
 
-// client!td.a (Lclient!gb;IJIIIIFF)S
-jshort GlModel::findOrCreateVertex(jvm::Ref<RawModel> model, jint vertexIndex, jlong key, jint normalX, jint normalY, jint normalZ, jint normalMagnitude, jfloat u, jfloat v) {
-    jint startOffset = this->vertexOffsets[vertexIndex];
-    jint endOffset = this->vertexOffsets[vertexIndex + 1];
-    jint insertIdx = 0;
-    for (jint i = startOffset; i < endOffset; i++) {
-        jshort existing = this->vertexLookup[i];
+int16_t GlModel::findOrCreateVertex(jvm::Ref<RawModel> model, int vertexIndex, int64_t key, int normalX, int normalY, int normalZ, int normalMagnitude, float u, float v) {
+    int startOffset = vertexOffsets[vertexIndex];
+    int endOffset = vertexOffsets[vertexIndex + 1];
+    int insertIdx = 0;
+    for (int i = startOffset; i < endOffset; i++) {
+        int16_t existing = vertexLookup[i];
         if (existing == 0) {
             insertIdx = i;
             break;
         }
-        if (GlModel::aLongArray10[i] == key) {
-            return (jshort)(existing - 1);
+        if (aLongArray10[i] == key) {
+            return (int16_t)(existing - 1);
         }
     }
-    this->vertexLookup[insertIdx] = (jshort)(this->uniqueVertexCount + 1);
-    GlModel::aLongArray10[insertIdx] = key;
-    this->normalX[this->uniqueVertexCount] = (jshort)normalX;
-    this->normalY[this->uniqueVertexCount] = (jshort)normalY;
-    this->normalZ[this->uniqueVertexCount] = (jshort)normalZ;
-    this->normalMagnitude[this->uniqueVertexCount] = (jshort)normalMagnitude;
-    this->vertexS[this->uniqueVertexCount] = u;
-    this->vertexT[this->uniqueVertexCount] = v;
-    return (jshort)(this->uniqueVertexCount++);
+    vertexLookup[insertIdx] = (int16_t)(uniqueVertexCount + 1);
+    aLongArray10[insertIdx] = key;
+    this->normalX[uniqueVertexCount] = (int16_t)normalX;
+    this->normalY[uniqueVertexCount] = (int16_t)normalY;
+    this->normalZ[uniqueVertexCount] = (int16_t)normalZ;
+    this->normalMagnitude[uniqueVertexCount] = (int16_t)normalMagnitude;
+    vertexS[uniqueVertexCount] = u;
+    vertexT[uniqueVertexCount] = v;
+    return (int16_t)(uniqueVertexCount++);
 }
 
-// client!td.b (I)V
-void GlModel::rotateY(jint angle) {
-    jint sinAngle = MathUtils::sin[angle];
-    jint cosAngle = MathUtils::cos[angle];
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint newX = (this->vertexZ[i] * sinAngle + this->vertexX[i] * cosAngle) >> 16;
-        this->vertexZ[i] = (this->vertexZ[i] * cosAngle - this->vertexX[i] * sinAngle) >> 16;
-        this->vertexX[i] = newX;
+void GlModel::rotateY(int angle) {
+    int sinAngle = MathUtils::sin[angle];
+    int cosAngle = MathUtils::cos[angle];
+    for (int i = 0; i < vertexCount; i++) {
+        int newX = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
+        vertexZ[i] = (vertexZ[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
+        vertexX[i] = newX;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.a (I[IIIIZI[I)V
-void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, jint transformX, jint transformY, jint transformZ, jboolean delayed, jint mask, jvm::JArray<jint> matrix) {
-    jint labelCount = labels.length();
-    jint count = 0;
-    jint i = 0;
-    jint j = 0;
-    jint vertIdx = 0;
-    jint rz = 0;
+void GlModel::transformMaskedBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed, int mask, jvm::JArray<int> matrix) {
+    int labelCount = labels.length();
+    int count = 0;
+    int i = 0;
+    int j = 0;
+    int vertIdx = 0;
+    int rz = 0;
     if (transformType == 0) {
         transformX <<= 4;
         transformY <<= 4;
         transformZ <<= 4;
         count = 0;
-        GlModel::originX = 0;
-        GlModel::originY = 0;
-        GlModel::originZ = 0;
+        originX = 0;
+        originY = 0;
+        originZ = 0;
         for (i = 0; i < labelCount; i++) {
             rz = labels[i];
             if (rz < this->boneVertices.length()) {
-                jvm::JArray<jint> boneVerts = this->boneVertices[rz];
+                jvm::JArray<int> boneVerts = this->boneVertices[rz];
                 for (j = 0; j < boneVerts.length(); j++) {
                     vertIdx = boneVerts[j];
-                    if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vertIdx]) != 0)) {
-                        GlModel::originX += this->vertexX[vertIdx];
-                        GlModel::originY += this->vertexY[vertIdx];
-                        GlModel::originZ += this->vertexZ[vertIdx];
+                    if ((vertexSources == nullptr) || ((mask & vertexSources[vertIdx]) != 0)) {
+                        originX += vertexX[vertIdx];
+                        originY += vertexY[vertIdx];
+                        originZ += vertexZ[vertIdx];
                         count++;
                     }
                 }
             }
         }
         if (count > 0) {
-            GlModel::originX = jvm::idiv(GlModel::originX, count) + transformX;
-            GlModel::originY = jvm::idiv(GlModel::originY, count) + transformY;
-            GlModel::originZ = jvm::idiv(GlModel::originZ, count) + transformZ;
-            GlModel::originValid = true;
+            originX = jvm::idiv(originX, count) + transformX;
+            originY = jvm::idiv(originY, count) + transformY;
+            originZ = jvm::idiv(originZ, count) + transformZ;
+            originValid = true;
         } else {
-            GlModel::originX = transformX;
-            GlModel::originY = transformY;
-            GlModel::originZ = transformZ;
+            originX = transformX;
+            originY = transformY;
+            originZ = transformZ;
         }
         return;
     }
-    jvm::JArray<jint> verts;
-    jint k = 0;
+    jvm::JArray<int> verts;
+    int k = 0;
     if (transformType == 1) {
         if (matrix != nullptr) {
             count = (matrix[0] * transformX + matrix[1] * transformY + matrix[2] * transformZ + 16384) >> 15;
@@ -1355,38 +1327,38 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
                 verts = this->boneVertices[i];
                 for (k = 0; k < verts.length(); k++) {
                     j = verts[k];
-                    if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[j]) != 0)) {
-                        this->vertexX[j] += transformX;
-                        this->vertexY[j] += transformY;
-                        this->vertexZ[j] += transformZ;
+                    if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
+                        vertexX[j] += transformX;
+                        vertexY[j] += transformY;
+                        vertexZ[j] += transformZ;
                     }
                 }
             }
         }
         return;
     }
-    jint rx = 0;
-    jint ry = 0;
-    jint rResult = 0;
-    jint sinAngle = 0;
-    jint cosAngle = 0;
-    jint rotTemp = 0;
-    jint sinZ = 0;
-    jint cosTimeSinZ = 0;
-    jint sinTimesZ = 0;
-    jint relY = 0;
-    jint relZ = 0;
-    jint pivotX = 0;
-    jint pivotZ = 0;
-    jint mi = 0;
-    jint mj = 0;
-    jint sum = 0;
-    jvm::JArray<jint> finalMatrix;
-    jint fi = 0;
-    jint fj = 0;
-    jint fk = 0;
-    jint li = 0;
-    jint boneId = 0;
+    int rx = 0;
+    int ry = 0;
+    int rResult = 0;
+    int sinAngle = 0;
+    int cosAngle = 0;
+    int rotTemp = 0;
+    int sinZ = 0;
+    int cosTimeSinZ = 0;
+    int sinTimesZ = 0;
+    int relY = 0;
+    int relZ = 0;
+    int pivotX = 0;
+    int pivotZ = 0;
+    int mi = 0;
+    int mj = 0;
+    int sum = 0;
+    jvm::JArray<int> finalMatrix;
+    int fi = 0;
+    int fj = 0;
+    int fk = 0;
+    int li = 0;
+    int boneId = 0;
     if (transformType == 2) {
         if (matrix == nullptr) {
             for (count = 0; count < labelCount; count++) {
@@ -1395,81 +1367,81 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
                     verts = this->boneVertices[i];
                     for (k = 0; k < verts.length(); k++) {
                         j = verts[k];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[j]) != 0)) {
-                            this->vertexX[j] -= GlModel::originX;
-                            this->vertexY[j] -= GlModel::originY;
-                            this->vertexZ[j] -= GlModel::originZ;
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
+                            vertexX[j] -= originX;
+                            vertexY[j] -= originY;
+                            vertexZ[j] -= originZ;
                             if (transformZ != 0) {
                                 vertIdx = MathUtils::sin[transformZ];
                                 rx = MathUtils::cos[transformZ];
-                                ry = (this->vertexY[j] * vertIdx + this->vertexX[j] * rx + 32767) >> 16;
-                                this->vertexY[j] = (this->vertexY[j] * rx + 32767 - this->vertexX[j] * vertIdx) >> 16;
-                                this->vertexX[j] = ry;
+                                ry = (vertexY[j] * vertIdx + vertexX[j] * rx + 32767) >> 16;
+                                vertexY[j] = (vertexY[j] * rx + 32767 - vertexX[j] * vertIdx) >> 16;
+                                vertexX[j] = ry;
                             }
                             if (transformX != 0) {
                                 vertIdx = MathUtils::sin[transformX];
                                 rx = MathUtils::cos[transformX];
-                                ry = (this->vertexY[j] * rx + 32767 - this->vertexZ[j] * vertIdx) >> 16;
-                                this->vertexZ[j] = (this->vertexY[j] * vertIdx + this->vertexZ[j] * rx + 32767) >> 16;
-                                this->vertexY[j] = ry;
+                                ry = (vertexY[j] * rx + 32767 - vertexZ[j] * vertIdx) >> 16;
+                                vertexZ[j] = (vertexY[j] * vertIdx + vertexZ[j] * rx + 32767) >> 16;
+                                vertexY[j] = ry;
                             }
                             if (transformY != 0) {
                                 vertIdx = MathUtils::sin[transformY];
                                 rx = MathUtils::cos[transformY];
-                                ry = (this->vertexZ[j] * vertIdx + this->vertexX[j] * rx + 32767) >> 16;
-                                this->vertexZ[j] = (this->vertexZ[j] * rx + 32767 - this->vertexX[j] * vertIdx) >> 16;
-                                this->vertexX[j] = ry;
+                                ry = (vertexZ[j] * vertIdx + vertexX[j] * rx + 32767) >> 16;
+                                vertexZ[j] = (vertexZ[j] * rx + 32767 - vertexX[j] * vertIdx) >> 16;
+                                vertexX[j] = ry;
                             }
-                            this->vertexX[j] += GlModel::originX;
-                            this->vertexY[j] += GlModel::originY;
-                            this->vertexZ[j] += GlModel::originZ;
+                            vertexX[j] += originX;
+                            vertexY[j] += originY;
+                            vertexZ[j] += originZ;
                         }
                     }
                 }
             }
-            if (delayed && this->normalX != nullptr) {
+            if (delayed && normalX != nullptr) {
                 for (count = 0; count < labelCount; count++) {
                     i = labels[count];
                     if (i < this->boneVertices.length()) {
                         verts = this->boneVertices[i];
                         for (k = 0; k < verts.length(); k++) {
                             j = verts[k];
-                            if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[j]) != 0)) {
-                                vertIdx = this->vertexOffsets[j];
-                                rx = this->vertexOffsets[j + 1];
+                            if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
+                                vertIdx = vertexOffsets[j];
+                                rx = vertexOffsets[j + 1];
                                 for (ry = vertIdx; ry < rx; ry++) {
-                                    rResult = this->vertexLookup[ry] - 1;
+                                    rResult = vertexLookup[ry] - 1;
                                     if (rResult == -1) {
                                         break;
                                     }
                                     if (transformZ != 0) {
                                         sinAngle = MathUtils::sin[transformZ];
                                         cosAngle = MathUtils::cos[transformZ];
-                                        rotTemp = (this->normalY[rResult] * sinAngle + this->normalX[rResult] * cosAngle + 32767) >> 16;
-                                        this->normalY[rResult] = (jshort)((this->normalY[rResult] * cosAngle + 32767 - this->normalX[rResult] * sinAngle) >> 16);
-                                        this->normalX[rResult] = (jshort)rotTemp;
+                                        rotTemp = (normalY[rResult] * sinAngle + normalX[rResult] * cosAngle + 32767) >> 16;
+                                        normalY[rResult] = (int16_t)((normalY[rResult] * cosAngle + 32767 - normalX[rResult] * sinAngle) >> 16);
+                                        normalX[rResult] = (int16_t)rotTemp;
                                     }
                                     if (transformX != 0) {
                                         sinAngle = MathUtils::sin[transformX];
                                         cosAngle = MathUtils::cos[transformX];
-                                        rotTemp = (this->normalY[rResult] * cosAngle + 32767 - this->normalZ[rResult] * sinAngle) >> 16;
-                                        this->normalZ[rResult] = (jshort)((this->normalY[rResult] * sinAngle + this->normalZ[rResult] * cosAngle + 32767) >> 16);
-                                        this->normalY[rResult] = (jshort)rotTemp;
+                                        rotTemp = (normalY[rResult] * cosAngle + 32767 - normalZ[rResult] * sinAngle) >> 16;
+                                        normalZ[rResult] = (int16_t)((normalY[rResult] * sinAngle + normalZ[rResult] * cosAngle + 32767) >> 16);
+                                        normalY[rResult] = (int16_t)rotTemp;
                                     }
                                     if (transformY != 0) {
                                         sinAngle = MathUtils::sin[transformY];
                                         cosAngle = MathUtils::cos[transformY];
-                                        rotTemp = (this->normalZ[rResult] * sinAngle + this->normalX[rResult] * cosAngle + 32767) >> 16;
-                                        this->normalZ[rResult] = (jshort)((this->normalZ[rResult] * cosAngle + 32767 - this->normalX[rResult] * sinAngle) >> 16);
-                                        this->normalX[rResult] = (jshort)rotTemp;
+                                        rotTemp = (normalZ[rResult] * sinAngle + normalX[rResult] * cosAngle + 32767) >> 16;
+                                        normalZ[rResult] = (int16_t)((normalZ[rResult] * cosAngle + 32767 - normalX[rResult] * sinAngle) >> 16);
+                                        normalX[rResult] = (int16_t)rotTemp;
                                     }
                                 }
                             }
                         }
                     }
                 }
-                if (this->normalsBuffer != nullptr) {
-                    this->normalsBuffer->valid = false;
+                if (normalsBuffer != nullptr) {
+                    normalsBuffer->valid = false;
                 }
             }
         } else {
@@ -1479,19 +1451,19 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
             k = matrix[12] << 4;
             j = matrix[13] << 4;
             vertIdx = matrix[14] << 4;
-            if (GlModel::originValid) {
-                rx = (matrix[0] * GlModel::originX + matrix[3] * GlModel::originY + matrix[6] * GlModel::originZ + 16384) >> 15;
-                ry = (matrix[1] * GlModel::originX + matrix[4] * GlModel::originY + matrix[7] * GlModel::originZ + 16384) >> 15;
-                rResult = (matrix[2] * GlModel::originX + matrix[5] * GlModel::originY + matrix[8] * GlModel::originZ + 16384) >> 15;
+            if (originValid) {
+                rx = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
+                ry = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
+                rResult = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
                 rx += k;
                 ry += j;
                 rResult += vertIdx;
-                GlModel::originX = rx;
-                GlModel::originY = ry;
-                GlModel::originZ = rResult;
-                GlModel::originValid = false;
+                originX = rx;
+                originY = ry;
+                originZ = rResult;
+                originValid = false;
             }
-            jvm::JArray<jint> rotMatrix = jvm::JArray<jint>(9);
+            jvm::JArray<int> rotMatrix = jvm::JArray<int>(9);
             ry = MathUtils::cos[transformX] >> 1;
             rResult = MathUtils::sin[transformX] >> 1;
             sinAngle = MathUtils::cos[transformY] >> 1;
@@ -1509,17 +1481,17 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
             rotMatrix[6] = (-cosAngle * rotTemp + sinAngle * sinTimesZ + 16384) >> 15;
             rotMatrix[7] = (cosAngle * sinZ + sinAngle * cosTimeSinZ + 16384) >> 15;
             rotMatrix[8] = (sinAngle * ry + 16384) >> 15;
-            jint relX = (rotMatrix[0] * -GlModel::originX + rotMatrix[1] * -GlModel::originY + rotMatrix[2] * -GlModel::originZ + 16384) >> 15;
-            relY = (rotMatrix[3] * -GlModel::originX + rotMatrix[4] * -GlModel::originY + rotMatrix[5] * -GlModel::originZ + 16384) >> 15;
-            relZ = (rotMatrix[6] * -GlModel::originX + rotMatrix[7] * -GlModel::originY + rotMatrix[8] * -GlModel::originZ + 16384) >> 15;
-            pivotX = relX + GlModel::originX;
-            jint pivotY = relY + GlModel::originY;
-            pivotZ = relZ + GlModel::originZ;
-            jvm::JArray<jint> composedMatrix = jvm::JArray<jint>(9);
+            int relX = (rotMatrix[0] * -originX + rotMatrix[1] * -originY + rotMatrix[2] * -originZ + 16384) >> 15;
+            relY = (rotMatrix[3] * -originX + rotMatrix[4] * -originY + rotMatrix[5] * -originZ + 16384) >> 15;
+            relZ = (rotMatrix[6] * -originX + rotMatrix[7] * -originY + rotMatrix[8] * -originZ + 16384) >> 15;
+            pivotX = relX + originX;
+            int pivotY = relY + originY;
+            pivotZ = relZ + originZ;
+            jvm::JArray<int> composedMatrix = jvm::JArray<int>(9);
             for (mi = 0; mi < 3; mi++) {
                 for (mj = 0; mj < 3; mj++) {
                     sum = 0;
-                    for (jint mk = 0; mk < 3; mk++) {
+                    for (int mk = 0; mk < 3; mk++) {
                         sum += rotMatrix[mi * 3 + mk] * matrix[mj * 3 + mk];
                     }
                     composedMatrix[mi * 3 + mj] = (sum + 16384) >> 15;
@@ -1531,7 +1503,7 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
             mi += pivotX;
             mj += pivotY;
             sum += pivotZ;
-            finalMatrix = jvm::JArray<jint>(9);
+            finalMatrix = jvm::JArray<int>(9);
             for (fi = 0; fi < 3; fi++) {
                 for (fj = 0; fj < 3; fj++) {
                     fk = 0;
@@ -1550,19 +1522,19 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
             for (li = 0; li < labelCount; li++) {
                 boneId = labels[li];
                 if (boneId < this->boneVertices.length()) {
-                    jvm::JArray<jint> boneVertices = this->boneVertices[boneId];
-                    for (jint bi = 0; bi < boneVertices.length(); bi++) {
-                        jint vi = boneVertices[bi];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[vi]) != 0)) {
-                            jint newX = (finalMatrix[0] * this->vertexX[vi] + finalMatrix[1] * this->vertexY[vi] + finalMatrix[2] * this->vertexZ[vi] + 16384) >> 15;
-                            jint newY = (finalMatrix[3] * this->vertexX[vi] + finalMatrix[4] * this->vertexY[vi] + finalMatrix[5] * this->vertexZ[vi] + 16384) >> 15;
-                            jint newZ = (finalMatrix[6] * this->vertexX[vi] + finalMatrix[7] * this->vertexY[vi] + finalMatrix[8] * this->vertexZ[vi] + 16384) >> 15;
-                            jint finalX = newX + fi;
-                            jint finalY = newY + fj;
-                            jint finalZ = newZ + fk;
-                            this->vertexX[vi] = finalX;
-                            this->vertexY[vi] = finalY;
-                            this->vertexZ[vi] = finalZ;
+                    jvm::JArray<int> boneVertices = this->boneVertices[boneId];
+                    for (int bi = 0; bi < boneVertices.length(); bi++) {
+                        int vi = boneVertices[bi];
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[vi]) != 0)) {
+                            int newX = (finalMatrix[0] * vertexX[vi] + finalMatrix[1] * vertexY[vi] + finalMatrix[2] * vertexZ[vi] + 16384) >> 15;
+                            int newY = (finalMatrix[3] * vertexX[vi] + finalMatrix[4] * vertexY[vi] + finalMatrix[5] * vertexZ[vi] + 16384) >> 15;
+                            int newZ = (finalMatrix[6] * vertexX[vi] + finalMatrix[7] * vertexY[vi] + finalMatrix[8] * vertexZ[vi] + 16384) >> 15;
+                            int finalX = newX + fi;
+                            int finalY = newY + fj;
+                            int finalZ = newZ + fk;
+                            vertexX[vi] = finalX;
+                            vertexY[vi] = finalY;
+                            vertexZ[vi] = finalZ;
                         }
                     }
                 }
@@ -1576,16 +1548,16 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
                     verts = this->boneVertices[i];
                     for (k = 0; k < verts.length(); k++) {
                         j = verts[k];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[j]) != 0)) {
-                            this->vertexX[j] -= GlModel::originX;
-                            this->vertexY[j] -= GlModel::originY;
-                            this->vertexZ[j] -= GlModel::originZ;
-                            this->vertexX[j] = (this->vertexX[j] * transformX) >> 7;
-                            this->vertexY[j] = (this->vertexY[j] * transformY) >> 7;
-                            this->vertexZ[j] = (this->vertexZ[j] * transformZ) >> 7;
-                            this->vertexX[j] += GlModel::originX;
-                            this->vertexY[j] += GlModel::originY;
-                            this->vertexZ[j] += GlModel::originZ;
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[j]) != 0)) {
+                            vertexX[j] -= originX;
+                            vertexY[j] -= originY;
+                            vertexZ[j] -= originZ;
+                            vertexX[j] = (vertexX[j] * transformX) >> 7;
+                            vertexY[j] = (vertexY[j] * transformY) >> 7;
+                            vertexZ[j] = (vertexZ[j] * transformZ) >> 7;
+                            vertexX[j] += originX;
+                            vertexY[j] += originY;
+                            vertexZ[j] += originZ;
                         }
                     }
                 }
@@ -1597,36 +1569,36 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
             k = matrix[12] << 4;
             j = matrix[13] << 4;
             vertIdx = matrix[14] << 4;
-            if (GlModel::originValid) {
-                rx = (matrix[0] * GlModel::originX + matrix[3] * GlModel::originY + matrix[6] * GlModel::originZ + 16384) >> 15;
-                ry = (matrix[1] * GlModel::originX + matrix[4] * GlModel::originY + matrix[7] * GlModel::originZ + 16384) >> 15;
-                rResult = (matrix[2] * GlModel::originX + matrix[5] * GlModel::originY + matrix[8] * GlModel::originZ + 16384) >> 15;
+            if (originValid) {
+                rx = (matrix[0] * originX + matrix[3] * originY + matrix[6] * originZ + 16384) >> 15;
+                ry = (matrix[1] * originX + matrix[4] * originY + matrix[7] * originZ + 16384) >> 15;
+                rResult = (matrix[2] * originX + matrix[5] * originY + matrix[8] * originZ + 16384) >> 15;
                 rx += k;
                 ry += j;
                 rResult += vertIdx;
-                GlModel::originX = rx;
-                GlModel::originY = ry;
-                GlModel::originZ = rResult;
-                GlModel::originValid = false;
+                originX = rx;
+                originY = ry;
+                originZ = rResult;
+                originValid = false;
             }
             rx = (transformX << 15) >> 7;
             ry = (transformY << 15) >> 7;
             rResult = (transformZ << 15) >> 7;
-            sinAngle = (rx * -GlModel::originX + 16384) >> 15;
-            cosAngle = (ry * -GlModel::originY + 16384) >> 15;
-            rotTemp = (rResult * -GlModel::originZ + 16384) >> 15;
-            sinZ = sinAngle + GlModel::originX;
-            cosTimeSinZ = cosAngle + GlModel::originY;
-            sinTimesZ = rotTemp + GlModel::originZ;
-            jvm::JArray<jint> scaleMatrix = jvm::JArray<jint>{(rx * matrix[0] + 16384) >> 15, (rx * matrix[3] + 16384) >> 15, (rx * matrix[6] + 16384) >> 15, (ry * matrix[1] + 16384) >> 15, (ry * matrix[4] + 16384) >> 15, (ry * matrix[7] + 16384) >> 15, (rResult * matrix[2] + 16384) >> 15, (rResult * matrix[5] + 16384) >> 15, (rResult * matrix[8] + 16384) >> 15};
+            sinAngle = (rx * -originX + 16384) >> 15;
+            cosAngle = (ry * -originY + 16384) >> 15;
+            rotTemp = (rResult * -originZ + 16384) >> 15;
+            sinZ = sinAngle + originX;
+            cosTimeSinZ = cosAngle + originY;
+            sinTimesZ = rotTemp + originZ;
+            jvm::JArray<int> scaleMatrix = jvm::JArray<int>{(rx * matrix[0] + 16384) >> 15, (rx * matrix[3] + 16384) >> 15, (rx * matrix[6] + 16384) >> 15, (ry * matrix[1] + 16384) >> 15, (ry * matrix[4] + 16384) >> 15, (ry * matrix[7] + 16384) >> 15, (rResult * matrix[2] + 16384) >> 15, (rResult * matrix[5] + 16384) >> 15, (rResult * matrix[8] + 16384) >> 15};
             relY = (rx * k + 16384) >> 15;
             relZ = (ry * j + 16384) >> 15;
             pivotX = (rResult * vertIdx + 16384) >> 15;
-            jint scalePivotX = relY + sinZ;
-            jint scalePivotY = relZ + cosTimeSinZ;
-            jint scalePivotZ = pivotX + sinTimesZ;
-            jvm::JArray<jint> scaleComposed = jvm::JArray<jint>(9);
-            jint si = 0;
+            int scalePivotX = relY + sinZ;
+            int scalePivotY = relZ + cosTimeSinZ;
+            int scalePivotZ = pivotX + sinTimesZ;
+            jvm::JArray<int> scaleComposed = jvm::JArray<int>(9);
+            int si = 0;
             for (pivotZ = 0; pivotZ < 3; pivotZ++) {
                 for (si = 0; si < 3; si++) {
                     mi = 0;
@@ -1648,58 +1620,58 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
                     finalMatrix = this->boneVertices[sum];
                     for (fi = 0; fi < finalMatrix.length(); fi++) {
                         fj = finalMatrix[fi];
-                        if ((this->vertexSources == nullptr) || ((mask & this->vertexSources[fj]) != 0)) {
-                            fk = (scaleComposed[0] * this->vertexX[fj] + scaleComposed[1] * this->vertexY[fj] + scaleComposed[2] * this->vertexZ[fj] + 16384) >> 15;
-                            li = (scaleComposed[3] * this->vertexX[fj] + scaleComposed[4] * this->vertexY[fj] + scaleComposed[5] * this->vertexZ[fj] + 16384) >> 15;
-                            boneId = (scaleComposed[6] * this->vertexX[fj] + scaleComposed[7] * this->vertexY[fj] + scaleComposed[8] * this->vertexZ[fj] + 16384) >> 15;
-                            jint resultX = fk + pivotZ;
-                            jint resultY = li + si;
-                            jint resultZ = boneId + mi;
-                            this->vertexX[fj] = resultX;
-                            this->vertexY[fj] = resultY;
-                            this->vertexZ[fj] = resultZ;
+                        if ((vertexSources == nullptr) || ((mask & vertexSources[fj]) != 0)) {
+                            fk = (scaleComposed[0] * vertexX[fj] + scaleComposed[1] * vertexY[fj] + scaleComposed[2] * vertexZ[fj] + 16384) >> 15;
+                            li = (scaleComposed[3] * vertexX[fj] + scaleComposed[4] * vertexY[fj] + scaleComposed[5] * vertexZ[fj] + 16384) >> 15;
+                            boneId = (scaleComposed[6] * vertexX[fj] + scaleComposed[7] * vertexY[fj] + scaleComposed[8] * vertexZ[fj] + 16384) >> 15;
+                            int resultX = fk + pivotZ;
+                            int resultY = li + si;
+                            int resultZ = boneId + mi;
+                            vertexX[fj] = resultX;
+                            vertexY[fj] = resultY;
+                            vertexZ[fj] = resultZ;
                         }
                     }
                 }
             }
         }
     } else if (transformType == 5) {
-        if (this->boneTriangles != nullptr && this->triangleAlpha != nullptr) {
+        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneTriangles.length()) {
-                    verts = this->boneTriangles[i];
+                if (i < boneTriangles.length()) {
+                    verts = boneTriangles[i];
                     for (k = 0; k < verts.length(); k++) {
                         j = verts[k];
-                        if ((this->triangleSources == nullptr) || ((mask & this->triangleSources[j]) != 0)) {
-                            vertIdx = (this->triangleAlpha[j] & 0xFF) + transformX * 8;
+                        if ((triangleSources == nullptr) || ((mask & triangleSources[j]) != 0)) {
+                            vertIdx = (triangleAlpha[j] & 0xFF) + transformX * 8;
                             if (vertIdx < 0) {
                                 vertIdx = 0;
                             } else if (vertIdx > 255) {
                                 vertIdx = 255;
                             }
-                            this->triangleAlpha[j] = (jbyte)vertIdx;
+                            triangleAlpha[j] = (int8_t)vertIdx;
                         }
                     }
                     if (verts.length() > 0) {
-                        this->colorBuffer->valid = false;
+                        colorBuffer->valid = false;
                     }
                 }
             }
         }
-    } else if (transformType == 7 && this->boneTriangles != nullptr) {
+    } else if (transformType == 7 && boneTriangles != nullptr) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneTriangles.length()) {
-                verts = this->boneTriangles[i];
+            if (i < boneTriangles.length()) {
+                verts = boneTriangles[i];
                 for (k = 0; k < verts.length(); k++) {
                     j = verts[k];
-                    if ((this->triangleSources == nullptr) || ((mask & this->triangleSources[j]) != 0)) {
-                        vertIdx = this->triangleColors[j] & 0xFFFF;
+                    if ((triangleSources == nullptr) || ((mask & triangleSources[j]) != 0)) {
+                        vertIdx = triangleColors[j] & 0xFFFF;
                         rx = (vertIdx >> 10) & 0x3F;
                         ry = (vertIdx >> 7) & 0x7;
                         rResult = vertIdx & 0x7F;
-                        jint newHue = (rx + transformX) & 0x3F;
+                        int newHue = (rx + transformX) & 0x3F;
                         ry += transformY / 4;
                         if (ry < 0) {
                             ry = 0;
@@ -1712,234 +1684,222 @@ void GlModel::transformMaskedBone(jint transformType, jvm::JArray<jint> labels, 
                         } else if (rResult > 127) {
                             rResult = 127;
                         }
-                        this->triangleColors[j] = (jshort)((newHue << 10) | (ry << 7) | rResult);
+                        triangleColors[j] = (int16_t)((newHue << 10) | (ry << 7) | rResult);
                     }
                 }
                 if (verts.length() > 0) {
-                    this->colorBuffer->valid = false;
+                    colorBuffer->valid = false;
                 }
             }
         }
     }
 }
 
-// client!td.b ()I
-jint GlModel::getMinY() {
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+int GlModel::getMinY() {
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    return (jint)this->bounds->minY;
+    return (int)bounds->minY;
 }
 
-// client!td.o ()V
 void GlModel::createBones() {
-    jvm::JArray<jint> counts;
-    jint maxBone = 0;
-    jint count = 0;
-    jint i = 0;
-    jint boneId = 0;
-    if (this->vertexBones != nullptr) {
-        counts = jvm::JArray<jint>(256);
+    jvm::JArray<int> counts;
+    int maxBone = 0;
+    int count = 0;
+    int i = 0;
+    int boneId = 0;
+    if (vertexBones != nullptr) {
+        counts = jvm::JArray<int>(256);
         maxBone = 0;
-        for (i = 0; i < this->vertexCount; i++) {
-            boneId = this->vertexBones[i] & 0xFF;
+        for (i = 0; i < vertexCount; i++) {
+            boneId = vertexBones[i] & 0xFF;
             count = counts[boneId]++;
             if (boneId > maxBone) {
                 maxBone = boneId;
             }
         }
-        this->boneVertices = jvm::JArray<jvm::JArray<jint> >(maxBone + 1);
+        boneVertices = jvm::JArray<jvm::JArray<int> >(maxBone + 1);
         for (i = 0; i <= maxBone; i++) {
-            this->boneVertices[i] = jvm::JArray<jint>(counts[i]);
+            boneVertices[i] = jvm::JArray<int>(counts[i]);
             counts[i] = 0;
         }
         i = 0;
-        while (i < this->vertexCount) {
-            boneId = this->vertexBones[i] & 0xFF;
-            [&]() -> jint { jvm::JArray<jint> seq1 = this->boneVertices[boneId]; jint seq2 = counts[boneId]++; return seq1[seq2] = i++; }();
+        while (i < vertexCount) {
+            boneId = vertexBones[i] & 0xFF;
+            [&]() -> int { jvm::JArray<int> seq1 = boneVertices[boneId]; int seq2 = counts[boneId]++; return seq1[seq2] = i++; }();
         }
-        this->vertexBones = nullptr;
+        vertexBones = nullptr;
     }
-    if (this->triangleBones == nullptr) {
+    if (triangleBones == nullptr) {
         return;
     }
-    counts = jvm::JArray<jint>(256);
+    counts = jvm::JArray<int>(256);
     maxBone = 0;
-    for (i = 0; i < this->triangleCount; i++) {
-        boneId = this->triangleBones[i] & 0xFF;
+    for (i = 0; i < triangleCount; i++) {
+        boneId = triangleBones[i] & 0xFF;
         count = counts[boneId]++;
         if (boneId > maxBone) {
             maxBone = boneId;
         }
     }
-    this->boneTriangles = jvm::JArray<jvm::JArray<jint> >(maxBone + 1);
+    boneTriangles = jvm::JArray<jvm::JArray<int> >(maxBone + 1);
     for (i = 0; i <= maxBone; i++) {
-        this->boneTriangles[i] = jvm::JArray<jint>(counts[i]);
+        boneTriangles[i] = jvm::JArray<int>(counts[i]);
         counts[i] = 0;
     }
     i = 0;
-    while (i < this->triangleCount) {
-        boneId = this->triangleBones[i] & 0xFF;
-        [&]() -> jint { jvm::JArray<jint> seq3 = this->boneTriangles[boneId]; jint seq4 = counts[boneId]++; return seq3[seq4] = i++; }();
+    while (i < triangleCount) {
+        boneId = triangleBones[i] & 0xFF;
+        [&]() -> int { jvm::JArray<int> seq3 = boneTriangles[boneId]; int seq4 = counts[boneId]++; return seq3[seq4] = i++; }();
     }
-    this->triangleBones = nullptr;
+    triangleBones = nullptr;
 }
 
-// client!td.e (I)V
-void GlModel::setDiffuseIntensity(jint value) {
-    this->contrast = (jshort)value;
-    if (this->normalsBuffer != nullptr) {
-        this->normalsBuffer->valid = false;
+void GlModel::setDiffuseIntensity(int value) {
+    contrast = (int16_t)value;
+    if (normalsBuffer != nullptr) {
+        normalsBuffer->valid = false;
     }
 }
 
-// client!td.p ()V
 void GlModel::rotate180All() {
-    if (this->normalX == nullptr) {
-        this->rotate180();
+    if (normalX == nullptr) {
+        rotate180();
         return;
     }
-    jint i = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] = -this->vertexX[i];
-        this->vertexZ[i] = -this->vertexZ[i];
+    int i = 0;
+    for (i = 0; i < vertexCount; i++) {
+        vertexX[i] = -vertexX[i];
+        vertexZ[i] = -vertexZ[i];
     }
-    for (i = 0; i < this->uniqueVertexCount; i++) {
-        this->normalX[i] = (jshort)(-this->normalX[i]);
-        this->normalZ[i] = (jshort)(-this->normalZ[i]);
+    for (i = 0; i < uniqueVertexCount; i++) {
+        normalX[i] = (int16_t)(-normalX[i]);
+        normalZ[i] = (int16_t)(-normalZ[i]);
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
-    if (this->normalsBuffer != nullptr) {
-        this->normalsBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
+    if (normalsBuffer != nullptr) {
+        normalsBuffer->valid = false;
     }
 }
 
-// client!td.b (III)V
-void GlModel::resize(jint scaleX, jint scaleY, jint scaleZ) {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] = (this->vertexX[i] * scaleX) >> 7;
-        this->vertexY[i] = (this->vertexY[i] * scaleY) >> 7;
-        this->vertexZ[i] = (this->vertexZ[i] * scaleZ) >> 7;
+void GlModel::resize(int scaleX, int scaleY, int scaleZ) {
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] = (vertexX[i] * scaleX) >> 7;
+        vertexY[i] = (vertexY[i] * scaleY) >> 7;
+        vertexZ[i] = (vertexZ[i] * scaleZ) >> 7;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.c (ZZZ)Lclient!ak;
-jvm::Ref<Model> GlModel::copyForEntity(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals) {
-    return this->copyToTarget(shareAlpha, shareColors, shareNormals, GlModel::entityCopyTarget, GlModel::entityCopyScratch);
+jvm::Ref<Model> GlModel::copyForEntity(bool shareAlpha, bool shareColors, bool shareNormals) {
+    return copyToTarget(shareAlpha, shareColors, shareNormals, entityCopyTarget, entityCopyScratch);
 }
 
-// client!td.e ()V
 void GlModel::rotate180() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] = -this->vertexX[i];
-        this->vertexZ[i] = -this->vertexZ[i];
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] = -vertexX[i];
+        vertexZ[i] = -vertexZ[i];
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.q ()V
 void GlModel::buildIndexBuffer() {
-    if (GlModel::tempBuffer->data.length() < this->uniqueVertexCount * 12) {
-        GlModel::tempBuffer = jvm::jnew<Buffer>((this->uniqueVertexCount + 100) * 12);
+    if (tempBuffer->data.length() < uniqueVertexCount * 12) {
+        tempBuffer = jvm::jnew<Buffer>((uniqueVertexCount + 100) * 12);
     } else {
-        GlModel::tempBuffer->offset = 0;
+        tempBuffer->offset = 0;
     }
-    jint i = 0;
+    int i = 0;
     if (GlRenderer::bigEndian) {
-        for (i = 0; i < this->triangleCount; i++) {
-            GlModel::tempBuffer->p4((jint)this->triangleVertexA[i]);
-            GlModel::tempBuffer->p4((jint)this->triangleVertexB[i]);
-            GlModel::tempBuffer->p4((jint)this->triangleVertexC[i]);
+        for (i = 0; i < triangleCount; i++) {
+            tempBuffer->p4((int)triangleVertexA[i]);
+            tempBuffer->p4((int)triangleVertexB[i]);
+            tempBuffer->p4((int)triangleVertexC[i]);
         }
     } else {
-        for (i = 0; i < this->triangleCount; i++) {
-            GlModel::tempBuffer->ip4((jint)this->triangleVertexA[i]);
-            GlModel::tempBuffer->ip4((jint)this->triangleVertexB[i]);
-            GlModel::tempBuffer->ip4((jint)this->triangleVertexC[i]);
+        for (i = 0; i < triangleCount; i++) {
+            tempBuffer->ip4((int)triangleVertexA[i]);
+            tempBuffer->ip4((int)triangleVertexB[i]);
+            tempBuffer->ip4((int)triangleVertexC[i]);
         }
     }
     if (!GlRenderer::arbVboSupported) {
-        jvm::Ref<jext::java_nio_ByteBuffer> directBuffer = jext::java_nio_ByteBuffer::allocateDirect(GlModel::tempBuffer->offset);
-        directBuffer->put(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+        jvm::Ref<jext::java_nio_ByteBuffer> directBuffer = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset);
+        directBuffer->put(tempBuffer->data, 0, tempBuffer->offset);
         directBuffer->flip();
-        this->indexBuffer->valid = true;
-        this->indexBuffer->buffer = directBuffer;
-        this->indexBuffer->vbo = nullptr;
+        indexBuffer->valid = true;
+        indexBuffer->buffer = directBuffer;
+        indexBuffer->vbo = nullptr;
         return;
     }
     jvm::Ref<GlVertexBufferObject> vbo = jvm::jnew<GlVertexBufferObject>();
-    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+    jvm::Ref<jext::java_nio_ByteBuffer> buffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
     vbo->setArrayBuffer(buffer);
-    this->indexBuffer->valid = true;
-    this->indexBuffer->buffer = nullptr;
-    this->indexBuffer->vbo = vbo;
+    indexBuffer->valid = true;
+    indexBuffer->buffer = nullptr;
+    indexBuffer->vbo = vbo;
 }
 
-// client!td.f (I)V
-void GlModel::setAmbientIntensity(jint value) {
-    this->ambient = (jshort)value;
-    this->colorBuffer->valid = false;
+void GlModel::setAmbientIntensity(int value) {
+    ambient = (int16_t)value;
+    colorBuffer->valid = false;
 }
 
-// client!td.d ()Z
-jboolean GlModel::hasAnimationBones() {
-    if (this->boneVertices == nullptr) {
+bool GlModel::hasAnimationBones() {
+    if (boneVertices == nullptr) {
         return false;
     }
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] <<= 4;
-        this->vertexY[i] <<= 4;
-        this->vertexZ[i] <<= 4;
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] <<= 4;
+        vertexY[i] <<= 4;
+        vertexZ[i] <<= 4;
     }
-    GlModel::originX = 0;
-    GlModel::originY = 0;
-    GlModel::originZ = 0;
+    originX = 0;
+    originY = 0;
+    originZ = 0;
     return true;
 }
 
-// client!td.a (SS)V
-void GlModel::retexture(jshort oldTexture, jshort newTexture) {
-    jint i = 0;
-    for (i = 0; i < this->triangleCount; i++) {
-        if (this->triangleTextures[i] == oldTexture) {
-            this->triangleTextures[i] = newTexture;
+void GlModel::retexture(int16_t oldTexture, int16_t newTexture) {
+    int i = 0;
+    for (i = 0; i < triangleCount; i++) {
+        if (triangleTextures[i] == oldTexture) {
+            triangleTextures[i] = newTexture;
         }
     }
     i = 0;
-    jint oldSpeed = 0;
+    int oldSpeed = 0;
     if (oldTexture != -1) {
         i = Rasteriser::textureProvider->getTextureBrightness(oldTexture & 0xFFFF);
         oldSpeed = Rasteriser::textureProvider->getTextureSpeed(oldTexture & 0xFFFF);
     }
-    jint newBrightness = 0;
-    jint newSpeed = 0;
+    int newBrightness = 0;
+    int newSpeed = 0;
     if (newTexture != -1) {
         newBrightness = Rasteriser::textureProvider->getTextureBrightness(newTexture & 0xFFFF);
         newSpeed = Rasteriser::textureProvider->getTextureSpeed(newTexture & 0xFFFF);
     }
     if ((i != newBrightness) || (oldSpeed != newSpeed)) {
-        this->colorBuffer->valid = false;
+        colorBuffer->valid = false;
     }
 }
 
-// client!td.s ()V
 void GlModel::calculateBounds() {
-    jint minX = 32767;
-    jint minY = 32767;
-    jint minZ = 32767;
-    jint maxX = -32768;
-    jint maxY = -32768;
-    jint maxZ = -32768;
-    jint maxCylinderRadiusSquared = 0;
-    jint maxSphereRadiusSquared = 0;
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint x = this->vertexX[i];
-        jint y = this->vertexY[i];
-        jint z = this->vertexZ[i];
+    int minX = 32767;
+    int minY = 32767;
+    int minZ = 32767;
+    int maxX = -32768;
+    int maxY = -32768;
+    int maxZ = -32768;
+    int maxCylinderRadiusSquared = 0;
+    int maxSphereRadiusSquared = 0;
+    for (int i = 0; i < vertexCount; i++) {
+        int x = vertexX[i];
+        int y = vertexY[i];
+        int z = vertexZ[i];
         if (x < minX) {
             minX = x;
         }
@@ -1958,45 +1918,43 @@ void GlModel::calculateBounds() {
         if (z > maxZ) {
             maxZ = z;
         }
-        jint cylinderRadiusSquared = x * x + z * z;
+        int cylinderRadiusSquared = x * x + z * z;
         if (cylinderRadiusSquared > maxCylinderRadiusSquared) {
             maxCylinderRadiusSquared = cylinderRadiusSquared;
         }
-        jint sphereRadiusSquared = x * x + z * z + y * y;
+        int sphereRadiusSquared = x * x + z * z + y * y;
         if (sphereRadiusSquared > maxSphereRadiusSquared) {
             maxSphereRadiusSquared = sphereRadiusSquared;
         }
     }
-    this->bounds->minX = (jshort)minX;
-    this->bounds->maxX = (jshort)maxX;
-    this->bounds->minY = (jshort)minY;
-    this->bounds->maxY = (jshort)maxY;
-    this->bounds->minZ = (jshort)minZ;
-    this->bounds->maxZ = (jshort)maxZ;
-    this->bounds->cylinderRadius = (jshort)jvm::d2i((std::sqrt((jdouble)maxCylinderRadiusSquared) + 0.99));
-    std::sqrt((jdouble)maxSphereRadiusSquared);
-    this->bounds->valid = true;
+    bounds->minX = (int16_t)minX;
+    bounds->maxX = (int16_t)maxX;
+    bounds->minY = (int16_t)minY;
+    bounds->maxY = (int16_t)maxY;
+    bounds->minZ = (int16_t)minZ;
+    bounds->maxZ = (int16_t)maxZ;
+    bounds->cylinderRadius = (int16_t)jvm::d2i((std::sqrt((double)maxCylinderRadiusSquared) + 0.99));
+    std::sqrt((double)maxSphereRadiusSquared);
+    bounds->valid = true;
 }
 
-// client!td.b (SS)V
-void GlModel::recolor(jshort oldColor, jshort newColor) {
-    for (jint i = 0; i < this->triangleCount; i++) {
-        if (this->triangleColors[i] == oldColor) {
-            this->triangleColors[i] = newColor;
+void GlModel::recolor(int16_t oldColor, int16_t newColor) {
+    for (int i = 0; i < triangleCount; i++) {
+        if (triangleColors[i] == oldColor) {
+            triangleColors[i] = newColor;
         }
     }
-    this->colorBuffer->valid = false;
+    colorBuffer->valid = false;
 }
 
-// client!td.a (IILclient!td;[[I[[IIII)V
-void GlModel::alignToTerrain(jint type, jint blendFactor, jvm::Ref<GlModel> model, jvm::JArray<jvm::JArray<jint> > tileHeights, jvm::JArray<jvm::JArray<jint> > renderHeights, jint sceneX, jint baseHeight, jint sceneZ) {
+void GlModel::alignToTerrain(int type, int blendFactor, jvm::Ref<GlModel> model, jvm::JArray<jvm::JArray<int> > tileHeights, jvm::JArray<jvm::JArray<int> > renderHeights, int sceneX, int baseHeight, int sceneZ) {
     if (!model->bounds->valid) {
         model->calculateBounds();
     }
-    jint minX = sceneX + model->bounds->minX;
-    jint maxX = sceneX + model->bounds->maxX;
-    jint minZ = sceneZ + model->bounds->minZ;
-    jint maxZ = sceneZ + model->bounds->maxZ;
+    int minX = sceneX + model->bounds->minX;
+    int maxX = sceneX + model->bounds->maxX;
+    int minZ = sceneZ + model->bounds->minZ;
+    int maxZ = sceneZ + model->bounds->maxZ;
     if (((type == 1) || (type == 2) || (type == 3) || (type == 5)) && ((minX < 0) || ((maxX + 128) >> 7 >= tileHeights.length()) || (minZ < 0) || ((maxZ + 128) >> 7 >= tileHeights[0].length()))) {
         return;
     }
@@ -2016,20 +1974,20 @@ void GlModel::alignToTerrain(jint type, jint blendFactor, jvm::Ref<GlModel> mode
             return;
         }
     }
-    jint i = 0;
-    jint wx = 0;
-    jint wz = 0;
-    jint fracX = 0;
-    jint fracZ = 0;
-    jint tileX = 0;
-    jint tileZ = 0;
-    jint heightNW = 0;
-    jint heightSW = 0;
-    jint heightInterp = 0;
+    int i = 0;
+    int wx = 0;
+    int wz = 0;
+    int fracX = 0;
+    int fracZ = 0;
+    int tileX = 0;
+    int tileZ = 0;
+    int heightNW = 0;
+    int heightSW = 0;
+    int heightInterp = 0;
     if (type == 1) {
-        for (i = 0; i < this->vertexCount; i++) {
-            wx = this->vertexX[i] + sceneX;
-            wz = this->vertexZ[i] + sceneZ;
+        for (i = 0; i < vertexCount; i++) {
+            wx = vertexX[i] + sceneX;
+            wz = vertexZ[i] + sceneZ;
             fracX = wx & 0x7F;
             fracZ = wz & 0x7F;
             tileX = wx >> 7;
@@ -2037,18 +1995,18 @@ void GlModel::alignToTerrain(jint type, jint blendFactor, jvm::Ref<GlModel> mode
             heightNW = (tileHeights[tileX][tileZ] * (128 - fracX) + tileHeights[tileX + 1][tileZ] * fracX) >> 7;
             heightSW = (tileHeights[tileX][tileZ + 1] * (128 - fracX) + tileHeights[tileX + 1][tileZ + 1] * fracX) >> 7;
             heightInterp = (heightNW * (128 - fracZ) + heightSW * fracZ) >> 7;
-            this->vertexY[i] = this->vertexY[i] + heightInterp - baseHeight;
+            vertexY[i] = vertexY[i] + heightInterp - baseHeight;
         }
     } else {
-        jint heightSW2 = 0;
-        jint interpHeight = 0;
+        int heightSW2 = 0;
+        int interpHeight = 0;
         if (type == 2) {
-            jshort minBoundsY = model->bounds->minY;
-            for (wx = 0; wx < this->vertexCount; wx++) {
-                wz = jvm::idiv((this->vertexY[wx] << 16), minBoundsY);
+            int16_t minBoundsY = model->bounds->minY;
+            for (wx = 0; wx < vertexCount; wx++) {
+                wz = jvm::idiv((vertexY[wx] << 16), minBoundsY);
                 if (wz < blendFactor) {
-                    fracX = this->vertexX[wx] + sceneX;
-                    fracZ = this->vertexZ[wx] + sceneZ;
+                    fracX = vertexX[wx] + sceneX;
+                    fracZ = vertexZ[wx] + sceneZ;
                     tileX = fracX & 0x7F;
                     tileZ = fracZ & 0x7F;
                     heightNW = fracX >> 7;
@@ -2056,18 +2014,18 @@ void GlModel::alignToTerrain(jint type, jint blendFactor, jvm::Ref<GlModel> mode
                     heightInterp = (tileHeights[heightNW][heightSW] * (128 - tileX) + tileHeights[heightNW + 1][heightSW] * tileX) >> 7;
                     heightSW2 = (tileHeights[heightNW][heightSW + 1] * (128 - tileX) + tileHeights[heightNW + 1][heightSW + 1] * tileX) >> 7;
                     interpHeight = (heightInterp * (128 - tileZ) + heightSW2 * tileZ) >> 7;
-                    this->vertexY[wx] += jvm::idiv((interpHeight - baseHeight) * (blendFactor - wz), blendFactor);
+                    vertexY[wx] += jvm::idiv((interpHeight - baseHeight) * (blendFactor - wz), blendFactor);
                 }
             }
         } else if (type == 3) {
             i = (blendFactor & 0xFF) * 4;
             wx = ((blendFactor >> 8) & 0xFF) * 4;
-            this->alignToTerrain(tileHeights, sceneX, baseHeight, sceneZ, i, wx);
+            alignToTerrain(tileHeights, sceneX, baseHeight, sceneZ, i, wx);
         } else if (type == 4) {
             i = model->bounds->maxY - model->bounds->minY;
-            for (wx = 0; wx < this->vertexCount; wx++) {
-                wz = this->vertexX[wx] + sceneX;
-                fracX = this->vertexZ[wx] + sceneZ;
+            for (wx = 0; wx < vertexCount; wx++) {
+                wz = vertexX[wx] + sceneX;
+                fracX = vertexZ[wx] + sceneZ;
                 fracZ = wz & 0x7F;
                 tileX = fracX & 0x7F;
                 tileZ = wz >> 7;
@@ -2075,13 +2033,13 @@ void GlModel::alignToTerrain(jint type, jint blendFactor, jvm::Ref<GlModel> mode
                 heightSW = (renderHeights[tileZ][heightNW] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW] * fracZ) >> 7;
                 heightInterp = (renderHeights[tileZ][heightNW + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW + 1] * fracZ) >> 7;
                 heightSW2 = (heightSW * (128 - tileX) + heightInterp * tileX) >> 7;
-                this->vertexY[wx] = this->vertexY[wx] + heightSW2 + i - baseHeight;
+                vertexY[wx] = vertexY[wx] + heightSW2 + i - baseHeight;
             }
         } else if (type == 5) {
             i = model->bounds->maxY - model->bounds->minY;
-            for (wx = 0; wx < this->vertexCount; wx++) {
-                wz = this->vertexX[wx] + sceneX;
-                fracX = this->vertexZ[wx] + sceneZ;
+            for (wx = 0; wx < vertexCount; wx++) {
+                wz = vertexX[wx] + sceneX;
+                fracX = vertexZ[wx] + sceneZ;
                 fracZ = wz & 0x7F;
                 tileX = fracX & 0x7F;
                 tileZ = wz >> 7;
@@ -2092,444 +2050,441 @@ void GlModel::alignToTerrain(jint type, jint blendFactor, jvm::Ref<GlModel> mode
                 heightSW = (renderHeights[tileZ][heightNW] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW] * fracZ) >> 7;
                 heightInterp = (renderHeights[tileZ][heightNW + 1] * (128 - fracZ) + renderHeights[tileZ + 1][heightNW + 1] * fracZ) >> 7;
                 interpHeight = (heightSW * (128 - tileX) + heightInterp * tileX) >> 7;
-                jint heightDiff = heightSW2 - interpHeight;
-                this->vertexY[wx] = ((jvm::idiv((this->vertexY[wx] << 8), i) * heightDiff) >> 8) - (baseHeight - heightSW2);
+                int heightDiff = heightSW2 - interpHeight;
+                vertexY[wx] = ((jvm::idiv((vertexY[wx] << 8), i) * heightDiff) >> 8) - (baseHeight - heightSW2);
             }
         }
     }
-    this->vertexBuffer->valid = false;
-    this->bounds->valid = false;
+    vertexBuffer->valid = false;
+    bounds->valid = false;
 }
 
-// client!td.a (ZZZZZZZ)V
-void GlModel::uploadBuffers(jboolean releaseVertices, jboolean releaseColors, jboolean releaseNormals, jboolean buildIndex, jboolean releaseBones, jboolean pack) {
-    if (this->updateFlags != 0) {
+void GlModel::uploadBuffers(bool releaseVertices, bool releaseColors, bool releaseNormals, bool buildIndex, bool releaseBones, bool pack) {
+    if (updateFlags != 0) {
         throw jvm::IllegalArgumentException();
-    } else if (this->uniqueVertexCount != 0) {
+    } else if (uniqueVertexCount != 0) {
         if (pack) {
-            jboolean needsColorUpdate = !this->colorBuffer->valid && (releaseColors || (releaseNormals && !Preferences::highDetailLighting));
-            this->packInterleavedVertexData(false, !this->vertexBuffer->valid && releaseVertices, needsColorUpdate, this->normalsBuffer != nullptr && !this->normalsBuffer->valid && releaseNormals, !this->texCoordBuffer->valid);
-            if (!this->indexBuffer->valid && buildIndex && releaseColors) {
-                this->buildIndexBuffer();
+            bool needsColorUpdate = !colorBuffer->valid && (releaseColors || (releaseNormals && !Preferences::highDetailLighting));
+            packInterleavedVertexData(false, !vertexBuffer->valid && releaseVertices, needsColorUpdate, normalsBuffer != nullptr && !normalsBuffer->valid && releaseNormals, !texCoordBuffer->valid);
+            if (!indexBuffer->valid && buildIndex && releaseColors) {
+                buildIndexBuffer();
             }
         }
         if (releaseVertices) {
-            if (this->vertexBuffer->valid) {
-                if (!this->bounds->valid) {
-                    this->calculateBounds();
+            if (vertexBuffer->valid) {
+                if (!bounds->valid) {
+                    calculateBounds();
                 }
-                this->vertexX = nullptr;
-                this->vertexY = nullptr;
-                this->vertexZ = nullptr;
-                this->vertexLookup = nullptr;
-                this->vertexOffsets = nullptr;
+                vertexX = nullptr;
+                vertexY = nullptr;
+                vertexZ = nullptr;
+                vertexLookup = nullptr;
+                vertexOffsets = nullptr;
             } else {
-                this->deferredReleaseFlags = (jbyte)(this->deferredReleaseFlags | 0x1);
+                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x1);
             }
         }
         if (releaseColors) {
-            if (this->colorBuffer->valid) {
-                this->triangleColors = nullptr;
-                this->triangleAlpha = nullptr;
+            if (colorBuffer->valid) {
+                triangleColors = nullptr;
+                triangleAlpha = nullptr;
             } else {
-                this->deferredReleaseFlags = (jbyte)(this->deferredReleaseFlags | 0x2);
+                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x2);
             }
         }
         if (releaseNormals && Preferences::highDetailLighting) {
-            if (this->normalsBuffer->valid) {
-                this->normalX = nullptr;
-                this->normalY = nullptr;
-                this->normalZ = nullptr;
-                this->normalMagnitude = nullptr;
+            if (normalsBuffer->valid) {
+                normalX = nullptr;
+                normalY = nullptr;
+                normalZ = nullptr;
+                normalMagnitude = nullptr;
             } else {
-                this->deferredReleaseFlags = (jbyte)(this->deferredReleaseFlags | 0x4);
+                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x4);
             }
         }
-        if (this->texCoordBuffer->valid) {
-            this->vertexS = nullptr;
-            this->vertexT = nullptr;
+        if (texCoordBuffer->valid) {
+            vertexS = nullptr;
+            vertexT = nullptr;
         } else {
-            this->deferredReleaseFlags = (jbyte)(this->deferredReleaseFlags | 0x8);
+            deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x8);
         }
         if (buildIndex && releaseColors) {
-            if (this->indexBuffer->valid && this->colorBuffer->valid) {
-                this->triangleVertexA = nullptr;
-                this->triangleVertexB = nullptr;
-                this->triangleVertexC = nullptr;
+            if (indexBuffer->valid && colorBuffer->valid) {
+                triangleVertexA = nullptr;
+                triangleVertexB = nullptr;
+                triangleVertexC = nullptr;
             } else {
-                this->deferredReleaseFlags = (jbyte)(this->deferredReleaseFlags | 0x10);
+                deferredReleaseFlags = (int8_t)(deferredReleaseFlags | 0x10);
             }
         }
         if (releaseBones) {
-            this->vertexBones = nullptr;
-            this->triangleBones = nullptr;
-            this->boneVertices = nullptr;
-            this->boneTriangles = nullptr;
+            vertexBones = nullptr;
+            triangleBones = nullptr;
+            boneVertices = nullptr;
+            boneTriangles = nullptr;
         }
     }
 }
 
-// client!td.a (ZZZZZ)V
-void GlModel::packInterleavedVertexData(jboolean useVbo, jboolean packVertices, jboolean packColors, jboolean packNormals, jboolean packTexCoords) {
-    jint stride = 0;
+void GlModel::packInterleavedVertexData(bool useVbo, bool packVertices, bool packColors, bool packNormals, bool packTexCoords) {
+    int stride = 0;
     if (packVertices) {
-        this->vertexBuffer->pointer = 0;
+        vertexBuffer->pointer = 0;
         stride += 12;
     }
     if (packColors) {
-        this->colorBuffer->pointer = stride;
+        colorBuffer->pointer = stride;
         stride += 4;
     }
     if (packNormals) {
-        this->normalsBuffer->pointer = stride;
+        normalsBuffer->pointer = stride;
         stride += 12;
     }
     if (packTexCoords) {
-        this->texCoordBuffer->pointer = stride;
+        texCoordBuffer->pointer = stride;
         stride += 8;
     }
     if (stride == 0) {
         return;
     }
-    if (GlModel::tempBuffer->data.length() < this->uniqueVertexCount * stride) {
-        GlModel::tempBuffer = jvm::jnew<Buffer>((this->uniqueVertexCount + 100) * stride);
+    if (tempBuffer->data.length() < uniqueVertexCount * stride) {
+        tempBuffer = jvm::jnew<Buffer>((uniqueVertexCount + 100) * stride);
     } else {
-        GlModel::tempBuffer->offset = 0;
+        tempBuffer->offset = 0;
     }
-    jint i = 0;
-    jint bitsX = 0;
-    jint bitsY = 0;
-    jint bitsZ = 0;
-    jint startOff = 0;
-    jint endOff = 0;
-    jint oi = 0;
+    int i = 0;
+    int bitsX = 0;
+    int bitsY = 0;
+    int bitsZ = 0;
+    int startOff = 0;
+    int endOff = 0;
+    int oi = 0;
     if (packVertices) {
-        jint uniqueIdx = 0;
+        int uniqueIdx = 0;
         if (GlRenderer::bigEndian) {
-            for (i = 0; i < this->vertexCount; i++) {
-                bitsX = jvm::floatToRawIntBits((jfloat)this->vertexX[i]);
-                bitsY = jvm::floatToRawIntBits((jfloat)this->vertexY[i]);
-                bitsZ = jvm::floatToRawIntBits((jfloat)this->vertexZ[i]);
-                startOff = this->vertexOffsets[i];
-                endOff = this->vertexOffsets[i + 1];
+            for (i = 0; i < vertexCount; i++) {
+                bitsX = jvm::floatToRawIntBits((float)vertexX[i]);
+                bitsY = jvm::floatToRawIntBits((float)vertexY[i]);
+                bitsZ = jvm::floatToRawIntBits((float)vertexZ[i]);
+                startOff = vertexOffsets[i];
+                endOff = vertexOffsets[i + 1];
                 for (oi = startOff; oi < endOff; oi++) {
-                    uniqueIdx = this->vertexLookup[oi] - 1;
+                    uniqueIdx = vertexLookup[oi] - 1;
                     if (uniqueIdx == -1) {
                         break;
                     }
-                    GlModel::tempBuffer->offset = uniqueIdx * stride;
-                    GlModel::tempBuffer->p4(bitsX);
-                    GlModel::tempBuffer->p4(bitsY);
-                    GlModel::tempBuffer->p4(bitsZ);
+                    tempBuffer->offset = uniqueIdx * stride;
+                    tempBuffer->p4(bitsX);
+                    tempBuffer->p4(bitsY);
+                    tempBuffer->p4(bitsZ);
                 }
             }
         } else {
-            for (i = 0; i < this->vertexCount; i++) {
-                bitsX = jvm::floatToRawIntBits((jfloat)this->vertexX[i]);
-                bitsY = jvm::floatToRawIntBits((jfloat)this->vertexY[i]);
-                bitsZ = jvm::floatToRawIntBits((jfloat)this->vertexZ[i]);
-                startOff = this->vertexOffsets[i];
-                endOff = this->vertexOffsets[i + 1];
+            for (i = 0; i < vertexCount; i++) {
+                bitsX = jvm::floatToRawIntBits((float)vertexX[i]);
+                bitsY = jvm::floatToRawIntBits((float)vertexY[i]);
+                bitsZ = jvm::floatToRawIntBits((float)vertexZ[i]);
+                startOff = vertexOffsets[i];
+                endOff = vertexOffsets[i + 1];
                 for (oi = startOff; oi < endOff; oi++) {
-                    uniqueIdx = this->vertexLookup[oi] - 1;
+                    uniqueIdx = vertexLookup[oi] - 1;
                     if (uniqueIdx == -1) {
                         break;
                     }
-                    GlModel::tempBuffer->offset = uniqueIdx * stride;
-                    GlModel::tempBuffer->ip4(bitsX);
-                    GlModel::tempBuffer->ip4(bitsY);
-                    GlModel::tempBuffer->ip4(bitsZ);
+                    tempBuffer->offset = uniqueIdx * stride;
+                    tempBuffer->ip4(bitsX);
+                    tempBuffer->ip4(bitsY);
+                    tempBuffer->ip4(bitsZ);
                 }
             }
         }
     }
     if (packColors) {
         if (Preferences::highDetailLighting) {
-            for (i = 0; i < this->triangleCount; i++) {
-                bitsX = GlModel::packColorToRGBA((jint)this->triangleColors[i], this->triangleTextures[i], (jint)this->ambient, this->triangleAlpha[i]);
-                GlModel::tempBuffer->offset = this->colorBuffer->pointer + this->triangleVertexA[i] * stride;
-                GlModel::tempBuffer->p4(bitsX);
-                GlModel::tempBuffer->offset = this->colorBuffer->pointer + this->triangleVertexB[i] * stride;
-                GlModel::tempBuffer->p4(bitsX);
-                GlModel::tempBuffer->offset = this->colorBuffer->pointer + this->triangleVertexC[i] * stride;
-                GlModel::tempBuffer->p4(bitsX);
+            for (i = 0; i < triangleCount; i++) {
+                bitsX = packColorToRGBA((int)triangleColors[i], triangleTextures[i], (int)ambient, triangleAlpha[i]);
+                tempBuffer->offset = colorBuffer->pointer + triangleVertexA[i] * stride;
+                tempBuffer->p4(bitsX);
+                tempBuffer->offset = colorBuffer->pointer + triangleVertexB[i] * stride;
+                tempBuffer->p4(bitsX);
+                tempBuffer->offset = colorBuffer->pointer + triangleVertexC[i] * stride;
+                tempBuffer->p4(bitsX);
             }
         } else {
             i = jvm::f2i(FogManager::light0Position[0]);
             bitsX = jvm::f2i(FogManager::light0Position[1]);
             bitsY = jvm::f2i(FogManager::light0Position[2]);
-            bitsZ = jvm::d2i(std::sqrt((jdouble)(i * i + bitsX * bitsX + bitsY * bitsY)));
-            startOff = jvm::f2i(((jfloat)this->ambient * 1.3f));
-            endOff = (this->contrast * bitsZ) >> 8;
-            for (oi = 0; oi < this->triangleCount; oi++) {
-                jshort vertA = this->triangleVertexA[oi];
-                jshort magA = this->normalMagnitude[vertA];
-                jint lightnessA = 0;
+            bitsZ = jvm::d2i(std::sqrt((double)(i * i + bitsX * bitsX + bitsY * bitsY)));
+            startOff = jvm::f2i(((float)ambient * 1.3f));
+            endOff = (contrast * bitsZ) >> 8;
+            for (oi = 0; oi < triangleCount; oi++) {
+                int16_t vertA = triangleVertexA[oi];
+                int16_t magA = normalMagnitude[vertA];
+                int lightnessA = 0;
                 if (magA < 0) {
                     lightnessA = -magA - 1;
                 } else {
                     if (magA == 0) {
-                        lightnessA = startOff + jvm::idiv((i * this->normalX[vertA] + bitsX * this->normalY[vertA] + bitsY * this->normalZ[vertA]), (endOff + endOff / 2));
+                        lightnessA = startOff + jvm::idiv((i * normalX[vertA] + bitsX * normalY[vertA] + bitsY * normalZ[vertA]), (endOff + endOff / 2));
                     } else {
-                        lightnessA = startOff + jvm::idiv((i * this->normalX[vertA] + bitsX * this->normalY[vertA] + bitsY * this->normalZ[vertA]), (endOff * magA));
+                        lightnessA = startOff + jvm::idiv((i * normalX[vertA] + bitsX * normalY[vertA] + bitsY * normalZ[vertA]), (endOff * magA));
                     }
                     if (lightnessA < 0) {
                         lightnessA = 0;
                     } else if (lightnessA > 16384) {
                         lightnessA = 16384;
                     }
-                    this->normalMagnitude[vertA] = (jshort)(-lightnessA - 1);
+                    normalMagnitude[vertA] = (int16_t)(-lightnessA - 1);
                 }
-                jshort vertB = this->triangleVertexB[oi];
-                jshort magB = this->normalMagnitude[vertB];
-                jint lightnessB = 0;
+                int16_t vertB = triangleVertexB[oi];
+                int16_t magB = normalMagnitude[vertB];
+                int lightnessB = 0;
                 if (magB < 0) {
                     lightnessB = -magB - 1;
                 } else {
                     if (magB == 0) {
-                        lightnessB = startOff + jvm::idiv((i * this->normalX[vertB] + bitsX * this->normalY[vertB] + bitsY * this->normalZ[vertB]), (endOff + endOff / 2));
+                        lightnessB = startOff + jvm::idiv((i * normalX[vertB] + bitsX * normalY[vertB] + bitsY * normalZ[vertB]), (endOff + endOff / 2));
                     } else {
-                        lightnessB = startOff + jvm::idiv((i * this->normalX[vertB] + bitsX * this->normalY[vertB] + bitsY * this->normalZ[vertB]), (endOff * magB));
+                        lightnessB = startOff + jvm::idiv((i * normalX[vertB] + bitsX * normalY[vertB] + bitsY * normalZ[vertB]), (endOff * magB));
                     }
                     if (lightnessB < 0) {
                         lightnessB = 0;
                     } else if (lightnessB > 16384) {
                         lightnessB = 16384;
                     }
-                    this->normalMagnitude[vertB] = (jshort)(-lightnessB - 1);
+                    normalMagnitude[vertB] = (int16_t)(-lightnessB - 1);
                 }
-                jshort vertC = this->triangleVertexC[oi];
-                jshort magC = this->normalMagnitude[vertC];
-                jint lightnessC = 0;
+                int16_t vertC = triangleVertexC[oi];
+                int16_t magC = normalMagnitude[vertC];
+                int lightnessC = 0;
                 if (magC < 0) {
                     lightnessC = -magC - 1;
                 } else {
                     if (magC == 0) {
-                        lightnessC = startOff + jvm::idiv((i * this->normalX[vertC] + bitsX * this->normalY[vertC] + bitsY * this->normalZ[vertC]), (endOff + endOff / 2));
+                        lightnessC = startOff + jvm::idiv((i * normalX[vertC] + bitsX * normalY[vertC] + bitsY * normalZ[vertC]), (endOff + endOff / 2));
                     } else {
-                        lightnessC = startOff + jvm::idiv((i * this->normalX[vertC] + bitsX * this->normalY[vertC] + bitsY * this->normalZ[vertC]), (endOff * magC));
+                        lightnessC = startOff + jvm::idiv((i * normalX[vertC] + bitsX * normalY[vertC] + bitsY * normalZ[vertC]), (endOff * magC));
                     }
                     if (lightnessC < 0) {
                         lightnessC = 0;
                     } else if (lightnessC > 16384) {
                         lightnessC = 16384;
                     }
-                    this->normalMagnitude[vertC] = (jshort)(-lightnessC - 1);
+                    normalMagnitude[vertC] = (int16_t)(-lightnessC - 1);
                 }
-                jint colorA = GlModel::packColorToRGBA((jint)this->triangleColors[oi], this->triangleTextures[oi], lightnessA, this->triangleAlpha[oi]);
-                jint colorB = GlModel::packColorToRGBA((jint)this->triangleColors[oi], this->triangleTextures[oi], lightnessB, this->triangleAlpha[oi]);
-                jint colorC = GlModel::packColorToRGBA((jint)this->triangleColors[oi], this->triangleTextures[oi], lightnessC, this->triangleAlpha[oi]);
-                GlModel::tempBuffer->offset = this->colorBuffer->pointer + vertA * stride;
-                GlModel::tempBuffer->p4(colorA);
-                GlModel::tempBuffer->offset = this->colorBuffer->pointer + vertB * stride;
-                GlModel::tempBuffer->p4(colorB);
-                GlModel::tempBuffer->offset = this->colorBuffer->pointer + vertC * stride;
-                GlModel::tempBuffer->p4(colorC);
+                int colorA = packColorToRGBA((int)triangleColors[oi], triangleTextures[oi], lightnessA, triangleAlpha[oi]);
+                int colorB = packColorToRGBA((int)triangleColors[oi], triangleTextures[oi], lightnessB, triangleAlpha[oi]);
+                int colorC = packColorToRGBA((int)triangleColors[oi], triangleTextures[oi], lightnessC, triangleAlpha[oi]);
+                tempBuffer->offset = colorBuffer->pointer + vertA * stride;
+                tempBuffer->p4(colorA);
+                tempBuffer->offset = colorBuffer->pointer + vertB * stride;
+                tempBuffer->p4(colorB);
+                tempBuffer->offset = colorBuffer->pointer + vertC * stride;
+                tempBuffer->p4(colorC);
             }
-            this->normalX = nullptr;
-            this->normalY = nullptr;
-            this->normalZ = nullptr;
+            normalX = nullptr;
+            normalY = nullptr;
+            normalZ = nullptr;
         }
     }
     if (packNormals) {
-        jfloat normalScale = 3.0f / (jfloat)this->contrast;
-        jfloat normalScaleZero = 3.0f / (jfloat)(this->contrast + this->contrast / 2);
-        GlModel::tempBuffer->offset = this->normalsBuffer->pointer;
-        jshort magnitude = 0;
-        jfloat adjustedScale = 0;
+        float normalScale = 3.0f / (float)contrast;
+        float normalScaleZero = 3.0f / (float)(contrast + contrast / 2);
+        tempBuffer->offset = normalsBuffer->pointer;
+        int16_t magnitude = 0;
+        float adjustedScale = 0;
         if (GlRenderer::bigEndian) {
-            for (bitsY = 0; bitsY < this->uniqueVertexCount; bitsY++) {
-                magnitude = this->normalMagnitude[bitsY];
+            for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
+                magnitude = normalMagnitude[bitsY];
                 if (magnitude == 0) {
-                    GlModel::tempBuffer->pFloat((jfloat)this->normalX[bitsY] * normalScaleZero);
-                    GlModel::tempBuffer->pFloat((jfloat)this->normalY[bitsY] * normalScaleZero);
-                    GlModel::tempBuffer->pFloat((jfloat)this->normalZ[bitsY] * normalScaleZero);
+                    tempBuffer->pFloat((float)normalX[bitsY] * normalScaleZero);
+                    tempBuffer->pFloat((float)normalY[bitsY] * normalScaleZero);
+                    tempBuffer->pFloat((float)normalZ[bitsY] * normalScaleZero);
                 } else {
-                    adjustedScale = normalScale / (jfloat)magnitude;
-                    GlModel::tempBuffer->pFloat((jfloat)this->normalX[bitsY] * adjustedScale);
-                    GlModel::tempBuffer->pFloat((jfloat)this->normalY[bitsY] * adjustedScale);
-                    GlModel::tempBuffer->pFloat((jfloat)this->normalZ[bitsY] * adjustedScale);
+                    adjustedScale = normalScale / (float)magnitude;
+                    tempBuffer->pFloat((float)normalX[bitsY] * adjustedScale);
+                    tempBuffer->pFloat((float)normalY[bitsY] * adjustedScale);
+                    tempBuffer->pFloat((float)normalZ[bitsY] * adjustedScale);
                 }
-                GlModel::tempBuffer->offset += stride - 12;
+                tempBuffer->offset += stride - 12;
             }
         } else {
-            for (bitsY = 0; bitsY < this->uniqueVertexCount; bitsY++) {
-                magnitude = this->normalMagnitude[bitsY];
+            for (bitsY = 0; bitsY < uniqueVertexCount; bitsY++) {
+                magnitude = normalMagnitude[bitsY];
                 if (magnitude == 0) {
-                    GlModel::tempBuffer->gFloat((jfloat)this->normalX[bitsY] * normalScaleZero);
-                    GlModel::tempBuffer->gFloat((jfloat)this->normalY[bitsY] * normalScaleZero);
-                    GlModel::tempBuffer->gFloat((jfloat)this->normalZ[bitsY] * normalScaleZero);
+                    tempBuffer->gFloat((float)normalX[bitsY] * normalScaleZero);
+                    tempBuffer->gFloat((float)normalY[bitsY] * normalScaleZero);
+                    tempBuffer->gFloat((float)normalZ[bitsY] * normalScaleZero);
                 } else {
-                    adjustedScale = normalScale / (jfloat)magnitude;
-                    GlModel::tempBuffer->gFloat((jfloat)this->normalX[bitsY] * adjustedScale);
-                    GlModel::tempBuffer->gFloat((jfloat)this->normalY[bitsY] * adjustedScale);
-                    GlModel::tempBuffer->gFloat((jfloat)this->normalZ[bitsY] * adjustedScale);
+                    adjustedScale = normalScale / (float)magnitude;
+                    tempBuffer->gFloat((float)normalX[bitsY] * adjustedScale);
+                    tempBuffer->gFloat((float)normalY[bitsY] * adjustedScale);
+                    tempBuffer->gFloat((float)normalZ[bitsY] * adjustedScale);
                 }
-                GlModel::tempBuffer->offset += stride - 12;
+                tempBuffer->offset += stride - 12;
             }
         }
     }
     if (packTexCoords) {
-        GlModel::tempBuffer->offset = this->texCoordBuffer->pointer;
+        tempBuffer->offset = texCoordBuffer->pointer;
         if (GlRenderer::bigEndian) {
-            for (i = 0; i < this->uniqueVertexCount; i++) {
-                GlModel::tempBuffer->pFloat(this->vertexS[i]);
-                GlModel::tempBuffer->pFloat(this->vertexT[i]);
-                GlModel::tempBuffer->offset += stride - 8;
+            for (i = 0; i < uniqueVertexCount; i++) {
+                tempBuffer->pFloat(vertexS[i]);
+                tempBuffer->pFloat(vertexT[i]);
+                tempBuffer->offset += stride - 8;
             }
         } else {
-            for (i = 0; i < this->uniqueVertexCount; i++) {
-                GlModel::tempBuffer->gFloat(this->vertexS[i]);
-                GlModel::tempBuffer->gFloat(this->vertexT[i]);
-                GlModel::tempBuffer->offset += stride - 8;
+            for (i = 0; i < uniqueVertexCount; i++) {
+                tempBuffer->gFloat(vertexS[i]);
+                tempBuffer->gFloat(vertexT[i]);
+                tempBuffer->offset += stride - 8;
             }
         }
     }
-    GlModel::tempBuffer->offset = stride * this->uniqueVertexCount;
+    tempBuffer->offset = stride * uniqueVertexCount;
     jvm::Ref<jext::java_nio_ByteBuffer> byteBuffer;
     if (useVbo) {
-        if (GlModel::arbVboSupported) {
-            byteBuffer = jext::java_nio_ByteBuffer::wrap(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
-            if (this->interleavedVbo == nullptr) {
-                this->interleavedVbo = jvm::jnew<GlVertexBufferObject>(true);
-                this->interleavedVbo->setArrayBuffer(byteBuffer);
+        if (arbVboSupported) {
+            byteBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
+            if (interleavedVbo == nullptr) {
+                interleavedVbo = jvm::jnew<GlVertexBufferObject>(true);
+                interleavedVbo->setArrayBuffer(byteBuffer);
             } else {
-                this->interleavedVbo->updateArrayBuffer(byteBuffer);
+                interleavedVbo->updateArrayBuffer(byteBuffer);
             }
             if (packVertices) {
-                this->vertexBuffer->valid = true;
-                this->vertexBuffer->buffer = nullptr;
-                this->vertexBuffer->vbo = this->interleavedVbo;
-                this->vertexBuffer->stride = stride;
+                vertexBuffer->valid = true;
+                vertexBuffer->buffer = nullptr;
+                vertexBuffer->vbo = interleavedVbo;
+                vertexBuffer->stride = stride;
             }
             if (packColors) {
-                this->colorBuffer->valid = true;
-                this->colorBuffer->buffer = nullptr;
-                this->colorBuffer->vbo = this->interleavedVbo;
-                this->colorBuffer->stride = stride;
+                colorBuffer->valid = true;
+                colorBuffer->buffer = nullptr;
+                colorBuffer->vbo = interleavedVbo;
+                colorBuffer->stride = stride;
             }
             if (packNormals) {
-                this->normalsBuffer->valid = true;
-                this->normalsBuffer->buffer = nullptr;
-                this->normalsBuffer->vbo = this->interleavedVbo;
-                this->normalsBuffer->stride = stride;
+                normalsBuffer->valid = true;
+                normalsBuffer->buffer = nullptr;
+                normalsBuffer->vbo = interleavedVbo;
+                normalsBuffer->stride = stride;
             }
             if (packTexCoords) {
-                this->texCoordBuffer->valid = true;
-                this->texCoordBuffer->buffer = nullptr;
-                this->texCoordBuffer->vbo = this->interleavedVbo;
-                this->texCoordBuffer->stride = stride;
+                texCoordBuffer->valid = true;
+                texCoordBuffer->buffer = nullptr;
+                texCoordBuffer->vbo = interleavedVbo;
+                texCoordBuffer->stride = stride;
             }
         } else {
-            if ((GlModel::aByteBuffer9 == nullptr) || (GlModel::aByteBuffer9->capacity() < GlModel::tempBuffer->offset)) {
-                GlModel::aByteBuffer9 = jext::java_nio_ByteBuffer::allocateDirect(GlModel::tempBuffer->offset + stride * 100);
+            if ((aByteBuffer9 == nullptr) || (aByteBuffer9->capacity() < tempBuffer->offset)) {
+                aByteBuffer9 = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset + stride * 100);
             } else {
-                GlModel::aByteBuffer9->clear();
+                aByteBuffer9->clear();
             }
-            GlModel::aByteBuffer9->put(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
-            GlModel::aByteBuffer9->flip();
+            aByteBuffer9->put(tempBuffer->data, 0, tempBuffer->offset);
+            aByteBuffer9->flip();
             if (packVertices) {
-                this->vertexBuffer->valid = true;
-                this->vertexBuffer->buffer = GlModel::aByteBuffer9;
-                this->vertexBuffer->vbo = nullptr;
-                this->vertexBuffer->stride = stride;
+                vertexBuffer->valid = true;
+                vertexBuffer->buffer = aByteBuffer9;
+                vertexBuffer->vbo = nullptr;
+                vertexBuffer->stride = stride;
             }
             if (packColors) {
-                this->colorBuffer->valid = true;
-                this->colorBuffer->buffer = GlModel::aByteBuffer9;
-                this->vertexBuffer->vbo = nullptr;
-                this->colorBuffer->stride = stride;
+                colorBuffer->valid = true;
+                colorBuffer->buffer = aByteBuffer9;
+                vertexBuffer->vbo = nullptr;
+                colorBuffer->stride = stride;
             }
             if (packNormals) {
-                this->normalsBuffer->valid = true;
-                this->normalsBuffer->buffer = GlModel::aByteBuffer9;
-                this->normalsBuffer->vbo = nullptr;
-                this->normalsBuffer->stride = stride;
+                normalsBuffer->valid = true;
+                normalsBuffer->buffer = aByteBuffer9;
+                normalsBuffer->vbo = nullptr;
+                normalsBuffer->stride = stride;
             }
             if (packTexCoords) {
-                this->texCoordBuffer->valid = true;
-                this->texCoordBuffer->buffer = GlModel::aByteBuffer9;
-                this->texCoordBuffer->vbo = nullptr;
-                this->texCoordBuffer->stride = stride;
+                texCoordBuffer->valid = true;
+                texCoordBuffer->buffer = aByteBuffer9;
+                texCoordBuffer->vbo = nullptr;
+                texCoordBuffer->stride = stride;
             }
         }
     } else if (GlRenderer::arbVboSupported) {
         jvm::Ref<GlVertexBufferObject> vbo = jvm::jnew<GlVertexBufferObject>();
-        jvm::Ref<jext::java_nio_ByteBuffer> wrappedBuffer = jext::java_nio_ByteBuffer::wrap(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+        jvm::Ref<jext::java_nio_ByteBuffer> wrappedBuffer = jext::java_nio_ByteBuffer::wrap(tempBuffer->data, 0, tempBuffer->offset);
         vbo->setArrayBuffer(wrappedBuffer);
         if (packVertices) {
-            this->vertexBuffer->valid = true;
-            this->vertexBuffer->buffer = nullptr;
-            this->vertexBuffer->vbo = vbo;
-            this->vertexBuffer->stride = stride;
+            vertexBuffer->valid = true;
+            vertexBuffer->buffer = nullptr;
+            vertexBuffer->vbo = vbo;
+            vertexBuffer->stride = stride;
         }
         if (packColors) {
-            this->colorBuffer->valid = true;
-            this->colorBuffer->buffer = nullptr;
-            this->colorBuffer->vbo = vbo;
-            this->colorBuffer->stride = stride;
+            colorBuffer->valid = true;
+            colorBuffer->buffer = nullptr;
+            colorBuffer->vbo = vbo;
+            colorBuffer->stride = stride;
         }
         if (packNormals) {
-            this->normalsBuffer->valid = true;
-            this->normalsBuffer->buffer = nullptr;
-            this->normalsBuffer->vbo = vbo;
-            this->normalsBuffer->stride = stride;
+            normalsBuffer->valid = true;
+            normalsBuffer->buffer = nullptr;
+            normalsBuffer->vbo = vbo;
+            normalsBuffer->stride = stride;
         }
         if (packTexCoords) {
-            this->texCoordBuffer->valid = true;
-            this->texCoordBuffer->buffer = nullptr;
-            this->texCoordBuffer->vbo = vbo;
-            this->texCoordBuffer->stride = stride;
+            texCoordBuffer->valid = true;
+            texCoordBuffer->buffer = nullptr;
+            texCoordBuffer->vbo = vbo;
+            texCoordBuffer->stride = stride;
         }
     } else {
-        byteBuffer = jext::java_nio_ByteBuffer::allocateDirect(GlModel::tempBuffer->offset);
-        byteBuffer->put(GlModel::tempBuffer->data, 0, GlModel::tempBuffer->offset);
+        byteBuffer = jext::java_nio_ByteBuffer::allocateDirect(tempBuffer->offset);
+        byteBuffer->put(tempBuffer->data, 0, tempBuffer->offset);
         byteBuffer->flip();
         if (packVertices) {
-            this->vertexBuffer->valid = true;
-            this->vertexBuffer->buffer = byteBuffer;
-            this->vertexBuffer->vbo = nullptr;
-            this->vertexBuffer->stride = stride;
+            vertexBuffer->valid = true;
+            vertexBuffer->buffer = byteBuffer;
+            vertexBuffer->vbo = nullptr;
+            vertexBuffer->stride = stride;
         }
         if (packColors) {
-            this->colorBuffer->valid = true;
-            this->colorBuffer->buffer = byteBuffer;
-            this->vertexBuffer->vbo = nullptr;
-            this->colorBuffer->stride = stride;
+            colorBuffer->valid = true;
+            colorBuffer->buffer = byteBuffer;
+            vertexBuffer->vbo = nullptr;
+            colorBuffer->stride = stride;
         }
         if (packNormals) {
-            this->normalsBuffer->valid = true;
-            this->normalsBuffer->buffer = byteBuffer;
-            this->normalsBuffer->vbo = nullptr;
-            this->normalsBuffer->stride = stride;
+            normalsBuffer->valid = true;
+            normalsBuffer->buffer = byteBuffer;
+            normalsBuffer->vbo = nullptr;
+            normalsBuffer->stride = stride;
         }
         if (packTexCoords) {
-            this->texCoordBuffer->valid = true;
-            this->texCoordBuffer->buffer = byteBuffer;
-            this->texCoordBuffer->vbo = nullptr;
-            this->texCoordBuffer->stride = stride;
+            texCoordBuffer->valid = true;
+            texCoordBuffer->buffer = byteBuffer;
+            texCoordBuffer->vbo = nullptr;
+            texCoordBuffer->stride = stride;
         }
     }
 }
 
-// client!td.a (ZZZLclient!td;Lclient!td;)Lclient!ak;
-jvm::Ref<Model> GlModel::copyToTarget(jboolean shareAlpha, jboolean shareColors, jboolean shareNormals, jvm::Ref<GlModel> target, jvm::Ref<GlModel> scratch) {
-    target->vertexCount = this->vertexCount;
-    target->uniqueVertexCount = this->uniqueVertexCount;
-    target->triangleCount = this->triangleCount;
-    target->ambient = this->ambient;
-    target->contrast = this->contrast;
-    target->updateFlags = (jbyte)((shareAlpha && shareColors ? 0 : 2) | 0x1 | (shareNormals ? 0 : 4));
-    if ((target->vertexX == nullptr) || (target->vertexX.length() < this->vertexCount)) {
-        target->vertexX = jvm::JArray<jint>(this->vertexCount + 100);
-        target->vertexY = jvm::JArray<jint>(this->vertexCount + 100);
-        target->vertexZ = jvm::JArray<jint>(this->vertexCount + 100);
+jvm::Ref<Model> GlModel::copyToTarget(bool shareAlpha, bool shareColors, bool shareNormals, jvm::Ref<GlModel> target, jvm::Ref<GlModel> scratch) {
+    target->vertexCount = vertexCount;
+    target->uniqueVertexCount = uniqueVertexCount;
+    target->triangleCount = triangleCount;
+    target->ambient = ambient;
+    target->contrast = contrast;
+    target->updateFlags = (int8_t)((shareAlpha && shareColors ? 0 : 2) | 0x1 | (shareNormals ? 0 : 4));
+    if ((target->vertexX == nullptr) || (target->vertexX.length() < vertexCount)) {
+        target->vertexX = jvm::JArray<int>(vertexCount + 100);
+        target->vertexY = jvm::JArray<int>(vertexCount + 100);
+        target->vertexZ = jvm::JArray<int>(vertexCount + 100);
     }
-    jint i = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        target->vertexX[i] = this->vertexX[i];
-        target->vertexY[i] = this->vertexY[i];
-        target->vertexZ[i] = this->vertexZ[i];
+    int i = 0;
+    for (i = 0; i < vertexCount; i++) {
+        target->vertexX[i] = vertexX[i];
+        target->vertexY[i] = vertexY[i];
+        target->vertexZ[i] = vertexZ[i];
     }
     if (target->vertexBuffer == nullptr) {
         target->vertexBuffer = jvm::jnew<GlBuffer>();
@@ -2540,29 +2495,29 @@ jvm::Ref<Model> GlModel::copyToTarget(jboolean shareAlpha, jboolean shareColors,
     }
     target->bounds->valid = false;
     if (shareAlpha) {
-        target->triangleAlpha = this->triangleAlpha;
+        target->triangleAlpha = triangleAlpha;
     } else {
-        if ((scratch->triangleAlpha == nullptr) || (scratch->triangleAlpha.length() < this->triangleCount)) {
-            scratch->triangleAlpha = jvm::JArray<jbyte>(this->triangleCount + 100);
+        if ((scratch->triangleAlpha == nullptr) || (scratch->triangleAlpha.length() < triangleCount)) {
+            scratch->triangleAlpha = jvm::JArray<int8_t>(triangleCount + 100);
         }
         target->triangleAlpha = scratch->triangleAlpha;
-        for (i = 0; i < this->triangleCount; i++) {
-            target->triangleAlpha[i] = this->triangleAlpha[i];
+        for (i = 0; i < triangleCount; i++) {
+            target->triangleAlpha[i] = triangleAlpha[i];
         }
     }
     if (shareColors) {
-        target->triangleColors = this->triangleColors;
+        target->triangleColors = triangleColors;
     } else {
-        if ((scratch->triangleColors == nullptr) || (scratch->triangleColors.length() < this->triangleCount)) {
-            scratch->triangleColors = jvm::JArray<jshort>(this->triangleCount + 100);
+        if ((scratch->triangleColors == nullptr) || (scratch->triangleColors.length() < triangleCount)) {
+            scratch->triangleColors = jvm::JArray<int16_t>(triangleCount + 100);
         }
         target->triangleColors = scratch->triangleColors;
-        for (i = 0; i < this->triangleCount; i++) {
-            target->triangleColors[i] = this->triangleColors[i];
+        for (i = 0; i < triangleCount; i++) {
+            target->triangleColors[i] = triangleColors[i];
         }
     }
     if (shareAlpha && shareColors) {
-        target->colorBuffer = this->colorBuffer;
+        target->colorBuffer = colorBuffer;
     } else {
         if (scratch->colorBuffer == nullptr) {
             scratch->colorBuffer = jvm::jnew<GlBuffer>();
@@ -2570,28 +2525,28 @@ jvm::Ref<Model> GlModel::copyToTarget(jboolean shareAlpha, jboolean shareColors,
         target->colorBuffer = scratch->colorBuffer;
         target->colorBuffer->valid = false;
     }
-    if (shareNormals || (this->normalX == nullptr)) {
-        target->normalX = this->normalX;
-        target->normalY = this->normalY;
-        target->normalZ = this->normalZ;
-        target->normalMagnitude = this->normalMagnitude;
-        target->normalsBuffer = this->normalsBuffer;
+    if (shareNormals || (normalX == nullptr)) {
+        target->normalX = normalX;
+        target->normalY = normalY;
+        target->normalZ = normalZ;
+        target->normalMagnitude = normalMagnitude;
+        target->normalsBuffer = normalsBuffer;
     } else {
-        if ((scratch->normalX == nullptr) || (scratch->normalX.length() < this->uniqueVertexCount)) {
-            scratch->normalX = jvm::JArray<jshort>(this->uniqueVertexCount + 100);
-            scratch->normalY = jvm::JArray<jshort>(this->uniqueVertexCount + 100);
-            scratch->normalZ = jvm::JArray<jshort>(this->uniqueVertexCount + 100);
-            scratch->normalMagnitude = jvm::JArray<jshort>(this->uniqueVertexCount + 100);
+        if ((scratch->normalX == nullptr) || (scratch->normalX.length() < uniqueVertexCount)) {
+            scratch->normalX = jvm::JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalY = jvm::JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalZ = jvm::JArray<int16_t>(uniqueVertexCount + 100);
+            scratch->normalMagnitude = jvm::JArray<int16_t>(uniqueVertexCount + 100);
         }
         target->normalX = scratch->normalX;
         target->normalY = scratch->normalY;
         target->normalZ = scratch->normalZ;
         target->normalMagnitude = scratch->normalMagnitude;
-        for (i = 0; i < this->uniqueVertexCount; i++) {
-            target->normalX[i] = this->normalX[i];
-            target->normalY[i] = this->normalY[i];
-            target->normalZ[i] = this->normalZ[i];
-            target->normalMagnitude[i] = this->normalMagnitude[i];
+        for (i = 0; i < uniqueVertexCount; i++) {
+            target->normalX[i] = normalX[i];
+            target->normalY[i] = normalY[i];
+            target->normalZ[i] = normalZ[i];
+            target->normalMagnitude[i] = normalMagnitude[i];
         }
         if (Preferences::highDetailLighting) {
             if (scratch->normalsBuffer == nullptr) {
@@ -2603,169 +2558,163 @@ jvm::Ref<Model> GlModel::copyToTarget(jboolean shareAlpha, jboolean shareColors,
             target->normalsBuffer = nullptr;
         }
     }
-    target->vertexS = this->vertexS;
-    target->vertexT = this->vertexT;
-    target->vertexBones = this->vertexBones;
-    target->boneVertices = this->boneVertices;
-    target->triangleVertexA = this->triangleVertexA;
-    target->triangleVertexB = this->triangleVertexB;
-    target->triangleVertexC = this->triangleVertexC;
-    target->triangleTextures = this->triangleTextures;
-    target->triangleBones = this->triangleBones;
-    target->boneTriangles = this->boneTriangles;
-    target->texCoordBuffer = this->texCoordBuffer;
-    target->indexBuffer = this->indexBuffer;
-    target->textureGroupOffsets = this->textureGroupOffsets;
-    target->vertexLookup = this->vertexLookup;
-    target->vertexOffsets = this->vertexOffsets;
-    target->pickable = this->pickable;
-    target->vertexSources = this->vertexSources;
-    target->triangleSources = this->triangleSources;
+    target->vertexS = vertexS;
+    target->vertexT = vertexT;
+    target->vertexBones = vertexBones;
+    target->boneVertices = boneVertices;
+    target->triangleVertexA = triangleVertexA;
+    target->triangleVertexB = triangleVertexB;
+    target->triangleVertexC = triangleVertexC;
+    target->triangleTextures = triangleTextures;
+    target->triangleBones = triangleBones;
+    target->boneTriangles = boneTriangles;
+    target->texCoordBuffer = texCoordBuffer;
+    target->indexBuffer = indexBuffer;
+    target->textureGroupOffsets = textureGroupOffsets;
+    target->vertexLookup = vertexLookup;
+    target->vertexOffsets = vertexOffsets;
+    target->pickable = pickable;
+    target->vertexSources = vertexSources;
+    target->triangleSources = triangleSources;
     return target;
 }
 
-// client!td.a (III)Lclient!th;
 jvm::Ref<Entity> GlModel::createModel() {
-    this->mergeable = false;
-    if (this->recoloring != nullptr) {
-        this->normalX = this->recoloring->recolorSrc;
-        this->normalY = this->recoloring->recolorDst;
-        this->normalZ = this->recoloring->retextureSrc;
-        this->normalMagnitude = this->recoloring->retextureDst;
-        this->recoloring = nullptr;
+    mergeable = false;
+    if (recoloring != nullptr) {
+        normalX = recoloring->recolorSrc;
+        normalY = recoloring->recolorDst;
+        normalZ = recoloring->retextureSrc;
+        normalMagnitude = recoloring->retextureDst;
+        recoloring = nullptr;
     }
     return jvm::Ref<Entity>(this);
 }
 
-// client!td.t ()I
-jint GlModel::getDiffuseIntensity() {
-    return (jint)this->contrast;
+int GlModel::getDiffuseIntensity() {
+    return (int)contrast;
 }
 
-// client!td.u ()V
 void GlModel::rotateCounterClockwiseAll() {
-    if (this->normalX == nullptr) {
-        this->rotateCounterClockwise();
+    if (normalX == nullptr) {
+        rotateCounterClockwise();
         return;
     }
-    jint i = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        jint temp = this->vertexX[i];
-        this->vertexX[i] = this->vertexZ[i];
-        this->vertexZ[i] = -temp;
+    int i = 0;
+    for (i = 0; i < vertexCount; i++) {
+        int temp = vertexX[i];
+        vertexX[i] = vertexZ[i];
+        vertexZ[i] = -temp;
     }
-    for (i = 0; i < this->uniqueVertexCount; i++) {
-        jshort tempN = this->normalX[i];
-        this->normalX[i] = this->normalZ[i];
-        this->normalZ[i] = (jshort)(-tempN);
+    for (i = 0; i < uniqueVertexCount; i++) {
+        int16_t tempN = normalX[i];
+        normalX[i] = normalZ[i];
+        normalZ[i] = (int16_t)(-tempN);
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
-    if (this->normalsBuffer != nullptr) {
-        this->normalsBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
+    if (normalsBuffer != nullptr) {
+        normalsBuffer->valid = false;
     }
 }
 
-// client!td.a (ZZZZZZZZZZZ)Lclient!td;
-jvm::Ref<GlModel> GlModel::deepCopy(jboolean shareXZ, jboolean shareY, jboolean shareColors, jboolean shareAlpha, jboolean shareNormals, jboolean shareNormalsValid, jboolean shareColorBuffer, jboolean shareTriangles, jboolean shareTextures) {
+jvm::Ref<GlModel> GlModel::deepCopy(bool shareXZ, bool shareY, bool shareColors, bool shareAlpha, bool shareNormals, bool shareNormalsValid, bool shareColorBuffer, bool shareTriangles, bool shareTextures) {
     jvm::Ref<GlModel> model = jvm::jnew<GlModel>();
-    model->vertexCount = this->vertexCount;
-    model->uniqueVertexCount = this->uniqueVertexCount;
-    model->triangleCount = this->triangleCount;
+    model->vertexCount = vertexCount;
+    model->uniqueVertexCount = uniqueVertexCount;
+    model->triangleCount = triangleCount;
     if (shareXZ) {
-        model->vertexX = this->vertexX;
-        model->vertexZ = this->vertexZ;
+        model->vertexX = vertexX;
+        model->vertexZ = vertexZ;
     } else {
-        model->vertexX = ArrayUtils::copyOfNullable(this->vertexX);
-        model->vertexZ = ArrayUtils::copyOfNullable(this->vertexZ);
+        model->vertexX = ArrayUtils::copyOfNullable(vertexX);
+        model->vertexZ = ArrayUtils::copyOfNullable(vertexZ);
     }
     if (shareY) {
-        model->vertexY = this->vertexY;
+        model->vertexY = vertexY;
     } else {
-        model->vertexY = ArrayUtils::copyOfNullable(this->vertexY);
+        model->vertexY = ArrayUtils::copyOfNullable(vertexY);
     }
     if (shareXZ && shareY) {
-        model->vertexBuffer = this->vertexBuffer;
-        model->bounds = this->bounds;
+        model->vertexBuffer = vertexBuffer;
+        model->bounds = bounds;
     } else {
         model->vertexBuffer = jvm::jnew<GlBuffer>();
         model->bounds = jvm::jnew<GlBoundingBox>();
     }
     if (shareColors) {
-        model->triangleColors = this->triangleColors;
+        model->triangleColors = triangleColors;
     } else {
-        model->triangleColors = ArrayUtils::copyOfNullable(this->triangleColors);
+        model->triangleColors = ArrayUtils::copyOfNullable(triangleColors);
     }
-    model->triangleAlpha = this->triangleAlpha;
+    model->triangleAlpha = triangleAlpha;
     if (shareColors && shareAlpha && ((shareColorBuffer && shareNormals) || Preferences::highDetailLighting)) {
-        model->colorBuffer = this->colorBuffer;
+        model->colorBuffer = colorBuffer;
     } else {
         model->colorBuffer = jvm::jnew<GlBuffer>();
     }
     if (shareNormals) {
-        model->normalX = this->normalX;
-        model->normalY = this->normalY;
-        model->normalZ = this->normalZ;
-        model->normalMagnitude = this->normalMagnitude;
+        model->normalX = normalX;
+        model->normalY = normalY;
+        model->normalZ = normalZ;
+        model->normalMagnitude = normalMagnitude;
     } else {
-        model->normalX = ArrayUtils::copyOfNullable(this->normalX);
-        model->normalY = ArrayUtils::copyOfNullable(this->normalY);
-        model->normalZ = ArrayUtils::copyOfNullable(this->normalZ);
-        model->normalMagnitude = ArrayUtils::copyOfNullable(this->normalMagnitude);
+        model->normalX = ArrayUtils::copyOfNullable(normalX);
+        model->normalY = ArrayUtils::copyOfNullable(normalY);
+        model->normalZ = ArrayUtils::copyOfNullable(normalZ);
+        model->normalMagnitude = ArrayUtils::copyOfNullable(normalMagnitude);
     }
     if (!Preferences::highDetailLighting) {
         model->normalsBuffer = nullptr;
     } else if (shareNormals && shareNormalsValid && shareColorBuffer) {
-        model->normalsBuffer = this->normalsBuffer;
+        model->normalsBuffer = normalsBuffer;
     } else {
         model->normalsBuffer = jvm::jnew<GlBuffer>();
     }
-    model->vertexS = this->vertexS;
-    model->vertexT = this->vertexT;
-    model->texCoordBuffer = this->texCoordBuffer;
+    model->vertexS = vertexS;
+    model->vertexT = vertexT;
+    model->texCoordBuffer = texCoordBuffer;
     if (shareTriangles) {
-        model->triangleVertexA = this->triangleVertexA;
-        model->triangleVertexB = this->triangleVertexB;
-        model->triangleVertexC = this->triangleVertexC;
-        model->indexBuffer = this->indexBuffer;
+        model->triangleVertexA = triangleVertexA;
+        model->triangleVertexB = triangleVertexB;
+        model->triangleVertexC = triangleVertexC;
+        model->indexBuffer = indexBuffer;
     } else {
-        model->triangleVertexA = ArrayUtils::copyOfNullable(this->triangleVertexA);
-        model->triangleVertexB = ArrayUtils::copyOfNullable(this->triangleVertexB);
-        model->triangleVertexC = ArrayUtils::copyOfNullable(this->triangleVertexC);
+        model->triangleVertexA = ArrayUtils::copyOfNullable(triangleVertexA);
+        model->triangleVertexB = ArrayUtils::copyOfNullable(triangleVertexB);
+        model->triangleVertexC = ArrayUtils::copyOfNullable(triangleVertexC);
         model->indexBuffer = jvm::jnew<GlBuffer>();
     }
     if (shareTextures) {
-        model->triangleTextures = this->triangleTextures;
+        model->triangleTextures = triangleTextures;
     } else {
-        model->triangleTextures = ArrayUtils::copyOfNullable(this->triangleTextures);
+        model->triangleTextures = ArrayUtils::copyOfNullable(triangleTextures);
     }
-    model->vertexBones = this->vertexBones;
-    model->boneVertices = this->boneVertices;
-    model->triangleBones = this->triangleBones;
-    model->boneTriangles = this->boneTriangles;
-    model->textureGroupOffsets = this->textureGroupOffsets;
-    model->vertexLookup = this->vertexLookup;
-    model->vertexOffsets = this->vertexOffsets;
-    model->ambient = this->ambient;
-    model->contrast = this->contrast;
-    model->vertexSources = this->vertexSources;
-    model->triangleSources = this->triangleSources;
+    model->vertexBones = vertexBones;
+    model->boneVertices = boneVertices;
+    model->triangleBones = triangleBones;
+    model->boneTriangles = boneTriangles;
+    model->textureGroupOffsets = textureGroupOffsets;
+    model->vertexLookup = vertexLookup;
+    model->vertexOffsets = vertexOffsets;
+    model->ambient = ambient;
+    model->contrast = contrast;
+    model->vertexSources = vertexSources;
+    model->triangleSources = triangleSources;
     return model;
 }
 
-// client!td.i ()V
 void GlModel::rotateCounterClockwise() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint temp = this->vertexX[i];
-        this->vertexX[i] = this->vertexZ[i];
-        this->vertexZ[i] = -temp;
+    for (int i = 0; i < vertexCount; i++) {
+        int temp = vertexX[i];
+        vertexX[i] = vertexZ[i];
+        vertexZ[i] = -temp;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.a (IIIIIIII)Z
-jboolean GlModel::pointWithinTriangle(jint pointX, jint pointY, jint y0, jint y1, jint y2, jint x0, jint x1, jint x2) {
+bool GlModel::pointWithinTriangle(int pointX, int pointY, int y0, int y1, int y2, int x0, int x1, int x2) {
     if (pointY < y0 && pointY < y1 && pointY < y2) {
         return false;
     } else if (pointY > y0 && pointY > y1 && pointY > y2) {
@@ -2777,215 +2726,213 @@ jboolean GlModel::pointWithinTriangle(jint pointX, jint pointY, jint y0, jint y1
     }
 }
 
-// client!td.j ()I
-jint GlModel::getLengthXZ() {
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+int GlModel::getLengthXZ() {
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    return (jint)this->bounds->cylinderRadius;
+    return (int)bounds->cylinderRadius;
 }
 
-// client!td.a (I[IIIIZ)V
-void GlModel::transformBone(jint transformType, jvm::JArray<jint> labels, jint transformX, jint transformY, jint transformZ, jboolean delayed) {
-    jint labelCount = labels.length();
-    jint count = 0;
-    jint i = 0;
-    jint j = 0;
-    jint vertIdx = 0;
-    jint scaledX = 0;
-    jint scaledY = 0;
-    jint scaledZ = 0;
+void GlModel::transformBone(int transformType, jvm::JArray<int> labels, int transformX, int transformY, int transformZ, bool delayed) {
+    int labelCount = labels.length();
+    int count = 0;
+    int i = 0;
+    int j = 0;
+    int vertIdx = 0;
+    int scaledX = 0;
+    int scaledY = 0;
+    int scaledZ = 0;
     if (transformType == 0) {
         scaledX = transformX << 4;
         scaledY = transformY << 4;
         scaledZ = transformZ << 4;
         count = 0;
-        GlModel::originX = 0;
-        GlModel::originY = 0;
-        GlModel::originZ = 0;
+        originX = 0;
+        originY = 0;
+        originZ = 0;
         for (i = 0; i < labelCount; i++) {
-            jint label = labels[i];
-            if (label < this->boneVertices.length()) {
-                jvm::JArray<jint> boneVerts = this->boneVertices[label];
+            int label = labels[i];
+            if (label < boneVertices.length()) {
+                jvm::JArray<int> boneVerts = boneVertices[label];
                 for (j = 0; j < boneVerts.length(); j++) {
                     vertIdx = boneVerts[j];
-                    GlModel::originX += this->vertexX[vertIdx];
-                    GlModel::originY += this->vertexY[vertIdx];
-                    GlModel::originZ += this->vertexZ[vertIdx];
+                    originX += vertexX[vertIdx];
+                    originY += vertexY[vertIdx];
+                    originZ += vertexZ[vertIdx];
                     count++;
                 }
             }
         }
         if (count > 0) {
-            GlModel::originX = jvm::idiv(GlModel::originX, count) + scaledX;
-            GlModel::originY = jvm::idiv(GlModel::originY, count) + scaledY;
-            GlModel::originZ = jvm::idiv(GlModel::originZ, count) + scaledZ;
+            originX = jvm::idiv(originX, count) + scaledX;
+            originY = jvm::idiv(originY, count) + scaledY;
+            originZ = jvm::idiv(originZ, count) + scaledZ;
         } else {
-            GlModel::originX = scaledX;
-            GlModel::originY = scaledY;
-            GlModel::originZ = scaledZ;
+            originX = scaledX;
+            originY = scaledY;
+            originZ = scaledZ;
         }
         return;
     }
-    jvm::JArray<jint> verts;
-    jint k = 0;
+    jvm::JArray<int> verts;
+    int k = 0;
     if (transformType == 1) {
         scaledX = transformX << 4;
         scaledY = transformY << 4;
         scaledZ = transformZ << 4;
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                verts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                verts = boneVertices[i];
                 for (k = 0; k < verts.length(); k++) {
                     j = verts[k];
-                    this->vertexX[j] += scaledX;
-                    this->vertexY[j] += scaledY;
-                    this->vertexZ[j] += scaledZ;
+                    vertexX[j] += scaledX;
+                    vertexY[j] += scaledY;
+                    vertexZ[j] += scaledZ;
                 }
             }
         }
         return;
     }
-    jint cosAngle = 0;
-    jint temp = 0;
-    jint lookupIdx = 0;
+    int cosAngle = 0;
+    int temp = 0;
+    int lookupIdx = 0;
     if (transformType == 2) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                verts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                verts = boneVertices[i];
                 for (k = 0; k < verts.length(); k++) {
                     j = verts[k];
-                    this->vertexX[j] -= GlModel::originX;
-                    this->vertexY[j] -= GlModel::originY;
-                    this->vertexZ[j] -= GlModel::originZ;
+                    vertexX[j] -= originX;
+                    vertexY[j] -= originY;
+                    vertexZ[j] -= originZ;
                     if (transformZ != 0) {
                         vertIdx = MathUtils::sin[transformZ];
                         cosAngle = MathUtils::cos[transformZ];
-                        temp = (this->vertexY[j] * vertIdx + this->vertexX[j] * cosAngle + 32767) >> 16;
-                        this->vertexY[j] = (this->vertexY[j] * cosAngle + 32767 - this->vertexX[j] * vertIdx) >> 16;
-                        this->vertexX[j] = temp;
+                        temp = (vertexY[j] * vertIdx + vertexX[j] * cosAngle + 32767) >> 16;
+                        vertexY[j] = (vertexY[j] * cosAngle + 32767 - vertexX[j] * vertIdx) >> 16;
+                        vertexX[j] = temp;
                     }
                     if (transformX != 0) {
                         vertIdx = MathUtils::sin[transformX];
                         cosAngle = MathUtils::cos[transformX];
-                        temp = (this->vertexY[j] * cosAngle + 32767 - this->vertexZ[j] * vertIdx) >> 16;
-                        this->vertexZ[j] = (this->vertexY[j] * vertIdx + this->vertexZ[j] * cosAngle + 32767) >> 16;
-                        this->vertexY[j] = temp;
+                        temp = (vertexY[j] * cosAngle + 32767 - vertexZ[j] * vertIdx) >> 16;
+                        vertexZ[j] = (vertexY[j] * vertIdx + vertexZ[j] * cosAngle + 32767) >> 16;
+                        vertexY[j] = temp;
                     }
                     if (transformY != 0) {
                         vertIdx = MathUtils::sin[transformY];
                         cosAngle = MathUtils::cos[transformY];
-                        temp = (this->vertexZ[j] * vertIdx + this->vertexX[j] * cosAngle + 32767) >> 16;
-                        this->vertexZ[j] = (this->vertexZ[j] * cosAngle + 32767 - this->vertexX[j] * vertIdx) >> 16;
-                        this->vertexX[j] = temp;
+                        temp = (vertexZ[j] * vertIdx + vertexX[j] * cosAngle + 32767) >> 16;
+                        vertexZ[j] = (vertexZ[j] * cosAngle + 32767 - vertexX[j] * vertIdx) >> 16;
+                        vertexX[j] = temp;
                     }
-                    this->vertexX[j] += GlModel::originX;
-                    this->vertexY[j] += GlModel::originY;
-                    this->vertexZ[j] += GlModel::originZ;
+                    vertexX[j] += originX;
+                    vertexY[j] += originY;
+                    vertexZ[j] += originZ;
                 }
             }
         }
-        if (delayed && this->normalX != nullptr) {
+        if (delayed && normalX != nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneVertices.length()) {
-                    verts = this->boneVertices[i];
+                if (i < boneVertices.length()) {
+                    verts = boneVertices[i];
                     for (k = 0; k < verts.length(); k++) {
                         j = verts[k];
-                        vertIdx = this->vertexOffsets[j];
-                        cosAngle = this->vertexOffsets[j + 1];
+                        vertIdx = vertexOffsets[j];
+                        cosAngle = vertexOffsets[j + 1];
                         for (temp = vertIdx; temp < cosAngle; temp++) {
-                            lookupIdx = this->vertexLookup[temp] - 1;
+                            lookupIdx = vertexLookup[temp] - 1;
                             if (lookupIdx == -1) {
                                 break;
                             }
-                            jint sinAngle = 0;
-                            jint cosAngle2 = 0;
-                            jint rotResult = 0;
+                            int sinAngle = 0;
+                            int cosAngle2 = 0;
+                            int rotResult = 0;
                             if (transformZ != 0) {
                                 sinAngle = MathUtils::sin[transformZ];
                                 cosAngle2 = MathUtils::cos[transformZ];
-                                rotResult = (this->normalY[lookupIdx] * sinAngle + this->normalX[lookupIdx] * cosAngle2 + 32767) >> 16;
-                                this->normalY[lookupIdx] = (jshort)((this->normalY[lookupIdx] * cosAngle2 + 32767 - this->normalX[lookupIdx] * sinAngle) >> 16);
-                                this->normalX[lookupIdx] = (jshort)rotResult;
+                                rotResult = (normalY[lookupIdx] * sinAngle + normalX[lookupIdx] * cosAngle2 + 32767) >> 16;
+                                normalY[lookupIdx] = (int16_t)((normalY[lookupIdx] * cosAngle2 + 32767 - normalX[lookupIdx] * sinAngle) >> 16);
+                                normalX[lookupIdx] = (int16_t)rotResult;
                             }
                             if (transformX != 0) {
                                 sinAngle = MathUtils::sin[transformX];
                                 cosAngle2 = MathUtils::cos[transformX];
-                                rotResult = (this->normalY[lookupIdx] * cosAngle2 + 32767 - this->normalZ[lookupIdx] * sinAngle) >> 16;
-                                this->normalZ[lookupIdx] = (jshort)((this->normalY[lookupIdx] * sinAngle + this->normalZ[lookupIdx] * cosAngle2 + 32767) >> 16);
-                                this->normalY[lookupIdx] = (jshort)rotResult;
+                                rotResult = (normalY[lookupIdx] * cosAngle2 + 32767 - normalZ[lookupIdx] * sinAngle) >> 16;
+                                normalZ[lookupIdx] = (int16_t)((normalY[lookupIdx] * sinAngle + normalZ[lookupIdx] * cosAngle2 + 32767) >> 16);
+                                normalY[lookupIdx] = (int16_t)rotResult;
                             }
                             if (transformY != 0) {
                                 sinAngle = MathUtils::sin[transformY];
                                 cosAngle2 = MathUtils::cos[transformY];
-                                rotResult = (this->normalZ[lookupIdx] * sinAngle + this->normalX[lookupIdx] * cosAngle2 + 32767) >> 16;
-                                this->normalZ[lookupIdx] = (jshort)((this->normalZ[lookupIdx] * cosAngle2 + 32767 - this->normalX[lookupIdx] * sinAngle) >> 16);
-                                this->normalX[lookupIdx] = (jshort)rotResult;
+                                rotResult = (normalZ[lookupIdx] * sinAngle + normalX[lookupIdx] * cosAngle2 + 32767) >> 16;
+                                normalZ[lookupIdx] = (int16_t)((normalZ[lookupIdx] * cosAngle2 + 32767 - normalX[lookupIdx] * sinAngle) >> 16);
+                                normalX[lookupIdx] = (int16_t)rotResult;
                             }
                         }
                     }
                 }
             }
-            if (this->normalsBuffer != nullptr) {
-                this->normalsBuffer->valid = false;
+            if (normalsBuffer != nullptr) {
+                normalsBuffer->valid = false;
             }
         }
     } else if (transformType == 3) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneVertices.length()) {
-                verts = this->boneVertices[i];
+            if (i < boneVertices.length()) {
+                verts = boneVertices[i];
                 for (k = 0; k < verts.length(); k++) {
                     j = verts[k];
-                    this->vertexX[j] -= GlModel::originX;
-                    this->vertexY[j] -= GlModel::originY;
-                    this->vertexZ[j] -= GlModel::originZ;
-                    this->vertexX[j] = (this->vertexX[j] * transformX) >> 7;
-                    this->vertexY[j] = (this->vertexY[j] * transformY) >> 7;
-                    this->vertexZ[j] = (this->vertexZ[j] * transformZ) >> 7;
-                    this->vertexX[j] += GlModel::originX;
-                    this->vertexY[j] += GlModel::originY;
-                    this->vertexZ[j] += GlModel::originZ;
+                    vertexX[j] -= originX;
+                    vertexY[j] -= originY;
+                    vertexZ[j] -= originZ;
+                    vertexX[j] = (vertexX[j] * transformX) >> 7;
+                    vertexY[j] = (vertexY[j] * transformY) >> 7;
+                    vertexZ[j] = (vertexZ[j] * transformZ) >> 7;
+                    vertexX[j] += originX;
+                    vertexY[j] += originY;
+                    vertexZ[j] += originZ;
                 }
             }
         }
     } else if (transformType == 5) {
-        if (this->boneTriangles != nullptr && this->triangleAlpha != nullptr) {
+        if (boneTriangles != nullptr && triangleAlpha != nullptr) {
             for (count = 0; count < labelCount; count++) {
                 i = labels[count];
-                if (i < this->boneTriangles.length()) {
-                    verts = this->boneTriangles[i];
+                if (i < boneTriangles.length()) {
+                    verts = boneTriangles[i];
                     for (k = 0; k < verts.length(); k++) {
                         j = verts[k];
-                        vertIdx = (this->triangleAlpha[j] & 0xFF) + transformX * 8;
+                        vertIdx = (triangleAlpha[j] & 0xFF) + transformX * 8;
                         if (vertIdx < 0) {
                             vertIdx = 0;
                         } else if (vertIdx > 255) {
                             vertIdx = 255;
                         }
-                        this->triangleAlpha[j] = (jbyte)vertIdx;
+                        triangleAlpha[j] = (int8_t)vertIdx;
                     }
                     if (verts.length() > 0) {
-                        this->colorBuffer->valid = false;
+                        colorBuffer->valid = false;
                     }
                 }
             }
         }
-    } else if (transformType == 7 && this->boneTriangles != nullptr) {
+    } else if (transformType == 7 && boneTriangles != nullptr) {
         for (count = 0; count < labelCount; count++) {
             i = labels[count];
-            if (i < this->boneTriangles.length()) {
-                verts = this->boneTriangles[i];
+            if (i < boneTriangles.length()) {
+                verts = boneTriangles[i];
                 for (k = 0; k < verts.length(); k++) {
                     j = verts[k];
-                    vertIdx = this->triangleColors[j] & 0xFFFF;
+                    vertIdx = triangleColors[j] & 0xFFFF;
                     cosAngle = (vertIdx >> 10) & 0x3F;
                     temp = (vertIdx >> 7) & 0x7;
                     lookupIdx = vertIdx & 0x7F;
-                    jint newHue = (cosAngle + transformX) & 0x3F;
+                    int newHue = (cosAngle + transformX) & 0x3F;
                     temp += transformY / 4;
                     if (temp < 0) {
                         temp = 0;
@@ -2998,109 +2945,108 @@ void GlModel::transformBone(jint transformType, jvm::JArray<jint> labels, jint t
                     } else if (lookupIdx > 127) {
                         lookupIdx = 127;
                     }
-                    this->triangleColors[j] = (jshort)((newHue << 10) | (temp << 7) | lookupIdx);
+                    triangleColors[j] = (int16_t)((newHue << 10) | (temp << 7) | lookupIdx);
                 }
                 if (verts.length() > 0) {
-                    this->colorBuffer->valid = false;
+                    colorBuffer->valid = false;
                 }
             }
         }
     }
 }
 
-// client!td.a (IIII)V
-void GlModel::transformShadowBone(jint transformType, jint transformX, jint transformY, jint transformZ) {
-    jint i = 0;
-    jint sinAngle = 0;
+void GlModel::transformShadowBone(int transformType, int transformX, int transformY, int transformZ) {
+    int i = 0;
+    int sinAngle = 0;
     if (transformType == 0) {
         i = 0;
-        GlModel::originX = 0;
-        GlModel::originY = 0;
-        GlModel::originZ = 0;
-        for (sinAngle = 0; sinAngle < this->vertexCount; sinAngle++) {
-            GlModel::originX += this->vertexX[sinAngle];
-            GlModel::originY += this->vertexY[sinAngle];
-            GlModel::originZ += this->vertexZ[sinAngle];
+        originX = 0;
+        originY = 0;
+        originZ = 0;
+        for (sinAngle = 0; sinAngle < vertexCount; sinAngle++) {
+            originX += vertexX[sinAngle];
+            originY += vertexY[sinAngle];
+            originZ += vertexZ[sinAngle];
             i++;
         }
         if (i > 0) {
-            GlModel::originX = jvm::idiv(GlModel::originX, i) + transformX;
-            GlModel::originY = jvm::idiv(GlModel::originY, i) + transformY;
-            GlModel::originZ = jvm::idiv(GlModel::originZ, i) + transformZ;
+            originX = jvm::idiv(originX, i) + transformX;
+            originY = jvm::idiv(originY, i) + transformY;
+            originZ = jvm::idiv(originZ, i) + transformZ;
         } else {
-            GlModel::originX = transformX;
-            GlModel::originY = transformY;
-            GlModel::originZ = transformZ;
+            originX = transformX;
+            originY = transformY;
+            originZ = transformZ;
         }
     } else if (transformType == 1) {
-        for (i = 0; i < this->vertexCount; i++) {
-            this->vertexX[i] += transformX;
-            this->vertexY[i] += transformY;
-            this->vertexZ[i] += transformZ;
+        for (i = 0; i < vertexCount; i++) {
+            vertexX[i] += transformX;
+            vertexY[i] += transformY;
+            vertexZ[i] += transformZ;
         }
     } else {
-        jint cosAngle = 0;
-        jint temp = 0;
+        int cosAngle = 0;
+        int temp = 0;
         if (transformType == 2) {
-            for (i = 0; i < this->vertexCount; i++) {
-                this->vertexX[i] -= GlModel::originX;
-                this->vertexY[i] -= GlModel::originY;
-                this->vertexZ[i] -= GlModel::originZ;
+            for (i = 0; i < vertexCount; i++) {
+                vertexX[i] -= originX;
+                vertexY[i] -= originY;
+                vertexZ[i] -= originZ;
                 if (transformZ != 0) {
                     sinAngle = MathUtils::sin[transformZ];
                     cosAngle = MathUtils::cos[transformZ];
-                    temp = (this->vertexY[i] * sinAngle + this->vertexX[i] * cosAngle + 32767) >> 16;
-                    this->vertexY[i] = (this->vertexY[i] * cosAngle + 32767 - this->vertexX[i] * sinAngle) >> 16;
-                    this->vertexX[i] = temp;
+                    temp = (vertexY[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
+                    vertexY[i] = (vertexY[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
+                    vertexX[i] = temp;
                 }
                 if (transformX != 0) {
                     sinAngle = MathUtils::sin[transformX];
                     cosAngle = MathUtils::cos[transformX];
-                    temp = (this->vertexY[i] * cosAngle + 32767 - this->vertexZ[i] * sinAngle) >> 16;
-                    this->vertexZ[i] = (this->vertexY[i] * sinAngle + this->vertexZ[i] * cosAngle + 32767) >> 16;
-                    this->vertexY[i] = temp;
+                    temp = (vertexY[i] * cosAngle + 32767 - vertexZ[i] * sinAngle) >> 16;
+                    vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle + 32767) >> 16;
+                    vertexY[i] = temp;
                 }
                 if (transformY != 0) {
                     sinAngle = MathUtils::sin[transformY];
                     cosAngle = MathUtils::cos[transformY];
-                    temp = (this->vertexZ[i] * sinAngle + this->vertexX[i] * cosAngle + 32767) >> 16;
-                    this->vertexZ[i] = (this->vertexZ[i] * cosAngle + 32767 - this->vertexX[i] * sinAngle) >> 16;
-                    this->vertexX[i] = temp;
+                    temp = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle + 32767) >> 16;
+                    vertexZ[i] = (vertexZ[i] * cosAngle + 32767 - vertexX[i] * sinAngle) >> 16;
+                    vertexX[i] = temp;
                 }
-                this->vertexX[i] += GlModel::originX;
-                this->vertexY[i] += GlModel::originY;
-                this->vertexZ[i] += GlModel::originZ;
+                vertexX[i] += originX;
+                vertexY[i] += originY;
+                vertexZ[i] += originZ;
             }
         } else if (transformType == 3) {
-            for (i = 0; i < this->vertexCount; i++) {
-                this->vertexX[i] -= GlModel::originX;
-                this->vertexY[i] -= GlModel::originY;
-                this->vertexZ[i] -= GlModel::originZ;
-                this->vertexX[i] = this->vertexX[i] * transformX / 128;
-                this->vertexY[i] = this->vertexY[i] * transformY / 128;
-                this->vertexZ[i] = this->vertexZ[i] * transformZ / 128;
-                this->vertexX[i] += GlModel::originX;
-                this->vertexY[i] += GlModel::originY;
-                this->vertexZ[i] += GlModel::originZ;
+            for (i = 0; i < vertexCount; i++) {
+                vertexX[i] -= originX;
+                vertexY[i] -= originY;
+                vertexZ[i] -= originZ;
+                vertexX[i] = vertexX[i] * transformX / 128;
+                vertexY[i] = vertexY[i] * transformY / 128;
+                vertexZ[i] = vertexZ[i] * transformZ / 128;
+                vertexX[i] += originX;
+                vertexY[i] += originY;
+                vertexZ[i] += originZ;
             }
         } else if (transformType == 5) {
-            for (i = 0; i < this->triangleCount; i++) {
-                sinAngle = (this->triangleAlpha[i] & 0xFF) + transformX * 8;
+            for (i = 0; i < triangleCount; i++) {
+                sinAngle = (triangleAlpha[i] & 0xFF) + transformX * 8;
                 if (sinAngle < 0) {
                     sinAngle = 0;
                 } else if (sinAngle > 255) {
                     sinAngle = 255;
                 }
-                this->triangleAlpha[i] = (jbyte)sinAngle;
+                triangleAlpha[i] = (int8_t)sinAngle;
             }
-            this->colorBuffer->valid = false;
+            colorBuffer->valid = false;
         } else if (transformType == 7) {
-            for (i = 0; i < this->triangleCount; i++) {
-                sinAngle = this->triangleColors[i] & 0xFFFF;
+            for (i = 0; i < triangleCount; i++) {
+                sinAngle = triangleColors[i] & 0xFFFF;
                 cosAngle = (sinAngle >> 10) & 0x3F;
                 temp = (sinAngle >> 7) & 0x7;
-                jint lightness = sinAngle & 0x7F;
-                jint newHue = (cosAngle + transformX) & 0x3F;
+                int lightness = sinAngle & 0x7F;
+                int newHue = (cosAngle + transformX) & 0x3F;
                 temp += transformY / 4;
                 if (temp < 0) {
                     temp = 0;
@@ -3113,240 +3059,233 @@ void GlModel::transformShadowBone(jint transformType, jint transformX, jint tran
                 } else if (lightness > 127) {
                     lightness = 127;
                 }
-                this->triangleColors[i] = (jshort)((newHue << 10) | (temp << 7) | lightness);
+                triangleColors[i] = (int16_t)((newHue << 10) | (temp << 7) | lightness);
             }
-            this->colorBuffer->valid = false;
+            colorBuffer->valid = false;
         }
     }
 }
 
-// client!td.h ()I
-jint GlModel::getMinX() {
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+int GlModel::getMinX() {
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    return (jint)this->bounds->minX;
+    return (int)bounds->minX;
 }
 
-// client!td.w ()V
 void GlModel::ensureBuffersAndDraw() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (this->triangleCount == 0) {
+    if (triangleCount == 0) {
         return;
     }
-    if (this->updateFlags != 0) {
-        this->packInterleavedVertexData(true, !this->vertexBuffer->valid && (this->updateFlags & 0x1) != 0, !this->colorBuffer->valid && (this->updateFlags & 0x2) != 0, this->normalsBuffer != nullptr && !this->normalsBuffer->valid && (this->updateFlags & 0x4) != 0, false);
+    if (updateFlags != 0) {
+        packInterleavedVertexData(true, !vertexBuffer->valid && (updateFlags & 0x1) != 0, !colorBuffer->valid && (updateFlags & 0x2) != 0, normalsBuffer != nullptr && !normalsBuffer->valid && (updateFlags & 0x4) != 0, false);
     }
-    this->packInterleavedVertexData(false, !this->vertexBuffer->valid, !this->colorBuffer->valid, this->normalsBuffer != nullptr && !this->normalsBuffer->valid, !this->texCoordBuffer->valid);
-    if (!this->indexBuffer->valid) {
-        this->buildIndexBuffer();
+    packInterleavedVertexData(false, !vertexBuffer->valid, !colorBuffer->valid, normalsBuffer != nullptr && !normalsBuffer->valid, !texCoordBuffer->valid);
+    if (!indexBuffer->valid) {
+        buildIndexBuffer();
     }
-    if (this->deferredReleaseFlags != 0) {
-        if ((this->deferredReleaseFlags & 0x1) != 0) {
-            this->vertexX = nullptr;
-            this->vertexY = nullptr;
-            this->vertexZ = nullptr;
-            this->vertexLookup = nullptr;
-            this->vertexOffsets = nullptr;
+    if (deferredReleaseFlags != 0) {
+        if ((deferredReleaseFlags & 0x1) != 0) {
+            vertexX = nullptr;
+            vertexY = nullptr;
+            vertexZ = nullptr;
+            vertexLookup = nullptr;
+            vertexOffsets = nullptr;
         }
-        if ((this->deferredReleaseFlags & 0x2) != 0) {
-            this->triangleColors = nullptr;
-            this->triangleAlpha = nullptr;
+        if ((deferredReleaseFlags & 0x2) != 0) {
+            triangleColors = nullptr;
+            triangleAlpha = nullptr;
         }
-        if ((this->deferredReleaseFlags & 0x4) != 0) {
-            this->normalX = nullptr;
-            this->normalY = nullptr;
-            this->normalZ = nullptr;
-            this->normalMagnitude = nullptr;
+        if ((deferredReleaseFlags & 0x4) != 0) {
+            normalX = nullptr;
+            normalY = nullptr;
+            normalZ = nullptr;
+            normalMagnitude = nullptr;
         }
-        if ((this->deferredReleaseFlags & 0x8) != 0) {
-            this->vertexS = nullptr;
-            this->vertexT = nullptr;
+        if ((deferredReleaseFlags & 0x8) != 0) {
+            vertexS = nullptr;
+            vertexT = nullptr;
         }
-        if ((this->deferredReleaseFlags & 0x10) != 0) {
-            this->triangleVertexA = nullptr;
-            this->triangleVertexB = nullptr;
-            this->triangleVertexC = nullptr;
+        if ((deferredReleaseFlags & 0x10) != 0) {
+            triangleVertexA = nullptr;
+            triangleVertexB = nullptr;
+            triangleVertexC = nullptr;
         }
-        this->deferredReleaseFlags = (jbyte)0;
+        deferredReleaseFlags = (int8_t)0;
     }
     jvm::Ref<GlVertexBufferObject> lastVbo = nullptr;
-    if (this->vertexBuffer->vbo != nullptr) {
-        this->vertexBuffer->vbo->bindArray();
-        lastVbo = this->vertexBuffer->vbo;
-        gl->glVertexPointer(3, 5126, this->vertexBuffer->stride, (jlong)this->vertexBuffer->pointer);
+    if (vertexBuffer->vbo != nullptr) {
+        vertexBuffer->vbo->bindArray();
+        lastVbo = vertexBuffer->vbo;
+        gl->glVertexPointer(3, 5126, vertexBuffer->stride, (int64_t)vertexBuffer->pointer);
     }
-    if (this->colorBuffer->vbo != nullptr) {
-        if (lastVbo != this->colorBuffer->vbo) {
-            this->colorBuffer->vbo->bindArray();
-            lastVbo = this->colorBuffer->vbo;
+    if (colorBuffer->vbo != nullptr) {
+        if (lastVbo != colorBuffer->vbo) {
+            colorBuffer->vbo->bindArray();
+            lastVbo = colorBuffer->vbo;
         }
-        gl->glColorPointer(4, 5121, this->colorBuffer->stride, (jlong)this->colorBuffer->pointer);
+        gl->glColorPointer(4, 5121, colorBuffer->stride, (int64_t)colorBuffer->pointer);
     }
-    if (Preferences::highDetailLighting && this->normalsBuffer->vbo != nullptr) {
-        if (lastVbo != this->normalsBuffer->vbo) {
-            this->normalsBuffer->vbo->bindArray();
-            lastVbo = this->normalsBuffer->vbo;
+    if (Preferences::highDetailLighting && normalsBuffer->vbo != nullptr) {
+        if (lastVbo != normalsBuffer->vbo) {
+            normalsBuffer->vbo->bindArray();
+            lastVbo = normalsBuffer->vbo;
         }
-        gl->glNormalPointer(5126, this->normalsBuffer->stride, (jlong)this->normalsBuffer->pointer);
+        gl->glNormalPointer(5126, normalsBuffer->stride, (int64_t)normalsBuffer->pointer);
     }
-    if (this->texCoordBuffer->vbo != nullptr) {
-        if (lastVbo != this->texCoordBuffer->vbo) {
-            this->texCoordBuffer->vbo->bindArray();
-            lastVbo = this->texCoordBuffer->vbo;
+    if (texCoordBuffer->vbo != nullptr) {
+        if (lastVbo != texCoordBuffer->vbo) {
+            texCoordBuffer->vbo->bindArray();
+            lastVbo = texCoordBuffer->vbo;
         }
-        gl->glTexCoordPointer(2, 5126, this->texCoordBuffer->stride, (jlong)this->texCoordBuffer->pointer);
+        gl->glTexCoordPointer(2, 5126, texCoordBuffer->stride, (int64_t)texCoordBuffer->pointer);
     }
-    if (this->indexBuffer->vbo != nullptr) {
-        this->indexBuffer->vbo->bindElementArray();
+    if (indexBuffer->vbo != nullptr) {
+        indexBuffer->vbo->bindElementArray();
     }
-    if ((this->vertexBuffer->vbo == nullptr) || (this->colorBuffer->vbo == nullptr) || (Preferences::highDetailLighting && this->normalsBuffer->vbo == nullptr) || (this->texCoordBuffer->vbo == nullptr)) {
+    if ((vertexBuffer->vbo == nullptr) || (colorBuffer->vbo == nullptr) || (Preferences::highDetailLighting && normalsBuffer->vbo == nullptr) || (texCoordBuffer->vbo == nullptr)) {
         if (GlRenderer::arbVboSupported) {
             gl->glBindBuffer(34962, 0);
         }
-        if (this->vertexBuffer->vbo == nullptr) {
-            this->vertexBuffer->buffer->position(this->vertexBuffer->pointer);
-            gl->glVertexPointer(3, 5126, this->vertexBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->vertexBuffer->buffer));
+        if (vertexBuffer->vbo == nullptr) {
+            vertexBuffer->buffer->position(vertexBuffer->pointer);
+            gl->glVertexPointer(3, 5126, vertexBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(vertexBuffer->buffer));
         }
-        if (this->colorBuffer->vbo == nullptr) {
-            this->colorBuffer->buffer->position(this->colorBuffer->pointer);
-            gl->glColorPointer(4, 5121, this->colorBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->colorBuffer->buffer));
+        if (colorBuffer->vbo == nullptr) {
+            colorBuffer->buffer->position(colorBuffer->pointer);
+            gl->glColorPointer(4, 5121, colorBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(colorBuffer->buffer));
         }
-        if (Preferences::highDetailLighting && this->normalsBuffer->vbo == nullptr) {
-            this->normalsBuffer->buffer->position(this->normalsBuffer->pointer);
-            gl->glNormalPointer(5126, this->normalsBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->normalsBuffer->buffer));
+        if (Preferences::highDetailLighting && normalsBuffer->vbo == nullptr) {
+            normalsBuffer->buffer->position(normalsBuffer->pointer);
+            gl->glNormalPointer(5126, normalsBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(normalsBuffer->buffer));
         }
-        if (this->texCoordBuffer->vbo == nullptr) {
-            this->texCoordBuffer->buffer->position(this->texCoordBuffer->pointer);
-            gl->glTexCoordPointer(2, 5126, this->texCoordBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(this->texCoordBuffer->buffer));
+        if (texCoordBuffer->vbo == nullptr) {
+            texCoordBuffer->buffer->position(texCoordBuffer->pointer);
+            gl->glTexCoordPointer(2, 5126, texCoordBuffer->stride, jvm::Ref<jext::java_nio_Buffer>(texCoordBuffer->buffer));
         }
     }
-    if (this->indexBuffer->vbo == nullptr && GlRenderer::arbVboSupported) {
+    if (indexBuffer->vbo == nullptr && GlRenderer::arbVboSupported) {
         gl->glBindBuffer(34963, 0);
     }
-    jint groupCount = this->textureGroupOffsets.length() - 1;
-    for (jint i = 0; i < groupCount; i++) {
-        jint startOffset = this->textureGroupOffsets[i];
-        jint endOffset = this->textureGroupOffsets[i + 1];
-        jshort texture = this->triangleTextures[startOffset];
+    int groupCount = textureGroupOffsets.length() - 1;
+    for (int i = 0; i < groupCount; i++) {
+        int startOffset = textureGroupOffsets[i];
+        int endOffset = textureGroupOffsets[i + 1];
+        int16_t texture = triangleTextures[startOffset];
         if (texture == -1) {
             GlRenderer::setTextureId(-1);
             MaterialManager::setMaterial(0, 0);
         } else {
             Rasteriser::textureProvider->bindTexture(texture & 0xFFFF);
         }
-        if (this->indexBuffer->vbo == nullptr) {
-            this->indexBuffer->buffer->position(startOffset * 12);
-            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, jvm::Ref<jext::java_nio_Buffer>(this->indexBuffer->buffer));
+        if (indexBuffer->vbo == nullptr) {
+            indexBuffer->buffer->position(startOffset * 12);
+            gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, jvm::Ref<jext::java_nio_Buffer>(indexBuffer->buffer));
         } else {
             gl->glDrawElements(4, (endOffset - startOffset) * 3, 5125, startOffset * INT64_C(12));
         }
     }
 }
 
-// client!td.f ()V
 void GlModel::resetAfterAnimation() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        this->vertexX[i] = (this->vertexX[i] + 7) >> 4;
-        this->vertexY[i] = (this->vertexY[i] + 7) >> 4;
-        this->vertexZ[i] = (this->vertexZ[i] + 7) >> 4;
+    for (int i = 0; i < vertexCount; i++) {
+        vertexX[i] = (vertexX[i] + 7) >> 4;
+        vertexY[i] = (vertexY[i] + 7) >> 4;
+        vertexZ[i] = (vertexZ[i] + 7) >> 4;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.x ()V
 void GlModel::mirrorZ() {
-    jint i = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        this->vertexZ[i] = -this->vertexZ[i];
+    int i = 0;
+    for (i = 0; i < vertexCount; i++) {
+        vertexZ[i] = -vertexZ[i];
     }
-    if (this->normalZ != nullptr) {
-        for (i = 0; i < this->uniqueVertexCount; i++) {
-            this->normalZ[i] = (jshort)(-this->normalZ[i]);
+    if (normalZ != nullptr) {
+        for (i = 0; i < uniqueVertexCount; i++) {
+            normalZ[i] = (int16_t)(-normalZ[i]);
         }
     }
-    for (i = 0; i < this->triangleCount; i++) {
-        jshort temp = this->triangleVertexA[i];
-        this->triangleVertexA[i] = this->triangleVertexC[i];
-        this->triangleVertexC[i] = temp;
+    for (i = 0; i < triangleCount; i++) {
+        int16_t temp = triangleVertexA[i];
+        triangleVertexA[i] = triangleVertexC[i];
+        triangleVertexC[i] = temp;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
-    if (this->normalsBuffer != nullptr) {
-        this->normalsBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
+    if (normalsBuffer != nullptr) {
+        normalsBuffer->valid = false;
     }
-    this->indexBuffer->valid = false;
+    indexBuffer->valid = false;
 }
 
-// client!td.d (I)V
-void GlModel::rotateX(jint angle) {
-    jint sinAngle = MathUtils::sin[angle];
-    jint cosAngle = MathUtils::cos[angle];
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint newY = (this->vertexY[i] * cosAngle - this->vertexZ[i] * sinAngle) >> 16;
-        this->vertexZ[i] = (this->vertexY[i] * sinAngle + this->vertexZ[i] * cosAngle) >> 16;
-        this->vertexY[i] = newY;
+void GlModel::rotateX(int angle) {
+    int sinAngle = MathUtils::sin[angle];
+    int cosAngle = MathUtils::cos[angle];
+    for (int i = 0; i < vertexCount; i++) {
+        int newY = (vertexY[i] * cosAngle - vertexZ[i] * sinAngle) >> 16;
+        vertexZ[i] = (vertexY[i] * sinAngle + vertexZ[i] * cosAngle) >> 16;
+        vertexY[i] = newY;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
-// client!td.g (I)V
 void GlModel::rotate45Degrees() {
-    if (this->normalX == nullptr) {
-        this->rotateY(256);
+    if (normalX == nullptr) {
+        rotateY(256);
         return;
     }
-    jint sinAngle = MathUtils::sin[256];
-    jint cosAngle = MathUtils::cos[256];
-    jint i = 0;
-    jint newX = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        newX = (this->vertexZ[i] * sinAngle + this->vertexX[i] * cosAngle) >> 16;
-        this->vertexZ[i] = (this->vertexZ[i] * cosAngle - this->vertexX[i] * sinAngle) >> 16;
-        this->vertexX[i] = newX;
+    int sinAngle = MathUtils::sin[256];
+    int cosAngle = MathUtils::cos[256];
+    int i = 0;
+    int newX = 0;
+    for (i = 0; i < vertexCount; i++) {
+        newX = (vertexZ[i] * sinAngle + vertexX[i] * cosAngle) >> 16;
+        vertexZ[i] = (vertexZ[i] * cosAngle - vertexX[i] * sinAngle) >> 16;
+        vertexX[i] = newX;
     }
-    for (i = 0; i < this->uniqueVertexCount; i++) {
-        newX = (this->normalZ[i] * sinAngle + this->normalX[i] * cosAngle) >> 16;
-        this->normalZ[i] = (jshort)((this->normalZ[i] * cosAngle - this->normalX[i] * sinAngle) >> 16);
-        this->normalX[i] = (jshort)newX;
+    for (i = 0; i < uniqueVertexCount; i++) {
+        newX = (normalZ[i] * sinAngle + normalX[i] * cosAngle) >> 16;
+        normalZ[i] = (int16_t)((normalZ[i] * cosAngle - normalX[i] * sinAngle) >> 16);
+        normalX[i] = (int16_t)newX;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
-    if (this->normalsBuffer != nullptr) {
-        this->normalsBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
+    if (normalsBuffer != nullptr) {
+        normalsBuffer->valid = false;
     }
 }
 
-// client!td.a (Lclient!ek;)Lclient!ek;
 jvm::Ref<SoftwareIndexedSprite> GlModel::projectShadow(jvm::Ref<SoftwareIndexedSprite> sprite) {
-    if (this->uniqueVertexCount == 0) {
+    if (uniqueVertexCount == 0) {
         return nullptr;
     }
-    if (!this->bounds->valid) {
-        this->calculateBounds();
+    if (!bounds->valid) {
+        calculateBounds();
     }
-    jint minX = 0;
-    jint maxX = 0;
+    int minX = 0;
+    int maxX = 0;
     if (FogManager::lightX > 0) {
-        minX = (this->bounds->minX - ((this->bounds->maxY * FogManager::lightX) >> 8)) >> 3;
-        maxX = (this->bounds->maxX - ((this->bounds->minY * FogManager::lightX) >> 8)) >> 3;
+        minX = (bounds->minX - ((bounds->maxY * FogManager::lightX) >> 8)) >> 3;
+        maxX = (bounds->maxX - ((bounds->minY * FogManager::lightX) >> 8)) >> 3;
     } else {
-        minX = (this->bounds->minX - ((this->bounds->minY * FogManager::lightX) >> 8)) >> 3;
-        maxX = (this->bounds->maxX - ((this->bounds->maxY * FogManager::lightX) >> 8)) >> 3;
+        minX = (bounds->minX - ((bounds->minY * FogManager::lightX) >> 8)) >> 3;
+        maxX = (bounds->maxX - ((bounds->maxY * FogManager::lightX) >> 8)) >> 3;
     }
-    jint minZ = 0;
-    jint maxZ = 0;
+    int minZ = 0;
+    int maxZ = 0;
     if (FogManager::lightZ > 0) {
-        minZ = (this->bounds->minZ - ((this->bounds->maxY * FogManager::lightZ) >> 8)) >> 3;
-        maxZ = (this->bounds->maxZ - ((this->bounds->minY * FogManager::lightZ) >> 8)) >> 3;
+        minZ = (bounds->minZ - ((bounds->maxY * FogManager::lightZ) >> 8)) >> 3;
+        maxZ = (bounds->maxZ - ((bounds->minY * FogManager::lightZ) >> 8)) >> 3;
     } else {
-        minZ = (this->bounds->minZ - ((this->bounds->minY * FogManager::lightZ) >> 8)) >> 3;
-        maxZ = (this->bounds->maxZ - ((this->bounds->maxY * FogManager::lightZ) >> 8)) >> 3;
+        minZ = (bounds->minZ - ((bounds->minY * FogManager::lightZ) >> 8)) >> 3;
+        maxZ = (bounds->maxZ - ((bounds->maxY * FogManager::lightZ) >> 8)) >> 3;
     }
-    jint width = maxX + 1 - minX;
-    jint height = maxZ + 1 - minZ;
+    int width = maxX + 1 - minX;
+    int height = maxZ + 1 - minZ;
     jvm::Ref<SoftwareIndexedSprite> shadow;
     if ((sprite == nullptr) || (sprite->pixels.length() < width * height)) {
         shadow = jvm::jnew<SoftwareIndexedSprite>(width, height, 0);
@@ -3358,39 +3297,39 @@ jvm::Ref<SoftwareIndexedSprite> GlModel::projectShadow(jvm::Ref<SoftwareIndexedS
     }
     shadow->xOffset = minX;
     shadow->yOffset = minZ;
-    if (GlModel::pickVertexScreenX.length() < this->uniqueVertexCount) {
-        GlModel::pickVertexScreenX = jvm::JArray<jint>(this->uniqueVertexCount);
-        GlModel::pickVertexScreenY = jvm::JArray<jint>(this->uniqueVertexCount);
+    if (pickVertexScreenX.length() < uniqueVertexCount) {
+        pickVertexScreenX = jvm::JArray<int>(uniqueVertexCount);
+        pickVertexScreenY = jvm::JArray<int>(uniqueVertexCount);
     }
-    jint i = 0;
-    jint endOff = 0;
-    jint oi = 0;
-    jint uniqueIdx = 0;
-    for (i = 0; i < this->vertexCount; i++) {
-        jint projX = ((this->vertexX[i] - ((this->vertexY[i] * FogManager::lightX) >> 8)) >> 3) - minX;
-        jint projZ = ((this->vertexZ[i] - ((this->vertexY[i] * FogManager::lightZ) >> 8)) >> 3) - minZ;
-        jint startOff = this->vertexOffsets[i];
-        endOff = this->vertexOffsets[i + 1];
+    int i = 0;
+    int endOff = 0;
+    int oi = 0;
+    int uniqueIdx = 0;
+    for (i = 0; i < vertexCount; i++) {
+        int projX = ((vertexX[i] - ((vertexY[i] * FogManager::lightX) >> 8)) >> 3) - minX;
+        int projZ = ((vertexZ[i] - ((vertexY[i] * FogManager::lightZ) >> 8)) >> 3) - minZ;
+        int startOff = vertexOffsets[i];
+        endOff = vertexOffsets[i + 1];
         for (oi = startOff; oi < endOff; oi++) {
-            uniqueIdx = this->vertexLookup[oi] - 1;
+            uniqueIdx = vertexLookup[oi] - 1;
             if (uniqueIdx == -1) {
                 break;
             }
-            GlModel::pickVertexScreenX[uniqueIdx] = projX;
-            GlModel::pickVertexScreenY[uniqueIdx] = projZ;
+            pickVertexScreenX[uniqueIdx] = projX;
+            pickVertexScreenY[uniqueIdx] = projZ;
         }
     }
-    for (i = 0; i < this->triangleCount; i++) {
-        if (this->triangleAlpha[i] <= 128) {
-            jshort triA = this->triangleVertexA[i];
-            jshort triB = this->triangleVertexB[i];
-            jshort triC = this->triangleVertexC[i];
-            endOff = GlModel::pickVertexScreenX[triA];
-            oi = GlModel::pickVertexScreenX[triB];
-            uniqueIdx = GlModel::pickVertexScreenX[triC];
-            jint zA = GlModel::pickVertexScreenY[triA];
-            jint zB = GlModel::pickVertexScreenY[triB];
-            jint zC = GlModel::pickVertexScreenY[triC];
+    for (i = 0; i < triangleCount; i++) {
+        if (triangleAlpha[i] <= 128) {
+            int16_t triA = triangleVertexA[i];
+            int16_t triB = triangleVertexB[i];
+            int16_t triC = triangleVertexC[i];
+            endOff = pickVertexScreenX[triA];
+            oi = pickVertexScreenX[triB];
+            uniqueIdx = pickVertexScreenX[triC];
+            int zA = pickVertexScreenY[triA];
+            int zB = pickVertexScreenY[triB];
+            int zC = pickVertexScreenY[triC];
             if ((endOff - oi) * (zB - zC) - (zB - zA) * (uniqueIdx - oi) > 0) {
                 Rasteriser::fillSpriteTriangle(shadow->pixels, zA, zB, zC, endOff, oi, uniqueIdx, width);
             }
@@ -3399,15 +3338,14 @@ jvm::Ref<SoftwareIndexedSprite> GlModel::projectShadow(jvm::Ref<SoftwareIndexedS
     return shadow;
 }
 
-// client!td.l ()V
 void GlModel::rotateClockwise() {
-    for (jint i = 0; i < this->vertexCount; i++) {
-        jint temp = this->vertexZ[i];
-        this->vertexZ[i] = this->vertexX[i];
-        this->vertexX[i] = -temp;
+    for (int i = 0; i < vertexCount; i++) {
+        int temp = vertexZ[i];
+        vertexZ[i] = vertexX[i];
+        vertexX[i] = -temp;
     }
-    this->bounds->valid = false;
-    this->vertexBuffer->valid = false;
+    bounds->valid = false;
+    vertexBuffer->valid = false;
 }
 
 // static initializers, in Java's textual order
@@ -3419,9 +3357,8 @@ void GlModel::clinit() {
     animCopyTarget = jvm::jnew<GlModel>();
     locCopyScratch = jvm::jnew<GlModel>();
     locCopyTarget = jvm::jnew<GlModel>();
-    pickVertexScreenY = jvm::JArray<jint>(1);
-    pickVertexScreenX = jvm::JArray<jint>(1);
+    pickVertexScreenY = jvm::JArray<int>(1);
+    pickVertexScreenX = jvm::JArray<int>(1);
 }
-
 
 } // namespace rt4

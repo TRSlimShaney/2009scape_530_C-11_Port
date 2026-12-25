@@ -1,4 +1,3 @@
-// rt4/GlTexture.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/GlTexture.h"
 
 #include "rt4/Buffer.h"
@@ -18,63 +17,59 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- GlTexture -------------------------------------------------------------
+jvm::JArray<int> GlTexture::scrollBuffer;
 
-jvm::JArray<jint> GlTexture::scrollBuffer;
-
-// client!uh.<init> (Lclient!wa;)V
 GlTexture::GlTexture(jvm::Ref<Buffer> buf) {
-    this->texture = jvm::jnew<Texture>(buf);
-    this->blurred = buf->g1() == 1;
-    this->mirrored = buf->g1() == 1;
-    this->wrapS = buf->g1() == 1;
-    this->wrapT = buf->g1() == 1;
-    jint blendMode = buf->g1() & 0x3;
-    this->scrollSpeedU = (jint)buf->g1b();
-    this->scrollSpeedV = (jint)buf->g1b();
-    jint mipmap = buf->g1();
+    texture = jvm::jnew<Texture>(buf);
+    blurred = buf->g1() == 1;
+    mirrored = buf->g1() == 1;
+    wrapS = buf->g1() == 1;
+    wrapT = buf->g1() == 1;
+    int blendMode = buf->g1() & 0x3;
+    scrollSpeedU = (int)buf->g1b();
+    scrollSpeedV = (int)buf->g1b();
+    int mipmap = buf->g1();
     buf->g1();
     if (blendMode == 1) {
-        this->combineRgbMode = 2;
+        combineRgbMode = 2;
     } else if (blendMode == 2) {
-        this->combineRgbMode = 3;
+        combineRgbMode = 3;
     } else if (blendMode == 3) {
-        this->combineRgbMode = 4;
+        combineRgbMode = 4;
     } else {
-        this->combineRgbMode = 0;
+        combineRgbMode = 0;
     }
-    this->mipmapMode = (mipmap >> 4) & 0xF;
+    mipmapMode = (mipmap >> 4) & 0xF;
 }
 
 GlTexture::~GlTexture() {
     GlTexture::finalize();   // Java ran finalize() when the object became unreachable
 }
 
-// client!uh.a (Lclient!m;IFLclient!ve;Z)[I
-jvm::JArray<jint> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provider, jfloat progress, jvm::Ref<Js5> archive, jboolean lowDetail) {
-    if ((this->animatedPixels == nullptr) || (this->animationProgress != progress)) {
-        if (!this->texture->isReady(provider, archive)) {
+jvm::JArray<int> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provider, float progress, jvm::Ref<Js5> archive, bool lowDetail) {
+    if ((animatedPixels == nullptr) || (animationProgress != progress)) {
+        if (!texture->isReady(provider, archive)) {
             return nullptr;
         }
-        jint size = lowDetail ? 64 : 128;
-        this->animatedPixels = this->texture->generateArgbPixels(size, this->mirrored, size, (jdouble)progress, archive, provider, true);
-        this->animationProgress = progress;
-        if (this->blurred) {
-            jvm::JArray<jint> redSums = jvm::JArray<jint>(size);
-            jvm::JArray<jint> blurredPixels = jvm::JArray<jint>(size * size);
-            jvm::JArray<jint> greenSums = jvm::JArray<jint>(size);
-            jvm::JArray<jint> blueSums = jvm::JArray<jint>(size);
-            jint leadPos = 0;
-            jint trailPos = leadPos = size;
-            jint totalPixels = size * size;
-            jint lastCol = size - 1;
-            jint lastRow = size - 1;
-            jint col = 0;
-            jint i = 0;
+        int size = lowDetail ? 64 : 128;
+        animatedPixels = texture->generateArgbPixels(size, mirrored, size, (double)progress, archive, provider, true);
+        animationProgress = progress;
+        if (blurred) {
+            jvm::JArray<int> redSums = jvm::JArray<int>(size);
+            jvm::JArray<int> blurredPixels = jvm::JArray<int>(size * size);
+            jvm::JArray<int> greenSums = jvm::JArray<int>(size);
+            jvm::JArray<int> blueSums = jvm::JArray<int>(size);
+            int leadPos = 0;
+            int trailPos = leadPos = size;
+            int totalPixels = size * size;
+            int lastCol = size - 1;
+            int lastRow = size - 1;
+            int col = 0;
+            int i = 0;
             for (i = 2; i >= 0; i--) {
                 for (col = lastRow; col >= 0; col--) {
                     leadPos--;
-                    jint pixel = this->animatedPixels[leadPos];
+                    int pixel = animatedPixels[leadPos];
                     redSums[col] += (pixel >> 16) & 0xFF;
                     greenSums[col] += (pixel >> 8) & 0xFF;
                     blueSums[col] += pixel & 0xFF;
@@ -83,13 +78,13 @@ jvm::JArray<jint> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provide
                     leadPos = totalPixels;
                 }
             }
-            jint destPos = totalPixels;
-            for (jint row = lastCol; row >= 0; row--) {
-                jint greenAcc = 0;
-                jint blueAcc = 0;
-                jint redAcc = 0;
-                jint trailCol = 1;
-                jint leadCol = 1;
+            int destPos = totalPixels;
+            for (int row = lastCol; row >= 0; row--) {
+                int greenAcc = 0;
+                int blueAcc = 0;
+                int redAcc = 0;
+                int trailCol = 1;
+                int leadCol = 1;
                 for (col = 2; col >= 0; col--) {
                     leadCol--;
                     greenAcc += greenSums[leadCol];
@@ -101,8 +96,8 @@ jvm::JArray<jint> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provide
                 }
                 for (col = lastRow; col >= 0; col--) {
                     trailCol--;
-                    jint g = greenAcc / 9;
-                    jint b = blueAcc / 9;
+                    int g = greenAcc / 9;
+                    int b = blueAcc / 9;
                     leadCol--;
                     i = redAcc / 9;
                     destPos--;
@@ -119,9 +114,9 @@ jvm::JArray<jint> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provide
                 }
                 for (col = lastRow; col >= 0; col--) {
                     trailPos--;
-                    jint removedPixel = this->animatedPixels[trailPos];
+                    int removedPixel = animatedPixels[trailPos];
                     leadPos--;
-                    jint addedPixel = this->animatedPixels[leadPos];
+                    int addedPixel = animatedPixels[leadPos];
                     redSums[col] += ((addedPixel >> 16) & 0xFF) - ((removedPixel >> 16) & 0xFF);
                     greenSums[col] += ((addedPixel >> 8) & 0xFF) - ((removedPixel >> 8) & 0xFF);
                     blueSums[col] += (addedPixel & 0xFF) - (removedPixel & 0xFF);
@@ -133,41 +128,40 @@ jvm::JArray<jint> GlTexture::getAnimatedPixels(jvm::Ref<TextureProvider> provide
                     leadPos = totalPixels;
                 }
             }
-            this->animatedPixels = blurredPixels;
+            animatedPixels = blurredPixels;
         }
     }
-    return this->animatedPixels;
+    return animatedPixels;
 }
 
-// client!uh.a (Lclient!ve;Lclient!m;IZ)Z
-jboolean GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, jboolean lowDetail) {
-    if (!this->texture->isReady(provider, archive)) {
+bool GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provider, bool lowDetail) {
+    if (!texture->isReady(provider, archive)) {
         return false;
     }
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    jint size = lowDetail ? 64 : 128;
-    jint flags = MaterialManager::getFlags();
+    int size = lowDetail ? 64 : 128;
+    int flags = MaterialManager::getFlags();
     if ((flags & 0x1) == 0) {
-        if (this->textureId != -1 && TextureDetail::finished(*this)) {  // not in Java
-            GlCleaner::deleteTexture(this->textureId, this->textureSize, this->contextId);
-            this->textureSize = 0;
-            this->textureId = -1;
+        if (textureId != -1 && TextureDetail::finished(*this)) {  // not in Java
+            GlCleaner::deleteTexture(textureId, textureSize, contextId);
+            textureSize = 0;
+            textureId = -1;
         }
-        if (this->textureId == -1) {
-            jvm::JArray<jint> temp = jvm::JArray<jint>(1);
+        if (textureId == -1) {
+            jvm::JArray<int> temp = jvm::JArray<int>(1);
             gl->glGenTextures(1, temp, 0);
-            this->contextId = GlCleaner::contextId;
-            this->textureId = temp[0];
-            GlRenderer::setTextureId(this->textureId);
+            contextId = GlCleaner::contextId;
+            textureId = temp[0];
+            GlRenderer::setTextureId(textureId);
             // Not in Java: the texture detail setting, which makes the image larger
-            jvm::JArray<jbyte> rgba;
-            jint scale = this->mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
+            jvm::JArray<int8_t> rgba;
+            int scale = mipmapMode == 2 ? TextureDetail::create(*this, size, provider, archive, rgba) : 1;
             if (scale == 1 && rgba == nullptr) {
-                rgba = this->texture->generateRgbaBytes(size, size, this->mirrored, provider, 0.7, archive);
+                rgba = texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive);
             }
             jvm::Ref<jext::java_nio_ByteBuffer> pixels = scale == 1 ? jext::java_nio_ByteBuffer::wrap(rgba) : nullptr;
-            if (this->mipmapMode == 2) {
-                jint num_mipmaps = 4;
+            if (mipmapMode == 2) {
+                int num_mipmaps = 4;
                 if (scale == 1) {
                     gl->glTexStorage2D(3553, num_mipmaps, 32856, size, size);
                     gl->glTexSubImage2D(3553, 0, 0, 0, size, size, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
@@ -177,105 +171,100 @@ jboolean GlTexture::bind(jvm::Ref<Js5> archive, jvm::Ref<TextureProvider> provid
                 gl->glTexParameteri(3553, 10243, 10497);
                 gl->glTexParameteri(3553, 10240, 9729);
                 gl->glTexParameteri(3553, 10241, 9987);
-                jint bytes = size * size * 4 * scale * scale;
-                GlCleaner::onCardTexture += bytes * 4 / 3 - this->textureSize;
-                this->textureSize = bytes * 4 / 3;
-            } else if (this->mipmapMode == 1) {
-                jint level = 0;
+                int bytes = size * size * 4 * scale * scale;
+                GlCleaner::onCardTexture += bytes * 4 / 3 - textureSize;
+                textureSize = bytes * 4 / 3;
+            } else if (mipmapMode == 1) {
+                int level = 0;
                 while (true) {
                     gl->glTexImage2D(3553, level++, 6408, size, size, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
                     size >>= 1;
                     if (size == 0) {
                         gl->glTexParameteri(3553, 10241, 9987);
                         gl->glTexParameteri(3553, 10240, 9729);
-                        GlCleaner::onCardTexture += pixels->limit() * 4 / 3 - this->textureSize;
-                        this->textureSize = pixels->limit() * 4 / 3;
+                        GlCleaner::onCardTexture += pixels->limit() * 4 / 3 - textureSize;
+                        textureSize = pixels->limit() * 4 / 3;
                         break;
                     }
-                    pixels = jext::java_nio_ByteBuffer::wrap(this->texture->generateRgbaBytes(size, size, this->mirrored, provider, 0.7, archive));
+                    pixels = jext::java_nio_ByteBuffer::wrap(texture->generateRgbaBytes(size, size, mirrored, provider, 0.7, archive));
                 }
             } else {
                 gl->glTexImage2D(3553, 0, 6408, size, size, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(pixels));
                 gl->glTexParameteri(3553, 10241, 9729);
                 gl->glTexParameteri(3553, 10240, 9729);
-                GlCleaner::onCardTexture += pixels->limit() - this->textureSize;
-                this->textureSize = pixels->limit();
+                GlCleaner::onCardTexture += pixels->limit() - textureSize;
+                textureSize = pixels->limit();
             }
-            gl->glTexParameteri(3553, 10242, this->wrapS ? 10497 : 33071);
-            gl->glTexParameteri(3553, 10243, this->wrapT ? 10497 : 33071);
+            gl->glTexParameteri(3553, 10242, wrapS ? 10497 : 33071);
+            gl->glTexParameteri(3553, 10243, wrapT ? 10497 : 33071);
         } else {
-            GlRenderer::setTextureId(this->textureId);
+            GlRenderer::setTextureId(textureId);
         }
     }
     if ((flags & 0x2) == 0) {
-        GlRenderer::setTextureCombineRgbMode(this->combineRgbMode);
+        GlRenderer::setTextureCombineRgbMode(combineRgbMode);
     }
     if ((flags & 0x4) == 0) {
         GlRenderer::setTextureCombineAlphaMode(0);
     }
     if ((flags & 0x8) == 0) {
-        if (this->scrollSpeedV == 0 && this->scrollSpeedU == 0) {
+        if (scrollSpeedV == 0 && scrollSpeedU == 0) {
             GlRenderer::resetTextureMatrix();
         } else {
-            jfloat scrollV = (jfloat)(this->scrollSpeedV * GlRenderer::animationClock) / (jfloat)size;
-            jfloat scrollU = (jfloat)(this->scrollSpeedU * GlRenderer::animationClock) / (jfloat)size;
+            float scrollV = (float)(scrollSpeedV * GlRenderer::animationClock) / (float)size;
+            float scrollU = (float)(scrollSpeedU * GlRenderer::animationClock) / (float)size;
             GlRenderer::translateTextureMatrix(scrollU, scrollV, 0.0f);
         }
     }
     return true;
 }
 
-// client!uh.a (ZZLclient!m;Lclient!ve;)[I
-jvm::JArray<jint> GlTexture::getPixels(jboolean lowDetail, jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive) {
-    if (this->texture->isReady(provider, archive)) {
-        jint size = lowDetail ? 64 : 128;
-        return this->texture->generateArgbPixels(size, this->mirrored, size, 1.0, archive, provider, false);
+jvm::JArray<int> GlTexture::getPixels(bool lowDetail, jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive) {
+    if (texture->isReady(provider, archive)) {
+        int size = lowDetail ? 64 : 128;
+        return texture->generateArgbPixels(size, mirrored, size, 1.0, archive, provider, false);
     } else {
         return nullptr;
     }
 }
 
-// client!uh.a (ILclient!m;Lclient!ve;)Z
-jboolean GlTexture::isReady(jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive) {
-    return this->texture->isReady(provider, archive);
+bool GlTexture::isReady(jvm::Ref<TextureProvider> provider, jvm::Ref<Js5> archive) {
+    return texture->isReady(provider, archive);
 }
 
-// client!uh.a (IB)V
-void GlTexture::scrollAnimation(jint clock_) {
-    if ((this->animatedPixels == nullptr) || (this->scrollSpeedV == 0 && this->scrollSpeedU == 0)) {
+void GlTexture::scrollAnimation(int clock_) {
+    if ((animatedPixels == nullptr) || (scrollSpeedV == 0 && scrollSpeedU == 0)) {
         return;
     }
-    if ((GlTexture::scrollBuffer == nullptr) || (GlTexture::scrollBuffer.length() < this->animatedPixels.length())) {
-        GlTexture::scrollBuffer = jvm::JArray<jint>(this->animatedPixels.length());
+    if ((scrollBuffer == nullptr) || (scrollBuffer.length() < animatedPixels.length())) {
+        scrollBuffer = jvm::JArray<int>(animatedPixels.length());
     }
-    jint scrollU = clock_ * this->scrollSpeedU;
-    jint size = this->animatedPixels.length() == 4096 ? 64 : 128;
-    jint totalPixels = this->animatedPixels.length();
-    jint sizeMask = size - 1;
-    jint scrollVOffset = this->scrollSpeedV * clock_ * size;
-    jint totalMask = totalPixels - 1;
-    for (jint rowStart = 0; rowStart < totalPixels; rowStart += size) {
-        jint srcRow = (scrollVOffset + rowStart) & totalMask;
-        for (jint col = 0; col < size; col++) {
-            jint srcIdx = (sizeMask & (col + scrollU)) + srcRow;
-            jint destIdx = col + rowStart;
-            GlTexture::scrollBuffer[destIdx] = this->animatedPixels[srcIdx];
+    int scrollU = clock_ * scrollSpeedU;
+    int size = animatedPixels.length() == 4096 ? 64 : 128;
+    int totalPixels = animatedPixels.length();
+    int sizeMask = size - 1;
+    int scrollVOffset = scrollSpeedV * clock_ * size;
+    int totalMask = totalPixels - 1;
+    for (int rowStart = 0; rowStart < totalPixels; rowStart += size) {
+        int srcRow = (scrollVOffset + rowStart) & totalMask;
+        for (int col = 0; col < size; col++) {
+            int srcIdx = (sizeMask & (col + scrollU)) + srcRow;
+            int destIdx = col + rowStart;
+            scrollBuffer[destIdx] = animatedPixels[srcIdx];
         }
     }
-    jvm::JArray<jint> temp = this->animatedPixels;
-    this->animatedPixels = GlTexture::scrollBuffer;
-    GlTexture::scrollBuffer = temp;
+    jvm::JArray<int> temp = animatedPixels;
+    animatedPixels = scrollBuffer;
+    scrollBuffer = temp;
 }
 
-// client!uh.finalize ()V
 void GlTexture::finalize() {
-    if (this->textureId != -1) {
-        GlCleaner::deleteTexture(this->textureId, this->textureSize, this->contextId);
-        this->textureSize = 0;
-        this->textureId = -1;
+    if (textureId != -1) {
+        GlCleaner::deleteTexture(textureId, textureSize, contextId);
+        textureSize = 0;
+        textureId = -1;
     }
     (void)0;
 }
-
 
 } // namespace rt4

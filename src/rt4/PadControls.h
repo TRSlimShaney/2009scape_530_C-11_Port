@@ -16,12 +16,12 @@ public:
     static bool inWorld();
     static bool playing();  // in the world or in an interface over it
     // As if a mouse button was clicked where the pointer is: 1 left, 2 right.
-    static void hurt(jint damage);  // the player was hit: vibrates
+    static void hurt(int damage);  // the player was hit: vibrates
     static void click(int button);
     static bool cancelUse();  // of an item or a spell on something; false when there was none
 
     // Walks to a tile, or as near as one can. False when there is no way.
-    static bool walkTowards(jint x, jint y);
+    static bool walkTowards(int x, int y);
 
     // Holds the pointer over a row of the menu of options, from the top.
     static void pointAtOption(int row);
@@ -32,8 +32,8 @@ public:
     // The tile to walk to from x, y in that direction: up to so many steps straight there, along the walls in
     // the way, and never round them. x, y itself when it is blocked. flags: CollisionMap's.
     // door: whether there is one, closed, between a tile and the next that way. It stops there instead.
-    static void aim(const jvm::JArray<jvm::JArray<jint> >& flags, double east, double north, int steps, jint& x, jint& y,
-                    const std::function<bool(jint, jint, int, int)>& door = nullptr);
+    static void aim(const jvm::JArray<jvm::JArray<int> >& flags, double east, double north, int steps, int& x, int& y,
+                    const std::function<bool(int, int, int, int)>& door = nullptr);
 };
 
 } // namespace rt4

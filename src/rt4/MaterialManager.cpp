@@ -1,4 +1,3 @@
-// rt4/MaterialManager.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/MaterialManager.h"
 
 #include "rt4/FractalNoiseTexture.h"
@@ -21,23 +20,21 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- MaterialManager -------------------------------------------------------
-
-constexpr jint MaterialManager::WATER;
-jint MaterialManager::currentType = 0;
-jboolean MaterialManager::renderingUnderwater = false;
+constexpr int MaterialManager::WATER;
+int MaterialManager::currentType = 0;
+bool MaterialManager::renderingUnderwater = false;
 jvm::JArray<jvm::Ref<MaterialRenderer> > MaterialManager::renderers;
-jint MaterialManager::currentArg = 0;
-jint MaterialManager::cameraRenderY;
-jint MaterialManager::cameraYaw;
-jint MaterialManager::cameraPitch;
-jint MaterialManager::cameraRenderX;
-jint MaterialManager::cameraRenderZ;
-jboolean MaterialManager::allows3DTextureMapping;
-jvm::JArray<jint> MaterialManager::waterfallTextures;
-jvm::JArray<jint> MaterialManager::noise2DTextures;
-jint MaterialManager::texture3D = -1;
-jint MaterialManager::waterfallTextureId = -1;
+int MaterialManager::currentArg = 0;
+int MaterialManager::cameraRenderY;
+int MaterialManager::cameraYaw;
+int MaterialManager::cameraPitch;
+int MaterialManager::cameraRenderX;
+int MaterialManager::cameraRenderZ;
+bool MaterialManager::allows3DTextureMapping;
+jvm::JArray<int> MaterialManager::waterfallTextures;
+jvm::JArray<int> MaterialManager::noise2DTextures;
+int MaterialManager::texture3D = -1;
+int MaterialManager::waterfallTextureId = -1;
 jvm::Ref<jext::java_nio_ByteBuffer> MaterialManager::waterfallNoiseBuffer;
 jvm::Ref<jext::java_nio_ByteBuffer> MaterialManager::textureBuffer;
 
@@ -47,193 +44,180 @@ MaterialManager::MaterialManager() {
 MaterialManager::~MaterialManager() {
 }
 
-// client!cb.b (III)V
-void MaterialManager::setMaterial(jint arg, jint type) {
+void MaterialManager::setMaterial(int arg, int type) {
     if (type == 4 && !Preferences::highWaterDetail) {
         type = 2;
         arg = 2;
     }
-    if (MaterialManager::currentType != type) {
-        if (MaterialManager::renderingUnderwater) {
+    if (currentType != type) {
+        if (renderingUnderwater) {
             return;
         }
-        if (MaterialManager::currentType != 0) {
-            MaterialManager::renderers[MaterialManager::currentType]->unbind();
+        if (currentType != 0) {
+            renderers[currentType]->unbind();
         }
         if (type != 0) {
-            jvm::Ref<MaterialRenderer> renderer = MaterialManager::renderers[type];
+            jvm::Ref<MaterialRenderer> renderer = renderers[type];
             renderer->bind();
             renderer->setArgument(arg);
         }
-        MaterialManager::currentType = type;
-        MaterialManager::currentArg = arg;
-    } else if (type != 0 && arg != MaterialManager::currentArg) {
-        MaterialManager::renderers[type]->setArgument(arg);
-        MaterialManager::currentArg = arg;
+        currentType = type;
+        currentArg = arg;
+    } else if (type != 0 && arg != currentArg) {
+        renderers[type]->setArgument(arg);
+        currentArg = arg;
     }
 }
 
-// client!ka.b (II)V
-void MaterialManager::resetArgument(jint type) {
-    if (type == MaterialManager::currentType) {
-        jvm::Ref<MaterialRenderer> renderer = MaterialManager::renderers[type];
-        renderer->setArgument(MaterialManager::currentArg);
+void MaterialManager::resetArgument(int type) {
+    if (type == currentType) {
+        jvm::Ref<MaterialRenderer> renderer = renderers[type];
+        renderer->setArgument(currentArg);
     }
 }
 
-// client!ef.a (I)I
-jint MaterialManager::getFlags() {
-    return MaterialManager::currentType == 0 ? 0 : MaterialManager::renderers[MaterialManager::currentType]->getFlags();
+int MaterialManager::getFlags() {
+    return currentType == 0 ? 0 : renderers[currentType]->getFlags();
 }
 
-// client!nj.a (I)V
 void MaterialManager::quit() {
-    MaterialManager::renderers = nullptr;
-    MaterialManager::deleteNoiseTextures();
+    renderers = nullptr;
+    deleteNoiseTextures();
 }
 
-// client!te.e (I)V
 void MaterialManager::init() {
-    MaterialManager::createNoiseTextures();
-    MaterialManager::renderers = jvm::JArray<jvm::Ref<MaterialRenderer> >(7);
-    MaterialManager::renderers[1] = jvm::jnew<SpecularMaterialRenderer>();
-    MaterialManager::renderers[2] = jvm::jnew<LiquidMaterialRenderer>();
-    MaterialManager::renderers[3] = jvm::jnew<UnderwaterMaterialRenderer>();
-    MaterialManager::renderers[4] = jvm::jnew<WaterMaterialRenderer>();
-    MaterialManager::renderers[5] = jvm::jnew<WaterfallMaterialRenderer>();
-    MaterialManager::renderers[6] = jvm::jnew<UnlitMaterialRenderer>();
+    createNoiseTextures();
+    renderers = jvm::JArray<jvm::Ref<MaterialRenderer> >(7);
+    renderers[1] = jvm::jnew<SpecularMaterialRenderer>();
+    renderers[2] = jvm::jnew<LiquidMaterialRenderer>();
+    renderers[3] = jvm::jnew<UnderwaterMaterialRenderer>();
+    renderers[4] = jvm::jnew<WaterMaterialRenderer>();
+    renderers[5] = jvm::jnew<WaterfallMaterialRenderer>();
+    renderers[6] = jvm::jnew<UnlitMaterialRenderer>();
 }
 
-// client!ld.a (IIIIZI)V
-void MaterialManager::setCameraTransform(jint pitch, jint renderY, jint renderZ, jint renderX, jint yaw) {
-    MaterialManager::cameraRenderY = renderY;
-    MaterialManager::cameraYaw = yaw;
-    MaterialManager::cameraPitch = pitch;
-    MaterialManager::cameraRenderX = renderX;
-    MaterialManager::cameraRenderZ = renderZ;
+void MaterialManager::setCameraTransform(int pitch, int renderY, int renderZ, int renderX, int yaw) {
+    cameraRenderY = renderY;
+    cameraYaw = yaw;
+    cameraPitch = pitch;
+    cameraRenderX = renderX;
+    cameraRenderZ = renderZ;
 }
 
-// client!lm.a ()V
 void MaterialManager::initNoiseTextures() {
-    jvm::JArray<jbyte> texData;
-    if (MaterialManager::textureBuffer == nullptr) {
+    jvm::JArray<int8_t> texData;
+    if (textureBuffer == nullptr) {
         jvm::Ref<RidgedNoiseTexture> ridgedNoise = jvm::jnew<RidgedNoiseTexture>();
         texData = ridgedNoise->generateTexture();
-        MaterialManager::textureBuffer = jext::java_nio_ByteBuffer::allocateDirect(texData.length());
-        MaterialManager::textureBuffer->position(0);
-        MaterialManager::textureBuffer->put(texData);
-        MaterialManager::textureBuffer->flip();
+        textureBuffer = jext::java_nio_ByteBuffer::allocateDirect(texData.length());
+        textureBuffer->position(0);
+        textureBuffer->put(texData);
+        textureBuffer->flip();
     }
-    if (MaterialManager::waterfallNoiseBuffer == nullptr) {
+    if (waterfallNoiseBuffer == nullptr) {
         jvm::Ref<FractalNoiseTexture> fractalNoise = jvm::jnew<FractalNoiseTexture>();
         texData = fractalNoise->generateTexture();
-        MaterialManager::waterfallNoiseBuffer = jext::java_nio_ByteBuffer::allocateDirect(texData.length());
-        MaterialManager::waterfallNoiseBuffer->position(0);
-        MaterialManager::waterfallNoiseBuffer->put(texData);
-        MaterialManager::waterfallNoiseBuffer->flip();
+        waterfallNoiseBuffer = jext::java_nio_ByteBuffer::allocateDirect(texData.length());
+        waterfallNoiseBuffer->position(0);
+        waterfallNoiseBuffer->put(texData);
+        waterfallNoiseBuffer->flip();
     }
 }
 
-// client!lm.b ()V
 void MaterialManager::deleteNoiseTextures() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl;
-    jvm::JArray<jint> ids;
-    if (MaterialManager::texture3D != -1) {
+    jvm::JArray<int> ids;
+    if (texture3D != -1) {
         gl = GlRenderer::gl;
-        ids = jvm::JArray<jint>{MaterialManager::texture3D};
+        ids = jvm::JArray<int>{texture3D};
         gl->glDeleteTextures(1, ids, 0);
-        MaterialManager::texture3D = -1;
-        GlCleaner::onCardTexture -= MaterialManager::textureBuffer->limit() * 2;
+        texture3D = -1;
+        GlCleaner::onCardTexture -= textureBuffer->limit() * 2;
     }
-    if (MaterialManager::noise2DTextures != nullptr) {
+    if (noise2DTextures != nullptr) {
         gl = GlRenderer::gl;
-        gl->glDeleteTextures(64, MaterialManager::noise2DTextures, 0);
-        MaterialManager::noise2DTextures = nullptr;
-        GlCleaner::onCardTexture -= MaterialManager::textureBuffer->limit() * 2;
+        gl->glDeleteTextures(64, noise2DTextures, 0);
+        noise2DTextures = nullptr;
+        GlCleaner::onCardTexture -= textureBuffer->limit() * 2;
     }
-    if (MaterialManager::waterfallTextureId != -1) {
+    if (waterfallTextureId != -1) {
         gl = GlRenderer::gl;
-        ids = jvm::JArray<jint>{MaterialManager::waterfallTextureId};
+        ids = jvm::JArray<int>{waterfallTextureId};
         gl->glDeleteTextures(1, ids, 0);
-        MaterialManager::waterfallTextureId = -1;
-        GlCleaner::onCardTexture -= MaterialManager::waterfallNoiseBuffer->limit() * 2;
+        waterfallTextureId = -1;
+        GlCleaner::onCardTexture -= waterfallNoiseBuffer->limit() * 2;
     }
-    if (MaterialManager::waterfallTextures != nullptr) {
+    if (waterfallTextures != nullptr) {
         gl = GlRenderer::gl;
-        gl->glDeleteTextures(64, MaterialManager::waterfallTextures, 0);
-        MaterialManager::waterfallTextures = nullptr;
-        GlCleaner::onCardTexture -= MaterialManager::waterfallNoiseBuffer->limit() * 2;
+        gl->glDeleteTextures(64, waterfallTextures, 0);
+        waterfallTextures = nullptr;
+        GlCleaner::onCardTexture -= waterfallNoiseBuffer->limit() * 2;
     }
 }
 
-// client!lm.c ()V
 void MaterialManager::createNoiseTextures() {
-    MaterialManager::allows3DTextureMapping = GlRenderer::extTexture3dSupported;
-    MaterialManager::initNoiseTextures();
-    MaterialManager::uploadNoiseTexture();
-    MaterialManager::uploadWaterfallNoiseTexture();
+    allows3DTextureMapping = GlRenderer::extTexture3dSupported;
+    initNoiseTextures();
+    uploadNoiseTexture();
+    uploadWaterfallNoiseTexture();
 }
 
-// client!lm.e ()V
 void MaterialManager::uploadNoiseTexture() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (MaterialManager::allows3DTextureMapping) {
-        jvm::JArray<jint> texId = jvm::JArray<jint>(1);
+    if (allows3DTextureMapping) {
+        jvm::JArray<int> texId = jvm::JArray<int>(1);
         gl->glGenTextures(1, texId, 0);
         gl->glBindTexture(32879, texId[0]);
-        MaterialManager::textureBuffer->position(0);
-        gl->glTexImage3D(32879, 0, 6410, 64, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(MaterialManager::textureBuffer));
+        textureBuffer->position(0);
+        gl->glTexImage3D(32879, 0, 6410, 64, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(textureBuffer));
         gl->glTexParameteri(32879, 10241, 9729);
         gl->glTexParameteri(32879, 10240, 9729);
-        MaterialManager::texture3D = texId[0];
-        GlCleaner::onCardTexture += MaterialManager::textureBuffer->limit() * 2;
+        texture3D = texId[0];
+        GlCleaner::onCardTexture += textureBuffer->limit() * 2;
     } else {
-        MaterialManager::noise2DTextures = jvm::JArray<jint>(64);
-        gl->glGenTextures(64, MaterialManager::noise2DTextures, 0);
-        for (jint i = 0; i < 64; i++) {
-            GlRenderer::setTextureId(MaterialManager::noise2DTextures[i]);
-            MaterialManager::textureBuffer->position(i * 64 * 64 * 2);
-            gl->glTexImage2D(3553, 0, 6410, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(MaterialManager::textureBuffer));
+        noise2DTextures = jvm::JArray<int>(64);
+        gl->glGenTextures(64, noise2DTextures, 0);
+        for (int i = 0; i < 64; i++) {
+            GlRenderer::setTextureId(noise2DTextures[i]);
+            textureBuffer->position(i * 64 * 64 * 2);
+            gl->glTexImage2D(3553, 0, 6410, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(textureBuffer));
             gl->glTexParameteri(3553, 10241, 9729);
             gl->glTexParameteri(3553, 10240, 9729);
         }
-        GlCleaner::onCardTexture += MaterialManager::textureBuffer->limit() * 2;
+        GlCleaner::onCardTexture += textureBuffer->limit() * 2;
     }
 }
 
-// client!lm.f ()V
 void MaterialManager::uploadWaterfallNoiseTexture() {
     jvm::Ref<jext::com_jogamp_opengl_GL2> gl = GlRenderer::gl;
-    if (MaterialManager::allows3DTextureMapping) {
-        jvm::JArray<jint> texId = jvm::JArray<jint>(1);
+    if (allows3DTextureMapping) {
+        jvm::JArray<int> texId = jvm::JArray<int>(1);
         gl->glGenTextures(1, texId, 0);
         gl->glBindTexture(32879, texId[0]);
-        MaterialManager::waterfallNoiseBuffer->position(0);
-        gl->glTexImage3D(32879, 0, 6410, 64, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(MaterialManager::waterfallNoiseBuffer));
+        waterfallNoiseBuffer->position(0);
+        gl->glTexImage3D(32879, 0, 6410, 64, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(waterfallNoiseBuffer));
         gl->glTexParameteri(32879, 10241, 9729);
         gl->glTexParameteri(32879, 10240, 9729);
-        MaterialManager::waterfallTextureId = texId[0];
-        GlCleaner::onCardTexture += MaterialManager::waterfallNoiseBuffer->limit() * 2;
+        waterfallTextureId = texId[0];
+        GlCleaner::onCardTexture += waterfallNoiseBuffer->limit() * 2;
         return;
     }
-    MaterialManager::waterfallTextures = jvm::JArray<jint>(64);
-    gl->glGenTextures(64, MaterialManager::waterfallTextures, 0);
-    for (jint i = 0; i < 64; i++) {
-        GlRenderer::setTextureId(MaterialManager::waterfallTextures[i]);
-        MaterialManager::waterfallNoiseBuffer->position(i * 64 * 64 * 2);
-        gl->glTexImage2D(3553, 0, 6410, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(MaterialManager::waterfallNoiseBuffer));
+    waterfallTextures = jvm::JArray<int>(64);
+    gl->glGenTextures(64, waterfallTextures, 0);
+    for (int i = 0; i < 64; i++) {
+        GlRenderer::setTextureId(waterfallTextures[i]);
+        waterfallNoiseBuffer->position(i * 64 * 64 * 2);
+        gl->glTexImage2D(3553, 0, 6410, 64, 64, 0, 6410, 5121, jvm::Ref<jext::java_nio_Buffer>(waterfallNoiseBuffer));
         gl->glTexParameteri(3553, 10241, 9729);
         gl->glTexParameteri(3553, 10240, 9729);
     }
-    GlCleaner::onCardTexture += MaterialManager::waterfallNoiseBuffer->limit() * 2;
+    GlCleaner::onCardTexture += waterfallNoiseBuffer->limit() * 2;
 }
 
-// client!lh.b (II)V
-void MaterialManager::setUnderwaterFogRange(jint range) {
+void MaterialManager::setUnderwaterFogRange(int range) {
     UnderwaterMaterialRenderer::underwaterDepthRange = range;
-    MaterialManager::resetArgument(3);
-    MaterialManager::resetArgument(4);
+    resetArgument(3);
+    resetArgument(4);
 }
-
 
 } // namespace rt4

@@ -15,7 +15,7 @@ struct Texel { float r, g, b, a, luma; };
 class Bordered {
 public:
     enum { BORDER = 4 };
-    Bordered(const jbyte* rgba, int size, bool wrapS, bool wrapT) : stride_(size + 2 * BORDER), texels_((size_t)stride_ * stride_) {
+    Bordered(const int8_t* rgba, int size, bool wrapS, bool wrapT) : stride_(size + 2 * BORDER), texels_((size_t)stride_ * stride_) {
         auto at = [size](int v, bool wrap) { return wrap ? (v + size) % size : v < 0 ? 0 : v >= size ? size - 1 : v; };
         for (int y = -BORDER; y < size + BORDER; y++) {
             for (int x = -BORDER; x < size + BORDER; x++) {
@@ -37,7 +37,7 @@ private:
     std::vector<Texel> texels_;
 };
 
-inline jbyte toByte(float v) { return (jbyte)(int)((v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v) * 255.0f + 0.5f); }
+inline int8_t toByte(float v) { return (int8_t)(int)((v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v) * 255.0f + 0.5f); }
 
 inline float strength(float l, float c, float r) {
     const float m = std::max(std::fabs(r - c), std::fabs(c - l));
@@ -47,10 +47,10 @@ inline float strength(float l, float c, float r) {
 
 } // namespace
 
-jvm::JArray<jbyte> Fsr::enlarge(const jvm::JArray<jbyte>& rgba, jint size, jint scale, bool wrapS, bool wrapT) {
+jvm::JArray<int8_t> Fsr::enlarge(const jvm::JArray<int8_t>& rgba, int size, int scale, bool wrapS, bool wrapT) {
     const int large = size * scale;
-    jvm::JArray<jbyte> out(large * large * 4);
-    jbyte* const o = &out[0];
+    jvm::JArray<int8_t> out(large * large * 4);
+    int8_t* const o = &out[0];
     static const int taps[12][2] = {{0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0}, {2, 0}, {-1, 1}, {0, 1}, {1, 1}, {2, 1}, {0, 2}, {1, 2}};
     {
         const Bordered in(&rgba[0], size, wrapS, wrapT);
@@ -105,7 +105,7 @@ jvm::JArray<jbyte> Fsr::enlarge(const jvm::JArray<jbyte>& rgba, jint size, jint 
                     return std::max(std::min(std::min(a, b), std::min(c, d)), std::min(std::max(std::max(a, b), std::max(c, d)), v));
                 };
                 const float inverse = weights != 0.0f ? 1.0f / weights : 0.0f;
-                jbyte* to = o + ((size_t)y * large + x) * 4;
+                int8_t* to = o + ((size_t)y * large + x) * 4;
                 to[0] = toByte(within(r * inverse, p.r, q.r, s.r, t.r));
                 to[1] = toByte(within(g * inverse, p.g, q.g, s.g, t.g));
                 to[2] = toByte(within(b * inverse, p.b, q.b, s.b, t.b));
@@ -131,7 +131,7 @@ jvm::JArray<jbyte> Fsr::enlarge(const jvm::JArray<jbyte>& rgba, jint size, jint 
             limit(b.b, d.b, e->b, f.b, h.b);
             lobe = std::min(lobe, 0.0f) * 0.70710678f;
             const float inverse = 1.0f / (4.0f * lobe + 1.0f);
-            jbyte* to = o + ((size_t)y * large + x) * 4;
+            int8_t* to = o + ((size_t)y * large + x) * 4;
             to[0] = toByte((lobe * (b.r + d.r + f.r + h.r) + e->r) * inverse);
             to[1] = toByte((lobe * (b.g + d.g + f.g + h.g) + e->g) * inverse);
             to[2] = toByte((lobe * (b.b + d.b + f.b + h.b) + e->b) * inverse);
@@ -140,10 +140,10 @@ jvm::JArray<jbyte> Fsr::enlarge(const jvm::JArray<jbyte>& rgba, jint size, jint 
     return out;
 }
 
-void Fsr::upload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, const jvm::JArray<jbyte>& rgba, jint size, jint levels,
-                 const jvm::JArray<jbyte>& large, jint scale) {
-    auto pixels = [](const jvm::JArray<jbyte>& a) { return jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(a)); };
-    const jint own = scale == 4 ? 2 : 1;
+void Fsr::upload(const jvm::Ref<jext::com_jogamp_opengl_GL2>& gl, const jvm::JArray<int8_t>& rgba, int size, int levels,
+                 const jvm::JArray<int8_t>& large, int scale) {
+    auto pixels = [](const jvm::JArray<int8_t>& a) { return jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_ByteBuffer::wrap(a)); };
+    const int own = scale == 4 ? 2 : 1;
     gl->glTexStorage2D(GL_TEXTURE_2D, own + levels, GL_RGBA8, size * scale, size * scale);
     gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size * scale, size * scale, GL_RGBA, GL_UNSIGNED_BYTE, pixels(large));
     gl->glGenerateMipmap(GL_TEXTURE_2D);

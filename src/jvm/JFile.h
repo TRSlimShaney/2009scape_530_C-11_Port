@@ -19,7 +19,7 @@ public:
     const String& getPath() const { return path_; }
     String toString() const { return path_; }
     bool exists() const;
-    jlong length() const;      // 0 when missing, like Java
+    int64_t length() const;      // 0 when missing, like Java
     bool delete_();            // File.delete()
     bool mkdir();
     bool renameTo(const File& to);  // File.renameTo(): on Windows not over a file that's there
@@ -34,20 +34,20 @@ public:
     RandomAccessFile(const Ref<File>& file, const String& mode);
     ~RandomAccessFile();
 
-    jint read();                                       // one byte, or -1 at EOF
-    jint read(const JArray<jbyte>& b, jint off, jint len);  // bytes read, or -1 at EOF
-    void write(jint b);
-    void write(const JArray<jbyte>& b, jint off, jint len);
-    void seek(jlong pos);
-    jlong length();
+    int read();                                       // one byte, or -1 at EOF
+    int read(const JArray<int8_t>& b, int off, int len);  // bytes read, or -1 at EOF
+    void write(int b);
+    void write(const JArray<int8_t>& b, int off, int len);
+    void seek(int64_t pos);
+    int64_t length();
     void close();
 
 private:
     void ensureOpen();
     void position();
     std::FILE* f_;
-    jlong pos_;
-    jlong filePos_;     // where the C stream is; -1 when unknown
+    int64_t pos_;
+    int64_t filePos_;     // where the C stream is; -1 when unknown
     bool writable_;
     bool lastWrite_;
 };

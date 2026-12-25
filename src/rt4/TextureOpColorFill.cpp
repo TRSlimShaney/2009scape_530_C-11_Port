@@ -1,4 +1,3 @@
-// rt4/TextureOpColorFill.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/TextureOpColorFill.h"
 
 #include "rt4/Buffer.h"
@@ -13,49 +12,41 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- TextureOpColorFill ----------------------------------------------------
-
-// client!fm.<init> (I)V
-TextureOpColorFill::TextureOpColorFill(jint color) : TextureOp(0, false) {
-    this->setColor(color);
+TextureOpColorFill::TextureOpColorFill(int color) : TextureOp(0, false) {
+    setColor(color);
 }
 
-// client!fm.<init> ()V
 TextureOpColorFill::TextureOpColorFill() : TextureOpColorFill(0) {
 }
 
 TextureOpColorFill::~TextureOpColorFill() {
 }
 
-// client!fm.a (BI)V
-void TextureOpColorFill::setColor(jint color) {
-    this->green = (color >> 4) & 0xFF0;
-    this->blue = (color & 0xFF) << 4;
-    this->red = (color >> 12) & 0xFF0;
+void TextureOpColorFill::setColor(int color) {
+    green = (color >> 4) & 0xFF0;
+    blue = (color & 0xFF) << 4;
+    red = (color >> 12) & 0xFF0;
 }
 
-// client!fm.b (II)[[I
-jvm::JArray<jvm::JArray<jint> > TextureOpColorFill::getColorOutput(jint row) {
-    jvm::JArray<jvm::JArray<jint> > output = this->colorImageCache->get(row);
-    if (this->colorImageCache->invalid) {
-        jvm::JArray<jint> redChannel = output[0];
-        jvm::JArray<jint> greenChannel = output[1];
-        jvm::JArray<jint> blueChannel = output[2];
-        for (jint i = 0; i < Texture::width; i++) {
-            redChannel[i] = this->red;
-            greenChannel[i] = this->green;
-            blueChannel[i] = this->blue;
+jvm::JArray<jvm::JArray<int> > TextureOpColorFill::getColorOutput(int row) {
+    jvm::JArray<jvm::JArray<int> > output = colorImageCache->get(row);
+    if (colorImageCache->invalid) {
+        jvm::JArray<int> redChannel = output[0];
+        jvm::JArray<int> greenChannel = output[1];
+        jvm::JArray<int> blueChannel = output[2];
+        for (int i = 0; i < Texture::width; i++) {
+            redChannel[i] = red;
+            greenChannel[i] = green;
+            blueChannel[i] = blue;
         }
     }
     return output;
 }
 
-// client!fm.a (ILclient!wa;Z)V
-void TextureOpColorFill::decode(jint opcode, jvm::Ref<Buffer> buffer) {
+void TextureOpColorFill::decode(int opcode, jvm::Ref<Buffer> buffer) {
     if (opcode == 0) {
-        this->setColor(buffer->g3());
+        setColor(buffer->g3());
     }
 }
-
 
 } // namespace rt4

@@ -34,13 +34,13 @@ namespace rt4 { void clinitAll(); }
 
 static std::ostringstream out;
 static void p(const std::string& s) { out << s << '\n'; }
-static std::string S(jlong v) { return std::to_string((long long)v); }
+static std::string S(int64_t v) { return std::to_string((long long)v); }
 static std::string B(bool v) { return v ? "true" : "false"; }
 
-static std::string hex(const JArray<jbyte>& b, jint off, jint len) {
+static std::string hex(const JArray<int8_t>& b, int off, int len) {
     std::string s;
     char buf[3];
-    for (jint i = off; i < off + len; i++) {
+    for (int i = off; i < off + len; i++) {
         std::snprintf(buf, sizeof buf, "%02x", b[i] & 0xFF);
         s += buf;
     }
@@ -59,18 +59,18 @@ static std::string js(const Ref<JagString>& s) { return s == nullptr ? "null" : 
 static std::string err(const jvm::Throwable& t) { return std::string("ERR ") + t.getClassName(); }
 static Ref<JagString> P(const char* s) { return JagString::parse(s); }
 
-static JArray<jbyte> pattern(jint n) {
-    JArray<jbyte> b(n);
-    for (jint i = 0; i < n; i++) b[i] = jvm::i2b(i * 37 + 11);
+static JArray<int8_t> pattern(int n) {
+    JArray<int8_t> b(n);
+    for (int i = 0; i < n; i++) b[i] = jvm::i2b(i * 37 + 11);
     return b;
 }
 
 static void buffers() {
     p("# buffer reads");
-    JArray<jbyte> data = pattern(512);
+    JArray<int8_t> data = pattern(512);
     Ref<Buffer> b = jnew<Buffer>(data);
     std::string s;
-    for (jint i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
         // one value per statement: Java evaluates left to right, C++ would not
         s += " " + S(b->g1()); s += " " + S(b->g1add()); s += " " + S(b->g1neg()); s += " " + S(b->g1b());
         s += " " + S(b->g1sub()); s += " " + S(b->g1badd()); s += " " + S(b->g1bneg()); s += " " + S(b->g1bsub());
@@ -85,10 +85,10 @@ static void buffers() {
     }
     p("offset " + S(b->offset));
     b->offset = 0;
-    for (jint i = 0; i < 40; i++) s += " " + S(b->gVarInt());
+    for (int i = 0; i < 40; i++) s += " " + S(b->gVarInt());
     p("varint" + s);
     s.clear();
-    JArray<jbyte> dest(16);
+    JArray<int8_t> dest(16);
     b->offset = 3;
     b->gdata(16, dest);
     p("gdata " + hex(dest, 0, 16));
@@ -98,36 +98,36 @@ static void buffers() {
 
     p("# buffer writes");
     Ref<Buffer> w = jnew<Buffer>(600);
-    const jint vals[] = {0, 1, -1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, 0x7fffff, 0x800000, JINT_MAX, JINT_MIN, -123456789, 98765432};
-    for (jint v : vals) {
+    const int vals[] = {0, 1, -1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, 0x7fffff, 0x800000, INT32_MAX, INT32_MIN, -123456789, 98765432};
+    for (int v : vals) {
         w->p1(v); w->p1add(v); w->p1sub(v); w->p2(v); w->p2add(v); w->ip2(v); w->ip2add(v); w->p3(v);
         w->p4(v); w->ip4(v); w->mp4(v); w->imp4(v);
     }
     p("w1 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
     w->offset = 0;
-    for (jint v : vals) w->pVarInt(v);
-    jint end = w->offset;
+    for (int v : vals) w->pVarInt(v);
+    int end = w->offset;
     p("w2 " + S(end) + " " + hex(w->data, 0, end));
     w->offset = 0;
-    for (jint i = 0; i < 18; i++) s += " " + S(w->gVarInt());
+    for (int i = 0; i < 18; i++) s += " " + S(w->gVarInt());
     p("w2r" + s);
     s.clear();
     w->offset = 0;
-    const jlong lv[] = {0LL, 1LL, -1LL, 0x123456789abcdefLL, JLONG_MIN, 255LL};
-    for (jlong v : lv) { w->p8(v); for (jint sz = 1; sz <= 8; sz++) w->pVarLong(sz, v); }
+    const int64_t lv[] = {0LL, 1LL, -1LL, 0x123456789abcdefLL, INT64_MIN, 255LL};
+    for (int64_t v : lv) { w->p8(v); for (int sz = 1; sz <= 8; sz++) w->pVarLong(sz, v); }
     p("w3 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
     w->offset = 0;
-    const jfloat fv[] = {0.0f, -0.0f, 1.5f, -2.25f, jvm::intBitsToFloat(0x7fc00000), std::numeric_limits<jfloat>::infinity(), 3.4028235E38f, 1.0E-40f};
-    for (jfloat f : fv) { w->pFloat(f); w->gFloat(f); }
+    const float fv[] = {0.0f, -0.0f, 1.5f, -2.25f, jvm::intBitsToFloat(0x7fc00000), std::numeric_limits<float>::infinity(), 3.4028235E38f, 1.0E-40f};
+    for (float f : fv) { w->pFloat(f); w->gFloat(f); }
     p("w4 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
     w->offset = 0;
-    const jint sm[] = {0, 1, 127, 128, 255, 32767};
-    for (jint v : sm) w->psmarts(v);
+    const int sm[] = {0, 1, 127, 128, 255, 32767};
+    for (int v : sm) w->psmarts(v);
     try { w->psmarts(32768); } catch (const jvm::Throwable& t) { p("psmarts " + err(t)); }
     try { w->psmarts(-1); } catch (const jvm::Throwable& t) { p("psmarts " + err(t)); }
     w->p1(7); w->p4(0); w->psize4(1); w->p2(9); w->psize1(2);
     p("w5 " + S(w->offset) + " " + hex(w->data, 0, w->offset));
-    jint crc = w->addcrc(3);
+    int crc = w->addcrc(3);
     p("addcrc " + S(crc) + " " + S(w->offset));
     try { b->gVarLong(0); } catch (const jvm::Throwable& t) { p("gVarLong " + err(t)); }
     try { w->pVarLong(9, 1LL); } catch (const jvm::Throwable& t) { p("pVarLong " + err(t)); }
@@ -139,7 +139,7 @@ static void buffers() {
     sb->pjstr(P("World 123"));
     sb->p1(0);
     sb->pjstr(P(""));
-    jint len = sb->offset;
+    int len = sb->offset;
     p("pjstr " + hex(sb->data, 0, len));
     sb->offset = 0;
     {
@@ -157,11 +157,11 @@ static void buffers() {
     p("gjstrlen " + S(Buffer::gjstrlen(P("abcd"))));
 
     p("# xtea");
-    for (jint n = 0; n < 3; n++) {
-        JArray<jbyte> x = pattern(5 + 8 * (n + 1) + n);
+    for (int n = 0; n < 3; n++) {
+        JArray<int8_t> x = pattern(5 + 8 * (n + 1) + n);
         Ref<Buffer> xb = jnew<Buffer>(x);
         xb->offset = 2;
-        xb->tinydec(JArray<jint>{0x12345678, -1, 0x7fffffff, n * 99991}, x.length());
+        xb->tinydec(JArray<int>{0x12345678, -1, 0x7fffffff, n * 99991}, x.length());
         p("xtea " + S(n) + " " + S(xb->offset) + " " + hex(x, 0, x.length()));
     }
 }
@@ -169,15 +169,15 @@ static void buffers() {
 static void isaac() {
     p("# isaac");
     GlobalConfig::USE_ISAAC = true;
-    const jint seeds[3][4] = {{0, 0, 0, 0}, {1, 2, 3, 4}, {-1, 0x7fffffff, JINT_MIN, 123456789}};
+    const int seeds[3][4] = {{0, 0, 0, 0}, {1, 2, 3, 4}, {-1, 0x7fffffff, INT32_MIN, 123456789}};
     for (int k = 0; k < 3; k++) {
-        Ref<IsaacRandom> r = jnew<IsaacRandom>(JArray<jint>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]});
+        Ref<IsaacRandom> r = jnew<IsaacRandom>(JArray<int>{seeds[k][0], seeds[k][1], seeds[k][2], seeds[k][3]});
         std::string s = "isaac";
-        for (jint i = 0; i < 600; i++) s += " " + S(r->getNextKey());
+        for (int i = 0; i < 600; i++) s += " " + S(r->getNextKey());
         p(s);
     }
     GlobalConfig::USE_ISAAC = false;
-    p("isaac off " + S(jnew<IsaacRandom>(JArray<jint>{1, 2, 3, 4})->getNextKey()));
+    p("isaac off " + S(jnew<IsaacRandom>(JArray<int>{1, 2, 3, 4})->getNextKey()));
 }
 
 static const char* STRS[] = {"", "a", "Hello World", "  padded  ", "UPPER lower 123", "hello. world! is this? ok",
@@ -209,7 +209,7 @@ static void strings() {
         b += "," + S(s->indexOf(P("ll"), 1)) + "," + S(s->indexOf(P(""), 3));
         JArray<Ref<JagString> > parts = s->split(' ');
         b += " split=" + S(parts.length());
-        for (jint i = 0; i < parts.length(); i++) b += ":" + js(parts[i]);
+        for (int i = 0; i < parts.length(); i++) b += ":" + js(parts[i]);
         b += " repl=" + js(s->replaceAll(P("XYZ"), P("l")));
         if (s->length_ >= 2) {
             std::string s1 = js(s->substring(1));
@@ -219,7 +219,7 @@ static void strings() {
         p(b);
     }
     for (size_t i = 0; i < all.size(); i++) {
-        std::string b = "cmp " + S((jlong)i);
+        std::string b = "cmp " + S((int64_t)i);
         for (size_t j = 0; j < all.size(); j++) {
             b += " " + S(all[i]->compare(all[j])) + "/" + S(all[i]->compareTo(all[j]));
             b += "/" + S(all[i]->strEquals(all[j]) ? 1 : 0) + "/" + S(all[i]->equalsIgnoreCase(all[j]) ? 1 : 0);
@@ -233,15 +233,15 @@ static void strings() {
         bool c = P("abc") == P("abc");
         p("intern " + B(a) + " " + B(c));
     }
-    const jint ints[] = {0, 7, -7, 10, -10, 123456789, JINT_MAX, JINT_MIN};
+    const int ints[] = {0, 7, -7, 10, -10, 123456789, INT32_MAX, INT32_MIN};
     std::string b = "ints";
-    for (jint v : ints) b += " " + js(JagString::parseInt(v)) + "," + js(JagString::parseIntTrue(v));
+    for (int v : ints) b += " " + js(JagString::parseInt(v)) + "," + js(JagString::parseIntTrue(v));
     p(b);
     b = "longs";
-    const jlong longs[] = {0LL, 9LL, -9LL, 1234567890123LL, JLONG_MAX, JLONG_MIN};
-    for (jlong v : longs) b += " " + js(JagString::parseLong(v));
+    const int64_t longs[] = {0LL, 9LL, -9LL, 1234567890123LL, INT64_MAX, INT64_MIN};
+    for (int64_t v : longs) b += " " + js(JagString::parseLong(v));
     p(b);
-    p("ip " + js(JagString::formatIp((jint)0xC0A80001)) + " " + js(JagString::formatIp(-1)));
+    p("ip " + js(JagString::formatIp((int)0xC0A80001)) + " " + js(JagString::formatIp(-1)));
     Ref<JagString> m = JagString::allocate(2);
     m->append('a')->append('b')->append('c')->appendString(P("defgh"))->appendSubstring(P("0123456789"), 2, 7);
     p("mut " + js(m) + " " + S(m->chars.length()));
@@ -254,15 +254,15 @@ static void strings() {
     p("toByteArray " + hex(P("bytes!")->toByteArray(), 0, 6));
     p("charAt " + S(JagString::of(u8"ÿ")->charAt(0)));
     std::string d = "b37";
-    const jlong codes[] = {0LL, 1LL, 36LL, 37LL, 38LL, 1369LL, 123456789LL, 6582952005840035280LL, 6582952005840035281LL, -5LL};
-    for (jlong c : codes) d += " " + js(Base37::decode37(c));
+    const int64_t codes[] = {0LL, 1LL, 36LL, 37LL, 38LL, 1369LL, 123456789LL, 6582952005840035280LL, 6582952005840035281LL, -5LL};
+    for (int64_t c : codes) d += " " + js(Base37::decode37(c));
     p(d);
-    p("decodeString " + js(JagString::decodeString(JArray<jbyte>{65, 0, 66, 67, 0, 68}, 5, 1)));
+    p("decodeString " + js(JagString::decodeString(JArray<int8_t>{65, 0, 66, 67, 0, 68}, 5, 1)));
 }
 
 template <typename T>
-static jint indexOf(const std::vector<Ref<T> >& arr, const Ref<Node>& o) {
-    for (size_t i = 0; i < arr.size(); i++) if (arr[i].get() == o.get()) return (jint)i;
+static int indexOf(const std::vector<Ref<T> >& arr, const Ref<Node>& o) {
+    for (size_t i = 0; i < arr.size(); i++) if (arr[i].get() == o.get()) return (int)i;
     return -2;
 }
 
@@ -272,10 +272,10 @@ static void collections() {
     Ref<HashTable> t = jnew<HashTable>(16);
     std::vector<Ref<Node> > nodes;
     for (int i = 0; i < 40; i++) nodes.push_back(jnew<Node>());
-    for (jint step = 0; step < 400; step++) {
-        jint op = r.nextInt(5);
-        jint n = r.nextInt((jint)nodes.size());
-        jlong key = r.nextInt(50) - 10;
+    for (int step = 0; step < 400; step++) {
+        int op = r.nextInt(5);
+        int n = r.nextInt((int)nodes.size());
+        int64_t key = r.nextInt(50) - 10;
         if (op <= 1) {
             t->put(nodes[n], key);
         } else if (op == 2) {
@@ -289,16 +289,16 @@ static void collections() {
             std::string s = "iter " + S(t->size());
             for (Ref<Node> f = t->head(); f != nullptr; f = t->next()) s += " " + S(indexOf(nodes, f)) + ":" + S(f->key);
             Ref<HashTableIterator> it = jnew<HashTableIterator>(t);
-            jint c = 0;
+            int c = 0;
             for (Ref<Node> f = it->first(); f != nullptr; f = it->next()) c++;
             s += " it=" + S(c);
             p(s);
         }
     }
     Ref<LinkedList> list = jnew<LinkedList>();
-    for (jint step = 0; step < 300; step++) {
-        jint op = r.nextInt(6);
-        jint n = r.nextInt((jint)nodes.size());
+    for (int step = 0; step < 300; step++) {
+        int op = r.nextInt(6);
+        int n = r.nextInt((int)nodes.size());
         if (op == 0) list->addTail(nodes[n]);
         else if (op == 1) list->addHead(nodes[n]);
         else if (op == 2) { Ref<Node> h = list->removeHead(); p("removeHead " + S(h == nullptr ? -1 : indexOf(nodes, h))); }
@@ -318,9 +318,9 @@ static void collections() {
     Ref<LruHashTable> lru = jnew<LruHashTable>(8);
     std::vector<Ref<SecondaryNode> > sn;
     for (int i = 0; i < 30; i++) sn.push_back(jnew<SecondaryNode>());
-    for (jint step = 0; step < 300; step++) {
-        jint op = r.nextInt(3);
-        jint n = r.nextInt((jint)sn.size());
+    for (int step = 0; step < 300; step++) {
+        int op = r.nextInt(3);
+        int n = r.nextInt((int)sn.size());
         if (op == 0) lru->put(sn[n], n);
         else if (op == 1) { Ref<SecondaryNode> g = lru->get(n); p("lru get " + S(n) + " " + S(g == nullptr ? -1 : indexOf(sn, g))); }
         else {
@@ -335,40 +335,40 @@ static void collections() {
     std::string s = "slist " + S(sl->size());
     for (Ref<SecondaryNode> f = sl->head(); f != nullptr; f = sl->next()) s += " " + S(indexOf(sn, f));
     p(s);
-    JArray<jint> keys(50);
-    for (jint i = 0; i < keys.length(); i++) keys[i] = r.nextInt(200) - 100;
+    JArray<int> keys(50);
+    for (int i = 0; i < keys.length(); i++) keys[i] = r.nextInt(200) - 100;
     Ref<IntHashTable> iht = jnew<IntHashTable>(keys);
     s = "iht";
-    for (jint k = -110; k <= 110; k += 3) s += " " + S(iht->get(k));
+    for (int k = -110; k <= 110; k += 3) s += " " + S(iht->get(k));
     p(s);
 }
 
-static JArray<jbyte> fromHex(const std::string& h) {
-    JArray<jbyte> b((jint)(h.size() / 2));
-    for (jint i = 0; i < b.length(); i++) b[i] = (jbyte)std::stoi(h.substr((size_t)i * 2, 2), 0, 16);
+static JArray<int8_t> fromHex(const std::string& h) {
+    JArray<int8_t> b((int)(h.size() / 2));
+    for (int i = 0; i < b.length(); i++) b[i] = (int8_t)std::stoi(h.substr((size_t)i * 2, 2), 0, 16);
     return b;
 }
 
 static void compression(const std::string& gzipHex) {
     p("# compression");
-    JArray<jbyte> raw = pattern(3000);
-    for (jint i = 1000; i < 2000; i++) raw[i] = jvm::i2b(i / 100);
-    JArray<jbyte> gzBytes = fromHex(gzipHex);
+    JArray<int8_t> raw = pattern(3000);
+    for (int i = 1000; i < 2000; i++) raw[i] = jvm::i2b(i / 100);
+    JArray<int8_t> gzBytes = fromHex(gzipHex);
     p("gzipdata " + hex(gzBytes, 0, gzBytes.length()));
     Ref<Buffer> c = jnew<Buffer>(9 + gzBytes.length());
     c->p1(2);
     c->p4(gzBytes.length());
     c->p4(raw.length());
     c->pdata(gzBytes, gzBytes.length());
-    JArray<jbyte> u = Js5Compression::uncompress(c->data);
+    JArray<int8_t> u = Js5Compression::uncompress(c->data);
     // java.util.zip.CRC32 value: unsigned
-    p("gzip " + S(u.length()) + " " + S((jlong)(uint32_t)Buffer::crc32(u, u.length())));
+    p("gzip " + S(u.length()) + " " + S((int64_t)(uint32_t)Buffer::crc32(u, u.length())));
     Ref<Buffer> s = jnew<Buffer>(5 + 50);
     s->p1(0);
     s->p4(50);
     s->pdata(raw, 50);
     p("stored " + hex(Js5Compression::uncompress(s->data), 0, 50));
-    JArray<jbyte> bad = c->data.clone();
+    JArray<int8_t> bad = c->data.clone();
     bad[9 + 10 + 3] ^= 0x55;
     bad[9 + 10 + 4] ^= 0x55;
     try { Js5Compression::uncompress(bad); p("corrupt ok"); } catch (const jvm::Throwable& t) { p("corrupt " + err(t) + " " + (t.hasMessage() ? t.getMessage() : "null")); }
@@ -376,7 +376,7 @@ static void compression(const std::string& gzipHex) {
     bad[9] = 0;
     try { Js5Compression::uncompress(bad); } catch (const jvm::Throwable& t) { p("header " + err(t) + " " + (t.hasMessage() ? t.getMessage() : "null")); }
     bad = c->data.clone();
-    bad[2] = (jbyte)0xff;
+    bad[2] = (int8_t)0xff;
     try { Js5Compression::uncompress(bad); } catch (const jvm::Throwable& t) { p("neglen " + err(t)); }
 }
 

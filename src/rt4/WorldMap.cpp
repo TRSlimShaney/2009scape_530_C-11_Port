@@ -1,4 +1,3 @@
-// rt4/WorldMap.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/WorldMap.h"
 
 #include "rt4/Buffer.h"
@@ -51,15 +50,13 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- WorldMap --------------------------------------------------------------
-
 jvm::Ref<JagString> WorldMap::UNDERLAY;
 jvm::Ref<JagString> WorldMap::LABELS;
 jvm::Ref<JagString> WorldMap::OVERLAY;
 jvm::Ref<JagString> WorldMap::OVERLAY2;
 jvm::Ref<JagString> WorldMap::LOC;
-jint WorldMap::randomLightOffset;
-jint WorldMap::randomHueOffset;
+int WorldMap::randomLightOffset;
+int WorldMap::randomHueOffset;
 jvm::Ref<LinkedList> WorldMap::mapElements;
 jvm::Ref<JagString> WorldMap::EMPTY_STRING;
 jvm::Ref<JagString> WorldMap::SPACE;
@@ -67,14 +64,14 @@ jvm::Ref<JagString> WorldMap::LINE_BREAK;
 jvm::Ref<LinkedList> WorldMap::highlightedElements;
 jvm::JArray<jvm::Ref<JagString> > WorldMap::labelLines;
 jvm::Ref<Map> WorldMap::currentMap;
-jint WorldMap::loadPercentage = 0;
-jfloat WorldMap::zoom;
-jfloat WorldMap::targetZoom;
-jint WorldMap::originX;
-jint WorldMap::originY;
-jint WorldMap::length;
-jint WorldMap::width;
-jvm::JArray<jint> WorldMap::overlayColors;
+int WorldMap::loadPercentage = 0;
+float WorldMap::zoom;
+float WorldMap::targetZoom;
+int WorldMap::originX;
+int WorldMap::originY;
+int WorldMap::length;
+int WorldMap::width;
+jvm::JArray<int> WorldMap::overlayColors;
 jvm::Ref<WorldMapFont> WorldMap::font26;
 jvm::Ref<WorldMapFont> WorldMap::font30;
 jvm::Ref<WorldMapFont> WorldMap::font22;
@@ -83,28 +80,28 @@ jvm::Ref<WorldMapFont> WorldMap::font17;
 jvm::Ref<WorldMapFont> WorldMap::font14;
 jvm::Ref<WorldMapFont> WorldMap::font12;
 jvm::Ref<WorldMapFont> WorldMap::font11;
-jint WorldMap::viewX;
-jint WorldMap::panTargetY = -1;
-jint WorldMap::panTargetX = -1;
-jint WorldMap::viewY;
+int WorldMap::viewX;
+int WorldMap::panTargetY = -1;
+int WorldMap::panTargetX = -1;
+int WorldMap::viewY;
 jvm::Ref<MapElementList> WorldMap::labels;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > WorldMap::overlayIds;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > WorldMap::wallData;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > WorldMap::overlayShapes;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > WorldMap::secondaryOverlayIds;
-jvm::JArray<jvm::JArray<jvm::JArray<jbyte> > > WorldMap::secondaryOverlayShapes;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > WorldMap::scenery;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > WorldMap::underlayColors;
-jvm::JArray<jvm::JArray<jvm::JArray<jint> > > WorldMap::blendedUnderlayColors;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::overlayIds;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::wallData;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::overlayShapes;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::secondaryOverlayIds;
+jvm::JArray<jvm::JArray<jvm::JArray<int8_t> > > WorldMap::secondaryOverlayShapes;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > WorldMap::scenery;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > WorldMap::underlayColors;
+jvm::JArray<jvm::JArray<jvm::JArray<int> > > WorldMap::blendedUnderlayColors;
 jvm::Ref<Component> WorldMap::component;
 jvm::Ref<JagString> WorldMap::previousMapName;
 jvm::Ref<Sprite> WorldMap::overviewSprite;
 jvm::Ref<SoftwareSprite> WorldMap::renderBuffer;
-jint WorldMap::viewportWidth;
-jint WorldMap::viewportHeight;
-jint WorldMap::labelIterIndex;
-jint WorldMap::highlightPulseCount;
-jint WorldMap::highlightedMapFunction;
+int WorldMap::viewportWidth;
+int WorldMap::viewportHeight;
+int WorldMap::labelIterIndex;
+int WorldMap::highlightPulseCount;
+int WorldMap::highlightedMapFunction;
 
 WorldMap::WorldMap() {
 }
@@ -112,191 +109,188 @@ WorldMap::WorldMap() {
 WorldMap::~WorldMap() {
 }
 
-// client!pa.d (I)V
 void WorldMap::load() {
-    if (WorldMap::currentMap == nullptr) {
+    if (currentMap == nullptr) {
         return;
     }
-    if (WorldMap::loadPercentage < 10) {
-        if (!MapList::archive->isGroupReady(WorldMap::currentMap->group)) {
-            WorldMap::loadPercentage = client::js5Archive23->getPercentageComplete(WorldMap::currentMap->group) / 10;
+    if (loadPercentage < 10) {
+        if (!MapList::archive->isGroupReady(currentMap->group)) {
+            loadPercentage = client::js5Archive23->getPercentageComplete(currentMap->group) / 10;
             return;
         }
         client::clearScene();
-        WorldMap::loadPercentage = 10;
+        loadPercentage = 10;
     }
-    if (WorldMap::loadPercentage == 10) {
-        WorldMap::originX = (WorldMap::currentMap->displayMinX >> 6) << 6;
-        WorldMap::originY = (WorldMap::currentMap->displayMaxX >> 6) << 6;
-        WorldMap::length = ((WorldMap::currentMap->displayMinZ >> 6) << 6) + 64 - WorldMap::originY;
-        WorldMap::width = ((WorldMap::currentMap->displayMaxZ >> 6) << 6) + 64 - WorldMap::originX;
-        if (WorldMap::currentMap->defaultZoom == 37) {
-            WorldMap::zoom = 3.0f;
-            WorldMap::targetZoom = 3.0f;
-        } else if (WorldMap::currentMap->defaultZoom == 50) {
-            WorldMap::zoom = 4.0f;
-            WorldMap::targetZoom = 4.0f;
-        } else if (WorldMap::currentMap->defaultZoom == 75) {
-            WorldMap::zoom = 6.0f;
-            WorldMap::targetZoom = 6.0f;
-        } else if (WorldMap::currentMap->defaultZoom == 100) {
-            WorldMap::zoom = 8.0f;
-            WorldMap::targetZoom = 8.0f;
-        } else if (WorldMap::currentMap->defaultZoom == 200) {
-            WorldMap::zoom = 16.0f;
-            WorldMap::targetZoom = 16.0f;
+    if (loadPercentage == 10) {
+        originX = (currentMap->displayMinX >> 6) << 6;
+        originY = (currentMap->displayMaxX >> 6) << 6;
+        WorldMap::length = ((currentMap->displayMinZ >> 6) << 6) + 64 - originY;
+        WorldMap::width = ((currentMap->displayMaxZ >> 6) << 6) + 64 - originX;
+        if (currentMap->defaultZoom == 37) {
+            zoom = 3.0f;
+            targetZoom = 3.0f;
+        } else if (currentMap->defaultZoom == 50) {
+            zoom = 4.0f;
+            targetZoom = 4.0f;
+        } else if (currentMap->defaultZoom == 75) {
+            zoom = 6.0f;
+            targetZoom = 6.0f;
+        } else if (currentMap->defaultZoom == 100) {
+            zoom = 8.0f;
+            targetZoom = 8.0f;
+        } else if (currentMap->defaultZoom == 200) {
+            zoom = 16.0f;
+            targetZoom = 16.0f;
         } else {
-            WorldMap::zoom = 8.0f;
-            WorldMap::targetZoom = 8.0f;
+            zoom = 8.0f;
+            targetZoom = 8.0f;
         }
-        jint playerX = (PlayerList::self->xFine >> 7) + Camera::originX - WorldMap::originX;
-        jint viewXInit = playerX + jvm::d2i((jvm::mathRandom() * 10.0)) - 5;
-        jint playerY = WorldMap::originY + WorldMap::length - Camera::originY - (PlayerList::self->yFine >> 7) - 1;
-        jint viewYInit = playerY + jvm::d2i((jvm::mathRandom() * 10.0)) - 5;
+        int playerX = (PlayerList::self->xFine >> 7) + Camera::originX - originX;
+        int viewXInit = playerX + jvm::d2i((jvm::mathRandom() * 10.0)) - 5;
+        int playerY = originY + WorldMap::length - Camera::originY - (PlayerList::self->yFine >> 7) - 1;
+        int viewYInit = playerY + jvm::d2i((jvm::mathRandom() * 10.0)) - 5;
         if (viewXInit >= 0 && WorldMap::width > viewXInit && viewYInit >= 0 && viewYInit < WorldMap::length) {
-            WorldMap::viewX = viewXInit;
-            WorldMap::viewY = viewYInit;
+            viewX = viewXInit;
+            viewY = viewYInit;
         } else {
-            WorldMap::viewY = WorldMap::originY + WorldMap::length - WorldMap::currentMap->originY * 64 - 1;
-            WorldMap::viewX = WorldMap::currentMap->originX * 64 - WorldMap::originX;
+            viewY = originY + WorldMap::length - currentMap->originY * 64 - 1;
+            viewX = currentMap->originX * 64 - originX;
         }
-        WorldMap::clampViewPosition();
-        WorldMap::overlayColors = jvm::JArray<jint>(FloTypeList::capacity + 1);
-        jint length = WorldMap::length >> 6;
-        jint width = WorldMap::width >> 6;
-        WorldMap::overlayShapes = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
-        jint lightJitter = (SceneGraph::lightnessJitter >> 2) << 10;
-        WorldMap::wallData = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
-        WorldMap::underlayColors = jvm::newArray2D<jvm::JArray<jint>>(width, length);
-        WorldMap::overlayIds = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
-        WorldMap::blendedUnderlayColors = jvm::newArray2D<jvm::JArray<jint>>(width, length);
-        WorldMap::secondaryOverlayIds = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
-        jint hueJitter = SceneGraph::hueJitter >> 1;
-        WorldMap::secondaryOverlayShapes = jvm::newArray2D<jvm::JArray<jbyte>>(width, length);
-        WorldMap::scenery = jvm::newArray2D<jvm::JArray<jint>>(width, length);
-        WorldMap::loadOverlayColors(hueJitter, lightJitter);
-        WorldMap::loadPercentage = 20;
-    } else if (WorldMap::loadPercentage == 20) {
-        WorldMap::readUnderlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::UNDERLAY, WorldMap::currentMap->group)));
-        WorldMap::loadPercentage = 30;
+        clampViewPosition();
+        overlayColors = jvm::JArray<int>(FloTypeList::capacity + 1);
+        int length = WorldMap::length >> 6;
+        int width = WorldMap::width >> 6;
+        overlayShapes = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        int lightJitter = (SceneGraph::lightnessJitter >> 2) << 10;
+        wallData = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        underlayColors = jvm::newArray2D<jvm::JArray<int>>(width, length);
+        overlayIds = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        blendedUnderlayColors = jvm::newArray2D<jvm::JArray<int>>(width, length);
+        secondaryOverlayIds = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        int hueJitter = SceneGraph::hueJitter >> 1;
+        secondaryOverlayShapes = jvm::newArray2D<jvm::JArray<int8_t>>(width, length);
+        scenery = jvm::newArray2D<jvm::JArray<int>>(width, length);
+        loadOverlayColors(hueJitter, lightJitter);
+        loadPercentage = 20;
+    } else if (loadPercentage == 20) {
+        readUnderlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(UNDERLAY, currentMap->group)));
+        loadPercentage = 30;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 30) {
-        WorldMap::readOverlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::OVERLAY, WorldMap::currentMap->group)));
-        WorldMap::loadPercentage = 40;
+    } else if (loadPercentage == 30) {
+        readOverlay(jvm::jnew<Buffer>(MapList::archive->fetchFile(OVERLAY, currentMap->group)));
+        loadPercentage = 40;
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 40) {
-        WorldMap::readOverlay2(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::OVERLAY2, WorldMap::currentMap->group)));
-        WorldMap::loadPercentage = 50;
+    } else if (loadPercentage == 40) {
+        readOverlay2(jvm::jnew<Buffer>(MapList::archive->fetchFile(OVERLAY2, currentMap->group)));
+        loadPercentage = 50;
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 50) {
-        WorldMap::readLocs(jvm::jnew<Buffer>(MapList::archive->fetchFile(WorldMap::LOC, WorldMap::currentMap->group)));
-        WorldMap::loadPercentage = 60;
+    } else if (loadPercentage == 50) {
+        readLocs(jvm::jnew<Buffer>(MapList::archive->fetchFile(LOC, currentMap->group)));
+        loadPercentage = 60;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 60) {
-        if (MapList::archive->isGroupNameValid(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{WorldMap::currentMap->group, WorldMap::LABELS}))) {
-            if (!MapList::archive->isGroupReady(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{WorldMap::currentMap->group, WorldMap::LABELS}))) {
+    } else if (loadPercentage == 60) {
+        if (MapList::archive->isGroupNameValid(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{currentMap->group, LABELS}))) {
+            if (!MapList::archive->isGroupReady(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{currentMap->group, LABELS}))) {
                 return;
             }
-            WorldMap::labels = MapElementList::create(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{WorldMap::currentMap->group, WorldMap::LABELS}), MapList::archive);
+            labels = MapElementList::create(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{currentMap->group, LABELS}), MapList::archive);
         } else {
-            WorldMap::labels = jvm::jnew<MapElementList>(0);
+            labels = jvm::jnew<MapElementList>(0);
         }
-        WorldMap::loadPercentage = 70;
+        loadPercentage = 70;
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 70) {
-        WorldMap::font11 = jvm::jnew<WorldMapFont>(11, true, GameShell::canvas);
-        WorldMap::loadPercentage = 73;
+    } else if (loadPercentage == 70) {
+        font11 = jvm::jnew<WorldMapFont>(11, true, GameShell::canvas);
+        loadPercentage = 73;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 73) {
-        WorldMap::font12 = jvm::jnew<WorldMapFont>(12, true, GameShell::canvas);
-        WorldMap::loadPercentage = 76;
+    } else if (loadPercentage == 73) {
+        font12 = jvm::jnew<WorldMapFont>(12, true, GameShell::canvas);
+        loadPercentage = 76;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 76) {
-        WorldMap::font14 = jvm::jnew<WorldMapFont>(14, true, GameShell::canvas);
-        WorldMap::loadPercentage = 79;
+    } else if (loadPercentage == 76) {
+        font14 = jvm::jnew<WorldMapFont>(14, true, GameShell::canvas);
+        loadPercentage = 79;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 79) {
-        WorldMap::font17 = jvm::jnew<WorldMapFont>(17, true, GameShell::canvas);
-        WorldMap::loadPercentage = 82;
+    } else if (loadPercentage == 79) {
+        font17 = jvm::jnew<WorldMapFont>(17, true, GameShell::canvas);
+        loadPercentage = 82;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 82) {
-        WorldMap::font19 = jvm::jnew<WorldMapFont>(19, true, GameShell::canvas);
-        WorldMap::loadPercentage = 85;
+    } else if (loadPercentage == 82) {
+        font19 = jvm::jnew<WorldMapFont>(19, true, GameShell::canvas);
+        loadPercentage = 85;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 85) {
-        WorldMap::font22 = jvm::jnew<WorldMapFont>(22, true, GameShell::canvas);
-        WorldMap::loadPercentage = 88;
+    } else if (loadPercentage == 85) {
+        font22 = jvm::jnew<WorldMapFont>(22, true, GameShell::canvas);
+        loadPercentage = 88;
         ClientProt::ping(true);
         GameShell::resetTimer();
-    } else if (WorldMap::loadPercentage == 88) {
-        WorldMap::font26 = jvm::jnew<WorldMapFont>(26, true, GameShell::canvas);
-        WorldMap::loadPercentage = 91;
+    } else if (loadPercentage == 88) {
+        font26 = jvm::jnew<WorldMapFont>(26, true, GameShell::canvas);
+        loadPercentage = 91;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else {
-        WorldMap::font30 = jvm::jnew<WorldMapFont>(30, true, GameShell::canvas);
-        WorldMap::loadPercentage = 100;
+        font30 = jvm::jnew<WorldMapFont>(30, true, GameShell::canvas);
+        loadPercentage = 100;
         ClientProt::ping(true);
         GameShell::resetTimer();
         (void)0;
     }
 }
 
-// client!cn.e (B)V
 void WorldMap::clampViewPosition() {
-    if (WorldMap::viewX < 0) {
-        WorldMap::panTargetY = -1;
-        WorldMap::viewX = 0;
-        WorldMap::panTargetX = -1;
+    if (viewX < 0) {
+        panTargetY = -1;
+        viewX = 0;
+        panTargetX = -1;
     }
-    if (WorldMap::viewX > WorldMap::width) {
-        WorldMap::panTargetY = -1;
-        WorldMap::viewX = WorldMap::width;
-        WorldMap::panTargetX = -1;
+    if (viewX > width) {
+        panTargetY = -1;
+        viewX = width;
+        panTargetX = -1;
     }
-    if (WorldMap::viewY < 0) {
-        WorldMap::panTargetX = -1;
-        WorldMap::panTargetY = -1;
-        WorldMap::viewY = 0;
+    if (viewY < 0) {
+        panTargetX = -1;
+        panTargetY = -1;
+        viewY = 0;
     }
-    if (WorldMap::length < WorldMap::viewY) {
-        WorldMap::viewY = WorldMap::length;
-        WorldMap::panTargetY = -1;
-        WorldMap::panTargetX = -1;
+    if (length < viewY) {
+        viewY = length;
+        panTargetY = -1;
+        panTargetX = -1;
     }
 }
 
-// client!cj.a (BLclient!wa;)V
 void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
-    jint lightOffset = WorldMap::randomLightOffset >> 1;
-    jint hueOffset = (WorldMap::randomHueOffset >> 2) << 10;
-    jvm::JArray<jvm::JArray<jbyte> > underlays = jvm::newArray2D<jbyte>(WorldMap::width, WorldMap::length);
-    jint chunkY = 0;
-    jint x = 0;
-    jint y = 0;
+    int lightOffset = randomLightOffset >> 1;
+    int hueOffset = (randomHueOffset >> 2) << 10;
+    jvm::JArray<jvm::JArray<int8_t> > underlays = jvm::newArray2D<int8_t>(width, length);
+    int chunkY = 0;
+    int x = 0;
+    int y = 0;
     while (data->offset < data->data.length()) {
-        jint subChunkX = 0;
+        int subChunkX = 0;
         chunkY = 0;
-        jboolean hasSubChunk = false;
+        bool hasSubChunk = false;
         if (data->g1() == 1) {
             chunkY = data->g1();
             subChunkX = data->g1();
             hasSubChunk = true;
         }
-        jint chunkIdX = data->g1();
-        jint chunkIdY = data->g1();
-        jint baseX = chunkIdX * 64 - WorldMap::originX;
-        jint baseY = WorldMap::length + WorldMap::originY - chunkIdY * 64 - 1;
+        int chunkIdX = data->g1();
+        int chunkIdY = data->g1();
+        int baseX = chunkIdX * 64 - originX;
+        int baseY = length + originY - chunkIdY * 64 - 1;
         if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && WorldMap::length > baseY) {
             for (x = 0; x < 64; x++) {
-                jvm::JArray<jbyte> underlay = underlays[baseX + x];
+                jvm::JArray<int8_t> underlay = underlays[baseX + x];
                 for (y = 0; y < 64; y++) {
                     if (!hasSubChunk || (x >= chunkY * 8 && chunkY * 8 + 8 > x && y >= subChunkX * 8 && y < subChunkX * 8 + 8)) {
                         underlay[baseY - y] = data->g1b();
@@ -309,19 +303,19 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
             data->offset += 4096;
         }
     }
-    jint mapWidth = WorldMap::width;
-    chunkY = WorldMap::length;
-    jvm::JArray<jint> satAccum = jvm::JArray<jint>(chunkY);
-    jvm::JArray<jint> hueAccum = jvm::JArray<jint>(chunkY);
-    jvm::JArray<jint> lightAccum = jvm::JArray<jint>(chunkY);
-    jvm::JArray<jint> chromaAccum = jvm::JArray<jint>(chunkY);
-    jvm::JArray<jint> countAccum = jvm::JArray<jint>(chunkY);
+    int mapWidth = width;
+    chunkY = length;
+    jvm::JArray<int> satAccum = jvm::JArray<int>(chunkY);
+    jvm::JArray<int> hueAccum = jvm::JArray<int>(chunkY);
+    jvm::JArray<int> lightAccum = jvm::JArray<int>(chunkY);
+    jvm::JArray<int> chromaAccum = jvm::JArray<int>(chunkY);
+    jvm::JArray<int> countAccum = jvm::JArray<int>(chunkY);
     for (x = -5; x < mapWidth; x++) {
-        jint right = 0;
-        jint left = 0;
-        for (jint row = 0; row < chunkY; row++) {
+        int right = 0;
+        int left = 0;
+        for (int row = 0; row < chunkY; row++) {
             y = x + 5;
-            jint unused = 0;
+            int unused = 0;
             if (mapWidth > y) {
                 right = underlays[y][row] & 0xFF;
                 if (right > 0) {
@@ -347,14 +341,14 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
             }
         }
         if (x >= 0) {
-            jvm::JArray<jvm::JArray<jint> > colorChunks = WorldMap::blendedUnderlayColors[x >> 6];
+            jvm::JArray<jvm::JArray<int> > colorChunks = blendedUnderlayColors[x >> 6];
             y = 0;
             right = 0;
-            jint sumChroma = 0;
-            jint sumCount = 0;
+            int sumChroma = 0;
+            int sumCount = 0;
             left = 0;
-            for (jint col = -5; col < chunkY; col++) {
-                jint addIdx = col + 5;
+            for (int col = -5; col < chunkY; col++) {
+                int addIdx = col + 5;
                 if (chunkY > addIdx) {
                     sumCount += countAccum[addIdx];
                     right += satAccum[addIdx];
@@ -362,7 +356,7 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
                     y += hueAccum[addIdx];
                     sumChroma += chromaAccum[addIdx];
                 }
-                jint subIdx = col - 5;
+                int subIdx = col - 5;
                 if (subIdx >= 0) {
                     left -= lightAccum[subIdx];
                     sumChroma -= chromaAccum[subIdx];
@@ -371,19 +365,19 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
                     right -= satAccum[subIdx];
                 }
                 if (col >= 0 && sumCount > 0) {
-                    jvm::JArray<jint> colorChunk = colorChunks[col >> 6];
-                    jint hsl = sumChroma == 0 ? 0 : ColorUtils::packHsl(jvm::idiv(left, sumCount), jvm::idiv(right, sumCount), jvm::idiv(y * 256, sumChroma));
+                    jvm::JArray<int> colorChunk = colorChunks[col >> 6];
+                    int hsl = sumChroma == 0 ? 0 : ColorUtils::packHsl(jvm::idiv(left, sumCount), jvm::idiv(right, sumCount), jvm::idiv(y * 256, sumChroma));
                     if (underlays[x][col] != 0) {
                         if (colorChunk == nullptr) {
-                            colorChunk = colorChunks[col >> 6] = jvm::JArray<jint>(4096);
+                            colorChunk = colorChunks[col >> 6] = jvm::JArray<int>(4096);
                         }
-                        jint adjustedLight = lightOffset + (hsl & 0x7F);
+                        int adjustedLight = lightOffset + (hsl & 0x7F);
                         if (adjustedLight < 0) {
                             adjustedLight = 0;
                         } else if (adjustedLight > 127) {
                             adjustedLight = 127;
                         }
-                        jint finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + hueOffset) & 0xFC00);
+                        int finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + hueOffset) & 0xFC00);
                         colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = Rasteriser::palette[ColorUtils::multiplyLightnessSafe(96, finalHsl)];
                     } else if (colorChunk != nullptr) {
                         colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = 0;
@@ -394,46 +388,45 @@ void WorldMap::readUnderlay(jvm::Ref<Buffer> data) {
     }
 }
 
-// client!dk.a (Lclient!wa;Z)V
 void WorldMap::readOverlay(jvm::Ref<Buffer> data) {
     while (true) {
         {
             if (data->offset < data->data.length()) {
-                jint subChunkX = 0;
-                jboolean hasSubChunk = false;
-                jint subChunkY = 0;
+                int subChunkX = 0;
+                bool hasSubChunk = false;
+                int subChunkY = 0;
                 if (data->g1() == 1) {
                     hasSubChunk = true;
                     subChunkX = data->g1();
                     subChunkY = data->g1();
                 }
-                jint chunkIdX = data->g1();
-                jint chunkIdY = data->g1();
-                jint baseY = WorldMap::originY + WorldMap::length - chunkIdY * 64 - 1;
-                jint baseX = chunkIdX * 64 - WorldMap::originX;
-                jbyte overlayId = 0;
-                jint x = 0;
-                if (baseX >= 0 && baseY - 63 >= 0 && baseX + 63 < WorldMap::width && baseY < WorldMap::length) {
+                int chunkIdX = data->g1();
+                int chunkIdY = data->g1();
+                int baseY = originY + length - chunkIdY * 64 - 1;
+                int baseX = chunkIdX * 64 - originX;
+                int8_t overlayId = 0;
+                int x = 0;
+                if (baseX >= 0 && baseY - 63 >= 0 && baseX + 63 < width && baseY < length) {
                     x = baseX >> 6;
-                    jint chunkX = baseY >> 6;
-                    jint col = 0;
+                    int chunkX = baseY >> 6;
+                    int col = 0;
                     while (true) {
                         if (col >= 64) {
                             goto nextChunk_continue1;
                         }
-                        for (jint row = 0; row < 64; row++) {
+                        for (int row = 0; row < 64; row++) {
                             if (!hasSubChunk || (col >= subChunkX * 8 && col < subChunkX * 8 + 8 && row >= subChunkY * 8 && row < subChunkY * 8 + 8)) {
                                 overlayId = data->g1b();
                                 if (overlayId != 0) {
-                                    if (WorldMap::overlayIds[x][chunkX] == nullptr) {
-                                        WorldMap::overlayIds[x][chunkX] = jvm::JArray<jbyte>(4096);
+                                    if (overlayIds[x][chunkX] == nullptr) {
+                                        overlayIds[x][chunkX] = jvm::JArray<int8_t>(4096);
                                     }
-                                    WorldMap::overlayIds[x][chunkX][col + ((63 - row) << 6)] = overlayId;
-                                    jbyte shape = data->g1b();
-                                    if (WorldMap::overlayShapes[x][chunkX] == nullptr) {
-                                        WorldMap::overlayShapes[x][chunkX] = jvm::JArray<jbyte>(4096);
+                                    overlayIds[x][chunkX][col + ((63 - row) << 6)] = overlayId;
+                                    int8_t shape = data->g1b();
+                                    if (overlayShapes[x][chunkX] == nullptr) {
+                                        overlayShapes[x][chunkX] = jvm::JArray<int8_t>(4096);
                                     }
-                                    WorldMap::overlayShapes[x][chunkX][col + ((63 - row) << 6)] = shape;
+                                    overlayShapes[x][chunkX][col + ((63 - row) << 6)] = shape;
                                 }
                             }
                         }
@@ -458,46 +451,45 @@ void WorldMap::readOverlay(jvm::Ref<Buffer> data) {
     }
 }
 
-// client!sk.a (ILclient!wa;)V
 void WorldMap::readOverlay2(jvm::Ref<Buffer> data) {
     while (true) {
         {
             if (data->offset < data->data.length()) {
-                jint subChunkX = 0;
-                jboolean hasSubChunk = false;
-                jint subChunkY = 0;
+                int subChunkX = 0;
+                bool hasSubChunk = false;
+                int subChunkY = 0;
                 if (data->g1() == 1) {
                     hasSubChunk = true;
                     subChunkX = data->g1();
                     subChunkY = data->g1();
                 }
-                jint chunkIdX = data->g1();
-                jint chunkIdY = data->g1();
-                jint baseX = chunkIdX * 64 - WorldMap::originX;
-                jint baseY = WorldMap::length + WorldMap::originY - chunkIdY * 64 - 1;
-                jbyte overlayId = 0;
-                jint x = 0;
-                if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && baseY < WorldMap::length) {
+                int chunkIdX = data->g1();
+                int chunkIdY = data->g1();
+                int baseX = chunkIdX * 64 - originX;
+                int baseY = length + originY - chunkIdY * 64 - 1;
+                int8_t overlayId = 0;
+                int x = 0;
+                if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && baseY < length) {
                     x = baseX >> 6;
-                    jint chunkY = baseY >> 6;
-                    jint col = 0;
+                    int chunkY = baseY >> 6;
+                    int col = 0;
                     while (true) {
                         if (col >= 64) {
                             goto nextChunk_continue1;
                         }
-                        for (jint row = 0; row < 64; row++) {
+                        for (int row = 0; row < 64; row++) {
                             if (!hasSubChunk || (subChunkX * 8 <= col && subChunkX * 8 + 8 > col && row >= subChunkY * 8 && subChunkY * 8 + 8 > row)) {
                                 overlayId = data->g1b();
                                 if (overlayId != 0) {
-                                    if (WorldMap::secondaryOverlayIds[x][chunkY] == nullptr) {
-                                        WorldMap::secondaryOverlayIds[x][chunkY] = jvm::JArray<jbyte>(4096);
+                                    if (secondaryOverlayIds[x][chunkY] == nullptr) {
+                                        secondaryOverlayIds[x][chunkY] = jvm::JArray<int8_t>(4096);
                                     }
-                                    WorldMap::secondaryOverlayIds[x][chunkY][((63 - row) << 6) + col] = overlayId;
-                                    jbyte shape = data->g1b();
-                                    if (WorldMap::secondaryOverlayShapes[x][chunkY] == nullptr) {
-                                        WorldMap::secondaryOverlayShapes[x][chunkY] = jvm::JArray<jbyte>(4096);
+                                    secondaryOverlayIds[x][chunkY][((63 - row) << 6) + col] = overlayId;
+                                    int8_t shape = data->g1b();
+                                    if (secondaryOverlayShapes[x][chunkY] == nullptr) {
+                                        secondaryOverlayShapes[x][chunkY] = jvm::JArray<int8_t>(4096);
                                     }
-                                    WorldMap::secondaryOverlayShapes[x][chunkY][col + ((63 - row) << 6)] = shape;
+                                    secondaryOverlayShapes[x][chunkY][col + ((63 - row) << 6)] = shape;
                                 }
                             }
                         }
@@ -522,56 +514,55 @@ void WorldMap::readOverlay2(jvm::Ref<Buffer> data) {
     }
 }
 
-// client!nc.a (BLclient!wa;)V
 void WorldMap::readLocs(jvm::Ref<Buffer> data) {
     while (true) {
         {
             if (data->data.length() > data->offset) {
-                jboolean hasSubChunk = false;
-                jint subChunkX = 0;
-                jint subChunkY = 0;
+                bool hasSubChunk = false;
+                int subChunkX = 0;
+                int subChunkY = 0;
                 if (data->g1() == 1) {
                     subChunkX = data->g1();
                     hasSubChunk = true;
                     subChunkY = data->g1();
                 }
-                jint chunkIdX = data->g1();
-                jint chunkIdY = data->g1();
-                jint baseX = chunkIdX * 64 - WorldMap::originX;
-                jint baseY = WorldMap::originY + WorldMap::length - chunkIdY * 64 - 1;
-                jint chunkX = 0;
-                jint chunkY = 0;
-                if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && baseY < WorldMap::length) {
+                int chunkIdX = data->g1();
+                int chunkIdY = data->g1();
+                int baseX = chunkIdX * 64 - originX;
+                int baseY = originY + length - chunkIdY * 64 - 1;
+                int chunkX = 0;
+                int chunkY = 0;
+                if (baseX >= 0 && baseY - 63 >= 0 && WorldMap::width > baseX + 63 && baseY < length) {
                     chunkX = baseX >> 6;
                     chunkY = baseY >> 6;
-                    jint col = 0;
+                    int col = 0;
                     while (true) {
                         if (col >= 64) {
                             goto nextChunk_continue1;
                         }
-                        for (jint row = 0; row < 64; row++) {
+                        for (int row = 0; row < 64; row++) {
                             if (!hasSubChunk || (subChunkX * 8 <= col && col < subChunkX * 8 + 8 && row >= subChunkY * 8 && row < subChunkY * 8 + 8)) {
-                                jint flags = data->g1();
+                                int flags = data->g1();
                                 if (flags != 0) {
-                                    jint id = 0;
+                                    int id = 0;
                                     if ((flags & 0x1) == 1) {
                                         id = data->g1();
-                                        if (WorldMap::wallData[chunkX][chunkY] == nullptr) {
-                                            WorldMap::wallData[chunkX][chunkY] = jvm::JArray<jbyte>(4096);
+                                        if (wallData[chunkX][chunkY] == nullptr) {
+                                            wallData[chunkX][chunkY] = jvm::JArray<int8_t>(4096);
                                         }
-                                        WorldMap::wallData[chunkX][chunkY][col + ((63 - row) << 6)] = (jbyte)id;
+                                        wallData[chunkX][chunkY][col + ((63 - row) << 6)] = (int8_t)id;
                                     }
                                     if ((flags & 0x2) == 2) {
                                         id = data->g3();
-                                        if (WorldMap::scenery[chunkX][chunkY] == nullptr) {
-                                            WorldMap::scenery[chunkX][chunkY] = jvm::JArray<jint>(4096);
+                                        if (scenery[chunkX][chunkY] == nullptr) {
+                                            scenery[chunkX][chunkY] = jvm::JArray<int>(4096);
                                         }
-                                        WorldMap::scenery[chunkX][chunkY][((63 - row) << 6) + col] = id;
+                                        scenery[chunkX][chunkY][((63 - row) << 6) + col] = id;
                                     }
                                     if ((flags & 0x4) == 4) {
                                         id = data->g3();
-                                        if (WorldMap::underlayColors[chunkX][chunkY] == nullptr) {
-                                            WorldMap::underlayColors[chunkX][chunkY] = jvm::JArray<jint>(4096);
+                                        if (underlayColors[chunkX][chunkY] == nullptr) {
+                                            underlayColors[chunkX][chunkY] = jvm::JArray<int>(4096);
                                         }
                                         id--;
                                         jvm::Ref<LocType> locType = LocTypeList::get(id);
@@ -581,12 +572,12 @@ void WorldMap::readLocs(jvm::Ref<Buffer> data) {
                                                 continue;
                                             }
                                         }
-                                        WorldMap::underlayColors[chunkX][chunkY][((63 - row) << 6) + col] = locType->id + 1;
+                                        underlayColors[chunkX][chunkY][((63 - row) << 6) + col] = locType->id + 1;
                                         jvm::Ref<MapElement> element = jvm::jnew<MapElement>();
                                         element->id = locType->mapfunction;
                                         element->mapX = baseX;
                                         element->mapY = baseY;
-                                        WorldMap::mapElements->addTail(element);
+                                        mapElements->addTail(element);
                                     }
                                 }
                             }
@@ -620,34 +611,33 @@ void WorldMap::readLocs(jvm::Ref<Buffer> data) {
     }
 }
 
-// client!le.a (IIIIIIIIIII)V
-void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRight, jint dstX, jint srcLeft, jint scaleY, jint scaleX) {
-    jint tilesX = srcRight - srcLeft;
-    jint tilesY = srcBottom - srcTop;
-    if (WorldMap::width > srcRight) {
+void WorldMap::renderMapTiles(int dstY, int srcBottom, int srcTop, int srcRight, int dstX, int srcLeft, int scaleY, int scaleX) {
+    int tilesX = srcRight - srcLeft;
+    int tilesY = srcBottom - srcTop;
+    if (width > srcRight) {
         tilesX++;
     }
-    if (WorldMap::length > srcBottom) {
+    if (length > srcBottom) {
         tilesY++;
     }
-    jint tx = 0;
-    jint pixelLeft = 0;
-    jint pixelRight = 0;
-    jint tileW = 0;
-    jint chunkX = 0;
-    jint bgColor = 0;
-    jint pixelTop = 0;
-    jint pixelBottom = 0;
-    jint tileH = 0;
-    jint ty = 0;
-    jint mapScene = 0;
-    jint mapSceneId = 0;
-    jint angle = 0;
-    jint localX = 0;
-    jint tileIdx = 0;
-    jint color = 0;
-    jint ovlColor = 0;
-    jvm::JArray<jvm::JArray<jint> > chunk2d;
+    int tx = 0;
+    int pixelLeft = 0;
+    int pixelRight = 0;
+    int tileW = 0;
+    int chunkX = 0;
+    int bgColor = 0;
+    int pixelTop = 0;
+    int pixelBottom = 0;
+    int tileH = 0;
+    int ty = 0;
+    int mapScene = 0;
+    int mapSceneId = 0;
+    int angle = 0;
+    int localX = 0;
+    int tileIdx = 0;
+    int color = 0;
+    int ovlColor = 0;
+    jvm::JArray<jvm::JArray<int> > chunk2d;
     for (tx = 0; tx < tilesX; tx++) {
         pixelLeft = (tx * scaleX) >> 16;
         pixelRight = ((tx + 1) * scaleX) >> 16;
@@ -656,29 +646,29 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
             chunkX = (tx + srcLeft) >> 6;
             if (chunkX >= 0 && WorldMap::blendedUnderlayColors.length() - 1 >= chunkX) {
                 pixelLeft += dstX;
-                chunk2d = WorldMap::blendedUnderlayColors[chunkX];
-                jvm::JArray<jvm::JArray<jbyte> > ovlIds = WorldMap::overlayIds[chunkX];
-                jvm::JArray<jvm::JArray<jbyte> > ovlShapes = WorldMap::overlayShapes[chunkX];
-                jvm::JArray<jvm::JArray<jbyte> > walls = WorldMap::wallData[chunkX];
-                jvm::JArray<jvm::JArray<jbyte> > secOvlShapes = WorldMap::secondaryOverlayShapes[chunkX];
+                chunk2d = blendedUnderlayColors[chunkX];
+                jvm::JArray<jvm::JArray<int8_t> > ovlIds = overlayIds[chunkX];
+                jvm::JArray<jvm::JArray<int8_t> > ovlShapes = overlayShapes[chunkX];
+                jvm::JArray<jvm::JArray<int8_t> > walls = wallData[chunkX];
+                jvm::JArray<jvm::JArray<int8_t> > secOvlShapes = secondaryOverlayShapes[chunkX];
                 pixelRight += dstX;
-                jvm::JArray<jvm::JArray<jbyte> > secOvlIds = WorldMap::secondaryOverlayIds[chunkX];
+                jvm::JArray<jvm::JArray<int8_t> > secOvlIds = secondaryOverlayIds[chunkX];
                 for (ty = 0; ty < tilesY; ty++) {
                     mapScene = (scaleY * ty) >> 16;
                     mapSceneId = ((ty + 1) * scaleY) >> 16;
-                    jint subTileH = mapSceneId - mapScene;
+                    int subTileH = mapSceneId - mapScene;
                     if (subTileH > 0) {
                         mapSceneId += dstY;
                         angle = (srcTop + ty) >> 6;
-                        jint localY = (srcTop + ty) & 0x3F;
+                        int localY = (srcTop + ty) & 0x3F;
                         mapScene += dstY;
                         localX = (tx + srcLeft) & 0x3F;
                         tileIdx = (localY << 6) + localX;
                         if ((angle < 0) || (chunk2d.length() - 1 < angle) || (chunk2d[angle] == nullptr)) {
-                            if (WorldMap::currentMap->backgroundColor != -1) {
-                                color = WorldMap::currentMap->backgroundColor;
+                            if (currentMap->backgroundColor != -1) {
+                                color = currentMap->backgroundColor;
                             } else if (((ty + srcTop) & 0x4) == ((srcLeft + tx) & 0x4)) {
-                                color = WorldMap::overlayColors[FloType::waterOverlayId + 1];
+                                color = overlayColors[FloType::waterOverlayId + 1];
                             } else {
                                 color = 4936552;
                             }
@@ -692,26 +682,26 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
                         } else {
                             color = chunk2d[angle][tileIdx];
                         }
-                        ovlColor = ovlIds[angle] == nullptr ? 0 : WorldMap::overlayColors[ovlIds[angle][tileIdx] & 0xFF];
+                        ovlColor = ovlIds[angle] == nullptr ? 0 : overlayColors[ovlIds[angle][tileIdx] & 0xFF];
                         if (color == 0) {
                             color = 1;
                         }
-                        jint secOvlColor = secOvlIds[angle] == nullptr ? 0 : WorldMap::overlayColors[secOvlIds[angle][tileIdx] & 0xFF];
-                        jint shapeType = 0;
+                        int secOvlColor = secOvlIds[angle] == nullptr ? 0 : overlayColors[secOvlIds[angle][tileIdx] & 0xFF];
+                        int shapeType = 0;
                         if (ovlColor == 0 && secOvlColor == 0) {
                             SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, color);
                         } else {
-                            jbyte shapeData = 0;
+                            int8_t shapeData = 0;
                             if (ovlColor != 0) {
                                 if (ovlColor == -1) {
                                     ovlColor = 1;
                                 }
-                                shapeData = ovlShapes[angle] == nullptr ? (jbyte)0 : ovlShapes[angle][tileIdx];
+                                shapeData = ovlShapes[angle] == nullptr ? (int8_t)0 : ovlShapes[angle][tileIdx];
                                 shapeType = shapeData & 0xFC;
                                 if ((shapeType == 0) || (tileW <= 1) || (subTileH <= 1)) {
                                     SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, ovlColor);
                                 } else {
-                                    WorldMap::fillOverlayShape(SoftwareRaster::pixels, ovlColor, pixelLeft, shapeData & 0x3, color, shapeType >> 2, subTileH, tileW, mapScene, true);
+                                    fillOverlayShape(SoftwareRaster::pixels, ovlColor, pixelLeft, shapeData & 0x3, color, shapeType >> 2, subTileH, tileW, mapScene, true);
                                 }
                             }
                             if (secOvlColor != 0) {
@@ -723,24 +713,24 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
                                 if ((shapeType == 0) || (tileW <= 1) || (subTileH <= 1)) {
                                     SoftwareRaster::fillRect(pixelLeft, mapScene, tileW, subTileH, secOvlColor);
                                 }
-                                WorldMap::fillOverlayShape(SoftwareRaster::pixels, secOvlColor, pixelLeft, shapeData & 0x3, 0, shapeType >> 2, subTileH, tileW, mapScene, ovlColor == 0);
+                                fillOverlayShape(SoftwareRaster::pixels, secOvlColor, pixelLeft, shapeData & 0x3, 0, shapeType >> 2, subTileH, tileW, mapScene, ovlColor == 0);
                             }
                         }
                         if (walls[angle] != nullptr) {
-                            jint wallType = walls[angle][tileIdx] & 0xFF;
+                            int wallType = walls[angle][tileIdx] & 0xFF;
                             if (wallType != 0) {
                                 if (tileW == 1) {
                                     shapeType = pixelLeft;
                                 } else {
                                     shapeType = pixelRight - 1;
                                 }
-                                jint wallBottom = 0;
+                                int wallBottom = 0;
                                 if (subTileH == 1) {
                                     wallBottom = mapScene;
                                 } else {
                                     wallBottom = mapSceneId - 1;
                                 }
-                                jint wallColor = 13421772;
+                                int wallColor = 13421772;
                                 if ((wallType >= 5 && wallType <= 8) || (wallType >= 13 && wallType <= 16) || (wallType >= 21 && wallType <= 24) || (wallType == 27) || (wallType == 28)) {
                                     wallColor = 13369344;
                                     wallType -= 4;
@@ -774,7 +764,7 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
                                 } else if (wallType == 20) {
                                     SoftwareRaster::drawHorizontalLine(pixelLeft, wallBottom, 1, wallColor);
                                 } else {
-                                    jint dy = 0;
+                                    int dy = 0;
                                     if (wallType == 25) {
                                         for (dy = 0; dy < subTileH; dy++) {
                                             SoftwareRaster::drawHorizontalLine(dy + pixelLeft, -dy + wallBottom, 1, wallColor);
@@ -791,11 +781,11 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
                 }
             } else {
                 pixelLeft += dstX;
-                for (jint fy = 0; fy < tilesY; fy++) {
-                    if (WorldMap::currentMap->backgroundColor != -1) {
-                        bgColor = WorldMap::currentMap->backgroundColor;
+                for (int fy = 0; fy < tilesY; fy++) {
+                    if (currentMap->backgroundColor != -1) {
+                        bgColor = currentMap->backgroundColor;
                     } else if (((tx + srcLeft) & 0x4) == ((fy + srcTop) & 0x4)) {
-                        bgColor = WorldMap::overlayColors[FloType::waterOverlayId + 1];
+                        bgColor = overlayColors[FloType::waterOverlayId + 1];
                     } else {
                         bgColor = 0x4b5368;
                     }
@@ -818,14 +808,14 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
             pixelLeft += dstX;
             chunkX = (srcLeft + tx) >> 6;
             if (chunkX >= 0 && WorldMap::scenery.length() - 1 >= chunkX) {
-                chunk2d = WorldMap::scenery[chunkX];
+                chunk2d = scenery[chunkX];
                 for (bgColor = -2; bgColor < tilesY + 2; bgColor++) {
                     pixelTop = (bgColor * scaleY) >> 16;
                     pixelBottom = ((bgColor + 1) * scaleY) >> 16;
                     tileH = pixelBottom - pixelTop;
                     if (tileH > 0) {
                         pixelTop += dstY;
-                        jint chunkY = (bgColor + srcTop) >> 6;
+                        int chunkY = (bgColor + srcTop) >> 6;
                         if (chunkY >= 0 && chunkY <= chunk2d.length() - 1) {
                             ty = (((srcTop + bgColor) & 0x3F) << 6) + ((tx + srcLeft) & 0x3F);
                             if (chunk2d[chunkY] != nullptr) {
@@ -867,288 +857,267 @@ void WorldMap::renderMapTiles(jint dstY, jint srcBottom, jint srcTop, jint srcRi
     }
 }
 
-// client!jb.a (IZ)V
-void WorldMap::clear(jboolean saveName) {
-    WorldMap::overlayShapes = nullptr;
-    WorldMap::underlayColors = nullptr;
-    WorldMap::component = nullptr;
-    WorldMap::overlayIds = nullptr;
-    WorldMap::overlayColors = nullptr;
-    WorldMap::secondaryOverlayShapes = nullptr;
+void WorldMap::clear(bool saveName) {
+    overlayShapes = nullptr;
+    underlayColors = nullptr;
+    component = nullptr;
+    overlayIds = nullptr;
+    overlayColors = nullptr;
+    secondaryOverlayShapes = nullptr;
     if (saveName && WorldMap::currentMap != nullptr) {
-        WorldMap::previousMapName = WorldMap::currentMap->group;
+        previousMapName = currentMap->group;
     } else {
-        WorldMap::previousMapName = nullptr;
+        previousMapName = nullptr;
     }
-    WorldMap::wallData = nullptr;
-    WorldMap::secondaryOverlayIds = nullptr;
-    WorldMap::scenery = nullptr;
-    WorldMap::blendedUnderlayColors = nullptr;
-    WorldMap::loadPercentage = 0;
-    WorldMap::currentMap = nullptr;
-    WorldMap::mapElements->clear();
-    WorldMap::labels = nullptr;
-    WorldMap::panTargetY = -1;
-    WorldMap::font22 = nullptr;
-    WorldMap::font30 = nullptr;
-    WorldMap::font12 = nullptr;
-    WorldMap::font26 = nullptr;
-    WorldMap::font11 = nullptr;
-    WorldMap::font14 = nullptr;
-    WorldMap::font17 = nullptr;
-    WorldMap::font19 = nullptr;
-    WorldMap::overviewSprite = nullptr;
-    WorldMap::panTargetX = -1;
-    WorldMap::renderBuffer = nullptr;
+    wallData = nullptr;
+    secondaryOverlayIds = nullptr;
+    scenery = nullptr;
+    blendedUnderlayColors = nullptr;
+    loadPercentage = 0;
+    currentMap = nullptr;
+    mapElements->clear();
+    labels = nullptr;
+    panTargetY = -1;
+    font22 = nullptr;
+    font30 = nullptr;
+    font12 = nullptr;
+    font26 = nullptr;
+    font11 = nullptr;
+    font14 = nullptr;
+    font17 = nullptr;
+    font19 = nullptr;
+    overviewSprite = nullptr;
+    panTargetX = -1;
+    renderBuffer = nullptr;
 }
 
-// client!je.a (IIIII)V
-void WorldMap::setViewFromMousePosition(jint compW, jint mouseY, jint mouseX, jint compH) {
-    WorldMap::viewX = jvm::idiv(WorldMap::width * mouseX, compW);
-    WorldMap::viewY = jvm::idiv(WorldMap::length * mouseY, compH);
-    WorldMap::panTargetX = -1;
-    WorldMap::panTargetY = -1;
-    WorldMap::clampViewPosition();
+void WorldMap::setViewFromMousePosition(int compW, int mouseY, int mouseX, int compH) {
+    viewX = jvm::idiv(width * mouseX, compW);
+    viewY = jvm::idiv(length * mouseY, compH);
+    panTargetX = -1;
+    panTargetY = -1;
+    clampViewPosition();
 }
 
-// client!wi.d (II)V
-void WorldMap::setViewY(jint y) {
-    WorldMap::panTargetY = -1;
-    WorldMap::panTargetY = -1;
-    WorldMap::viewY = y;
-    WorldMap::clampViewPosition();
+void WorldMap::setViewY(int y) {
+    panTargetY = -1;
+    panTargetY = -1;
+    viewY = y;
+    clampViewPosition();
 }
 
-// client!hj.a (II)V
-void WorldMap::setViewX(jint x) {
-    WorldMap::panTargetY = -1;
-    WorldMap::panTargetX = -1;
-    WorldMap::viewX = x;
-    WorldMap::clampViewPosition();
+void WorldMap::setViewX(int x) {
+    panTargetY = -1;
+    panTargetX = -1;
+    viewX = x;
+    clampViewPosition();
 }
 
-// client!hc.d (I)I
-jint WorldMap::getTargetZoom() {
-    if ((jdouble)WorldMap::targetZoom == 3.0) {
+int WorldMap::getTargetZoom() {
+    if ((double)targetZoom == 3.0) {
         return 37;
-    } else if ((jdouble)WorldMap::targetZoom == 4.0) {
+    } else if ((double)targetZoom == 4.0) {
         return 50;
-    } else if ((jdouble)WorldMap::targetZoom == 6.0) {
+    } else if ((double)targetZoom == 6.0) {
         return 75;
-    } else if ((jdouble)WorldMap::targetZoom == 8.0) {
+    } else if ((double)targetZoom == 8.0) {
         return 100;
     } else {
         return 200;
     }
 }
 
-// client!hb.b (Lclient!na;I)V
 void WorldMap::switchMap(jvm::Ref<JagString> name) {
-    WorldMap::clear(false);
-    WorldMap::setMapByName(name);
+    clear(false);
+    setMapByName(name);
 }
 
-// client!kf.a (Lclient!na;I)V
 void WorldMap::setMapByName(jvm::Ref<JagString> name) {
     for (jvm::Ref<Map> map = jvm::jcast<Map>(MapList::maps->head()); map != nullptr; map = jvm::jcast<Map>(MapList::maps->next())) {
         if (map->group->strEquals(name)) {
-            WorldMap::currentMap = map;
+            currentMap = map;
             return;
         }
     }
 }
 
-// client!me.a (IB)V
-void WorldMap::setTargetZoom(jint zoomLevel) {
-    WorldMap::panTargetY = -1;
+void WorldMap::setTargetZoom(int zoomLevel) {
+    panTargetY = -1;
     if (zoomLevel == 37) {
-        WorldMap::targetZoom = 3.0f;
+        targetZoom = 3.0f;
     } else if (zoomLevel == 50) {
-        WorldMap::targetZoom = 4.0f;
+        targetZoom = 4.0f;
     } else if (zoomLevel == 75) {
-        WorldMap::targetZoom = 6.0f;
+        targetZoom = 6.0f;
     } else if (zoomLevel == 100) {
-        WorldMap::targetZoom = 8.0f;
+        targetZoom = 8.0f;
     } else if (zoomLevel == 200) {
-        WorldMap::targetZoom = 16.0f;
+        targetZoom = 16.0f;
     }
-    WorldMap::panTargetY = -1;
+    panTargetY = -1;
 }
 
-// client!af.b (B)V
 void WorldMap::reset() {
-    WorldMap::clear(false);
+    clear(false);
     (void)0;
     client::setGameState(25);
 }
 
-// client!bb.a (I)V
 void WorldMap::updateZoomAndScroll() {
-    if (WorldMap::zoom < WorldMap::targetZoom) {
-        WorldMap::zoom = (jfloat)((jdouble)WorldMap::zoom + (jdouble)WorldMap::zoom / 30.0);
-        if (WorldMap::targetZoom < WorldMap::zoom) {
-            WorldMap::zoom = WorldMap::targetZoom;
+    if (zoom < targetZoom) {
+        zoom = (float)((double)zoom + (double)zoom / 30.0);
+        if (targetZoom < zoom) {
+            zoom = targetZoom;
         }
-        WorldMap::clampViewPosition();
-    } else if (WorldMap::targetZoom < WorldMap::zoom) {
-        WorldMap::zoom = (jfloat)((jdouble)WorldMap::zoom - (jdouble)WorldMap::zoom / 30.0);
-        if (WorldMap::targetZoom > WorldMap::zoom) {
-            WorldMap::zoom = WorldMap::targetZoom;
+        clampViewPosition();
+    } else if (targetZoom < zoom) {
+        zoom = (float)((double)zoom - (double)zoom / 30.0);
+        if (targetZoom > zoom) {
+            zoom = targetZoom;
         }
-        WorldMap::clampViewPosition();
+        clampViewPosition();
     }
-    if ((WorldMap::panTargetX == -1) || (WorldMap::panTargetY == -1)) {
+    if ((panTargetX == -1) || (panTargetY == -1)) {
         return;
     }
-    jint dx = WorldMap::panTargetX - WorldMap::viewX;
+    int dx = panTargetX - viewX;
     if ((dx < 2) || (dx > 2)) {
         dx >>= 4;
     }
-    jint dy = WorldMap::panTargetY - WorldMap::viewY;
+    int dy = panTargetY - viewY;
     if ((dy < 2) || (dy > 2)) {
         dy >>= 4;
     }
-    WorldMap::viewY -= -dy;
-    WorldMap::viewX += dx;
+    viewY -= -dy;
+    viewX += dx;
     if (dx == 0 && dy == 0) {
-        WorldMap::panTargetX = -1;
-        WorldMap::panTargetY = -1;
+        panTargetX = -1;
+        panTargetY = -1;
     }
-    WorldMap::clampViewPosition();
+    clampViewPosition();
 }
 
-// client!lb.d (B)V
 void WorldMap::restorePreviousMap() {
-    if (WorldMap::previousMapName != nullptr) {
-        WorldMap::switchMap(WorldMap::previousMapName);
-        WorldMap::previousMapName = nullptr;
+    if (previousMapName != nullptr) {
+        switchMap(previousMapName);
+        previousMapName = nullptr;
     }
 }
 
-// client!va.c (BI)V
-void WorldMap::highlightMapElement(jint mapFunction) {
-    WorldMap::highlightedMapFunction = mapFunction;
+void WorldMap::highlightMapElement(int mapFunction) {
+    highlightedMapFunction = mapFunction;
     Cs1ScriptRunner::mapHighlightPulseCounter = 20;
-    WorldMap::highlightPulseCount = 3;
+    highlightPulseCount = 3;
 }
 
-// client!ab.a (Lclient!na;I)V
 void WorldMap::panToLabelByPrefix(jvm::Ref<JagString> prefix) {
-    jint idx = WorldMap::findLabelByPrefix(prefix);
+    int idx = findLabelByPrefix(prefix);
     if (idx != -1) {
-        WorldMap::panToCoords((jint)WorldMap::labels->coordX[idx], (jint)WorldMap::labels->coordY[idx]);
+        panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
     }
 }
 
-// client!rc.a (Lclient!na;Z)Lclient!na;
 jvm::Ref<JagString> WorldMap::getLabelTextByPrefix(jvm::Ref<JagString> prefix) {
-    jint idx = WorldMap::findLabelByPrefix(prefix);
-    return idx == -1 ? WorldMap::EMPTY_STRING : WorldMap::labels->names[idx]->replaceAll(WorldMap::SPACE, WorldMap::LINE_BREAK);
+    int idx = findLabelByPrefix(prefix);
+    return idx == -1 ? EMPTY_STRING : labels->names[idx]->replaceAll(SPACE, LINE_BREAK);
 }
 
-// client!rg.d (B)Lclient!bn;
 jvm::Ref<Map> WorldMap::getCurrentMap() {
-    return WorldMap::currentMap;
+    return currentMap;
 }
 
-// client!jd.a (B)I
-jint WorldMap::getFirstVisibleLabel() {
-    WorldMap::labelIterIndex = 0;
-    return WorldMap::getNextVisibleLabel();
+int WorldMap::getFirstVisibleLabel() {
+    labelIterIndex = 0;
+    return getNextVisibleLabel();
 }
 
-// client!je.j (I)I
-jint WorldMap::getNextVisibleLabel() {
-    if (WorldMap::labels == nullptr) {
+int WorldMap::getNextVisibleLabel() {
+    if (labels == nullptr) {
         return -1;
     }
-    while (WorldMap::labelIterIndex < WorldMap::labels->count) {
-        if (WorldMap::labels->isVisible(WorldMap::labelIterIndex)) {
-            return WorldMap::labelIterIndex++;
+    while (labelIterIndex < labels->count) {
+        if (labels->isVisible(labelIterIndex)) {
+            return labelIterIndex++;
         }
-        WorldMap::labelIterIndex++;
+        labelIterIndex++;
     }
     return -1;
 }
 
-// client!gf.a (BII)V
-void WorldMap::panToCoords(jint coordX, jint coordY) {
-    WorldMap::panTargetX = coordX - WorldMap::originX;
-    jint viewLeft = WorldMap::panTargetX - jvm::f2i(((jfloat)WorldMap::component->width / WorldMap::zoom));
-    jint viewRight = WorldMap::panTargetX + jvm::f2i(((jfloat)WorldMap::component->width / WorldMap::zoom));
+void WorldMap::panToCoords(int coordX, int coordY) {
+    panTargetX = coordX - originX;
+    int viewLeft = panTargetX - jvm::f2i(((float)component->width / zoom));
+    int viewRight = panTargetX + jvm::f2i(((float)component->width / zoom));
     if (viewLeft < 0) {
-        WorldMap::panTargetX = jvm::f2i(((jfloat)WorldMap::component->width / WorldMap::zoom));
+        panTargetX = jvm::f2i(((float)component->width / zoom));
     }
-    WorldMap::panTargetY = WorldMap::length + WorldMap::originY - coordY - 1;
-    jint viewBottom = jvm::f2i(((jfloat)WorldMap::component->height / WorldMap::zoom)) + WorldMap::panTargetY;
-    jint viewTop = WorldMap::panTargetY - jvm::f2i(((jfloat)WorldMap::component->height / WorldMap::zoom));
-    if (viewRight > WorldMap::width) {
-        WorldMap::panTargetX = WorldMap::width - jvm::f2i(((jfloat)WorldMap::component->width / WorldMap::zoom));
+    panTargetY = length + originY - coordY - 1;
+    int viewBottom = jvm::f2i(((float)component->height / zoom)) + panTargetY;
+    int viewTop = panTargetY - jvm::f2i(((float)component->height / zoom));
+    if (viewRight > width) {
+        panTargetX = width - jvm::f2i(((float)component->width / zoom));
     }
     if (viewTop < 0) {
-        WorldMap::panTargetY = jvm::f2i(((jfloat)WorldMap::component->height / WorldMap::zoom));
+        panTargetY = jvm::f2i(((float)component->height / zoom));
     }
-    if (WorldMap::length < viewBottom) {
-        WorldMap::panTargetY = WorldMap::length - jvm::f2i(((jfloat)WorldMap::component->height / WorldMap::zoom));
+    if (length < viewBottom) {
+        panTargetY = length - jvm::f2i(((float)component->height / zoom));
     }
 }
 
-// client!dh.a (Lclient!na;I)V
 void WorldMap::panToLabelByExactName(jvm::Ref<JagString> name) {
-    jint idx = WorldMap::findLabelByExactName(name);
+    int idx = findLabelByExactName(name);
     if (idx != -1) {
-        WorldMap::panToCoords((jint)WorldMap::labels->coordX[idx], (jint)WorldMap::labels->coordY[idx]);
+        panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
     }
 }
 
-// client!hc.a (Lclient!na;Z)I
-jint WorldMap::findLabelByExactName(jvm::Ref<JagString> name) {
-    if ((WorldMap::labels == nullptr) || (name->length() == 0)) {
+int WorldMap::findLabelByExactName(jvm::Ref<JagString> name) {
+    if ((labels == nullptr) || (name->length() == 0)) {
         return -1;
     }
-    for (jint i = 0; i < WorldMap::labels->count; i++) {
-        if (WorldMap::labels->names[i]->replaceAll(WorldMap::SPACE, WorldMap::LINE_BREAK)->strEquals(name)) {
+    for (int i = 0; i < labels->count; i++) {
+        if (labels->names[i]->replaceAll(SPACE, LINE_BREAK)->strEquals(name)) {
             return i;
         }
     }
     return -1;
 }
 
-// client!wl.a ([IIIIIIIIIZB)V
-void WorldMap::fillOverlayShape(jvm::JArray<jint> pixels, jint overlayColor, jint x, jint rotation, jint underlayColor, jint shape, jint h, jint w, jint y, jboolean fillUnderlay) {
-    jint clippedX = x;
+void WorldMap::fillOverlayShape(jvm::JArray<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay) {
+    int clippedX = x;
     if (SoftwareRaster::clipRight <= x) {
         return;
     }
     if (x < SoftwareRaster::clipLeft) {
         clippedX = SoftwareRaster::clipLeft;
     }
-    jint right = w + x;
+    int right = w + x;
     if (SoftwareRaster::clipLeft >= right) {
         return;
     }
     if (SoftwareRaster::clipRight < right) {
         right = SoftwareRaster::clipRight;
     }
-    jint clippedY = y;
+    int clippedY = y;
     if (SoftwareRaster::clipBottom <= y) {
         return;
     }
-    jint bottom = y + h;
+    int bottom = y + h;
     if (y < SoftwareRaster::clipTop) {
         clippedY = SoftwareRaster::clipTop;
     }
     if (bottom <= SoftwareRaster::clipTop) {
         return;
     }
-    jint offset = clippedX + SoftwareRaster::width * clippedY;
+    int offset = clippedX + SoftwareRaster::width * clippedY;
     if (shape == 9) {
         rotation = (rotation + 1) & 0x3;
         shape = 1;
     }
-    jint stride = clippedX + SoftwareRaster::width - right;
+    int stride = clippedX + SoftwareRaster::width - right;
     clippedY -= y;
-    jint adjH = h - clippedY;
+    int adjH = h - clippedY;
     if (SoftwareRaster::clipBottom < bottom) {
         bottom = SoftwareRaster::clipBottom;
     }
@@ -1157,17 +1126,17 @@ void WorldMap::fillOverlayShape(jvm::JArray<jint> pixels, jint overlayColor, jin
         shape = 1;
     }
     clippedX -= x;
-    jint adjW = w - clippedX;
+    int adjW = w - clippedX;
     if (shape == 11) {
         rotation = (rotation + 3) & 0x3;
         shape = 8;
     }
     right -= x;
-    jint clippedW = w - right;
+    int clippedW = w - right;
     bottom -= y;
-    jint clippedH = h - bottom;
-    jint row = 0;
-    jint col = 0;
+    int clippedH = h - bottom;
+    int row = 0;
+    int col = 0;
     if (shape == 1) {
         if (rotation == 0) {
             for (row = clippedY; row < bottom; row++) {
@@ -1598,85 +1567,83 @@ void WorldMap::fillOverlayShape(jvm::JArray<jint> pixels, jint overlayColor, jin
     }
 }
 
-// client!rg.a (IIIIIIIII)V
-void WorldMap::renderMapViewport(jint dstRight, jint dstTop, jint srcRight, jint srcBottom, jint dstLeft, jint srcTop, jint dstBottom, jint srcLeft) {
-    jint rangeX = srcRight - srcLeft;
-    jint scaleX = jvm::idiv(((dstRight - dstLeft) << 16), rangeX);
-    jint rangeY = srcTop - srcBottom;
-    jint scaleY = jvm::idiv(((dstBottom - dstTop) << 16), rangeY);
-    WorldMap::renderMapTiles(dstTop, srcTop, srcBottom, srcRight, dstLeft, srcLeft, scaleY, scaleX);
+void WorldMap::renderMapViewport(int dstRight, int dstTop, int srcRight, int srcBottom, int dstLeft, int srcTop, int dstBottom, int srcLeft) {
+    int rangeX = srcRight - srcLeft;
+    int scaleX = jvm::idiv(((dstRight - dstLeft) << 16), rangeX);
+    int rangeY = srcTop - srcBottom;
+    int scaleY = jvm::idiv(((dstBottom - dstTop) << 16), rangeY);
+    renderMapTiles(dstTop, srcTop, srcBottom, srcRight, dstLeft, srcLeft, scaleY, scaleX);
 }
 
-// client!wa.a (IIIII)V
-void WorldMap::render(jint dstX, jint dstY, jint dstW, jint dstH) {
-    if (WorldMap::loadPercentage < 100) {
-        WorldMap::load();
+void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
+    if (loadPercentage < 100) {
+        load();
     }
     if (GlRenderer::enabled) {
         GlRaster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
     } else {
         SoftwareRaster::setClip(dstX, dstY, dstX + dstH, dstW + dstY);
     }
-    jint centerX = 0;
-    jint centerY = 0;
-    if (WorldMap::loadPercentage < 100) {
+    int centerX = 0;
+    int centerY = 0;
+    if (loadPercentage < 100) {
         centerX = dstX + dstH / 2;
         centerY = dstW / 2 + dstY - 18 - 20;
         if (GlRenderer::enabled) {
             GlRaster::fillRect(dstX, dstY, dstH, dstW, 0);
             GlRaster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
             GlRaster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-            GlRaster::fillRect(centerX - 150, centerY + 2, WorldMap::loadPercentage * 3, 30, 9179409);
-            GlRaster::fillRect(centerX + WorldMap::loadPercentage * 3 - 150, centerY - -2, 300 - WorldMap::loadPercentage * 3, 30, 0);
+            GlRaster::fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
+            GlRaster::fillRect(centerX + loadPercentage * 3 - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
         } else {
             SoftwareRaster::fillRect(dstX, dstY, dstH, dstW, 0);
             SoftwareRaster::drawRect(centerX - 152, centerY, 304, 34, 9179409);
             SoftwareRaster::drawRect(centerX - 151, centerY + 1, 302, 32, 0);
-            SoftwareRaster::fillRect(centerX - 150, centerY + 2, WorldMap::loadPercentage * 3, 30, 9179409);
-            SoftwareRaster::fillRect(WorldMap::loadPercentage * 3 + centerX - 150, centerY - -2, 300 - WorldMap::loadPercentage * 3, 30, 0);
+            SoftwareRaster::fillRect(centerX - 150, centerY + 2, loadPercentage * 3, 30, 9179409);
+            SoftwareRaster::fillRect(loadPercentage * 3 + centerX - 150, centerY - -2, 300 - loadPercentage * 3, 30, 0);
         }
         Fonts::b12Full->renderCenter(LocalizedText::LOADINGDOTDOTDOT, centerX, centerY + 20, 16777215, -1);
         return;
     }
-    WorldMap::viewportHeight = jvm::f2i(((jfloat)(dstW * 2) / WorldMap::zoom));
-    Cs1ScriptRunner::worldMapViewportX = WorldMap::viewX - jvm::f2i(((jfloat)dstH / WorldMap::zoom));
-    jint srcLeft = WorldMap::viewX - jvm::f2i(((jfloat)dstH / WorldMap::zoom));
-    centerX = WorldMap::viewY - jvm::f2i(((jfloat)dstW / WorldMap::zoom));
-    Cs1ScriptRunner::worldMapViewportY = WorldMap::viewY - jvm::f2i(((jfloat)dstW / WorldMap::zoom));
-    jint srcBottom = WorldMap::viewY + jvm::f2i(((jfloat)dstW / WorldMap::zoom));
-    centerY = jvm::f2i(((jfloat)dstH / WorldMap::zoom)) + WorldMap::viewX;
-    WorldMap::viewportWidth = jvm::f2i(((jfloat)(dstH * 2) / WorldMap::zoom));
+    viewportHeight = jvm::f2i(((float)(dstW * 2) / zoom));
+    Cs1ScriptRunner::worldMapViewportX = viewX - jvm::f2i(((float)dstH / zoom));
+    int srcLeft = viewX - jvm::f2i(((float)dstH / zoom));
+    centerX = viewY - jvm::f2i(((float)dstW / zoom));
+    Cs1ScriptRunner::worldMapViewportY = viewY - jvm::f2i(((float)dstW / zoom));
+    int srcBottom = viewY + jvm::f2i(((float)dstW / zoom));
+    centerY = jvm::f2i(((float)dstH / zoom)) + viewX;
+    viewportWidth = jvm::f2i(((float)(dstH * 2) / zoom));
     if (GlRenderer::enabled) {
-        if ((WorldMap::renderBuffer == nullptr) || (WorldMap::renderBuffer->width != dstH) || (WorldMap::renderBuffer->height != dstW)) {
-            WorldMap::renderBuffer = nullptr;
-            WorldMap::renderBuffer = jvm::jnew<SoftwareSprite>(dstH, dstW);
+        if ((renderBuffer == nullptr) || (renderBuffer->width != dstH) || (renderBuffer->height != dstW)) {
+            renderBuffer = nullptr;
+            renderBuffer = jvm::jnew<SoftwareSprite>(dstH, dstW);
         }
-        SoftwareRaster::setSize(WorldMap::renderBuffer->pixels, dstH, dstW);
-        WorldMap::renderMapViewport(dstH, 0, centerY, centerX, 0, srcBottom, dstW, srcLeft);
-        WorldMap::renderMapIcons(dstH, 0, centerY, srcBottom, dstW, 0, srcLeft, centerX);
-        WorldMap::renderMapLabels(0, 0, srcLeft, dstH, srcBottom, centerX, centerY, dstW);
-        GlRaster::drawPixels(WorldMap::renderBuffer->pixels, dstX, dstY, dstH, dstW);
+        SoftwareRaster::setSize(renderBuffer->pixels, dstH, dstW);
+        renderMapViewport(dstH, 0, centerY, centerX, 0, srcBottom, dstW, srcLeft);
+        renderMapIcons(dstH, 0, centerY, srcBottom, dstW, 0, srcLeft, centerX);
+        renderMapLabels(0, 0, srcLeft, dstH, srcBottom, centerX, centerY, dstW);
+        GlRaster::drawPixels(renderBuffer->pixels, dstX, dstY, dstH, dstW);
         SoftwareRaster::pixels = nullptr;
     } else {
-        WorldMap::renderMapViewport(dstH + dstX, dstY, centerY, centerX, dstX, srcBottom, dstY + dstW, srcLeft);
-        WorldMap::renderMapIcons(dstX + dstH, dstX, centerY, srcBottom, dstW + dstY, dstY, srcLeft, centerX);
-        WorldMap::renderMapLabels(dstX, dstY, srcLeft, dstX + dstH, srcBottom, centerX, centerY, dstW + dstY);
+        renderMapViewport(dstH + dstX, dstY, centerY, centerX, dstX, srcBottom, dstY + dstW, srcLeft);
+        renderMapIcons(dstX + dstH, dstX, centerY, srcBottom, dstW + dstY, dstY, srcLeft, centerX);
+        renderMapLabels(dstX, dstY, srcLeft, dstX + dstH, srcBottom, centerX, centerY, dstW + dstY);
     }
-    if (WorldMap::highlightPulseCount > 0) {
+    if (highlightPulseCount > 0) {
         Cs1ScriptRunner::mapHighlightPulseCounter--;
         if (Cs1ScriptRunner::mapHighlightPulseCounter == 0) {
             Cs1ScriptRunner::mapHighlightPulseCounter = 20;
-            WorldMap::highlightPulseCount--;
+            highlightPulseCount--;
         }
     }
     if (Cheat::displayFps) {
-        jint debugY = dstY + dstW - 8;
-        jint debugX = dstX + dstH - 5;
+        int debugY = dstY + dstW - 8;
+        int debugX = dstX + dstH - 5;
         Fonts::p12Full->renderRight(JagString::concatenate(jvm::JArray<jvm::Ref<JagString> >{Cheat::DEBUG_FPS, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), debugX, debugY, 16776960, -1);
         jvm::Ref<jext::java_lang_Runtime> runtime = nullptr;
-        jint memory = (jint)(([&]() -> jlong { jlong seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
-        jint color = 16776960;
-        jint nextLine = debugY - 15;
+        int memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
+        int color = 16776960;
+        int nextLine = debugY - 15;
         if (memory > 95) {
             color = 16711680;
         }
@@ -1685,57 +1652,55 @@ void WorldMap::render(jint dstX, jint dstY, jint dstW, jint dstH) {
     }
 }
 
-// client!dl.a (IIIIIIIII)V
-void WorldMap::renderMapIcons(jint dstRight, jint dstLeft, jint srcRight, jint srcBottom, jint dstBottom, jint dstTop, jint srcLeft, jint srcTop) {
-    jint rangeX = srcRight - srcLeft;
-    jint rangeY = srcBottom - srcTop;
-    jint scaleX = jvm::idiv(((dstRight - dstLeft) << 16), rangeX);
-    jint scaleY = jvm::idiv(((dstBottom - dstTop) << 16), rangeY);
-    WorldMap::renderMapIconSprites(dstLeft, srcBottom, srcRight, scaleY, srcLeft, scaleX, srcTop, dstTop);
+void WorldMap::renderMapIcons(int dstRight, int dstLeft, int srcRight, int srcBottom, int dstBottom, int dstTop, int srcLeft, int srcTop) {
+    int rangeX = srcRight - srcLeft;
+    int rangeY = srcBottom - srcTop;
+    int scaleX = jvm::idiv(((dstRight - dstLeft) << 16), rangeX);
+    int scaleY = jvm::idiv(((dstBottom - dstTop) << 16), rangeY);
+    renderMapIconSprites(dstLeft, srcBottom, srcRight, scaleY, srcLeft, scaleX, srcTop, dstTop);
 }
 
-// client!sm.a (IIIIIIIIIII)V
-void WorldMap::renderMapIconSprites(jint dstLeft, jint srcBottom, jint srcRight, jint scaleY, jint srcLeft, jint scaleX, jint srcTop, jint dstTop) {
-    jint rangeX = srcRight - srcLeft;
-    jint highlightAlpha = -1;
-    if (WorldMap::highlightPulseCount > 0) {
+void WorldMap::renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, int scaleY, int srcLeft, int scaleX, int srcTop, int dstTop) {
+    int rangeX = srcRight - srcLeft;
+    int highlightAlpha = -1;
+    if (highlightPulseCount > 0) {
         if (Cs1ScriptRunner::mapHighlightPulseCounter <= 10) {
             highlightAlpha = Cs1ScriptRunner::mapHighlightPulseCounter * 5;
         } else {
             highlightAlpha = 50 - (Cs1ScriptRunner::mapHighlightPulseCounter - 10) * 5;
         }
     }
-    jint rangeY = srcBottom - srcTop;
-    jint marginX = jvm::idiv(983040, scaleX);
-    jint marginY = jvm::idiv(983040, scaleY);
-    for (jint tx = -marginX; tx < rangeX + marginX; tx++) {
-        jint pixelLeft = (tx * scaleX) >> 16;
-        jint pixelRight = (scaleX * (tx + 1)) >> 16;
-        jint tileW = pixelRight - pixelLeft;
+    int rangeY = srcBottom - srcTop;
+    int marginX = jvm::idiv(983040, scaleX);
+    int marginY = jvm::idiv(983040, scaleY);
+    for (int tx = -marginX; tx < rangeX + marginX; tx++) {
+        int pixelLeft = (tx * scaleX) >> 16;
+        int pixelRight = (scaleX * (tx + 1)) >> 16;
+        int tileW = pixelRight - pixelLeft;
         if (tileW > 0) {
-            jint chunkX = (srcLeft + tx) >> 6;
+            int chunkX = (srcLeft + tx) >> 6;
             pixelLeft += dstLeft;
-            if (chunkX >= 0 && chunkX <= WorldMap::underlayColors.length() - 1) {
-                jvm::JArray<jvm::JArray<jint> > locChunks = WorldMap::underlayColors[chunkX];
-                for (jint ty = -marginY; ty < rangeY + marginY; ty++) {
-                    jint pixelBottom = (scaleY * (ty + 1)) >> 16;
-                    jint pixelTop = (ty * scaleY) >> 16;
-                    jint tileH = pixelBottom - pixelTop;
+            if (chunkX >= 0 && chunkX <= underlayColors.length() - 1) {
+                jvm::JArray<jvm::JArray<int> > locChunks = underlayColors[chunkX];
+                for (int ty = -marginY; ty < rangeY + marginY; ty++) {
+                    int pixelBottom = (scaleY * (ty + 1)) >> 16;
+                    int pixelTop = (ty * scaleY) >> 16;
+                    int tileH = pixelBottom - pixelTop;
                     if (tileH > 0) {
                         pixelTop += dstTop;
-                        jint chunkY = (srcTop + ty) >> 6;
+                        int chunkY = (srcTop + ty) >> 6;
                         if (chunkY >= 0 && chunkY <= locChunks.length() - 1 && locChunks[chunkY] != nullptr) {
-                            jint tileIdx = ((tx + srcLeft) & 0x3F) + (((srcTop + ty) & 0x3F) << 6);
-                            jint locId = locChunks[chunkY][tileIdx];
+                            int tileIdx = ((tx + srcLeft) & 0x3F) + (((srcTop + ty) & 0x3F) << 6);
+                            int locId = locChunks[chunkY][tileIdx];
                             if (locId != 0) {
                                 jvm::Ref<LocType> locType = LocTypeList::get(locId - 1);
                                 if (!MapList::visibility[locType->mapfunction]) {
-                                    if (highlightAlpha != -1 && locType->mapfunction == WorldMap::highlightedMapFunction) {
+                                    if (highlightAlpha != -1 && locType->mapfunction == highlightedMapFunction) {
                                         jvm::Ref<MapElement> element = jvm::jnew<MapElement>();
                                         element->mapX = pixelLeft;
                                         element->mapY = pixelTop;
                                         element->id = locType->mapfunction;
-                                        WorldMap::highlightedElements->addTail(element);
+                                        highlightedElements->addTail(element);
                                     } else {
                                         MapList::sprites[locType->mapfunction]->render(pixelLeft - 7, pixelTop + -7);
                                     }
@@ -1747,29 +1712,28 @@ void WorldMap::renderMapIconSprites(jint dstLeft, jint srcBottom, jint srcRight,
             }
         }
     }
-    for (jvm::Ref<MapElement> element = jvm::jcast<MapElement>(WorldMap::highlightedElements->head()); element != nullptr; element = jvm::jcast<MapElement>(WorldMap::highlightedElements->next())) {
+    for (jvm::Ref<MapElement> element = jvm::jcast<MapElement>(highlightedElements->head()); element != nullptr; element = jvm::jcast<MapElement>(highlightedElements->next())) {
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 15, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 13, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 11, highlightAlpha);
         SoftwareRaster::fillCircleAlpha(element->mapX, element->mapY, 9, highlightAlpha);
         MapList::sprites[element->id]->render(element->mapX - 7, element->mapY + -7);
     }
-    WorldMap::highlightedElements->clear();
+    highlightedElements->clear();
 }
 
-// client!fi.a (III)V
-void WorldMap::loadOverlayColors(jint hueJitter, jint lightJitter) {
-    for (jint i = 0; i < FloTypeList::capacity; i++) {
+void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
+    for (int i = 0; i < FloTypeList::capacity; i++) {
         jvm::Ref<FloType> floType = FloTypeList::get(i);
         if (floType != nullptr) {
-            jint texture = floType->texture;
+            int texture = floType->texture;
             if (texture >= 0 && !Rasteriser::textureProvider->isTextureRepeating(texture)) {
                 texture = -1;
             }
-            jint color = 0;
-            jint hsl = 0;
-            jint adjustedLight = 0;
-            jint finalHsl = 0;
+            int color = 0;
+            int hsl = 0;
+            int adjustedLight = 0;
+            int finalHsl = 0;
             if (floType->secondaryColor >= 0) {
                 hsl = floType->secondaryColor;
                 adjustedLight = (hsl & 0x7F) + hueJitter;
@@ -1795,87 +1759,85 @@ void WorldMap::loadOverlayColors(jint hueJitter, jint lightJitter) {
                 finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + lightJitter) & 0xFC00);
                 color = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(finalHsl, 96)];
             }
-            WorldMap::overlayColors[i + 1] = color;
+            overlayColors[i + 1] = color;
         }
     }
 }
 
-// client!ni.a (ILclient!na;)I
-jint WorldMap::findLabelByPrefix(jvm::Ref<JagString> prefix) {
-    if ((WorldMap::labels == nullptr) || (prefix->length() == 0)) {
+int WorldMap::findLabelByPrefix(jvm::Ref<JagString> prefix) {
+    if ((labels == nullptr) || (prefix->length() == 0)) {
         return -1;
     }
-    for (jint i = 0; i < WorldMap::labels->count; i++) {
-        if (WorldMap::labels->names[i]->replaceAll(WorldMap::SPACE, WorldMap::LINE_BREAK)->startsWithIgnoreCase(prefix)) {
+    for (int i = 0; i < labels->count; i++) {
+        if (labels->names[i]->replaceAll(SPACE, LINE_BREAK)->startsWithIgnoreCase(prefix)) {
             return i;
         }
     }
     return -1;
 }
 
-// client!cn.a (BIIIIIIII)V
-void WorldMap::renderMapLabels(jint dstLeft, jint dstTop, jint srcLeft, jint dstRight, jint srcBottom, jint srcTop, jint srcRight, jint dstBottom) {
-    for (jint i = 0; i < WorldMap::labels->count; i++) {
-        if (WorldMap::labels->isTextLabel(i)) {
-            jint mapX = WorldMap::labels->coordX[i] - WorldMap::originX;
-            jint mapY = WorldMap::originY + WorldMap::length - WorldMap::labels->coordY[i] - 1;
-            jint screenX = dstLeft + jvm::idiv((dstRight - dstLeft) * (mapX - srcLeft), (srcRight - srcLeft));
-            jint labelSize = WorldMap::labels->getLabelSize(i);
-            jint screenY = jvm::idiv((dstBottom - dstTop) * (mapY - srcTop), (srcBottom - srcTop)) + dstTop;
-            jint color = 16777215;
+void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRight, int srcBottom, int srcTop, int srcRight, int dstBottom) {
+    for (int i = 0; i < labels->count; i++) {
+        if (labels->isTextLabel(i)) {
+            int mapX = labels->coordX[i] - originX;
+            int mapY = originY + length - labels->coordY[i] - 1;
+            int screenX = dstLeft + jvm::idiv((dstRight - dstLeft) * (mapX - srcLeft), (srcRight - srcLeft));
+            int labelSize = labels->getLabelSize(i);
+            int screenY = jvm::idiv((dstBottom - dstTop) * (mapY - srcTop), (srcBottom - srcTop)) + dstTop;
+            int color = 16777215;
             jvm::Ref<WorldMapFont> font = nullptr;
             if (labelSize == 0) {
-                if ((jdouble)WorldMap::zoom == 3.0) {
-                    font = WorldMap::font11;
+                if ((double)zoom == 3.0) {
+                    font = font11;
                 }
-                if ((jdouble)WorldMap::zoom == 4.0) {
-                    font = WorldMap::font12;
+                if ((double)zoom == 4.0) {
+                    font = font12;
                 }
-                if ((jdouble)WorldMap::zoom == 6.0) {
-                    font = WorldMap::font14;
+                if ((double)zoom == 6.0) {
+                    font = font14;
                 }
-                if ((jdouble)WorldMap::zoom >= 8.0) {
-                    font = WorldMap::font17;
+                if ((double)zoom >= 8.0) {
+                    font = font17;
                 }
             }
             if (labelSize == 1) {
-                if ((jdouble)WorldMap::zoom == 3.0) {
-                    font = WorldMap::font14;
+                if ((double)zoom == 3.0) {
+                    font = font14;
                 }
-                if ((jdouble)WorldMap::zoom == 4.0) {
-                    font = WorldMap::font17;
+                if ((double)zoom == 4.0) {
+                    font = font17;
                 }
-                if ((jdouble)WorldMap::zoom == 6.0) {
-                    font = WorldMap::font19;
+                if ((double)zoom == 6.0) {
+                    font = font19;
                 }
-                if ((jdouble)WorldMap::zoom >= 8.0) {
-                    font = WorldMap::font22;
+                if ((double)zoom >= 8.0) {
+                    font = font22;
                 }
             }
             if (labelSize == 2) {
-                if ((jdouble)WorldMap::zoom == 3.0) {
-                    font = WorldMap::font19;
+                if ((double)zoom == 3.0) {
+                    font = font19;
                 }
                 color = 16755200;
-                if ((jdouble)WorldMap::zoom == 4.0) {
-                    font = WorldMap::font22;
+                if ((double)zoom == 4.0) {
+                    font = font22;
                 }
-                if ((jdouble)WorldMap::zoom == 6.0) {
-                    font = WorldMap::font26;
+                if ((double)zoom == 6.0) {
+                    font = font26;
                 }
-                if ((jdouble)WorldMap::zoom >= 8.0) {
-                    font = WorldMap::font30;
+                if ((double)zoom >= 8.0) {
+                    font = font30;
                 }
             }
-            if (WorldMap::labels->colors[i] != -1) {
-                color = WorldMap::labels->colors[i];
+            if (labels->colors[i] != -1) {
+                color = labels->colors[i];
             }
             if (font != nullptr) {
-                jint lineCount = Fonts::p11Full->splitParagraph(WorldMap::labels->names[i], nullptr, WorldMap::labelLines);
+                int lineCount = Fonts::p11Full->splitParagraph(labels->names[i], nullptr, labelLines);
                 screenY -= font->getLineHeight() * (lineCount - 1) / 2;
                 screenY += font->getAscent() / 2;
-                for (jint line = 0; line < lineCount; line++) {
-                    jvm::Ref<JagString> text = WorldMap::labelLines[line];
+                for (int line = 0; line < lineCount; line++) {
+                    jvm::Ref<JagString> text = labelLines[line];
                     if (lineCount - 1 > line) {
                         text->setLength(text->length() - 4);
                     }
@@ -1903,6 +1865,5 @@ void WorldMap::clinit() {
     highlightedElements = jvm::jnew<LinkedList>();
     labelLines = jvm::JArray<jvm::Ref<JagString> >(5);
 }
-
 
 } // namespace rt4

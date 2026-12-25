@@ -1,4 +1,3 @@
-// rt4/NpcList.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/NpcList.h"
 
 #include <cmath>
@@ -25,11 +24,9 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- NpcList ---------------------------------------------------------------
-
 jvm::JArray<jvm::Ref<Npc> > NpcList::npcs;
-jvm::JArray<jint> NpcList::ids;
-jint NpcList::size = 0;
+jvm::JArray<int> NpcList::ids;
+int NpcList::size = 0;
 
 NpcList::NpcList() {
 }
@@ -37,25 +34,23 @@ NpcList::NpcList() {
 NpcList::~NpcList() {
 }
 
-// client!ig.a (I)V
 void NpcList::processAllNpcs() {
-    for (jint i = 0; i < NpcList::size; i++) {
-        jint npcId = NpcList::ids[i];
-        jvm::Ref<Npc> npc = NpcList::npcs[npcId];
+    for (int i = 0; i < size; i++) {
+        int npcId = ids[i];
+        jvm::Ref<Npc> npc = npcs[npcId];
         if (npc != nullptr) {
-            NpcList::processEntity(npc->type->size, npc);
+            processEntity(npc->type->size, npc);
         }
     }
 }
 
-// client!vg.a (IILclient!fe;)V
-void NpcList::processEntity(jint entitySize, jvm::Ref<PathingEntity> entity) {
+void NpcList::processEntity(int entitySize, jvm::Ref<PathingEntity> entity) {
     if (client::loop < entity->forceMoveCyclesToStart) {
-        NpcList::lerpToForceMoveStart(entity);
+        lerpToForceMoveStart(entity);
     } else if (entity->forceMoveCyclesToDest >= client::loop) {
-        NpcList::lerpToForceMoveDest(entity);
+        lerpToForceMoveDest(entity);
     } else {
-        NpcList::processMovement(entity);
+        processMovement(entity);
     }
     if ((entity->xFine < 128) || (entity->yFine < 128) || (entity->xFine >= 13184) || (entity->yFine >= 13184)) {
         entity->seqId = -1;
@@ -75,15 +70,14 @@ void NpcList::processEntity(jint entitySize, jvm::Ref<PathingEntity> entity) {
         entity->yFine = entity->movementQueueY[0] * 128 + entity->getSize() * 64;
         entity->resetMovementQueue();
     }
-    NpcList::processFacing(entity);
-    NpcList::processAnimations(entity);
+    processFacing(entity);
+    processAnimations(entity);
 }
 
-// client!bh.a (Lclient!fe;Z)V
 void NpcList::lerpToForceMoveStart(jvm::Ref<PathingEntity> entity) {
-    jint toStartCyclesLeft = entity->forceMoveCyclesToStart - client::loop;
-    jint startXFine = entity->forceMoveStartX * 128 + entity->getSize() * 64;
-    jint startYFine = entity->forceMoveStartY * 128 + entity->getSize() * 64;
+    int toStartCyclesLeft = entity->forceMoveCyclesToStart - client::loop;
+    int startXFine = entity->forceMoveStartX * 128 + entity->getSize() * 64;
+    int startYFine = entity->forceMoveStartY * 128 + entity->getSize() * 64;
     if (entity->forceMoveDirection == 0) {
         entity->targetAngle = 1024;
     }
@@ -101,15 +95,14 @@ void NpcList::lerpToForceMoveStart(jvm::Ref<PathingEntity> entity) {
     }
 }
 
-// client!wl.a (Lclient!fe;B)V
 void NpcList::lerpToForceMoveDest(jvm::Ref<PathingEntity> entity) {
     if ((client::loop == entity->forceMoveCyclesToDest) || (entity->seqId == -1) || (entity->seqDelay != 0) || (entity->seqDelayClock + 1 > SeqTypeList::get(entity->seqId)->frameDelay[entity->seqFrame])) {
-        jint cyclesDiff = entity->forceMoveCyclesToDest - entity->forceMoveCyclesToStart;
-        jint lerpCyclesRemaining = client::loop - entity->forceMoveCyclesToStart;
-        jint startXFine = entity->forceMoveStartX * 128 + entity->getSize() * 64;
-        jint startYFine = entity->forceMoveStartY * 128 + entity->getSize() * 64;
-        jint destXFine = entity->forceMoveDestX * 128 + entity->getSize() * 64;
-        jint destYFine = entity->forceMoveDestY * 128 + entity->getSize() * 64;
+        int cyclesDiff = entity->forceMoveCyclesToDest - entity->forceMoveCyclesToStart;
+        int lerpCyclesRemaining = client::loop - entity->forceMoveCyclesToStart;
+        int startXFine = entity->forceMoveStartX * 128 + entity->getSize() * 64;
+        int startYFine = entity->forceMoveStartY * 128 + entity->getSize() * 64;
+        int destXFine = entity->forceMoveDestX * 128 + entity->getSize() * 64;
+        int destYFine = entity->forceMoveDestY * 128 + entity->getSize() * 64;
         entity->xFine = jvm::idiv((lerpCyclesRemaining * destXFine + startXFine * (cyclesDiff - lerpCyclesRemaining)), cyclesDiff);
         entity->yFine = jvm::idiv((destYFine * lerpCyclesRemaining + startYFine * (cyclesDiff - lerpCyclesRemaining)), cyclesDiff);
     }
@@ -129,7 +122,6 @@ void NpcList::lerpToForceMoveDest(jvm::Ref<PathingEntity> entity) {
     entity->currentAngle = entity->targetAngle;
 }
 
-// client!ia.a (BLclient!fe;)V
 void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     jvm::Ref<BasType> bas = entity->getBasType();
     entity->movementSeqId = bas->idleAnimationId;
@@ -148,10 +140,10 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
             return;
         }
     }
-    jint startX = entity->xFine;
-    jint startY = entity->yFine;
-    jint destX = entity->movementQueueX[entity->movementQueueSize - 1] * 128 + entity->getSize() * 64;
-    jint destY = entity->movementQueueY[entity->movementQueueSize - 1] * 128 + entity->getSize() * 64;
+    int startX = entity->xFine;
+    int startY = entity->yFine;
+    int destX = entity->movementQueueX[entity->movementQueueSize - 1] * 128 + entity->getSize() * 64;
+    int destY = entity->movementQueueY[entity->movementQueueSize - 1] * 128 + entity->getSize() * 64;
     if ((destX - startX > 256) || (destX - startX < -256) || (destY - startY > 256) || (destY - startY < -256)) {
         entity->xFine = destX;
         entity->yFine = destY;
@@ -178,13 +170,13 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     } else {
         entity->targetAngle = 1536;
     }
-    jint angleDiff = (entity->targetAngle - entity->currentAngle) & 0x7FF;
-    jint walkAnimId = bas->walkFullTurnAnimationId;
+    int angleDiff = (entity->targetAngle - entity->currentAngle) & 0x7FF;
+    int walkAnimId = bas->walkFullTurnAnimationId;
     if (angleDiff > 1024) {
         angleDiff -= 2048;
     }
-    jboolean rotateOnMove = true;
-    jbyte speedMultiplier = (jbyte)1;
+    bool rotateOnMove = true;
+    int8_t speedMultiplier = (int8_t)1;
     if (angleDiff >= -256 && angleDiff <= 256) {
         walkAnimId = bas->walkAnimation;
     } else if (angleDiff >= 256 && angleDiff < 768) {
@@ -192,7 +184,7 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     } else if (angleDiff >= -768 && angleDiff <= -256) {
         walkAnimId = bas->walkCCWTurnAnimationId;
     }
-    jint speed = 4;
+    int speed = 4;
     if (walkAnimId == -1) {
         walkAnimId = bas->walkAnimation;
     }
@@ -228,9 +220,9 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     }
     if (entity->movementQueueSpeed[entity->movementQueueSize - 1] == 2) {
         speed <<= 1;
-        speedMultiplier = (jbyte)2;
+        speedMultiplier = (int8_t)2;
     } else if (entity->movementQueueSpeed[entity->movementQueueSize - 1] == 0) {
-        speedMultiplier = (jbyte)0;
+        speedMultiplier = (int8_t)0;
         speed >>= 1;
     }
     if ((speed < 8) || (bas->runAnimationId == -1)) {
@@ -257,11 +249,11 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     if (bas->movementAcceleration != -1) {
         speed <<= 7;
         if (entity->movementQueueSize == 1) {
-            jint distX = (destX >= entity->xFine ? destX - entity->xFine : -destX + entity->xFine) << 7;
-            jint speedSq = entity->movementSpeed * entity->movementSpeed;
-            jint distY = (destY < entity->yFine ? entity->yFine - destY : -entity->yFine + destY) << 7;
-            jint maxDist = distX > distY ? distX : distY;
-            jint decelDist = bas->movementAcceleration * 2 * maxDist;
+            int distX = (destX >= entity->xFine ? destX - entity->xFine : -destX + entity->xFine) << 7;
+            int speedSq = entity->movementSpeed * entity->movementSpeed;
+            int distY = (destY < entity->yFine ? entity->yFine - destY : -entity->yFine + destY) << 7;
+            int maxDist = distX > distY ? distX : distY;
+            int decelDist = bas->movementAcceleration * 2 * maxDist;
             if (decelDist < speedSq) {
                 entity->movementSpeed /= 2;
             } else if (maxDist < speedSq / 2) {
@@ -321,26 +313,25 @@ void NpcList::processMovement(jvm::Ref<PathingEntity> entity) {
     }
 }
 
-// client!cm.a (ILclient!fe;)V
 void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
     if (entity->turnSpeed == 0) {
         return;
     }
     jvm::Ref<BasType> bas = entity->getBasType();
-    jint dx = 0;
-    jint dy = 0;
+    int dx = 0;
+    int dy = 0;
     if (entity->faceEntity != -1 && entity->faceEntity < 32768) {
-        jvm::Ref<Npc> npc = NpcList::npcs[entity->faceEntity];
+        jvm::Ref<Npc> npc = npcs[entity->faceEntity];
         if (npc != nullptr) {
             dy = entity->yFine - npc->yFine;
             dx = entity->xFine - npc->xFine;
             if ((dx != 0) || (dy != 0)) {
-                entity->targetAngle = jvm::d2i((std::atan2((jdouble)dx, (jdouble)dy) * 325.949)) & 0x7FF;
+                entity->targetAngle = jvm::d2i((std::atan2((double)dx, (double)dy) * 325.949)) & 0x7FF;
             }
         }
     }
-    jint dy2 = 0;
-    jint idx = 0;
+    int dy2 = 0;
+    int idx = 0;
     if (entity->faceEntity >= 32768) {
         idx = entity->faceEntity - 32768;
         if (idx == PlayerList::selfId) {
@@ -351,7 +342,7 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
             dy2 = entity->yFine - player->yFine;
             dy = entity->xFine - player->xFine;
             if ((dy != 0) || (dy2 != 0)) {
-                entity->targetAngle = jvm::d2i((std::atan2((jdouble)dy, (jdouble)dy2) * 325.949)) & 0x7FF;
+                entity->targetAngle = jvm::d2i((std::atan2((double)dy, (double)dy2) * 325.949)) & 0x7FF;
             }
         }
     }
@@ -359,7 +350,7 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
         idx = entity->xFine - (entity->faceX - Camera::originX - Camera::originX) * 64;
         dx = entity->yFine - (entity->faceY - Camera::originY - Camera::originY) * 64;
         if ((idx != 0) || (dx != 0)) {
-            entity->targetAngle = jvm::d2i((std::atan2((jdouble)idx, (jdouble)dx) * 325.949)) & 0x7FF;
+            entity->targetAngle = jvm::d2i((std::atan2((double)idx, (double)dx) * 325.949)) & 0x7FF;
         }
         entity->faceY = 0;
         entity->faceX = 0;
@@ -370,7 +361,7 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
         entity->yawVelocity = 0;
     } else if (bas->yawAcceleration == 0) {
         entity->standingTurnCounter++;
-        jboolean turning = false;
+        bool turning = false;
         if (idx > 1024) {
             entity->currentAngle -= entity->turnSpeed;
             turning = true;
@@ -415,7 +406,7 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
             entity->preciseTargetYaw = dx;
             dy = (dx - entity->preciseYaw) & 0xFFFF;
             dy2 = jvm::idiv(entity->yawVelocity * entity->yawVelocity, (bas->yawAcceleration * 2));
-            jint maxDecel = 0;
+            int maxDecel = 0;
             if (entity->yawVelocity > 0 && dy >= dy2 && dy - dy2 < 32768) {
                 entity->yawDecelThreshold = dy / 2;
                 entity->yawAccelerating = true;
@@ -501,7 +492,6 @@ void NpcList::processFacing(jvm::Ref<PathingEntity> entity) {
     }
 }
 
-// client!ck.a (Lclient!fe;I)V
 void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
     entity->seqStretches = false;
     jvm::Ref<SeqType> seq;
@@ -528,7 +518,7 @@ void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
             }
         }
     }
-    jint i = 0;
+    int i = 0;
     if (entity->spotAnimId != -1 && client::loop >= entity->spotAnimStart) {
         i = SpotAnimTypeList::get(entity->spotAnimId)->seqId;
         if (i == -1) {
@@ -647,8 +637,7 @@ void NpcList::processAnimations(jvm::Ref<PathingEntity> entity) {
 // static initializers, in Java's textual order
 void NpcList::clinit() {
     npcs = jvm::JArray<jvm::Ref<Npc> >(32768);
-    ids = jvm::JArray<jint>(32768);
+    ids = jvm::JArray<int>(32768);
 }
-
 
 } // namespace rt4

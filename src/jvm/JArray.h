@@ -18,21 +18,21 @@ namespace jvm {
 
 // The throws are kept out of line: building the message inside operator[] made it too big to inline,
 // and every array access in the game then cost two calls.
-[[noreturn]] RT4_COLD inline void throwIndexOutOfBounds(jint i) { throw ArrayIndexOutOfBoundsException(std::to_string(i)); }
+[[noreturn]] RT4_COLD inline void throwIndexOutOfBounds(int i) { throw ArrayIndexOutOfBoundsException(std::to_string(i)); }
 [[noreturn]] RT4_COLD inline void throwNullArray() { throw NullPointerException("array is null"); }
 
 template <typename T>
 class JArrayData : public JObject {
 public:
     // Java throws OutOfMemoryError (an Error, not an Exception) when an array cannot be allocated.
-    explicit JArrayData(jint n) : length_(n), data_(0) {
+    explicit JArrayData(int n) : length_(n), data_(0) {
         if (n > 0) {
             data_ = new (std::nothrow) T[n]();
             if (!data_) throw OutOfMemoryError();
         }
     }
     ~JArrayData() { delete[] data_; }
-    jint length_;
+    int length_;
     T* data_;
 private:
     JArrayData(const JArrayData&);
@@ -47,14 +47,14 @@ public:
     constexpr JArray() : d_() {}
     constexpr JArray(std::nullptr_t) : d_() {}
     // `new T[n]`
-    explicit JArray(jint n) {
+    explicit JArray(int n) {
         if (n < 0) throw NegativeArraySizeException();
         d_ = Ref<JArrayData<T> >(new JArrayData<T>(n));
     }
     // `new T[] { a, b, c }`
     JArray(std::initializer_list<T> init) {
-        d_ = Ref<JArrayData<T> >(new JArrayData<T>((jint)init.size()));
-        jint i = 0;
+        d_ = Ref<JArrayData<T> >(new JArrayData<T>((int)init.size()));
+        int i = 0;
         for (typename std::initializer_list<T>::const_iterator it = init.begin(); it != init.end(); ++it)
             d_->data_[i++] = *it;
     }
@@ -62,9 +62,9 @@ public:
     // An existing array seen through an Object reference (see toObject/fromObject).
     explicit JArray(const Ref<JArrayData<T> >& d) : d_(d) {}
 
-    jint length() const { return checkNull()->length_; }
+    int length() const { return checkNull()->length_; }
 
-    T& operator[](jint i) const {
+    T& operator[](int i) const {
         JArrayData<T>* d = checkNull();
 #ifdef RT4_CHECKED
         if ((uint32_t)i >= (uint32_t)d->length_) throwIndexOutOfBounds(i);
@@ -73,7 +73,7 @@ public:
     }
 
     // Always bounds-checked: for the few sites that catch AIOOBE as control flow.
-    T& at(jint i) const {
+    T& at(int i) const {
         JArrayData<T>* d = checkNull();
         if ((uint32_t)i >= (uint32_t)d->length_) throwIndexOutOfBounds(i);
         return d->data_[i];
@@ -86,7 +86,7 @@ public:
     // `a.clone()`: shallow, like Java.
     JArray clone() const {
         JArray c(length());
-        for (jint i = 0; i < c.length(); ++i) c.d_->data_[i] = d_->data_[i];
+        for (int i = 0; i < c.length(); ++i) c.d_->data_[i] = d_->data_[i];
         return c;
     }
 
@@ -116,21 +116,21 @@ private:
 
 // `new T[a][b]` and `new T[a][b][c]`
 template <typename T>
-JArray<JArray<T> > newArray2D(jint a, jint b) {
+JArray<JArray<T> > newArray2D(int a, int b) {
     JArray<JArray<T> > r(a);
-    for (jint i = 0; i < a; ++i) r[i] = JArray<T>(b);
+    for (int i = 0; i < a; ++i) r[i] = JArray<T>(b);
     return r;
 }
 template <typename T>
-JArray<JArray<JArray<T> > > newArray3D(jint a, jint b, jint c) {
+JArray<JArray<JArray<T> > > newArray3D(int a, int b, int c) {
     JArray<JArray<JArray<T> > > r(a);
-    for (jint i = 0; i < a; ++i) r[i] = newArray2D<T>(b, c);
+    for (int i = 0; i < a; ++i) r[i] = newArray2D<T>(b, c);
     return r;
 }
 
 // System.arraycopy. Overlapping copies within one array behave like memmove, as in Java.
 template <typename T>
-void arraycopy(const JArray<T>& src, jint srcPos, const JArray<T>& dst, jint dstPos, jint len) {
+void arraycopy(const JArray<T>& src, int srcPos, const JArray<T>& dst, int dstPos, int len) {
     if (!src || !dst) throw NullPointerException("arraycopy");
     if (len < 0 || srcPos < 0 || dstPos < 0 || srcPos > src.length() - len || dstPos > dst.length() - len)
         throw ArrayIndexOutOfBoundsException("arraycopy");
@@ -140,9 +140,9 @@ void arraycopy(const JArray<T>& src, jint srcPos, const JArray<T>& dst, jint dst
     if (std::is_trivially_copyable<T>::value) {
         std::memmove((void*)d, (const void*)s, sizeof(T) * (size_t)len);
     } else if (d < s) {
-        for (jint i = 0; i < len; ++i) d[i] = s[i];
+        for (int i = 0; i < len; ++i) d[i] = s[i];
     } else {
-        for (jint i = len - 1; i >= 0; --i) d[i] = s[i];
+        for (int i = len - 1; i >= 0; --i) d[i] = s[i];
     }
 }
 
@@ -152,7 +152,7 @@ template <typename Base, typename Derived>
 JArray<Ref<Base> > upcastArray(const JArray<Ref<Derived> >& a) {
     if (!a) return JArray<Ref<Base> >();
     JArray<Ref<Base> > r(a.length());
-    for (jint i = 0; i < a.length(); ++i) r[i] = a[i];
+    for (int i = 0; i < a.length(); ++i) r[i] = a[i];
     return r;
 }
 
@@ -170,14 +170,14 @@ public:
         if (!a) return;
         obj_ = JArray<Ref<Base> >(a.length());
         snap_.resize((size_t)a.length());
-        for (jint i = 0; i < a.length(); ++i) {
+        for (int i = 0; i < a.length(); ++i) {
             obj_[i] = a[i];
             snap_[(size_t)i] = obj_[i].get();
         }
     }
     ~CovariantArray() noexcept(false) {
         if (!orig_) return;
-        for (jint i = 0; i < obj_.length(); ++i) {
+        for (int i = 0; i < obj_.length(); ++i) {
             Base* now = obj_[i].get();
             if (now == snap_[(size_t)i]) continue;
             Derived* d = now ? dynamic_cast<Derived*>(now) : 0;
@@ -197,10 +197,10 @@ private:
 
 // Arrays.fill
 template <typename T>
-void fill(const JArray<T>& a, jint from, jint to, const T& v) {
+void fill(const JArray<T>& a, int from, int to, const T& v) {
     if (from < 0 || to > a.length() || from > to) throw ArrayIndexOutOfBoundsException("fill");
     T* p = a.data();
-    for (jint i = from; i < to; ++i) p[i] = v;
+    for (int i = from; i < to; ++i) p[i] = v;
 }
 template <typename T>
 void fill(const JArray<T>& a, const T& v) { fill(a, 0, a.length(), v); }

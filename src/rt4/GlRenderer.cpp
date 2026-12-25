@@ -1,4 +1,3 @@
-// rt4/GlRenderer.java -> C++11. Hand-ported.
 #include "rt4/GlRenderer.h"
 #include "platform/Smaa.h"
 
@@ -24,54 +23,52 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- GlRenderer ------------------------------------------------------------
-
 jvm::String GlRenderer::vendor;
 jvm::String GlRenderer::renderer;
-jfloat GlRenderer::vFOV = 0.0f;
-jfloat GlRenderer::hFOV = 0.0f;
+float GlRenderer::vFOV = 0.0f;
+float GlRenderer::hFOV = 0.0f;
 jvm::Ref<jext::java_nio_ByteBuffer> GlRenderer::pixelByteBuffer;
 jvm::Ref<jext::java_nio_IntBuffer> GlRenderer::pixelIntBuffer;
-jvm::JArray<jint> GlRenderer::pixelData;
-jfloat GlRenderer::projectionZScale;
-jint GlRenderer::maxTextureUnits;
-jboolean GlRenderer::bigEndian;
-jfloat GlRenderer::projectionZOffset;
+jvm::JArray<int> GlRenderer::pixelData;
+float GlRenderer::projectionZScale;
+int GlRenderer::maxTextureUnits;
+bool GlRenderer::bigEndian;
+float GlRenderer::projectionZOffset;
 jvm::Ref<jext::com_jogamp_opengl_GLContext> GlRenderer::context;
-jboolean GlRenderer::extTexture3dSupported;
+bool GlRenderer::extTexture3dSupported;
 jvm::Ref<jext::com_jogamp_opengl_GL2> GlRenderer::gl;
-jint GlRenderer::maxTextureImageUnits;
-jboolean GlRenderer::arbMultisampleSupported;
-jint GlRenderer::defaultTextureId;
-jint GlRenderer::canvasHeight;
-jint GlRenderer::version;
-jboolean GlRenderer::arbVboSupported;
-jint GlRenderer::maxTextureCoords;
+int GlRenderer::maxTextureImageUnits;
+bool GlRenderer::arbMultisampleSupported;
+int GlRenderer::defaultTextureId;
+int GlRenderer::canvasHeight;
+int GlRenderer::version;
+bool GlRenderer::arbVboSupported;
+int GlRenderer::maxTextureCoords;
 jvm::Ref<jext::com_jogamp_opengl_GLDrawable> GlRenderer::drawable;
-jboolean GlRenderer::arbVertexProgramSupported;
-jint GlRenderer::canvasWidth;
-jboolean GlRenderer::arbTextureCubeMapSupported;
-jboolean GlRenderer::textureMatrixModified = false;
-jint GlRenderer::animationClock = 0;
-jint GlRenderer::textureCombineAlphaMode = 0;
-jint GlRenderer::textureCombineRgbMode = 0;
-jfloat GlRenderer::depthBias = 0.0f;
-jboolean GlRenderer::lightingEnabled = true;
-jfloat GlRenderer::projectionDistance = 0.0f;
-jboolean GlRenderer::normalArrayEnabled = true;
-jboolean GlRenderer::orthographicActive = false;
-constexpr jfloat GlRenderer::NEAR_PLANE_SCALE;
-jint GlRenderer::textureId = -1;
-jboolean GlRenderer::depthTestEnabled = true;
-jboolean GlRenderer::enabled = false;
-jvm::JArray<jfloat> GlRenderer::matrix;
-jboolean GlRenderer::fogEnabled = true;
+bool GlRenderer::arbVertexProgramSupported;
+int GlRenderer::canvasWidth;
+bool GlRenderer::arbTextureCubeMapSupported;
+bool GlRenderer::textureMatrixModified = false;
+int GlRenderer::animationClock = 0;
+int GlRenderer::textureCombineAlphaMode = 0;
+int GlRenderer::textureCombineRgbMode = 0;
+float GlRenderer::depthBias = 0.0f;
+bool GlRenderer::lightingEnabled = true;
+float GlRenderer::projectionDistance = 0.0f;
+bool GlRenderer::normalArrayEnabled = true;
+bool GlRenderer::orthographicActive = false;
+constexpr float GlRenderer::NEAR_PLANE_SCALE;
+int GlRenderer::textureId = -1;
+bool GlRenderer::depthTestEnabled = true;
+bool GlRenderer::enabled = false;
+jvm::JArray<float> GlRenderer::matrix;
+bool GlRenderer::fogEnabled = true;
 jvm::Ref<JagString> GlRenderer::RADEON;
 jvm::Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
-jint GlRenderer::leftMargin;
-jint GlRenderer::topMargin;
-jint GlRenderer::viewportWidth;
-jint GlRenderer::viewportHeight;
+int GlRenderer::leftMargin;
+int GlRenderer::topMargin;
+int GlRenderer::viewportWidth;
+int GlRenderer::viewportHeight;
 
 GlRenderer::GlRenderer() {
 }
@@ -79,216 +76,201 @@ GlRenderer::GlRenderer() {
 GlRenderer::~GlRenderer() {
 }
 
-// client!tf.a (Ljava/lang/String;)Lclient!na;
 jvm::Ref<JagString> GlRenderer::toJagString(jvm::String str) {
-    jvm::JArray<jbyte> bytes;
+    jvm::JArray<int8_t> bytes;
     bytes = jvm::getBytesLatin1(str);
     return JagString::decodeString(bytes, bytes.length(), 0);
 }
 
-// client!tf.a (IIII)V
-void GlRenderer::setFullscreenCamera(jint nearClip, jint farClip, jint viewportWidth, jint viewportHeight) {
-    GlRenderer::setupPerspectiveView(0, 0, GlRenderer::canvasWidth, GlRenderer::canvasHeight, nearClip, farClip, 0.0f, 0.0f, viewportWidth, viewportHeight);
+void GlRenderer::setFullscreenCamera(int nearClip, int farClip, int viewportWidth, int viewportHeight) {
+    setupPerspectiveView(0, 0, canvasWidth, canvasHeight, nearClip, farClip, 0.0f, 0.0f, viewportWidth, viewportHeight);
 }
 
-// client!tf.a ()V
 void GlRenderer::begin2DReplace() {
     MaterialManager::setMaterial(0, 0);
-    GlRenderer::setupOrthographic();
-    GlRenderer::setTextureCombineRgbMode(1);
-    GlRenderer::setTextureCombineAlphaMode(1);
-    GlRenderer::setLightingEnabled(false);
-    GlRenderer::setDepthTestEnabled(false);
-    GlRenderer::setFogEnabled(false);
-    GlRenderer::resetTextureMatrix();
+    setupOrthographic();
+    setTextureCombineRgbMode(1);
+    setTextureCombineAlphaMode(1);
+    setLightingEnabled(false);
+    setDepthTestEnabled(false);
+    setFogEnabled(false);
+    resetTextureMatrix();
 }
 
-// client!tf.b ()V
 void GlRenderer::resetTextureMatrix() {
-    if (GlRenderer::textureMatrixModified) {
-        GlRenderer::gl->glMatrixMode(5890);
-        GlRenderer::gl->glLoadIdentity();
-        GlRenderer::gl->glMatrixMode(5888);
-        GlRenderer::textureMatrixModified = false;
+    if (textureMatrixModified) {
+        gl->glMatrixMode(5890);
+        gl->glLoadIdentity();
+        gl->glMatrixMode(5888);
+        textureMatrixModified = false;
     }
 }
 
-// client!tf.c ()V
 void GlRenderer::begin2DModulate() {
     MaterialManager::setMaterial(0, 0);
-    GlRenderer::setupOrthographic();
-    GlRenderer::setTextureCombineRgbMode(0);
-    GlRenderer::setTextureCombineAlphaMode(0);
-    GlRenderer::setLightingEnabled(false);
-    GlRenderer::setDepthTestEnabled(false);
-    GlRenderer::setFogEnabled(false);
-    GlRenderer::resetTextureMatrix();
+    setupOrthographic();
+    setTextureCombineRgbMode(0);
+    setTextureCombineAlphaMode(0);
+    setLightingEnabled(false);
+    setDepthTestEnabled(false);
+    setFogEnabled(false);
+    resetTextureMatrix();
 }
 
-// client!tf.a (FF)V
-void GlRenderer::setDepthBias(jfloat distance, jfloat bias) {
-    if (GlRenderer::orthographicActive || (distance == GlRenderer::projectionDistance && bias == GlRenderer::depthBias)) {
+void GlRenderer::setDepthBias(float distance, float bias) {
+    if (orthographicActive || (distance == projectionDistance && bias == depthBias)) {
         return;
     }
-    GlRenderer::projectionDistance = distance;
-    GlRenderer::depthBias = bias;
+    projectionDistance = distance;
+    depthBias = bias;
     if (bias == 0.0f) {
-        GlRenderer::matrix[10] = GlRenderer::projectionZScale;
-        GlRenderer::matrix[14] = GlRenderer::projectionZOffset;
+        matrix[10] = projectionZScale;
+        matrix[14] = projectionZOffset;
     } else {
-        jfloat scale = distance / (bias + distance);
-        jfloat scaleSq = scale * scale;
-        jfloat zAdjust = -GlRenderer::projectionZOffset * (1.0f - scale) * (1.0f - scale) / bias;
-        GlRenderer::matrix[10] = GlRenderer::projectionZScale + zAdjust;
-        GlRenderer::matrix[14] = GlRenderer::projectionZOffset * scaleSq;
+        float scale = distance / (bias + distance);
+        float scaleSq = scale * scale;
+        float zAdjust = -projectionZOffset * (1.0f - scale) * (1.0f - scale) / bias;
+        matrix[10] = projectionZScale + zAdjust;
+        matrix[14] = projectionZOffset * scaleSq;
     }
-    GlRenderer::gl->glMatrixMode(5889);
-    GlRenderer::gl->glLoadMatrixf(GlRenderer::matrix, 0);
-    GlRenderer::gl->glMatrixMode(5888);
+    gl->glMatrixMode(5889);
+    gl->glLoadMatrixf(matrix, 0);
+    gl->glMatrixMode(5888);
 }
 
-// client!tf.d ()V
 void GlRenderer::swapBuffers() {
     try {
-        GlRenderer::drawable->swapBuffers();
+        drawable->swapBuffers();
         // Java also copies the finished frame back here (readPixels) for its plugins. This port has no
         // plugins and nothing else reads it, and the copy took 5 ms of every frame.
     } catch (const jvm::Exception&) {
     }
 }
 
-void GlRenderer::initializePixelBuffer(jint width, jint height) {
-    GlRenderer::pixelByteBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
-    GlRenderer::pixelIntBuffer = GlRenderer::pixelByteBuffer->asIntBuffer();
-    GlRenderer::pixelData = jvm::JArray<jint>(width * height);
+void GlRenderer::initializePixelBuffer(int width, int height) {
+    pixelByteBuffer = [&]() -> jvm::Ref<jext::java_nio_ByteBuffer> { jvm::Ref<jext::java_nio_ByteBuffer> seq1 = jext::java_nio_ByteBuffer::allocateDirect(width * height * 4); return seq1->order(jext::java_nio_ByteOrder::nativeOrder()); }();
+    pixelIntBuffer = pixelByteBuffer->asIntBuffer();
+    pixelData = jvm::JArray<int>(width * height);
 }
 
 void GlRenderer::readPixels() {
-    if ((GlRenderer::pixelByteBuffer == nullptr) || (GlRenderer::pixelIntBuffer->capacity() != GlRenderer::canvasWidth * GlRenderer::canvasHeight)) {
-        GlRenderer::initializePixelBuffer(GlRenderer::canvasWidth, GlRenderer::canvasHeight);
+    if ((pixelByteBuffer == nullptr) || (pixelIntBuffer->capacity() != canvasWidth * canvasHeight)) {
+        initializePixelBuffer(canvasWidth, canvasHeight);
     }
-    GlRenderer::gl->glReadPixels(0, 0, GlRenderer::canvasWidth, GlRenderer::canvasHeight, 32993, GlRenderer::bigEndian ? 33639 : 5121, jvm::Ref<jext::java_nio_Buffer>(GlRenderer::pixelByteBuffer));
-    GlRenderer::pixelIntBuffer->rewind();
-    GlRenderer::pixelIntBuffer->get(GlRenderer::pixelData, 0, GlRenderer::pixelData.length());
+    gl->glReadPixels(0, 0, canvasWidth, canvasHeight, 32993, bigEndian ? 33639 : 5121, jvm::Ref<jext::java_nio_Buffer>(pixelByteBuffer));
+    pixelIntBuffer->rewind();
+    pixelIntBuffer->get(pixelData, 0, pixelData.length());
 }
 
-// client!tf.a (Z)V
-void GlRenderer::setFogEnabled(jboolean enabled) {
-    if (enabled == GlRenderer::fogEnabled) {
+void GlRenderer::setFogEnabled(bool enabled) {
+    if (enabled == fogEnabled) {
         return;
     }
     if (enabled) {
-        GlRenderer::gl->glEnable(2912);
+        gl->glEnable(2912);
     } else {
-        GlRenderer::gl->glDisable(2912);
+        gl->glDisable(2912);
     }
-    GlRenderer::fogEnabled = enabled;
+    fogEnabled = enabled;
 }
 
-// client!tf.e ()V
 void GlRenderer::begin2DModulateAlt() {
     MaterialManager::setMaterial(0, 0);
-    GlRenderer::setupOrthographic();
-    GlRenderer::setTextureCombineRgbMode(0);
-    GlRenderer::setTextureCombineAlphaMode(0);
-    GlRenderer::setLightingEnabled(false);
-    GlRenderer::setDepthTestEnabled(false);
-    GlRenderer::setFogEnabled(false);
-    GlRenderer::resetTextureMatrix();
+    setupOrthographic();
+    setTextureCombineRgbMode(0);
+    setTextureCombineAlphaMode(0);
+    setLightingEnabled(false);
+    setDepthTestEnabled(false);
+    setFogEnabled(false);
+    resetTextureMatrix();
 }
 
-// client!tf.f ()V
 void GlRenderer::initGlState() {
-    GlRenderer::orthographicActive = false;
-    GlRenderer::gl->glDisable(3553);
-    GlRenderer::textureId = -1;
-    GlRenderer::gl->glTexEnvi(8960, 8704, 34160);
-    GlRenderer::gl->glTexEnvi(8960, 34161, 8448);
-    GlRenderer::textureCombineRgbMode = 0;
-    GlRenderer::gl->glTexEnvi(8960, 34162, 8448);
-    GlRenderer::textureCombineAlphaMode = 0;
-    GlRenderer::gl->glEnable(2896);
-    GlRenderer::gl->glEnable(2912);
-    GlRenderer::gl->glEnable(2929);
-    GlRenderer::lightingEnabled = true;
-    GlRenderer::depthTestEnabled = true;
-    GlRenderer::fogEnabled = true;
-    GlRenderer::resetMaterial();
-    GlRenderer::gl->glActiveTexture(33985);
-    GlRenderer::gl->glTexEnvi(8960, 8704, 34160);
-    GlRenderer::gl->glTexEnvi(8960, 34161, 8448);
-    GlRenderer::gl->glTexEnvi(8960, 34162, 8448);
-    GlRenderer::gl->glActiveTexture(33984);
-    GlRenderer::gl->setSwapInterval(0);
-    GlRenderer::gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    GlRenderer::gl->glShadeModel(7425);
-    GlRenderer::gl->glClearDepth(1.0);
-    GlRenderer::gl->glDepthFunc(515);
-    GlRenderer::enableDepthMask();
-    GlRenderer::gl->glMatrixMode(5890);
-    GlRenderer::gl->glLoadIdentity();
-    GlRenderer::gl->glPolygonMode(1028, 6914);
-    GlRenderer::gl->glEnable(2884);
-    GlRenderer::gl->glCullFace(1029);
-    GlRenderer::gl->glEnable(3042);
-    GlRenderer::gl->glBlendFunc(770, 771);
-    GlRenderer::gl->glEnable(3008);
-    GlRenderer::gl->glAlphaFunc(516, 0.0f);
-    GlRenderer::gl->glEnableClientState(32884);
-    GlRenderer::gl->glEnableClientState(32885);
-    GlRenderer::normalArrayEnabled = true;
-    GlRenderer::gl->glEnableClientState(32886);
-    GlRenderer::gl->glEnableClientState(32888);
-    GlRenderer::gl->glMatrixMode(5888);
-    GlRenderer::gl->glLoadIdentity();
+    orthographicActive = false;
+    gl->glDisable(3553);
+    textureId = -1;
+    gl->glTexEnvi(8960, 8704, 34160);
+    gl->glTexEnvi(8960, 34161, 8448);
+    textureCombineRgbMode = 0;
+    gl->glTexEnvi(8960, 34162, 8448);
+    textureCombineAlphaMode = 0;
+    gl->glEnable(2896);
+    gl->glEnable(2912);
+    gl->glEnable(2929);
+    lightingEnabled = true;
+    depthTestEnabled = true;
+    fogEnabled = true;
+    resetMaterial();
+    gl->glActiveTexture(33985);
+    gl->glTexEnvi(8960, 8704, 34160);
+    gl->glTexEnvi(8960, 34161, 8448);
+    gl->glTexEnvi(8960, 34162, 8448);
+    gl->glActiveTexture(33984);
+    gl->setSwapInterval(0);
+    gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    gl->glShadeModel(7425);
+    gl->glClearDepth(1.0);
+    gl->glDepthFunc(515);
+    enableDepthMask();
+    gl->glMatrixMode(5890);
+    gl->glLoadIdentity();
+    gl->glPolygonMode(1028, 6914);
+    gl->glEnable(2884);
+    gl->glCullFace(1029);
+    gl->glEnable(3042);
+    gl->glBlendFunc(770, 771);
+    gl->glEnable(3008);
+    gl->glAlphaFunc(516, 0.0f);
+    gl->glEnableClientState(32884);
+    gl->glEnableClientState(32885);
+    normalArrayEnabled = true;
+    gl->glEnableClientState(32886);
+    gl->glEnableClientState(32888);
+    gl->glMatrixMode(5888);
+    gl->glLoadIdentity();
     FogManager::setup();
     LightingManager::initGlLightParameters();
 }
 
-// client!tf.g ()V
 void GlRenderer::enableDepthMask() {
-    GlRenderer::gl->glDepthMask(true);
+    gl->glDepthMask(true);
 }
 
-// client!tf.b (Z)V
-void GlRenderer::setDepthTestEnabled(jboolean enabled) {
-    if (enabled == GlRenderer::depthTestEnabled) {
+void GlRenderer::setDepthTestEnabled(bool enabled) {
+    if (enabled == depthTestEnabled) {
         return;
     }
     if (enabled) {
-        GlRenderer::gl->glEnable(2929);
+        gl->glEnable(2929);
     } else {
-        GlRenderer::gl->glDisable(2929);
+        gl->glDisable(2929);
     }
-    GlRenderer::depthTestEnabled = enabled;
+    depthTestEnabled = enabled;
 }
 
-// client!tf.a (F)V
-void GlRenderer::setDepthLayer(jfloat layer) {
-    GlRenderer::setDepthBias(3000.0f, layer * 1.5f);
+void GlRenderer::setDepthLayer(float layer) {
+    setDepthBias(3000.0f, layer * 1.5f);
 }
 
-// client!tf.h ()V
 void GlRenderer::draw() {
-    jvm::JArray<jint> buffers = jvm::JArray<jint>(2);
-    GlRenderer::gl->glGetIntegerv(3073, buffers, 0);
-    GlRenderer::gl->glGetIntegerv(3074, buffers, 1);
-    GlRenderer::gl->glDrawBuffer(1026);
-    GlRenderer::gl->glReadBuffer(1024);
-    GlRenderer::setTextureId(-1);
-    GlRenderer::gl->glPushAttrib(8192);
-    GlRenderer::gl->glDisable(2912);
-    GlRenderer::gl->glDisable(3042);
-    GlRenderer::gl->glDisable(2929);
-    GlRenderer::gl->glDisable(3008);
-    GlRenderer::gl->glRasterPos2i(0, 0);
-    GlRenderer::gl->glCopyPixels(0, 0, GameShell::windowX(GlRenderer::canvasWidth), GameShell::windowY(GlRenderer::canvasHeight), 6144);
-    GlRenderer::gl->glPopAttrib();
-    GlRenderer::gl->glDrawBuffer(buffers[0]);
-    GlRenderer::gl->glReadBuffer(buffers[1]);
+    jvm::JArray<int> buffers = jvm::JArray<int>(2);
+    gl->glGetIntegerv(3073, buffers, 0);
+    gl->glGetIntegerv(3074, buffers, 1);
+    gl->glDrawBuffer(1026);
+    gl->glReadBuffer(1024);
+    setTextureId(-1);
+    gl->glPushAttrib(8192);
+    gl->glDisable(2912);
+    gl->glDisable(3042);
+    gl->glDisable(2929);
+    gl->glDisable(3008);
+    gl->glRasterPos2i(0, 0);
+    gl->glCopyPixels(0, 0, GameShell::windowX(canvasWidth), GameShell::windowY(canvasHeight), 6144);
+    gl->glPopAttrib();
+    gl->glDrawBuffer(buffers[0]);
+    gl->glReadBuffer(buffers[1]);
 }
 
-// client!tf.a (Ljava/awt/Canvas;)V
 void GlRenderer::createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas) {
     // JOGL: GLProfile.getDefault(), GLCapabilities, AWTGraphicsConfiguration, NewtFactoryAWT and the
     // drawable factory collapse into GLDrawable::create (platform/jogl.h). Java asks for the default
@@ -309,54 +291,49 @@ void GlRenderer::createAndDestroyContext(jvm::Ref<jext::java_awt_Canvas> canvas)
     }
 }
 
-// client!tf.i ()V
 void GlRenderer::begin2DNoTexture() {
     MaterialManager::setMaterial(0, 0);
-    GlRenderer::setupOrthographic();
-    GlRenderer::setTextureId(-1);
-    GlRenderer::setLightingEnabled(false);
-    GlRenderer::setDepthTestEnabled(false);
-    GlRenderer::setFogEnabled(false);
-    GlRenderer::resetTextureMatrix();
+    setupOrthographic();
+    setTextureId(-1);
+    setLightingEnabled(false);
+    setDepthTestEnabled(false);
+    setFogEnabled(false);
+    resetTextureMatrix();
 }
 
-// client!tf.j ()V
 void GlRenderer::setupOrthographic() {
-    if (GlRenderer::orthographicActive) {
+    if (orthographicActive) {
         return;
     }
-    GlRenderer::gl->glMatrixMode(5889);
-    GlRenderer::gl->glLoadIdentity();
-    GlRenderer::gl->glOrtho((jdouble)0, (jdouble)GlRenderer::canvasWidth, (jdouble)0, (jdouble)GlRenderer::canvasHeight, -1.0, 1.0);
-    GlRenderer::setViewportBounds(0, 0, GlRenderer::canvasWidth, GlRenderer::canvasHeight);
-    GlRenderer::gl->glMatrixMode(5888);
-    GlRenderer::gl->glLoadIdentity();
-    GlRenderer::orthographicActive = true;
+    gl->glMatrixMode(5889);
+    gl->glLoadIdentity();
+    gl->glOrtho((double)0, (double)canvasWidth, (double)0, (double)canvasHeight, -1.0, 1.0);
+    setViewportBounds(0, 0, canvasWidth, canvasHeight);
+    gl->glMatrixMode(5888);
+    gl->glLoadIdentity();
+    orthographicActive = true;
 }
 
-// client!tf.c (Z)V
-void GlRenderer::setLightingEnabled(jboolean enabled) {
-    if (enabled == GlRenderer::lightingEnabled) {
+void GlRenderer::setLightingEnabled(bool enabled) {
+    if (enabled == lightingEnabled) {
         return;
     }
     if (enabled) {
-        GlRenderer::gl->glEnable(2896);
+        gl->glEnable(2896);
     } else {
-        GlRenderer::gl->glDisable(2896);
+        gl->glDisable(2896);
     }
-    GlRenderer::lightingEnabled = enabled;
+    lightingEnabled = enabled;
 }
 
-// client!tf.l ()F
-jfloat GlRenderer::getDepthBias() {
-    return GlRenderer::depthBias;
+float GlRenderer::getDepthBias() {
+    return depthBias;
 }
 
-// client!tf.m ()I
-jint GlRenderer::checkContext() {
-    jint result = 0;
-    GlRenderer::vendor = GlRenderer::gl->glGetString(7936);
-    GlRenderer::renderer = GlRenderer::gl->glGetString(7937);
+int GlRenderer::checkContext() {
+    int result = 0;
+    GlRenderer::vendor = gl->glGetString(7936);
+    GlRenderer::renderer = gl->glGetString(7937);
     jvm::String vendor = jvm::toLowerCase(GlRenderer::vendor);
     if (vendor.find("microsoft") != jvm::String::npos) {
         result = 1;
@@ -364,7 +341,7 @@ jint GlRenderer::checkContext() {
     if (vendor.find("brian paul") != jvm::String::npos || vendor.find("mesa") != jvm::String::npos) {
         result |= 0x1;
     }
-    jvm::String version = GlRenderer::gl->glGetString(7938);
+    jvm::String version = gl->glGetString(7938);
     // version.split("[. ]"): Java drops trailing empty strings
     std::vector<jvm::String> versionParts;
     {
@@ -383,8 +360,8 @@ jint GlRenderer::checkContext() {
     }
     if (versionParts.size() >= 2) {
         try {
-            jint major = jvm::parseInt(versionParts[0]);
-            jint minor = jvm::parseInt(versionParts[1]);
+            int major = jvm::parseInt(versionParts[0]);
+            int minor = jvm::parseInt(versionParts[1]);
             GlRenderer::version = major * 10 + minor;
         } catch (const jvm::NumberFormatException&) {
             result |= 0x4;
@@ -395,36 +372,36 @@ jint GlRenderer::checkContext() {
     if (GlRenderer::version < 12) {
         result |= 0x2;
     }
-    if (!GlRenderer::gl->isExtensionAvailable("GL_ARB_multitexture")) {
+    if (!gl->isExtensionAvailable("GL_ARB_multitexture")) {
         result |= 0x8;
     }
-    if (!GlRenderer::gl->isExtensionAvailable("GL_ARB_texture_env_combine")) {
+    if (!gl->isExtensionAvailable("GL_ARB_texture_env_combine")) {
         result |= 0x20;
     }
-    jvm::JArray<jint> data(1);
-    GlRenderer::gl->glGetIntegerv(34018, data, 0);
-    GlRenderer::maxTextureUnits = data[0];
-    GlRenderer::gl->glGetIntegerv(34929, data, 0);
-    GlRenderer::maxTextureCoords = data[0];
-    GlRenderer::gl->glGetIntegerv(34930, data, 0);
-    GlRenderer::maxTextureImageUnits = data[0];
-    if (GlRenderer::maxTextureUnits < 2 || GlRenderer::maxTextureCoords < 2 || GlRenderer::maxTextureImageUnits < 2) {
+    jvm::JArray<int> data(1);
+    gl->glGetIntegerv(34018, data, 0);
+    maxTextureUnits = data[0];
+    gl->glGetIntegerv(34929, data, 0);
+    maxTextureCoords = data[0];
+    gl->glGetIntegerv(34930, data, 0);
+    maxTextureImageUnits = data[0];
+    if (maxTextureUnits < 2 || maxTextureCoords < 2 || maxTextureImageUnits < 2) {
         result |= 0x10;
     }
     if (result != 0) {
         return result;
     }
-    GlRenderer::bigEndian = jext::java_nio_ByteOrder::nativeOrder().get() == jext::java_nio_ByteOrder::bigEndian().get();
-    GlRenderer::arbVboSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_vertex_buffer_object");
-    GlRenderer::arbMultisampleSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_multisample");
-    GlRenderer::arbTextureCubeMapSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_texture_cube_map");
-    GlRenderer::arbVertexProgramSupported = GlRenderer::gl->isExtensionAvailable("GL_ARB_vertex_program");
-    GlRenderer::extTexture3dSupported = GlRenderer::gl->isExtensionAvailable("GL_EXT_texture3D");
-    jvm::Ref<JagString> renderer = GlRenderer::toJagString(GlRenderer::renderer)->toLowerCase();
-    if (renderer->indexOf(GlRenderer::RADEON) != -1) {
-        jint v = 0;
+    bigEndian = jext::java_nio_ByteOrder::nativeOrder().get() == jext::java_nio_ByteOrder::bigEndian().get();
+    arbVboSupported = gl->isExtensionAvailable("GL_ARB_vertex_buffer_object");
+    arbMultisampleSupported = gl->isExtensionAvailable("GL_ARB_multisample");
+    arbTextureCubeMapSupported = gl->isExtensionAvailable("GL_ARB_texture_cube_map");
+    arbVertexProgramSupported = gl->isExtensionAvailable("GL_ARB_vertex_program");
+    extTexture3dSupported = gl->isExtensionAvailable("GL_EXT_texture3D");
+    jvm::Ref<JagString> renderer = toJagString(GlRenderer::renderer)->toLowerCase();
+    if (renderer->indexOf(RADEON) != -1) {
+        int v = 0;
         jvm::JArray<jvm::Ref<JagString> > rendererParts = renderer->replaceSlashWithSpace()->split(32);
-        for (jint i = 0; i < rendererParts.length(); i++) {
+        for (int i = 0; i < rendererParts.length(); i++) {
             jvm::Ref<JagString> part = rendererParts[i];
             if (part->length() >= 4 && part->substring(4, 0)->isInt()) {
                 v = part->substring(4, 0)->parseInt();
@@ -432,17 +409,17 @@ jint GlRenderer::checkContext() {
             }
         }
         if (v >= 7000 && v <= 7999) {
-            GlRenderer::arbVboSupported = false;
+            arbVboSupported = false;
         }
         if (v >= 7000 && v <= 9250) {
-            GlRenderer::extTexture3dSupported = false;
+            extTexture3dSupported = false;
         }
-        GlModel::arbVboSupported = GlRenderer::arbVboSupported;
+        GlModel::arbVboSupported = arbVboSupported;
     }
-    if (GlRenderer::arbVboSupported) {
+    if (arbVboSupported) {
         try {
-            jvm::JArray<jint> temp(1);
-            GlRenderer::gl->glGenBuffers(1, temp, 0);
+            jvm::JArray<int> temp(1);
+            gl->glGenBuffers(1, temp, 0);
         } catch (const jvm::Throwable&) {
             return -4;
         }
@@ -450,192 +427,179 @@ jint GlRenderer::checkContext() {
     return 0;
 }
 
-// client!tf.n ()V
 void GlRenderer::clearDepthBuffer() {
-    GlRenderer::gl->glClear(256);
+    gl->glClear(256);
 }
 
-// client!tf.o ()V
 void GlRenderer::quit() {
-    if (GlRenderer::gl != nullptr) {
+    if (gl != nullptr) {
         try {
             MaterialManager::quit();
         } catch (const jvm::Throwable&) {
         }
     }
     // JAWTWindow.lockSurface/unlockSurface have nothing to lock here.
-    if (GlRenderer::window != nullptr) {
-        if (GlRenderer::context != nullptr) {
+    if (window != nullptr) {
+        if (context != nullptr) {
             GlCleaner::clear();
             try {
-                if (jext::com_jogamp_opengl_GLContext::getCurrent() == GlRenderer::context.get()) {
-                    GlRenderer::context->release();
+                if (jext::com_jogamp_opengl_GLContext::getCurrent() == context.get()) {
+                    context->release();
                 }
             } catch (const jvm::Throwable&) {
             }
             try {
-                GlRenderer::context->destroy();
+                context->destroy();
             } catch (const jvm::Throwable&) {
             }
         }
     }
-    if (GlRenderer::drawable != nullptr) {
+    if (drawable != nullptr) {
         try {
-            GlRenderer::drawable->setRealized(false);
+            drawable->setRealized(false);
         } catch (const jvm::Throwable&) {
         }
     }
-    GlRenderer::window = nullptr;
-    GlRenderer::gl = nullptr;
-    GlRenderer::context = nullptr;
-    GlRenderer::drawable = nullptr;
+    window = nullptr;
+    gl = nullptr;
+    context = nullptr;
+    drawable = nullptr;
     LightingManager::destroy();
-    GlRenderer::enabled = false;
+    enabled = false;
 }
 
-// client!tf.a (FFF)V
-void GlRenderer::translateTextureMatrix(jfloat x, jfloat y, jfloat z) {
-    GlRenderer::gl->glMatrixMode(5890);
-    if (GlRenderer::textureMatrixModified) {
-        GlRenderer::gl->glLoadIdentity();
+void GlRenderer::translateTextureMatrix(float x, float y, float z) {
+    gl->glMatrixMode(5890);
+    if (textureMatrixModified) {
+        gl->glLoadIdentity();
     }
-    GlRenderer::gl->glTranslatef(x, y, z);
-    GlRenderer::gl->glMatrixMode(5888);
-    GlRenderer::textureMatrixModified = true;
+    gl->glTranslatef(x, y, z);
+    gl->glMatrixMode(5888);
+    textureMatrixModified = true;
 }
 
-// client!tf.a (IIIIIIFFII)V
-void GlRenderer::setupPerspectiveView(jint x, jint y, jint width, jint height, jint centerX, jint centerY, jfloat pitchRotation, jfloat yawRotation, jint scaleX, jint scaleY) {
-    jint screenLeft = jvm::idiv(((x - centerX) << 8), scaleX);
-    jint screenRight = jvm::idiv(((x + width - centerX) << 8), scaleX);
-    jint screenTop = jvm::idiv(((y - centerY) << 8), scaleY);
-    jint screenBottom = jvm::idiv(((y + height - centerY) << 8), scaleY);
-    GlRenderer::gl->glMatrixMode(5889);
-    GlRenderer::gl->glLoadIdentity();
-    GlRenderer::setPerspectiveFrustum((jfloat)screenLeft * GlRenderer::NEAR_PLANE_SCALE, (jfloat)screenRight * GlRenderer::NEAR_PLANE_SCALE, (jfloat)(-screenBottom) * GlRenderer::NEAR_PLANE_SCALE, (jfloat)(-screenTop) * GlRenderer::NEAR_PLANE_SCALE, 50.0f, (jfloat)GlobalConfig::VIEW_DISTANCE);
-    GlRenderer::setViewportBounds(x, GlRenderer::canvasHeight - y - height, width, height);
-    GlRenderer::gl->glMatrixMode(5888);
-    GlRenderer::gl->glLoadIdentity();
-    GlRenderer::gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
+void GlRenderer::setupPerspectiveView(int x, int y, int width, int height, int centerX, int centerY, float pitchRotation, float yawRotation, int scaleX, int scaleY) {
+    int screenLeft = jvm::idiv(((x - centerX) << 8), scaleX);
+    int screenRight = jvm::idiv(((x + width - centerX) << 8), scaleX);
+    int screenTop = jvm::idiv(((y - centerY) << 8), scaleY);
+    int screenBottom = jvm::idiv(((y + height - centerY) << 8), scaleY);
+    gl->glMatrixMode(5889);
+    gl->glLoadIdentity();
+    setPerspectiveFrustum((float)screenLeft * NEAR_PLANE_SCALE, (float)screenRight * NEAR_PLANE_SCALE, (float)(-screenBottom) * NEAR_PLANE_SCALE, (float)(-screenTop) * NEAR_PLANE_SCALE, 50.0f, (float)GlobalConfig::VIEW_DISTANCE);
+    setViewportBounds(x, canvasHeight - y - height, width, height);
+    gl->glMatrixMode(5888);
+    gl->glLoadIdentity();
+    gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
     if (pitchRotation != 0.0f) {
-        GlRenderer::gl->glRotatef(pitchRotation, 1.0f, 0.0f, 0.0f);
+        gl->glRotatef(pitchRotation, 1.0f, 0.0f, 0.0f);
     }
     if (yawRotation != 0.0f) {
-        GlRenderer::gl->glRotatef(yawRotation, 0.0f, 1.0f, 0.0f);
+        gl->glRotatef(yawRotation, 0.0f, 1.0f, 0.0f);
     }
-    GlRenderer::orthographicActive = false;
+    orthographicActive = false;
     Rasteriser::screenLowerX = screenLeft;
     Rasteriser::screenUpperX = screenRight;
     Rasteriser::screenLowerY = screenTop;
     Rasteriser::screenUpperY = screenBottom;
 }
 
-// client!tf.d (Z)V
-void GlRenderer::setNormalArrayEnabled(jboolean enabled) {
-    if (enabled == GlRenderer::normalArrayEnabled) {
+void GlRenderer::setNormalArrayEnabled(bool enabled) {
+    if (enabled == normalArrayEnabled) {
         return;
     }
     if (enabled) {
-        GlRenderer::gl->glEnableClientState(32885);
+        gl->glEnableClientState(32885);
     } else {
-        GlRenderer::gl->glDisableClientState(32885);
+        gl->glDisableClientState(32885);
     }
-    GlRenderer::normalArrayEnabled = enabled;
+    normalArrayEnabled = enabled;
 }
 
-// client!tf.p ()V
 void GlRenderer::restoreLighting() {
     if (Preferences::highDetailLighting) {
-        GlRenderer::setLightingEnabled(true);
-        GlRenderer::setNormalArrayEnabled(true);
+        setLightingEnabled(true);
+        setNormalArrayEnabled(true);
     } else {
-        GlRenderer::setLightingEnabled(false);
-        GlRenderer::setNormalArrayEnabled(false);
+        setLightingEnabled(false);
+        setNormalArrayEnabled(false);
     }
 }
 
-// client!tf.a (I)V
-void GlRenderer::setTextureCombineAlphaMode(jint mode) {
-    if (mode == GlRenderer::textureCombineAlphaMode) {
+void GlRenderer::setTextureCombineAlphaMode(int mode) {
+    if (mode == textureCombineAlphaMode) {
         return;
     }
     if (mode == 0) {
-        GlRenderer::gl->glTexEnvi(8960, 34162, 8448);
+        gl->glTexEnvi(8960, 34162, 8448);
     }
     if (mode == 1) {
-        GlRenderer::gl->glTexEnvi(8960, 34162, 7681);
+        gl->glTexEnvi(8960, 34162, 7681);
     }
     if (mode == 2) {
-        GlRenderer::gl->glTexEnvi(8960, 34162, 260);
+        gl->glTexEnvi(8960, 34162, 260);
     }
-    GlRenderer::textureCombineAlphaMode = mode;
+    textureCombineAlphaMode = mode;
 }
 
-// client!tf.a (FFFFFF)V
-void GlRenderer::setPerspectiveFrustum(jfloat xMin, jfloat xMax, jfloat yMin, jfloat yMax, jfloat nearClip, jfloat farClip) {
-    jfloat width = xMax - xMin;
-    jfloat height = yMax - yMin;
-    GlRenderer::hFOV = 2 * (jfloat)std::atan((jdouble)(width / (2 * nearClip)));
-    GlRenderer::vFOV = 2 * (jfloat)std::atan((jdouble)(height / (2 * nearClip)));
-    GlRenderer::hFOV = (jfloat)((jdouble)GlRenderer::hFOV * 57.29577951308232);
-    GlRenderer::vFOV = (jfloat)((jdouble)GlRenderer::vFOV * 57.29577951308232);
-    jfloat nearClip2 = nearClip * 2.0f;
-    GlRenderer::matrix[0] = nearClip2 / (xMax - xMin);
-    GlRenderer::matrix[1] = 0.0f;
-    GlRenderer::matrix[2] = 0.0f;
-    GlRenderer::matrix[3] = 0.0f;
-    GlRenderer::matrix[4] = 0.0f;
-    GlRenderer::matrix[5] = nearClip2 / (yMax - yMin);
-    GlRenderer::matrix[6] = 0.0f;
-    GlRenderer::matrix[7] = 0.0f;
-    GlRenderer::matrix[8] = (xMax + xMin) / (xMax - xMin);
-    GlRenderer::matrix[9] = (yMax + yMin) / (yMax - yMin);
-    GlRenderer::matrix[10] = GlRenderer::projectionZScale = -(farClip + nearClip) / (farClip - nearClip);
-    GlRenderer::matrix[11] = -1.0f;
-    GlRenderer::matrix[12] = 0.0f;
-    GlRenderer::matrix[13] = 0.0f;
-    GlRenderer::matrix[14] = GlRenderer::projectionZOffset = -(nearClip2 * farClip) / (farClip - nearClip);
-    GlRenderer::matrix[15] = 0.0f;
-    GlRenderer::gl->glLoadMatrixf(GlRenderer::matrix, 0);
-    GlRenderer::projectionDistance = 0.0f;
-    GlRenderer::depthBias = 0.0f;
+void GlRenderer::setPerspectiveFrustum(float xMin, float xMax, float yMin, float yMax, float nearClip, float farClip) {
+    float width = xMax - xMin;
+    float height = yMax - yMin;
+    hFOV = 2 * (float)std::atan((double)(width / (2 * nearClip)));
+    vFOV = 2 * (float)std::atan((double)(height / (2 * nearClip)));
+    hFOV = (float)((double)hFOV * 57.29577951308232);
+    vFOV = (float)((double)vFOV * 57.29577951308232);
+    float nearClip2 = nearClip * 2.0f;
+    matrix[0] = nearClip2 / (xMax - xMin);
+    matrix[1] = 0.0f;
+    matrix[2] = 0.0f;
+    matrix[3] = 0.0f;
+    matrix[4] = 0.0f;
+    matrix[5] = nearClip2 / (yMax - yMin);
+    matrix[6] = 0.0f;
+    matrix[7] = 0.0f;
+    matrix[8] = (xMax + xMin) / (xMax - xMin);
+    matrix[9] = (yMax + yMin) / (yMax - yMin);
+    matrix[10] = projectionZScale = -(farClip + nearClip) / (farClip - nearClip);
+    matrix[11] = -1.0f;
+    matrix[12] = 0.0f;
+    matrix[13] = 0.0f;
+    matrix[14] = projectionZOffset = -(nearClip2 * farClip) / (farClip - nearClip);
+    matrix[15] = 0.0f;
+    gl->glLoadMatrixf(matrix, 0);
+    projectionDistance = 0.0f;
+    depthBias = 0.0f;
 }
 
-// client!tf.b (I)V
-void GlRenderer::clearColorAndDepthBuffers(jint rgb) {
-    GlRenderer::gl->glClearColor((jfloat)((rgb >> 16) & 0xFF) / 255.0f, (jfloat)((rgb >> 8) & 0xFF) / 255.0f, (jfloat)(rgb & 0xFF) / 255.0f, 0.0f);
-    GlRenderer::gl->glClear(256 | 16384);
-    GlRenderer::gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+void GlRenderer::clearColorAndDepthBuffers(int rgb) {
+    gl->glClearColor((float)((rgb >> 16) & 0xFF) / 255.0f, (float)((rgb >> 8) & 0xFF) / 255.0f, (float)(rgb & 0xFF) / 255.0f, 0.0f);
+    gl->glClear(256 | 16384);
+    gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-// client!tf.c (I)V
-void GlRenderer::setTextureId(jint id) {
-    if (id == GlRenderer::textureId) {
+void GlRenderer::setTextureId(int id) {
+    if (id == textureId) {
         return;
     }
     if (id == -1) {
-        GlRenderer::gl->glDisable(3553);
+        gl->glDisable(3553);
     } else {
-        if (GlRenderer::textureId == -1) {
-            GlRenderer::gl->glEnable(3553);
+        if (textureId == -1) {
+            gl->glEnable(3553);
         }
-        GlRenderer::gl->glBindTexture(3553, id);
+        gl->glBindTexture(3553, id);
     }
-    GlRenderer::textureId = id;
+    textureId = id;
 }
 
-// client!tf.q ()V
 void GlRenderer::disableDepthMask() {
-    GlRenderer::gl->glDepthMask(false);
+    gl->glDepthMask(false);
 }
 
-// client!tf.r ()F
-jfloat GlRenderer::getProjectionDistance() {
-    return GlRenderer::projectionDistance;
+float GlRenderer::getProjectionDistance() {
+    return projectionDistance;
 }
 
-// client!tf.a (Ljava/awt/Canvas;I)I
-jint GlRenderer::init(jvm::Ref<jext::java_awt_Canvas> canvas, jint numSamples) {
+int GlRenderer::init(jvm::Ref<jext::java_awt_Canvas> canvas, int numSamples) {
     // JOGL's GLProfile(GL3bc)/GLCapabilities/AWTGraphicsConfiguration/NewtFactoryAWT/drawable factory
     // chain is GLDrawable::create (platform/jogl.h); the JAWTWindow has no surface lock to take, so
     // window is only a marker that a drawable exists.
@@ -643,15 +607,15 @@ jint GlRenderer::init(jvm::Ref<jext::java_awt_Canvas> canvas, jint numSamples) {
         if (!canvas->isDisplayable()) {
             return -1;
         }
-        GlRenderer::window = jnew<jext::com_jogamp_nativewindow_awt_JAWTWindow>();
-        GlRenderer::drawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, numSamples > 0 ? numSamples * 4 : 0);
-        GlRenderer::drawable->setRealized(true);
-        jint swapBuffersAttempts = 0;
-        jint result;
+        window = jnew<jext::com_jogamp_nativewindow_awt_JAWTWindow>();
+        drawable = jext::com_jogamp_opengl_GLDrawable::create(canvas, numSamples > 0 ? numSamples * 4 : 0);
+        drawable->setRealized(true);
+        int swapBuffersAttempts = 0;
+        int result;
         while (true) {
-            GlRenderer::context = GlRenderer::drawable->createContext(nullptr);
+            context = drawable->createContext(nullptr);
             try {
-                result = GlRenderer::context->makeCurrent();
+                result = context->makeCurrent();
                 if (result != 0) {
                     break;
                 }
@@ -662,134 +626,127 @@ jint GlRenderer::init(jvm::Ref<jext::java_awt_Canvas> canvas, jint numSamples) {
             }
             ThreadUtils::sleep(1000LL);
         }
-        GlRenderer::gl = jext::com_jogamp_opengl_GLContext::getCurrentGL();
-        GlRenderer::gl->glLineWidth((jfloat)GameShell::canvasScale);
-        GlRenderer::enabled = true;
-        GlRenderer::canvasWidth = canvas->getSize()->width;
-        GlRenderer::canvasHeight = canvas->getSize()->height;
-        result = GlRenderer::checkContext();
+        gl = jext::com_jogamp_opengl_GLContext::getCurrentGL();
+        gl->glLineWidth((float)GameShell::canvasScale);
+        enabled = true;
+        canvasWidth = canvas->getSize()->width;
+        canvasHeight = canvas->getSize()->height;
+        result = checkContext();
         if (result != 0) {
-            GlRenderer::quit();
+            quit();
             return result;
         }
-        GlRenderer::initDefaultTexture();
-        GlRenderer::initGlState();
-        GlRenderer::gl->glClear(16384);
+        initDefaultTexture();
+        initGlState();
+        gl->glClear(16384);
         swapBuffersAttempts = 0;
         while (true) {
             try {
-                GlRenderer::drawable->swapBuffers();
+                drawable->swapBuffers();
                 break;
             } catch (const jvm::Exception&) {
                 if (swapBuffersAttempts++ > 5) {
-                    GlRenderer::quit();
+                    quit();
                     return -3;
                 }
                 ThreadUtils::sleep(100LL);
             }
         }
-        GlRenderer::gl->glClear(16384);
+        gl->glClear(16384);
         return 0;
     } catch (const jvm::Throwable&) {
-        GlRenderer::quit();
+        quit();
         return -5;
     }
 }
 
-// client!tf.a (II)V
-void GlRenderer::setCanvasSize(jint width, jint height) {
-    GlRenderer::canvasWidth = width;
-    GlRenderer::canvasHeight = height;
-    GlRenderer::orthographicActive = false;
-    if (GlRenderer::gl != nullptr) {
-        GlRenderer::gl->glLineWidth((jfloat)GameShell::canvasScale);  // not in Java: it can change
+void GlRenderer::setCanvasSize(int width, int height) {
+    canvasWidth = width;
+    canvasHeight = height;
+    orthographicActive = false;
+    if (gl != nullptr) {
+        gl->glLineWidth((float)GameShell::canvasScale);  // not in Java: it can change
     }
 }
 
-void GlRenderer::setViewportBounds(jint x, jint y, jint width, jint height) {
-    GlRenderer::leftMargin = x;
-    GlRenderer::topMargin = y;
-    GlRenderer::viewportWidth = width;
-    GlRenderer::viewportHeight = height;
-    GlRenderer::resizeViewport();
+void GlRenderer::setViewportBounds(int x, int y, int width, int height) {
+    leftMargin = x;
+    topMargin = y;
+    viewportWidth = width;
+    viewportHeight = height;
+    resizeViewport();
 }
 
 void GlRenderer::antiAliasViewport() {
     // resizeViewport's rectangle
-    platform::Smaa::apply(GlRenderer::gl, GameShell::windowX(GlRenderer::leftMargin), GameShell::windowY(GlRenderer::topMargin), GameShell::windowWidth(GlRenderer::leftMargin, GlRenderer::viewportWidth), GameShell::windowHeight(GlRenderer::topMargin, GlRenderer::viewportHeight));
+    platform::Smaa::apply(gl, GameShell::windowX(leftMargin), GameShell::windowY(topMargin), GameShell::windowWidth(leftMargin, viewportWidth), GameShell::windowHeight(topMargin, viewportHeight));
 }
 
-// client!gi.b ()V
 void GlRenderer::resizeViewport() {
-    GlRenderer::gl->glViewport(GameShell::windowX(GlRenderer::leftMargin), GameShell::windowY(GlRenderer::topMargin), GameShell::windowWidth(GlRenderer::leftMargin, GlRenderer::viewportWidth), GameShell::windowHeight(GlRenderer::topMargin, GlRenderer::viewportHeight));
+    gl->glViewport(GameShell::windowX(leftMargin), GameShell::windowY(topMargin), GameShell::windowWidth(leftMargin, viewportWidth), GameShell::windowHeight(topMargin, viewportHeight));
 }
 
-// client!tf.a (IIIIII)V
-void GlRenderer::setupModelPreview(jint centerX, jint centerY, jint zoom, jint depthOffset, jint scaleX, jint scaleY) {
-    jint left = -centerX;
-    jint right = GlRenderer::canvasWidth - centerX;
-    jint top = -centerY;
-    jint bottom = GlRenderer::canvasHeight - centerY;
-    GlRenderer::gl->glMatrixMode(5889);
-    GlRenderer::gl->glLoadIdentity();
-    jfloat scale = (jfloat)zoom / 512.0f;
-    jfloat orthoScaleX = scale * (256.0f / (jfloat)scaleX);
-    jfloat orthoScaleY = scale * (256.0f / (jfloat)scaleY);
-    GlRenderer::gl->glOrtho((jdouble)((jfloat)left * orthoScaleX), (jdouble)((jfloat)right * orthoScaleX), (jdouble)((jfloat)(-bottom) * orthoScaleY), (jdouble)((jfloat)(-top) * orthoScaleY), (jdouble)(50 - depthOffset), (jdouble)(GlobalConfig::VIEW_DISTANCE - depthOffset));
-    GlRenderer::setViewportBounds(0, 0, GlRenderer::canvasWidth, GlRenderer::canvasHeight);
-    GlRenderer::gl->glMatrixMode(5888);
-    GlRenderer::gl->glLoadIdentity();
-    GlRenderer::gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
-    GlRenderer::orthographicActive = false;
+void GlRenderer::setupModelPreview(int centerX, int centerY, int zoom, int depthOffset, int scaleX, int scaleY) {
+    int left = -centerX;
+    int right = canvasWidth - centerX;
+    int top = -centerY;
+    int bottom = canvasHeight - centerY;
+    gl->glMatrixMode(5889);
+    gl->glLoadIdentity();
+    float scale = (float)zoom / 512.0f;
+    float orthoScaleX = scale * (256.0f / (float)scaleX);
+    float orthoScaleY = scale * (256.0f / (float)scaleY);
+    gl->glOrtho((double)((float)left * orthoScaleX), (double)((float)right * orthoScaleX), (double)((float)(-bottom) * orthoScaleY), (double)((float)(-top) * orthoScaleY), (double)(50 - depthOffset), (double)(GlobalConfig::VIEW_DISTANCE - depthOffset));
+    setViewportBounds(0, 0, canvasWidth, canvasHeight);
+    gl->glMatrixMode(5888);
+    gl->glLoadIdentity();
+    gl->glRotatef(180.0f, 1.0f, 0.0f, 0.0f);
+    orthographicActive = false;
 }
 
-// client!tf.d (I)V
-void GlRenderer::setTextureCombineRgbMode(jint mode) {
-    if (mode == GlRenderer::textureCombineRgbMode) {
+void GlRenderer::setTextureCombineRgbMode(int mode) {
+    if (mode == textureCombineRgbMode) {
         return;
     }
     if (mode == 0) {
-        GlRenderer::gl->glTexEnvi(8960, 34161, 8448);
+        gl->glTexEnvi(8960, 34161, 8448);
     }
     if (mode == 1) {
-        GlRenderer::gl->glTexEnvi(8960, 34161, 7681);
+        gl->glTexEnvi(8960, 34161, 7681);
     }
     if (mode == 2) {
-        GlRenderer::gl->glTexEnvi(8960, 34161, 260);
+        gl->glTexEnvi(8960, 34161, 260);
     }
     if (mode == 3) {
-        GlRenderer::gl->glTexEnvi(8960, 34161, 34023);
+        gl->glTexEnvi(8960, 34161, 34023);
     }
     if (mode == 4) {
-        GlRenderer::gl->glTexEnvi(8960, 34161, 34164);
+        gl->glTexEnvi(8960, 34161, 34164);
     }
     if (mode == 5) {
-        GlRenderer::gl->glTexEnvi(8960, 34161, 34165);
+        gl->glTexEnvi(8960, 34161, 34165);
     }
-    GlRenderer::textureCombineRgbMode = mode;
+    textureCombineRgbMode = mode;
 }
 
-// client!tf.s ()V
 void GlRenderer::initDefaultTexture() {
-    jvm::JArray<jint> texId = jvm::JArray<jint>(1);
-    GlRenderer::gl->glGenTextures(1, texId, 0);
-    GlRenderer::defaultTextureId = texId[0];
-    GlRenderer::gl->glBindTexture(3553, GlRenderer::defaultTextureId);
-    GlRenderer::gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(jvm::JArray<jint>{-1})));
+    jvm::JArray<int> texId = jvm::JArray<int>(1);
+    gl->glGenTextures(1, texId, 0);
+    defaultTextureId = texId[0];
+    gl->glBindTexture(3553, defaultTextureId);
+    gl->glTexImage2D(3553, 0, 4, 1, 1, 0, 6408, 5121, jvm::Ref<jext::java_nio_Buffer>(jext::java_nio_IntBuffer::wrap(jvm::JArray<int>{-1})));
     LightingManager::allocateLightArrays();
     MaterialManager::init();
 }
 
-// client!gj.b (I)V
 void GlRenderer::resetMaterial() {
     MaterialManager::setMaterial(0, 0);
 }
 
 // static initializers, in Java's textual order
 void GlRenderer::clinit() {
-    matrix = jvm::JArray<jfloat>(16);
+    matrix = jvm::JArray<float>(16);
     RADEON = JagString::parse(jvm::String("radeon"));
 }
-
 
 } // namespace rt4

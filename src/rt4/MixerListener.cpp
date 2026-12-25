@@ -1,4 +1,3 @@
-// rt4/MixerListener.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/MixerListener.h"
 
 #include "rt4/MixerPcmStream.h"
@@ -11,13 +10,10 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- MixerListener ---------------------------------------------------------
-
 MixerListener::MixerListener() {
 }
 
 MixerListener::~MixerListener() {
 }
-
 
 } // namespace rt4

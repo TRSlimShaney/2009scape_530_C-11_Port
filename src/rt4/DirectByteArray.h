@@ -1,4 +1,3 @@
-// rt4/DirectByteArray.java -> C++11. Hand-ported.
 #ifndef RT4_DIRECTBYTEARRAY_H
 #define RT4_DIRECTBYTEARRAY_H
 
@@ -8,16 +7,15 @@
 
 namespace rt4 {
 
-// client!ua
-class DirectByteArray : public ByteArray {  // Java class
+class DirectByteArray : public ByteArray {
 public:
-    jvm::JArray<jbyte> buffer;  // client!ua.m Ljava/nio/ByteBuffer; a direct buffer is just a private byte copy here
+    jvm::JArray<int8_t> buffer;  // a direct buffer is just a private byte copy here
 
     DirectByteArray();
     virtual ~DirectByteArray();
 
-    virtual void set(jvm::JArray<jbyte> bytes) override;  // client!ua.a (I[B)V
-    virtual jvm::JArray<jbyte> get() override;  // client!ua.a (I)[B
+    virtual void set(jvm::JArray<int8_t> bytes) override;
+    virtual jvm::JArray<int8_t> get() override;
 };
 
 } // namespace rt4

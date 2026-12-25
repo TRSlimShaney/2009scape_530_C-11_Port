@@ -22,7 +22,7 @@ Inflater::Inflater(bool nowrap) : strm_(0), inOff_(0), inLen_(0), finished_(fals
 
 Inflater::~Inflater() { end(); }
 
-void Inflater::setInput(const JArray<jbyte>& b, jint off, jint len) {
+void Inflater::setInput(const JArray<int8_t>& b, int off, int len) {
     if (!b) throw NullPointerException();
     if (off < 0 || len < 0 || off > b.length() - len) throw ArrayIndexOutOfBoundsException("setInput");
     in_ = b;
@@ -30,7 +30,7 @@ void Inflater::setInput(const JArray<jbyte>& b, jint off, jint len) {
     inLen_ = len;
 }
 
-jint Inflater::inflate(const JArray<jbyte>& b, jint off, jint len) {
+int Inflater::inflate(const JArray<int8_t>& b, int off, int len) {
     if (!b) throw NullPointerException();
     if (off < 0 || len < 0 || off > b.length() - len) throw ArrayIndexOutOfBoundsException("inflate");
     if (!strm_) throw NullPointerException("Inflater has been closed");
@@ -43,8 +43,8 @@ jint Inflater::inflate(const JArray<jbyte>& b, jint off, jint len) {
     s->next_out = len > 0 ? reinterpret_cast<Bytef*>(b.data() + off) : &dummy;
     s->avail_out = (uInt)len;
     int ret = ::inflate(s, Z_PARTIAL_FLUSH);
-    jint consumed = (jint)(inLen_ - (jint)s->avail_in);
-    jint produced = (jint)(len - (jint)s->avail_out);
+    int consumed = (int)(inLen_ - (int)s->avail_in);
+    int produced = (int)(len - (int)s->avail_out);
     inOff_ += consumed;
     inLen_ -= consumed;
     switch (ret) {
@@ -68,7 +68,7 @@ jint Inflater::inflate(const JArray<jbyte>& b, jint off, jint len) {
 void Inflater::reset() {
     if (!strm_) throw NullPointerException("Inflater has been closed");
     inflateReset(zs(strm_));
-    in_ = JArray<jbyte>();
+    in_ = JArray<int8_t>();
     inOff_ = inLen_ = 0;
     finished_ = false;
 }
@@ -79,7 +79,7 @@ void Inflater::end() {
         delete zs(strm_);
         strm_ = 0;
     }
-    in_ = JArray<jbyte>();
+    in_ = JArray<int8_t>();
 }
 
 } // namespace jvm

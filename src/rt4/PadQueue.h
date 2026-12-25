@@ -14,14 +14,14 @@ public:
 
     struct Entry {
         bool walk = false;  // to x0, y0; otherwise an option of a target:
-        jlong key = 0;      // its pick key
-        jint action = 0;    // MiniMenu's
+        int64_t key = 0;      // its pick key
+        int action = 0;    // MiniMenu's
         jvm::Ref<JagString> op;
         bool fight = false;
-        jint x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // the tiles it is on, the last not included
-        jint originX = 0, originY = 0;        // of the loaded map these are on
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // the tiles it is on, the last not included
+        int originX = 0, originY = 0;        // of the loaded map these are on
         // Onto another loaded map. False when it isn't there.
-        bool rebase(jint toX, jint toY);
+        bool rebase(int toX, int toY);
     };
 
     // Whether an action is finished, which the server doesn't tell: by how long the player has done nothing.
@@ -42,7 +42,7 @@ public:
     static void frame(double seconds);
     // While the world is drawn, once what is near is known: starts the next one when it is time.
     static void run();
-    static void draw(jint left, jint top);
+    static void draw(int left, int top);
 };
 
 } // namespace rt4

@@ -1,4 +1,3 @@
-// rt4/Font.java -> C++11. Translated by tools/java2cpp; review, then change this line to say Hand-ported.
 #include "rt4/Font.h"
 
 #include <cmath>
@@ -20,8 +19,6 @@ namespace rt4 {
 using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
-
-// ---- Font ------------------------------------------------------------------
 
 jvm::Ref<JagString> Font::TAG_GT;
 jvm::Ref<JagString> Font::TAG_LT;
@@ -50,52 +47,49 @@ jvm::Ref<JagString> Font::buffer;
 jvm::JArray<jvm::Ref<JagString> > Font::lines;
 jvm::Ref<JagString> Font::ESCAPED_GT;
 jvm::Ref<JagString> Font::ESCAPED_LT;
-jint Font::strikethroughColor = -1;
-jint Font::underlineColor = -1;
-jint Font::extraSpaceWidth = 0;
-jint Font::color = 0;
-jint Font::alphaOverride = 256;
-jint Font::alpha = 256;
-jint Font::shadowColor = -1;
-jint Font::shadowColorOverride = -1;
-jint Font::colorOverride = 0;
-jint Font::spaceWidth = 0;
+int Font::strikethroughColor = -1;
+int Font::underlineColor = -1;
+int Font::extraSpaceWidth = 0;
+int Font::color = 0;
+int Font::alphaOverride = 256;
+int Font::alpha = 256;
+int Font::shadowColor = -1;
+int Font::shadowColorOverride = -1;
+int Font::colorOverride = 0;
+int Font::spaceWidth = 0;
 
-// client!rk.<init> ([B[I[I[I[I)V
-Font::Font(jvm::JArray<jbyte> data, jvm::JArray<jint> xOffsets, jvm::JArray<jint> yOffsets, jvm::JArray<jint> innerWidths, jvm::JArray<jint> innerHeights) {
-    this->spriteXOffsets = xOffsets;
-    this->spriteYOffsets = yOffsets;
-    this->spriteInnerWidths = innerWidths;
-    this->spriteInnerHeights = innerHeights;
-    this->decode(data);
-    jint minTop = 2147483647;
-    jint maxBottom = JINT_MIN;
-    for (jint i = 0; i < 256; i++) {
-        if (this->spriteYOffsets[i] < minTop && this->spriteInnerHeights[i] != 0) {
-            minTop = this->spriteYOffsets[i];
+Font::Font(jvm::JArray<int8_t> data, jvm::JArray<int> xOffsets, jvm::JArray<int> yOffsets, jvm::JArray<int> innerWidths, jvm::JArray<int> innerHeights) {
+    spriteXOffsets = xOffsets;
+    spriteYOffsets = yOffsets;
+    spriteInnerWidths = innerWidths;
+    spriteInnerHeights = innerHeights;
+    decode(data);
+    int minTop = 2147483647;
+    int maxBottom = INT32_MIN;
+    for (int i = 0; i < 256; i++) {
+        if (spriteYOffsets[i] < minTop && spriteInnerHeights[i] != 0) {
+            minTop = spriteYOffsets[i];
         }
-        if (this->spriteYOffsets[i] + this->spriteInnerHeights[i] > maxBottom) {
-            maxBottom = this->spriteYOffsets[i] + this->spriteInnerHeights[i];
+        if (spriteYOffsets[i] + spriteInnerHeights[i] > maxBottom) {
+            maxBottom = spriteYOffsets[i] + spriteInnerHeights[i];
         }
     }
-    this->paragraphTopPadding = this->lineHeight - minTop;
-    this->paragraphBottomPadding = maxBottom - this->lineHeight;
+    paragraphTopPadding = lineHeight - minTop;
+    paragraphBottomPadding = maxBottom - lineHeight;
 }
 
-// client!rk.<init> ([B)V
-Font::Font(jvm::JArray<jbyte> data) {
-    this->decode(data);
+Font::Font(jvm::JArray<int8_t> data) {
+    decode(data);
 }
 
 Font::~Font() {
 }
 
-// client!rk.c (Lclient!na;)Lclient!na;
 jvm::Ref<JagString> Font::escape(jvm::Ref<JagString> str) {
-    jint len = str->length();
-    jint extra = 0;
-    jint i = 0;
-    for (jint j = 0; j < len; j++) {
+    int len = str->length();
+    int extra = 0;
+    int i = 0;
+    for (int j = 0; j < len; j++) {
         i = str->charAt(j);
         if ((i == 60) || (i == 62)) {
             extra += 3;
@@ -103,11 +97,11 @@ jvm::Ref<JagString> Font::escape(jvm::Ref<JagString> str) {
     }
     jvm::Ref<JagString> result = JagString::allocate(len + extra);
     for (i = 0; i < len; i++) {
-        jint ch = str->charAt(i);
+        int ch = str->charAt(i);
         if (ch == 60) {
-            result->appendString(Font::ESCAPED_LT);
+            result->appendString(ESCAPED_LT);
         } else if (ch == 62) {
-            result->appendString(Font::ESCAPED_GT);
+            result->appendString(ESCAPED_GT);
         } else {
             result->append(ch);
         }
@@ -115,30 +109,29 @@ jvm::Ref<JagString> Font::escape(jvm::Ref<JagString> str) {
     return result;
 }
 
-// client!rk.a ([[B[[B[I[I[III)I
-jint Font::calculateKerning(jvm::JArray<jvm::JArray<jbyte> > leftGlyphs, jvm::JArray<jvm::JArray<jbyte> > rightGlyphs, jvm::JArray<jint> offsets, jvm::JArray<jint> widths, jvm::JArray<jint> heights, jint leftIdx, jint rightIdx) {
-    jint leftTop = offsets[leftIdx];
-    jint leftBottom = leftTop + heights[leftIdx];
-    jint rightTop = offsets[rightIdx];
-    jint rightBottom = rightTop + heights[rightIdx];
-    jint top = leftTop;
+int Font::calculateKerning(jvm::JArray<jvm::JArray<int8_t> > leftGlyphs, jvm::JArray<jvm::JArray<int8_t> > rightGlyphs, jvm::JArray<int> offsets, jvm::JArray<int> widths, jvm::JArray<int> heights, int leftIdx, int rightIdx) {
+    int leftTop = offsets[leftIdx];
+    int leftBottom = leftTop + heights[leftIdx];
+    int rightTop = offsets[rightIdx];
+    int rightBottom = rightTop + heights[rightIdx];
+    int top = leftTop;
     if (rightTop > leftTop) {
         top = rightTop;
     }
-    jint bottom = leftBottom;
+    int bottom = leftBottom;
     if (rightBottom < leftBottom) {
         bottom = rightBottom;
     }
-    jint minKern = widths[leftIdx];
+    int minKern = widths[leftIdx];
     if (widths[rightIdx] < minKern) {
         minKern = widths[rightIdx];
     }
-    jvm::JArray<jbyte> leftRow = rightGlyphs[leftIdx];
-    jvm::JArray<jbyte> rightRow = leftGlyphs[rightIdx];
-    jint leftOff = top - leftTop;
-    jint rightOff = top - rightTop;
-    for (jint y = top; y < bottom; y++) {
-        jint kern = [&]() -> jint { jbyte seq1 = leftRow[leftOff++]; return seq1 + rightRow[rightOff++]; }();
+    jvm::JArray<int8_t> leftRow = rightGlyphs[leftIdx];
+    jvm::JArray<int8_t> rightRow = leftGlyphs[rightIdx];
+    int leftOff = top - leftTop;
+    int rightOff = top - rightTop;
+    for (int y = top; y < bottom; y++) {
+        int kern = [&]() -> int { int8_t seq1 = leftRow[leftOff++]; return seq1 + rightRow[rightOff++]; }();
         if (kern < minKern) {
             minKern = kern;
         }
@@ -146,8 +139,7 @@ jint Font::calculateKerning(jvm::JArray<jvm::JArray<jbyte> > leftGlyphs, jvm::JA
     return -minKern;
 }
 
-// client!ce.a (I[B)Lclient!rk;
-jvm::Ref<Font> Font::createFont(jvm::JArray<jbyte> data) {
+jvm::Ref<Font> Font::createFont(jvm::JArray<int8_t> data) {
     if (data == nullptr) {
         return nullptr;
     }
@@ -161,63 +153,60 @@ jvm::Ref<Font> Font::createFont(jvm::JArray<jbyte> data) {
     return font;
 }
 
-// client!k.a (IIBLclient!ve;Lclient!ve;)Lclient!rk;
-jvm::Ref<Font> Font::load(jint fontId, jvm::Ref<Js5> spriteJs5, jvm::Ref<Js5> fontJs5) {
-    return SpriteLoader::decode(spriteJs5, 0, fontId) ? Font::createFont(fontJs5->fetchFile(fontId, 0)) : jvm::Ref<Font>();
+jvm::Ref<Font> Font::load(int fontId, jvm::Ref<Js5> spriteJs5, jvm::Ref<Js5> fontJs5) {
+    return SpriteLoader::decode(spriteJs5, 0, fontId) ? createFont(fontJs5->fetchFile(fontId, 0)) : jvm::Ref<Font>();
 }
 
-// client!rk.a (Lclient!na;IIIIIIIII)I
-jint Font::drawInterfaceText(jvm::Ref<JagString> text, jint x, jint y, jint w, jint h, jint color, jint shadow, jint alpha, jint valign, jint halign) {
-    return this->renderParagraphAlpha(text, x, y, w, h, color, shadow, alpha, valign, halign);
+int Font::drawInterfaceText(jvm::Ref<JagString> text, int x, int y, int w, int h, int color, int shadow, int alpha, int valign, int halign) {
+    return renderParagraphAlpha(text, x, y, w, h, color, shadow, alpha, valign, halign);
 }
 
-// client!rk.a (Lclient!na;II)V
-void Font::render(jvm::Ref<JagString> text, jint x, jint y) {
-    jint baseY = y - this->lineHeight;
-    jint tagStart = -1;
-    jint prevChar = 0;
-    jint len = text->length();
-    for (jint i = 0; i < len; i++) {
-        jint ch = text->charAt(i);
+void Font::render(jvm::Ref<JagString> text, int x, int y) {
+    int baseY = y - lineHeight;
+    int tagStart = -1;
+    int prevChar = 0;
+    int len = text->length();
+    for (int i = 0; i < len; i++) {
+        int ch = text->charAt(i);
         if (ch == 60) {
             tagStart = i;
         } else {
-            jint iconIdx = 0;
+            int iconIdx = 0;
             if (ch == 62 && tagStart != -1) {
                 jvm::Ref<JagString> tag = text->substring(i, tagStart + 1);
                 tagStart = -1;
-                if (tag->strEquals(Font::TAG_LT)) {
+                if (tag->strEquals(TAG_LT)) {
                     ch = 60;
-                } else if (tag->strEquals(Font::TAG_GT)) {
+                } else if (tag->strEquals(TAG_GT)) {
                     ch = 62;
-                } else if (tag->strEquals(Font::TAG_NBSP)) {
+                } else if (tag->strEquals(TAG_NBSP)) {
                     ch = 160;
-                } else if (tag->strEquals(Font::TAB_SHY)) {
+                } else if (tag->strEquals(TAB_SHY)) {
                     ch = 173;
-                } else if (tag->strEquals(Font::TAB_TIMES)) {
+                } else if (tag->strEquals(TAB_TIMES)) {
                     ch = 215;
-                } else if (tag->strEquals(Font::TAB_EURO)) {
+                } else if (tag->strEquals(TAB_EURO)) {
                     ch = 128;
-                } else if (tag->strEquals(Font::TAB_COPY)) {
+                } else if (tag->strEquals(TAB_COPY)) {
                     ch = 169;
                 } else {
-                    if (!tag->strEquals(Font::TAG_REG)) {
-                        if (tag->startsWith(Font::TAG_IMG)) {
+                    if (!tag->strEquals(TAG_REG)) {
+                        if (tag->startsWith(TAG_IMG)) {
                             try {
                                 iconIdx = tag->substring(4)->parseInt();
-                                jvm::Ref<IndexedSprite> icon = this->nameIcons[iconIdx];
-                                jint iconHeight = this->nameIconHeights == nullptr ? icon->innerHeight : this->nameIconHeights[iconIdx];
-                                if (Font::alphaOverride == 256) {
-                                    icon->renderTransparent(x, baseY + this->lineHeight - iconHeight);
+                                jvm::Ref<IndexedSprite> icon = nameIcons[iconIdx];
+                                int iconHeight = nameIconHeights == nullptr ? icon->innerHeight : nameIconHeights[iconIdx];
+                                if (alphaOverride == 256) {
+                                    icon->renderTransparent(x, baseY + lineHeight - iconHeight);
                                 } else {
-                                    icon->renderAlpha(x, baseY + this->lineHeight - iconHeight, Font::alphaOverride);
+                                    icon->renderAlpha(x, baseY + lineHeight - iconHeight, alphaOverride);
                                 }
                                 x += icon->innerWidth;
                                 prevChar = 0;
                             } catch (const jvm::Exception&) {
                             }
                         } else {
-                            this->parseTag(tag);
+                            parseTag(tag);
                         }
                         continue;
                     }
@@ -225,41 +214,41 @@ void Font::render(jvm::Ref<JagString> text, jint x, jint y) {
                 }
             }
             if (tagStart == -1) {
-                if (this->kerning != nullptr && prevChar != 0) {
-                    x += this->kerning[(prevChar << 8) + ch];
+                if (kerning != nullptr && prevChar != 0) {
+                    x += kerning[(prevChar << 8) + ch];
                 }
-                jint glyphW = this->spriteInnerWidths[ch];
-                iconIdx = this->spriteInnerHeights[ch];
+                int glyphW = spriteInnerWidths[ch];
+                iconIdx = spriteInnerHeights[ch];
                 if (ch == 32) {
-                    if (Font::spaceWidth > 0) {
-                        Font::extraSpaceWidth += Font::spaceWidth;
-                        x += Font::extraSpaceWidth >> 8;
-                        Font::extraSpaceWidth &= 0xFF;
+                    if (spaceWidth > 0) {
+                        extraSpaceWidth += spaceWidth;
+                        x += extraSpaceWidth >> 8;
+                        extraSpaceWidth &= 0xFF;
                     }
-                } else if (Font::alphaOverride == 256) {
-                    if (Font::shadowColorOverride != -1) {
-                        this->renderGlyph(ch, x + this->spriteXOffsets[ch] + 1, baseY + this->spriteYOffsets[ch] + 1, glyphW, iconIdx, Font::shadowColorOverride);
+                } else if (alphaOverride == 256) {
+                    if (shadowColorOverride != -1) {
+                        renderGlyph(ch, x + spriteXOffsets[ch] + 1, baseY + spriteYOffsets[ch] + 1, glyphW, iconIdx, shadowColorOverride);
                     }
-                    this->renderGlyph(ch, x + this->spriteXOffsets[ch], baseY + this->spriteYOffsets[ch], glyphW, iconIdx, Font::colorOverride);
+                    renderGlyph(ch, x + spriteXOffsets[ch], baseY + spriteYOffsets[ch], glyphW, iconIdx, colorOverride);
                 } else {
-                    if (Font::shadowColorOverride != -1) {
-                        this->renderGlyphTransparent(ch, x + this->spriteXOffsets[ch] + 1, baseY + this->spriteYOffsets[ch] + 1, glyphW, iconIdx, Font::shadowColorOverride, Font::alphaOverride);
+                    if (shadowColorOverride != -1) {
+                        renderGlyphTransparent(ch, x + spriteXOffsets[ch] + 1, baseY + spriteYOffsets[ch] + 1, glyphW, iconIdx, shadowColorOverride, alphaOverride);
                     }
-                    this->renderGlyphTransparent(ch, x + this->spriteXOffsets[ch], baseY + this->spriteYOffsets[ch], glyphW, iconIdx, Font::colorOverride, Font::alphaOverride);
+                    renderGlyphTransparent(ch, x + spriteXOffsets[ch], baseY + spriteYOffsets[ch], glyphW, iconIdx, colorOverride, alphaOverride);
                 }
-                jint advanceW = this->glyphWidths[ch];
-                if (Font::strikethroughColor != -1) {
+                int advanceW = glyphWidths[ch];
+                if (strikethroughColor != -1) {
                     if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + jvm::d2i(((jdouble)this->lineHeight * 0.7)), advanceW, Font::strikethroughColor);
+                        GlRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
                     } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + jvm::d2i(((jdouble)this->lineHeight * 0.7)), advanceW, Font::strikethroughColor);
+                        SoftwareRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
                     }
                 }
-                if (Font::underlineColor != -1) {
+                if (underlineColor != -1) {
                     if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + this->lineHeight + 1, advanceW, Font::underlineColor);
+                        GlRaster::drawHorizontalLine(x, baseY + lineHeight + 1, advanceW, underlineColor);
                     } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + this->lineHeight + 1, advanceW, Font::underlineColor);
+                        SoftwareRaster::drawHorizontalLine(x, baseY + lineHeight + 1, advanceW, underlineColor);
                     }
                 }
                 x += advanceW;
@@ -269,12 +258,11 @@ void Font::render(jvm::Ref<JagString> text, jint x, jint y) {
     }
 }
 
-// client!rk.b (Lclient!na;I)I
-jint Font::getMaxLineWidth(jvm::Ref<JagString> text, jint maxWidth) {
-    jint lineCount = this->splitParagraph(text, jvm::JArray<jint>{maxWidth}, Font::lines);
-    jint maxW = 0;
-    for (jint i = 0; i < lineCount; i++) {
-        jint w = this->getStringWidth(Font::lines[i]);
+int Font::getMaxLineWidth(jvm::Ref<JagString> text, int maxWidth) {
+    int lineCount = splitParagraph(text, jvm::JArray<int>{maxWidth}, lines);
+    int maxW = 0;
+    for (int i = 0; i < lineCount; i++) {
+        int w = getStringWidth(lines[i]);
         if (w > maxW) {
             maxW = w;
         }
@@ -282,51 +270,49 @@ jint Font::getMaxLineWidth(jvm::Ref<JagString> text, jint maxWidth) {
     return maxW;
 }
 
-// client!rk.a (Lclient!na;IIII)V
-void Font::renderLeft(jvm::Ref<JagString> text, jint x, jint y, jint color, jint shadow) {
+void Font::renderLeft(jvm::Ref<JagString> text, int x, int y, int color, int shadow) {
     if (text != nullptr) {
-        this->setColors(color, shadow);
-        this->render(text, x, y);
+        setColors(color, shadow);
+        render(text, x, y);
     }
 }
 
-// client!rk.a (Lclient!na;)I
-jint Font::getStringWidth(jvm::Ref<JagString> text) {
+int Font::getStringWidth(jvm::Ref<JagString> text) {
     if (text == nullptr) {
         return 0;
     }
-    jint tagStart = -1;
-    jint prevChar = 0;
-    jint totalWidth = 0;
-    jint len = text->length();
-    for (jint i = 0; i < len; i++) {
-        jint ch = text->charAt(i);
+    int tagStart = -1;
+    int prevChar = 0;
+    int totalWidth = 0;
+    int len = text->length();
+    for (int i = 0; i < len; i++) {
+        int ch = text->charAt(i);
         if (ch == 60) {
             tagStart = i;
         } else {
             if (ch == 62 && tagStart != -1) {
                 jvm::Ref<JagString> tag = text->substring(i, tagStart + 1);
                 tagStart = -1;
-                if (tag->strEquals(Font::TAG_LT)) {
+                if (tag->strEquals(TAG_LT)) {
                     ch = 60;
-                } else if (tag->strEquals(Font::TAG_GT)) {
+                } else if (tag->strEquals(TAG_GT)) {
                     ch = 62;
-                } else if (tag->strEquals(Font::TAG_NBSP)) {
+                } else if (tag->strEquals(TAG_NBSP)) {
                     ch = 160;
-                } else if (tag->strEquals(Font::TAB_SHY)) {
+                } else if (tag->strEquals(TAB_SHY)) {
                     ch = 173;
-                } else if (tag->strEquals(Font::TAB_TIMES)) {
+                } else if (tag->strEquals(TAB_TIMES)) {
                     ch = 215;
-                } else if (tag->strEquals(Font::TAB_EURO)) {
+                } else if (tag->strEquals(TAB_EURO)) {
                     ch = 128;
-                } else if (tag->strEquals(Font::TAB_COPY)) {
+                } else if (tag->strEquals(TAB_COPY)) {
                     ch = 169;
                 } else {
-                    if (!tag->strEquals(Font::TAG_REG)) {
-                        if (tag->startsWith(Font::TAG_IMG)) {
+                    if (!tag->strEquals(TAG_REG)) {
+                        if (tag->startsWith(TAG_IMG)) {
                             try {
-                                jint iconIdx = tag->substring(4)->parseInt();
-                                totalWidth += this->nameIcons[iconIdx]->innerWidth;
+                                int iconIdx = tag->substring(4)->parseInt();
+                                totalWidth += nameIcons[iconIdx]->innerWidth;
                                 prevChar = 0;
                             } catch (const jvm::Exception&) {
                             }
@@ -337,9 +323,9 @@ jint Font::getStringWidth(jvm::Ref<JagString> text) {
                 }
             }
             if (tagStart == -1) {
-                totalWidth += this->glyphWidths[ch];
-                if (this->kerning != nullptr && prevChar != 0) {
-                    totalWidth += this->kerning[(prevChar << 8) + ch];
+                totalWidth += glyphWidths[ch];
+                if (kerning != nullptr && prevChar != 0) {
+                    totalWidth += kerning[(prevChar << 8) + ch];
                 }
                 prevChar = ch;
             }
@@ -348,87 +334,81 @@ jint Font::getStringWidth(jvm::Ref<JagString> text) {
     return totalWidth;
 }
 
-// client!rk.a (Lclient!na;IIIILjava/util/Random;I)I
-jint Font::renderWavyText(jvm::Ref<JagString> text, jint x, jint y, jvm::Ref<jvm::JRandom> random_, jint seed) {
+int Font::renderWavyText(jvm::Ref<JagString> text, int x, int y, jvm::Ref<jvm::JRandom> random_, int seed) {
     if (text == nullptr) {
         return 0;
     }
-    random_->setSeed((jlong)seed);
-    this->setColors(16777215, 0, (random_->nextInt() & 0x1F) + 192);
-    jint len = text->length();
-    jvm::JArray<jint> yOffsets = jvm::JArray<jint>(len);
-    jint maxOffset = 0;
-    for (jint i = 0; i < len; i++) {
+    random_->setSeed((int64_t)seed);
+    setColors(16777215, 0, (random_->nextInt() & 0x1F) + 192);
+    int len = text->length();
+    jvm::JArray<int> yOffsets = jvm::JArray<int>(len);
+    int maxOffset = 0;
+    for (int i = 0; i < len; i++) {
         yOffsets[i] = maxOffset;
         if ((random_->nextInt() & 0x3) == 0) {
             maxOffset++;
         }
     }
-    this->renderOffset(text, x, y, yOffsets, nullptr);
+    renderOffset(text, x, y, yOffsets, nullptr);
     return maxOffset;
 }
 
-// client!rk.c (Lclient!na;I)I
-jint Font::getParagraphLineCount(jvm::Ref<JagString> text, jint width) {
-    return this->splitParagraph(text, jvm::JArray<jint>{width}, Font::lines);
+int Font::getParagraphLineCount(jvm::Ref<JagString> text, int width) {
+    return splitParagraph(text, jvm::JArray<int>{width}, lines);
 }
 
-// client!rk.b (Lclient!na;)V
 void Font::parseTag(jvm::Ref<JagString> tag) {
     try {
-        if (tag->startsWith(Font::TAG_COL1)) {
-            Font::colorOverride = tag->substring(4)->parseHexString(16);
-        } else if (tag->strEquals(Font::TAG_COL2)) {
-            Font::colorOverride = Font::color;
-        } else if (tag->startsWith(Font::TAG_TRANS1)) {
-            Font::alphaOverride = tag->substring(6)->parseInt();
-        } else if (tag->strEquals(Font::TAG_TRANS2)) {
-            Font::alphaOverride = Font::alpha;
-        } else if (tag->startsWith(Font::TAG_STR1)) {
-            Font::strikethroughColor = tag->substring(4)->parseHexString(16);
-        } else if (tag->strEquals(Font::TAG_STR2)) {
-            Font::strikethroughColor = 0x800000;
-        } else if (tag->strEquals(Font::TAG_STR3)) {
-            Font::strikethroughColor = -1;
-        } else if (tag->startsWith(Font::TAG_U1)) {
-            Font::underlineColor = tag->substring(2)->parseHexString(16);
-        } else if (tag->strEquals(Font::TAG_U2)) {
-            Font::underlineColor = 0;
-        } else if (tag->strEquals(Font::TAG_U3)) {
-            Font::underlineColor = -1;
-        } else if (tag->startsWith(Font::TAG_SHAD1)) {
-            Font::shadowColorOverride = tag->substring(5)->parseHexString(16);
-        } else if (tag->strEquals(Font::TAG_SHAD2)) {
-            Font::shadowColorOverride = 0;
-        } else if (tag->strEquals(Font::TAG_SHAD3)) {
-            Font::shadowColorOverride = Font::shadowColor;
-        } else if (tag->strEquals(Font::TAG_BR)) {
-            this->setColors(Font::color, Font::shadowColor, Font::alpha);
+        if (tag->startsWith(TAG_COL1)) {
+            colorOverride = tag->substring(4)->parseHexString(16);
+        } else if (tag->strEquals(TAG_COL2)) {
+            colorOverride = color;
+        } else if (tag->startsWith(TAG_TRANS1)) {
+            alphaOverride = tag->substring(6)->parseInt();
+        } else if (tag->strEquals(TAG_TRANS2)) {
+            alphaOverride = alpha;
+        } else if (tag->startsWith(TAG_STR1)) {
+            strikethroughColor = tag->substring(4)->parseHexString(16);
+        } else if (tag->strEquals(TAG_STR2)) {
+            strikethroughColor = 0x800000;
+        } else if (tag->strEquals(TAG_STR3)) {
+            strikethroughColor = -1;
+        } else if (tag->startsWith(TAG_U1)) {
+            underlineColor = tag->substring(2)->parseHexString(16);
+        } else if (tag->strEquals(TAG_U2)) {
+            underlineColor = 0;
+        } else if (tag->strEquals(TAG_U3)) {
+            underlineColor = -1;
+        } else if (tag->startsWith(TAG_SHAD1)) {
+            shadowColorOverride = tag->substring(5)->parseHexString(16);
+        } else if (tag->strEquals(TAG_SHAD2)) {
+            shadowColorOverride = 0;
+        } else if (tag->strEquals(TAG_SHAD3)) {
+            shadowColorOverride = shadowColor;
+        } else if (tag->strEquals(TAG_BR)) {
+            setColors(color, shadowColor, alpha);
         }
     } catch (const jvm::Exception&) {
     }
 }
 
-// client!rk.d (I)I
-jint Font::getGlyphWidth(jint ch) {
-    return this->glyphWidths[ch & 0xFF];
+int Font::getGlyphWidth(int ch) {
+    return glyphWidths[ch & 0xFF];
 }
 
-// client!rk.b (Lclient!na;IIII)V
-void Font::renderRight(jvm::Ref<JagString> string, jint x, jint y, jint color, jint shadow) {
+void Font::renderRight(jvm::Ref<JagString> string, int x, int y, int color, int shadow) {
     if (string != nullptr) {
-        this->setColors(color, shadow);
-        this->render(string, x - this->getStringWidth(string), y);
+        setColors(color, shadow);
+        render(string, x - getStringWidth(string), y);
     }
 }
 
-// client!rk.d (Lclient!na;I)V
-void Font::justify(jvm::Ref<JagString> text, jint lineWidth) {
-    jint spaceCount = 0;
-    jboolean inTag = false;
-    jint len = text->length();
-    for (jint i = 0; i < len; i++) {
-        jint ch = text->charAt(i);
+void Font::justify(jvm::Ref<JagString> text, int lineWidth) {
+    int spaceCount = 0;
+    bool inTag = false;
+    int len = text->length();
+    for (int i = 0; i < len; i++) {
+        int ch = text->charAt(i);
         if (ch == 60) {
             inTag = true;
         } else if (ch == 62) {
@@ -438,100 +418,99 @@ void Font::justify(jvm::Ref<JagString> text, jint lineWidth) {
         }
     }
     if (spaceCount > 0) {
-        Font::spaceWidth = jvm::idiv(((lineWidth - this->getStringWidth(text)) << 8), spaceCount);
+        spaceWidth = jvm::idiv(((lineWidth - getStringWidth(text)) << 8), spaceCount);
     }
 }
 
-// client!rk.a (Lclient!na;[I[Lclient!na;)I
-jint Font::splitParagraph(jvm::Ref<JagString> text, jvm::JArray<jint> widths, jvm::JArray<jvm::Ref<JagString> > result) {
+int Font::splitParagraph(jvm::Ref<JagString> text, jvm::JArray<int> widths, jvm::JArray<jvm::Ref<JagString> > result) {
     if (text == nullptr) {
         return 0;
     }
-    Font::buffer->setLength(0);
-    jint lineWidth = 0;
-    jint lineStart = 0;
-    jint breakPos = -1;
-    jint breakWidth = 0;
-    jbyte breakTrim = (jbyte)0;
-    jint tagStart = -1;
-    jint prevChar = 0;
-    jint lineIdx = 0;
-    jint len = text->length();
-    for (jint i = 0; i < len; i++) {
-        jint ch = text->charAt(i);
+    buffer->setLength(0);
+    int lineWidth = 0;
+    int lineStart = 0;
+    int breakPos = -1;
+    int breakWidth = 0;
+    int8_t breakTrim = (int8_t)0;
+    int tagStart = -1;
+    int prevChar = 0;
+    int lineIdx = 0;
+    int len = text->length();
+    for (int i = 0; i < len; i++) {
+        int ch = text->charAt(i);
         if (ch == 60) {
             tagStart = i;
         } else {
             if (ch == 62 && tagStart != -1) {
                 jvm::Ref<JagString> tag = text->substring(i, tagStart + 1);
                 tagStart = -1;
-                Font::buffer->append(60);
-                Font::buffer->appendString(tag);
-                Font::buffer->append(62);
-                if (tag->strEquals(Font::TAG_BR)) {
+                buffer->append(60);
+                buffer->appendString(tag);
+                buffer->append(62);
+                if (tag->strEquals(TAG_BR)) {
                     if (result[lineIdx] == nullptr) {
-                        result[lineIdx] = [&]() -> jvm::Ref<JagString> { jvm::Ref<JagString> seq1 = Font::buffer->asString(); return seq1->substring(Font::buffer->length(), lineStart); }();
+                        result[lineIdx] = [&]() -> jvm::Ref<JagString> { jvm::Ref<JagString> seq1 = buffer->asString(); return seq1->substring(buffer->length(), lineStart); }();
                     } else {
                         result[lineIdx]->setLength(0);
-                        result[lineIdx]->appendSubstring(Font::buffer, lineStart, Font::buffer->length());
+                        result[lineIdx]->appendSubstring(buffer, lineStart, buffer->length());
                     }
                     lineIdx++;
-                    lineStart = Font::buffer->length();
+                    lineStart = buffer->length();
                     lineWidth = 0;
                     breakPos = -1;
                     prevChar = 0;
-                } else if (tag->strEquals(Font::TAG_LT)) {
-                    lineWidth += this->getGlyphWidth(60);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 60];
+                } else if (tag->strEquals(TAG_LT)) {
+                    lineWidth += getGlyphWidth(60);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 60];
                     }
                     prevChar = 60;
-                } else if (tag->strEquals(Font::TAG_GT)) {
-                    lineWidth += this->getGlyphWidth(62);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 62];
+                } else if (tag->strEquals(TAG_GT)) {
+                    lineWidth += getGlyphWidth(62);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 62];
                     }
                     prevChar = 62;
-                } else if (tag->strEquals(Font::TAG_NBSP)) {
-                    lineWidth += this->getGlyphWidth(160);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 160];
+                } else if (tag->strEquals(TAG_NBSP)) {
+                    lineWidth += getGlyphWidth(160);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 160];
                     }
                     prevChar = 160;
-                } else if (tag->strEquals(Font::TAB_SHY)) {
-                    lineWidth += this->getGlyphWidth(173);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 173];
+                } else if (tag->strEquals(TAB_SHY)) {
+                    lineWidth += getGlyphWidth(173);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 173];
                     }
                     prevChar = 173;
-                } else if (tag->strEquals(Font::TAB_TIMES)) {
-                    lineWidth += this->getGlyphWidth(215);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 215];
+                } else if (tag->strEquals(TAB_TIMES)) {
+                    lineWidth += getGlyphWidth(215);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 215];
                     }
                     prevChar = 215;
-                } else if (tag->strEquals(Font::TAB_EURO)) {
-                    lineWidth += this->getGlyphWidth(128);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 128];
+                } else if (tag->strEquals(TAB_EURO)) {
+                    lineWidth += getGlyphWidth(128);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 128];
                     }
                     prevChar = 128;
-                } else if (tag->strEquals(Font::TAB_COPY)) {
-                    lineWidth += this->getGlyphWidth(169);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 169];
+                } else if (tag->strEquals(TAB_COPY)) {
+                    lineWidth += getGlyphWidth(169);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 169];
                     }
                     prevChar = 169;
-                } else if (tag->strEquals(Font::TAG_REG)) {
-                    lineWidth += this->getGlyphWidth(174);
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + 174];
+                } else if (tag->strEquals(TAG_REG)) {
+                    lineWidth += getGlyphWidth(174);
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + 174];
                     }
                     prevChar = 174;
-                } else if (tag->startsWith(Font::TAG_IMG)) {
+                } else if (tag->startsWith(TAG_IMG)) {
                     try {
-                        jint iconIdx = tag->substring(4)->parseInt();
-                        lineWidth += this->nameIcons[iconIdx]->innerWidth;
+                        int iconIdx = tag->substring(4)->parseInt();
+                        lineWidth += nameIcons[iconIdx]->innerWidth;
                         prevChar = 0;
                     } catch (const jvm::Exception&) {
                     }
@@ -540,24 +519,24 @@ jint Font::splitParagraph(jvm::Ref<JagString> text, jvm::JArray<jint> widths, jv
             }
             if (tagStart == -1) {
                 if (ch != 0) {
-                    Font::buffer->append(ch);
-                    lineWidth += this->glyphWidths[ch];
-                    if (this->kerning != nullptr && prevChar != 0) {
-                        lineWidth += this->kerning[(prevChar << 8) + ch];
+                    buffer->append(ch);
+                    lineWidth += glyphWidths[ch];
+                    if (kerning != nullptr && prevChar != 0) {
+                        lineWidth += kerning[(prevChar << 8) + ch];
                     }
                     prevChar = ch;
                 }
                 if (ch == 32) {
-                    breakPos = Font::buffer->length();
+                    breakPos = buffer->length();
                     breakWidth = lineWidth;
-                    breakTrim = (jbyte)1;
+                    breakTrim = (int8_t)1;
                 }
                 if (widths != nullptr && lineWidth > widths[lineIdx < widths.length() ? lineIdx : widths.length() - 1] && breakPos >= 0) {
                     if (result[lineIdx] == nullptr) {
-                        result[lineIdx] = Font::buffer->asString()->substring(breakPos - breakTrim, lineStart);
+                        result[lineIdx] = buffer->asString()->substring(breakPos - breakTrim, lineStart);
                     } else {
                         result[lineIdx]->setLength(0);
-                        result[lineIdx] = result[lineIdx]->appendSubstring(Font::buffer, lineStart, breakPos - breakTrim);
+                        result[lineIdx] = result[lineIdx]->appendSubstring(buffer, lineStart, breakPos - breakTrim);
                     }
                     lineIdx++;
                     lineStart = breakPos;
@@ -566,238 +545,228 @@ jint Font::splitParagraph(jvm::Ref<JagString> text, jvm::JArray<jint> widths, jv
                     prevChar = 0;
                 }
                 if (ch == 45) {
-                    breakPos = Font::buffer->length();
+                    breakPos = buffer->length();
                     breakWidth = lineWidth;
-                    breakTrim = (jbyte)0;
+                    breakTrim = (int8_t)0;
                 }
             }
         }
     }
-    if (Font::buffer->length() > lineStart) {
+    if (buffer->length() > lineStart) {
         if (result[lineIdx] == nullptr) {
-            result[lineIdx] = [&]() -> jvm::Ref<JagString> { jvm::Ref<JagString> seq2 = Font::buffer->asString(); return seq2->substring(Font::buffer->length(), lineStart); }();
+            result[lineIdx] = [&]() -> jvm::Ref<JagString> { jvm::Ref<JagString> seq2 = buffer->asString(); return seq2->substring(buffer->length(), lineStart); }();
         } else {
             result[lineIdx]->setLength(0);
-            result[lineIdx] = result[lineIdx]->appendSubstring(Font::buffer, lineStart, Font::buffer->length());
+            result[lineIdx] = result[lineIdx]->appendSubstring(buffer, lineStart, buffer->length());
         }
         lineIdx++;
     }
     return lineIdx;
 }
 
-// client!rk.a (Lclient!na;IIIIII)V
-void Font::renderShake(jvm::Ref<JagString> text, jint x, jint y, jint color, jint tick, jint amplitude) {
+void Font::renderShake(jvm::Ref<JagString> text, int x, int y, int color, int tick, int amplitude) {
     if (text == nullptr) {
         return;
     }
-    this->setColors(color, 0);
-    jdouble wave = 7.0 - (jdouble)amplitude / 8.0;
+    setColors(color, 0);
+    double wave = 7.0 - (double)amplitude / 8.0;
     if (wave < 0.0) {
         wave = 0.0;
     }
-    jint len = text->length();
-    jvm::JArray<jint> yOffsets = jvm::JArray<jint>(len);
-    for (jint i = 0; i < len; i++) {
-        yOffsets[i] = jvm::d2i((std::sin((jdouble)i / 1.5 + (jdouble)tick / 1.0) * wave));
+    int len = text->length();
+    jvm::JArray<int> yOffsets = jvm::JArray<int>(len);
+    for (int i = 0; i < len; i++) {
+        yOffsets[i] = jvm::d2i((std::sin((double)i / 1.5 + (double)tick / 1.0) * wave));
     }
-    this->renderOffset(text, x - this->getStringWidth(text) / 2, y, nullptr, yOffsets);
+    renderOffset(text, x - getStringWidth(text) / 2, y, nullptr, yOffsets);
 }
 
-// client!rk.a (Lclient!na;IIIIIIIIII)I
-jint Font::renderParagraphAlpha(jvm::Ref<JagString> text, jint x, jint y, jint w, jint h, jint color, jint shadow, jint halign, jint valign, jint lineSpacing) {
+int Font::renderParagraphAlpha(jvm::Ref<JagString> text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, int lineSpacing) {
     if (text == nullptr) {
         return 0;
     }
-    this->setColors(color, shadow, 256);
+    setColors(color, shadow, 256);
     if (lineSpacing == 0) {
-        lineSpacing = this->lineHeight;
+        lineSpacing = lineHeight;
     }
-    jvm::JArray<jint> lineWidths = jvm::JArray<jint>{w};
-    if (h < this->paragraphTopPadding + this->paragraphBottomPadding + lineSpacing && h < lineSpacing + lineSpacing) {
+    jvm::JArray<int> lineWidths = jvm::JArray<int>{w};
+    if (h < paragraphTopPadding + paragraphBottomPadding + lineSpacing && h < lineSpacing + lineSpacing) {
         lineWidths = nullptr;
     }
-    jint lineCount = this->splitParagraph(text, lineWidths, Font::lines);
+    int lineCount = splitParagraph(text, lineWidths, lines);
     if (valign == 3 && lineCount == 1) {
         valign = 1;
     }
-    jint curY = 0;
-    jint i = 0;
+    int curY = 0;
+    int i = 0;
     if (valign == 0) {
-        curY = y + this->paragraphTopPadding;
+        curY = y + paragraphTopPadding;
     } else if (valign == 1) {
-        curY = y + this->paragraphTopPadding + (h - this->paragraphTopPadding - this->paragraphBottomPadding - (lineCount - 1) * lineSpacing) / 2;
+        curY = y + paragraphTopPadding + (h - paragraphTopPadding - paragraphBottomPadding - (lineCount - 1) * lineSpacing) / 2;
     } else if (valign == 2) {
-        curY = y + h - this->paragraphBottomPadding - (lineCount - 1) * lineSpacing;
+        curY = y + h - paragraphBottomPadding - (lineCount - 1) * lineSpacing;
     } else {
-        i = jvm::idiv((h - this->paragraphTopPadding - this->paragraphBottomPadding - (lineCount - 1) * lineSpacing), (lineCount + 1));
+        i = jvm::idiv((h - paragraphTopPadding - paragraphBottomPadding - (lineCount - 1) * lineSpacing), (lineCount + 1));
         if (i < 0) {
             i = 0;
         }
-        curY = y + this->paragraphTopPadding + i;
+        curY = y + paragraphTopPadding + i;
         lineSpacing += i;
     }
     for (i = 0; i < lineCount; i++) {
         if (halign == 0) {
-            this->render(Font::lines[i], x, curY);
+            render(lines[i], x, curY);
         } else if (halign == 1) {
-            this->render(Font::lines[i], x + (w - this->getStringWidth(Font::lines[i])) / 2, curY);
+            render(lines[i], x + (w - getStringWidth(lines[i])) / 2, curY);
         } else if (halign == 2) {
-            this->render(Font::lines[i], x + w - this->getStringWidth(Font::lines[i]), curY);
+            render(lines[i], x + w - getStringWidth(lines[i]), curY);
         } else if (i == lineCount - 1) {
-            this->render(Font::lines[i], x, curY);
+            render(lines[i], x, curY);
         } else {
-            this->justify(Font::lines[i], w);
-            this->render(Font::lines[i], x, curY);
-            Font::spaceWidth = 0;
+            justify(lines[i], w);
+            render(lines[i], x, curY);
+            spaceWidth = 0;
         }
         curY += lineSpacing;
     }
     return lineCount;
 }
 
-// client!rk.a (Lclient!na;IIIII)V
-void Font::renderWave2(jvm::Ref<JagString> text, jint x, jint y, jint color, jint tick) {
+void Font::renderWave2(jvm::Ref<JagString> text, int x, int y, int color, int tick) {
     if (text == nullptr) {
         return;
     }
-    this->setColors(color, 0);
-    jint len = text->length();
-    jvm::JArray<jint> xOffsets = jvm::JArray<jint>(len);
-    jvm::JArray<jint> yOffsets = jvm::JArray<jint>(len);
-    for (jint i = 0; i < len; i++) {
-        xOffsets[i] = jvm::d2i((std::sin((jdouble)i / 5.0 + (jdouble)tick / 5.0) * 5.0));
-        yOffsets[i] = jvm::d2i((std::sin((jdouble)i / 3.0 + (jdouble)tick / 5.0) * 5.0));
+    setColors(color, 0);
+    int len = text->length();
+    jvm::JArray<int> xOffsets = jvm::JArray<int>(len);
+    jvm::JArray<int> yOffsets = jvm::JArray<int>(len);
+    for (int i = 0; i < len; i++) {
+        xOffsets[i] = jvm::d2i((std::sin((double)i / 5.0 + (double)tick / 5.0) * 5.0));
+        yOffsets[i] = jvm::d2i((std::sin((double)i / 3.0 + (double)tick / 5.0) * 5.0));
     }
-    this->renderOffset(text, x - this->getStringWidth(text) / 2, y, xOffsets, yOffsets);
+    renderOffset(text, x - getStringWidth(text) / 2, y, xOffsets, yOffsets);
 }
 
-// client!rk.b (Lclient!na;IIIII)V
-void Font::renderWave(jvm::Ref<JagString> text, jint x, jint y, jint color, jint tick) {
+void Font::renderWave(jvm::Ref<JagString> text, int x, int y, int color, int tick) {
     if (text == nullptr) {
         return;
     }
-    this->setColors(color, 0);
-    jint len = text->length();
-    jvm::JArray<jint> yOffsets = jvm::JArray<jint>(len);
-    for (jint i = 0; i < len; i++) {
-        yOffsets[i] = jvm::d2i((std::sin((jdouble)i / 2.0 + (jdouble)tick / 5.0) * 5.0));
+    setColors(color, 0);
+    int len = text->length();
+    jvm::JArray<int> yOffsets = jvm::JArray<int>(len);
+    for (int i = 0; i < len; i++) {
+        yOffsets[i] = jvm::d2i((std::sin((double)i / 2.0 + (double)tick / 5.0) * 5.0));
     }
-    this->renderOffset(text, x - this->getStringWidth(text) / 2, y, nullptr, yOffsets);
+    renderOffset(text, x - getStringWidth(text) / 2, y, nullptr, yOffsets);
 }
 
-// client!rk.a ([Lclient!ok;[I)V
-void Font::setNameIcons(jvm::JArray<jvm::Ref<IndexedSprite> > icons, jvm::JArray<jint> heights) {
+void Font::setNameIcons(jvm::JArray<jvm::Ref<IndexedSprite> > icons, jvm::JArray<int> heights) {
     if (heights != nullptr && heights.length() != icons.length()) {
         throw jvm::IllegalArgumentException();
     }
-    this->nameIcons = icons;
-    this->nameIconHeights = heights;
+    nameIcons = icons;
+    nameIconHeights = heights;
 }
 
-// client!rk.c (II)V
-void Font::setColors(jint rgb, jint shadow) {
-    Font::strikethroughColor = -1;
-    Font::underlineColor = -1;
-    Font::shadowColor = shadow;
-    Font::shadowColorOverride = shadow;
-    Font::color = rgb;
-    Font::colorOverride = rgb;
-    Font::alpha = 256;
-    Font::alphaOverride = 256;
-    Font::spaceWidth = 0;
-    Font::extraSpaceWidth = 0;
+void Font::setColors(int rgb, int shadow) {
+    strikethroughColor = -1;
+    underlineColor = -1;
+    shadowColor = shadow;
+    shadowColorOverride = shadow;
+    color = rgb;
+    colorOverride = rgb;
+    alpha = 256;
+    alphaOverride = 256;
+    spaceWidth = 0;
+    extraSpaceWidth = 0;
 }
 
-// client!rk.c (Lclient!na;IIII)V
-void Font::renderCenter(jvm::Ref<JagString> text, jint x, jint y, jint color, jint shadow) {
+void Font::renderCenter(jvm::Ref<JagString> text, int x, int y, int color, int shadow) {
     if (text != nullptr) {
-        this->setColors(color, shadow);
-        this->render(text, x - this->getStringWidth(text) / 2, y);
+        setColors(color, shadow);
+        render(text, x - getStringWidth(text) / 2, y);
     }
 }
 
-// client!rk.a ([B)V
-void Font::decode(jvm::JArray<jbyte> data) {
-    this->glyphWidths = jvm::JArray<jint>(256);
-    jint pos = 0;
+void Font::decode(jvm::JArray<int8_t> data) {
+    glyphWidths = jvm::JArray<int>(256);
+    int pos = 0;
     if (data.length() == 257) {
-        for (pos = 0; pos < this->glyphWidths.length(); pos++) {
-            this->glyphWidths[pos] = data[pos] & 0xFF;
+        for (pos = 0; pos < glyphWidths.length(); pos++) {
+            glyphWidths[pos] = data[pos] & 0xFF;
         }
-        this->lineHeight = data[256] & 0xFF;
+        lineHeight = data[256] & 0xFF;
         return;
     }
     pos = 0;
-    for (jint i = 0; i < 256; i++) {
-        this->glyphWidths[i] = data[pos++] & 0xFF;
+    for (int i = 0; i < 256; i++) {
+        glyphWidths[i] = data[pos++] & 0xFF;
     }
-    jvm::JArray<jint> glyphHeights = jvm::JArray<jint>(256);
-    jvm::JArray<jint> glyphWidthArr = jvm::JArray<jint>(256);
-    jint i = 0;
+    jvm::JArray<int> glyphHeights = jvm::JArray<int>(256);
+    jvm::JArray<int> glyphWidthArr = jvm::JArray<int>(256);
+    int i = 0;
     for (i = 0; i < 256; i++) {
         glyphHeights[i] = data[pos++] & 0xFF;
     }
     for (i = 0; i < 256; i++) {
         glyphWidthArr[i] = data[pos++] & 0xFF;
     }
-    jvm::JArray<jvm::JArray<jbyte> > rightGlyphs = jvm::JArray<jvm::JArray<jbyte> >(256);
-    jint k = 0;
-    for (jint j = 0; j < 256; j++) {
-        rightGlyphs[j] = jvm::JArray<jbyte>(glyphHeights[j]);
-        jbyte acc = (jbyte)0;
+    jvm::JArray<jvm::JArray<int8_t> > rightGlyphs = jvm::JArray<jvm::JArray<int8_t> >(256);
+    int k = 0;
+    for (int j = 0; j < 256; j++) {
+        rightGlyphs[j] = jvm::JArray<int8_t>(glyphHeights[j]);
+        int8_t acc = (int8_t)0;
         for (k = 0; k < rightGlyphs[j].length(); k++) {
             acc += data[pos++];
             rightGlyphs[j][k] = acc;
         }
     }
-    jvm::JArray<jvm::JArray<jbyte> > leftGlyphs = jvm::JArray<jvm::JArray<jbyte> >(256);
-    jint m = 0;
+    jvm::JArray<jvm::JArray<int8_t> > leftGlyphs = jvm::JArray<jvm::JArray<int8_t> >(256);
+    int m = 0;
     for (m = 0; m < 256; m++) {
-        leftGlyphs[m] = jvm::JArray<jbyte>(glyphHeights[m]);
-        jbyte acc = (jbyte)0;
-        for (jint n = 0; n < leftGlyphs[m].length(); n++) {
+        leftGlyphs[m] = jvm::JArray<int8_t>(glyphHeights[m]);
+        int8_t acc = (int8_t)0;
+        for (int n = 0; n < leftGlyphs[m].length(); n++) {
             acc += data[pos++];
             leftGlyphs[m][n] = acc;
         }
     }
-    this->kerning = jvm::JArray<jbyte>(65536);
+    kerning = jvm::JArray<int8_t>(65536);
     for (m = 0; m < 256; m++) {
         if (m != 32 && m != 160) {
             for (k = 0; k < 256; k++) {
                 if (k != 32 && k != 160) {
-                    this->kerning[(m << 8) + k] = (jbyte)Font::calculateKerning(rightGlyphs, leftGlyphs, glyphWidthArr, this->glyphWidths, glyphHeights, m, k);
+                    kerning[(m << 8) + k] = (int8_t)calculateKerning(rightGlyphs, leftGlyphs, glyphWidthArr, glyphWidths, glyphHeights, m, k);
                 }
             }
         }
     }
-    this->lineHeight = glyphWidthArr[32] + glyphHeights[32];
+    lineHeight = glyphWidthArr[32] + glyphHeights[32];
 }
 
-// client!rk.a (III)V
-void Font::setColors(jint rgb, jint shadow, jint a) {
-    Font::strikethroughColor = -1;
-    Font::underlineColor = -1;
-    Font::shadowColor = shadow;
-    Font::shadowColorOverride = shadow;
-    Font::color = rgb;
-    Font::colorOverride = rgb;
-    Font::alpha = a;
-    Font::alphaOverride = a;
-    Font::spaceWidth = 0;
-    Font::extraSpaceWidth = 0;
+void Font::setColors(int rgb, int shadow, int a) {
+    strikethroughColor = -1;
+    underlineColor = -1;
+    shadowColor = shadow;
+    shadowColorOverride = shadow;
+    color = rgb;
+    colorOverride = rgb;
+    alpha = a;
+    alphaOverride = a;
+    spaceWidth = 0;
+    extraSpaceWidth = 0;
 }
 
-// client!rk.a (Lclient!na;IIIIIIIILjava/util/Random;I[I)I
-jint Font::renderWavyTextAligned(jvm::Ref<JagString> text, jint x, jint y, jint w, jint h, jint color, jint shadow, jint halign, jint valign, jvm::Ref<jvm::JRandom> random_, jint seed, jvm::JArray<jint> bounds) {
+int Font::renderWavyTextAligned(jvm::Ref<JagString> text, int x, int y, int w, int h, int color, int shadow, int halign, int valign, jvm::Ref<jvm::JRandom> random_, int seed, jvm::JArray<int> bounds) {
     if (text == nullptr) {
         return 0;
     }
-    random_->setSeed((jlong)seed);
-    this->setColors(color, shadow, (random_->nextInt() & 0x1F) + 192);
-    jint len = text->length();
-    jvm::JArray<jint> xOffsets = jvm::JArray<jint>(len);
-    jint maxOffset = 0;
-    jint i = 0;
+    random_->setSeed((int64_t)seed);
+    setColors(color, shadow, (random_->nextInt() & 0x1F) + 192);
+    int len = text->length();
+    jvm::JArray<int> xOffsets = jvm::JArray<int>(len);
+    int maxOffset = 0;
+    int i = 0;
     for (i = 0; i < len; i++) {
         xOffsets[i] = maxOffset;
         if ((random_->nextInt() & 0x3) == 0) {
@@ -805,68 +774,67 @@ jint Font::renderWavyTextAligned(jvm::Ref<JagString> text, jint x, jint y, jint 
         }
     }
     i = x;
-    jint curY = y + this->paragraphTopPadding;
-    jint totalW = -1;
+    int curY = y + paragraphTopPadding;
+    int totalW = -1;
     if (valign == 1) {
-        curY += (h - this->paragraphTopPadding - this->paragraphBottomPadding) / 2;
+        curY += (h - paragraphTopPadding - paragraphBottomPadding) / 2;
     } else if (valign == 2) {
-        curY = y + h - this->paragraphBottomPadding;
+        curY = y + h - paragraphBottomPadding;
     }
     if (halign == 1) {
-        totalW = this->getStringWidth(text) + maxOffset;
+        totalW = getStringWidth(text) + maxOffset;
         i = x + (w - totalW) / 2;
     } else if (halign == 2) {
-        totalW = this->getStringWidth(text) + maxOffset;
+        totalW = getStringWidth(text) + maxOffset;
         i = x + w - totalW;
     }
-    this->renderOffset(text, i, curY, xOffsets, nullptr);
+    renderOffset(text, i, curY, xOffsets, nullptr);
     if (bounds != nullptr) {
         if (totalW == -1) {
-            totalW = this->getStringWidth(text) + maxOffset;
+            totalW = getStringWidth(text) + maxOffset;
         }
         bounds[0] = i;
-        bounds[1] = curY - this->paragraphTopPadding;
+        bounds[1] = curY - paragraphTopPadding;
         bounds[2] = totalW;
-        bounds[3] = this->paragraphTopPadding + this->paragraphBottomPadding;
+        bounds[3] = paragraphTopPadding + paragraphBottomPadding;
     }
     return maxOffset;
 }
 
-// client!rk.a (Lclient!na;II[I[I)V
-void Font::renderOffset(jvm::Ref<JagString> text, jint x, jint y, jvm::JArray<jint> xOffsets, jvm::JArray<jint> yOffsets) {
-    jint baseY = y - this->lineHeight;
-    jint tagStart = -1;
-    jint prevChar = 0;
-    jint charIdx = 0;
-    jint len = text->length();
-    for (jint i = 0; i < len; i++) {
-        jint ch = text->charAt(i);
+void Font::renderOffset(jvm::Ref<JagString> text, int x, int y, jvm::JArray<int> xOffsets, jvm::JArray<int> yOffsets) {
+    int baseY = y - lineHeight;
+    int tagStart = -1;
+    int prevChar = 0;
+    int charIdx = 0;
+    int len = text->length();
+    for (int i = 0; i < len; i++) {
+        int ch = text->charAt(i);
         if (ch == 60) {
             tagStart = i;
         } else {
-            jint xOff = 0;
-            jint yOff = 0;
-            jint iconIdx = 0;
+            int xOff = 0;
+            int yOff = 0;
+            int iconIdx = 0;
             if (ch == 62 && tagStart != -1) {
                 jvm::Ref<JagString> tag = text->substring(i, tagStart + 1);
                 tagStart = -1;
-                if (tag->strEquals(Font::TAG_LT)) {
+                if (tag->strEquals(TAG_LT)) {
                     ch = 60;
-                } else if (tag->strEquals(Font::TAG_GT)) {
+                } else if (tag->strEquals(TAG_GT)) {
                     ch = 62;
-                } else if (tag->strEquals(Font::TAG_NBSP)) {
+                } else if (tag->strEquals(TAG_NBSP)) {
                     ch = 160;
-                } else if (tag->strEquals(Font::TAB_SHY)) {
+                } else if (tag->strEquals(TAB_SHY)) {
                     ch = 173;
-                } else if (tag->strEquals(Font::TAB_TIMES)) {
+                } else if (tag->strEquals(TAB_TIMES)) {
                     ch = 215;
-                } else if (tag->strEquals(Font::TAB_EURO)) {
+                } else if (tag->strEquals(TAB_EURO)) {
                     ch = 128;
-                } else if (tag->strEquals(Font::TAB_COPY)) {
+                } else if (tag->strEquals(TAB_COPY)) {
                     ch = 169;
                 } else {
-                    if (!tag->strEquals(Font::TAG_REG)) {
-                        if (tag->startsWith(Font::TAG_IMG)) {
+                    if (!tag->strEquals(TAG_REG)) {
+                        if (tag->startsWith(TAG_IMG)) {
                             try {
                                 if (xOffsets == nullptr) {
                                     xOff = 0;
@@ -880,19 +848,19 @@ void Font::renderOffset(jvm::Ref<JagString> text, jint x, jint y, jvm::JArray<ji
                                 }
                                 charIdx++;
                                 iconIdx = tag->substring(4)->parseInt();
-                                jvm::Ref<IndexedSprite> icon = this->nameIcons[iconIdx];
-                                jint iconHeight = this->nameIconHeights == nullptr ? icon->innerHeight : this->nameIconHeights[iconIdx];
-                                if (Font::alphaOverride == 256) {
-                                    icon->renderTransparent(x + xOff, baseY + this->lineHeight - iconHeight + yOff);
+                                jvm::Ref<IndexedSprite> icon = nameIcons[iconIdx];
+                                int iconHeight = nameIconHeights == nullptr ? icon->innerHeight : nameIconHeights[iconIdx];
+                                if (alphaOverride == 256) {
+                                    icon->renderTransparent(x + xOff, baseY + lineHeight - iconHeight + yOff);
                                 } else {
-                                    icon->renderAlpha(x + xOff, baseY + this->lineHeight - iconHeight + yOff, Font::alphaOverride);
+                                    icon->renderAlpha(x + xOff, baseY + lineHeight - iconHeight + yOff, alphaOverride);
                                 }
                                 x += icon->innerWidth;
                                 prevChar = 0;
                             } catch (const jvm::Exception&) {
                             }
                         } else {
-                            this->parseTag(tag);
+                            parseTag(tag);
                         }
                         continue;
                     }
@@ -900,11 +868,11 @@ void Font::renderOffset(jvm::Ref<JagString> text, jint x, jint y, jvm::JArray<ji
                 }
             }
             if (tagStart == -1) {
-                if (this->kerning != nullptr && prevChar != 0) {
-                    x += this->kerning[(prevChar << 8) + ch];
+                if (kerning != nullptr && prevChar != 0) {
+                    x += kerning[(prevChar << 8) + ch];
                 }
-                jint glyphW = this->spriteInnerWidths[ch];
-                xOff = this->spriteInnerHeights[ch];
+                int glyphW = spriteInnerWidths[ch];
+                xOff = spriteInnerHeights[ch];
                 if (xOffsets == nullptr) {
                     yOff = 0;
                 } else {
@@ -917,35 +885,35 @@ void Font::renderOffset(jvm::Ref<JagString> text, jint x, jint y, jvm::JArray<ji
                 }
                 charIdx++;
                 if (ch == 32) {
-                    if (Font::spaceWidth > 0) {
-                        Font::extraSpaceWidth += Font::spaceWidth;
-                        x += Font::extraSpaceWidth >> 8;
-                        Font::extraSpaceWidth &= 0xFF;
+                    if (spaceWidth > 0) {
+                        extraSpaceWidth += spaceWidth;
+                        x += extraSpaceWidth >> 8;
+                        extraSpaceWidth &= 0xFF;
                     }
-                } else if (Font::alphaOverride == 256) {
-                    if (Font::shadowColorOverride != -1) {
-                        this->renderGlyph(ch, x + this->spriteXOffsets[ch] + yOff + 1, baseY + this->spriteYOffsets[ch] + 1 + iconIdx, glyphW, xOff, Font::shadowColorOverride);
+                } else if (alphaOverride == 256) {
+                    if (shadowColorOverride != -1) {
+                        renderGlyph(ch, x + spriteXOffsets[ch] + yOff + 1, baseY + spriteYOffsets[ch] + 1 + iconIdx, glyphW, xOff, shadowColorOverride);
                     }
-                    this->renderGlyph(ch, x + this->spriteXOffsets[ch] + yOff, baseY + this->spriteYOffsets[ch] + iconIdx, glyphW, xOff, Font::colorOverride);
+                    renderGlyph(ch, x + spriteXOffsets[ch] + yOff, baseY + spriteYOffsets[ch] + iconIdx, glyphW, xOff, colorOverride);
                 } else {
-                    if (Font::shadowColorOverride != -1) {
-                        this->renderGlyphTransparent(ch, x + this->spriteXOffsets[ch] + yOff + 1, baseY + this->spriteYOffsets[ch] + 1 + iconIdx, glyphW, xOff, Font::shadowColorOverride, Font::alphaOverride);
+                    if (shadowColorOverride != -1) {
+                        renderGlyphTransparent(ch, x + spriteXOffsets[ch] + yOff + 1, baseY + spriteYOffsets[ch] + 1 + iconIdx, glyphW, xOff, shadowColorOverride, alphaOverride);
                     }
-                    this->renderGlyphTransparent(ch, x + this->spriteXOffsets[ch] + yOff, baseY + this->spriteYOffsets[ch] + iconIdx, glyphW, xOff, Font::colorOverride, Font::alphaOverride);
+                    renderGlyphTransparent(ch, x + spriteXOffsets[ch] + yOff, baseY + spriteYOffsets[ch] + iconIdx, glyphW, xOff, colorOverride, alphaOverride);
                 }
-                jint advanceW = this->glyphWidths[ch];
-                if (Font::strikethroughColor != -1) {
+                int advanceW = glyphWidths[ch];
+                if (strikethroughColor != -1) {
                     if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + jvm::d2i(((jdouble)this->lineHeight * 0.7)), advanceW, Font::strikethroughColor);
+                        GlRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
                     } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + jvm::d2i(((jdouble)this->lineHeight * 0.7)), advanceW, Font::strikethroughColor);
+                        SoftwareRaster::drawHorizontalLine(x, baseY + jvm::d2i(((double)lineHeight * 0.7)), advanceW, strikethroughColor);
                     }
                 }
-                if (Font::underlineColor != -1) {
+                if (underlineColor != -1) {
                     if (GlRenderer::enabled) {
-                        GlRaster::drawHorizontalLine(x, baseY + this->lineHeight, advanceW, Font::underlineColor);
+                        GlRaster::drawHorizontalLine(x, baseY + lineHeight, advanceW, underlineColor);
                     } else {
-                        SoftwareRaster::drawHorizontalLine(x, baseY + this->lineHeight, advanceW, Font::underlineColor);
+                        SoftwareRaster::drawHorizontalLine(x, baseY + lineHeight, advanceW, underlineColor);
                     }
                 }
                 x += advanceW;
@@ -985,6 +953,5 @@ void Font::clinit() {
     ESCAPED_GT = JagString::parse(jvm::String("<gt>"));
     ESCAPED_LT = JagString::parse(jvm::String("<lt>"));
 }
-
 
 } // namespace rt4

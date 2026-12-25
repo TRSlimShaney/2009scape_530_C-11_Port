@@ -1,4 +1,3 @@
-// rt4/LoadingBarAwt.java -> C++11. Hand-ported.
 #include "rt4/LoadingBarAwt.h"
 
 #include "rt4/GameShell.h"
@@ -12,8 +11,6 @@ using jvm::JArray;
 using jvm::Ref;
 using jvm::jnew;
 
-// ---- LoadingBarAwt ---------------------------------------------------------
-
 jvm::Ref<jext::java_awt_FontMetrics> LoadingBarAwt::fontMetrics;
 jvm::Ref<jext::java_awt_Image> LoadingBarAwt::loadingBar;
 jvm::Ref<jext::java_awt_Font> LoadingBarAwt::font;
@@ -24,8 +21,7 @@ LoadingBarAwt::LoadingBarAwt() {
 LoadingBarAwt::~LoadingBarAwt() {
 }
 
-// client!bc.a (Ljava/awt/Color;ZZLclient!na;I)V
-void LoadingBarAwt::render(jvm::Ref<jext::java_awt_Color> color, jboolean redraw, jvm::Ref<JagString> text, jint progress) {
+void LoadingBarAwt::render(jvm::Ref<jext::java_awt_Color> color, bool redraw, jvm::Ref<JagString> text, int progress) {
     try {
         Ref<jext::java_awt_Graphics> g = GameShell::canvas->getGraphics();
         if (font == nullptr) {
@@ -41,8 +37,8 @@ void LoadingBarAwt::render(jvm::Ref<jext::java_awt_Color> color, jboolean redraw
         }
         // Java draws the bar into a 304x34 offscreen image (canvas.createImage) and blits it; when
         // that fails it draws the same thing straight to the canvas, which is what the port does.
-        jint x = GameShell::canvasWidth / 2 - 152;
-        jint y = GameShell::canvasHeight / 2 - 18;
+        int x = GameShell::canvasWidth / 2 - 152;
+        int y = GameShell::canvasHeight / 2 - 18;
         g->setColor(color);
         g->drawRect(x, y, 303, 33);
         g->fillRect(x + 2, y + 2, progress * 3, 30);
@@ -62,12 +58,10 @@ void LoadingBarAwt::render(jvm::Ref<jext::java_awt_Color> color, jboolean redraw
     }
 }
 
-// client!n.a (B)V
 void LoadingBarAwt::clear() {
-    LoadingBarAwt::fontMetrics = nullptr;
-    LoadingBarAwt::font = nullptr;
-    LoadingBarAwt::loadingBar = nullptr;
+    fontMetrics = nullptr;
+    font = nullptr;
+    loadingBar = nullptr;
 }
-
 
 } // namespace rt4

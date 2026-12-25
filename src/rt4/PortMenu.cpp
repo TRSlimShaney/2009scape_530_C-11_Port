@@ -28,7 +28,7 @@
 
 namespace rt4 {
 
-constexpr jint PortMenu::UNLIMITED;
+constexpr int PortMenu::UNLIMITED;
 
 namespace {
 
@@ -37,11 +37,11 @@ using platform::Overlay;
 
 struct Size { int width, height; };
 
-const jint LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
+const int LIMITS[] = {0, 30, 60, 75, 100, 120, 144, 165, 240, PortMenu::UNLIMITED};  // 0: the display's rate
 const Size SIZES[] = {{765, 503}, {1024, 768}, {1280, 720}, {1280, 960}, {1366, 768}, {1600, 900},
                       {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}};
 
-const jint HUD_SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
+const int HUD_SCALES[] = {100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400};
 
 enum SettingsRow { SMAA, TEXTURES, SCALING, HUD, ANIMATION, LIMIT, SIZE, SERVER, GAMEPAD };  // in the order of rows()
 enum PadRow { STICK, QUEUE, CAMERA_SPEED, INVERT_TILT, DEAD_ZONE, VIBRATION, BUTTONS };
@@ -80,10 +80,10 @@ Size windowSize() {
 std::string text(const Size& s) { return std::to_string(s.width) + " x " + std::to_string(s.height); }
 
 // The HUD's scales the window has room for.
-std::vector<jint> hudScales() {
-    std::vector<jint> r;
-    const jdouble most = GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0;
-    for (jint s : HUD_SCALES)
+std::vector<int> hudScales() {
+    std::vector<int> r;
+    const double most = GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0;
+    for (int s : HUD_SCALES)
         if (s == 100 || s <= most) r.push_back(s);
     return r;
 }
@@ -112,13 +112,13 @@ std::string* field(Action action) {
 
 std::vector<Row> serverRows() {
     std::vector<Row> r;
-    const jint chosen = ServerList::chosen();
-    auto mark = [chosen](jint i) { return i == chosen ? std::string("* ") : std::string(); };
+    const int chosen = ServerList::chosen();
+    auto mark = [chosen](int i) { return i == chosen ? std::string("* ") : std::string(); };
     r.push_back(Row{mark(ServerList::DEFAULT) + "Default", cut(ServerList::defaultServer().toString(), VALUE_TEXT), "Enter: use it. From config.json, or built in",
                     true, false, false, USE_SERVER, ServerList::DEFAULT});
     const std::vector<ServerList::Server>& servers = ServerList::servers();
     for (size_t i = 0; i < servers.size(); i++)
-        r.push_back(Row{mark((jint)i) + cut(servers[i].name, LABEL - 2), cut(servers[i].toString(), VALUE_TEXT), "Enter: use it    Right: change or remove it",
+        r.push_back(Row{mark((int)i) + cut(servers[i].name, LABEL - 2), cut(servers[i].toString(), VALUE_TEXT), "Enter: use it    Right: change or remove it",
                         true, false, true, USE_SERVER, (int)i});
     r.push_back(Row{"Add a server", "", "Its address and port", true, false, true, ADD_SERVER, 0});
     if (ServerList::restartNeeded())
@@ -191,9 +191,9 @@ std::vector<Row> rows() {
     r.push_back(Row{"SD picture", hd ? "Standard Detail only" : Preferences::sdScaling ? "Fits the window" : "Original size",
                     "Fits the window: enlarged with sharp-bilinear", !hd, true, false, NONE, 0});
     const bool resizable = hd && DisplayMode::getWindowMode() >= 2, room = hudScales().size() > 1;
-    r.push_back(Row{"HUD scale", !hd ? "High Detail only" : !resizable ? "Resizable only" : !room ? "Needs a larger window" : std::to_string(std::min(Preferences::hudScale, (jint)(GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0))) + "%",
+    r.push_back(Row{"HUD scale", !hd ? "High Detail only" : !resizable ? "Resizable only" : !room ? "Needs a larger window" : std::to_string(std::min(Preferences::hudScale, (int)(GameShell::hudScaleLimit(GameShell::frameWidth, GameShell::frameHeight) * 100.0))) + "%",
                     "Larger interfaces and text; the scene keeps its detail", resizable && room, true, false, NONE, 0});
-    const jint tweening = SeqType::tweening();  // ::tween changes it too
+    const int tweening = SeqType::tweening();  // ::tween changes it too
     r.push_back(Row{"Animation smoothing", tweening == SeqType::ALL ? "All" : tweening == SeqType::GAME ? "Game's own" : "Off",
                     tweening == SeqType::ALL ? "Every animation is blended between its frames" : tweening == SeqType::GAME ? "Only the animations the game marks for it" : "Animations step from frame to frame",
                     true, true, false, NONE, 0});
@@ -278,7 +278,7 @@ void step(int by) {
         platform::Scaling::enable(Preferences::sdScaling);
         Preferences::write(GameShell::signLink);
     } else if (s_row == HUD) {
-        const std::vector<jint> scales = hudScales();
+        const std::vector<int> scales = hudScales();
         int at = 0;
         while (at < (int)scales.size() - 1 && scales[at] < Preferences::hudScale) at++;
         // from a saved scale the window has no room for, left leads to the largest it has
@@ -441,8 +441,6 @@ void input(const Overlay::Input& in) {
     else if (r[at].opens && (in.kind == Overlay::Input::RIGHT_CLICK || in.x >= s_right - 2 * s_rowHeight)) follow(r[at]);
     else if (in.kind == Overlay::Input::CLICK && !field(r[at].action)) choose();
 }
-
-// ---- drawing ----
 
 const uint32_t PANEL = 0xF0181C24, LINE = 0xFFFFA81A, TEXT = 0xFFEDF0F5, VALUE = 0xFF8CCCFF, DARK = 0xFF0F0F14, GREY = 0xFF7D828F;
 const char* const FONT = "SansSerif";
