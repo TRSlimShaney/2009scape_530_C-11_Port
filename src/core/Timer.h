@@ -1,19 +1,22 @@
 #ifndef RT4_TIMER_H
 #define RT4_TIMER_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
+
+#include "core/Object.h"
 
 namespace rt4 {
 
-class Timer : public Object {  // Java abstract class
+// Tells how many of the game's steps are due, so that they come at a steady rate.
+class Timer : public Object {
 public:
-    Timer();
-    virtual ~Timer();
+    Timer() { reset(); }
 
-    static Ref<Timer> create();
-    virtual int sleep(int minSleep, int tickInterval) = 0;
-    virtual void reset() = 0;
-    virtual int count(int minSleep, int tickInterval) = 0;
+    void reset();
+    int count(int interval);  // the steps since the last call, from 1 to 10; the interval is in milliseconds
+
+private:
+    int64_t next_;  // when the next step is due, in nanoseconds
 };
 
 } // namespace rt4

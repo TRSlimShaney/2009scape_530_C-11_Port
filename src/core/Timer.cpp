@@ -1,23 +1,20 @@
 #include "core/Timer.h"
 
-#include "core/MillisTimer.h"
-#include "core/NanoTimer.h"
-#include "jvm/JavaExternals.h"
+#include "jvm/JSystem.h"
 
 namespace rt4 {
 
-Timer::Timer() {
-}
+void Timer::reset() { next_ = jvm::nanoTime(); }
 
-Timer::~Timer() {
-}
-
-Ref<Timer> Timer::create() {
-    try {
-        return makeRef<NanoTimer>();
-    } catch (const jvm::Throwable&) {
-        return makeRef<MillisTimer>();
-    }
+int Timer::count(int interval) {
+    const int64_t now = jvm::nanoTime();
+    int steps = 0;
+    do {
+        steps++;
+        next_ += interval * INT64_C(1000000);
+    } while (steps < 10 && next_ < now);
+    if (next_ < now) next_ = now;  // too late to catch up
+    return steps;
 }
 
 } // namespace rt4

@@ -1,20 +1,17 @@
 #ifndef RT4_MATHUTILS_H
 #define RT4_MATHUTILS_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 
 namespace rt4 {
 
+// Tables for arithmetic with integers. A full circle is 2048.
 class MathUtils {
 public:
-    static Array<int> sin;
-    static Array<int> reciprical16;
-    static Array<int> reciprical15;
-    static Array<int> cos;
-
-    static int clamp(int min_, int max_, int value);
-
-    static void clinit();
+    static const Array<int> sin;  // times 65536
+    static const Array<int> cos;
+    static const Array<int> reciprocal16;  // 65536 / i, for i below 2048
+    static const Array<int> reciprocal15;  // 32768 / i, for i below 512
 };
 
 } // namespace rt4

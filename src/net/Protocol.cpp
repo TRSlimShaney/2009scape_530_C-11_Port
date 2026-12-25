@@ -41,8 +41,7 @@
 #include "core/MonotonicClock.h"
 #include "core/Node.h"
 #include "core/Packet.h"
-#include "core/TracingException.h"
-#include "core/WordPack.h"
+#include "core/ErrorLog.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadKeys.h"
 #include "graphics/Font.h"
@@ -600,7 +599,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
                     phraseId = phrase->id;
                     message = phrase->type->decodeMessage(chatBuffer);
                 } else {
-                    message = Font::escape(formatChatMessage(chatBuffer).toSentenceCase());
+                    message = Font::escape(HuffmanCodec::chat->read(*chatBuffer).toSentenceCase());
                 }
                 player->chatMessage = message.trim();
                 player->chatEffect = int1 & 0xFF;
@@ -1806,7 +1805,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::MESSAGE_PRIVATE_ECHO) {
         int64_t name37 = inboundBuffer->g8();
-        Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
+        Text message = Font::escape(HuffmanCodec::chat->read(*inboundBuffer).toSentenceCase());
         Chat::add(Base37::decode37(name37).toTitleCase(), 6, message);
         opcode = -1;
         return true;
@@ -1986,7 +1985,7 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
+            Text message = Font::escape(HuffmanCodec::chat->read(*inboundBuffer).toSentenceCase());
             if ((rights == 2) || (rights == 3)) {
                 Chat::add("<img=1>" + Base37::decode37(name37).toTitleCase(), 7, message);
             } else if (rights == 1) {
@@ -2033,7 +2032,7 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
+            Text message = Font::escape(HuffmanCodec::chat->read(*inboundBuffer).toSentenceCase());
             if ((rights == 2) || (rights == 3)) {
                 Chat::addClanChannelMessage(message, "<img=1>" + Base37::decode37(name37).toTitleCase(), Base37::decode37(chat37).toTitleCase());
             } else if (rights == 1) {
@@ -2352,7 +2351,7 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else {
-        TracingException::report(jvm::String("T1 - ") + jvm::str(opcode) + jvm::String(",") + jvm::str(opcode3) + jvm::String(",") + jvm::str(opcode4) + jvm::String(" - ") + jvm::str(length), nullptr);
+        reportError(jvm::String("T1 - ") + jvm::str(opcode) + jvm::String(",") + jvm::str(opcode3) + jvm::String(",") + jvm::str(opcode4) + jvm::String(" - ") + jvm::str(length));
         LoginManager::processLogout();
         return true;
     }
@@ -2371,7 +2370,7 @@ bool Protocol::readPacket() {
         for (int i = 0; i < length && i < 50; i++) {
             errorMsg = errorMsg + jvm::str(inboundBuffer->data[i]) + jvm::String(",");
         }
-        TracingException::report(errorMsg, ex);
+        reportError(errorMsg, ex);
         LoginManager::processLogout();
         return true;
     }
@@ -3156,24 +3155,6 @@ void Protocol::handleConnectionLost() {
         previousSocket = socket;
         socket = nullptr;
         client::setGameState(40);
-    }
-}
-
-Text Protocol::formatChatMessage(Ref<Buffer> buffer) {
-    return decodeHuffmanMessage(buffer);
-}
-
-Text Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
-    try {
-        int msgLen = buffer->gsmarts();
-        if (msgLen > 32767) {
-            msgLen = 32767;
-        }
-        Array<int8_t> decoded = Array<int8_t>(msgLen);
-        buffer->offset += WordPack::codec->decode(0, msgLen, decoded, buffer->data, buffer->offset);
-        return Text::fromBytes(decoded, 0, msgLen);
-    } catch (const jvm::Exception&) {
-        return "Cabbage";
     }
 }
 

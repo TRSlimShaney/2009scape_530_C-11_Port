@@ -1,60 +1,25 @@
 #include "core/StringUtils.h"
 
-#include "core/Text.h"
-#include "jvm/JavaExternals.h"
+#include <string>
 
 namespace rt4 {
 
-Text StringUtils::toString(int value) {
-    return value >= 999999999 ? "*" : Text::number(value);
-}
+Text formatNumber(int language, bool grouped, int decimalPlaces, int64_t value) {
+    enum { ENGLISH, GERMAN, FRENCH, PORTUGUESE };
+    const char point = language == ENGLISH ? '.' : ',';
+    const char separator = language == ENGLISH ? ',' : language == FRENCH ? '\xA0' : '.';
 
-Text StringUtils::formatNumber(int locale, bool useGrouping, int decimalPlaces, int64_t value) {
-    Text sign = "";
-    if (value < INT64_C(0)) {
-        value = -value;
-        sign += "-";
+    std::string digits = std::to_string(value < 0 ? 0 - (uint64_t)value : (uint64_t)value);
+    if ((int)digits.size() <= decimalPlaces) digits.insert(0, decimalPlaces + 1 - digits.size(), '0');
+    const size_t whole = digits.size() - decimalPlaces;
+
+    std::string text = value < 0 ? "-" : "";
+    for (size_t i = 0; i < whole; i++) {
+        if (grouped && i > 0 && (whole - i) % 3 == 0) text += separator;
+        text += digits[i];
     }
-    Text groupSep = ",";
-    Text decimalSep = ".";
-    if (locale == 1) {
-        groupSep = ".";
-        decimalSep = ",";
-    }
-    if (locale == 2) {
-        decimalSep = ",";
-        groupSep = "\xA0";
-    }
-    if (locale == 3) {
-        groupSep = ".";
-        decimalSep = ",";
-    }
-    Text fractionalPart = "";
-    int digitCount = 0;
-    for (digitCount = 0; digitCount < decimalPlaces; digitCount++) {
-        fractionalPart += Text::number((int)(value % INT64_C(10)));
-        value /= INT64_C(10);
-    }
-    digitCount = 0;
-    Text integerPart;
-    if (value == INT64_C(0)) {
-        integerPart = "0";
-    } else {
-        Text digits = "";
-        while (value > INT64_C(0)) {
-            if (useGrouping && digitCount != 0 && digitCount % 3 == 0) {
-                digits += groupSep;
-            }
-            digits += Text::number((int)(value % INT64_C(10)));
-            digitCount++;
-            value /= INT64_C(10);
-        }
-        integerPart = digits;
-    }
-    if (fractionalPart.length() > 0) {
-        fractionalPart += decimalSep;
-    }
-    return sign + integerPart.reverse() + fractionalPart.reverse();
+    if (decimalPlaces > 0) text += point + digits.substr(whole);
+    return Text(text);
 }
 
 } // namespace rt4

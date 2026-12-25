@@ -65,6 +65,13 @@
 
 namespace rt4 {
 
+namespace {
+
+// In an interface's text: a script gives 999999999 or more for what has no end.
+Text statText(int value) { return value >= 999999999 ? Text("*") : Text::number(value); }
+
+} // namespace
+
 constexpr int Cs1ScriptRunner::SCROLLBAR_TRACK_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_HIGHLIGHT_COLOR;
@@ -255,19 +262,19 @@ Text Cs1ScriptRunner::interpolate(Ref<Component> component, Text text) {
                                                 text = text.substring(0, index) + dnsString + text.substring(index + 4);
                                             }
                                         }
-                                        text = text.substring(0, index) + StringUtils::toString(run(4, component)) + text.substring(index + 2);
+                                        text = text.substring(0, index) + statText(run(4, component)) + text.substring(index + 2);
                                     }
                                 }
-                                text = text.substring(0, index) + StringUtils::toString(run(3, component)) + text.substring(index + 2);
+                                text = text.substring(0, index) + statText(run(3, component)) + text.substring(index + 2);
                             }
                         }
-                        text = text.substring(0, index) + StringUtils::toString(run(2, component)) + text.substring(index + 2);
+                        text = text.substring(0, index) + statText(run(2, component)) + text.substring(index + 2);
                     }
                 }
-                text = text.substring(0, index) + StringUtils::toString(run(1, component)) + text.substring(index + 2);
+                text = text.substring(0, index) + statText(run(1, component)) + text.substring(index + 2);
             }
         }
-        text = text.substring(0, index) + StringUtils::toString(run(0, component)) + text.substring(index + 2);
+        text = text.substring(0, index) + statText(run(0, component)) + text.substring(index + 2);
     }
 }
 
@@ -527,7 +534,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                             }
                             temp6 = divide(temp4 * 10000, cardMemory);
                             temp5 = divide(objId * 100, cardMemory);
-                            Text cacheStatText = "Cache: " + StringUtils::formatNumber(0, true, 2, (int64_t)temp6) + "% (" + Text::number(temp5) + "%)";
+                            Text cacheStatText = "Cache: " + formatNumber(0, true, 2, (int64_t)temp6) + "% (" + Text::number(temp5) + "%)";
                             Fonts::p11Full->renderRight(cacheStatText, temp1, temp2, 16776960, 0);
                             temp2 += 12;
                             InterfaceList::rectangleDirty[rectangle] = true;
@@ -784,8 +791,8 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 color = divide(component->height + temp3 - 1, temp3);
                                                 if (GlRenderer::enabled) {
                                                     GlRaster::setClipRegion(componentX, componentY, component->width + componentX, component->height + componentY);
-                                                    bool widthPow2 = IntUtils::isPowerOfTwo(sprite->width);
-                                                    bool heightPow2 = IntUtils::isPowerOfTwo(sprite->height);
+                                                    bool widthPow2 = ints::isPowerOf2(sprite->width);
+                                                    bool heightPow2 = ints::isPowerOf2(sprite->height);
                                                     Ref<GlSprite> glSprite = castRef<GlSprite>(sprite);
                                                     if (widthPow2 && heightPow2) {
                                                         if (alpha == 0) {

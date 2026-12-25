@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "core/Buffer.h"
-#include "core/ByteArrayNodeSecondary.h"
+#include "core/ByteArrayNode.h"
 #include "core/LruHashTable.h"
 #include "core/RandomUtils.h"
 #include "core/SecondaryNode.h"
@@ -14,7 +14,7 @@
 
 namespace rt4 {
 
-Ref<LruHashTable<ByteArrayNodeSecondary>> TextureOpVoronoi::permutationTableCache = makeRef<LruHashTable<ByteArrayNodeSecondary>>(16);
+Ref<LruHashTable<ByteArrayNode>> TextureOpVoronoi::permutationTableCache = makeRef<LruHashTable<ByteArrayNode>>(16);
 int TextureOpVoronoi::fourthNearest;
 int TextureOpVoronoi::thirdNearest;
 int TextureOpVoronoi::nearestDistance;
@@ -26,7 +26,7 @@ TextureOpVoronoi::TextureOpVoronoi() : TextureOp(0, true) {
 }
 
 Array<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
-    Ref<ByteArrayNodeSecondary> cached = permutationTableCache->get((int64_t)seed);
+    Ref<ByteArrayNode> cached = permutationTableCache->get((int64_t)seed);
     if (cached == nullptr) {
         Ref<Random> rng = makeRef<Random>((int64_t)seed);
         Array<int8_t> table = Array<int8_t>(512);
@@ -36,12 +36,12 @@ Array<int8_t> TextureOpVoronoi::getPermutationTable(int seed) {
         }
         for (i = 0; i < 255; i++) {
             int remaining = 255 - i;
-            int swapIdx = RandomUtils::nextInt(remaining, rng);
+            int swapIdx = nextTextureInt(*rng, remaining);
             int8_t tmp = table[swapIdx];
             table[swapIdx] = table[remaining];
             table[remaining] = table[511 - i] = tmp;
         }
-        cached = makeRef<ByteArrayNodeSecondary>(table);
+        cached = makeRef<ByteArrayNode>(table);
         permutationTableCache->put(cached, (int64_t)seed);
     }
     return cached->value;
@@ -52,7 +52,7 @@ void TextureOpVoronoi::initRandomOffsets() {
     cellOffsets = Array<int16_t>(512);
     if (jitter > 0) {
         for (int i = 0; i < 512; i++) {
-            cellOffsets[i] = (int16_t)RandomUtils::nextInt(jitter, rng);
+            cellOffsets[i] = (int16_t)nextTextureInt(*rng, jitter);
         }
     }
 }

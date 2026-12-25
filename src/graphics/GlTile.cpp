@@ -54,7 +54,7 @@ void GlTile::allocateBuffers() {
     faceTileY = Array<int>(faceCapacity);
     facePlane = Array<int>(faceCapacity);
     faceVertexIndices = Array<Array<int>>(faceCapacity);
-    vertexDedup = makeRef<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
+    vertexDedup = makeRef<HashTable<IntNode>>(ints::roundUpToPowerOf2(vertexCapacity));
     if (blend) {
         faceBlendIndices = Array<Array<int>>(faceCapacity);
         faceBlend = Array<bool>(faceCapacity);

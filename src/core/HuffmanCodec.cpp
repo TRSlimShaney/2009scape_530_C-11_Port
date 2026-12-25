@@ -1,235 +1,97 @@
 #include "core/HuffmanCodec.h"
 
-#include "jvm/JavaExternals.h"
+#include <algorithm>
+
+#include "core/Buffer.h"
 
 namespace rt4 {
 
-HuffmanCodec::HuffmanCodec(Array<int8_t> bits) {
-    Array<int> nextCodewords = Array<int>(33);
-    int symbols = bits.length();
-    symbolTree = Array<int>(8);
-    codewords = Array<int>(symbols);
-    this->bits = bits;
-    int nextNode = 0;
-    for (int symbol = 0; symbol < symbols; symbol++) {
-        int8_t codewordBits = bits[symbol];
-        if (codewordBits != 0) {
-            int bit = shl(0x1, 32 - codewordBits);
-            int codeword = nextCodewords[codewordBits];
-            codewords[symbol] = codeword;
-            int nextCodeword = 0;
-            int i = 0;
-            int parentCodeword = 0;
-            int bitMask = 0;
-            if ((codeword & bit) == 0) {
-                for (i = codewordBits - 1; i >= 1; i--) {
-                    parentCodeword = nextCodewords[i];
-                    if (codeword != parentCodeword) {
-                        break;
-                    }
-                    bitMask = shl(0x1, 32 - i);
-                    if ((parentCodeword & bitMask) != 0) {
-                        nextCodewords[i] = nextCodewords[i - 1];
-                        break;
-                    }
-                    nextCodewords[i] = bitMask | parentCodeword;
+Ref<HuffmanCodec> HuffmanCodec::chat;
+
+HuffmanCodec::HuffmanCodec(const Array<int8_t>& codeLengths) : codes_(codeLengths.length()), tree_(1) {
+    std::array<uint32_t, 33> next = {};  // the next free code of each length
+    for (int letter = 0; letter < codeLengths.length(); letter++) {
+        const int length = codeLengths[letter];
+        codes_[letter] = Code{0, length};
+        if (length == 0) continue;
+        const uint32_t code = next[length];
+        codes_[letter].bits = code;
+
+        const uint32_t lastBit = 1u << (32 - length);
+        uint32_t following;
+        if ((code & lastBit) == 0) {
+            following = code | lastBit;
+            // What starts with this code is taken: shorter codes that were equal to it move on.
+            for (int i = length - 1; i >= 1 && next[i] == code; i--) {
+                const uint32_t bit = 1u << (32 - i);
+                if ((code & bit) != 0) {
+                    next[i] = next[i - 1];
+                    break;
                 }
-                nextCodeword = codeword | bit;
-            } else {
-                nextCodeword = nextCodewords[codewordBits - 1];
+                next[i] = code | bit;
             }
-            nextCodewords[codewordBits] = nextCodeword;
-            for (i = codewordBits + 1; i <= 32; i++) {
-                if (codeword == nextCodewords[i]) {
-                    nextCodewords[i] = nextCodeword;
-                }
-            }
-            i = 0;
-            for (parentCodeword = 0; parentCodeword < codewordBits; parentCodeword++) {
-                bitMask = ushr(INT32_MIN, parentCodeword);
-                if ((codeword & bitMask) == 0) {
-                    i++;
-                } else {
-                    if (symbolTree[i] == 0) {
-                        symbolTree[i] = nextNode;
-                    }
-                    i = symbolTree[i];
-                }
-                if (symbolTree.length() <= i) {
-                    Array<int> newTree = Array<int>(symbolTree.length() * 2);
-                    for (int k = 0; k < symbolTree.length(); k++) {
-                        newTree[k] = symbolTree[k];
-                    }
-                    symbolTree = newTree;
-                }
-            }
-            symbolTree[i] = ~symbol;
-            if (i >= nextNode) {
-                nextNode = i + 1;
-            }
+        } else {
+            following = next[length - 1];
         }
+        next[length] = following;
+        for (int i = length + 1; i <= 32; i++) {
+            if (next[i] == code) next[i] = following;
+        }
+        addToTree(letter);
     }
 }
 
-int HuffmanCodec::encode(int srcEnd, Array<int8_t> dest, Array<int8_t> src, int srcOff, int destOff) {
-    int end = srcEnd;
-    int carry = 0;
-    int bitPos = destOff << 3;
-    while (end > srcOff) {
-        int value = src[srcOff] & 0xFF;
-        int codeword = codewords[value];
-        int8_t codeLen = bits[value];
-        if (codeLen == 0) {
-            throw jvm::RuntimeException(jvm::String("No codeword for data value ") + jvm::str(value));
-        }
-        int bytePos = bitPos >> 3;
-        int bitShift = bitPos & 0x7;
-        bitPos += codeLen;
-        int endBytePos = bytePos + ((bitShift + codeLen - 1) >> 3);
-        carry &= -bitShift >> 31;
-        int shift = bitShift + 24;
-        dest[bytePos] = (int8_t)(carry |= ushr(codeword, shift));
-        if (bytePos < endBytePos) {
-            bytePos++;
-            bitShift = shift - 8;
-            dest[bytePos] = (int8_t)(carry = ushr(codeword, bitShift));
-            if (bytePos < endBytePos) {
-                bitShift -= 8;
-                bytePos++;
-                dest[bytePos] = (int8_t)(carry = ushr(codeword, bitShift));
-                if (endBytePos > bytePos) {
-                    bitShift -= 8;
-                    bytePos++;
-                    dest[bytePos] = (int8_t)(carry = ushr(codeword, bitShift));
-                    if (endBytePos > bytePos) {
-                        bytePos++;
-                        bitShift -= 8;
-                        dest[bytePos] = (int8_t)(carry = shl(codeword, -bitShift));
-                    }
-                }
-            }
-        }
-        srcOff++;
-    }
-    return ((bitPos + 7) >> 3) - destOff;
-}
-
-int HuffmanCodec::decode(int destOff, int count, Array<int8_t> dest, Array<int8_t> src, int srcOff) {
-    if (count == 0) {
-        return 0;
-    }
+void HuffmanCodec::addToTree(int letter) {
+    const Code& code = codes_[letter];
     int node = 0;
-    int destEnd = count;
-    int srcPos = srcOff;
-    while (true) {
-        int8_t bits = src[srcPos];
-        if (bits < 0) {
-            node = symbolTree[node];
+    for (int i = 0; i < code.length; i++) {
+        const int bit = code.bits >> (31 - i) & 1;
+        if (i == code.length - 1) {
+            tree_[node][bit] = ~letter;
         } else {
-            node++;
-        }
-        int sym0 = 0;
-        if ((sym0 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym0);
-            if (destOff >= destEnd) {
-                break;
+            if (tree_[node][bit] == 0) {
+                tree_[node][bit] = (int)tree_.size();
+                tree_.push_back(std::array<int, 2>());
             }
-            node = 0;
+            node = tree_[node][bit];
         }
-        if ((bits & 0x40) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym1 = 0;
-        if ((sym1 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym1);
-            if (destEnd <= destOff) {
-                break;
-            }
-            node = 0;
-        }
-        if ((bits & 0x20) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym2 = 0;
-        if ((sym2 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym2);
-            if (destEnd <= destOff) {
-                break;
-            }
-            node = 0;
-        }
-        if ((bits & 0x10) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym3 = 0;
-        if ((sym3 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym3);
-            if (destOff >= destEnd) {
-                break;
-            }
-            node = 0;
-        }
-        if ((bits & 0x8) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym4 = 0;
-        if ((sym4 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym4);
-            if (destEnd <= destOff) {
-                break;
-            }
-            node = 0;
-        }
-        if ((bits & 0x4) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym5 = 0;
-        if ((sym5 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym5);
-            if (destOff >= destEnd) {
-                break;
-            }
-            node = 0;
-        }
-        if ((bits & 0x2) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym6 = 0;
-        if ((sym6 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym6);
-            if (destOff >= destEnd) {
-                break;
-            }
-            node = 0;
-        }
-        if ((bits & 0x1) == 0) {
-            node++;
-        } else {
-            node = symbolTree[node];
-        }
-        int sym7 = 0;
-        if ((sym7 = symbolTree[node]) < 0) {
-            dest[destOff++] = (int8_t)(~sym7);
-            if (destOff >= destEnd) {
-                break;
-            }
-            node = 0;
-        }
-        srcPos++;
     }
-    return srcPos + 1 - srcOff;
+}
+
+void HuffmanCodec::write(Buffer& buffer, const Text& message) const {
+    buffer.psmarts(message.length());
+    uint64_t bits = 0;  // the lowest count bits are still to be written
+    int count = 0;
+    for (const char letter : message.bytes()) {
+        const Code& code = codes_[(uint8_t)letter];
+        if (code.length == 0) throw jvm::RuntimeException("No code for letter " + std::to_string((uint8_t)letter));
+        bits = bits << code.length | code.bits >> (32 - code.length);
+        for (count += code.length; count >= 8; count -= 8) buffer.p1((int)(bits >> (count - 8)));
+    }
+    if (count > 0) buffer.p1((int)(bits << (8 - count)));
+}
+
+Text HuffmanCodec::read(Buffer& buffer) const {
+    try {
+        const int length = std::min(buffer.gsmarts(), 32767);
+        std::string message;
+        int node = 0;
+        while ((int)message.size() < length) {
+            const int byte = buffer.g1();
+            for (int bit = 7; bit >= 0 && (int)message.size() < length; bit--) {
+                node = tree_[node][byte >> bit & 1];
+                if (node == 0) throw jvm::IOException("no such letter");
+                if (node < 0) {
+                    message += (char)~node;
+                    node = 0;
+                }
+            }
+        }
+        message.erase(std::remove(message.begin(), message.end(), '\0'), message.end());
+        return Text(message);
+    } catch (const jvm::Exception&) {
+        return "Cabbage";
+    }
 }
 
 } // namespace rt4

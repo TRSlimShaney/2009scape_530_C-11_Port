@@ -1,7 +1,7 @@
 #include "net/BufferedSocket.h"
 
 #include "core/ThreadUtils.h"
-#include "core/TracingException.h"
+#include "core/ErrorLog.h"
 #include "net/BrokenInputStream.h"
 #include "net/BrokenOutputStream.h"
 #include "net/PrivilegedRequest.h"
@@ -84,7 +84,7 @@ void BufferedSocket::run() {
             }
         }
     } catch (const jvm::Exception& ex) {
-        TracingException::report(nullptr, ex);
+        reportError(ex);
     }
 }
 

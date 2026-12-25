@@ -134,7 +134,7 @@ void PerlinNoiseGenerator::initPermutations() {
     }
     for (i = 0; i < 255; i++) {
         int remaining = 255 - i;
-        int swapIdx = RandomUtils::nextInt(remaining, rng);
+        int swapIdx = nextTextureInt(*rng, remaining);
         int16_t temp = permutations[swapIdx];
         permutations[swapIdx] = permutations[remaining];
         permutations[remaining] = permutations[remaining + 256] = temp;

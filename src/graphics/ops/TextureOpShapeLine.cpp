@@ -47,12 +47,12 @@ void TextureOpShapeLine::drawFramedRectUnclamped(int outlineColor, int top, int 
 }
 
 void TextureOpShapeLine::drawFramedRectClipped(int right, int fillColor, int bottom, int lineWidth, int outlineColor, int top, int left) {
-    int clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
-    int clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
-    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
-    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
-    int topBorderEnd = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, lineWidth + top, TextureOpShapeRasterizer::clipTop);
-    int bottomBorderStart = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom - lineWidth, TextureOpShapeRasterizer::clipTop);
+    int clampedTop = ints::clamp(top, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int clampedBottom = ints::clamp(bottom, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int clampedLeft = ints::clamp(left, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int clampedRight = ints::clamp(right, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int topBorderEnd = ints::clamp(lineWidth + top, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int bottomBorderStart = ints::clamp(bottom - lineWidth, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
     int y = 0;
     for (y = clampedTop; y < topBorderEnd; y++) {
         fillSpan(canvas[y], clampedLeft, clampedRight, outlineColor);
@@ -60,8 +60,8 @@ void TextureOpShapeLine::drawFramedRectClipped(int right, int fillColor, int bot
     for (y = clampedBottom; y > bottomBorderStart; y--) {
         fillSpan(canvas[y], clampedLeft, clampedRight, outlineColor);
     }
-    int innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
-    int innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
+    int innerLeft = ints::clamp(lineWidth + left, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int innerRight = ints::clamp(right - lineWidth, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
         Array<int> row = canvas[y];
         fillSpan(row, clampedLeft, innerLeft, outlineColor);
@@ -85,10 +85,10 @@ void TextureOpShapeLine::fillSolidRectUnclamped(int bottom, int right, int top, 
 }
 
 void TextureOpShapeLine::fillSolidRectClipped(int color, int right, int top, int left, int bottom) {
-    int clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
-    int clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
-    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
-    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
+    int clampedTop = ints::clamp(top, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int clampedBottom = ints::clamp(bottom, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int clampedLeft = ints::clamp(left, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int clampedRight = ints::clamp(right, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
     for (int y = clampedTop; y <= clampedBottom; y++) {
         fillSpan(canvas[y], clampedLeft, clampedRight, color);
     }
@@ -317,12 +317,12 @@ void TextureOpShapeLine::drawRectOutline1pxClipped(int color, int left, int bott
 }
 
 void TextureOpShapeLine::drawThickRectOutlineClipped(int bottom, int lineWidth, int right, int left, int color, int top) {
-    int clampedTop = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top, TextureOpShapeRasterizer::clipTop);
-    int clampedBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom, TextureOpShapeRasterizer::clipTop);
-    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, left, TextureOpShapeRasterizer::clipLeft);
-    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right, TextureOpShapeRasterizer::clipLeft);
-    int topBorderEnd = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, top + lineWidth, TextureOpShapeRasterizer::clipTop);
-    int bottomBorderStart = IntUtils::clamp(TextureOpShapeRasterizer::clipBottom, bottom - lineWidth, TextureOpShapeRasterizer::clipTop);
+    int clampedTop = ints::clamp(top, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int clampedBottom = ints::clamp(bottom, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int clampedLeft = ints::clamp(left, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int clampedRight = ints::clamp(right, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int topBorderEnd = ints::clamp(top + lineWidth, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
+    int bottomBorderStart = ints::clamp(bottom - lineWidth, TextureOpShapeRasterizer::clipTop, TextureOpShapeRasterizer::clipBottom);
     int y = 0;
     for (y = clampedTop; y < topBorderEnd; y++) {
         fillSpan(canvas[y], clampedLeft, clampedRight, color);
@@ -330,8 +330,8 @@ void TextureOpShapeLine::drawThickRectOutlineClipped(int bottom, int lineWidth, 
     for (y = clampedBottom; y > bottomBorderStart; y--) {
         fillSpan(canvas[y], clampedLeft, clampedRight, color);
     }
-    int innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, lineWidth + left, TextureOpShapeRasterizer::clipLeft);
-    int innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, right - lineWidth, TextureOpShapeRasterizer::clipLeft);
+    int innerLeft = ints::clamp(lineWidth + left, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int innerRight = ints::clamp(right - lineWidth, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
     for (y = topBorderEnd; y <= bottomBorderStart; y++) {
         Array<int> row = canvas[y];
         fillSpan(row, clampedLeft, innerLeft, color);

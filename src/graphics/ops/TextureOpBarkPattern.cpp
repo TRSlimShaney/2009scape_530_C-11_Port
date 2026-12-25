@@ -47,8 +47,8 @@ Array<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
     Ref<Random> rng = makeRef<Random>((int64_t)seed);
     while (true) {
         while (true) {
-            int width = minW + RandomUtils::nextInt(maxW - minW, rng);
-            int height = RandomUtils::nextInt(maxH - minH, rng) + minH;
+            int width = minW + nextTextureInt(*rng, maxW - minW);
+            int height = nextTextureInt(*rng, maxH - minH) + minH;
             int endX = curX + width;
             if (Texture::width < endX) {
                 endX = Texture::width;
@@ -140,7 +140,7 @@ Array<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
                 curBandIdx = 0;
                 entry[2] = height + startY;
                 entry[1] = endX;
-                rowOffset = RandomUtils::nextInt(Texture::width, rng);
+                rowOffset = nextTextureInt(*rng, Texture::width);
                 rowDelta = rowOffset - prevRowOffset;
                 Array<Array<int>> tmp = prevBands;
                 curX = 0;
@@ -176,9 +176,9 @@ Array<int> TextureOpBarkPattern::getMonochromeOutput(int row) {
 }
 
 void TextureOpBarkPattern::renderBranch(int startY, Ref<Random> rng, int x, int width, int height, Array<Array<int>> allRows) {
-    int brightness = brightnessVariation > 0 ? 4096 - RandomUtils::nextInt(brightnessVariation, rng) : 4096;
+    int brightness = brightnessVariation > 0 ? 4096 - nextTextureInt(*rng, brightnessVariation) : 4096;
     int cornerVariation = (roundnessVariation * cornerSize) >> 12;
-    int corner = cornerSize - (cornerVariation > 0 ? RandomUtils::nextInt(cornerVariation, rng) : 0);
+    int corner = cornerSize - (cornerVariation > 0 ? nextTextureInt(*rng, cornerVariation) : 0);
     if (Texture::width <= x) {
         x -= Texture::width;
     }

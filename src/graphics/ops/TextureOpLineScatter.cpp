@@ -37,10 +37,10 @@ Array<int> TextureOpLineScatter::getMonochromeOutput(int row) {
         Array<Array<int>> allRows = monochromeImageCache->getAll();
         Ref<Random> rng = makeRef<Random>((int64_t)seed);
         for (int i = 0; i < lineCount; i++) {
-            int angle = angleSpread > 0 ? baseAngle + RandomUtils::nextInt(angleSpread, rng) - halfSpread : baseAngle;
-            int x0 = RandomUtils::nextInt(Texture::width, rng);
+            int angle = angleSpread > 0 ? baseAngle + nextTextureInt(*rng, angleSpread) - halfSpread : baseAngle;
+            int x0 = nextTextureInt(*rng, Texture::width);
             int trigIdx = (angle >> 4) & 0xFF;
-            int y0 = RandomUtils::nextInt(Texture::height, rng);
+            int y0 = nextTextureInt(*rng, Texture::height);
             int x1 = x0 + ((lineLength * TextureOp::COSINE[trigIdx]) >> 12);
             int y1 = y0 + ((TextureOp::SINE[trigIdx] * lineLength) >> 12);
             int dx = x1 - x0;
@@ -78,7 +78,7 @@ Array<int> TextureOpLineScatter::getMonochromeOutput(int row) {
                     deltaY = -deltaY;
                 }
                 int error = -tmp2 / 2;
-                int baseIntensity = 1024 - (RandomUtils::nextInt(4096, rng) >> 2);
+                int baseIntensity = 1024 - (nextTextureInt(*rng, 4096) >> 2);
                 int yStep = y1 <= y0 ? -1 : 1;
                 int intensityStep = divide(2048, tmp2);
                 for (int x = x0; x < x1; x++) {

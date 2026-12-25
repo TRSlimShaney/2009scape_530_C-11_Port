@@ -158,7 +158,7 @@ void GlFont::createTexture(Array<Array<int8_t>> pixels) {
         }
     }
     powerOfTwoSize *= 16;
-    powerOfTwoSize = IntUtils::clp2(powerOfTwoSize);
+    powerOfTwoSize = ints::roundUpToPowerOf2(powerOfTwoSize);
     int glyphSize = powerOfTwoSize / 16;
     Array<int8_t> dest = Array<int8_t>(powerOfTwoSize * powerOfTwoSize * 2);
     for (int i = 0; i < 256; i++) {

@@ -2,7 +2,7 @@
 
 #include "cache/Cache.h"
 #include "cache/Js5CacheRequest.h"
-#include "core/TracingException.h"
+#include "core/ErrorLog.h"
 
 namespace rt4 {
 
@@ -84,7 +84,7 @@ void Js5CacheQueue::run() {
                 request->data = request->cache->read(request->group);
             }
         } catch (const jvm::Exception& error) {
-            TracingException::report(nullptr, error);
+            reportError(error);
         }
         request->incomplete = false;
     }

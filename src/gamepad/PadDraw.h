@@ -4,7 +4,6 @@
 #define RT4_PADDRAW_H
 
 #include <string>
-#include <string>
 #include "core/Text.h"
 #include "jvm/jvm.h"
 #include "platform/Gamepad.h"

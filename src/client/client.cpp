@@ -54,17 +54,16 @@
 #include "config/VarpTypeList.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
+#include "core/DateUtil.h"
 #include "core/HuffmanCodec.h"
 #include "core/Text.h"
-#include "core/LangUtils.h"
-#include "core/LinkedList.h"
 #include "core/LocalizedText.h"
+#include "core/LinkedList.h"
 #include "core/LruHashTable.h"
 #include "core/MonotonicClock.h"
 #include "core/Node.h"
 #include "core/Packet.h"
-#include "core/TracingException.h"
-#include "core/WordPack.h"
+#include "core/ErrorLog.h"
 #include "gamepad/PadFocus.h"
 #include "gamepad/PadSettings.h"
 #include "graphics/Flames.h"
@@ -305,7 +304,7 @@ void client::main_(Array<jvm::String> args) {
         advertSuppressed = false;
         try {
             Array<int8_t> langBytes = jvm::getBytesLatin1(args[2]);
-            languageId = LangUtils::getLanguageId(Text::fromBytes(langBytes, 0, langBytes.length()));
+            languageId = LocalizedText::languageId(Text::fromBytes(langBytes, 0, langBytes.length()));
         } catch (const jvm::Exception& ignored) {
         }
         if (languageId != -1) {
@@ -336,7 +335,7 @@ void client::main_(Array<jvm::String> args) {
         GameShell::frame->setLocationRelativeTo(nullptr);
         GameShell::frame->setSize(1024, 768); // set a reasonable size by default
     } catch (const jvm::Exception& ex) {
-        TracingException::report(nullptr, ex);
+        reportError(ex);
     }
 }
 
@@ -1453,7 +1452,7 @@ void client::mainLoad() {
     } else if (mainLoadState == 120) {
         if (js5Archive10->isFileReady("", "huffman")) {
             Ref<HuffmanCodec> codec = makeRef<HuffmanCodec>(js5Archive10->fetchFile("", "huffman"));
-            WordPack::init(codec);
+            HuffmanCodec::chat = codec;
             mainLoadSecondaryText = LocalizedText::MAINLOAD120B;
             mainLoadState = 130;
             mainLoadPercentage = 80;
@@ -1533,8 +1532,8 @@ void client::mainLoop() {
     }
     loop++;
     if (loop % 1000 == 1) {
-        Ref<jext::java_util_GregorianCalendar> gregorianCalendar = makeRef<jext::java_util_GregorianCalendar>();
-        MiniMenu::gregorianDateSeed = ((gregorianCalendar->get(jext::java_util_Calendar::HOUR_OF_DAY) * 600) + gregorianCalendar->get(jext::java_util_Calendar::MINUTE) * 10) + gregorianCalendar->get(jext::java_util_Calendar::SECOND) / 6;
+        const LocalDate now = LocalDate::now();
+        MiniMenu::gregorianDateSeed = now.hour * 600 + now.minute * 10 + now.second / 6;
         aRandom1->setSeed((int64_t)MiniMenu::gregorianDateSeed);
     }
     js5NetworkLoop();

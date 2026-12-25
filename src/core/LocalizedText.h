@@ -8,6 +8,7 @@ namespace rt4 {
 
 class LocalizedText {
 public:
+    static int languageId(const Text& code);  // of en, de, fr or pt; -1 for another
     static void setLanguage(int languageId);  // 0 English, 1 German, 2 French
 
     static Text ATTACK;

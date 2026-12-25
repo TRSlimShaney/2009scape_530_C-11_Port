@@ -1,7 +1,6 @@
 #include "graphics/WaterMaterialRenderer.h"
 
 #include "config/GlobalConfig.h"
-#include "core/ColorUtils.h"
 #include "graphics/FogManager.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/MaterialManager.h"
@@ -20,17 +19,12 @@ WaterMaterialRenderer::WaterMaterialRenderer() {
 }
 
 Array<float> WaterMaterialRenderer::getWaterFogColor() {
-    float ambient = FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse();
-    int lightColor = FogManager::getLightColor();
-    float r = (float)((lightColor >> 16) & 0xFF) / 255.0f;
-    ColorUtils::rgbaBuffer[3] = 1.0f;
-    float g = (float)((lightColor >> 8) & 0xFF) / 255.0f;
-    float scale = 0.58823526f;
-    float b = (float)(lightColor & 0xFF) / 255.0f;
-    ColorUtils::rgbaBuffer[2] = waterColor[2] * b * scale * ambient;
-    ColorUtils::rgbaBuffer[0] = waterColor[0] * r * scale * ambient;
-    ColorUtils::rgbaBuffer[1] = ambient * scale * g * waterColor[1];
-    return ColorUtils::rgbaBuffer;
+    const float light = (FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse()) * 0.58823526f;
+    const int lightColor = FogManager::getLightColor();
+    Array<float> color(4);
+    for (int i = 0; i < 3; i++) color[i] = waterColor[i] * ((lightColor >> (16 - i * 8) & 0xFF) / 255.0f) * light;
+    color[3] = 1.0f;
+    return color;
 }
 
 void WaterMaterialRenderer::setUnderwaterColor(int color) {

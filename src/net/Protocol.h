@@ -72,8 +72,6 @@ public:
     static void transmitVerifyId();
     static void writeRandom(Ref<Buffer> buffer);
     static void handleConnectionLost();
-    static Text formatChatMessage(Ref<Buffer> buffer);
-    static Text decodeHuffmanMessage(Ref<Buffer> buffer);
     static void updateNpcSlotAnimations(Array<int> seqIds, Ref<Npc> npc, Array<int> delays, Array<int> masks);
     static void animateNpc(int delay, int animationId, Ref<Npc> npc);
     static void saveSettingsCookie(Text value);

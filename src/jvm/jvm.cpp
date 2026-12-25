@@ -136,7 +136,6 @@ void printStackTrace(const Throwable& t) {
 #endif
 #include <cstdlib>
 #include <cstring>
-#include <mutex>
 
 namespace jvm {
 

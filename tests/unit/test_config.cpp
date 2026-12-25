@@ -103,7 +103,7 @@ inline void fmt(std::string& s, const Text& j) {
 // As the Java client's hash table lists them: by slot, and in the order given within one.
 inline void listed(std::string& s, std::vector<ParamTable::Entry> entries) {
     if (entries.empty()) { s += "null"; return; }
-    const int slots = IntUtils::clp2((int)entries.size());
+    const int slots = ints::roundUpToPowerOf2((int)entries.size());
     std::stable_sort(entries.begin(), entries.end(), [slots](const ParamTable::Entry& a, const ParamTable::Entry& b) {
         return (a.key & (slots - 1)) < (b.key & (slots - 1));
     });

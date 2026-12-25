@@ -134,7 +134,7 @@ void LightMesh::allocate() {
     colorR = Array<int8_t>(vertexCapacity);
     colorG = Array<int8_t>(vertexCapacity);
     colorB = Array<int8_t>(vertexCapacity);
-    vertexCache = makeRef<HashTable<IntNode>>(IntUtils::clp2(vertexCapacity));
+    vertexCache = makeRef<HashTable<IntNode>>(ints::roundUpToPowerOf2(vertexCapacity));
 }
 
 void LightMesh::draw() {

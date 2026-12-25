@@ -585,7 +585,7 @@ void GlModel::calculateCylindricalUV(int vx, int vy, int vz, int cx, int cy, int
 }
 
 int GlModel::packColorToRGBA(int color, int16_t texture, int lightness, int8_t alpha) {
-    int rgb = Rasteriser::palette[ColorUtils::multiplyLightness2(color, lightness)];
+    int rgb = Rasteriser::palette[colors::shade(color, lightness)];
     if (texture != -1) {
         int brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
         int white = 0;

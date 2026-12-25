@@ -53,7 +53,7 @@ void TextureOpBrickwork::buildLookupTable() {
         int jitter = 0;
         if (r > 0) {
             height = rowHeight;
-            jitter = ((RandomUtils::nextInt(4096, rng) - 2048) * rowJitter) >> 12;
+            jitter = ((nextTextureInt(*rng, 4096) - 2048) * rowJitter) >> 12;
             int adjustedHeight = height + ((jitter * halfRowHeight) >> 12);
             rowPositions[r] = rowPositions[r - 1] + adjustedHeight;
         }
@@ -61,11 +61,11 @@ void TextureOpBrickwork::buildLookupTable() {
         for (height = 0; height < columns; height++) {
             if (height > 0) {
                 jitter = columnWidth;
-                int colJitter = ((RandomUtils::nextInt(4096, rng) - 2048) * columnJitter) >> 12;
+                int colJitter = ((nextTextureInt(*rng, 4096) - 2048) * columnJitter) >> 12;
                 jitter += (halfColWidth * colJitter) >> 12;
                 columnPositions[r][height] = columnPositions[r][height - 1] + jitter;
             }
-            cellBrightness[r][height] = colorVariation <= 0 ? 4096 : 4096 - RandomUtils::nextInt(colorVariation, rng);
+            cellBrightness[r][height] = colorVariation <= 0 ? 4096 : 4096 - nextTextureInt(*rng, colorVariation);
         }
         columnPositions[r][columns] = 4096;
     }

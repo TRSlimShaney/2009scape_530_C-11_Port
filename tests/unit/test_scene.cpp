@@ -99,7 +99,6 @@
 #include "config/CursorTypeList.h"
 #include "config/EnumTypeList.h"
 #include "config/Inv.h"
-#include "config/Inv.h"
 #include "config/InvTypeList.h"
 #include "config/Js5QuickChatCommandDecoder.h"
 #include "config/MapElementList.h"
@@ -122,7 +121,6 @@
 #include "core/MonotonicClock.h"
 #include "core/Node.h"
 #include "core/Timer.h"
-#include "core/WordPack.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/SoftwareFont.h"
@@ -917,10 +915,10 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
     // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
     GameShell::canvas = makeRef<jext::java_awt_Canvas>();
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    WordPack::init(makeRef<HuffmanCodec>(client::js5Archive10->fetchFile("", "huffman")));
+    HuffmanCodec::chat = makeRef<HuffmanCodec>(client::js5Archive10->fetchFile("", "huffman"));
     QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, makeRef<Js5QuickChatCommandDecoder>());
     // GameShell.run's frame timer, which rebuildMap resets
-    GameShell::timer = Timer::create();
+    GameShell::timer = makeRef<Timer>();
     // a JS5 connection that is down (client.js5NetQueue is never null in the client), and the
     // title song client.mainLoad looks up: LOGOUT returns to the title screen and plays it
     client::js5NetQueue = makeRef<Js5NetQueue>();

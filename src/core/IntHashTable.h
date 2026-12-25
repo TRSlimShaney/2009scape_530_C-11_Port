@@ -1,17 +1,25 @@
 #ifndef RT4_INTHASHTABLE_H
 #define RT4_INTHASHTABLE_H
 
-#include "jvm/jvm.h"
+#include <unordered_map>
+
+#include "core/Array.h"
 
 namespace rt4 {
 
+// Where a number is in an array: the first place, if it's there more than once.
 class IntHashTable : public Object {
 public:
-    Array<int> table;
+    explicit IntHashTable(const Array<int>& numbers) {
+        for (int i = 0; i < numbers.length(); i++) places_.insert(std::make_pair(numbers[i], i));
+    }
+    int get(int number) const {  // -1 when it isn't there
+        const auto place = places_.find(number);
+        return place == places_.end() ? -1 : place->second;
+    }
 
-    explicit IntHashTable(Array<int> keys);
-
-    int get(int key);
+private:
+    std::unordered_map<int, int> places_;
 };
 
 } // namespace rt4

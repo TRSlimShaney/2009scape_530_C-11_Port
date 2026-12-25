@@ -1,28 +1,20 @@
 #include "core/RandomUtils.h"
 
 #include "core/IntUtils.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-int RandomUtils::shuffle(int value, int range) {
-    int correction = (range - 1) & (value >> 31);
-    return correction + modulo(value + ushr(value, 31), range);
-}
-
-int RandomUtils::nextInt(int bound, Ref<Random> random_) {
-    if (bound <= 0) {
-        throw jvm::IllegalArgumentException();
-    } else if (IntUtils::isPowerOfTwo(bound)) {
-        return (int)((((int64_t)random_->nextInt() & INT64_C(4294967295)) * (int64_t)bound) >> 32);
-    } else {
-        int threshold = INT32_MIN - (int)(INT64_C(4294967296) % bound);
-        int sample = 0;
-        do {
-            sample = random_->nextInt();
-        } while (threshold <= sample);
-        return shuffle(sample, bound);
-    }
+int nextTextureInt(Random& random, int bound) {
+    if (bound <= 0) throw jvm::IllegalArgumentException("bound must be positive");
+    if (ints::isPowerOf2(bound)) return (int)(((int64_t)(uint32_t)random.nextInt() * bound) >> 32);
+    // Past the last whole multiple of the bound, the low numbers would come up more often.
+    const int64_t end = INT64_C(0x80000000) - INT64_C(0x100000000) % bound;
+    int sample;
+    do {
+        sample = random.nextInt();
+    } while (sample >= end);
+    const int remainder = sample % bound;
+    return remainder < 0 ? remainder + bound : remainder;
 }
 
 } // namespace rt4

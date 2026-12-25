@@ -21,7 +21,7 @@ VorbisCodebook::VorbisCodebook() {
         currentEntry = 0;
         currentLength = VorbisSound::readBits(5) + 1;
         while (currentEntry < entries) {
-            int count = VorbisSound::readBits(IntUtils::bitCount(entries - currentEntry));
+            int count = VorbisSound::readBits(ints::bitLength(entries - currentEntry));
             for (j = 0; j < count; j++) {
                 lengths[currentEntry++] = currentLength;
             }
@@ -92,7 +92,7 @@ VorbisCodebook::VorbisCodebook() {
 
 int VorbisCodebook::lookup1Values(int entries, int dimensions) {
     int returnValue = 0;
-    for (returnValue = truncToInt(std::pow((double)entries, 1.0 / (double)dimensions)) + 1; IntUtils::pow(dimensions, returnValue) > entries; returnValue--) {
+    for (returnValue = truncToInt(std::pow((double)entries, 1.0 / (double)dimensions)) + 1; ints::power(returnValue, dimensions) > entries; returnValue--) {
     }
     return returnValue;
 }

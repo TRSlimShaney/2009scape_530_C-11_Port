@@ -3,7 +3,7 @@
 #include "audio/AudioChannel.h"
 #include "client/GameShell.h"
 #include "core/ThreadUtils.h"
-#include "core/TracingException.h"
+#include "core/ErrorLog.h"
 #include "net/SignLink.h"
 #include "jvm/JavaExternals.h"
 
@@ -30,7 +30,7 @@ void AudioThread::run() {
         }
     } catch (const jvm::Exception& ex) {
         jvm::printStackTrace(ex);
-        TracingException::report(nullptr, ex);
+        reportError(ex);
     } catch (...) {
         running = false;  // finally
         throw;

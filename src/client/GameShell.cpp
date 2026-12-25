@@ -14,7 +14,7 @@
 #include "core/MonotonicClock.h"
 #include "core/ThreadUtils.h"
 #include "core/Timer.h"
-#include "core/TracingException.h"
+#include "core/ErrorLog.h"
 #include "gamepad/PadControls.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRenderer.h"
@@ -489,7 +489,7 @@ void GameShell::run() {
         addCanvas();
         SoftwareRaster::frameBuffer = FrameBuffer::create(canvasHeight, canvasWidth, Ref<jext::java_awt_Component>(canvas));
         mainInit();
-        timer = Timer::create();
+        timer = makeRef<Timer>();
 
         int64_t lastUpdateTime = 0;
         int64_t lastDrawTime = 0;
@@ -511,7 +511,7 @@ void GameShell::run() {
 
             // Game update
             if (updateDelta >= FIXED_UPDATE_RATE_NS) {
-                logicCycles = timer->count(minimumDelay, truncToInt(FIXED_UPDATE_RATE));
+                logicCycles = timer->count((int)FIXED_UPDATE_RATE);
                 for (int cycle = 0; cycle < logicCycles; ++cycle) {
                     mainLoopWrapper();
                 }
@@ -537,7 +537,7 @@ void GameShell::run() {
             }
         }
     } catch (const jvm::Exception& ex) {
-        TracingException::report(nullptr, ex);
+        reportError(ex);
         error("crash");
     }
     shutdown(true);
@@ -582,7 +582,7 @@ void GameShell::startApplication(int cacheId, jvm::String cacheSubDir) {
         }
         thread = castRef<jext::java_lang_Thread>(request->result);
     } catch (const jvm::Exception& ex) {
-        TracingException::report(nullptr, ex);
+        reportError(ex);
     }
 }
 

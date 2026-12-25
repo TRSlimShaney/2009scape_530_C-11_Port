@@ -56,8 +56,8 @@
 #include "core/SecondaryLinkedList.h"
 #include "core/SecondaryNode.h"
 #include "core/StringUtils.h"
-#include "core/TracingException.h"
-#include "core/WordPack.h"
+#include "core/ErrorLog.h"
+#include "core/HuffmanCodec.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadSky.h"
 #include "gamepad/PadTargets.h"
@@ -139,7 +139,6 @@ namespace rt4 {
 
 Array<Text> ScriptRunner::stringStack = Array<Text>(1000);
 Array<int> ScriptRunner::intStack = Array<int>(1000);
-Ref<jext::java_util_Calendar> ScriptRunner::aCalendar2;
 Array<Ref<GoSubFrame>> ScriptRunner::callStack = Array<Ref<GoSubFrame>>(50);
 Array<int> ScriptRunner::globalArrayLengths = Array<int>(5);
 Array<Array<int>> ScriptRunner::globalArrays = newArray2D<int>(5, 5000);
@@ -3843,7 +3842,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         c = Protocol::outboundBuffer->offset;
                                                         Protocol::outboundBuffer->p1((int)chatColor);
                                                         Protocol::outboundBuffer->p1((int)chatEffect);
-                                                        WordPack::encode(Protocol::outboundBuffer, string);
+                                                        HuffmanCodec::chat->write(*Protocol::outboundBuffer, string);
                                                         Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - c);
                                                         continue;
                                                     }
@@ -3859,7 +3858,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         Protocol::outboundBuffer->p1(0);
                                                         int2 = Protocol::outboundBuffer->offset;
                                                         Protocol::outboundBuffer->p8(string.toBase37());
-                                                        WordPack::encode(Protocol::outboundBuffer, str1);
+                                                        HuffmanCodec::chat->write(*Protocol::outboundBuffer, str1);
                                                         Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int2);
                                                     }
                                                     continue;
@@ -4407,7 +4406,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 5401) {
                                                         isp -= 2;
-                                                        client::scriptRecolorPalette[intStack[isp]] = (int16_t)ColorUtils::rgbToHsl(intStack[isp + 1]);
+                                                        client::scriptRecolorPalette[intStack[isp]] = (int16_t)colors::rgbToHsl(intStack[isp + 1]);
                                                         ObjTypeList::models.clear();
                                                         ObjTypeList::objectSpriteCache.clear();
                                                         NpcTypeList::models.clear();
@@ -5144,7 +5143,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getCurrentDaysSinceLaunch) {
-                                                        intStack[isp++] = (int)(MonotonicClock::currentTimeMillis() / INT64_C(86400000)) - 11745;
+                                                        intStack[isp++] = gamedays::at(MonotonicClock::currentTimeMillis());
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getDaysSinceLaunch) {
@@ -5152,16 +5151,11 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int2 = intStack[isp + 2];
                                                         int3 = intStack[isp + 1];
                                                         int1 = intStack[isp];
-                                                        aCalendar2->clear();
-                                                        aCalendar2->set(jext::java_util_Calendar::HOUR_OF_DAY, 12);
-                                                        aCalendar2->set(int2, int3, int1);
-                                                        intStack[isp++] = (int)(aCalendar2->getTime()->getTime() / INT64_C(86400000)) - 11745;
+                                                        intStack[isp++] = gamedays::of(int2, int3 + 1, int1);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getYear) {
-                                                        aCalendar2->clear();
-                                                        aCalendar2->setTime(makeRef<jext::java_util_Date>(MonotonicClock::currentTimeMillis()));
-                                                        intStack[isp++] = aCalendar2->get(jext::java_util_Calendar::YEAR);
+                                                        intStack[isp++] = LocalDate::at(MonotonicClock::currentTimeMillis()).year;
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::isLeapYear) {
@@ -5361,12 +5355,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::timeToStr) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        int64_t millis = (int64_t)int1 * INT64_C(86400000) + INT64_C(1014768000000);
-                                        aCalendar2->setTime(makeRef<jext::java_util_Date>(millis));
-                                        argIndex = aCalendar2->get(jext::java_util_Calendar::DATE);
-                                        c = aCalendar2->get(jext::java_util_Calendar::MONTH);
-                                        j = aCalendar2->get(jext::java_util_Calendar::YEAR);
-                                        stringStack[ssp++] = Text::number(argIndex) + "-" + DateUtil::SCRIPT_MONTHS[c] + "-" + Text::number(j);
+                                        static const char* const MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+                                        const LocalDate date = LocalDate::at(gamedays::toMillis(int1));
+                                        stringStack[ssp++] = Text::number(date.day) + "-" + MONTHS[date.month - 1] + "-" + Text::number(date.year);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::strForGender) {
@@ -5441,25 +5432,25 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::isValidChar) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils::isValidChar(int1) ? 1 : 0;
+                                        intStack[isp++] = letters::isPrintable(int1) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isAlphaNumeric) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils::isLetterOrDigit(int1) ? 1 : 0;
+                                        intStack[isp++] = letters::isLetterOrDigit(int1) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isLetter) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils::isLetter(int1) ? 1 : 0;
+                                        intStack[isp++] = letters::isLetter(int1) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isDigit) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils::isDigit(int1) ? 1 : 0;
+                                        intStack[isp++] = letters::isDigit(int1) ? 1 : 0;
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::length) {
@@ -5520,13 +5511,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::toLower) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils::toLowerCase(int1);
+                                        intStack[isp++] = letters::toLowerCase(int1);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::toUpper) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        intStack[isp++] = CharUtils::toUpperCase(int1);
+                                        intStack[isp++] = letters::toUpperCase(int1);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::formatNumber) {
@@ -5534,7 +5525,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         boolResult = intStack[isp] != 0;
                                         isp--;
                                         int3 = intStack[isp];
-                                        stringStack[ssp++] = StringUtils::formatNumber(client::language, boolResult, 0, (int64_t)int3);
+                                        stringStack[ssp++] = formatNumber(client::language, boolResult, 0, (int64_t)int3);
                                         continue;
                                     }
                                 }
@@ -5639,7 +5630,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
             if (client::modeWhere != 0) {
                 Chat::add("", 0, "Clientscript error - check log for details");
             }
-            TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op), ex);
+            reportError(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op), ex);
         } else {
             Text str = "%0a - in: " + script->name;
             for (cycles = fp - 1; cycles >= 0; cycles--) {
@@ -5652,7 +5643,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
             if (client::modeWhere != 0) {
                 Chat::add("", 0, "Clientscript error in: " + script->name);
             }
-            TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op) + str.toUtf8(), ex);
+            reportError(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op) + str.toUtf8(), ex);
         }
     }
 }
@@ -5662,7 +5653,6 @@ void ScriptRunner::run(Ref<HookRequest> request) {
 }
 
 void ScriptRunner::clinit() {
-    aCalendar2 = jext::java_util_Calendar::getInstance();
 }
 
 // ---- ScriptRunner.Cs2Opcodes -----------------------------------------------

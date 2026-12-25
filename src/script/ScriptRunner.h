@@ -333,7 +333,6 @@ public:
 
     static Array<Text> stringStack;
     static Array<int> intStack;
-    static Ref<jext::java_util_Calendar> aCalendar2;  // initializer not ported
     static Array<Ref<GoSubFrame>> callStack;
     static Array<int> globalArrayLengths;
     static Array<Array<int>> globalArrays;

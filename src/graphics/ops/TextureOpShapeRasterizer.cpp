@@ -35,16 +35,16 @@ void TextureOpShapeRasterizer::setClipBounds(int bottom, int right) {
 
 void TextureOpShapeRasterizer::drawVerticalLineClamped(int y1, int y2, int color, int x) {
     if (x >= clipLeft && x <= clipRight) {
-        int clampedY2 = IntUtils::clamp(clipBottom, y2, clipTop);
-        int clampedY1 = IntUtils::clamp(clipBottom, y1, clipTop);
+        int clampedY2 = ints::clamp(y2, clipTop, clipBottom);
+        int clampedY1 = ints::clamp(y1, clipTop, clipBottom);
         TextureOpShapeLine::fillVerticalLine(clampedY2, x, clampedY1, color);
     }
 }
 
 void TextureOpShapeRasterizer::drawHorizontalLineClamped(int x1, int color, int x2, int y) {
     if (y >= clipTop && y <= clipBottom) {
-        int clampedX1 = IntUtils::clamp(clipRight, x1, clipLeft);
-        int clampedX2 = IntUtils::clamp(clipRight, x2, clipLeft);
+        int clampedX1 = ints::clamp(x1, clipLeft, clipRight);
+        int clampedX2 = ints::clamp(x2, clipLeft, clipRight);
         TextureOpShapeLine::fillRange(color, y, clampedX2, clampedX1);
     }
 }
@@ -141,10 +141,10 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
     int xLeft = 0;
     if (cy >= clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
         Array<int> row = TextureOpShapeLine::canvas[cy];
-        yTop = IntUtils::clamp(clipRight, cx - outerRadiusX, clipLeft);
-        yBottom = IntUtils::clamp(clipRight, cx + outerRadiusX, clipLeft);
-        xRight = IntUtils::clamp(clipRight, cx - innerRadiusX, clipLeft);
-        xLeft = IntUtils::clamp(clipRight, cx + innerRadiusX, clipLeft);
+        yTop = ints::clamp(cx - outerRadiusX, clipLeft, clipRight);
+        yBottom = ints::clamp(cx + outerRadiusX, clipLeft, clipRight);
+        xRight = ints::clamp(cx - innerRadiusX, clipLeft, clipRight);
+        xLeft = ints::clamp(cx + innerRadiusX, clipLeft, clipRight);
         fillSpan(row, yTop, xRight, borderColor);
         fillSpan(row, xRight, xLeft, fillColor);
         fillSpan(row, xLeft, yBottom, borderColor);
@@ -197,11 +197,11 @@ void TextureOpShapeRasterizer::drawEllipseBorderedClipped(int outerRadiusX, int 
         yBottom = cy + y;
         yTop = cy - y;
         if (clipTop <= yBottom && TextureOpShapeRasterizer::clipBottom >= yTop) {
-            xRight = IntUtils::clamp(clipRight, cx + outerX, clipLeft);
-            xLeft = IntUtils::clamp(clipRight, cx - outerX, clipLeft);
+            xRight = ints::clamp(cx + outerX, clipLeft, clipRight);
+            xLeft = ints::clamp(cx - outerX, clipLeft, clipRight);
             if (hasInner) {
-                int innerRight = IntUtils::clamp(clipRight, cx + innerX, clipLeft);
-                int innerLeft = IntUtils::clamp(clipRight, cx - innerX, clipLeft);
+                int innerRight = ints::clamp(cx + innerX, clipLeft, clipRight);
+                int innerLeft = ints::clamp(cx - innerX, clipLeft, clipRight);
                 Array<int> scanline;
                 if (clipTop <= yTop) {
                     scanline = TextureOpShapeLine::canvas[yTop];

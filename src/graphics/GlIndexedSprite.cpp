@@ -27,8 +27,8 @@ GlIndexedSprite::~GlIndexedSprite() {
 }
 
 void GlIndexedSprite::uploadPixels(Array<int8_t> pixels, Array<int> palette) {
-    powerOfTwoWidth = IntUtils::clp2(width);
-    powerOfTwoHeight = IntUtils::clp2(height);
+    powerOfTwoWidth = ints::roundUpToPowerOf2(width);
+    powerOfTwoHeight = ints::roundUpToPowerOf2(height);
     Array<int8_t> rgba = Array<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destIdx = 0;
     int srcIdx = 0;

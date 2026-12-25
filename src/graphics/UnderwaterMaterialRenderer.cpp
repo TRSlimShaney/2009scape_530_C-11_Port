@@ -1,3 +1,4 @@
+#include "graphics/FogManager.h"
 #include "graphics/UnderwaterMaterialRenderer.h"
 
 #include "config/GlobalConfig.h"
@@ -14,6 +15,23 @@
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
+
+namespace {
+
+// The colour as the scene's light makes it look, for OpenGL.
+Array<float> litColor(int rgb) {
+    const float light = (FogManager::getLightingModelAmbient() + FogManager::getLight0Diffuse()) * 0.58823526f;
+    const int lightColor = FogManager::getLightColor();
+    Array<float> color(4);
+    for (int i = 0; i < 3; i++) {
+        const int shift = 16 - i * 8;
+        color[i] = light * (rgb >> shift & 0xFF) / 255.0f * ((lightColor >> shift & 0xFF) / 255.0f);
+    }
+    color[3] = 1.0f;
+    return color;
+}
+
+} // namespace
 
 bool UnderwaterMaterialRenderer::use3DTexture = false;
 int UnderwaterMaterialRenderer::underwaterDepthRange = 128;
@@ -71,7 +89,7 @@ void UnderwaterMaterialRenderer::applyFogFade() {
         for (int i = 0; i < SceneGraph::surfaceHdTiles[0].length(); i++) {
             Ref<GlTile> tile = SceneGraph::surfaceHdTiles[0][i];
             if (tile->texture >= 0 && Rasteriser::textureProvider->getMaterialType(tile->texture) == MaterialManager::WATER) {
-                gl->glColor4fv(ColorUtils::getRgbFloat(tile->underwaterColor), 0);
+                gl->glColor4fv(litColor(tile->underwaterColor), 0);
                 float f = 201.5f - (tile->blend ? 1.0f : 0.5f);
                 tile->renderTiles(SceneGraph::tiles, f, true);
             }

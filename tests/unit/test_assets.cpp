@@ -200,7 +200,6 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     LocalizedText::setLanguage(0);
-    MathUtils::clinit();
     RawModel::clinit();
     SoftwareModel::clinit();
     ColorImageCache::clinit();

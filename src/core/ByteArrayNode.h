@@ -1,16 +1,17 @@
 #ifndef RT4_BYTEARRAYNODE_H
 #define RT4_BYTEARRAYNODE_H
 
-#include "jvm/jvm.h"
-#include "core/Node.h"
+#include "core/Array.h"
+#include "core/SecondaryNode.h"
 
 namespace rt4 {
 
-class ByteArrayNode : public Node {
+// Bytes, for a list or a table.
+class ByteArrayNode : public SecondaryNode {
 public:
-    Array<int8_t> value;
+    explicit ByteArrayNode(const Array<int8_t>& value) : value(value) {}
 
-    explicit ByteArrayNode(Array<int8_t> value);
+    const Array<int8_t> value;
 };
 
 } // namespace rt4

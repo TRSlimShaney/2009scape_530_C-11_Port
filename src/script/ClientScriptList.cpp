@@ -54,7 +54,7 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
         script->switchTables = Array<Ref<HashTable<IntNode>>>(switches);
         for (int i = 0; i < switches; i++) {
             int cases = buffer->g2();
-            Ref<HashTable<IntNode>> table = makeRef<HashTable<IntNode>>(IntUtils::clp2(cases));
+            Ref<HashTable<IntNode>> table = makeRef<HashTable<IntNode>>(ints::roundUpToPowerOf2(cases));
             script->switchTables[i] = table;
             while (cases-- > 0) {
                 int value = buffer->g4();

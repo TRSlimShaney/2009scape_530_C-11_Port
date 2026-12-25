@@ -9,7 +9,7 @@ namespace rt4 {
 int FloType::waterOverlayId = 0;
 
 int FloType::decodeColor(int color) {
-    return color == 16711935 ? -1 : ColorUtils::rgbToHsl(color);
+    return color == 16711935 ? -1 : colors::rgbToHsl(color);
 }
 
 void FloType::decodeField(int field, Buffer& buffer) {

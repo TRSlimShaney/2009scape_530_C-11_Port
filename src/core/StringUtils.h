@@ -2,16 +2,12 @@
 #define RT4_STRINGUTILS_H
 
 #include "core/Text.h"
-#include "jvm/jvm.h"
 
 namespace rt4 {
 
-class StringUtils {
-public:
-
-    static Text toString(int value);
-    static Text formatNumber(int locale, bool useGrouping, int decimalPlaces, int64_t value);
-};
+// A number as it is written in the player's language. The value counts the last decimal place:
+// 1234 with two of them is 12.34.
+Text formatNumber(int language, bool grouped, int decimalPlaces, int64_t value);
 
 } // namespace rt4
 

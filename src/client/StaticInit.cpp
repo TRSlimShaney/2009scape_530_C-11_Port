@@ -6,10 +6,8 @@
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "core/Buffer.h"
-#include "core/DateUtil.h"
 #include "core/Text.h"
 #include "core/LocalizedText.h"
-#include "core/MathUtils.h"
 #include "graphics/ColorImageCache.h"
 #include "graphics/FogManager.h"
 #include "graphics/GlModel.h"
@@ -36,14 +34,12 @@ void clinitAll() {
     Cheat::clinit();
     ColorImageCache::clinit();
     Component::clinit();
-    DateUtil::clinit();
     FogManager::clinit();
     GameShell::clinit();
     GlModel::clinit();
     Keyboard::clinit();
     LocalizedText::setLanguage(0);
     LoginManager::clinit();
-    MathUtils::clinit();
     MonochromeImageCache::clinit();
     Mouse::clinit();
     ParticleSystem::clinit();

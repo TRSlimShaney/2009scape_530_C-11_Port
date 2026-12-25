@@ -30,10 +30,10 @@ void JavaAudioChannel::open(int size) {
     dataLine = platform::audioOpen(AudioChannel::sampleRate, AudioChannel::stereo ? 2 : 1, size);
     if (dataLine == 0) {
         // Java: LineUnavailableException; it retries once with the size rounded up to a power of 2
-        if (IntUtils::bitCountFast(size) == 1) {
+        if (ints::isPowerOf2(size) == 1) {
             throw jvm::Exception("LineUnavailableException");
         }
-        open(IntUtils::clp2(size));
+        open(ints::roundUpToPowerOf2(size));
         return;
     }
     bufferSize = size;

@@ -893,7 +893,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                         overlay -= rowLightness[q];
                     }
                     if (p >= 0 && n > 0) {
-                        underlayColors[i][p] = ColorUtils::packHsl(divide(overlay, n), divide(k, n), divide(j * 256, m));
+                        underlayColors[i][p] = colors::packHsl(divide(j * 256, m), divide(k, n), divide(overlay, n));
                     }
                 }
             }
@@ -933,14 +933,14 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                     s = 127;
                                 }
                                 t = (q & 0x380) + ((q + level) & 0xFC00) + s;
-                                r = Rasteriser::palette[ColorUtils::multiplyLightnessSafe(96, t)];
+                                r = Rasteriser::palette[colors::shadeUnderlay(t, 96)];
                             }
                             s = tileLightness[i][j];
                             w = tileLightness[i][j + 1];
                             t = tileLightness[i + 1][j];
                             v = tileLightness[i + 1][j + 1];
                             if (overlay == 0) {
-                                setTile(currentLevel, i, j, 0, 0, -1, m, n, p, z, ColorUtils::multiplyLightnessSafe(s, q), ColorUtils::multiplyLightnessSafe(t, q), ColorUtils::multiplyLightnessSafe(v, q), ColorUtils::multiplyLightnessSafe(w, q), 0, 0, 0, 0, r, 0);
+                                setTile(currentLevel, i, j, 0, 0, -1, m, n, p, z, colors::shadeUnderlay(q, s), colors::shadeUnderlay(q, t), colors::shadeUnderlay(q, v), colors::shadeUnderlay(q, w), 0, 0, 0, 0, r, 0);
                                 if (GlRenderer::enabled && currentLevel > 0 && q != -1 && FluTypeList::get(k - 1)->blockShadow) {
                                     ShadowManager::addFloorShadow(0, 0, true, false, i, j, m - tileHeights[0][i][j], -tileHeights[0][i + 1][j] + n, p - tileHeights[0][i + 1][j + 1], z - tileHeights[0][i][j + 1]);
                                 }
@@ -996,7 +996,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                 int adjustedHue = 0;
                                 if (texture >= 0) {
                                     overlayBaseColor = -1;
-                                    overlayRgb = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(Rasteriser::textureProvider->getAverageColor(texture), 96)];
+                                    overlayRgb = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textureProvider->getAverageColor(texture), 96)];
                                 } else if (overlayType->baseColor == -1) {
                                     overlayBaseColor = -2;
                                     overlayRgb = 0;
@@ -1009,7 +1009,7 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                         adjustedHue = 127;
                                     }
                                     adjustedHsl = (overlayBaseColor & 0x380) + (((overlayBaseColor + level) & 0xFC00) + adjustedHue);
-                                    overlayRgb = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(adjustedHsl, 96)];
+                                    overlayRgb = Rasteriser::palette[colors::shadeOverlay(adjustedHsl, 96)];
                                 }
                                 if (overlayType->secondaryColor >= 0) {
                                     adjustedHue = overlayType->secondaryColor;
@@ -1020,9 +1020,9 @@ void SceneGraph::buildScene(Array<Ref<CollisionMap>> collisionMaps, bool underwa
                                         adjustedHsl = 127;
                                     }
                                     int secondaryHsl = (adjustedHue & 0x380) + (((adjustedHue + level) & 0xFC00) + adjustedHsl);
-                                    overlayRgb = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(secondaryHsl, 96)];
+                                    overlayRgb = Rasteriser::palette[colors::shadeOverlay(secondaryHsl, 96)];
                                 }
-                                setTile(currentLevel, i, j, u, (int)overlayAngle, texture, m, n, p, z, ColorUtils::multiplyLightnessSafe(s, q), ColorUtils::multiplyLightnessSafe(t, q), ColorUtils::multiplyLightnessSafe(v, q), ColorUtils::multiplyLightnessSafe(w, q), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, s), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, t), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, v), ColorUtils::multiplyLightnessGrayscale(overlayBaseColor, w), r, overlayRgb);
+                                setTile(currentLevel, i, j, u, (int)overlayAngle, texture, m, n, p, z, colors::shadeUnderlay(q, s), colors::shadeUnderlay(q, t), colors::shadeUnderlay(q, v), colors::shadeUnderlay(q, w), colors::shadeOverlay(overlayBaseColor, s), colors::shadeOverlay(overlayBaseColor, t), colors::shadeOverlay(overlayBaseColor, v), colors::shadeOverlay(overlayBaseColor, w), r, overlayRgb);
                                 if (GlRenderer::enabled && currentLevel > 0) {
                                     ShadowManager::addFloorShadow(u, (int)overlayAngle, (overlayBaseColor == -2) || !overlayType->castsShadow, (q == -1) || !FluTypeList::get(k - 1)->blockShadow, i, j, m - tileHeights[0][i][j], n - tileHeights[0][i + 1][j], p - tileHeights[0][i + 1][j + 1], -tileHeights[0][i][j + 1] + z);
                                 }
@@ -3844,7 +3844,7 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
                 }
             } else if (!Preferences::manyGroundTextures) {
                 avgColor = Rasteriser::textureProvider->getAverageColor(tile->textureId);
-                Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, ColorUtils::multiplyLightness3(avgColor, tile->colorNE), ColorUtils::multiplyLightness3(avgColor, tile->colorNW), ColorUtils::multiplyLightness3(avgColor, tile->colorSE));
+                Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, colors::shade(avgColor, tile->colorNE), colors::shade(avgColor, tile->colorNW), colors::shade(avgColor, tile->colorSE));
             } else if (tile->flat) {
                 Rasteriser::fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
             } else {
@@ -3873,7 +3873,7 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
         Rasteriser::fillTexturedTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile->colorSW, tile->colorSE, tile->colorNW, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
     } else {
         avgColor = Rasteriser::textureProvider->getAverageColor(tile->textureId);
-        Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, ColorUtils::multiplyLightness3(avgColor, tile->colorSW), ColorUtils::multiplyLightness3(avgColor, tile->colorSE), ColorUtils::multiplyLightness3(avgColor, tile->colorNW));
+        Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, colors::shade(avgColor, tile->colorSW), colors::shade(avgColor, tile->colorSE), colors::shade(avgColor, tile->colorNW));
     }
 }
 
@@ -4197,7 +4197,7 @@ void SceneGraph::drawShapedTile(Ref<ShapedTile> tile, int sinPitch, int cosPitch
                     }
                 } else if (!Preferences::manyGroundTextures) {
                     int avgColor = Rasteriser::textureProvider->getAverageColor(tile->triangleTextureId[i]);
-                    Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, ColorUtils::multiplyLightness3(avgColor, tile->triangleColorA[i]), ColorUtils::multiplyLightness3(avgColor, tile->triangleColorB[i]), ColorUtils::multiplyLightness3(avgColor, tile->triangleColorC[i]));
+                    Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, colors::shade(avgColor, tile->triangleColorA[i]), colors::shade(avgColor, tile->triangleColorB[i]), colors::shade(avgColor, tile->triangleColorC[i]));
                 } else if (tile->flat) {
                     Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], projectedX[0], projectedX[1], projectedX[3], projectedY[0], projectedY[1], projectedY[3], projectedZ[0], projectedZ[1], projectedZ[3], tile->triangleTextureId[i]);
                 } else {
@@ -4723,7 +4723,7 @@ Ref<GlTile> SceneGraph::getOrCreateGlTile(Ref<HashTable<GlTile>> table, Ref<FloT
 }
 
 int SceneGraph::getTexturedColor(int texture, int color, int lightness) {
-    int rgb = Rasteriser::palette[ColorUtils::multiplyLightness2(color, lightness)];
+    int rgb = Rasteriser::palette[colors::shade(color, lightness)];
     if (texture > 0) {
         int brightness = Rasteriser::textureProvider->getTextureBrightness(texture & 0xFFFF);
         int grayscale = 0;

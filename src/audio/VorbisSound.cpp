@@ -118,9 +118,9 @@ void VorbisSound::decodeCodebooks(Array<int8_t> data) {
             trigC[i * 2 + 1] = -((float)std::sin((double)(i * 4 + 2) * 3.141592653589793 / (double)blockSize));
         }
         Array<int> bitRev = Array<int>(eighthBlock);
-        int logN = IntUtils::bitCount(eighthBlock - 1);
+        int logN = ints::bitLength(eighthBlock - 1);
         for (int i = 0; i < eighthBlock; i++) {
-            bitRev[i] = IntUtils::bitReverse(logN, i);
+            bitRev[i] = ints::reverseBits(i, logN);
         }
         if (count == 0) {
             trigA0 = trigA;
@@ -260,7 +260,7 @@ void VorbisSound::decode(Array<int8_t> data) {
 Array<float> VorbisSound::decodePacket(int index) {
     setBytes(packets[index]);
     readBit();
-    int modeNumber = readBits(IntUtils::bitCount(modeMappings.length() - 1));
+    int modeNumber = readBits(ints::bitLength(modeMappings.length() - 1));
     bool modeBlockFlag = modeBlockFlags[modeNumber];
     int n = modeBlockFlag ? blockSize1 : blockSize0;
     bool previousWindowFlag = false;
@@ -356,7 +356,7 @@ Array<float> VorbisSound::decodePacket(int index) {
             vec[k * 4 + 3] = (a - c) * e - (b - d) * f;
             vec[k * 4 + 1] = (b - d) * e + (a - c) * f;
         }
-        int logN = IntUtils::bitCount(n - 1);
+        int logN = ints::bitLength(n - 1);
         int stage = 0;
         int stride = 0;
         int halfStride = 0;

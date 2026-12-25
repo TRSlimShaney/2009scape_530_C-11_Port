@@ -1,14 +1,13 @@
 #ifndef RT4_THREADUTILS_H
 #define RT4_THREADUTILS_H
 
-#include "jvm/jvm.h"
+#include <cstdint>
 
 namespace rt4 {
 
 class ThreadUtils {
 public:
     static void sleep(int64_t millis);
-    static void sleepUninterruptibly(int64_t millis);
 };
 
 } // namespace rt4

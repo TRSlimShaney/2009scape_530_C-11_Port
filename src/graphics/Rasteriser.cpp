@@ -37,7 +37,7 @@ void Rasteriser::fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, in
     Array<int> texels = textureProvider->getAnimatedPixels(textureId, brightness);
     if (texels == nullptr) {
         int averageColor = textureProvider->getAverageColor(textureId);
-        fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(averageColor, colorA), ColorUtils::multiplyLightness(averageColor, colorB), ColorUtils::multiplyLightness(averageColor, colorC));
+        fillGouraudTriangle(yA, yB, yC, xA, xB, xC, colors::shade(averageColor, colorA), colors::shade(averageColor, colorB), colors::shade(averageColor, colorC));
         return;
     }
     lowDetail = textureProvider->isLowDetail(textureId);
@@ -606,7 +606,7 @@ void Rasteriser::fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int x
     if ((texels == nullptr) || (alpha > 10)) {
         int average = textureProvider->getAverageColor(textureId);
         textureHasTransparency = true;
-        fillGouraudTriangle(yA, yB, yC, xA, xB, xC, ColorUtils::multiplyLightness(average, colorA), ColorUtils::multiplyLightness(average, colorB), ColorUtils::multiplyLightness(average, colorC));
+        fillGouraudTriangle(yA, yB, yC, xA, xB, xC, colors::shade(average, colorA), colors::shade(average, colorB), colors::shade(average, colorC));
         return;
     }
     lowDetail = textureProvider->isLowDetail(textureId);
@@ -2853,7 +2853,7 @@ void Rasteriser::prepareOffsets(int left, int top, int right, int bottom) {
     height = bottom - top;
     prepareOffsets();
     if (offsets.length() < height) {
-        offsets = Array<int>(IntUtils::clp2(height));
+        offsets = Array<int>(ints::roundUpToPowerOf2(height));
     }
     int x = top * SoftwareRaster::width + left;
     for (int y = 0; y < height; y++) {

@@ -231,6 +231,14 @@ const Phrase PHRASES[] = {
 
 } // namespace
 
+int LocalizedText::languageId(const Text& code) {
+    static const char* const CODES[] = {"en", "de", "fr", "pt"};
+    for (int i = 0; i < 4; i++) {
+        if (code.equalsIgnoreCase(CODES[i])) return i;
+    }
+    return -1;
+}
+
 void LocalizedText::setLanguage(int languageId) {
     if (languageId < 0 || languageId > 2) throw jvm::RuntimeException();
     for (const Phrase& p : PHRASES) {

@@ -347,7 +347,7 @@ void WorldMap::readUnderlay(Ref<Buffer> data) {
                 }
                 if (col >= 0 && sumCount > 0) {
                     Array<int> colorChunk = colorChunks[col >> 6];
-                    int hsl = sumChroma == 0 ? 0 : ColorUtils::packHsl(divide(left, sumCount), divide(right, sumCount), divide(y * 256, sumChroma));
+                    int hsl = sumChroma == 0 ? 0 : colors::packHsl(divide(y * 256, sumChroma), divide(right, sumCount), divide(left, sumCount));
                     if (underlays[x][col] != 0) {
                         if (colorChunk == nullptr) {
                             colorChunk = colorChunks[col >> 6] = Array<int>(4096);
@@ -359,7 +359,7 @@ void WorldMap::readUnderlay(Ref<Buffer> data) {
                             adjustedLight = 127;
                         }
                         int finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + hueOffset) & 0xFC00);
-                        colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = Rasteriser::palette[ColorUtils::multiplyLightnessSafe(96, finalHsl)];
+                        colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = Rasteriser::palette[colors::shadeUnderlay(finalHsl, 96)];
                     } else if (colorChunk != nullptr) {
                         colorChunk[((col & 0x3F) << 6) + (x & 0x3F)] = 0;
                     }
@@ -1722,9 +1722,9 @@ void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
                     adjustedLight = 127;
                 }
                 finalHsl = (hsl & 0x380) + ((lightJitter + hsl) & 0xFC00) + adjustedLight;
-                color = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(finalHsl, 96)];
+                color = Rasteriser::palette[colors::shadeOverlay(finalHsl, 96)];
             } else if (texture >= 0) {
-                color = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(Rasteriser::textureProvider->getAverageColor(texture), 96)];
+                color = Rasteriser::palette[colors::shadeOverlay(Rasteriser::textureProvider->getAverageColor(texture), 96)];
             } else if (floType->baseColor == -1) {
                 color = -1;
             } else {
@@ -1736,7 +1736,7 @@ void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
                     adjustedLight = 127;
                 }
                 finalHsl = adjustedLight + (hsl & 0x380) + ((hsl + lightJitter) & 0xFC00);
-                color = Rasteriser::palette[ColorUtils::multiplyLightnessGrayscale(finalHsl, 96)];
+                color = Rasteriser::palette[colors::shadeOverlay(finalHsl, 96)];
             }
             overlayColors[i + 1] = color;
         }

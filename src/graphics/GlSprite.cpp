@@ -428,8 +428,8 @@ void GlSprite::renderTiled(int x, int y, int tilesX, int tilesY) {
 }
 
 void GlSprite::uploadPixels(Array<int> srcPixels) {
-    powerOfTwoWidth = IntUtils::clp2(width);
-    powerOfTwoHeight = IntUtils::clp2(height);
+    powerOfTwoWidth = ints::roundUpToPowerOf2(width);
+    powerOfTwoHeight = ints::roundUpToPowerOf2(height);
     Array<int8_t> rgba = Array<int8_t>(powerOfTwoWidth * powerOfTwoHeight * 4);
     int destOff = 0;
     int srcOff = 0;

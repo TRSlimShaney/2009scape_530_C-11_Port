@@ -185,25 +185,25 @@ SoftwareModel::SoftwareModel(Ref<RawModel> model, int ambience, int contrast, in
                     normal = model->mergedNormals[triangleVertexA[i]];
                 }
                 lightness = (ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude)) << 17;
-                faceColorA[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
+                faceColorA[i] = lightness | colors::shade(color, lightness >> 17);
                 if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexB[i]] == nullptr)) {
                     normal = model->vertexNormals[triangleVertexB[i]];
                 } else {
                     normal = model->mergedNormals[triangleVertexB[i]];
                 }
                 lightness = (ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude)) << 17;
-                faceColorB[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
+                faceColorB[i] = lightness | colors::shade(color, lightness >> 17);
                 if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexC[i]] == nullptr)) {
                     normal = model->vertexNormals[triangleVertexC[i]];
                 } else {
                     normal = model->mergedNormals[triangleVertexC[i]];
                 }
                 lightness = (ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude)) << 17;
-                triangleInfo[i] = lightness | ColorUtils::multiplyLightness2(color, lightness >> 17);
+                triangleInfo[i] = lightness | colors::shade(color, lightness >> 17);
             } else if (renderType == 1) {
                 faceNormal = model->triangleNormals[i];
                 lightness = (ambience + divide(lightX * faceNormal->x + lightY * faceNormal->y + lightZ * faceNormal->z, contrastLight + contrastLight / 2)) << 17;
-                faceColorA[i] = lightness | ColorUtils::multiplyLightness2(model->triangleColors[i] & 0xFFFF, lightness >> 17);
+                faceColorA[i] = lightness | colors::shade(model->triangleColors[i] & 0xFFFF, lightness >> 17);
                 triangleInfo[i] = -1;
             } else if (renderType == 3) {
                 faceColorA[i] = 128;
@@ -218,25 +218,25 @@ SoftwareModel::SoftwareModel(Ref<RawModel> model, int ambience, int contrast, in
                 normal = model->mergedNormals[triangleVertexA[i]];
             }
             lightness = ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude);
-            faceColorA[i] = ColorUtils::clampLightness(lightness);
+            faceColorA[i] = colors::clampLightness(lightness);
             if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexB[i]] == nullptr)) {
                 normal = model->vertexNormals[triangleVertexB[i]];
             } else {
                 normal = model->mergedNormals[triangleVertexB[i]];
             }
             lightness = ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude);
-            faceColorB[i] = ColorUtils::clampLightness(lightness);
+            faceColorB[i] = colors::clampLightness(lightness);
             if ((model->mergedNormals == nullptr) || (model->mergedNormals[triangleVertexC[i]] == nullptr)) {
                 normal = model->vertexNormals[triangleVertexC[i]];
             } else {
                 normal = model->mergedNormals[triangleVertexC[i]];
             }
             lightness = ambience + divide(lightX * normal->x + lightY * normal->y + lightZ * normal->z, contrastLight * normal->magnitude);
-            triangleInfo[i] = ColorUtils::clampLightness(lightness);
+            triangleInfo[i] = colors::clampLightness(lightness);
         } else if (renderType == 1) {
             faceNormal = model->triangleNormals[i];
             lightness = ambience + divide(lightX * faceNormal->x + lightY * faceNormal->y + lightZ * faceNormal->z, contrastLight + contrastLight / 2);
-            faceColorA[i] = ColorUtils::clampLightness(lightness);
+            faceColorA[i] = colors::clampLightness(lightness);
             triangleInfo[i] = -1;
         } else {
             triangleInfo[i] = -2;
@@ -438,14 +438,14 @@ void SoftwareModel::recalculateTriangleColors() {
             int packed = 0;
             if (triangleInfo[i] == -1) {
                 packed = faceColorA[i] & -131072;
-                faceColorA[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+                faceColorA[i] = packed | colors::shade(color, packed >> 17);
             } else if (triangleInfo[i] != -2) {
                 packed = faceColorA[i] & -131072;
-                faceColorA[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+                faceColorA[i] = packed | colors::shade(color, packed >> 17);
                 packed = faceColorB[i] & -131072;
-                faceColorB[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+                faceColorB[i] = packed | colors::shade(color, packed >> 17);
                 packed = triangleInfo[i] & -131072;
-                triangleInfo[i] = packed | ColorUtils::multiplyLightness2(color, packed >> 17);
+                triangleInfo[i] = packed | colors::shade(color, packed >> 17);
             }
         }
     }
@@ -958,14 +958,14 @@ void SoftwareModel::drawProjectedTriangle(int index) {
         xB = projectSceneY[vertA];
         xC = faceColorA[index] & 0xFFFF;
         if (depthC >= 50) {
-            yA = (50 - depthA) * MathUtils::reciprical16[depthC - depthA];
+            yA = (50 - depthA) * MathUtils::reciprocal16[depthC - depthA];
             clippedScreenX[0] = cx + ((xA + (((projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
             clippedScreenY[0] = cy + ((xB + (((projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
             clipCount++;
             clippedLightness[0] = xC + ((((triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
         }
         if (depthB >= 50) {
-            yA = (50 - depthA) * MathUtils::reciprical16[depthB - depthA];
+            yA = (50 - depthA) * MathUtils::reciprocal16[depthB - depthA];
             clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
             clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
             clippedLightness[clipCount++] = xC + ((((faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
@@ -980,13 +980,13 @@ void SoftwareModel::drawProjectedTriangle(int index) {
         xB = projectSceneY[vertB];
         xC = faceColorB[index] & 0xFFFF;
         if (depthA >= 50) {
-            yA = (50 - depthB) * MathUtils::reciprical16[depthA - depthB];
+            yA = (50 - depthB) * MathUtils::reciprocal16[depthA - depthB];
             clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
             clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
             clippedLightness[clipCount++] = xC + ((((faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);
         }
         if (depthC >= 50) {
-            yA = (50 - depthB) * MathUtils::reciprical16[depthC - depthB];
+            yA = (50 - depthB) * MathUtils::reciprocal16[depthC - depthB];
             clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertC] - xA) * yA) >> 16)) << 9) / 50;
             clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertC] - xB) * yA) >> 16)) << 9) / 50;
             clippedLightness[clipCount++] = xC + ((((triangleInfo[index] & 0xFFFF) - xC) * yA) >> 16);
@@ -1001,13 +1001,13 @@ void SoftwareModel::drawProjectedTriangle(int index) {
         xB = projectSceneY[vertC];
         xC = triangleInfo[index] & 0xFFFF;
         if (depthB >= 50) {
-            yA = (50 - depthC) * MathUtils::reciprical16[depthB - depthC];
+            yA = (50 - depthC) * MathUtils::reciprocal16[depthB - depthC];
             clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertB] - xA) * yA) >> 16)) << 9) / 50;
             clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertB] - xB) * yA) >> 16)) << 9) / 50;
             clippedLightness[clipCount++] = xC + ((((faceColorB[index] & 0xFFFF) - xC) * yA) >> 16);
         }
         if (depthA >= 50) {
-            yA = (50 - depthC) * MathUtils::reciprical16[depthA - depthC];
+            yA = (50 - depthC) * MathUtils::reciprocal16[depthA - depthC];
             clippedScreenX[clipCount] = cx + ((xA + (((projectSceneX[vertA] - xA) * yA) >> 16)) << 9) / 50;
             clippedScreenY[clipCount] = cy + ((xB + (((projectSceneY[vertA] - xB) * yA) >> 16)) << 9) / 50;
             clippedLightness[clipCount++] = xC + ((((faceColorA[index] & 0xFFFF) - xC) * yA) >> 16);

@@ -251,10 +251,10 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
     int xInner = 0;
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
         Array<int> centerRow = TextureOpShapeLine::canvas[cy];
-        yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
-        xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
-        xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - innerRadius, TextureOpShapeRasterizer::clipLeft);
-        xInner = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + innerRadius, TextureOpShapeRasterizer::clipLeft);
+        yBottom = ints::clamp(cx - radius, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+        xRight = ints::clamp(radius + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+        xLeft = ints::clamp(cx - innerRadius, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+        xInner = ints::clamp(cx + innerRadius, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
         fillSpan(centerRow, yBottom, xLeft, borderColor);
         fillSpan(centerRow, xLeft, xInner, fillColor);
         fillSpan(centerRow, xInner, xRight, borderColor);
@@ -282,8 +282,8 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
             yBottom = cy + outerY;
             if (TextureOpShapeRasterizer::clipTop <= yBottom && TextureOpShapeRasterizer::clipBottom >= yTop) {
                 if (outerY >= innerRadius) {
-                    xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
-                    xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
+                    xRight = ints::clamp(x + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                    xLeft = ints::clamp(cx - x, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
                         fillSpan(TextureOpShapeLine::canvas[yBottom], xLeft, xRight, borderColor);
                     }
@@ -292,10 +292,10 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
                     }
                 } else {
                     xRight = scratchBuffer[outerY];
-                    xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
-                    xInner = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
-                    innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + xRight, TextureOpShapeRasterizer::clipLeft);
-                    innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - xRight, TextureOpShapeRasterizer::clipLeft);
+                    xLeft = ints::clamp(x + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                    xInner = ints::clamp(cx - x, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                    innerRight = ints::clamp(cx + xRight, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                    innerLeft = ints::clamp(cx - xRight, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
                         scanline = TextureOpShapeLine::canvas[yBottom];
                         fillSpan(scanline, xInner, innerLeft, borderColor);
@@ -317,12 +317,12 @@ void TextureOpShapeEllipse::drawCircleBorderedClipped(int fillColor, int cy, int
             xRight = cx + outerY;
             xLeft = cx - outerY;
             if (xRight >= TextureOpShapeRasterizer::clipLeft && TextureOpShapeRasterizer::clipRight >= xLeft) {
-                xRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, xRight, TextureOpShapeRasterizer::clipLeft);
-                xLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, xLeft, TextureOpShapeRasterizer::clipLeft);
+                xRight = ints::clamp(xRight, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                xLeft = ints::clamp(xLeft, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
                 if (x < innerRadius) {
                     xInner = innerY >= x ? innerY : scratchBuffer[x];
-                    innerRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, xInner + cx, TextureOpShapeRasterizer::clipLeft);
-                    innerLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - xInner, TextureOpShapeRasterizer::clipLeft);
+                    innerRight = ints::clamp(xInner + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                    innerLeft = ints::clamp(cx - xInner, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
                     if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
                         scanline = TextureOpShapeLine::canvas[yBottom];
                         fillSpan(scanline, xLeft, innerLeft, borderColor);
@@ -377,8 +377,8 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int 
     int y = radius;
     int err = -radius;
     int step = -1;
-    int clampedRight = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, radius + cx, TextureOpShapeRasterizer::clipLeft);
-    int clampedLeft = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - radius, TextureOpShapeRasterizer::clipLeft);
+    int clampedRight = ints::clamp(radius + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+    int clampedLeft = ints::clamp(cx - radius, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
     fillSpan(TextureOpShapeLine::canvas[cy], clampedLeft, clampedRight, color);
     while (x < y) {
         step += 2;
@@ -393,8 +393,8 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int 
             err -= y << 1;
             yBottom = cy + y;
             if (yBottom >= TextureOpShapeRasterizer::clipTop && yTop <= TextureOpShapeRasterizer::clipBottom) {
-                right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + x, TextureOpShapeRasterizer::clipLeft);
-                left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
+                right = ints::clamp(cx + x, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+                left = ints::clamp(cx - x, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
                 if (TextureOpShapeRasterizer::clipBottom >= yBottom) {
                     fillSpan(TextureOpShapeLine::canvas[yBottom], left, right, color);
                 }
@@ -407,8 +407,8 @@ void TextureOpShapeEllipse::fillCircleSingleColorClipped(int color, int cy, int 
         yTop = cy - x;
         yBottom = x + cy;
         if (yBottom >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= yTop) {
-            right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx + y, TextureOpShapeRasterizer::clipLeft);
-            left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - y, TextureOpShapeRasterizer::clipLeft);
+            right = ints::clamp(cx + y, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+            left = ints::clamp(cx - y, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
             if (yBottom <= TextureOpShapeRasterizer::clipBottom) {
                 fillSpan(TextureOpShapeLine::canvas[yBottom], left, right, color);
             }
@@ -485,8 +485,8 @@ void TextureOpShapeEllipse::fillEllipseSingleColorClipped(int color, int ry, int
     int yTop = 0;
     int yBottom = 0;
     if (cy >= TextureOpShapeRasterizer::clipTop && TextureOpShapeRasterizer::clipBottom >= cy) {
-        yTop = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, rx + cx, TextureOpShapeRasterizer::clipLeft);
-        yBottom = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - rx, TextureOpShapeRasterizer::clipLeft);
+        yTop = ints::clamp(rx + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+        yBottom = ints::clamp(cx - rx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
         fillSpan(TextureOpShapeLine::canvas[cy], yBottom, yTop, color);
     }
     int dec2 = rxSq4 * (ry - 1);
@@ -514,8 +514,8 @@ void TextureOpShapeEllipse::fillEllipseSingleColorClipped(int color, int ry, int
         err1 += -dec2;
         yBottom = y + cy;
         if (TextureOpShapeRasterizer::clipTop <= yBottom && TextureOpShapeRasterizer::clipBottom >= yTop) {
-            int right = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, x + cx, TextureOpShapeRasterizer::clipLeft);
-            int left = IntUtils::clamp(TextureOpShapeRasterizer::clipRight, cx - x, TextureOpShapeRasterizer::clipLeft);
+            int right = ints::clamp(x + cx, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
+            int left = ints::clamp(cx - x, TextureOpShapeRasterizer::clipLeft, TextureOpShapeRasterizer::clipRight);
             if (yTop >= TextureOpShapeRasterizer::clipTop) {
                 fillSpan(TextureOpShapeLine::canvas[yTop], left, right, color);
             }

@@ -256,7 +256,7 @@ bool VorbisFloor::decodePacket() {
         currentXList[i] = xList[i];
     }
     i = RANGES[multiplier - 1];
-    int bitsPerY = IntUtils::bitCount(i - 1);
+    int bitsPerY = ints::bitLength(i - 1);
     y[0] = VorbisSound::readBits(bitsPerY);
     y[1] = VorbisSound::readBits(bitsPerY);
     int offset = 2;

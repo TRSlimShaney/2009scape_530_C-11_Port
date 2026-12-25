@@ -1,17 +1,16 @@
 #ifndef RT4_INTNODE_H
 #define RT4_INTNODE_H
 
-#include "jvm/jvm.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
+// A number, for a list or a table.
 class IntNode : public Node {
 public:
-    int value{};
+    explicit IntNode(int value = 0) : value(value) {}
 
-    IntNode() = default;
-    explicit IntNode(int value);
+    int value;
 };
 
 } // namespace rt4
