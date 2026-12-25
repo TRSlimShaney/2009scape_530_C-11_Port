@@ -1,31 +1,40 @@
 #ifndef RT4_JS5CACHEQUEUE_H
 #define RT4_JS5CACHEQUEUE_H
 
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#include <thread>
+
 #include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 class Cache;
 class Js5CacheRequest;
-template <typename T> class SecondaryLinkedList;
 
-class Js5CacheQueue : public jext::java_lang_Runnable {
+// Reads and writes groups of the cache on a thread of its own.
+class Js5CacheQueue : public jvm::JObject {
 public:
-    Ref<SecondaryLinkedList<Js5CacheRequest>> queue;
-    int size = 0;
-    bool stop = false;
-    Ref<jext::java_lang_Thread> thread;
-
     Js5CacheQueue();
-    virtual ~Js5CacheQueue();
+    ~Js5CacheQueue();
 
-    void enqueue(Ref<Js5CacheRequest> request);
+    Ref<Js5CacheRequest> read(const Ref<Cache>& cache, int group);
+    Ref<Js5CacheRequest> write(const Ref<Cache>& cache, int group, const JArray<int8_t>& data);
+    Ref<Js5CacheRequest> readSynchronous(const Ref<Cache>& cache, int group);  // at once, on the caller's thread
+
+    int size();  // how many are waiting
     void quit();
-    Ref<Js5CacheRequest> write(Ref<Cache> cache, JArray<int8_t> data, int group);
-    Ref<Js5CacheRequest> read(int group, Ref<Cache> cache);
-    Ref<Js5CacheRequest> readSynchronous(Ref<Cache> cache, int group);
+
+private:
+    void enqueue(const Ref<Js5CacheRequest>& request);
     void run();
+
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    std::deque<Ref<Js5CacheRequest>> waiting_;
+    bool stop_ = false;
+    std::thread thread_;
 };
 
 } // namespace rt4

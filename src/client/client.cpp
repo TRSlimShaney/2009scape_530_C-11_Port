@@ -424,7 +424,7 @@ Ref<Js5> client::createJs5(bool discardPacked, bool prefetchAll, bool discardUnp
     if (cacheData != nullptr) {
         cache = jnew<Cache>(archive, cacheData, cacheIndexes[archive], 1000000);
     }
-    js5Providers[archive] = js5MasterIndex->getResourceProvider(archive, masterCache, cache);
+    js5Providers[archive] = js5MasterIndex->getResourceProvider(archive, cache, masterCache);
     if (prefetchAll) {
         js5Providers[archive]->prefetchAll();
     }

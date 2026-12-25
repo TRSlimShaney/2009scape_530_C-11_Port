@@ -1,81 +1,56 @@
 #include "cache/Js5MasterIndex.h"
 
 #include "cache/Cache.h"
-#include "cache/Js5CachedResourceProvider.h"
 #include "cache/Js5CacheQueue.h"
+#include "cache/Js5CachedResourceProvider.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/Js5NetRequest.h"
-#include "cache/Js5Request.h"
 #include "core/Buffer.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Js5MasterIndex::Js5MasterIndex(Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue) {
-    this->cacheQueue = cacheQueue;
-    this->netQueue = netQueue;
-    if (!this->netQueue->isUrgentRequestQueueFull()) {
-        request = this->netQueue->read(255, (int8_t)0, 255, true);
-    }
+namespace {
+const int START = 5;  // how the list is packed and its length, as before any group
+const int ENTRY = 8;
+}
+
+Js5MasterIndex::Js5MasterIndex(const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue)
+    : netQueue_(netQueue), cacheQueue_(cacheQueue) {
+    isReady();
 }
 
 Js5MasterIndex::~Js5MasterIndex() = default;
 
 bool Js5MasterIndex::isReady() {
-    if (buffer != nullptr) {
-        return true;
+    if (buffer_ != nullptr) return true;
+    if (request_ == nullptr) {
+        if (netQueue_->isUrgentRequestQueueFull()) return false;
+        request_ = netQueue_->read(255, 0, 255, true);
     }
-    if (request == nullptr) {
-        if (netQueue->isUrgentRequestQueueFull()) {
-            return false;
-        }
-        request = netQueue->read(255, (int8_t)0, 255, true);
+    if (request_->incomplete) return false;
+    buffer_ = jnew<Buffer>(request_->getData());
+    providers_.resize((size_t)((buffer_->data.length() - START) / ENTRY));
+    return true;
+}
+
+Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache) {
+    if (buffer_ == nullptr || archive < 0 || (size_t)archive >= providers_.size()) throw jvm::RuntimeException();
+    Ref<Js5CachedResourceProvider>& provider = providers_[(size_t)archive];
+    if (provider == nullptr) {
+        buffer_->offset = START + archive * ENTRY;
+        const int checksum = buffer_->g4();
+        const int version = buffer_->g4();
+        provider = jnew<Js5CachedResourceProvider>(archive, cache, masterCache, netQueue_, cacheQueue_, checksum, version);
     }
-    if (request->incomplete) {
-        return false;
-    } else {
-        buffer = jnew<Buffer>(request->getData());
-        resourceProviders = JArray<Ref<Js5CachedResourceProvider>>((buffer->data.length() - 5) / 8);
-        return true;
-    }
+    return provider;
 }
 
 void Js5MasterIndex::processResourceProviders() {
-    if (resourceProviders == nullptr) {
-        return;
+    for (const Ref<Js5CachedResourceProvider>& provider : providers_) {
+        if (provider != nullptr) provider->processPrefetchQueue();
     }
-    int i = 0;
-    for (i = 0; i < resourceProviders.length(); i++) {
-        if (resourceProviders[i] != nullptr) {
-            resourceProviders[i]->processPrefetchQueue();
-        }
-    }
-    for (i = 0; i < resourceProviders.length(); i++) {
-        if (resourceProviders[i] != nullptr) {
-            resourceProviders[i]->loop();
-        }
-    }
-}
-
-Ref<Js5CachedResourceProvider> Js5MasterIndex::getResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache) {
-    return createResourceProvider(masterCache, archive, cache);
-}
-
-Ref<Js5CachedResourceProvider> Js5MasterIndex::createResourceProvider(Ref<Cache> masterCache, int archive, Ref<Cache> cache) {
-    if (buffer == nullptr) {
-        throw jvm::RuntimeException();
-    }
-    buffer->offset = archive * 8 + 5;
-    if (buffer->data.length() <= buffer->offset) {
-        throw jvm::RuntimeException();
-    } else if (resourceProviders[archive] == nullptr) {
-        int expectedChecksum = buffer->g4();
-        int expectedVersion = buffer->g4();
-        Ref<Js5CachedResourceProvider> provider = jnew<Js5CachedResourceProvider>(archive, masterCache, cache, netQueue, cacheQueue, expectedChecksum, expectedVersion, true);
-        resourceProviders[archive] = provider;
-        return provider;
-    } else {
-        return resourceProviders[archive];
+    for (const Ref<Js5CachedResourceProvider>& provider : providers_) {
+        if (provider != nullptr) provider->loop();
     }
 }
 

@@ -1,333 +1,200 @@
 #include "cache/Js5NetQueue.h"
 
+#include <algorithm>
+
 #include "cache/Js5NetRequest.h"
-#include "cache/Js5Request.h"
 #include "core/Buffer.h"
 #include "core/MonotonicClock.h"
-#include "core/SecondaryLinkedList.h"
-#include "core/SecondaryNode.h"
 #include "net/BufferedSocket.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Js5NetQueue::Js5NetQueue() {
-    pendingUrgentRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
-    inFlightUrgentRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
-    pendingPrefetchRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
-    inFlightPrefetchRequests = jnew<SecondaryLinkedList<Js5NetRequest>>();
-    outBuffer = jnew<Buffer>(4);
-    inBuffer = jnew<Buffer>(8);
+namespace {
+const int HEADER = 8;
+const int MAX_SILENCE = 30000;
+}
+
+Js5NetQueue::Js5NetQueue() : header_(jnew<Buffer>(HEADER)) {
 }
 
 Js5NetQueue::~Js5NetQueue() = default;
 
-bool Js5NetQueue::isPrefetchRequestQueueFull() {
-    return getPrefetchRequestCount() >= 20;
+void Js5NetQueue::close() {
+    if (socket_ == nullptr) return;
+    try {
+        socket_->close();
+    } catch (const jvm::Exception&) {
+    }
+    socket_ = nullptr;
+}
+
+void Js5NetQueue::fail() {
+    close();
+    response = NO_CONNECTION;
+    errors++;
+}
+
+void Js5NetQueue::quit() {
+    if (socket_ != nullptr) socket_->close();
+}
+
+void Js5NetQueue::breakConnection() {
+    if (socket_ != nullptr) socket_->breakConnection();
+}
+
+// Every message to the server is its number and three bytes.
+void Js5NetQueue::write(Message message, int value) {
+    Buffer buffer(4);
+    buffer.p1(message);
+    buffer.p3(value);
+    socket_->write(buffer.data, 4);
+}
+
+void Js5NetQueue::send(Message message, int value) {
+    if (socket_ == nullptr) return;
+    try {
+        write(message, value);
+    } catch (const jvm::IOException&) {
+        fail();
+    }
+}
+
+void Js5NetQueue::writeLoggedIn(bool loggedIn) {
+    send(loggedIn ? LOGGED_IN : LOGGED_OUT, 0);
+}
+
+void Js5NetQueue::drop() {
+    send(DROP, 0);
+}
+
+void Js5NetQueue::rekey() {
+    close();
+    response = BAD_DATA;
+    encryptionKey_ = (int)(jvm::mathRandom() * 255.0 + 1.0);
+    errors++;
+}
+
+void Js5NetQueue::start(bool loggedIn, const Ref<BufferedSocket>& socket) {
+    close();
+    socket_ = socket;
+    send(GREETING, 3);
+    writeLoggedIn(loggedIn);
+    header_->offset = 0;
+    current_ = nullptr;
+    for (Requests* requests : {&urgent_, &prefetch_}) {
+        requests->pending.insert(requests->pending.end(), requests->inFlight.begin(), requests->inFlight.end());
+        requests->inFlight.clear();
+    }
+    if (encryptionKey_ != 0) send(KEY, encryptionKey_ << 16);
+    silence_ = 0;
+    previousLoop_ = MonotonicClock::currentTimeMillis();
+}
+
+Ref<Js5NetRequest> Js5NetQueue::read(int archive, int trailerLength, int group, bool urgent) {
+    Requests& requests = urgent ? urgent_ : prefetch_;
+    if (requests.count() >= MAX_REQUESTS) throw jvm::RuntimeException();
+    Ref<Js5NetRequest> request = jnew<Js5NetRequest>(archive, group, trailerLength, urgent);
+    requests.pending.push_back(request);
+    return request;
 }
 
 bool Js5NetQueue::loop() {
-    int elapsed = 0;
-    if (socket != nullptr) {
-        int64_t currentTime = MonotonicClock::currentTimeMillis();
-        elapsed = (int)(currentTime - previousLoop);
-        previousLoop = currentTime;
-        if (elapsed > 200) {
-            elapsed = 200;
-        }
-        latency += elapsed;
-        if (latency > 30000) {
-            try {
-                socket->close();
-            } catch (const jvm::Exception&) {
-            }
-            socket = nullptr;
-        }
+    if (socket_ != nullptr) {
+        const int64_t now = MonotonicClock::currentTimeMillis();
+        // a longer pause is the client's own, not the server's
+        silence_ += (int)std::min<int64_t>(now - previousLoop_, 200);
+        previousLoop_ = now;
+        if (silence_ > MAX_SILENCE) close();
     }
-    if (socket == nullptr) {
-        return getUrgentRequestCount() == 0 && getPrefetchRequestCount() == 0;
-    }
+    if (socket_ == nullptr) return isIdle();
     try {
-        socket->checkError();
-        Ref<Js5NetRequest> request;
-        for (request = pendingUrgentRequests->head(); request != nullptr; request = pendingUrgentRequests->next()) {
-            outBuffer->offset = 0;
-            outBuffer->p1(1);
-            outBuffer->p3((int)request->secondaryKey);
-            socket->write(outBuffer->data, 4);
-            inFlightUrgentRequests->addTail(request);
-        }
-        for (request = pendingPrefetchRequests->head(); request != nullptr; request = pendingPrefetchRequests->next()) {
-            outBuffer->offset = 0;
-            outBuffer->p1(0);
-            outBuffer->p3((int)request->secondaryKey);
-            socket->write(outBuffer->data, 4);
-            inFlightPrefetchRequests->addTail(request);
-        }
-        for (int iteration = 0; iteration < 100; iteration++) {
-            elapsed = socket->available();
-            if (elapsed < 0) {
-                throw jvm::IOException();
-            }
-            if (elapsed == 0) {
-                break;
-            }
-            latency = 0;
-            int8_t headerBytesNeeded = (int8_t)0;
-            if (current == nullptr) {
-                headerBytesNeeded = (int8_t)8;
-            } else if (current->blockPosition == 0) {
-                headerBytesNeeded = (int8_t)1;
-            }
-            int dataLen = 0;
-            int readLen = 0;
-            int j = 0;
-            if (headerBytesNeeded <= 0) {
-                dataLen = current->buffer->data.length() - current->trailerLen;
-                readLen = 512 - current->blockPosition;
-                if (readLen > dataLen - current->buffer->offset) {
-                    readLen = dataLen - current->buffer->offset;
-                }
-                if (readLen > elapsed) {
-                    readLen = elapsed;
-                }
-                socket->read(current->buffer->offset, readLen, current->buffer->data);
-                if (encryptionKey != 0) {
-                    for (j = 0; j < readLen; j++) {
-                        current->buffer->data[current->buffer->offset + j] = (int8_t)(current->buffer->data[current->buffer->offset + j] ^ encryptionKey);
-                    }
-                }
-                current->blockPosition += readLen;
-                current->buffer->offset += readLen;
-                if (current->buffer->offset == dataLen) {
-                    current->unlinkSecondary();
-                    current->incomplete = false;
-                    current = nullptr;
-                } else if (current->blockPosition == 512) {
-                    current->blockPosition = 0;
-                }
+        socket_->checkError();
+        sendPending(urgent_, URGENT);
+        sendPending(prefetch_, PREFETCH);
+        for (int i = 0; i < 100; i++) {
+            const int available = socket_->available();
+            if (available < 0) throw jvm::IOException();
+            if (available == 0) break;
+            silence_ = 0;
+            if (current_ == nullptr || current_->blockPosition == 0) {
+                readHeader(available);
             } else {
-                dataLen = headerBytesNeeded - inBuffer->offset;
-                if (elapsed < dataLen) {
-                    dataLen = elapsed;
-                }
-                socket->read(inBuffer->offset, dataLen, inBuffer->data);
-                if (encryptionKey != 0) {
-                    for (readLen = 0; readLen < dataLen; readLen++) {
-                        inBuffer->data[readLen + inBuffer->offset] ^= encryptionKey;
-                    }
-                }
-                inBuffer->offset += dataLen;
-                if (inBuffer->offset >= headerBytesNeeded) {
-                    if (current == nullptr) {
-                        inBuffer->offset = 0;
-                        readLen = inBuffer->g1();
-                        j = inBuffer->g2();
-                        int headerByte = inBuffer->g1();
-                        int compressedLen = inBuffer->g4();
-                        int compressionType = headerByte & 0x7F;
-                        bool isPrefetch = (headerByte & 0x80) != 0;
-                        int64_t requestKey = (int64_t)((readLen << 16) + j);
-                        Ref<Js5NetRequest> matched;
-                        if (isPrefetch) {
-                            for (matched = inFlightPrefetchRequests->head(); matched != nullptr && matched->secondaryKey != requestKey; matched = inFlightPrefetchRequests->next()) {
-                            }
-                        } else {
-                            for (matched = inFlightUrgentRequests->head(); matched != nullptr && requestKey != matched->secondaryKey; matched = inFlightUrgentRequests->next()) {
-                            }
-                        }
-                        if (matched == nullptr) {
-                            throw jvm::IOException();
-                        }
-                        int headerLen = compressionType == 0 ? 5 : 9;
-                        current = matched;
-                        current->buffer = jnew<Buffer>(compressedLen + headerLen + current->trailerLen);
-                        current->buffer->p1(compressionType);
-                        current->buffer->p4(compressedLen);
-                        current->blockPosition = 8;
-                        inBuffer->offset = 0;
-                    } else if (current->blockPosition != 0) {
-                        throw jvm::IOException();
-                    } else if (inBuffer->data[0] == -1) {
-                        current->blockPosition = 1;
-                        inBuffer->offset = 0;
-                    } else {
-                        current = nullptr;
-                    }
-                }
+                readBody(available);
             }
         }
         return true;
     } catch (const jvm::IOException&) {
-        try {
-            socket->close();
-        } catch (const jvm::Exception&) {
-        }
-        response = -2;
-        errors++;
-        socket = nullptr;
-        return getUrgentRequestCount() == 0 && getPrefetchRequestCount() == 0;
+        fail();
+        return isIdle();
     }
 }
 
-void Js5NetQueue::drop() {
-    if (socket == nullptr) {
+void Js5NetQueue::sendPending(Requests& requests, Message message) {
+    while (!requests.pending.empty()) {
+        const Ref<Js5NetRequest> request = requests.pending.front();
+        write(message, request->key);
+        requests.pending.pop_front();
+        requests.inFlight.push_back(request);
+    }
+}
+
+void Js5NetQueue::read(int8_t* to, int length) {
+    JArray<int8_t> bytes(length);
+    socket_->read(0, length, bytes);
+    for (int i = 0; i < length; i++) to[i] = (int8_t)(bytes[i] ^ encryptionKey_);
+}
+
+// Before an answer comes a header that says which one it is, and before each further block of it a
+// byte that is always the same.
+void Js5NetQueue::readHeader(int available) {
+    const int wanted = current_ == nullptr ? HEADER : 1;
+    const int length = std::min(available, wanted - header_->offset);
+    read(header_->data.data() + header_->offset, length);
+    header_->offset += length;
+    if (header_->offset < wanted) return;
+    if (current_ != nullptr) {
+        if (header_->data[0] == -1) {
+            current_->blockPosition = 1;
+            header_->offset = 0;
+        } else {
+            current_ = nullptr;  // the server has broken off: the byte begins another answer's header
+        }
         return;
     }
-    try {
-        outBuffer->offset = 0;
-        outBuffer->p1(7);
-        outBuffer->p3(0);
-        socket->write(outBuffer->data, 4);
-    } catch (const jvm::IOException&) {
-        try {
-            socket->close();
-        } catch (const jvm::Exception&) {
-        }
-        errors++;
-        response = -2;
-        socket = nullptr;
-    }
-}
-
-int Js5NetQueue::getPrefetchRequestCount() {
-    return pendingPrefetchRequests->size() + inFlightPrefetchRequests->size();
-}
-
-void Js5NetQueue::writeLoggedIn(bool loggedIn) {
-    if (socket == nullptr) {
+    header_->offset = 0;
+    const int key = header_->g3();
+    const int flags = header_->g1();
+    const int dataLength = header_->g4();
+    header_->offset = 0;
+    const int compression = flags & 0x7F;
+    for (const Ref<Js5NetRequest>& request : ((flags & 0x80) != 0 ? prefetch_ : urgent_).inFlight) {
+        if (request->key != key) continue;
+        current_ = request;
+        // the answer is stored with its own start: how it is packed and its length
+        const int start = compression == 0 ? 5 : 9;
+        current_->buffer = jnew<Buffer>(dataLength + start + current_->trailerLength);
+        current_->buffer->p1(compression);
+        current_->buffer->p4(dataLength);
+        current_->blockPosition = HEADER;
         return;
     }
-    try {
-        outBuffer->offset = 0;
-        outBuffer->p1(loggedIn ? 2 : 3);
-        outBuffer->p3(0);
-        socket->write(outBuffer->data, 4);
-    } catch (const jvm::IOException&) {
-        try {
-            socket->close();
-        } catch (const jvm::Exception&) {
-        }
-        errors++;
-        response = -2;
-        socket = nullptr;
-    }
+    throw jvm::IOException();
 }
 
-void Js5NetQueue::breakConnection() {
-    if (socket != nullptr) {
-        socket->breakConnection();
-    }
-}
-
-void Js5NetQueue::start(bool loggedIn, Ref<BufferedSocket> socket) {
-    if (this->socket != nullptr) {
-        try {
-            this->socket->close();
-        } catch (const jvm::Exception&) {
-        }
-        this->socket = nullptr;
-    }
-    this->socket = socket;
-    sendPing();
-    writeLoggedIn(loggedIn);
-    inBuffer->offset = 0;
-    current = nullptr;
-    while (true) {
-        Ref<Js5NetRequest> pending = inFlightUrgentRequests->removeHead();
-        if (pending == nullptr) {
-            while (true) {
-                pending = inFlightPrefetchRequests->removeHead();
-                if (pending == nullptr) {
-                    if (encryptionKey != 0) {
-                        try {
-                            outBuffer->offset = 0;
-                            outBuffer->p1(4);
-                            outBuffer->p1((int)encryptionKey);
-                            outBuffer->p2(0);
-                            this->socket->write(outBuffer->data, 4);
-                        } catch (const jvm::IOException&) {
-                            try {
-                                this->socket->close();
-                            } catch (const jvm::Exception&) {
-                            }
-                            response = -2;
-                            errors++;
-                            this->socket = nullptr;
-                        }
-                    }
-                    latency = 0;
-                    previousLoop = MonotonicClock::currentTimeMillis();
-                    return;
-                }
-                pendingPrefetchRequests->addTail(pending);
-            }
-        }
-        pendingUrgentRequests->addTail(pending);
-    }
-}
-
-bool Js5NetQueue::isUrgentRequestQueueFull() {
-    return getUrgentRequestCount() >= 20;
-}
-
-void Js5NetQueue::rekey() {
-    try {
-        socket->close();
-    } catch (const jvm::Exception&) {
-    }
-    response = -1;
-    encryptionKey = (int8_t)jvm::d2i((jvm::mathRandom() * 255.0 + 1.0));
-    socket = nullptr;
-    errors++;
-}
-
-int Js5NetQueue::getUrgentRequestCount() {
-    return pendingUrgentRequests->size() + inFlightUrgentRequests->size();
-}
-
-void Js5NetQueue::quit() {
-    if (socket != nullptr) {
-        socket->close();
-    }
-}
-
-Ref<Js5NetRequest> Js5NetQueue::read(int archive, int8_t trailerLen, int group, bool urgent) {
-    Ref<Js5NetRequest> request = jnew<Js5NetRequest>();
-    int64_t requestKey = group + ((int64_t)archive << 16);
-    request->urgent = urgent;
-    request->secondaryKey = requestKey;
-    request->trailerLen = trailerLen;
-    if (urgent) {
-        if (getUrgentRequestCount() >= 20) {
-            throw jvm::RuntimeException();
-        }
-        pendingUrgentRequests->addTail(request);
-    } else if (getPrefetchRequestCount() < 20) {
-        pendingPrefetchRequests->addTail(request);
-    } else {
-        throw jvm::RuntimeException();
-    }
-    return request;
-}
-
-void Js5NetQueue::sendPing() {
-    if (socket == nullptr) {
-        return;
-    }
-    try {
-        outBuffer->offset = 0;
-        outBuffer->p1(6);
-        outBuffer->p3(3);
-        socket->write(outBuffer->data, 4);
-    } catch (const jvm::IOException&) {
-        try {
-            socket->close();
-        } catch (const jvm::Exception&) {
-        }
-        errors++;
-        socket = nullptr;
-        response = -2;
+void Js5NetQueue::readBody(int available) {
+    Buffer& buffer = *current_->buffer;
+    const int end = buffer.data.length() - current_->trailerLength;
+    const int length = std::min(std::min(BLOCK - current_->blockPosition, end - buffer.offset), available);
+    read(buffer.data.data() + buffer.offset, length);
+    current_->blockPosition += length;
+    buffer.offset += length;
+    if (buffer.offset == end) {
+        std::deque<Ref<Js5NetRequest>>& inFlight = (current_->urgent ? urgent_ : prefetch_).inFlight;
+        inFlight.erase(std::find(inFlight.begin(), inFlight.end(), current_));
+        current_->incomplete = false;
+        current_ = nullptr;
+    } else if (current_->blockPosition == BLOCK) {
+        current_->blockPosition = 0;
     }
 }
 

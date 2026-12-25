@@ -2,92 +2,63 @@
 
 #include "cache/Cache.h"
 #include "cache/Js5CacheRequest.h"
-#include "cache/Js5Request.h"
-#include "client/GameShell.h"
-#include "core/SecondaryLinkedList.h"
-#include "core/SecondaryNode.h"
-#include "core/ThreadUtils.h"
 #include "core/TracingException.h"
-#include "net/PrivilegedRequest.h"
-#include "net/SignLink.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Js5CacheQueue::Js5CacheQueue() {
-    jvm::CtorGuard ctorGuard_(this);  // `this` escapes during construction
-    queue = jnew<SecondaryLinkedList<Js5CacheRequest>>();
-    Ref<PrivilegedRequest> request = GameShell::signLink->startThread(5, Ref<jext::java_lang_Runnable>(this));
-    while (request->status == 0) {
-        ThreadUtils::sleep(INT64_C(10));
-    }
-    if (request->status == 2) {
-        throw jvm::RuntimeException();
-    }
-    thread = jcast<jext::java_lang_Thread>(request->result);
+Js5CacheQueue::Js5CacheQueue() : thread_(&Js5CacheQueue::run, this) {
 }
 
-Js5CacheQueue::~Js5CacheQueue() = default;
-
-void Js5CacheQueue::enqueue(Ref<Js5CacheRequest> request) {
-    {
-        JSYNCHRONIZED(jvm::monitorOf(queue));
-        queue->addTail(request);
-        size++;
-        jvm::monitorOf(queue).notifyAll();
-    }
+Js5CacheQueue::~Js5CacheQueue() {
+    quit();
 }
 
 void Js5CacheQueue::quit() {
-    stop = true;
     {
-        JSYNCHRONIZED(jvm::monitorOf(queue));
-        jvm::monitorOf(queue).notifyAll();
+        std::lock_guard<std::mutex> lock(mutex_);
+        stop_ = true;
     }
-    try {
-        thread->join();
-    } catch (const jvm::InterruptedException&) {
-    }
-    thread = nullptr;
+    changed_.notify_all();
+    if (thread_.joinable()) thread_.join();
 }
 
-Ref<Js5CacheRequest> Js5CacheQueue::write(Ref<Cache> cache, JArray<int8_t> data, int group) {
-    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>();
+int Js5CacheQueue::size() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return (int)waiting_.size();
+}
+
+void Js5CacheQueue::enqueue(const Ref<Js5CacheRequest>& request) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        waiting_.push_back(request);
+    }
+    changed_.notify_all();
+}
+
+Ref<Js5CacheRequest> Js5CacheQueue::read(const Ref<Cache>& cache, int group) {
+    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>(cache, group, false);
+    enqueue(request);
+    return request;
+}
+
+Ref<Js5CacheRequest> Js5CacheQueue::write(const Ref<Cache>& cache, int group, const JArray<int8_t>& data) {
+    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>(cache, group, true);
     request->data = data;
-    request->urgent = false;
-    request->secondaryKey = (int64_t)group;
-    request->cache = cache;
-    request->type = 2;
     enqueue(request);
     return request;
 }
 
-Ref<Js5CacheRequest> Js5CacheQueue::read(int group, Ref<Cache> cache) {
-    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>();
-    request->cache = cache;
-    request->type = 3;
-    request->urgent = false;
-    request->secondaryKey = (int64_t)group;
-    enqueue(request);
-    return request;
-}
-
-Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(Ref<Cache> cache, int group) {
-    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>();
-    request->type = 1;
+Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(const Ref<Cache>& cache, int group) {
+    Ref<Js5CacheRequest> request = jnew<Js5CacheRequest>(cache, group, false);
     {
-        JSYNCHRONIZED(jvm::monitorOf(queue));
-        Ref<Js5CacheRequest> queued = queue->head();
-        while (true) {
-            if (queued == nullptr) {
-                break;
-            }
-            if (queued->secondaryKey == (int64_t)group && queued->cache == cache && queued->type == 2) {
-                request->data = queued->data;
+        // it may still be waiting to be written
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const Ref<Js5CacheRequest>& other : waiting_) {
+            if (other->writes && other->group == group && other->cache == cache) {
+                request->data = other->data;
                 request->incomplete = false;
                 return request;
             }
-            queued = queue->next();
         }
     }
     request->data = cache->read(group);
@@ -97,28 +68,23 @@ Ref<Js5CacheRequest> Js5CacheQueue::readSynchronous(Ref<Cache> cache, int group)
 }
 
 void Js5CacheQueue::run() {
-    while (!stop) {
+    while (true) {
         Ref<Js5CacheRequest> request;
         {
-            JSYNCHRONIZED(jvm::monitorOf(queue));
-            request = queue->removeHead();
-            if (request == nullptr) {
-                try {
-                    jvm::monitorOf(queue).wait();
-                } catch (const jvm::InterruptedException&) {
-                }
-                continue;
-            }
-            size--;
+            std::unique_lock<std::mutex> lock(mutex_);
+            changed_.wait(lock, [this] { return stop_ || !waiting_.empty(); });
+            if (stop_) return;
+            request = waiting_.front();
+            waiting_.pop_front();
         }
         try {
-            if (request->type == 2) {
-                request->cache->write((int)request->secondaryKey, request->data);
-            } else if (request->type == 3) {
-                request->data = request->cache->read((int)request->secondaryKey);
+            if (request->writes) {
+                request->cache->write(request->group, request->data);
+            } else {
+                request->data = request->cache->read(request->group);
             }
-        } catch (const jvm::Exception& ex) {
-            TracingException::report(nullptr, ex);
+        } catch (const jvm::Exception& error) {
+            TracingException::report(nullptr, error);
         }
         request->incomplete = false;
     }

@@ -85,7 +85,7 @@ bool holds(const Ref<Js5NetRequest>& r, int type, int length) {
     if (r->incomplete) return false;
     JArray<int8_t> d = r->getData();
     int body = length + (type == 0 ? 0 : 4);
-    if (d.length() != 5 + body + r->trailerLen || d[0] != (int8_t)type) return false;
+    if (d.length() != 5 + body + r->trailerLength || d[0] != (int8_t)type) return false;
     if (((d[1] & 0xFF) << 24 | (d[2] & 0xFF) << 16 | (d[3] & 0xFF) << 8 | (d[4] & 0xFF)) != length) return false;
     for (int i = 0; i < body; i++) {
         if ((d[5 + i] & 0xFF) != ((i * 7 + 3) & 0xFF)) return false;
@@ -135,8 +135,8 @@ void encrypted() {
     Connection first;
     queue->start(true, first.socket);
     queue->rekey();
-    expect(queue->socket == nullptr && queue->response == -1 && queue->errors == 1, "a bad checksum closes the connection");
-    int key = queue->encryptionKey & 0xFF;
+    expect(!queue->isConnected() && queue->response == -1 && queue->errors == 1, "a bad checksum closes the connection");
+    int key = queue->encryptionKey();
     expect(key != 0, "and chooses a key to scramble the next one with");
     Ref<Js5NetRequest> r = queue->read(1, 0, 9, true);
     Connection c;
@@ -158,7 +158,7 @@ void troubles() {
     queue->start(false, c.socket);
     queue->loop();
     c.server->send(answer(3, 77, false, 0, 10));
-    expect(!queue->loop() && queue->socket == nullptr && queue->response == -2 && queue->errors == 1, "an answer nobody asked for closes the connection");
+    expect(!queue->loop() && !queue->isConnected() && queue->response == -2 && queue->errors == 1, "an answer nobody asked for closes the connection");
     Connection again;
     queue->start(false, again.socket);
     again.sent();
@@ -169,6 +169,16 @@ void troubles() {
     again.server->send(b);
     queue->loop();
     expect(r->incomplete, "a block without its mark ends the download");
+    Connection third;
+    queue->start(false, third.socket);
+    queue->loop();
+    b = answer(3, 1, false, 0, 600);
+    b.resize(512);
+    Bytes other = answer(3, 2, true, 0, 700);
+    b.insert(b.end(), other.begin(), other.end());
+    third.server->send(b);
+    queue->loop();
+    expect(r->incomplete && holds(p, 0, 700), "an answer may be broken off for another one between two blocks");
     for (int i = queue->getUrgentRequestCount(); i < 20; i++) queue->read(4, 0, i, true);
     expect(queue->isUrgentRequestQueueFull() && !queue->isPrefetchRequestQueueFull(), "twenty requests are the most");
     bool refused = false;

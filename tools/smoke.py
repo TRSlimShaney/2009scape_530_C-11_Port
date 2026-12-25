@@ -2,10 +2,13 @@
 """Starts the real client against a file server on this computer and checks that it reaches the login
 screen: the start-up code (client, GameShell, SignLink, the audio threads) that no other test runs.
 
-  python tools/smoke.py <build folder> [--seconds N] [--keep <folder>]
+  python tools/smoke.py <build folder> [--seconds N] [--keep <folder>] [--empty]
 
 Opens the game's window for a moment. Works on a copy of testdata/cache530 in a temporary folder and
 on ports of its own, so it touches no other cache or server.
+
+With --empty the client starts without a cache and has to download what it needs; then every group it
+has written must be the same as in testdata/cache530.
 """
 import argparse
 import os
@@ -40,11 +43,34 @@ def colours(png):
     return len({raw[y * row + 1 + x * size:y * row + 1 + x * size + 3] for y in range(0, height, 16) for x in range(0, width, 16)})
 
 
+def groups(folder, archive, only=None):
+    """The groups of an archive on disk, as {number: bytes}."""
+    index = open(os.path.join(folder, 'main_file_cache.idx%d' % archive), 'rb').read()
+    found = {}
+    with open(os.path.join(folder, 'main_file_cache.dat2'), 'rb') as data:
+        for group in range(len(index) // 6):
+            length = int.from_bytes(index[group * 6:group * 6 + 3], 'big')
+            sector = int.from_bytes(index[group * 6 + 3:group * 6 + 6], 'big')
+            if sector == 0 or (only is not None and group not in only):
+                continue
+            body, part = b'', 0
+            while len(body) < length:
+                data.seek(sector * 520)
+                block = data.read(520)
+                if struct.unpack('>HH', block[:4]) != (group & 0xFFFF, part) or block[7] != archive:
+                    raise ValueError('archive %d group %d: part %d is not where it should be' % (archive, group, part))
+                body += block[8:8 + min(512, length - len(body))]
+                sector, part = int.from_bytes(block[4:7], 'big'), part + 1
+            found[group] = body
+    return found
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('build')
     ap.add_argument('--seconds', type=int, default=14)
     ap.add_argument('--keep', help='leave the pictures and output here')
+    ap.add_argument('--empty', action='store_true', help='start without a cache')
     a = ap.parse_args()
     exe = os.path.abspath(os.path.join(a.build, 'rt4' + ('.exe' if os.name == 'nt' else '')))
     folder = tempfile.mkdtemp(prefix='rt4-smoke-')
@@ -53,7 +79,15 @@ def main():
     ok = True
     try:
         home = os.path.join(folder, 'home')
-        shutil.copytree(os.path.join(ROOT, 'testdata', 'cache530'), os.path.join(home, 'cache', 'runescape'))
+        original = os.path.join(ROOT, 'testdata', 'cache530')
+        cache = os.path.join(home, 'cache', 'runescape')
+        if a.empty:
+            # empty files, so that the client doesn't look for a cache anywhere else
+            os.makedirs(cache)
+            for n in ['dat2', 'idx255'] + ['idx%d' % i for i in range(28)]:
+                open(os.path.join(cache, 'main_file_cache.' + n), 'w').close()
+        else:
+            shutil.copytree(original, cache)
         with open(os.path.join(folder, 'config.json'), 'w') as f:
             f.write(CONFIG)
         with open(os.path.join(folder, 'control.txt'), 'w') as f:
@@ -65,8 +99,16 @@ def main():
         text = open(os.path.join(folder, 'out.txt'), errors='replace').read()
         picture = os.path.join(folder, 'login.png')
         seen = colours(picture) if os.path.exists(picture) else 0
-        bad = [l for l in text.splitlines() if 'xception' in l or 'checked heap' in l or 'crash' in l]
-        ok = code == 0 and seen > 200 and not bad
+        written, wrong = 0, []
+        if a.empty:
+            for archive in list(range(28)) + [255]:
+                mine = groups(cache, archive)
+                theirs = groups(original, archive, mine)
+                written += len(mine)
+                wrong += ['archive %d group %d differs' % (archive, g) for g in mine if mine[g] != theirs.get(g)]
+            print('%d groups downloaded, %d of them wrong' % (written, len(wrong)))
+        bad = wrong + [l for l in text.splitlines() if 'xception' in l or 'checked heap' in l or 'crash' in l]
+        ok = code == 0 and seen > 200 and not bad and (written > 0 or not a.empty)
         print('%s: exit code %d after %.0f s, %d colours on the login screen' % ('PASS' if ok else 'FAILED', code, time.time() - start, seen))
         for l in bad[:20]:
             print('  ' + l)

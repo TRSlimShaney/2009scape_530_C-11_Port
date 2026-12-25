@@ -1,416 +1,243 @@
 #include "cache/Js5CachedResourceProvider.h"
 
+#include <algorithm>
+
 #include "cache/Cache.h"
 #include "cache/Js5CacheQueue.h"
 #include "cache/Js5CacheRequest.h"
 #include "cache/Js5Index.h"
 #include "cache/Js5NetQueue.h"
 #include "cache/Js5NetRequest.h"
-#include "cache/Js5Request.h"
-#include "cache/Js5ResourceProvider.h"
-#include "core/HashTable.h"
-#include "core/LinkedList.h"
+#include "core/Buffer.h"
 #include "core/MonotonicClock.h"
-#include "core/Node.h"
-#include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<jext::java_util_zip_CRC32> Js5CachedResourceProvider::crc32;
+namespace {
 
-Js5CachedResourceProvider::Js5CachedResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache, Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue, int expectedChecksum, int expectedVersion, bool discardOrphans) {
-    requests = jnew<HashTable<Js5Request>>(16);
-    prefetchQueue = jnew<LinkedList<Node>>();
-    this->archive = archive;
-    this->cache = cache;
-    if (this->cache == nullptr) {
-        verifyAll = false;
-    } else {
-        verifyAll = true;
-        groupQueue = jnew<LinkedList<Node>>();
-    }
-    this->cacheQueue = cacheQueue;
-    this->expectedChecksum = expectedChecksum;
-    this->discardOrphans = discardOrphans;
-    this->masterCache = masterCache;
-    this->netQueue = netQueue;
-    this->expectedVersion = expectedVersion;
-    if (this->masterCache != nullptr) {
-        indexRequest = this->cacheQueue->readSynchronous(this->masterCache, this->archive);
-    }
+const int INDEX_ARCHIVE = 255;
+const int VERSION = 2;  // bytes behind each group on disk
+const int MAX_DISK_REQUESTS = 250;
+
+bool isIntact(const JArray<int8_t>& data, int checksum) {
+    return data != nullptr && data.length() > VERSION && Buffer::crc32(data, data.length() - VERSION) == checksum;
+}
+
+} // namespace
+
+Js5CachedResourceProvider::Js5CachedResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache,
+                                                     const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue,
+                                                     int expectedChecksum, int expectedVersion)
+    : archive_(archive), cache_(cache), masterCache_(masterCache), netQueue_(netQueue), cacheQueue_(cacheQueue),
+      expectedChecksum_(expectedChecksum), expectedVersion_(expectedVersion), walking_(cache != nullptr), verifyAll_(cache != nullptr) {
+    if (masterCache_ != nullptr) indexRequest_ = cacheQueue_->readSynchronous(masterCache_, archive_);
 }
 
 Js5CachedResourceProvider::~Js5CachedResourceProvider() = default;
 
-void Js5CachedResourceProvider::prefetchGroup(int group) {
-    if (cache == nullptr) {
-        return;
-    }
-    Ref<Node> node;
-    for (node = prefetchQueue->head(); node != nullptr; node = prefetchQueue->next()) {
-        if (node->key == (int64_t)group) {
-            return;
-        }
-    }
-    node = jnew<Node>();
-    node->key = (int64_t)group;
-    prefetchQueue->addTail(node);
+void Js5CachedResourceProvider::requestIndex() {
+    indexRequest_ = nullptr;
+    if (!netQueue_->isUrgentRequestQueueFull()) indexRequest_ = netQueue_->read(INDEX_ARCHIVE, 0, archive_, true);
 }
 
 Ref<Js5Index> Js5CachedResourceProvider::fetchIndex() {
-    if (index != nullptr) {
-        return index;
-    }
-    if (indexRequest == nullptr) {
-        if (netQueue->isUrgentRequestQueueFull()) {
-            return nullptr;
-        }
-        indexRequest = netQueue->read(255, (int8_t)0, archive, true);
-    }
-    if (indexRequest->incomplete) {
-        return nullptr;
-    }
-    JArray<int8_t> data = indexRequest->getData();
-    if (instanceOf<Js5CacheRequest>(indexRequest)) {
-        try {
-            if (data == nullptr) {
-                throw jvm::RuntimeException();
-            }
-            index = jnew<Js5Index>(data, expectedChecksum);
-            if (expectedVersion != index->version) {
-                throw jvm::RuntimeException();
-            }
-        } catch (const jvm::RuntimeException&) {
-            index = nullptr;
-            if (netQueue->isUrgentRequestQueueFull()) {
-                indexRequest = nullptr;
-            } else {
-                indexRequest = netQueue->read(255, (int8_t)0, archive, true);
-            }
-            return nullptr;
-        }
-    } else {
-        try {
-            if (data == nullptr) {
-                throw jvm::RuntimeException();
-            }
-            index = jnew<Js5Index>(data, expectedChecksum);
-        } catch (const jvm::RuntimeException&) {
-            netQueue->rekey();
-            index = nullptr;
-            if (netQueue->isUrgentRequestQueueFull()) {
-                indexRequest = nullptr;
-            } else {
-                indexRequest = netQueue->read(255, (int8_t)0, archive, true);
-            }
-            return nullptr;
-        }
-        if (masterCache != nullptr) {
-            cacheQueue->write(masterCache, data, archive);
-        }
-    }
-    if (cache != nullptr) {
-        groupStatus = JArray<int8_t>(index->capacity);
-        verifiedGroups = 0;
-    }
-    indexRequest = nullptr;
-    return index;
-}
+    if (index_ != nullptr) return index_;
+    if (indexRequest_ == nullptr) requestIndex();
+    if (indexRequest_ == nullptr || indexRequest_->incomplete) return nullptr;
 
-void Js5CachedResourceProvider::prefetchAll() {
-    if (cache != nullptr) {
-        prefetchAll_ = true;
-        if (groupQueue == nullptr) {
-            groupQueue = jnew<LinkedList<Node>>();
-        }
-    }
-}
-
-int Js5CachedResourceProvider::getVerifiedGroups() {
-    return verifiedGroups;
-}
-
-int Js5CachedResourceProvider::getTotalVerifiedGroups() {
-    if (index == nullptr) {
-        return 0;
-    } else if (verifyAll) {
-        Ref<Node> node = groupQueue->head();
-        return node == nullptr ? 0 : (int)node->key;
-    } else {
-        return index->size;
-    }
-}
-
-void Js5CachedResourceProvider::loop() {
-    if (groupQueue != nullptr) {
-        if (fetchIndex() == nullptr) {
-            return;
-        }
-        bool complete = false;
-        Ref<Node> node;
-        int groupId = 0;
-        if (verifyAll) {
-            complete = true;
-            for (node = groupQueue->head(); node != nullptr; node = groupQueue->next()) {
-                groupId = (int)node->key;
-                if (groupStatus[groupId] == 0) {
-                    fetchGroupInner(1, groupId);
-                }
-                if (groupStatus[groupId] == 0) {
-                    complete = false;
-                } else {
-                    node->unlink();
-                }
-            }
-            while (index->groupSizes.length() > group) {
-                if (index->groupSizes[group] == 0) {
-                    group++;
-                } else {
-                    if (cacheQueue->size >= 250) {
-                        complete = false;
-                        break;
-                    }
-                    if (groupStatus[group] == 0) {
-                        fetchGroupInner(1, group);
-                    }
-                    if (groupStatus[group] == 0) {
-                        complete = false;
-                        node = jnew<Node>();
-                        node->key = (int64_t)group;
-                        groupQueue->addTail(node);
-                    }
-                    group++;
-                }
-            }
-            if (complete) {
-                verifyAll = false;
-                group = 0;
-            }
-        } else if (prefetchAll_) {
-            complete = true;
-            for (node = groupQueue->head(); node != nullptr; node = groupQueue->next()) {
-                groupId = (int)node->key;
-                if (groupStatus[groupId] != 1) {
-                    fetchGroupInner(2, groupId);
-                }
-                if (groupStatus[groupId] == 1) {
-                    node->unlink();
-                } else {
-                    complete = false;
-                }
-            }
-            while (index->groupSizes.length() > group) {
-                if (index->groupSizes[group] == 0) {
-                    group++;
-                } else {
-                    if (netQueue->isPrefetchRequestQueueFull()) {
-                        complete = false;
-                        break;
-                    }
-                    if (groupStatus[group] != 1) {
-                        fetchGroupInner(2, group);
-                    }
-                    if (groupStatus[group] != 1) {
-                        node = jnew<Node>();
-                        node->key = (int64_t)group;
-                        groupQueue->addTail(node);
-                        complete = false;
-                    }
-                    group++;
-                }
-            }
-            if (complete) {
-                group = 0;
-                prefetchAll_ = false;
-            }
-        } else {
-            groupQueue = nullptr;
-        }
-    }
-    if (!discardOrphans || (orphanCheckTime > MonotonicClock::currentTimeMillis())) {
-        return;
-    }
-    for (Ref<Js5Request> request = requests->head(); request != nullptr; request = requests->next()) {
-        if (!request->incomplete) {
-            if (request->orphan) {
-                if (!request->urgent) {
-                    throw jvm::RuntimeException();
-                }
-                request->unlink();
-            } else {
-                request->orphan = true;
-            }
-        }
-    }
-    orphanCheckTime = MonotonicClock::currentTimeMillis() + INT64_C(1000);
-}
-
-int Js5CachedResourceProvider::getPercentageComplete(int group) {
-    Ref<Js5Request> request = requests->get((int64_t)group);
-    return request == nullptr ? 0 : request->getPercentageComplete();
-}
-
-int Js5CachedResourceProvider::getIndexSize() {
-    return index == nullptr ? 0 : index->size;
-}
-
-Ref<Js5Request> Js5CachedResourceProvider::fetchGroupInner(int mode, int group) {
-    Ref<Js5Request> request = requests->get((int64_t)group);
-    if (request != nullptr && mode == 0 && !request->urgent && request->incomplete) {
-        request->unlink();
-        request = nullptr;
-    }
-    if (request == nullptr) {
-        if (mode == 0) {
-            if ((cache == nullptr) || (groupStatus[group] == -1)) {
-                if (netQueue->isUrgentRequestQueueFull()) {
-                    return nullptr;
-                }
-                request = netQueue->read(archive, (int8_t)2, group, true);
-            } else {
-                request = cacheQueue->readSynchronous(cache, group);
-            }
-        } else if (mode == 1) {
-            if (cache == nullptr) {
-                throw jvm::RuntimeException();
-            }
-            request = cacheQueue->read(group, cache);
-        } else if (mode == 2) {
-            if (cache == nullptr) {
-                throw jvm::RuntimeException();
-            }
-            if (groupStatus[group] != -1) {
-                throw jvm::RuntimeException();
-            }
-            if (netQueue->isPrefetchRequestQueueFull()) {
-                return nullptr;
-            }
-            request = netQueue->read(archive, (int8_t)2, group, false);
-        } else {
-            throw jvm::RuntimeException();
-        }
-        requests->put(request, (int64_t)group);
-    }
-    if (request->incomplete) {
-        return nullptr;
-    }
-    JArray<int8_t> data = request->getData();
-    int crcValue = 0;
-    Ref<Js5NetRequest> retryRequest;
-    if (!(instanceOf<Js5CacheRequest>(request))) {
-        try {
-            if ((data == nullptr) || (data.length() <= 2)) {
-                throw jvm::RuntimeException();
-            }
-            crc32->reset();
-            crc32->update(data, 0, data.length() - 2);
-            crcValue = (int)crc32->getValue();
-            if (index->groupChecksums[group] != crcValue) {
-                throw jvm::RuntimeException();
-            }
-            netQueue->errors = 0;
-            netQueue->response = 0;
-        } catch (const jvm::RuntimeException&) {
-            netQueue->rekey();
-            request->unlink();
-            if (request->urgent && !netQueue->isUrgentRequestQueueFull()) {
-                retryRequest = netQueue->read(archive, (int8_t)2, group, true);
-                requests->put(retryRequest, (int64_t)group);
-            }
-            return nullptr;
-        }
-        data[data.length() - 2] = (int8_t)(jvm::iushr(index->groupVersions[group], 8));
-        data[data.length() - 1] = (int8_t)index->groupVersions[group];
-        if (cache != nullptr) {
-            cacheQueue->write(cache, data, group);
-            if (groupStatus[group] != 1) {
-                verifiedGroups++;
-                groupStatus[group] = (int8_t)1;
-            }
-        }
-        if (!request->urgent) {
-            request->unlink();
-        }
-        return request;
-    }
+    const JArray<int8_t> data = indexRequest_->getData();
+    const bool fromDisk = indexRequest_->isFromDisk();
     try {
-        if ((data == nullptr) || (data.length() <= 2)) {
-            throw jvm::RuntimeException();
-        }
-        crc32->reset();
-        crc32->update(data, 0, data.length() - 2);
-        crcValue = (int)crc32->getValue();
-        if (index->groupChecksums[group] != crcValue) {
-            throw jvm::RuntimeException();
-        }
-        int version = ((data[data.length() - 2] & 0xFF) << 8) + (data[data.length() - 1] & 0xFF);
-        if (version != (index->groupVersions[group] & 0xFFFF)) {
-            throw jvm::RuntimeException();
-        }
-        if (groupStatus[group] != 1) {
-            if (groupStatus[group] != 0) {
-            }
-            verifiedGroups++;
-            groupStatus[group] = (int8_t)1;
-        }
-        if (!request->urgent) {
-            request->unlink();
-        }
-        return request;
-    } catch (const jvm::Exception&) {
-        groupStatus[group] = (int8_t)-1;
-        request->unlink();
-        if (request->urgent && !netQueue->isUrgentRequestQueueFull()) {
-            retryRequest = netQueue->read(archive, (int8_t)2, group, true);
-            requests->put(retryRequest, (int64_t)group);
-        }
+        if (data != nullptr) index_ = jnew<Js5Index>(data, expectedChecksum_);
+        if (fromDisk && index_ != nullptr && index_->version != expectedVersion_) index_ = nullptr;
+    } catch (const jvm::RuntimeException&) {
+        index_ = nullptr;
+    }
+    if (index_ == nullptr) {
+        if (!fromDisk) netQueue_->rekey();
+        requestIndex();
         return nullptr;
     }
-}
-
-void Js5CachedResourceProvider::processPrefetchQueue() {
-    if ((groupQueue == nullptr) || (fetchIndex() == nullptr)) {
-        return;
+    if (!fromDisk && masterCache_ != nullptr) cacheQueue_->write(masterCache_, archive_, data);
+    if (cache_ != nullptr) {
+        status_.assign((size_t)index_->capacity, UNKNOWN);
+        verifiedGroups_ = 0;
     }
-    for (Ref<Node> node = prefetchQueue->head(); node != nullptr; node = prefetchQueue->next()) {
-        int groupId = (int)node->key;
-        if ((groupId < 0) || (index->capacity <= groupId) || (index->groupSizes[groupId] == 0)) {
-            node->unlink();
-        } else {
-            if (groupStatus[groupId] == 0) {
-                fetchGroupInner(1, groupId);
-            }
-            if (groupStatus[groupId] == -1) {
-                fetchGroupInner(2, groupId);
-            }
-            if (groupStatus[groupId] == 1) {
-                node->unlink();
-            }
-        }
-    }
+    indexRequest_ = nullptr;
+    return index_;
 }
 
 int Js5CachedResourceProvider::getIndexPercentageComplete() {
-    if (fetchIndex() == nullptr) {
-        return indexRequest == nullptr ? 0 : indexRequest->getPercentageComplete();
-    } else {
-        return 100;
-    }
+    if (fetchIndex() != nullptr) return 100;
+    return indexRequest_ == nullptr ? 0 : indexRequest_->getPercentageComplete();
+}
+
+int Js5CachedResourceProvider::getIndexSize() const {
+    return index_ == nullptr ? 0 : index_->size;
+}
+
+int Js5CachedResourceProvider::getTotalVerifiedGroups() const {
+    if (index_ == nullptr) return 0;
+    if (!verifyAll_) return index_->size;
+    return begun_.empty() ? 0 : begun_.front();
 }
 
 JArray<int8_t> Js5CachedResourceProvider::fetchGroup(int group) {
-    Ref<Js5Request> request = fetchGroupInner(0, group);
-    if (request == nullptr) {
-        return nullptr;
-    } else {
-        JArray<int8_t> data = request->getData();
-        request->unlink();
-        return data;
+    const Ref<Js5Request> done = request(group, NOW);
+    if (done == nullptr) return nullptr;
+    requests_.erase(group);
+    return done->getData();
+}
+
+int Js5CachedResourceProvider::getPercentageComplete(int group) {
+    const auto found = requests_.find(group);
+    return found == requests_.end() ? 0 : found->second->getPercentageComplete();
+}
+
+void Js5CachedResourceProvider::setSound(int group) {
+    if (status_[(size_t)group] == SOUND) return;
+    verifiedGroups_++;
+    status_[(size_t)group] = SOUND;
+}
+
+void Js5CachedResourceProvider::retry(int group, const Ref<Js5Request>& failed) {
+    requests_.erase(group);
+    if (failed->urgent && !netQueue_->isUrgentRequestQueueFull()) {
+        requests_[group] = netQueue_->read(archive_, VERSION, group, true);
     }
 }
 
-void Js5CachedResourceProvider::clinit() {
-    crc32 = jnew<jext::java_util_zip_CRC32>();
+Ref<Js5Request> Js5CachedResourceProvider::request(int group, Purpose purpose) {
+    Ref<Js5Request> request;
+    const auto found = requests_.find(group);
+    if (found != requests_.end()) request = found->second;
+    // the game doesn't wait behind what is fetched ahead
+    if (request != nullptr && purpose == NOW && !request->urgent && request->incomplete) request = nullptr;
+    if (request == nullptr) {
+        requests_.erase(group);
+        const bool onDisk = cache_ != nullptr && status_[(size_t)group] != NOT_ON_DISK;
+        if (purpose != NOW && cache_ == nullptr) throw jvm::RuntimeException();
+        if (purpose == VERIFY) {
+            request = cacheQueue_->read(cache_, group);
+        } else if (purpose == AHEAD) {
+            if (onDisk) throw jvm::RuntimeException();
+            if (netQueue_->isPrefetchRequestQueueFull()) return nullptr;
+            request = netQueue_->read(archive_, VERSION, group, false);
+        } else if (onDisk) {
+            request = cacheQueue_->readSynchronous(cache_, group);
+        } else {
+            if (netQueue_->isUrgentRequestQueueFull()) return nullptr;
+            request = netQueue_->read(archive_, VERSION, group, true);
+        }
+        requests_[group] = request;
+    }
+    if (request->incomplete) return nullptr;
+
+    JArray<int8_t> data = request->getData();
+    const int version = index_->groupVersions[group] & 0xFFFF;
+    bool sound = isIntact(data, index_->groupChecksums[group]);
+    if (request->isFromDisk()) {
+        if (sound) sound = ((data[data.length() - 2] & 0xFF) << 8 | (data[data.length() - 1] & 0xFF)) == version;
+        if (!sound) {
+            status_[(size_t)group] = NOT_ON_DISK;
+            retry(group, request);
+            return nullptr;
+        }
+        setSound(group);
+    } else {
+        if (!sound) {
+            netQueue_->rekey();
+            retry(group, request);
+            return nullptr;
+        }
+        netQueue_->errors = 0;
+        netQueue_->response = 0;
+        data[data.length() - 2] = (int8_t)(version >> 8);
+        data[data.length() - 1] = (int8_t)version;
+        if (cache_ != nullptr) {
+            cacheQueue_->write(cache_, group, data);
+            setSound(group);
+        }
+    }
+    if (!request->urgent) requests_.erase(group);
+    return request;
+}
+
+void Js5CachedResourceProvider::prefetchGroup(int group) {
+    if (cache_ == nullptr || std::find(prefetches_.begin(), prefetches_.end(), group) != prefetches_.end()) return;
+    prefetches_.push_back(group);
+}
+
+void Js5CachedResourceProvider::processPrefetchQueue() {
+    if (!walking_ || fetchIndex() == nullptr) return;
+    prefetches_.erase(std::remove_if(prefetches_.begin(), prefetches_.end(), [this](int group) {
+        if (group < 0 || group >= index_->capacity || index_->groupSizes[group] == 0) return true;
+        if (status_[(size_t)group] == UNKNOWN) request(group, VERIFY);
+        if (status_[(size_t)group] == NOT_ON_DISK) request(group, AHEAD);
+        return status_[(size_t)group] == SOUND;
+    }), prefetches_.end());
+}
+
+void Js5CachedResourceProvider::prefetchAll() {
+    if (cache_ == nullptr) return;
+    prefetchAll_ = true;
+    walking_ = true;
+}
+
+void Js5CachedResourceProvider::loop() {
+    if (walking_) {
+        if (fetchIndex() == nullptr) return;
+        walk();
+    }
+    dropOrphans();
+}
+
+void Js5CachedResourceProvider::walk() {
+    if (verifyAll_) {
+        if (walk(VERIFY)) verifyAll_ = false;
+    } else if (prefetchAll_) {
+        if (walk(AHEAD)) prefetchAll_ = false;
+    } else {
+        walking_ = false;
+        begun_.clear();
+    }
+}
+
+// Goes on with the walk as far as the queue takes requests. True at its end.
+bool Js5CachedResourceProvider::walk(Purpose purpose) {
+    const auto advance = [this, purpose](int group) {
+        const auto isDone = [this, purpose, group] {
+            return purpose == VERIFY ? status_[(size_t)group] != UNKNOWN : status_[(size_t)group] == SOUND;
+        };
+        if (!isDone()) request(group, purpose);
+        return isDone();
+    };
+    begun_.erase(std::remove_if(begun_.begin(), begun_.end(), advance), begun_.end());
+    for (; nextGroup_ < index_->capacity; nextGroup_++) {
+        if (index_->groupSizes[nextGroup_] == 0) continue;
+        if (purpose == VERIFY ? cacheQueue_->size() >= MAX_DISK_REQUESTS : netQueue_->isPrefetchRequestQueueFull()) return false;
+        if (!advance(nextGroup_)) begun_.push_back(nextGroup_);
+    }
+    if (!begun_.empty()) return false;
+    nextGroup_ = 0;
+    return true;
+}
+
+// Once a second, forgets what has come and wasn't taken since the time before.
+void Js5CachedResourceProvider::dropOrphans() {
+    const int64_t now = MonotonicClock::currentTimeMillis();
+    if (orphanCheckTime_ > now) return;
+    for (auto it = requests_.begin(); it != requests_.end();) {
+        Js5Request& request = *it->second;
+        if (!request.incomplete && request.orphan) {
+            if (!request.urgent) throw jvm::RuntimeException();
+            it = requests_.erase(it);
+            continue;
+        }
+        if (!request.incomplete) request.orphan = true;
+        ++it;
+    }
+    orphanCheckTime_ = now + 1000;
 }
 
 } // namespace rt4

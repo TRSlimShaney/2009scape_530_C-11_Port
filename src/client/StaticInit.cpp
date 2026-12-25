@@ -3,7 +3,6 @@
 // TODO: replace the alphabetical order with the JVM's real order, recorded once
 // from `java -verbose:class` on the Java client.
 #include "audio/SynthInstrument.h"
-#include "cache/Js5CachedResourceProvider.h"
 #include "client/client.h"
 #include "client/GameShell.h"
 #include "config/BasType.h"
@@ -49,7 +48,6 @@ void clinitAll() {
     GameShell::clinit();
     GlModel::clinit();
     GlobalConfig::clinit();
-    Js5CachedResourceProvider::clinit();
     Keyboard::clinit();
     LocType::clinit();
     LocalizedText::setLanguage(0);

@@ -1,6 +1,8 @@
 #ifndef RT4_JS5MASTERINDEX_H
 #define RT4_JS5MASTERINDEX_H
 
+#include <vector>
+
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -12,21 +14,22 @@ class Js5CachedResourceProvider;
 class Js5NetQueue;
 class Js5NetRequest;
 
+// The server's list of archives, with the checksum and version of each one's index.
 class Js5MasterIndex : public jvm::JObject {
 public:
-    Ref<Buffer> buffer;
-    JArray<Ref<Js5CachedResourceProvider>> resourceProviders;
-    Ref<Js5CacheQueue> cacheQueue;
-    Ref<Js5NetQueue> netQueue;
-    Ref<Js5NetRequest> request;
+    Js5MasterIndex(const Ref<Js5NetQueue>& netQueue, const Ref<Js5CacheQueue>& cacheQueue);
+    ~Js5MasterIndex();
 
-    Js5MasterIndex(Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue);
-    virtual ~Js5MasterIndex();
-
-    bool isReady();
+    bool isReady();  // asks for the list until it has come
+    Ref<Js5CachedResourceProvider> getResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache);
     void processResourceProviders();
-    Ref<Js5CachedResourceProvider> getResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache);
-    Ref<Js5CachedResourceProvider> createResourceProvider(Ref<Cache> masterCache, int archive, Ref<Cache> cache);
+
+private:
+    const Ref<Js5NetQueue> netQueue_;
+    const Ref<Js5CacheQueue> cacheQueue_;
+    Ref<Js5NetRequest> request_;
+    Ref<Buffer> buffer_;
+    std::vector<Ref<Js5CachedResourceProvider>> providers_;
 };
 
 } // namespace rt4

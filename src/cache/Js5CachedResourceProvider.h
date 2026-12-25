@@ -1,61 +1,74 @@
 #ifndef RT4_JS5CACHEDRESOURCEPROVIDER_H
 #define RT4_JS5CACHEDRESOURCEPROVIDER_H
 
-#include "jvm/jvm.h"
-#include "jvm/JavaExternals.h"
+#include <deque>
+#include <unordered_map>
+#include <vector>
+
 #include "cache/Js5ResourceProvider.h"
+#include "jvm/jvm.h"
 
 namespace rt4 {
 
-class Node;
 class Cache;
-template <typename T> class HashTable;
 class Js5CacheQueue;
-class Js5Index;
 class Js5NetQueue;
 class Js5Request;
-template <typename T> class LinkedList;
 
+// Gets an archive from the cache on disk as far as that is sound, and the rest from the server, writing
+// it to the disk. Without a cache everything comes from the server.
 class Js5CachedResourceProvider : public Js5ResourceProvider {
 public:
-    static Ref<jext::java_util_zip_CRC32> crc32;  // initializer not ported
-    Ref<Js5Index> index;
-    JArray<int8_t> groupStatus;
-    bool prefetchAll_{};
-    int verifiedGroups = 0;
-    Ref<HashTable<Js5Request>> requests;
-    int group = 0;
-    Ref<LinkedList<Node>> prefetchQueue;
-    int64_t orphanCheckTime = INT64_C(0);
-    int archive{};
-    Ref<Cache> cache;
-    bool verifyAll{};
-    Ref<LinkedList<Node>> groupQueue;
-    Ref<Js5CacheQueue> cacheQueue;
-    int expectedChecksum{};
-    bool discardOrphans{};
-    Ref<Cache> masterCache;
-    Ref<Js5NetQueue> netQueue;
-    int expectedVersion{};
-    Ref<Js5Request> indexRequest;
+    Js5CachedResourceProvider(int archive, const Ref<Cache>& cache, const Ref<Cache>& masterCache, const Ref<Js5NetQueue>& netQueue,
+                              const Ref<Js5CacheQueue>& cacheQueue, int expectedChecksum, int expectedVersion);
+    ~Js5CachedResourceProvider();
 
-    Js5CachedResourceProvider(int archive, Ref<Cache> cache, Ref<Cache> masterCache, Ref<Js5NetQueue> netQueue, Ref<Js5CacheQueue> cacheQueue, int expectedChecksum, int expectedVersion, bool discardOrphans);
-    virtual ~Js5CachedResourceProvider();
+    Ref<Js5Index> fetchIndex() override;
+    JArray<int8_t> fetchGroup(int group) override;
+    void prefetchGroup(int group) override;
+    int getPercentageComplete(int group) override;
 
-    virtual void prefetchGroup(int group) override;
-    virtual Ref<Js5Index> fetchIndex() override;
-    void prefetchAll();
-    int getVerifiedGroups();
-    int getTotalVerifiedGroups();
-    void loop();
-    virtual int getPercentageComplete(int group) override;
-    int getIndexSize();
-    Ref<Js5Request> fetchGroupInner(int mode, int group);
+    void prefetchAll();  // fetches every group ahead, once it is known which ones the disk has
     void processPrefetchQueue();
-    int getIndexPercentageComplete();
-    virtual JArray<int8_t> fetchGroup(int group) override;
+    void loop();
 
-    static void clinit();
+    int getIndexPercentageComplete();
+    int getIndexSize() const;
+    int getVerifiedGroups() const { return verifiedGroups_; }
+    int getTotalVerifiedGroups() const;
+
+private:
+    enum Status : int8_t { UNKNOWN, SOUND, NOT_ON_DISK };
+    enum Purpose { NOW, VERIFY, AHEAD };  // for the game, to see if the disk's copy is sound, or to have it on disk
+
+    Ref<Js5Request> request(int group, Purpose purpose);  // null while it hasn't come
+    void requestIndex();
+    void retry(int group, const Ref<Js5Request>& failed);
+    void setSound(int group);
+    void walk();
+    bool walk(Purpose purpose);
+    void dropOrphans();
+
+    const int archive_;
+    const Ref<Cache> cache_, masterCache_;
+    const Ref<Js5NetQueue> netQueue_;
+    const Ref<Js5CacheQueue> cacheQueue_;
+    const int expectedChecksum_, expectedVersion_;
+
+    Ref<Js5Index> index_;
+    Ref<Js5Request> indexRequest_;
+    std::vector<Status> status_;  // of each group, if there is a cache
+    int verifiedGroups_ = 0;
+    std::unordered_map<int, Ref<Js5Request>> requests_;
+    std::deque<int> prefetches_;  // asked for with prefetchGroup
+
+    // The walk over all groups: first to verify those on disk, then to fetch the others if wanted.
+    bool walking_, verifyAll_;
+    bool prefetchAll_ = false;
+    int nextGroup_ = 0;
+    std::deque<int> begun_;  // those that hadn't come when the walk got to them
+
+    int64_t orphanCheckTime_ = 0;
 };
 
 } // namespace rt4
