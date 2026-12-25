@@ -46,6 +46,7 @@ public:
     static jint frameLimit;  // not in Java: frames a second, 0 the display's rate, PortMenu::UNLIMITED
     static jint windowWidth;  // not in Java: the window's size, 0 until one is chosen
     static jint windowHeight;
+    static jboolean sdScaling;  // not in Java: the SD picture enlarged to the window (platform/Scaling.h)
     static jint textureDetail;  // not in Java: how many times larger, 1 for the textures as they are
 
     Preferences();
@@ -57,7 +58,8 @@ public:
     static void setParticles(jint value);  // client!ga.b (I)V
     static jint getParticleSetting();  // client!ga.c ()I
     static void decode(jvm::Ref<Buffer> buffer);  // client!kk.b (Lclient!wa;I)V
-    static jvm::Ref<Buffer> encode();  // client!dl.a (B)Lclient!wa;
+    // At least atLeast bytes (not in Java), as far as there are settings to write.
+    static jvm::Ref<Buffer> encode(jlong atLeast = 0);  // client!dl.a (B)Lclient!wa;
     static jint toInt();  // client!lf.c (I)I
 };
 

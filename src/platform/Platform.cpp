@@ -18,6 +18,7 @@
 #include "jvm/jdk.h"
 #include "platform/jext.h"
 #include "platform/Overlay.h"
+#include "platform/Scaling.h"
 #include "platform/Text.h"
 
 namespace platform {
@@ -30,6 +31,8 @@ struct WindowState {
     SDL_Texture* texture = nullptr;
     int texW = 0, texH = 0;
     SDL_Texture* overlay = nullptr;  // platform/Overlay.h's picture
+    SDL_Texture* repeated = nullptr;  // Scaling: the picture with each pixel repeated
+    int repeatedW = 0, repeatedH = 0;
     // The window's pixels (0x00RRGGBB), written by any thread under `lock`, shown by the platform thread.
     std::mutex lock;
     std::vector<uint32_t> pixels;
@@ -101,12 +104,15 @@ void createRenderer(WindowState* ws) {
 
 void destroyRenderer(WindowState* ws) {
     if (ws->overlay) SDL_DestroyTexture(ws->overlay);
+    if (ws->repeated) SDL_DestroyTexture(ws->repeated);
     if (ws->texture) SDL_DestroyTexture(ws->texture);
     if (ws->renderer) SDL_DestroyRenderer(ws->renderer);
     ws->texture = nullptr;
     ws->overlay = nullptr;
+    ws->repeated = nullptr;
     ws->renderer = nullptr;
     ws->texW = ws->texH = 0;
+    ws->repeatedW = ws->repeatedH = 0;
 }
 
 // The pixel format of a window is fixed when it is created (Windows), so every window is made a GL
@@ -207,6 +213,55 @@ void presentOverlay(WindowState* ws) {
     SDL_RenderCopy(ws->renderer, ws->overlay, nullptr, &to);
 }
 
+// The canvas of a window the software renderer draws, and where it is shown. False if that is where it is.
+bool scaled(WindowState* ws, Scaling::Box& canvas, Scaling::Box& shown) {
+    if (!Scaling::enabled() || ws->gl) return false;
+    std::vector<jvm::Ref<jext::java_awt_Component> > kids = ws->owner->children();
+    if (kids.empty()) return false;
+    canvas = Scaling::Box{kids[0]->getX(), kids[0]->getY(), kids[0]->getWidth(), kids[0]->getHeight()};
+    int width, height;
+    {
+        std::lock_guard<std::mutex> l(ws->lock);
+        width = ws->width;
+        height = ws->height;
+    }
+    if (canvas.width <= 0 || canvas.height <= 0 || canvas.x < 0 || canvas.y < 0 || canvas.x + canvas.width > width || canvas.y + canvas.height > height) return false;
+    shown = Scaling::fit(width, height, canvas);
+    return shown.width != canvas.width || shown.height != canvas.height || shown.x != canvas.x || shown.y != canvas.y;
+}
+
+// The mouse's place in a window, as the game sees it.
+void unscale(WindowState* ws, int& x, int& y) {
+    Scaling::Box canvas, shown;
+    if (scaled(ws, canvas, shown)) Scaling::toCanvas(canvas, shown, x, y);
+}
+
+void presentPicture(WindowState* ws) {
+    Scaling::Box canvas, shown;
+    if (!scaled(ws, canvas, shown)) {
+        SDL_RenderCopy(ws->renderer, ws->texture, nullptr, nullptr);
+        return;
+    }
+    const SDL_Rect from = {canvas.x, canvas.y, canvas.width, canvas.height}, to = {shown.x, shown.y, shown.width, shown.height};
+    const int times = Scaling::repeat(canvas, shown), w = canvas.width * times, h = canvas.height * times;
+    if (!ws->repeated || ws->repeatedW != w || ws->repeatedH != h) {
+        if (ws->repeated) SDL_DestroyTexture(ws->repeated);
+        ws->repeated = SDL_CreateTexture(ws->renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, w, h);
+        ws->repeatedW = w;
+        ws->repeatedH = h;
+    }
+    if (ws->repeated && SDL_SetRenderTarget(ws->renderer, ws->repeated) == 0) {
+        SDL_SetTextureScaleMode(ws->texture, SDL_ScaleModeNearest);
+        SDL_RenderCopy(ws->renderer, ws->texture, &from, nullptr);
+        SDL_SetRenderTarget(ws->renderer, nullptr);
+        SDL_SetTextureScaleMode(ws->repeated, SDL_ScaleModeLinear);
+        SDL_RenderCopy(ws->renderer, ws->repeated, nullptr, &to);
+    } else {  // a renderer that can't: bilinear alone
+        SDL_SetTextureScaleMode(ws->texture, SDL_ScaleModeLinear);
+        SDL_RenderCopy(ws->renderer, ws->texture, &from, &to);
+    }
+}
+
 void presentWindow(WindowState* ws) {
     if (!ws->window || ws->gl) return;
     if (!ws->renderer) createRenderer(ws);
@@ -224,7 +279,7 @@ void presentWindow(WindowState* ws) {
         if (ws->texture) SDL_UpdateTexture(ws->texture, nullptr, ws->pixels.data(), ws->width * 4);
     }
     SDL_RenderClear(ws->renderer);
-    if (ws->texture) SDL_RenderCopy(ws->renderer, ws->texture, nullptr, nullptr);
+    if (ws->texture) presentPicture(ws);
     presentOverlay(ws);
     std::string capture;
     {
@@ -524,7 +579,9 @@ void handleEvent(const SDL_Event& e) {
             WindowState* ws = stateOf(e.motion.windowID);
             if (!ws) return;
             g_buttons = e.motion.state;
-            mouseMotion(ws, e.motion.x, e.motion.y);
+            int x = e.motion.x, y = e.motion.y;
+            unscale(ws, x, y);
+            mouseMotion(ws, x, y);
             break;
         }
         case SDL_MOUSEBUTTONDOWN:
@@ -532,6 +589,7 @@ void handleEvent(const SDL_Event& e) {
             WindowState* ws = stateOf(e.button.windowID);
             if (!ws) return;
             int x = e.button.x, y = e.button.y;
+            unscale(ws, x, y);
             bool down = e.type == SDL_MOUSEBUTTONDOWN;
             Uint32 bit = SDL_BUTTON(e.button.button);
             jvm::Ref<jext::java_awt_Component> c;
@@ -568,6 +626,7 @@ void handleEvent(const SDL_Event& e) {
             if (!ws) return;
             int x, y;
             SDL_GetMouseState(&x, &y);
+            unscale(ws, x, y);
             jext::java_awt_Component* c = hit(ws->owner, x, y);
             int rot = e.wheel.y;
             if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) rot = -rot;

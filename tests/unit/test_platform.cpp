@@ -14,6 +14,7 @@
 #include "jvm/QuickExit.h"
 #include "platform/Overlay.h"
 #include "platform/Platform.h"
+#include "platform/Scaling.h"
 #include "platform/jext.h"
 #include "rt4/Buffer.h"
 #include "rt4/CursorManager.h"
@@ -72,6 +73,29 @@ void overlay() {
 }
 
 // The preferences file is Java's until one of the port's settings is chosen, and those survive it.
+void scaling() {
+    using platform::Scaling;
+    const Scaling::Box canvas = {417, 0, 765, 503};
+    const Scaling::Box wide = Scaling::fit(1600, 900, canvas);
+    expect(wide.height == 900 && wide.y == 0 && wide.width == 1369 && wide.x == 115 && Scaling::repeat(canvas, wide) == 2, "SD in a wide window");
+    const Scaling::Box tall = Scaling::fit(1000, 2000, canvas);
+    expect(tall.width == 1000 && tall.x == 0 && tall.height == 658 && tall.y == 671, "SD in a tall window");
+    const Scaling::Box twice = Scaling::fit(1530, 1006, canvas), same = Scaling::fit(765, 503, canvas), small = Scaling::fit(400, 300, canvas);
+    expect(twice.width == 1530 && twice.height == 1006 && Scaling::repeat(canvas, twice) == 2 && Scaling::repeat(canvas, same) == 1 && Scaling::repeat(canvas, small) == 1,
+           "whole multiples");
+    bool ok = true;
+    for (int i = 0; i < canvas.width; i++) {  // the middle of each pixel as shown is that pixel
+        int x = wide.x + (2 * i + 1) * wide.width / (2 * canvas.width), y = 0;
+        Scaling::toCanvas(canvas, wide, x, y);
+        ok = ok && x == canvas.x + i && y == 0;
+    }
+    expect(ok, "the mouse's place");
+    int x = wide.x - 1, y = 899, x2 = wide.x + wide.width, y2 = 900;
+    Scaling::toCanvas(canvas, wide, x, y);
+    Scaling::toCanvas(canvas, wide, x2, y2);
+    expect(x == canvas.x - 1 && y == 502 && x2 == canvas.x + 765 && y2 == 503, "beside the picture is beside the canvas");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -117,6 +141,19 @@ void portPreferences() {
     file->data[41] = 9;
     Preferences::decode(jnew<rt4::Buffer>(file->data));
     expect(Preferences::textureDetail == 1, "an unknown texture detail is the original");
+    Preferences::sdScaling = false;
+    file = Preferences::encode();
+    Preferences::sdScaling = true;
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(file->data.length() == 43 && file->offset == 43 && !Preferences::sdScaling, "the SD picture's size read back");
+    Preferences::sdScaling = true;
+    Preferences::textureDetail = 1;
+    file = Preferences::encode(43);
+    Preferences::sdScaling = false;
+    Preferences::textureDetail = 4;
+    Preferences::decode(jnew<rt4::Buffer>(file->data));
+    expect(file->data.length() == 43 && Preferences::sdScaling && Preferences::textureDetail == 1, "back to the defaults over a longer file");
+    expect(Preferences::encode(34)->data.length() == 41 && Preferences::encode(42)->data.length() == 42, "no shorter than the file");
     Preferences::frameLimit = Preferences::windowWidth = Preferences::windowHeight = 0;
 }
 
@@ -205,6 +242,7 @@ int run() {
     overlay();
     portPreferences();
     serverList();
+    scaling();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

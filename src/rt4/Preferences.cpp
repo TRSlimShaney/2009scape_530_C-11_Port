@@ -29,6 +29,7 @@ jint Preferences::windowMode = 0;
 jint Preferences::smaa = -1;
 jint Preferences::frameLimit = 0;
 jint Preferences::textureDetail = 1;
+jboolean Preferences::sdScaling = true;
 jint Preferences::windowWidth = 0;
 jint Preferences::windowHeight = 0;
 jint Preferences::fullScreenHeight = 0;
@@ -71,7 +72,7 @@ void Preferences::write(jvm::Ref<SignLink> signLink) {
         }
         if (request->status == 1) {
             file = jvm::jcast<FileOnDisk>(request->result);
-            jvm::Ref<Buffer> buf = Preferences::encode();
+            jvm::Ref<Buffer> buf = Preferences::encode(file->length());  // the file isn't made shorter: what is past its new end would be read
             file->write(buf->data, buf->offset, 0);
         }
     } catch (const jvm::Exception&) {
@@ -296,15 +297,18 @@ void Preferences::decode(jvm::Ref<Buffer> buffer) {
             jint detail = buffer->g1();
             Preferences::textureDetail = detail == 2 || detail == 4 ? detail : 1;
         }
+        if (buffer->offset < buffer->data.length()) {
+            Preferences::sdScaling = buffer->g1() != 0;
+        }
     }
 }
 
 // client!dl.a (B)Lclient!wa;
-jvm::Ref<Buffer> Preferences::encode() {
+jvm::Ref<Buffer> Preferences::encode(jlong atLeast) {
     // Java's 34 bytes until one of the port's own settings is chosen
-    const jboolean detail = Preferences::textureDetail != 1;
-    const jboolean menu = detail || Preferences::frameLimit != 0 || Preferences::windowWidth != 0;
-    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(detail ? 42 : menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
+    const jboolean scaling = !Preferences::sdScaling || atLeast > 42, detail = scaling || Preferences::textureDetail != 1 || atLeast > 41;
+    const jboolean menu = detail || atLeast > 35 || Preferences::frameLimit != 0 || Preferences::windowWidth != 0;
+    jvm::Ref<Buffer> buf = jvm::jnew<Buffer>(scaling ? 43 : detail ? 42 : menu ? 41 : Preferences::smaa == -1 ? 34 : 35);
     buf->p1(11);
     buf->p1(Preferences::brightness);
     buf->p1(Preferences::allLevelsVisible ? 1 : 0);
@@ -344,6 +348,9 @@ jvm::Ref<Buffer> Preferences::encode() {
     }
     if (detail) {
         buf->p1(Preferences::textureDetail);
+    }
+    if (scaling) {
+        buf->p1(Preferences::sdScaling ? 1 : 0);
     }
     return buf;
 }
