@@ -1,12 +1,12 @@
 #ifndef RT4_FONTS_H
 #define RT4_FONTS_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Font;
-class JagString;
 class Js5;
 class SoftwareFont;
 
@@ -20,7 +20,7 @@ public:
     static int getReady(Ref<Js5> fontArchive, Ref<Js5> metricsArchive);
     static int getTotal();
     static void load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive);
-    static void drawTextOnScreen(bool swapBuffers, Ref<JagString> text);
+    static void drawTextOnScreen(bool swapBuffers, Text text);
 };
 
 } // namespace rt4

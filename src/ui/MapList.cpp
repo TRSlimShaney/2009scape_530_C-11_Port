@@ -2,7 +2,7 @@
 
 #include "cache/Js5.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/Node.h"
 #include "graphics/SoftwareSprite.h"
@@ -12,7 +12,6 @@
 namespace rt4 {
 
 Ref<LinkedList<Map>> MapList::maps;
-Ref<JagString> MapList::DETAILS_GROUP;
 Ref<Js5> MapList::archive;
 JArray<Ref<SoftwareSprite>> MapList::sprites;
 JArray<bool> MapList::visibility;
@@ -22,16 +21,16 @@ void MapList::init(JArray<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5) {
     sprites = mapSprites;
     visibility = JArray<bool>(sprites.length());
     maps->clear();
-    int groupId = archive->getGroupId(DETAILS_GROUP);
+    int groupId = archive->getGroupId("details");
     JArray<int> fileIds = archive->getFileIds(groupId);
     for (int i = 0; i < fileIds.length(); i++) {
         maps->addTail(Map::create(jnew<Buffer>(archive->fetchFile(groupId, fileIds[i]))));
     }
 }
 
-Ref<Map> MapList::get(Ref<JagString> name) {
+Ref<Map> MapList::get(Text name) {
     for (Ref<Map> map = maps->head(); map != nullptr; map = maps->next()) {
-        if (map->group->strEquals(name)) {
+        if (map->group == name) {
             return map;
         }
     }
@@ -59,7 +58,6 @@ void MapList::toggleMapVisibility(int index) {
 
 void MapList::clinit() {
     maps = jnew<LinkedList<Map>>();
-    DETAILS_GROUP = JagString::text("details");
 }
 
 } // namespace rt4

@@ -14,7 +14,7 @@
 #include "config/NpcType.h"
 #include "config/Preferences.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/Node.h"
 #include "world/Npc.h"
@@ -29,7 +29,7 @@ Ref<LinkedList<AreaSound>> AreaSoundManager::locSounds;
 Ref<LinkedList<AreaSound>> AreaSoundManager::npcSounds;
 
 void AreaSoundManager::remove(Ref<Player> player) {
-    Ref<AreaSound> areaSound = playerSounds->get(player->username->encode37());
+    Ref<AreaSound> areaSound = playerSounds->get(player->username.toBase37());
     if (areaSound == nullptr) {
         return;
     }
@@ -88,7 +88,7 @@ void AreaSoundManager::add(int y, Ref<LocType> loc, int rotation, Ref<Npc> npc, 
         sound->maxYFine = (player->getSize() + y) * 128;
         sound->sound = Player::getSound(player);
         sound->radius = player->soundRadius * 128;
-        playerSounds->put(sound, player->username->encode37());
+        playerSounds->put(sound, player->username.toBase37());
     }
 }
 

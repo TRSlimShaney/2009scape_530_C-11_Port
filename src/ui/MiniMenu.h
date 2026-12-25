@@ -1,58 +1,36 @@
 #ifndef RT4_MINIMENU_H
 #define RT4_MINIMENU_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Component;
-class JagString;
 class NpcType;
 class Player;
 
 class MiniMenu {
 public:
-    static Ref<JagString> COLOR_GREEN;
-    static Ref<JagString> ARROW_ORANGE;
-    static JArray<Ref<JagString>> ops;
-    static JArray<Ref<JagString>> opBases;
+    static Text ARROW_ORANGE;
+    static JArray<Text> ops;
+    static JArray<Text> opBases;
     static JArray<int16_t> actions;
     static JArray<int> cursors;
     static JArray<int64_t> keys;
     static JArray<int> intArgs1;
     static JArray<int> intArgs2;
-    static Ref<JagString> COLOR_RED;
-    static Ref<JagString> COLOR_LIGHT_RED;
-    static Ref<JagString> COLOR_ORANGE;
-    static Ref<JagString> COLOR_LIGHT_ORANGE;
-    static Ref<JagString> COLOR_LIGHT_GREEN;
-    static Ref<JagString> COLOR_YELLOW_GREEN;
-    static Ref<JagString> COLOR_YELLOW;
-    static Ref<JagString> COLOR_BRIGHT_GREEN;
+    static Text COLOR_YELLOW;
     static constexpr bool DEBUG_OPS = false;
-    static Ref<JagString> ARROW_SUFFIX;
-    static Ref<JagString> MORE_OPTIONS_PREFIX;
-    static Ref<JagString> COLON_SEPARATOR;
-    static Ref<JagString> ARROW_YELLOW;
-    static Ref<JagString> ARROW_PLAIN;
-    static Ref<JagString> COLOR_ITEM_ORANGE;
-    static Ref<JagString> CLOSE_PARENTHESIS;
-    static Ref<JagString> PLUS;
-    static Ref<JagString> OPEN_PARENTHESIS;
-    static Ref<JagString> COLOR_WHITE;
-    static Ref<JagString> ARROW_CYAN;
-    static Ref<JagString> QUANTITY_SEPARATOR;
-    static Ref<JagString> NULL_;
-    static Ref<JagString> ARROW_WHITE;
-    static Ref<JagString> COLOR_CYAN;
-    static Ref<JagString> NULL_TEXT;
+    static Text COLOR_ITEM_ORANGE;
+    static Text COLOR_WHITE;
     static JArray<int> tooltipBounds;
     static JArray<int16_t> PLAYER_OPTION_ACTION_CODES;
-    static Ref<JagString> selectedObjText;
-    static Ref<JagString> targetVerb;
+    static Text selectedObjText;
+    static Text targetVerb;
     static int size;
     static Ref<Component> pressedInventoryComponent;
-    static Ref<JagString> targetOpBase;
+    static Text targetOpBase;
     static int itemTargetMode;
     static int targetMask;
     static int selectedObjId;
@@ -68,7 +46,7 @@ public:
     static int clickOffsetY;
     static int targetCursorId;
     static int pressedSlotIndex;
-    static Ref<JagString> walkText;
+    static Text walkText;
     static int minimapWalkState;
     static int pickResultCount;
     static int defaultCursorId;
@@ -140,15 +118,15 @@ public:
     static constexpr int UNKNOWN_44 = 44;
 
     static void addComponentEntries(int mouseY, int mouseX, Ref<Component> component);
-    static void add(int cursor, int64_t key, Ref<JagString> opName, int intArg1, int16_t action, Ref<JagString> op, int intArg2);
+    static void add(int cursor, int64_t key, Text opName, int intArg1, int16_t action, Text op, int intArg2);
     static void sort();
     static void remove(int i);
-    static Ref<JagString> getOp(int i);
+    static Text getOp(int i);
     static void doAction(int actionIndex);
-    static Ref<JagString> getCombatLevelColor(int otherLevel, int selfLevel);
+    static Text getCombatLevelColor(int otherLevel, int selfLevel);
     static void addEntries(int screenY, int width, int height, int screenX, int mouseY, int mouseX);
-    static Ref<JagString> getTooltipText();
-    static JArray<Ref<JagString>> annotateOps(JArray<Ref<JagString>> ops);
+    static Text getTooltipText();
+    static JArray<Text> annotateOps(JArray<Text> ops);
     static void addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int intArg2);
     static void addPlayerEntries(int playerIndex, int key, Ref<Player> other, int intArg2);
     static int getOpCursor(int opIndex, Ref<Component> component);

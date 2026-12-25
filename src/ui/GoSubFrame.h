@@ -1,17 +1,17 @@
 #ifndef RT4_GOSUBFRAME_H
 #define RT4_GOSUBFRAME_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class ClientScript;
-class JagString;
 
 class GoSubFrame : public jvm::JObject {
 public:
     JArray<int> intLocals;
-    JArray<Ref<JagString>> stringLocals;
+    JArray<Text> stringLocals;
     Ref<ClientScript> script;
     int pc = -1;
 

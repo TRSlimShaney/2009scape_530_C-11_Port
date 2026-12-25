@@ -1,13 +1,13 @@
 #ifndef RT4_LOGINMANAGER_H
 #define RT4_LOGINMANAGER_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class CollisionMap;
 class Component;
-class JagString;
 class Map;
 class MapElementList;
 class Packet;
@@ -16,16 +16,8 @@ class Sprite;
 class LoginManager {
 public:
     static Ref<Packet> buffer;
-    static Ref<JagString> UNDERWATER_LOC_PREFIX;
-    static Ref<JagString> MAP_PREFIX;
-    static Ref<JagString> LOC_PREFIX;
-    static Ref<JagString> NPC_PREFIX;
-    static Ref<JagString> UNDERWATER_MAP_PREFIX;
-    static Ref<JagString> UNDERSCORE;
     static JArray<int> WALL_ROTATION_FLAGS;
     static JArray<int> decodedNpcRegions;
-    static Ref<JagString> LABELS_SUFFIX;
-    static Ref<JagString> COMPLETE_PERCENT;
     static int hopStep;
     static bool pingFailed;
     static int hopTime;
@@ -91,7 +83,7 @@ public:
     static void loopAuto();
     static void loop();
     static void continueDelayedLogin();
-    static void startLogin(Ref<JagString> username, Ref<JagString> password, int authType);
+    static void startLogin(Text username, Text password, int authType);
     static void setupLoadingScreenRegion();
     static void processLogout();
     static void loadRegion(int plane, int zoneY, int zoneX, int localTileY, bool fromLogin, int localTileX);

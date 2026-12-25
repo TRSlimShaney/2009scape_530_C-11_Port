@@ -1,7 +1,7 @@
 #include "ui/Map.h"
 
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/Node.h"
 #include "core/SecondaryNode.h"
@@ -10,7 +10,7 @@
 
 namespace rt4 {
 
-Map::Map(Ref<JagString> group, Ref<JagString> name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom) {
+Map::Map(Text group, Text name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom) {
     this->originY = originY;
     this->backgroundColor = backgroundColor;
     this->valid = valid;
@@ -27,7 +27,7 @@ Map::Map(Ref<JagString> group, Ref<JagString> name, int originX, int originY, in
 Map::~Map() = default;
 
 Ref<Map> Map::create(Ref<Buffer> buffer) {
-    Ref<Map> map = [&]() -> Ref<Map> { Ref<JagString> seq1 = buffer->gjstr(); Ref<JagString> seq2 = buffer->gjstr(); int seq3 = buffer->g2(); int seq4 = buffer->g2(); int seq5 = buffer->g4(); bool seq6 = buffer->g1() == 1; return jnew<Map>(seq1, seq2, seq3, seq4, seq5, seq6, buffer->g1()); }();
+    Ref<Map> map = [&]() -> Ref<Map> { Text seq1 = buffer->gjstr(); Text seq2 = buffer->gjstr(); int seq3 = buffer->g2(); int seq4 = buffer->g2(); int seq5 = buffer->g4(); bool seq6 = buffer->g1() == 1; return jnew<Map>(seq1, seq2, seq3, seq4, seq5, seq6, buffer->g1()); }();
     int len = buffer->g1();
     for (int i = 0; i < len; i++) {
         map->chunks->addTail([&]() -> Ref<MapChunk> { int seq7 = buffer->g2(); int seq8 = buffer->g2(); int seq9 = buffer->g2(); return jnew<MapChunk>(seq7, seq8, seq9, buffer->g2()); }());

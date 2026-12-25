@@ -5,9 +5,9 @@
 
 #include <string>
 
-#include "core/JagString.h"
+#include "core/Text.h"
 
-inline jvm::Ref<rt4::JagString> javaText(const std::string& s) {
+inline rt4::Text javaText(const std::string& s) {
     std::string out;
     for (size_t i = 0; i < s.size(); i++) {
         int c = (unsigned char)s[i];
@@ -17,7 +17,7 @@ inline jvm::Ref<rt4::JagString> javaText(const std::string& s) {
         }
         out += (char)c;
     }
-    return rt4::JagString::text(out);
+    return rt4::Text(out);
 }
 
 #endif

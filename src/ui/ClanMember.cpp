@@ -1,6 +1,6 @@
 #include "ui/ClanMember.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "jvm/JavaExternals.h"
 

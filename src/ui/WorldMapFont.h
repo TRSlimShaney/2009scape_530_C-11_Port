@@ -1,12 +1,11 @@
 #ifndef RT4_WORLDMAPFONT_H
 #define RT4_WORLDMAPFONT_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
-
-class JagString;
 
 class WorldMapFont : public jvm::JObject {
 public:
@@ -19,14 +18,14 @@ public:
 
     WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> component);
 
-    void renderString(Ref<JagString> s, int x, int y, int color, bool shadow);
+    void renderString(Text s, int x, int y, int color, bool shadow);
     int getLineHeight();
     void renderGlyphGrayscale(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
     void renderGlyph(int index, int x, int y, int color, JArray<int8_t> src);
     void renderGlyphMono(JArray<int> dest, JArray<int8_t> src, int color, int srcIndex, int destIndex, int w, int h, int destStride, int srcStride);
-    void renderStringCenter(Ref<JagString> text, int x, int y, int color);
+    void renderStringCenter(Text text, int x, int y, int color);
     void preRenderGlyph(Ref<jext::java_awt_Font> font, Ref<jext::java_awt_FontMetrics> metrics, uint16_t ch, int glyphIndex, bool doubleRender);
-    int getStringWidth(Ref<JagString> text);
+    int getStringWidth(Text text);
     int getAscent();
 
     static void clinit();

@@ -1,13 +1,13 @@
 #ifndef RT4_DELAYEDSTATECHANGE_H
 #define RT4_DELAYEDSTATECHANGE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
 namespace rt4 {
 
 template <typename T> class HashTable;
-class JagString;
 template <typename T> class SecondaryLinkedList;
 
 class DelayedStateChange : public SecondaryNode {
@@ -18,14 +18,14 @@ public:
     int intArg2{};
     int intArg3{};
     int intArg1{};
-    Ref<JagString> stringArg;
+    Text stringArg;
 
     DelayedStateChange(int type, int id);
     virtual ~DelayedStateChange();
 
     static void clear();
     static void setComponentModelRotationSpeedServer(int speed, int componentId);
-    static void setVarcStrServer(Ref<JagString> value, int varcId);
+    static void setVarcStrServer(Text value, int varcId);
     static void setComponentHiddenServer(int componentId, int hidden);
     static void updateVarC(int varcId, int value);
     static void updateComponentModel(int modelType, int modelId, int componentId, int modelArg);
@@ -33,7 +33,7 @@ public:
     static void updateView(int zoom, int componentId, int rotationY, int rotationX);
     static void setColor(int color, int componentId);
     static void setComponentPositionServer(int x, int componentId, int y);
-    static void setComponentTextServer(Ref<JagString> text, int componentId);
+    static void setComponentTextServer(Text text, int componentId);
     static void setComponentObjClient(int componentId);
     static void setComponentModelAngleClient(int componentId);
     static void setComponentModelOffsetClient(int componentId);

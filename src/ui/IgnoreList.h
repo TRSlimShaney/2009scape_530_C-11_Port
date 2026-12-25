@@ -1,19 +1,18 @@
 #ifndef RT4_IGNORELIST_H
 #define RT4_IGNORELIST_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class JagString;
-
 class IgnoreList {
 public:
     static JArray<int64_t> encodedUsernames;
-    static JArray<Ref<JagString>> usernames;
+    static JArray<Text> usernames;
     static int size;
 
-    static bool contains(Ref<JagString> username);
+    static bool contains(Text username);
     static void add(int64_t encodedUsername);
     static void remove(int64_t encodedUsername);
 

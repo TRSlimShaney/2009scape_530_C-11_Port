@@ -1,6 +1,6 @@
 #include "net/WorldInfo.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {

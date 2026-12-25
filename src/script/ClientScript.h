@@ -1,6 +1,7 @@
 #ifndef RT4_CLIENTSCRIPT_H
 #define RT4_CLIENTSCRIPT_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
@@ -8,7 +9,6 @@ namespace rt4 {
 
 class IntNode;
 template <typename T> class HashTable;
-class JagString;
 
 class ClientScript : public SecondaryNode {
 public:
@@ -17,9 +17,9 @@ public:
     int stringArgs{};
     JArray<int> opcodes;
     JArray<Ref<HashTable<IntNode>>> switchTables;
-    Ref<JagString> name;
+    Text name;
     int stringLocals{};
-    JArray<Ref<JagString>> stringOperands;
+    JArray<Text> stringOperands;
     JArray<int> intOperands;
 
     ClientScript();

@@ -1,12 +1,12 @@
 #ifndef RT4_SPRITES_H
 #define RT4_SPRITES_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class IndexedSprite;
-class JagString;
 class Js5;
 class SoftwareIndexedSprite;
 class SoftwareSprite;
@@ -14,24 +14,6 @@ class Sprite;
 
 class Sprites {
 public:
-    static Ref<JagString> P11_FULL;
-    static Ref<JagString> P12_FULL;
-    static Ref<JagString> B12_FULL;
-    static Ref<JagString> MAPFUNCTION;
-    static Ref<JagString> HITMARKS;
-    static Ref<JagString> HITBAR_DEFAULT;
-    static Ref<JagString> HEADICONS_PK;
-    static Ref<JagString> HEADICONS_PRAYER;
-    static Ref<JagString> HINT_HEADICONS;
-    static Ref<JagString> HINT_MAPMARKERS;
-    static Ref<JagString> MAPFLAG;
-    static Ref<JagString> CROSS;
-    static Ref<JagString> MAPDOTS;
-    static Ref<JagString> SCROLLBAR;
-    static Ref<JagString> NAME_ICONS;
-    static Ref<JagString> FLOORSHADOWS;
-    static Ref<JagString> COMPASS;
-    static Ref<JagString> HINT_MAPEDGE;
     static int p11FullId;
     static int p12FullId;
     static int b12FullId;
@@ -72,8 +54,6 @@ public:
     static void load(Ref<Js5> archive);
     static int total();
     static void clear();
-
-    static void clinit();
 };
 
 } // namespace rt4

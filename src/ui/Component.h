@@ -1,6 +1,7 @@
 #ifndef RT4_COMPONENT_H
 #define RT4_COMPONENT_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "script/ScriptValue.h"
 #include "core/ObjectCache.h"
@@ -10,7 +11,6 @@ namespace rt4 {
 class Buffer;
 class Font;
 class IndexedSprite;
-class JagString;
 class Model;
 class PlayerAppearance;
 class SeqType;
@@ -29,8 +29,8 @@ public:
     ScriptCall onVarcTransmit;
     ScriptCall onClickRepeat;
     ScriptCall onDrag;
-    JArray<Ref<JagString>> ops;
-    JArray<Ref<JagString>> invOptions;
+    JArray<Text> ops;
+    JArray<Text> invOptions;
     ScriptCall onInvTransmit;
     JArray<int> inventoryTriggers;
     ScriptCall onWidgetsOpenClose;
@@ -103,8 +103,7 @@ public:
     int defaultTargetCursor = -1;
     int createdComponentId = -1;
     bool dragging = false;
-    static Ref<JagString> EMPTY_STRING;
-    Ref<JagString> optionSuffix;
+    Text optionSuffix;
     bool mouseOver = false;
     int valign = 0;
     int hoverOverlayer = -1;
@@ -121,7 +120,7 @@ public:
     static Ref<ServerActiveProperties> DEFAULT_SERVER_ACTIVE_PROPERTIES;
     Ref<ServerActiveProperties> properties;
     int activeColor = 0;
-    Ref<JagString> text;
+    Text text;
     int width = 0;
     int scrollX = 0;
     bool noClickThrough = false;
@@ -131,7 +130,7 @@ public:
     int objId = -1;
     int activeOverColor = 0;
     int modelZOffset = 0;
-    Ref<JagString> optionBase;
+    Text optionBase;
     int updatedVarcsReaderIndex = 0;
     int baseWidth = 0;
     int invMarginX = 0;
@@ -140,9 +139,9 @@ public:
     int modelViewportWidth = 0;
     int alpha = 0;
     int modelXOffset = 0;
-    Ref<JagString> optionCircumfix;
+    Text optionCircumfix;
     int modelRotationSpeed = 0;
-    Ref<JagString> activeText;
+    Text activeText;
     int outlineThickness = 0;
     int modelFrameCycle = -1;
     int updatedVarcstrsReaderIndex = 0;
@@ -159,7 +158,7 @@ public:
     int16_t modelViewAngle = (int16_t)0;
     int angle2d = 0;
     int modelSeqId = -1;
-    Ref<JagString> option;
+    Text option;
     int modelYOffset = 0;
     int objCount = 0;
     int rectangle = -1;
@@ -191,7 +190,7 @@ public:
     static void removeOld();
     void setDragTarget(int index, int target);
     bool buildClickMask();
-    void setOp(Ref<JagString> op, int index);
+    void setOp(Text op, int index);
     void decodeIf1(Ref<Buffer> buffer);
     Ref<Sprite> getInvSprite(int index);
     ScriptCall decodeEventHandler(Ref<Buffer> buffer);

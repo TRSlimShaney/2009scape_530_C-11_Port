@@ -1,6 +1,7 @@
 #ifndef RT4_PROTOCOL_H
 #define RT4_PROTOCOL_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -9,7 +10,6 @@ class Buffer;
 class BufferedSocket;
 class Component;
 class ComponentPointer;
-class JagString;
 class Npc;
 class Packet;
 class Player;
@@ -23,20 +23,8 @@ public:
     static JArray<int> removedIds;
     static JArray<int> extendedIds;
     static JArray<int> PACKET_LENGTHS;
-    static Ref<JagString> ASSIST;
-    static Ref<JagString> TRADEREQ;
-    static Ref<JagString> CLAN;
-    static Ref<JagString> DUELFRIEND;
-    static Ref<JagString> TRADE;
     static JArray<JArray<JArray<int>>> buildAreaChunks;
-    static Ref<JagString> IMG0;
-    static Ref<JagString> CHALREQ;
-    static Ref<JagString> DUELSTAKE;
     static JArray<int> cameraShakePhase;
-    static Ref<JagString> ASSISTREQ;
-    static Ref<JagString> CLAN_REQUEST_SUFFIX;
-    static Ref<JagString> ALLY_REQUEST_SUFFIX;
-    static Ref<JagString> IMG1;
     static Ref<BufferedSocket> socket;
     static Ref<PrivilegedRequest> socketRequest;
     static int verifyId;
@@ -84,11 +72,11 @@ public:
     static void transmitVerifyId();
     static void writeRandom(Ref<Buffer> buffer);
     static void handleConnectionLost();
-    static Ref<JagString> formatChatMessage(Ref<Buffer> buffer);
-    static Ref<JagString> decodeHuffmanMessage(Ref<Buffer> buffer);
+    static Text formatChatMessage(Ref<Buffer> buffer);
+    static Text decodeHuffmanMessage(Ref<Buffer> buffer);
     static void updateNpcSlotAnimations(JArray<int> seqIds, Ref<Npc> npc, JArray<int> delays, JArray<int> masks);
     static void animateNpc(int delay, int animationId, Ref<Npc> npc);
-    static void saveSettingsCookie(Ref<JagString> value);
+    static void saveSettingsCookie(Text value);
     static void spawnGroundObject(int tileX, int tileY);
     static Ref<ComponentPointer> openTopLevelInterface(int interfaceId, int parentComponentId, int type);
     static void processDefaultAction();

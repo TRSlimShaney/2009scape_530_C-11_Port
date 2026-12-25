@@ -8,7 +8,7 @@
 #include "config/SeqType.h"
 #include "config/ServerActiveProperties.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
 #include "graphics/GlAlphaSprite.h"
@@ -32,16 +32,15 @@ ObjectCache<Ref<Sprite>> Component::sprites(200);
 ObjectCache<Ref<Model>> Component::models(50);
 ObjectCache<Ref<Font>> Component::fonts(20);
 bool Component::loadFailed = false;
-Ref<JagString> Component::EMPTY_STRING;
 Ref<ServerActiveProperties> Component::DEFAULT_SERVER_ACTIVE_PROPERTIES;
 
 Component::Component() {
-    optionSuffix = EMPTY_STRING;
+    optionSuffix = "";
     properties = DEFAULT_SERVER_ACTIVE_PROPERTIES;
-    text = EMPTY_STRING;
-    optionBase = EMPTY_STRING;
-    optionCircumfix = EMPTY_STRING;
-    activeText = EMPTY_STRING;
+    text = "";
+    optionBase = "";
+    optionCircumfix = "";
+    activeText = "";
     option = LocalizedText::OK;
 }
 
@@ -115,9 +114,9 @@ bool Component::buildClickMask() {
     return true;
 }
 
-void Component::setOp(Ref<JagString> op, int index) {
+void Component::setOp(Text op, int index) {
     if ((ops == nullptr) || (ops.length() <= index)) {
-        JArray<Ref<JagString>> newOps = JArray<Ref<JagString>>(index + 1);
+        JArray<Text> newOps = JArray<Text>(index + 1);
         if (ops != nullptr) {
             for (int i = 0; i < ops.length(); i++) {
                 newOps[i] = ops[i];
@@ -225,10 +224,10 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
                 invSprite[i] = -1;
             }
         }
-        invOptions = JArray<Ref<JagString>>(5);
+        invOptions = JArray<Text>(5);
         for (i = 0; i < 5; i++) {
-            Ref<JagString> invOption = buffer->gjstr();
-            if (invOption->length() > 0) {
+            Text invOption = buffer->gjstr();
+            if (invOption.length() > 0) {
                 invOptions[i] = invOption;
                 scriptIdx |= jvm::ishl(0x1, (i + 23));
             }
@@ -304,10 +303,10 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
         if (invHasOptions == 1) {
             scriptIdx |= 0x40000000;
         }
-        invOptions = JArray<Ref<JagString>>(5);
+        invOptions = JArray<Text>(5);
         for (int i = 0; i < 5; i++) {
-            Ref<JagString> invOption = buffer->gjstr();
-            if (invOption->length() > 0) {
+            Text invOption = buffer->gjstr();
+            if (invOption.length() > 0) {
                 invOptions[i] = invOption;
                 scriptIdx |= jvm::ishl(0x1, (i + 23));
             }
@@ -324,7 +323,7 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     }
     if ((buttonType == 1) || (buttonType == 4) || (buttonType == 5) || (buttonType == 6)) {
         option = buffer->gjstr();
-        if (option->length() == 0) {
+        if (option.length() == 0) {
             if (buttonType == 1) {
                 option = LocalizedText::OK;
             }
@@ -668,7 +667,7 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     int opCount = opFlags & 0xF;
     int targetOverride = 0;
     if (opCount > 0) {
-        ops = JArray<Ref<JagString>>(opCount);
+        ops = JArray<Text>(opCount);
         for (targetOverride = 0; targetOverride < opCount; targetOverride++) {
             ops[targetOverride] = buffer->gjstr();
         }
@@ -753,7 +752,6 @@ Ref<Font> Component::getFont(JArray<Ref<IndexedSprite>> nameIcons) {
 }
 
 void Component::clinit() {
-    EMPTY_STRING = JagString::text("");
     DEFAULT_SERVER_ACTIVE_PROPERTIES = jnew<ServerActiveProperties>(0, -1);
 }
 

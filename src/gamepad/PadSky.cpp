@@ -5,7 +5,7 @@
 #include <cmath>
 #include "platform/Gamepad.h"
 #include "client/client.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadSettings.h"
@@ -146,7 +146,7 @@ void PadSky::draw(int left, int top, int width, int height, bool target) {
         const double w = i * 0.7;
         PadDraw::line(x0 - (int)(ux * i + uy * w), y0 - (int)(uy * i - ux * w), x0 - (int)(ux * i - uy * w), y0 - (int)(uy * i + ux * w), 0xFFC83C);
     }
-    static const Ref<JagString> YOU = JagString::text("You");
+    static const Text YOU = "You";
     PadDraw::text(YOU, x0 - (int)(ux * 28) - PadDraw::textWidth(YOU) / 2, y0 - (int)(uy * 24) - 8, 0xFFFFFF);
 }
 

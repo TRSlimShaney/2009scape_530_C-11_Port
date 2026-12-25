@@ -23,7 +23,7 @@
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/IntHashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 
 using namespace rt4;
 using jvm::JArray;
@@ -92,7 +92,6 @@ int main(int argc, char** argv) {
     if (!golden) { std::fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
 
     Buffer::clinit();
-    JagString::clinit();
     Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();

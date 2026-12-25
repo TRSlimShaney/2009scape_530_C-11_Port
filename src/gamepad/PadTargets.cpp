@@ -9,7 +9,7 @@
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
 #include "config/NpcType.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "gamepad/PadDraw.h"
@@ -75,10 +75,10 @@ bool fits(Kind kind) {
     return (MiniMenu::targetMask & bit) != 0;
 }
 
-bool hasOption(const JArray<Ref<JagString>>& ops, const Ref<JagString>& which = nullptr) {
+bool hasOption(const JArray<Text>& ops, const Text& which = nullptr) {
     if (ops == nullptr) return false;
     for (int i = 0; i < ops.length(); i++)
-        if (ops[i] != nullptr && (which == nullptr || ops[i]->equalsIgnoreCase(which))) return true;
+        if (ops[i] != nullptr && (which == nullptr || ops[i].equalsIgnoreCase(which))) return true;
     return false;
 }
 
@@ -119,7 +119,7 @@ void addLoc(int64_t key, int x, int y, int xFine, int yFine, int above, int x0, 
     Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
     if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
     if (type == nullptr) return;
-    static const Ref<JagString> CLOSE = JagString::text("Close");
+    static const Text CLOSE = "Close";
     if (!hasOption(type->ops) && !(usingSomething() && type->interactable != 0)) return;
     add(key, LOC, x0, y0, x1, y1, xFine, yFine, above, false, hasOption(type->ops, CLOSE) ? 3.0 : 0.5);
 }
@@ -251,9 +251,9 @@ void outline(const Target& t, bool faint = false) {
 }
 
 void label() {
-    static const Ref<JagString> MORE = JagString::text("More"), LATER = JagString::text("queue");
+    static const Text MORE = "More", LATER = "queue";
     const bool later = PadQueue::busy();
-    const Ref<JagString> what = MiniMenu::getOp(MiniMenu::size - 1);
+    const Text what = MiniMenu::getOp(MiniMenu::size - 1);
     // more than its first option and Examine
     const bool more = MiniMenu::size > 3;
     const int gap = 5, width = PadDraw::buttonWidth(Gamepad::A) + gap + PadDraw::textWidth(what)
@@ -350,7 +350,7 @@ bool PadTargets::describe(int row, PadQueue::Entry& e) {
     e.key = t->key;
     e.action = action;
     e.op = MiniMenu::getOp(i);
-    e.fight = MiniMenu::ops[i] != nullptr && MiniMenu::ops[i]->equalsIgnoreCase(LocalizedText::ATTACK);
+    e.fight = MiniMenu::ops[i] != nullptr && MiniMenu::ops[i].equalsIgnoreCase(LocalizedText::ATTACK);
     e.x0 = t->x0;
     e.y0 = t->y0;
     e.x1 = t->x1;
@@ -371,7 +371,7 @@ bool PadTargets::perform(const PadQueue::Entry& e) {
     list(*t);
     bool done = false;
     for (int i = MiniMenu::size - 1; i >= 0 && !done; i--) {
-        if (MiniMenu::actions[i] % 2000 != e.action || !MiniMenu::getOp(i)->strEquals(e.op)) continue;
+        if (MiniMenu::actions[i] % 2000 != e.action || MiniMenu::getOp(i) != e.op) continue;
         Mouse::clickX = s_x;
         Mouse::clickY = s_y;
         MiniMenu::doAction(i);
@@ -381,7 +381,7 @@ bool PadTargets::perform(const PadQueue::Entry& e) {
     return done;
 }
 
-void PadTargets::markWaiting(const PadQueue::Entry& e, const Ref<JagString>& number) {
+void PadTargets::markWaiting(const PadQueue::Entry& e, const Text& number) {
     int x = (e.x0 + e.x1) * 64, y = (e.y0 + e.y1) * 64;
     if (!e.walk) {
         const Target* t = find(e.key);

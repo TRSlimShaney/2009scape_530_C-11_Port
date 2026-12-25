@@ -20,7 +20,7 @@
 #include "config/Preferences.h"
 #include "config/VarpDomain.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
@@ -74,16 +74,8 @@
 namespace rt4 {
 
 Ref<Packet> LoginManager::buffer;
-Ref<JagString> LoginManager::UNDERWATER_LOC_PREFIX;
-Ref<JagString> LoginManager::MAP_PREFIX;
-Ref<JagString> LoginManager::LOC_PREFIX;
-Ref<JagString> LoginManager::NPC_PREFIX;
-Ref<JagString> LoginManager::UNDERWATER_MAP_PREFIX;
-Ref<JagString> LoginManager::UNDERSCORE;
 JArray<int> LoginManager::WALL_ROTATION_FLAGS;
 JArray<int> LoginManager::decodedNpcRegions;
-Ref<JagString> LoginManager::LABELS_SUFFIX;
-Ref<JagString> LoginManager::COMPLETE_PERCENT;
 int LoginManager::hopStep = 0;
 bool LoginManager::pingFailed = false;
 int LoginManager::hopTime = 0;
@@ -296,7 +288,7 @@ void LoginManager::loop() {
             }
             Protocol::socket = jnew<BufferedSocket>(jcast<jext::java_net_Socket>(Protocol::socketRequest->result), GameShell::signLink);
             Protocol::socketRequest = nullptr;
-            int64_t encodedName = Player::name37 = Player::usernameInput->encode37();
+            int64_t encodedName = Player::name37 = Player::usernameInput.toBase37();
             Protocol::outboundBuffer->offset = 0;
             Protocol::outboundBuffer->p1(14);
             int nameHash = (int)((encodedName >> 16) & INT64_C(31));
@@ -342,12 +334,12 @@ void LoginManager::loop() {
             Protocol::outboundBuffer->p4(key[1]);
             Protocol::outboundBuffer->p4(key[2]);
             Protocol::outboundBuffer->p4(key[3]);
-            Protocol::outboundBuffer->p8(Player::usernameInput->encode37());
+            Protocol::outboundBuffer->p8(Player::usernameInput.toBase37());
             Protocol::outboundBuffer->pjstr(Player::password);
             if (GlobalConfig::LOGIN_EXTRA_INFO) {
-                Protocol::outboundBuffer->pjstr(JagString::text(""));
-                Protocol::outboundBuffer->pjstr(JagString::text(""));
-                Protocol::outboundBuffer->pjstr(JagString::text(""));
+                Protocol::outboundBuffer->pjstr("");
+                Protocol::outboundBuffer->pjstr("");
+                Protocol::outboundBuffer->pjstr("");
             }
             Protocol::outboundBuffer->rsaenc(GlobalConfig::RSA_EXPONENT, GlobalConfig::RSA_MODULUS);
             buffer->offset = 0;
@@ -540,11 +532,11 @@ void LoginManager::continueDelayedLogin() {
     }
 }
 
-void LoginManager::startLogin(Ref<JagString> username, Ref<JagString> password, int authType) {
+void LoginManager::startLogin(Text username, Text password, int authType) {
     Player::password = password;
     loginType = authType;
     Player::usernameInput = username;
-    if (Player::usernameInput->strEquals(JagString::EMPTY) || Player::password->strEquals(JagString::EMPTY)) {
+    if (Player::usernameInput == "" || Player::password == "") {
         reply = 3;
     } else if (Player::worldId == -1) {
         hopLoops = 0;
@@ -555,7 +547,7 @@ void LoginManager::startLogin(Ref<JagString> username, Ref<JagString> password, 
         hopBuffer->p1(10);
         hopBuffer->p2(jvm::d2i((jvm::mathRandom() * 99999.0)));
         hopBuffer->p2(530);
-        hopBuffer->p8(Player::usernameInput->encode37());
+        hopBuffer->p8(Player::usernameInput.toBase37());
         hopBuffer->p4(jvm::d2i((jvm::mathRandom() * 9.9999999E7)));
         hopBuffer->pjstr(Player::password);
         hopBuffer->p4(jvm::d2i((jvm::mathRandom() * 9.9999999E7)));
@@ -590,11 +582,11 @@ void LoginManager::setupLoadingScreenRegion() {
         for (int regionY = (zoneY - 6) / 8; regionY <= (zoneY + 6) / 8; regionY++) {
             int packedRegion = (regionX << 8) + regionY;
             regionBitPacked[regionIndex] = packedRegion;
-            mapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{MAP_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            locationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LOC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            npcSpawnsFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{NPC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            underWaterMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{UNDERWATER_MAP_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
-            underWaterLocationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{UNDERWATER_LOC_PREFIX, JagString::parseInt(regionX), UNDERSCORE, JagString::parseInt(regionY)}));
+            mapFileIds[regionIndex] = client::js5Archive5->getGroupId("m" + Text::number(regionX) + "_" + Text::number(regionY));
+            locationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId("l" + Text::number(regionX) + "_" + Text::number(regionY));
+            npcSpawnsFileIds[regionIndex] = client::js5Archive5->getGroupId("n" + Text::number(regionX) + "_" + Text::number(regionY));
+            underWaterMapFileIds[regionIndex] = client::js5Archive5->getGroupId("um" + Text::number(regionX) + "_" + Text::number(regionY));
+            underWaterLocationsMapFileIds[regionIndex] = client::js5Archive5->getGroupId("ul" + Text::number(regionX) + "_" + Text::number(regionY));
             if (npcSpawnsFileIds[regionIndex] == -1) {
                 mapFileIds[regionIndex] = -1;
                 locationsMapFileIds[regionIndex] = -1;
@@ -889,10 +881,10 @@ void LoginManager::rebuildMap() {
         }
     }
     if (mapElementList == nullptr) {
-        if ((map == nullptr) || !client::js5Archive23->isGroupNameValid(JagString::concatenate(JArray<Ref<JagString>>{map->group, LABELS_SUFFIX}))) {
+        if ((map == nullptr) || !client::js5Archive23->isGroupNameValid(map->group + "_labels")) {
             mapElementList = jnew<MapElementList>(0);
-        } else if (client::js5Archive23->isGroupReady(JagString::concatenate(JArray<Ref<JagString>>{map->group, LABELS_SUFFIX}))) {
-            mapElementList = MapElementList::create(JagString::concatenate(JArray<Ref<JagString>>{map->group, LABELS_SUFFIX}), client::js5Archive23);
+        } else if (client::js5Archive23->isGroupReady(map->group + "_labels")) {
+            mapElementList = MapElementList::create(map->group + "_labels", client::js5Archive23);
         } else {
             fileExists = false;
             mapFilesMissingCount++;
@@ -935,7 +927,7 @@ void LoginManager::rebuildMap() {
         return;
     }
     if (loadingScreenState != 0) {
-        Fonts::drawTextOnScreen(true, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::LOADING, COMPLETE_PERCENT}));
+        Fonts::drawTextOnScreen(true, LocalizedText::LOADING + "<br>(100%)");
     }
     client::audioLoop();
     client::unload();
@@ -1069,8 +1061,8 @@ void LoginManager::rebuildMap() {
         for (int prefetchX = chunkX - 1; prefetchX <= chunkY + 1; prefetchX++) {
             for (int prefetchY = minRegionY - 1; prefetchY <= maxRegionY + 1; prefetchY++) {
                 if ((prefetchX < chunkX) || (prefetchX > chunkY) || (prefetchY < minRegionY) || (prefetchY > maxRegionY)) {
-                    client::js5Archive5->prefetchGroup(JagString::concatenate(JArray<Ref<JagString>>{MAP_PREFIX, JagString::parseInt(prefetchX), UNDERSCORE, JagString::parseInt(prefetchY)}));
-                    client::js5Archive5->prefetchGroup(JagString::concatenate(JArray<Ref<JagString>>{LOC_PREFIX, JagString::parseInt(prefetchX), UNDERSCORE, JagString::parseInt(prefetchY)}));
+                    client::js5Archive5->prefetchGroup("m" + Text::number(prefetchX) + "_" + Text::number(prefetchY));
+                    client::js5Archive5->prefetchGroup("l" + Text::number(prefetchX) + "_" + Text::number(prefetchY));
                 }
             }
         }
@@ -1361,7 +1353,7 @@ void LoginManager::processInterface() {
         }
         MiniMenu::size = 1;
         MiniMenu::ops[0] = LocalizedText::CANCEL;
-        MiniMenu::opBases[0] = JagString::EMPTY;
+        MiniMenu::opBases[0] = "";
         MiniMenu::actions[0] = (int16_t)1005;
         MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
     }
@@ -1491,16 +1483,8 @@ void LoginManager::clearLoginScreenSprites() {
 
 void LoginManager::clinit() {
     buffer = jnew<Packet>(5000);
-    UNDERWATER_LOC_PREFIX = JagString::text("ul");
-    MAP_PREFIX = JagString::text("m");
-    LOC_PREFIX = JagString::text("l");
-    NPC_PREFIX = JagString::text("n");
-    UNDERWATER_MAP_PREFIX = JagString::text("um");
-    UNDERSCORE = JagString::text("_");
     WALL_ROTATION_FLAGS = JArray<int>{16, 32, 64, 128};
     decodedNpcRegions = JArray<int>(64);
-    LABELS_SUFFIX = JagString::text("_labels");
-    COMPLETE_PERCENT = JagString::text("<br>(100%)");
 }
 
 } // namespace rt4

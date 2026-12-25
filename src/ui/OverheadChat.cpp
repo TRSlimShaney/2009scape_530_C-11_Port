@@ -1,6 +1,6 @@
 #include "ui/OverheadChat.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/PathingEntity.h"
@@ -19,7 +19,7 @@ JArray<int> OverheadChat::loops;
 JArray<int> OverheadChat::colors;
 JArray<int> OverheadChat::screenY;
 JArray<int> OverheadChat::screenX;
-JArray<Ref<JagString>> OverheadChat::messages;
+JArray<Text> OverheadChat::messages;
 int OverheadChat::size = 0;
 
 void OverheadChat::loop() {
@@ -60,7 +60,7 @@ void OverheadChat::clinit() {
     colors = JArray<int>(50);
     screenY = JArray<int>(50);
     screenX = JArray<int>(50);
-    messages = JArray<Ref<JagString>>(50);
+    messages = JArray<Text>(50);
 }
 
 } // namespace rt4

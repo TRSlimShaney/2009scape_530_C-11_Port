@@ -1,6 +1,7 @@
 #ifndef RT4_SCRIPTRUNNER_H
 #define RT4_SCRIPTRUNNER_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "jvm/JavaExternals.h"
 
@@ -11,7 +12,6 @@ class Component;
 class Entity;
 class GoSubFrame;
 class HookRequest;
-class JagString;
 class PathingEntity;
 class QuickChatPhrase;
 template <typename T> class SecondaryLinkedList;
@@ -331,37 +331,17 @@ public:
 
     };
 
-    static JArray<Ref<JagString>> stringStack;
+    static JArray<Text> stringStack;
     static JArray<int> intStack;
-    static Ref<JagString> EMPTY_STRING;
-    static Ref<JagString> DOUBLE_COLON;
-    static Ref<JagString> EVENT_OPBASE;
-    static Ref<JagString> ERROR_VIA;
-    static Ref<JagString> IMG0;
-    static Ref<JagString> CLIENTSCRIPT_ERROR;
-    static Ref<JagString> IMG1;
     static Ref<jext::java_util_Calendar> aCalendar2;  // initializer not ported
-    static Ref<JagString> CS_ERROR;
     static JArray<Ref<GoSubFrame>> callStack;
     static JArray<int> globalArrayLengths;
     static JArray<JArray<int>> globalArrays;
-    static Ref<JagString> ERROR_IN;
-    static Ref<JagString> SPACE;
-    static Ref<JagString> SLASH;
-    static Ref<JagString> WWW;
-    static Ref<JagString> WWW_QA;
-    static Ref<JagString> PARAM_SETTINGS;
-    static Ref<JagString> HTTP_PREFIX;
-    static Ref<JagString> DOMAIN_LANG;
-    static Ref<JagString> PARAM_AFFILIATE;
     static JArray<JArray<int>> tileEntityCounts;
-    static Ref<JagString> DASH;
-    static Ref<JagString> ERROR_NONEXISTENT_GOSUB;
-    static Ref<JagString> BR_TAG;
     static Ref<QuickChatPhrase> activePhrase;
     static Ref<Component> staticActiveComponent1;
     static Ref<Component> staticActiveComponent2;
-    static JArray<Ref<JagString>> stringLocals;
+    static JArray<Text> stringLocals;
     static JArray<int> intLocals;
     static int fp;
     static int16_t nearZoom;
@@ -387,7 +367,7 @@ public:
     static JArray<int> roofGroupMinZ;
     static JArray<int> roofGroupMaxZ;
     static JArray<int> roofGroupMaxHeight;
-    static Ref<JagString> url;
+    static Text url;
     static int screenY;
     static int16_t maxViewDistance;
     static int screenX;
@@ -416,12 +396,12 @@ public:
     static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, JArray<JArray<JArray<Ref<Tile>>>> tiles, int groupId);
     static bool hideRoofAt(int sceneX, int sceneY, int group, int plane);
     static bool floodFillRoofVisibilityGroup(bool fillAll, int startX, int startY, JArray<JArray<JArray<Ref<Tile>>>> tiles, int groupId, int plane);
-    static void openUrl(Ref<JagString> targetUrl, bool newWindow);
+    static void openUrl(Text targetUrl, bool newWindow);
     static void setOverheadScreenCoordinateOffsets(int halfHeight, int zoomH, Ref<PathingEntity> entity, int zoomV, int overheadHeight, int halfWidth);
     static void projectToScreen(int halfWidth, int zoomH, int yFine, int projHeight, int halfHeight, int xFine, int zoomV);
     static Ref<World> getWorld(int worldId);
     static void clearSceneScenery();
-    static Ref<JagString> buildSettingsUrl();
+    static Text buildSettingsUrl();
     static bool addAttachedEntityToScene(int plane, int xFine, int yFine, int tileHeight, Ref<Entity> entity, int angle, int64_t key, int x0, int y0, int x1, int y1);
     static bool isShowingVideoAd();
     static void updateRoofVisibilityGroups();

@@ -16,14 +16,12 @@
 #include "client/GameShell.h"
 #include "config/BasType.h"
 #include "config/DelayedStateChange.h"
-#include "config/EnumType.h"
 #include "config/EnumTypeList.h"
 #include "config/GlobalConfig.h"
 #include "config/Inv.h"
 #include "config/InvTypeList.h"
 #include "config/LocType.h"
 #include "config/NpcType.h"
-#include "config/ObjType.h"
 #include "config/ParamTypeList.h"
 #include "config/PlayerSkillXpTable.h"
 #include "config/QuickChatCatTypeList.h"
@@ -37,13 +35,11 @@
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
 #include "core/DateUtil.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LangUtils.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Packet.h"
-#include "core/StringUtils.h"
-#include "core/WordPack.h"
 #include "graphics/AnimFrame.h"
 #include "graphics/ColorImageCache.h"
 #include "graphics/Flames.h"
@@ -59,7 +55,6 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/RawModel.h"
 #include "graphics/SoftwareModel.h"
-#include "graphics/Sprites.h"
 #include "graphics/Texture.h"
 #include "graphics/WaterMaterialRenderer.h"
 #include "net/LoginManager.h"
@@ -68,7 +63,6 @@
 #include "net/SignLink.h"
 #include "net/WorldList.h"
 #include "script/ClientScriptList.h"
-#include "script/Cs1ScriptRunner.h"
 #include "script/ScriptRunner.h"
 #include "ui/Chat.h"
 #include "ui/Cheat.h"
@@ -83,7 +77,6 @@
 #include "ui/Mouse.h"
 #include "ui/OverheadChat.h"
 #include "ui/StockMarketManager.h"
-#include "ui/TitleScreen.h"
 #include "ui/WorldMap.h"
 #include "ui/WorldMapFont.h"
 #include "world/AttachLocRequest.h"
@@ -121,10 +114,8 @@ void clinitAll() {
     ColorImageCache::clinit();
     ColorUtils::clinit();
     Component::clinit();
-    Cs1ScriptRunner::clinit();
     DateUtil::clinit();
     DelayedStateChange::clinit();
-    EnumType::clinit();
     EnumTypeList::clinit();
     Flames::clinit();
     FogManager::clinit();
@@ -139,7 +130,6 @@ void clinitAll() {
     InterfaceList::clinit();
     Inv::clinit();
     InvTypeList::clinit();
-    JagString::clinit();
     Js5CachedResourceProvider::clinit();
     Js5Compression::clinit();
     Keyboard::clinit();
@@ -160,7 +150,6 @@ void clinitAll() {
     Mouse::clinit();
     NpcList::clinit();
     NpcType::clinit();
-    ObjType::clinit();
     OverheadChat::clinit();
     Packet::clinit();
     ParamTypeList::clinit();
@@ -186,20 +175,16 @@ void clinitAll() {
     SignLink::clinit();
     SoftwareModel::clinit();
     SoundPlayer::clinit();
-    Sprites::clinit();
     StockMarketManager::clinit();
-    StringUtils::clinit();
     StructTypeList::clinit();
     SynthFilter::clinit();
     SynthInstrument::clinit();
     Texture::clinit();
     TextureOpVoronoi::clinit();
-    TitleScreen::clinit();
     VarcDomain::clinit();
     VarpDomain::clinit();
     VorbisFloor::clinit();
     WaterMaterialRenderer::clinit();
-    WordPack::clinit();
     WorldList::clinit();
     WorldMap::clinit();
     WorldMapFont::clinit();

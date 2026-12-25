@@ -1,7 +1,7 @@
 #include "net/World.h"
 
 #include "config/AbstractWorld.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "net/WorldInfo.h"
 #include "net/WorldList.h"
 #include "jvm/JavaExternals.h"

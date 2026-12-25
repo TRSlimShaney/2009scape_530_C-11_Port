@@ -46,7 +46,7 @@
 #include "core/DateUtil.h"
 #include "core/HashTable.h"
 #include "core/IntNode.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
@@ -137,37 +137,17 @@
 
 namespace rt4 {
 
-JArray<Ref<JagString>> ScriptRunner::stringStack;
+JArray<Text> ScriptRunner::stringStack;
 JArray<int> ScriptRunner::intStack;
-Ref<JagString> ScriptRunner::EMPTY_STRING;
-Ref<JagString> ScriptRunner::DOUBLE_COLON;
-Ref<JagString> ScriptRunner::EVENT_OPBASE;
-Ref<JagString> ScriptRunner::ERROR_VIA;
-Ref<JagString> ScriptRunner::IMG0;
-Ref<JagString> ScriptRunner::CLIENTSCRIPT_ERROR;
-Ref<JagString> ScriptRunner::IMG1;
 Ref<jext::java_util_Calendar> ScriptRunner::aCalendar2;
-Ref<JagString> ScriptRunner::CS_ERROR;
 JArray<Ref<GoSubFrame>> ScriptRunner::callStack;
 JArray<int> ScriptRunner::globalArrayLengths;
 JArray<JArray<int>> ScriptRunner::globalArrays;
-Ref<JagString> ScriptRunner::ERROR_IN;
-Ref<JagString> ScriptRunner::SPACE;
-Ref<JagString> ScriptRunner::SLASH;
-Ref<JagString> ScriptRunner::WWW;
-Ref<JagString> ScriptRunner::WWW_QA;
-Ref<JagString> ScriptRunner::PARAM_SETTINGS;
-Ref<JagString> ScriptRunner::HTTP_PREFIX;
-Ref<JagString> ScriptRunner::DOMAIN_LANG;
-Ref<JagString> ScriptRunner::PARAM_AFFILIATE;
 JArray<JArray<int>> ScriptRunner::tileEntityCounts;
-Ref<JagString> ScriptRunner::DASH;
-Ref<JagString> ScriptRunner::ERROR_NONEXISTENT_GOSUB;
-Ref<JagString> ScriptRunner::BR_TAG;
 Ref<QuickChatPhrase> ScriptRunner::activePhrase;
 Ref<Component> ScriptRunner::staticActiveComponent1;
 Ref<Component> ScriptRunner::staticActiveComponent2;
-JArray<Ref<JagString>> ScriptRunner::stringLocals;
+JArray<Text> ScriptRunner::stringLocals;
 JArray<int> ScriptRunner::intLocals;
 int ScriptRunner::fp = 0;
 int16_t ScriptRunner::nearZoom = (int16_t)256;
@@ -193,7 +173,7 @@ JArray<int> ScriptRunner::roofGroupMaxX;
 JArray<int> ScriptRunner::roofGroupMinZ;
 JArray<int> ScriptRunner::roofGroupMaxZ;
 JArray<int> ScriptRunner::roofGroupMaxHeight;
-Ref<JagString> ScriptRunner::url;
+Text ScriptRunner::url;
 int ScriptRunner::screenY = -1;
 int16_t ScriptRunner::maxViewDistance = (int16_t)320;
 int ScriptRunner::screenX = -1;
@@ -597,7 +577,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
                             screenX += 15;
                         }
                         Sprites::hitmarks[entity->hitTypes[yOffset]]->render(left + screenX - 12, top + screenY - 12);
-                        Fonts::p11Full->renderCenter(JagString::parseInt(entity->hitDamages[yOffset]), screenX + left - 1, screenY + 3 + top, 16777215, 0);
+                        Fonts::p11Full->renderCenter(Text::number(entity->hitDamages[yOffset]), screenX + left - 1, screenY + 3 + top, 16777215, 0);
                     }
                 }
             }
@@ -620,7 +600,7 @@ void ScriptRunner::drawOverheads(int top, int width, int left, int zoomH, int he
         }
         screenX = OverheadChat::screenX[entityIndex];
         screenY = OverheadChat::screenY[entityIndex] = yOffset;
-        Ref<JagString> chatMessage = OverheadChat::messages[entityIndex];
+        Text chatMessage = OverheadChat::messages[entityIndex];
         if (VarpDomain::chatEffectsDisabled == 0) {
             fillWidth = 16776960;
             if (OverheadChat::colors[entityIndex] < 6) {
@@ -1285,7 +1265,7 @@ bool ScriptRunner::floodFillRoofVisibilityGroup(bool fillAll, int startX, int st
     }
 }
 
-void ScriptRunner::openUrl(Ref<JagString> targetUrl, bool newWindow) {
+void ScriptRunner::openUrl(Text targetUrl, bool newWindow) {
     // Java hands the URL to the page hosting the applet: AppletContext.showDocument (target "_top",
     // or "_blank" for a new window), or with GL and openWindowJavaScript first the page's "openjs"
     // function through BrowserControl. Every attempt catches its exceptions, and the application
@@ -1344,16 +1324,16 @@ void ScriptRunner::clearSceneScenery() {
     SceneGraph::sceneryLen = 0;
 }
 
-Ref<JagString> ScriptRunner::buildSettingsUrl() {
-    Ref<JagString> domain = WWW;
-    Ref<JagString> settingsParam = JagString::EMPTY;
+Text ScriptRunner::buildSettingsUrl() {
+    Text domain = "www";
+    Text settingsParam = "";
     if (client::modeWhere != 0) {
-        domain = WWW_QA;
+        domain = "www-wtqa";
     }
     if (client::settings != nullptr) {
-        settingsParam = JagString::concatenate(JArray<Ref<JagString>>{PARAM_SETTINGS, client::settings});
+        settingsParam = "/p=" + client::settings;
     }
-    return JagString::concatenate(JArray<Ref<JagString>>{HTTP_PREFIX, domain, DOMAIN_LANG, JagString::parseInt(client::language), PARAM_AFFILIATE, JagString::parseInt(client::affiliate), settingsParam, SLASH});
+    return "http://" + domain + ".runescape.com/l=" + Text::number(client::language) + "/a=" + Text::number(client::affiliate) + settingsParam + "/";
 }
 
 bool ScriptRunner::addAttachedEntityToScene(int plane, int xFine, int yFine, int tileHeight, Ref<Entity> entity, int angle, int64_t key, int x0, int y0, int x1, int y1) {
@@ -1564,10 +1544,10 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
     try {
         intLocals = JArray<int>(script->intLocals);
         int intLocalIndex = 0;
-        stringLocals = JArray<Ref<JagString>>(script->stringLocals);
+        stringLocals = JArray<Text>(script->stringLocals);
         int stringLocalIndex = 0;
         int id = 0;
-        Ref<JagString> value;
+        Text value;
         for (cycles = 1; cycles < arguments.length(); cycles++) {
             if (arguments[cycles].isNumber()) {
                 id = arguments[cycles].number;
@@ -1601,7 +1581,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                 intLocals[intLocalIndex++] = id;
             } else if (arguments[cycles].isText()) {
                 value = arguments[cycles].text;
-                if (value->strEquals(EVENT_OPBASE)) {
+                if (value == "event_opbase") {
                     value = request->opBase;
                 }
                 stringLocals[stringLocalIndex++] = value;
@@ -1619,7 +1599,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                 int int3 = 0;
                 int argIndex = 0;
                 int int1 = 0;
-                Ref<JagString> string;
+                Text string;
                 if (opcode < 100) {
                     if (opcode == 0) {
                         intStack[isp++] = intOperands[pc];
@@ -1734,7 +1714,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                     if (opcode == 37) {
                         id = intOperands[pc];
                         ssp -= id;
-                        string = JagString::concatenateRange(ssp, id, stringStack);
+                        string = Text::join(stringStack, ssp, id);
                         stringStack[ssp++] = string;
                         continue;
                     }
@@ -1750,7 +1730,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                         id = intOperands[pc];
                         Ref<ClientScript> gosubScript = ClientScriptList::get(id);
                         JArray<int> gosubIntLocals = JArray<int>(gosubScript->intLocals);
-                        JArray<Ref<JagString>> gosubStringLocals = JArray<Ref<JagString>>(gosubScript->stringLocals);
+                        JArray<Text> gosubStringLocals = JArray<Text>(gosubScript->stringLocals);
                         for (argIndex = 0; argIndex < gosubScript->intArgs; argIndex++) {
                             gosubIntLocals[argIndex] = intStack[argIndex + isp - gosubScript->intArgs];
                         }
@@ -1832,7 +1812,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                     if (opcode == 47) {
                         value = VarcDomain::varcstrs[intOperands[pc]];
                         if (value == nullptr) {
-                            value = VarpDomain::NULL_STRING;
+                            value = "null";
                         }
                         stringStack[ssp++] = value;
                         continue;
@@ -1993,7 +1973,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                     } else {
                         bool boolValue = false;
                         if (((opcode < 1000) || (opcode >= 1100)) && ((opcode < 2000) || (opcode >= 2100))) {
-                            Ref<JagString> str1;
+                            Text str1;
                             if ((opcode >= 1100 && opcode < 1200) || !((opcode < 2100) || (opcode >= 2200))) {
                                 if (opcode < 2000) {
                                     component = useActiveComponent1 ? staticActiveComponent1 : staticActiveComponent2;
@@ -2118,7 +2098,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                 if (opcode == ScriptRunner::Cs2Opcodes::setText) {
                                     ssp--;
                                     str1 = stringStack[ssp];
-                                    if (!str1->strEquals(component->text)) {
+                                    if (str1 != component->text) {
                                         component->text = str1;
                                         InterfaceList::redraw(component);
                                     }
@@ -2364,7 +2344,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     JArray<int> triggers = nullptr;
                                     ssp--;
                                     str1 = stringStack[ssp];
-                                    if (str1->length() > 0 && str1->charAt(str1->length() - 1) == 89) {
+                                    if (str1.length() > 0 && str1.charAt(str1.length() - 1) == 89) {
                                         isp--;
                                         argIndex = intStack[isp];
                                         if (argIndex > 0) {
@@ -2374,11 +2354,11 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 triggers[argIndex] = intStack[isp];
                                             }
                                         }
-                                        str1 = str1->substring(str1->length() - 1, 0);
+                                        str1 = str1.substring(0, str1.length() - 1);
                                     }
-                                    ScriptCall hookArgs(str1->length() + 1);
+                                    ScriptCall hookArgs(str1.length() + 1);
                                     for (c = hookArgs.length() - 1; c >= 1; c--) {
-                                        if (str1->charAt(c - 1) == 115) {
+                                        if (str1.charAt(c - 1) == 115) {
                                             ssp--;
                                             hookArgs[c] = stringStack[ssp];
                                         } else {
@@ -2572,12 +2552,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             stringStack[ssp++] = component->ops[int3];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getOptionBase) {
                                         if (component->optionBase == nullptr) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            stringStack[ssp++] = "";
                                         } else {
                                             stringStack[ssp++] = component->optionBase;
                                         }
@@ -2737,12 +2717,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             stringStack[ssp++] = component->ops[int3];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getOptionBase2) {
                                         if (component->optionBase == nullptr) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            stringStack[ssp++] = "";
                                         } else {
                                             stringStack[ssp++] = component->optionBase;
                                         }
@@ -2752,7 +2732,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::msg) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        Chat::add(EMPTY_STRING, 0, string);
+                                        Chat::add("", 0, string);
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::animateSelf) {
@@ -2768,8 +2748,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         ssp--;
                                         string = stringStack[ssp];
                                         int3 = 0;
-                                        if (string->isInt()) {
-                                            int3 = string->parseInt();
+                                        if (string.isNumber()) {
+                                            int3 = string.toNumber();
                                         }
                                         Protocol::outboundBuffer->p1isaac(ClientProt::RESUME_P_COUNTDIALOG);
                                         Protocol::outboundBuffer->p4(int3);
@@ -2779,14 +2759,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         ssp--;
                                         string = stringStack[ssp];
                                         Protocol::outboundBuffer->p1isaac(ClientProt::RESUME_P_NAMEDIALOG);
-                                        Protocol::outboundBuffer->p8(string->encode37());
+                                        Protocol::outboundBuffer->p8(string.toBase37());
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::sendStringInput) {
                                         ssp--;
                                         string = stringStack[ssp];
                                         Protocol::outboundBuffer->p1isaac(ClientProt::RESUME_P_STRINGDIALOG);
-                                        Protocol::outboundBuffer->p1(string->length() + 1);
+                                        Protocol::outboundBuffer->p1(string.length() + 1);
                                         Protocol::outboundBuffer->pjstr(string);
                                         continue;
                                     }
@@ -3051,7 +3031,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         enumType = EnumTypeList::get(int1);
                                         if (enumType->valueType == 115) {
                                         }
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq27 = stringStack; int seq28 = ssp++; return seq27[seq28] = enumType->getString(int3); }();
+                                        [&]() -> Text { JArray<Text> seq27 = stringStack; int seq28 = ssp++; return seq27[seq28] = enumType->getString(int3); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::datamap2) {
@@ -3063,7 +3043,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         Ref<EnumType> enumType2 = EnumTypeList::get(int2);
                                         if (enumType2->keyType == int1 && enumType2->valueType == int3) {
                                             if (int3 == 115) {
-                                                [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq29 = stringStack; int seq30 = ssp++; return seq29[seq30] = enumType2->getString(argIndex); }();
+                                                [&]() -> Text { JArray<Text> seq29 = stringStack; int seq30 = ssp++; return seq29[seq30] = enumType2->getString(argIndex); }();
                                             } else {
                                                 [&]() -> int { JArray<int> seq31 = intStack; int seq32 = isp++; return seq31[seq32] = enumType2->getInt(argIndex); }();
                                             }
@@ -3126,7 +3106,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             stringStack[ssp++] = FriendsList::usernames[int1];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getFriendWorld) {
@@ -3160,32 +3140,32 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == 3605) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        FriendsList::add(string->encode37());
+                                        FriendsList::add(string.toBase37());
                                         continue;
                                     }
                                     if (opcode == 3606) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        FriendsList::remove(string->encode37());
+                                        FriendsList::remove(string.toBase37());
                                         continue;
                                     }
                                     if (opcode == 3607) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        IgnoreList::add(string->encode37());
+                                        IgnoreList::add(string.toBase37());
                                         continue;
                                     }
                                     if (opcode == 3608) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        IgnoreList::remove(string->encode37());
+                                        IgnoreList::remove(string.toBase37());
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isFriend) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        if (string->startsWith(IMG0) || string->startsWith(IMG1)) {
-                                            string = string->substring(7);
+                                        if (string.startsWith("<img=0>") || string.startsWith("<img=1>")) {
+                                            string = string.substring(7);
                                         }
                                         [&]() -> int { JArray<int> seq39 = intStack; int seq40 = isp++; return seq39[seq40] = FriendsList::contains(string) ? 1 : 0; }();
                                         continue;
@@ -3197,14 +3177,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             stringStack[ssp++] = FriendsList::worldNames[int1];
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::clanChatDisplayName) {
                                         if (ClanChat::name == nullptr) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            stringStack[ssp++] = "";
                                         } else {
-                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq41 = stringStack; int seq42 = ssp++; return seq41[seq42] = ClanChat::name->toTitleCase(); }();
+                                            [&]() -> Text { JArray<Text> seq41 = stringStack; int seq42 = ssp++; return seq41[seq42] = ClanChat::name.toTitleCase(); }();
                                         }
                                         continue;
                                     }
@@ -3220,10 +3200,10 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         int1 = intStack[isp];
                                         if (ClanChat::name != nullptr && ClanChat::size > int1) {
-                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq43 = stringStack; int seq44 = ssp++; return seq43[seq44] = ClanChat::members[int1]->username->toTitleCase(); }();
+                                            [&]() -> Text { JArray<Text> seq43 = stringStack; int seq44 = ssp++; return seq43[seq44] = ClanChat::members[int1]->username.toTitleCase(); }();
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::clanChatUserWorld) {
@@ -3263,7 +3243,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == 3619) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        ClanChat::join(string->encode37());
+                                        ClanChat::join(string.toBase37());
                                         continue;
                                     }
                                     if (opcode == 3620) {
@@ -3282,17 +3262,17 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         isp--;
                                         int1 = intStack[isp];
                                         if (FriendsList::state != 0 && IgnoreList::size > int1) {
-                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq45 = stringStack; int seq46 = ssp++; return seq45[seq46] = Base37::decode37(IgnoreList::encodedUsernames[int1])->toTitleCase(); }();
+                                            [&]() -> Text { JArray<Text> seq45 = stringStack; int seq46 = ssp++; return seq45[seq46] = Base37::decode37(IgnoreList::encodedUsernames[int1]).toTitleCase(); }();
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == 3623) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        if (string->startsWith(IMG0) || string->startsWith(IMG1)) {
-                                            string = string->substring(7);
+                                        if (string.startsWith("<img=0>") || string.startsWith("<img=1>")) {
+                                            string = string.substring(7);
                                         }
                                         [&]() -> int { JArray<int> seq47 = intStack; int seq48 = isp++; return seq47[seq48] = IgnoreList::contains(string) ? 1 : 0; }();
                                         continue;
@@ -3300,7 +3280,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == 3624) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        if (ClanChat::members != nullptr && ClanChat::size > int1 && ClanChat::members[int1]->username->equalsIgnoreCase(PlayerList::self->username)) {
+                                        if (ClanChat::members != nullptr && ClanChat::size > int1 && ClanChat::members[int1]->username.equalsIgnoreCase(PlayerList::self->username)) {
                                             intStack[isp++] = 1;
                                             continue;
                                         }
@@ -3309,9 +3289,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     }
                                     if (opcode == 3625) {
                                         if (ClanChat::owner == nullptr) {
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            stringStack[ssp++] = "";
                                         } else {
-                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq49 = stringStack; int seq50 = ssp++; return seq49[seq50] = ClanChat::owner->toTitleCase(); }();
+                                            [&]() -> Text { JArray<Text> seq49 = stringStack; int seq50 = ssp++; return seq49[seq50] = ClanChat::owner.toTitleCase(); }();
                                         }
                                         continue;
                                     }
@@ -3322,7 +3302,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             stringStack[ssp++] = ClanChat::members[int1]->worldName;
                                             continue;
                                         }
-                                        stringStack[ssp++] = EMPTY_STRING;
+                                        stringStack[ssp++] = "";
                                         continue;
                                     }
                                     if (opcode == 3627) {
@@ -3338,8 +3318,8 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == 3628) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        if (string->startsWith(IMG0) || string->startsWith(IMG1)) {
-                                            string = string->substring(7);
+                                        if (string.startsWith("<img=0>") || string.startsWith("<img=1>")) {
+                                            string = string.substring(7);
                                         }
                                         [&]() -> int { JArray<int> seq51 = intStack; int seq52 = isp++; return seq51[seq52] = FriendsList::indexOf(string); }();
                                         continue;
@@ -3567,7 +3547,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (opcode == ScriptRunner::Cs2Opcodes::getItemName) {
                                             isp--;
                                             int1 = intStack[isp];
-                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq55 = stringStack; int seq56 = ssp++; return seq55[seq56] = ObjTypeList::get(int1)->name; }();
+                                            [&]() -> Text { JArray<Text> seq55 = stringStack; int seq56 = ssp++; return seq55[seq56] = ObjTypeList::get(int1)->name; }();
                                             continue;
                                         }
                                         Ref<ObjType> itemType;
@@ -3580,7 +3560,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 stringStack[ssp++] = itemType->ops[int3 - 1];
                                                 continue;
                                             }
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            stringStack[ssp++] = "";
                                             continue;
                                         }
                                         if (opcode == ScriptRunner::Cs2Opcodes::getItemOption) {
@@ -3592,7 +3572,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 stringStack[ssp++] = itemType->iops[int3 - 1];
                                                 continue;
                                             }
-                                            stringStack[ssp++] = EMPTY_STRING;
+                                            stringStack[ssp++] = "";
                                             continue;
                                         }
                                         if (opcode == ScriptRunner::Cs2Opcodes::getItemValue) {
@@ -3642,7 +3622,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq63 = stringStack; int seq64 = ssp++; return seq63[seq64] = ObjTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
+                                                [&]() -> Text { JArray<Text> seq63 = stringStack; int seq64 = ssp++; return seq63[seq64] = ObjTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
                                             } else {
                                                 [&]() -> int { JArray<int> seq65 = intStack; int seq66 = isp++; return seq65[seq66] = ObjTypeList::get(int1)->getParam(paramType->defaultInt, int3); }();
                                             }
@@ -3676,7 +3656,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq69 = stringStack; int seq70 = ssp++; return seq69[seq70] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultString); }();
+                                                [&]() -> Text { JArray<Text> seq69 = stringStack; int seq70 = ssp++; return seq69[seq70] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultString); }();
                                             } else {
                                                 [&]() -> int { JArray<int> seq71 = intStack; int seq72 = isp++; return seq71[seq72] = NpcTypeList::get(int1)->getParam(int3, paramType->defaultInt); }();
                                             }
@@ -3707,7 +3687,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     int3 = intStack[isp];
                                                     int2 = intStack[isp + 1];
                                                     Protocol::outboundBuffer->p1isaac(ClientProt::BUG_REPORT);
-                                                    Protocol::outboundBuffer->p8(string->encode37());
+                                                    Protocol::outboundBuffer->p8(string.toBase37());
                                                     Protocol::outboundBuffer->p1(int3 - 1);
                                                     Protocol::outboundBuffer->p1(int2);
                                                     continue;
@@ -3720,7 +3700,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         str1 = Chat::messages[int1];
                                                     }
                                                     if (str1 == nullptr) {
-                                                        str1 = EMPTY_STRING;
+                                                        str1 = "";
                                                     }
                                                     stringStack[ssp++] = str1;
                                                     continue;
@@ -3742,119 +3722,119 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 if (opcode == 5008) {
                                                     ssp--;
                                                     string = stringStack[ssp];
-                                                    if (!string->startsWith(DOUBLE_COLON)) {
+                                                    if (!string.startsWith("::")) {
                                                         if (LoginManager::staffModLevel == 0 && ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat)) {
                                                             continue;
                                                         }
-                                                        str1 = string->toLowerCase();
+                                                        str1 = string.toLowerCase();
                                                         int8_t chatColor = (int8_t)0;
-                                                        if (str1->startsWith(LocalizedText::STABLE_CHATCOL0)) {
+                                                        if (str1.startsWith(LocalizedText::STABLE_CHATCOL0)) {
                                                             chatColor = (int8_t)0;
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL0->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL1)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL1->length());
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL0.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL1)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL1.length());
                                                             chatColor = (int8_t)1;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL2)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL2->length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL2)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL2.length());
                                                             chatColor = (int8_t)2;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL3)) {
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL3)) {
                                                             chatColor = (int8_t)3;
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL3->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL4)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL4->length());
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL3.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL4)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL4.length());
                                                             chatColor = (int8_t)4;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL5)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL5->length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL5)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL5.length());
                                                             chatColor = (int8_t)5;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL6)) {
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL6)) {
                                                             chatColor = (int8_t)6;
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL6->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL7)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL6.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL7)) {
                                                             chatColor = (int8_t)7;
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL7->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL8)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL8->length());
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL7.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL8)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL8.length());
                                                             chatColor = (int8_t)8;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL9)) {
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL9)) {
                                                             chatColor = (int8_t)9;
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL9->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL10)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL9.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL10)) {
                                                             chatColor = (int8_t)10;
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL10->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATCOL11)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATCOL11->length());
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL10.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATCOL11)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATCOL11.length());
                                                             chatColor = (int8_t)11;
                                                         } else if (client::language != 0) {
-                                                            if (str1->startsWith(LocalizedText::CHATCOL0)) {
+                                                            if (str1.startsWith(LocalizedText::CHATCOL0)) {
                                                                 chatColor = (int8_t)0;
-                                                                string = string->substring(LocalizedText::CHATCOL0->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL1)) {
-                                                                string = string->substring(LocalizedText::CHATCOL1->length());
+                                                                string = string.substring(LocalizedText::CHATCOL0.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL1)) {
+                                                                string = string.substring(LocalizedText::CHATCOL1.length());
                                                                 chatColor = (int8_t)1;
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL2)) {
-                                                                string = string->substring(LocalizedText::CHATCOL2->length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL2)) {
+                                                                string = string.substring(LocalizedText::CHATCOL2.length());
                                                                 chatColor = (int8_t)2;
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL3)) {
-                                                                string = string->substring(LocalizedText::CHATCOL3->length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL3)) {
+                                                                string = string.substring(LocalizedText::CHATCOL3.length());
                                                                 chatColor = (int8_t)3;
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL4)) {
-                                                                string = string->substring(LocalizedText::CHATCOL4->length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL4)) {
+                                                                string = string.substring(LocalizedText::CHATCOL4.length());
                                                                 chatColor = (int8_t)4;
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL5)) {
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL5)) {
                                                                 chatColor = (int8_t)5;
-                                                                string = string->substring(LocalizedText::CHATCOL5->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL6)) {
-                                                                string = string->substring(LocalizedText::CHATCOL6->length());
+                                                                string = string.substring(LocalizedText::CHATCOL5.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL6)) {
+                                                                string = string.substring(LocalizedText::CHATCOL6.length());
                                                                 chatColor = (int8_t)6;
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL7)) {
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL7)) {
                                                                 chatColor = (int8_t)7;
-                                                                string = string->substring(LocalizedText::CHATCOL7->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL8)) {
+                                                                string = string.substring(LocalizedText::CHATCOL7.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL8)) {
                                                                 chatColor = (int8_t)8;
-                                                                string = string->substring(LocalizedText::CHATCOL8->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL9)) {
+                                                                string = string.substring(LocalizedText::CHATCOL8.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL9)) {
                                                                 chatColor = (int8_t)9;
-                                                                string = string->substring(LocalizedText::CHATCOL9->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL10)) {
-                                                                string = string->substring(LocalizedText::CHATCOL10->length());
+                                                                string = string.substring(LocalizedText::CHATCOL9.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL10)) {
+                                                                string = string.substring(LocalizedText::CHATCOL10.length());
                                                                 chatColor = (int8_t)10;
-                                                            } else if (str1->startsWith(LocalizedText::CHATCOL11)) {
-                                                                string = string->substring(LocalizedText::CHATCOL11->length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATCOL11)) {
+                                                                string = string.substring(LocalizedText::CHATCOL11.length());
                                                                 chatColor = (int8_t)11;
                                                             }
                                                         }
                                                         int8_t chatEffect = (int8_t)0;
-                                                        str1 = string->toLowerCase();
-                                                        if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT1)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT1->length());
+                                                        str1 = string.toLowerCase();
+                                                        if (str1.startsWith(LocalizedText::STABLE_CHATEFFECT1)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATEFFECT1.length());
                                                             chatEffect = (int8_t)1;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT2)) {
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATEFFECT2)) {
                                                             chatEffect = (int8_t)2;
-                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT2->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT3)) {
-                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT3->length());
+                                                            string = string.substring(LocalizedText::STABLE_CHATEFFECT2.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATEFFECT3)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATEFFECT3.length());
                                                             chatEffect = (int8_t)3;
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECT4)) {
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATEFFECT4)) {
                                                             chatEffect = (int8_t)4;
-                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECT4->length());
-                                                        } else if (str1->startsWith(LocalizedText::STABLE_CHATEFFECTC5)) {
+                                                            string = string.substring(LocalizedText::STABLE_CHATEFFECT4.length());
+                                                        } else if (str1.startsWith(LocalizedText::STABLE_CHATEFFECTC5)) {
                                                             chatEffect = (int8_t)5;
-                                                            string = string->substring(LocalizedText::STABLE_CHATEFFECTC5->length());
+                                                            string = string.substring(LocalizedText::STABLE_CHATEFFECTC5.length());
                                                         } else if (client::language != 0) {
-                                                            if (str1->startsWith(LocalizedText::CHATEFFECT1)) {
-                                                                string = string->substring(LocalizedText::CHATEFFECT1->length());
+                                                            if (str1.startsWith(LocalizedText::CHATEFFECT1)) {
+                                                                string = string.substring(LocalizedText::CHATEFFECT1.length());
                                                                 chatEffect = (int8_t)1;
-                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT2)) {
+                                                            } else if (str1.startsWith(LocalizedText::CHATEFFECT2)) {
                                                                 chatEffect = (int8_t)2;
-                                                                string = string->substring(LocalizedText::CHATEFFECT2->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT3)) {
+                                                                string = string.substring(LocalizedText::CHATEFFECT2.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATEFFECT3)) {
                                                                 chatEffect = (int8_t)3;
-                                                                string = string->substring(LocalizedText::CHATEFFECT3->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT4)) {
+                                                                string = string.substring(LocalizedText::CHATEFFECT3.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATEFFECT4)) {
                                                                 chatEffect = (int8_t)4;
-                                                                string = string->substring(LocalizedText::CHATEFFECT4->length());
-                                                            } else if (str1->startsWith(LocalizedText::CHATEFFECT5)) {
-                                                                string = string->substring(LocalizedText::CHATEFFECT5->length());
+                                                                string = string.substring(LocalizedText::CHATEFFECT4.length());
+                                                            } else if (str1.startsWith(LocalizedText::CHATEFFECT5)) {
+                                                                string = string.substring(LocalizedText::CHATEFFECT5.length());
                                                                 chatEffect = (int8_t)5;
                                                             }
                                                         }
@@ -3878,7 +3858,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         Protocol::outboundBuffer->p1isaac(201);
                                                         Protocol::outboundBuffer->p1(0);
                                                         int2 = Protocol::outboundBuffer->offset;
-                                                        Protocol::outboundBuffer->p8(string->encode37());
+                                                        Protocol::outboundBuffer->p8(string.toBase37());
                                                         WordPack::encode(Protocol::outboundBuffer, str1);
                                                         Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int2);
                                                     }
@@ -3892,7 +3872,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         str1 = Chat::names[int1];
                                                     }
                                                     if (str1 == nullptr) {
-                                                        str1 = EMPTY_STRING;
+                                                        str1 = "";
                                                     }
                                                     stringStack[ssp++] = str1;
                                                     continue;
@@ -3905,7 +3885,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         str1 = Chat::clans[int1];
                                                     }
                                                     if (str1 == nullptr) {
-                                                        str1 = EMPTY_STRING;
+                                                        str1 = "";
                                                     }
                                                     stringStack[ssp++] = str1;
                                                     continue;
@@ -3940,7 +3920,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 if (opcode == 5050) {
                                                     isp--;
                                                     int1 = intStack[isp];
-                                                    [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq73 = stringStack; int seq74 = ssp++; return seq73[seq74] = QuickChatCatTypeList::get(int1)->description; }();
+                                                    [&]() -> Text { JArray<Text> seq73 = stringStack; int seq74 = ssp++; return seq73[seq74] = QuickChatCatTypeList::get(int1)->description; }();
                                                     continue;
                                                 }
                                                 Ref<QuickChatCatType> quickChatCat;
@@ -3985,7 +3965,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                 if (opcode == 5055) {
                                                     isp--;
                                                     int1 = intStack[isp];
-                                                    [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq77 = stringStack; int seq78 = ssp++; return seq77[seq78] = QuickChatPhraseTypeList::get(int1)->getText(); }();
+                                                    [&]() -> Text { JArray<Text> seq77 = stringStack; int seq78 = ssp++; return seq77[seq78] = QuickChatPhraseTypeList::get(int1)->getText(); }();
                                                     continue;
                                                 }
                                                 if (opcode == 5056) {
@@ -4030,7 +4010,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     Protocol::outboundBuffer->p1isaac(178);
                                                     Protocol::outboundBuffer->p1(0);
                                                     int3 = Protocol::outboundBuffer->offset;
-                                                    Protocol::outboundBuffer->p8(string->encode37());
+                                                    Protocol::outboundBuffer->p8(string.toBase37());
                                                     Protocol::outboundBuffer->p2(activePhrase->id);
                                                     activePhrase->type->encodeMessage(Protocol::outboundBuffer, activePhrase->values);
                                                     Protocol::outboundBuffer->psize1(Protocol::outboundBuffer->offset - int3);
@@ -4204,7 +4184,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int1 = intStack[isp];
                                                         Ref<Map> sourceMap = MapList::getContainingSource((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
                                                         if (sourceMap == nullptr) {
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                         } else {
                                                             stringStack[ssp++] = sourceMap->group;
                                                         }
@@ -4218,7 +4198,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                             stringStack[ssp++] = map->name;
                                                             continue;
                                                         }
-                                                        stringStack[ssp++] = EMPTY_STRING;
+                                                        stringStack[ssp++] = "";
                                                         continue;
                                                     }
                                                     if (opcode == 5208) {
@@ -4257,12 +4237,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int1 = WorldMap::getFirstVisibleLabel();
                                                         int2 = 0;
                                                         if (int1 == -1) {
-                                                            str1 = EMPTY_STRING;
+                                                            str1 = "";
                                                         } else {
                                                             str1 = WorldMap::labels->names[int1];
                                                             int2 = WorldMap::labels->getLabelSize(int1);
                                                         }
-                                                        str1 = str1->replaceAll(SPACE, BR_TAG);
+                                                        str1 = str1.replaceAll("<br>", " ");
                                                         stringStack[ssp++] = str1;
                                                         intStack[isp++] = int2;
                                                         continue;
@@ -4271,12 +4251,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int2 = 0;
                                                         int1 = WorldMap::getNextVisibleLabel();
                                                         if (int1 == -1) {
-                                                            str1 = EMPTY_STRING;
+                                                            str1 = "";
                                                         } else {
                                                             str1 = WorldMap::labels->names[int1];
                                                             int2 = WorldMap::labels->getLabelSize(int1);
                                                         }
-                                                        str1 = str1->replaceAll(SPACE, BR_TAG);
+                                                        str1 = str1.replaceAll("<br>", " ");
                                                         stringStack[ssp++] = str1;
                                                         intStack[isp++] = int2;
                                                         continue;
@@ -4295,7 +4275,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         found = false;
                                                         Ref<SecondaryLinkedList<Map>> mapsAtCoord = findMapsAtCoordinate((int1 >> 14) & 0x3FFF, int1 & 0x3FFF);
                                                         for (Ref<Map> mapEntry = mapsAtCoord->head(); mapEntry != nullptr; mapEntry = mapsAtCoord->next()) {
-                                                            if (mapEntry->group->equalsIgnoreCase(str1)) {
+                                                            if (mapEntry->group.equalsIgnoreCase(str1)) {
                                                                 found = true;
                                                                 break;
                                                             }
@@ -4477,12 +4457,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::getLastIp5419) {
-                                                        string = EMPTY_STRING;
+                                                        string = "";
                                                         if (Player::lastLogAddress != nullptr) {
-                                                            string = JagString::formatIp(Player::lastLogAddress->intArg2);
+                                                            string = Text::ipAddress(Player::lastLogAddress->intArg2);
                                                             if (Player::lastLogAddress->result != nullptr) {
                                                                 JArray<int8_t> ipBytes = jvm::getBytesLatin1((jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
-                                                                string = JagString::decodeString(ipBytes, ipBytes.length(), 0);
+                                                                string = Text::fromBytes(ipBytes, 0, ipBytes.length());
                                                             }
                                                         }
                                                         stringStack[ssp++] = string;
@@ -4500,11 +4480,11 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         boolValue = intStack[isp] == 1;
                                                         ssp--;
                                                         string = stringStack[ssp];
-                                                        Ref<JagString> fullUrl = JagString::concatenate(JArray<Ref<JagString>>{buildSettingsUrl(), string});
+                                                        Text fullUrl = buildSettingsUrl() + string;
                                                         if ((GameShell::frame != nullptr) || (boolValue && SignLink::clientMode != 3 && jvm::startsWith(SignLink::osName, jvm::String("win")) && !client::haveIe6)) {
                                                             Protocol::newTab = boolValue;
                                                             url = fullUrl;
-                                                            Protocol::openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(fullUrl->toByteArray()));
+                                                            Protocol::openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(fullUrl.toByteArray()));
                                                             continue;
                                                         }
                                                         openUrl(fullUrl, boolValue);
@@ -4516,15 +4496,15 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         ssp -= 2;
                                                         str1 = stringStack[ssp + 1];
                                                         string = stringStack[ssp];
-                                                        if (string->length() > 0) {
+                                                        if (string.length() > 0) {
                                                             if (PlayerList::playerNames == nullptr) {
-                                                                PlayerList::playerNames = JArray<Ref<JagString>>(PlayerList::nameSlotCounts[client::game]);
+                                                                PlayerList::playerNames = JArray<Text>(PlayerList::nameSlotCounts[client::game]);
                                                             }
                                                             PlayerList::playerNames[int2] = string;
                                                         }
-                                                        if (str1->length() > 0) {
+                                                        if (str1.length() > 0) {
                                                             if (PlayerList::playerNames2 == nullptr) {
-                                                                PlayerList::playerNames2 = JArray<Ref<JagString>>(PlayerList::nameSlotCounts[client::game]);
+                                                                PlayerList::playerNames2 = JArray<Text>(PlayerList::nameSlotCounts[client::game]);
                                                             }
                                                             PlayerList::playerNames2[int2] = str1;
                                                         }
@@ -4532,7 +4512,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 5423) {
                                                         ssp--;
-                                                        stringStack[ssp]->print();
+                                                        jvm::println(stringStack[ssp].toUtf8());
                                                         continue;
                                                     }
                                                     if (opcode == 5424) {
@@ -4674,7 +4654,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     if (opcode == ScriptRunner::Cs2Opcodes::sendRequestAccount) {
                                                         ssp--;
                                                         if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0 && WorldList::step == 0) {
-                                                            CreateManager::checkName(stringStack[ssp]->encode37());
+                                                            CreateManager::checkName(stringStack[ssp].toBase37());
                                                         }
                                                         continue;
                                                     }
@@ -4682,7 +4662,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp -= 4;
                                                         ssp -= 2;
                                                         if (client::gameState == 10 && LoginManager::hopStep == 0 && LoginManager::step == 0 && CreateManager::step == 0 && WorldList::step == 0) {
-                                                            CreateManager::createAccount(intStack[isp], intStack[isp + 3], intStack[isp + 1], stringStack[ssp + 1], stringStack[ssp]->encode37(), intStack[isp + 2]);
+                                                            CreateManager::createAccount(intStack[isp], intStack[isp + 3], intStack[isp + 1], stringStack[ssp + 1], stringStack[ssp].toBase37(), intStack[isp + 2]);
                                                         }
                                                         continue;
                                                     }
@@ -4706,7 +4686,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                     }
                                                     if (opcode == 5610) {
                                                         for (int1 = 0; int1 < 5; int1++) {
-                                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq100 = stringStack; int seq101 = ssp++; return seq100[seq101] = CreateManager::suggestedNames.length() > int1 ? CreateManager::suggestedNames[int1]->toTitleCase() : EMPTY_STRING; }();
+                                                            [&]() -> Text { JArray<Text> seq100 = stringStack; int seq101 = ssp++; return seq100[seq101] = CreateManager::suggestedNames.length() > int1 ? CreateManager::suggestedNames[int1].toTitleCase() : ""; }();
                                                         }
                                                         CreateManager::suggestedNames = nullptr;
                                                         continue;
@@ -5227,9 +5207,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (world == nullptr) {
                                                             intStack[isp++] = -1;
                                                             intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                             intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                             intStack[isp++] = 0;
                                                         } else {
                                                             intStack[isp++] = world->id;
@@ -5247,9 +5227,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         if (world == nullptr) {
                                                             intStack[isp++] = -1;
                                                             intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                             intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                             intStack[isp++] = 0;
                                                         } else {
                                                             intStack[isp++] = world->id;
@@ -5288,9 +5268,9 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         Ref<World> selectedWorld = getWorld(int1);
                                                         if (selectedWorld == nullptr) {
                                                             intStack[isp++] = -1;
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                             intStack[isp++] = 0;
-                                                            stringStack[ssp++] = EMPTY_STRING;
+                                                            stringStack[ssp++] = "";
                                                             intStack[isp++] = 0;
                                                         } else {
                                                             intStack[isp++] = selectedWorld->flags;
@@ -5330,7 +5310,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                             int3 = intStack[isp + 1];
                                             paramType = ParamTypeList::get(int3);
                                             if (paramType->isString()) {
-                                                [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq122 = stringStack; int seq123 = ssp++; return seq122[seq123] = StructTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
+                                                [&]() -> Text { JArray<Text> seq122 = stringStack; int seq123 = ssp++; return seq122[seq123] = StructTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
                                             } else {
                                                 [&]() -> int { JArray<int> seq124 = intStack; int seq125 = isp++; return seq124[seq125] = StructTypeList::get(int1)->getParam(int3, paramType->defaultInt); }();
                                             }
@@ -5342,7 +5322,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         int1 = intStack[isp];
                                         paramType = ParamTypeList::get(int3);
                                         if (paramType->isString()) {
-                                            [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq126 = stringStack; int seq127 = ssp++; return seq126[seq127] = LocTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
+                                            [&]() -> Text { JArray<Text> seq126 = stringStack; int seq127 = ssp++; return seq126[seq127] = LocTypeList::get(int1)->getParam(paramType->defaultString, int3); }();
                                         } else {
                                             [&]() -> int { JArray<int> seq128 = intStack; int seq129 = isp++; return seq128[seq129] = LocTypeList::get(int1)->getParam(paramType->defaultInt, int3); }();
                                         }
@@ -5354,14 +5334,14 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         isp--;
                                         int3 = intStack[isp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq130 = stringStack; int seq131 = ssp++; return seq130[seq131] = JagString::concatenate(JArray<Ref<JagString>>{string, JagString::parseInt(int3)}); }();
+                                        [&]() -> Text { JArray<Text> seq130 = stringStack; int seq131 = ssp++; return seq130[seq131] = string + Text::number(int3); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::concatString) {
                                         ssp -= 2;
                                         str1 = stringStack[ssp + 1];
                                         string = stringStack[ssp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq132 = stringStack; int seq133 = ssp++; return seq132[seq133] = JagString::concatenate(JArray<Ref<JagString>>{string, str1}); }();
+                                        [&]() -> Text { JArray<Text> seq132 = stringStack; int seq133 = ssp++; return seq132[seq133] = string + str1; }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::concatSignedInt) {
@@ -5369,13 +5349,13 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         isp--;
                                         int3 = intStack[isp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq134 = stringStack; int seq135 = ssp++; return seq134[seq135] = JagString::concatenate(JArray<Ref<JagString>>{string, JagString::parseIntTrue(int3)}); }();
+                                        [&]() -> Text { JArray<Text> seq134 = stringStack; int seq135 = ssp++; return seq134[seq135] = string + Text::signedNumber(int3); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::toLowerStr) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq136 = stringStack; int seq137 = ssp++; return seq136[seq137] = string->toLowerCase(); }();
+                                        [&]() -> Text { JArray<Text> seq136 = stringStack; int seq137 = ssp++; return seq136[seq137] = string.toLowerCase(); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::timeToStr) {
@@ -5386,7 +5366,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         argIndex = aCalendar2->get(jext::java_util_Calendar::DATE);
                                         c = aCalendar2->get(jext::java_util_Calendar::MONTH);
                                         j = aCalendar2->get(jext::java_util_Calendar::YEAR);
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq138 = stringStack; int seq139 = ssp++; return seq138[seq139] = JagString::concatenate(JArray<Ref<JagString>>{JagString::parseInt(argIndex), DASH, DateUtil::SCRIPT_MONTHS[c], DASH, JagString::parseInt(j)}); }();
+                                        [&]() -> Text { JArray<Text> seq138 = stringStack; int seq139 = ssp++; return seq138[seq139] = Text::number(argIndex) + "-" + DateUtil::SCRIPT_MONTHS[c] + "-" + Text::number(j); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::strForGender) {
@@ -5403,12 +5383,12 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::parseInt) {
                                         isp--;
                                         int1 = intStack[isp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq140 = stringStack; int seq141 = ssp++; return seq140[seq141] = JagString::parseInt(int1); }();
+                                        [&]() -> Text { JArray<Text> seq140 = stringStack; int seq141 = ssp++; return seq140[seq141] = Text::number(int1); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::compare) {
                                         ssp -= 2;
-                                        [&]() -> int { JArray<int> seq142 = intStack; int seq143 = isp++; return seq142[seq143] = stringStack[ssp]->compare(stringStack[ssp + 1]); }();
+                                        [&]() -> int { JArray<int> seq142 = intStack; int seq143 = isp++; return seq142[seq143] = stringStack[ssp].compareAlphabetically(stringStack[ssp + 1]); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::getLineCount) {
@@ -5444,7 +5424,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                     if (opcode == ScriptRunner::Cs2Opcodes::escape) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq148 = stringStack; int seq149 = ssp++; return seq148[seq149] = Font::escape(string); }();
+                                        [&]() -> Text { JArray<Text> seq148 = stringStack; int seq149 = ssp++; return seq148[seq149] = Font::escape(string); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::concatChar) {
@@ -5455,7 +5435,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (int3 == -1) {
                                             throw jvm::RuntimeException(jvm::String("null char"));
                                         }
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq150 = stringStack; int seq151 = ssp++; return seq150[seq151] = string->concatChar(int3); }();
+                                        [&]() -> Text { JArray<Text> seq150 = stringStack; int seq151 = ssp++; return seq150[seq151] = Text(string).append(int3); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::isValidChar) {
@@ -5488,7 +5468,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         if (string == nullptr) {
                                             intStack[isp++] = 0;
                                         } else {
-                                            [&]() -> int { JArray<int> seq152 = intStack; int seq153 = isp++; return seq152[seq153] = string->length(); }();
+                                            [&]() -> int { JArray<int> seq152 = intStack; int seq153 = isp++; return seq152[seq153] = string.length(); }();
                                         }
                                         continue;
                                     }
@@ -5498,25 +5478,24 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         int3 = intStack[isp];
                                         int2 = intStack[isp + 1];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq154 = stringStack; int seq155 = ssp++; return seq154[seq155] = string->substring(int2, int3); }();
+                                        [&]() -> Text { JArray<Text> seq154 = stringStack; int seq155 = ssp++; return seq154[seq155] = string.substring(int3, int2); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::removeTags) {
                                         ssp--;
                                         string = stringStack[ssp];
-                                        str1 = JagString::allocate(string->length());
+                                        str1 = "";
                                         bool inTag = false;
-                                        for (argIndex = 0; argIndex < string->length(); argIndex++) {
-                                            c = string->charAt(argIndex);
+                                        for (argIndex = 0; argIndex < string.length(); argIndex++) {
+                                            c = string.charAt(argIndex);
                                             if (c == 60) {
                                                 inTag = true;
                                             } else if (c == 62) {
                                                 inTag = false;
                                             } else if (!inTag) {
-                                                str1->append(c);
+                                                str1.append(c);
                                             }
                                         }
-                                        str1->compact();
                                         stringStack[ssp++] = str1;
                                         continue;
                                     }
@@ -5526,7 +5505,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         string = stringStack[ssp];
                                         int3 = intStack[isp];
                                         int2 = intStack[isp + 1];
-                                        [&]() -> int { JArray<int> seq156 = intStack; int seq157 = isp++; return seq156[seq157] = string->indexOf(int3, int2); }();
+                                        [&]() -> int { JArray<int> seq156 = intStack; int seq157 = isp++; return seq156[seq157] = string.indexOf(int3, int2); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::indexOfStr) {
@@ -5535,7 +5514,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         str1 = stringStack[ssp + 1];
                                         isp--;
                                         int2 = intStack[isp];
-                                        [&]() -> int { JArray<int> seq158 = intStack; int seq159 = isp++; return seq158[seq159] = string->indexOf(str1, int2); }();
+                                        [&]() -> int { JArray<int> seq158 = intStack; int seq159 = isp++; return seq158[seq159] = string.indexOf(str1, int2); }();
                                         continue;
                                     }
                                     if (opcode == ScriptRunner::Cs2Opcodes::toLower) {
@@ -5555,7 +5534,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                         boolResult = intStack[isp] != 0;
                                         isp--;
                                         int3 = intStack[isp];
-                                        [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq160 = stringStack; int seq161 = ssp++; return seq160[seq161] = StringUtils::formatNumber(client::language, boolResult, 0, (int64_t)int3); }();
+                                        [&]() -> Text { JArray<Text> seq160 = stringStack; int seq161 = ssp++; return seq160[seq161] = StringUtils::formatNumber(client::language, boolResult, 0, (int64_t)int3); }();
                                         continue;
                                     }
                                 }
@@ -5658,23 +5637,22 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
     } catch (const jvm::Exception& ex) {
         if (script->name == nullptr) {
             if (client::modeWhere != 0) {
-                Chat::add(EMPTY_STRING, 0, CS_ERROR);
+                Chat::add("", 0, "Clientscript error - check log for details");
             }
             TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op), ex);
         } else {
-            Ref<JagString> str = JagString::allocate(30);
-            str->appendString(ERROR_IN)->appendString(script->name);
+            Text str = "%0a - in: " + script->name;
             for (cycles = fp - 1; cycles >= 0; cycles--) {
-                str->appendString(ERROR_VIA)->appendString(callStack[cycles]->script->name);
+                str += "%0a - via: " + callStack[cycles]->script->name;
             }
             if (op == 40) {
                 cycles = intOperands[pc];
-                [&]() -> Ref<JagString> { Ref<JagString> seq162 = str->appendString(ERROR_NONEXISTENT_GOSUB); return seq162->appendString(JagString::parseInt(cycles)); }();
+                str += "%0a - non-existant gosub script-num: " + Text::number(cycles);
             }
             if (client::modeWhere != 0) {
-                Chat::add(EMPTY_STRING, 0, JagString::concatenate(JArray<Ref<JagString>>{CLIENTSCRIPT_ERROR, script->name}));
+                Chat::add("", 0, "Clientscript error in: " + script->name);
             }
-            TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op) + jvm::newStringLatin1(str->toByteArray()), ex);
+            TracingException::report(jvm::String("CS2 - scr:") + jvm::str(script->key) + jvm::String(" op:") + jvm::str(op) + str.toUtf8(), ex);
         }
     }
 }
@@ -5684,33 +5662,13 @@ void ScriptRunner::run(Ref<HookRequest> request) {
 }
 
 void ScriptRunner::clinit() {
-    stringStack = JArray<Ref<JagString>>(1000);
+    stringStack = JArray<Text>(1000);
     intStack = JArray<int>(1000);
-    EMPTY_STRING = JagString::text("");
-    DOUBLE_COLON = JagString::text("::");
-    EVENT_OPBASE = JagString::text("event_opbase");
-    ERROR_VIA = JagString::text("%0a - via: ");
-    IMG0 = JagString::text("<img=0>");
-    CLIENTSCRIPT_ERROR = JagString::text("Clientscript error in: ");
-    IMG1 = JagString::text("<img=1>");
     aCalendar2 = jext::java_util_Calendar::getInstance();
-    CS_ERROR = JagString::text("Clientscript error - check log for details");
     callStack = JArray<Ref<GoSubFrame>>(50);
     globalArrayLengths = JArray<int>(5);
     globalArrays = newArray2D<int>(5, 5000);
-    ERROR_IN = JagString::text("%0a - in: ");
-    SPACE = JagString::text(" ");
-    SLASH = JagString::text("/");
-    WWW = JagString::text("www");
-    WWW_QA = JagString::text("www-wtqa");
-    PARAM_SETTINGS = JagString::text("/p=");
-    HTTP_PREFIX = JagString::text("http://");
-    DOMAIN_LANG = JagString::text(".runescape.com/l=");
-    PARAM_AFFILIATE = JagString::text("/a=");
     tileEntityCounts = newArray2D<int>(104, 104);
-    DASH = JagString::text("-");
-    ERROR_NONEXISTENT_GOSUB = JagString::text("%0a - non-existant gosub script-num: ");
-    BR_TAG = JagString::text("<br>");
     roofGroupMinX = JArray<int>(8);
     roofGroupMaxX = JArray<int>(8);
     roofGroupMinZ = JArray<int>(8);

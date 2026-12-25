@@ -18,7 +18,7 @@
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
 #include "audio/AudioChannel.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "audio/MidiInstrument.h"
 #include "audio/MidiPcmStream.h"
 #include "audio/Song.h"
@@ -261,7 +261,7 @@ int main(int argc, char** argv) {
         AudioChannel::init(false);
         Ref<Js5> songs = js5(6);
         songs->fetchAll();
-        int title = songs->getGroupId(JagString::text("scape main"));
+        int title = songs->getGroupId("scape main");
         if (!skip()) lines.push_back("song title " + std::to_string(title) + " " + song(songs, instruments, vorbis, synth, title, SONG_SECONDS_TITLE));
         for (int g = 0; g < songs->capacity(); g += SONG_STEP) {
             if (songs->getFileIds(g) == nullptr) continue;

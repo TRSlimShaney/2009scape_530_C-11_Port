@@ -1,17 +1,16 @@
 #ifndef RT4_BASE37_H
 #define RT4_BASE37_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
-
-class JagString;
 
 class Base37 {
 public:
     static JArray<int8_t> DECODE_CHARS;
 
-    static Ref<JagString> decode37(int64_t value);
+    static Text decode37(int64_t value);
 
     static void clinit();
 };

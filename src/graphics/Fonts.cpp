@@ -2,7 +2,7 @@
 
 #include "cache/Js5.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/GlRaster.h"
@@ -58,7 +58,7 @@ void Fonts::load(Ref<Js5> fontArchive, Ref<Js5> metricsArchive) {
     b12Full = Font::load(Sprites::b12FullId, metricsArchive, fontArchive);
 }
 
-void Fonts::drawTextOnScreen(bool swapBuffers, Ref<JagString> text) {
+void Fonts::drawTextOnScreen(bool swapBuffers, Text text) {
     int maxWidth = p12Full->getMaxLineWidth(text, 250);
     int textHeight = p12Full->getParagraphLineCount(text, 250) * 13;
     if (GlRenderer::enabled) {

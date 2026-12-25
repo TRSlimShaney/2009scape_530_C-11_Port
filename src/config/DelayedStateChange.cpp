@@ -1,7 +1,7 @@
 #include "config/DelayedStateChange.h"
 
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/MonotonicClock.h"
 #include "core/Node.h"
 #include "core/SecondaryLinkedList.h"
@@ -32,7 +32,7 @@ void DelayedStateChange::setComponentModelRotationSpeedServer(int speed, int com
     change->intArg1 = speed;
 }
 
-void DelayedStateChange::setVarcStrServer(Ref<JagString> value, int varcId) {
+void DelayedStateChange::setVarcStrServer(Text value, int varcId) {
     Ref<DelayedStateChange> change = DelayedStateChange::create(2, varcId);
     change->pushServer();
     change->stringArg = value;
@@ -85,7 +85,7 @@ void DelayedStateChange::setComponentPositionServer(int x, int componentId, int 
     change->intArg1 = x;
 }
 
-void DelayedStateChange::setComponentTextServer(Ref<JagString> text, int componentId) {
+void DelayedStateChange::setComponentTextServer(Text text, int componentId) {
     Ref<DelayedStateChange> change = DelayedStateChange::create(3, componentId);
     change->pushServer();
     change->stringArg = text;

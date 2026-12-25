@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/Node.h"
 #include "core/Packet.h"
@@ -88,9 +88,9 @@ void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
             jvm::String memberName;
             int fieldValue;
             if (type == 0 || type == 1 || type == 2) {
-                className = jvm::newStringLatin1(buf->gjstr()->toByteArray());
+                className = jvm::newStringLatin1(buf->gjstr().toByteArray());
                 fieldValue = 0;
-                memberName = jvm::newStringLatin1(buf->gjstr()->toByteArray());
+                memberName = jvm::newStringLatin1(buf->gjstr().toByteArray());
                 if (type == 1) {
                     fieldValue = buf->g4();
                 }
@@ -98,12 +98,12 @@ void ReflectionCheck::push(Ref<SignLink> signLink, Ref<Buffer> buf, int id) {
                 check->fieldValues[i] = fieldValue;
                 check->fieldRequests[i] = signLink->getDeclaredField(memberName, classForName(className));
             } else if (type == 3 || type == 4) {
-                className = jvm::newStringLatin1(buf->gjstr()->toByteArray());
-                memberName = jvm::newStringLatin1(buf->gjstr()->toByteArray());
+                className = jvm::newStringLatin1(buf->gjstr().toByteArray());
+                memberName = jvm::newStringLatin1(buf->gjstr().toByteArray());
                 fieldValue = buf->g1();
                 std::vector<jvm::String> argClassNames(fieldValue);
                 for (int j = 0; j < fieldValue; j++) {
-                    argClassNames[j] = jvm::newStringLatin1(buf->gjstr()->toByteArray());
+                    argClassNames[j] = jvm::newStringLatin1(buf->gjstr().toByteArray());
                 }
                 JArray<JArray<int8_t>> argData(fieldValue);
                 int k;

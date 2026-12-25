@@ -1,20 +1,20 @@
 #ifndef RT4_QUICKCHATCATTYPE_H
 #define RT4_QUICKCHATCATTYPE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
 namespace rt4 {
 
 class Buffer;
-class JagString;
 
 class QuickChatCatType : public SecondaryNode {
 public:
     JArray<int> phraseShortcuts;
     JArray<int> subcategories;
     JArray<int> subcategoryShortcuts;
-    Ref<JagString> description;
+    Text description;
     JArray<int> phrases;
 
     QuickChatCatType();

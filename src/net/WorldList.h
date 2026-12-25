@@ -1,19 +1,17 @@
 #ifndef RT4_WORLDLIST_H
 #define RT4_WORLDLIST_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Buffer;
-class JagString;
 class World;
 class WorldInfo;
 
 class WorldList {
 public:
-    static Ref<JagString> EMPTY_STRING;
-    static Ref<JagString> NO_ACTIVITY;
     static int step;
     static int64_t openTime;
     static int64_t closeTime;

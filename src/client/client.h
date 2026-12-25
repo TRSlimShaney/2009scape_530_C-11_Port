@@ -1,6 +1,7 @@
 #ifndef RT4_CLIENT_H
 #define RT4_CLIENT_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "jvm/JavaExternals.h"
 #include "client/GameShell.h"
@@ -12,7 +13,6 @@ class Buffer;
 class BufferedFile;
 class BufferedSocket;
 class Cache;
-class JagString;
 class Js5;
 class Js5CacheQueue;
 class Js5CachedResourceProvider;
@@ -30,15 +30,7 @@ public:
     static JArray<Ref<Js5CachedResourceProvider>> js5Providers;
     static Ref<jvm::JRandom> aRandom1;  // initializer not ported
     static JArray<int> JS5_ARCHIVE_WEIGHTS;
-    static Ref<JagString> LOADING_PERCENT_PREFIX;
-    static Ref<JagString> SETTINGS;
-    static Ref<JagString> LOGINSCREEN;
-    static Ref<JagString> ZERO_PERCENT;
-    static Ref<JagString> HUFFMAN_GROUP;
-    static Ref<JagString> DETAILS;
-    static Ref<JagString> TITLE_SONG;
-    static Ref<JagString> DEFAULT_STATUS_TEXT;
-    static Ref<JagString> mainLoadSecondaryText;
+    static Text mainLoadSecondaryText;
     static Ref<Js5> js5Archive23;
     static int worldListId;
     static int modeWhere;
@@ -50,7 +42,7 @@ public:
     static int country;
     static bool haveIe6;
     static int affiliate;
-    static Ref<JagString> settings;
+    static Text settings;
     static Ref<client> instance;
     static Ref<AudioChannel> musicChannel;
     static Ref<MouseWheel> mouseWheel;
@@ -117,7 +109,7 @@ public:
     static int64_t firstGc;
     static int64_t prevGc;
     static int loop;
-    static Ref<JagString> mainLoadPrimaryText;
+    static Text mainLoadPrimaryText;
     static int peakMapFilesMissing;
     static int peakLocModelsMissing;
     static int startupClientMode;

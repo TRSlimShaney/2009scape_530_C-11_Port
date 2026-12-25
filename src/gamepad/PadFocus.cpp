@@ -8,7 +8,7 @@
 #include "platform/Overlay.h"
 #include "client/client.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadKeys.h"
@@ -54,7 +54,7 @@ std::vector<Spot> s_spots, s_found;
 int s_depth = 0;  // in windows, while drawing
 bool s_active = false, s_windowMode = false, s_dismissed = false;
 Spot s_at;
-struct Tab { Spot spot; Ref<JagString> op; };
+struct Tab { Spot spot; Text op; };
 std::vector<Tab> s_tabs, s_foundTabs;  // the buttons round the screen
 Spot s_tab;                            // the one last pressed
 bool s_inventoryShown = false, s_foundInventory = false, s_openedTab = false, s_again = false;
@@ -243,17 +243,17 @@ void drawFocus() {
     PadDraw::frame(r.left - 1, r.top - 1, r.right - r.left + 2, r.bottom - r.top + 2, 0xFFC83C);
     s_drawn = PadFocus::Rect{r.left - 3, r.top - 3, r.right + 3, r.bottom + 3};
     if (!login() && MiniMenu::size > 1 && !s_pressed) {
-        static const Ref<JagString> MORE = JagString::text("More"), WORLD = JagString::text("World");
-        const Ref<JagString> what = MiniMenu::getOp(MiniMenu::size - 1);
+        static const Text MORE = "More", WORLD = "World";
+        const Text what = MiniMenu::getOp(MiniMenu::size - 1);
         const bool more = MiniMenu::size > 2, world = armed() && !s_windowMode;
         const int gap = 5;
-        auto part = [&](Gamepad::Button b, const Ref<JagString>& s) { return PadDraw::buttonWidth(b) + gap + PadDraw::textWidth(s); };
+        auto part = [&](Gamepad::Button b, const Text& s) { return PadDraw::buttonWidth(b) + gap + PadDraw::textWidth(s); };
         const int width = part(Gamepad::A, what) + (more ? gap * 3 + part(Gamepad::X, MORE) : 0) + (world ? gap * 3 + part(Gamepad::Y, WORLD) : 0);
         int x = std::max(6, std::min((r.left + r.right - width) / 2, GameShell::canvasWidth - width - 6));
         const int y = r.top - PadDraw::HEIGHT - 9 >= 0 ? r.top - PadDraw::HEIGHT - 7 : r.bottom + 7;
         PadDraw::fill(x - 4, y - 3, width + 8, PadDraw::HEIGHT + 6, 0, 200);
         s_drawn = PadFocus::Rect{std::min(s_drawn.left, x - 4), std::min(s_drawn.top, y - 3), std::max(s_drawn.right, x + width + 4), std::max(s_drawn.bottom, y + PadDraw::HEIGHT + 3)};
-        auto show = [&](Gamepad::Button b, const Ref<JagString>& s, int colour) {
+        auto show = [&](Gamepad::Button b, const Text& s, int colour) {
             x += PadDraw::button(b, x, y) + gap;
             PadDraw::text(s, x, y, colour);
             x += PadDraw::textWidth(s) + gap * 3;
@@ -340,7 +340,7 @@ void PadFocus::found(const Ref<Component>& c, int x, int y, int left, int top, i
     if (!usable(c)) return;
     note(c, -1, Rect{left, top, right, bottom});
     if (s_depth > 0 || !c->if3 || c->id >> 16 != InterfaceList::topLevelInterface || s_found.empty()) return;
-    const Ref<JagString> op = InterfaceList::getOp(c, 0);
+    const Text op = InterfaceList::getOp(c, 0);
     if (op != nullptr) s_foundTabs.push_back(Tab{s_found.back(), op});
 }
 
@@ -395,9 +395,9 @@ void PadFocus::leave() {
 
 bool PadFocus::map() { return s_map && active(); }
 
-void PadFocus::openTab(const Ref<JagString>& name, bool panel) {
+void PadFocus::openTab(const Text& name, bool panel) {
     for (const Tab& t : s_tabs) {
-        if (!t.op->equalsIgnoreCase(name)) continue;
+        if (!t.op.equalsIgnoreCase(name)) continue;
         // a spell for someone in the world is let go of, or it would lead straight back there
         if (panel && MiniMenu::isTargeting && (MiniMenu::targetMask & 0x30) == 0) PadControls::cancelUse();
         s_tab = t.spot;
@@ -572,7 +572,7 @@ void PadFocus::draw() {
     if (s_drawn.right > s_drawn.left) PadDraw::changed(s_drawn.left, s_drawn.top, s_drawn.right - s_drawn.left, s_drawn.bottom - s_drawn.top);
     drawFocus();
     if (s_noteFor > 0.0) {
-        const Ref<JagString> s = PadDraw::string(s_note);
+        const Text s = PadDraw::string(s_note);
         const int width = PadDraw::textWidth(s) + 16, x = (GameShell::canvasWidth - width) / 2, y = GameShell::canvasHeight / 4;
         PadDraw::fill(x, y, width, 23, 0, 200);
         PadDraw::text(s, x + 8, y + 3, 0xFFC83C);

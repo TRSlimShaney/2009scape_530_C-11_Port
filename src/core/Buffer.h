@@ -1,13 +1,12 @@
 #ifndef RT4_BUFFER_H
 #define RT4_BUFFER_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "jvm/JavaExternals.h"
 #include "core/Node.h"
 
 namespace rt4 {
-
-class JagString;
 
 class Buffer : public Node {
 public:
@@ -62,10 +61,10 @@ public:
     int64_t gVarLong(int len);
     void gdata(int len, JArray<int8_t> dest);
     void igdata(int offset, JArray<int8_t> dest);
-    Ref<JagString> gjstr();
-    Ref<JagString> gjstr2();
-    Ref<JagString> fastgjstr();
-    static int gjstrlen(Ref<JagString> str);
+    Text gjstr();
+    Text gjstr2();
+    Text fastgjstr();
+    static int gjstrlen(Text str);
     void p1(int value);
     void p1add(int value);
     void p1sub(int value);
@@ -84,7 +83,7 @@ public:
     void p8(int64_t value);
     void pVarInt(int value);
     void pVarLong(int size, int64_t value);
-    void pjstr(Ref<JagString> value);
+    void pjstr(Text value);
     void pdata(JArray<int8_t> src, int len);
     void psmarts(int value);
 

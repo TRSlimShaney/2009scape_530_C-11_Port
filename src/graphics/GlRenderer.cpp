@@ -7,7 +7,7 @@
 #include "client/GameShell.h"
 #include "config/GlobalConfig.h"
 #include "config/Preferences.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/ThreadUtils.h"
 #include "graphics/FogManager.h"
 #include "graphics/GlCleaner.h"
@@ -59,17 +59,16 @@ bool GlRenderer::depthTestEnabled = true;
 bool GlRenderer::enabled = false;
 JArray<float> GlRenderer::matrix;
 bool GlRenderer::fogEnabled = true;
-Ref<JagString> GlRenderer::RADEON;
 Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> GlRenderer::window;
 int GlRenderer::leftMargin;
 int GlRenderer::topMargin;
 int GlRenderer::viewportWidth;
 int GlRenderer::viewportHeight;
 
-Ref<JagString> GlRenderer::toJagString(jvm::String str) {
+Text GlRenderer::toText(jvm::String str) {
     JArray<int8_t> bytes;
     bytes = jvm::getBytesLatin1(str);
-    return JagString::decodeString(bytes, bytes.length(), 0);
+    return Text::fromBytes(bytes, 0, bytes.length());
 }
 
 void GlRenderer::setFullscreenCamera(int nearClip, int farClip, int viewportWidth, int viewportHeight) {
@@ -387,14 +386,14 @@ int GlRenderer::checkContext() {
     arbTextureCubeMapSupported = gl->isExtensionAvailable("GL_ARB_texture_cube_map");
     arbVertexProgramSupported = gl->isExtensionAvailable("GL_ARB_vertex_program");
     extTexture3dSupported = gl->isExtensionAvailable("GL_EXT_texture3D");
-    Ref<JagString> renderer = toJagString(GlRenderer::renderer)->toLowerCase();
-    if (renderer->indexOf(RADEON) != -1) {
+    Text renderer = toText(GlRenderer::renderer).toLowerCase();
+    if (renderer.indexOf("radeon") != -1) {
         int v = 0;
-        JArray<Ref<JagString>> rendererParts = renderer->replaceSlashWithSpace()->split(32);
+        JArray<Text> rendererParts = renderer.replaceAll("/", " ").split(32);
         for (int i = 0; i < rendererParts.length(); i++) {
-            Ref<JagString> part = rendererParts[i];
-            if (part->length() >= 4 && part->substring(4, 0)->isInt()) {
-                v = part->substring(4, 0)->parseInt();
+            Text part = rendererParts[i];
+            if (part.length() >= 4 && part.substring(0, 4).isNumber()) {
+                v = part.substring(0, 4).toNumber();
                 break;
             }
         }
@@ -735,7 +734,6 @@ void GlRenderer::resetMaterial() {
 
 void GlRenderer::clinit() {
     matrix = JArray<float>(16);
-    RADEON = JagString::text("radeon");
 }
 
 } // namespace rt4

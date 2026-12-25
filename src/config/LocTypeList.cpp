@@ -3,7 +3,7 @@
 #include "cache/Js5.h"
 #include "config/LocType.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "world/Entity.h"
 #include "jvm/JavaExternals.h"
 

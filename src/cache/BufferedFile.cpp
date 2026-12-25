@@ -1,7 +1,7 @@
 #include "cache/BufferedFile.h"
 
 #include "cache/FileOnDisk.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 #include <cstdio>
 
@@ -44,7 +44,7 @@ void BufferedFile::flush() {
     }
     if (start > -1LL && end > start) {
         int copyLen = (int)(end - start);
-        JagString::copy(writeBuffer, (int)(start - writePosition), readBuffer, (int)(start - readPosition), copyLen);
+        jvm::arraycopy(writeBuffer, (int)(start - writePosition), readBuffer, (int)(start - readPosition), copyLen);
     }
     writeLen = 0;
     writePosition = -1LL;
@@ -64,7 +64,7 @@ void BufferedFile::read(int off, JArray<int8_t> b, int len) {
             throw jvm::ArrayIndexOutOfBoundsException(jvm::toString(len - b.length()));
         }
         if (writePosition != -1LL && virtualPosition >= writePosition && (int64_t)writeLen + writePosition >= (int64_t)len + virtualPosition) {
-            JagString::copy(writeBuffer, (int)(virtualPosition - writePosition), b, 0, len);
+            jvm::arraycopy(writeBuffer, (int)(virtualPosition - writePosition), b, 0, len);
             virtualPosition += len;
             return;
         }
@@ -76,7 +76,7 @@ void BufferedFile::read(int off, JArray<int8_t> b, int len) {
             if (n > len) {
                 n = len;
             }
-            JagString::copy(readBuffer, (int)(virtualPosition - readPosition), b, 0, n);
+            jvm::arraycopy(readBuffer, (int)(virtualPosition - readPosition), b, 0, n);
             off = n;
             len -= n;
             virtualPosition += n;
@@ -100,7 +100,7 @@ void BufferedFile::read(int off, JArray<int8_t> b, int len) {
             if (len > readLen) {
                 n = readLen;
             }
-            JagString::copy(readBuffer, 0, b, off, n);
+            jvm::arraycopy(readBuffer, 0, b, off, n);
             len -= n;
             off += n;
             virtualPosition += n;
@@ -131,7 +131,7 @@ void BufferedFile::read(int off, JArray<int8_t> b, int len) {
             }
             if (end > -1LL && start > end) {
                 int copyLen = (int)(start - end);
-                JagString::copy(writeBuffer, (int)(end - writePosition), b, (int)(end - originalPosition), copyLen);
+                jvm::arraycopy(writeBuffer, (int)(end - writePosition), b, (int)(end - originalPosition), copyLen);
                 if (virtualPosition < start) {
                     len = (int)((int64_t)len + virtualPosition - start);
                     virtualPosition = start;
@@ -189,7 +189,7 @@ void BufferedFile::write(JArray<int8_t> b, int off, int len) {
         if (writePosition != -1LL && (int64_t)writeBuffer.length() + writePosition < (int64_t)len + virtualPosition) {
             int n = (int)((int64_t)writeBuffer.length() + writePosition - virtualPosition);
             len -= n;
-            JagString::copy(b, off, writeBuffer, (int)(virtualPosition - writePosition), n);
+            jvm::arraycopy(b, off, writeBuffer, (int)(virtualPosition - writePosition), n);
             virtualPosition += n;
             writeLen = writeBuffer.length();
             flush();
@@ -219,14 +219,14 @@ void BufferedFile::write(JArray<int8_t> b, int off, int len) {
             }
             if (start > -1LL && end > start) {
                 int copyLen = (int)(end - start);
-                JagString::copy(b, (int)(start + (int64_t)off - virtualPosition), readBuffer, (int)(start - readPosition), copyLen);
+                jvm::arraycopy(b, (int)(start + (int64_t)off - virtualPosition), readBuffer, (int)(start - readPosition), copyLen);
             }
             virtualPosition += len;
         } else if (len > 0) {
             if (writePosition == -1LL) {
                 writePosition = virtualPosition;
             }
-            JagString::copy(b, off, writeBuffer, (int)(virtualPosition - writePosition), len);
+            jvm::arraycopy(b, off, writeBuffer, (int)(virtualPosition - writePosition), len);
             virtualPosition += len;
             if ((int64_t)writeLen < virtualPosition - writePosition) {
                 writeLen = (int)(virtualPosition - writePosition);

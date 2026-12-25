@@ -1,12 +1,12 @@
 #ifndef RT4_MINIMAP_H
 #define RT4_MINIMAP_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Component;
-class JagString;
 class LocType;
 class MapMarker;
 class SoftwareSprite;
@@ -20,7 +20,6 @@ public:
     static JArray<int> locX;
     static JArray<int> locY;
     static JArray<Ref<MapMarker>> hintMapMarkers;
-    static Ref<JagString> HIDDEN_OPTION_TEXT;
     static Ref<SoftwareSprite> softwareSprite;
     static Ref<Sprite> sprite;
     static int locs;
@@ -39,7 +38,7 @@ public:
     static void render(int mapAngle, int y, int x, Ref<Component> component);
     static void renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX);
     static void renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, Ref<Component> component);
-    static Ref<JagString> getTargetVerb(Ref<Component> component);
+    static Text getTargetVerb(Ref<Component> component);
     static bool renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation);
     static void renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoomFactor, int viewDepth, int viewY);
     static bool renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane);

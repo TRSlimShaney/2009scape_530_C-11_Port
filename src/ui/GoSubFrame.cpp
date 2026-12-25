@@ -1,6 +1,6 @@
 #include "ui/GoSubFrame.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "script/ClientScript.h"
 #include "jvm/JavaExternals.h"
 

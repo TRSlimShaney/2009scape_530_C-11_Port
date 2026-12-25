@@ -6,7 +6,7 @@
 #include "config/AbstractWorld.h"
 #include "config/GlobalJsonConfig.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/MonotonicClock.h"
 #include "core/Packet.h"
 #include "net/BufferedSocket.h"
@@ -21,8 +21,6 @@
 
 namespace rt4 {
 
-Ref<JagString> WorldList::EMPTY_STRING;
-Ref<JagString> WorldList::NO_ACTIVITY;
 int WorldList::step = 0;
 int64_t WorldList::openTime = INT64_C(0);
 int64_t WorldList::closeTime = INT64_C(0);
@@ -259,7 +257,7 @@ bool WorldList::hopWorld(int worldId) {
     // Java tests SignLink.clientMode == 1 || clientMode == 2 || client.modeWhere == 2 here.
     // clientMode is the constant 1, so the client always takes this branch; the other one (an
     // applet reloading its page at the world's URL through AppletContext.showDocument) never runs.
-    JArray<int8_t> hostnameBytes = world->hostname->toByteArray();
+    JArray<int8_t> hostnameBytes = world->hostname.toByteArray();
     client::hostname = jvm::newStringLatin1(hostnameBytes, 0, hostnameBytes.length());
     Player::worldId = world->id;
     if (client::modeWhere != 0) {
@@ -296,20 +294,20 @@ int WorldList::compareWorldField(Ref<World> a, int field, Ref<World> b, bool rev
         }
         return playersA - playersB;
     } else if (field == 2) {
-        return [&]() -> int { Ref<JagString> seq1 = a->getWorldInfo()->name; return seq1->compare(b->getWorldInfo()->name); }();
+        return [&]() -> int { Text seq1 = a->getWorldInfo()->name; return seq1.compareAlphabetically(b->getWorldInfo()->name); }();
     } else if (field == 3) {
-        if (a->activity->strEquals(NO_ACTIVITY)) {
-            if (b->activity->strEquals(NO_ACTIVITY)) {
+        if (a->activity == "-") {
+            if (b->activity == "-") {
                 return 0;
             } else if (reverse) {
                 return -1;
             } else {
                 return 1;
             }
-        } else if (b->activity->strEquals(NO_ACTIVITY)) {
+        } else if (b->activity == "-") {
             return reverse ? 1 : -1;
         } else {
-            return a->activity->compare(b->activity);
+            return a->activity.compareAlphabetically(b->activity);
         }
     } else if (field == 4) {
         return a->isLootShare() ? (b->isLootShare() ? 0 : 1) : b->isLootShare() ? -1 : 0;
@@ -325,8 +323,6 @@ int WorldList::compareWorldField(Ref<World> a, int field, Ref<World> b, bool rev
 }
 
 void WorldList::clinit() {
-    EMPTY_STRING = JagString::text("");
-    NO_ACTIVITY = JagString::text("-");
     sorted = JArray<Ref<World>>(0);
 }
 

@@ -1,19 +1,18 @@
 #ifndef RT4_STRINGNODE_H
 #define RT4_STRINGNODE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
-class JagString;
-
 class StringNode : public Node {
 public:
-    Ref<JagString> value;
+    Text value;
 
     StringNode();
-    explicit StringNode(Ref<JagString> value);
+    explicit StringNode(Text value);
     virtual ~StringNode();
 };
 

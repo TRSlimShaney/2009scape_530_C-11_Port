@@ -1,18 +1,17 @@
 #ifndef RT4_ENUMSTRINGENTRY_H
 #define RT4_ENUMSTRINGENTRY_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
-class JagString;
-
 class EnumStringEntry : public Node {
 public:
-    Ref<JagString> value;
+    Text value;
 
-    EnumStringEntry(Ref<JagString> value, int unused);
+    EnumStringEntry(Text value, int unused);
     virtual ~EnumStringEntry();
 };
 

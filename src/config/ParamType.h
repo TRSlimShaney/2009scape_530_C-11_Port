@@ -1,19 +1,19 @@
 #ifndef RT4_PARAMTYPE_H
 #define RT4_PARAMTYPE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
 namespace rt4 {
 
 class Buffer;
-class JagString;
 
 class ParamType : public SecondaryNode {
 public:
     int defaultInt{};
     int type{};
-    Ref<JagString> defaultString;
+    Text defaultString;
 
     ParamType();
     virtual ~ParamType();

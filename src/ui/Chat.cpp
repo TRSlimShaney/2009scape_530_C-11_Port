@@ -1,16 +1,16 @@
 #include "ui/Chat.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "ui/InterfaceList.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 JArray<int> Chat::types;
-JArray<Ref<JagString>> Chat::clans;
-JArray<Ref<JagString>> Chat::messages;
+JArray<Text> Chat::clans;
+JArray<Text> Chat::messages;
 JArray<int> Chat::phraseIds;
-JArray<Ref<JagString>> Chat::names;
+JArray<Text> Chat::names;
 JArray<int64_t> Chat::recentMessages;
 int Chat::transmitAt = 0;
 int Chat::size = 0;
@@ -19,7 +19,7 @@ int Chat::privateFilter = 0;
 int Chat::publicFilter = 0;
 int Chat::messageCounter = 0;
 
-void Chat::add(int phraseId, int type, Ref<JagString> message, Ref<JagString> clan, Ref<JagString> name) {
+void Chat::add(int phraseId, int type, Text message, Text clan, Text name) {
     for (int i = 99; i > 0; i--) {
         types[i] = types[i - 1];
         names[i] = names[i - 1];
@@ -36,20 +36,20 @@ void Chat::add(int phraseId, int type, Ref<JagString> message, Ref<JagString> cl
     clans[0] = clan;
 }
 
-void Chat::add(Ref<JagString> name, int type, Ref<JagString> message) {
+void Chat::add(Text name, int type, Text message) {
     add(-1, type, message, nullptr, name);
 }
 
-void Chat::addClanChannelMessage(Ref<JagString> message, Ref<JagString> name, Ref<JagString> clan) {
+void Chat::addClanChannelMessage(Text message, Text name, Text clan) {
     add(-1, 9, message, clan, name);
 }
 
 void Chat::clinit() {
     types = JArray<int>(100);
-    clans = JArray<Ref<JagString>>(100);
-    messages = JArray<Ref<JagString>>(100);
+    clans = JArray<Text>(100);
+    messages = JArray<Text>(100);
     phraseIds = JArray<int>(100);
-    names = JArray<Ref<JagString>>(100);
+    names = JArray<Text>(100);
     recentMessages = JArray<int64_t>(100);
 }
 

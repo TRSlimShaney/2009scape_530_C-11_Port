@@ -7,7 +7,7 @@
 #include <vector>
 #include "platform/Gamepad.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "gamepad/PadControls.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadSettings.h"
@@ -35,7 +35,7 @@ std::vector<PadQueue::Entry> s_waiting;
 PadQueue::Entry s_doing;
 bool s_isDoing = false, s_now = false;  // now: without waiting for what is being done
 PadQueue::Judge s_judge;
-Ref<JagString> s_note;
+Text s_note;
 double s_noteFor = 0.0;
 int s_playerX = 0, s_playerY = 0, s_plane = -1;
 
@@ -57,8 +57,8 @@ bool windowOpen() {
     return false;
 }
 
-void note(const Ref<JagString>& op, const char* what) {
-    s_note = JagString::concatenate(JArray<Ref<JagString>>{op, JagString::text(what)});
+void note(const Text& op, const char* what) {
+    s_note = op + Text(what);
     s_noteFor = NOTE_TIME;
 }
 
@@ -158,17 +158,17 @@ void PadQueue::draw(int left, int top) {
     if (!on()) return;
     const int x = left + 8, step = PadDraw::HEIGHT + 3;
     int y = top + 26;
-    auto row = [&](const Ref<JagString>& number, const Ref<JagString>& op, int colour, int alpha) {
+    auto row = [&](const Text& number, const Text& op, int colour, int alpha) {
         const int indent = number != nullptr ? 14 : 0;
         PadDraw::fill(x - 3, y - 1, indent + PadDraw::textWidth(op) + 7, PadDraw::HEIGHT + 2, 0, alpha);
         if (number != nullptr) PadDraw::text(number, x, y, 0xFFC83C);
         PadDraw::text(op, x + indent, y, colour);
         y += step;
     };
-    static const Ref<JagString> NOW = JagString::text(">");
+    static const Text NOW = ">";
     if (s_isDoing) row(NOW, s_doing.op, 0xFFFFFF, 170);
     for (size_t i = 0; i < s_waiting.size(); i++) {
-        const Ref<JagString> number = JagString::text(std::to_string(i + 1));
+        const Text number = Text(std::to_string(i + 1));
         row(number, s_waiting[i].op, 0xC8C8C8, 110);
         PadTargets::markWaiting(s_waiting[i], number);
     }

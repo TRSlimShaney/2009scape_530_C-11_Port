@@ -1,76 +1,60 @@
 #include "core/StringUtils.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<JagString> StringUtils::ZERO_STRING;
-Ref<JagString> StringUtils::nonBreakingSpace;
-Ref<JagString> StringUtils::ASTERISK;
-Ref<JagString> StringUtils::MINUS_SIGN;
-Ref<JagString> StringUtils::PERIOD;
-Ref<JagString> StringUtils::COMMA;
-
-Ref<JagString> StringUtils::toString(int value) {
-    return value >= 999999999 ? ASTERISK : JagString::parseInt(value);
+Text StringUtils::toString(int value) {
+    return value >= 999999999 ? "*" : Text::number(value);
 }
 
-Ref<JagString> StringUtils::formatNumber(int locale, bool useGrouping, int decimalPlaces, int64_t value) {
-    Ref<JagString> sign = JagString::allocate(0);
+Text StringUtils::formatNumber(int locale, bool useGrouping, int decimalPlaces, int64_t value) {
+    Text sign = "";
     if (value < INT64_C(0)) {
         value = -value;
-        sign->appendString(MINUS_SIGN);
+        sign += "-";
     }
-    Ref<JagString> groupSep = COMMA;
-    Ref<JagString> decimalSep = PERIOD;
+    Text groupSep = ",";
+    Text decimalSep = ".";
     if (locale == 1) {
-        groupSep = PERIOD;
-        decimalSep = COMMA;
+        groupSep = ".";
+        decimalSep = ",";
     }
     if (locale == 2) {
-        decimalSep = COMMA;
-        groupSep = nonBreakingSpace;
+        decimalSep = ",";
+        groupSep = "\xA0";
     }
     if (locale == 3) {
-        groupSep = PERIOD;
-        decimalSep = COMMA;
+        groupSep = ".";
+        decimalSep = ",";
     }
-    Ref<JagString> fractionalPart = JagString::allocate(0);
+    Text fractionalPart = "";
     int digitCount = 0;
     for (digitCount = 0; digitCount < decimalPlaces; digitCount++) {
-        fractionalPart->appendString(JagString::parseInt((int)(value % INT64_C(10))));
+        fractionalPart += Text::number((int)(value % INT64_C(10)));
         value /= INT64_C(10);
     }
     digitCount = 0;
-    Ref<JagString> integerPart;
+    Text integerPart;
     if (value == INT64_C(0)) {
-        integerPart = ZERO_STRING;
+        integerPart = "0";
     } else {
-        Ref<JagString> digits = JagString::allocate(0);
+        Text digits = "";
         while (value > INT64_C(0)) {
             if (useGrouping && digitCount != 0 && digitCount % 3 == 0) {
-                digits->appendString(groupSep);
+                digits += groupSep;
             }
-            digits->appendString(JagString::parseInt((int)(value % INT64_C(10))));
+            digits += Text::number((int)(value % INT64_C(10)));
             digitCount++;
             value /= INT64_C(10);
         }
         integerPart = digits;
     }
-    if (fractionalPart->length() > 0) {
-        fractionalPart->appendString(decimalSep);
+    if (fractionalPart.length() > 0) {
+        fractionalPart += decimalSep;
     }
-    return JagString::concatenate(JArray<Ref<JagString>>{sign, integerPart->reverse(), fractionalPart->reverse()});
-}
-
-void StringUtils::clinit() {
-    ZERO_STRING = JagString::text("0");
-    nonBreakingSpace = JagString::getNbsp();
-    ASTERISK = JagString::text("*");
-    MINUS_SIGN = JagString::text("-");
-    PERIOD = JagString::text(".");
-    COMMA = JagString::text(",");
+    return sign + integerPart.reverse() + fractionalPart.reverse();
 }
 
 } // namespace rt4

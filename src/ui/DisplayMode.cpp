@@ -4,7 +4,7 @@
 #include "client/GameShell.h"
 #include "config/Preferences.h"
 #include "core/Arrays.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/ThreadUtils.h"
 #include "graphics/Font.h"

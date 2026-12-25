@@ -1,6 +1,6 @@
 #include "core/Buffer.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "jvm/JavaExternals.h"
 
@@ -287,14 +287,14 @@ void Buffer::igdata(int offset, JArray<int8_t> dest) {
     }
 }
 
-Ref<JagString> Buffer::gjstr() {
+Text Buffer::gjstr() {
     int start = offset;
     while (data[offset++] != 0) {
     }
-    return JagString::decodeString(data, offset - start - 1, start);
+    return Text::fromBytes(data, start, offset - start - 1);
 }
 
-Ref<JagString> Buffer::gjstr2() {
+Text Buffer::gjstr2() {
     int8_t version = data[offset++];
     if (version != 0) {
         throw jvm::IllegalStateException("Bad version number in gjstr2");
@@ -302,10 +302,10 @@ Ref<JagString> Buffer::gjstr2() {
     int off = offset;
     while (data[offset++] != 0) {
     }
-    return JagString::decodeString(data, offset - off - 1, off);
+    return Text::fromBytes(data, off, offset - off - 1);
 }
 
-Ref<JagString> Buffer::fastgjstr() {
+Text Buffer::fastgjstr() {
     if (data[offset] == 0) {
         offset++;
         return nullptr;
@@ -314,8 +314,8 @@ Ref<JagString> Buffer::fastgjstr() {
     }
 }
 
-int Buffer::gjstrlen(Ref<JagString> str) {
-    return str->length() + 1;
+int Buffer::gjstrlen(Text str) {
+    return str.length() + 1;
 }
 
 void Buffer::p1(int value) {
@@ -450,8 +450,8 @@ void Buffer::pVarLong(int size, int64_t value) {
     }
 }
 
-void Buffer::pjstr(Ref<JagString> value) {
-    offset += value->encodeString(data, offset, value->length());
+void Buffer::pjstr(Text value) {
+    for (char c : value.bytes()) data[offset++] = (int8_t)c;
     data[offset++] = 0;
 }
 

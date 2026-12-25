@@ -1,7 +1,7 @@
 #include "core/ByteArray.h"
 
 #include "core/DirectByteArray.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -31,7 +31,7 @@ JArray<int8_t> ByteArray::unwrap(Ref<jvm::JObject> in, bool copy) {
 JArray<int8_t> ByteArray::copy(JArray<int8_t> in) {
     int len = in.length();
     JArray<int8_t> out(len);
-    JagString::copy(in, 0, out, 0, len);
+    jvm::arraycopy(in, 0, out, 0, len);
     return out;
 }
 

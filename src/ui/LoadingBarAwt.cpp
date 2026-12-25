@@ -2,7 +2,7 @@
 
 #include "client/client.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -11,7 +11,7 @@ Ref<jext::java_awt_FontMetrics> LoadingBarAwt::fontMetrics;
 Ref<jext::java_awt_Image> LoadingBarAwt::loadingBar;
 Ref<jext::java_awt_Font> LoadingBarAwt::font;
 
-void LoadingBarAwt::render(Ref<jext::java_awt_Color> color, bool redraw, Ref<JagString> text, int progress) {
+void LoadingBarAwt::render(Ref<jext::java_awt_Color> color, bool redraw, Text text, int progress) {
     try {
         Ref<jext::java_awt_Graphics> g = GameShell::canvas->getGraphics();
         if (font == nullptr) {
@@ -37,11 +37,12 @@ void LoadingBarAwt::render(Ref<jext::java_awt_Color> color, bool redraw, Ref<Jag
         g->fillRect(progress * 3 + x + 2, y + 2, 300 - progress * 3, 30);
         g->setFont(font);
         g->setColor(jext::java_awt_Color::white());
-        text->drawString(y + 22, x + (-text->stringWidth(fontMetrics) + 304) / 2, g);
+        g->drawString(text.toUtf8(), x + (304 - fontMetrics->stringWidth(text.toUtf8())) / 2, y + 22);
         if (client::mainLoadPrimaryText != nullptr) {
             g->setFont(font);
             g->setColor(jext::java_awt_Color::white());
-            client::mainLoadPrimaryText->drawString(GameShell::canvasHeight / 2 - 26, GameShell::canvasWidth / 2 - client::mainLoadPrimaryText->stringWidth(fontMetrics) / 2, g);
+            const jvm::String primary = client::mainLoadPrimaryText.toUtf8();
+            g->drawString(primary, GameShell::canvasWidth / 2 - fontMetrics->stringWidth(primary) / 2, GameShell::canvasHeight / 2 - 26);
         }
     } catch (const jvm::Exception& ignored) {
         GameShell::canvas->repaint();

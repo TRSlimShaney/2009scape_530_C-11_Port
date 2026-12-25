@@ -1,6 +1,7 @@
 #ifndef RT4_NPCTYPE_H
 #define RT4_NPCTYPE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -9,7 +10,6 @@ class Node;
 class AnimFrameset;
 class Buffer;
 template <typename T> class HashTable;
-class JagString;
 class Model;
 class SeqType;
 class SlotAnimation;
@@ -41,8 +41,7 @@ public:
     bool rotationflag = true;
     int runSound = -1;
     int16_t shadowcolor2 = (int16_t)0;
-    static Ref<JagString> DEFAULT_NAME;
-    Ref<JagString> name;
+    Text name;
     int combatLevel = -1;
     bool minimapdisplay = true;
     int cursor1 = -1;
@@ -59,7 +58,7 @@ public:
     int ambient = 0;
     bool toprenderpriority = false;
     int rotationspeed = 32;
-    JArray<Ref<JagString>> ops;
+    JArray<Text> ops;
     int walkSound = -1;
     int8_t shadowcolormodifier1 = (int8_t)(-96);
     int8_t spawndirection = (int8_t)7;
@@ -82,7 +81,7 @@ public:
     bool hasAreaSound();
     int getParam(int paramId, int defaultValue);
     Ref<Model> getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame1, int currentFrame1, int tweenFrame2, int delayClock2, int currentFrame2, Ref<SeqType> primarySeqType, int delayClock1, Ref<SeqType> secondarySeqType);
-    Ref<JagString> getParam(int paramId, Ref<JagString> defaultValue);
+    Text getParam(int paramId, Text defaultValue);
     void decode(Ref<Buffer> buffer);
     void postDecode();
     Ref<Model> getHeadModel(Ref<SeqType> seqType, int tweenFrame, int currentFrame, int delayClock);

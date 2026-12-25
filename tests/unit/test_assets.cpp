@@ -25,7 +25,7 @@
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "graphics/AnimBase.h"
@@ -244,7 +244,6 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     Buffer::clinit();
-    JagString::clinit();
     Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
@@ -262,7 +261,6 @@ int run(int argc, char** argv) {
     MonochromeImageCache::clinit();
     Rasteriser::clinit();
     TextureOpVoronoi::clinit();
-    Sprites::clinit();
 
     step = "open";
     dat = open(dir + "/main_file_cache.dat2", 5200);
@@ -296,7 +294,7 @@ int run(int argc, char** argv) {
     step = "text";
     list("Text", range(3 * NTEXTS * 4), [&](std::string& s, int id) {
         Ref<Font> f = fonts[id / (NTEXTS * 4)];
-        Ref<JagString> t = javaText(TEXTS[id / 4 % NTEXTS]);
+        Text t = javaText(TEXTS[id / 4 % NTEXTS]);
         SoftwareRaster::clear();
         switch (id % 4) {
             case 0: f->renderLeft(t, 3, 20, 0xffff00, 0); break;

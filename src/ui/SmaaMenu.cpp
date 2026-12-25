@@ -10,7 +10,7 @@
 #include "config/Preferences.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/StringNode.h"
 #include "graphics/GlRenderer.h"
 #include "net/SignLink.h"
@@ -79,7 +79,7 @@ Ref<ClientScript> assemble(int intLocals, int intArgs, const Code& code) {
     const int n = (int)code.size();
     s->opcodes = JArray<int>(n);
     s->intOperands = JArray<int>(n);
-    s->stringOperands = JArray<Ref<JagString>>(n);
+    s->stringOperands = JArray<Text>(n);
     for (int i = 0; i < n; i++) {
         s->opcodes[i] = code[(size_t)i].first;
         s->intOperands[i] = code[(size_t)i].second;
@@ -200,7 +200,7 @@ void SmaaMenu::addComponents(int interfaceId) {
         }
         if (handlers != 1) return;
 
-        copy(interfaceId == 742 ? 52 : 74).text = JagString::text("SMAA");
+        copy(interfaceId == 742 ? 52 : 74).text = "SMAA";
         // Five entries don't fit below either control, so the list opens upwards.
         Component& button = copy(m.button);
         if (interfaceId == 742) {
@@ -258,7 +258,7 @@ Ref<ClientScript> SmaaMenu::script(int id, const Ref<ClientScript>& cached) {
             retarget(m, *turn);
             const int n = cached->opcodes.length();
             JArray<int> opcodes(TURN + n), ints(TURN + n);
-            JArray<Ref<JagString>> strings(TURN + n);
+            JArray<Text> strings(TURN + n);
             for (int i = 0; i < TURN + n; i++) {
                 opcodes[i] = i < TURN ? turn->opcodes[i] : cached->opcodes[i - TURN];
                 ints[i] = i < TURN ? turn->intOperands[i] : cached->intOperands[i - TURN];
@@ -279,7 +279,7 @@ Ref<EnumType> SmaaMenu::names(int id) {
     e->keyType = 'i';
     e->valueType = 's';
     e->table = jnew<HashTable<Node>>(8);
-    for (int i = 0; i < PRESETS; i++) e->table->put(jnew<StringNode>(JagString::text(text[i])), (int64_t)i);
+    for (int i = 0; i < PRESETS; i++) e->table->put(jnew<StringNode>(Text(text[i])), (int64_t)i);
     return e;
 }
 

@@ -1,12 +1,11 @@
 #ifndef RT4_GLRENDERER_H
 #define RT4_GLRENDERER_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
-
-class JagString;
 
 class GlRenderer {
 public:
@@ -50,14 +49,13 @@ public:
     static bool enabled;
     static JArray<float> matrix;
     static bool fogEnabled;
-    static Ref<JagString> RADEON;
     static Ref<jext::com_jogamp_nativewindow_awt_JAWTWindow> window;
     static int leftMargin;
     static int topMargin;
     static int viewportWidth;
     static int viewportHeight;
 
-    static Ref<JagString> toJagString(jvm::String str);
+    static Text toText(jvm::String str);
     static void setFullscreenCamera(int nearClip, int farClip, int viewportWidth, int viewportHeight);
     static void begin2DReplace();
     static void resetTextureMatrix();

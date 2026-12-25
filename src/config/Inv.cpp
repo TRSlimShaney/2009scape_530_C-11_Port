@@ -6,7 +6,7 @@
 #include "config/ObjTypeList.h"
 #include "core/HashTable.h"
 #include "core/IntNode.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Node.h"
@@ -24,10 +24,6 @@
 namespace rt4 {
 
 JArray<int> Inv::updatedInventories;
-Ref<JagString> Inv::COL_WHITE;
-Ref<JagString> Inv::COL_GREEN;
-Ref<JagString> Inv::COL_YELLOW;
-Ref<JagString> Inv::COL_END;
 int Inv::updatedInventoriesWriterIndex = 0;
 Ref<HashTable<Inv>> Inv::objectContainerCache;
 
@@ -244,13 +240,13 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
     return GlRenderer::enabled && !linked ? Ref<Sprite>(jnew<GlSprite>(canvas)) : Ref<Sprite>(canvas);
 }
 
-Ref<JagString> Inv::formatObjAmount(int amount) {
+Text Inv::formatObjAmount(int amount) {
     if (amount < 100000) {
-        return JagString::concatenate(JArray<Ref<JagString>>{COL_YELLOW, JagString::parseInt(amount), COL_END});
+        return "<col=ffff00>" + Text::number(amount) + "</col>";
     } else if (amount >= 10000000) {
-        return JagString::concatenate(JArray<Ref<JagString>>{COL_GREEN, JagString::parseInt(amount / 1000000), LocalizedText::MILLION, COL_END});
+        return "<col=00ff80>" + Text::number(amount / 1000000) + LocalizedText::MILLION + "</col>";
     } else {
-        return JagString::concatenate(JArray<Ref<JagString>>{COL_WHITE, JagString::parseInt(amount / 1000), LocalizedText::THOUSAND, COL_END});
+        return "<col=ffffff>" + Text::number(amount / 1000) + LocalizedText::THOUSAND + "</col>";
     }
 }
 
@@ -266,10 +262,6 @@ void Inv::clearContainer(int invId) {
 
 void Inv::clinit() {
     updatedInventories = JArray<int>(32);
-    COL_WHITE = JagString::text("<col=ffffff>");
-    COL_GREEN = JagString::text("<col=00ff80>");
-    COL_YELLOW = JagString::text("<col=ffff00>");
-    COL_END = JagString::text("</col>");
     objectContainerCache = jnew<HashTable<Inv>>(32);
 }
 

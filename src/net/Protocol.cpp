@@ -34,7 +34,7 @@
 #include "core/DateUtil.h"
 #include "core/HashTable.h"
 #include "core/HuffmanCodec.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
@@ -112,20 +112,8 @@ Ref<Packet> Protocol::outboundBuffer;
 JArray<int> Protocol::removedIds;
 JArray<int> Protocol::extendedIds;
 JArray<int> Protocol::PACKET_LENGTHS;
-Ref<JagString> Protocol::ASSIST;
-Ref<JagString> Protocol::TRADEREQ;
-Ref<JagString> Protocol::CLAN;
-Ref<JagString> Protocol::DUELFRIEND;
-Ref<JagString> Protocol::TRADE;
 JArray<JArray<JArray<int>>> Protocol::buildAreaChunks;
-Ref<JagString> Protocol::IMG0;
-Ref<JagString> Protocol::CHALREQ;
-Ref<JagString> Protocol::DUELSTAKE;
 JArray<int> Protocol::cameraShakePhase;
-Ref<JagString> Protocol::ASSISTREQ;
-Ref<JagString> Protocol::CLAN_REQUEST_SUFFIX;
-Ref<JagString> Protocol::ALLY_REQUEST_SUFFIX;
-Ref<JagString> Protocol::IMG1;
 Ref<BufferedSocket> Protocol::socket;
 Ref<PrivilegedRequest> Protocol::socketRequest;
 int Protocol::verifyId = 0;
@@ -486,10 +474,10 @@ void Protocol::readRebuildPacket(bool dynamic) {
                     LoginManager::underWaterLocationsMapFileIds[var2] = -1;
                 } else {
                     LoginManager::regionBitPacked[var2] = var9;
-                    LoginManager::mapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::MAP_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
-                    LoginManager::locationsMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::LOC_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
-                    LoginManager::underWaterMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_MAP_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
-                    LoginManager::underWaterLocationsMapFileIds[var2] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_LOC_PREFIX, JagString::parseInt(var7), LoginManager::UNDERSCORE, JagString::parseInt(var8)}));
+                    LoginManager::mapFileIds[var2] = client::js5Archive5->getGroupId("m" + Text::number(var7) + "_" + Text::number(var8));
+                    LoginManager::locationsMapFileIds[var2] = client::js5Archive5->getGroupId("l" + Text::number(var7) + "_" + Text::number(var8));
+                    LoginManager::underWaterMapFileIds[var2] = client::js5Archive5->getGroupId("um" + Text::number(var7) + "_" + Text::number(var8));
+                    LoginManager::underWaterLocationsMapFileIds[var2] = client::js5Archive5->getGroupId("ul" + Text::number(var7) + "_" + Text::number(var8));
                 }
                 var2++;
             }
@@ -555,10 +543,10 @@ void Protocol::readRebuildPacket(bool dynamic) {
                         LoginManager::regionBitPacked[var5] = regionId;
                         int rcy = regionId & 0xFF;
                         m = (regionId >> 8) & 0xFF;
-                        LoginManager::mapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::MAP_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
-                        LoginManager::locationsMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::LOC_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
-                        LoginManager::underWaterMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_MAP_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
-                        LoginManager::underWaterLocationsMapFileIds[var5] = client::js5Archive5->getGroupId(JagString::concatenate(JArray<Ref<JagString>>{LoginManager::UNDERWATER_LOC_PREFIX, JagString::parseInt(m), LoginManager::UNDERSCORE, JagString::parseInt(rcy)}));
+                        LoginManager::mapFileIds[var5] = client::js5Archive5->getGroupId("m" + Text::number(m) + "_" + Text::number(rcy));
+                        LoginManager::locationsMapFileIds[var5] = client::js5Archive5->getGroupId("l" + Text::number(m) + "_" + Text::number(rcy));
+                        LoginManager::underWaterMapFileIds[var5] = client::js5Archive5->getGroupId("um" + Text::number(m) + "_" + Text::number(rcy));
+                        LoginManager::underWaterLocationsMapFileIds[var5] = client::js5Archive5->getGroupId("ul" + Text::number(m) + "_" + Text::number(rcy));
                         var5++;
                     }
                 }
@@ -579,7 +567,7 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
         savedOffset = inboundBuffer->offset;
         bool isQuickChat = (int1 & 0x8000) != 0;
         if (player->username != nullptr && player->appearance != nullptr) {
-            int64_t username37 = player->username->encode37();
+            int64_t username37 = player->username.toBase37();
             bool ignore = false;
             if (int2 <= 1) {
                 if (!isQuickChat && ((LoginManager::playerUnderage && !LoginManager::parentalChatConsent) || LoginManager::mapQuickChat)) {
@@ -598,23 +586,23 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
                 inboundBuffer->igdata(chatLen, chatBuffer->data);
                 chatBuffer->offset = 0;
                 int phraseId = -1;
-                Ref<JagString> message;
+                Text message;
                 if (isQuickChat) {
                     Ref<QuickChatPhrase> phrase = QuickChatPhraseType::decodePhrase(chatBuffer);
                     int1 &= 0x7FFF;
                     phraseId = phrase->id;
                     message = phrase->type->decodeMessage(chatBuffer);
                 } else {
-                    message = Font::escape(formatChatMessage(chatBuffer)->encodeMessage());
+                    message = Font::escape(formatChatMessage(chatBuffer).toSentenceCase());
                 }
-                player->chatMessage = message->trim();
+                player->chatMessage = message.trim();
                 player->chatEffect = int1 & 0xFF;
                 player->chatLoops = 150;
                 player->chatColor = int1 >> 8;
                 if (int2 == 2) {
-                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG1, player->getName()}));
+                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, "<img=1>" + player->getName());
                 } else if (int2 == 1) {
-                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG0, player->getName()}));
+                    Chat::add(phraseId, isQuickChat ? 17 : 1, message, nullptr, "<img=0>" + player->getName());
                 } else {
                     Chat::add(phraseId, isQuickChat ? 17 : 2, message, nullptr, player->getName());
                 }
@@ -665,8 +653,8 @@ void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
     }
     if ((flags & 0x20) != 0) {
         player->chatMessage = inboundBuffer->gjstr();
-        if (player->chatMessage->charAt(0) == 126) {
-            player->chatMessage = player->chatMessage->substring(1);
+        if (player->chatMessage.charAt(0) == 126) {
+            player->chatMessage = player->chatMessage.substring(1);
             Chat::add(player->getName(), 2, player->chatMessage);
         } else if (player == PlayerList::self) {
             Chat::add(player->getName(), 2, player->chatMessage);
@@ -968,10 +956,10 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::RUN_CS2) {
         int tracknum = inboundBuffer->g2();
-        Ref<JagString> argTypes = inboundBuffer->gjstr();
-        ScriptCall scriptArgs(argTypes->length() + 1);
-        for (int i = argTypes->length() - 1; i >= 0; i--) {
-            if (argTypes->charAt(i) == 115) {
+        Text argTypes = inboundBuffer->gjstr();
+        ScriptCall scriptArgs(argTypes.length() + 1);
+        for (int i = argTypes.length() - 1; i >= 0; i--) {
+            if (argTypes.charAt(i) == 115) {
                 scriptArgs[i + 1] = inboundBuffer->gjstr();
             } else {
                 scriptArgs[i + 1] = inboundBuffer->g4();
@@ -986,10 +974,10 @@ bool Protocol::readPacketInternal() {
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::MESSAGE_GAME) {
-        Ref<JagString> message = inboundBuffer->gjstr();
-        if (message->endsWith(TRADEREQ)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        Text message = inboundBuffer->gjstr();
+        if (message.endsWith(":tradereq:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (IgnoreList::encodedUsernames[i] == name37) {
@@ -1000,9 +988,9 @@ bool Protocol::readPacketInternal() {
             if (!ignored && Player::inTutorialIsland == 0) {
                 Chat::add(name, 4, LocalizedText::TRADEREQ);
             }
-        } else if (message->endsWith(CHALREQ)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        } else if (message.endsWith(":chalreq:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (IgnoreList::encodedUsernames[i] == name37) {
@@ -1011,12 +999,12 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Ref<JagString> detail = [&]() -> Ref<JagString> { int seq1 = message->length() - 9; return message->substring(seq1, message->indexOf(JagString::COLON) + 1); }();
+                Text detail = [&]() -> Text { int seq1 = message.length() - 9; return message.substring(message.indexOf(":") + 1, seq1); }();
                 Chat::add(name, 8, detail);
             }
-        } else if (message->endsWith(ASSISTREQ)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        } else if (message.endsWith(":assistreq:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (name37 == IgnoreList::encodedUsernames[i]) {
@@ -1025,24 +1013,24 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Chat::add(name, 10, JagString::EMPTY);
+                Chat::add(name, 10, "");
             }
-        } else if (message->endsWith(CLAN)) {
-            Ref<JagString> name = message->substring(message->indexOf(CLAN), 0);
-            Chat::add(JagString::EMPTY, 11, name);
-        } else if (message->endsWith(TRADE)) {
-            Ref<JagString> name = message->substring(message->indexOf(TRADE), 0);
+        } else if (message.endsWith(":clan:")) {
+            Text name = message.substring(0, message.indexOf(":clan:"));
+            Chat::add("", 11, name);
+        } else if (message.endsWith(":trade:")) {
+            Text name = message.substring(0, message.indexOf(":trade:"));
             if (Player::inTutorialIsland == 0) {
-                Chat::add(JagString::EMPTY, 12, name);
+                Chat::add("", 12, name);
             }
-        } else if (message->endsWith(ASSIST)) {
-            Ref<JagString> name = message->substring(message->indexOf(ASSIST), 0);
+        } else if (message.endsWith(":assist:")) {
+            Text name = message.substring(0, message.indexOf(":assist:"));
             if (Player::inTutorialIsland == 0) {
-                Chat::add(JagString::EMPTY, 13, name);
+                Chat::add("", 13, name);
             }
-        } else if (message->endsWith(DUELSTAKE)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        } else if (message.endsWith(":duelstake:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (name37 == IgnoreList::encodedUsernames[i]) {
@@ -1051,11 +1039,11 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Chat::add(name, 14, JagString::EMPTY);
+                Chat::add(name, 14, "");
             }
-        } else if (message->endsWith(DUELFRIEND)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        } else if (message.endsWith(":duelfriend:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (IgnoreList::encodedUsernames[i] == name37) {
@@ -1064,11 +1052,11 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Chat::add(name, 15, JagString::EMPTY);
+                Chat::add(name, 15, "");
             }
-        } else if (message->endsWith(CLAN_REQUEST_SUFFIX)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        } else if (message.endsWith(":clanreq:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (name37 == IgnoreList::encodedUsernames[i]) {
@@ -1077,11 +1065,11 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Chat::add(name, 16, JagString::EMPTY);
+                Chat::add(name, 16, "");
             }
-        } else if (message->endsWith(ALLY_REQUEST_SUFFIX)) {
-            Ref<JagString> name = message->substring(message->indexOf(JagString::COLON), 0);
-            int64_t name37 = name->encode37();
+        } else if (message.endsWith(":allyreq:")) {
+            Text name = message.substring(0, message.indexOf(":"));
+            int64_t name37 = name.toBase37();
             bool ignored = false;
             for (int i = 0; i < IgnoreList::size; i++) {
                 if (IgnoreList::encodedUsernames[i] == name37) {
@@ -1090,18 +1078,18 @@ bool Protocol::readPacketInternal() {
                 }
             }
             if (!ignored && Player::inTutorialIsland == 0) {
-                Ref<JagString> detail = [&]() -> Ref<JagString> { int seq2 = message->length() - 9; return message->substring(seq2, message->indexOf(JagString::COLON) + 1); }();
+                Text detail = [&]() -> Text { int seq2 = message.length() - 9; return message.substring(message.indexOf(":") + 1, seq2); }();
                 Chat::add(name, 21, detail);
             }
         } else {
-            Chat::add(JagString::EMPTY, 0, message);
+            Chat::add("", 0, message);
         }
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT3) {
         int id = inboundBuffer->ig2();
         int tracknum = inboundBuffer->g2add();
-        Ref<JagString> value = inboundBuffer->gjstr();
+        Text value = inboundBuffer->gjstr();
         setVerifyId(tracknum);
         DelayedStateChange::setVarcStrServer(value, id);
         opcode = -1;
@@ -1161,13 +1149,13 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            Ref<JagString> message = QuickChatPhraseTypeList::get(quickchatId)->decodeMessage(inboundBuffer);
+            Text message = QuickChatPhraseTypeList::get(quickchatId)->decodeMessage(inboundBuffer);
             if ((rights == 2) || (rights == 3)) {
-                [&]() { Ref<JagString> seq3 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq3, JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name37)->toTitleCase()})); }();
+                [&]() { Text seq3 = Base37::decode37(clan37).toTitleCase(); Chat::add(quickchatId, 20, message, seq3, "<img=1>" + Base37::decode37(name37).toTitleCase()); }();
             } else if (rights == 1) {
-                [&]() { Ref<JagString> seq4 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq4, JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name37)->toTitleCase()})); }();
+                [&]() { Text seq4 = Base37::decode37(clan37).toTitleCase(); Chat::add(quickchatId, 20, message, seq4, "<img=0>" + Base37::decode37(name37).toTitleCase()); }();
             } else {
-                [&]() { Ref<JagString> seq5 = Base37::decode37(clan37)->toTitleCase(); Chat::add(quickchatId, 20, message, seq5, Base37::decode37(name37)->toTitleCase()); }();
+                [&]() { Text seq5 = Base37::decode37(clan37).toTitleCase(); Chat::add(quickchatId, 20, message, seq5, Base37::decode37(name37).toTitleCase()); }();
             }
         }
         opcode = -1;
@@ -1210,7 +1198,7 @@ bool Protocol::readPacketInternal() {
             bool sorted = true;
             count--;
             for (int i = 0; i < count; i++) {
-                if (members[i]->username->compareTo(members[i + 1]->username) > 0) {
+                if (members[i]->username.compare(members[i + 1]->username) > 0) {
                     sorted = false;
                     Ref<ClanMember> member = members[i];
                     members[i] = members[i + 1];
@@ -1235,7 +1223,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT2) {
         int tracknum = inboundBuffer->g2();
-        Ref<JagString> text = inboundBuffer->gjstr();
+        Text text = inboundBuffer->gjstr();
         int id = inboundBuffer->ig2add();
         setVerifyId(tracknum);
         DelayedStateChange::setVarcStrServer(text, id);
@@ -1254,9 +1242,9 @@ bool Protocol::readPacketInternal() {
         }
         int top = inboundBuffer->g1();
         int optId = inboundBuffer->g1();
-        Ref<JagString> option = inboundBuffer->gjstr();
+        Text option = inboundBuffer->gjstr();
         if (optId >= 1 && optId <= 8) {
-            if (option->equalsIgnoreCase(MiniMenu::NULL_)) {
+            if (option.equalsIgnoreCase("null")) {
                 option = nullptr;
             }
             Player::options[optId - 1] = option;
@@ -1307,8 +1295,8 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::MESSAGE_QUICKCHAT_PRIVATE_ECHO) {
         int64_t name37 = inboundBuffer->g8();
         int chatId = inboundBuffer->g2();
-        Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
-        Chat::add(chatId, 19, message, nullptr, Base37::decode37(name37)->toTitleCase());
+        Text message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
+        Chat::add(chatId, 19, message, nullptr, Base37::decode37(name37).toTitleCase());
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::UPDATE_UID192) {
@@ -1580,20 +1568,20 @@ bool Protocol::readPacketInternal() {
             name37 &= INT64_C(9223372036854775807);
             ignored = false;
         }
-        Ref<JagString> worldName = JagString::EMPTY;
+        Text worldName = "";
         if (worldId > 0) {
             worldName = inboundBuffer->gjstr();
         }
-        Ref<JagString> name = Base37::decode37(name37)->toTitleCase();
+        Text name = Base37::decode37(name37).toTitleCase();
         for (int i = 0; i < FriendsList::size; i++) {
             if (name37 == FriendsList::encodedUsernames[i]) {
                 if (worldId != FriendsList::worlds[i]) {
                     FriendsList::worlds[i] = worldId;
                     if (worldId > 0) {
-                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::FRIENDLOGIN}));
+                        Chat::add("", 5, name + LocalizedText::FRIENDLOGIN);
                     }
                     if (worldId == 0) {
-                        Chat::add(JagString::EMPTY, 5, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::FRIENDLOGOUT}));
+                        Chat::add("", 5, name + LocalizedText::FRIENDLOGOUT);
                     }
                 }
                 FriendsList::worldNames[i] = worldName;
@@ -1623,10 +1611,10 @@ bool Protocol::readPacketInternal() {
                     int tmpWorld = FriendsList::worlds[i];
                     FriendsList::worlds[i] = FriendsList::worlds[i + 1];
                     FriendsList::worlds[i + 1] = tmpWorld;
-                    Ref<JagString> tmpWorldName = FriendsList::worldNames[i];
+                    Text tmpWorldName = FriendsList::worldNames[i];
                     FriendsList::worldNames[i] = FriendsList::worldNames[i + 1];
                     FriendsList::worldNames[i + 1] = tmpWorldName;
-                    Ref<JagString> tmpUsername = FriendsList::usernames[i];
+                    Text tmpUsername = FriendsList::usernames[i];
                     FriendsList::usernames[i] = FriendsList::usernames[i + 1];
                     FriendsList::usernames[i + 1] = tmpUsername;
                     int64_t tmpEncoded = FriendsList::encodedUsernames[i];
@@ -1707,13 +1695,13 @@ bool Protocol::readPacketInternal() {
         if (!ignore && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            Ref<JagString> message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
+            Text message = QuickChatPhraseTypeList::get(chatId)->decodeMessage(inboundBuffer);
             if (rights == 2) {
-                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name)->toTitleCase()}));
+                Chat::add(chatId, 18, message, nullptr, "<img=1>" + Base37::decode37(name).toTitleCase());
             } else if (rights == 1) {
-                Chat::add(chatId, 18, message, nullptr, JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name)->toTitleCase()}));
+                Chat::add(chatId, 18, message, nullptr, "<img=0>" + Base37::decode37(name).toTitleCase());
             } else {
-                Chat::add(chatId, 18, message, nullptr, Base37::decode37(name)->toTitleCase());
+                Chat::add(chatId, 18, message, nullptr, Base37::decode37(name).toTitleCase());
             }
         }
         opcode = -1;
@@ -1822,8 +1810,8 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::MESSAGE_PRIVATE_ECHO) {
         int64_t name37 = inboundBuffer->g8();
-        Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
-        Chat::add(Base37::decode37(name37)->toTitleCase(), 6, message);
+        Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
+        Chat::add(Base37::decode37(name37).toTitleCase(), 6, message);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::URL_OPEN) {
@@ -1832,13 +1820,13 @@ bool Protocol::readPacketInternal() {
         }
         JArray<int8_t> data = JArray<int8_t>(length);
         inboundBuffer->gBytesIsaac(data, length);
-        Ref<JagString> url = JagString::decodeString(data, length, 0);
+        Text url = Text::fromBytes(data, 0, length);
         if (GameShell::frame == nullptr && ((SignLink::clientMode == 3) || !jvm::startsWith(SignLink::osName, jvm::String("win")) || client::haveIe6)) {
             ScriptRunner::openUrl(url, true);
         } else {
             ScriptRunner::url = url;
             newTab = true;
-            openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(url->toByteArray()));
+            openUrlRequest = GameShell::signLink->openUrl(jvm::newStringLatin1(url.toByteArray()));
         }
         opcode = -1;
         return true;
@@ -2002,13 +1990,13 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
+            Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
             if ((rights == 2) || (rights == 3)) {
-                Chat::add(JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name37)->toTitleCase()}), 7, message);
+                Chat::add("<img=1>" + Base37::decode37(name37).toTitleCase(), 7, message);
             } else if (rights == 1) {
-                Chat::add(JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name37)->toTitleCase()}), 7, message);
+                Chat::add("<img=0>" + Base37::decode37(name37).toTitleCase(), 7, message);
             } else {
-                Chat::add(Base37::decode37(name37)->toTitleCase(), 3, message);
+                Chat::add(Base37::decode37(name37).toTitleCase(), 3, message);
             }
         }
         opcode = -1;
@@ -2049,13 +2037,13 @@ bool Protocol::readPacketInternal() {
         if (!ignored && Player::inTutorialIsland == 0) {
             Chat::recentMessages[Chat::messageCounter] = messageId;
             Chat::messageCounter = (Chat::messageCounter + 1) % 100;
-            Ref<JagString> message = Font::escape(formatChatMessage(inboundBuffer)->encodeMessage());
+            Text message = Font::escape(formatChatMessage(inboundBuffer).toSentenceCase());
             if ((rights == 2) || (rights == 3)) {
-                [&]() { Ref<JagString> seq8 = JagString::concatenate(JArray<Ref<JagString>>{IMG1, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq8, Base37::decode37(chat37)->toTitleCase()); }();
+                [&]() { Text seq8 = "<img=1>" + Base37::decode37(name37).toTitleCase(); Chat::addClanChannelMessage(message, seq8, Base37::decode37(chat37).toTitleCase()); }();
             } else if (rights == 1) {
-                [&]() { Ref<JagString> seq9 = JagString::concatenate(JArray<Ref<JagString>>{IMG0, Base37::decode37(name37)->toTitleCase()}); Chat::addClanChannelMessage(message, seq9, Base37::decode37(chat37)->toTitleCase()); }();
+                [&]() { Text seq9 = "<img=0>" + Base37::decode37(name37).toTitleCase(); Chat::addClanChannelMessage(message, seq9, Base37::decode37(chat37).toTitleCase()); }();
             } else {
-                [&]() { Ref<JagString> seq10 = Base37::decode37(name37)->toTitleCase(); Chat::addClanChannelMessage(message, seq10, Base37::decode37(chat37)->toTitleCase()); }();
+                [&]() { Text seq10 = Base37::decode37(name37).toTitleCase(); Chat::addClanChannelMessage(message, seq10, Base37::decode37(chat37).toTitleCase()); }();
             }
         }
         opcode = -1;
@@ -2087,7 +2075,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::IF_SETTEXT1) {
         int id = inboundBuffer->mg4();
-        Ref<JagString> text = inboundBuffer->gjstr();
+        Text text = inboundBuffer->gjstr();
         int tracknum = inboundBuffer->g2add();
         setVerifyId(tracknum);
         DelayedStateChange::setComponentTextServer(text, id);
@@ -2227,7 +2215,7 @@ bool Protocol::readPacketInternal() {
                 ClanChat::members[ClanChat::size] = nullptr;
             }
         } else {
-            Ref<JagString> worldName = inboundBuffer->gjstr();
+            Text worldName = inboundBuffer->gjstr();
             Ref<ClanMember> member = jnew<ClanMember>();
             member->key = name37;
             member->username = Base37::decode37(member->key);
@@ -2236,7 +2224,7 @@ bool Protocol::readPacketInternal() {
             member->world = worldId;
             int n = 0;
             for (n = ClanChat::size - 1; n >= 0; n--) {
-                int m = ClanChat::members[n]->username->compareTo(member->username);
+                int m = ClanChat::members[n]->username.compare(member->username);
                 if (m == 0) {
                     ClanChat::members[n]->world = worldId;
                     ClanChat::members[n]->rank = rights;
@@ -2597,7 +2585,7 @@ void Protocol::loop() {
             Ref<Component> component;
             if (type == 3) {
                 component = InterfaceList::getComponent(i);
-                if (!change->stringArg->strEquals(component->text)) {
+                if (change->stringArg != component->text) {
                     component->text = change->stringArg;
                     InterfaceList::redraw(component);
                 }
@@ -3292,11 +3280,11 @@ void Protocol::handleConnectionLost() {
     }
 }
 
-Ref<JagString> Protocol::formatChatMessage(Ref<Buffer> buffer) {
+Text Protocol::formatChatMessage(Ref<Buffer> buffer) {
     return decodeHuffmanMessage(buffer);
 }
 
-Ref<JagString> Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
+Text Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
     try {
         int msgLen = buffer->gsmarts();
         if (msgLen > 32767) {
@@ -3304,9 +3292,9 @@ Ref<JagString> Protocol::decodeHuffmanMessage(Ref<Buffer> buffer) {
         }
         JArray<int8_t> decoded = JArray<int8_t>(msgLen);
         buffer->offset += WordPack::codec->decode(0, msgLen, decoded, buffer->data, buffer->offset);
-        return JagString::decodeString(decoded, msgLen, 0);
+        return Text::fromBytes(decoded, 0, msgLen);
     } catch (const jvm::Exception&) {
-        return WordPack::CABBAGE;
+        return "Cabbage";
     }
 }
 
@@ -3387,7 +3375,7 @@ void Protocol::animateNpc(int delay, int animationId, Ref<Npc> npc) {
     }
 }
 
-void Protocol::saveSettingsCookie(Ref<JagString> value) {
+void Protocol::saveSettingsCookie(Text value) {
     client::settings = value;
 }
 
@@ -3570,20 +3558,8 @@ void Protocol::clinit() {
         -1, 0, -2, 0, 4, 14, 0, 0, 0, 24, 0, -2, 5, 0, 0, 0, 10, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2,
         1, 0, 0, 2, -1, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 10, 5, 0, 0, 0, 0, 0, -2, 0, 0, 9, 0, 0, 8, 0, 0, 0, 0,
         -2, 6, 0, 0, 0, -2, 0, 3, 0, 1, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 3, 0, 0};
-    ASSIST = JagString::text(":assist:");
-    TRADEREQ = JagString::text(":tradereq:");
-    CLAN = JagString::text(":clan:");
-    DUELFRIEND = JagString::text(":duelfriend:");
-    TRADE = JagString::text(":trade:");
     buildAreaChunks = newArray3D<int>(4, 13, 13);
-    IMG0 = JagString::text("<img=0>");
-    CHALREQ = JagString::text(":chalreq:");
-    DUELSTAKE = JagString::text(":duelstake:");
     cameraShakePhase = JArray<int>(5);
-    ASSISTREQ = JagString::text(":assistreq:");
-    CLAN_REQUEST_SUFFIX = JagString::text(":clanreq:");
-    ALLY_REQUEST_SUFFIX = JagString::text(":allyreq:");
-    IMG1 = JagString::text("<img=1>");
 }
 
 } // namespace rt4

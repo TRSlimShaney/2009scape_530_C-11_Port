@@ -3,7 +3,7 @@
 #include "cache/Js5.h"
 #include "config/ObjType.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Model.h"
 #include "graphics/SoftwareFont.h"
@@ -18,8 +18,8 @@ ObjectCache<Ref<Sprite>> ObjTypeList::objectSpriteCache(100);
 bool ObjTypeList::allowMembers;
 Ref<Js5> ObjTypeList::modelsArchive;
 Ref<SoftwareFont> ObjTypeList::font;
-JArray<Ref<JagString>> ObjTypeList::defaultOps;
-JArray<Ref<JagString>> ObjTypeList::defaultIops;
+JArray<Text> ObjTypeList::defaultOps;
+JArray<Text> ObjTypeList::defaultIops;
 int ObjTypeList::capacity;
 Ref<Js5> ObjTypeList::archive;
 
@@ -29,8 +29,8 @@ void ObjTypeList::init(Ref<Js5> objArchive, Ref<SoftwareFont> softwareFont, Ref<
     archive = objArchive;
     int lastGroup = archive->capacity() - 1;
     capacity = archive->getGroupCapacity(lastGroup) + lastGroup * 256;
-    defaultIops = JArray<Ref<JagString>>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
-    defaultOps = JArray<Ref<JagString>>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
+    defaultIops = JArray<Text>{nullptr, nullptr, nullptr, nullptr, LocalizedText::DROP};
+    defaultOps = JArray<Text>{nullptr, nullptr, LocalizedText::TAKE, nullptr, nullptr};
     font = softwareFont;
 }
 

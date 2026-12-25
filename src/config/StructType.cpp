@@ -4,7 +4,7 @@
 #include "core/HashTable.h"
 #include "core/IntNode.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "core/SecondaryNode.h"
 #include "core/StringNode.h"
@@ -47,7 +47,7 @@ void StructType::decode(Ref<Buffer> buf, int opcode) {
     }
 }
 
-Ref<JagString> StructType::getParam(Ref<JagString> defaultValue, int paramId) {
+Text StructType::getParam(Text defaultValue, int paramId) {
     if (params == nullptr) {
         return defaultValue;
     } else {

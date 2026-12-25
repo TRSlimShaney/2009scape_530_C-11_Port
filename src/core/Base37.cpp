@@ -1,13 +1,13 @@
 #include "core/Base37.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 JArray<int8_t> Base37::DECODE_CHARS;
 
-Ref<JagString> Base37::decode37(int64_t value) {
+Text Base37::decode37(int64_t value) {
     if (value <= 0LL || value >= 6582952005840035281LL) {
         return nullptr;
     } else if (value % 37LL == 0LL) {
@@ -19,17 +19,14 @@ Ref<JagString> Base37::decode37(int64_t value) {
             temp /= 37LL;
             len++;
         }
-        JArray<int8_t> chars(len);
+        std::string name((size_t)len, 0);
         while (value != 0LL) {
             int64_t prev = value;
             value /= 37LL;
             len--;
-            chars[len] = DECODE_CHARS[(int)(prev - value * 37LL)];
+            name[(size_t)len] = (char)DECODE_CHARS[(int)(prev - value * 37LL)];
         }
-        Ref<JagString> result = jnew<JagString>();
-        result->chars = chars;
-        result->length_ = chars.length();
-        return result;
+        return Text(name);
     }
 }
 

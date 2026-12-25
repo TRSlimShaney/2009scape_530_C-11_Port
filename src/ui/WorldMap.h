@@ -1,6 +1,7 @@
 #ifndef RT4_WORLDMAP_H
 #define RT4_WORLDMAP_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -8,7 +9,6 @@ namespace rt4 {
 class MapElement;
 class Buffer;
 class Component;
-class JagString;
 template <typename T> class LinkedList;
 class Map;
 class MapElementList;
@@ -18,19 +18,11 @@ class WorldMapFont;
 
 class WorldMap {
 public:
-    static Ref<JagString> UNDERLAY;
-    static Ref<JagString> LABELS;
-    static Ref<JagString> OVERLAY;
-    static Ref<JagString> OVERLAY2;
-    static Ref<JagString> LOC;
     static int randomLightOffset;  // initializer not ported
     static int randomHueOffset;  // initializer not ported
     static Ref<LinkedList<MapElement>> mapElements;
-    static Ref<JagString> EMPTY_STRING;
-    static Ref<JagString> SPACE;
-    static Ref<JagString> LINE_BREAK;
     static Ref<LinkedList<MapElement>> highlightedElements;
-    static JArray<Ref<JagString>> labelLines;
+    static JArray<Text> labelLines;
     static Ref<Map> currentMap;
     static int loadPercentage;
     static float zoom;
@@ -62,7 +54,7 @@ public:
     static JArray<JArray<JArray<int>>> underlayColors;
     static JArray<JArray<JArray<int>>> blendedUnderlayColors;
     static Ref<Component> component;
-    static Ref<JagString> previousMapName;
+    static Text previousMapName;
     static Ref<Sprite> overviewSprite;
     static Ref<SoftwareSprite> renderBuffer;
     static int viewportWidth;
@@ -83,28 +75,28 @@ public:
     static void setViewY(int y);
     static void setViewX(int x);
     static int getTargetZoom();
-    static void switchMap(Ref<JagString> name);
-    static void setMapByName(Ref<JagString> name);
+    static void switchMap(Text name);
+    static void setMapByName(Text name);
     static void setTargetZoom(int zoomLevel);
     static void reset();
     static void updateZoomAndScroll();
     static void restorePreviousMap();
     static void highlightMapElement(int mapFunction);
-    static void panToLabelByPrefix(Ref<JagString> prefix);
-    static Ref<JagString> getLabelTextByPrefix(Ref<JagString> prefix);
+    static void panToLabelByPrefix(Text prefix);
+    static Text getLabelTextByPrefix(Text prefix);
     static Ref<Map> getCurrentMap();
     static int getFirstVisibleLabel();
     static int getNextVisibleLabel();
     static void panToCoords(int coordX, int coordY);
-    static void panToLabelByExactName(Ref<JagString> name);
-    static int findLabelByExactName(Ref<JagString> name);
+    static void panToLabelByExactName(Text name);
+    static int findLabelByExactName(Text name);
     static void fillOverlayShape(JArray<int> pixels, int overlayColor, int x, int rotation, int underlayColor, int shape, int h, int w, int y, bool fillUnderlay);
     static void renderMapViewport(int dstRight, int dstTop, int srcRight, int srcBottom, int dstLeft, int srcTop, int dstBottom, int srcLeft);
     static void render(int dstX, int dstY, int dstW, int dstH);
     static void renderMapIcons(int dstRight, int dstLeft, int srcRight, int srcBottom, int dstBottom, int dstTop, int srcLeft, int srcTop);
     static void renderMapIconSprites(int dstLeft, int srcBottom, int srcRight, int scaleY, int srcLeft, int scaleX, int srcTop, int dstTop);
     static void loadOverlayColors(int hueJitter, int lightJitter);
-    static int findLabelByPrefix(Ref<JagString> prefix);
+    static int findLabelByPrefix(Text prefix);
     static void renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRight, int srcBottom, int srcTop, int srcRight, int dstBottom);
 
     static void clinit();

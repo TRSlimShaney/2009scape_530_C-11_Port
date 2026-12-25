@@ -2,7 +2,7 @@
 
 #include "client/client.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "graphics/Font.h"
 #include "graphics/GlRaster.h"

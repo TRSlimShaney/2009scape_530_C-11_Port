@@ -10,7 +10,7 @@
 #include "client/Icon.h"
 #include "config/GlobalJsonConfig.h"
 #include "config/Preferences.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/MonotonicClock.h"
 #include "core/ThreadUtils.h"
 #include "core/Timer.h"
@@ -599,9 +599,9 @@ void GameShell::setWindowTitle() {
         }
     }
     if (PlayerList::self != nullptr) {
-        Ref<JagString> name = PlayerList::self->username;
+        Text name = PlayerList::self->username;
         if (name != nullptr)
-            modeString += " - " + name->toString();
+            modeString += " - " + name.toUtf8();
         else modeString += " - At Login";
     }
     if (frame != nullptr)

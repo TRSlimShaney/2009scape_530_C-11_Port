@@ -6,7 +6,7 @@
 #include "config/VarpType.h"
 #include "config/VarpTypeList.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LongNode.h"
 #include "core/MonotonicClock.h"
 #include "core/Node.h"
@@ -18,7 +18,6 @@ namespace rt4 {
 JArray<int> VarpDomain::updatedVarps;
 JArray<int> VarpDomain::varp;
 JArray<int> VarpDomain::activeVarps;
-Ref<JagString> VarpDomain::NULL_STRING;
 JArray<int> VarpDomain::BIT_MASKS;
 int VarpDomain::updatedVarpsWriterIndex = 0;
 Ref<HashTable<LongNode>> VarpDomain::pendingVarpTimers;
@@ -136,7 +135,6 @@ void VarpDomain::clinit() {
     updatedVarps = JArray<int>(32);
     varp = JArray<int>(3500);
     activeVarps = JArray<int>(3500);
-    NULL_STRING = JagString::text("null");
     BIT_MASKS = JArray<int>(32);
     pendingVarpTimers = jnew<HashTable<LongNode>>(16);
     {

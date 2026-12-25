@@ -7,7 +7,7 @@
 #include "config/SeqType.h"
 #include "config/SeqTypeList.h"
 #include "config/SlotAnimation.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/MathUtils.h"
 #include "graphics/FogManager.h"
 #include "graphics/GlRenderer.h"

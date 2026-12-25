@@ -5,7 +5,7 @@
 #include "core/HashTable.h"
 #include "core/IntNode.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "core/SecondaryNode.h"
 #include "core/StringNode.h"
@@ -13,10 +13,8 @@
 
 namespace rt4 {
 
-Ref<JagString> EnumType::NULL_;
-
 EnumType::EnumType() {
-    defaultString = NULL_;
+    defaultString = "null";
 }
 
 EnumType::~EnumType() = default;
@@ -46,7 +44,7 @@ void EnumType::decode(int opcode, Ref<Buffer> buf) {
     }
 }
 
-Ref<JagString> EnumType::getString(int key) {
+Text EnumType::getString(int key) {
     if (table == nullptr) {
         return defaultString;
     } else {
@@ -55,15 +53,15 @@ Ref<JagString> EnumType::getString(int key) {
     }
 }
 
-bool EnumType::containsValue(Ref<JagString> value) {
+bool EnumType::containsValue(Text value) {
     if (table == nullptr) {
         return false;
     }
     if (inverseTable == nullptr) {
         inverseStrings();
     }
-    for (Ref<EnumStringEntry> node = jcast<EnumStringEntry>(inverseTable->get(value->longHashCode())); node != nullptr; node = jcast<EnumStringEntry>(inverseTable->nextWithKey())) {
-        if (node->value->strEquals(value)) {
+    for (Ref<EnumStringEntry> node = jcast<EnumStringEntry>(inverseTable->get(value.hash64())); node != nullptr; node = jcast<EnumStringEntry>(inverseTable->nextWithKey())) {
+        if (node->value == value) {
             return true;
         }
     }
@@ -74,7 +72,7 @@ void EnumType::inverseStrings() {
     inverseTable = jnew<HashTable<Node>>(table->getBucketCount());
     for (Ref<StringNode> node = jcast<StringNode>(table->head()); node != nullptr; node = jcast<StringNode>(table->next())) {
         Ref<EnumStringEntry> entry = jnew<EnumStringEntry>(node->value, (int)node->key);
-        inverseTable->put(entry, node->value->longHashCode());
+        inverseTable->put(entry, node->value.hash64());
     }
 }
 
@@ -114,10 +112,6 @@ void EnumType::decode(Ref<Buffer> buf) {
         }
         decode(opcode, buf);
     }
-}
-
-void EnumType::clinit() {
-    NULL_ = JagString::text("null");
 }
 
 } // namespace rt4

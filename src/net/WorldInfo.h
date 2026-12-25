@@ -1,16 +1,15 @@
 #ifndef RT4_WORLDINFO_H
 #define RT4_WORLDINFO_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class JagString;
-
 class WorldInfo : public jvm::JObject {
 public:
     int flag{};
-    Ref<JagString> name;
+    Text name;
 
     WorldInfo();
     virtual ~WorldInfo();

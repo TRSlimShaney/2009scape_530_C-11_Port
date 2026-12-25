@@ -22,7 +22,7 @@
 #include "core/Base37.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "graphics/GlModel.h"
 #include "graphics/GlRenderer.h"
@@ -57,11 +57,11 @@
 
 namespace rt4 {
 
-JArray<Ref<JagString>> Player::options;
+JArray<Text> Player::options;
 JArray<int> Player::cursors;
 JArray<bool> Player::secondaryOptions;
-Ref<JagString> Player::password;
-Ref<JagString> Player::usernameInput;
+Text Player::password;
+Text Player::usernameInput;
 int Player::inTutorialIsland = 0;
 int Player::plane;
 int Player::runEnergy = 0;
@@ -187,7 +187,7 @@ void Player::setTutorialIsland() {
 }
 
 void Player::updateAreaSound(Ref<Player> player) {
-    Ref<AreaSound> areaSound = AreaSoundManager::playerSounds->get(player->username->encode37());
+    Ref<AreaSound> areaSound = AreaSoundManager::playerSounds->get(player->username.toBase37());
     if (areaSound == nullptr) {
         AreaSoundManager::add(player->movementQueueY[0], nullptr, 0, nullptr, player->movementQueueX[0], plane, player);
     } else {
@@ -339,7 +339,7 @@ void Player::decodeAppearance(Ref<Buffer> buf) {
     }
     basTypeId = buf->g2();
     int64_t name37 = buf->g8();
-    username = Base37::decode37(name37)->toTitleCase();
+    username = Base37::decode37(name37).toTitleCase();
     combatLevel = buf->g1();
     if (showSkillLevel) {
         skill = buf->g2();
@@ -555,13 +555,13 @@ bool Player::isVisible() {
     return appearance != nullptr;
 }
 
-Ref<JagString> Player::getName() {
-    Ref<JagString> name = username;
+Text Player::getName() {
+    Text name = username;
     if (PlayerList::playerNames != nullptr) {
-        name = JagString::concatenate(JArray<Ref<JagString>>{PlayerList::playerNames[titleIndex], name});
+        name = PlayerList::playerNames[titleIndex] + name;
     }
     if (PlayerList::playerNames2 != nullptr) {
-        name = JagString::concatenate(JArray<Ref<JagString>>{name, PlayerList::playerNames2[titleIndex]});
+        name = name + PlayerList::playerNames2[titleIndex];
     }
     return name;
 }
@@ -581,11 +581,11 @@ int Player::getMinY() {
 }
 
 void Player::clinit() {
-    options = JArray<Ref<JagString>>(8);
+    options = JArray<Text>(8);
     cursors = JArray<int>(8);
     secondaryOptions = JArray<bool>(8);
-    password = JagString::EMPTY;
-    usernameInput = JagString::EMPTY;
+    password = "";
+    usernameInput = "";
 }
 
 } // namespace rt4

@@ -6,7 +6,7 @@
 #include "config/ServerActiveProperties.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
 #include "core/Packet.h"
@@ -57,7 +57,7 @@ constexpr int ClientProt::MOVE_MINIMAPCLICK;
 constexpr int ClientProt::CLOSE_MODAL;
 constexpr int ClientProt::NO_TIMEOUT;
 
-void ClientProt::sendButtonClick(Ref<JagString> opBase, int childId, int op, int componentId) {
+void ClientProt::sendButtonClick(Text opBase, int childId, int op, int componentId) {
     Ref<Component> component = InterfaceList::getComponent(componentId, childId);
     if (component == nullptr) {
         return;
@@ -174,12 +174,12 @@ void ClientProt::closeWidget() {
     }
 }
 
-void ClientProt::clickPlayerOption(int option, Ref<JagString> playerName) {
-    Ref<JagString> formattedName = playerName->toBase37Name()->toTitleCase();
+void ClientProt::clickPlayerOption(int option, Text playerName) {
+    Text formattedName = playerName.toPlayerName().toTitleCase();
     bool found = false;
     for (int i = 0; i < PlayerList::size; i++) {
         Ref<Player> player = PlayerList::players[PlayerList::ids[i]];
-        if (player != nullptr && player->username != nullptr && player->username->equalsIgnoreCase(formattedName)) {
+        if (player != nullptr && player->username != nullptr && player->username.equalsIgnoreCase(formattedName)) {
             found = true;
             PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 1, false, 0, player->movementQueueX[0], 1, 0, 2, player->movementQueueY[0], PlayerList::self->movementQueueX[0]);
             if (option == 1) {
@@ -202,7 +202,7 @@ void ClientProt::clickPlayerOption(int option, Ref<JagString> playerName) {
         }
     }
     if (!found) {
-        Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::UNABLETOFIND, formattedName}));
+        Chat::add("", 0, LocalizedText::UNABLETOFIND + formattedName);
     }
 }
 

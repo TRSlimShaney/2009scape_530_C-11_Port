@@ -1,7 +1,7 @@
 #include "config/ParamType.h"
 
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/SecondaryNode.h"
 #include "jvm/JavaExternals.h"
 

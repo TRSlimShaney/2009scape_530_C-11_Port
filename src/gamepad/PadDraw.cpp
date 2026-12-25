@@ -2,7 +2,7 @@
 #include "gamepad/PadDraw.h"
 
 #include <algorithm>
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
@@ -31,15 +31,15 @@ void PadDraw::line(int x1, int y1, int x2, int y2, int colour) {
     else SoftwareRaster::drawLine(x1, y1, x2, y2, colour);
 }
 
-void PadDraw::text(const Ref<JagString>& s, int x, int y, int colour, bool shadow) {
+void PadDraw::text(const Text& s, int x, int y, int colour, bool shadow) {
     Fonts::b12Full->renderLeft(s, x, y + 13, colour, shadow ? 0 : -1);
 }
 
-int PadDraw::textWidth(const Ref<JagString>& s) { return Fonts::b12Full->getStringWidth(s); }
+int PadDraw::textWidth(const Text& s) { return Fonts::b12Full->getStringWidth(s); }
 
 namespace {
 
-Ref<JagString> nameOf(Gamepad::Button button) { return JagString::text(Gamepad::nameOf(button)); }
+Text nameOf(Gamepad::Button button) { return Text(Gamepad::nameOf(button)); }
 
 } // namespace
 
@@ -52,7 +52,7 @@ int PadDraw::button(Gamepad::Button button, int x, int y) {
     if (shown == Gamepad::B) colour = 0xFF6A5E;
     if (shown == Gamepad::X) colour = 0x6AB0FF;
     if (shown == Gamepad::Y) colour = 0xFFD24A;
-    const Ref<JagString> name = nameOf(button);
+    const Text name = nameOf(button);
     const int width = buttonWidth(button);
     // round enough, without its corners
     fill(x + 2, y, width - 4, HEIGHT, colour, 256);
@@ -64,8 +64,8 @@ int PadDraw::button(Gamepad::Button button, int x, int y) {
     return width;
 }
 
-Ref<JagString> PadDraw::string(const std::string& s) {
-    return JagString::text(s);
+Text PadDraw::string(const std::string& s) {
+    return Text(s);
 }
 
 void PadDraw::changed(int x, int y, int width, int height) {

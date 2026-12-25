@@ -22,7 +22,7 @@
 #include "cache/Js5Index.h"
 #include "cache/Js5ResourceProvider.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
@@ -261,7 +261,7 @@ void addIndexed(const std::string& name, Ref<IndexedSprite> s) {
 
 void addFont(const std::string& name, Ref<Font> f) {
     for (int t = 0; t < (int)(sizeof TEXTS / sizeof TEXTS[0]); t++) {
-        Ref<JagString> text = javaText(TEXTS[t]);
+        Text text = javaText(TEXTS[t]);
         std::string n = name + "-t" + std::to_string(t);
         add(n + "-left", [f, text] { f->renderLeft(text, 3, 20, 0xffff00, 0); });
         add(n + "-center", [f, text] { f->renderCenter(text, 256, 40, 0x00ffff, -1); });

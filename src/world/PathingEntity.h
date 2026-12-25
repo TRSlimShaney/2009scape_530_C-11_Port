@@ -1,13 +1,13 @@
 #ifndef RT4_PATHINGENTITY_H
 #define RT4_PATHINGENTITY_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "world/Entity.h"
 
 namespace rt4 {
 
 class BasType;
-class JagString;
 class Model;
 class ParticleSystem;
 class SlotAnimation;
@@ -97,7 +97,7 @@ public:
     int chatColor = 0;
     int lastSeenLoop = 0;
     int seqFrame = 0;
-    Ref<JagString> chatMessage;
+    Text chatMessage;
     int spotAnimId = -1;
     int spotAnimNextFrame = -1;
 

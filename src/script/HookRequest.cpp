@@ -1,6 +1,6 @@
 #include "script/HookRequest.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "ui/Component.h"
 #include "jvm/JavaExternals.h"

@@ -9,7 +9,7 @@
 #include "client/client.h"
 #include "config/LocType.h"
 #include "config/LocTypeList.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/MonotonicClock.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadFocus.h"
@@ -151,12 +151,12 @@ int openOption(int64_t key) {
     Ref<LocType> type = LocTypeList::get((int)jvm::lushr(key, 32) & 2147483647);
     if (type != nullptr && type->multiLocs != nullptr) type = type->getMultiLoc();
     if (type == nullptr || type->name == nullptr || type->ops == nullptr) return -1;
-    std::string name = type->name->toString();
+    std::string name = type->name.toUtf8();
     for (char& c : name) c = (char)std::tolower((unsigned char)c);
     if ((name.find("door") == std::string::npos && name.find("gate") == std::string::npos) || name.find("trapdoor") != std::string::npos) return -1;
-    static const Ref<JagString> OPEN = JagString::text("Open");
+    static const Text OPEN = "Open";
     for (int i = 0; i < 5; i++)
-        if (type->ops[i] != nullptr && type->ops[i]->equalsIgnoreCase(OPEN)) return i;
+        if (type->ops[i] != nullptr && type->ops[i].equalsIgnoreCase(OPEN)) return i;
     return -1;
 }
 
@@ -176,7 +176,7 @@ int64_t doorAt(int x, int y, int dx, int dy) {
 void open(int64_t door) {
     static const int16_t ACTIONS[] = {42, 50, 49, 46, 1001};
     const int size = MiniMenu::size;
-    MiniMenu::add(-1, door, JagString::EMPTY, (int)door & 0x7F, ACTIONS[openOption(door)], JagString::EMPTY, (int)door >> 7 & 0x7F);
+    MiniMenu::add(-1, door, "", (int)door & 0x7F, ACTIONS[openOption(door)], "", (int)door >> 7 & 0x7F);
     if (MiniMenu::size == size) return;
     MiniMenu::doAction(size);
     MiniMenu::size = size;
@@ -387,7 +387,7 @@ void worldButton(Gamepad::Button button) {
         case Gamepad::DOWN:
         case Gamepad::LEFT:
         case Gamepad::RIGHT: PadFocus::shortcut(taken(button)); return;
-        case Gamepad::RT: ClientProt::sendButtonClick(JagString::EMPTY, -1, 1, RUN_BUTTON); return;
+        case Gamepad::RT: ClientProt::sendButtonClick("", -1, 1, RUN_BUTTON); return;
         case Gamepad::RS:
             if (Camera::cameraType != 1) return;
             Camera::yawTarget = 0.0;  // north

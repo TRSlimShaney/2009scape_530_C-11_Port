@@ -1,11 +1,11 @@
 #ifndef RT4_FLAMES_H
 #define RT4_FLAMES_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class JagString;
 class Js5;
 class SoftwareIndexedSprite;
 class SoftwareSprite;
@@ -13,7 +13,6 @@ class SoftwareSprite;
 class Flames {
 public:
     static JArray<int> flameGradientSource;
-    static Ref<JagString> RUNES;
     static JArray<int> flameShiftX;
     static int runesId;
     static int flameCycle;

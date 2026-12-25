@@ -15,7 +15,7 @@
 #include "config/VarpDomain.h"
 #include "core/Arrays.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
@@ -62,47 +62,25 @@
 
 namespace rt4 {
 
-Ref<JagString> MiniMenu::COLOR_GREEN;
-Ref<JagString> MiniMenu::ARROW_ORANGE;
-JArray<Ref<JagString>> MiniMenu::ops;
-JArray<Ref<JagString>> MiniMenu::opBases;
+Text MiniMenu::ARROW_ORANGE;
+JArray<Text> MiniMenu::ops;
+JArray<Text> MiniMenu::opBases;
 JArray<int16_t> MiniMenu::actions;
 JArray<int> MiniMenu::cursors;
 JArray<int64_t> MiniMenu::keys;
 JArray<int> MiniMenu::intArgs1;
 JArray<int> MiniMenu::intArgs2;
-Ref<JagString> MiniMenu::COLOR_RED;
-Ref<JagString> MiniMenu::COLOR_LIGHT_RED;
-Ref<JagString> MiniMenu::COLOR_ORANGE;
-Ref<JagString> MiniMenu::COLOR_LIGHT_ORANGE;
-Ref<JagString> MiniMenu::COLOR_LIGHT_GREEN;
-Ref<JagString> MiniMenu::COLOR_YELLOW_GREEN;
-Ref<JagString> MiniMenu::COLOR_YELLOW;
-Ref<JagString> MiniMenu::COLOR_BRIGHT_GREEN;
+Text MiniMenu::COLOR_YELLOW;
 constexpr bool MiniMenu::DEBUG_OPS;
-Ref<JagString> MiniMenu::ARROW_SUFFIX;
-Ref<JagString> MiniMenu::MORE_OPTIONS_PREFIX;
-Ref<JagString> MiniMenu::COLON_SEPARATOR;
-Ref<JagString> MiniMenu::ARROW_YELLOW;
-Ref<JagString> MiniMenu::ARROW_PLAIN;
-Ref<JagString> MiniMenu::COLOR_ITEM_ORANGE;
-Ref<JagString> MiniMenu::CLOSE_PARENTHESIS;
-Ref<JagString> MiniMenu::PLUS;
-Ref<JagString> MiniMenu::OPEN_PARENTHESIS;
-Ref<JagString> MiniMenu::COLOR_WHITE;
-Ref<JagString> MiniMenu::ARROW_CYAN;
-Ref<JagString> MiniMenu::QUANTITY_SEPARATOR;
-Ref<JagString> MiniMenu::NULL_;
-Ref<JagString> MiniMenu::ARROW_WHITE;
-Ref<JagString> MiniMenu::COLOR_CYAN;
-Ref<JagString> MiniMenu::NULL_TEXT;
+Text MiniMenu::COLOR_ITEM_ORANGE;
+Text MiniMenu::COLOR_WHITE;
 JArray<int> MiniMenu::tooltipBounds;
 JArray<int16_t> MiniMenu::PLAYER_OPTION_ACTION_CODES;
-Ref<JagString> MiniMenu::selectedObjText;
-Ref<JagString> MiniMenu::targetVerb;
+Text MiniMenu::selectedObjText;
+Text MiniMenu::targetVerb;
 int MiniMenu::size = 0;
 Ref<Component> MiniMenu::pressedInventoryComponent;
-Ref<JagString> MiniMenu::targetOpBase;
+Text MiniMenu::targetOpBase;
 int MiniMenu::itemTargetMode = 0;
 int MiniMenu::targetMask;
 int MiniMenu::selectedObjId;
@@ -118,7 +96,7 @@ int MiniMenu::clickTileY = -1;
 int MiniMenu::clickOffsetY;
 int MiniMenu::targetCursorId;
 int MiniMenu::pressedSlotIndex = 0;
-Ref<JagString> MiniMenu::walkText;
+Text MiniMenu::walkText;
 int MiniMenu::minimapWalkState = 0;
 int MiniMenu::pickResultCount = 0;
 int MiniMenu::defaultCursorId = -1;
@@ -191,26 +169,26 @@ constexpr int MiniMenu::UNKNOWN_44;
 
 void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> component) {
     if (component->buttonType == 1) {
-        add(-1, INT64_C(0), JagString::EMPTY, 0, (int16_t)8, component->option, component->id);
+        add(-1, INT64_C(0), "", 0, (int16_t)8, component->option, component->id);
     }
-    Ref<JagString> verb;
+    Text verb;
     if (component->buttonType == 2 && !isTargeting) {
         verb = MiniMap::getTargetVerb(component);
         if (verb != nullptr) {
-            add(-1, INT64_C(0), JagString::concatenate(JArray<Ref<JagString>>{COLOR_GREEN, component->optionSuffix}), -1, (int16_t)32, verb, component->id);
+            add(-1, INT64_C(0), "<col=00ff00>" + component->optionSuffix, -1, (int16_t)32, verb, component->id);
         }
     }
     if (component->buttonType == 3) {
-        add(-1, INT64_C(0), JagString::EMPTY, 0, (int16_t)28, LocalizedText::CLOSE, component->id);
+        add(-1, INT64_C(0), "", 0, (int16_t)28, LocalizedText::CLOSE, component->id);
     }
     if (component->buttonType == 4) {
-        add(-1, INT64_C(0), JagString::EMPTY, 0, (int16_t)59, component->option, component->id);
+        add(-1, INT64_C(0), "", 0, (int16_t)59, component->option, component->id);
     }
     if (component->buttonType == 5) {
-        add(-1, INT64_C(0), JagString::EMPTY, 0, (int16_t)51, component->option, component->id);
+        add(-1, INT64_C(0), "", 0, (int16_t)51, component->option, component->id);
     }
     if (component->buttonType == 6 && Cs1ScriptRunner::pleaseWaitComponent == nullptr) {
-        add(-1, INT64_C(0), JagString::EMPTY, -1, (int16_t)41, component->option, component->id);
+        add(-1, INT64_C(0), "", -1, (int16_t)41, component->option, component->id);
     }
     int row = 0;
     int slotIndex = 0;
@@ -232,15 +210,15 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
                         Ref<ObjType> objType = ObjTypeList::get(component->objTypes[slotIndex] - 1);
                         if (itemTargetMode == 1 && serverProps->isObjOpsEnabled()) {
                             if ((MiniMap::selectedComponentId != component->id) || (selectedObjSlot != slotIndex)) {
-                                add(-1, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{selectedObjText, ARROW_ORANGE, objType->name}), slotIndex, (int16_t)40, LocalizedText::USE, component->id);
+                                add(-1, (int64_t)objType->id, selectedObjText + ARROW_ORANGE + objType->name, slotIndex, (int16_t)40, LocalizedText::USE, component->id);
                             }
                         } else if (isTargeting && serverProps->isObjOpsEnabled()) {
                             Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
                             if ((targetMask & 0x10) != 0 && ((paramType == nullptr) || (objType->getParam(paramType->defaultInt, targetParamId) != paramType->defaultInt))) {
-                                add(targetCursorId, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{targetOpBase, ARROW_ORANGE, objType->name}), slotIndex, (int16_t)3, targetVerb, component->id);
+                                add(targetCursorId, (int64_t)objType->id, targetOpBase + ARROW_ORANGE + objType->name, slotIndex, (int16_t)3, targetVerb, component->id);
                             }
                         } else {
-                            JArray<Ref<JagString>> options = objType->iops;
+                            JArray<Text> options = objType->iops;
                             if (DEBUG_OPS) {
                                 options = annotateOps(options);
                             }
@@ -254,12 +232,12 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
                                         } else {
                                             actionId = (int8_t)58;
                                         }
-                                        add(-1, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), slotIndex, (int16_t)actionId, options[i], component->id);
+                                        add(-1, (int64_t)objType->id, COLOR_ITEM_ORANGE + objType->name, slotIndex, (int16_t)actionId, options[i], component->id);
                                     }
                                 }
                             }
                             if (serverProps->isObjUseEnabled()) {
-                                add(MiniMap::useCursor, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), slotIndex, (int16_t)22, LocalizedText::USE, component->id);
+                                add(MiniMap::useCursor, (int64_t)objType->id, COLOR_ITEM_ORANGE + objType->name, slotIndex, (int16_t)22, LocalizedText::USE, component->id);
                             }
                             if (serverProps->isObjOpsEnabled() && options != nullptr) {
                                 for (i = 2; i >= 0; i--) {
@@ -274,7 +252,7 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
                                         if (i == 2) {
                                             actionId = (int8_t)43;
                                         }
-                                        add(-1, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), slotIndex, (int16_t)actionId, options[i], component->id);
+                                        add(-1, (int64_t)objType->id, COLOR_ITEM_ORANGE + objType->name, slotIndex, (int16_t)actionId, options[i], component->id);
                                     }
                                 }
                             }
@@ -301,11 +279,11 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
                                         if (i == 4) {
                                             actionId = (int8_t)13;
                                         }
-                                        add(-1, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), slotIndex, (int16_t)actionId, options[i], component->id);
+                                        add(-1, (int64_t)objType->id, COLOR_ITEM_ORANGE + objType->name, slotIndex, (int16_t)actionId, options[i], component->id);
                                     }
                                 }
                             }
-                            add(MiniMap::examineCursor, (int64_t)objType->id, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), slotIndex, (int16_t)1006, LocalizedText::EXAMINE, component->id);
+                            add(MiniMap::examineCursor, (int64_t)objType->id, COLOR_ITEM_ORANGE + objType->name, slotIndex, (int16_t)1006, LocalizedText::EXAMINE, component->id);
                         }
                     }
                 }
@@ -318,7 +296,7 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
     }
     if (!isTargeting) {
         for (slotIndex = 9; slotIndex >= 5; slotIndex--) {
-            Ref<JagString> opText = InterfaceList::getOp(component, slotIndex);
+            Text opText = InterfaceList::getOp(component, slotIndex);
             if (opText != nullptr) {
                 add(getOpCursor(slotIndex, component), (int64_t)(slotIndex + 1), component->optionBase, component->createdComponentId, (int16_t)1003, opText, component->id);
             }
@@ -328,20 +306,20 @@ void MiniMenu::addComponentEntries(int mouseY, int mouseX, Ref<Component> compon
             add(-1, INT64_C(0), component->optionBase, component->createdComponentId, (int16_t)32, verb, component->id);
         }
         for (row = 4; row >= 0; row--) {
-            Ref<JagString> opText = InterfaceList::getOp(component, row);
+            Text opText = InterfaceList::getOp(component, row);
             if (opText != nullptr) {
                 add(getOpCursor(row, component), (int64_t)(row + 1), component->optionBase, component->createdComponentId, (int16_t)9, opText, component->id);
             }
         }
         if (InterfaceList::getServerActiveProperties(component)->isResumePauseButtonEnabled()) {
-            add(-1, INT64_C(0), JagString::EMPTY, component->createdComponentId, (int16_t)41, LocalizedText::CONTINUE, component->id);
+            add(-1, INT64_C(0), "", component->createdComponentId, (int16_t)41, LocalizedText::CONTINUE, component->id);
         }
     } else if (InterfaceList::getServerActiveProperties(component)->isUseTarget() && (targetMask & 0x20) != 0) {
-        add(targetCursorId, INT64_C(0), JagString::concatenate(JArray<Ref<JagString>>{targetOpBase, ARROW_PLAIN, component->optionBase}), component->createdComponentId, (int16_t)12, targetVerb, component->id);
+        add(targetCursorId, INT64_C(0), targetOpBase + " -> " + component->optionBase, component->createdComponentId, (int16_t)12, targetVerb, component->id);
     }
 }
 
-void MiniMenu::add(int cursor, int64_t key, Ref<JagString> opName, int intArg1, int16_t action, Ref<JagString> op, int intArg2) {
+void MiniMenu::add(int cursor, int64_t key, Text opName, int intArg1, int16_t action, Text op, int intArg2) {
     if (Cs1ScriptRunner::isMenuOpen || (size >= 500)) {
         return;
     }
@@ -361,11 +339,11 @@ void MiniMenu::sort() {
         sorted = true;
         for (int i = 0; i < size - 1; i++) {
             if ((actions[i] < 1000 && MiniMenu::actions[i + 1] > 1000) || (actions[i] > 7000 && MiniMenu::actions[i + 1] > actions[i])) {
-                Ref<JagString> swapOpBase = opBases[i];
+                Text swapOpBase = opBases[i];
                 sorted = false;
                 opBases[i] = opBases[i + 1];
                 opBases[i + 1] = swapOpBase;
-                Ref<JagString> swapOp = ops[i];
+                Text swapOp = ops[i];
                 ops[i] = ops[i + 1];
                 ops[i + 1] = swapOp;
                 int swapIntArg1 = intArgs1[i];
@@ -402,12 +380,12 @@ void MiniMenu::remove(int i) {
     jvm::arraycopy(intArgs2, i + 1, intArgs2, i, size - i);
 }
 
-Ref<JagString> MiniMenu::getOp(int i) {
+Text MiniMenu::getOp(int i) {
     try {
-        return opBases[i]->length() > 0 ? JagString::concatenate(JArray<Ref<JagString>>{ops[i], LocalizedText::MINISEPARATOR, opBases[i]}) : ops[i];
+        return opBases[i].length() > 0 ? ops[i] + LocalizedText::MINISEPARATOR + opBases[i] : ops[i];
     } catch (const jvm::NullPointerException&) {
         int ui = 4;
-        return JagString::EMPTY;
+        return "";
     }
 }
 
@@ -566,7 +544,7 @@ void MiniMenu::doAction(int actionIndex) {
             Protocol::outboundBuffer->p1isaac(92);
             Protocol::outboundBuffer->ip2add(keyInt);
         } else {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{JagString::parseInt(component->objCounts[menuArg1]), QUANTITY_SEPARATOR, ObjTypeList::get(keyInt)->name}));
+            Chat::add("", 0, Text::number(component->objCounts[menuArg1]) + " x " + ObjTypeList::get(keyInt)->name);
         }
         itemInteractionTick = 0;
         pressedInventoryComponent = InterfaceList::getComponent(menuArg2);
@@ -739,12 +717,12 @@ void MiniMenu::doAction(int actionIndex) {
             itemTargetMode = 0;
             targetVerb = MiniMap::getTargetVerb(component);
             if (targetVerb == nullptr) {
-                targetVerb = NULL_TEXT;
+                targetVerb = "Null";
             }
             if (component->if3) {
-                targetOpBase = JagString::concatenate(JArray<Ref<JagString>>{component->optionBase, COLOR_WHITE});
+                targetOpBase = component->optionBase + COLOR_WHITE;
             } else {
-                targetOpBase = JagString::concatenate(JArray<Ref<JagString>>{COLOR_GREEN, component->optionSuffix, COLOR_WHITE});
+                targetOpBase = "<col=00ff00>" + component->optionSuffix + COLOR_WHITE;
             }
         }
         return;
@@ -988,9 +966,9 @@ void MiniMenu::doAction(int actionIndex) {
         itemTargetMode = 1;
         selectedObjId = keyInt;
         InterfaceList::redraw(component);
-        selectedObjText = JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, ObjTypeList::get(keyInt)->name, COLOR_WHITE});
+        selectedObjText = COLOR_ITEM_ORANGE + ObjTypeList::get(keyInt)->name + COLOR_WHITE;
         if (selectedObjText == nullptr) {
-            selectedObjText = NULL_;
+            selectedObjText = "null";
         }
         return;
     }
@@ -1124,24 +1102,24 @@ void MiniMenu::doAction(int actionIndex) {
     }
 }
 
-Ref<JagString> MiniMenu::getCombatLevelColor(int otherLevel, int selfLevel) {
+Text MiniMenu::getCombatLevelColor(int otherLevel, int selfLevel) {
     int delta = selfLevel - otherLevel;
     if (delta < -9) {
-        return COLOR_RED;
+        return "<col=ff0000>";
     } else if (delta < -6) {
-        return COLOR_LIGHT_RED;
+        return "<col=ff3000>";
     } else if (delta < -3) {
-        return COLOR_ORANGE;
+        return "<col=ff7000>";
     } else if (delta < 0) {
-        return COLOR_LIGHT_ORANGE;
+        return "<col=ffb000>";
     } else if (delta > 9) {
-        return COLOR_GREEN;
+        return "<col=00ff00>";
     } else if (delta > 6) {
-        return COLOR_LIGHT_GREEN;
+        return "<col=40ff00>";
     } else if (delta <= 3) {
-        return delta > 0 ? COLOR_YELLOW_GREEN : COLOR_YELLOW;
+        return delta > 0 ? "<col=c0ff00>" : COLOR_YELLOW;
     } else {
-        return COLOR_BRIGHT_GREEN;
+        return "<col=80ff00>";
     }
 }
 
@@ -1160,13 +1138,13 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
             if (targetComponent == nullptr) {
                 cancelTargeting();
             } else {
-                add(targetCursorId, INT64_C(0), ARROW_SUFFIX, worldX, (int16_t)11, targetVerb, x);
+                add(targetCursorId, INT64_C(0), " ->", worldX, (int16_t)11, targetVerb, x);
             }
         } else {
             if (client::game == 1) {
-                add(-1, INT64_C(0), JagString::EMPTY, worldX, (int16_t)36, LocalizedText::FACEHERE, x);
+                add(-1, INT64_C(0), "", worldX, (int16_t)36, LocalizedText::FACEHERE, x);
             }
-            add(-1, INT64_C(0), JagString::EMPTY, worldX, (int16_t)60, walkText, x);
+            add(-1, INT64_C(0), "", worldX, (int16_t)60, walkText, x);
         }
     }
     int64_t lastKey = INT64_C(-1);
@@ -1188,14 +1166,14 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                     continue;
                 }
                 if (itemTargetMode == 1) {
-                    add(MiniMap::useCursor, pickKey, JagString::concatenate(JArray<Ref<JagString>>{selectedObjText, ARROW_CYAN, locType->name}), x, (int16_t)14, LocalizedText::USE, y);
+                    add(MiniMap::useCursor, pickKey, selectedObjText + " -> <col=00ffff>" + locType->name, x, (int16_t)14, LocalizedText::USE, y);
                 } else if (isTargeting) {
                     Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
                     if ((targetMask & 0x4) != 0 && ((paramType == nullptr) || (locType->getParam(paramType->defaultInt, targetParamId) != paramType->defaultInt))) {
-                        add(targetCursorId, pickKey, JagString::concatenate(JArray<Ref<JagString>>{targetOpBase, ARROW_CYAN, locType->name}), x, (int16_t)38, targetVerb, y);
+                        add(targetCursorId, pickKey, targetOpBase + " -> <col=00ffff>" + locType->name, x, (int16_t)38, targetVerb, y);
                     }
                 } else {
-                    JArray<Ref<JagString>> locOps = locType->ops;
+                    JArray<Text> locOps = locType->ops;
                     if (DEBUG_OPS) {
                         locOps = annotateOps(locOps);
                     }
@@ -1225,11 +1203,11 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                                 if (j == 4) {
                                     actionId = (int16_t)1001;
                                 }
-                                add(cursorId, pickKey, JagString::concatenate(JArray<Ref<JagString>>{COLOR_CYAN, locType->name}), x, actionId, locOps[j], y);
+                                add(cursorId, pickKey, "<col=00ffff>" + locType->name, x, actionId, locOps[j], y);
                             }
                         }
                     }
-                    add(MiniMap::examineCursor, (int64_t)locType->id, JagString::concatenate(JArray<Ref<JagString>>{COLOR_CYAN, locType->name}), x, (int16_t)1004, LocalizedText::EXAMINE, y);
+                    add(MiniMap::examineCursor, (int64_t)locType->id, "<col=00ffff>" + locType->name, x, (int16_t)1004, LocalizedText::EXAMINE, y);
                 }
             }
             int otherFineX = 0;
@@ -1293,14 +1271,14 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                         j = node->value->type;
                         Ref<ObjType> objType = ObjTypeList::get(j);
                         if (itemTargetMode == 1) {
-                            add(MiniMap::useCursor, (int64_t)j, JagString::concatenate(JArray<Ref<JagString>>{selectedObjText, ARROW_ORANGE, objType->name}), x, (int16_t)33, LocalizedText::USE, y);
+                            add(MiniMap::useCursor, (int64_t)j, selectedObjText + ARROW_ORANGE + objType->name, x, (int16_t)33, LocalizedText::USE, y);
                         } else if (isTargeting) {
                             Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
                             if ((targetMask & 0x1) != 0 && ((paramType == nullptr) || (objType->getParam(paramType->defaultInt, targetParamId) != paramType->defaultInt))) {
-                                add(targetCursorId, (int64_t)j, JagString::concatenate(JArray<Ref<JagString>>{targetOpBase, ARROW_ORANGE, objType->name}), x, (int16_t)39, targetVerb, y);
+                                add(targetCursorId, (int64_t)j, targetOpBase + ARROW_ORANGE + objType->name, x, (int16_t)39, targetVerb, y);
                             }
                         } else {
-                            JArray<Ref<JagString>> objOps = objType->ops;
+                            JArray<Text> objOps = objType->ops;
                             if (DEBUG_OPS) {
                                 objOps = annotateOps(objOps);
                             }
@@ -1329,10 +1307,10 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
                                     if (otherFineX == 4) {
                                         actionCode = (int8_t)24;
                                     }
-                                    add(cursorId, (int64_t)j, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), x, (int16_t)actionCode, objOps[otherFineX], y);
+                                    add(cursorId, (int64_t)j, COLOR_ITEM_ORANGE + objType->name, x, (int16_t)actionCode, objOps[otherFineX], y);
                                 }
                             }
-                            add(MiniMap::examineCursor, (int64_t)j, JagString::concatenate(JArray<Ref<JagString>>{COLOR_ITEM_ORANGE, objType->name}), x, (int16_t)1002, LocalizedText::EXAMINE, y);
+                            add(MiniMap::examineCursor, (int64_t)j, COLOR_ITEM_ORANGE + objType->name, x, (int16_t)1002, LocalizedText::EXAMINE, y);
                         }
                     }
                 }
@@ -1341,29 +1319,29 @@ void MiniMenu::addEntries(int screenY, int width, int height, int screenX, int m
     }
 }
 
-Ref<JagString> MiniMenu::getTooltipText() {
-    Ref<JagString> tooltipText;
+Text MiniMenu::getTooltipText() {
+    Text tooltipText;
     if (itemTargetMode == 1 && MiniMenu::size < 2) {
-        tooltipText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::USE, LocalizedText::MINISEPARATOR, selectedObjText, ARROW_SUFFIX});
+        tooltipText = LocalizedText::USE + LocalizedText::MINISEPARATOR + selectedObjText + " ->";
     } else if (isTargeting && MiniMenu::size < 2) {
-        tooltipText = JagString::concatenate(JArray<Ref<JagString>>{targetVerb, LocalizedText::MINISEPARATOR, targetOpBase, ARROW_SUFFIX});
+        tooltipText = targetVerb + LocalizedText::MINISEPARATOR + targetOpBase + " ->";
     } else if (Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && MiniMenu::size > 2) {
         tooltipText = getOp(size - 2);
     } else {
         tooltipText = getOp(size - 1);
     }
     if (size > 2) {
-        tooltipText = JagString::concatenate(JArray<Ref<JagString>>{tooltipText, MORE_OPTIONS_PREFIX, JagString::parseInt(size - 2), LocalizedText::MOREOPTIONS});
+        tooltipText = tooltipText + "<col=ffffff> / " + Text::number(size - 2) + LocalizedText::MOREOPTIONS;
     }
     return tooltipText;
 }
 
-JArray<Ref<JagString>> MiniMenu::annotateOps(JArray<Ref<JagString>> ops) {
-    JArray<Ref<JagString>> annotatedOps = JArray<Ref<JagString>>(5);
+JArray<Text> MiniMenu::annotateOps(JArray<Text> ops) {
+    JArray<Text> annotatedOps = JArray<Text>(5);
     for (int i = 0; i < 5; i++) {
-        annotatedOps[i] = JagString::concatenate(JArray<Ref<JagString>>{JagString::parseInt(i), COLON_SEPARATOR});
+        annotatedOps[i] = Text::number(i) + ": ";
         if (ops != nullptr && ops[i] != nullptr) {
-            annotatedOps[i] = JagString::concatenate(JArray<Ref<JagString>>{annotatedOps[i], ops[i]});
+            annotatedOps[i] = annotatedOps[i] + ops[i];
         }
     }
     return annotatedOps;
@@ -1379,27 +1357,27 @@ void MiniMenu::addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int in
     if ((npcType == nullptr) || !npcType->interactive) {
         return;
     }
-    Ref<JagString> npcName = npcType->name;
+    Text npcName = npcType->name;
     if (npcType->combatLevel != 0) {
-        Ref<JagString> levelLabel = client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL;
-        npcName = JagString::concatenate(JArray<Ref<JagString>>{npcName, getCombatLevelColor(npcType->combatLevel, PlayerList::self->combatLevel), OPEN_PARENTHESIS, levelLabel, JagString::parseInt(npcType->combatLevel), CLOSE_PARENTHESIS});
+        Text levelLabel = client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL;
+        npcName = npcName + getCombatLevelColor(npcType->combatLevel, PlayerList::self->combatLevel) + " (" + levelLabel + Text::number(npcType->combatLevel) + ")";
     }
     if (itemTargetMode == 1) {
-        add(MiniMap::useCursor, (int64_t)key, JagString::concatenate(JArray<Ref<JagString>>{selectedObjText, ARROW_YELLOW, npcName}), npcIndex, (int16_t)26, LocalizedText::USE, intArg2);
+        add(MiniMap::useCursor, (int64_t)key, selectedObjText + " -> <col=ffff00>" + npcName, npcIndex, (int16_t)26, LocalizedText::USE, intArg2);
     } else if (isTargeting) {
         Ref<ParamType> paramType = targetParamId == -1 ? Ref<ParamType>() : ParamTypeList::get(targetParamId);
         if ((targetMask & 0x2) != 0 && ((paramType == nullptr) || (npcType->getParam(targetParamId, paramType->defaultInt) != paramType->defaultInt))) {
-            add(targetCursorId, (int64_t)key, JagString::concatenate(JArray<Ref<JagString>>{targetOpBase, ARROW_YELLOW, npcName}), npcIndex, (int16_t)45, targetVerb, intArg2);
+            add(targetCursorId, (int64_t)key, targetOpBase + " -> <col=ffff00>" + npcName, npcIndex, (int16_t)45, targetVerb, intArg2);
         }
     } else {
-        JArray<Ref<JagString>> npcOps = npcType->ops;
+        JArray<Text> npcOps = npcType->ops;
         if (DEBUG_OPS) {
             npcOps = annotateOps(npcOps);
         }
         int opIndex = 0;
         if (npcOps != nullptr) {
             for (opIndex = 4; opIndex >= 0; opIndex--) {
-                if (npcOps[opIndex] != nullptr && ((client::game != 0) || !npcOps[opIndex]->equalsIgnoreCase(LocalizedText::ATTACK))) {
+                if (npcOps[opIndex] != nullptr && ((client::game != 0) || !npcOps[opIndex].equalsIgnoreCase(LocalizedText::ATTACK))) {
                     int8_t actionCode = (int8_t)0;
                     if (opIndex == 0) {
                         actionCode = (int8_t)17;
@@ -1423,13 +1401,13 @@ void MiniMenu::addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int in
                     if (opIndex == 4) {
                         actionCode = (int8_t)2;
                     }
-                    add(cursorId, (int64_t)key, JagString::concatenate(JArray<Ref<JagString>>{COLOR_YELLOW, npcName}), npcIndex, (int16_t)actionCode, npcOps[opIndex], intArg2);
+                    add(cursorId, (int64_t)key, COLOR_YELLOW + npcName, npcIndex, (int16_t)actionCode, npcOps[opIndex], intArg2);
                 }
             }
         }
         if (client::game == 0 && npcOps != nullptr) {
             for (opIndex = 4; opIndex >= 0; opIndex--) {
-                if (npcOps[opIndex] != nullptr && npcOps[opIndex]->equalsIgnoreCase(LocalizedText::ATTACK)) {
+                if (npcOps[opIndex] != nullptr && npcOps[opIndex].equalsIgnoreCase(LocalizedText::ATTACK)) {
                     int16_t priority = (int16_t)0;
                     if (npcType->combatLevel > PlayerList::self->combatLevel) {
                         priority = (int16_t)2000;
@@ -1453,11 +1431,11 @@ void MiniMenu::addNpcEntries(Ref<NpcType> npcType, int npcIndex, int key, int in
                     if (attackActionCode != 0) {
                         attackActionCode += priority;
                     }
-                    add(npcType->attackCursor, (int64_t)key, JagString::concatenate(JArray<Ref<JagString>>{COLOR_YELLOW, npcName}), npcIndex, attackActionCode, npcOps[opIndex], intArg2);
+                    add(npcType->attackCursor, (int64_t)key, COLOR_YELLOW + npcName, npcIndex, attackActionCode, npcOps[opIndex], intArg2);
                 }
             }
         }
-        add(MiniMap::examineCursor, (int64_t)key, JagString::concatenate(JArray<Ref<JagString>>{COLOR_YELLOW, npcName}), npcIndex, (int16_t)1007, LocalizedText::EXAMINE, intArg2);
+        add(MiniMap::examineCursor, (int64_t)key, COLOR_YELLOW + npcName, npcIndex, (int16_t)1007, LocalizedText::EXAMINE, intArg2);
     }
 }
 
@@ -1465,7 +1443,7 @@ void MiniMenu::addPlayerEntries(int playerIndex, int key, Ref<Player> other, int
     if ((PlayerList::self == other) || (size >= 400)) {
         return;
     }
-    Ref<JagString> string;
+    Text string;
     if (other->skill == 0) {
         bool withinCombatRange = true;
         if (PlayerList::self->combatRange != -1 && other->combatRange != -1) {
@@ -1480,23 +1458,23 @@ void MiniMenu::addPlayerEntries(int playerIndex, int key, Ref<Player> other, int
                 withinCombatRange = false;
             }
         }
-        Ref<JagString> levelLabel = client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL;
+        Text levelLabel = client::game == 1 ? LocalizedText::RATING : LocalizedText::LEVEL;
         if (other->combatLevelWithSummoning > other->combatLevel) {
-            string = JagString::concatenate(JArray<Ref<JagString>>{other->getName(), withinCombatRange ? getCombatLevelColor(other->combatLevel, PlayerList::self->combatLevel) : COLOR_WHITE, OPEN_PARENTHESIS, levelLabel, JagString::parseInt(other->combatLevel), PLUS, JagString::parseInt(other->combatLevelWithSummoning - other->combatLevel), CLOSE_PARENTHESIS});
+            string = other->getName() + (withinCombatRange ? getCombatLevelColor(other->combatLevel, PlayerList::self->combatLevel) : COLOR_WHITE) + " (" + levelLabel + Text::number(other->combatLevel) + "+" + Text::number(other->combatLevelWithSummoning - other->combatLevel) + ")";
         } else {
-            string = JagString::concatenate(JArray<Ref<JagString>>{other->getName(), withinCombatRange ? getCombatLevelColor(other->combatLevel, PlayerList::self->combatLevel) : COLOR_WHITE, OPEN_PARENTHESIS, levelLabel, JagString::parseInt(other->combatLevel), CLOSE_PARENTHESIS});
+            string = other->getName() + (withinCombatRange ? getCombatLevelColor(other->combatLevel, PlayerList::self->combatLevel) : COLOR_WHITE) + " (" + levelLabel + Text::number(other->combatLevel) + ")";
         }
     } else {
-        string = JagString::concatenate(JArray<Ref<JagString>>{other->getName(), OPEN_PARENTHESIS, LocalizedText::SKILL, JagString::parseInt(other->skill), CLOSE_PARENTHESIS});
+        string = other->getName() + " (" + LocalizedText::SKILL + Text::number(other->skill) + ")";
     }
     int i = 0;
     if (itemTargetMode == 1) {
-        add(MiniMap::useCursor, (int64_t)playerIndex, JagString::concatenate(JArray<Ref<JagString>>{selectedObjText, ARROW_WHITE, string}), intArg2, (int16_t)1, LocalizedText::USE, key);
+        add(MiniMap::useCursor, (int64_t)playerIndex, selectedObjText + " -> <col=ffffff>" + string, intArg2, (int16_t)1, LocalizedText::USE, key);
     } else if (!isTargeting) {
         for (i = 7; i >= 0; i--) {
             if (Player::options[i] != nullptr) {
                 int16_t priority = (int16_t)0;
-                if (client::game == 0 && Player::options[i]->equalsIgnoreCase(LocalizedText::ATTACK)) {
+                if (client::game == 0 && Player::options[i].equalsIgnoreCase(LocalizedText::ATTACK)) {
                     if (other->combatLevel > PlayerList::self->combatLevel) {
                         priority = (int16_t)2000;
                     }
@@ -1512,15 +1490,15 @@ void MiniMenu::addPlayerEntries(int playerIndex, int key, Ref<Player> other, int
                 }
                 int16_t baseActionCode = PLAYER_OPTION_ACTION_CODES[i];
                 int16_t actionCode = (int16_t)(baseActionCode + priority);
-                add(Player::cursors[i], (int64_t)playerIndex, JagString::concatenate(JArray<Ref<JagString>>{COLOR_WHITE, string}), intArg2, actionCode, Player::options[i], key);
+                add(Player::cursors[i], (int64_t)playerIndex, COLOR_WHITE + string, intArg2, actionCode, Player::options[i], key);
             }
         }
     } else if ((targetMask & 0x8) != 0) {
-        add(targetCursorId, (int64_t)playerIndex, JagString::concatenate(JArray<Ref<JagString>>{targetOpBase, ARROW_WHITE, string}), intArg2, (int16_t)15, targetVerb, key);
+        add(targetCursorId, (int64_t)playerIndex, targetOpBase + " -> <col=ffffff>" + string, intArg2, (int16_t)15, targetVerb, key);
     }
     for (i = 0; i < size; i++) {
         if (actions[i] == 60) {
-            opBases[i] = JagString::concatenate(JArray<Ref<JagString>>{COLOR_WHITE, string});
+            opBases[i] = COLOR_WHITE + string;
             break;
         }
     }
@@ -1603,7 +1581,7 @@ void MiniMenu::renderTooltip(Ref<Component> component, int y, int x) {
     if (size < 2 && MiniMenu::itemTargetMode == 0 && !isTargeting) {
         return;
     }
-    Ref<JagString> tooltipText = getTooltipText();
+    Text tooltipText = getTooltipText();
     if (component == nullptr) {
         int wavyWidth = Fonts::b12Full->renderWavyText(tooltipText, x + 4, y - -15, client::aRandom1, gregorianDateSeed);
         InterfaceList::redrawScreen(x + 4, Fonts::b12Full->getStringWidth(tooltipText) + wavyWidth, y, 15);
@@ -1780,39 +1758,17 @@ void MiniMenu::drawB() {
 }
 
 void MiniMenu::clinit() {
-    COLOR_GREEN = JagString::text("<col=00ff00>");
-    ARROW_ORANGE = JagString::text(" -> <col=ff9040>");
-    ops = JArray<Ref<JagString>>(500);
-    opBases = JArray<Ref<JagString>>(500);
+    ARROW_ORANGE = " -> <col=ff9040>";
+    ops = JArray<Text>(500);
+    opBases = JArray<Text>(500);
     actions = JArray<int16_t>(500);
     cursors = JArray<int>(500);
     keys = JArray<int64_t>(500);
     intArgs1 = JArray<int>(500);
     intArgs2 = JArray<int>(500);
-    COLOR_RED = JagString::text("<col=ff0000>");
-    COLOR_LIGHT_RED = JagString::text("<col=ff3000>");
-    COLOR_ORANGE = JagString::text("<col=ff7000>");
-    COLOR_LIGHT_ORANGE = JagString::text("<col=ffb000>");
-    COLOR_LIGHT_GREEN = JagString::text("<col=40ff00>");
-    COLOR_YELLOW_GREEN = JagString::text("<col=c0ff00>");
-    COLOR_YELLOW = JagString::text("<col=ffff00>");
-    COLOR_BRIGHT_GREEN = JagString::text("<col=80ff00>");
-    ARROW_SUFFIX = JagString::text(" ->");
-    MORE_OPTIONS_PREFIX = JagString::text("<col=ffffff> / ");
-    COLON_SEPARATOR = JagString::text(": ");
-    ARROW_YELLOW = JagString::text(" -> <col=ffff00>");
-    ARROW_PLAIN = JagString::text(" -> ");
-    COLOR_ITEM_ORANGE = JagString::text("<col=ff9040>");
-    CLOSE_PARENTHESIS = JagString::text(")");
-    PLUS = JagString::text("+");
-    OPEN_PARENTHESIS = JagString::text(" (");
-    COLOR_WHITE = JagString::text("<col=ffffff>");
-    ARROW_CYAN = JagString::text(" -> <col=00ffff>");
-    QUANTITY_SEPARATOR = JagString::text(" x ");
-    NULL_ = JagString::text("null");
-    ARROW_WHITE = JagString::text(" -> <col=ffffff>");
-    COLOR_CYAN = JagString::text("<col=00ffff>");
-    NULL_TEXT = JagString::text("Null");
+    COLOR_YELLOW = "<col=ffff00>";
+    COLOR_ITEM_ORANGE = "<col=ff9040>";
+    COLOR_WHITE = "<col=ffffff>";
     tooltipBounds = JArray<int>(4);
     PLAYER_OPTION_ACTION_CODES = JArray<int16_t>{(int16_t)30, (int16_t)6, (int16_t)31, (int16_t)29, (int16_t)10, (int16_t)44, (int16_t)37, (int16_t)57};
 }

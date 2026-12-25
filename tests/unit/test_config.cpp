@@ -65,7 +65,7 @@
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/IntNode.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
 #include "core/StringNode.h"
@@ -130,12 +130,12 @@ inline void fmt(std::string& s, int64_t v) { num(s, v); }
 inline void fmt(std::string& s, float v) { s += 'f'; num(s, jvm::floatToRawIntBits(v)); }
 inline void fmt(std::string& s, double v) { s += 'd'; num(s, jvm::doubleToRawLongBits(v)); }
 
-inline void fmt(std::string& s, const Ref<JagString>& j) {
+inline void fmt(std::string& s, const Text& j) {
     if (j == nullptr) { s += "null"; return; }
     s += '"';
     char buf[8];
-    for (int i = 0; i < j->length_; i++) {
-        int c = j->chars[i] & 0xFF;
+    for (int i = 0; i < j.length(); i++) {
+        int c = j.charAt(i);
         if (c >= 0x20 && c < 0x7F && c != '"' && c != '\\') s += (char)c;
         else { std::snprintf(buf, sizeof buf, "\\x%02x", c); s += buf; }
     }
@@ -247,16 +247,15 @@ int run(int argc, char** argv) {
 
     step = "clinit";
     Buffer::clinit();
-    JagString::clinit();
     LocalizedText::clinit();
     Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
     Cache::clinit();
-    BasType::clinit(); EnumType::clinit(); EnumTypeList::clinit();
+    BasType::clinit(); EnumTypeList::clinit();
     InvTypeList::clinit();
     LocType::clinit(); NpcType::clinit();
-    ObjType::clinit(); ParamTypeList::clinit(); QuickChatCatTypeList::clinit();
+    ParamTypeList::clinit(); QuickChatCatTypeList::clinit();
     QuickChatPhraseType::clinit(); QuickChatPhraseTypeList::clinit(); SeqType::clinit();
     StructTypeList::clinit();
 

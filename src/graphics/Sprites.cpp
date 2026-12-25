@@ -1,7 +1,7 @@
 #include "graphics/Sprites.h"
 
 #include "cache/Js5.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRenderer.h"
@@ -16,24 +16,6 @@
 
 namespace rt4 {
 
-Ref<JagString> Sprites::P11_FULL;
-Ref<JagString> Sprites::P12_FULL;
-Ref<JagString> Sprites::B12_FULL;
-Ref<JagString> Sprites::MAPFUNCTION;
-Ref<JagString> Sprites::HITMARKS;
-Ref<JagString> Sprites::HITBAR_DEFAULT;
-Ref<JagString> Sprites::HEADICONS_PK;
-Ref<JagString> Sprites::HEADICONS_PRAYER;
-Ref<JagString> Sprites::HINT_HEADICONS;
-Ref<JagString> Sprites::HINT_MAPMARKERS;
-Ref<JagString> Sprites::MAPFLAG;
-Ref<JagString> Sprites::CROSS;
-Ref<JagString> Sprites::MAPDOTS;
-Ref<JagString> Sprites::SCROLLBAR;
-Ref<JagString> Sprites::NAME_ICONS;
-Ref<JagString> Sprites::FLOORSHADOWS;
-Ref<JagString> Sprites::COMPASS;
-Ref<JagString> Sprites::HINT_MAPEDGE;
 int Sprites::p11FullId;
 int Sprites::p12FullId;
 int Sprites::b12FullId;
@@ -70,24 +52,24 @@ JArray<Ref<Sprite>> Sprites::hintMapEdge;
 JArray<Ref<Sprite>> Sprites::mapfuncs;
 
 void Sprites::init(Ref<Js5> archive) {
-    p11FullId = archive->getGroupId(P11_FULL);
-    p12FullId = archive->getGroupId(P12_FULL);
-    b12FullId = archive->getGroupId(B12_FULL);
-    mapfunctionId = archive->getGroupId(MAPFUNCTION);
-    hitmarksId = archive->getGroupId(HITMARKS);
-    hitbarId = archive->getGroupId(HITBAR_DEFAULT);
-    headiconsPkId = archive->getGroupId(HEADICONS_PK);
-    headiconsPrayerId = archive->getGroupId(HEADICONS_PRAYER);
-    hintHeadId = archive->getGroupId(HINT_HEADICONS);
-    hintMapMarkId = archive->getGroupId(HINT_MAPMARKERS);
-    mapflagId = archive->getGroupId(MAPFLAG);
-    crossId = archive->getGroupId(CROSS);
-    mapdotsId = archive->getGroupId(MAPDOTS);
-    scrollbarId = archive->getGroupId(SCROLLBAR);
-    nameIconsId = archive->getGroupId(NAME_ICONS);
-    floorShadowsId = archive->getGroupId(FLOORSHADOWS);
-    compassId = archive->getGroupId(COMPASS);
-    hintMapEdgeId = archive->getGroupId(HINT_MAPEDGE);
+    p11FullId = archive->getGroupId("p11_full");
+    p12FullId = archive->getGroupId("p12_full");
+    b12FullId = archive->getGroupId("b12_full");
+    mapfunctionId = archive->getGroupId("mapfunction");
+    hitmarksId = archive->getGroupId("hitmarks");
+    hitbarId = archive->getGroupId("hitbar_default");
+    headiconsPkId = archive->getGroupId("headicons_pk");
+    headiconsPrayerId = archive->getGroupId("headicons_prayer");
+    hintHeadId = archive->getGroupId("hint_headicons");
+    hintMapMarkId = archive->getGroupId("hint_mapmarkers");
+    mapflagId = archive->getGroupId("mapflag");
+    crossId = archive->getGroupId("cross");
+    mapdotsId = archive->getGroupId("mapdots");
+    scrollbarId = archive->getGroupId("scrollbar");
+    nameIconsId = archive->getGroupId("name_icons");
+    floorShadowsId = archive->getGroupId("floorshadows");
+    compassId = archive->getGroupId("compass");
+    hintMapEdgeId = archive->getGroupId("hint_mapedge");
 }
 
 int Sprites::getReady(Ref<Js5> archive) {
@@ -226,27 +208,6 @@ void Sprites::clear() {
     headhints = nullptr;
     headiconPks = nullptr;
     scrollbars = nullptr;
-}
-
-void Sprites::clinit() {
-    P11_FULL = JagString::text("p11_full");
-    P12_FULL = JagString::text("p12_full");
-    B12_FULL = JagString::text("b12_full");
-    MAPFUNCTION = JagString::text("mapfunction");
-    HITMARKS = JagString::text("hitmarks");
-    HITBAR_DEFAULT = JagString::text("hitbar_default");
-    HEADICONS_PK = JagString::text("headicons_pk");
-    HEADICONS_PRAYER = JagString::text("headicons_prayer");
-    HINT_HEADICONS = JagString::text("hint_headicons");
-    HINT_MAPMARKERS = JagString::text("hint_mapmarkers");
-    MAPFLAG = JagString::text("mapflag");
-    CROSS = JagString::text("cross");
-    MAPDOTS = JagString::text("mapdots");
-    SCROLLBAR = JagString::text("scrollbar");
-    NAME_ICONS = JagString::text("name_icons");
-    FLOORSHADOWS = JagString::text("floorshadows");
-    COMPASS = JagString::text("compass");
-    HINT_MAPEDGE = JagString::text("hint_mapedge");
 }
 
 } // namespace rt4

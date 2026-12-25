@@ -1,11 +1,11 @@
 #ifndef RT4_JS5_H
 #define RT4_JS5_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class JagString;
 class Js5Index;
 class Js5ResourceProvider;
 
@@ -25,17 +25,17 @@ public:
     bool fetchAll();
     int getPercentageComplete(int group);
     void discardNames(bool groups);
-    int getPercentageComplete(Ref<JagString> group);
+    int getPercentageComplete(Text group);
     bool isGroupReady(int group);
     int getChecksum();
-    int getGroupId(Ref<JagString> group);
+    int getGroupId(Text group);
     int capacity();
     bool isIndexReady();
-    JArray<int8_t> fetchFile(Ref<JagString> file, Ref<JagString> group);
-    void prefetchGroup(Ref<JagString> group);
-    bool isFileReady(Ref<JagString> file, Ref<JagString> group);
+    JArray<int8_t> fetchFile(Text file, Text group);
+    void prefetchGroup(Text group);
+    bool isFileReady(Text file, Text group);
     JArray<int8_t> fetchFile(int group, JArray<int> key, int file);
-    bool isGroupReady(Ref<JagString> group);
+    bool isGroupReady(Text group);
     void discardUnpacked(int group);
     bool isFileReady(int file, int group);
     bool isGroupValid(int group);
@@ -43,7 +43,7 @@ public:
     bool unpackGroup(int group, JArray<int> key);
     JArray<int8_t> fetchFile(int group, int file);
     void fetchGroup(int group);
-    bool isGroupNameValid(Ref<JagString> group);
+    bool isGroupNameValid(Text group);
     int getPercentageComplete();
     void discardUnpacked();
     JArray<int8_t> fetchFile(int id);

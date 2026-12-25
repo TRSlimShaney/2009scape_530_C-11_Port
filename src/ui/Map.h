@@ -1,6 +1,7 @@
 #ifndef RT4_MAP_H
 #define RT4_MAP_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
@@ -8,7 +9,6 @@ namespace rt4 {
 
 class MapChunk;
 class Buffer;
-class JagString;
 template <typename T> class LinkedList;
 
 class Map : public SecondaryNode {
@@ -21,12 +21,12 @@ public:
     bool valid = true;
     int defaultZoom = -1;
     int originY{};
-    Ref<JagString> group;
-    Ref<JagString> name;
+    Text group;
+    Text name;
     int originX{};
     Ref<LinkedList<MapChunk>> chunks;
 
-    Map(Ref<JagString> group, Ref<JagString> name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom);
+    Map(Text group, Text name, int originX, int originY, int backgroundColor, bool valid, int defaultZoom);
     virtual ~Map();
 
     static Ref<Map> create(Ref<Buffer> buffer);

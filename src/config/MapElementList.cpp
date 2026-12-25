@@ -2,14 +2,14 @@
 
 #include "cache/Js5.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
 MapElementList::MapElementList(int count) {
     this->count = count;
-    names = JArray<Ref<JagString>>(this->count);
+    names = JArray<Text>(this->count);
     coordY = JArray<int16_t>(this->count);
     colors = JArray<int>(this->count);
     flags = JArray<int8_t>(this->count);
@@ -18,7 +18,7 @@ MapElementList::MapElementList(int count) {
 
 MapElementList::~MapElementList() = default;
 
-Ref<MapElementList> MapElementList::create(Ref<JagString> name, Ref<Js5> archive) {
+Ref<MapElementList> MapElementList::create(Text name, Ref<Js5> archive) {
     int groupId = archive->getGroupId(name);
     if (groupId == -1) {
         return jnew<MapElementList>(0);

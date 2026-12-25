@@ -41,7 +41,7 @@
 #include "config/SlotAnimation.h"
 #include "config/SpotAnimType.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
@@ -675,8 +675,8 @@ void renderFrame(bool hd) {
     else SoftwareRaster::resetClip();
 }
 
-// Java's "" + s for a JagString
-std::string jstr(const Ref<JagString>& s) { return s == nullptr ? std::string("null") : std::string(s->toString()); }
+// Java's "" + s for a Text
+std::string jstr(const Text& s) { return s == nullptr ? std::string("null") : std::string(s.toUtf8()); }
 
 uint64_t hashPixels(bool hd, JArray<int>& pixels) {
     if (hd) readPixels(pixels);
@@ -718,10 +718,10 @@ struct NullOutput : public jext::java_io_OutputStream {
     void write(int) override {}
 };
 
-int64_t strHash(const Ref<JagString>& s) {
+int64_t strHash(const Text& s) {
     if (s == nullptr) return -1LL;
     uint64_t h = FNV0;
-    for (int i = 0; i < s->length(); i++) h = fnv(h, s->charAt(i));
+    for (int i = 0; i < s.length(); i++) h = fnv(h, s.charAt(i));
     return (int64_t)h;
 }
 
@@ -850,7 +850,7 @@ void login(const std::string& user, const std::string& password, bool hop) {
     jvm::seedMathRandom(532LL);  // the login keys and resetGameSessionState's camera drift
     client::advertSuppressed = true;  // step 8 would call the browser (ZAP/UNZAP) through the SignLink
     Player::worldId = hop ? -1 : 1;
-    client::settings = JagString::text("oracle");  // the applet's "settings" parameter
+    client::settings = "oracle";  // the applet's "settings" parameter
     // the game ports as client.init sets them for a live world (the stand-in ignores the port;
     // a login that times out switches to the other)
     client::defaultPort = 43594;
@@ -959,7 +959,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
     // a canvas that is never shown: Fonts.drawTextOnScreen (the loading message) draws through it
     GameShell::canvas = jnew<jext::java_awt_Canvas>();
     // client.mainLoad's chat codec (public chat is Huffman coded)
-    WordPack::init(jnew<HuffmanCodec>(client::js5Archive10->fetchFile(JagString::EMPTY, client::HUFFMAN_GROUP)));
+    WordPack::init(jnew<HuffmanCodec>(client::js5Archive10->fetchFile("", "huffman")));
     QuickChatPhraseTypeList::init(client::js5Archive25, client::js5Archive24, jnew<Js5QuickChatCommandDecoder>());
     // GameShell.run's frame timer, which rebuildMap resets
     GameShell::timer = Timer::create();
@@ -969,7 +969,7 @@ void runProtocol(bool hd, const std::string& images, JArray<int>& pixels) {
     // the login's session reset (client.java's varc loop): -1 is "unset" to the scripts, and the
     // chatbox's key script takes typing only while varc 130 is -1
     for (int i = 0; i < VarcDomain::varcs.length(); i++) VarcDomain::varcs[i] = -1;
-    MusicPlayer::titleSong = client::js5Archive6->getGroupId(client::TITLE_SONG);
+    MusicPlayer::titleSong = client::js5Archive6->getGroupId("scape main");
     client::gameState = 30;
     int c = -1;
     std::string label;
@@ -1377,7 +1377,7 @@ void runWorldMap(bool hd, const std::string& images, JArray<int>& pixels) {
     InterfaceList::runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
     MapList::init(Sprites::mapfunctions, client::js5Archive23);
-    WorldMap::switchMap(JagString::text("main"));
+    WorldMap::switchMap("main");
     Ref<rt4::Map> map = WorldMap::currentMap;
     check("worldmap maps=" + std::to_string(countNodes(MapList::maps)) + " main=" + jstr(map->name) + " zoom=" + std::to_string(map->defaultZoom) + " display="
           + std::to_string(map->displayMinX) + "," + std::to_string(map->displayMaxX) + "," + std::to_string(map->displayMinZ) + "," + std::to_string(map->displayMaxZ)
@@ -1485,7 +1485,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, JArray
             ScriptRunner::interfaceMouseY = probe[4];
             MiniMenu::size = 1;
             MiniMenu::ops[0] = LocalizedText::CANCEL;
-            MiniMenu::opBases[0] = JagString::EMPTY;
+            MiniMenu::opBases[0] = "";
             MiniMenu::actions[0] = 1005;
             MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
             drawFrame(iface, probe[1], probe[2], hd);
@@ -1829,7 +1829,7 @@ int run(int argc, char** argv) {
                     npc->movementSeqDelayClock = 1;
                 }
             }
-            check("npc " + std::to_string(spec[0]) + " " + (npc->type->name == nullptr ? std::string("null") : npc->type->name->toString())
+            check("npc " + std::to_string(spec[0]) + " " + (npc->type->name == nullptr ? std::string("null") : npc->type->name.toUtf8())
                   + " size=" + std::to_string(npc->type->size) + " bas=" + std::to_string(npc->basTypeId) + " idle=" + std::to_string(idle)
                   + " frames=" + std::to_string(frames) + " at=" + std::to_string(npc->xFine) + "," + std::to_string(npc->yFine));
         }
@@ -1870,7 +1870,7 @@ int run(int argc, char** argv) {
                     player->seqDelayClock = 1;
                 }
             }
-            check("player " + std::to_string(spec[0]) + " " + (player->username == nullptr ? std::string("null") : player->username->toString())
+            check("player " + std::to_string(spec[0]) + " " + (player->username == nullptr ? std::string("null") : player->username.toUtf8())
                   + " size=" + std::to_string(player->getSize()) + " bas=" + std::to_string(player->basTypeId) + " idle=" + std::to_string(idle)
                   + " frames=" + std::to_string(frames) + " action=" + std::to_string(spec[7]) + " frames=" + std::to_string(actionFrames)
                   + " hash=" + std::to_string(player->appearance->getAppearanceHash()) + " at=" + std::to_string(player->xFine) + ","

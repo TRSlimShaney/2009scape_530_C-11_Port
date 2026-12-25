@@ -9,7 +9,7 @@
 #include "core/HashTable.h"
 #include "core/IntNode.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
 #include "core/StringNode.h"
@@ -51,11 +51,10 @@ constexpr int LocType::CENTREPIECE_DIAGONAL;
 constexpr int LocType::GROUNDDECOR;
 JArray<Ref<RawModel>> LocType::tempModels;
 Ref<LocEntity> LocType::tempLocEntity;
-Ref<JagString> LocType::DEFAULT_NAME;
 
 LocType::LocType() {
-    name = DEFAULT_NAME;
-    ops = JArray<Ref<JagString>>(5);
+    name = "null";
+    ops = JArray<Text>(5);
 }
 
 LocType::~LocType() = default;
@@ -319,7 +318,7 @@ void LocType::decode(Ref<Buffer> buffer, int opcode) {
         contrast = buffer->g1b() * 5;
     } else if (opcode >= 30 && opcode < 35) {
         ops[opcode - 30] = buffer->gjstr();
-        if (ops[opcode - 30]->equalsIgnoreCase(LocalizedText::HIDDEN)) {
+        if (ops[opcode - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
             ops[opcode - 30] = nullptr;
         }
     } else if (opcode == 40) {
@@ -762,7 +761,7 @@ Ref<LocEntity> LocType::getAnimatedEntity(int plane, int tileX, Ref<SoftwareInde
     return tempLocEntity;
 }
 
-Ref<JagString> LocType::getParam(Ref<JagString> defaultValue, int key) {
+Text LocType::getParam(Text defaultValue, int key) {
     if (params == nullptr) {
         return defaultValue;
     } else {
@@ -774,7 +773,6 @@ Ref<JagString> LocType::getParam(Ref<JagString> defaultValue, int key) {
 void LocType::clinit() {
     tempModels = JArray<Ref<RawModel>>(4);
     tempLocEntity = jnew<LocEntity>();
-    DEFAULT_NAME = JagString::text("null");
 }
 
 } // namespace rt4

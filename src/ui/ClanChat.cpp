@@ -1,7 +1,7 @@
 #include "ui/ClanChat.h"
 
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
@@ -14,8 +14,8 @@ namespace rt4 {
 int ClanChat::transmitAt = 0;
 int8_t ClanChat::rank;
 int8_t ClanChat::minKick;
-Ref<JagString> ClanChat::owner;
-Ref<JagString> ClanChat::name;
+Text ClanChat::owner;
+Text ClanChat::name;
 int ClanChat::size;
 JArray<Ref<ClanMember>> ClanChat::members;
 
@@ -31,11 +31,11 @@ void ClanChat::join(int64_t encodedUsername) {
     }
 }
 
-void ClanChat::kick(Ref<JagString> username) {
+void ClanChat::kick(Text username) {
     if (members == nullptr) {
         return;
     }
-    int64_t encodedName = username->encode37();
+    int64_t encodedName = username.toBase37();
     int i = 0;
     if (encodedName == INT64_C(0)) {
         return;

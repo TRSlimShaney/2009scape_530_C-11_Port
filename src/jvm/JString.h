@@ -1,4 +1,4 @@
-// java.lang.String helpers. Game text is mostly JagString (bytes); real Java
+// java.lang.String helpers. Game text is mostly Text (bytes); real Java
 // Strings appear in config, logging, URLs and a few UI paths, and those are
 // held as std::string (UTF-8). Anything hashed with String.hashCode() must use
 // the UTF-16 overload or be ASCII.

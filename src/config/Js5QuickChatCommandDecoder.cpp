@@ -5,12 +5,12 @@
 #include "config/ObjType.h"
 #include "config/ObjTypeList.h"
 #include "config/QuickChatCommandDecoder.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
 
-Ref<JagString> Js5QuickChatCommandDecoder::decode(int command, JArray<int> params, int64_t value) {
+Text Js5QuickChatCommandDecoder::decode(int command, JArray<int> params, int64_t value) {
     if (command == 0) {
         Ref<EnumType> type = EnumTypeList::get(params[0]);
         return type->getString((int)value);

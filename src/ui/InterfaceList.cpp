@@ -16,7 +16,7 @@
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/HashTableIterator.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
@@ -69,7 +69,6 @@ JArray<int> InterfaceList::rectangleY;
 JArray<int> InterfaceList::rectangleWidth;
 JArray<int> InterfaceList::rectangleHeight;
 JArray<bool> InterfaceList::rectangleDirty;
-Ref<JagString> InterfaceList::HIDDEN_OPTION_PREFIX;
 Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests;
 Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests;
 JArray<bool> InterfaceList::rectangleDirtySnapshot;
@@ -262,11 +261,11 @@ void InterfaceList::redraw(Ref<Component> component) {
     }
 }
 
-Ref<JagString> InterfaceList::getOp(Ref<Component> component, int opIndex) {
+Text InterfaceList::getOp(Ref<Component> component, int opIndex) {
     if (!getServerActiveProperties(component)->isButtonEnabled(opIndex) && component->onOptionClick == nullptr) {
         return nullptr;
-    } else if ((component->ops == nullptr) || (component->ops.length() <= opIndex) || (component->ops[opIndex] == nullptr) || (component->ops[opIndex]->trim()->length() == 0)) {
-        return Cheat::qaOpTest ? JagString::concatenate(JArray<Ref<JagString>>{HIDDEN_OPTION_PREFIX, JagString::parseInt(opIndex)}) : Ref<JagString>();
+    } else if ((component->ops == nullptr) || (component->ops.length() <= opIndex) || (component->ops[opIndex] == nullptr) || (component->ops[opIndex].trim().length() == 0)) {
+        return Cheat::qaOpTest ? "Hidden-" + Text::number(opIndex) : Text();
     } else {
         return component->ops[opIndex];
     }
@@ -659,7 +658,7 @@ void InterfaceList::processComponents(JArray<Ref<Component>> children, int overl
                                 if ((component->keyRepeatTimers == nullptr) || (client::loop >= component->keyRepeatTimers[j])) {
                                     int8_t modifier = component->keyModifiers[j];
                                     if ((modifier == 0) || ((((modifier & 0x2) == 0) || Keyboard::pressedKeys[Keyboard::KEY_ALT]) && (((modifier & 0x1) == 0) || Keyboard::pressedKeys[Keyboard::KEY_CTRL]) && (((modifier & 0x4) == 0) || Keyboard::pressedKeys[Keyboard::KEY_SHIFT]))) {
-                                        ClientProt::sendButtonClick(JagString::EMPTY, -1, j + 1, component->id);
+                                        ClientProt::sendButtonClick("", -1, j + 1, component->id);
                                         k = component->keyRepeatDelays[j];
                                         if (component->keyRepeatTimers == nullptr) {
                                             component->keyRepeatTimers = JArray<int>(component->keyCodes.length());
@@ -1295,7 +1294,6 @@ void InterfaceList::clinit() {
     rectangleWidth = JArray<int>(100);
     rectangleHeight = JArray<int>(100);
     rectangleDirty = JArray<bool>(100);
-    HIDDEN_OPTION_PREFIX = JagString::text("Hidden-");
     mediumPriorityRequests = jnew<LinkedList<HookRequest>>();
     highPriorityRequests = jnew<LinkedList<HookRequest>>();
     rectangleDirtySnapshot = JArray<bool>(100);

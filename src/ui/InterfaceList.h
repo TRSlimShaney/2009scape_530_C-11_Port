@@ -1,6 +1,7 @@
 #ifndef RT4_INTERFACELIST_H
 #define RT4_INTERFACELIST_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -9,7 +10,6 @@ class HookRequest;
 class Component;
 class ComponentPointer;
 template <typename T> class HashTable;
-class JagString;
 class Js5;
 template <typename T> class LinkedList;
 class ServerActiveProperties;
@@ -26,7 +26,6 @@ public:
     static JArray<int> rectangleWidth;
     static JArray<int> rectangleHeight;
     static JArray<bool> rectangleDirty;
-    static Ref<JagString> HIDDEN_OPTION_PREFIX;
     static Ref<LinkedList<HookRequest>> mediumPriorityRequests;
     static Ref<LinkedList<HookRequest>> highPriorityRequests;
     static JArray<bool> rectangleDirtySnapshot;
@@ -81,7 +80,7 @@ public:
     static Ref<Component> getComponent(int id);
     static Ref<ServerActiveProperties> getServerActiveProperties(Ref<Component> component);
     static void redraw(Ref<Component> component);
-    static Ref<JagString> getOp(Ref<Component> component, int opIndex);
+    static Text getOp(Ref<Component> component, int opIndex);
     static Ref<Component> getComponent(int parentId, int childId);
     static void resetAnimations(int interfaceId);
     static void layoutTopLevel(bool forceResize);

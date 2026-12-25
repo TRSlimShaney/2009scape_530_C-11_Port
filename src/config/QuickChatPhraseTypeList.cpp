@@ -4,7 +4,7 @@
 #include "config/QuickChatCommandDecoder.h"
 #include "config/QuickChatPhraseType.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LruHashTable.h"
 #include "core/SecondaryNode.h"
 #include "jvm/JavaExternals.h"
@@ -52,14 +52,14 @@ Ref<QuickChatPhraseType> QuickChatPhraseTypeList::get(int id) {
     return quickChatPhrase;
 }
 
-Ref<JagString> QuickChatPhraseTypeList::formatDynamicValue(JArray<int> params, int64_t value, int commandType) {
+Text QuickChatPhraseTypeList::formatDynamicValue(JArray<int> params, int64_t value, int commandType) {
     if (decoder != nullptr) {
-        Ref<JagString> decoded = decoder->decode(commandType, params, value);
+        Text decoded = decoder->decode(commandType, params, value);
         if (decoded != nullptr) {
             return decoded;
         }
     }
-    return JagString::parseLong(value);
+    return Text::number(value);
 }
 
 void QuickChatPhraseTypeList::clinit() {

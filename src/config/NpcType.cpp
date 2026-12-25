@@ -13,7 +13,7 @@
 #include "core/HashTable.h"
 #include "core/IntNode.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
 #include "core/Node.h"
@@ -34,11 +34,10 @@ JArray<int> NpcType::slotFrameDelays;
 JArray<int> NpcType::slotDelayClocks;
 JArray<Ref<AnimFrameset>> NpcType::slotTweenFramesets;
 JArray<int> NpcType::slotTweenFrames;
-Ref<JagString> NpcType::DEFAULT_NAME;
 
 NpcType::NpcType() {
-    name = DEFAULT_NAME;
-    ops = JArray<Ref<JagString>>(5);
+    name = "null";
+    ops = JArray<Text>(5);
 }
 
 NpcType::~NpcType() = default;
@@ -359,7 +358,7 @@ Ref<Model> NpcType::getBodyModel(JArray<Ref<SlotAnimation>> seqs, int tweenFrame
     return animated;
 }
 
-Ref<JagString> NpcType::getParam(int paramId, Ref<JagString> defaultValue) {
+Text NpcType::getParam(int paramId, Text defaultValue) {
     if (params == nullptr) {
         return defaultValue;
     } else {
@@ -452,7 +451,7 @@ void NpcType::decode(int opcode, Ref<Buffer> buffer) {
         size = buffer->g1();
     } else if (opcode >= 30 && opcode < 35) {
         ops[opcode - 30] = buffer->gjstr();
-        if (ops[opcode - 30]->equalsIgnoreCase(LocalizedText::HIDDEN)) {
+        if (ops[opcode - 30].equalsIgnoreCase(LocalizedText::HIDDEN)) {
             ops[opcode - 30] = nullptr;
         }
     } else if (opcode == 40) {
@@ -622,7 +621,6 @@ void NpcType::clinit() {
     slotDelayClocks = JArray<int>(14);
     slotTweenFramesets = JArray<Ref<AnimFrameset>>(14);
     slotTweenFrames = JArray<int>(14);
-    DEFAULT_NAME = JagString::text("null");
 }
 
 } // namespace rt4

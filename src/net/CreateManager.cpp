@@ -6,7 +6,7 @@
 #include "config/GlobalConfig.h"
 #include "core/Base37.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Packet.h"
 #include "net/BufferedSocket.h"
 #include "net/PrivilegedRequest.h"
@@ -20,7 +20,7 @@ int CreateManager::step = 0;
 int CreateManager::loops = 0;
 int CreateManager::errors = 0;
 int CreateManager::reply = -2;
-JArray<Ref<JagString>> CreateManager::suggestedNames;
+JArray<Text> CreateManager::suggestedNames;
 
 void CreateManager::loop() {
     if (step == 0) {
@@ -87,7 +87,7 @@ void CreateManager::loop() {
             if (Protocol::socket->available() < 1) {
                 return;
             }
-            suggestedNames = JArray<Ref<JagString>>(Protocol::socket->read());
+            suggestedNames = JArray<Text>(Protocol::socket->read());
             step = 4;
         }
         if (step == 4) {
@@ -152,7 +152,7 @@ void CreateManager::checkInfo(int year, int country, int day, int month) {
     reply = -3;
 }
 
-void CreateManager::createAccount(int day, int country, int month, Ref<JagString> password, int64_t name, int year) {
+void CreateManager::createAccount(int day, int country, int month, Text password, int64_t name, int year) {
     Ref<Buffer> buffer = jnew<Buffer>(GlobalConfig::LOGIN_USE_STRINGS ? 129 : 128);
     buffer->p1(10);
     buffer->p2(jvm::d2i((jvm::mathRandom() * 99999.0)));

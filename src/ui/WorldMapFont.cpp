@@ -2,7 +2,7 @@
 
 #include "platform/Text.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/SoftwareRaster.h"
 #include "jvm/JavaExternals.h"
 
@@ -46,12 +46,12 @@ WorldMapFont::WorldMapFont(int size, bool bold, Ref<jext::java_awt_Component> co
     data = trimmedData;
 }
 
-void WorldMapFont::renderString(Ref<JagString> s, int x, int y, int color, bool shadow) {
+void WorldMapFont::renderString(Text s, int x, int y, int color, bool shadow) {
     if (grayscale || (color == 0)) {
         shadow = false;
     }
-    for (int i = 0; i < s->length(); i++) {
-        int index = CHAR_INDEXES[s->charAt(i)];
+    for (int i = 0; i < s.length(); i++) {
+        int index = CHAR_INDEXES[s.charAt(i)];
         if (shadow) {
             renderGlyph(index, x + 1, y, 1, data);
             renderGlyph(index, x, y + 1, 1, data);
@@ -167,7 +167,7 @@ void WorldMapFont::renderGlyphMono(JArray<int> dest, JArray<int8_t> src, int col
     }
 }
 
-void WorldMapFont::renderStringCenter(Ref<JagString> text, int x, int y, int color) {
+void WorldMapFont::renderStringCenter(Text text, int x, int y, int color) {
     int halfWidth = getStringWidth(text) / 2;
     int ascent = getAscent();
     if (x - halfWidth <= SoftwareRaster::clipRight && (x + halfWidth >= SoftwareRaster::clipLeft && (y - ascent <= SoftwareRaster::clipBottom && y >= 0))) {
@@ -273,15 +273,15 @@ foundMaxX:
     }
 }
 
-int WorldMapFont::getStringWidth(Ref<JagString> text) {
+int WorldMapFont::getStringWidth(Text text) {
     int width = 0;
-    for (int i = 0; i < text->length(); i++) {
-        if (text->charAt(i) == 64 && i + 4 < text->length() && text->charAt(i + 4) == 64) {
+    for (int i = 0; i < text.length(); i++) {
+        if (text.charAt(i) == 64 && i + 4 < text.length() && text.charAt(i + 4) == 64) {
             i += 4;
-        } else if (text->charAt(i) == 126 && i + 4 < text->length() && text->charAt(i + 4) == 126) {
+        } else if (text.charAt(i) == 126 && i + 4 < text.length() && text.charAt(i + 4) == 126) {
             i += 4;
         } else {
-            width += data[CHAR_INDEXES[text->charAt(i)] + 7];
+            width += data[CHAR_INDEXES[text.charAt(i)] + 7];
         }
     }
     return width;

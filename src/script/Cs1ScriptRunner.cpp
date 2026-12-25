@@ -18,7 +18,7 @@
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/MathUtils.h"
@@ -65,14 +65,6 @@
 
 namespace rt4 {
 
-Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_1;
-Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_2;
-Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_3;
-Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_4;
-Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_5;
-Ref<JagString> Cs1ScriptRunner::CS1_PLACEHOLDER_DNS;
-Ref<JagString> Cs1ScriptRunner::CACHE_STAT_SEPARATOR;
-Ref<JagString> Cs1ScriptRunner::CACHE_STAT_SUFFIX;
 constexpr int Cs1ScriptRunner::SCROLLBAR_TRACK_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_COLOR;
 constexpr int Cs1ScriptRunner::SCROLLBAR_THUMB_HIGHLIGHT_COLOR;
@@ -230,54 +222,54 @@ int Cs1ScriptRunner::run(int scriptIndex, Ref<Component> component) {
     }
 }
 
-Ref<JagString> Cs1ScriptRunner::interpolate(Ref<Component> component, Ref<JagString> text) {
-    if (text->indexOf(JagString::PERCENT_SIGN) == -1) {
+Text Cs1ScriptRunner::interpolate(Ref<Component> component, Text text) {
+    if (text.indexOf("%") == -1) {
         return text;
     }
     while (true) {
-        int index = text->indexOf(CS1_PLACEHOLDER_1);
+        int index = text.indexOf("%1");
         if (index == -1) {
             while (true) {
-                index = text->indexOf(CS1_PLACEHOLDER_2);
+                index = text.indexOf("%2");
                 if (index == -1) {
                     while (true) {
-                        index = text->indexOf(CS1_PLACEHOLDER_3);
+                        index = text.indexOf("%3");
                         if (index == -1) {
                             while (true) {
-                                index = text->indexOf(CS1_PLACEHOLDER_4);
+                                index = text.indexOf("%4");
                                 if (index == -1) {
                                     while (true) {
-                                        index = text->indexOf(CS1_PLACEHOLDER_5);
+                                        index = text.indexOf("%5");
                                         if (index == -1) {
                                             while (true) {
-                                                index = text->indexOf(CS1_PLACEHOLDER_DNS);
+                                                index = text.indexOf("%dns");
                                                 if (index == -1) {
                                                     return text;
                                                 }
-                                                Ref<JagString> dnsString = JagString::EMPTY;
+                                                Text dnsString = "";
                                                 if (Player::lastLogAddress != nullptr) {
-                                                    dnsString = JagString::formatIp(Player::lastLogAddress->intArg2);
+                                                    dnsString = Text::ipAddress(Player::lastLogAddress->intArg2);
                                                     if (Player::lastLogAddress->result != nullptr) {
                                                         JArray<int8_t> dnsBytes = jvm::getBytesLatin1((jcast<jvm::JStringBox>(Player::lastLogAddress->result)->value));
-                                                        dnsString = JagString::decodeString(dnsBytes, dnsBytes.length(), 0);
+                                                        dnsString = Text::fromBytes(dnsBytes, 0, dnsBytes.length());
                                                     }
                                                 }
-                                                text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), dnsString, text->substring(index + 4)});
+                                                text = text.substring(0, index) + dnsString + text.substring(index + 4);
                                             }
                                         }
-                                        text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(4, component)), text->substring(index + 2)});
+                                        text = text.substring(0, index) + StringUtils::toString(run(4, component)) + text.substring(index + 2);
                                     }
                                 }
-                                text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(3, component)), text->substring(index + 2)});
+                                text = text.substring(0, index) + StringUtils::toString(run(3, component)) + text.substring(index + 2);
                             }
                         }
-                        text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(2, component)), text->substring(index + 2)});
+                        text = text.substring(0, index) + StringUtils::toString(run(2, component)) + text.substring(index + 2);
                     }
                 }
-                text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(1, component)), text->substring(index + 2)});
+                text = text.substring(0, index) + StringUtils::toString(run(1, component)) + text.substring(index + 2);
             }
         }
-        text = JagString::concatenate(JArray<Ref<JagString>>{text->substring(index, 0), StringUtils::toString(run(0, component)), text->substring(index + 2)});
+        text = text.substring(0, index) + StringUtils::toString(run(0, component)) + text.substring(index + 2);
     }
 }
 
@@ -450,14 +442,14 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                 if (targetComponent == nullptr) {
                                     MiniMenu::cancelTargeting();
                                 } else {
-                                    MiniMenu::add(MiniMenu::targetCursorId, INT64_C(1), MiniMenu::ARROW_SUFFIX, temp5, (int16_t)11, MiniMenu::targetVerb, temp6);
+                                    MiniMenu::add(MiniMenu::targetCursorId, INT64_C(1), " ->", temp5, (int16_t)11, MiniMenu::targetVerb, temp6);
                                 }
                                 continue;
                             }
                             if (client::game == 1) {
-                                MiniMenu::add(-1, INT64_C(1), JagString::EMPTY, temp5, (int16_t)36, LocalizedText::FACEHERE, temp6);
+                                MiniMenu::add(-1, INT64_C(1), "", temp5, (int16_t)36, LocalizedText::FACEHERE, temp6);
                             }
-                            MiniMenu::add(-1, INT64_C(1), JagString::EMPTY, temp5, (int16_t)60, MiniMenu::walkText, temp6);
+                            MiniMenu::add(-1, INT64_C(1), "", temp5, (int16_t)60, MiniMenu::walkText, temp6);
                             continue;
                         }
                         if (component->clientCode == 1339) {
@@ -509,14 +501,14 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                             }
                             temp1 = component->width + componentX;
                             temp2 = componentY + 15;
-                            Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_FPS2, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), temp1, temp2, 16776960, 0);
+                            Fonts::p12Full->renderRight("FPS: " + Text::number(jvm::d2i(GameShell::framesPerSecond)), temp1, temp2, 16776960, 0);
                             temp2 += 15;
                             memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
                             color = 16776960;
                             if (memory > 128) {
                                 color = 16711680;
                             }
-                            Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_MEM, JagString::parseInt(memory), Cheat::DEBUG_MEM_UNIT}), temp1, temp2, color, 0);
+                            Fonts::p12Full->renderRight("RAM: " + Text::number(memory) + " MB", temp1, temp2, color, 0);
                             temp2 += 15;
                             if (GlRenderer::enabled) {
                                 color = 16776960;
@@ -524,7 +516,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                 if (cardMemory > 64) {
                                     color = 16711680;
                                 }
-                                Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_CARD, JagString::parseInt(cardMemory), Cheat::DEBUG_MEM_UNIT}), temp1, temp2, color, 0);
+                                Fonts::p12Full->renderRight("GPU: " + Text::number(cardMemory) + " MB", temp1, temp2, color, 0);
                                 temp2 += 15;
                             }
                             cardMemory = 0;
@@ -537,7 +529,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                             }
                             temp6 = jvm::idiv(temp4 * 10000, cardMemory);
                             temp5 = jvm::idiv(objId * 100, cardMemory);
-                            Ref<JagString> cacheStatText = JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_CAHE, StringUtils::formatNumber(0, true, 2, (int64_t)temp6), CACHE_STAT_SEPARATOR, JagString::parseInt(temp5), CACHE_STAT_SUFFIX});
+                            Text cacheStatText = "Cache: " + StringUtils::formatNumber(0, true, 2, (int64_t)temp6) + "% (" + Text::number(temp5) + "%)";
                             Fonts::p11Full->renderRight(cacheStatText, temp1, temp2, 16776960, 0);
                             temp2 += 12;
                             InterfaceList::rectangleDirty[rectangle] = true;
@@ -559,7 +551,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                             MiniMenu::size = 1;
                             MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
                             MiniMenu::ops[0] = LocalizedText::CANCEL;
-                            MiniMenu::opBases[0] = JagString::EMPTY;
+                            MiniMenu::opBases[0] = "";
                             MiniMenu::actions[0] = (int16_t)1005;
                         }
                         if (drawLeft <= ScriptRunner::interfaceMouseX && drawTop <= ScriptRunner::interfaceMouseY && drawRight > ScriptRunner::interfaceMouseX && drawBottom > ScriptRunner::interfaceMouseY) {
@@ -589,7 +581,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                 MiniMenu::size = 1;
                                 MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
                                 MiniMenu::actions[0] = (int16_t)1005;
-                                MiniMenu::opBases[0] = JagString::EMPTY;
+                                MiniMenu::opBases[0] = "";
                             }
                             if (openInterface->type == 0) {
                                 PadFocus::cover(drawLeft, drawTop, drawRight, drawBottom);
@@ -742,13 +734,13 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                 if (component->type == 4) {
                                     font = component->getFont(Sprites::nameIcons);
                                     if (font != nullptr) {
-                                        Ref<JagString> displayText = component->text;
+                                        Text displayText = component->text;
                                         if (isTrue(component)) {
                                             temp2 = component->activeColor;
                                             if (InterfaceList::hoveredComponent == component && component->activeOverColor != 0) {
                                                 temp2 = component->activeOverColor;
                                             }
-                                            if (component->activeText->length() > 0) {
+                                            if (component->activeText.length() > 0) {
                                                 displayText = component->activeText;
                                             }
                                         } else {
@@ -761,10 +753,10 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                             Ref<ObjType> objType = ObjTypeList::get(component->objId);
                                             displayText = objType->name;
                                             if (displayText == nullptr) {
-                                                displayText = MiniMenu::NULL_;
+                                                displayText = "null";
                                             }
                                             if (((objType->stackable == 1) || (component->objCount != 1)) && component->objCount != -1) {
-                                                displayText = JagString::concatenate(JArray<Ref<JagString>>{MiniMenu::COLOR_ITEM_ORANGE, displayText, JagString::CLOSE_COLOR_TIMES, formatItemCount(component->objCount)});
+                                                displayText = MiniMenu::COLOR_ITEM_ORANGE + displayText + "</col> x" + formatItemCount(component->objCount);
                                             }
                                         }
                                         if (pleaseWaitComponent == component) {
@@ -902,7 +894,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                                 }
                                                 Ref<Player> player = PlayerList::players[color];
                                                 Ref<SeqType> playerSeqType = temp2 == -1 ? Ref<SeqType>() : SeqTypeList::get(temp2);
-                                                if (player != nullptr && (int)player->username->encode37() << 11 == (component->modelId & -2048)) {
+                                                if (player != nullptr && (int)player->username.toBase37() << 11 == (component->modelId & -2048)) {
                                                     model = player->appearance->getBodyModel(nullptr, -1, nullptr, playerSeqType, 0, -1, 0, component->seqFrame, 0);
                                                 }
                                             }
@@ -989,11 +981,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                                 for (memory = 0; memory < component->baseWidth; memory++) {
                                                     if (component->objTypes[temp2] > 0) {
                                                         objDef = ObjTypeList::get(component->objTypes[temp2] - 1);
-                                                        Ref<JagString> itemText;
+                                                        Text itemText;
                                                         if (objDef->stackable != 1 && component->objCounts[temp2] == 1) {
-                                                            itemText = JagString::concatenate(JArray<Ref<JagString>>{MiniMenu::COLOR_ITEM_ORANGE, objDef->name, JagString::CLOSE_COLOR});
+                                                            itemText = MiniMenu::COLOR_ITEM_ORANGE + objDef->name + "</col>";
                                                         } else {
-                                                            itemText = JagString::concatenate(JArray<Ref<JagString>>{MiniMenu::COLOR_ITEM_ORANGE, objDef->name, JagString::CLOSE_COLOR_TIMES, formatItemCount(component->objCounts[temp2])});
+                                                            itemText = MiniMenu::COLOR_ITEM_ORANGE + objDef->name + "</col> x" + formatItemCount(component->objCounts[temp2]);
                                                         }
                                                         temp4 = componentX + memory * (component->invMarginX + 115);
                                                         objId = (component->invMarginY + 12) * temp3 + componentY;
@@ -1012,18 +1004,18 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                         if (component->type == 8 && Protocol::tooltipComponent == component && Protocol::tooltipTimer == TOOLTIP_DISPLAY_DELAY) {
                                             temp2 = 0;
                                             temp1 = 0;
-                                            Ref<JagString> tooltipText = component->text;
+                                            Text tooltipText = component->text;
                                             Ref<Font> tooltipFont = Fonts::p12Full;
                                             tooltipText = interpolate(component, tooltipText);
-                                            Ref<JagString> tooltipLine;
-                                            while (tooltipText->length() > 0) {
-                                                cardMemory = tooltipText->indexOf(JagString::LINE_BREAK);
+                                            Text tooltipLine;
+                                            while (tooltipText.length() > 0) {
+                                                cardMemory = tooltipText.indexOf("<br>");
                                                 if (cardMemory == -1) {
                                                     tooltipLine = tooltipText;
-                                                    tooltipText = JagString::EMPTY;
+                                                    tooltipText = "";
                                                 } else {
-                                                    tooltipLine = tooltipText->substring(cardMemory, 0);
-                                                    tooltipText = tooltipText->substring(cardMemory + 4);
+                                                    tooltipLine = tooltipText.substring(0, cardMemory);
+                                                    tooltipText = tooltipText.substring(cardMemory + 4);
                                                 }
                                                 temp4 = tooltipFont->getStringWidth(tooltipLine);
                                                 temp2 += tooltipFont->lineHeight + 1;
@@ -1054,14 +1046,14 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, JA
                                             tooltipText = component->text;
                                             objId = temp4 + tooltipFont->lineHeight + 2;
                                             tooltipText = interpolate(component, tooltipText);
-                                            while (tooltipText->length() > 0) {
-                                                temp5 = tooltipText->indexOf(JagString::LINE_BREAK);
+                                            while (tooltipText.length() > 0) {
+                                                temp5 = tooltipText.indexOf("<br>");
                                                 if (temp5 == -1) {
                                                     tooltipLine = tooltipText;
-                                                    tooltipText = JagString::EMPTY;
+                                                    tooltipText = "";
                                                 } else {
-                                                    tooltipLine = tooltipText->substring(temp5, 0);
-                                                    tooltipText = tooltipText->substring(temp5 + 4);
+                                                    tooltipLine = tooltipText.substring(0, temp5);
+                                                    tooltipText = tooltipText.substring(temp5 + 4);
                                                 }
                                                 tooltipFont->renderLeft(tooltipLine, cardMemory + 3, objId, 0, -1);
                                                 objId += tooltipFont->lineHeight + 1;
@@ -1211,7 +1203,7 @@ void Cs1ScriptRunner::applyClientCode(Ref<Component> component) {
             component->modelXAngle = 150;
             component->modelYAngle = jvm::d2i((std::sin((double)client::loop / 40.0) * 256.0)) & 0x7FF;
             component->modelType = 5;
-            component->modelId = ((int)PlayerList::self->username->encode37() << 11) + 2047;
+            component->modelId = ((int)PlayerList::self->username.toBase37() << 11) + 2047;
             component->seqNextFrame = PlayerList::self->movementSeqNextFrame;
             component->seqCycle = 0;
             component->modelSeqId = PlayerList::self->movementSeqId;
@@ -1220,17 +1212,17 @@ void Cs1ScriptRunner::applyClientCode(Ref<Component> component) {
     }
 }
 
-Ref<JagString> Cs1ScriptRunner::formatItemCount(int count) {
-    Ref<JagString> str = JagString::parseInt(count);
-    for (int i = str->length() - 3; i > 0; i -= 3) {
-        str = JagString::concatenate(JArray<Ref<JagString>>{str->substring(i, 0), JagString::COMMA, str->substring(i)});
+Text Cs1ScriptRunner::formatItemCount(int count) {
+    Text str = Text::number(count);
+    for (int i = str.length() - 3; i > 0; i -= 3) {
+        str = str.substring(0, i) + "," + str.substring(i);
     }
-    if (str->length() > 9) {
-        return JagString::concatenate(JArray<Ref<JagString>>{JagString::GREEN_COLOR_PREFIX, str->substring(str->length() - 8, 0), LocalizedText::MILLION_SHORT, MiniMenu::OPEN_PARENTHESIS, str, JagString::CLOSE_PAREN_CLOSE_COLOR});
-    } else if (str->length() > 6) {
-        return JagString::concatenate(JArray<Ref<JagString>>{JagString::WHITE_COLOR_PREFIX, str->substring(str->length() - 4, 0), LocalizedText::THOUSAND_SHORT, MiniMenu::OPEN_PARENTHESIS, str, JagString::CLOSE_PAREN_CLOSE_COLOR});
+    if (str.length() > 9) {
+        return " <col=00ff80>" + str.substring(0, str.length() - 8) + LocalizedText::MILLION_SHORT + " (" + str + ")</col>";
+    } else if (str.length() > 6) {
+        return " <col=ffffff>" + str.substring(0, str.length() - 4) + LocalizedText::THOUSAND_SHORT + " (" + str + ")</col>";
     } else {
-        return JagString::concatenate(JArray<Ref<JagString>>{JagString::YELLOW_COLOR_PREFIX, str, JagString::CLOSE_COLOR});
+        return " <col=ffff00>" + str + "</col>";
     }
 }
 
@@ -1383,17 +1375,6 @@ void Cs1ScriptRunner::updateComponentDrag() {
     } else if (dragElapsedTicks > 1) {
         draggedComponent = nullptr;
     }
-}
-
-void Cs1ScriptRunner::clinit() {
-    CS1_PLACEHOLDER_1 = JagString::text("%1");
-    CS1_PLACEHOLDER_2 = JagString::text("%2");
-    CS1_PLACEHOLDER_3 = JagString::text("%3");
-    CS1_PLACEHOLDER_4 = JagString::text("%4");
-    CS1_PLACEHOLDER_5 = JagString::text("%5");
-    CS1_PLACEHOLDER_DNS = JagString::text("%dns");
-    CACHE_STAT_SEPARATOR = JagString::text("% (");
-    CACHE_STAT_SUFFIX = JagString::text("%)");
 }
 
 } // namespace rt4

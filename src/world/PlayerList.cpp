@@ -1,7 +1,7 @@
 #include "world/PlayerList.h"
 
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "world/NpcList.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
@@ -16,8 +16,8 @@ JArray<int> PlayerList::nameSlotCounts;
 Ref<Player> PlayerList::self;
 int PlayerList::selfId = -1;
 int PlayerList::size = 0;
-JArray<Ref<JagString>> PlayerList::playerNames;
-JArray<Ref<JagString>> PlayerList::playerNames2;
+JArray<Text> PlayerList::playerNames;
+JArray<Text> PlayerList::playerNames2;
 
 void PlayerList::processAllPlayers() {
     for (int i = -1; i < size; i++) {

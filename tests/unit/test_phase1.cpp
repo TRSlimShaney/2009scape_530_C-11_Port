@@ -17,7 +17,7 @@
 #include "core/HashTableIterator.h"
 #include "core/IntHashTable.h"
 #include "core/IsaacRandom.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LruHashTable.h"
 #include "core/Node.h"
@@ -55,9 +55,9 @@ static std::string hexs(const std::string& b) {
     }
     return s;
 }
-static std::string js(const Ref<JagString>& s) { return s == nullptr ? "null" : hex(s->chars, 0, s->length_) + "/" + S(s->length_); }
+static std::string js(const Text& s) { return s == nullptr ? "null" : hex(s.toByteArray(), 0, s.length()) + "/" + S(s.length()); }
 static std::string err(const jvm::Throwable& t) { return std::string("ERR ") + t.getClassName(); }
-static Ref<JagString> P(const char* s) { return javaText(s); }
+static Text P(const char* s) { return javaText(s); }
 
 static JArray<int8_t> pattern(int n) {
     JArray<int8_t> b(n);
@@ -187,44 +187,44 @@ static const char* STRS[] = {"", "a", "Hello World", "  padded  ", "UPPER lower 
 static void strings() {
     p("# jagstring");
     const int n = sizeof(STRS) / sizeof(STRS[0]);
-    std::vector<Ref<JagString> > all;
+    std::vector<Text> all;
     for (int i = 0; i < n; i++) all.push_back(P(STRS[i]));
-    all.push_back(JagString::of(u8"café Æther ß  nbsp "));
-    all.push_back(JagString::of(u8"ÀÉÖ×Þà÷ÿ Œ€"));
-    all.push_back(JagString::getNbsp());
+    all.push_back(Text::fromUtf8(u8"café Æther ß  nbsp "));
+    all.push_back(Text::fromUtf8(u8"ÀÉÖ×Þà÷ÿ Œ€"));
+    all.push_back("\xA0");
     for (size_t k = 0; k < all.size(); k++) {
-        Ref<JagString> s = all[k];
+        Text s = all[k];
         std::string b = "js " + js(s);
-        b += " lc=" + js(s->toLowerCase()) + " msg=" + js(s->encodeMessage());
-        b += " title=" + js(s->toTitleCase()) + " rev=" + js(s->reverse());
-        b += " trim=" + js(s->trim()) + " slash=" + js(s->replaceSlashWithSpace());
-        b += " h=" + S(s->getHash()) + " lh=" + S(s->longHashCode()) + " hc=" + S(s->hashCode());
-        b += " e37=" + S(s->encode37()) + " b37=" + js(s->toBase37Name());
-        b += " isInt=" + B(s->isInt());
+        b += " lc=" + js(s.toLowerCase()) + " msg=" + js(s.toSentenceCase());
+        b += " title=" + js(s.toTitleCase()) + " rev=" + js(s.reverse());
+        b += " trim=" + js(s.trim()) + " slash=" + js(s.replaceAll("/", " "));
+        b += " h=" + S(s.hash()) + " lh=" + S(s.hash64()) + " hc=" + S(s.hash());
+        b += " e37=" + S(s.toBase37()) + " b37=" + js(s.toPlayerName());
+        b += " isInt=" + B(s.isNumber());
         // as in Java's StringBuilder chain, " int=" is appended before parseInt() can throw
-        try { b += " int="; b += S(s->parseInt()); } catch (const jvm::Throwable& t) { b += " int=" + err(t); }
-        try { b += " hex="; b += S(s->parseHexString(16)); } catch (const jvm::Throwable& t) { b += " hex=" + err(t); }
-        try { b += " r36="; b += S(s->parseHexString(36)); } catch (const jvm::Throwable& t) { b += " r36=" + err(t); }
-        b += " idx=" + S(s->indexOf(P("o"))) + "," + S(s->indexOf(' ', 2));
-        b += "," + S(s->indexOf(P("ll"), 1)) + "," + S(s->indexOf(P(""), 3));
-        JArray<Ref<JagString> > parts = s->split(' ');
+        try { b += " int="; b += S(s.toNumber()); } catch (const jvm::Throwable& t) { b += " int=" + err(t); }
+        try { b += " hex="; b += S(s.toNumber(16)); } catch (const jvm::Throwable& t) { b += " hex=" + err(t); }
+        try { b += " r36="; b += S(s.toNumber(36)); } catch (const jvm::Throwable& t) { b += " r36=" + err(t); }
+        b += " idx=" + S(s.indexOf(P("o"))) + "," + S(s.indexOf(' ', 2));
+        b += "," + S(s.indexOf(P("ll"), 1)) + "," + S(s.indexOf(P(""), 3));
+        JArray<Text> parts = s.split(' ');
         b += " split=" + S(parts.length());
         for (int i = 0; i < parts.length(); i++) b += ":" + js(parts[i]);
-        b += " repl=" + js(s->replaceAll(P("XYZ"), P("l")));
-        if (s->length_ >= 2) {
-            std::string s1 = js(s->substring(1));
-            b += " sub=" + s1 + "," + js(s->substring(s->length_ - 1, 1));
+        b += " repl=" + js(s.replaceAll(P("l"), P("XYZ")));
+        if (s.length() >= 2) {
+            std::string s1 = js(s.substring(1));
+            b += " sub=" + s1 + "," + js(s.substring(1, s.length() - 1));
         }
-        b += " str=" + hexs(s->toString());
+        b += " str=" + hexs(s.toUtf8());
         p(b);
     }
     for (size_t i = 0; i < all.size(); i++) {
         std::string b = "cmp " + S((int64_t)i);
         for (size_t j = 0; j < all.size(); j++) {
-            b += " " + S(all[i]->compare(all[j])) + "/" + S(all[i]->compareTo(all[j]));
-            b += "/" + S(all[i]->strEquals(all[j]) ? 1 : 0) + "/" + S(all[i]->equalsIgnoreCase(all[j]) ? 1 : 0);
-            b += "/" + S(all[i]->startsWith(all[j]) ? 1 : 0) + "/" + S(all[i]->endsWith(all[j]) ? 1 : 0);
-            b += "/" + S(all[i]->startsWithIgnoreCase(all[j]) ? 1 : 0);
+            b += " " + S(all[i].compareAlphabetically(all[j])) + "/" + S(all[i].compare(all[j]));
+            b += "/" + S(all[i] == all[j] ? 1 : 0) + "/" + S(all[i].equalsIgnoreCase(all[j]) ? 1 : 0);
+            b += "/" + S(all[i].startsWith(all[j]) ? 1 : 0) + "/" + S(all[i].endsWith(all[j]) ? 1 : 0);
+            b += "/" + S(all[i].startsWithIgnoreCase(all[j]) ? 1 : 0);
         }
         p(b);
     }
@@ -235,29 +235,28 @@ static void strings() {
     }
     const int ints[] = {0, 7, -7, 10, -10, 123456789, INT32_MAX, INT32_MIN};
     std::string b = "ints";
-    for (int v : ints) b += " " + js(JagString::parseInt(v)) + "," + js(JagString::parseIntTrue(v));
+    for (int v : ints) b += " " + js(Text::number(v)) + "," + js(Text::signedNumber(v));
     p(b);
     b = "longs";
     const int64_t longs[] = {0LL, 9LL, -9LL, 1234567890123LL, INT64_MAX, INT64_MIN};
-    for (int64_t v : longs) b += " " + js(JagString::parseLong(v));
+    for (int64_t v : longs) b += " " + js(Text::number(v));
     p(b);
-    p("ip " + js(JagString::formatIp((int)0xC0A80001)) + " " + js(JagString::formatIp(-1)));
-    Ref<JagString> m = JagString::allocate(2);
-    m->append('a')->append('b')->append('c')->appendString(P("defgh"))->appendSubstring(P("0123456789"), 2, 7);
-    p("mut " + js(m) + " " + S(m->chars.length()));
-    m->setLength(20);
-    p("setLength " + js(m) + " " + S(m->chars.length()));
-    p("concatChar " + js(P("ab")->concatChar(255)));
-    try { P("x")->append('y'); } catch (const jvm::Throwable& t) { p("immutable " + err(t)); }
-    try { m->append(0); } catch (const jvm::Throwable& t) { p("append0 " + err(t)); }
-    p("concat " + js(JagString::concatenate(JArray<Ref<JagString> >{P("a"), nullptr, P("bc")})));
-    p("toByteArray " + hex(P("bytes!")->toByteArray(), 0, 6));
-    p("charAt " + S(JagString::of(u8"ÿ")->charAt(0)));
+    p("ip " + js(Text::ipAddress((int)0xC0A80001)) + " " + js(Text::ipAddress(-1)));
+    Text m = "";
+    m.append('a').append('b').append('c') += P("defgh") + P("0123456789").substring(2, 7);
+    p("mut " + js(m));
+    while (m.length() < 20) m.append(' ');
+    p("setLength " + js(m));
+    p("concatChar " + js(Text(P("ab")).append(255)));
+    try { m.append(0); } catch (const jvm::Throwable& t) { p("append0 " + err(t)); }
+    p("concat " + js(Text::join({P("a"), nullptr, P("bc")})));
+    p("toByteArray " + hex(P("bytes!").toByteArray(), 0, 6));
+    p("charAt " + S(Text::fromUtf8(u8"ÿ").charAt(0)));
     std::string d = "b37";
     const int64_t codes[] = {0LL, 1LL, 36LL, 37LL, 38LL, 1369LL, 123456789LL, 6582952005840035280LL, 6582952005840035281LL, -5LL};
     for (int64_t c : codes) d += " " + js(Base37::decode37(c));
     p(d);
-    p("decodeString " + js(JagString::decodeString(JArray<int8_t>{65, 0, 66, 67, 0, 68}, 5, 1)));
+    p("decodeString " + js(Text::fromBytes(JArray<int8_t>{65, 0, 66, 67, 0, 68}, 1, 5)));
 }
 
 template <typename T>
@@ -399,7 +398,6 @@ int main(int argc, char** argv) {
 
     // The Phase 1 classes' static initializers (the rest of clinitAll is not ported yet).
     Buffer::clinit();
-    JagString::clinit();
     Base37::clinit();
     Js5Compression::clinit();
     Bzip2Decompressor::clinit();
@@ -425,6 +423,10 @@ int main(int argc, char** argv) {
         if (!eo && !ao) break;
         ++line;
         if (!el.empty() && el[el.size() - 1] == '\r') el.erase(el.size() - 1);
+        // Two lines end with how much room Java had set aside, and one shows that shared text can't be
+        // changed. A Text has neither: it is copied, never shared.
+        if (el.compare(0, 4, "mut ") == 0 || el.compare(0, 10, "setLength ") == 0) el.erase(el.rfind(' '));
+        if (el.compare(0, 10, "immutable ") == 0) std::getline(es, el);
         if (el != al) {
             if (++mismatches <= 8) {
                 std::fprintf(stderr, "line %d\n  java: %.300s\n  c++ : %.300s\n", line, el.c_str(), al.c_str());

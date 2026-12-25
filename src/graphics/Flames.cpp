@@ -4,7 +4,7 @@
 
 #include "cache/Js5.h"
 #include "client/client.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
@@ -18,7 +18,6 @@
 namespace rt4 {
 
 JArray<int> Flames::flameGradientSource;
-Ref<JagString> Flames::RUNES;
 JArray<int> Flames::flameShiftX;
 int Flames::runesId;
 int Flames::flameCycle = 0;
@@ -34,7 +33,7 @@ int Flames::flameSinePhase = 0;
 int Flames::pendingSparks = 0;
 
 void Flames::init(Ref<Js5> archive) {
-    runesId = archive->getGroupId(RUNES);
+    runesId = archive->getGroupId("runes");
 }
 
 bool Flames::isReady(Ref<Js5> archive) {
@@ -253,7 +252,6 @@ void Flames::render(int x, int y) {
 
 void Flames::clinit() {
     flameGradientSource = JArray<int>{12543016, 15504954, 15914854, 16773818};
-    RUNES = JagString::text("runes");
     flameShiftX = JArray<int>(256);
 }
 

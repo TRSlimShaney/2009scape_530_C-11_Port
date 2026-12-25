@@ -1,6 +1,6 @@
 #include "core/StringNode.h"
 
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/Node.h"
 #include "jvm/JavaExternals.h"
 
@@ -8,7 +8,7 @@ namespace rt4 {
 
 StringNode::StringNode() = default;
 
-StringNode::StringNode(Ref<JagString> value) {
+StringNode::StringNode(Text value) {
     this->value = value;
 }
 

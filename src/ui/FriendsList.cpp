@@ -2,7 +2,7 @@
 
 #include "core/Base37.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
@@ -18,25 +18,25 @@
 namespace rt4 {
 
 JArray<int64_t> FriendsList::encodedUsernames;
-JArray<Ref<JagString>> FriendsList::worldNames;
+JArray<Text> FriendsList::worldNames;
 JArray<int> FriendsList::ranks;
 JArray<int> FriendsList::worlds;
-JArray<Ref<JagString>> FriendsList::usernames;
+JArray<Text> FriendsList::usernames;
 JArray<bool> FriendsList::sameGame;
 int FriendsList::transmitAt = 0;
 int FriendsList::state = 0;
 int FriendsList::size = 0;
 
-bool FriendsList::contains(Ref<JagString> username) {
+bool FriendsList::contains(Text username) {
     if (username == nullptr) {
         return false;
     }
     for (int i = 0; i < size; i++) {
-        if (username->equalsIgnoreCase(usernames[i])) {
+        if (username.equalsIgnoreCase(usernames[i])) {
             return true;
         }
     }
-    return username->equalsIgnoreCase(PlayerList::self->username);
+    return username.equalsIgnoreCase(PlayerList::self->username);
 }
 
 void FriendsList::add(int64_t encodedUsername) {
@@ -44,31 +44,31 @@ void FriendsList::add(int64_t encodedUsername) {
         return;
     }
     if ((size >= 100 && !LoginManager::playerMember) || (size >= 200)) {
-        Chat::add(JagString::EMPTY, 0, LocalizedText::FRIENDLISTFULL);
+        Chat::add("", 0, LocalizedText::FRIENDLISTFULL);
         return;
     }
-    Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
+    Text name = Base37::decode37(encodedUsername).toTitleCase();
     int i = 0;
     for (i = 0; i < size; i++) {
         if (encodedUsernames[i] == encodedUsername) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::FRIENDLISTDUPE}));
+            Chat::add("", 0, name + LocalizedText::FRIENDLISTDUPE);
             return;
         }
     }
     for (i = 0; i < IgnoreList::size; i++) {
         if (encodedUsername == IgnoreList::encodedUsernames[i]) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::REMOVESOCIAL1, name, LocalizedText::REMOVEIGNORE}));
+            Chat::add("", 0, LocalizedText::REMOVESOCIAL1 + name + LocalizedText::REMOVEIGNORE);
             return;
         }
     }
-    if (name->strEquals(PlayerList::self->username)) {
-        Chat::add(JagString::EMPTY, 0, LocalizedText::FRIENDCANTADDSELF);
+    if (name == PlayerList::self->username) {
+        Chat::add("", 0, LocalizedText::FRIENDCANTADDSELF);
         return;
     }
     usernames[size] = name;
     encodedUsernames[size] = encodedUsername;
     worlds[size] = 0;
-    worldNames[size] = JagString::EMPTY;
+    worldNames[size] = "";
     ranks[size] = 0;
     sameGame[size] = false;
     size++;
@@ -100,18 +100,18 @@ void FriendsList::remove(int64_t encodedUsername) {
     }
 }
 
-void FriendsList::setRank(Ref<JagString> username, int rank) {
+void FriendsList::setRank(Text username, int rank) {
     Protocol::outboundBuffer->p1isaac(ClientProt::FRIEND_SETRANK);
     Protocol::outboundBuffer->p1add(rank);
-    Protocol::outboundBuffer->p8(username->encode37());
+    Protocol::outboundBuffer->p8(username.toBase37());
 }
 
-int FriendsList::indexOf(Ref<JagString> username) {
+int FriendsList::indexOf(Text username) {
     if (username == nullptr) {
         return -1;
     }
     for (int i = 0; i < size; i++) {
-        if (username->equalsIgnoreCase(usernames[i])) {
+        if (username.equalsIgnoreCase(usernames[i])) {
             return i;
         }
     }
@@ -120,10 +120,10 @@ int FriendsList::indexOf(Ref<JagString> username) {
 
 void FriendsList::clinit() {
     encodedUsernames = JArray<int64_t>(200);
-    worldNames = JArray<Ref<JagString>>(200);
+    worldNames = JArray<Text>(200);
     ranks = JArray<int>(200);
     worlds = JArray<int>(200);
-    usernames = JArray<Ref<JagString>>(200);
+    usernames = JArray<Text>(200);
     sameGame = JArray<bool>(200);
 }
 

@@ -5,7 +5,7 @@
 #include <cmath>
 #include "platform/Gamepad.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "gamepad/PadDraw.h"
 #include "gamepad/PadFocus.h"
 
@@ -57,7 +57,7 @@ void PadWheel::draw() {
     const int w = 230, h = 155, x0 = GameShell::canvasWidth / 2, y0 = GameShell::canvasHeight / 2;
     for (int i = 0; i < COUNT; i++) {
         const double a = i * 2 * PI / COUNT;
-        const Ref<JagString> s = PadDraw::string(TABS[i]);
+        const Text s = PadDraw::string(TABS[i]);
         const int width = PadDraw::textWidth(s) + 14, x = x0 + (int)(std::sin(a) * w) - width / 2, y = y0 - (int)(std::cos(a) * h) - 11;
         PadDraw::fill(x, y, width, 22, i == s_at ? 0xFFC83C : 0x14181C, i == s_at ? 256 : 220);
         PadDraw::frame(x, y, width, 22, i == s_at ? 0xFFFFFF : 0x606468);

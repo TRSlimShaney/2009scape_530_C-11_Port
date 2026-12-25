@@ -43,7 +43,7 @@
 #include "config/VarpTypeList.h"
 #include "core/Buffer.h"
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/Fonts.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
@@ -278,7 +278,7 @@ void checkSmaaMenu() {
         expect(c.length() == m.files + m.added, id + " has " + std::to_string(c.length()) + " components");
         if (c.length() != m.files + m.added) continue;
         for (int i = 0; i < c.length(); i++) expect(c[i] != nullptr && c[i]->id == (m.interfaceId << 16) + i, id + ":" + std::to_string(i) + "'s id");
-        expect(c[m.label]->text->strEquals(JagString::text("SMAA")), id + "'s label");
+        expect(c[m.label]->text == "SMAA", id + "'s label");
         Ref<ClientScript> s = SmaaMenu::script(m.refreshAll, ClientScriptList::decode(m.refreshAll));
         int original = 0, own = 0;
         for (int i = 0; i < s->opcodes.length(); i++) {
@@ -355,7 +355,7 @@ int run(int argc, char** argv) {
     jvm::seedMathRandom(530LL);
     Rasteriser::setBrightness(0.7f);
     if (hd) MaterialManager::initNoiseTextures();
-    LoginManager::loginScreenId = a[3]->getGroupId(JagString::text("loginscreen"));
+    LoginManager::loginScreenId = a[3]->getGroupId("loginscreen");
     PlayerList::self = jnew<Player>();
     PlayerList::self->xFine = 3000;
     PlayerList::self->yFine = 3000;

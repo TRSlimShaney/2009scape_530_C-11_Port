@@ -56,7 +56,7 @@
 #include "core/Buffer.h"
 #include "core/HashTable.h"
 #include "core/HuffmanCodec.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LangUtils.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
@@ -156,15 +156,7 @@ JArray<Ref<BufferedFile>> client::cacheIndexes;
 JArray<Ref<Js5CachedResourceProvider>> client::js5Providers;
 Ref<jvm::JRandom> client::aRandom1;
 JArray<int> client::JS5_ARCHIVE_WEIGHTS;
-Ref<JagString> client::LOADING_PERCENT_PREFIX;
-Ref<JagString> client::SETTINGS;
-Ref<JagString> client::LOGINSCREEN;
-Ref<JagString> client::ZERO_PERCENT;
-Ref<JagString> client::HUFFMAN_GROUP;
-Ref<JagString> client::DETAILS;
-Ref<JagString> client::TITLE_SONG;
-Ref<JagString> client::DEFAULT_STATUS_TEXT;
-Ref<JagString> client::mainLoadSecondaryText;
+Text client::mainLoadSecondaryText;
 Ref<Js5> client::js5Archive23;
 int client::worldListId = 1;
 int client::modeWhere = 0;
@@ -176,7 +168,7 @@ int client::game = 0;
 int client::country;
 bool client::haveIe6 = false;
 int client::affiliate = 0;
-Ref<JagString> client::settings;
+Text client::settings;
 Ref<client> client::instance;
 Ref<AudioChannel> client::musicChannel;
 Ref<MouseWheel> client::mouseWheel;
@@ -243,7 +235,7 @@ int64_t client::js5ConnectTime;
 int64_t client::firstGc = INT64_C(0);
 int64_t client::prevGc = INT64_C(0);
 int client::loop = 0;
-Ref<JagString> client::mainLoadPrimaryText;
+Text client::mainLoadPrimaryText;
 int client::peakMapFilesMissing = 1;
 int client::peakLocModelsMissing = 1;
 int client::startupClientMode;
@@ -314,7 +306,7 @@ void client::main_(JArray<jvm::String> args) {
         advertSuppressed = false;
         try {
             JArray<int8_t> langBytes = jvm::getBytesLatin1(args[2]);
-            languageId = LangUtils::getLanguageId(JagString::decodeString(langBytes, langBytes.length(), 0));
+            languageId = LangUtils::getLanguageId(Text::fromBytes(langBytes, 0, langBytes.length()));
         } catch (const jvm::Exception& ignored) {
         }
         if (languageId != -1) {
@@ -338,7 +330,7 @@ void client::main_(JArray<jvm::String> args) {
         country = 0;
         haveIe6 = false;
         affiliate = 0;
-        settings = JagString::EMPTY;
+        settings = "";
         Ref<client> c = jnew<client>();
         instance = c;
         c->startApplication(modeWhat + 32, "runescape");
@@ -792,20 +784,20 @@ void client::mainRedraw() {
                 peakMapFilesMissing = LoginManager::mapFilesMissingCount;
             }
             w = jvm::idiv((peakMapFilesMissing - LoginManager::mapFilesMissingCount) * 50, peakMapFilesMissing);
-            Fonts::drawTextOnScreen(false, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::LOADING, LOADING_PERCENT_PREFIX, JagString::parseInt(w), Cs1ScriptRunner::CACHE_STAT_SUFFIX}));
+            Fonts::drawTextOnScreen(false, LocalizedText::LOADING + "<br>(" + Text::number(w) + "%)");
         } else if (LoginManager::loadingScreenState == 2) {
             if (peakLocModelsMissing < LoginManager::missingLocModelCount) {
                 peakLocModelsMissing = LoginManager::missingLocModelCount;
             }
             w = jvm::idiv((peakLocModelsMissing - LoginManager::missingLocModelCount) * 50, peakLocModelsMissing) + 50;
-            Fonts::drawTextOnScreen(false, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::LOADING, LOADING_PERCENT_PREFIX, JagString::parseInt(w), Cs1ScriptRunner::CACHE_STAT_SUFFIX}));
+            Fonts::drawTextOnScreen(false, LocalizedText::LOADING + "<br>(" + Text::number(w) + "%)");
         } else {
             Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
         }
     } else if (gameState == 30) {
         LoginManager::processInterface();
     } else if (gameState == 40) {
-        Fonts::drawTextOnScreen(false, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::CONLOST, JagString::LINE_BREAK, LocalizedText::ATTEMPT_TO_REESTABLISH}));
+        Fonts::drawTextOnScreen(false, LocalizedText::CONLOST + "<br>" + LocalizedText::ATTEMPT_TO_REESTABLISH);
     }
     if (GlRenderer::enabled && client::gameState != 0) {
         GlRenderer::swapBuffers();
@@ -1313,7 +1305,7 @@ void client::mainLoad() {
             mainLoadState = 45;
         } else {
             if (percentage != 0) {
-                mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::CHECKING_FOR_UPDATES, JagString::parseInt(percentage), JagString::PERCENT_SIGN});
+                mainLoadSecondaryText = LocalizedText::CHECKING_FOR_UPDATES + Text::number(percentage) + "%";
             }
             mainLoadPercentage = 20;
         }
@@ -1328,7 +1320,7 @@ void client::mainLoad() {
         soundStream = jnew<MixerPcmStream>();
         soundChannel->setStream(soundStream);
         resampler = jnew<PcmResampler>(GlobalConfig::AUDIO_SAMPLE_RATE, AudioChannel::sampleRate);
-        MusicPlayer::titleSong = js5Archive6->getGroupId(TITLE_SONG);
+        MusicPlayer::titleSong = js5Archive6->getGroupId("scape main");
         mainLoadPercentage = 30;
         mainLoadState = 50;
         mainLoadSecondaryText = LocalizedText::MAINLOAD45B;
@@ -1340,7 +1332,7 @@ void client::mainLoad() {
             mainLoadPercentage = 35;
             mainLoadState = 60;
         } else {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD50, JagString::parseInt(jvm::idiv(percentage * 100, i)), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD50 + Text::number(jvm::idiv(percentage * 100, i)) + "%";
             mainLoadPercentage = 35;
         }
     } else if (mainLoadState == 60) {
@@ -1351,7 +1343,7 @@ void client::mainLoad() {
             mainLoadState = 65;
             mainLoadPercentage = 40;
         } else {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD60, JagString::parseInt(jvm::idiv(percentage * 100, i)), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD60 + Text::number(jvm::idiv(percentage * 100, i)) + "%";
             mainLoadPercentage = 40;
         }
     } else if (mainLoadState == 65) {
@@ -1410,14 +1402,14 @@ void client::mainLoad() {
             Equipment::init();
             mainLoadState = 80;
         } else {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD70, JagString::parseInt(percentage / 11), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD70 + Text::number(percentage / 11) + "%";
             mainLoadPercentage = 50;
         }
     } else if (mainLoadState == 80) {
         percentage = Sprites::getReady(js5Archive8);
         i = Sprites::total();
         if (i > percentage) {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD80, JagString::parseInt(jvm::idiv(percentage * 100, i)), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD80 + Text::number(jvm::idiv(percentage * 100, i)) + "%";
             mainLoadPercentage = 60;
         } else {
             Sprites::load(js5Archive8);
@@ -1445,12 +1437,12 @@ void client::mainLoad() {
             mainLoadState = 100;
             mainLoadPercentage = 70;
         } else {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD90, JagString::parseInt(js5Archive26->getPercentageComplete()), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD90 + Text::number(js5Archive26->getPercentageComplete()) + "%";
             mainLoadPercentage = 70;
         }
     } else if (mainLoadState == 100) {
         if (TextureDetail::prepare(30)) {  // not in Java
-            mainLoadSecondaryText = JagString::of("Preparing textures - " + jvm::str(TextureDetail::percentage()) + "%");
+            mainLoadSecondaryText = Text::fromUtf8("Preparing textures - " + jvm::str(TextureDetail::percentage()) + "%");
         } else if (Flames::isReady(js5Archive8)) {
             mainLoadState = 110;
         }
@@ -1461,33 +1453,33 @@ void client::mainLoad() {
         mainLoadPercentage = 75;
         mainLoadState = 120;
     } else if (mainLoadState == 120) {
-        if (js5Archive10->isFileReady(JagString::EMPTY, HUFFMAN_GROUP)) {
-            Ref<HuffmanCodec> codec = jnew<HuffmanCodec>(js5Archive10->fetchFile(JagString::EMPTY, HUFFMAN_GROUP));
+        if (js5Archive10->isFileReady("", "huffman")) {
+            Ref<HuffmanCodec> codec = jnew<HuffmanCodec>(js5Archive10->fetchFile("", "huffman"));
             WordPack::init(codec);
             mainLoadSecondaryText = LocalizedText::MAINLOAD120B;
             mainLoadState = 130;
             mainLoadPercentage = 80;
         } else {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD120, ZERO_PERCENT});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD120 + "0%";
             mainLoadPercentage = 80;
         }
     } else if (mainLoadState == 130) {
         if (!js5Archive3->fetchAll()) {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD130, JagString::parseInt(js5Archive3->getPercentageComplete() * 3 / 4), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD130 + Text::number(js5Archive3->getPercentageComplete() * 3 / 4) + "%";
             mainLoadPercentage = 85;
         } else if (!js5Archive12->fetchAll()) {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD130, JagString::parseInt(js5Archive12->getPercentageComplete() / 10 + 75), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD130 + Text::number(js5Archive12->getPercentageComplete() / 10 + 75) + "%";
             mainLoadPercentage = 85;
         } else if (!js5Archive13->fetchAll()) {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD130, JagString::parseInt(js5Archive13->getPercentageComplete() / 20 + 85), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD130 + Text::number(js5Archive13->getPercentageComplete() / 20 + 85) + "%";
             mainLoadPercentage = 85;
-        } else if (js5Archive23->isGroupReady(DETAILS)) {
+        } else if (js5Archive23->isGroupReady("details")) {
             MapList::init(Sprites::mapfunctions, js5Archive23);
             mainLoadPercentage = 95;
             mainLoadSecondaryText = LocalizedText::MAINLOAD130B;
             mainLoadState = 135;
         } else {
-            mainLoadSecondaryText = JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::MAINLOAD130, JagString::parseInt(js5Archive23->getPercentageComplete(DETAILS) / 10 + 90), JagString::PERCENT_SIGN});
+            mainLoadSecondaryText = LocalizedText::MAINLOAD130 + Text::number(js5Archive23->getPercentageComplete("details") / 10 + 90) + "%";
             mainLoadPercentage = 85;
         }
     } else if (mainLoadState == 135) {
@@ -1507,7 +1499,7 @@ void client::mainLoad() {
             setGameState(1000);
         }
     } else if (mainLoadState == 140) {
-        LoginManager::loginScreenId = js5Archive3->getGroupId(LOGINSCREEN);
+        LoginManager::loginScreenId = js5Archive3->getGroupId("loginscreen");
         js5Archive5->discardNames(false);
         js5Archive6->discardNames(true);
         js5Archive8->discardNames(true);
@@ -1595,15 +1587,7 @@ void client::clinit() {
     js5Providers = JArray<Ref<Js5CachedResourceProvider>>(28);
     aRandom1 = jnew<jvm::JRandom>();
     JS5_ARCHIVE_WEIGHTS = JArray<int>{4, 4, 1, 2, 6, 4, 2, 49, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-    LOADING_PERCENT_PREFIX = JagString::text("<br>(");
-    SETTINGS = JagString::text("settings");
-    LOGINSCREEN = JagString::text("loginscreen");
-    ZERO_PERCENT = JagString::text("0%");
-    HUFFMAN_GROUP = JagString::text("huffman");
-    DETAILS = JagString::text("details");
-    TITLE_SONG = JagString::text("scape main");
-    DEFAULT_STATUS_TEXT = JagString::text("");
-    mainLoadSecondaryText = client::DEFAULT_STATUS_TEXT;
+    mainLoadSecondaryText = "";
     locRecolorPalette = JArray<int16_t>(256);
     npcRecolorPalette = JArray<int16_t>(256);
     objRecolorPalette = JArray<int16_t>(256);

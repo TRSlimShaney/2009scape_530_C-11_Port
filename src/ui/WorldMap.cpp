@@ -15,7 +15,7 @@
 #include "config/MsiTypeList.h"
 #include "core/Buffer.h"
 #include "core/ColorUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
@@ -46,19 +46,11 @@
 
 namespace rt4 {
 
-Ref<JagString> WorldMap::UNDERLAY;
-Ref<JagString> WorldMap::LABELS;
-Ref<JagString> WorldMap::OVERLAY;
-Ref<JagString> WorldMap::OVERLAY2;
-Ref<JagString> WorldMap::LOC;
 int WorldMap::randomLightOffset;
 int WorldMap::randomHueOffset;
 Ref<LinkedList<MapElement>> WorldMap::mapElements;
-Ref<JagString> WorldMap::EMPTY_STRING;
-Ref<JagString> WorldMap::SPACE;
-Ref<JagString> WorldMap::LINE_BREAK;
 Ref<LinkedList<MapElement>> WorldMap::highlightedElements;
-JArray<Ref<JagString>> WorldMap::labelLines;
+JArray<Text> WorldMap::labelLines;
 Ref<Map> WorldMap::currentMap;
 int WorldMap::loadPercentage = 0;
 float WorldMap::zoom;
@@ -90,7 +82,7 @@ JArray<JArray<JArray<int>>> WorldMap::scenery;
 JArray<JArray<JArray<int>>> WorldMap::underlayColors;
 JArray<JArray<JArray<int>>> WorldMap::blendedUnderlayColors;
 Ref<Component> WorldMap::component;
-Ref<JagString> WorldMap::previousMapName;
+Text WorldMap::previousMapName;
 Ref<Sprite> WorldMap::overviewSprite;
 Ref<SoftwareSprite> WorldMap::renderBuffer;
 int WorldMap::viewportWidth;
@@ -163,29 +155,29 @@ void WorldMap::load() {
         loadOverlayColors(hueJitter, lightJitter);
         loadPercentage = 20;
     } else if (loadPercentage == 20) {
-        readUnderlay(jnew<Buffer>(MapList::archive->fetchFile(UNDERLAY, currentMap->group)));
+        readUnderlay(jnew<Buffer>(MapList::archive->fetchFile("underlay", currentMap->group)));
         loadPercentage = 30;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 30) {
-        readOverlay(jnew<Buffer>(MapList::archive->fetchFile(OVERLAY, currentMap->group)));
+        readOverlay(jnew<Buffer>(MapList::archive->fetchFile("overlay", currentMap->group)));
         loadPercentage = 40;
         GameShell::resetTimer();
     } else if (loadPercentage == 40) {
-        readOverlay2(jnew<Buffer>(MapList::archive->fetchFile(OVERLAY2, currentMap->group)));
+        readOverlay2(jnew<Buffer>(MapList::archive->fetchFile("overlay2", currentMap->group)));
         loadPercentage = 50;
         GameShell::resetTimer();
     } else if (loadPercentage == 50) {
-        readLocs(jnew<Buffer>(MapList::archive->fetchFile(LOC, currentMap->group)));
+        readLocs(jnew<Buffer>(MapList::archive->fetchFile("loc", currentMap->group)));
         loadPercentage = 60;
         ClientProt::ping(true);
         GameShell::resetTimer();
     } else if (loadPercentage == 60) {
-        if (MapList::archive->isGroupNameValid(JagString::concatenate(JArray<Ref<JagString>>{currentMap->group, LABELS}))) {
-            if (!MapList::archive->isGroupReady(JagString::concatenate(JArray<Ref<JagString>>{currentMap->group, LABELS}))) {
+        if (MapList::archive->isGroupNameValid(currentMap->group + "_labels")) {
+            if (!MapList::archive->isGroupReady(currentMap->group + "_labels")) {
                 return;
             }
-            labels = MapElementList::create(JagString::concatenate(JArray<Ref<JagString>>{currentMap->group, LABELS}), MapList::archive);
+            labels = MapElementList::create(currentMap->group + "_labels", MapList::archive);
         } else {
             labels = jnew<MapElementList>(0);
         }
@@ -916,14 +908,14 @@ int WorldMap::getTargetZoom() {
     }
 }
 
-void WorldMap::switchMap(Ref<JagString> name) {
+void WorldMap::switchMap(Text name) {
     clear(false);
     setMapByName(name);
 }
 
-void WorldMap::setMapByName(Ref<JagString> name) {
+void WorldMap::setMapByName(Text name) {
     for (Ref<Map> map = MapList::maps->head(); map != nullptr; map = MapList::maps->next()) {
-        if (map->group->strEquals(name)) {
+        if (map->group == name) {
             currentMap = map;
             return;
         }
@@ -998,16 +990,16 @@ void WorldMap::highlightMapElement(int mapFunction) {
     highlightPulseCount = 3;
 }
 
-void WorldMap::panToLabelByPrefix(Ref<JagString> prefix) {
+void WorldMap::panToLabelByPrefix(Text prefix) {
     int idx = findLabelByPrefix(prefix);
     if (idx != -1) {
         panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
     }
 }
 
-Ref<JagString> WorldMap::getLabelTextByPrefix(Ref<JagString> prefix) {
+Text WorldMap::getLabelTextByPrefix(Text prefix) {
     int idx = findLabelByPrefix(prefix);
-    return idx == -1 ? EMPTY_STRING : labels->names[idx]->replaceAll(SPACE, LINE_BREAK);
+    return idx == -1 ? "" : labels->names[idx].replaceAll("<br>", " ");
 }
 
 Ref<Map> WorldMap::getCurrentMap() {
@@ -1053,19 +1045,19 @@ void WorldMap::panToCoords(int coordX, int coordY) {
     }
 }
 
-void WorldMap::panToLabelByExactName(Ref<JagString> name) {
+void WorldMap::panToLabelByExactName(Text name) {
     int idx = findLabelByExactName(name);
     if (idx != -1) {
         panToCoords((int)labels->coordX[idx], (int)labels->coordY[idx]);
     }
 }
 
-int WorldMap::findLabelByExactName(Ref<JagString> name) {
-    if ((labels == nullptr) || (name->length() == 0)) {
+int WorldMap::findLabelByExactName(Text name) {
+    if ((labels == nullptr) || (name.length() == 0)) {
         return -1;
     }
     for (int i = 0; i < labels->count; i++) {
-        if (labels->names[i]->replaceAll(SPACE, LINE_BREAK)->strEquals(name)) {
+        if (labels->names[i].replaceAll("<br>", " ") == name) {
             return i;
         }
     }
@@ -1627,14 +1619,14 @@ void WorldMap::render(int dstX, int dstY, int dstW, int dstH) {
     if (Cheat::displayFps) {
         int debugY = dstY + dstW - 8;
         int debugX = dstX + dstH - 5;
-        Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_FPS, JagString::parseInt(jvm::d2i(GameShell::framesPerSecond))}), debugX, debugY, 16776960, -1);
+        Fonts::p12Full->renderRight("FPS: " + Text::number(jvm::d2i(GameShell::framesPerSecond)), debugX, debugY, 16776960, -1);
         int memory = (int)(([&]() -> int64_t { int64_t seq1 = jvm::runtimeTotalMemory(); return seq1 - jvm::runtimeFreeMemory(); }()) / INT64_C(1024) / INT64_C(1024));
         int color = 16776960;
         int nextLine = debugY - 15;
         if (memory > 95) {
             color = 16711680;
         }
-        Fonts::p12Full->renderRight(JagString::concatenate(JArray<Ref<JagString>>{Cheat::DEBUG_MEMORY, JagString::parseInt(memory), Cheat::DEBUG_MEMORY_UNIT}), debugX, nextLine, color, -1);
+        Fonts::p12Full->renderRight("RAM: " + Text::number(memory) + " MB", debugX, nextLine, color, -1);
         debugY = nextLine - 15;
     }
 }
@@ -1751,12 +1743,12 @@ void WorldMap::loadOverlayColors(int hueJitter, int lightJitter) {
     }
 }
 
-int WorldMap::findLabelByPrefix(Ref<JagString> prefix) {
-    if ((labels == nullptr) || (prefix->length() == 0)) {
+int WorldMap::findLabelByPrefix(Text prefix) {
+    if ((labels == nullptr) || (prefix.length() == 0)) {
         return -1;
     }
     for (int i = 0; i < labels->count; i++) {
-        if (labels->names[i]->replaceAll(SPACE, LINE_BREAK)->startsWithIgnoreCase(prefix)) {
+        if (labels->names[i].replaceAll("<br>", " ").startsWithIgnoreCase(prefix)) {
             return i;
         }
     }
@@ -1824,9 +1816,9 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
                 screenY -= font->getLineHeight() * (lineCount - 1) / 2;
                 screenY += font->getAscent() / 2;
                 for (int line = 0; line < lineCount; line++) {
-                    Ref<JagString> text = labelLines[line];
+                    Text text = labelLines[line];
                     if (lineCount - 1 > line) {
-                        text->setLength(text->length() - 4);
+                        text = text.substring(0, text.length() - 4);
                     }
                     font->renderStringCenter(text, screenX, screenY, color);
                     screenY += font->getLineHeight();
@@ -1837,19 +1829,11 @@ void WorldMap::renderMapLabels(int dstLeft, int dstTop, int srcLeft, int dstRigh
 }
 
 void WorldMap::clinit() {
-    UNDERLAY = JagString::text("underlay");
-    LABELS = JagString::text("_labels");
-    OVERLAY = JagString::text("overlay");
-    OVERLAY2 = JagString::text("overlay2");
-    LOC = JagString::text("loc");
     randomLightOffset = jvm::d2i((jvm::mathRandom() * 33.0)) - 16;
     randomHueOffset = jvm::d2i((jvm::mathRandom() * 17.0)) - 8;
     mapElements = jnew<LinkedList<MapElement>>();
-    EMPTY_STRING = JagString::text("");
-    SPACE = JagString::text(" ");
-    LINE_BREAK = JagString::text("<br>");
     highlightedElements = jnew<LinkedList<MapElement>>();
-    labelLines = JArray<Ref<JagString>>(5);
+    labelLines = JArray<Text>(5);
 }
 
 } // namespace rt4

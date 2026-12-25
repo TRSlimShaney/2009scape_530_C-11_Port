@@ -2,7 +2,7 @@
 
 #include "core/Base37.h"
 #include "core/Buffer.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Packet.h"
 #include "net/ClientProt.h"
@@ -17,15 +17,15 @@
 namespace rt4 {
 
 JArray<int64_t> IgnoreList::encodedUsernames;
-JArray<Ref<JagString>> IgnoreList::usernames;
+JArray<Text> IgnoreList::usernames;
 int IgnoreList::size = 0;
 
-bool IgnoreList::contains(Ref<JagString> username) {
+bool IgnoreList::contains(Text username) {
     if (username == nullptr) {
         return false;
     }
     for (int i = 0; i < size; i++) {
-        if (username->equalsIgnoreCase(usernames[i])) {
+        if (username.equalsIgnoreCase(usernames[i])) {
             return true;
         }
     }
@@ -37,29 +37,29 @@ void IgnoreList::add(int64_t encodedUsername) {
         return;
     }
     if (size >= 100) {
-        Chat::add(JagString::EMPTY, 0, LocalizedText::IGNORELISTFULL);
+        Chat::add("", 0, LocalizedText::IGNORELISTFULL);
         return;
     }
-    Ref<JagString> name = Base37::decode37(encodedUsername)->toTitleCase();
+    Text name = Base37::decode37(encodedUsername).toTitleCase();
     int i = 0;
     for (i = 0; i < size; i++) {
         if (encodedUsernames[i] == encodedUsername) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{name, LocalizedText::IGNORELISTDUPE}));
+            Chat::add("", 0, name + LocalizedText::IGNORELISTDUPE);
             return;
         }
     }
     for (i = 0; i < FriendsList::size; i++) {
         if (FriendsList::encodedUsernames[i] == encodedUsername) {
-            Chat::add(JagString::EMPTY, 0, JagString::concatenate(JArray<Ref<JagString>>{LocalizedText::REMOVESOCIAL2, name, LocalizedText::REMOVEFRIEND}));
+            Chat::add("", 0, LocalizedText::REMOVESOCIAL2 + name + LocalizedText::REMOVEFRIEND);
             return;
         }
     }
-    if (name->strEquals(PlayerList::self->username)) {
-        Chat::add(JagString::EMPTY, 0, LocalizedText::IGNORECANTADDSELF);
+    if (name == PlayerList::self->username) {
+        Chat::add("", 0, LocalizedText::IGNORECANTADDSELF);
         return;
     }
     encodedUsernames[size] = encodedUsername;
-    [&]() -> Ref<JagString> { JArray<Ref<JagString>> seq1 = usernames; int seq2 = size++; return seq1[seq2] = Base37::decode37(encodedUsername); }();
+    [&]() -> Text { JArray<Text> seq1 = usernames; int seq2 = size++; return seq1[seq2] = Base37::decode37(encodedUsername); }();
     FriendsList::transmitAt = InterfaceList::transmitTimer;
     Protocol::outboundBuffer->p1isaac(ClientProt::IGNORELIST_ADD);
     Protocol::outboundBuffer->p8(encodedUsername);
@@ -86,7 +86,7 @@ void IgnoreList::remove(int64_t encodedUsername) {
 
 void IgnoreList::clinit() {
     encodedUsernames = JArray<int64_t>(100);
-    usernames = JArray<Ref<JagString>>(100);
+    usernames = JArray<Text>(100);
 }
 
 } // namespace rt4

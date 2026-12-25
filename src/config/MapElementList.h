@@ -1,17 +1,17 @@
 #ifndef RT4_MAPELEMENTLIST_H
 #define RT4_MAPELEMENTLIST_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
-class JagString;
 class Js5;
 
 class MapElementList : public jvm::JObject {
 public:
     int count{};
-    JArray<Ref<JagString>> names;
+    JArray<Text> names;
     JArray<int16_t> coordY;
     JArray<int> colors;
     JArray<int8_t> flags;
@@ -20,7 +20,7 @@ public:
     explicit MapElementList(int count);
     virtual ~MapElementList();
 
-    static Ref<MapElementList> create(Ref<JagString> name, Ref<Js5> archive);
+    static Ref<MapElementList> create(Text name, Ref<Js5> archive);
     bool isTextLabel(int index);
     bool isMinimapLabelVisible(int index);
     int getLabelSize(int index);

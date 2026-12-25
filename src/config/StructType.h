@@ -1,6 +1,7 @@
 #ifndef RT4_STRUCTTYPE_H
 #define RT4_STRUCTTYPE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/SecondaryNode.h"
 
@@ -9,7 +10,6 @@ namespace rt4 {
 class Node;
 class Buffer;
 template <typename T> class HashTable;
-class JagString;
 
 class StructType : public SecondaryNode {
 public:
@@ -20,7 +20,7 @@ public:
 
     int getParam(int paramId, int defaultValue);
     void decode(Ref<Buffer> buf, int opcode);
-    Ref<JagString> getParam(Ref<JagString> defaultValue, int paramId);
+    Text getParam(Text defaultValue, int paramId);
     void decode(Ref<Buffer> buf);
 };
 

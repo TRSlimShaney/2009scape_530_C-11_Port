@@ -1,12 +1,12 @@
 #ifndef RT4_PLAYERLIST_H
 #define RT4_PLAYERLIST_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
 
 class Buffer;
-class JagString;
 class Player;
 
 class PlayerList {
@@ -18,8 +18,8 @@ public:
     static Ref<Player> self;
     static int selfId;
     static int size;
-    static JArray<Ref<JagString>> playerNames;
-    static JArray<Ref<JagString>> playerNames2;
+    static JArray<Text> playerNames;
+    static JArray<Text> playerNames2;
 
     static void processAllPlayers();
 

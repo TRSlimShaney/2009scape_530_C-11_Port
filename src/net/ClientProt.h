@@ -1,11 +1,10 @@
 #ifndef RT4_CLIENTPROT_H
 #define RT4_CLIENTPROT_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
-
-class JagString;
 
 class ClientProt {
 public:
@@ -34,10 +33,10 @@ public:
     static constexpr int CLOSE_MODAL = 184;
     static constexpr int NO_TIMEOUT = 93;
 
-    static void sendButtonClick(Ref<JagString> opBase, int childId, int op, int componentId);
+    static void sendButtonClick(Text opBase, int childId, int op, int componentId);
     static void sendMovePacket(int pathLength, int moveType);
     static void closeWidget();
-    static void clickPlayerOption(int option, Ref<JagString> playerName);
+    static void clickPlayerOption(int option, Text playerName);
     static void sendWindowDetails();
     static void ping(bool force);
 };

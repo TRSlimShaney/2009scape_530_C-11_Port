@@ -1,6 +1,7 @@
 #ifndef RT4_LOCTYPE_H
 #define RT4_LOCTYPE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -9,7 +10,6 @@ class Node;
 class Buffer;
 class GlModel;
 template <typename T> class HashTable;
-class JagString;
 class LocEntity;
 class RawModel;
 class SeqType;
@@ -58,8 +58,7 @@ public:
     int length = 1;
     bool clipped = false;
     int ambient = 0;
-    static Ref<JagString> DEFAULT_NAME;
-    Ref<JagString> name;
+    Text name;
     bool castshadow = true;
     int cursor1Op = -1;
     int bgsoundmax = 0;
@@ -74,7 +73,7 @@ public:
     int cursor2Op = -1;
     int16_t hillskewAmount = (int16_t)(-1);
     int resizez = 128;
-    JArray<Ref<JagString>> ops;
+    JArray<Text> ops;
     int resizex = 128;
     bool allowrandomizedanimation = true;
     int resizey = 128;
@@ -118,7 +117,7 @@ public:
     Ref<GlModel> getGlModel(int rotation, bool animated, int shape);
     virtual Ref<LocEntity> getStaticEntity(int rotation, int tileX, JArray<JArray<int>> heightmap, int shape, int tileY, JArray<JArray<int>> overlayHeightmap, bool shareLight, Ref<SoftwareIndexedSprite> shadowSprite, bool castShadow, int plane);
     virtual Ref<LocEntity> getAnimatedEntity(int plane, int tileX, Ref<SoftwareIndexedSprite> shadowSprite, int tileY, Ref<SeqType> seqType, int rotation, JArray<JArray<int>> heightmap, bool castShadow, int currentFrame, JArray<JArray<int>> overlayHeightmap, int delayClock, int shape, int tweenFrame);
-    virtual Ref<JagString> getParam(Ref<JagString> defaultValue, int key);
+    virtual Text getParam(Text defaultValue, int key);
 
     static void clinit();
 };

@@ -6,7 +6,7 @@
 #include "core/Buffer.h"
 #include "core/ByteArray.h"
 #include "core/IntHashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "jvm/JavaExternals.h"
 #include <cstdio>
 
@@ -59,10 +59,10 @@ void Js5::discardNames(bool groups) {
     index->fileNameHashes = nullptr;
 }
 
-int Js5::getPercentageComplete(Ref<JagString> group) {
+int Js5::getPercentageComplete(Text group) {
     if (isIndexReady()) {
-        Ref<JagString> lower = group->toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower->getHash());
+        Text lower = group.toLowerCase();
+        int groupId = index->groupNameHashTable->get(lower.hash());
         return getPercentageComplete(groupId);
     } else {
         return 0;
@@ -87,10 +87,10 @@ int Js5::getChecksum() {
     return index->checksum;
 }
 
-int Js5::getGroupId(Ref<JagString> group) {
+int Js5::getGroupId(Text group) {
     if (isIndexReady()) {
-        Ref<JagString> lower = group->toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower->getHash());
+        Text lower = group.toLowerCase();
+        int groupId = index->groupNameHashTable->get(lower.hash());
         return isGroupValid(groupId) ? groupId : -1;
     } else {
         return -1;
@@ -113,38 +113,38 @@ bool Js5::isIndexReady() {
     return true;
 }
 
-JArray<int8_t> Js5::fetchFile(Ref<JagString> file, Ref<JagString> group) {
+JArray<int8_t> Js5::fetchFile(Text file, Text group) {
     if (!isIndexReady()) {
         return nullptr;
     }
-    Ref<JagString> groupLower = group->toLowerCase();
-    Ref<JagString> fileLower = file->toLowerCase();
-    int groupId = index->groupNameHashTable->get(groupLower->getHash());
+    Text groupLower = group.toLowerCase();
+    Text fileLower = file.toLowerCase();
+    int groupId = index->groupNameHashTable->get(groupLower.hash());
     if (isGroupValid(groupId)) {
-        int fileId = index->fileNameHashTables[groupId]->get(fileLower->getHash());
+        int fileId = index->fileNameHashTables[groupId]->get(fileLower.hash());
         return fetchFile(groupId, fileId);
     } else {
         return nullptr;
     }
 }
 
-void Js5::prefetchGroup(Ref<JagString> group) {
+void Js5::prefetchGroup(Text group) {
     if (isIndexReady()) {
-        Ref<JagString> lower = group->toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower->getHash());
+        Text lower = group.toLowerCase();
+        int groupId = index->groupNameHashTable->get(lower.hash());
         prefetchGroup(groupId);
     }
 }
 
-bool Js5::isFileReady(Ref<JagString> file, Ref<JagString> group) {
+bool Js5::isFileReady(Text file, Text group) {
     if (!isIndexReady()) {
         return false;
     }
-    Ref<JagString> groupLower = group->toLowerCase();
-    Ref<JagString> fileLower = file->toLowerCase();
-    int groupId = index->groupNameHashTable->get(groupLower->getHash());
+    Text groupLower = group.toLowerCase();
+    Text fileLower = file.toLowerCase();
+    int groupId = index->groupNameHashTable->get(groupLower.hash());
     if (isGroupValid(groupId)) {
-        int fileId = index->fileNameHashTables[groupId]->get(fileLower->getHash());
+        int fileId = index->fileNameHashTables[groupId]->get(fileLower.hash());
         return isFileReady(fileId, groupId);
     } else {
         return false;
@@ -175,10 +175,10 @@ JArray<int8_t> Js5::fetchFile(int group, JArray<int> key, int file) {
     return bytes;
 }
 
-bool Js5::isGroupReady(Ref<JagString> group) {
+bool Js5::isGroupReady(Text group) {
     if (isIndexReady()) {
-        Ref<JagString> lower = group->toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower->getHash());
+        Text lower = group.toLowerCase();
+        int groupId = index->groupNameHashTable->get(lower.hash());
         return isGroupReady(groupId);
     } else {
         return false;
@@ -299,7 +299,7 @@ bool Js5::unpackGroup(int group, JArray<int> key) {
                 off = 0;
                 for (int k = 0; k < groupSize; k++) {
                     off += buffer->g4();
-                    JagString::copy(uncompressed, len, extracted[k], lens[k], off);
+                    jvm::arraycopy(uncompressed, len, extracted[k], lens[k], off);
                     len += off;
                     lens[k] += off;
                 }
@@ -344,10 +344,10 @@ void Js5::fetchGroup(int group) {
     }
 }
 
-bool Js5::isGroupNameValid(Ref<JagString> group) {
+bool Js5::isGroupNameValid(Text group) {
     if (isIndexReady()) {
-        Ref<JagString> lower = group->toLowerCase();
-        int groupId = index->groupNameHashTable->get(lower->getHash());
+        Text lower = group.toLowerCase();
+        int groupId = index->groupNameHashTable->get(lower.hash());
         return groupId >= 0;
     } else {
         return false;

@@ -6,7 +6,7 @@
 #include "core/HashTable.h"
 #include "core/IntNode.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LruHashTable.h"
 #include "core/Node.h"
 #include "core/SecondaryNode.h"
@@ -66,7 +66,7 @@ Ref<ClientScript> ClientScriptList::decode(int id) {
     buffer->offset = 0;
     script->name = buffer->fastgjstr();
     script->opcodes = JArray<int>(instructions);
-    script->stringOperands = JArray<Ref<JagString>>(instructions);
+    script->stringOperands = JArray<Text>(instructions);
     int i = 0;
     script->intOperands = JArray<int>(instructions);
     while (trailerPos > buffer->offset) {

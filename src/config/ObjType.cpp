@@ -8,7 +8,7 @@
 #include "core/HashTable.h"
 #include "core/IntNode.h"
 #include "core/IntUtils.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LocalizedText.h"
 #include "core/Node.h"
 #include "core/StringNode.h"
@@ -21,12 +21,10 @@
 
 namespace rt4 {
 
-Ref<JagString> ObjType::DEFAULT_NAME;
-
 ObjType::ObjType() {
-    name = DEFAULT_NAME;
-    ops = JArray<Ref<JagString>>{Ref<JagString>(), Ref<JagString>(), LocalizedText::TAKE, Ref<JagString>(), Ref<JagString>()};
-    iops = JArray<Ref<JagString>>{Ref<JagString>(), Ref<JagString>(), Ref<JagString>(), Ref<JagString>(), LocalizedText::DROP};
+    name = "null";
+    ops = JArray<Text>{Text(), Text(), LocalizedText::TAKE, Text(), Text()};
+    iops = JArray<Text>{Text(), Text(), Text(), Text(), LocalizedText::DROP};
 }
 
 ObjType::~ObjType() = default;
@@ -96,7 +94,7 @@ void ObjType::decode(Ref<Buffer> buffer, int opcode) {
         womanwear2 = buffer->g2();
     } else if (opcode >= ObjType::Opcodes::op1 && opcode <= ObjType::Opcodes::op5) {
         ops[opcode - ObjType::Opcodes::op1] = buffer->gjstr();
-        if (ops[opcode - ObjType::Opcodes::op1]->equalsIgnoreCase(LocalizedText::HIDDEN)) {
+        if (ops[opcode - ObjType::Opcodes::op1].equalsIgnoreCase(LocalizedText::HIDDEN)) {
             ops[opcode - ObjType::Opcodes::op1] = nullptr;
         }
     } else if (opcode >= ObjType::Opcodes::iop1 && opcode <= ObjType::Opcodes::iop5) {
@@ -221,7 +219,7 @@ int ObjType::getParam(int defaultValue, int id) {
     }
 }
 
-Ref<JagString> ObjType::getParam(Ref<JagString> defaultValue, int id) {
+Text ObjType::getParam(Text defaultValue, int id) {
     if (params == nullptr) {
         return defaultValue;
     } else {
@@ -256,7 +254,7 @@ void ObjType::generateLent(Ref<ObjType> link, Ref<ObjType> template_) {
     manwear3 = link->manwear3;
     womanwear = link->womanwear;
     manWearZOff = link->manWearZOff;
-    iops = JArray<Ref<JagString>>(5);
+    iops = JArray<Text>(5);
     model = template_->model;
     zoom2d = template_->zoom2d;
     cost = 0;
@@ -480,10 +478,6 @@ Ref<RawModel> ObjType::getBodyModel(bool female) {
         }
     }
     return model;
-}
-
-void ObjType::clinit() {
-    DEFAULT_NAME = JagString::text("null");
 }
 
 // ---- ObjType.Opcodes -------------------------------------------------------

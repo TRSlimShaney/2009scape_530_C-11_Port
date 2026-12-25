@@ -1,6 +1,7 @@
 #ifndef RT4_OBJTYPELIST_H
 #define RT4_OBJTYPELIST_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/ObjectCache.h"
 
@@ -8,7 +9,6 @@ namespace rt4 {
 
 class Sprite;
 class Model;
-class JagString;
 class Js5;
 class ObjType;
 class SoftwareFont;
@@ -21,8 +21,8 @@ public:
     static bool allowMembers;
     static Ref<Js5> modelsArchive;
     static Ref<SoftwareFont> font;
-    static JArray<Ref<JagString>> defaultOps;
-    static JArray<Ref<JagString>> defaultIops;
+    static JArray<Text> defaultOps;
+    static JArray<Text> defaultIops;
     static int capacity;
     static Ref<Js5> archive;
 

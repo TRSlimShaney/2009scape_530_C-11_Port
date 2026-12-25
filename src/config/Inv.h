@@ -1,22 +1,18 @@
 #ifndef RT4_INV_H
 #define RT4_INV_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "core/Node.h"
 
 namespace rt4 {
 
 template <typename T> class HashTable;
-class JagString;
 class Sprite;
 
 class Inv : public Node {
 public:
     static JArray<int> updatedInventories;
-    static Ref<JagString> COL_WHITE;
-    static Ref<JagString> COL_GREEN;
-    static Ref<JagString> COL_YELLOW;
-    static Ref<JagString> COL_END;
     static int updatedInventoriesWriterIndex;
     static Ref<HashTable<Inv>> objectContainerCache;
     JArray<int> objectIds;
@@ -34,7 +30,7 @@ public:
     static void updateContainer(int objId, int slot, int count, int invId);
     static Ref<Sprite> getObjectSprite(int selected, int id, bool drawText, int count, int shadow);
     static Ref<Sprite> renderObjectSprite(int shadow, bool linked, int id, bool drawText, int state, int stack, bool cert);
-    static Ref<JagString> formatObjAmount(int amount);
+    static Text formatObjAmount(int amount);
     static void clearContainer(int invId);
 
     static void clinit();

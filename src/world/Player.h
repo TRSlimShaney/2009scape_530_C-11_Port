@@ -1,13 +1,13 @@
 #ifndef RT4_PLAYER_H
 #define RT4_PLAYER_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 #include "world/PathingEntity.h"
 
 namespace rt4 {
 
 class Buffer;
-class JagString;
 class Model;
 class ParticleSystem;
 class PlayerAppearance;
@@ -15,11 +15,11 @@ class PrivilegedRequest;
 
 class Player : public PathingEntity {
 public:
-    static JArray<Ref<JagString>> options;
+    static JArray<Text> options;
     static JArray<int> cursors;
     static JArray<bool> secondaryOptions;
-    static Ref<JagString> password;
-    static Ref<JagString> usernameInput;
+    static Text password;
+    static Text usernameInput;
     static int inTutorialIsland;
     static int plane;
     static int runEnergy;
@@ -31,7 +31,7 @@ public:
     static int glPaddingCount;
     static JArray<JArray<int8_t>> glPaddingBuffers;
     Ref<PlayerAppearance> appearance;
-    Ref<JagString> username;
+    Text username;
     int prayerHeadIcon = -1;
     int titleIndex = 0;
     int team = 0;
@@ -64,7 +64,7 @@ public:
     virtual void render(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch, int cameraX, int cameraY, int cameraZ, int64_t key, int brightness, Ref<ParticleSystem> particles) override;
     void renderHintArrow(Ref<ParticleSystem> particles, int dy, Ref<Model> bodyModel, int dx, int cameraX, int brightness, int yaw, int cameraZ, int cosPitch, int sinPitch, int sinYaw, int modelId, int cosYaw, int cameraY);
     virtual bool isVisible() override;
-    Ref<JagString> getName();
+    Text getName();
     virtual void updateModel(int yaw, int sinYaw, int cosYaw, int sinPitch, int cosPitch) override;
     void teleport(int tileX, bool teleporting, int tileY);
     void finalize();

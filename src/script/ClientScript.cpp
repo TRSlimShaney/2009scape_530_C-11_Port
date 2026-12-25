@@ -1,7 +1,7 @@
 #include "script/ClientScript.h"
 
 #include "core/HashTable.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/SecondaryNode.h"
 #include "jvm/JavaExternals.h"
 

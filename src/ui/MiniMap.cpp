@@ -11,7 +11,7 @@
 #include "config/MsiTypeList.h"
 #include "config/NpcType.h"
 #include "config/ServerActiveProperties.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/MathUtils.h"
 #include "core/Node.h"
@@ -60,7 +60,6 @@ JArray<int> MiniMap::locId;
 JArray<int> MiniMap::locX;
 JArray<int> MiniMap::locY;
 JArray<Ref<MapMarker>> MiniMap::hintMapMarkers;
-Ref<JagString> MiniMap::HIDDEN_OPTION_TEXT;
 Ref<SoftwareSprite> MiniMap::softwareSprite;
 Ref<Sprite> MiniMap::sprite;
 int MiniMap::locs = 0;
@@ -363,7 +362,7 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
             if (player != nullptr && player->isVisible()) {
                 cosAngle = player->yFine / 32 - PlayerList::self->yFine / 32;
                 sinAngle = player->xFine / 32 - PlayerList::self->xFine / 32;
-                int64_t encodedName = player->username->encode37();
+                int64_t encodedName = player->username.toBase37();
                 bool isFriend = false;
                 for (labelWidth = 0; labelWidth < FriendsList::size; labelWidth++) {
                     if (encodedName == FriendsList::encodedUsernames[labelWidth] && FriendsList::worlds[labelWidth] != 0) {
@@ -489,11 +488,11 @@ void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int
     }
 }
 
-Ref<JagString> MiniMap::getTargetVerb(Ref<Component> component) {
+Text MiniMap::getTargetVerb(Ref<Component> component) {
     if (InterfaceList::getServerActiveProperties(component)->getTargetMask() == 0) {
         return nullptr;
-    } else if ((component->optionCircumfix == nullptr) || (component->optionCircumfix->trim()->length() == 0)) {
-        return Cheat::qaOpTest ? HIDDEN_OPTION_TEXT : Ref<JagString>();
+    } else if ((component->optionCircumfix == nullptr) || (component->optionCircumfix.trim().length() == 0)) {
+        return Cheat::qaOpTest ? "Hidden-use" : Text();
     } else {
         return component->optionCircumfix;
     }
@@ -685,7 +684,6 @@ void MiniMap::clinit() {
     locX = JArray<int>(1000);
     locY = JArray<int>(1000);
     hintMapMarkers = JArray<Ref<MapMarker>>(4);
-    HIDDEN_OPTION_TEXT = JagString::text("Hidden-use");
 }
 
 } // namespace rt4

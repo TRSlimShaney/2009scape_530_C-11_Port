@@ -1,11 +1,10 @@
 #ifndef RT4_OVERHEADCHAT_H
 #define RT4_OVERHEADCHAT_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
-
-class JagString;
 
 class OverheadChat {
 public:
@@ -18,7 +17,7 @@ public:
     static JArray<int> colors;
     static JArray<int> screenY;
     static JArray<int> screenX;
-    static JArray<Ref<JagString>> messages;
+    static JArray<Text> messages;
     static int size;
 
     static void loop();

@@ -2,7 +2,7 @@
 
 #include "cache/Js5.h"
 #include "client/GameShell.h"
-#include "core/JagString.h"
+#include "core/Text.h"
 #include "graphics/GlRaster.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/IndexedSprite.h"
@@ -13,8 +13,6 @@
 
 namespace rt4 {
 
-Ref<JagString> TitleScreen::TITLEBG;
-Ref<JagString> TitleScreen::LOGO;
 bool TitleScreen::loaded;
 Ref<Sprite> TitleScreen::titleBg;
 Ref<IndexedSprite> TitleScreen::logo;
@@ -48,8 +46,8 @@ void TitleScreen::clear() {
 }
 
 void TitleScreen::init(Ref<Js5> archive) {
-    bgId = archive->getGroupId(TITLEBG);
-    logoId = archive->getGroupId(LOGO);
+    bgId = archive->getGroupId("titlebg");
+    logoId = archive->getGroupId("logo");
 }
 
 int TitleScreen::getReady(Ref<Js5> archive) {
@@ -65,11 +63,6 @@ int TitleScreen::getReady(Ref<Js5> archive) {
 
 int TitleScreen::getTotal() {
     return 2;
-}
-
-void TitleScreen::clinit() {
-    TITLEBG = JagString::text("titlebg");
-    LOGO = JagString::text("logo");
 }
 
 } // namespace rt4

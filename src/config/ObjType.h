@@ -1,6 +1,7 @@
 #ifndef RT4_OBJTYPE_H
 #define RT4_OBJTYPE_H
 
+#include "core/Text.h"
 #include "jvm/jvm.h"
 
 namespace rt4 {
@@ -8,7 +9,6 @@ namespace rt4 {
 class Node;
 class Buffer;
 template <typename T> class HashTable;
-class JagString;
 class Model;
 class RawModel;
 class SeqType;
@@ -80,8 +80,7 @@ public:
     int manWearXOff = 0;
     int womanhead = -1;
     int team = 0;
-    static Ref<JagString> DEFAULT_NAME;
-    Ref<JagString> name;
+    Text name;
     int manWearZOff = 0;
     int ambient = 0;
     int manwear3 = -1;
@@ -111,11 +110,11 @@ public:
     int manhead = -1;
     int womanWearYOff = 0;
     int manwear = -1;
-    JArray<Ref<JagString>> ops;
+    JArray<Text> ops;
     int resizeX = 128;
     int contrast = 0;
     int manWearYOff = 0;
-    JArray<Ref<JagString>> iops;
+    JArray<Text> iops;
     int zoom2d = 2000;
     bool stockMarket = false;
 
@@ -127,7 +126,7 @@ public:
     void postDecode();
     void decode(Ref<Buffer> buffer, int opcode);
     int getParam(int defaultValue, int id);
-    Ref<JagString> getParam(Ref<JagString> defaultValue, int id);
+    Text getParam(Text defaultValue, int id);
     void generateCertificate(Ref<ObjType> link, Ref<ObjType> template_);
     void generateLent(Ref<ObjType> link, Ref<ObjType> template_);
     bool isHeadModelReady(bool female);
@@ -136,8 +135,6 @@ public:
     Ref<SoftwareModel> getInvModel();
     Ref<RawModel> getHeadModel(bool female);
     Ref<RawModel> getBodyModel(bool female);
-
-    static void clinit();
 };
 
 } // namespace rt4
