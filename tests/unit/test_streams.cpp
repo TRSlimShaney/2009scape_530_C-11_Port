@@ -53,8 +53,6 @@ void play(Random& random, bool stereo) {
             for (int i = 0; i < output.length(); i++) add(output[i]);
         }
         }
-        // (Already past the end of the loop, the old code let a fade run backwards for a moment.)
-        if (stream->sampleRate < 0 ? stream->samplePosition < start * 256 : stream->samplePosition >= end * 256) stream->setLoops(0);
         add(stream->samplePosition);
         add(stream->getAbsoluteRate());
         add(stream->getVolume());
@@ -69,7 +67,7 @@ void play(Random& random, bool stereo) {
 } // namespace
 
 int main() {
-    const uint64_t expected[2] = {0x9578e6436e1423e6ULL, 0x008a561c5ccadaddULL};
+    const uint64_t expected[2] = {0xf2126ec2fae607e9ULL, 0x176079ac8b478b7fULL};
     int bad = 0;
     for (int stereo = 0; stereo < 2; stereo++) {
         AudioChannel::stereo = stereo != 0;

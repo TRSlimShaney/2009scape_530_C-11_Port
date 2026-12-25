@@ -257,7 +257,18 @@ int SoundPcmStream::playFrames(const Array<int>& buffer, int frame, int endFrame
     };
     int end;
     if (std::abs(sampleRate) == WHOLE && samplePosition % WHOLE == 0) {
-        end = frameAfter(limit - samplePosition - (sampleRate > 0));
+        const int framesLeft = sampleRate > 0 ? (limit - samplePosition) / WHOLE : (samplePosition - limit) / WHOLE + 1;
+        if (framesLeft < 0 && fadeRemaining_ > 0) {
+            // Already past the limit, the original takes the volumes it isn't mixing with back by as many
+            // steps, which changes how long the fade lasts.
+            if (AudioChannel::stereo) {
+                currentVolume_ += volumeStep_ * framesLeft;
+            } else {
+                leftVolume_ += leftVolumeStep_ * framesLeft;
+                rightVolume_ += rightVolumeStep_ * framesLeft;
+            }
+        }
+        end = std::max(frame, std::min(endFrame, frame + framesLeft));
         mix(buffer, frame, end, [=](int position) { return samples[position >> 8] * 256; });
     } else if (sampleRate >= 0) {
         end = frameAfter(limit - samplePosition - 257);
