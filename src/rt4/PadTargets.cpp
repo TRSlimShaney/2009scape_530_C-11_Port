@@ -22,6 +22,7 @@
 #include "rt4/NpcList.h"
 #include "rt4/NpcType.h"
 #include "rt4/PadDraw.h"
+#include "rt4/PadSky.h"
 #include "rt4/Player.h"
 #include "rt4/PlayerList.h"
 #include "rt4/Scenery.h"
@@ -46,11 +47,13 @@ struct Target {
     jint x0, y0, x1, y1;  // the tiles it is on, the last not included
     jint xFine, yFine, above;
     bool enemy;
-    double cost;
+    double cost, edge;  // edge: from the sky cursor
     bool operator<(const Target& other) const { return cost < other.cost; }
 };
 
-const int RANGE = 10;  // tiles
+// In tiles from the player: as far as the sky cursor goes (FURTHEST in PadSky.cpp) while it is away.
+int range() { return PadSky::away() ? 15 : 10; }
+const double REACH = 0.9;    // of the sky cursor, from its middle to their edge
 
 std::vector<Target> s_near;  // as of the last frame, the best first
 jlong s_key = 0;             // the target's; 0 for none
@@ -69,19 +72,33 @@ bool hasOption(const jvm::JArray<jvm::Ref<JagString> >& ops, const jvm::Ref<JagS
     return false;
 }
 
+// By how far it is from the sky cursor instead, which has to be about over it.
+void addNearCursor(Target t, double extra) {
+    const double x = PadSky::x() / 128.0, y = PadSky::y() / 128.0;
+    const bool moving = t.kind == NPC || t.kind == PLAYER;
+    const double w = (t.x1 - t.x0) / 2.0, h = (t.y1 - t.y0) / 2.0;
+    const double middleX = moving ? t.xFine / 128.0 : (t.x0 + t.x1) / 2.0, middleY = moving ? t.yFine / 128.0 : (t.y0 + t.y1) / 2.0;
+    const double dx = std::max(0.0, std::fabs(x - middleX) - w), dy = std::max(0.0, std::fabs(y - middleY) - h);
+    t.edge = std::sqrt(dx * dx + dy * dy);
+    // of two it is over, the one it is nearer the middle of
+    t.cost = t.edge + 0.3 * std::sqrt((x - middleX) * (x - middleX) + (y - middleY) * (y - middleY)) + extra * 0.1;
+    s_near.push_back(t);
+}
+
 void add(jlong key, Kind kind, jint x0, jint y0, jint x1, jint y1, jint xFine, jint yFine, jint above, bool enemy, double extra) {
     const jint px = PlayerList::self->movementQueueX[0], py = PlayerList::self->movementQueueY[0];
     // from the nearest of its tiles
     const jint x = std::max(x0, std::min(px, x1 - 1)), y = std::max(y0, std::min(py, y1 - 1));
-    if (std::abs(x - px) > RANGE || std::abs(y - py) > RANGE) return;
+    if (std::abs(x - px) > range() || std::abs(y - py) > range()) return;
     const double middleX = xFine / 128.0 - 0.5 - px, middleY = yFine / 128.0 - 0.5 - py;
     // near by its edge, but in the way of its middle
     const double far = std::sqrt((double)(x - px) * (x - px) + (y - py) * (y - py)), middle = std::sqrt(middleX * middleX + middleY * middleY);
     const double scale = middle > 0.0 ? far / middle : 0.0;
     double cost = PadTargets::cost(middleX * scale, middleY * scale, s_east, s_north);
     if (far == 0.0 && middle > 0.0) cost = 0.5;
-    Target t = {key, kind, x0, y0, x1, y1, xFine, yFine, above, enemy, cost + extra};
-    s_near.push_back(t);
+    Target t = {key, kind, x0, y0, x1, y1, xFine, yFine, above, enemy, cost + extra, 0.0};
+    if (PadSky::away()) addNearCursor(t, extra);
+    else s_near.push_back(t);
 }
 
 void addLoc(jlong key, jint x, jint y, jint xFine, jint yFine, jint above, jint x0, jint y0, jint x1, jint y1) {
@@ -111,10 +128,10 @@ void addLocs(jint x, jint y) {
 
 void look() {
     s_near.clear();
-    const jint px = PlayerList::self->movementQueueX[0], py = PlayerList::self->movementQueueY[0];
+    const jint px = PlayerList::self->movementQueueX[0], py = PlayerList::self->movementQueueY[0], most = range();
     const bool fighting = PlayerList::self->hitpointsBarVisibleUntil > client::loop;
-    for (jint x = std::max(0, px - RANGE - 4); x <= std::min(103, px + RANGE); x++) {
-        for (jint y = std::max(0, py - RANGE - 4); y <= std::min(103, py + RANGE); y++) {
+    for (jint x = std::max(0, px - most - 4); x <= std::min(103, px + most); x++) {
+        for (jint y = std::max(0, py - most - 4); y <= std::min(103, py + most); y++) {
             addLocs(x, y);
             const jvm::Ref<LinkedList> stack = SceneGraph::objStacks[Player::plane][x][y];
             if (stack != nullptr && stack->tail() != nullptr)
@@ -162,6 +179,16 @@ const Target* find(jlong key) {
 
 const Target* choose() {
     const Target* now = find(s_key);
+    if (PadSky::away()) {
+        // only what it is over; the last one stays a little longer
+        const Target* best = s_near.empty() ? nullptr : &s_near[0];
+        for (const Target& t : s_near)
+            if (t.edge <= REACH && best->edge > REACH) best = &t;
+        if (now && now->edge > REACH * 1.3) now = nullptr;
+        if (best && best->edge <= REACH && (!now || best->cost < now->cost - 0.2)) now = best;
+        s_key = now ? now->key : 0;
+        return now;
+    }
     const jint x = Camera::originX + PlayerList::self->movementQueueX[0], y = Camera::originY + PlayerList::self->movementQueueY[0];
     if (s_chosen && (!now || std::max(std::abs(x - s_chosenX), std::abs(y - s_chosenY)) > 3)) s_chosen = false;
     // another has to be clearly better, or it would go back and forth between two
@@ -257,6 +284,7 @@ void PadTargets::scene(jint left, jint top, jint width, jint height) {
     }
     look();
     const Target* t = choose();
+    PadSky::draw(left, top, width, height, t != nullptr);
     if (!t) return;
     if (!project(t->xFine, t->yFine, t->above, s_x, s_y)) {  // behind the camera
         s_x = left + width / 2;
@@ -273,6 +301,14 @@ void PadTargets::scene(jint left, jint top, jint width, jint height) {
 }
 
 bool PadTargets::any() { return s_key != 0; }
+
+bool PadTargets::where(jint& xFine, jint& yFine) {
+    const Target* t = find(s_key);
+    if (!t) return false;
+    xFine = t->xFine;
+    yFine = t->yFine;
+    return true;
+}
 
 void PadTargets::act() {
     if (!any() || MiniMenu::size < 2) return;
@@ -299,6 +335,10 @@ void PadTargets::next(int by) {
     s_chosen = true;
     s_chosenX = Camera::originX + PlayerList::self->movementQueueX[0];
     s_chosenY = Camera::originY + PlayerList::self->movementQueueY[0];
+    if (PadSky::on()) {  // the cursor goes there
+        jint x, y;
+        if (where(x, y)) PadSky::moveTo(x, y);
+    }
 }
 
 void PadTargets::forget() {

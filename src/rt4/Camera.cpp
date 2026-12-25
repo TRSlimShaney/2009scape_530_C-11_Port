@@ -9,6 +9,7 @@
 #include "rt4/MathUtils.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/Player.h"
+#include "rt4/PadSky.h"
 #include "rt4/PlayerList.h"
 #include "rt4/Preferences.h"
 #include "rt4/SceneGraph.h"
@@ -338,8 +339,9 @@ void Camera::resetCameraEffects() {
 
 // client!uf.a (B)V
 void Camera::updatePlayerCamera() {
-    jint playerX = PlayerList::self->xFine + Camera::cameraOffsetX;
-    jint playerY = PlayerList::self->yFine + Camera::cameraOffsetY;
+    // PadSky is not in Java: the player's place unless a controller's cursor is elsewhere
+    jint playerX = PadSky::x() + Camera::cameraOffsetX;
+    jint playerY = PadSky::y() + Camera::cameraOffsetY;
     if ((Camera::cameraX - playerX < -500) || (Camera::cameraX - playerX > 500) || (Camera::cameraY - playerY < -500) || (Camera::cameraY - playerY > 500)) {
         Camera::cameraX = playerX;
         Camera::cameraY = playerY;

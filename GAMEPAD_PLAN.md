@@ -18,6 +18,16 @@
   - It stays within about 15 tiles of you, since the server doesn't send characters or items further away. On screen, an arrow points back when your character is out of view.
 - Both use the same targets, actions, prompts and interface focus, so the second mode adds a marker and a camera, not a second system. The mode is saved.
 
+## Action queue (sky cursor mode)
+After The Sims, again in concept only: line up several things and your character does them in turn while you look ahead with the marker. Only in sky cursor mode: in direct mode you are steering your character, so A always acts at once.
+- **Adding:** if your character is idle, A acts at once. While they are busy, a tap of A adds to the queue, and holding A does it now instead. Anything in X's list can be queued the same way, and so can walking to a spot.
+- **Seeing it:** a short row of entries at the top left shows the current action and what follows, with names from the game's own list. Queued targets keep a faint, numbered outline in the world. Up to 8 entries.
+- **Taking back:** a tap of B still brings the marker back. Hold B to remove the last entry; keep holding to clear them all. Doing something "now", or switching to direct mode, also clears the queue.
+- **When one is finished:** the server doesn't say, so the client judges by what it sees: your character has stopped walking, animating and facing the target for about two server steps (1.2 s), or the target is gone. So a fight lasts until the enemy is dead, and chopping until the tree falls or you stop.
+- **Before each one starts:** the target is looked up again and its list built anew. If it is gone or no longer has that action, the entry is skipped, with a short note.
+- **Pausing:** the queue waits while a dialogue, bank, shop or other window is open. It is cleared on death, teleport, a change of area or logout.
+- The queue lives in the client: the server gets one ordinary action at a time, never ahead of time. World actions come first; items and spells (eat, use on, cast on) join once interface focus is there.
+
 ## How each part works
 - **Walking:** aim a few tiles ahead, use the client's own pathfinder, and send ordinary walk clicks. Resend only when the direction changes or the path runs short. The server moves you a tile at a time (0.6 s a step), so it will steer like clicks do, not like a free-roaming game.
 - **Doors (direct mode):** walking into a closed door or gate opens it, and you keep walking through. Once for each push of the stick, so a locked one isn't tried over and over. Passing along a wall opens nothing.
@@ -32,15 +42,18 @@
 1. *(Done)* Controller input through SDL2 (already used), hot-plugging, camera and F10 menu, plus scripted controller input for tests.
 2. *(Done)* Walking and running with the stick, opening doors on the way.
 3. *(Done)* Targets, main action, action list and prompts. *The game is playable outdoors from here.*
-4. Sky cursor mode: marker, following camera, settling on targets, return to character.
-5. Focus in interfaces: dialogue, inventory, tabs, bank, shops, login.
-6. On-screen keyboard, tab wheel, shortcuts, world map.
-7. Settings page, remapping, documentation, a full play-through on the server copy.
+4. *(Done)* Sky cursor mode: marker, following camera, settling on targets, return to character.
+5. Action queue for sky cursor mode: adding, showing, taking back, and going on when one is finished.
+6. Focus in interfaces: dialogue, inventory, tabs, bank, shops, login. Items and spells can be queued from here.
+7. On-screen keyboard, tab wheel, shortcuts, world map.
+8. Settings page, with the queue on or off, remapping, documentation, a full play-through on the server copy.
 
 ## Risks
 - Interfaces are the largest part: they were made for a mouse, and some (puzzles, sliders, drag-only ones) may need their own handling. Each gets its own focus or stick control. There is no cursor fallback; if one can't be done without it, I'll bring that interface to you first.
-- Everything sent stays within what mouse clicks can send, one action per press, with no automation. Some servers may still have their own rules on input.
-- I can simulate a controller, but the feel (dead zones, target choice) needs you with your 8BitDo Ultimate 2C after steps 2, 3 and 4. It is an XInput pad, so it should work through SDL2 without a special mapping. Its extra L4 / R4 buttons may not show up as buttons of their own, so nothing will depend on them.
+- Everything sent stays within what mouse clicks can send, one action per press, and nothing repeats by itself. Some servers may still have their own rules on input.
+- The queue sends a press's action later, perhaps while you aren't touching the pad. That is closer to automation than the rest, and some servers may not allow it, so it can be switched off.
+- Judging when an action is finished is a guess for some of them (pauses between swings, slow crafting). Too early would cut an action short, so it will lean towards waiting, and needs trying on the server copy.
+- I can simulate a controller, but the feel (dead zones, target choice) needs you with your 8BitDo Ultimate 2C after steps 2 to 5. It is an XInput pad, so it should work through SDL2 without a special mapping. Its extra L4 / R4 buttons may not show up as buttons of their own, so nothing will depend on them.
 - The camera normally stays on your character. Following the marker needs care with roofs, scenes where the server takes over the camera, and the edge of the loaded map.
 
 ## Decided

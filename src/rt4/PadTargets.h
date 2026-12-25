@@ -17,6 +17,8 @@ public:
     static void options();    // opens the menu of all of them
     static void next(int by);  // to another near: 1 further along the order, -1 back
     static void forget();
+    // Where the target is, in fine units: 128 to a tile. False for none.
+    static bool where(jint& xFine, jint& yFine);
     // The way the player means to go, or looks. East and north positive.
     static void facing(double east, double north);
     // Where a point of the ground, or so far above it, is on the canvas. In fine units, 128 to a tile.

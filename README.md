@@ -100,7 +100,10 @@ to what fits.
 Any controller SDL knows works, and can be plugged in at any time. So far: the left stick walks, and
 opens the doors and gates it walks into; RT switches running on and off. What is
 near and ahead is marked as the target: A does its first action, X lists all of them, LB and RB switch to
-another, and B stops using an item or a spell. The right stick turns and tilts the
+another, and B stops using an item or a spell. Clicking the left stick
+switches it to the sky cursor and back: it then moves a marker over the ground, up to 15 tiles away, and the
+camera follows that. A does what is at the marker, or walks there, and B brings it back to you. This is kept in
+`gamepad.txt` beside the preferences. The right stick turns and tilts the
 camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
 the arrows, Enter and Esc do. The rest is planned in GAMEPAD_PLAN.md.
 

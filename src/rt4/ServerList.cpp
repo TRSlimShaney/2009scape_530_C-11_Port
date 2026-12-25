@@ -3,7 +3,7 @@
 
 #include "rt4/GlobalConfig.h"
 #include "rt4/GlobalJsonConfig.h"
-#include "rt4/SignLink.h"
+#include "rt4/PortFile.h"
 #include "rt4/client.h"
 #include "rt4/gen/JavaExternals.h"
 
@@ -27,48 +27,14 @@ std::string trimmed(const std::string& s) {
 
 const ServerList::Server& current() { return s_chosen == ServerList::DEFAULT ? s_default : s_servers[(size_t)s_chosen]; }
 
-jvm::String path() { return SignLink::homeDir + "servers.txt"; }
+const char* const FILE_NAME = "servers.txt";
 
-void save() {
-    const std::string text = ServerList::format(s_servers, s_chosen);
-    jvm::JArray<jbyte> bytes((jint)text.size());
-    for (jint i = 0; i < bytes.length(); i++) bytes[i] = (jbyte)text[(size_t)i];
-    try {
-        // beside it first: what is there stays if this fails
-        jvm::File file(path()), beside(path() + ".tmp");
-        beside.delete_();
-        {
-            jvm::RandomAccessFile out(jvm::jnew<jvm::File>(beside.getPath()), "rw");
-            out.write(bytes, 0, bytes.length());
-            out.close();
-        }
-        file.delete_();
-        beside.renameTo(file);
-    } catch (const jvm::Exception&) {
-        jvm::eprintln("Can't write " + path());
-    }
-}
+void save() { PortFile::write(FILE_NAME, ServerList::format(s_servers, s_chosen)); }
 
 void load() {
     s_servers.clear();
     s_chosen = ServerList::DEFAULT;
-    if (!jvm::File(path()).exists()) return;
-    try {
-        jvm::RandomAccessFile in(jvm::jnew<jvm::File>(path()), "r");
-        jvm::JArray<jbyte> bytes((jint)in.length());
-        jint read = 0;
-        while (read < bytes.length()) {
-            const jint n = in.read(bytes, read, bytes.length() - read);
-            if (n <= 0) break;
-            read += n;
-        }
-        in.close();
-        std::string text;
-        for (jint i = 0; i < read; i++) text += (char)bytes[i];
-        ServerList::parseFile(text, s_servers, s_chosen);
-    } catch (const jvm::Exception&) {
-        jvm::eprintln("Can't read " + path());
-    }
+    ServerList::parseFile(PortFile::read(FILE_NAME), s_servers, s_chosen);
 }
 
 } // namespace

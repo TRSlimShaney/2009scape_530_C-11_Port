@@ -20,6 +20,8 @@
 #include "rt4/MiniMenu.h"
 #include "rt4/MonotonicClock.h"
 #include "rt4/Mouse.h"
+#include "rt4/PadSettings.h"
+#include "rt4/PadSky.h"
 #include "rt4/PadTargets.h"
 #include "rt4/PathFinder.h"
 #include "rt4/Player.h"
@@ -290,14 +292,27 @@ bool cancelUse() {
     return true;
 }
 
+void walkToCursor() {
+    const jint x = PadSky::x(), y = PadSky::y();
+    if (!PathFinder::findPath(PlayerList::self->movementQueueY[0], 0, 0, true, 0, x >> 7, 0, 0, 0, y >> 7, PlayerList::self->movementQueueX[0])) return;
+    Cross::type = PadTargets::project(x, y, 0, Cross::x, Cross::y) ? 1 : 0;
+    Cross::milliseconds = 0;
+}
+
 void worldButton(Gamepad::Button button) {
     switch (button) {
-        case Gamepad::A: PadTargets::act(); return;
+        case Gamepad::A:
+            if (PadTargets::any()) PadTargets::act();
+            else if (PadSky::away()) walkToCursor();
+            return;
         case Gamepad::X:
             PadTargets::options();
             s_option = 0;
             return;
-        case Gamepad::B: cancelUse(); return;
+        case Gamepad::B:
+            if (!cancelUse()) PadSky::comeBack();
+            return;
+        case Gamepad::LS: PadSky::toggle(); return;
         case Gamepad::LB: PadTargets::next(-1); return;
         case Gamepad::RB: PadTargets::next(1); return;
         case Gamepad::RT: ClientProt::sendButtonClick(JagString::EMPTY, -1, 1, RUN_BUTTON); return;
@@ -385,11 +400,15 @@ void PadControls::frame(double seconds) {
         s_direction = direction();
         s_repeatIn = REPEAT_AFTER;
         if (ownCamera) camera(seconds);
-        if (ownCamera && PlayerList::self != nullptr && !Cs1ScriptRunner::isMenuOpen) walk(seconds);
+        if (ownCamera && PlayerList::self != nullptr) {
+            if (PadSky::on()) s_walking = false;
+            else walk(seconds);
+        }
         // the pointer isn't over anything while it isn't used
         if (inWorld() && Mouse::instance != nullptr) point(-1, -1);
         if (!inWorld()) PadTargets::forget();
     }
+    if (playing) PadSky::frame(seconds, ownCamera && !Overlay::isOpen() && !Cs1ScriptRunner::isMenuOpen);
     const Gamepad::Stick left = Gamepad::leftStick(), right = Gamepad::rightStick();
     used = used || left.x != 0.0f || left.y != 0.0f || right.x != 0.0f || right.y != 0.0f;
     if (used && Mouse::instance != nullptr) Mouse::setIdleLoops(0);  // or the server logs the player out

@@ -107,6 +107,7 @@
 #include "rt4/PlayerAppearance.h"
 #include "rt4/PlayerList.h"
 #include "rt4/PlayerSkillXpTable.h"
+#include "rt4/PadSettings.h"
 #include "rt4/PortMenu.h"
 #include "rt4/ServerList.h"
 #include "rt4/TextureDetail.h"
@@ -977,6 +978,7 @@ void client::mainInit() {
     }
     Preferences::read(GameShell::signLink);
     PortMenu::applySaved();  // not in Java
+    PadSettings::load();
     ServerList::apply();
     if (client::modeWhere == 0) {
         client::worldListHostname = GlobalConfig::DEFAULT_HOSTNAME;

@@ -939,6 +939,9 @@ reaches the goldens only if the oracle digests it.
   `renderGameScene` calls `PadTargets::scene` where it would list what is under it. That puts the target's pick
   key through `MiniMenu::addEntries`, so its options, and what they send, are the game's. `PadDraw.cpp` draws
   for both renderers with the game's fonts, inside the viewport, which SD draws anew each frame.
+- The sky cursor (`PadSky.cpp`): `updatePlayerCamera`, the height the camera looks at and the roofs taken away
+  go by `PadSky::x()/y()`, which are the player's own place unless the marker is elsewhere. `PadSettings.cpp`
+  keeps the mode in `gamepad.txt`; `PortFile.cpp` reads and writes that and `servers.txt`.
 - `GameShell::renderDelta` is the real time since the last frame while one is drawn. With the frame limiter's
   catching up it had been the time since that frame was due, which made the arrow keys turn the camera too fast.
 - **Next:** no `RT4_NOT_PORTED` body is left. Not yet tried: a full-screen size other than the

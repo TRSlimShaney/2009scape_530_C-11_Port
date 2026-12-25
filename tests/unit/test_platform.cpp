@@ -23,6 +23,8 @@
 #include "rt4/FullScreenManager.h"
 #include "rt4/GameShell.h"
 #include "rt4/PadControls.h"
+#include "rt4/PadSettings.h"
+#include "rt4/PadSky.h"
 #include "rt4/PadTargets.h"
 #include "rt4/Preferences.h"
 #include "rt4/SeqType.h"
@@ -285,6 +287,18 @@ void padTargets() {
     expect(PadTargets::cost(0, 0, 0, 1) == 0, "and underfoot first");
 }
 
+// The sky cursor's speed, and the controller's file.
+void padSky() {
+    using rt4::PadSky;
+    expect(PadSky::glide(0, false, 1) == 0 && PadSky::glide(0.5, false, 1) < PadSky::glide(1, false, 1) / 2, "slow for a small push");
+    expect(PadSky::glide(1, true, 1) < PadSky::glide(1, false, 1), "and over something to use");
+    using rt4::PadSettings;
+    PadSettings::Values v;
+    expect(!v.sky && !PadSettings::parse("").sky && !PadSettings::parse("rubbish\n=\nleftStick=\n").sky, "direct unless chosen");
+    v.sky = true;
+    expect(PadSettings::parse(PadSettings::format(v)).sky, "and kept");
+}
+
 void serverList() {
     using rt4::ServerList;
     ServerList::Server s;
@@ -437,6 +451,7 @@ int run() {
     gamepad();
     padWalking();
     padTargets();
+    padSky();
 
     std::printf("%s\n", failures == 0 ? "PASS" : "FAILED");
     return failures == 0 ? 0 : 1;

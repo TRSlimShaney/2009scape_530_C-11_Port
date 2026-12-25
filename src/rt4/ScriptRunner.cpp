@@ -85,6 +85,7 @@
 #include "rt4/PathFinder.h"
 #include "rt4/PathingEntity.h"
 #include "rt4/PadControls.h"
+#include "rt4/PadSky.h"
 #include "rt4/PadTargets.h"
 #include "rt4/Player.h"
 #include "rt4/PlayerAppearance.h"
@@ -311,7 +312,7 @@ void ScriptRunner::renderGameScene(jint height, jboolean minimapOnly, jint left,
         if (Camera::customCameraActive[4] && Camera::cameraAmplitude[4] + 128 > savedRenderX) {
             savedRenderX = Camera::cameraAmplitude[4] + 128;
         }
-        Camera::calculateRenderPosition(Camera::cameraX, height, SceneGraph::getTileHeight(Player::plane, PlayerList::self->xFine, PlayerList::self->yFine) - 50, Camera::ZOOM - -(savedRenderX * 3), savedRenderZ, Camera::cameraY, savedRenderX);
+        Camera::calculateRenderPosition(Camera::cameraX, height, SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50, Camera::ZOOM - -(savedRenderX * 3), savedRenderZ, Camera::cameraY, savedRenderX);
     }
     savedRenderZ = Camera::renderZ;
     savedRenderX = Camera::renderX;
@@ -1440,8 +1441,8 @@ void ScriptRunner::updateRoofVisibilityGroups() {
         }
         return;
     }
-    if ((SceneGraph::renderFlags[Player::plane][PlayerList::self->xFine >> 7][PlayerList::self->yFine >> 7] & 4) != 0) {
-        ScriptRunner::floodFillRoofVisibilityGroup(false, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7, SceneGraph::tiles, 0);
+    if ((SceneGraph::renderFlags[Player::plane][PadSky::x() >> 7][PadSky::y() >> 7] & 4) != 0) {
+        ScriptRunner::floodFillRoofVisibilityGroup(false, PadSky::x() >> 7, PadSky::y() >> 7, SceneGraph::tiles, 0);
     }
     if (roofVisibilityActive) {
         (void)0;
@@ -1449,7 +1450,7 @@ void ScriptRunner::updateRoofVisibilityGroups() {
     if (Camera::cameraPitch >= 310) {
         return;
     }
-    jint playerTileY = PlayerList::self->yFine >> 7;
+    jint playerTileY = PadSky::y() >> 7;
     cameraTileY = Camera::renderY >> 7;
     jint deltaY = 0;
     if (cameraTileY < playerTileY) {
@@ -1458,7 +1459,7 @@ void ScriptRunner::updateRoofVisibilityGroups() {
         deltaY = cameraTileY - playerTileY;
     }
     i = Camera::renderX >> 7;
-    jint playerTileX = PlayerList::self->xFine >> 7;
+    jint playerTileX = PadSky::x() >> 7;
     jint deltaX = 0;
     if (playerTileX > i) {
         deltaX = playerTileX - i;
