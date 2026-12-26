@@ -11,7 +11,6 @@
 namespace rt4 {
 
 class GlBuffer;
-class Tile;
 
 // The ground of one level that has the same texture, as one mesh for OpenGL
 class GlTile : public Node {
@@ -34,7 +33,7 @@ public:
     bool isEmpty() const { return vertices_.empty(); }
     void upload();  // after the last one
 
-    void renderTiles(const Array<Array<Array<Ref<Tile>>>>& tiles, float depthLayer, bool depthOnly);
+    void renderTiles(float depthLayer, bool depthOnly);  // those SceneRenderer has yet to draw
 
 private:
     struct Vertex {
@@ -45,14 +44,15 @@ private:
         float depth;  // only sent if underwater
     };
     struct Face {
-        int level, tileX, tileY;
-        std::vector<int> triangles, overlay;
+        int tile;  // SceneRenderer::indexOf
+        int triangleEnd, overlayEnd;  // where those of the next begin
         bool seeThrough;
     };
 
     std::vector<Vertex> vertices_;
     std::unordered_map<int64_t, int> shared_;
     std::vector<Face> faces_;
+    std::vector<int> triangles_, overlays_;  // of the faces, one after the other: three vertices each
     Ref<GlBuffer> buffer_;
 };
 

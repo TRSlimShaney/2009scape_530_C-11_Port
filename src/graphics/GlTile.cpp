@@ -11,7 +11,7 @@
 #include "graphics/Rasteriser.h"
 #include "graphics/Textures.h"
 #include "platform/OpenGL.h"
-#include "world/Tile.h"
+#include "world/SceneRenderer.h"
 
 namespace rt4 {
 
@@ -41,10 +41,9 @@ int GlTile::addVertex(int x, int y, int z, float normalX, float normalY, float n
 }
 
 void GlTile::addFace(int level, int tileX, int tileY, const Array<int>& polygon, const Array<int>& overlay, bool seeThrough) {
-    faces_.push_back(Face{level, tileX, tileY, {}, {}, blend && seeThrough});
-    Face& face = faces_.back();
-    for (int i = 1; i < polygon.length() - 1; i++) face.triangles.insert(face.triangles.end(), {polygon[0], polygon[i], polygon[i + 1]});
-    if (blend && overlay != nullptr) face.overlay.assign(overlay.begin(), overlay.end());
+    for (int i = 1; i < polygon.length() - 1; i++) triangles_.insert(triangles_.end(), {polygon[0], polygon[i], polygon[i + 1]});
+    if (blend && overlay != nullptr) overlays_.insert(overlays_.end(), overlay.begin(), overlay.end());
+    faces_.push_back(Face{SceneRenderer::indexOf(level, tileX, tileY), (int)triangles_.size(), (int)overlays_.size(), blend && seeThrough});
 }
 
 void GlTile::upload() {
@@ -61,16 +60,19 @@ void GlTile::upload() {
     shared_ = std::unordered_map<int64_t, int>();
 }
 
-void GlTile::renderTiles(const Array<Array<Array<Ref<Tile>>>>& tiles, float depthLayer, bool depthOnly) {
+void GlTile::renderTiles(float depthLayer, bool depthOnly) {
     static std::vector<int> s_solid, s_seeThrough;
     s_solid.clear();
     s_seeThrough.clear();
+    int triangle = 0, overlay = 0;
     for (const Face& face : faces_) {
-        const Tile* const tile = tiles[face.level][face.tileX][face.tileY].get();
-        if (tile == nullptr || !tile->visible) continue;
-        s_seeThrough.insert(s_seeThrough.end(), face.overlay.begin(), face.overlay.end());
-        std::vector<int>& indices = face.seeThrough ? s_seeThrough : s_solid;
-        indices.insert(indices.end(), face.triangles.begin(), face.triangles.end());
+        if (SceneRenderer::isUntouched(face.tile)) {
+            if (overlay != face.overlayEnd) s_seeThrough.insert(s_seeThrough.end(), overlays_.begin() + overlay, overlays_.begin() + face.overlayEnd);
+            std::vector<int>& indices = face.seeThrough ? s_seeThrough : s_solid;
+            for (int i = triangle; i < face.triangleEnd; i++) indices.push_back(triangles_[i]);
+        }
+        triangle = face.triangleEnd;
+        overlay = face.overlayEnd;
     }
     if (s_solid.empty() && s_seeThrough.empty()) return;
     if (texture == -1 || depthOnly) {

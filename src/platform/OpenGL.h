@@ -222,6 +222,11 @@ const GLenum GL_VIEWPORT = 0x0BA2;
 const GLenum GL_ZERO = 0;
 
 // result, name, parameters
+#ifndef GL_COPY_READ_BUFFER
+#define GL_COPY_READ_BUFFER 0x8F36
+#define GL_COPY_WRITE_BUFFER 0x8F37
+#endif
+
 #define RT4_GL_FUNCTIONS(X) \
     X(void, glActiveTexture, (GLenum texture)) \
     X(void, glAlphaFunc, (GLenum func, GLclampf ref)) \
@@ -250,6 +255,7 @@ const GLenum GL_ZERO = 0;
     X(void, glColorMaterial, (GLenum face, GLenum mode)) \
     X(void, glColorPointer, (GLint size, GLenum type, GLsizei stride, const GLvoid* ptr)) \
     X(void, glCompileShader, (GLuint shader)) \
+    X(void, glCopyBufferSubData, (GLenum readTarget, GLenum writeTarget, GLintptr readOffset, GLintptr writeOffset, GLsizeiptr size)) \
     X(void, glCopyPixels, (GLint x, GLint y, GLsizei width, GLsizei height, GLenum type)) \
     X(void, glCopyTexSubImage2D, (GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height)) \
     X(GLuint, glCreateProgram, ()) \
@@ -267,6 +273,7 @@ const GLenum GL_ZERO = 0;
     X(void, glDrawArrays, (GLenum mode, GLint first, GLsizei count)) \
     X(void, glDrawBuffer, (GLenum mode)) \
     X(void, glDrawElements, (GLenum mode, GLsizei count, GLenum type, const GLvoid* indices)) \
+    X(void, glDrawElementsBaseVertex, (GLenum mode, GLsizei count, GLenum type, const GLvoid* indices, GLint baseVertex)) \
     X(void, glDrawPixels, (GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid* pixels)) \
     X(void, glEnable, (GLenum cap)) \
     X(void, glEnableClientState, (GLenum cap)) \

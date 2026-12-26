@@ -3,7 +3,6 @@
 
 #include <cstdint>
 
-#include "core/Node.h"
 #include "core/Object.h"
 #include "world/Entity.h"
 #include "world/GroundTile.h"
@@ -65,7 +64,7 @@ struct Scenery : Object {
     bool isLoc() const { return (key >> 29 & 3) == 2; }  // and not somebody passing by
 };
 
-class Tile : public Node {
+class Tile : public Object {
 public:
     static const int MAX_SCENERY = 5;
 
@@ -88,14 +87,11 @@ public:
 
     // For SceneRenderer, in this frame. A tile has a first part (ground, walls at the back), its scenery
     // and a last part (walls at the front).
-    bool visible = false;         // it can be seen, and the first part has yet to be drawn
-    bool isPending = false;       // the last part has yet to be drawn
     bool sceneryPending = false;
     int lateSides = 0;            // on which walls are at the front
-    // A wall across a corner stands between the scenery of the tile. While it has yet to be drawn,
-    // cornerSides has the sides it touches; of these, scenery behind it goes on over sidesBehind and
-    // scenery before it over sidesBefore.
-    int cornerSides = 0, sidesBehind = 0, sidesBefore = 0;
+    // Of the sides that a wall across a corner touches: scenery behind it goes on over some, scenery before it
+    // over the others.
+    int sidesBehind = 0, sidesBefore = 0;
 };
 
 } // namespace rt4

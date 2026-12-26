@@ -64,6 +64,7 @@ private:
 
     Array<int> moving_;  // for the software renderer
     float movingBrightness_ = 0.0f;
+    bool wasReady_ = false;  // so that it isn't asked each time
     bool drawn_ = false;  // since the last scroll
     GlTextureHandle handle_;
 };

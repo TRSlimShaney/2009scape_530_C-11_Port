@@ -176,7 +176,7 @@ void Materials::darkenSurface() {
         }
         color[3] = 1.0f;
         glColor4fv(color);
-        tile->renderTiles(SceneGraph::tiles, 201.5f - (tile->blend ? 1.0f : 0.5f), true);
+        tile->renderTiles(201.5f - (tile->blend ? 1.0f : 0.5f), true);
     }
     glEnableClientState(GL_COLOR_ARRAY);
     GlRenderer::restoreLighting();

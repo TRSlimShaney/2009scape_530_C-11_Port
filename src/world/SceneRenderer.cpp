@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <vector>
 
 #include "core/Array.h"
@@ -12,11 +13,11 @@
 #include "core/Arithmetic.h"
 #include "core/ColorUtils.h"
 #include "core/IntUtils.h"
-#include "core/LinkedList.h"
 #include "core/MathUtils.h"
 #include "graphics/Atmosphere.h"
 #include "graphics/GlRenderer.h"
 #include "graphics/GlTile.h"
+#include "graphics/GlModelArrays.h"
 #include "graphics/Materials.h"
 #include "graphics/Rasteriser.h"
 #include "graphics/Textures.h"
@@ -32,10 +33,12 @@
 namespace rt4 {
 
 int SceneRenderer::fromX, SceneRenderer::toX, SceneRenderer::fromY, SceneRenderer::toY;
+uint8_t SceneRenderer::s_states[LEVELS * SIZE * SIZE];
 
 namespace {
 
 const int SIZE = SceneGraph::SIZE;
+const int STEP_LEVEL = SIZE * SIZE, STEP_X = SIZE;  // in arrays with all the tiles of the map
 const int NEAREST = 50;  // what is closer to the camera isn't drawn
 
 SceneRenderer::Camera s_camera;
@@ -51,7 +54,37 @@ uint8_t& inView(int x, int y) { return s_inView[(x + SceneGraph::visibility - s_
 int s_drawing = 0;  // counts them
 bool s_underwater;
 int s_pendingCount;  // of tiles
-LinkedList<Tile> s_queue;
+
+// A wall across a corner stands between the scenery of its tile. While it has yet to be drawn, this has the
+// sides it touches, else 0.
+uint8_t s_cornerSides[4 * SIZE * SIZE];
+
+uint8_t& cornerSidesOf(const Tile& tile) { return s_cornerSides[SceneRenderer::indexOf(tile.drawLevel, tile.x, tile.y)]; }
+
+// Tiles that are to be looked at again. One that is added twice is only there once, at the end.
+class TileQueue {
+public:
+    void clear() {
+        tiles_.clear();
+        next_ = 0;
+    }
+    void add(Tile* tile) {
+        tiles_.push_back(tile);
+        places_[SceneRenderer::indexOf(tile->drawLevel, tile->x, tile->y)] = tiles_.size();
+    }
+    Tile* removeFirst() {
+        while (next_ < tiles_.size()) {
+            Tile* const tile = tiles_[next_++];
+            if (places_[SceneRenderer::indexOf(tile->drawLevel, tile->x, tile->y)] == next_) return tile;
+        }
+        return nullptr;
+    }
+
+private:
+    std::vector<Tile*> tiles_;
+    size_t next_ = 0;
+    size_t places_[4 * SIZE * SIZE] = {};  // plus 1, of the last time each was added
+} s_queue;
 
 // What is behind a tile and what is before it depends on where the camera is: the first number of these
 // is 0 if that is east of the tile, 1 on its column and 2 west of it, plus 3 on its row and 6 north of it.
@@ -149,8 +182,13 @@ void setWater(const Tile& tile) {
 
 float depthLayerOf(int level) { return 201.5f - (float)(level + 1) * 50.0f; }
 
-void setDepthLayer(float layer) {
-    if (GlRenderer::enabled) GlRenderer::setDepthLayer(layer);
+// Of what is drawn next. OpenGL is only told when something is: on most tiles nothing is.
+float s_depthLayer;
+
+void setDepthLayer(float layer) { s_depthLayer = layer; }
+
+void applyDepthLayer() {
+    if (GlRenderer::enabled) GlRenderer::setDepthLayer(s_depthLayer);
 }
 
 void lightFrom(int level, int x, int y) {
@@ -167,6 +205,7 @@ void lightWall(const Tile& tile, int side) {
 
 template <typename Thing>
 void drawEntity(const Tile& tile, const Thing& thing, const Ref<Entity>& entity, int angle = 0, int offsetX = 0, int offsetY = 0, int above = 0) {
+    applyDepthLayer();
     entity->render(angle, s_sinPitch, s_cosPitch, s_sinYaw, s_cosYaw, thing.xFine + offsetX - s_camera.x, thing.zFine - above - s_camera.height,
                    thing.yFine + offsetY - s_camera.y, thing.key, tile.drawLevel);
 }
@@ -276,12 +315,13 @@ void drawItems(const Tile& tile) {
 
 void drawWallsAtTheBack(Tile& tile, int relation) {
     const Wall& wall = *tile.wall;
-    tile.cornerSides = 0;
+    uint8_t& cornerSides = cornerSidesOf(tile);
+    cornerSides = 0;
     if ((wall.primaryFlags & SPLIT_CORNERS[relation]) != 0) {
         const int corner = cornerOf(wall.primaryFlags);
-        tile.cornerSides = CORNER_SIDES[corner];
+        cornerSides = CORNER_SIDES[corner];
         tile.sidesBehind = SIDES_BEHIND[corner][relation];
-        tile.sidesBefore = tile.cornerSides - tile.sidesBehind;
+        tile.sidesBefore = cornerSides - tile.sidesBehind;
     }
     const auto drawIfSeen = [&](int side, const Ref<Entity>& entity) {
         if ((side & EARLY_SIDES[relation]) == 0 || Occlusion::isWallHidden(tile.level, tile.x, tile.y, side)) return;
@@ -344,16 +384,17 @@ void lightCornerWall(const Tile& tile, const Wall& wall) {
 }
 
 // Draws the wall across a corner once the scenery behind it is there.
-void drawCornerWall(Tile& tile) {
+void drawCornerWall(const Tile& tile) {
+    uint8_t& cornerSides = cornerSidesOf(tile);
     for (int i = 0; i < tile.sceneryLen; i++) {
-        if (tile.scenery[i]->drawCycle != s_drawing && (tile.scenerySides[i] & tile.cornerSides) == tile.sidesBehind) return;
+        if (tile.scenery[i]->drawCycle != s_drawing && (tile.scenerySides[i] & cornerSides) == tile.sidesBehind) return;
     }
     const Wall& wall = *tile.wall;
     if (!Occlusion::isWallHidden(tile.level, tile.x, tile.y, wall.primaryFlags)) {
         lightCornerWall(tile, wall);
         drawEntity(tile, wall, wall.primary);
     }
-    tile.cornerSides = 0;
+    cornerSides = 0;
 }
 
 void lightScenery(const Tile& tile, const Scenery& scenery) {
@@ -378,12 +419,12 @@ bool mustWait(const Tile& tile, const Scenery& scenery) {
     const Array<Array<Ref<Tile>>>& tiles = SceneGraph::tiles[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            const Tile* const part = tiles[x][y].get();
-            if (part == nullptr) throw NullError();
-            if (part->visible) return true;
-            if (part->cornerSides == 0) continue;
+            if (tiles[x][y] == nullptr) throw NullError();
+            const int part = SceneRenderer::indexOf(tile.drawLevel, x, y);
+            if (SceneRenderer::isUntouched(part)) return true;
+            if (s_cornerSides[part] == 0) continue;
             const int sides = (x > scenery.xMin ? WEST : 0) | (x < scenery.xMax ? EAST : 0) | (y > scenery.yMin ? SOUTH : 0) | (y < scenery.yMax ? NORTH : 0);
-            if ((sides & part->cornerSides) == tile.sidesBefore) return true;
+            if ((sides & s_cornerSides[part]) == tile.sidesBefore) return true;
         }
     }
     return false;
@@ -399,8 +440,9 @@ void drawScenery(const Tile& tile, Scenery& scenery) {
     const Array<Array<Ref<Tile>>>& tiles = SceneGraph::tiles[tile.drawLevel];
     for (int x = scenery.xMin; x <= scenery.xMax; x++) {
         for (int y = scenery.yMin; y <= scenery.yMax; y++) {
-            const Ref<Tile>& part = tiles[x][y];
-            if (part->cornerSides != 0 || (part.get() != &tile && part->isPending)) s_queue.addTail(part);
+            Tile* const part = tiles[x][y].get();
+            const int index = SceneRenderer::indexOf(tile.drawLevel, x, y);
+            if (s_cornerSides[index] != 0 || (part != &tile && SceneRenderer::isPending(index))) s_queue.add(part);
         }
     }
 }
@@ -444,78 +486,78 @@ void drawLastPart(const Tile& tile) {
     drawIfSeen(wall.primaryFlags, wall.primary);
 }
 
-// The tile next to one, away from the camera or towards it
+// The tile next to one
 struct Neighbor {
     int dx, dy;
     Side side;
+
+    int step() const { return dx * STEP_X + dy; }
+    // Whether it is away from the camera, or on the same row or column, and may be drawn
+    bool isBehind(const Tile& tile) const {
+        if (dx < 0) return tile.x <= s_cameraX && tile.x > SceneRenderer::fromX;
+        if (dx > 0) return tile.x >= s_cameraX && tile.x < SceneRenderer::toX - 1;
+        if (dy < 0) return tile.y <= s_cameraY && tile.y > SceneRenderer::fromY;
+        return tile.y >= s_cameraY && tile.y < SceneRenderer::toY - 1;
+    }
+    bool isBefore(const Tile& tile) const {
+        return dx > 0 ? tile.x < s_cameraX : dx < 0 ? tile.x > s_cameraX : dy > 0 ? tile.y < s_cameraY : tile.y > s_cameraY;
+    }
 };
 const Neighbor NEIGHBORS[] = {{-1, 0, WEST}, {1, 0, EAST}, {0, -1, SOUTH}, {0, 1, NORTH}};
 
-const Ref<Tile> NO_TILE;
-
-const Ref<Tile>& behind(const Tile& tile, const Neighbor& neighbor) {
-    const int x = tile.x + neighbor.dx, y = tile.y + neighbor.dy;
-    const bool isBehind = neighbor.dx < 0 ? tile.x <= s_cameraX : neighbor.dx > 0 ? tile.x >= s_cameraX : neighbor.dy < 0 ? tile.y <= s_cameraY : tile.y >= s_cameraY;
-    if (!isBehind || x < SceneRenderer::fromX || x >= SceneRenderer::toX || y < SceneRenderer::fromY || y >= SceneRenderer::toY) return NO_TILE;
-    return SceneGraph::tiles[tile.drawLevel][x][y];
-}
-
-const Ref<Tile>& before(const Tile& tile, const Neighbor& neighbor) {
-    const bool isBefore = neighbor.dx > 0 ? tile.x < s_cameraX : neighbor.dx < 0 ? tile.x > s_cameraX : neighbor.dy > 0 ? tile.y < s_cameraY : tile.y > s_cameraY;
-    return isBefore ? SceneGraph::tiles[tile.drawLevel][tile.x + neighbor.dx][tile.y + neighbor.dy] : NO_TILE;
-}
-
-void queueIfPending(const Ref<Tile>& tile) {
-    if (tile != nullptr && tile->isPending) s_queue.addTail(tile);
+void queueIfPending(int level, int x, int y) {
+    if (SceneRenderer::isPending(SceneRenderer::indexOf(level, x, y))) s_queue.add(SceneGraph::tiles[level][x][y].get());
 }
 
 // Whether everything behind and below a tile is there, but for scenery it has a part of
-bool canStart(const Tile& tile) {
-    if (tile.drawLevel > 0) {
-        const Ref<Tile>& below = SceneGraph::tiles[tile.drawLevel - 1][tile.x][tile.y];
-        if (below != nullptr && below->isPending) return false;
-    }
+bool canStart(const Tile& tile, int index) {
+    if (tile.drawLevel > 0 && SceneRenderer::isPending(index - STEP_LEVEL)) return false;
     for (const Neighbor& neighbor : NEIGHBORS) {
-        const Ref<Tile>& next = behind(tile, neighbor);
-        if (next != nullptr && next->isPending && (next->visible || (tile.allScenerySides & neighbor.side) == 0)) return false;
+        if (!neighbor.isBehind(tile)) continue;
+        const int next = index + neighbor.step();
+        if (SceneRenderer::isPending(next) && (SceneRenderer::isUntouched(next) || (tile.allScenerySides & neighbor.side) == 0)) return false;
     }
     return true;
 }
 
-bool canFinish(const Tile& tile) {
-    if (!tile.isPending || tile.cornerSides != 0) return false;
+bool canFinish(const Tile& tile, int index) {
+    if (!SceneRenderer::isPending(index) || s_cornerSides[index] != 0) return false;
     for (const Neighbor& neighbor : NEIGHBORS) {
-        const Ref<Tile>& next = behind(tile, neighbor);
-        if (next != nullptr && next->isPending) return false;
+        if (neighbor.isBehind(tile) && SceneRenderer::isPending(index + neighbor.step())) return false;
     }
     return true;
 }
+
+} // namespace
 
 // Draws a tile as far as it can be, and then those that waited for it. isForced: even if there are tiles
 // behind it that aren't there yet, for scenery that is before and behind each other.
-void drawTile(const Ref<Tile>& first, bool isForced) {
+void SceneRenderer::drawTile(Tile* first, bool isForced) {
     // In the order they are looked for in the original: it shows where things are see-through.
     static const Neighbor FROM_FIRST[] = {{1, 0, EAST}, {0, 1, NORTH}, {-1, 0, WEST}, {0, -1, SOUTH}};
-    s_queue.addTail(first);
-    while (const Ref<Tile> next = s_queue.removeHead()) {
+    s_queue.clear();
+    s_queue.add(first);
+    while (Tile* const next = s_queue.removeFirst()) {
         Tile& tile = *next;
-        if (!tile.isPending) continue;
+        const int index = indexOf(tile.drawLevel, tile.x, tile.y);
+        if (!isPending(index)) continue;
         float depthLayer = 0.0f;
         if (GlRenderer::enabled) {
             if (s_underwater) setWater(tile);
             depthLayer = s_underwater ? 201.5f : depthLayerOf(tile.level);
-            GlRenderer::setDepthLayer(depthLayer);
+            setDepthLayer(depthLayer);
         }
-        if (tile.visible) {
-            if (!isForced && !canStart(tile)) continue;
+        if (isUntouched(index)) {
+            if (!isForced && !canStart(tile, index)) continue;
             isForced = false;
-            tile.visible = false;
+            s_states[index] = PENDING;
+            tile.sceneryPending = tile.sceneryLen > 0;
             drawFirstPart(tile, depthLayer);
             for (const Neighbor& neighbor : FROM_FIRST) {
-                if ((tile.allScenerySides & neighbor.side) != 0) queueIfPending(before(tile, neighbor));
+                if ((tile.allScenerySides & neighbor.side) != 0 && neighbor.isBefore(tile)) queueIfPending(tile.drawLevel, tile.x + neighbor.dx, tile.y + neighbor.dy);
             }
         }
-        if (tile.cornerSides != 0) drawCornerWall(tile);
+        if (s_cornerSides[index] != 0) drawCornerWall(tile);
         if (tile.sceneryPending) {
             try {
                 drawReadyScenery(tile);
@@ -526,27 +568,28 @@ void drawTile(const Ref<Tile>& first, bool isForced) {
             }
             if (tile.sceneryPending) continue;
         }
-        if (!canFinish(tile)) continue;
-        tile.isPending = false;
+        if (!canFinish(tile, index)) continue;
+        s_states[index] = 0;
         s_pendingCount--;
         drawLastPart(tile);
-        if (tile.drawLevel < SceneGraph::levels() - 1) queueIfPending(SceneGraph::tiles[tile.drawLevel + 1][tile.x][tile.y]);
-        for (const Neighbor& neighbor : FROM_FIRST) queueIfPending(before(tile, neighbor));
+        if (tile.drawLevel < SceneGraph::levels() - 1) queueIfPending(tile.drawLevel + 1, tile.x, tile.y);
+        for (const Neighbor& neighbor : FROM_FIRST) {
+            if (neighbor.isBefore(tile)) queueIfPending(tile.drawLevel, tile.x + neighbor.dx, tile.y + neighbor.dy);
+        }
     }
 }
 
 // All tiles, from the farthest to the one the camera is on. False if every tile was done before the end.
-bool drawTiles(bool isForced) {
+bool SceneRenderer::drawTiles(bool isForced) {
     const int visibility = SceneGraph::visibility;
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
         const Array<Array<Ref<Tile>>>& tiles = SceneGraph::tiles[level];
         const auto drawAt = [&](int x, int y) {
-            if (x < SceneRenderer::fromX || x >= SceneRenderer::toX || y < SceneRenderer::fromY || y >= SceneRenderer::toY) return;
-            const Ref<Tile>& tile = tiles[x][y];
-            if (tile != nullptr && tile->visible) drawTile(tile, isForced);
+            if (x < fromX || x >= toX || y < fromY || y >= toY) return;
+            if (isUntouched(indexOf(level, x, y))) drawTile(tiles[x][y].get(), isForced);
         };
         for (int dx = visibility; dx >= 0; dx--) {
-            if (s_cameraX - dx < SceneRenderer::fromX && s_cameraX + dx >= SceneRenderer::toX) continue;
+            if (s_cameraX - dx < fromX && s_cameraX + dx >= toX) continue;
             for (int dy = visibility; dy >= 0; dy--) {
                 drawAt(s_cameraX - dx, s_cameraY - dy);
                 drawAt(s_cameraX - dx, s_cameraY + dy);
@@ -558,6 +601,8 @@ bool drawTiles(bool isForced) {
     }
     return true;
 }
+
+namespace {
 
 // Lets the things on a tile move that isn't drawn.
 void updateEntities(const Tile& tile, int level) {
@@ -579,27 +624,30 @@ void updateEntities(const Tile& tile, int level) {
     }
 }
 
-void prepareTiles(int playerX, int playerY) {
+} // namespace
+
+void SceneRenderer::prepareTiles(int playerX, int playerY) {
     s_pendingCount = 0;
+    std::fill(std::begin(s_states), std::end(s_states), 0);
+    std::fill(std::begin(s_cornerSides), std::end(s_cornerSides), 0);
     for (int level = SceneGraph::startLevel; level < SceneGraph::levels(); level++) {
-        for (int x = SceneRenderer::fromX; x < SceneRenderer::toX; x++) {
+        for (int x = fromX; x < toX; x++) {
             const Array<Ref<Tile>>& column = SceneGraph::tiles[level][x];
-            for (int y = SceneRenderer::fromY; y < SceneRenderer::toY; y++) {
-                Tile* const tile = column[y].get();
+            for (int y = fromY; y < toY; y++) {
+                const Tile* const tile = column[y].get();
                 if (tile == nullptr) continue;
-                const bool isDrawn = inView(x, y) && (s_underwater || !Roofs::isLeftOut(level, x, y));
-                tile->visible = tile->isPending = isDrawn;
-                if (isDrawn) {
-                    tile->sceneryPending = tile->sceneryLen > 0;
+                if (inView(x, y) && (s_underwater || !Roofs::isLeftOut(level, x, y))) {
+                    s_states[indexOf(level, x, y)] = UNTOUCHED | PENDING;
                     s_pendingCount++;
-                } else {
-                    tile->cornerSides = 0;
-                    if (std::abs(x - playerX) <= 16 && std::abs(y - playerY) <= 16) updateEntities(*tile, level);
+                } else if (std::abs(x - playerX) <= 16 && std::abs(y - playerY) <= 16) {
+                    updateEntities(*tile, level);
                 }
             }
         }
     }
 }
+
+namespace {
 
 void drawBottomMeshes() {
     Materials::darkenSurface();
@@ -607,7 +655,7 @@ void drawBottomMeshes() {
     s_waterColor = s_waterDepth = -1;
     for (const Ref<GlTile>& mesh : SceneGraph::meshes[0]) {
         setWaterColor(mesh->underwaterColor);
-        mesh->renderTiles(SceneGraph::tiles, 251.5f - (mesh->blend ? 1.0f : 0.5f), false);
+        mesh->renderTiles(251.5f - (mesh->blend ? 1.0f : 0.5f), false);
     }
     Materials::disableDepthCoordinates();
 }
@@ -618,7 +666,7 @@ void drawGroundMeshes() {
             if (mesh->texture != -1 && Preferences::highWaterDetail && Rasteriser::textures->info(mesh->texture).material == Materials::WATER) {
                 Materials::setWaterColor(mesh->underwaterColor);
             }
-            mesh->renderTiles(SceneGraph::tiles, 201.5f - (float)level * 50.0f - (mesh->blend ? 1.0f : 0.5f), false);
+            mesh->renderTiles(201.5f - (float)level * 50.0f - (mesh->blend ? 1.0f : 0.5f), false);
         }
         if (level == 0 && Preferences::sceneryShadowsType > 0) {
             GlRenderer::setDepthLayer(101.5f);
@@ -628,8 +676,10 @@ void drawGroundMeshes() {
     Lights::drawOnGround();
 }
 
+} // namespace
+
 // The surface, or the ground under water
-void drawAll(int playerX, int playerY) {
+void SceneRenderer::drawAll(int playerX, int playerY) {
     s_drawing++;
     Occlusion::startDrawing();
     prepareTiles(playerX, playerY);
@@ -640,11 +690,13 @@ void drawAll(int playerX, int playerY) {
         else drawGroundMeshes();
         glPopMatrix();
     }
-    const bool isLeftOver = drawTiles(false) && drawTiles(true);
+    bool isLeftOver;
+    {
+        const GlModelArrays::Scope scope;
+        isLeftOver = drawTiles(false) && drawTiles(true);
+    }
     if (isLeftOver || !s_underwater) TilePick::stop();
 }
-
-} // namespace
 
 bool SceneRenderer::isAnyInView(int minX, int maxX, int minY, int maxY) {
     const int visibility = SceneGraph::visibility;

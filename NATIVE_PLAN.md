@@ -51,7 +51,7 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
    - A `config.json` with a mistake in it is reported as such, not as missing.
    - Closing the window no longer holds it up for as much as 5 seconds.
 
-   Full screen was tried afterwards on a 2560 x 1440, 120 Hz display, at that size and at 800 x 600, and left again. SD holds 120 frames a second; HD makes 90 to 98 in a window and in full screen, held back by the processor. The mouse wheel was tried with made-up turns only.
+   Full screen was tried afterwards on a 2560 x 1440, 120 Hz display, at that size and at 800 x 600, and left again. SD holds 120 frames a second; HD makes 90 to 98 in a window and in full screen, held back by the processor. (Since then: 180 or more in a 1600 x 900 window and about 145 in full screen, without a limit; see "Drawing speed" in `DESIGN.md`.) The mouse wheel was tried with made-up turns only.
 
 ## How I'll know nothing broke
 - The Java comparison files stay as they are. Test code may change to call the new code, but **an expected result is never regenerated to make a step pass**.

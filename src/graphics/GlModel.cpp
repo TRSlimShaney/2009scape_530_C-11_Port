@@ -43,6 +43,9 @@ GlModel::CopyTarget GlModel::s_locCopy, GlModel::s_entityCopy, GlModel::s_animat
 
 namespace {
 
+// Of each corner, in bytes
+const int VERTEX_SIZE = 12, COLOR_SIZE = 4, NORMAL_SIZE = 12, TEXTURE_COORDINATE_SIZE = 8;
+
 const float DEGREES = 360.0f / 2048.0f;
 
 std::vector<uint8_t> s_bytes;     // vertices on their way to a buffer
@@ -555,33 +558,33 @@ void GlModel::release(int parts, bool now) {
     }
 }
 
-// Puts these parts, one corner after the other, in a buffer; stream: one that is used again.
+// Puts these parts, one after the other, in a buffer; stream: one that is used again.
 void GlModel::pack(int parts, bool stream) {
-    int stride = 0;
-    const auto place = [&](int part, const Ref<GlBuffer>& buffer, int size) {
+    int size = 0;
+    const auto place = [&](int part, const Ref<GlBuffer>& buffer, int stride) {
         if (!(parts & part)) return;
-        buffer->pointer = stride;
-        stride += size;
+        buffer->pointer = size;
+        size += cornerCount_ * stride;
     };
-    place(VERTICES, vertexBuffer_, 12);
-    place(COLORS, colorBuffer_, 4);
-    place(NORMALS, normalBuffer_, 12);
-    place(TEXTURE_COORDINATES, textureBuffer_, 8);
-    if (stride == 0) return;
-    const int size = cornerCount_ * stride;
-    if ((int)s_bytes.size() < size) s_bytes.resize(size + 100 * stride);
+    place(VERTICES, vertexBuffer_, VERTEX_SIZE);
+    place(COLORS, colorBuffer_, COLOR_SIZE);
+    place(NORMALS, normalBuffer_, NORMAL_SIZE);
+    place(TEXTURE_COORDINATES, textureBuffer_, TEXTURE_COORDINATE_SIZE);
+    if (size == 0) return;
+    if ((int)s_bytes.size() < size) s_bytes.resize(size + 4000);
     if (parts & VERTICES) {
+        uint8_t* const bytes = &s_bytes[vertexBuffer_->pointer];
         for (int i = 0; i < vertexCount; i++) {
             const float x = (float)vertexX[i], y = (float)vertexY[i], z = (float)vertexZ[i];
-            forCorners(i, [&](int corner) { putFloats(&s_bytes[corner * stride], x, y, z); });
+            forCorners(i, [&](int corner) { putFloats(bytes + corner * VERTEX_SIZE, x, y, z); });
         }
     }
-    if (parts & COLORS) packColors(&s_bytes[colorBuffer_->pointer], stride);
+    if (parts & COLORS) packColors(&s_bytes[colorBuffer_->pointer]);
     if (parts & NORMALS) {
         const float scale = 3.0f / (float)contrast_;
         const float flatScale = 3.0f / (float)(contrast_ + contrast_ / 2);
         uint8_t* bytes = &s_bytes[normalBuffer_->pointer];
-        for (int i = 0; i < cornerCount_; i++, bytes += stride) {
+        for (int i = 0; i < cornerCount_; i++, bytes += NORMAL_SIZE) {
             const int faces = normals_.faces[i];
             const float by = faces == 0 ? flatScale : scale / (float)faces;
             putFloats(bytes, (float)normals_.x[i] * by, (float)normals_.y[i] * by, (float)normals_.z[i] * by);
@@ -589,7 +592,7 @@ void GlModel::pack(int parts, bool stream) {
     }
     if (parts & TEXTURE_COORDINATES) {
         uint8_t* bytes = &s_bytes[textureBuffer_->pointer];
-        for (int i = 0; i < cornerCount_; i++, bytes += stride) {
+        for (int i = 0; i < cornerCount_; i++, bytes += TEXTURE_COORDINATE_SIZE) {
             const float values[2] = {cornerU_[i], cornerV_[i]};
             std::memcpy(bytes, values, sizeof values);
         }
@@ -602,7 +605,7 @@ void GlModel::pack(int parts, bool stream) {
         streamed_->update(s_bytes.data(), size);
         card = streamed_;
     } else if (stream) {
-        if (!s_streamedBytes || s_streamedBytes.length() < size) s_streamedBytes = Array<int8_t>(size + stride * 100);
+        if (!s_streamedBytes || s_streamedBytes.length() < size) s_streamedBytes = Array<int8_t>(size + 4000);
         std::memcpy(s_streamedBytes.data(), s_bytes.data(), size);
         bytes = s_streamedBytes;
     } else if (GlRenderer::arbVboSupported) {
@@ -612,18 +615,18 @@ void GlModel::pack(int parts, bool stream) {
         bytes = Array<int8_t>(size);
         std::memcpy(bytes.data(), s_bytes.data(), size);
     }
-    if (parts & VERTICES) vertexBuffer_->set(card, bytes, stride);
-    if (parts & COLORS) colorBuffer_->set(card, bytes, stride);
-    if (parts & NORMALS) normalBuffer_->set(card, bytes, stride);
-    if (parts & TEXTURE_COORDINATES) textureBuffer_->set(card, bytes, stride);
+    if (parts & VERTICES) vertexBuffer_->set(card, bytes, VERTEX_SIZE);
+    if (parts & COLORS) colorBuffer_->set(card, bytes, COLOR_SIZE);
+    if (parts & NORMALS) normalBuffer_->set(card, bytes, NORMAL_SIZE);
+    if (parts & TEXTURE_COORDINATES) textureBuffer_->set(card, bytes, TEXTURE_COORDINATE_SIZE);
 }
 
-void GlModel::packColors(uint8_t* bytes, int stride) {
+void GlModel::packColors(uint8_t* bytes) {
     if (Preferences::highDetailLighting) {
         for (int i = 0; i < triangleCount; i++) {
-            uint8_t* const first = bytes + triangleA_[i] * stride;
+            uint8_t* const first = bytes + triangleA_[i] * COLOR_SIZE;
             putColor(first, triangleColors[i], triangleTextures[i], ambient_, triangleAlpha[i]);
-            for (const int corner : {triangleB_[i], triangleC_[i]}) std::memcpy(bytes + corner * stride, first, 4);
+            for (const int corner : {triangleB_[i], triangleC_[i]}) std::memcpy(bytes + corner * COLOR_SIZE, first, COLOR_SIZE);
         }
         return;
     }
@@ -636,7 +639,7 @@ void GlModel::packColors(uint8_t* bytes, int stride) {
     for (int i = 0; i < triangleCount; i++) {
         for (const int corner : {triangleA_[i], triangleB_[i], triangleC_[i]}) {
             const int light = lightOn(corner, lightX, lightY, lightZ, ambient, strength);
-            putColor(bytes + corner * stride, triangleColors[i], triangleTextures[i], light, triangleAlpha[i]);
+            putColor(bytes + corner * COLOR_SIZE, triangleColors[i], triangleTextures[i], light, triangleAlpha[i]);
         }
     }
     normals_.x = normals_.y = normals_.z = nullptr;
@@ -671,23 +674,9 @@ void GlModel::drawBuffers() {
     forget(releasedParts_);
     releasedParts_ = 0;
 
-    // Most often several are in the same buffer.
-    const GlBuffer* bound = nullptr;
-    const auto bind = [&bound](const GlBuffer& buffer) {
-        if (!bound || bound->vbo != buffer.vbo) buffer.bindArray();
-        bound = &buffer;
-    };
-    bind(*vertexBuffer_);
-    glVertexPointer(3, GL_FLOAT, vertexBuffer_->stride, vertexBuffer_->at(0));
-    bind(*colorBuffer_);
-    glColorPointer(4, GL_UNSIGNED_BYTE, colorBuffer_->stride, colorBuffer_->at(0));
-    if (Preferences::highDetailLighting) {
-        bind(*normalBuffer_);
-        glNormalPointer(GL_FLOAT, normalBuffer_->stride, normalBuffer_->at(0));
-    }
-    bind(*textureBuffer_);
-    glTexCoordPointer(2, GL_FLOAT, textureBuffer_->stride, textureBuffer_->at(0));
-    indexBuffer_->bindElementArray();
+    const GlModelArrays::Buffers buffers = {*vertexBuffer_, *colorBuffer_, Preferences::highDetailLighting ? normalBuffer_.get() : nullptr,
+                                            *textureBuffer_, *indexBuffer_, cornerCount_, triangleCount};
+    arrays_.use(buffers);
     for (int i = 0; i + 1 < textureStarts_.length(); i++) {
         const int start = textureStarts_[i], end = textureStarts_[i + 1];
         const int16_t texture = triangleTextures[start];
@@ -697,7 +686,7 @@ void GlModel::drawBuffers() {
         } else {
             Rasteriser::textures->bind(texture & 0xFFFF);
         }
-        glDrawElements(GL_TRIANGLES, (end - start) * 3, GL_UNSIGNED_INT, indexBuffer_->at(start * 12));
+        arrays_.draw(buffers, start, end - start);
     }
 }
 
@@ -733,7 +722,7 @@ void GlModel::render(int yaw, int pitchSin, int pitchCos, int cameraYawSin, int 
     }
     glPushMatrix();
     glTranslatef((float)x, (float)y, (float)z);
-    glRotatef((float)yaw * DEGREES, 0.0f, 1.0f, 0.0f);
+    if (yaw != 0) glRotatef((float)yaw * DEGREES, 0.0f, 1.0f, 0.0f);
     drawBuffers();
     glPopMatrix();
 }

@@ -34,6 +34,20 @@ Standard detail (SD) is drawn by the processor (`SoftwareRaster`, `Rasteriser`, 
 (HD) with OpenGL (`GlRenderer`, `GlModel`, `Materials`). Both stand behind the same `Model`, `Sprite` and
 `Font`.
 
+## Drawing speed
+
+HD waits for the graphics driver's own thread, not for the graphics card. What was measured on an AMD card:
+
+- Changing the vertex buffers between models costs the most that can be avoided, so models that stay the same
+  share a few large buffers (`GlModelArrays`). Vertex array objects were tried for this and were slower.
+- Changing textures costs as much, but draws can't be put in order of texture: where surfaces meet, the order
+  shows. Doing it only where it can't show saves too little.
+- Matrix calls and the number of vertices hardly matter.
+- `SceneRenderer` keeps how far each tile is in an array of bytes, as looking into all tiles each frame took a
+  fifth of the time.
+
+`-Drt4.frameTimes=<file>` writes when each frame was done; use `-DclientFps=2000` to go without a limit.
+
 ## Rules the code depends on
 
 - **C++11**, without compiler extensions.

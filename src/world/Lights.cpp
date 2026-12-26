@@ -180,8 +180,7 @@ void Lights::drawOnGround() {
         const int level = light.onBridge ? light.level - 1 : light.level;
         const bool isSeen = light.anyTile(SceneRenderer::fromX, SceneRenderer::toX, SceneRenderer::fromY, SceneRenderer::toY, [&](int x, int y) {
             if (level < 0) return true;
-            const Tile* const tile = SceneGraph::tiles[level][x][y].get();
-            return tile != nullptr && tile->visible;
+            return SceneRenderer::isUntouched(SceneRenderer::indexOf(level, x, y));
         });
         if (!isSeen) continue;
         GlRenderer::setDepthLayer(201.5f - (float)light.level * 50.0f - 1.5f);

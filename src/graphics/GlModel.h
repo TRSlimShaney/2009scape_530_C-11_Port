@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "graphics/GlModelArrays.h"
 #include "graphics/Model.h"
 
 namespace rt4 {
@@ -105,6 +106,7 @@ private:
     Ref<GlBuffer> vertexBuffer_, colorBuffer_, textureBuffer_, indexBuffer_;
     Ref<GlBuffer> normalBuffer_;  // only with lighting by OpenGL
     Ref<GlVertexBufferObject> streamed_;
+    GlModelArrays arrays_;
     int streamedParts_ = 0;  // of a copy that is changed for each frame
     int releasedParts_ = 0;  // after it is next drawn
 
@@ -122,7 +124,7 @@ private:
     int invalidParts() const;
     void forget(int parts);
     void pack(int parts, bool stream);
-    void packColors(uint8_t* bytes, int stride);
+    void packColors(uint8_t* bytes);
     int lightOn(int corner, int lightX, int lightY, int lightZ, int ambient, int strength);
     void packTriangles();
     void pickTriangles(const View& view, int64_t key) const;

@@ -146,7 +146,8 @@ void GlTexture::upload(Textures& textures, int size) {
 }
 
 bool GlTexture::bind(Textures& textures, int size) {
-    if (!isReady(textures)) return false;
+    if (!wasReady_ && !isReady(textures)) return false;
+    wasReady_ = true;
     const int replaced = Materials::replaced();
     if ((replaced & Materials::TEXTURE) == 0) {
         if (!handle_.exists() || TextureDetail::finished(*this)) upload(textures, size);

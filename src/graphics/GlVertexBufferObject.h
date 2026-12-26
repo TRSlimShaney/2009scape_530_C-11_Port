@@ -1,6 +1,8 @@
 #ifndef RT4_GLVERTEXBUFFEROBJECT_H
 #define RT4_GLVERTEXBUFFEROBJECT_H
 
+#include <cstdint>
+
 #include "core/Object.h"
 
 namespace rt4 {
@@ -15,6 +17,10 @@ public:
     void update(const void* data, int size);  // the same, for a buffer that may be in use
     void bindArray() const;
     void bindElementArray() const;
+    void bind(unsigned target) const;
+    bool isStream() const { return stream_; }
+
+    const int64_t number;  // from 1 on, and unlike OpenGL's own never used again
 
 private:
     int id_;

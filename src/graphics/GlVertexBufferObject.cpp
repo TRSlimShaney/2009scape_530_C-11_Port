@@ -5,8 +5,12 @@
 
 namespace rt4 {
 
+namespace {
+int64_t s_made = 0;  // all by the thread that draws
+}
+
 GlVertexBufferObject::GlVertexBufferObject(bool stream)
-    : id_(platform::OpenGl::newBuffer()), contextId_(GlCleaner::contextId), stream_(stream) {}
+    : number(++s_made), id_(platform::OpenGl::newBuffer()), contextId_(GlCleaner::contextId), stream_(stream) {}
 
 GlVertexBufferObject::~GlVertexBufferObject() { GlCleaner::deleteBuffer(id_, size_, contextId_); }
 
@@ -32,5 +36,7 @@ void GlVertexBufferObject::update(const void* data, int size) {
 void GlVertexBufferObject::bindArray() const { glBindBuffer(GL_ARRAY_BUFFER, id_); }
 
 void GlVertexBufferObject::bindElementArray() const { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, id_); }
+
+void GlVertexBufferObject::bind(unsigned target) const { glBindBuffer(target, id_); }
 
 } // namespace rt4
