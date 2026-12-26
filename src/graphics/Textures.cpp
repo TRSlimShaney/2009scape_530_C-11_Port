@@ -12,7 +12,7 @@ Textures::Textures(const Ref<Js5>& definitions, const Ref<Js5>& infos, const Ref
     : definitions_(definitions), sprites_(sprites), lowDetail_(lowDetail) {
     setCapacity(capacity);
     Buffer data(infos->fetchFile(0, 0));
-    infos_ = Array<TextureInfo>(data.g2());
+    infos_ = UniqueArray<TextureInfo>(data.g2());
     for (TextureInfo& info : infos_) info.exists = data.g1() == 1;
     // One value of all the textures after the other
     const auto each = [&](void (*read)(TextureInfo&, Buffer&)) {
@@ -67,9 +67,9 @@ Array<int> Textures::getPixels(int id) {
     return texture == nullptr ? Array<int>() : texture->getPixels(*this, getSize(id));
 }
 
-Array<int> Textures::getMovingPixels(int id, float brightness) {
+ArrayView<const int> Textures::getMovingPixels(int id, float brightness) {
     const Ref<GlTexture> texture = find(id);
-    return texture == nullptr ? Array<int>() : texture->getMovingPixels(*this, getSize(id), brightness);
+    return texture == nullptr ? ArrayView<const int>() : texture->getMovingPixels(*this, getSize(id), brightness);
 }
 
 void Textures::scroll(int time) {

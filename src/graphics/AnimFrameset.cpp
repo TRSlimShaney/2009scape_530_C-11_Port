@@ -11,11 +11,11 @@ namespace rt4 {
 
 AnimBase::AnimBase(int id, const Array<int8_t>& bytes) : id(id) {
     Buffer buffer(bytes);
-    groups = Array<Group>(buffer.g1());
+    groups = UniqueArray<Group>(buffer.g1());
     for (Group& group : groups) group.type = buffer.g1();
     for (Group& group : groups) group.movesShadow = buffer.g1() == 1;
     for (Group& group : groups) group.parts = buffer.g2();
-    for (Group& group : groups) group.bones = Array<int>(buffer.g1());
+    for (Group& group : groups) group.bones = UniqueArray<int>(buffer.g1());
     for (Group& group : groups) {
         for (int& bone : group.bones) bone = buffer.g1();
     }
@@ -66,7 +66,7 @@ Ref<AnimFrameset> AnimFrameset::create(const Ref<Js5>& animsArchive, const Ref<J
     try {
         std::map<int, Ref<AnimBase>> bases;
         const Ref<AnimFrameset> frameset = makeRef<AnimFrameset>();
-        frameset->frames = Array<Ref<AnimFrame>>(animsArchive->getGroupCapacity(id));
+        frameset->frames = UniqueArray<Ref<AnimFrame>>(animsArchive->getGroupCapacity(id));
         for (const int file : files) {
             const Array<int8_t> bytes = animsArchive->fetchFile(id, file);
             Ref<AnimBase>& base = bases[baseOf(bytes)];

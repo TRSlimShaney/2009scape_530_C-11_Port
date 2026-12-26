@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "graphics/SpriteSize.h"
 
 namespace rt4 {
@@ -35,16 +36,16 @@ public:
 
     // The ones for the current renderer. sprite and sprites leave out the opacities.
     Ref<Sprite> sprite() const;
-    Array<Ref<Sprite>> sprites() const;
-    Array<Ref<Sprite>> alphaSprites() const;
+    UniqueArray<Ref<Sprite>> sprites() const;
+    UniqueArray<Ref<Sprite>> alphaSprites() const;
     Ref<IndexedSprite> indexedSprite() const;
-    Array<Ref<IndexedSprite>> indexedSprites() const;
+    UniqueArray<Ref<IndexedSprite>> indexedSprites() const;
 
     Ref<SoftwareSprite> softwareSprite() const;
-    Array<Ref<SoftwareSprite>> softwareSprites() const;
+    UniqueArray<Ref<SoftwareSprite>> softwareSprites() const;
     Ref<SoftwareSprite> softwareAlphaSprite() const;
     Ref<SoftwareIndexedSprite> softwareIndexedSprite() const;
-    Array<Ref<SoftwareIndexedSprite>> softwareIndexedSprites() const;
+    UniqueArray<Ref<SoftwareIndexedSprite>> softwareIndexedSprites() const;
 
 private:
     SpriteFile() {}

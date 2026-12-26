@@ -85,12 +85,12 @@ protected:
             a = (T)turned;
         }
     };
-    virtual void turnNormals(const Array<int>&, int, const Rotation&) {}
+    virtual void turnNormals(ArrayView<const int>, int, const Rotation&) {}
 
     enum : int { ALL_PARTS = 65535 };
     // Calls it with the number of every vertex of these bones that is part of a model in the mask.
     template <typename Function>
-    void forVertices(const Array<int>& bones, int mask, Function function) const {
+    void forVertices(ArrayView<const int> bones, int mask, Function function) const {
         const int16_t* const sources = mask == ALL_PARTS ? nullptr : vertexSources.data();
         for (const int bone : bones) {
             if (bone >= boneVertices.length()) continue;
@@ -100,7 +100,7 @@ protected:
         }
     }
 
-    static Array<Array<int>> groupByBone(const Array<int>& bones, int count);
+    static Array<Array<int>> groupByBone(ArrayView<const int> bones, int count);
 
     // Where the model is on the screen
     struct View {
@@ -137,10 +137,10 @@ private:
     struct Frames;
     bool startAnimation();
     void applyFrames(const Frames& frames, ArrayView<const bool> filter, bool filterValue, bool turnNormals, int partMask, ArrayView<const int> matrix);
-    void transform(int type, const Array<int>& bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
+    void transform(int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> matrix);
     void transformAll(int type, int x, int y, int z);
-    void transformByMatrix(int type, const Array<int>& bones, int x, int y, int z, int mask, const int* matrix);
-    template <typename Function> bool forTriangles(const Array<int>& bones, int mask, Function function) const;
+    void transformByMatrix(int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix);
+    template <typename Function> bool forTriangles(ArrayView<const int> bones, int mask, Function function) const;
     void addAlpha(int triangle, int amount);
     void addColor(int triangle, int hue, int saturation, int lightness);
 };

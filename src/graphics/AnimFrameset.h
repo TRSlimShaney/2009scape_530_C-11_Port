@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Object.h"
 
 namespace rt4 {
@@ -21,10 +22,10 @@ struct AnimBase : Object {
         int type;  // of transformation
         bool movesShadow;
         int parts;  // of a body that have it, a bit each
-        Array<int> bones;
+        UniqueArray<int> bones;
     };
     const int id;
-    Array<Group> groups;
+    UniqueArray<Group> groups;
 
     AnimBase(int id, const Array<int8_t>& bytes);
 };
@@ -44,7 +45,7 @@ struct AnimFrame : Object {
 };
 
 struct AnimFrameset : Object {
-    Array<Ref<AnimFrame>> frames;  // some may be null
+    UniqueArray<Ref<AnimFrame>> frames;  // some may be null
 
     static Ref<AnimFrameset> create(const Ref<Js5>& animsArchive, const Ref<Js5>& basesArchive, int id);  // null if it isn't there (yet)
 };

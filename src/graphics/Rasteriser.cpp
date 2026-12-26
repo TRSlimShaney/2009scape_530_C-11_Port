@@ -16,7 +16,7 @@
 namespace rt4 {
 
 Ref<Textures> Rasteriser::textures;
-Array<int> Rasteriser::palette = Array<int>(65536);
+UniqueArray<int> Rasteriser::palette = UniqueArray<int>(65536);
 int Rasteriser::width, Rasteriser::height;
 int Rasteriser::centerX, Rasteriser::centerY;
 int Rasteriser::screenLowerX, Rasteriser::screenUpperX, Rasteriser::screenLowerY, Rasteriser::screenUpperY;
@@ -291,7 +291,7 @@ void Rasteriser::fillGouraudTriangle(const Point& a, const Point& b, const Point
 
 namespace {
 
-void fillWithTexture(const Point& a, const Point& b, const Point& c, const TextureMap& map, const Array<int>& texels, int texture, bool onModel, int* pixels) {
+void fillWithTexture(const Point& a, const Point& b, const Point& c, const TextureMap& map, ArrayView<const int> texels, int texture, bool onModel, int* pixels) {
     const Gradient light(a, b, c, 9);
     if (light.isLine()) return;
     const bool small = Rasteriser::textures->getSize(texture) == 64;
@@ -311,8 +311,8 @@ Point withAverageColor(const Point& point, int texture) {
 } // namespace
 
 void Rasteriser::fillGroundTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
-    const Array<int> texels = textures->getMovingPixels(texture, brightness_);
-    if (texels) {
+    const ArrayView<const int> texels = textures->getMovingPixels(texture, brightness_);
+    if (!texels.empty()) {
         fillWithTexture(a, b, c, TextureMap(p, m, n, false), texels, texture, false, SoftwareRaster::pixels.data() + origin_);
     } else {
         fillGouraudTriangle(withAverageColor(a, texture), withAverageColor(b, texture), withAverageColor(c, texture));
@@ -320,8 +320,8 @@ void Rasteriser::fillGroundTexture(const Point& a, const Point& b, const Point& 
 }
 
 void Rasteriser::fillModelTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture) {
-    const Array<int> texels = textures->getMovingPixels(texture, brightness_);
-    if (texels && alpha <= 10) {
+    const ArrayView<const int> texels = textures->getMovingPixels(texture, brightness_);
+    if (!texels.empty() && alpha <= 10) {
         fillWithTexture(a, b, c, TextureMap(p, m, n, true), texels, texture, true, SoftwareRaster::pixels.data() + origin_);
     } else {
         replacedTexture = true;

@@ -15,20 +15,20 @@ namespace rt4 {
 
 Ref<Sprite> Sprites::compass;
 Ref<Sprite> Sprites::mapflags;
-Array<Ref<Sprite>> Sprites::mapdots;
-Array<Ref<Sprite>> Sprites::mapmarkhints;
-Array<Ref<Sprite>> Sprites::hintMapEdge;
-Array<Ref<Sprite>> Sprites::mapfuncs;
-Array<Ref<SoftwareSprite>> Sprites::mapfunctions;
-Array<Ref<Sprite>> Sprites::hitmarks;
-Array<Ref<Sprite>> Sprites::hitbars;
-Array<Ref<Sprite>> Sprites::headiconPks;
-Array<Ref<Sprite>> Sprites::headiconPrayers;
-Array<Ref<Sprite>> Sprites::headhints;
-Array<Ref<Sprite>> Sprites::crosses;
-Array<Ref<IndexedSprite>> Sprites::scrollbars;
-Array<Ref<IndexedSprite>> Sprites::nameIcons;
-Array<Ref<SoftwareIndexedSprite>> Sprites::floorShadows;
+UniqueArray<Ref<Sprite>> Sprites::mapdots;
+UniqueArray<Ref<Sprite>> Sprites::mapmarkhints;
+UniqueArray<Ref<Sprite>> Sprites::hintMapEdge;
+UniqueArray<Ref<Sprite>> Sprites::mapfuncs;
+UniqueArray<Ref<SoftwareSprite>> Sprites::mapfunctions;
+UniqueArray<Ref<Sprite>> Sprites::hitmarks;
+UniqueArray<Ref<Sprite>> Sprites::hitbars;
+UniqueArray<Ref<Sprite>> Sprites::headiconPks;
+UniqueArray<Ref<Sprite>> Sprites::headiconPrayers;
+UniqueArray<Ref<Sprite>> Sprites::headhints;
+UniqueArray<Ref<Sprite>> Sprites::crosses;
+UniqueArray<Ref<IndexedSprite>> Sprites::scrollbars;
+UniqueArray<Ref<IndexedSprite>> Sprites::nameIcons;
+UniqueArray<Ref<SoftwareIndexedSprite>> Sprites::floorShadows;
 
 namespace {
 
@@ -44,14 +44,14 @@ int s_ids[FILES];
 
 int randomUpTo(int most) { return truncToInt(randomDouble() * (2 * most + 1.0)) - most; }
 
-Array<Ref<Sprite>> forRenderer(const Array<Ref<SoftwareSprite>>& sprites) {
-    const Array<Ref<Sprite>> own(sprites.length());
+UniqueArray<Ref<Sprite>> forRenderer(ArrayView<const Ref<SoftwareSprite>> sprites) {
+    UniqueArray<Ref<Sprite>> own(sprites.length());
     for (int i = 0; i < own.length(); i++) own[i] = Sprite::forRenderer(sprites[i]);
     return own;
 }
 
 // The icons have slightly other colours each time.
-void tint(const Array<Ref<SoftwareSprite>>& sprites) {
+void tint(ArrayView<const Ref<SoftwareSprite>> sprites) {
     const int green = randomUpTo(10), red = randomUpTo(10), blue = randomUpTo(10), all = randomUpTo(20);
     for (const Ref<SoftwareSprite>& sprite : sprites) sprite->adjustRgb(red + all, green + all, blue + all);
 }
@@ -92,7 +92,7 @@ void Sprites::load(const Ref<Js5>& archive) {
     const Ref<SoftwareSprite> newCompass = file(COMPASS).softwareSprite();
     newCompass->fillBox();
     compass = Sprite::forRenderer(newCompass);
-    const Array<Ref<SoftwareSprite>> edge = file(MAP_EDGE).softwareSprites();
+    const UniqueArray<Ref<SoftwareSprite>> edge = file(MAP_EDGE).softwareSprites();
     for (const Ref<SoftwareSprite>& sprite : edge) sprite->fillBox();
     hintMapEdge = forRenderer(edge);
     tint(mapfunctions);
@@ -101,9 +101,10 @@ void Sprites::load(const Ref<Js5>& archive) {
 
 void Sprites::clear() {
     compass = mapflags = nullptr;
-    for (Array<Ref<Sprite>>* const each : {&mapdots, &mapmarkhints, &hintMapEdge, &mapfuncs, &hitmarks, &hitbars, &headiconPks, &headiconPrayers, &headhints, &crosses}) *each = nullptr;
-    mapfunctions = nullptr;
-    scrollbars = nameIcons = nullptr;
+    for (UniqueArray<Ref<Sprite>>* const each : {&mapdots, &mapmarkhints, &hintMapEdge, &mapfuncs, &hitmarks, &hitbars, &headiconPks, &headiconPrayers, &headhints, &crosses}) each->clear();
+    mapfunctions.clear();
+    scrollbars.clear();
+    nameIcons.clear();
 }
 
 } // namespace rt4

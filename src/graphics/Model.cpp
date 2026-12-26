@@ -187,7 +187,7 @@ void Model::finishAnimation() {
 
 // True if these bones have any triangles, in the mask or not.
 template <typename Function>
-bool Model::forTriangles(const Array<int>& bones, int mask, Function function) const {
+bool Model::forTriangles(ArrayView<const int> bones, int mask, Function function) const {
     const int16_t* const sources = mask == ALL_PARTS ? nullptr : triangleSources.data();
     bool any = false;
     for (const int bone : bones) {
@@ -206,7 +206,7 @@ Model::Rotation::Rotation(int angleX, int angleY, int angleZ)
       sinY_(MathUtils::sin[angleY]), cosY_(MathUtils::cos[angleY]),
       sinZ_(MathUtils::sin[angleZ]), cosZ_(MathUtils::cos[angleZ]) {}
 
-void Model::transform(int type, const Array<int>& bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
+void Model::transform(int type, ArrayView<const int> bones, int x, int y, int z, bool turnNormals, int mask, ArrayView<const int> allMatrix) {
     const int* const matrix = mask == ALL_PARTS ? nullptr : allMatrix.data();
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     int* const xs = vertexX.data();
@@ -277,7 +277,7 @@ void Model::transform(int type, const Array<int>& bones, int x, int y, int z, bo
 // Turns or scales a part that was put on the model with a matrix, as if it hadn't been: it is taken off
 // with the matrix the other way around, transformed, and put back on. In the matrix are nine numbers
 // that turn it, three to add after that, and three to add after turning it back.
-void Model::transformByMatrix(int type, const Array<int>& bones, int x, int y, int z, int mask, const int* matrix) {
+void Model::transformByMatrix(int type, ArrayView<const int> bones, int x, int y, int z, int mask, const int* matrix) {
     const int bits = gl_ ? SUBPIXEL_BITS : 0;
     const Point on = {matrix[9] << bits, matrix[10] << bits, matrix[11] << bits};
     const Point off = {matrix[12] << bits, matrix[13] << bits, matrix[14] << bits};
@@ -396,7 +396,7 @@ void Model::addColor(int triangle, int hue, int saturation, int lightness) {
     color = (int16_t)(newHue << 10 | newSaturation << 7 | newLightness);
 }
 
-Array<Array<int>> Model::groupByBone(const Array<int>& bones, int count) {
+Array<Array<int>> Model::groupByBone(ArrayView<const int> bones, int count) {
     int sizes[256] = {};
     int last = 0;
     for (int i = 0; i < count; i++) {

@@ -168,7 +168,7 @@ void ShadowMap::destroy() {
     for (auto& column : s_parts) {
         for (std::unique_ptr<Part>& part : column) part.reset();
     }
-    Sprites::floorShadows = nullptr;
+    Sprites::floorShadows.clear();
 }
 
 void ShadowMap::clear() {

@@ -30,7 +30,7 @@ static void dump_AnimFrame(std::string& s, const rt4::Ref<rt4::AnimFrame>& o) {
 static void dump_AnimBase(std::string& s, const rt4::Ref<rt4::AnimBase>& o) {
     typedef rt4::AnimBase::Group Group;
     const int length = o->groups.length();
-    s += "bones="; fmt(s, column<rt4::Array<int>>(o->groups, length, [](const Group& g) { return g.bones; }));
+    s += "bones="; fmt(s, column<rt4::Array<int>>(o->groups, length, [](const Group& g) { rt4::Array<int> bones(g.bones.length()); std::copy(g.bones.begin(), g.bones.end(), bones.begin()); return bones; }));
     s += " id="; fmt(s, o->id);
     s += " parts="; fmt(s, column<int>(o->groups, length, [](const Group& g) { return g.parts; }));
     s += " shadow="; fmt(s, column<bool>(o->groups, length, [](const Group& g) { return g.movesShadow; }));

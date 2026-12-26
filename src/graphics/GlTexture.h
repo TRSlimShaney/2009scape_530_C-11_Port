@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Object.h"
 #include "graphics/Texture.h"
 #include "platform/OpenGL.h"
@@ -42,7 +43,7 @@ public:
 
     bool isReady(Textures& textures) const { return texture_->isReady(textures); }
     Array<int> getPixels(Textures& textures, int size) const;
-    Array<int> getMovingPixels(Textures& textures, int size, float brightness);
+    ArrayView<const int> getMovingPixels(Textures& textures, int size, float brightness);
     void scroll(int time);
     bool bind(Textures& textures, int size);  // false if it isn't ready
     Array<int8_t> drawRgba(Textures& textures, int size) const;

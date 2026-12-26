@@ -2,6 +2,7 @@
 #define RT4_SPRITES_H
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -16,20 +17,20 @@ class Sprites {
 public:
     static Ref<Sprite> compass;
     static Ref<Sprite> mapflags;
-    static Array<Ref<Sprite>> mapdots;
-    static Array<Ref<Sprite>> mapmarkhints;
-    static Array<Ref<Sprite>> hintMapEdge;
-    static Array<Ref<Sprite>> mapfuncs;             // the maps' icons
-    static Array<Ref<SoftwareSprite>> mapfunctions;  // the same for the world map
-    static Array<Ref<Sprite>> hitmarks;
-    static Array<Ref<Sprite>> hitbars;
-    static Array<Ref<Sprite>> headiconPks;
-    static Array<Ref<Sprite>> headiconPrayers;
-    static Array<Ref<Sprite>> headhints;
-    static Array<Ref<Sprite>> crosses;  // where the player has clicked
-    static Array<Ref<IndexedSprite>> scrollbars;
-    static Array<Ref<IndexedSprite>> nameIcons;
-    static Array<Ref<SoftwareIndexedSprite>> floorShadows;  // only in HD
+    static UniqueArray<Ref<Sprite>> mapdots;
+    static UniqueArray<Ref<Sprite>> mapmarkhints;
+    static UniqueArray<Ref<Sprite>> hintMapEdge;
+    static UniqueArray<Ref<Sprite>> mapfuncs;             // the maps' icons
+    static UniqueArray<Ref<SoftwareSprite>> mapfunctions;  // the same for the world map
+    static UniqueArray<Ref<Sprite>> hitmarks;
+    static UniqueArray<Ref<Sprite>> hitbars;
+    static UniqueArray<Ref<Sprite>> headiconPks;
+    static UniqueArray<Ref<Sprite>> headiconPrayers;
+    static UniqueArray<Ref<Sprite>> headhints;
+    static UniqueArray<Ref<Sprite>> crosses;  // where the player has clicked
+    static UniqueArray<Ref<IndexedSprite>> scrollbars;
+    static UniqueArray<Ref<IndexedSprite>> nameIcons;
+    static UniqueArray<Ref<SoftwareIndexedSprite>> floorShadows;  // only in HD
 
     static const int TOTAL;
     static void init(const Ref<Js5>& archive);     // finds them

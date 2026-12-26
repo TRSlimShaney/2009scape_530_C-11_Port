@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 namespace rt4 {
 
@@ -15,7 +16,7 @@ class Rasteriser {
 public:
     static Ref<Textures> textures;
     // 0xRRGGBB of the game's own colors: hue (6 bits), saturation (3), lightness (7)
-    static Array<int> palette;
+    static UniqueArray<int> palette;
     static void setBrightness(float brightness);  // 1 is dark, less is brighter
 
     static int width, height;

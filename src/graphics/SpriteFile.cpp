@@ -50,9 +50,9 @@ Ref<T> first(const SpriteFile& file, Ref<T> (*make)(const Frame&, const Array<in
 }
 
 template <typename T>
-Array<Ref<T>> all(const SpriteFile& file, Ref<T> (*make)(const Frame&, const Array<int>&)) {
-    if (!file.isLoaded()) return nullptr;
-    const Array<Ref<T>> made((int)file.frames.size());
+UniqueArray<Ref<T>> all(const SpriteFile& file, Ref<T> (*make)(const Frame&, const Array<int>&)) {
+    if (!file.isLoaded()) return {};
+    UniqueArray<Ref<T>> made((int)file.frames.size());
     for (int i = 0; i < made.length(); i++) made[i] = make(file.frames[i], file.palette);
     return made;
 }
@@ -68,15 +68,15 @@ SpriteFile SpriteFile::byId(const Ref<Js5>& js5, int id) {
 }
 
 Ref<Sprite> SpriteFile::sprite() const { return first(*this, makeSprite); }
-Array<Ref<Sprite>> SpriteFile::sprites() const { return all(*this, makeSprite); }
-Array<Ref<Sprite>> SpriteFile::alphaSprites() const { return all(*this, makeAlphaSprite); }
+UniqueArray<Ref<Sprite>> SpriteFile::sprites() const { return all(*this, makeSprite); }
+UniqueArray<Ref<Sprite>> SpriteFile::alphaSprites() const { return all(*this, makeAlphaSprite); }
 Ref<IndexedSprite> SpriteFile::indexedSprite() const { return first(*this, makeIndexed); }
-Array<Ref<IndexedSprite>> SpriteFile::indexedSprites() const { return all(*this, makeIndexed); }
+UniqueArray<Ref<IndexedSprite>> SpriteFile::indexedSprites() const { return all(*this, makeIndexed); }
 Ref<SoftwareSprite> SpriteFile::softwareSprite() const { return first(*this, makeOpaque); }
-Array<Ref<SoftwareSprite>> SpriteFile::softwareSprites() const { return all(*this, makeOpaque); }
+UniqueArray<Ref<SoftwareSprite>> SpriteFile::softwareSprites() const { return all(*this, makeOpaque); }
 Ref<SoftwareSprite> SpriteFile::softwareAlphaSprite() const { return first(*this, makeAlpha); }
 Ref<SoftwareIndexedSprite> SpriteFile::softwareIndexedSprite() const { return first(*this, makeSoftwareIndexed); }
-Array<Ref<SoftwareIndexedSprite>> SpriteFile::softwareIndexedSprites() const { return all(*this, makeSoftwareIndexed); }
+UniqueArray<Ref<SoftwareIndexedSprite>> SpriteFile::softwareIndexedSprites() const { return all(*this, makeSoftwareIndexed); }
 
 // The pixels come first, and what is needed to read them is at the end.
 void SpriteFile::decode(const Array<int8_t>& data) {

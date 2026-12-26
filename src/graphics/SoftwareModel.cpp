@@ -43,7 +43,7 @@ struct Depths {
     int first[MAX_DEPTHS], last[MAX_DEPTHS];
     std::vector<int> next;  // by the triangle
 } s_depths;
-Array<int> s_keys, s_values;
+UniqueArray<int> s_keys, s_values;
 
 void makeRoom(int vertexCount, int triangleCount) {
     if ((int)s_vertices.size() < vertexCount) s_vertices.resize(vertexCount + 100);
@@ -451,9 +451,9 @@ void SoftwareModel::drawTriangles(int64_t key, bool picks, int depthOffset, int 
     }
     if (sortsByQuicksort) {
         const int count = (int)s_triangles.size();
-        if (!s_keys || s_keys.length() < count) {
-            s_keys = Array<int>(count + 1000);
-            s_values = Array<int>(count + 1000);
+        if (s_keys.length() < count) {
+            s_keys = UniqueArray<int>(count + 1000);
+            s_values = UniqueArray<int>(count + 1000);
         }
         for (int i = 0; i < count; i++) {
             s_keys[i] = s_triangles[i].depth;

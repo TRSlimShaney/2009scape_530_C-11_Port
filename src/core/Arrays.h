@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 
 
 namespace rt4 {
@@ -30,7 +31,7 @@ Array<T> copyOf(const Array<T>& array, int length) {
 // Sorts keys[from..to] and moves the values along. Elements with equal keys end up in an order that
 // depends on this exact quicksort, and what is drawn first depends on that order: don't replace it.
 template <typename Key, typename Value, typename Before>
-void quickSort(const Array<Key>& keys, const Array<Value>& values, int from, int to, Before before) {
+void quickSort(UniqueArray<Key>& keys, UniqueArray<Value>& values, int from, int to, Before before) {
     if (from >= to) return;
     const int middle = (from + to) / 2;
     const Key pivot = keys[middle];
@@ -50,14 +51,9 @@ void quickSort(const Array<Key>& keys, const Array<Value>& values, int from, int
     quickSort(keys, values, next + 1, to, before);
 }
 
-template <typename Key, typename Value>
-void sortByKey(const Array<Key>& keys, const Array<Value>& values) {
-    quickSort(keys, values, 0, keys.length() - 1, [](Key a, Key b) { return a < b; });
-}
-
 // The first count keys only, largest first.
 template <typename Key, typename Value>
-void sortByKeyDescending(const Array<Key>& keys, const Array<Value>& values, int count) {
+void sortByKeyDescending(UniqueArray<Key>& keys, UniqueArray<Value>& values, int count) {
     quickSort(keys, values, 0, count - 1, [](Key a, Key b) { return a > b; });
 }
 

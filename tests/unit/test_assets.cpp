@@ -129,6 +129,18 @@ void fmt(std::string& s, const Array<T>& a) {
     s += ']';
 }
 
+// Without anything in it, it was null in the original.
+template <typename T>
+void fmt(std::string& s, const rt4::UniqueArray<Ref<T>>& a) {
+    if (a.empty()) { s += "null"; return; }
+    s += '[';
+    for (int i = 0; i < a.length(); i++) {
+        if (i > 0) s += ',';
+        fmt(s, a[i]);
+    }
+    s += ']';
+}
+
 #include "gen/asset_dump.inc"
 
 // The Java client kept what TextureMapping holds in an array each. Some had only as many elements as

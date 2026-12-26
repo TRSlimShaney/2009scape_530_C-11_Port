@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "core/Array.h"
+#include "core/UniqueArray.h"
 #include "core/Object.h"
 #include "core/ObjectCache.h"
 #include "graphics/Materials.h"
@@ -47,7 +48,7 @@ public:
     // 0xRRGGBB, or null if it isn't ready
     Array<int> getPixels(int id);
     // For the software renderer: moved as far as scroll has
-    Array<int> getMovingPixels(int id, float brightness);
+    ArrayView<const int> getMovingPixels(int id, float brightness);
     void scroll(int time);  // those drawn since the last time
     // For OpenGL, with its material; its average color if it isn't ready
     void bind(int id);
@@ -59,7 +60,7 @@ private:
     Ref<GlTexture> find(int id);
 
     const Ref<Js5> definitions_, sprites_;
-    Array<TextureInfo> infos_;
+    UniqueArray<TextureInfo> infos_;
     bool lowDetail_;
     std::unique_ptr<ObjectCache<Ref<GlTexture>>> textures_;
     std::unique_ptr<ObjectCache<Ref<SolidColorTexture>>> solidColors_;

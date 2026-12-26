@@ -21,7 +21,7 @@ namespace {
 const int WIDTH = 128, HEIGHT = 256, SIZE = WIDTH * HEIGHT;
 
 int s_runesId;
-Array<Ref<SoftwareIndexedSprite>> s_runes;
+UniqueArray<Ref<SoftwareIndexedSprite>> s_runes;
 Ref<SoftwareSprite> s_picture;
 
 int s_updates = 0;  // since the last time it was drawn

@@ -95,14 +95,21 @@ void drawHealth(PathingEntity& one, const Npc* npc) {
     Ref<Sprite> empty = Sprites::hitbars[0], full = Sprites::hitbars[1];
     if (npc != nullptr) {
         const int id = npc->type->hitBarId;
-        Array<Ref<Sprite>> bars = HitBarList::hitBars.get(id);
-        if (bars == nullptr) {
-            bars = SpriteFile(Archives::all[Archives::SPRITES], id).alphaSprites();
-            if (bars != nullptr) HitBarList::hitBars.put(bars, id);
+        Ref<HitBar> own = HitBarList::hitBars.get(id);
+        if (own == nullptr) {
+            const UniqueArray<Ref<Sprite>> sprites = SpriteFile(Archives::all[Archives::SPRITES], id).alphaSprites();
+            if (!sprites.empty()) {
+                own = makeRef<HitBar>();
+                if (sprites.length() == 2) {
+                    own->empty = sprites[0];
+                    own->full = sprites[1];
+                }
+                HitBarList::hitBars.put(own, id);
+            }
         }
-        if (bars != nullptr && bars.length() == 2) {
-            empty = bars[0];
-            full = bars[1];
+        if (own != nullptr && own->empty != nullptr) {
+            empty = own->empty;
+            full = own->full;
         }
     }
     const GameView::Spot at = spotOver(one, heightOf(one, npc == nullptr ? nullptr : npc->type.get()) + empty->height + 10);

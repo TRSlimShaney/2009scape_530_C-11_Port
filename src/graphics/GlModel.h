@@ -115,7 +115,7 @@ private:
 
     virtual void alphaChanged() override;
     virtual void colorsChanged() override;
-    virtual void turnNormals(const Array<int>& bones, int mask, const Rotation& rotation) override;
+    virtual void turnNormals(ArrayView<const int> bones, int mask, const Rotation& rotation) override;
     void normalsChanged();
 
     template <typename Function> void forCorners(int vertex, Function function) const;
