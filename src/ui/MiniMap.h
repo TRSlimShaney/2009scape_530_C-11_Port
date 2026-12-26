@@ -14,6 +14,7 @@ class Sprite;
 
 class MiniMap {
 public:
+    static int flagX, flagY;  // the tile the player walks to; none if flagX is 0
     static int renderedLevel;  // or -1
     static Array<Array<int>> tileShapeMasks;
     static Array<Array<int>> tileShapeRotations;

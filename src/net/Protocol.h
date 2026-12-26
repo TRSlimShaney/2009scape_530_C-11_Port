@@ -23,7 +23,6 @@ public:
     static Array<int> removedIds;
     static Array<int> extendedIds;
     static Array<int> PACKET_LENGTHS;
-    static Array<Array<Array<int>>> buildAreaChunks;
     static Array<int> cameraShakePhase;
     static Ref<BufferedSocket> socket;
     static Ref<PrivilegedRequest> socketRequest;

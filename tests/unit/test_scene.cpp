@@ -64,6 +64,7 @@
 #include "world/GroundItems.h"
 #include "world/Lights.h"
 #include "world/LocChanges.h"
+#include "world/MapLoader.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/Occlusion.h"
@@ -1046,7 +1047,7 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                     mouseAt.clear();
                 }
                 // (28: in HD the login screen's own map, after a logout)
-                if (client::gameState == 25 || client::gameState == 28) LoginManager::rebuildMap();
+                if (client::gameState == 25 || client::gameState == 28) MapLoader::update();
                 // client.mainLoop on the login screen (its mainUpdate and the account creation
                 // and auto-login steps are left out: they only run the login screen's interface)
                 if (client::gameState == 10) {
@@ -1632,28 +1633,26 @@ int run(int argc, char** argv) {
         Camera::originX = (zoneX - 6) * 8;
         Camera::originY = zoneY * 8 - 48;
         Array<int> zeroKey(4);
-        LoginManager::regionBitPacked = Array<int>(4);
-        LoginManager::mapFilesBuffer = Array<Array<int8_t> >(4);
-        LoginManager::locationMapFilesBuffer = Array<Array<int8_t> >(4);
-        LoginManager::underWaterMapFilesBuffer = Array<Array<int8_t> >(4);
-        LoginManager::underWaterLocationsMapFilesBuffer = Array<Array<int8_t> >(4);
+        MapLoader::regions.assign(4, MapLoader::Region());
         int r = 0;
         for (int rx = (zoneX - 6) / 8; rx <= (zoneX + 6) / 8; rx++) {
             for (int ry = (zoneY - 6) / 8; ry <= (zoneY + 6) / 8; ry++) {
-                LoginManager::regionBitPacked[r] = (rx << 8) + ry;
+                MapLoader::Region& region = MapLoader::regions[r];
+                region.x = rx;
+                region.y = ry;
                 int m = a[5]->getGroupId(javaText("m" + std::to_string(rx) + "_" + std::to_string(ry)));
                 int l = a[5]->getGroupId(javaText("l" + std::to_string(rx) + "_" + std::to_string(ry)));
-                LoginManager::mapFilesBuffer[r] = m == -1 ? Array<int8_t>() : a[5]->fetchFile(m, 0);
-                LoginManager::locationMapFilesBuffer[r] = l == -1 ? Array<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
-                Array<int8_t> md = LoginManager::mapFilesBuffer[r], ld = LoginManager::locationMapFilesBuffer[r];
+                region.ground.data = m == -1 ? Array<int8_t>() : a[5]->fetchFile(m, 0);
+                region.locs.data = l == -1 ? Array<int8_t>() : a[5]->fetchFile(l, zeroKey, 0);
+                Array<int8_t> md = region.ground.data, ld = region.locs.data;
                 check("region " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(md == nullptr ? -1 : md.length())
                       + " l=" + std::to_string(ld == nullptr ? -1 : ld.length()));
                 if (hd) {
                     int um = a[5]->getGroupId(javaText("um" + std::to_string(rx) + "_" + std::to_string(ry)));
                     int ul = a[5]->getGroupId(javaText("ul" + std::to_string(rx) + "_" + std::to_string(ry)));
-                    LoginManager::underWaterMapFilesBuffer[r] = um == -1 ? Array<int8_t>() : a[5]->fetchFile(um, 0);
-                    LoginManager::underWaterLocationsMapFilesBuffer[r] = ul == -1 ? Array<int8_t>() : a[5]->fetchFile(ul, 0);
-                    Array<int8_t> umd = LoginManager::underWaterMapFilesBuffer[r], uld = LoginManager::underWaterLocationsMapFilesBuffer[r];
+                    region.underwaterGround.data = um == -1 ? Array<int8_t>() : a[5]->fetchFile(um, 0);
+                    region.underwaterLocs.data = ul == -1 ? Array<int8_t>() : a[5]->fetchFile(ul, 0);
+                    Array<int8_t> umd = region.underwaterGround.data, uld = region.underwaterLocs.data;
                     check("underwater " + std::to_string(rx) + "_" + std::to_string(ry) + " m=" + std::to_string(umd == nullptr ? -1 : umd.length())
                           + " l=" + std::to_string(uld == nullptr ? -1 : uld.length()));
                 }
@@ -1666,7 +1665,7 @@ int run(int argc, char** argv) {
         bool underwater = false;
         if (hd && Preferences::highWaterDetail) {
             for (int i = 0; i < 4; i++) {
-                if (LoginManager::underWaterLocationsMapFilesBuffer[i] != nullptr || LoginManager::underWaterMapFilesBuffer[i] != nullptr) underwater = true;
+                if (MapLoader::regions[i].underwaterLocs.data != nullptr || MapLoader::regions[i].underwaterGround.data != nullptr) underwater = true;
             }
         }
         rt4::seedRandomDouble(530LL);
@@ -1681,9 +1680,9 @@ int run(int argc, char** argv) {
             Atmosphere::clearEnvironments();
         }
         const std::unique_ptr<Terrain> terrain(new Terrain(false));
-        LoginManager::readTerrain(*terrain);
+        MapLoader::readGround(*terrain);
         if (hd) Atmosphere::setLightPosition(PLAYERS[0][1] >> 3, PLAYERS[0][2] >> 3);
-        LoginManager::readLocs(*terrain);
+        MapLoader::readLocs(*terrain);
         check("loaded heights=" + hash3(SceneGraph::surfaceTileHeights) + " flags=" + hash3(SceneGraph::renderFlags)
               + " overlays=" + hashGround(*terrain, &GroundLevel::overlay) + " underlays=" + hashGround(*terrain, &GroundLevel::underlay));
         terrain->build();
@@ -1692,8 +1691,8 @@ int run(int argc, char** argv) {
         if (underwater) {
             SceneGraph::setUnderwater(true);
             const std::unique_ptr<Terrain> bed(new Terrain(true));
-            LoginManager::readTerrain(*bed);
-            LoginManager::readLocs(*bed);
+            MapLoader::readGround(*bed);
+            MapLoader::readLocs(*bed);
             bed->build();
             SceneGraph::setUnderwater(false);
         }

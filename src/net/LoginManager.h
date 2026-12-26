@@ -6,19 +6,14 @@
 
 namespace rt4 {
 
-class CollisionMap;
 class Component;
-class Map;
-class MapElementList;
 class Packet;
 class Sprite;
 
-class Terrain;
 
 class LoginManager {
 public:
     static Ref<Packet> buffer;
-    static Array<int> decodedNpcRegions;
     static int hopStep;
     static bool pingFailed;
     static int hopTime;
@@ -39,26 +34,7 @@ public:
     static bool mapMembers;
     static bool mapQuickChat;
     static bool parentalAdvertConsent;
-    static Array<Array<int8_t>> mapFilesBuffer;
-    static Array<Array<int8_t>> locationMapFilesBuffer;
-    static Array<int> underWaterLocationsMapFileIds;
-    static Array<Array<int8_t>> npcSpawnsFilesBuffer;
-    static Array<int> mapFileIds;
-    static Array<Array<int8_t>> underWaterMapFilesBuffer;
-    static Array<Array<int>> regionsXteaKeys;
-    static Array<int> regionBitPacked;
-    static Array<int> npcSpawnsFileIds;
-    static Array<int> underWaterMapFileIds;
-    static Array<int> locationsMapFileIds;
-    static Array<Array<int8_t>> underWaterLocationsMapFilesBuffer;
-    static Ref<Map> map;
-    static Ref<MapElementList> mapElementList;
-    static int mapFlagX;
-    static int mapFlagY;
     static int ticksSinceLastPacket;
-    static int mapFilesMissingCount;
-    static int loadingScreenState;
-    static int decodedNpcRegionCount;
     static int loginScreenId;
     static Ref<Sprite> menuSideFillSprite;
     static Ref<Sprite> menuHeaderFillSprite;
@@ -77,23 +53,14 @@ public:
     static int menuHeaderEdgeSpriteId;
     static int menuSideFillSpriteId;
     static int menuBottomEdgeSpriteId;
-    static int missingLocModelCount;
 
     static void clear();
     static void loopAuto();
     static void loop();
     static void continueDelayedLogin();
     static void startLogin(Text username, Text password, int authType);
-    static void setupLoadingScreenRegion();
     static void processLogout();
-    static void loadRegion(int plane, int zoneY, int zoneX, int localTileY, bool fromLogin, int localTileX);
     static void reconnect();
-    static void readTerrain(Terrain& terrain);
-    static void readLocs(Terrain& terrain);
-    static void checkPlaneChange();  // loads or draws what another level needs
-    static void rebuildMap();
-    static bool areLocModelsReady(int offsetX, int offsetY, Array<int8_t> data);
-    static void decodeNpcFiles();
     static void processInterface();
     static int getActiveCursorId();
     static void clearLoginScreenSprites();

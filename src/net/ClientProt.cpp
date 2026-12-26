@@ -24,6 +24,7 @@
 #include "ui/DisplayMode.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
+#include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "world/Camera.h"
 #include "world/PathingEntity.h"
@@ -149,8 +150,8 @@ void ClientProt::sendMovePacket(PathFinder::Reason reason) {
         out.p1add(turn.x - first.x);
         out.p1sub(turn.y - first.y);
     }
-    LoginManager::mapFlagX = path[0].x;
-    LoginManager::mapFlagY = path[0].y;
+    MiniMap::flagX = path[0].x;
+    MiniMap::flagY = path[0].y;
 }
 
 void ClientProt::closeWidget() {

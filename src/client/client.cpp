@@ -134,6 +134,7 @@
 #include "world/Lights.h"
 #include "world/LocChanges.h"
 #include "world/LocEntity.h"
+#include "world/MapLoader.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/PathFinder.h"
@@ -231,8 +232,6 @@ int64_t client::firstGc = INT64_C(0);
 int64_t client::prevGc = INT64_C(0);
 int client::loop = 0;
 Text client::mainLoadPrimaryText;
-int client::peakMapFilesMissing = 1;
-int client::peakLocModelsMissing = 1;
 int client::startupClientMode;
 
 void client::main_(Array<jvm::String> args) {
@@ -380,11 +379,7 @@ void client::setGameState(int state) {
         Protocol::previousSocket = nullptr;
     }
     if ((state == 25) || (state == 28)) {
-        LoginManager::missingLocModelCount = 0;
-        peakMapFilesMissing = 1;
-        LoginManager::loadingScreenState = 0;
-        peakLocModelsMissing = 1;
-        LoginManager::mapFilesMissingCount = 0;
+        MapLoader::begin();
         WorldMap::clear(true);
     }
     if ((state == 25) || (state == 10)) {
@@ -581,7 +576,7 @@ void client::resetGameSessionState() {
     }
     MiniMenu::itemTargetMode = 0;
     Camera::cameraOffsetX = truncToInt(randomDouble() * 100.0) - 50;
-    LoginManager::mapFlagY = 0;
+    MiniMap::flagY = 0;
     Camera::yawTarget = (double)((truncToInt(randomDouble() * 20.0) - 10) & 0x7FF);
     MiniMap::renderedLevel = -1;
     PlayerList::size = 0;
@@ -590,7 +585,7 @@ void client::resetGameSessionState() {
     MiniMenu::isTargeting = false;
     MiniMap::zoomOffset = truncToInt(randomDouble() * 30.0) - 20;
     SoundPlayer::clear();
-    LoginManager::mapFlagX = 0;
+    MiniMap::flagX = 0;
     MiniMap::compassAngleOffset = truncToInt(randomDouble() * 120.0) - 60;
     Chat::size = 0;
     Camera::yawDrift = truncToInt(randomDouble() * 80.0) - 40;
@@ -754,21 +749,8 @@ void client::mainRedraw() {
     } else if (gameState == 10) {
         InterfaceList::updateLoginScreen();
     } else if ((gameState == 25) || (gameState == 28)) {
-        if (LoginManager::loadingScreenState == 1) {
-            if (peakMapFilesMissing < LoginManager::mapFilesMissingCount) {
-                peakMapFilesMissing = LoginManager::mapFilesMissingCount;
-            }
-            w = divide((peakMapFilesMissing - LoginManager::mapFilesMissingCount) * 50, peakMapFilesMissing);
-            Fonts::drawTextOnScreen(false, LocalizedText::LOADING + "<br>(" + Text::number(w) + "%)");
-        } else if (LoginManager::loadingScreenState == 2) {
-            if (peakLocModelsMissing < LoginManager::missingLocModelCount) {
-                peakLocModelsMissing = LoginManager::missingLocModelCount;
-            }
-            w = divide((peakLocModelsMissing - LoginManager::missingLocModelCount) * 50, peakLocModelsMissing) + 50;
-            Fonts::drawTextOnScreen(false, LocalizedText::LOADING + "<br>(" + Text::number(w) + "%)");
-        } else {
-            Fonts::drawTextOnScreen(false, LocalizedText::LOADING);
-        }
+        const int percent = MapLoader::getPercent();
+        Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::LOADING : LocalizedText::LOADING + "<br>(" + Text::number(percent) + "%)");
     } else if (gameState == 30) {
         LoginManager::processInterface();
     } else if (gameState == 40) {
@@ -980,7 +962,7 @@ void client::mainUpdate() {
             Camera::updateLoginScreenCamera();
         }
         if ((Camera::renderX >> 7 < 14) || (Camera::renderX >> 7 >= 90) || (Camera::renderY >> 7 < 14) || (Camera::renderY >> 7 >= 90)) {
-            LoginManager::setupLoadingScreenRegion();
+            MapLoader::loadLoginScreen();
         }
     }
     while (true) {
@@ -1480,7 +1462,7 @@ void client::mainLoop() {
         mainLoad();
         GameShell::resetTimer();
     } else if ((gameState == 25) || (gameState == 28)) {
-        LoginManager::rebuildMap();
+        MapLoader::update();
     }
     if (gameState == 10) {
         mainUpdate();

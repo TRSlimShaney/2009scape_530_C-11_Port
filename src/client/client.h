@@ -108,8 +108,6 @@ public:
     static int64_t prevGc;
     static int loop;
     static Text mainLoadPrimaryText;
-    static int peakMapFilesMissing;
-    static int peakLocModelsMissing;
     static int startupClientMode;
 
     static void main_(Array<jvm::String> args);

@@ -51,6 +51,7 @@
 #include "ui/StockMarketManager.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
+#include "world/MapLoader.h"
 #include "world/PathingEntity.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
@@ -957,7 +958,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         Camera::updateLoginScreenCamera();
     }
     Atmosphere::finishFade();
-    LoginManager::setupLoadingScreenRegion();
+    MapLoader::loadLoginScreen();
     client::setGameState(28);
 }
 

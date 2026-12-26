@@ -85,6 +85,7 @@
 #include "world/Entity.h"
 #include "world/GroundItems.h"
 #include "world/LocChanges.h"
+#include "world/MapLoader.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -112,7 +113,6 @@ Array<int> Protocol::PACKET_LENGTHS = Array<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12,
     -1, 0, -2, 0, 4, 14, 0, 0, 0, 24, 0, -2, 5, 0, 0, 0, 10, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2,
     1, 0, 0, 2, -1, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 10, 5, 0, 0, 0, 0, 0, -2, 0, 0, 9, 0, 0, 8, 0, 0, 0, 0,
     -2, 6, 0, 0, 0, -2, 0, 3, 0, 1, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 3, 0, 0};
-Array<Array<Array<int>>> Protocol::buildAreaChunks = newArray3D<int>(4, 13, 13);
 Array<int> Protocol::cameraShakePhase = Array<int>(5);
 Ref<BufferedSocket> Protocol::socket;
 Ref<PrivilegedRequest> Protocol::socketRequest;
@@ -344,137 +344,42 @@ void Protocol::readZonePacket() {
     }
 }
 
+namespace {
+
+// The rest of the packet, but for its end
+Array<Array<int>> readKeys(int length, Buffer& buffer) {
+    const Array<Array<int>> keys = newArray2D<int>((length - buffer.offset) / 16, 4);
+    for (const Array<int>& key : keys) {
+        for (int& part : key) part = buffer.mg4();
+    }
+    return keys;
+}
+
+} // namespace
+
 void Protocol::readRebuildPacket(bool dynamic) {
     SceneGraph::dynamicMapRegion = dynamic;
-    int var1 = 0;
-    int var2 = 0;
-    int var3 = 0;
-    int var4 = 0;
-    int var5 = 0;
-    int var6 = 0;
-    int var7 = 0;
-    int var8 = 0;
-    int var9 = 0;
-    if (!SceneGraph::dynamicMapRegion) {
-        var1 = inboundBuffer->g2add();
-        var2 = (length - inboundBuffer->offset) / 16;
-        LoginManager::regionsXteaKeys = newArray2D<int>(var2, 4);
-        for (var3 = 0; var3 < var2; var3++) {
-            for (var4 = 0; var4 < 4; var4++) {
-                LoginManager::regionsXteaKeys[var3][var4] = inboundBuffer->mg4();
-            }
-        }
-        var3 = inboundBuffer->g1sub();
-        var4 = inboundBuffer->g2();
-        var5 = inboundBuffer->g2add();
-        var6 = inboundBuffer->g2add();
-        LoginManager::regionBitPacked = Array<int>(var2);
-        LoginManager::mapFilesBuffer = Array<Array<int8_t>>(var2);
-        LoginManager::npcSpawnsFilesBuffer = nullptr;
-        LoginManager::underWaterMapFileIds = Array<int>(var2);
-        LoginManager::locationMapFilesBuffer = Array<Array<int8_t>>(var2);
-        LoginManager::underWaterLocationsMapFilesBuffer = Array<Array<int8_t>>(var2);
-        LoginManager::npcSpawnsFileIds = nullptr;
-        LoginManager::mapFileIds = Array<int>(var2);
-        LoginManager::underWaterMapFilesBuffer = Array<Array<int8_t>>(var2);
-        LoginManager::locationsMapFileIds = Array<int>(var2);
-        LoginManager::underWaterLocationsMapFileIds = Array<int>(var2);
-        var2 = 0;
-        bool isBlacklisted = ((var4 / 8 == 48) || (var4 / 8 == 49)) && var5 / 8 == 48;
-        if (var4 / 8 == 48 && var5 / 8 == 148) {
-            isBlacklisted = true;
-        }
-        for (var7 = (var4 - 6) / 8; var7 <= (var4 + 6) / 8; var7++) {
-            for (var8 = (var5 - 6) / 8; var8 <= (var5 + 6) / 8; var8++) {
-                var9 = (var7 << 8) + var8;
-                if (isBlacklisted && ((var8 == 49) || (var8 == 149) || (var8 == 147) || (var7 == 50) || (var7 == 49 && var8 == 47))) {
-                    LoginManager::regionBitPacked[var2] = var9;
-                    LoginManager::mapFileIds[var2] = -1;
-                    LoginManager::locationsMapFileIds[var2] = -1;
-                    LoginManager::underWaterMapFileIds[var2] = -1;
-                    LoginManager::underWaterLocationsMapFileIds[var2] = -1;
-                } else {
-                    LoginManager::regionBitPacked[var2] = var9;
-                    LoginManager::mapFileIds[var2] = client::js5Archive5->getGroupId("m" + Text::number(var7) + "_" + Text::number(var8));
-                    LoginManager::locationsMapFileIds[var2] = client::js5Archive5->getGroupId("l" + Text::number(var7) + "_" + Text::number(var8));
-                    LoginManager::underWaterMapFileIds[var2] = client::js5Archive5->getGroupId("um" + Text::number(var7) + "_" + Text::number(var8));
-                    LoginManager::underWaterLocationsMapFileIds[var2] = client::js5Archive5->getGroupId("ul" + Text::number(var7) + "_" + Text::number(var8));
-                }
-                var2++;
-            }
-        }
-        LoginManager::loadRegion(var3, var5, var4, var6, false, var1);
+    Buffer& buffer = *inboundBuffer;
+    if (!dynamic) {
+        const int x = buffer.g2add();
+        const Array<Array<int>> keys = readKeys(length, buffer);
+        const int level = buffer.g1sub(), zoneX = buffer.g2(), zoneY = buffer.g2add(), y = buffer.g2add();
+        MapLoader::useRegionsAround(zoneX, zoneY, keys);
+        MapLoader::moveTo(level, zoneX, zoneY, x, y);
         return;
     }
-    var1 = inboundBuffer->ig2add();
-    var2 = inboundBuffer->ig2add();
-    var3 = inboundBuffer->g1sub();
-    var4 = inboundBuffer->ig2add();
+    const int x = buffer.ig2add(), zoneX = buffer.ig2add(), level = buffer.g1sub(), y = buffer.ig2add();
     inboundBuffer->accessBits();
-    int k = 0;
-    for (var5 = 0; var5 < 4; var5++) {
-        for (var6 = 0; var6 < 13; var6++) {
-            for (k = 0; k < 13; k++) {
-                var7 = inboundBuffer->gBits(1);
-                if (var7 == 1) {
-                    buildAreaChunks[var5][var6][k] = inboundBuffer->gBits(26);
-                } else {
-                    buildAreaChunks[var5][var6][k] = -1;
-                }
-            }
+    for (auto& parts : MapLoader::parts) {
+        for (auto& column : parts) {
+            for (int& part : column) part = inboundBuffer->gBits(1) == 1 ? inboundBuffer->gBits(26) : -1;
         }
     }
     inboundBuffer->accessBytes();
-    var5 = (length - inboundBuffer->offset) / 16;
-    LoginManager::regionsXteaKeys = newArray2D<int>(var5, 4);
-    for (var6 = 0; var6 < var5; var6++) {
-        for (k = 0; k < 4; k++) {
-            LoginManager::regionsXteaKeys[var6][k] = inboundBuffer->mg4();
-        }
-    }
-    var6 = inboundBuffer->g2();
-    LoginManager::underWaterLocationsMapFileIds = Array<int>(var5);
-    LoginManager::locationsMapFileIds = Array<int>(var5);
-    LoginManager::mapFileIds = Array<int>(var5);
-    LoginManager::underWaterLocationsMapFilesBuffer = Array<Array<int8_t>>(var5);
-    LoginManager::npcSpawnsFileIds = nullptr;
-    LoginManager::underWaterMapFileIds = Array<int>(var5);
-    LoginManager::locationMapFilesBuffer = Array<Array<int8_t>>(var5);
-    LoginManager::mapFilesBuffer = Array<Array<int8_t>>(var5);
-    LoginManager::regionBitPacked = Array<int>(var5);
-    LoginManager::npcSpawnsFilesBuffer = nullptr;
-    LoginManager::underWaterMapFilesBuffer = Array<Array<int8_t>>(var5);
-    var5 = 0;
-    for (k = 0; k < 4; k++) {
-        for (var7 = 0; var7 < 13; var7++) {
-            for (var8 = 0; var8 < 13; var8++) {
-                var9 = buildAreaChunks[k][var7][var8];
-                if (var9 != -1) {
-                    int cx = (var9 >> 14) & 0x3FF;
-                    int cy = (var9 >> 3) & 0x7FF;
-                    int regionId = cy / 8 + ((cx / 8) << 8);
-                    int m = 0;
-                    for (m = 0; m < var5; m++) {
-                        if (regionId == LoginManager::regionBitPacked[m]) {
-                            regionId = -1;
-                            break;
-                        }
-                    }
-                    if (regionId != -1) {
-                        LoginManager::regionBitPacked[var5] = regionId;
-                        int rcy = regionId & 0xFF;
-                        m = (regionId >> 8) & 0xFF;
-                        LoginManager::mapFileIds[var5] = client::js5Archive5->getGroupId("m" + Text::number(m) + "_" + Text::number(rcy));
-                        LoginManager::locationsMapFileIds[var5] = client::js5Archive5->getGroupId("l" + Text::number(m) + "_" + Text::number(rcy));
-                        LoginManager::underWaterMapFileIds[var5] = client::js5Archive5->getGroupId("um" + Text::number(m) + "_" + Text::number(rcy));
-                        LoginManager::underWaterLocationsMapFileIds[var5] = client::js5Archive5->getGroupId("ul" + Text::number(m) + "_" + Text::number(rcy));
-                        var5++;
-                    }
-                }
-            }
-        }
-    }
-    LoginManager::loadRegion(var3, var6, var2, var4, false, var1);
+    const Array<Array<int>> keys = readKeys(length, buffer);
+    const int zoneY = buffer.g2();
+    MapLoader::useRegionsOfParts(keys);
+    MapLoader::moveTo(level, zoneX, zoneY, x, y);
 }
 
 void Protocol::readExtendedPlayerInfo(int flags, int id, Ref<Player> player) {
@@ -997,7 +902,7 @@ bool Protocol::readPacketInternal() {
         return true;
     } else if (opcode == ServerProt::CLEAR_MINIMAP_FLAG) {
         opcode = -1;
-        LoginManager::mapFlagX = 0;
+        MiniMap::flagX = 0;
         return true;
     } else if (opcode == ServerProt::IF_SETSCROLLPOS) {
         int id = inboundBuffer->mg4();
@@ -2359,7 +2264,7 @@ void Protocol::loop() {
         outboundBuffer->p4(Preferences::toInt());
         Preferences::sentToServer = true;
     }
-    LoginManager::checkPlaneChange();
+    MapLoader::updateLevel();
     if (client::gameState != 30) {
         return;
     }

@@ -6,7 +6,7 @@
 #include "client/client.h"
 #include "config/BasType.h"
 #include "config/NpcType.h"
-#include "net/LoginManager.h"
+#include "ui/MiniMap.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
 #include "world/Player.h"
@@ -87,7 +87,7 @@ void Crowd::begin() { std::memset(s_counts, 0, sizeof s_counts); }
 
 void Crowd::addSelf() {
     const Ref<Player>& self = PlayerList::self;
-    if (LoginManager::mapFlagX == self->xFine >> 7 && LoginManager::mapFlagY == self->yFine >> 7) LoginManager::mapFlagX = 0;
+    if (MiniMap::flagX == self->xFine >> 7 && MiniMap::flagY == self->yFine >> 7) MiniMap::flagX = 0;
     if (!self->isVisible()) return;
     count(*self);
     add(self, SELF_KEY);

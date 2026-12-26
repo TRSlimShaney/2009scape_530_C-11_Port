@@ -28,7 +28,6 @@
 #include "graphics/SoftwareSprite.h"
 #include "graphics/Sprite.h"
 #include "graphics/Sprites.h"
-#include "net/LoginManager.h"
 #include "script/ScriptRunner.h"
 #include "ui/Cheat.h"
 #include "ui/ClanChat.h"
@@ -40,6 +39,7 @@
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
 #include "world/GroundItems.h"
+#include "world/MapLoader.h"
 #include "world/MapLocs.h"
 #include "world/Npc.h"
 #include "world/NpcList.h"
@@ -53,6 +53,8 @@
 
 namespace rt4 {
 
+int MiniMap::flagX = 0;
+int MiniMap::flagY = 0;
 Array<Array<int>> MiniMap::tileShapeMasks = Array<Array<int>>{Array<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, Array<int>{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
     Array<int>{1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1}, Array<int>{1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0},
     Array<int>{0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1}, Array<int>{0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
@@ -234,37 +236,37 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
         int screenDY = 0;
         int labelWidth = 0;
         int labelColor = 0;
-        if (LoginManager::mapElementList != nullptr) {
-            for (int k = 0; k < LoginManager::mapElementList->count; k++) {
-                if (LoginManager::mapElementList->isMinimapLabelVisible(k)) {
-                    i = (LoginManager::mapElementList->coordX[k] - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
+        if (MapLoader::labels != nullptr) {
+            for (int k = 0; k < MapLoader::labels->count; k++) {
+                if (MapLoader::labels->isMinimapLabelVisible(k)) {
+                    i = (MapLoader::labels->coordX[k] - Camera::originX) * 4 + 2 - PlayerList::self->xFine / 32;
                     sinAngle = MathUtils::sin[totalAngle];
                     cosAngle = MathUtils::cos[totalAngle];
                     Ref<Font> labelFont = Fonts::p11Full;
                     int scaledSin = divide(sinAngle * 256, zoomOffset + 256);
-                    j = (LoginManager::mapElementList->coordY[k] - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
+                    j = (MapLoader::labels->coordY[k] - Camera::originY) * 4 + 2 - PlayerList::self->yFine / 32;
                     int scaledCos = divide(cosAngle * 256, zoomOffset + 256);
                     screenDY = (j * scaledCos - i * scaledSin) >> 16;
-                    if (LoginManager::mapElementList->getLabelSize(k) == 1) {
+                    if (MapLoader::labels->getLabelSize(k) == 1) {
                         labelFont = Fonts::p12Full;
                     }
-                    if (LoginManager::mapElementList->getLabelSize(k) == 2) {
+                    if (MapLoader::labels->getLabelSize(k) == 2) {
                         labelFont = Fonts::b12Full;
                     }
                     screenDX = (scaledSin * j + scaledCos * i) >> 16;
-                    labelWidth = labelFont->getMaxLineWidth(LoginManager::mapElementList->names[k], 100);
+                    labelWidth = labelFont->getMaxLineWidth(MapLoader::labels->names[k], 100);
                     int labelX = screenDX - labelWidth / 2;
                     if (labelX >= -component->width && labelX <= component->width && screenDY >= -component->height && screenDY <= component->height) {
                         labelColor = 16777215;
-                        if (LoginManager::mapElementList->colors[k] != -1) {
-                            labelColor = LoginManager::mapElementList->colors[k];
+                        if (MapLoader::labels->colors[k] != -1) {
+                            labelColor = MapLoader::labels->colors[k];
                         }
                         if (GlRenderer::enabled) {
                             GlFont::setLineMask(castRef<GlSprite>(component->getSprite(false)));
                         } else {
                             SoftwareRaster::setLineMasks(component->clickMaskStart, component->clickMaskWidth);
                         }
-                        labelFont->renderParagraph(LoginManager::mapElementList->names[k], x + labelX + component->width / 2, y + component->height / 2 + -screenDY, labelWidth, 50, labelColor, 0, 1, 0, 0);
+                        labelFont->renderParagraph(MapLoader::labels->names[k], x + labelX + component->width / 2, y + component->height / 2 + -screenDY, labelWidth, 50, labelColor, 0, 1, 0, 0);
                         if (GlRenderer::enabled) {
                             GlFont::clearLineMask();
                         } else {
@@ -372,9 +374,9 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
                 }
             }
         }
-        if (LoginManager::mapFlagX != 0) {
-            i = LoginManager::mapFlagX * 4 + 2 - PlayerList::self->xFine / 32;
-            j = LoginManager::mapFlagY * 4 + 2 - PlayerList::self->yFine / 32;
+        if (MiniMap::flagX != 0) {
+            i = MiniMap::flagX * 4 + 2 - PlayerList::self->xFine / 32;
+            j = MiniMap::flagY * 4 + 2 - PlayerList::self->yFine / 32;
             renderMapIcon(component, Sprites::mapflags, j, i, y, x);
         }
         Raster::fillRect(component->width / 2 + x - 1, component->height / 2 + -1 + y, 3, 3, 16777215);
