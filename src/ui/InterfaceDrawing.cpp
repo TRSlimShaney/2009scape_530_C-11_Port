@@ -106,7 +106,7 @@ struct {
     int x, y;
 } s_dragged;
 
-bool s_hasTooltip = false, s_hasSceneTooltip = false;
+bool s_hasSceneTooltip = false;
 Ref<Component> s_tooltip;  // that shows what a click does
 Point s_tooltipAt{0, 0}, s_sceneTooltipAt{0, 0};
 

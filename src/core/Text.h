@@ -29,7 +29,6 @@ public:
     static Text fromUtf8(const std::string& utf8);                    // letters the game lacks become ?
     static Text ipAddress(int ip);
     static Text join(std::initializer_list<Text> parts);              // in the order given; a missing one reads "null"
-    static Text join(const Array<Text>& parts, int from, int count);
 
     bool isMissing() const { return !present_; }
     bool isEmpty() const { return bytes().empty(); }

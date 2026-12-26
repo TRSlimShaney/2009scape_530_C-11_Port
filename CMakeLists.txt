@@ -10,7 +10,7 @@ option(RT4_CHECKED "Bounds/null checks on Array and Ref (an Error instead of und
 option(RT4_WERROR "Treat warnings as errors" OFF)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-  # Java int arithmetic wraps; make the compiler agree (PORTING_PLAN.md 4.1).
+  # The game relies on whole numbers wrapping around (DESIGN.md).
   add_compile_options(-fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-unused-parameter)
   if(RT4_WERROR)
     add_compile_options(-Werror)
@@ -41,7 +41,7 @@ if(WIN32)
   target_link_libraries(rt4_core PUBLIC dbghelp)
 endif()
 
-# ---- SDL2 + platform layer (PORTING_PLAN.md section 3) -----------------------------
+# ---- SDL2 + platform layer -----------------------------
 if(WIN32)
   # tools/fetch-sdl2.sh unpacks the official MinGW development release here
   set(RT4_SDL2 ${CMAKE_SOURCE_DIR}/third_party/SDL2)
@@ -93,9 +93,7 @@ endforeach()
 add_library(rt4_game STATIC ${RT4_SOURCES})
 target_link_libraries(rt4_game PUBLIC rt4_platform PRIVATE rt4_zlib)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-  # Stubs leave parameters and generated members unused until ported.
-  # Java's non-short-circuit & and | on booleans are deliberate in the translated code.
-  target_compile_options(rt4_game PRIVATE -Wno-unused-parameter -Wno-unused-private-field -Wno-bitwise-instead-of-logical -Wno-unused-variable -Wno-unused-but-set-variable -Werror=unsequenced)
+  target_compile_options(rt4_game PRIVATE -Werror=unsequenced)
 endif()
 
 option(RT4_FUNC_COVERAGE "Record the game functions each test runs (tests/support/FuncCoverage.cpp, tools/func-coverage.py)" OFF)
@@ -174,7 +172,7 @@ add_executable(test_phase1 tests/unit/test_phase1.cpp)
 target_link_libraries(test_phase1 PRIVATE rt4_game)
 add_test(NAME phase1 COMMAND test_phase1 ${CMAKE_SOURCE_DIR}/tests/golden/phase1.txt)
 
-# Phase 1 milestone: the whole 530 cache against the Java client. Local only: needs a copy of a
+# The whole 530 cache against the Java client. Local only: needs a copy of a
 # cache in testdata/cache530 and the golden file from tools/java-oracle/cache-golden.sh.
 add_executable(test_cache tests/unit/test_cache.cpp)
 target_link_libraries(test_cache PRIVATE rt4_game)
@@ -185,7 +183,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/cache530.txt)
   endforeach()
 endif()
 
-# Phase 2: every config type of the cache against the Java client (local only, like cache530:
+# Every config type of the cache against the Java client (local only, like cache530:
 # the golden file comes from tools/java-oracle/config-golden.sh).
 add_executable(test_config tests/unit/test_config.cpp)
 target_include_directories(test_config PRIVATE tests/unit)
@@ -194,7 +192,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/config530.txt)
   add_test(NAME config530 COMMAND test_config ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/config530.txt)
 endif()
 
-# Phase 2: models, animations, sprites, textures and fonts against the Java client (local only;
+# Models, animations, sprites, textures and fonts against the Java client (local only;
 # golden from tools/java-oracle/assets-golden.sh).
 add_executable(test_assets tests/unit/test_assets.cpp)
 target_include_directories(test_assets PRIVATE tests/unit)
@@ -203,7 +201,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/assets530.txt)
   add_test(NAME assets530 COMMAND test_assets ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/assets530.txt)
 endif()
 
-# Phase 6 (used early): every Vorbis and synth sound decoded to PCM against the Java client
+# Every Vorbis and synth sound decoded to PCM against the Java client
 # (local only; golden from tools/java-oracle/sound-golden.sh).
 add_executable(test_sound tests/unit/test_sound.cpp)
 target_link_libraries(test_sound PRIVATE rt4_game)
@@ -213,7 +211,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/sound530.txt)
   endforeach()
 endif()
 
-# Phase 3/7: an SD scene (Lumbridge, regions 50-51 x 50-51) built and drawn by the software renderer
+# An SD scene (Lumbridge, regions 50-51 x 50-51) built and drawn by the software renderer
 # against the Java client (local only; golden from tools/java-oracle/scene-golden.sh).
 add_executable(test_scene tests/unit/test_scene.cpp)
 target_link_libraries(test_scene PRIVATE rt4_game SDL2::SDL2)
@@ -233,7 +231,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/testdata/golden/game530-hd.txt)
   add_test(NAME game530-hd COMMAND test_scene ${CMAKE_SOURCE_DIR}/testdata/cache530 ${CMAKE_SOURCE_DIR}/testdata/golden/game530-hd.txt --hd --game)
 endif()
 
-# Phase 4/7: 2D drawing (raster primitives, sprites, fonts) by the software raster and by GlRaster/
+# 2D drawing (raster primitives, sprites, fonts) by the software raster and by GlRaster/
 # GlSprite/GlFont against the Java client (local only; goldens from tools/java-oracle/ui-golden.sh;
 # the HD one only holds for the GL driver that wrote it).
 add_executable(test_ui tests/unit/test_ui.cpp)

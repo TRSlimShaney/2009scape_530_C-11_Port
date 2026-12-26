@@ -1,0 +1,134 @@
+# How the client is built
+
+For anyone changing the code. What the player sees is in [README.md](README.md), the gamepad in
+[GAMEPAD_PLAN.md](GAMEPAD_PLAN.md), and how the code came to be native C++ in
+[NATIVE_PLAN.md](NATIVE_PLAN.md).
+
+The client began as a line-by-line translation of the Java client in `java_src`. The tag `java-matching`
+marks the last commit that still matched it that way, with the notes from the translation
+(`PORTING_PLAN.md`, `PORTING_STATUS.md`). The code has been rewritten since, but one rule stands: **the
+client does what the Java client does**, unless a difference is listed below. The recorded results of the
+Java client are the judge of that, and are never made anew to let a change pass.
+
+## Parts
+
+Each folder of `src` uses the ones above it in this list, with exceptions where the game's parts need each
+other.
+
+| Folder | What is in it |
+|---|---|
+| `core` | Text in the game's own character set, byte buffers, shared objects and arrays, containers, errors, options |
+| `platform` | All that touches the system: window, input, sound output, sockets, OpenGL, pictures. Nothing else includes SDL |
+| `cache` | The files of the game: the cache on disk, downloads, and archives (`Js5`) over both |
+| `config` | What the archives say about items, characters, objects, animations and so on; settings |
+| `audio` | Decoders, the synthesiser, MIDI and the mixer |
+| `graphics` | Models, textures, sprites, fonts and the two renderers |
+| `world` | The scene, map loading, everyone and everything in it, the camera, path finding |
+| `net` | Login, new accounts, the world list, and a function for each packet of the server |
+| `ui` | Interfaces, menus, chat, the maps, and the F10 menu |
+| `script` | The interfaces' scripts: tables with a small function for each instruction |
+| `gamepad` | Controller support |
+| `client` | Start-up, loading, the main loop |
+
+Standard detail (SD) is drawn by the processor (`SoftwareRaster`, `Rasteriser`, `SoftwareModel`), high detail
+(HD) with OpenGL (`GlRenderer`, `GlModel`, `Materials`). Both stand behind the same `Model`, `Sprite` and
+`Font`.
+
+## Rules the code depends on
+
+- **C++11**, without compiler extensions.
+- **Whole numbers wrap around.** Hashes, random numbers and drawing rely on it, so the build has `-fwrapv`.
+  Shifts by more than the width, division by zero and conversion of large fractions go through
+  `core/Arithmetic.h`. `-ffp-contract=off` keeps fractions the same on every processor.
+- **Shared things are `Ref` and `Array`** (`core/Object.h`, `core/Array.h`): counted references. Take them as
+  const references. Things with one owner are plain values or `std::unique_ptr`. Two objects that refer to
+  each other need one plain pointer, or they are never freed (`Node::previousNode`).
+- **`RT4_CHECKED`** (on by default) makes a null reference or an index outside an array throw an `Error`. Bad
+  data from the server or the cache relies on it, so leave it on in what you give to others.
+- **Text is `Text`**, in the game's character set. It is converted only where it enters or leaves: files,
+  the network, the clipboard.
+- **Archives are asked by group, then file**, and answer with nothing while a download is under way. Code that
+  loads has to be able to come back later.
+
+## Threads
+
+- The **main thread** owns the window and hands input on.
+- The **game thread** runs everything else, 50 cycles a second and as many frames as the limit allows. It
+  holds the OpenGL context.
+- The **sound thread** mixes. The game leaves it work in queues under a lock.
+- Others read and write files, look up addresses, connect, write to the server, record the mouse and
+  sharpen textures. They answer through objects the game looks at each cycle.
+
+The program leaves without running destructors (`core/QuickExit.h`), since OpenGL is gone by then.
+
+## Tests
+
+`ctest` runs them all. Those marked * need a revision 530 cache in `testdata/cache530` and the Java client's
+results in `testdata/golden`, written by the scripts in `tools/java-oracle`. Neither is in the repository.
+
+| Test | What it compares or checks |
+|---|---|
+| `arithmetic`, `phase1` | Numbers, text, buffers, containers, compression and random numbers, with Java's |
+| `cache530`* | Every file of the cache |
+| `config530`* | Every field of every config type |
+| `assets530`* | Every model, animation, sprite and texture, and the fonts |
+| `sound530`* | Every sound effect and song, as samples |
+| `ui530`*, `ui530-hd`* | Shapes, sprites and text, by pixel |
+| `interfaces530`*, `interfaces530-hd`* | The login screen and other interfaces, with their scripts |
+| `scene530`*, `scene530-hd`* | Three scenes from twelve views, by pixel |
+| `game530`*, `game530-hd`* | The same in the game's window: maps, menus and what each choice sends, and a recorded stream of server packets with logins, walking, chat, music and a change of map |
+| `mapfont`* | The world map's letters |
+| `core`, `streams`, `textureops`, `download`, `network`, `platform` | What the comparisons don't reach |
+| `smaa`, `hud`, `fsr` | The additions of this client |
+
+The HD results and the world map's letters hold only for the graphics driver and the computer that made them.
+After a new driver, make them again with the Java client, never with this one.
+
+Beside those:
+
+- `tools/smoke.py <build>` starts the real client and waits for the login screen; `--empty` starts without a
+  cache, so that all is downloaded.
+- `-DRT4_CHECKED_HEAP=ON` finds memory used after it was freed, freed twice or overrun.
+- `tools/measure.py <build>` measures time and memory, and compares two builds.
+- `-DRT4_FUNC_COVERAGE=ON` with `tools/func-coverage.py` lists the functions no test runs.
+- `RT4_TRACE=<part of an error's name>`, or `*`, prints the stack for errors. `crash` and `terminate` do for
+  those.
+- `-Drt4.control=<file>` plays input from a file and takes pictures; `src/platform/TestControl.cpp` has the
+  commands. `-DclientHomeOverride=<folder>/` keeps such a run away from your own settings.
+
+## Where it differs from the Java client
+
+**Additions**, off or without effect until chosen, except where noted:
+
+- SMAA, texture detail, HUD scale, a frame limit (the display's rate by default) and smoothing of
+  animations. They are kept as extra bytes at the end of the preferences file, which the Java client ignores.
+- The enlarged SD picture, on by default.
+- The F10 menu and the list of servers.
+- Controllers.
+
+**Mended**, because the original was wrong:
+
+- Creating an account failed one time in 14.
+- SD: textured models without texture corners used those of the model drawn before. Small see-through ground
+  textures shifted at the end of a row.
+- News about a clan member while in no clan logged the player out.
+- Closing an interface could leave some of its entries in an open menu, or fail. More than 100 areas to redraw
+  failed.
+- The second list of quick chat phrases was sorted by the wrong names.
+- A sound with radius 0 divided by zero.
+- The world map skipped scenery outside the map by 2 bytes in place of 3.
+
+**Kept**, although it is wrong, because the recorded results contain it:
+
+- Changing worlds fails one time in 14, for the same reason creating an account did.
+- An animation of only a part of the body can make a player vanish.
+- Smaller ones in `RawModel::copyOnTerrain`, path finding, `SeqType` and inserting in the bank.
+
+**Left out:** the plugins, what only made sense on a web page, and answers about the client's own Java
+classes. `ReflectionCheck` answers those as a client without them would.
+
+## Not tried yet
+
+- Full screen at a size other than the desktop's.
+- Linux and macOS, beyond keeping their paths in the build. SMAA needs OpenGL 3.3 with the old functions, which
+  macOS doesn't have.

@@ -1,21 +1,22 @@
-# RT4 client: C++11 port
+# RT4 client in C++11
 
-A native C++11 port of the [2009scape](https://2009scape.org) game client (revision 530). It is
-translated from the Java client in [`java_src/rt4-client-master`](java_src/rt4-client-master), a fork
-of [Pazaz/RT4-Client](https://github.com/Pazaz/RT4-Client). The goal is to match the Java client's
-behaviour exactly: same protocol, same cache format, same output in SD and HD.
+A native C++11 version of the [2009scape](https://2009scape.org) game client (revision 530). It began as a
+translation of the Java client in [`java_src/rt4-client-master`](java_src/rt4-client-master), a fork of
+[Pazaz/RT4-Client](https://github.com/Pazaz/RT4-Client), and has been rewritten as C++ since. It behaves
+as the Java client does: same protocol, same cache format, same picture in SD and HD. On top of that it has
+controller support and a menu of its own.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by Jagex Ltd. RuneScape and
 its assets belong to Jagex.
 
 ## Status
 
-A work in progress. The client code is ported. It is checked by running the same inputs through the
-Java client and comparing the results: cache and asset decoding, sound, interfaces, scenes in SD and
-HD, and the network protocol.
+The whole client works. It is checked by running the same inputs through the Java client and comparing the
+results: cache and asset decoding, sound, interfaces, scenes in SD and HD, and the network protocol.
 
-- [PORTING_STATUS.md](PORTING_STATUS.md): progress per class, verification notes and known gaps
-- [PORTING_PLAN.md](PORTING_PLAN.md): the design and the translation rules
+- [DESIGN.md](DESIGN.md): how the code is built, the tests, and where it differs from the Java client
+- [GAMEPAD_PLAN.md](GAMEPAD_PLAN.md) and [NATIVE_PLAN.md](NATIVE_PLAN.md): how the controller support and the
+  native code were made
 
 The Java client's plugins are not supported.
 
@@ -54,7 +55,7 @@ The client reads an optional `config.json` from the working directory. **Without
 {"ip_management": "127.0.0.1", "server_port": 43593, "world": 1, "wl_port": 43600}
 ```
 
-The client connects to port `server_port` + `world`. Java system properties are passed as
+The client connects to port `server_port` + `world`. Options are passed as
 `-Dkey=value`; for example, `-DclientHomeOverride=<dir>/` sets where the client keeps its cache and
 preferences.
 
@@ -97,7 +98,7 @@ to what fits.
 
 ### Gamepad
 
-Any controller SDL knows works, and can be plugged in at any time. So far: the left stick walks, and
+Any controller SDL knows works, and can be plugged in at any time. The left stick walks, and
 opens the doors and gates it walks into; RT switches running on and off. What is
 near and ahead is marked as the target: A does its first action, X lists all of them, LB and RB switch to
 another, and B stops using an item or a spell. Clicking the left stick
@@ -114,7 +115,7 @@ zoom), and held, a keyboard for the chat; Y opens that keyboard in windows and a
 by itself when an amount or a name is asked for. F10 (or Menu), Gamepad: the left stick's two ways, the camera,
 the dead zone, vibration when hurt, and which button does what. In the world, the right stick turns and tilts the
 camera, and clicked faces north; Menu opens the F10 menu, where the D-pad or the left stick, A and B do what
-the arrows, Enter and Esc do. The rest is planned in GAMEPAD_PLAN.md.
+the arrows, Enter and Esc do.
 
 ### Animation smoothing
 
@@ -168,7 +169,6 @@ Three more checks help when changing the code (the first and last need the local
 | `src/world`, `src/net` | The scene and everyone in it; login and the server's packets |
 | `src/ui`, `src/script`, `src/gamepad` | Interfaces, menus and maps; interface scripts; controller support |
 | `src/core` | Text, byte buffers, containers and small helpers |
-| `src/jvm` | The parts of the Java runtime the game relies on |
 | `src/platform` | Window, input, audio, sockets and OpenGL, on SDL2 |
 | `java_src` | The original Java client, without its sample plugins (`plugin-playground`) |
 | `tools/java-oracle` | Runs the Java client to produce the golden files |
@@ -177,7 +177,7 @@ Three more checks help when changing the code (the first and last need the local
 
 ## License
 
-The port is a derivative of the Java client and is licensed under the same terms, the
+This client is a derivative of the Java client and is licensed under the same terms, the
 [GNU Affero General Public License v3](LICENSE). Third-party code keeps its own license: see
 `third_party/zlib/LICENSE`, `third_party/smaa/LICENSE.txt` and the notice in
 `third_party/stb/stb_truetype.h`. The license covers the

@@ -86,7 +86,7 @@ std::vector<float> VorbisSound::decodePacket(const Array<int8_t>& packet) {
     // Next to a short block, a long one has short slopes.
     const int leftLength = mode.isLong && !isPreviousLong ? shortSize / 2 : size / 2;
     const int rightLength = mode.isLong && !isNextLong ? shortSize / 2 : size / 2;
-    const int leftStart = size / 4 - leftLength / 2, leftEnd = leftStart + leftLength;
+    const int leftStart = size / 4 - leftLength / 2;
     const int rightStart = size - size / 4 - rightLength / 2, rightEnd = rightStart + rightLength;
 
     const VorbisMapping& mapping = setup->mappings[mode.mapping];

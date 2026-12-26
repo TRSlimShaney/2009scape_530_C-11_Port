@@ -77,14 +77,6 @@ public:
         return copy;
     }
 
-    // As an Object, and back.
-    Ref<Object> toObject() const { return Ref<Object>(array_.get()); }
-    static Array fromObject(const Ref<Object>& object) {
-        Array array;
-        array.array_ = castRef<ArrayData<T>>(object);
-        return array;
-    }
-
     explicit operator bool() const { return (bool)array_; }
     bool operator==(const Array& other) const { return array_ == other.array_; }
     bool operator!=(const Array& other) const { return array_ != other.array_; }

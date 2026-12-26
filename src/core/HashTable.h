@@ -27,7 +27,6 @@ public:
     Ref<Node> get(int64_t key);
     int size();
     Ref<Node> nextWithKey();
-    int getBucketCount();
 
 protected:
     // Only T goes in, so what comes out is a T.

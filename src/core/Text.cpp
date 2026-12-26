@@ -98,12 +98,6 @@ Text Text::join(std::initializer_list<Text> parts) {
     return result;
 }
 
-Text Text::join(const Array<Text>& parts, int from, int count) {
-    Text result("");
-    for (int i = 0; i < count; i++) result += parts[from + i];
-    return result;
-}
-
 int Text::charAt(int index) const {
     const std::string& s = bytes();
     if (index < 0 || (size_t)index >= s.size()) throw BoundsError(std::to_string(index));

@@ -119,8 +119,4 @@ Ref<Node> NodeTable::nextWithKey() {
     return nullptr;
 }
 
-int NodeTable::getBucketCount() {
-    return bucketCount;
-}
-
 } // namespace rt4
