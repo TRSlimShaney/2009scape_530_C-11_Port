@@ -607,7 +607,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 } else {
                                                     sprite = Inv::getObjectSprite(1, objId, component->objDrawText, component->objCounts[temp1], 3153952);
                                                 }
-                                                if (Rasteriser::textureHasTransparency) {
+                                                if (Rasteriser::replacedTexture) {
                                                     InterfaceList::rectangleDirty[rectangle] = true;
                                                 }
                                                 if (sprite == nullptr) {
@@ -924,7 +924,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                     GlRenderer::enableDepthMask();
                                                 }
                                             } else {
-                                                Rasteriser::setBounds(temp4, objId);
+                                                Rasteriser::setCenter(temp4, objId);
                                                 temp5 = (MathUtils::sin[component->modelXAngle] * component->modelZoom) >> 16;
                                                 temp6 = (component->modelZoom * MathUtils::cos[component->modelXAngle]) >> 16;
                                                 if (!component->if3) {
@@ -934,7 +934,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 } else {
                                                     model->draw(component->modelYAngle, component->modelYOffset, component->modelXAngle, component->modelXOffset, component->modelZOffset + temp5 + memory, temp6 + component->modelZOffset, INT64_C(-1));
                                                 }
-                                                Rasteriser::prepareOffsets();
+                                                Rasteriser::resetCenter();
                                             }
                                         }
                                     } else {

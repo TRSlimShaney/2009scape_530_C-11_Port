@@ -126,11 +126,10 @@ void SoftwareRaster::drawLine(int x1, int y1, int x2, int y2, int color) {
 
 void SoftwareRaster::drawThickLine(int x1, int y1, int x2, int y2, int color, int thickness) {
     if (x1 == x2 && y1 == y2) return;
-    const int offsetX = Rasteriser::getOffsetRemainder(), offsetY = Rasteriser::getOffset();
+    const int offsetX = Rasteriser::left(), offsetY = Rasteriser::top();
     const ThickLine line(x1 - offsetX, y1 - offsetY, x2 - offsetX, y2 - offsetY, thickness);
     for (int i = 1; i <= 2; i++) {
-        Rasteriser::testPoints(line.x[0], line.x[i], line.x[i + 1]);
-        Rasteriser::fillTriangle(line.y[0], line.y[i], line.y[i + 1], line.x[0], line.x[i], line.x[i + 1], color);
+        Rasteriser::fillTriangle({line.x[0], line.y[0], 0}, {line.x[i], line.y[i], 0}, {line.x[i + 1], line.y[i + 1], 0}, color);
     }
 }
 

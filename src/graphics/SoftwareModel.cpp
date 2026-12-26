@@ -49,8 +49,6 @@ void makeRoom(int vertexCount, int triangleCount) {
     if ((int)s_depths.next.size() < triangleCount) s_depths.next.resize(triangleCount + 100);
 }
 
-bool isOffScreen(int x) { return x < 0 || x > Rasteriser::width; }
-
 } // namespace
 
 struct SoftwareModel::CopyTarget {
@@ -518,10 +516,7 @@ void SoftwareModel::drawTriangle(int i) const {
     const int colors[] = {colorA_[i], flat ? colorA_[i] : colorB_[i], flat ? colorA_[i] : colorC_[i]};
 
     // What is too close to the camera is cut off, which can leave four corners.
-    struct Corner {
-        int x, y;
-        int color;
-    } corners[4];
+    Rasteriser::Point corners[4];
     int count = 0;
     const bool clips = s_clips && (vertices[0]->z < NEAR_DEPTH || vertices[1]->z < NEAR_DEPTH || vertices[2]->z < NEAR_DEPTH);
     for (int at = 0; at < 3; at++) {
@@ -543,7 +538,6 @@ void SoftwareModel::drawTriangle(int i) const {
         cut((at + 1) % 3);
     }
     if (count < 3) return;
-    Rasteriser::testX = isOffScreen(corners[0].x) || isOffScreen(corners[1].x) || isOffScreen(corners[2].x) || (count == 4 && isOffScreen(corners[3].x));
 
     const int16_t texture = triangleTextures ? triangleTextures[i] : (int16_t)-1;
     const DrawnVertex* p = vertices[0];
@@ -555,17 +549,14 @@ void SoftwareModel::drawTriangle(int i) const {
         m = &s_vertices[plane.m];
         n = &s_vertices[plane.n];
     }
+    const auto place = [](const DrawnVertex& vertex) -> Rasteriser::Place { return {vertex.x, vertex.y, vertex.z}; };
     for (int last = 2; last < count; last++) {
-        const Corner& a = corners[0];
-        const Corner& b = corners[last - 1];
-        const Corner& c = corners[last];
-        if (texture != -1) {
-            Rasteriser::fillTexturedAlphaTriangle(a.y, b.y, c.y, a.x, b.x, c.x, a.color, b.color, c.color, p->x, m->x, n->x, p->y, m->y, n->y, p->z, m->z, n->z, texture);
-        } else if (flat) {
-            Rasteriser::fillTriangle(a.y, b.y, c.y, a.x, b.x, c.x, Rasteriser::palette[colorA_[i] & 0xFFFF]);
-        } else {
-            Rasteriser::fillGouraudTriangle(a.y, b.y, c.y, a.x, b.x, c.x, a.color, b.color, c.color);
-        }
+        const Rasteriser::Point& a = corners[0];
+        const Rasteriser::Point& b = corners[last - 1];
+        const Rasteriser::Point& c = corners[last];
+        if (texture != -1) Rasteriser::fillModelTexture(a, b, c, place(*p), place(*m), place(*n), texture);
+        else if (flat) Rasteriser::fillTriangle(a, b, c, Rasteriser::palette[colorA_[i] & 0xFFFF]);
+        else Rasteriser::fillGouraudTriangle(a, b, c);
     }
 }
 

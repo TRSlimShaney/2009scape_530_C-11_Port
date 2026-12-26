@@ -778,7 +778,7 @@ Ref<SoftwareIndexedSprite> GlModel::createShadow(const Ref<SoftwareIndexedSprite
         const ScreenPoint& b = s_points[triangleB_[i]];
         const ScreenPoint& c = s_points[triangleC_[i]];
         if ((a.x - b.x) * (b.y - c.y) - (b.y - a.y) * (c.x - b.x) <= 0) continue;
-        Rasteriser::fillSpriteTriangle(shadow->pixels, a.y, b.y, c.y, a.x, b.x, c.x, width);
+        Rasteriser::fillMask(shadow->pixels, width, {a.x, a.y, 0}, {b.x, b.y, 0}, {c.x, c.y, 0});
     }
     return shadow;
 }

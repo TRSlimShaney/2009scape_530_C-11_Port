@@ -3825,18 +3825,17 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
         if (false && isRectVisible(0 + Rasteriser::centerX, 0 + Rasteriser::centerY, screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE)) {
         }
         if (!GlRenderer::enabled && !glEnabled) {
-            Rasteriser::testX = (screenXNE < 0) || (screenXNW < 0) || (screenXSE < 0) || (screenXNE > Rasteriser::width) || (screenXNW > Rasteriser::width) || (screenXSE > Rasteriser::width);
             if (tile->textureId == -1) {
                 if (tile->colorNE != 12345678) {
-                    Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE);
+                    Rasteriser::fillGouraudTriangle({screenXNE, screenYNE, tile->colorNE}, {screenXNW, screenYNW, tile->colorNW}, {screenXSE, screenYSE, tile->colorSE});
                 }
             } else if (!Preferences::manyGroundTextures) {
                 avgColor = Rasteriser::textures->info(tile->textureId).averageColor;
-                Rasteriser::fillGouraudTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, colors::shade(avgColor, tile->colorNE), colors::shade(avgColor, tile->colorNW), colors::shade(avgColor, tile->colorSE));
+                Rasteriser::fillGouraudTriangle({screenXNE, screenYNE, colors::shade(avgColor, tile->colorNE)}, {screenXNW, screenYNW, colors::shade(avgColor, tile->colorNW)}, {screenXSE, screenYSE, colors::shade(avgColor, tile->colorSE)});
             } else if (tile->flat) {
-                Rasteriser::fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
+                Rasteriser::fillGroundTexture({screenXNE, screenYNE, tile->colorNE}, {screenXNW, screenYNW, tile->colorNW}, {screenXSE, screenYSE, tile->colorSE}, {rotXSW, savedZSW, depthSW}, {x1, heightSE, depthSE}, {rotXNW, temp, depthNW}, tile->textureId);
             } else {
-                Rasteriser::fillTexturedTriangle(screenYNE, screenYNW, screenYSE, screenXNE, screenXNW, screenXSE, tile->colorNE, tile->colorNW, tile->colorSE, rotXNE, rotXNW, x1, heightNE, temp, heightSE, y1, depthNW, depthSE, tile->textureId);
+                Rasteriser::fillGroundTexture({screenXNE, screenYNE, tile->colorNE}, {screenXNW, screenYNW, tile->colorNW}, {screenXSE, screenYSE, tile->colorSE}, {rotXNE, heightNE, y1}, {rotXNW, temp, depthNW}, {x1, heightSE, depthSE}, tile->textureId);
             }
         }
     }
@@ -3852,16 +3851,15 @@ void SceneGraph::drawPlainTile(Ref<PlainTile> tile, int level, int sinPitch, int
     if (GlRenderer::enabled || glEnabled) {
         return;
     }
-    Rasteriser::testX = (screenXSW < 0) || (screenXSE < 0) || (screenXNW < 0) || (screenXSW > Rasteriser::width) || (screenXSE > Rasteriser::width) || (screenXNW > Rasteriser::width);
     if (tile->textureId == -1) {
         if (tile->colorSW != 12345678) {
-            Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile->colorSW, tile->colorSE, tile->colorNW);
+            Rasteriser::fillGouraudTriangle({screenXSW, screenYSW, tile->colorSW}, {screenXSE, screenYSE, tile->colorSE}, {screenXNW, screenYNW, tile->colorNW});
         }
     } else if (Preferences::manyGroundTextures) {
-        Rasteriser::fillTexturedTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, tile->colorSW, tile->colorSE, tile->colorNW, rotXSW, x1, rotXNW, savedZSW, heightSE, temp, depthSW, depthSE, depthNW, tile->textureId);
+        Rasteriser::fillGroundTexture({screenXSW, screenYSW, tile->colorSW}, {screenXSE, screenYSE, tile->colorSE}, {screenXNW, screenYNW, tile->colorNW}, {rotXSW, savedZSW, depthSW}, {x1, heightSE, depthSE}, {rotXNW, temp, depthNW}, tile->textureId);
     } else {
         avgColor = Rasteriser::textures->info(tile->textureId).averageColor;
-        Rasteriser::fillGouraudTriangle(screenYSW, screenYSE, screenYNW, screenXSW, screenXSE, screenXNW, colors::shade(avgColor, tile->colorSW), colors::shade(avgColor, tile->colorSE), colors::shade(avgColor, tile->colorNW));
+        Rasteriser::fillGouraudTriangle({screenXSW, screenYSW, colors::shade(avgColor, tile->colorSW)}, {screenXSE, screenYSE, colors::shade(avgColor, tile->colorSE)}, {screenXNW, screenYNW, colors::shade(avgColor, tile->colorNW)});
     }
 }
 
@@ -4178,18 +4176,17 @@ void SceneGraph::drawShapedTile(Ref<ShapedTile> tile, int sinPitch, int cosPitch
             if (false && isRectVisible(0 + Rasteriser::centerX, 0 + Rasteriser::centerY, sy0, sy1, sy2, rotX, sx1, sx2)) {
             }
             if (!GlRenderer::enabled && !glEnabled) {
-                Rasteriser::testX = (rotX < 0) || (sx1 < 0) || (sx2 < 0) || (rotX > Rasteriser::width) || (sx1 > Rasteriser::width) || (sx2 > Rasteriser::width);
                 if ((tile->triangleTextureId == nullptr) || (tile->triangleTextureId[i] == -1)) {
                     if (tile->triangleColorA[i] != 12345678) {
-                        Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i]);
+                        Rasteriser::fillGouraudTriangle({rotX, sy0, tile->triangleColorA[i]}, {sx1, sy1, tile->triangleColorB[i]}, {sx2, sy2, tile->triangleColorC[i]});
                     }
                 } else if (!Preferences::manyGroundTextures) {
                     int avgColor = Rasteriser::textures->info(tile->triangleTextureId[i]).averageColor;
-                    Rasteriser::fillGouraudTriangle(sy0, sy1, sy2, rotX, sx1, sx2, colors::shade(avgColor, tile->triangleColorA[i]), colors::shade(avgColor, tile->triangleColorB[i]), colors::shade(avgColor, tile->triangleColorC[i]));
+                    Rasteriser::fillGouraudTriangle({rotX, sy0, colors::shade(avgColor, tile->triangleColorA[i])}, {sx1, sy1, colors::shade(avgColor, tile->triangleColorB[i])}, {sx2, sy2, colors::shade(avgColor, tile->triangleColorC[i])});
                 } else if (tile->flat) {
-                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], projectedX[0], projectedX[1], projectedX[3], projectedY[0], projectedY[1], projectedY[3], projectedZ[0], projectedZ[1], projectedZ[3], tile->triangleTextureId[i]);
+                    Rasteriser::fillGroundTexture({rotX, sy0, tile->triangleColorA[i]}, {sx1, sy1, tile->triangleColorB[i]}, {sx2, sy2, tile->triangleColorC[i]}, {projectedX[0], projectedY[0], projectedZ[0]}, {projectedX[1], projectedY[1], projectedZ[1]}, {projectedX[3], projectedY[3], projectedZ[3]}, tile->triangleTextureId[i]);
                 } else {
-                    Rasteriser::fillTexturedTriangle(sy0, sy1, sy2, rotX, sx1, sx2, tile->triangleColorA[i], tile->triangleColorB[i], tile->triangleColorC[i], projectedX[dx], projectedX[dz], projectedX[dy], projectedY[dx], projectedY[dz], projectedY[dy], projectedZ[dx], projectedZ[dz], projectedZ[dy], tile->triangleTextureId[i]);
+                    Rasteriser::fillGroundTexture({rotX, sy0, tile->triangleColorA[i]}, {sx1, sy1, tile->triangleColorB[i]}, {sx2, sy2, tile->triangleColorC[i]}, {projectedX[dx], projectedY[dx], projectedZ[dx]}, {projectedX[dz], projectedY[dz], projectedZ[dz]}, {projectedX[dy], projectedY[dy], projectedZ[dy]}, tile->triangleTextureId[i]);
                 }
             }
         }

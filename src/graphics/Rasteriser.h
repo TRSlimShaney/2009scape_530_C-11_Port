@@ -1,53 +1,59 @@
 #ifndef RT4_RASTERISER_H
 #define RT4_RASTERISER_H
 
-#include "jvm/jvm.h"
+#include "core/Array.h"
 
 namespace rt4 {
 
 class Textures;
 
+// Fills triangles on the picture of SoftwareRaster, inside the clip it had at the last "prepare".
+// Their coordinates are from the corner of that clip.
 class Rasteriser {
 public:
-    static int centerY;
     static Ref<Textures> textures;
-    static int screenLowerX;
-    static int screenUpperX;
-    static int screenLowerY;
-    static int screenUpperY;
-    static int height;
-    static int centerX;
-    static int width;
+    // 0xRRGGBB of the game's own colors: hue (6 bits), saturation (3), lightness (7)
     static Array<int> palette;
-    static Array<int> offsets;
-    static bool textureHasTransparency;
-    static bool opaque;
-    static bool jagged;
-    static bool lowDetail;
-    static float brightness;
-    static bool testX;
-    static int alpha;
+    static void setBrightness(float brightness);  // 1 is dark, less is brighter
 
+    static int width, height;
+    static int centerX, centerY;  // what the camera looks at
+    static int screenLowerX, screenUpperX, screenLowerY, screenUpperY;  // the edges, from there
     static void prepare();
-    static void fillTexturedTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId);
-    static void setBrightness(float brightness);
-    static void fillTexturedAlphaTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC, int viewXA, int viewXB, int viewXC, int viewYA, int viewYB, int viewYC, int viewZA, int viewZB, int viewZC, int textureId);
-    static int getOffsetRemainder();
-    static void prepareOffsets();
-    static void drawTexturedAlphaScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
-    static void drawTexturedScanline(Array<int> dst, Array<int> texels, int offset, int xA, int xB, int lightnessA, int lightnessB, int verticalA, int verticalB, int verticalC, int horizontalA, int horizontalB, int horizontalC);
-    static void fillTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int color);
-    static void setBounds(int right, int bottom);
-    static void drawGouraudScanline(Array<int> pixels, int offset, int xA, int xB, int colorA, int colorStep);
-    static void fillSpriteTriangle(Array<int8_t> dst, int yA, int yB, int yC, int xA, int xB, int xC, int stride);
-    static void testPoints(int a, int b, int c);
-    static void drawScanline(Array<int> pixels, int offset, int color, int xA, int xB);
-    static void calculateBrightness();
-    static void prepareOffsets(int left, int top, int right, int bottom);
-    static void randBrightness(float start);
-    static int getOffset();
-    static void fillGouraudTriangle(int yA, int yB, int yC, int xA, int xB, int xC, int colorA, int colorB, int colorC);
-    static void drawSpriteScanline(Array<int8_t> dst, int off, int yB, int yC);
+    static void setCenter(int x, int y);  // on the whole picture
+    static void resetCenter();            // to the middle of the clip
+    static int left();  // of the clip
+    static int top();
+
+    static int alpha;           // of the next triangles; 0 is opaque
+    static bool smoothShading;  // every pixel has a color of its own, not every fourth
+    // Set when a texture is replaced by its average color; it may not be ready yet.
+    static bool replacedTexture;
+
+    struct Point {
+        int x, y;
+        int color;
+    };
+    struct Place {  // seen from the camera
+        int x, y, z;
+    };
+
+    static void fillTriangle(const Point& a, const Point& b, const Point& c, int rgb);  // the points' colors don't count
+    static void fillGouraudTriangle(const Point& a, const Point& b, const Point& c);    // these are places in the palette
+    // The points' colors are how light it is there. The texture's corners are at p, m (to the right) and
+    // n (down). On the ground it is only right at both ends of a line of pixels; on models at every
+    // eighth pixel too.
+    static void fillGroundTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture);
+    static void fillModelTexture(const Point& a, const Point& b, const Point& c, const Place& p, const Place& m, const Place& n, int texture);
+    // In a picture of this width: sets them to 1. The triangle should fit; throws if it goes past the first or last pixel.
+    static void fillMask(const Array<int8_t>& pixels, int width, const Point& a, const Point& b, const Point& c);
+
+private:
+    static float brightness_;
+    static int origin_;  // the place of the clip's corner in the pixels
+
+    static void setEdges();
+    static void makePalette();
 };
 
 } // namespace rt4

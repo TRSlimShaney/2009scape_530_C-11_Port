@@ -145,9 +145,9 @@ Ref<Sprite> Inv::getObjectSprite(int selected, int id, bool drawText, int count,
     if (sprite != nullptr) {
         return sprite;
     }
-    Rasteriser::textureHasTransparency = false;
+    Rasteriser::replacedTexture = false;
     sprite = renderObjectSprite(shadow, false, id, drawText, selected, count, false);
-    if (sprite != nullptr && !Rasteriser::textureHasTransparency) {
+    if (sprite != nullptr && !Rasteriser::replacedTexture) {
         ObjTypeList::objectSpriteCache.put(sprite, uid);
     }
     return sprite;
@@ -189,8 +189,8 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
         const SoftwareRaster::SavedTarget saved;
         SoftwareRaster::setSize(canvas->pixels, canvasWidth, canvasHeight);
         Rasteriser::prepare();
-        Rasteriser::setBounds(16, 16);
-        Rasteriser::jagged = false;
+        Rasteriser::setCenter(16, 16);
+        Rasteriser::smoothShading = true;
         int zoom = objType->zoom2d;
         if (cert) {
             zoom = truncToInt((double)zoom * 1.5);
@@ -222,7 +222,7 @@ Ref<Sprite> Inv::renderObjectSprite(int shadow, bool linked, int id, bool drawTe
         }
     }
     Rasteriser::prepare();
-    Rasteriser::jagged = true;
+    Rasteriser::smoothShading = false;
     return linked ? Ref<Sprite>(canvas) : Sprite::forRenderer(canvas);
 }
 
