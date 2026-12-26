@@ -1,5 +1,7 @@
 # Refactoring the client into native C++
 
+*Finished on 2026-12-26. What follows is the plan as it was carried out.*
+
 **Goal:** code that reads as if it had been written in C++, with no Java runtime layer (`src/jvm`), and a client that plays, looks and sounds the same as now. No new features along the way.
 
 ## What is Java about it today
@@ -40,7 +42,16 @@ Changing one type everywhere at once would touch 565 files with nothing to test 
    - The `::mm` cheat no longer releases the scene's models.
 
    Not covered by a comparison: the cheats (three tried live) and the rows of the F10 menu that only HD can use (HUD scale tried live).
-10. **Finish.** Gather remaining statics into `Client`, delete `src/jvm`, the Java stand-ins in `src/platform` (`jext`) and the translator, rewrite the docs.
+10. **Finish.** *(Done)* `src/jvm` and the stand-ins for Java's window, sound and network classes are gone. The client is split into archives, loading, caches and the game loop, and the last translated files of config, cache and scripts are rewritten. [DESIGN.md](DESIGN.md) replaces the porting documents. The code is now 61,000 lines, down from 114,000.
+
+   Different from the plan: the state is not gathered into one `Client` object. Each part keeps its own, as static members or private to its file. 559 lines in the headers still declare shared changeable state, down from 2,116.
+
+   Checked with the whole test suite, the memory-error build, a start with an empty cache (22,014 downloads, none wrong) and live sessions in SD and HD with every way of switching between them but full screen, the inventory, bank, quick chat, world map and F10 menu. The test scenes take 23–31% less time than before the refactoring. Meant to differ:
+   - Creating an account no longer fails one time in 14. Changing worlds still does, as in the original, because the recorded results contain it.
+   - A `config.json` with a mistake in it is reported as such, not as missing.
+   - Closing the window no longer holds it up for as much as 5 seconds.
+
+   Not tried since: full screen and the mouse wheel on a real display.
 
 ## How I'll know nothing broke
 - The Java comparison files stay as they are. Test code may change to call the new code, but **an expected result is never regenerated to make a step pass**.

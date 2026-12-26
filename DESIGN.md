@@ -129,6 +129,7 @@ classes. `ReflectionCheck` answers those as a client without them would.
 
 ## Not tried yet
 
-- Full screen at a size other than the desktop's.
+- Full screen at a size other than the desktop's, and full screen and the mouse wheel at all since the window code was
+  rewritten.
 - Linux and macOS, beyond keeping their paths in the build. SMAA needs OpenGL 3.3 with the old functions, which
   macOS doesn't have.
