@@ -32,7 +32,6 @@ void clinitAll() {
     Mouse::clinit();
     Protocol::clinit();
     SceneGraph::clinit();
-    ScriptRunner::clinit();
     WorldMap::clinit();
     WorldMapFont::clinit();
 }

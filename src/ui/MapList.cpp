@@ -46,6 +46,13 @@ Ref<Map> MapList::getContainingSource(int displayX, int displayY) {
     return nullptr;
 }
 
+bool MapList::shows(const Text& group, int displayX, int displayY) {
+    for (Ref<Map> map = maps->head(); map != nullptr; map = maps->next()) {
+        if (map->valid && map->containsDisplayCoordinate(displayY, displayX) && map->group.equalsIgnoreCase(group)) return true;
+    }
+    return false;
+}
+
 bool MapList::isMapVisible(int index) {
     return index >= 0 && MapList::visibility.length() > index && MapList::visibility[index];
 }

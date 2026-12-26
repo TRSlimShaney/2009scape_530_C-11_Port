@@ -359,7 +359,7 @@ void InterfaceList::runOnLoadScripts(int interfaceId) {
             Ref<HookRequest> hookRequest = makeRef<HookRequest>();
             hookRequest->arguments = child->onLoad;
             hookRequest->source = child;
-            ScriptRunner::run(2000000, hookRequest);
+            ScriptRunner::run(hookRequest, 2000000);
         }
     }
 }

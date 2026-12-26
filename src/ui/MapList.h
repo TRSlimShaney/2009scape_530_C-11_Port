@@ -21,6 +21,7 @@ public:
     static void init(Array<Ref<SoftwareSprite>> mapSprites, Ref<Js5> js5);
     static Ref<Map> get(Text name);
     static Ref<Map> getContainingSource(int displayX, int displayY);
+    static bool shows(const Text& group, int displayX, int displayY);  // one of those maps has that tile
     static bool isMapVisible(int index);
     static void toggleMapVisibility(int index);
 };
