@@ -425,7 +425,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                 continue;
                             }
                             temp2 -= component->height / 2;
-                            memory = (truncToInt(Camera::yawTarget) + MiniMap::compassAngleOffset) & 0x7FF;
+                            memory = (truncToInt(Camera::yaw) + MiniMap::compassAngleOffset) & 0x7FF;
                             temp1 -= component->width / 2;
                             color = MathUtils::sin[memory];
                             cardMemory = MathUtils::cos[memory];
@@ -1088,9 +1088,9 @@ void Cs1ScriptRunner::renderCompass(int x, int y, Ref<Component> component, int 
             SoftwareRaster::clearMasked(x, y, component->clickMaskStart, component->clickMaskWidth);
         }
     } else if (GlRenderer::enabled) {
-        (castRef<GlSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), 256, castRef<GlSprite>(component->getSprite(false)));
+        (castRef<GlSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yaw), 256, castRef<GlSprite>(component->getSprite(false)));
     } else {
-        (castRef<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yawTarget), component->clickMaskStart, component->clickMaskWidth);
+        (castRef<SoftwareSprite>(Sprites::compass))->renderRotated(x, y, component->width, component->height, Sprites::compass->width / 2, Sprites::compass->height / 2, truncToInt(Camera::yaw), component->clickMaskStart, component->clickMaskWidth);
     }
     InterfaceList::rectangleRedraw[rectangle] = true;
 }

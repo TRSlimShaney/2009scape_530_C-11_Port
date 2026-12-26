@@ -575,20 +575,11 @@ void client::resetGameSessionState() {
         Chat::messages[i] = nullptr;
     }
     MiniMenu::itemTargetMode = 0;
-    Camera::cameraOffsetX = truncToInt(randomDouble() * 100.0) - 50;
-    MiniMap::flagY = 0;
-    Camera::yawTarget = (double)((truncToInt(randomDouble() * 20.0) - 10) & 0x7FF);
-    MiniMap::renderedLevel = -1;
     PlayerList::size = 0;
-    MiniMap::state = 0;
-    Camera::cameraOffsetY = truncToInt(randomDouble() * 110.0) - 55;
     MiniMenu::isTargeting = false;
-    MiniMap::zoomOffset = truncToInt(randomDouble() * 30.0) - 20;
     SoundPlayer::clear();
-    MiniMap::flagX = 0;
-    MiniMap::compassAngleOffset = truncToInt(randomDouble() * 120.0) - 60;
+    Camera::reset();  // and the map
     Chat::size = 0;
-    Camera::yawDrift = truncToInt(randomDouble() * 80.0) - 40;
     NpcList::size = 0;
     for (i = 0; i < 2048; i++) {
         PlayerList::players[i] = nullptr;
@@ -605,16 +596,6 @@ void client::resetGameSessionState() {
     FriendsList::size = 0;
     VarpDomain::reset();
     DelayedStateChange::clear();
-    Camera::lockedMinStep = 0;
-    Camera::lockedAngleSpeed = 0;
-    Camera::lockedLookAtY = 0;
-    Camera::lockedTargetHeight = 0;
-    Camera::lockedTargetY = 0;
-    Camera::lockedTargetX = 0;
-    Camera::lockedLookAtHeight = 0;
-    Camera::lockedLookAtX = 0;
-    Camera::lockedMoveSpeed = 0;
-    Camera::lockedMinMoveStep = 0;
     for (i = 0; i < VarcDomain::varcs.length(); i++) {
         VarcDomain::varcs[i] = -1;
     }
@@ -956,12 +937,8 @@ void client::mainUpdate() {
     if (!GlRenderer::enabled) {
         Flames::update();
     } else if (LoginManager::step == 0 && CreateManager::step == 0) {
-        if (Camera::cameraType == 2) {
-            Camera::updateLockedCamera();
-        } else {
-            Camera::updateLoginScreenCamera();
-        }
-        if ((Camera::renderX >> 7 < 14) || (Camera::renderX >> 7 >= 90) || (Camera::renderY >> 7 < 14) || (Camera::renderY >> 7 >= 90)) {
+        Camera::updateForLogin();
+        if ((Camera::view.x >> 7 < 14) || (Camera::view.x >> 7 >= 90) || (Camera::view.y >> 7 < 14) || (Camera::view.y >> 7 >= 90)) {
             MapLoader::loadLoginScreen();
         }
     }

@@ -139,7 +139,7 @@ void MapLoader::useRegionsOfParts(const Array<Array<int>>& keys) {
 }
 
 void MapLoader::loadLoginScreen() {
-    const int zoneX = (Camera::renderX >> 10) + (Camera::originX >> 3), zoneY = (Camera::renderY >> 10) + (Camera::originY >> 3);
+    const int zoneX = (Camera::view.x >> 10) + (Camera::originX >> 3), zoneY = (Camera::view.y >> 10) + (Camera::originY >> 3);
     regions.clear();
     forEachRegionAround(zoneX, zoneY, [&](int x, int y) {
         Region region = makeRegion(x, y);
@@ -189,14 +189,9 @@ void MapLoader::moveTo(int plane, int zoneX, int zoneY, int x, int y, bool isLog
     GroundItems::shift(dx, dy);
     LocChanges::shift(dx, dy);
     if (isLoginScreen) {
-        Camera::renderX += dx * 128;
-        Camera::renderY += dy * 128;
-        Camera::lockedTargetX += dx;
-        Camera::lockedTargetY += dy;
-        Camera::lockedLookAtX += dx;
-        Camera::lockedLookAtY += dy;
+        Camera::shift(dx, dy);
     } else {
-        Camera::cameraType = 1;
+        Camera::mode = Camera::FOLLOW;
     }
     SoundPlayer::clear();
     if (MiniMap::flagX != 0) {

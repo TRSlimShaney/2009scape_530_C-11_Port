@@ -85,7 +85,7 @@ void PadSky::frame(double seconds, bool stick) {
         if (!s_away) moveTo(PlayerList::self->xFine, PlayerList::self->yFine);
         s_going = false;
         double east, north;
-        PadControls::onMap(s.x / push, s.y / push, Camera::yawTarget, east, north);
+        PadControls::onMap(s.x / push, s.y / push, Camera::yaw, east, north);
         const double far = glide(push, target, seconds) * 128.0;
         s_x += east * far;
         s_y += north * far;
@@ -137,7 +137,7 @@ void PadSky::draw(int left, int top, int width, int height, bool target) {
     int px, py;
     if (PadTargets::project(PlayerList::self->xFine, PlayerList::self->yFine, 100, px, py) && px > left && py > top && px < left + width && py < top + height) return;
     // the player is out of sight: an arrow near the edge, their way
-    const double yaw = Camera::yawTarget * PI / 1024.0, dx = PlayerList::self->xFine - atX, dy = PlayerList::self->yFine - atY;
+    const double yaw = Camera::yaw * PI / 1024.0, dx = PlayerList::self->xFine - atX, dy = PlayerList::self->yFine - atY;
     const double right = dx * std::cos(yaw) + dy * std::sin(yaw), up = dy * std::cos(yaw) - dx * std::sin(yaw), far = std::sqrt(right * right + up * up);
     if (far == 0.0) return;
     const double ux = right / far, uy = -up / far;

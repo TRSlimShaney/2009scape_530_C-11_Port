@@ -14,6 +14,7 @@
 #include "core/Text.h"
 #include "core/LinkedList.h"
 #include "core/MathUtils.h"
+#include "core/Random.h"
 #include "core/Node.h"
 #include "graphics/Font.h"
 #include "graphics/Fonts.h"
@@ -81,6 +82,14 @@ int MiniMap::jitterTimer = 0;
 int MiniMap::useCursor = -1;
 int MiniMap::examineCursor = -1;
 int MiniMap::selectedComponentId;
+
+void MiniMap::reset() {
+    renderedLevel = -1;
+    state = 0;
+    flagX = flagY = 0;
+    zoomOffset = truncToInt(randomDouble() * 30.0) - 20;
+    compassAngleOffset = truncToInt(randomDouble() * 120.0) - 60;
+}
 
 void MiniMap::renderTile(const Array<int>& pixels, int index, int plane, int tileX, int tileY) {
     const Ref<Tile>& tile = SceneGraph::tiles[plane][tileX][tileY];
@@ -220,7 +229,7 @@ bool MiniMap::renderMap(int plane) {
 void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
     Raster::setClip(x, y, x + component->width, y + component->height);
     if (state != 2 && MiniMap::state != 5 && MiniMap::sprite != nullptr) {
-        int totalAngle = (compassAngleOffset + truncToInt(Camera::yawTarget)) & 0x7FF;
+        int totalAngle = (compassAngleOffset + truncToInt(Camera::yaw)) & 0x7FF;
         int playerMapX = PlayerList::self->xFine / 32 + 48;
         int playerMapY = 464 - PlayerList::self->yFine / 32;
         if (GlRenderer::enabled) {
@@ -396,7 +405,7 @@ void MiniMap::renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, 
         return;
     }
     int distSq = dy * dy + dx * dx;
-    int mapAngle = (compassAngleOffset + truncToInt(Camera::yawTarget)) & 0x7FF;
+    int mapAngle = (compassAngleOffset + truncToInt(Camera::yaw)) & 0x7FF;
     int maxRadius = std::max<int>(component->width / 2, component->height / 2) + 10;
     if (maxRadius * maxRadius < distSq) {
         return;
@@ -425,7 +434,7 @@ void MiniMap::renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int
         return;
     }
     minRadius -= 10;
-    int mapAngle = (compassAngleOffset + truncToInt(Camera::yawTarget)) & 0x7FF;
+    int mapAngle = (compassAngleOffset + truncToInt(Camera::yaw)) & 0x7FF;
     int cosRaw = MathUtils::cos[mapAngle];
     int sinRaw = MathUtils::sin[mapAngle];
     int scaledSin = divide(sinRaw * 256, zoomOffset + 256);

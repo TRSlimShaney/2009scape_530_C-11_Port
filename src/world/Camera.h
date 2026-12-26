@@ -1,66 +1,69 @@
 #ifndef RT4_CAMERA_H
 #define RT4_CAMERA_H
 
-#include "jvm/jvm.h"
+#include <vector>
+
+#include "core/Array.h"
 
 namespace rt4 {
 
+// Where the world is seen from. Angles are in 2048ths of a turn. Heights go down, as those of the ground.
 class Camera {
 public:
-    static Array<Array<Array<int>>> cameraPathData;
-    static Array<int> cameraJitter;
-    static Array<int> cameraAmplitude;
-    static Array<int> cameraFrequency;
-    static Array<bool> customCameraActive;
-    static double pitchTarget;
-    static double yawTarget;
-    static int cameraY;
-    static int cameraX;
-    static int cameraPitch;
-    static int cameraYaw;
-    static int cameraType;
-    static int lookAtSplineIndex;
-    static int lookAtPathId;
-    static int moveSplineSpeedEnd;
-    static int moveSplineSpeedStart;
-    static int splineProgress;
-    static int moveSplineIndex;
-    static int movePathId;
-    static int originY;
-    static int originX;
-    static bool splineJustFinished;
-    static int renderX;
-    static int renderY;
-    static int lockedTargetY;
-    static int lockedLookAtX;
-    static int lockedLookAtY;
-    static int lockedTargetX;
-    static bool splineFinished;
-    static float yawRadians;
-    static int ZOOM;
-    static int lockedMoveSpeed;
-    static int lockedLookAtHeight;
-    static int lockedMinStep;
-    static int cameraOffsetX;
-    static int offsetXDelta;
-    static int maxPitchDistance;
-    static int cameraOffsetY;
-    static int yawDrift;
-    static int renderZ;
-    static float pitchRadians;
-    static int lockedTargetHeight;
-    static int lockedAngleSpeed;
-    static int lockedMinMoveStep;
+    static int originX, originY;  // of the map, in tiles of the world
 
-    static double mod(double a, double b);
-    static void clampCameraAngle();
-    static void updateLockedCamera();
-    static void updateLoginScreenCamera();
-    static void setLockedLookAt(int height, int tileY, int minStep, int tileX, int angleSpeed);
-    static void setLockedPosition(bool initialize, int minMoveStep, int height, int moveSpeed, int tileY, int tileX);
-    static void resetCameraEffects();
-    static void updatePlayerCamera();
-    static void calculateRenderPosition(int x, int pitch, int z, int distance, int yaw, int y, int camPitch);
+    enum Mode { NONE, FOLLOW, LOCKED, PATH };
+    static Mode mode;
+
+    // Now. In 128ths of a tile
+    struct View {
+        int x = 0, y = 0, height = 0;
+        int pitch = 0, yaw = 0;
+    };
+    static View view;
+    static void getDegrees(float& pitch, float& yaw);  // of the view, but more exact
+
+    // FOLLOW: a little behind the player, at the angles the user wishes
+    static int followedX, followedY;
+    static double pitch, yaw;
+    static void setAngles(int newPitch, int newYaw);
+    static void limitAngles();  // after a change of them; keeps the camera above hills, too
+
+    // LOCKED: goes to one place and looks at another, both on a tile of the map and above its ground. The
+    // speeds are in 1000ths of the way that is left for each cycle, with a least step; from 100 on it is
+    // there at once.
+    struct Goal {
+        int x, y, height;
+        int step, speed;
+    };
+    static Goal place, target;
+    static void goTo(const Goal& newPlace, bool jumps);  // jumps: if it is fast enough
+    static void lookAt(const Goal& newTarget);
+
+    // PATH: along one curve while it looks at a point on another. A path has two for each of its points: the
+    // point itself and one that the curve leaves it towards.
+    struct PathPoint {
+        int x, height, y;
+    };
+    static std::vector<PathPoint> paths[2];
+    static bool pathJustEnded;  // a part of it
+    static bool followPath(int path, int from, int targetPath, int targetFrom, int startSpeed, int endSpeed);  // false if there is no such path
+
+    enum Shaken { X, HEIGHT, Y, YAW, PITCH };
+    struct Shake {
+        bool isOn;
+        int random, amplitude, frequency;
+        int time;
+    };
+    static Array<Shake> shakes;  // by what is shaken
+    static void shake();         // the view
+
+    static void reset();    // for a new player; MiniMap, too
+    static void release();  // back to FOLLOW, without anything special
+    static void shift(int x, int y);  // when the map begins somewhere else
+    static void update();         // for one cycle
+    static void updateForLogin();  // the same behind the login screen
+    static void placeBehindPlayer(int viewportHeight);  // the view, if it is for FOLLOW
 };
 
 } // namespace rt4

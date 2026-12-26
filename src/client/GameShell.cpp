@@ -413,17 +413,17 @@ void GameShell::mainInputLoop() {
     if (Keyboard::pressedKeys[Keyboard::KEY_UP] || Keyboard::pressedKeys[Keyboard::KEY_DOWN] || Keyboard::pressedKeys[Keyboard::KEY_LEFT] || Keyboard::pressedKeys[Keyboard::KEY_RIGHT]) {
         double vertical = calcRenderDelta(18.0);
         if (Keyboard::pressedKeys[Keyboard::KEY_UP]) {
-            Camera::pitchTarget += vertical;
+            Camera::pitch += vertical;
         } else if (Keyboard::pressedKeys[Keyboard::KEY_DOWN]) {
-            Camera::pitchTarget -= vertical;
+            Camera::pitch -= vertical;
         }
         double horizontal = calcRenderDelta(24.0);
         if (Keyboard::pressedKeys[Keyboard::KEY_LEFT]) {
-            Camera::yawTarget -= horizontal;
+            Camera::yaw -= horizontal;
         } else if (Keyboard::pressedKeys[Keyboard::KEY_RIGHT]) {
-            Camera::yawTarget += horizontal;
+            Camera::yaw += horizontal;
         }
-        Camera::clampCameraAngle();
+        Camera::limitAngles();
     }
 }
 

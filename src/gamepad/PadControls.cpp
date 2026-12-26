@@ -109,9 +109,9 @@ void camera(double seconds) {
     const Gamepad::Stick s = Gamepad::rightStick();
     if (s.x == 0.0f && s.y == 0.0f) return;
     const double speed = PadSettings::now().cameraSpeed / 100.0;
-    Camera::yawTarget -= curve(s.x) * TURN * speed * seconds;
-    Camera::pitchTarget -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
-    Camera::clampCameraAngle();
+    Camera::yaw -= curve(s.x) * TURN * speed * seconds;
+    Camera::pitch -= (PadSettings::now().invertTilt ? -1 : 1) * curve(s.y) * TILT * speed * seconds;  // up looks up, which is from lower down
+    Camera::limitAngles();
     Protocol::cameraPositionChanged = true;
 }
 
@@ -211,7 +211,7 @@ void walk(double seconds) {
         return;
     }
     double east, north;
-    PadControls::onMap(s.x, s.y, Camera::yawTarget, east, north);
+    PadControls::onMap(s.x, s.y, Camera::yaw, east, north);
     PadTargets::facing(east, north);
     const double angle = std::atan2(north, east);
     if (s_walking) {
@@ -389,8 +389,8 @@ void worldButton(Gamepad::Button button) {
         case Gamepad::RIGHT: PadFocus::shortcut(taken(button)); return;
         case Gamepad::RT: ClientProt::sendButtonClick("", -1, 1, RUN_BUTTON); return;
         case Gamepad::RS:
-            if (Camera::cameraType != 1) return;
-            Camera::yawTarget = 0.0;  // north
+            if (Camera::mode != Camera::FOLLOW) return;
+            Camera::yaw = 0.0;  // north
             Protocol::cameraPositionChanged = true;
             return;
         default: return;
@@ -505,7 +505,7 @@ void PadControls::hurt(int damage) {
 void PadControls::frame(double seconds) {
     seconds = std::min(seconds, 0.1);  // after a long wait
     // at play, and with the camera the player's own rather than a scene's
-    const bool playing = client::gameState == 30, ownCamera = playing && Camera::cameraType == 1;
+    const bool playing = client::gameState == 30, ownCamera = playing && Camera::mode == Camera::FOLLOW;
     bool used = false;
     Gamepad::Button button;
     while (Gamepad::next(button)) {

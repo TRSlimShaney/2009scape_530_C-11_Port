@@ -113,7 +113,6 @@ Array<int> Protocol::PACKET_LENGTHS = Array<int>{-1, 0, 8, 0, 2, 0, 0, 0, 0, 12,
     -1, 0, -2, 0, 4, 14, 0, 0, 0, 24, 0, -2, 5, 0, 0, 0, 10, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 2,
     1, 0, 0, 2, -1, 1, 0, 0, 0, 0, 14, 0, 0, 0, 0, 10, 5, 0, 0, 0, 0, 0, -2, 0, 0, 9, 0, 0, 8, 0, 0, 0, 0,
     -2, 6, 0, 0, 0, -2, 0, 3, 0, 1, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 3, 0, 0};
-Array<int> Protocol::cameraShakePhase = Array<int>(5);
 Ref<BufferedSocket> Protocol::socket;
 Ref<PrivilegedRequest> Protocol::socketRequest;
 int Protocol::verifyId = 0;
@@ -126,9 +125,7 @@ bool Protocol::verifyIdChanged = false;
 int Protocol::opcode4 = 0;
 int Protocol::opcode3 = 0;
 int Protocol::opcode2 = 0;
-int Protocol::cameraYOffsetDelta = 2;
 Ref<Component> Protocol::tooltipComponent;
-int Protocol::cameraJitterTimer = 0;
 int Protocol::tooltipTimer = 0;
 bool Protocol::cameraPositionChanged = true;
 int Protocol::logoutOnDisconnectTimer = 0;
@@ -137,7 +134,6 @@ int Protocol::sceneDelta = 0;
 int Protocol::cameraSendCooldown = 0;
 int Protocol::viewportWalkState = 0;
 bool Protocol::prevFocus = true;
-int Protocol::yawDriftDelta = 1;
 Ref<PrivilegedRequest> Protocol::openUrlRequest;
 bool Protocol::newTab;
 int Protocol::ticksSinceWrite = 0;
@@ -1114,7 +1110,7 @@ bool Protocol::readPacketInternal() {
         int step = inboundBuffer->g1();
         int dur = inboundBuffer->g1();
         setVerifyId(tracknum);
-        Camera::setLockedLookAt(cy, tz, step, tx, dur);
+        Camera::lookAt({tx, tz, cy, step, dur});
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETANIM) {
@@ -1217,13 +1213,7 @@ bool Protocol::readPacketInternal() {
         int tracknum = inboundBuffer->g2();
         int pitch = inboundBuffer->g2();
         setVerifyId(tracknum);
-        Camera::yawTarget = (double)yaw;
-        Camera::pitchTarget = (double)pitch;
-        if (Camera::cameraType == 2) {
-            Camera::cameraPitch = truncToInt(Camera::pitchTarget);
-            Camera::cameraYaw = truncToInt(Camera::yawTarget);
-        }
-        Camera::clampCameraAngle();
+        Camera::setAngles(pitch, yaw);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETANGLE) {
@@ -1375,7 +1365,7 @@ bool Protocol::readPacketInternal() {
         int speed = inboundBuffer->g1();
         int accel = inboundBuffer->g1();
         setVerifyId(tracknum);
-        Camera::setLockedPosition(true, speed, counter, accel, modelId, type);
+        Camera::goTo({type, modelId, counter, speed, accel}, true);
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::MESSAGE_QUICKCHAT_PRIVATE) {
@@ -1457,11 +1447,7 @@ bool Protocol::readPacketInternal() {
         int frequency = inboundBuffer->g1();
         int shake4 = inboundBuffer->g2();
         setVerifyId(tracknum);
-        Camera::customCameraActive[cameraId] = true;
-        Camera::cameraJitter[cameraId] = jitter;
-        Camera::cameraAmplitude[cameraId] = amplitude;
-        Camera::cameraFrequency[cameraId] = frequency;
-        cameraShakePhase[cameraId] = shake4;
+        Camera::shakes[cameraId] = {true, jitter, amplitude, frequency, shake4};
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::IF_SETCOLOUR) {
@@ -1840,7 +1826,7 @@ bool Protocol::readPacketInternal() {
     } else if (opcode == ServerProt::CAM_RESET) {
         int tracknum = inboundBuffer->g2();
         setVerifyId(tracknum);
-        Camera::resetCameraEffects();
+        Camera::release();
         opcode = -1;
         return true;
     } else if (opcode == ServerProt::LOGOUT) {
@@ -2246,8 +2232,8 @@ void Protocol::loop() {
         cameraSendCooldown = 20;
         cameraPositionChanged = false;
         outboundBuffer->p1isaac(ClientProt::EVENT_CAMERA_POSITION);
-        outboundBuffer->p2add(truncToInt(Camera::pitchTarget));
-        outboundBuffer->ip2(truncToInt(Camera::yawTarget));
+        outboundBuffer->p2add(truncToInt(Camera::pitch));
+        outboundBuffer->ip2(truncToInt(Camera::yaw));
     }
     if (GameShell::focus && !prevFocus) {
         prevFocus = true;
@@ -2469,16 +2455,7 @@ void Protocol::loop() {
                                                 InterfaceList::redraw(tooltipComponent);
                                             }
                                         }
-                                        if (Camera::cameraType == 1) {
-                                            Camera::updatePlayerCamera();
-                                        } else if (Camera::cameraType == 2) {
-                                            Camera::updateLockedCamera();
-                                        } else {
-                                            Camera::updateLoginScreenCamera();
-                                        }
-                                        for (y = 0; y < 5; y++) {
-                                            int phase = cameraShakePhase[y]++;
-                                        }
+                                        Camera::update();
                                         y = Mouse::getIdleLoops();
                                         x = Keyboard::getIdleLoops();
                                         if (y > 15000 && x > 15000) {
@@ -2496,20 +2473,6 @@ void Protocol::loop() {
                                         }
                                         ticksSinceWrite++;
                                         MiniMap::jitterTimer++;
-                                        cameraJitterTimer++;
-                                        if (cameraJitterTimer > 500) {
-                                            cameraJitterTimer = 0;
-                                            const int which = (int)(randomDouble() * 8.0);
-                                            if ((which & 0x4) == 4) {
-                                                Camera::yawDrift += yawDriftDelta;
-                                            }
-                                            if ((which & 0x2) == 2) {
-                                                Camera::cameraOffsetY += cameraYOffsetDelta;
-                                            }
-                                            if ((which & 0x1) == 1) {
-                                                Camera::cameraOffsetX += Camera::offsetXDelta;
-                                            }
-                                        }
                                         if (MiniMap::jitterTimer > 500) {
                                             MiniMap::jitterTimer = 0;
                                             const int which = (int)(randomDouble() * 8.0);
@@ -2520,29 +2483,11 @@ void Protocol::loop() {
                                                 MiniMap::zoomOffset += MiniMap::zoomJitterStep;
                                             }
                                         }
-                                        if (Camera::cameraOffsetX < -50) {
-                                            Camera::offsetXDelta = 2;
-                                        }
                                         if (MiniMap::compassAngleOffset < -60) {
                                             MiniMap::angleJitterStep = 2;
                                         }
                                         if (MiniMap::zoomOffset < -20) {
                                             MiniMap::zoomJitterStep = 1;
-                                        }
-                                        if (Camera::cameraOffsetY < -55) {
-                                            cameraYOffsetDelta = 2;
-                                        }
-                                        if (Camera::cameraOffsetY > 55) {
-                                            cameraYOffsetDelta = -2;
-                                        }
-                                        if (Camera::yawDrift < -40) {
-                                            yawDriftDelta = 1;
-                                        }
-                                        if (Camera::cameraOffsetX > 50) {
-                                            Camera::offsetXDelta = -2;
-                                        }
-                                        if (Camera::yawDrift > 40) {
-                                            yawDriftDelta = -1;
                                         }
                                         if (MiniMap::zoomOffset > 10) {
                                             MiniMap::zoomJitterStep = -1;

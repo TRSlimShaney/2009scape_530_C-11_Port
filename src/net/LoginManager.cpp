@@ -554,7 +554,7 @@ void LoginManager::processLogout() {
         NpcList::npcs[i] = nullptr;
     }
     GroundItems::clear();
-    Camera::resetCameraEffects();
+    Camera::release();
     Protocol::verifyId = 0;
     VarpDomain::reset();
     InterfaceList::resetToLoginScreen(true);
@@ -586,7 +586,7 @@ void LoginManager::reconnect() {
         }
     }
     Inv::clear();
-    Camera::cameraType = 1;
+    Camera::mode = Camera::FOLLOW;
     client::setGameState(30);
     for (i = 0; i < 100; i++) {
         InterfaceList::rectangleDirty[i] = true;

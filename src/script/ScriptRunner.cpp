@@ -254,61 +254,14 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
         width = viewportWidth;
         height = viewportHeight;
     }
-    int savedRenderX = 0;
-    int savedRenderZ = 0;
-    if (Camera::cameraType == 1) {
-        savedRenderZ = (Camera::yawDrift + truncToInt(Camera::yawTarget)) & 0x7FF;
-        savedRenderX = truncToInt(Camera::pitchTarget);
-        if (savedRenderX < Camera::maxPitchDistance / 256) {
-            savedRenderX = Camera::maxPitchDistance / 256;
-        }
-        if (Camera::customCameraActive[4] && Camera::cameraAmplitude[4] + 128 > savedRenderX) {
-            savedRenderX = Camera::cameraAmplitude[4] + 128;
-        }
-        Camera::calculateRenderPosition(Camera::cameraX, height, SceneGraph::getTileHeight(Player::plane, PadSky::x(), PadSky::y()) - 50, Camera::ZOOM - -(savedRenderX * 3), savedRenderZ, Camera::cameraY, savedRenderX);
-    }
-    savedRenderZ = Camera::renderZ;
-    savedRenderX = Camera::renderX;
-    int savedRenderY = Camera::renderY;
-    int savedCameraPitch = Camera::cameraPitch;
-    int savedCameraYaw = Camera::cameraYaw;
-    int i = 0;
-    int shakeOffset = 0;
-    for (i = 0; i < 5; i++) {
-        if (Camera::customCameraActive[i]) {
-            shakeOffset = truncToInt((double)(-Camera::cameraJitter[i]) + (double)(Camera::cameraJitter[i] * 2 + 1) * randomDouble() + std::sin((double)Protocol::cameraShakePhase[i] * ((double)Camera::cameraFrequency[i] / 100.0)) * (double)Camera::cameraAmplitude[i]);
-            if (i == 3) {
-                Camera::cameraYaw = (shakeOffset + Camera::cameraYaw) & 0x7FF;
-            }
-            if (i == 4) {
-                Camera::cameraPitch += shakeOffset;
-                if (Camera::cameraPitch < 128) {
-                    Camera::cameraPitch = 128;
-                }
-                if (Camera::cameraPitch > 383) {
-                    Camera::cameraPitch = 383;
-                }
-            }
-            if (i == 2) {
-                Camera::renderY += shakeOffset;
-            }
-            if (i == 1) {
-                Camera::renderZ += shakeOffset;
-            }
-            if (i == 0) {
-                Camera::renderX += shakeOffset;
-            }
-        }
-    }
+    Camera::placeBehindPlayer(height);
+    const Camera::View steadyView = Camera::view;
+    Camera::shake();
     Roofs::update();
     if (GlRenderer::enabled) {
         GlRaster::setClip(left, top, left + width, top - -height);
-        float pitchDegrees = (float)Camera::cameraPitch * 0.17578125f;
-        float yawDegrees = (float)Camera::cameraYaw * 0.17578125f;
-        if (Camera::cameraType == 3) {
-            pitchDegrees = Camera::pitchRadians * 360.0f / 6.2831855f;
-            yawDegrees = Camera::yawRadians * 360.0f / 6.2831855f;
-        }
+        float pitchDegrees, yawDegrees;
+        Camera::getDegrees(pitchDegrees, yawDegrees);
         GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top - -(height / 2), pitchDegrees, yawDegrees, viewportZoom, viewportZoom);
     } else {
         SoftwareRaster::setClip(left, top, width + left, height + top);
@@ -320,26 +273,21 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
     } else {
         Model::pickEnabled = true;
         Model::picked.clear();
-        shakeOffset = Rasteriser::screenUpperX;
-        int screenLowerY = Rasteriser::screenLowerY;
-        i = Rasteriser::screenLowerX;
-        Model::pickX = i + divide((shakeOffset - i) * (-left + interfaceMouseX), width);
-        int screenUpperY = Rasteriser::screenUpperY;
-        Model::pickY = divide((screenUpperY - screenLowerY) * (interfaceMouseY - top), height) + screenLowerY;
+        const int minX = Rasteriser::screenLowerX, maxX = Rasteriser::screenUpperX, minY = Rasteriser::screenLowerY, maxY = Rasteriser::screenUpperY;
+        Model::pickX = minX + divide((maxX - minX) * (interfaceMouseX - left), width);
+        Model::pickY = minY + divide((maxY - minY) * (interfaceMouseY - top), height);
     }
-    const SceneRenderer::Camera camera = {Camera::renderX, Camera::renderY, Camera::renderZ, Camera::cameraPitch, Camera::cameraYaw};
+    const SceneRenderer::Camera camera = {Camera::view.x, Camera::view.y, Camera::view.height, Camera::view.pitch, Camera::view.yaw};
     if (GlRenderer::enabled) {
         GlRenderer::restoreLighting();
         GlRenderer::setDepthTestEnabled(true);
         GlRenderer::setFogEnabled(true);
-        if (client::gameState == 10) {
-            shakeOffset = Atmosphere::update(Protocol::sceneDelta, Camera::renderX >> 10, Camera::renderY >> 10, Preferences::brightness);
-        } else {
-            shakeOffset = Atmosphere::update(Protocol::sceneDelta, PlayerList::self->steps[0].x >> 3, PlayerList::self->steps[0].y >> 3, Preferences::brightness);
-        }
+        const bool isLogin = client::gameState == 10;
+        const int zoneX = isLogin ? Camera::view.x >> 10 : PlayerList::self->steps[0].x >> 3, zoneY = isLogin ? Camera::view.y >> 10 : PlayerList::self->steps[0].y >> 3;
+        const int fogColor = Atmosphere::update(Protocol::sceneDelta, zoneX, zoneY, Preferences::brightness);
         Lights::animate(client::loop, !Preferences::flickeringEffectsOn);
-        GlRenderer::clearColorAndDepthBuffers(shakeOffset);
-        Materials::setCamera(Camera::cameraPitch, Camera::cameraYaw, Camera::renderX, Camera::renderY, Camera::renderZ);
+        GlRenderer::clearColorAndDepthBuffers(fogColor);
+        Materials::setCamera(Camera::view.pitch, Camera::view.yaw, Camera::view.x, Camera::view.y, Camera::view.height);
         GlRenderer::animationClock = client::loop;
         SceneRenderer::draw(camera, PlayerList::self->xFine >> 7, PlayerList::self->yFine >> 7);
         glSceneNeedsRender = true;
@@ -360,11 +308,7 @@ void ScriptRunner::renderGameScene(int height, bool minimapOnly, int left, int w
     Rasteriser::textures->scroll(Protocol::sceneDelta);
     Cross::draw();
     Player::setTutorialIsland();
-    Camera::cameraPitch = savedCameraPitch;
-    Camera::renderY = savedRenderY;
-    Camera::renderZ = savedRenderZ;
-    Camera::renderX = savedRenderX;
-    Camera::cameraYaw = savedCameraYaw;
+    Camera::view = steadyView;
     if (loadingScene && client::js5NetQueue->getUrgentRequestCount() == 0) {
         loadingScene = false;
     }
@@ -685,13 +629,13 @@ void ScriptRunner::projectToScreen(int halfWidth, int zoomH, int yFine, int proj
         return;
     }
     int heightAboveTile = SceneGraph::getTileHeight(Player::plane, xFine, yFine) - projHeight;
-    int dy = yFine - Camera::renderY;
-    int dz = heightAboveTile - Camera::renderZ;
-    int dx = xFine - Camera::renderX;
-    int sinPitch = MathUtils::sin[Camera::cameraPitch];
-    int cosPitch = MathUtils::cos[Camera::cameraPitch];
-    int sinYaw = MathUtils::sin[Camera::cameraYaw];
-    int cosYaw = MathUtils::cos[Camera::cameraYaw];
+    int dy = yFine - Camera::view.y;
+    int dz = heightAboveTile - Camera::view.height;
+    int dx = xFine - Camera::view.x;
+    int sinPitch = MathUtils::sin[Camera::view.pitch];
+    int cosPitch = MathUtils::cos[Camera::view.pitch];
+    int sinYaw = MathUtils::sin[Camera::view.yaw];
+    int cosYaw = MathUtils::cos[Camera::view.yaw];
     int rotatedX = (dx * cosYaw + sinYaw * dy) >> 16;
     int rotatedZ = (dy * cosYaw - sinYaw * dx) >> 16;
     int screenDx = rotatedX;
@@ -3677,9 +3621,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         isp -= 2;
                                                         int1 = intStack[isp];
                                                         int3 = intStack[isp + 1];
-                                                        if (int1 >= 0 && int1 < 2) {
-                                                            Camera::cameraPathData[int1] = newArray2D<int>(int3 << 1, 4);
-                                                        }
+                                                        if (int1 >= 0 && int1 < 2) Camera::paths[int1].assign(std::max(int3, 0) * 2, Camera::PathPoint());
                                                         continue;
                                                     }
                                                     if (opcode == 5406) {
@@ -3689,18 +3631,17 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         argIndex = intStack[isp + 3];
                                                         int2 = intStack[isp + 2];
                                                         c = intStack[isp + 4];
-                                                        int speed = intStack[isp + 6];
                                                         j = intStack[isp + 5];
-                                                        if (int1 >= 0 && int1 < 2 && Camera::cameraPathData[int1] != nullptr && int3 >= 0 && Camera::cameraPathData[int1].length() > int3) {
-                                                            Camera::cameraPathData[int1][int3] = Array<int>{((int2 >> 14) & 0x3FFF) * 128, argIndex, (int2 & 0x3FFF) * 128, speed};
-                                                            Camera::cameraPathData[int1][int3 + 1] = Array<int>{((c >> 14) & 0x3FFF) * 128, j, (c & 0x3FFF) * 128};
+                                                        if (int1 >= 0 && int1 < 2 && int3 >= 0 && (int)Camera::paths[int1].size() > int3) {
+                                                            Camera::paths[int1][int3] = {((int2 >> 14) & 0x3FFF) * 128, argIndex, (int2 & 0x3FFF) * 128};
+                                                            Camera::paths[int1][int3 + 1] = {((c >> 14) & 0x3FFF) * 128, j, (c & 0x3FFF) * 128};
                                                         }
                                                         continue;
                                                     }
                                                     if (opcode == 5407) {
                                                         isp--;
-                                                        int1 = Camera::cameraPathData[intStack[isp]].length() >> 1;
-                                                        intStack[isp++] = int1;
+                                                        int1 = intStack[isp];
+                                                        intStack[isp++] = int1 == 0 || int1 == 1 ? (int)Camera::paths[int1].size() / 2 : 0;
                                                         continue;
                                                     }
                                                     if (opcode == 5411) {
@@ -3811,7 +3752,7 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         argIndex = intStack[isp + 3];
                                                         int2 = intStack[isp + 2];
                                                         int3 = intStack[isp + 1];
-                                                        Camera::setLockedPosition(false, int2, int3, argIndex, (int1 & 0x3FFF) - Camera::originY, ((int1 >> 14) & 0x3FFF) - Camera::originX);
+                                                        Camera::goTo({((int1 >> 14) & 0x3FFF) - Camera::originX, (int1 & 0x3FFF) - Camera::originY, int3, int2, argIndex}, false);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::cameraPointAt) {
@@ -3820,58 +3761,31 @@ void ScriptRunner::run(int maxCycles, Ref<HookRequest> request) {
                                                         int1 = intStack[isp];
                                                         argIndex = intStack[isp + 3];
                                                         int2 = intStack[isp + 2];
-                                                        Camera::setLockedLookAt(int3, (int1 & 0x3FFF) - Camera::originY, int2, ((int1 >> 14) & 0x3FFF) - Camera::originX, argIndex);
+                                                        Camera::lookAt({((int1 >> 14) & 0x3FFF) - Camera::originX, (int1 & 0x3FFF) - Camera::originY, int3, int2, argIndex});
                                                         continue;
                                                     }
                                                     if (opcode == 5502) {
                                                         isp -= 6;
-                                                        int1 = intStack[isp];
-                                                        if (int1 >= 2) {
+                                                        if (!Camera::followPath(intStack[isp], intStack[isp + 1], intStack[isp + 4], intStack[isp + 5], intStack[isp + 2], intStack[isp + 3])) {
                                                             throw jvm::RuntimeException();
                                                         }
-                                                        Camera::movePathId = int1;
-                                                        int3 = intStack[isp + 1];
-                                                        if (Camera::cameraPathData[Camera::movePathId].length() >> 1 <= int3 + 1) {
-                                                            throw jvm::RuntimeException();
-                                                        }
-                                                        Camera::moveSplineIndex = int3;
-                                                        Camera::splineProgress = 0;
-                                                        Camera::moveSplineSpeedStart = intStack[isp + 2];
-                                                        Camera::moveSplineSpeedEnd = intStack[isp + 3];
-                                                        int2 = intStack[isp + 4];
-                                                        if (int2 >= 2) {
-                                                            throw jvm::RuntimeException();
-                                                        }
-                                                        Camera::lookAtPathId = int2;
-                                                        argIndex = intStack[isp + 5];
-                                                        if (Camera::cameraPathData[Camera::lookAtPathId].length() >> 1 <= argIndex + 1) {
-                                                            throw jvm::RuntimeException();
-                                                        }
-                                                        Camera::lookAtSplineIndex = argIndex;
-                                                        Camera::cameraType = 3;
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::cameraUnlock) {
-                                                        Camera::resetCameraEffects();
+                                                        Camera::release();
                                                         continue;
                                                     }
                                                     if (opcode == 5504) {
                                                         isp -= 2;
-                                                        Camera::pitchTarget = (double)intStack[isp];
-                                                        Camera::yawTarget = (double)intStack[isp + 1];
-                                                        if (Camera::cameraType == 2) {
-                                                            Camera::cameraYaw = truncToInt(Camera::yawTarget);
-                                                            Camera::cameraPitch = truncToInt(Camera::pitchTarget);
-                                                        }
-                                                        Camera::clampCameraAngle();
+                                                        Camera::setAngles(intStack[isp], intStack[isp + 1]);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::cameraGetVrot) {
-                                                        intStack[isp++] = truncToInt(Camera::pitchTarget);
+                                                        intStack[isp++] = truncToInt(Camera::pitch);
                                                         continue;
                                                     }
                                                     if (opcode == ScriptRunner::Cs2Opcodes::cameraGetHrot) {
-                                                        intStack[isp++] = truncToInt(Camera::yawTarget);
+                                                        intStack[isp++] = truncToInt(Camera::yaw);
                                                         continue;
                                                     }
                                                 } else if (opcode < 5700) {

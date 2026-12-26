@@ -198,15 +198,15 @@ void Roofs::update() {
     if (Player::plane == 3) return;
     for (Group& group : groups) group = {1000000, 0, 1000000, 0, NONE};
 
-    const int cameraX = Camera::renderX >> 7, cameraY = Camera::renderY >> 7;
-    if (Camera::cameraType != 1) {
-        const int ground = SceneGraph::getTileHeight(Player::plane, Camera::renderX, Camera::renderY);
-        if (ground - Camera::renderZ < 800) leaveOutIfRoofed(cameraX, cameraY, groups[1]);
+    const int cameraX = Camera::view.x >> 7, cameraY = Camera::view.y >> 7;
+    if (Camera::mode != Camera::FOLLOW) {
+        const int ground = SceneGraph::getTileHeight(Player::plane, Camera::view.x, Camera::view.y);
+        if (ground - Camera::view.height < 800) leaveOutIfRoofed(cameraX, cameraY, groups[1]);
         return;
     }
     const int playerX = PadSky::x() >> 7, playerY = PadSky::y() >> 7;
     leaveOutIfRoofed(playerX, playerY, groups[0]);
-    if (Camera::cameraPitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
+    if (Camera::view.pitch < 310) leaveOutBetween(cameraX, cameraY, playerX, playerY, groups[1]);
 }
 
 bool Roofs::isLeftOut(int level, int x, int y) { return marks && level > Player::plane && marks[level][x][y] == currentMark(); }

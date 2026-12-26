@@ -569,8 +569,8 @@ void drawFrame(int iface, int yaw, int pitch, bool hd) {
 void updateFrame(int iface, int yaw, int pitch) {
     client::loop += 3;
     Protocol::sceneDelta = 3;
-    Camera::yawTarget = yaw;
-    Camera::pitchTarget = pitch;
+    Camera::yaw = yaw;
+    Camera::pitch = pitch;
     InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
     InterfaceList::transmitTimer++;
     runHookRequests();
@@ -717,8 +717,8 @@ void printProtocolState() {
               + "," + jstr(c->text);
     }
     check(ui);
-    check("  camera type=" + std::to_string(Camera::cameraType) + " yaw=" + std::to_string((int)Camera::yawTarget) + " pitch="
-          + std::to_string((int)Camera::pitchTarget) + " shake=" + sbool(Camera::customCameraActive[1]) + "," + std::to_string(Camera::cameraJitter[1]));
+    check("  camera type=" + std::to_string((int)Camera::mode) + " yaw=" + std::to_string((int)Camera::yaw) + " pitch="
+          + std::to_string((int)Camera::pitch) + " shake=" + sbool(Camera::shakes[1].isOn) + "," + std::to_string(Camera::shakes[1].random));
     std::string social = "  social state=" + std::to_string(FriendsList::state) + " friends=" + std::to_string(FriendsList::size);
     for (int i = 0; i < FriendsList::size; i++)
         social += " " + jstr(FriendsList::usernames[i]) + "/" + std::to_string(FriendsList::worlds[i]) + "/" + std::to_string(FriendsList::ranks[i]) + "/"
@@ -1342,9 +1342,9 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     if (minimap) MiniMap::renderedLevel = Player::plane;
     Roofs::reset();
     check(std::string("minimap ") + (minimap ? "true" : "false") + " locs=" + std::to_string(MiniMap::locs));
-    Camera::cameraType = 1;
-    Camera::cameraX = PlayerList::self->xFine;
-    Camera::cameraY = PlayerList::self->yFine;
+    Camera::mode = Camera::FOLLOW;
+    Camera::followedX = PlayerList::self->xFine;
+    Camera::followedY = PlayerList::self->yFine;
     ScriptRunner::loadingScene = false;
     setOverheads();
     Chat::size = 0;
@@ -1386,8 +1386,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
         }
         uint64_t h = hashPixels(hd, pixels);
         check("game " + std::to_string(v) + " interface=" + std::to_string(view[0]) + " yaw=" + std::to_string(view[1])
-              + " pitch=" + std::to_string(view[2]) + " " + result + " cam=" + std::to_string(Camera::renderX) + ","
-              + std::to_string(Camera::renderY) + "," + std::to_string(Camera::renderZ) + " pixels=" + std::to_string((long long)h));
+              + " pitch=" + std::to_string(view[2]) + " " + result + " cam=" + std::to_string(Camera::view.x) + ","
+              + std::to_string(Camera::view.y) + "," + std::to_string(Camera::view.height) + " pixels=" + std::to_string((long long)h));
         if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "game-" + name + "-" + std::to_string(v) + ".ppm", pixels);
     }
     // The mini menu: the mouse at each probe point, the entries that picking and the components

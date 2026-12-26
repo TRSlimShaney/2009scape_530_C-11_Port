@@ -23,7 +23,6 @@ public:
     static Array<int> removedIds;
     static Array<int> extendedIds;
     static Array<int> PACKET_LENGTHS;
-    static Array<int> cameraShakePhase;
     static Ref<BufferedSocket> socket;
     static Ref<PrivilegedRequest> socketRequest;
     static int verifyId;
@@ -36,9 +35,7 @@ public:
     static int opcode4;
     static int opcode3;
     static int opcode2;
-    static int cameraYOffsetDelta;
     static Ref<Component> tooltipComponent;
-    static int cameraJitterTimer;
     static int tooltipTimer;
     static bool cameraPositionChanged;
     static int logoutOnDisconnectTimer;
@@ -47,7 +44,6 @@ public:
     static int cameraSendCooldown;
     static int viewportWalkState;
     static bool prevFocus;
-    static int yawDriftDelta;
     static Ref<PrivilegedRequest> openUrlRequest;
     static bool newTab;
     static int ticksSinceWrite;

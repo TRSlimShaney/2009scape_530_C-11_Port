@@ -875,7 +875,7 @@ void InterfaceList::processComponents(Array<Ref<Component>> children, int overla
                                 lowPriorityRequests->addTail(keyRequest);
                             }
                         }
-                        if (Camera::splineJustFinished && component->onMinimapUnlock != nullptr) {
+                        if (Camera::pathJustEnded && component->onMinimapUnlock != nullptr) {
                             request = makeRef<HookRequest>();
                             request->source = component;
                             request->arguments = component->onMinimapUnlock;
@@ -951,11 +951,11 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         client::setGameState(10);
         return;
     }
-    if (Camera::cameraType == 2) {
-        Camera::renderX = Camera::lockedTargetX << 7;
-        Camera::renderY = Camera::lockedTargetY << 7;
+    if (Camera::mode == Camera::LOCKED) {
+        Camera::view.x = Camera::place.x << 7;
+        Camera::view.y = Camera::place.y << 7;
     } else {
-        Camera::updateLoginScreenCamera();
+        Camera::updateForLogin();
     }
     Atmosphere::finishFade();
     MapLoader::loadLoginScreen();

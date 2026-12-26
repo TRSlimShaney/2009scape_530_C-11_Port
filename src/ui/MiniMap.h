@@ -31,6 +31,8 @@ public:
     static int angleJitterStep;
     static int zoomJitterStep;
     static int jitterTimer;
+
+    static void reset();  // for a new player
     static int useCursor;
     static int examineCursor;
     static int selectedComponentId;

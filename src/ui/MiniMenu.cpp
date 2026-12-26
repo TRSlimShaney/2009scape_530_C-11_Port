@@ -555,7 +555,7 @@ void MiniMenu::doAction(int actionIndex) {
                 }
                 Protocol::outboundBuffer->p1(InterfaceList::clickOffsetX);
                 Protocol::outboundBuffer->p1(clickOffsetY);
-                Protocol::outboundBuffer->p2(truncToInt(Camera::yawTarget));
+                Protocol::outboundBuffer->p2(truncToInt(Camera::yaw));
                 Protocol::outboundBuffer->p1(57);
                 Protocol::outboundBuffer->p1(MiniMap::compassAngleOffset);
                 Protocol::outboundBuffer->p1(MiniMap::zoomOffset);
