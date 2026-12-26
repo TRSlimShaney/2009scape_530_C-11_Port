@@ -25,9 +25,9 @@
 #include "net/WebPage.h"
 #include "net/WorldList.h"
 #include "script/ScriptRun.h"
-#include "script/ScriptRunner.h"
 #include "ui/Component.h"
 #include "ui/DisplayMode.h"
+#include "ui/GameView.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
@@ -303,7 +303,7 @@ const ScriptInstruction WINDOW[] = {
         MiniMenu::clearSprites();
         InterfaceList::useStyledMenu = false;
     }},
-    {5426, [](ScriptRun& s) { ScriptRunner::scriptCursorId = s.number(); }},
+    {5426, [](ScriptRun& s) { InterfaceList::scriptCursor = s.number(); }},
     {5427, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
         MiniMap::useCursor = n[0];
@@ -312,33 +312,33 @@ const ScriptInstruction WINDOW[] = {
     // How the scene fits into its component
     {6200, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        ScriptRunner::nearZoom = orDefault(n[0], 256);
-        ScriptRunner::farZoom = orDefault(n[1], 205);
+        GameView::limits.nearZoom = orDefault(n[0], 256);
+        GameView::limits.farZoom = orDefault(n[1], 205);
     }},
     {6201, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
-        ScriptRunner::minViewDistance = orDefault(n[0], 256);
-        ScriptRunner::maxViewDistance = orDefault(n[1], 320);
+        GameView::limits.minDistance = orDefault(n[0], 256);
+        GameView::limits.maxDistance = orDefault(n[1], 320);
     }},
     {6202, [](ScriptRun& s) {
         const int* const n = s.numbers(4);
-        ScriptRunner::minZoom = orDefault(n[0], 1);
-        ScriptRunner::maxZoom = std::max(orDefault(n[1], 32767), ScriptRunner::minZoom);
-        ScriptRunner::minFov = orDefault(n[2], 1);
-        ScriptRunner::maxFov = std::max(orDefault(n[3], 32767), ScriptRunner::minFov);
+        GameView::limits.minZoom = orDefault(n[0], 1);
+        GameView::limits.maxZoom = std::max(orDefault(n[1], 32767), GameView::limits.minZoom);
+        GameView::limits.minFov = orDefault(n[2], 1);
+        GameView::limits.maxFov = std::max(orDefault(n[3], 32767), GameView::limits.minFov);
     }},
     {6203, [](ScriptRun& s) {
-        ScriptRunner::calculateViewportBounds(InterfaceList::gameViewportComponent->width, 0, InterfaceList::gameViewportComponent->height, 0, false);
-        s.push(ScriptRunner::viewportWidth);
-        s.push(ScriptRunner::viewportHeight);
+        GameView::fit(0, 0, InterfaceList::gameViewportComponent->width, InterfaceList::gameViewportComponent->height, false);
+        s.push(GameView::width);
+        s.push(GameView::height);
     }},
     {6204, [](ScriptRun& s) {
-        s.push((int)ScriptRunner::minViewDistance);
-        s.push((int)ScriptRunner::maxViewDistance);
+        s.push((int)GameView::limits.minDistance);
+        s.push((int)GameView::limits.maxDistance);
     }},
     {6205, [](ScriptRun& s) {
-        s.push((int)ScriptRunner::nearZoom);
-        s.push((int)ScriptRunner::farZoom);
+        s.push((int)GameView::limits.nearZoom);
+        s.push((int)GameView::limits.farZoom);
     }},
     {6405, [](ScriptRun& s) { s.pushFlag(false); }},  // whether a film with an advert was shown
     {6406, [](ScriptRun& s) { s.pushFlag(true); }},   // whether one is on: the original always finds that, without a web page

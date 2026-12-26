@@ -7,7 +7,7 @@
 #include "config/Preferences.h"
 #include "core/Arithmetic.h"
 #include "gamepad/PadSky.h"
-#include "script/ScriptRunner.h"
+#include "ui/GameView.h"
 #include "world/Camera.h"
 #include "world/Player.h"
 #include "world/SceneGraph.h"
@@ -32,8 +32,8 @@ Mode modeNow() {
 
 // What roofs that are left out now are marked with. With REMOVE_NEAR it is another number every frame,
 // so that the marks of the last one don't count.
-int8_t currentMark() { return modeNow() == REMOVE_NEAR ? (int8_t)ScriptRunner::renderCycle : (int8_t)1; }
-int8_t oldMark() { return (int8_t)(ScriptRunner::renderCycle - 4); }
+int8_t currentMark() { return modeNow() == REMOVE_NEAR ? (int8_t)GameView::frame : (int8_t)1; }
+int8_t oldMark() { return (int8_t)(GameView::frame - 4); }
 
 bool isRoofed(int level, int x, int y) { return (SceneGraph::renderFlags[level][x][y] & 4) != 0; }
 
@@ -192,7 +192,7 @@ void Roofs::update() {
     if (modeNow() != REMOVE_NEAR || !marks) return;
     // Marks come back after 256 frames; the old ones have to be gone by then.
     for (const Array<Array<int8_t>>& level : marks) {
-        const Array<int8_t>& column = level[ScriptRunner::renderCycle % SIZE];
+        const Array<int8_t>& column = level[GameView::frame % SIZE];
         std::fill(column.begin(), column.end(), oldMark());
     }
     if (Player::plane == 3) return;

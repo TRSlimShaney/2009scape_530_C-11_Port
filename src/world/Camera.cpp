@@ -9,7 +9,7 @@
 #include "core/Random.h"
 #include "gamepad/PadSky.h"
 #include "graphics/GlRenderer.h"
-#include "script/ScriptRunner.h"
+#include "ui/GameView.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/MiniMap.h"
@@ -297,7 +297,7 @@ void Camera::placeBehindPlayer(int viewportHeight) {
     int distance = 600 + view.pitch * 3;
     if (GlRenderer::enabled) {
         // Farther away in a large window
-        const int part = std::min(std::max(viewportHeight - 334, 0), 100), least = ScriptRunner::minViewDistance, most = ScriptRunner::maxViewDistance;
+        const int part = std::min(std::max(viewportHeight - 334, 0), 100), least = GameView::limits.minDistance, most = GameView::limits.maxDistance;
         distance = (part * (most - least) / 100 + least) * distance >> 8;
     }
     const int up = (2048 - view.pitch) & 2047, turn = (2048 - view.yaw) & 2047;

@@ -97,7 +97,6 @@
 #include "script/ClientScriptList.h"
 #include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
-#include "script/ScriptRunner.h"
 #include "ui/Chat.h"
 #include "ui/Cheat.h"
 #include "ui/ClanChat.h"
@@ -145,6 +144,7 @@
 #include "world/SceneGraph.h"
 #include "world/ShadowMap.h"
 #include "jvm/JavaExternals.h"
+#include "ui/GameView.h"
 
 namespace rt4 {
 
@@ -609,7 +609,7 @@ void client::resetGameSessionState() {
         Player::cursors[i] = -1;
     }
     Inv::clear();
-    ScriptRunner::loadingScene = true;
+    GameView::isLoading = true;
     for (i = 0; i < 100; i++) {
         InterfaceList::rectangleDirty[i] = true;
     }

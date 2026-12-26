@@ -483,21 +483,6 @@ bool MiniMap::renderScenery(int tileX, Ref<LocType> locType, int tileY, int rota
     return true;
 }
 
-void MiniMap::renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoomFactor, int viewDepth, int viewY) {
-    int i = 0;
-    Array<Ref<MapMarker>> markers = hintMapMarkers;
-    while (markers.length() > i) {
-        Ref<MapMarker> marker = markers[i];
-        if (marker != nullptr && marker->type == 2) {
-            ScriptRunner::projectToScreen(viewWidth >> 1, viewDepth, ((marker->targetY - Camera::originY) << 7) + marker->targetYFine, marker->targetHeight * 2, viewHeight >> 1, marker->targetXFine + ((marker->targetX - Camera::originX) << 7), zoomFactor);
-            if (ScriptRunner::screenX > -1 && client::loop % 20 < 10) {
-                Sprites::headhints[marker->arrowSpriteId]->render(viewX + ScriptRunner::screenX - 12, viewY + -28 - -ScriptRunner::screenY);
-            }
-        }
-        i++;
-    }
-}
-
 bool MiniMap::renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane) {
     int64_t locKey = SceneGraph::getKey(plane, MapLocs::WALL, tileX, tileY);
     int locRotation = 0;

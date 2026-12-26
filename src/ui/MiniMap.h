@@ -44,7 +44,6 @@ public:
     static void renderHintMarker(int hintId, int offsetY, int offsetX, int dy, int dx, Ref<Component> component);
     static Text getTargetVerb(Ref<Component> component);
     static bool renderScenery(int tileX, Ref<LocType> locType, int tileY, int rotation);
-    static void renderHeadHints(int viewWidth, int viewX, int viewHeight, int zoomFactor, int viewDepth, int viewY);
     static bool renderMapTileFeatures(int tileX, int fogColor, int tileY, int waterColor, int plane);
 };
 

@@ -18,7 +18,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Model.h"
 #include "script/Cs1ScriptRunner.h"
-#include "script/ScriptRunner.h"
+#include "ui/GameView.h"
 #include "ui/InterfaceList.h"
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
@@ -279,11 +279,10 @@ double PadTargets::cost(double east, double north, double facingEast, double fac
 }
 
 bool PadTargets::project(int xFine, int yFine, int above, int& x, int& y) {
-    const int zoom = GlRenderer::enabled ? ScriptRunner::viewportZoom : 256;
-    ScriptRunner::projectToScreen(s_width >> 1, zoom, yFine, above, s_height >> 1, xFine, zoom);
-    x = s_left + ScriptRunner::screenX;
-    y = s_top + ScriptRunner::screenY;
-    return ScriptRunner::screenX != -1 || ScriptRunner::screenY != -1;
+    const GameView::Spot spot = GameView::project(xFine, yFine, above);
+    x = s_left + spot.x;
+    y = s_top + spot.y;
+    return spot.isInFront;
 }
 
 void PadTargets::scene(int left, int top, int width, int height) {
@@ -393,10 +392,10 @@ void PadTargets::markWaiting(const PadQueue::Entry& e, const Text& number) {
 
 void PadTargets::options() {
     if (!any() || MiniMenu::size < 2) return;
-    ScriptRunner::interfaceMouseX = Mouse::clickX = s_x;
-    ScriptRunner::interfaceMouseY = Mouse::clickY = s_y;
+    InterfaceList::mouseX = Mouse::clickX = s_x;
+    InterfaceList::mouseY = Mouse::clickY = s_y;
     MiniMenu::clickProcessingState = 0;
-    ScriptRunner::layoutMiniMenu();
+    MiniMenu::open();
 }
 
 void PadTargets::next(int by) {

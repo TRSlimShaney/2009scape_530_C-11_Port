@@ -56,6 +56,8 @@ public:
     static Ref<Component> tooltipComponent;  // it's over
     static int tooltipTimer;                 // up to Cs1ScriptRunner::TOOLTIP_DISPLAY_DELAY, when the tooltip shows
     static int menuX;
+    static int mouseX, mouseY;  // where the interfaces take the mouse to be: of a click, that place
+    static int scriptCursor;    // -1: scripts have chosen none
     static bool dragParentFound;
     static int mouseOverInventoryObjectIndex;
     static bool draggingClickedInventoryObject;

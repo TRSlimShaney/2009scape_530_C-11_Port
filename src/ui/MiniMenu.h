@@ -151,6 +151,7 @@ public:
     static void sendComponentClickPacket(int slot, int componentId);
     static int activeCursor();        // of what a click would do
     static void clearSprites();
+    static void open();               // at the mouse; a second click at the same place does
     static void drawA();
     static void drawB();
 };

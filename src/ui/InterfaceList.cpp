@@ -57,6 +57,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "jvm/JavaExternals.h"
+#include "ui/GameView.h"
 
 namespace rt4 {
 
@@ -100,6 +101,8 @@ Ref<Component> InterfaceList::hoveredComponent;
 Ref<Component> InterfaceList::tooltipComponent;
 int InterfaceList::tooltipTimer = 0;
 int InterfaceList::menuX;
+int InterfaceList::mouseX = 0, InterfaceList::mouseY = 0;
+int InterfaceList::scriptCursor = -1;
 bool InterfaceList::dragParentFound = false;
 int InterfaceList::mouseOverInventoryObjectIndex = 0;
 bool InterfaceList::draggingClickedInventoryObject = false;
@@ -945,7 +948,7 @@ void InterfaceList::resetToLoginScreen(bool fullReset) {
         runOnLoadScripts(topLevelInterface);
     }
     MiniMenu::defaultCursorId = -1;
-    setCursor(ScriptRunner::scriptCursorId);
+    setCursor(InterfaceList::scriptCursor);
     PlayerList::self = makeRef<Player>();
     PlayerList::self->yFine = 3000;
     PlayerList::self->xFine = 3000;
@@ -990,7 +993,7 @@ void InterfaceList::updateLoginScreen() {
     mouseOverInventoryInterface = nullptr;
     currentRenderLoop = client::loop;
     if (GlRenderer::enabled) {
-        ScriptRunner::glSceneNeedsRender = true;
+        GameView::isDepthUsed = true;
     }
     viewportX = -1;
     if (topLevelInterface != -1) {

@@ -19,11 +19,11 @@
 #include "net/Protocol.h"
 #include "net/ReflectionCheck.h"
 #include "script/Cs1ScriptRunner.h"
-#include "script/ScriptRunner.h"
 #include "ui/Cheat.h"
 #include "ui/Component.h"
 #include "ui/Cross.h"
 #include "ui/DelayedStateChange.h"
+#include "ui/GameView.h"
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/MiniMap.h"
@@ -31,7 +31,7 @@
 #include "ui/Mouse.h"
 #include "ui/MouseRecorder.h"
 #include "ui/MouseWheel.h"
-#include "ui/OverheadChat.h"
+#include "ui/Overheads.h"
 #include "ui/WorldMap.h"
 #include "world/Camera.h"
 #include "world/LocChanges.h"
@@ -178,7 +178,7 @@ void GameLoop::update() {
     }
     PlayerList::update();
     NpcList::update();
-    OverheadChat::loop();
+    Overheads::update();
     if (WorldMap::component != nullptr) WorldMap::updateZoomAndScroll();
     VarpDomain::update();
     DelayedStateChange::applyAll();
@@ -216,14 +216,14 @@ void GameLoop::update() {
 void GameLoop::draw() {
     if (!Cs1ScriptRunner::isMenuOpen) {
         if (MiniMenu::clickProcessingState != 0) {
-            ScriptRunner::interfaceMouseX = Mouse::lastHandledClickX;
-            ScriptRunner::interfaceMouseY = Mouse::lastHandledClickY;
+            InterfaceList::mouseX = Mouse::lastHandledClickX;
+            InterfaceList::mouseY = Mouse::lastHandledClickY;
         } else if (Mouse::clickButton == 0) {
-            ScriptRunner::interfaceMouseX = Mouse::lastMouseX;
-            ScriptRunner::interfaceMouseY = Mouse::lastMouseY;
+            InterfaceList::mouseX = Mouse::lastMouseX;
+            InterfaceList::mouseY = Mouse::lastMouseY;
         } else {
-            ScriptRunner::interfaceMouseX = Mouse::clickX;
-            ScriptRunner::interfaceMouseY = Mouse::clickY;
+            InterfaceList::mouseX = Mouse::clickX;
+            InterfaceList::mouseY = Mouse::clickY;
         }
         MiniMenu::size = 1;
         MiniMenu::ops[0] = LocalizedText::CANCEL;
@@ -246,7 +246,7 @@ void GameLoop::draw() {
     InterfaceList::viewportX = -1;
     InterfaceList::mouseOverInventoryInterface = nullptr;
     if (GlRenderer::enabled) {
-        ScriptRunner::glSceneNeedsRender = true;
+        GameView::isDepthUsed = true;
     }
     InterfaceList::currentRenderLoop = client::loop;
     if (InterfaceList::topLevelInterface != -1) {
@@ -268,7 +268,7 @@ void GameLoop::draw() {
     }
     PadFocus::draw();
     int cursor = Cs1ScriptRunner::isMenuOpen ? -1 : MiniMenu::activeCursor();
-    if (cursor == -1) cursor = ScriptRunner::scriptCursorId;
+    if (cursor == -1) cursor = InterfaceList::scriptCursor;
     InterfaceList::setCursor(cursor);
     if (MiniMenu::tileTargetState == 1) {
         MiniMenu::tileTargetState = 2;

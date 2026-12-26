@@ -64,6 +64,7 @@
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
 #include "jvm/JavaExternals.h"
+#include "ui/GameView.h"
 
 namespace rt4 {
 
@@ -399,7 +400,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                             InterfaceList::gameViewportComponent = component;
                             InterfaceList::viewportX = componentY;
                             gameSceneTooltipX = componentX;
-                            ScriptRunner::renderGameScene(component->height, component->clientCode == 1403, componentX, component->width, componentY);
+                            GameView::draw(componentX, componentY, component->width, component->height, component->clientCode == 1403);
                             Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
                             continue;
                         }
@@ -409,11 +410,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                             }
                             MiniMap::render(rectangle, componentY, componentX, component);
                             Raster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                            if ((MiniMap::state != 0 && MiniMap::state != 3) || isMenuOpen || (drawLeft > ScriptRunner::interfaceMouseX) || (ScriptRunner::interfaceMouseY < drawTop) || (ScriptRunner::interfaceMouseX >= drawRight) || (drawBottom <= ScriptRunner::interfaceMouseY)) {
+                            if ((MiniMap::state != 0 && MiniMap::state != 3) || isMenuOpen || (drawLeft > InterfaceList::mouseX) || (InterfaceList::mouseY < drawTop) || (InterfaceList::mouseX >= drawRight) || (drawBottom <= InterfaceList::mouseY)) {
                                 continue;
                             }
-                            temp1 = ScriptRunner::interfaceMouseX - componentX;
-                            temp2 = ScriptRunner::interfaceMouseY - componentY;
+                            temp1 = InterfaceList::mouseX - componentX;
+                            temp2 = InterfaceList::mouseY - componentY;
                             temp3 = component->clickMaskStart[temp2];
                             if ((temp1 < temp3) || (temp1 > temp3 + component->clickMaskWidth[temp2])) {
                                 continue;
@@ -527,15 +528,15 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                     if (component->type == 0 && component->noClickThrough) PadFocus::cover(drawLeft, drawTop, drawRight, drawBottom);
                     PadFocus::found(component, componentX, componentY, drawLeft, drawTop, drawRight, drawBottom);
                     if (!isMenuOpen) {
-                        if (component->type == 0 && component->noClickThrough && ScriptRunner::interfaceMouseX >= drawLeft && ScriptRunner::interfaceMouseY >= drawTop && ScriptRunner::interfaceMouseX < drawRight && drawBottom > ScriptRunner::interfaceMouseY && !Cheat::qaOpTest) {
+                        if (component->type == 0 && component->noClickThrough && InterfaceList::mouseX >= drawLeft && InterfaceList::mouseY >= drawTop && InterfaceList::mouseX < drawRight && drawBottom > InterfaceList::mouseY && !Cheat::qaOpTest) {
                             MiniMenu::size = 1;
                             MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
                             MiniMenu::ops[0] = LocalizedText::CANCEL;
                             MiniMenu::opBases[0] = "";
                             MiniMenu::actions[0] = (int16_t)1005;
                         }
-                        if (drawLeft <= ScriptRunner::interfaceMouseX && drawTop <= ScriptRunner::interfaceMouseY && drawRight > ScriptRunner::interfaceMouseX && drawBottom > ScriptRunner::interfaceMouseY) {
-                            MiniMenu::addComponentEntries(ScriptRunner::interfaceMouseY - componentY, -componentX + ScriptRunner::interfaceMouseX, component);
+                        if (drawLeft <= InterfaceList::mouseX && drawTop <= InterfaceList::mouseY && drawRight > InterfaceList::mouseX && drawBottom > InterfaceList::mouseY) {
+                            MiniMenu::addComponentEntries(InterfaceList::mouseY - componentY, -componentX + InterfaceList::mouseX, component);
                         }
                     }
                     if (component->type == 0) {
@@ -556,7 +557,7 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                         }
                         Ref<ComponentPointer> openInterface = InterfaceList::openInterfaces->get((int64_t)component->id);
                         if (openInterface != nullptr) {
-                            if (openInterface->type == 0 && !isMenuOpen && ScriptRunner::interfaceMouseX >= drawLeft && drawTop <= ScriptRunner::interfaceMouseY && drawRight > ScriptRunner::interfaceMouseX && ScriptRunner::interfaceMouseY < drawBottom && !Cheat::qaOpTest) {
+                            if (openInterface->type == 0 && !isMenuOpen && InterfaceList::mouseX >= drawLeft && drawTop <= InterfaceList::mouseY && drawRight > InterfaceList::mouseX && InterfaceList::mouseY < drawBottom && !Cheat::qaOpTest) {
                                 MiniMenu::ops[0] = LocalizedText::CANCEL;
                                 MiniMenu::size = 1;
                                 MiniMenu::cursors[0] = MiniMenu::defaultCursorId;
@@ -900,11 +901,11 @@ void Cs1ScriptRunner::renderComponent(int clipLeft, int parentY, int parentX, Ar
                                                 GlRenderer::setDepthTestEnabled(true);
                                                 GlRenderer::setFogEnabled(false);
                                                 Atmosphere::useDefault(Preferences::brightness);
-                                                if (ScriptRunner::glSceneNeedsRender) {
+                                                if (GameView::isDepthUsed) {
                                                     GlRaster::resetClip();
                                                     GlRenderer::clearDepthBuffer();
                                                     GlRaster::setClip(clipLeft, clipTop, clipRight, clipBottom);
-                                                    ScriptRunner::glSceneNeedsRender = false;
+                                                    GameView::isDepthUsed = false;
                                                 }
                                                 if (component->modelTransparent) {
                                                     GlRenderer::disableDepthMask();
@@ -1301,7 +1302,7 @@ void Cs1ScriptRunner::updateComponentDrag() {
                     Protocol::outboundBuffer->ip2(draggedComponent->createdComponentId);
                 }
             } else if (((VarpDomain::mouseButtons == 1) || MiniMenu::isComponentOptionAction(MiniMenu::size - 1)) && MiniMenu::size > 2) {
-                ScriptRunner::layoutMiniMenu();
+                MiniMenu::open();
             } else if (MiniMenu::size > 0) {
                 MiniMenu::processClick();
             }

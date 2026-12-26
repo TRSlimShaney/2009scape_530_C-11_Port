@@ -129,7 +129,6 @@
 #include "net/ReflectionCheck.h"
 #include "script/Cs1ScriptRunner.h"
 #include "script/HookRequest.h"
-#include "script/ScriptRunner.h"
 #include "ui/Chat.h"
 #include "ui/ClanChat.h"
 #include "ui/Component.h"
@@ -151,6 +150,7 @@
 #include "world/Terrain.h"
 #include "../support/JavaText.h"
 #include "platform/Net.h"
+#include "ui/GameView.h"
 
 namespace rt4 { void clinitAll(); }
 
@@ -575,7 +575,7 @@ void renderFrame(bool hd) {
     InterfaceList::mouseOverInventoryInterface = nullptr;
     if (hd) {
         GlRaster::clear();
-        ScriptRunner::glSceneNeedsRender = true;
+        GameView::isDepthUsed = true;
     } else {
         SoftwareRaster::clear();
     }
@@ -1000,8 +1000,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 if (!mouseAt.empty()) {
                     // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
                     // menu is built); the click time is the cycle's second
-                    Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseAt[0];
-                    Mouse::lastMouseY = ScriptRunner::interfaceMouseY = mouseAt[1];
+                    Mouse::lastMouseX = InterfaceList::mouseX = mouseAt[0];
+                    Mouse::lastMouseY = InterfaceList::mouseY = mouseAt[1];
                     Mouse::pressedButton = mouseAt[2];
                     Keyboard::pressedKeys[Keyboard::KEY_CTRL] = (mouseAt[4] & 1) != 0;
                     Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = (mouseAt[4] & 2) != 0;
@@ -1168,8 +1168,8 @@ template <typename T> int countNodes(const Ref<LinkedList<T>>& list) {
 void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, Array<int>& pixels) {
     std::string result = "ok";
     try {
-        Mouse::lastMouseX = ScriptRunner::interfaceMouseX = mouseX;
-        Mouse::lastMouseY = ScriptRunner::interfaceMouseY = mouseY;
+        Mouse::lastMouseX = InterfaceList::mouseX = mouseX;
+        Mouse::lastMouseY = InterfaceList::mouseY = mouseY;
         Mouse::pressedButton = pressed;
         Mouse::clickButton = click;
         Mouse::clickX = mouseX;
@@ -1268,7 +1268,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     for (int f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     runWorldMapFonts(hd, images, pixels);
     Mouse::pressedButton = 0;
-    Mouse::lastMouseX = Mouse::lastMouseY = ScriptRunner::interfaceMouseX = ScriptRunner::interfaceMouseY = 0;
+    Mouse::lastMouseX = Mouse::lastMouseY = InterfaceList::mouseX = InterfaceList::mouseY = 0;
     WorldMap::clear(false);
 }
 
@@ -1282,7 +1282,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     Camera::mode = Camera::FOLLOW;
     Camera::followedX = PlayerList::self->xFine;
     Camera::followedY = PlayerList::self->yFine;
-    ScriptRunner::loadingScene = false;
+    GameView::isLoading = false;
     setOverheads();
     Chat::size = 0;
     for (const ChatLine& line : CHAT_LINES) Chat::add(javaText(line.name), line.type, javaText(line.text));
@@ -1306,8 +1306,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     // the outbound cipher as login keys it, with a fixed seed
     Protocol::outboundBuffer->setKey(Array<int>{11, 22, 33, 44});
     Protocol::outboundBuffer->offset = 0;
-    ScriptRunner::interfaceMouseX = -1;
-    ScriptRunner::interfaceMouseY = -1;
+    InterfaceList::mouseX = -1;
+    InterfaceList::mouseY = -1;
     int iface = -1;
     for (int v = 0; v < (int)(sizeof GAME_VIEWS / sizeof GAME_VIEWS[0]); v++) {
         const int* view = GAME_VIEWS[v];
@@ -1340,8 +1340,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             Cs1ScriptRunner::isMenuOpen = false;
             InterfaceList::useStyledMenu = probe[5] != 0;
             // GameLoop.draw
-            ScriptRunner::interfaceMouseX = probe[3];
-            ScriptRunner::interfaceMouseY = probe[4];
+            InterfaceList::mouseX = probe[3];
+            InterfaceList::mouseY = probe[4];
             MiniMenu::size = 1;
             MiniMenu::ops[0] = LocalizedText::CANCEL;
             MiniMenu::opBases[0] = "";
@@ -1373,7 +1373,7 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             Mouse::clickX = probe[3];
             Mouse::clickY = probe[4];
             MiniMenu::clickProcessingState = 0;
-            ScriptRunner::layoutMiniMenu();
+            MiniMenu::open();
             // the mouse moved onto the top entry, which the menu highlights
             Mouse::lastMouseX = InterfaceList::menuX + 10;
             Mouse::lastMouseY = InterfaceList::menuY + 31;
@@ -1761,12 +1761,12 @@ int run(int argc, char** argv) {
             Effects::addProjectilesToScene(GameLoop::undrawnCycles);
             Effects::addSpotsToScene(GameLoop::undrawnCycles);
             if (hd) {
-                ScriptRunner::calculateViewportBounds(W, 0, H, 0, true);
-                int left = ScriptRunner::viewportLeft, top = ScriptRunner::viewportTop;
-                int width = ScriptRunner::viewportWidth, height = ScriptRunner::viewportHeight;
+                GameView::fit(0, 0, W, H, true);
+                int left = GameView::x, top = GameView::y;
+                int width = GameView::width, height = GameView::height;
                 GlRaster::setClip(left, top, left + width, top + height);
                 GlRenderer::setupPerspectiveView(left, top, width, height, width / 2 + left, top + height / 2, (float)view[3] * 0.17578125f,
-                                                 (float)view[4] * 0.17578125f, ScriptRunner::viewportZoom, ScriptRunner::viewportZoom);
+                                                 (float)view[4] * 0.17578125f, GameView::zoom, GameView::zoom);
                 GlRenderer::restoreLighting();
                 GlRenderer::setDepthTestEnabled(true);
                 GlRenderer::setFogEnabled(true);

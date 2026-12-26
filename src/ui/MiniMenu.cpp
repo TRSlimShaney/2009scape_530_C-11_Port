@@ -1589,7 +1589,7 @@ void MiniMenu::renderTooltip(Ref<Component> component, int y, int x) {
 
 void MiniMenu::processClick() {
     if (clickProcessingState == 2) {
-        if (ScriptRunner::interfaceMouseX == Mouse::lastHandledClickX && ScriptRunner::interfaceMouseY == Mouse::lastHandledClickY) {
+        if (InterfaceList::mouseX == Mouse::lastHandledClickX && InterfaceList::mouseY == Mouse::lastHandledClickY) {
             clickProcessingState = 0;
             if (Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && MiniMenu::size > 2) {
                 doAction(size - 2);
@@ -1597,7 +1597,7 @@ void MiniMenu::processClick() {
                 doAction(size - 1);
             }
         }
-    } else if (ScriptRunner::interfaceMouseX == Mouse::clickX && ScriptRunner::interfaceMouseY == Mouse::clickY) {
+    } else if (InterfaceList::mouseX == Mouse::clickX && InterfaceList::mouseY == Mouse::clickY) {
         clickProcessingState = 0;
         if (Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && MiniMenu::size > 2) {
             doAction(size - 2);
@@ -1623,6 +1623,55 @@ int MiniMenu::activeCursor() {
 
 void MiniMenu::clearSprites() {
     menuHeaderFillSprite = menuHeaderEdgeSprite = menuBottomFillSprite = menuSideFillSprite = menuBottomEdgeSprite = nullptr;
+}
+
+void MiniMenu::open() {
+    int menuWidth = Fonts::b12Full->getStringWidth(LocalizedText::CHOOSE_OPTION);
+    int menuHeight = 0;
+    int menuX = 0;
+    for (menuHeight = 0; menuHeight < MiniMenu::size; menuHeight++) {
+        menuX = Fonts::b12Full->getStringWidth(MiniMenu::getOp(menuHeight));
+        if (menuX > menuWidth) {
+            menuWidth = menuX;
+        }
+    }
+    menuHeight = MiniMenu::size * 15 + 21;
+    int menuY = InterfaceList::mouseY;
+    menuWidth += 8;
+    menuX = InterfaceList::mouseX - menuWidth / 2;
+    if (menuY + menuHeight > GameShell::canvasHeight) {
+        menuY = GameShell::canvasHeight - menuHeight;
+    }
+    if (GameShell::canvasWidth < menuX + menuWidth) {
+        menuX = GameShell::canvasWidth - menuWidth;
+    }
+    if (menuX < 0) {
+        menuX = 0;
+    }
+    if (menuY < 0) {
+        menuY = 0;
+    }
+    if (MiniMenu::clickProcessingState == 1) {
+        if (InterfaceList::mouseX == Mouse::lastHandledClickX && Mouse::lastHandledClickY == InterfaceList::mouseY) {
+            InterfaceList::menuHeight = MiniMenu::size * 15 + (InterfaceList::useStyledMenu ? 26 : 22);
+            MiniMenu::clickProcessingState = 0;
+            InterfaceList::menuY = menuY;
+            InterfaceList::menuX = menuX;
+            Cs1ScriptRunner::isMenuOpen = true;
+            InterfaceList::menuWidth = menuWidth;
+        }
+    } else if (InterfaceList::mouseX == Mouse::clickX && InterfaceList::mouseY == Mouse::clickY) {
+        InterfaceList::menuX = menuX;
+        MiniMenu::clickProcessingState = 0;
+        InterfaceList::menuWidth = menuWidth;
+        InterfaceList::menuY = menuY;
+        InterfaceList::menuHeight = (InterfaceList::useStyledMenu ? 26 : 22) + MiniMenu::size * 15;
+        Cs1ScriptRunner::isMenuOpen = true;
+    } else {
+        Mouse::lastHandledClickY = Mouse::clickY;
+        Mouse::lastHandledClickX = Mouse::clickX;
+        MiniMenu::clickProcessingState = 1;
+    }
 }
 
 void MiniMenu::drawA() {
@@ -1760,7 +1809,7 @@ void MiniMenu::updateHeldItem() {
         const int to = InterfaceList::mouseOverInventoryObjectIndex;
         if (held == InterfaceList::mouseOverInventoryInterface && to != clickedInventoryIndex) moveItem(held, clickedInventoryIndex, to);
     } else if ((VarpDomain::mouseButtons == 1 || isComponentOptionAction(size - 1)) && size > 2) {
-        ScriptRunner::layoutMiniMenu();
+        MiniMenu::open();
     } else if (size > 0) {
         processClick();
     }
@@ -1807,7 +1856,7 @@ void MiniMenu::handleClick() {
     if (!Cs1ScriptRunner::isMenuOpen) {
         if (button == 1 && size > 0 && pickUpItem()) return;
         if (button == 1 && ((VarpDomain::mouseButtons == 1 && size > 2) || isComponentOptionAction(size - 1))) button = 2;
-        if ((button == 2 && size > 0) || clickProcessingState == 1) ScriptRunner::layoutMiniMenu();
+        if ((button == 2 && size > 0) || clickProcessingState == 1) MiniMenu::open();
         if ((button == 1 && size > 0) || clickProcessingState == 2) processClick();
     } else if (button == 1) {
         int chosen = -1;

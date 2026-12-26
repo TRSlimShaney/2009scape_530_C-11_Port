@@ -54,7 +54,6 @@
 #include "script/ClientScript.h"
 #include "script/ClientScriptList.h"
 #include "script/Cs1ScriptRunner.h"
-#include "script/ScriptRunner.h"
 #include "ui/Component.h"
 #include "ui/ComponentPointer.h"
 #include "ui/InterfaceList.h"
@@ -63,6 +62,7 @@
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "platform/OpenGL.h"
+#include "ui/GameView.h"
 
 #define SDL_MAIN_HANDLED
 #define NOMINMAX
@@ -156,7 +156,7 @@ void renderFrame() {
     InterfaceList::currentRenderLoop = client::loop;
     if (hd) {
         GlRaster::clear();
-        ScriptRunner::glSceneNeedsRender = true;
+        GameView::isDepthUsed = true;
     } else {
         SoftwareRaster::clear();
     }
