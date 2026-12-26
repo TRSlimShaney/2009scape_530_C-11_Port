@@ -290,7 +290,7 @@ Row padRow(const std::string& label, const std::string& value, const std::string
 // Something the port does by itself. isFor: with the way the left stick is set now
 Row automaticRow(const std::string& label, bool isOn, bool isFor, const std::string& otherwise, const std::string& hint, const std::function<void(PadSettings::Values&, int)>& change) {
     const bool isPublic = ServerList::isPublic();
-    Row row = padRow(label, isPublic ? "Off on this server" : isFor ? onOff(isOn) : otherwise, isPublic ? "2009scape's public servers: one press, one action" : hint, change);
+    Row row = padRow(label, isPublic ? "Off on this server" : isFor ? onOff(isOn) : otherwise, isPublic ? "For 2009scape's public servers, or one not known yet" : hint, change);
     row.isUsable = isFor && !isPublic;
     return row;
 }

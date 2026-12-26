@@ -107,7 +107,8 @@ camera follows that. A does what is at the marker, or walks there, and B brings 
 you choose with it is queued, up to 8 things, and done in turn: hold A to do it now instead, hold B to take the
 last one back, and longer for all of them. F10, Gamepad turns opening doors and the queue off (`openDoors=off`, `actionQueue=off` in
 `gamepad.txt` beside the preferences). On 2009scape's public servers both are always off, whatever is set: there
-the port does one action for one press. Y goes to your items and back. In those, and
+the port does one action for one press. The bare IP address of one counts, too: a server that isn't on your own
+network is looked up beside theirs, and until that is known, or if it can't be, both are off. Y goes to your items and back. In those, and
 in dialogues, banks, shops and the login screen, the left stick or the D-pad moves from one thing to the next,
 A uses it, X lists its options, the right stick scrolls and B closes. Hold A on an item and move to carry it to
 another place. Hold LT and point the left stick to open another side tab; LT with the D-pad, on an item or a

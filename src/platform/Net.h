@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace platform {
 
@@ -22,9 +23,10 @@ public:
 class Network {
 public:
     virtual ~Network() {}
-    virtual void start(const std::function<void()>& job);  // on another thread, for the next two, which may take long
+    virtual void start(const std::function<void()>& job);  // on another thread, for the next three, which may take long
     virtual std::unique_ptr<Socket> connect(const std::string& host, int port);
     virtual std::string hostName(int address);  // or the address itself, if it has no name
+    virtual std::vector<std::string> addresses(const std::string& host);  // in numbers; none if there is no such host
     virtual void openBrowser(const std::string& url);  // on Windows only
 };
 extern Network* network;

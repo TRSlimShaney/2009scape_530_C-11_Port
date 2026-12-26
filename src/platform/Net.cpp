@@ -129,6 +129,24 @@ std::string Network::hostName(int address) {
     return numbers;
 }
 
+std::vector<std::string> Network::addresses(const std::string& host) {
+    ensureStarted();
+    std::vector<std::string> all;
+    addrinfo hints = addrinfo();
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo* found = nullptr;
+    if (getaddrinfo(host.c_str(), nullptr, &hints, &found) != 0) return all;
+    for (const addrinfo* address = found; address != nullptr; address = address->ai_next) {
+        char numbers[NI_MAXHOST];
+        if (getnameinfo(address->ai_addr, (socklen_t)address->ai_addrlen, numbers, sizeof numbers, nullptr, 0, NI_NUMERICHOST) != 0) continue;
+        const std::string text = numbers, prefix = "::ffff:";  // before one of the old kind, written as a new one
+        all.push_back(text.compare(0, prefix.size(), prefix) == 0 ? text.substr(prefix.size()) : text);
+    }
+    freeaddrinfo(found);
+    return all;
+}
+
 void Network::openBrowser(const std::string& url) {
 #if defined(_WIN32)
     start([url] { ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL); });

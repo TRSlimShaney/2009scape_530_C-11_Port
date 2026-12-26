@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <map>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -45,7 +47,9 @@
 #include "gamepad/PadSky.h"
 #include "gamepad/PadTargets.h"
 #include "gamepad/PadWheel.h"
+#include "net/PublicServer.h"
 #include "net/ServerList.h"
+#include "platform/Net.h"
 #include "ui/FullScreen.h"
 
 using rt4::Array;
@@ -521,9 +525,9 @@ void serverList() {
 
     // On the public servers nothing is done for the player, whatever is set.
     for (const char* host : {"2009scape.org", "play.2009scape.org", "test.2009scape.org", "PLAY.2009Scape.ORG", "play.2009scape.org.", " play.2009scape.org "})
-        expect(ServerList::isPublicHost(host), std::string("public: ") + host);
+        expect(rt4::PublicServer::isName(host), std::string("public: ") + host);
     for (const char* host : {"", "127.0.0.1", "my2009scape.org", "2009scape.org.example.com", "2009scape.com", "org"})
-        expect(!ServerList::isPublicHost(host), std::string("not public: ") + host);
+        expect(!rt4::PublicServer::isName(host), std::string("not public: ") + host);
     using rt4::Client;
     using rt4::GlobalJsonConfig;
     using rt4::PadSettings;
@@ -552,6 +556,49 @@ void serverList() {
     GlobalJsonConfig::instance = makeRef<GlobalJsonConfig>();
     GlobalJsonConfig::instance->ip_management = "test.2009scape.org";
     expect(!isAutomatic(), "nor if config.json names it");
+    GlobalJsonConfig::instance = nullptr;
+
+    // By number, too: it is looked up
+    struct Names : platform::Network {
+        std::map<std::string, std::vector<std::string>> of;
+        std::vector<std::function<void()>> jobs;
+        void start(const std::function<void()>& job) override { jobs.push_back(job); }
+        std::vector<std::string> addresses(const std::string& host) override { return of[host]; }
+        void run() {
+            const std::vector<std::function<void()>> all = std::move(jobs);
+            jobs.clear();
+            for (const auto& job : all) job();
+        }
+    } names;
+    platform::Network* const internet = platform::network;
+    platform::network = &names;
+    using rt4::PublicServer;
+    PublicServer::forget();
+    names.of = {{"play.2009scape.org", {"203.0.113.7"}}, {"203.0.113.7", {"203.0.113.7"}}, {"203.0.113.8", {"203.0.113.8"}}, {"alias.example", {"203.0.113.7"}},
+                {"104.167.241.85", {"104.167.241.85"}}};
+    Client::gameServer.host = "203.0.113.7";
+    expect(!isAutomatic() && names.jobs.size() == 1, "off while an address is looked up, once");
+    names.run();
+    expect(!isAutomatic() && names.jobs.empty(), "and by their number");
+    const auto known = [&](const char* host) {
+        PublicServer::is(host);
+        names.run();
+        return PublicServer::is(host);
+    };
+    expect(known("alias.example"), "and by another name for it");
+    expect(known("104.167.241.85"), "and by one they had");
+    expect(!known("203.0.113.8"), "another number isn't theirs");
+    Client::gameServer.host = "203.0.113.8";
+    expect(PadSettings::opensDoors() && PadSettings::queuesActions(), "and has both");
+    expect(known("nowhere.example"), "one that isn't found may be");
+    names.of.erase("play.2009scape.org");
+    PublicServer::forget();
+    expect(known("203.0.113.8"), "as any may when theirs isn't");
+    for (const char* host : {"127.0.0.1", "localhost", "10.1.2.3", "192.168.1.5", "172.16.0.1", "172.31.9.9"}) expect(!PublicServer::is(host), std::string("at home: ") + host);
+    expect(names.jobs.empty(), "without looking");
+    for (const char* host : {"172.32.0.1", "11.0.0.1", "192.169.1.1", "127.0.0.1.example", "10.0.0"}) expect(!PublicServer::isLocal(host), std::string("not at home: ") + host);
+    PublicServer::forget();
+    platform::network = internet;
     GlobalJsonConfig::instance = config;
     Client::gameServer = game;
     Client::worldListServer = list;

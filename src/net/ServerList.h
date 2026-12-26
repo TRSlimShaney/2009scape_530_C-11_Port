@@ -36,9 +36,8 @@ public:
 
     // Whether the client is on 2009scape's own public servers, where the port does nothing by itself for the
     // player (PadSettings::opensDoors, queuesActions) and takes no input from a file. Also on a world of theirs that
-    // has another address.
+    // has another address, and by the number of theirs (PublicServer).
     static bool isPublic();
-    static bool isPublicHost(const std::string& host);
 
     // Fills in a server from what was typed: an address may have its port with it ("host:43595").
     // False if it can't be one.
