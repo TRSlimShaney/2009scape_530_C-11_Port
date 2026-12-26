@@ -10,14 +10,14 @@
 
 namespace rt4 {
 
-void ScriptRunner::run(const Ref<HookRequest>& request, int mostInstructions) {
-    const ScriptCall arguments = request->arguments;
+void ScriptRunner::run(const HookRequest& request, int mostInstructions) {
+    const ScriptCall arguments = request.arguments;
     if (!arguments[0].isNumber()) throw jvm::IllegalArgumentException("a script call without a script");
     const Ref<ClientScript> script = ClientScriptList::get(arguments[0].number);
     if (script == nullptr) return;
     ScriptRun run(script);
     try {
-        run.run(*request, mostInstructions);
+        run.run(request, mostInstructions);
     } catch (const jvm::Exception& ex) {
         const ClientScript& at = run.script();
         const bool hasName = at.name != nullptr;

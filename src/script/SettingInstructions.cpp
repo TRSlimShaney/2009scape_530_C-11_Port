@@ -32,6 +32,8 @@
 #include "ui/MiniMap.h"
 #include "ui/MiniMenu.h"
 #include "ui/SmaaMenu.h"
+#include "ui/ScreenAreas.h"
+#include "ui/MouseCursor.h"
 #include "world/Player.h"
 #include "world/PlayerList.h"
 #include "world/Roofs.h"
@@ -268,7 +270,7 @@ const ScriptInstruction WINDOW[] = {
         ObjTypeList::objectSpriteCache.clear();
         NpcTypeList::models.clear();
         NpcTypeList::headModels.clear();
-        InterfaceList::redrawAll();
+        ScreenAreas::redrawAll();
     }},
     {5411, [](ScriptRun&) {
         leaveFullScreen();
@@ -293,7 +295,7 @@ const ScriptInstruction WINDOW[] = {
         MiniMenu::clearSprites();
         MiniMenu::isStyled = false;
     }},
-    {5426, [](ScriptRun& s) { InterfaceList::scriptCursor = s.number(); }},
+    {5426, [](ScriptRun& s) { MouseCursor::ofScripts = s.number(); }},
     {5427, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
         MiniMenu::useCursor = n[0];

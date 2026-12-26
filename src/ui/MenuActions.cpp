@@ -266,7 +266,7 @@ void continueDialogue(const Entry& e) {
     out.imp4(e.b);
     out.ip2(e.a);
     InterfaceList::waitingComponent = InterfaceList::getComponent(e.b, e.a);
-    InterfaceList::redraw(InterfaceList::waitingComponent);
+    InterfaceList::redraw(*InterfaceList::waitingComponent);
 }
 
 } // namespace

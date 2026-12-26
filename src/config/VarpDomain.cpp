@@ -112,7 +112,7 @@ void VarpDomain::restoreAll() {
 }
 
 void VarpDomain::refreshMagicVarp(int id) {
-    InterfaceList::redrawActiveInterfaces();
+    InterfaceList::redrawOlder();
     AreaSoundManager::updateMulti();
     const int value = activeVarps[id];
     switch (VarpTypeList::get(id)->clientCode) {

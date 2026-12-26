@@ -19,11 +19,7 @@ namespace {
 int s_param = -1;  // that what it's used on needs to have, or -1
 
 void runHook(const Ref<Component>& component, const ScriptCall& call) {
-    if (call == nullptr) return;
-    const Ref<HookRequest> request = makeRef<HookRequest>();
-    request->source = component;
-    request->arguments = call;
-    ScriptRunner::run(request);
+    if (call != nullptr) ScriptRunner::run(HookRequest(component, call));
 }
 
 } // namespace
@@ -43,7 +39,7 @@ void Selection::pickItem(int inventory, int slot, int item) {
     itemSlot = slot;
     itemId = item;
     itemName = Text(MiniMenu::ITEM_COLOR) + ObjTypeList::get(item)->name + "<col=ffffff>";
-    InterfaceList::redraw(InterfaceList::getComponent(inventory));
+    InterfaceList::redraw(*InterfaceList::getComponent(inventory));
 }
 
 void Selection::pick(const Component& picked) {
@@ -63,18 +59,18 @@ void Selection::pick(const Component& picked) {
     verb = verbOf(*component);
     if (verb == nullptr) verb = "Null";
     name = (component->if3 ? component->optionBase : "<col=00ff00>" + component->optionSuffix) + "<col=ffffff>";
-    InterfaceList::redraw(component);
+    InterfaceList::redraw(*component);
 }
 
 void Selection::cancel() {
     if (kind == ITEM) {
         const Ref<Component> inventory = InterfaceList::getComponent(inventoryId);
-        if (inventory != nullptr) InterfaceList::redraw(inventory);
+        if (inventory != nullptr) InterfaceList::redraw(*inventory);
     } else if (kind == COMPONENT) {
         const Ref<Component> component = InterfaceList::getComponent(componentId, childId);
         if (component != nullptr) {
             runHook(component, component->onUseWith);
-            InterfaceList::redraw(component);
+            InterfaceList::redraw(*component);
         }
         MiniMenu::defaultCursor = -1;
     }

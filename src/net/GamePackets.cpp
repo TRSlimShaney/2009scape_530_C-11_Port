@@ -55,7 +55,7 @@ void setVarbitLarge(Packet& in, int) {
 
 void resetVarps(Packet&, int) {
     VarpDomain::reset();
-    InterfaceList::redrawActiveInterfaces();
+    InterfaceList::redrawOlder();
     VarpDomain::updates.addAll();
 }
 
@@ -64,7 +64,7 @@ void restoreVarps(Packet&, int) { VarpDomain::restoreAll(); }
 // About the user
 
 void setSkill(Packet& in, int) {
-    InterfaceList::redrawActiveInterfaces();
+    InterfaceList::redrawOlder();
     const int level = in.g1add(), experience = in.img4(), skill = in.g1();
     PlayerSkillXpTable::experience[skill] = experience;
     PlayerSkillXpTable::boostedLevels[skill] = level;
@@ -73,13 +73,13 @@ void setSkill(Packet& in, int) {
 }
 
 void setRunEnergy(Packet& in, int) {
-    InterfaceList::redrawActiveInterfaces();
+    InterfaceList::redrawOlder();
     Player::runEnergy = in.g1();
     InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
 }
 
 void setWeight(Packet& in, int) {
-    InterfaceList::redrawActiveInterfaces();
+    InterfaceList::redrawOlder();
     Player::weight = in.g2b();
     InterfaceList::miscTransmitAt = InterfaceList::transmitTimer;
 }

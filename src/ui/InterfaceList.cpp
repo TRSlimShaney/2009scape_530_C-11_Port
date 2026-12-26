@@ -1,257 +1,189 @@
 #include "ui/InterfaceList.h"
 
-#include <algorithm>
+#include <vector>
 
-#include "client/GameLoop.h"
 #include "cache/Js5.h"
-#include "client/client.h"
-#include "client/GameShell.h"
-#include "config/CursorType.h"
-#include "config/CursorTypeList.h"
-#include "config/Inv.h"
-#include "config/PlayerSkillXpTable.h"
-#include "config/Preferences.h"
-#include "config/SeqType.h"
-#include "config/SeqTypeList.h"
 #include "config/ServerActiveProperties.h"
-#include "config/VarcDomain.h"
-#include "config/VarpDomain.h"
 #include "core/Buffer.h"
+#include "core/ErrorLog.h"
 #include "core/HashTable.h"
 #include "core/HashTableIterator.h"
-#include "core/Text.h"
-#include "core/LinkedList.h"
-#include "core/LocalizedText.h"
-#include "core/Node.h"
-#include "gamepad/PadFocus.h"
-#include "graphics/Flames.h"
-#include "graphics/Atmosphere.h"
-#include "graphics/Font.h"
-#include "graphics/Fonts.h"
-#include "graphics/GlRenderer.h"
-#include "graphics/Raster.h"
-#include "graphics/SoftwareSprite.h"
-#include "graphics/Sprite.h"
-#include "net/ClientProt.h"
-#include "net/LoginManager.h"
-#include "net/Protocol.h"
-#include "script/OldScripts.h"
-#include "ui/Dragging.h"
-#include "ui/HeldItem.h"
-#include "ui/InterfaceDrawing.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
-#include "ui/Chat.h"
 #include "ui/Cheat.h"
-#include "ui/ClanChat.h"
 #include "ui/Component.h"
 #include "ui/ComponentPointer.h"
-#include "ui/FriendsList.h"
-#include "ui/Keyboard.h"
-#include "ui/MiniMap.h"
+#include "ui/InterfaceAnimation.h"
+#include "ui/InterfaceLayout.h"
 #include "ui/MiniMenu.h"
-#include "ui/Mouse.h"
-#include "ui/MouseWheel.h"
+#include "ui/ScreenAreas.h"
 #include "ui/SmaaMenu.h"
-#include "ui/StockMarketManager.h"
-#include "ui/WorldMap.h"
-#include "world/Camera.h"
-#include "world/MapLoader.h"
-#include "world/PathingEntity.h"
-#include "world/Player.h"
-#include "world/PlayerList.h"
-#include "jvm/JavaExternals.h"
-#include "ui/GameView.h"
 
 namespace rt4 {
 
-Ref<LinkedList<HookRequest>> InterfaceList::lowPriorityRequests = makeRef<LinkedList<HookRequest>>();
-Array<bool> InterfaceList::rectangleRedraw = Array<bool>(100);
-Array<int> InterfaceList::keyChars = Array<int>(128);
-Array<int> InterfaceList::keyCodes = Array<int>(128);
+namespace {
+
+typedef Array<Ref<Component>> Components;
+
+enum Type { LAYER = 0, INVENTORY = 2 };
+
+std::vector<bool> s_isLoaded;
+
+Ref<Component> decode(int id, const Array<int8_t>& data) {
+    const int NEWER = -1;
+    const Ref<Component> component = makeRef<Component>();
+    component->id = id;
+    if (data[0] == NEWER) component->decodeIf3(makeRef<Buffer>(data));
+    else component->decodeIf1(makeRef<Buffer>(data));
+    return component;
+}
+
+bool isOlder(const Components& components) {
+    for (const Ref<Component>& component : components) {
+        if (component != nullptr) return !component->if3;
+    }
+    return false;
+}
+
+void removeProperties(int interfaceId) {
+    HashTable<ServerActiveProperties>& all = *InterfaceList::properties;
+    for (Ref<Node> node = all.head(); node != nullptr; node = all.next()) {
+        if ((node->key >> 48 & 0xFFFF) == interfaceId) node->unlink();
+    }
+}
+
+void run(const Ref<Component>& component, const ScriptCall& script) {
+    if (script != nullptr) ScriptRunner::run(HookRequest(component, script));
+}
+
+// Whether it was made by a script, and was removed by one
+bool isRemoved(const Component& c) {
+    return c.createdComponentId >= 0 && InterfaceList::getComponent(c.id, c.createdComponentId).get() != &c;
+}
+
+// The scripts may close the interface, so it needs a list of its own.
+void runScriptsOf(const Components components, InterfaceList::Event event) {
+    for (int i = 0; i < components.length(); i++) {
+        const Ref<Component> component = components[i];
+        if (component == nullptr) continue;
+        if (component->type == LAYER) {
+            if (component->createdComponents != nullptr) runScriptsOf(component->createdComponents, event);
+            const Ref<ComponentPointer> opened = InterfaceList::openInterfaces->get(component->id);
+            if (opened != nullptr) InterfaceList::runScripts(event, opened->interfaceId);
+        }
+        if (event == InterfaceList::DIALOG_ABORTED) run(component, component->onDialogAbort);
+        else if (component->onWidgetsOpenClose != nullptr && !isRemoved(*component)) run(component, component->onWidgetsOpenClose);
+    }
+}
+
+void runOpenedOrClosed() {
+    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(InterfaceList::OPENED_OR_CLOSED, InterfaceList::topLevelInterface);
+}
+
+} // namespace
+
+Ref<Js5> InterfaceList::spriteProvider, InterfaceList::fontProvider, InterfaceList::interfaceProvider, InterfaceList::modelProvider;
+Array<Components> InterfaceList::components;
 Ref<HashTable<ServerActiveProperties>> InterfaceList::properties = makeRef<HashTable<ServerActiveProperties>>(512);
-Array<int> InterfaceList::rectangleX = Array<int>(100);
-Array<int> InterfaceList::rectangleY = Array<int>(100);
-Array<int> InterfaceList::rectangleWidth = Array<int>(100);
-Array<int> InterfaceList::rectangleHeight = Array<int>(100);
-Array<bool> InterfaceList::rectangleDirty = Array<bool>(100);
-Ref<LinkedList<HookRequest>> InterfaceList::mediumPriorityRequests = makeRef<LinkedList<HookRequest>>();
-Ref<LinkedList<HookRequest>> InterfaceList::highPriorityRequests = makeRef<LinkedList<HookRequest>>();
-Array<bool> InterfaceList::rectangleDirtySnapshot = Array<bool>(100);
-int InterfaceList::rectangles = 0;
 int InterfaceList::topLevelInterface = -1;
-Ref<Js5> InterfaceList::spriteProvider;
-Ref<Js5> InterfaceList::fontProvider;
-Ref<Js5> InterfaceList::interfaceProvider;
-Ref<Js5> InterfaceList::modelProvider;
-Array<Array<Ref<Component>>> InterfaceList::components;
-Array<bool> InterfaceList::interfaceLoaded;
-int InterfaceList::keyQueueSize = 0;
-int InterfaceList::transmitTimer = 1;
-int InterfaceList::miscTransmitAt = 0;
 Ref<HashTable<ComponentPointer>> InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
-Ref<Component> InterfaceList::gameViewportComponent;
-Ref<Component> InterfaceList::hoveredComponent;
-Ref<Component> InterfaceList::tooltipComponent;
-int InterfaceList::tooltipTimer = 0;
-int InterfaceList::mouseX = 0, InterfaceList::mouseY = 0;
-int InterfaceList::scriptCursor = -1;
-int InterfaceList::currentRenderLoop = -2;
-int InterfaceList::worldMapDragStartX;
-int InterfaceList::worldMapGrabX = 0, InterfaceList::worldMapGrabY = 0;
-Ref<Component> InterfaceList::waitingComponent;
-constexpr int InterfaceList::TOOLTIP_DELAY;
-int InterfaceList::worldMapDragStartY;
-int InterfaceList::worldMapDragState = 0;
-int InterfaceList::scrollbarDragMargin = 0;
-bool InterfaceList::scrollbarDragging = false;
-int InterfaceList::currentCursorId = -1;
+Ref<Component> InterfaceList::gameViewportComponent, InterfaceList::waitingComponent;
+int InterfaceList::transmitTimer = 1, InterfaceList::miscTransmitAt = 0;
 
-void InterfaceList::init(Ref<Js5> fontProvider, Ref<Js5> spriteProvider, Ref<Js5> interfaceProvider, Ref<Js5> modelProvider) {
-    InterfaceList::spriteProvider = spriteProvider;
-    InterfaceList::fontProvider = fontProvider;
-    InterfaceList::interfaceProvider = interfaceProvider;
-    InterfaceList::modelProvider = modelProvider;
-    components = Array<Array<Ref<Component>>>(interfaceProvider->capacity());
-    interfaceLoaded = Array<bool>(interfaceProvider->capacity());
-}
-
-void InterfaceList::unload(int interfaceId) {
-    if ((interfaceId == -1) || !interfaceLoaded[interfaceId]) {
-        return;
-    }
-    interfaceProvider->discardUnpacked(interfaceId);
-    if (components[interfaceId] == nullptr) {
-        return;
-    }
-    bool canUnload = true;
-    for (int i = 0; i < components[interfaceId].length(); i++) {
-        if (components[interfaceId][i] != nullptr) {
-            if (components[interfaceId][i]->type == 2) {
-                canUnload = false;
-            } else {
-                components[interfaceId][i] = nullptr;
-            }
-        }
-    }
-    if (canUnload) {
-        components[interfaceId] = nullptr;
-    }
-    interfaceLoaded[interfaceId] = false;
-}
-
-bool InterfaceList::load(int interfaceId) {
-    if (interfaceLoaded[interfaceId]) {
-        return true;
-    }
-    if (interfaceProvider->isGroupReady(interfaceId)) {
-        int fileCount = interfaceProvider->getGroupCapacity(interfaceId);
-        if (fileCount == 0) {
-            interfaceLoaded[interfaceId] = true;
-            return true;
-        }
-        if (components[interfaceId] == nullptr) {
-            components[interfaceId] = Array<Ref<Component>>(fileCount);
-        }
-        for (int i = 0; i < fileCount; i++) {
-            if (components[interfaceId][i] == nullptr) {
-                Array<int8_t> data = interfaceProvider->fetchFile(interfaceId, i);
-                if (data != nullptr) {
-                    Ref<Component> component = components[interfaceId][i] = makeRef<Component>();
-                    component->id = i + (interfaceId << 16);
-                    if (data[0] == -1) {
-                        component->decodeIf3(makeRef<Buffer>(data));
-                    } else {
-                        component->decodeIf1(makeRef<Buffer>(data));
-                    }
-                }
-            }
-        }
-        SmaaMenu::addComponents(interfaceId);  // not in Java
-        interfaceLoaded[interfaceId] = true;
-        return true;
-    } else {
-        return false;
-    }
+void InterfaceList::init(const Ref<Js5>& fonts, const Ref<Js5>& sprites, const Ref<Js5>& interfaces, const Ref<Js5>& models) {
+    fontProvider = fonts;
+    spriteProvider = sprites;
+    interfaceProvider = interfaces;
+    modelProvider = models;
+    reset();
 }
 
 void InterfaceList::reset() {
-    components = Array<Array<Ref<Component>>>(interfaceProvider->capacity());
-    interfaceLoaded = Array<bool>(interfaceProvider->capacity());
+    components = Array<Components>(interfaceProvider->capacity());
+    s_isLoaded.assign(interfaceProvider->capacity(), false);
 }
 
-void InterfaceList::redrawActiveInterfaces() {
-    for (Ref<ComponentPointer> ptr = openInterfaces->head(); ptr != nullptr; ptr = openInterfaces->next()) {
-        int interfaceId = ptr->interfaceId;
-        if (load(interfaceId)) {
-            bool isIf3 = true;
-            Array<Ref<Component>> comps = components[interfaceId];
-            int parentId = 0;
-            for (parentId = 0; parentId < comps.length(); parentId++) {
-                if (comps[parentId] != nullptr) {
-                    isIf3 = comps[parentId]->if3;
-                    break;
-                }
-            }
-            if (!isIf3) {
-                parentId = (int)ptr->key;
-                Ref<Component> parent = getComponent(parentId);
-                if (parent != nullptr) {
-                    redraw(parent);
-                }
-            }
+bool InterfaceList::load(int id) {
+    if (s_isLoaded.at(id)) return true;
+    if (!interfaceProvider->isGroupReady(id)) return false;
+    const int count = interfaceProvider->getGroupCapacity(id);
+    if (count > 0) {
+        if (components[id] == nullptr) components[id] = Components(count);
+        for (int i = 0; i < count; i++) {
+            if (components[id][i] != nullptr) continue;
+            const Array<int8_t> data = interfaceProvider->fetchFile(id, i);
+            if (data != nullptr) components[id][i] = decode(id << 16 | i, data);
         }
+        SmaaMenu::addComponents(id);  // not in Java
     }
+    s_isLoaded[id] = true;
+    return true;
 }
 
-void InterfaceList::fullRedrawAllInterfaces() {
-    for (int i = 0; i < components.length(); i++) {
-        if (components[i] == nullptr) {
-            load(i);
-        }
-        if (components[i] == nullptr) {
-            continue;
-        }
-        for (int j = 0; j < components[i].length(); j++) {
-            if (components[i][j] != nullptr) {
-                redraw(components[i][j]);
-            }
-        }
+// The inventories stay: they have the items.
+void InterfaceList::unload(int id) {
+    if (id == -1 || !s_isLoaded.at(id)) return;
+    interfaceProvider->discardUnpacked(id);
+    if (components[id] == nullptr) return;
+    bool isEmpty = true;
+    for (Ref<Component>& component : components[id]) {
+        if (component != nullptr && component->type == INVENTORY) isEmpty = false;
+        else component = nullptr;
     }
+    if (isEmpty) components[id] = nullptr;
+    s_isLoaded[id] = false;
 }
 
 Ref<Component> InterfaceList::getComponent(int id) {
+    const int interface = id >> 16, index = id & 0xFFFF;
+    if (interface < 0 || interface >= components.length()) return nullptr;
+    const auto isThere = [&] { return components[interface] != nullptr && index < components[interface].length(); };
     try {
-        int parent = id >> 16;
-        int child = id & 0xFFFF;
-        if ((components.length() <= parent) || (parent < 0)) {
-            return nullptr;
-        }
-        if ((components[parent] == nullptr) || (components[parent].length() <= child) || (components[parent][child] == nullptr)) {
-            bool success = load(parent);
-            if (!success) {
-                return nullptr;
-            }
-        }
-        if (components[parent].length() <= child) {
-            return nullptr;
-        }
-        return components[parent][child];
+        if ((!isThere() || components[interface][index] == nullptr) && !load(interface)) return nullptr;
     } catch (const jvm::Exception& ex) {
-        jvm::printStackTrace(ex);
+        reportError("interface " + std::to_string(interface), ex);
         return nullptr;
+    }
+    return isThere() ? components[interface][index] : Ref<Component>();
+}
+
+Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
+    const Ref<Component> parent = getComponent(parentId);
+    if (childId == -1) return parent;
+    const bool isThere = parent != nullptr && parent->createdComponents != nullptr && childId < parent->createdComponents.length();
+    return isThere ? parent->createdComponents[childId] : Ref<Component>();
+}
+
+Ref<Component> InterfaceList::getParent(const Component& component) {
+    if (component.overlayer != -1) return getComponent(component.overlayer);
+    const Ref<HashTableIterator<ComponentPointer>> all = makeRef<HashTableIterator<ComponentPointer>>(openInterfaces);
+    for (Ref<ComponentPointer> opened = all->first(); opened != nullptr; opened = all->next()) {
+        if (opened->interfaceId == component.id >> 16) return getComponent((int)opened->key);
+    }
+    return nullptr;
+}
+
+bool InterfaceList::isHidden(const Component& component) {
+    // With a cheat, all that does something is to be seen.
+    if (Cheat::qaOpTest && (component.type == LAYER || getServerActiveProperties(component)->events != 0)) return false;
+    return component.hidden;
+}
+
+void InterfaceList::redraw(const Component& component) {
+    if (component.rectangleLoop == ScreenAreas::cycle) ScreenAreas::all[component.rectangle].isStale = true;
+}
+
+void InterfaceList::redrawOlder() {
+    for (Ref<ComponentPointer> opened = openInterfaces->head(); opened != nullptr; opened = openInterfaces->next()) {
+        if (!load(opened->interfaceId) || !isOlder(components[opened->interfaceId])) continue;
+        const Ref<Component> parent = getComponent((int)opened->key);
+        if (parent != nullptr) redraw(*parent);
     }
 }
 
 Ref<ServerActiveProperties> InterfaceList::getServerActiveProperties(const Component& component) {
-    Ref<ServerActiveProperties> props = properties->get(((int64_t)component.id << 32) + (int64_t)component.createdComponentId);
-    return props == nullptr ? component.properties : props;
-}
-
-void InterfaceList::redraw(Ref<Component> component) {
-    if (currentRenderLoop == component->rectangleLoop) {
-        rectangleDirty[component->rectangle] = true;
-    }
+    const Ref<ServerActiveProperties> given = properties->get(((int64_t)component.id << 32) + component.createdComponentId);
+    return given == nullptr ? component.properties : given;
 }
 
 Text InterfaceList::getOp(const Component& component, int index) {
@@ -261,906 +193,57 @@ Text InterfaceList::getOp(const Component& component, int index) {
     return Cheat::qaOpTest ? "Hidden-" + Text::number(index) : Text(nullptr);
 }
 
-Ref<Component> InterfaceList::getComponent(int parentId, int childId) {
-    Ref<Component> parent = getComponent(parentId);
-    if (childId == -1) {
-        return parent;
-    } else if ((parent == nullptr) || (parent->createdComponents == nullptr) || (parent->createdComponents.length() <= childId)) {
-        return nullptr;
-    } else {
-        return parent->createdComponents[childId];
-    }
-}
-
-void InterfaceList::resetAnimations(int interfaceId) {
-    if (!load(interfaceId)) {
-        return;
-    }
-    Array<Ref<Component>> children = components[interfaceId];
-    for (int i = 0; i < children.length(); i++) {
-        Ref<Component> child = children[i];
-        if (child != nullptr) {
-            child->seqNextFrame = 1;
-            child->seqFrame = 0;
-            child->seqCycle = 0;
-        }
-    }
-}
-
-void InterfaceList::layoutTopLevel(bool forceResize) {
-    layoutInterface(GameShell::canvasHeight, forceResize, topLevelInterface, GameShell::canvasWidth);
-}
-
-void InterfaceList::layoutInterface(int height, bool forceResize, int interfaceId, int width) {
-    if (load(interfaceId)) {
-        layoutComponents(-1, forceResize, width, height, components[interfaceId]);
-    }
-}
-
-void InterfaceList::layoutComponent(Ref<Component> component, bool forceResize) {
-    int scrollW = component->scrollMaxH == 0 ? component->width : component->scrollMaxH;
-    int scrollH = component->scrollMaxV == 0 ? component->height : component->scrollMaxV;
-    layoutComponents(component->id, forceResize, scrollW, scrollH, components[component->id >> 16]);
-    if (component->createdComponents != nullptr) {
-        layoutComponents(component->id, forceResize, scrollW, scrollH, component->createdComponents);
-    }
-    Ref<ComponentPointer> ptr = openInterfaces->get((int64_t)component->id);
-    if (ptr != nullptr) {
-        layoutInterface(scrollH, forceResize, ptr->interfaceId, scrollW);
-    }
-}
-
-void InterfaceList::layoutComponents(int overlayerId, bool forceResize, int width, int height, Array<Ref<Component>> children) {
-    for (int i = 0; i < children.length(); i++) {
-        Ref<Component> child = children[i];
-        if (child != nullptr && child->overlayer == overlayerId) {
-            calculateSize(height, width, child, forceResize);
-            calculatePosition(child, height, width);
-            if (child->scrollMaxH - child->width < child->scrollX) {
-                child->scrollX = child->scrollMaxH - child->width;
-            }
-            if (child->scrollY > child->scrollMaxV - child->height) {
-                child->scrollY = child->scrollMaxV - child->height;
-            }
-            if (child->scrollY < 0) {
-                child->scrollY = 0;
-            }
-            if (child->scrollX < 0) {
-                child->scrollX = 0;
-            }
-            if (child->type == 0) {
-                layoutComponent(child, forceResize);
-            }
-        }
-    }
-}
-
-void InterfaceList::runOnLoadScripts(int interfaceId) {
-    if ((interfaceId == -1) || !load(interfaceId)) {
-        return;
-    }
-    Array<Ref<Component>> children = components[interfaceId];
-    for (int i = 0; i < children.length(); i++) {
-        Ref<Component> child = children[i];
-        if (child->onLoad != nullptr) {
-            Ref<HookRequest> hookRequest = makeRef<HookRequest>();
-            hookRequest->arguments = child->onLoad;
-            hookRequest->source = child;
-            ScriptRunner::run(hookRequest, 2000000);
-        }
-    }
-}
-
-void InterfaceList::closeInterface(bool shouldUnload, Ref<ComponentPointer> pointer) {
-    int componentId = (int)pointer->key;
-    int interfaceId = pointer->interfaceId;
-    pointer->unlink();
-    if (shouldUnload) {
-        unload(interfaceId);
-    }
-    removeProperties(interfaceId);
-    Ref<Component> component = getComponent(componentId);
-    if (component != nullptr) {
-        redraw(component);
-    }
-    MiniMenu::removeInterfaces();
-    if (topLevelInterface != -1) {
-        runScripts(1, topLevelInterface);
-    }
-}
-
-void InterfaceList::calculatePosition(Ref<Component> component, int parentH, int parentW) {
-    if (component->xMode == 0) {
-        component->y = component->baseY;
-    } else if (component->xMode == 1) {
-        component->y = (parentH - component->height) / 2 + component->baseY;
-    } else if (component->xMode == 2) {
-        component->y = parentH - component->height - component->baseY;
-    } else if (component->xMode == 3) {
-        component->y = (component->baseY * parentH) >> 14;
-    } else if (component->xMode == 4) {
-        component->y = ((parentH * component->baseY) >> 14) + (parentH - component->height) / 2;
-    } else {
-        component->y = parentH - ((parentH * component->baseY) >> 14) - component->height;
-    }
-    if (component->yMode == 0) {
-        component->x = component->baseX;
-    } else if (component->yMode == 1) {
-        component->x = component->baseX + (parentW - component->width) / 2;
-    } else if (component->yMode == 2) {
-        component->x = parentW - component->baseX - component->width;
-    } else if (component->yMode == 3) {
-        component->x = (component->baseX * parentW) >> 14;
-    } else if (component->yMode == 4) {
-        component->x = ((component->baseX * parentW) >> 14) + (parentW - component->width) / 2;
-    } else {
-        component->x = parentW - ((parentW * component->baseX) >> 14) - component->width;
-    }
-    if (!Cheat::qaOpTest || (getServerActiveProperties(*component)->events == 0 && component->type != 0)) {
-        return;
-    }
-    if (component->y < 0) {
-        component->y = 0;
-    } else if (component->height + component->y > parentH) {
-        component->y = parentH - component->height;
-    }
-    if (component->x < 0) {
-        component->x = 0;
-    } else if (parentW < component->x + component->width) {
-        component->x = parentW - component->width;
-    }
-}
-
-void InterfaceList::update(Ref<Component> component) {
-    Ref<Component> parent = getParent(component);
-    int parentW = 0;
-    int parentH = 0;
-    if (parent == nullptr) {
-        parentH = GameShell::canvasHeight;
-        parentW = GameShell::canvasWidth;
-    } else {
-        parentH = parent->height;
-        parentW = parent->width;
-    }
-    calculateSize(parentH, parentW, component, false);
-    calculatePosition(component, parentH, parentW);
-}
-
-void InterfaceList::calculateSize(int parentH, int parentW, Ref<Component> component, bool triggerResize) {
-    int oldW = component->width;
-    int oldH = component->height;
-    if (component->dynamicWidthValue == 0) {
-        component->width = component->baseWidth;
-    } else if (component->dynamicWidthValue == 1) {
-        component->width = parentW - component->baseWidth;
-    } else if (component->dynamicWidthValue == 2) {
-        component->width = (component->baseWidth * parentW) >> 14;
-    } else if (component->dynamicWidthValue == 3) {
-        if (component->type == 2) {
-            component->width = component->baseWidth * 32 + (component->baseWidth - 1) * component->invMarginX;
-        } else if (component->type == 7) {
-            component->width = component->baseWidth * 115 + component->invMarginX * (component->baseWidth - 1);
-        }
-    }
-    if (component->dynamicHeightValue == 0) {
-        component->height = component->baseHeight;
-    } else if (component->dynamicHeightValue == 1) {
-        component->height = parentH - component->baseHeight;
-    } else if (component->dynamicHeightValue == 2) {
-        component->height = (parentH * component->baseHeight) >> 14;
-    } else if (component->dynamicHeightValue == 3) {
-        if (component->type == 2) {
-            component->height = (component->baseHeight - 1) * component->invMarginY + component->baseHeight * 32;
-        } else if (component->type == 7) {
-            component->height = component->baseHeight * 12 + (component->baseHeight - 1) * component->invMarginY;
-        }
-    }
-    if (component->dynamicWidthValue == 4) {
-        component->width = divide(component->aspectWidth * component->height, component->aspectHeight);
-    }
-    if (component->dynamicHeightValue == 4) {
-        component->height = divide(component->aspectHeight * component->width, component->aspectWidth);
-    }
-    if (Cheat::qaOpTest && ((getServerActiveProperties(*component)->events != 0) || (component->type == 0))) {
-        if (component->height < 5 && component->width < 5) {
-            component->height = 5;
-            component->width = 5;
-        } else {
-            if (component->width <= 0) {
-                component->width = 5;
-            }
-            if (component->height <= 0) {
-                component->height = 5;
-            }
-        }
-    }
-    if (component->clientCode == 1337) {
-        gameViewportComponent = component;
-    }
-    if (triggerResize && component->onResize != nullptr && ((oldW != component->width) || (component->height != oldH))) {
-        Ref<HookRequest> hookRequest = makeRef<HookRequest>();
-        hookRequest->arguments = component->onResize;
-        hookRequest->source = component;
-        lowPriorityRequests->addTail(hookRequest);
-    }
-}
-
-Ref<Component> InterfaceList::getParent(Ref<Component> component) {
-    if (component->overlayer != -1) {
-        return getComponent(component->overlayer);
-    }
-    int interfaceId = ushr(component->id, 16);
-    Ref<HashTableIterator<ComponentPointer>> iter = makeRef<HashTableIterator<ComponentPointer>>(openInterfaces);
-    for (Ref<ComponentPointer> ptr = iter->first(); ptr != nullptr; ptr = iter->next()) {
-        if (interfaceId == ptr->interfaceId) {
-            return getComponent((int)ptr->key);
-        }
-    }
-    return nullptr;
-}
-
-void InterfaceList::redrawScreen(int x, int w, int y, int h) {
-    for (int i = 0; i < rectangles; i++) {
-        if (rectangleWidth[i] + rectangleX[i] > x && w + x > rectangleX[i] && y < rectangleHeight[i] + rectangleY[i] && InterfaceList::rectangleY[i] < y + h) {
-            rectangleDirty[i] = true;
-        }
-    }
-}
-
-void InterfaceList::removeProperties(int interfaceId) {
-    for (Ref<Node> node = properties->head(); node != nullptr; node = properties->next()) {
-        if (((node->key >> 48) & INT64_C(65535)) == (int64_t)interfaceId) {
-            node->unlink();
-        }
-    }
-}
-
-void InterfaceList::runScripts(int scriptId, int interfaceId) {
-    if (load(interfaceId)) {
-        runScriptsRecursive(components[interfaceId], scriptId);
-    }
-}
-
-void InterfaceList::runScriptsRecursive(Array<Ref<Component>> children, int scriptId) {
-    for (int i = 0; i < children.length(); i++) {
-        Ref<Component> child = children[i];
-        if (child != nullptr) {
-            if (child->type == 0) {
-                if (child->createdComponents != nullptr) {
-                    runScriptsRecursive(child->createdComponents, scriptId);
-                }
-                Ref<ComponentPointer> ptr = openInterfaces->get((int64_t)child->id);
-                if (ptr != nullptr) {
-                    runScripts(scriptId, ptr->interfaceId);
-                }
-            }
-            Ref<HookRequest> hookRequest;
-            if (scriptId == 0 && child->onDialogAbort != nullptr) {
-                hookRequest = makeRef<HookRequest>();
-                hookRequest->arguments = child->onDialogAbort;
-                hookRequest->source = child;
-                ScriptRunner::run(hookRequest);
-            }
-            if (scriptId == 1 && child->onWidgetsOpenClose != nullptr) {
-                if (child->createdComponentId >= 0) {
-                    Ref<Component> parent = getComponent(child->id);
-                    if ((parent == nullptr) || (parent->createdComponents == nullptr) || (child->createdComponentId >= parent->createdComponents.length()) || (parent->createdComponents[child->createdComponentId] != child)) {
-                        continue;
-                    }
-                }
-                hookRequest = makeRef<HookRequest>();
-                hookRequest->arguments = child->onWidgetsOpenClose;
-                hookRequest->source = child;
-                ScriptRunner::run(hookRequest);
-            }
-        }
-    }
-}
-
-void InterfaceList::processSubInterface(int scrollY, int y, int scrollX, int h, int interfaceId, int x, int w) {
-    if (load(interfaceId)) {
-        processComponents(components[interfaceId], -1, x, y, h, w, scrollY, scrollX);
-    }
-}
-
-void InterfaceList::processComponents(Array<Ref<Component>> children, int overlayerId, int clipLeft, int clipTop, int clipRight, int clipBottom, int parentX, int parentY) {
-    for (int i = 0; i < children.length(); i++) {
-        Ref<Component> component = children[i];
-        if (component != nullptr && component->overlayer == overlayerId && (!component->if3 || (component->type == 0) || component->hasEventHandlers || (getServerActiveProperties(*component)->events != 0) || (component == Dragging::area) || (component->clientCode == 1338)) && (!component->if3 || !isHidden(component))) {
-            int absX = component->x + parentX;
-            int absY = component->y + parentY;
-            int left = 0;
-            int top = 0;
-            int right = 0;
-            int bottom = 0;
-            if (component->type == 2) {
-                left = clipLeft;
-                top = clipTop;
-                right = clipRight;
-                bottom = clipBottom;
-            } else {
-                int compRight = absX + component->width;
-                int compBottom = absY + component->height;
-                if (component->type == 9) {
-                    compRight++;
-                    compBottom++;
-                }
-                left = absX > clipLeft ? absX : clipLeft;
-                top = absY > clipTop ? absY : clipTop;
-                right = compRight < clipRight ? compRight : clipRight;
-                bottom = compBottom < clipBottom ? compBottom : clipBottom;
-            }
-            if (component == Dragging::component) {
-                Dragging::foundComponent(absX, absY);
-            }
-            if (!component->if3 || (left < right && top < bottom)) {
-                if (component->type == 0) {
-                    if (!component->if3 && InterfaceList::isHidden(component) && InterfaceList::hoveredComponent != component) {
-                        continue;
-                    }
-                    if (component->noClickThrough && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
-                        for (Ref<HookRequest> req = lowPriorityRequests->head(); req != nullptr; req = lowPriorityRequests->next()) {
-                            if (req->cancelOnMouseExit) {
-                                req->unlink();
-                                req->source->mouseOver = false;
-                            }
-                        }
-                        if (Dragging::cycles == 0) Dragging::cancel();
-                        worldMapDragState = 0;
-                    }
-                }
-                if (component->if3) {
-                    bool isHovered = false;
-                    isHovered = Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom;
-                    bool isPressed = Mouse::pressedButton == 1 && isHovered;
-                    bool isClicked = Mouse::clickButton == 1 && Mouse::clickX >= left && Mouse::clickY >= top && Mouse::clickX < right && Mouse::clickY < bottom;
-                    int j = 0;
-                    int k = 0;
-                    if (component->keyCodes != nullptr) {
-                        for (j = 0; j < component->keyCodes.length(); j++) {
-                            if (Keyboard::pressedKeys[component->keyCodes[j]]) {
-                                if ((component->keyRepeatTimers == nullptr) || (client::loop >= component->keyRepeatTimers[j])) {
-                                    int8_t modifier = component->keyModifiers[j];
-                                    if ((modifier == 0) || ((((modifier & 0x2) == 0) || Keyboard::pressedKeys[Keyboard::KEY_ALT]) && (((modifier & 0x1) == 0) || Keyboard::pressedKeys[Keyboard::KEY_CTRL]) && (((modifier & 0x4) == 0) || Keyboard::pressedKeys[Keyboard::KEY_SHIFT]))) {
-                                        ClientProt::sendButtonClick("", -1, j + 1, component->id);
-                                        k = component->keyRepeatDelays[j];
-                                        if (component->keyRepeatTimers == nullptr) {
-                                            component->keyRepeatTimers = Array<int>(component->keyCodes.length());
-                                        }
-                                        if (k == 0) {
-                                            component->keyRepeatTimers[j] = 2147483647;
-                                        } else {
-                                            component->keyRepeatTimers[j] = client::loop + k;
-                                        }
-                                    }
-                                }
-                            } else if (component->keyRepeatTimers != nullptr) {
-                                component->keyRepeatTimers[j] = 0;
-                            }
-                        }
-                    }
-                    if (isClicked) {
-                        Dragging::start(component, Mouse::clickX - absX, Mouse::clickY - absY);
-                    }
-                    if (Dragging::component != nullptr && Dragging::component != component && isHovered && InterfaceList::getServerActiveProperties(*component)->isDragTarget()) {
-                        Dragging::target = component;
-                    }
-                    if (component == Dragging::area) Dragging::foundArea(absX, absY);
-                    if (component->hasEventHandlers || (component->clientCode != 0)) {
-                        Ref<HookRequest> request;
-                        if (isHovered && MouseWheel::wheelRotation != 0 && component->onScroll != nullptr) {
-                            request = makeRef<HookRequest>();
-                            request->cancelOnMouseExit = true;
-                            request->source = component;
-                            request->mouseY = MouseWheel::wheelRotation;
-                            request->arguments = component->onScroll;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if ((Dragging::component != nullptr) || (HeldItem::inventory != nullptr) || MiniMenu::isOpen || (component->clientCode != 1400 && InterfaceList::worldMapDragState > 0)) {
-                            isClicked = false;
-                            isPressed = false;
-                            isHovered = false;
-                        }
-                        int skill = 0;
-                        if (component->clientCode != 0) {
-                            if (component->clientCode == 1337) {
-                                gameViewportComponent = component;
-                                redraw(component);
-                                continue;
-                            }
-                            if (component->clientCode == 1338) {
-                                if (isClicked) {
-                                    MiniMap::clickX = Mouse::clickX - absX;
-                                    MiniMap::clickY = Mouse::clickY - absY;
-                                }
-                                continue;
-                            }
-                            if (component->clientCode == 1400) {
-                                WorldMap::component = component;
-                                if (isClicked) {
-                                    if (Keyboard::pressedKeys[Keyboard::KEY_CTRL] && LoginManager::staffModLevel > 0) {
-                                        j = truncToInt((double)(Mouse::clickX - absX - component->width / 2) * 2.0 / (double)WorldMap::zoom);
-                                        skill = truncToInt((double)(Mouse::clickY - absY - component->height / 2) * 2.0 / (double)WorldMap::zoom);
-                                        k = WorldMap::viewX + j;
-                                        int mapY = WorldMap::viewY + skill;
-                                        int tileX = k + WorldMap::originX;
-                                        int tileY = WorldMap::length + WorldMap::originY - mapY - 1;
-                                        Cheat::teleport(tileX, tileY, 0);
-                                        ClientProt::closeWidget();
-                                        continue;
-                                    }
-                                    worldMapDragState = 1;
-                                    worldMapGrabX = Mouse::lastMouseX;
-                                    worldMapGrabY = Mouse::lastMouseY;
-                                    continue;
-                                }
-                                if (isPressed && InterfaceList::worldMapDragState > 0) {
-                                    if (worldMapDragState == 1 && ((worldMapGrabX != Mouse::lastMouseX) || (worldMapGrabY != Mouse::lastMouseY))) {
-                                        worldMapDragStartX = WorldMap::viewX;
-                                        worldMapDragStartY = WorldMap::viewY;
-                                        worldMapDragState = 2;
-                                    }
-                                    if (worldMapDragState == 2) {
-                                        WorldMap::setViewX(worldMapDragStartX + truncToInt((double)(worldMapGrabX - Mouse::lastMouseX) * 2.0 / (double)WorldMap::targetZoom));
-                                        WorldMap::setViewY(worldMapDragStartY + truncToInt((double)(worldMapGrabY - Mouse::lastMouseY) * 2.0 / (double)WorldMap::targetZoom));
-                                    }
-                                    continue;
-                                }
-                                worldMapDragState = 0;
-                                continue;
-                            }
-                            if (component->clientCode == 1401) {
-                                if (isPressed) {
-                                    WorldMap::setViewFromMousePosition(component->width, Mouse::lastMouseY - absY, Mouse::lastMouseX - absX, component->height);
-                                }
-                                continue;
-                            }
-                            if (component->clientCode == 1402) {
-                                if (!GlRenderer::enabled) {
-                                    redraw(component);
-                                }
-                                continue;
-                            }
-                        }
-                        if (!component->dragging && isClicked) {
-                            component->dragging = true;
-                            if (component->onClickRepeat != nullptr) {
-                                request = makeRef<HookRequest>();
-                                request->cancelOnMouseExit = true;
-                                request->source = component;
-                                request->mouseX = Mouse::clickX - absX;
-                                request->mouseY = Mouse::clickY - absY;
-                                request->arguments = component->onClickRepeat;
-                                lowPriorityRequests->addTail(request);
-                            }
-                        }
-                        if (component->dragging && isPressed && component->onDrag != nullptr) {
-                            request = makeRef<HookRequest>();
-                            request->cancelOnMouseExit = true;
-                            request->source = component;
-                            request->mouseX = Mouse::lastMouseX - absX;
-                            request->mouseY = Mouse::lastMouseY - absY;
-                            request->arguments = component->onDrag;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (component->dragging && !isPressed) {
-                            component->dragging = false;
-                            if (component->onRelease != nullptr) {
-                                request = makeRef<HookRequest>();
-                                request->cancelOnMouseExit = true;
-                                request->source = component;
-                                request->mouseX = Mouse::lastMouseX - absX;
-                                request->mouseY = Mouse::lastMouseY - absY;
-                                request->arguments = component->onRelease;
-                                mediumPriorityRequests->addTail(request);
-                            }
-                        }
-                        if (isPressed && component->onHold != nullptr) {
-                            request = makeRef<HookRequest>();
-                            request->cancelOnMouseExit = true;
-                            request->source = component;
-                            request->mouseX = Mouse::lastMouseX - absX;
-                            request->mouseY = Mouse::lastMouseY - absY;
-                            request->arguments = component->onHold;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (!component->mouseOver && isHovered) {
-                            component->mouseOver = true;
-                            if (component->onMouseOver != nullptr) {
-                                request = makeRef<HookRequest>();
-                                request->cancelOnMouseExit = true;
-                                request->source = component;
-                                request->mouseX = Mouse::lastMouseX - absX;
-                                request->mouseY = Mouse::lastMouseY - absY;
-                                request->arguments = component->onMouseOver;
-                                lowPriorityRequests->addTail(request);
-                            }
-                        }
-                        if (component->mouseOver && isHovered && component->onMouseRepeat != nullptr) {
-                            request = makeRef<HookRequest>();
-                            request->cancelOnMouseExit = true;
-                            request->source = component;
-                            request->mouseX = Mouse::lastMouseX - absX;
-                            request->mouseY = Mouse::lastMouseY - absY;
-                            request->arguments = component->onMouseRepeat;
-                            lowPriorityRequests->addTail(request);
-                        }
-                        if (component->mouseOver && !isHovered) {
-                            component->mouseOver = false;
-                            if (component->onMouseLeave != nullptr) {
-                                request = makeRef<HookRequest>();
-                                request->cancelOnMouseExit = true;
-                                request->source = component;
-                                request->mouseX = Mouse::lastMouseX - absX;
-                                request->mouseY = Mouse::lastMouseY - absY;
-                                request->arguments = component->onMouseLeave;
-                                mediumPriorityRequests->addTail(request);
-                            }
-                        }
-                        const auto enqueue = [&component](const Ref<LinkedList<HookRequest>>& requests, const Array<ScriptValue>& arguments) {
-                            Ref<HookRequest> request = makeRef<HookRequest>();
-                            request->source = component;
-                            request->arguments = arguments;
-                            requests->addTail(request);
-                        };
-                        if (component->onTimer != nullptr) enqueue(highPriorityRequests, component->onTimer);
-                        if (component->onVarcTransmit != nullptr && VarcDomain::updates.isNewTo(component->updatedVarcsReaderIndex) && VarcDomain::updates.read(component->updatedVarcsReaderIndex, component->varcTriggers)) {
-                            enqueue(lowPriorityRequests, component->onVarcTransmit);
-                        }
-                        if (component->onVarcstrTransmit != nullptr && VarcDomain::stringUpdates.isNewTo(component->updatedVarcstrsReaderIndex) && VarcDomain::stringUpdates.read(component->updatedVarcstrsReaderIndex, component->varcstrTriggers)) {
-                            enqueue(lowPriorityRequests, component->onVarcstrTransmit);
-                        }
-                        if (component->onVarpTransmit != nullptr && VarpDomain::updates.isNewTo(component->updatedVarpsReaderIndex) && VarpDomain::updates.read(component->updatedVarpsReaderIndex, component->varpTriggers)) {
-                            enqueue(lowPriorityRequests, component->onVarpTransmit);
-                        }
-                        if (component->onInvTransmit != nullptr && Inv::updates.isNewTo(component->updatedInventoriesReaderIndex) && Inv::updates.read(component->updatedInventoriesReaderIndex, component->inventoryTriggers)) {
-                            enqueue(lowPriorityRequests, component->onInvTransmit);
-                        }
-                        if (component->onStatTransmit != nullptr && PlayerSkillXpTable::updates.isNewTo(component->updatedStatsReaderIndex) && PlayerSkillXpTable::updates.read(component->updatedStatsReaderIndex, component->statTriggers)) {
-                            enqueue(lowPriorityRequests, component->onStatTransmit);
-                        }
-                        if (component->onMsg != nullptr && Chat::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onMsg);
-                        if (component->onFriendTransmit != nullptr && FriendsList::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onFriendTransmit);
-                        if (component->onClanTransmit != nullptr && ClanChat::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onClanTransmit);
-                        if (component->onStockTransmit != nullptr && StockMarketManager::transmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onStockTransmit);
-                        if (component->onMiscTransmit != nullptr && miscTransmitAt > component->lastTransmitTimer) enqueue(lowPriorityRequests, component->onMiscTransmit);
-                        component->lastTransmitTimer = transmitTimer;
-                        if (component->onKey != nullptr) {
-                            for (j = 0; j < keyQueueSize; j++) {
-                                Ref<HookRequest> keyRequest = makeRef<HookRequest>();
-                                keyRequest->source = component;
-                                keyRequest->keyCode = keyCodes[j];
-                                keyRequest->keyChar = keyChars[j];
-                                keyRequest->arguments = component->onKey;
-                                lowPriorityRequests->addTail(keyRequest);
-                            }
-                        }
-                        if (Camera::pathJustEnded && component->onMinimapUnlock != nullptr) {
-                            request = makeRef<HookRequest>();
-                            request->source = component;
-                            request->arguments = component->onMinimapUnlock;
-                            lowPriorityRequests->addTail(request);
-                        }
-                    }
-                }
-                if (!component->if3 && Dragging::component == nullptr && HeldItem::inventory == nullptr && !MiniMenu::isOpen) {
-                    if (((component->hoverOverlayer >= 0) || (component->overColor != 0)) && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
-                        if (component->hoverOverlayer >= 0) {
-                            hoveredComponent = children[component->hoverOverlayer];
-                        } else {
-                            hoveredComponent = component;
-                        }
-                    }
-                    if (component->type == 8 && Mouse::lastMouseX >= left && Mouse::lastMouseY >= top && Mouse::lastMouseX < right && Mouse::lastMouseY < bottom) {
-                        tooltipComponent = component;
-                    }
-                    if (component->scrollMaxV > component->height) {
-                        handleScrollbar(Mouse::lastMouseY, component->height, component, Mouse::lastMouseX, absX + component->width, absY, component->scrollMaxV);
-                    }
-                }
-                if (component->type == 0) {
-                    processComponents(children, component->id, left, top, right, bottom, absX - component->scrollX, absY - component->scrollY);
-                    if (component->createdComponents != nullptr) {
-                        processComponents(component->createdComponents, component->id, left, top, right, bottom, absX - component->scrollX, absY - component->scrollY);
-                    }
-                    Ref<ComponentPointer> subPtr = openInterfaces->get((int64_t)component->id);
-                    if (subPtr != nullptr) {
-                        processSubInterface(absX, top, absY, right, subPtr->interfaceId, left, bottom);
-                    }
-                }
-            }
-        }
-    }
-}
-
-void InterfaceList::resetToLoginScreen(bool fullReset) {
-    if (fullReset) {
-        if (topLevelInterface != -1) {
-            unload(topLevelInterface);
-        }
-        for (Ref<ComponentPointer> ptr = openInterfaces->head(); ptr != nullptr; ptr = openInterfaces->next()) {
-            closeInterface(true, ptr);
-        }
-        topLevelInterface = -1;
-        openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
-        InterfaceList::reset();
-        topLevelInterface = LoginManager::loginScreenId;
-        layoutTopLevel(false);
-        InterfaceList::redrawAll();
-        runOnLoadScripts(topLevelInterface);
-    }
-    MiniMenu::defaultCursor = -1;
-    setCursor(InterfaceList::scriptCursor);
-    PlayerList::self = makeRef<Player>();
-    PlayerList::self->yFine = 3000;
-    PlayerList::self->xFine = 3000;
-    if (!GlRenderer::enabled) {
-        Flames::load(client::js5Archive8);
-        client::setGameState(10);
-        return;
-    }
-    if (Camera::mode == Camera::LOCKED) {
-        Camera::view.x = Camera::place.x << 7;
-        Camera::view.y = Camera::place.y << 7;
-    } else {
-        Camera::updateForLogin();
-    }
-    Atmosphere::finishFade();
-    MapLoader::loadLoginScreen();
-    client::setGameState(28);
-}
-
-void InterfaceList::redrawAll() { std::fill(rectangleDirty.begin(), rectangleDirty.begin() + 100, true); }
-
-void InterfaceList::forceRedrawScreen(int x, int y, int h, int w) {
-    for (int i = 0; i < rectangles; i++) {
-        if (x < rectangleX[i] + rectangleWidth[i] && x + w > rectangleX[i] && InterfaceList::rectangleY[i] + rectangleHeight[i] > y && InterfaceList::rectangleY[i] < h + y) {
-            rectangleRedraw[i] = true;
-        }
-    }
-}
-
-void InterfaceList::updateLoginScreen() {
-    if (topLevelInterface != -1) updateAnimations(topLevelInterface);
-    InterfaceDrawing::draw();
-    Raster::resetClip();
-    PadFocus::draw();  // not in Java
-    GameLoop::undrawnCycles = 0;
-}
-
-int InterfaceList::addRectangle(int x, int y, int width, int height) {
-    rectangleX[rectangles] = x;
-    rectangleY[rectangles] = y;
-    rectangleWidth[rectangles] = width;
-    rectangleHeight[rectangles] = height;
-    return rectangles++;
-}
-
-Ref<Component> InterfaceList::getDragRenderParent(Ref<Component> component) {
-    int depth = getServerActiveProperties(*component)->getDragDepth();
-    if (depth == 0) {
-        return nullptr;
-    }
-    for (int i = 0; i < depth; i++) {
-        component = getComponent(component->overlayer);
-        if (component == nullptr) {
-            return nullptr;
-        }
-    }
-    return component;
-}
-
-bool InterfaceList::isHidden(Ref<Component> component) {
-    if (Cheat::qaOpTest) {
-        if (getServerActiveProperties(*component)->events != 0) {
-            return false;
-        }
-        if (component->type == 0) {
-            return false;
-        }
-    }
-    return component->hidden;
-}
-
-void InterfaceList::handleScrollbar(int mouseY, int scrollbarH, Ref<Component> component, int mouseX, int barX, int barY, int scrollRange) {
-    if (scrollbarDragging) {
-        scrollbarDragMargin = 32;
-    } else {
-        scrollbarDragMargin = 0;
-    }
-    scrollbarDragging = false;
-    int thumbSize = 0;
-    if (Mouse::pressedButton != 0) {
-        if (barX <= mouseX && barX + 16 > mouseX && mouseY >= barY && barY + 16 > mouseY) {
-            component->scrollY -= 4;
-            redraw(component);
-        } else if (mouseX >= barX && mouseX < barX + 16 && mouseY >= scrollbarH + barY - 16 && scrollbarH + barY > mouseY) {
-            component->scrollY += 4;
-            redraw(component);
-        } else if (mouseX >= barX - scrollbarDragMargin && mouseX < barX + scrollbarDragMargin + 16 && mouseY >= barY + 16 && scrollbarH + barY - 16 > mouseY) {
-            thumbSize = divide(scrollbarH * (scrollbarH - 32), scrollRange);
-            if (thumbSize < 8) {
-                thumbSize = 8;
-            }
-            int trackRange = scrollbarH - thumbSize - 32;
-            int thumbPos = mouseY - thumbSize / 2 - barY - 16;
-            component->scrollY = divide((scrollRange - scrollbarH) * thumbPos, trackRange);
-            redraw(component);
-            scrollbarDragging = true;
-        }
-    }
-    if (MouseWheel::wheelRotation == 0) {
-        return;
-    }
-    thumbSize = component->width;
-    if (barX - thumbSize <= mouseX && barY <= mouseY && mouseX < barX + 16 && scrollbarH + barY >= mouseY) {
-        component->scrollY += MouseWheel::wheelRotation * 45;
-        redraw(component);
-    }
-}
-
-void InterfaceList::updateAnimations(int interfaceId) {
-    if (load(interfaceId)) {
-        updateAnimationsRecursive(-1, components[interfaceId]);
-    }
-}
-
-void InterfaceList::updateAnimationsRecursive(int overlayerId, Array<Ref<Component>> children) {
-    for (int i = 0; i < children.length(); i++) {
-        Ref<Component> child = children[i];
-        if (child != nullptr && child->overlayer == overlayerId && (!child->if3 || !isHidden(child))) {
-            if (child->type == 0) {
-                if (!child->if3 && InterfaceList::isHidden(child) && child != hoveredComponent) {
-                    continue;
-                }
-                updateAnimationsRecursive(child->id, children);
-                if (child->createdComponents != nullptr) {
-                    updateAnimationsRecursive(child->id, child->createdComponents);
-                }
-                Ref<ComponentPointer> ptr = openInterfaces->get((int64_t)child->id);
-                if (ptr != nullptr) {
-                    updateAnimations(ptr->interfaceId);
-                }
-            }
-            if (child->type == 6) {
-                int seqId = 0;
-                if ((child->modelSeqId != -1) || (child->activeModelSeqId != -1)) {
-                    bool active = OldScripts::isActive(*child);
-                    if (active) {
-                        seqId = child->activeModelSeqId;
-                    } else {
-                        seqId = child->modelSeqId;
-                    }
-                    if (seqId != -1) {
-                        Ref<SeqType> seq = SeqTypeList::get(seqId);
-                        if (seq != nullptr) {
-                            child->seqCycle += GameLoop::undrawnCycles;
-                            while (child->seqCycle > seq->frameDelay[child->seqFrame]) {
-                                child->seqCycle -= seq->frameDelay[child->seqFrame];
-                                child->seqFrame++;
-                                if (seq->frames.length() <= child->seqFrame) {
-                                    child->seqFrame -= seq->replayoff;
-                                    if ((child->seqFrame < 0) || (seq->frames.length() <= child->seqFrame)) {
-                                        child->seqFrame = 0;
-                                    }
-                                }
-                                child->seqNextFrame = child->seqFrame + 1;
-                                if (seq->frames.length() <= child->seqNextFrame) {
-                                    child->seqNextFrame -= seq->replayoff;
-                                    if ((child->seqNextFrame < 0) || (seq->frames.length() <= child->seqNextFrame)) {
-                                        child->seqNextFrame = -1;
-                                    }
-                                }
-                                redraw(child);
-                            }
-                        }
-                    }
-                }
-                if (child->modelRotationSpeed != 0 && !child->if3) {
-                    int xSpeed = child->modelRotationSpeed >> 16;
-                    int xDelta = xSpeed * GameLoop::undrawnCycles;
-                    seqId = (child->modelRotationSpeed << 16) >> 16;
-                    child->modelXAngle = (xDelta + child->modelXAngle) & 0x7FF;
-                    seqId *= GameLoop::undrawnCycles;
-                    child->modelYAngle = (child->modelYAngle + seqId) & 0x7FF;
-                    redraw(child);
-                }
-            }
-        }
-    }
-}
-
-void InterfaceList::setCursor(int cursorId) {
-    if (!Preferences::cursorsEnabled) {
-        cursorId = -1;
-    }
-    if (cursorId == currentCursorId) {
-        return;
-    }
-    if (cursorId != -1) {
-        Ref<CursorType> cursorType = CursorTypeList::get(cursorId);
-        Ref<SoftwareSprite> sprite = cursorType->getSprite();
-        if (sprite == nullptr) {
-            cursorId = -1;
-        } else {
-            GameShell::canvas->setCursor(sprite->toFullImage(), sprite->innerWidth, sprite->innerHeight, cursorType->hotSpotX, cursorType->hotSpotY);
-            currentCursorId = cursorId;
-        }
-    }
-    if (cursorId == -1 && InterfaceList::currentCursorId != -1) {
-        GameShell::canvas->setCursor(nullptr);
-        currentCursorId = -1;
-    }
-}
-
-Ref<ComponentPointer> InterfaceList::openSub(int interfaceId, int parentId, int type) {
+Ref<ComponentPointer> InterfaceList::open(int interfaceId, int parentId, int type) {
     const Ref<ComponentPointer> opened = makeRef<ComponentPointer>();
     opened->type = type;
     opened->interfaceId = interfaceId;
     openInterfaces->put(opened, parentId);
-    resetAnimations(interfaceId);
+    InterfaceAnimation::restart(interfaceId);
     const Ref<Component> parent = getComponent(parentId);
-    if (parent != nullptr) redraw(parent);
+    if (parent != nullptr) redraw(*parent);
     endPleaseWait();
-
     MiniMenu::removeInterfaces();
-    if (parent != nullptr) layoutComponent(parent, false);
+    if (parent != nullptr) InterfaceLayout::fitContents(*parent, false);
     runOnLoadScripts(interfaceId);
-    if (topLevelInterface != -1) runScripts(1, topLevelInterface);
+    runOpenedOrClosed();
     return opened;
 }
 
+void InterfaceList::close(const Ref<ComponentPointer>& opened, bool unloads) {
+    const int parentId = (int)opened->key, id = opened->interfaceId;
+    opened->unlink();
+    if (unloads) unload(id);
+    removeProperties(id);
+    const Ref<Component> parent = getComponent(parentId);
+    if (parent != nullptr) redraw(*parent);
+    MiniMenu::removeInterfaces();
+    runOpenedOrClosed();
+}
+
+void InterfaceList::closeAll() {
+    unload(topLevelInterface);
+    for (Ref<ComponentPointer> opened = openInterfaces->head(); opened != nullptr; opened = openInterfaces->next()) close(opened, true);
+    topLevelInterface = -1;
+    openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
+    reset();
+}
+
+void InterfaceList::runOnLoadScripts(int id) {
+    if (id == -1 || !load(id)) return;
+    const Components all = components[id];
+    for (int i = 0; i < all.length(); i++) {
+        const Ref<Component> component = all[i];
+        if (component != nullptr && component->onLoad != nullptr) ScriptRunner::run(HookRequest(component, component->onLoad), 2000000);
+    }
+}
+
+void InterfaceList::runScripts(Event event, int id) {
+    if (load(id)) runScriptsOf(components[id], event);
+}
+
 void InterfaceList::endPleaseWait() {
-    if (waitingComponent != nullptr) redraw(waitingComponent);
+    if (waitingComponent != nullptr) redraw(*waitingComponent);
     waitingComponent = nullptr;
-}
-
-void InterfaceList::readKeys() {
-    for (keyQueueSize = 0; Keyboard::nextKey() && keyQueueSize < 128; keyQueueSize++) {
-        keyCodes[keyQueueSize] = Keyboard::keyCode;
-        keyChars[keyQueueSize] = Keyboard::keyChar;
-    }
-}
-
-void InterfaceList::updateAll() {
-    if (topLevelInterface != -1) processSubInterface(0, 0, 0, GameShell::canvasWidth, topLevelInterface, 0, GameShell::canvasHeight);
-    transmitTimer++;
-}
-
-namespace {
-
-// A script may have removed a component that was made by one.
-bool stillExists(const Component& component) {
-    const int index = component.createdComponentId;
-    if (index < 0) return true;
-    const Ref<Component> parent = InterfaceList::getComponent(component.overlayer);
-    return parent != nullptr && parent->createdComponents != nullptr && index < parent->createdComponents.length() && parent->createdComponents[index].get() == &component;
-}
-
-} // namespace
-
-void InterfaceList::runRequests() {
-    for (const auto& requests : {highPriorityRequests, mediumPriorityRequests, lowPriorityRequests}) {
-        while (const Ref<HookRequest> request = requests->removeHead()) {
-            if (stillExists(*request->source)) ScriptRunner::run(request);
-        }
-    }
-}
-
-void InterfaceList::updateHover(const Ref<Component>& hoveredBefore, const Ref<Component>& tooltipBefore) {
-    const auto redrawBoth = [](const Ref<Component>& before, const Ref<Component>& now) {
-        if (before == now) return;
-        if (before != nullptr) redraw(before);
-        if (now != nullptr) redraw(now);
-    };
-    redrawBoth(hoveredBefore, hoveredComponent);
-    const int delay = TOOLTIP_DELAY;
-    if (tooltipTimer == delay) redrawBoth(tooltipBefore, tooltipComponent);
-    if (tooltipComponent == nullptr) {
-        if (tooltipTimer > 0) tooltipTimer--;
-    } else if (tooltipTimer < delay && ++tooltipTimer == delay) {
-        redraw(tooltipComponent);
-    }
 }
 
 } // namespace rt4

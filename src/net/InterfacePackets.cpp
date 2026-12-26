@@ -19,6 +19,9 @@
 #include "ui/DelayedStateChange.h"
 #include "ui/InterfaceList.h"
 #include "ui/WorldMap.h"
+#include "ui/InterfaceLayout.h"
+#include "ui/InterfaceAnimation.h"
+#include "ui/ScreenAreas.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
@@ -39,25 +42,25 @@ void openTop(Packet& in, int) {
     Protocol::setVerifyId(in.ig2add());
     if (reset == 2) WorldMap::reset();
     InterfaceList::topLevelInterface = interface;
-    InterfaceList::resetAnimations(interface);
-    InterfaceList::layoutTopLevel(false);
+    InterfaceAnimation::restart(interface);
+    InterfaceLayout::fitAll(false);
     InterfaceList::runOnLoadScripts(interface);
-    for (bool& isDirty : InterfaceList::rectangleDirty) isDirty = true;
+    ScreenAreas::redrawAll();
 }
 
 void openSub(Packet& in, int) {
     const int type = in.g1(), parent = in.mg4(), verifyId = in.g2add(), interface = in.g2();
     Protocol::setVerifyId(verifyId);
     const Ref<ComponentPointer> before = InterfaceList::openInterfaces->get(parent);
-    if (before != nullptr) InterfaceList::closeInterface(before->interfaceId != interface, before);
-    InterfaceList::openSub(interface, parent, type);
+    if (before != nullptr) InterfaceList::close(before, before->interfaceId != interface);
+    InterfaceList::open(interface, parent, type);
 }
 
 void closeSub(Packet& in, int) {
     const int verifyId = in.g2(), parent = in.g4();
     Protocol::setVerifyId(verifyId);
     const Ref<ComponentPointer> open = InterfaceList::openInterfaces->get(parent);
-    if (open != nullptr) InterfaceList::closeInterface(true, open);
+    if (open != nullptr) InterfaceList::close(open, true);
     InterfaceList::endPleaseWait();
 }
 
@@ -65,17 +68,17 @@ void moveSub(Packet& in, int) {
     const int from = in.img4(), verifyId = in.g2add(), to = in.img4();
     Protocol::setVerifyId(verifyId);
     const Ref<ComponentPointer> moved = InterfaceList::openInterfaces->get(from), before = InterfaceList::openInterfaces->get(to);
-    if (before != nullptr) InterfaceList::closeInterface(moved == nullptr || before->interfaceId != moved->interfaceId, before);
+    if (before != nullptr) InterfaceList::close(before, moved == nullptr || before->interfaceId != moved->interfaceId);
     if (moved != nullptr) {
         moved->unlink();
         InterfaceList::openInterfaces->put(moved, to);
     }
-    if (const Ref<Component> component = InterfaceList::getComponent(from)) InterfaceList::redraw(component);
+    if (const Ref<Component> component = InterfaceList::getComponent(from)) InterfaceList::redraw(*component);
     if (const Ref<Component> component = InterfaceList::getComponent(to)) {
-        InterfaceList::redraw(component);
-        InterfaceList::layoutComponent(component, true);
+        InterfaceList::redraw(*component);
+        InterfaceLayout::fitContents(*component, true);
     }
-    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(1, InterfaceList::topLevelInterface);
+    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(InterfaceList::OPENED_OR_CLOSED, InterfaceList::topLevelInterface);
 }
 
 // Scripts and their variables
@@ -90,14 +93,12 @@ void runScript(Packet& in, int) {
     }
     call[0] = in.g4();
     Protocol::setVerifyId(verifyId);
-    const Ref<HookRequest> request = makeRef<HookRequest>();
-    request->arguments = call;
-    ScriptRunner::run(request);
+    ScriptRunner::run(HookRequest(nullptr, call));
     PadKeys::script(call[0].number);
 }
 
 void runTimerScripts(Packet&, int) {
-    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(0, InterfaceList::topLevelInterface);
+    if (InterfaceList::topLevelInterface != -1) InterfaceList::runScripts(InterfaceList::DIALOG_ABORTED, InterfaceList::topLevelInterface);
 }
 
 void setVarc(Packet& in, int) {
@@ -221,7 +222,7 @@ void setObject(Packet& in, int) {
         component->modelXAngle = type->xAngle2D;
         component->modelYAngle = type->yAngle2D;
         component->modelZoom = divide(type->zoom2d * 100, count);
-        InterfaceList::redraw(component);
+        InterfaceList::redraw(*component);
     }
 }
 
@@ -271,8 +272,8 @@ void setSlot(int inventory, const Ref<Component>& component, int slot, int obj, 
 }
 
 void finishInventory(int inventory, const Ref<Component>& component) {
-    if (component != nullptr) InterfaceList::redraw(component);
-    InterfaceList::redrawActiveInterfaces();
+    if (component != nullptr) InterfaceList::redraw(*component);
+    InterfaceList::redrawOlder();
     Inv::updates.add(inventory & 0x7FFF);
 }
 
@@ -308,7 +309,7 @@ void setInventorySlots(Packet& in, int length) {
 void clearInventory(Packet& in, int) {
     const Ref<Component> component = InterfaceList::getComponent(in.mg4());
     std::fill(component->objTypes.begin(), component->objTypes.end(), 0);
-    InterfaceList::redraw(component);
+    InterfaceList::redraw(*component);
 }
 
 } // namespace

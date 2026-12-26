@@ -86,7 +86,7 @@ public:
     int height = 0;
     int halign = 0;
     int modelZoom = 100;
-    int8_t xMode = (int8_t)0;
+    int8_t yMode = (int8_t)0;
     int y = 0;
     int dragDeadzone = 0;
     int activeModelSeqId = -1;
@@ -151,7 +151,7 @@ public:
     int baseHeight = 0;
     int id = -1;
     int activeSpriteId = -1;
-    int8_t yMode = (int8_t)0;
+    int8_t xMode = (int8_t)0;
     int seqCycle = 0;
     int font = -1;
     int scrollMaxH = 0;
@@ -165,7 +165,7 @@ public:
     int rectangle = -1;
     int clientCode = 0;
     int shadowColor = 0;
-    Ref<Component> dragParent;
+    int dragParentId = -1, dragParentChild = -1;  // what it can be dragged in, if a script says so
     int updatedStatsReaderIndex = 0;
     int modelType = 1;
     bool modelTransparent = false;

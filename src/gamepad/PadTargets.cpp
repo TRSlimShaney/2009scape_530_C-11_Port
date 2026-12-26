@@ -24,6 +24,7 @@
 #include "ui/MiniMenu.h"
 #include "ui/Selection.h"
 #include "ui/Mouse.h"
+#include "ui/InterfaceInput.h"
 #include "world/Camera.h"
 #include "world/GroundItems.h"
 #include "world/Npc.h"
@@ -393,8 +394,8 @@ void PadTargets::markWaiting(const PadQueue::Entry& e, const Text& number) {
 
 void PadTargets::options() {
     if (!any() || MiniMenu::size() < 2) return;
-    InterfaceList::mouseX = Mouse::clickX = s_x;
-    InterfaceList::mouseY = Mouse::clickY = s_y;
+    InterfaceInput::mouseX = Mouse::clickX = s_x;
+    InterfaceInput::mouseY = Mouse::clickY = s_y;
     MiniMenu::waiting = MiniMenu::NOTHING;
     MiniMenu::open();
 }

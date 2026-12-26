@@ -36,6 +36,10 @@
 #include "ui/MouseWheel.h"
 #include "ui/Overheads.h"
 #include "ui/WorldMap.h"
+#include "ui/InterfaceInput.h"
+#include "ui/InterfaceAnimation.h"
+#include "ui/ScreenAreas.h"
+#include "ui/MouseCursor.h"
 #include "world/Camera.h"
 #include "world/LocChanges.h"
 #include "world/MapLoader.h"
@@ -74,8 +78,7 @@ bool isCameraKeyDown() {
     static const int KEYS[] = {Keyboard::KEY_LEFT, Keyboard::KEY_RIGHT, Keyboard::KEY_UP, Keyboard::KEY_DOWN};
     return std::any_of(std::begin(KEYS), std::end(KEYS), [](int key) -> bool {
         if (!Preferences::keyboardCameraEnabled) return (bool)Keyboard::pressedKeys[key];
-        const int* const typed = InterfaceList::keyCodes.begin();
-        return std::find(typed, typed + InterfaceList::keyQueueSize, key) != typed + InterfaceList::keyQueueSize;
+        return std::any_of(InterfaceInput::typed.begin(), InterfaceInput::typed.end(), [&](const InterfaceInput::Key& typed) { return typed.code == key; });
     });
 }
 
@@ -153,17 +156,13 @@ void GameLoop::update() {
 
     HeldItem::update();
     Dragging::startSearch();
-    const Ref<Component> hoveredBefore = InterfaceList::hoveredComponent, tooltipBefore = InterfaceList::tooltipComponent;
-    InterfaceList::hoveredComponent = InterfaceList::tooltipComponent = nullptr;
-    WorldMap::component = nullptr;
-    InterfaceList::readKeys();
-    InterfaceList::updateAll();
-    InterfaceList::runRequests();
-    if (WorldMap::component == nullptr) InterfaceList::worldMapDragState = 0;
+    InterfaceInput::begin();
+    InterfaceInput::update();
+    InterfaceInput::runScripts();
     Dragging::update();
     TilePick::update();
     MiniMenu::handleClick();
-    InterfaceList::updateHover(hoveredBefore, tooltipBefore);
+    InterfaceInput::end();
 
     Camera::update();
     if (Mouse::getIdleLoops() > IDLE_LIMIT && Keyboard::getIdleLoops() > IDLE_LIMIT) {
@@ -178,18 +177,18 @@ void GameLoop::update() {
 void GameLoop::draw() {
     if (!MiniMenu::isOpen) {
         if (MiniMenu::waiting != MiniMenu::NOTHING) {
-            InterfaceList::mouseX = MiniMenu::waitingX;
-            InterfaceList::mouseY = MiniMenu::waitingY;
+            InterfaceInput::mouseX = MiniMenu::waitingX;
+            InterfaceInput::mouseY = MiniMenu::waitingY;
         } else if (Mouse::clickButton == 0) {
-            InterfaceList::mouseX = Mouse::lastMouseX;
-            InterfaceList::mouseY = Mouse::lastMouseY;
+            InterfaceInput::mouseX = Mouse::lastMouseX;
+            InterfaceInput::mouseY = Mouse::lastMouseY;
         } else {
-            InterfaceList::mouseX = Mouse::clickX;
-            InterfaceList::mouseY = Mouse::clickY;
+            InterfaceInput::mouseX = Mouse::clickX;
+            InterfaceInput::mouseY = Mouse::clickY;
         }
         MiniMenu::clear();
     }
-    if (InterfaceList::topLevelInterface != -1) InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
+    if (InterfaceList::topLevelInterface != -1) InterfaceAnimation::update(InterfaceList::topLevelInterface);
     InterfaceDrawing::draw();
     Raster::resetClip();
     MiniMenu::sort();
@@ -197,15 +196,12 @@ void GameLoop::draw() {
     else InterfaceDrawing::drawTooltip();
     PadFocus::draw();
     int cursor = MiniMenu::isOpen ? -1 : MiniMenu::top().cursor;
-    if (cursor == -1) cursor = InterfaceList::scriptCursor;
-    InterfaceList::setCursor(cursor);
+    if (cursor == -1) cursor = MouseCursor::ofScripts;
+    MouseCursor::show(cursor);
     if (Cheat::rectDebug == 3) {
-        for (int j = 0; j < InterfaceList::rectangles; j++) {
-            if (InterfaceList::rectangleDirtySnapshot[j]) {
-                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711935, 128);
-            } else if (InterfaceList::rectangleRedraw[j]) {
-                Raster::fillRectAlpha(InterfaceList::rectangleX[j], InterfaceList::rectangleY[j], InterfaceList::rectangleWidth[j], InterfaceList::rectangleHeight[j], 16711680, 128);
-            }
+        for (int i = 0; i < ScreenAreas::count; i++) {
+            const ScreenAreas::Area& area = ScreenAreas::all[i];
+            if (area.isDrawn || area.isChanged) Raster::fillRectAlpha(area.x, area.y, area.width, area.height, area.isDrawn ? 0xFF00FF : 0xFF0000, 128);
         }
     }
     AreaSoundManager::update(undrawnCycles, PlayerList::self->xFine, PlayerList::self->yFine, Player::plane);

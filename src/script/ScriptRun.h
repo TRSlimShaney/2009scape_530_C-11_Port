@@ -15,7 +15,7 @@ namespace rt4 {
 
 class ClientScript;
 class Component;
-class HookRequest;
+struct HookRequest;
 
 class ScriptRun {
 public:

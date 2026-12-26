@@ -63,6 +63,9 @@
 #include "world/PlayerList.h"
 #include "platform/OpenGL.h"
 #include "ui/GameView.h"
+#include "ui/InterfaceLayout.h"
+#include "ui/InterfaceAnimation.h"
+#include "ui/ScreenAreas.h"
 
 #define SDL_MAIN_HANDLED
 #define NOMINMAX
@@ -146,8 +149,8 @@ void readPixels() {
 }
 
 void renderFrame() {
-    InterfaceList::redrawAll();
-    for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
+    ScreenAreas::redrawAll();
+    ScreenAreas::changeAll();
     if (hd) GlRaster::clear();
     else SoftwareRaster::clear();
     InterfaceDrawing::draw();
@@ -295,8 +298,8 @@ int run(int argc, char** argv) {
         InterfaceList::topLevelInterface = id;
         std::string result = "ok";
         try {
-            InterfaceList::layoutTopLevel(false);
-            InterfaceList::redrawAll();
+            InterfaceLayout::fitAll(false);
+            ScreenAreas::redrawAll();
             InterfaceList::runOnLoadScripts(id);
         } catch (const jvm::Throwable& t) {
             result = t.getClassName();
@@ -308,7 +311,7 @@ int run(int argc, char** argv) {
             try {
                 for (int c = 0; c < (f == 0 ? 0 : CYCLES_PER_FRAME); c++) {
                     client::loop++;
-                    InterfaceList::updateAnimations(id);
+                    InterfaceAnimation::update(id);
                 }
                 renderFrame();
             } catch (const jvm::Throwable& t) {

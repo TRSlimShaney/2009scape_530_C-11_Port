@@ -11,6 +11,7 @@
 #include "graphics/SoftwareRaster.h"
 #include "graphics/Sprites.h"
 #include "ui/InterfaceList.h"
+#include "ui/ScreenAreas.h"
 #include "jvm/JavaExternals.h"
 
 namespace rt4 {
@@ -64,9 +65,9 @@ void Fonts::drawTextOnScreen(bool swapBuffers, Text text) {
     Raster::fillRect(6, 6, maxWidth + 4 + 4, textHeight + 8, 0);
     Raster::drawRect(6, 6, maxWidth + 8, 4 + 4 + textHeight, 16777215);
     p12Full->renderParagraph(text, 10, 10, maxWidth, textHeight, 16777215, -1, 1, 1, 0);
-    InterfaceList::redrawScreen(6, maxWidth + 8, 6, textHeight + 4 + 4);
+    ScreenAreas::redraw(6, 6, maxWidth + 8, textHeight + 4 + 4);
     if (!swapBuffers) {
-        InterfaceList::forceRedrawScreen(10, 10, textHeight, maxWidth);
+        ScreenAreas::change(10, 10, maxWidth, textHeight);
     } else if (GlRenderer::enabled) {
         GlRenderer::swapBuffers();
     } else {

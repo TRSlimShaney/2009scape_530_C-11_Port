@@ -45,12 +45,10 @@ void ClientProt::sendButtonClick(Text opBase, int childId, int op, int component
         return;
     }
     if (component->onOptionClick != nullptr) {
-        Ref<HookRequest> hookRequest = makeRef<HookRequest>();
-        hookRequest->arguments = component->onOptionClick;
-        hookRequest->source = component;
-        hookRequest->opBase = opBase;
-        hookRequest->op = op;
-        ScriptRunner::run(hookRequest);
+        HookRequest request(component, component->onOptionClick);
+        request.opBase = opBase;
+        request.op = op;
+        ScriptRunner::run(request);
     }
     if (!isForServer(*component) || !InterfaceList::getServerActiveProperties(*component)->isButtonEnabled(op - 1)) return;
     static const int OPCODES[] = {155, 196, 124, 199, 234, 168, 166, 64, 53, 9};
@@ -87,7 +85,7 @@ void ClientProt::closeWidget() {
     Protocol::outboundBuffer->p1isaac(CLOSE_MODAL);
     for (Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->head(); pointer != nullptr; pointer = InterfaceList::openInterfaces->next()) {
         if (pointer->type == 0) {
-            InterfaceList::closeInterface(true, pointer);
+            InterfaceList::close(pointer, true);
         }
     }
     InterfaceList::endPleaseWait();

@@ -28,6 +28,8 @@
 #include "ui/MiniMenu.h"
 #include "ui/Mouse.h"
 #include "ui/MouseWheel.h"
+#include "ui/InterfaceLayout.h"
+#include "ui/ScreenAreas.h"
 #include "world/SceneGraph.h"
 #include "jvm/JavaExternals.h"
 
@@ -208,12 +210,12 @@ void DisplayMode::setWindowMode(bool replaceCanvas, int newMode, bool useHD, int
     }
     resizable = newMode == 2;
     if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::layoutTopLevel(true);
+        InterfaceLayout::fitAll(true);
     }
     if (Protocol::socket != nullptr && ((client::gameState == 30) || (client::gameState == 25))) {
         ClientProt::sendWindowDetails();
     }
-    InterfaceList::redrawAll();
+    ScreenAreas::redrawAll();
     GameShell::fullRedraw = true;
 }
 

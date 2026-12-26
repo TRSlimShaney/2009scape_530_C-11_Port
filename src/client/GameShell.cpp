@@ -25,6 +25,7 @@
 #include "ui/InterfaceList.h"
 #include "ui/Keyboard.h"
 #include "ui/PortMenu.h"
+#include "ui/InterfaceLayout.h"
 #include "world/Camera.h"
 #include "world/PlayerList.h"
 #include "jvm/JavaExternals.h"
@@ -159,7 +160,7 @@ void GameShell::updateCanvasSize() {
         canvas->setLocation(leftMargin, topMargin);
     }
     if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::layoutTopLevel(true);
+        InterfaceLayout::fitAll(true);
     }
     paintFrameLetterbox();
 }

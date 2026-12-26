@@ -104,7 +104,7 @@ void applyToComponent(const Change& change) {
         case DelayedStateChange::POSITION:
             component->x = component->baseX = change.first;
             component->y = component->baseY = change.second;
-            component->xMode = component->yMode = 0;
+            component->yMode = component->xMode = 0;
             changed = true;
             break;
         case DelayedStateChange::SCROLL:
@@ -117,7 +117,7 @@ void applyToComponent(const Change& change) {
         default:
             break;
     }
-    if (changed) InterfaceList::redraw(component);
+    if (changed) InterfaceList::redraw(*component);
 }
 
 void apply(const Change& change) {

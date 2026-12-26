@@ -63,14 +63,14 @@ void HeldItem::take(const Ref<Component>& from, int which) {
     grabY = Mouse::clickY;
     cycles = 0;
     isMoved = false;
-    InterfaceList::redraw(inventory);
+    InterfaceList::redraw(*inventory);
 }
 
 void HeldItem::press(int inventoryId, int which) {
     s_pressed = InterfaceList::getComponent(inventoryId);
     s_pressedSlot = which;
     s_pressedCycles = 0;
-    if (s_pressed != nullptr) InterfaceList::redraw(s_pressed);
+    if (s_pressed != nullptr) InterfaceList::redraw(*s_pressed);
 }
 
 bool HeldItem::isHeld(const Component& component, int which) { return inventory.get() == &component && slot == which; }
@@ -79,13 +79,13 @@ bool HeldItem::isPressed(const Component& component, int which) { return s_press
 
 void HeldItem::update() {
     if (s_pressed != nullptr && ++s_pressedCycles >= 15) {
-        InterfaceList::redraw(s_pressed);
+        InterfaceList::redraw(*s_pressed);
         s_pressed = nullptr;
     }
 
     const Ref<Component> held = inventory;
     if (held == nullptr) return;
-    InterfaceList::redraw(held);
+    InterfaceList::redraw(*held);
     if (std::abs(Mouse::lastMouseX - grabX) > 5 || std::abs(Mouse::lastMouseY - grabY) > 5) isMoved = true;
     cycles++;
     if (Mouse::pressedButton != 0) return;

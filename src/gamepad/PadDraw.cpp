@@ -8,6 +8,7 @@
 #include "graphics/GlRenderer.h"
 #include "graphics/Raster.h"
 #include "ui/InterfaceList.h"
+#include "ui/ScreenAreas.h"
 
 namespace rt4 {
 
@@ -66,8 +67,8 @@ Text PadDraw::string(const std::string& s) {
 
 void PadDraw::changed(int x, int y, int width, int height) {
     if (GlRenderer::enabled) return;
-    InterfaceList::redrawScreen(x, width, y, height);
-    InterfaceList::forceRedrawScreen(x, y, height, width);
+    ScreenAreas::redraw(x, y, width, height);
+    ScreenAreas::change(x, y, width, height);
 }
 
 } // namespace rt4

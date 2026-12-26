@@ -146,6 +146,8 @@
 #include "world/ShadowMap.h"
 #include "jvm/JavaExternals.h"
 #include "ui/GameView.h"
+#include "ui/InterfaceInput.h"
+#include "ui/ScreenAreas.h"
 
 namespace rt4 {
 
@@ -530,7 +532,7 @@ void client::reloadResourcesOnDisplayModeChange() {
         TitleScreen::load(js5Archive8);
     }
     if (gameState == 10) {
-        InterfaceList::resetToLoginScreen(false);
+        TitleScreen::start();
     }
     if (gameState == 30) {
         setGameState(25);
@@ -586,15 +588,7 @@ void client::resetGameSessionState() {
     for (i = 0; i < VarcDomain::varcs.length(); i++) {
         VarcDomain::varcs[i] = -1;
     }
-    if (InterfaceList::topLevelInterface != -1) {
-        InterfaceList::unload(InterfaceList::topLevelInterface);
-    }
-    for (Ref<ComponentPointer> pointer = InterfaceList::openInterfaces->head(); pointer != nullptr; pointer = InterfaceList::openInterfaces->next()) {
-        InterfaceList::closeInterface(true, pointer);
-    }
-    InterfaceList::topLevelInterface = -1;
-    InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
-    InterfaceList::reset();
+    InterfaceList::closeAll();
     InterfaceList::waitingComponent = nullptr;
     MiniMenu::isOpen = false;
     MiniMenu::truncate(0);
@@ -606,9 +600,7 @@ void client::resetGameSessionState() {
     }
     Inv::clear();
     GameView::isLoading = true;
-    for (i = 0; i < 100; i++) {
-        InterfaceList::rectangleDirty[i] = true;
-    }
+    ScreenAreas::redrawAll();
     ClanChat::clear();
     for (i = 0; i < 6; i++) {
         StockMarketManager::offers[i] = makeRef<StockMarketOffer>();
@@ -656,7 +648,7 @@ void client::clearScene() {
 void client::mainRedraw() {
     if (DisplayMode::resizableSD && !GlRenderer::enabled) {
         GameShell::fullRedraw = true;
-        InterfaceList::fullRedrawAllInterfaces();
+        ScreenAreas::redrawAll();
     }
     if (gameState == 1000) {
         return;
@@ -696,16 +688,14 @@ void client::mainRedraw() {
         GameShell::paintFrameLetterbox();
     }
     if (GlRenderer::enabled) {
-        for (w = 0; w < 100; w++) {
-            InterfaceList::rectangleDirty[w] = true;
-        }
+        ScreenAreas::redrawAll();
     }
     if (gameState == 0) {
         LoadingBarAwt::render(nullptr, fullRedraw, mainLoadSecondaryText, mainLoadPercentage);
     } else if (gameState == 5) {
         LoadingBar::render(false, Fonts::b12Full);
     } else if (gameState == 10) {
-        InterfaceList::updateLoginScreen();
+        TitleScreen::draw();
     } else if ((gameState == 25) || (gameState == 28)) {
         const int percent = MapLoader::getPercent();
         Fonts::drawTextOnScreen(false, percent == -1 ? LocalizedText::LOADING : LocalizedText::LOADING + "<br>(" + Text::number(percent) + "%)");
@@ -716,19 +706,16 @@ void client::mainRedraw() {
     }
     if (GlRenderer::enabled && client::gameState != 0) {
         GlRenderer::swapBuffers();
-        for (w = 0; w < InterfaceList::rectangles; w++) {
-            InterfaceList::rectangleRedraw[w] = false;
-        }
+        ScreenAreas::showAll();
     } else {
         Ref<jext::java_awt_Graphics> graphics;
         if (((gameState == 30) || (gameState == 10)) && Cheat::rectDebug == 0 && !fullRedraw) {
             try {
                 graphics = GameShell::canvas->getGraphics();
-                for (h = 0; h < InterfaceList::rectangles; h++) {
-                    if (InterfaceList::rectangleRedraw[h]) {
-                        SoftwareRaster::frameBuffer->drawPart(graphics, InterfaceList::rectangleX[h], InterfaceList::rectangleY[h], InterfaceList::rectangleWidth[h], InterfaceList::rectangleHeight[h]);
-                        InterfaceList::rectangleRedraw[h] = false;
-                    }
+                for (int i = 0; i < ScreenAreas::count; i++) {
+                    ScreenAreas::Area& area = ScreenAreas::all[i];
+                    if (area.isChanged) SoftwareRaster::frameBuffer->drawPart(graphics, area.x, area.y, area.width, area.height);
+                    area.isChanged = false;
                 }
             } catch (const jvm::Exception&) {
                 GameShell::canvas->repaint();
@@ -737,9 +724,7 @@ void client::mainRedraw() {
             try {
                 graphics = GameShell::canvas->getGraphics();
                 SoftwareRaster::frameBuffer->draw(graphics);
-                for (h = 0; h < InterfaceList::rectangles; h++) {
-                    InterfaceList::rectangleRedraw[h] = false;
-                }
+                ScreenAreas::showAll();
             } catch (const jvm::Exception&) {
                 GameShell::canvas->repaint();
             }
@@ -878,9 +863,9 @@ void client::setJs5Response(int response) {
 }
 
 void client::mainUpdate() {
-    InterfaceList::readKeys();
+    InterfaceInput::begin();
     GameLoop::undrawnCycles++;
-    InterfaceList::updateAll();
+    InterfaceInput::update();
     if (GlRenderer::enabled) NpcList::updateLoginScreen();
     if (!GlRenderer::enabled) {
         Flames::update();
@@ -890,7 +875,7 @@ void client::mainUpdate() {
             MapLoader::loadLoginScreen();
         }
     }
-    InterfaceList::runRequests();
+    InterfaceInput::runScripts();
     Dragging::update();
 }
 
@@ -1295,7 +1280,7 @@ void client::mainLoad() {
         mainLoadState = 160;
         mainLoadSecondaryText = LocalizedText::MAINLOAD150B;
     } else if (mainLoadState == 160) {
-        InterfaceList::resetToLoginScreen(true);
+        TitleScreen::open();
     }
 }
 

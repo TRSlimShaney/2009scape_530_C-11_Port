@@ -41,6 +41,7 @@
 #include "ui/MenuActions.h"
 #include "ui/MiniMenu.h"
 #include "ui/Selection.h"
+#include "ui/ScreenAreas.h"
 #include "world/Camera.h"
 #include "world/CollisionMap.h"
 #include "world/GroundItems.h"
@@ -387,7 +388,7 @@ void MiniMap::render(int mapAngle, int y, int x, Ref<Component> component) {
     } else {
         SoftwareRaster::clearMasked(x, y, component->clickMaskStart, component->clickMaskWidth);
     }
-    InterfaceList::rectangleRedraw[mapAngle] = true;
+    ScreenAreas::all[mapAngle].isChanged = true;
 }
 
 void MiniMap::renderMapIcon(Ref<Component> component, Ref<Sprite> icon, int dx, int dy, int offsetY, int offsetX) {

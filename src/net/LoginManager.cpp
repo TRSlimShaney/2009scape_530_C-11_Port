@@ -28,6 +28,8 @@
 #include "ui/MiniMenu.h"
 #include "ui/MouseRecorder.h"
 #include "ui/WorldMap.h"
+#include "ui/ScreenAreas.h"
+#include "ui/TitleScreen.h"
 #include "world/Camera.h"
 #include "world/GroundItems.h"
 #include "world/Npc.h"
@@ -413,7 +415,7 @@ void LoginManager::processLogout() {
     Camera::release();
     Protocol::verifyId = 0;
     VarpDomain::reset();
-    InterfaceList::resetToLoginScreen(true);
+    TitleScreen::open();
 }
 
 void LoginManager::reconnect() {
@@ -432,7 +434,7 @@ void LoginManager::reconnect() {
     Inv::clear();
     Camera::mode = Camera::FOLLOW;
     client::setGameState(30);
-    InterfaceList::redrawAll();
+    ScreenAreas::redrawAll();
     ClientProt::sendWindowDetails();
 }
 

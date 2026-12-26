@@ -54,6 +54,8 @@
 #include "ui/Mouse.h"
 #include "ui/Selection.h"
 #include "ui/WorldMap.h"
+#include "ui/InterfaceInput.h"
+#include "ui/ScreenAreas.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
@@ -73,7 +75,7 @@ struct Clip {
 
     bool isEmpty() const { return left >= right || top >= bottom; }
     bool hasMouse() const {
-        return InterfaceList::mouseX >= left && InterfaceList::mouseX < right && InterfaceList::mouseY >= top && InterfaceList::mouseY < bottom;
+        return InterfaceInput::mouseX >= left && InterfaceInput::mouseX < right && InterfaceInput::mouseY >= top && InterfaceInput::mouseY < bottom;
     }
     bool touches(int x, int y, int size) const { return x + size > left && x < right && y + size > top && y < bottom; }
     Clip with(const Clip& other) const {
@@ -92,7 +94,7 @@ struct Placed {
     Component* scrolled;        // what it is in, if that is of the same interface
 
     int opacity() const { return 256 - (transparency & 0xFF); }
-    bool isHovered() const { return InterfaceList::hoveredComponent == component; }
+    bool isHovered() const { return InterfaceInput::hovered == component; }
 };
 
 // The one that is dragged is drawn over all others, unless it should not be.
@@ -115,10 +117,10 @@ void startClip(const Clip& clip) {
     if (!GlRenderer::enabled) Rasteriser::prepare();
 }
 
-void keepRedrawing(int area) { InterfaceList::rectangleDirty[area] = InterfaceList::rectangleRedraw[area] = true; }
+void keepRedrawing(int area) { ScreenAreas::all[area].isStale = ScreenAreas::all[area].isChanged = true; }
 
 void redrawIfFailed(const Ref<Component>& component) {
-    if (Component::loadFailed) InterfaceList::redraw(component);
+    if (Component::loadFailed) InterfaceList::redraw(*component);
 }
 
 // ---- What the client itself puts in some components ----
@@ -201,12 +203,12 @@ bool drawContents(const Placed& p) {
         if (!component->buildClickMask()) return true;
         MiniMap::render(p.area, p.y, p.x, component);
         setClip(p.clip);
-        if (!MiniMenu::isOpen && p.visible.hasMouse()) MiniMap::addMenuEntries(*component, InterfaceList::mouseX - p.x, InterfaceList::mouseY - p.y);
+        if (!MiniMenu::isOpen && p.visible.hasMouse()) MiniMap::addMenuEntries(*component, InterfaceInput::mouseX - p.x, InterfaceInput::mouseY - p.y);
         return true;
     case COMPASS:
         if (!component->buildClickMask()) return true;
         MiniMap::drawCompass(*component, p.x, p.y);
-        InterfaceList::rectangleRedraw[p.area] = true;
+        ScreenAreas::all[p.area].isChanged = true;
         setClip(p.clip);
         return true;
     case WORLD_MAP:
@@ -367,7 +369,7 @@ Ref<Model> modelOf(const Placed& p, int& yOffset) {
     if (c.objId != -1) {
         const Ref<ObjType> item = ObjTypeList::get(c.objId)->getCountVariant(c.objCount);
         const Ref<Model> model = item->getModel(c.seqNextFrame, c.seqCycle, seq, 1, c.seqFrame);
-        if (model == nullptr) InterfaceList::redraw(p.component);
+        if (model == nullptr) InterfaceList::redraw(*p.component);
         else yOffset = -model->getMinY() / 2;
         return model;
     }
@@ -436,7 +438,7 @@ void scrollWithItem(Component& list, int itemY) {
     const auto scroll = [&](int amount) {
         list.scrollY += amount;
         HeldItem::grabY -= amount;
-        InterfaceList::redraw(Ref<Component>(&list));
+        InterfaceList::redraw(list);
     };
     const int above = top - itemY, below = itemY + 32 - bottom;
     if (above > 0 && list.scrollY > 0) scroll(-std::min(std::min(cycles * above / 3, cycles * 10), list.scrollY));
@@ -459,8 +461,8 @@ void drawItem(const Placed& p, int slot, int x, int y) {
     if (!p.clip.touches(x, y, 32) && !isHeld) return;
     const bool isSelected = Selection::kind == Selection::ITEM && Selection::itemSlot == slot && Selection::inventoryId == c.id;
     const Ref<Sprite> sprite = Inv::getObjectSprite(isSelected ? 2 : 1, c.objTypes[slot] - 1, c.objDrawText, c.objCounts[slot], isSelected ? 0 : 0x302020);
-    if (Rasteriser::replacedTexture) InterfaceList::rectangleDirty[p.area] = true;
-    if (sprite == nullptr) InterfaceList::redraw(p.component);
+    if (Rasteriser::replacedTexture) ScreenAreas::all[p.area].isStale = true;
+    if (sprite == nullptr) InterfaceList::redraw(*p.component);
     else if (isHeld) drawHeldItem(p, *sprite, x, y);
     else if (HeldItem::isPressed(c, slot)) sprite->renderAlpha(x, y, 128);
     else sprite->render(x, y);
@@ -584,7 +586,7 @@ void addToMenu(const Placed& p) {
     PadFocus::found(p.component, p.x, p.y, visible.left, visible.top, visible.right, visible.bottom);
     if (MiniMenu::isOpen || !visible.hasMouse()) return;
     if (isCover && !Cheat::qaOpTest) MiniMenu::clear();
-    MenuEntries::addComponent(c, InterfaceList::mouseX - p.x, InterfaceList::mouseY - p.y);
+    MenuEntries::addComponent(c, InterfaceInput::mouseX - p.x, InterfaceInput::mouseY - p.y);
 }
 
 void drawPlaced(const Placed& p, const Components& siblings) {
@@ -594,13 +596,13 @@ void drawPlaced(const Placed& p, const Components& siblings) {
     addToMenu(p);
     if (c.type == LAYER) {
         if (!c.if3) {
-            if (InterfaceList::isHidden(p.component) && !p.isHovered()) return;
+            if (InterfaceList::isHidden(*p.component) && !p.isHovered()) return;
             c.scrollY = std::max(std::min(c.scrollY, c.scrollMaxV - c.height), 0);
         }
         drawChildren(p, siblings);
     }
 
-    if (!InterfaceList::rectangleDirtySnapshot[p.area] && Cheat::rectDebug <= 1) return;
+    if (!ScreenAreas::all[p.area].isDrawn && Cheat::rectDebug <= 1) return;
     switch (c.type) {
     case LAYER:
         if (!c.if3 && c.scrollMaxV > c.height) drawScrollbar(c, p.x + c.width, p.y);
@@ -612,7 +614,7 @@ void drawPlaced(const Placed& p, const Components& siblings) {
     case MODEL: drawModel(p); break;
     case INVENTORY_AS_TEXT: drawInventoryAsText(p); break;
     case TOOLTIP:
-        if (InterfaceList::tooltipComponent == p.component && InterfaceList::tooltipTimer == InterfaceList::TOOLTIP_DELAY) drawTooltipOf(p);
+        if (InterfaceInput::tooltipOf == p.component && InterfaceInput::isTooltipShown()) drawTooltipOf(p);
         break;
     case LINE: drawLine(p); break;
     }
@@ -627,8 +629,8 @@ void drawLayer(const Components& components, int layer, const Clip& clip, int x,
         if (component == nullptr || (component->overlayer != layer && !(layer == NO_LAYER && isDragged))) continue;
         Component& c = *component;
         c.rectangleLoop = client::loop;
-        c.rectangle = area != -1 ? area : InterfaceList::addRectangle(x + c.x, y + c.y, c.width, c.height);
-        if (c.if3 && InterfaceList::isHidden(component)) continue;
+        c.rectangle = area != -1 ? area : ScreenAreas::add(x + c.x, y + c.y, c.width, c.height);
+        if (c.if3 && InterfaceList::isHidden(*component)) continue;
         if (c.clientCode > 0) updateContents(c);
 
         const int parent = layer & 0xFFFF;
@@ -661,28 +663,23 @@ void drawInterface(int id, const Clip& clip, int x, int y, int area) {
     if (InterfaceList::load(id)) {
         drawLayer(InterfaceList::components[id], -1, clip, x, y, area);
     } else if (area == -1) {
-        std::fill(InterfaceList::rectangleDirty.begin(), InterfaceList::rectangleDirty.end(), true);
+        ScreenAreas::redrawAll();
     } else {
-        InterfaceList::rectangleDirty[area] = true;
+        ScreenAreas::all[area].isStale = true;
     }
 }
 
 } // namespace
 
 void InterfaceDrawing::draw() {
-    for (int i = 0; i < InterfaceList::rectangles; i++) {
-        if (InterfaceList::rectangleDirty[i]) InterfaceList::rectangleRedraw[i] = true;
-        InterfaceList::rectangleDirtySnapshot[i] = InterfaceList::rectangleDirty[i];
-        InterfaceList::rectangleDirty[i] = false;
-    }
+    ScreenAreas::beginFrame();
     s_tooltip = nullptr;
     s_hasSceneTooltip = false;
     HeldItem::hovered = nullptr;
-    InterfaceList::currentRenderLoop = client::loop;
     if (GlRenderer::enabled) GameView::isDepthUsed = true;
     if (InterfaceList::topLevelInterface == -1) return;
 
-    InterfaceList::rectangles = 0;
+    ScreenAreas::clear();
     const Clip screen{0, 0, GameShell::canvasWidth, GameShell::canvasHeight};
     s_dragged.components = nullptr;
     PadFocus::begin();

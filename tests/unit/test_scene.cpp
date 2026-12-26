@@ -154,6 +154,10 @@
 #include "../support/JavaText.h"
 #include "platform/Net.h"
 #include "ui/GameView.h"
+#include "ui/InterfaceLayout.h"
+#include "ui/InterfaceInput.h"
+#include "ui/InterfaceAnimation.h"
+#include "ui/ScreenAreas.h"
 
 namespace rt4 { void clinitAll(); }
 
@@ -261,8 +265,8 @@ void fillInventory() {
         component->objCounts[slot] = INVENTORY[slot * 2 + 1];
         Inv::updateContainer(INVENTORY[slot * 2], slot, INVENTORY[slot * 2 + 1], 93);
     }
-    InterfaceList::redraw(component);
-    InterfaceList::redrawActiveInterfaces();
+    InterfaceList::redraw(*component);
+    InterfaceList::redrawOlder();
 }
 
 const int GAME_VIEWS[][3] = {
@@ -533,12 +537,12 @@ void setUpFrame(int iface) {
     InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     InterfaceList::topLevelInterface = iface;
-    InterfaceList::layoutTopLevel(false);
-    InterfaceList::redrawAll();
+    InterfaceLayout::fitAll(false);
+    ScreenAreas::redrawAll();
     InterfaceList::runOnLoadScripts(iface);
     const int* slots = iface == 548 ? FIXED_SLOTS : RESIZABLE_SLOTS;
-    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) InterfaceList::openSub(GAME_SUBS[i], iface << 16 | slots[i], 1);
-    InterfaceList::openSub(CHAT, 752 << 16 | CHAT_SLOT, 1);
+    for (int i = 0; i < (int)(sizeof GAME_SUBS / sizeof GAME_SUBS[0]); i++) InterfaceList::open(GAME_SUBS[i], iface << 16 | slots[i], 1);
+    InterfaceList::open(CHAT, 752 << 16 | CHAT_SLOT, 1);
     fillInventory();
 }
 
@@ -557,16 +561,15 @@ void updateFrame(int iface, int yaw, int pitch) {
     GameLoop::undrawnCycles = 3;
     Camera::yaw = yaw;
     Camera::pitch = pitch;
-    InterfaceList::processSubInterface(0, 0, 0, GameShell::canvasWidth, iface, 0, GameShell::canvasHeight);
-    InterfaceList::transmitTimer++;
-    InterfaceList::runRequests();
+    InterfaceInput::update();
+    InterfaceInput::runScripts();
 }
 
 // GameLoop.draw's draw, up to the menu
 void renderFrame(bool hd) {
-    InterfaceList::updateAnimations(InterfaceList::topLevelInterface);
-    InterfaceList::redrawAll();
-    for (int i = 0; i < 100; i++) InterfaceList::rectangleRedraw[i] = true;
+    InterfaceAnimation::update(InterfaceList::topLevelInterface);
+    ScreenAreas::redrawAll();
+    ScreenAreas::changeAll();
     if (hd) GlRaster::clear();
     else SoftwareRaster::clear();
     InterfaceDrawing::draw();
@@ -988,8 +991,8 @@ void runProtocol(bool hd, const std::string& images, Array<int>& pixels) {
                 if (!mouseAt.empty()) {
                     // the mouse as Mouse.loop leaves it for this cycle (and where the frame's
                     // menu is built); the click time is the cycle's second
-                    Mouse::lastMouseX = InterfaceList::mouseX = mouseAt[0];
-                    Mouse::lastMouseY = InterfaceList::mouseY = mouseAt[1];
+                    Mouse::lastMouseX = InterfaceInput::mouseX = mouseAt[0];
+                    Mouse::lastMouseY = InterfaceInput::mouseY = mouseAt[1];
                     Mouse::pressedButton = mouseAt[2];
                     Keyboard::pressedKeys[Keyboard::KEY_CTRL] = (mouseAt[4] & 1) != 0;
                     Keyboard::pressedKeys[Keyboard::KEY_SHIFT] = (mouseAt[4] & 2) != 0;
@@ -1156,8 +1159,8 @@ template <typename T> int countNodes(const Ref<LinkedList<T>>& list) {
 void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed, int click, bool hd, const std::string& images, Array<int>& pixels) {
     std::string result = "ok";
     try {
-        Mouse::lastMouseX = InterfaceList::mouseX = mouseX;
-        Mouse::lastMouseY = InterfaceList::mouseY = mouseY;
+        Mouse::lastMouseX = InterfaceInput::mouseX = mouseX;
+        Mouse::lastMouseY = InterfaceInput::mouseY = mouseY;
         Mouse::pressedButton = pressed;
         Mouse::clickButton = click;
         Mouse::clickX = mouseX;
@@ -1174,7 +1177,7 @@ void worldMapFrame(const std::string& label, int mouseX, int mouseY, int pressed
           + std::to_string((int)(WorldMap::targetZoom * 1000.0F)) + " view=" + std::to_string(WorldMap::viewX) + "," + std::to_string(WorldMap::viewY)
           + " pan=" + std::to_string(WorldMap::panTargetX) + "," + std::to_string(WorldMap::panTargetY) + " viewport=" + std::to_string(WorldMap::viewportX) + ","
           + std::to_string(WorldMap::viewportY) + "," + std::to_string(WorldMap::viewportWidth) + "x" + std::to_string(WorldMap::viewportHeight)
-          + " drag=" + std::to_string(InterfaceList::worldMapDragState) + " pulse=" + std::to_string(WorldMap::highlightPulseCount) + ","
+          + " drag=" + std::to_string((int)InterfaceInput::worldMapDrag) + " pulse=" + std::to_string(WorldMap::highlightPulseCount) + ","
           + std::to_string(WorldMap::highlightPulse) + " pixels=" + std::to_string(h));
     if (!images.empty()) writePpm(images + "/" + (hd ? "hd-" : "") + "worldmap-" + label + ".ppm", pixels);
 }
@@ -1219,8 +1222,8 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     InterfaceList::openInterfaces = makeRef<HashTable<ComponentPointer>>(8);
     InterfaceList::reset();
     InterfaceList::topLevelInterface = WORLD_MAP;
-    InterfaceList::layoutTopLevel(false);
-    InterfaceList::redrawAll();
+    InterfaceLayout::fitAll(false);
+    ScreenAreas::redrawAll();
     InterfaceList::runOnLoadScripts(WORLD_MAP);
     // client.mainLoad's map list, and the script op (5205) that picks the surface map
     MapList::init(Sprites::mapfunctions, client::js5Archive23);
@@ -1256,7 +1259,7 @@ void runWorldMap(bool hd, const std::string& images, Array<int>& pixels) {
     for (int f = 0; f < 6; f++) worldMapFrame("pan" + std::to_string(f), 0, 0, 0, 0, hd, images, pixels);
     runWorldMapFonts(hd, images, pixels);
     Mouse::pressedButton = 0;
-    Mouse::lastMouseX = Mouse::lastMouseY = InterfaceList::mouseX = InterfaceList::mouseY = 0;
+    Mouse::lastMouseX = Mouse::lastMouseY = InterfaceInput::mouseX = InterfaceInput::mouseY = 0;
     WorldMap::clear(false);
 }
 
@@ -1285,8 +1288,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
     // the outbound cipher as login keys it, with a fixed seed
     Protocol::outboundBuffer->setKey(Array<int>{11, 22, 33, 44});
     Protocol::outboundBuffer->offset = 0;
-    InterfaceList::mouseX = -1;
-    InterfaceList::mouseY = -1;
+    InterfaceInput::mouseX = -1;
+    InterfaceInput::mouseY = -1;
     int iface = -1;
     for (int v = 0; v < (int)(sizeof GAME_VIEWS / sizeof GAME_VIEWS[0]); v++) {
         const int* view = GAME_VIEWS[v];
@@ -1319,8 +1322,8 @@ void runGame(const std::string& name, bool hd, const std::string& images, Array<
             MiniMenu::isOpen = false;
             MiniMenu::isStyled = probe[5] != 0;
             // GameLoop.draw
-            InterfaceList::mouseX = probe[3];
-            InterfaceList::mouseY = probe[4];
+            InterfaceInput::mouseX = probe[3];
+            InterfaceInput::mouseY = probe[4];
             MiniMenu::clear();
             drawFrame(iface, probe[1], probe[2], hd);
             MiniMenu::sort();

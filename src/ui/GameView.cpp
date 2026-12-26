@@ -26,6 +26,7 @@
 #include "ui/MenuEntries.h"
 #include "ui/MiniMenu.h"
 #include "ui/Overheads.h"
+#include "ui/InterfaceInput.h"
 #include "world/Camera.h"
 #include "world/Crowd.h"
 #include "world/Effects.h"
@@ -48,7 +49,7 @@ bool GameView::isDepthUsed = false;
 namespace {
 
 bool isMouseIn(int left, int top, int width, int height) {
-    const int mouseX = InterfaceList::mouseX, mouseY = InterfaceList::mouseY;
+    const int mouseX = InterfaceInput::mouseX, mouseY = InterfaceInput::mouseY;
     return mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < top + height;
 }
 
@@ -58,8 +59,8 @@ void preparePicking() {
     Model::picked.clear();
     if (!Model::pickEnabled) return;
     const int minX = Rasteriser::screenLowerX, maxX = Rasteriser::screenUpperX, minY = Rasteriser::screenLowerY, maxY = Rasteriser::screenUpperY;
-    Model::pickX = minX + divide((maxX - minX) * (InterfaceList::mouseX - GameView::x), GameView::width);
-    Model::pickY = minY + divide((maxY - minY) * (InterfaceList::mouseY - GameView::y), GameView::height);
+    Model::pickX = minX + divide((maxX - minX) * (InterfaceInput::mouseX - GameView::x), GameView::width);
+    Model::pickY = minY + divide((maxY - minY) * (InterfaceInput::mouseY - GameView::y), GameView::height);
 }
 
 void prepareHd() {
@@ -182,7 +183,7 @@ void GameView::draw(int left, int top, int boxWidth, int boxHeight, bool isWitho
     } else if (PadControls::playing()) {  // not in Java
         PadTargets::scene(x, y, width, height);
     } else if (!MiniMenu::isOpen && isMouseIn(x, y, width, height)) {
-        MenuEntries::addScene(x, y, width, height, InterfaceList::mouseX, InterfaceList::mouseY);
+        MenuEntries::addScene(x, y, width, height, InterfaceInput::mouseX, InterfaceInput::mouseY);
     }
 }
 

@@ -146,8 +146,8 @@ void Component::decodeIf1(Ref<Buffer> buffer) {
     baseHeight = buffer->g2();
     dynamicWidthValue = (int8_t)0;
     dynamicHeightValue = (int8_t)0;
-    yMode = (int8_t)0;
     xMode = (int8_t)0;
+    yMode = (int8_t)0;
     alpha = buffer->g1();
     overlayer = buffer->g2();
     if (overlayer == 65535) {
@@ -564,8 +564,8 @@ void Component::decodeIf3(Ref<Buffer> buffer) {
     baseHeight = buffer->g2();
     dynamicWidthValue = buffer->g1b();
     dynamicHeightValue = buffer->g1b();
-    yMode = buffer->g1b();
     xMode = buffer->g1b();
+    yMode = buffer->g1b();
     overlayer = buffer->g2();
     if (overlayer == 65535) {
         overlayer = -1;

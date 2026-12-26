@@ -10,7 +10,7 @@
 #include "gamepad/PadSky.h"
 #include "graphics/GlRenderer.h"
 #include "ui/GameView.h"
-#include "ui/InterfaceList.h"
+#include "ui/InterfaceInput.h"
 #include "ui/Keyboard.h"
 #include "ui/MiniMap.h"
 #include "world/Player.h"
@@ -150,8 +150,8 @@ void updateFollowing() {
     Camera::followedX += (x - Camera::followedX) / 16;
     Camera::followedY += (y - Camera::followedY) / 16;
     if (!Preferences::keyboardCameraEnabled) return;
-    for (int i = 0; i < InterfaceList::keyQueueSize; i++) {
-        switch (InterfaceList::keyCodes[i]) {
+    for (const InterfaceInput::Key& key : InterfaceInput::typed) {
+        switch (key.code) {
             case Keyboard::KEY_UP: Camera::pitch += 47; break;
             case Keyboard::KEY_DOWN: Camera::pitch -= 17; break;
             case Keyboard::KEY_LEFT: Camera::yaw -= 65; break;

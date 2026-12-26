@@ -6,6 +6,7 @@
 #include "core/Packet.h"
 #include "net/ClientProt.h"
 #include "net/Protocol.h"
+#include "config/ServerActiveProperties.h"
 #include "script/HookRequest.h"
 #include "script/ScriptRunner.h"
 #include "ui/Component.h"
@@ -21,9 +22,18 @@ Dragging::Point s_grab{0, 0};  // where on the component the mouse holds it
 Dragging::Point s_component{0, 0}, s_area{-1, 0};
 bool s_isComponentFound = false, s_isAreaFound = false;
 
-Ref<Component> areaOf(const Ref<Component>& component) {
-    const Ref<Component> parent = InterfaceList::getDragRenderParent(component);
-    return parent != nullptr ? parent : component->dragParent;
+// What it can be dragged in, if the server says so
+Ref<Component> areaByServer(const Component& component) {
+    const int depth = InterfaceList::getServerActiveProperties(component)->getDragDepth();
+    if (depth == 0) return nullptr;
+    Ref<Component> around = InterfaceList::getComponent(component.overlayer);
+    for (int i = 1; i < depth && around != nullptr; i++) around = InterfaceList::getComponent(around->overlayer);
+    return around;
+}
+
+Ref<Component> areaOf(const Component& component) {
+    const Ref<Component> area = areaByServer(component);
+    return area != nullptr ? area : InterfaceList::getComponent(component.dragParentId, component.dragParentChild);
 }
 
 int within(int value, int start, int length, int itemLength) {
@@ -31,18 +41,14 @@ int within(int value, int start, int length, int itemLength) {
 }
 
 void runHook(const Ref<Component>& source, const ScriptCall& call, const Ref<Component>& target, int x, int y) {
-    const Ref<HookRequest> request = makeRef<HookRequest>();
-    request->source = source;
-    request->target = target;
-    request->arguments = call;
-    request->mouseX = x;
-    request->mouseY = y;
+    HookRequest request(source, call, x, y);
+    request.target = target;
     ScriptRunner::run(request);
 }
 
 void drop(const Ref<Component>& component, int x, int y) {
     if (component->onDragRelease != nullptr) runHook(component, component->onDragRelease, Dragging::target, x, y);
-    if (Dragging::target == nullptr || InterfaceList::getDragRenderParent(component) == nullptr) return;
+    if (Dragging::target == nullptr || areaByServer(*component) == nullptr) return;
     Packet& out = *Protocol::outboundBuffer;
     out.p1isaac(ClientProt::DROP_COMPONENT);
     out.mp4(component->id);
@@ -61,7 +67,7 @@ int Dragging::cycles = 0;
 
 void Dragging::start(const Ref<Component>& taken, int grabX, int grabY) {
     if (component != nullptr || MiniMenu::isOpen || taken == nullptr) return;
-    const Ref<Component> around = areaOf(taken);
+    const Ref<Component> around = areaOf(*taken);
     if (around == nullptr) return;
     component = taken;
     area = around;
@@ -96,7 +102,7 @@ Dragging::Point Dragging::position() {
 
 void Dragging::update() {
     if (component == nullptr) return;
-    InterfaceList::redraw(component);
+    InterfaceList::redraw(*component);
     cycles++;
     if (!s_isComponentFound || !s_isAreaFound) {
         if (cycles > 1) component = nullptr;

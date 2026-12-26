@@ -25,6 +25,8 @@
 #include "ui/MenuActions.h"
 #include "ui/Mouse.h"
 #include "ui/Selection.h"
+#include "ui/InterfaceInput.h"
+#include "ui/ScreenAreas.h"
 
 namespace rt4 {
 
@@ -52,7 +54,7 @@ int topIndex() {
     return Cheat::shiftClick && Keyboard::pressedKeys[Keyboard::KEY_SHIFT] && size > 2 ? size - 2 : size - 1;
 }
 
-bool isAt(int x, int y) { return InterfaceList::mouseX == x && InterfaceList::mouseY == y; }
+bool isAt(int x, int y) { return InterfaceInput::mouseX == x && InterfaceInput::mouseY == y; }
 
 void waitTo(MiniMenu::Waiting what) {
     MiniMenu::waiting = what;
@@ -92,7 +94,7 @@ int widthOfAll() {
 
 int heightOfAll() { return MiniMenu::size() * LINE_HEIGHT + (MiniMenu::isStyled ? 26 : 22); }
 
-void redrawBelow() { InterfaceList::redrawScreen(MiniMenu::x, MiniMenu::width, MiniMenu::y, MiniMenu::height); }
+void redrawBelow() { ScreenAreas::redraw(MiniMenu::x, MiniMenu::y, MiniMenu::width, MiniMenu::height); }
 
 int lineY(int index) { return MiniMenu::y + MiniMenu::firstLineY() + (MiniMenu::size() - 1 - index) * LINE_HEIGHT; }
 
@@ -236,8 +238,8 @@ void MiniMenu::open() {
     isOpen = true;
     width = widthOfAll();
     height = heightOfAll();
-    x = std::max(std::min(InterfaceList::mouseX - width / 2, GameShell::canvasWidth - width), 0);
-    y = std::max(std::min(InterfaceList::mouseY, GameShell::canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
+    x = std::max(std::min(InterfaceInput::mouseX - width / 2, GameShell::canvasWidth - width), 0);
+    y = std::max(std::min(InterfaceInput::mouseY, GameShell::canvasHeight - (size() * LINE_HEIGHT + 21)), 0);
 }
 
 void MiniMenu::close() {
@@ -274,7 +276,7 @@ void MiniMenu::handleClick() {
 void MiniMenu::draw() {
     if (isStyled) drawStyled();
     else drawPlain();
-    InterfaceList::forceRedrawScreen(x, y, height, width);
+    ScreenAreas::change(x, y, width, height);
 }
 
 void MiniMenu::drawTooltip(const Component* component, int left, int top) {
@@ -282,7 +284,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     const Text text = tooltipText();
     if (component == nullptr) {
         const int more = Fonts::b12Full->renderIrregular(text, left + 4, top + LINE_HEIGHT, *client::aRandom1, tooltipSeed);
-        InterfaceList::redrawScreen(left + 4, Fonts::b12Full->getStringWidth(text) + more, top, LINE_HEIGHT);
+        ScreenAreas::redraw(left + 4, top, Fonts::b12Full->getStringWidth(text) + more, LINE_HEIGHT);
         return;
     }
     const Component& c = *component;
@@ -290,7 +292,7 @@ void MiniMenu::drawTooltip(const Component* component, int left, int top) {
     if (font == nullptr) font = Fonts::b12Full;
     const Array<int> drawn(4);
     font->renderIrregular(text, left, top, c.width, c.height, c.color, c.shadowColor, c.halign, c.valign, *client::aRandom1, tooltipSeed, drawn);
-    InterfaceList::redrawScreen(drawn[0], drawn[2], drawn[1], drawn[3]);
+    ScreenAreas::redraw(drawn[0], drawn[1], drawn[2], drawn[3]);
 }
 
 } // namespace rt4

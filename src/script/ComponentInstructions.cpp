@@ -11,6 +11,7 @@
 #include "ui/ComponentPointer.h"
 #include "ui/DelayedStateChange.h"
 #include "ui/InterfaceList.h"
+#include "ui/InterfaceLayout.h"
 #include "world/Player.h"
 #include "world/PlayerAppearance.h"
 #include "world/PlayerList.h"
@@ -27,18 +28,18 @@ void tell(C c, DelayedStateChange::Kind kind) {
 }
 
 void redraw(C c, DelayedStateChange::Kind kind) {
-    InterfaceList::redraw(c);
+    InterfaceList::redraw(*c);
     tell(c, kind);
 }
 
 // Its place or size is another one.
 void moved(C c) {
-    InterfaceList::redraw(c);
-    InterfaceList::update(c);
+    InterfaceList::redraw(*c);
+    InterfaceLayout::fit(*c);
 }
 void resized(C c) {
     moved(c);
-    if (c->type == 0) InterfaceList::layoutComponent(c, false);
+    if (c->type == 0) InterfaceLayout::fitContents(*c, false);
 }
 
 int clamp(int value, int least, int most) { return value < least ? least : value > most ? most : value; }
@@ -64,7 +65,7 @@ void create(ScriptRun& s) {
     created->type = type;
     parent->createdComponents[index] = created;
     s.active() = created;
-    InterfaceList::redraw(parent);
+    InterfaceList::redraw(*parent);
 }
 
 void remove(ScriptRun& s) {
@@ -72,7 +73,7 @@ void remove(ScriptRun& s) {
     if (c->createdComponentId == -1) throw jvm::RuntimeException("Tried to cc_delete static active-component!");
     const Ref<Component> parent = InterfaceList::getComponent(c->id);
     parent->createdComponents[c->createdComponentId] = nullptr;
-    InterfaceList::redraw(parent);
+    InterfaceList::redraw(*parent);
 }
 
 void choose(ScriptRun& s, C found) {
@@ -92,7 +93,7 @@ const ScriptInstruction FINDING[] = {
     {102, [](ScriptRun& s) {  // remove all of them
         const Ref<Component> parent = InterfaceList::getComponent(s.number());
         parent->createdComponents = nullptr;
-        InterfaceList::redraw(parent);
+        InterfaceList::redraw(*parent);
     }},
     {200, [](ScriptRun& s) {
         const int* const n = s.numbers(2);
@@ -117,19 +118,19 @@ const ScriptInstruction FINDING[] = {
 // Sets a number or a flag of the component.
 template <int Component::* FIELD> void setNumber(ScriptRun& s, C c) {
     (*c).*FIELD = s.number();
-    InterfaceList::redraw(c);
+    InterfaceList::redraw(*c);
 }
 template <bool Component::* FIELD> void setFlag(ScriptRun& s, C c) {
     (*c).*FIELD = s.flag();
-    InterfaceList::redraw(c);
+    InterfaceList::redraw(*c);
 }
 
 void setPlace(ScriptRun& s, C c) {
     const int* const n = s.numbers(4);
     c->baseX = n[0];
     c->baseY = n[1];
-    c->yMode = (int8_t)clamp(n[2], 0, 5);
-    c->xMode = (int8_t)clamp(n[3], 0, 5);
+    c->xMode = (int8_t)clamp(n[2], 0, 5);
+    c->yMode = (int8_t)clamp(n[3], 0, 5);
     moved(c);
     tell(c, DelayedStateChange::POSITION);
 }
@@ -156,7 +157,7 @@ void setModel(C c, int type, int id) {
 void setItem(ScriptRun& s, C c) {
     const bool isWithoutNumber = s.opcode() == 1205;
     const int* const n = s.numbers(2);
-    InterfaceList::redraw(c);
+    InterfaceList::redraw(*c);
     tell(c, DelayedStateChange::OBJECT);
     tell(c, DelayedStateChange::VIEW);
     tell(c, DelayedStateChange::MODEL_OFFSET);
@@ -186,7 +187,7 @@ const ComponentInstruction LOOKS[] = {
         const bool isHidden = s.flag();
         if (isHidden != c->hidden) {
             c->hidden = isHidden;
-            InterfaceList::redraw(c);
+            InterfaceList::redraw(*c);
         }
         tell(c, DelayedStateChange::HIDDEN);
     }},
@@ -232,7 +233,7 @@ const ComponentInstruction LOOKS[] = {
             c->seqFrame = 0;
             c->seqCycle = 0;
             c->seqNextFrame = 1;
-            InterfaceList::redraw(c);
+            InterfaceList::redraw(*c);
         }
         tell(c, DelayedStateChange::ANIMATION);
     }},
@@ -241,7 +242,7 @@ const ComponentInstruction LOOKS[] = {
         const Text text = s.text();
         if (text != c->text) {
             c->text = text;
-            InterfaceList::redraw(c);
+            InterfaceList::redraw(*c);
         }
         tell(c, DelayedStateChange::TEXT);
     }},
@@ -251,7 +252,7 @@ const ComponentInstruction LOOKS[] = {
         c->halign = n[0];
         c->valign = n[1];
         c->vpadding = n[2];
-        InterfaceList::redraw(c);
+        InterfaceList::redraw(*c);
     }},
     {1115, setFlag<&Component::shadowed>},
     {1116, setNumber<&Component::outlineThickness>},
@@ -262,14 +263,14 @@ const ComponentInstruction LOOKS[] = {
         const int* const n = s.numbers(2);
         c->scrollMaxH = n[0];
         c->scrollMaxV = n[1];
-        InterfaceList::redraw(c);
-        if (c->type == 0) InterfaceList::layoutComponent(c, false);
+        InterfaceList::redraw(*c);
+        if (c->type == 0) InterfaceLayout::fitContents(*c, false);
     }},
     {1121, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
         c->modelViewAngle = (int16_t)n[0];
         c->modelNearClip = (int16_t)n[1];
-        InterfaceList::redraw(c);
+        InterfaceList::redraw(*c);
     }},
     {1122, setFlag<&Component::hasAlpha>},
     {1123, [](ScriptRun& s, C c) {
@@ -293,7 +294,8 @@ const ComponentInstruction DEEDS[] = {
     }},
     {1301, [](ScriptRun& s, C c) {
         const int* const n = s.numbers(2);
-        c->dragParent = InterfaceList::getComponent(n[0], n[1]);
+        c->dragParentId = n[0];
+        c->dragParentChild = n[1];
     }},
     {1302, [](ScriptRun& s, C c) { c->dragRenderBehavior = s.flag(); }},
     {1303, [](ScriptRun& s, C c) { c->dragDeadzone = s.number(); }},

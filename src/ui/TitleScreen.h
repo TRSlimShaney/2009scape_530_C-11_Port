@@ -18,6 +18,10 @@ public:
     static int bgId;
     static int logoId;
 
+    static void open();  // the interface to log in with, instead of all others
+    static void start();  // what is behind it
+    static void draw();
+
     static void load(Ref<Js5> archive);
     static void clear();
     static void init(Ref<Js5> archive);
